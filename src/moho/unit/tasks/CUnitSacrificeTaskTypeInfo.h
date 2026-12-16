@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitSacrificeTask;
 
-  class CUnitSacrificeTaskTypeInfo final : public gpg::RType
+  class CUnitSacrificeTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -30,21 +30,21 @@ namespace moho
      */
     void Init() override;
 
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
-    static void __stdcall AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void __stdcall AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     /**
      * Allocates and initializes one `CUnitSacrificeTask` for reflection use,
      * then returns its typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `CUnitSacrificeTask` in caller-provided storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes a `CUnitSacrificeTask` through its deleting-destructor path.

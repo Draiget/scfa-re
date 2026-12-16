@@ -7,11 +7,11 @@
 
 #include "moho/containers/SCoordsVec2.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -27,12 +27,12 @@ namespace moho
     /**
      * Reads the SCoordsVec2 position and float value from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the SCoordsVec2 position and float value to archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SMassInfo) == 0x0C, "SMassInfo size must be 0x0C");

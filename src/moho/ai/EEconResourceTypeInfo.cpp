@@ -6,18 +6,18 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+   * Default-constructs the `scfa::SerHelperBase` base and binds the load/save
    * callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`).
+   * `scfa::SerHelperBase::InitNewHelpers`).
    *
-   * Doxygen block on `gpg::PrimitiveSerHelper` in Reflection.h.
+   * Doxygen block on `scfa::PrimitiveSerHelper` in Reflection.h.
    */
-  gpg::PrimitiveSerHelper<moho::EEconResource, int> gEEconResourcePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EEconResource, int> gEEconResourcePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -26,7 +26,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EEconResourceTypeInfo()
+  scfa::REnumType* preregister_EEconResourceTypeInfo()
   {
     static moho::EEconResourceTypeInfo sInstance;
     return &sInstance;
@@ -36,9 +36,9 @@ namespace moho
    * Preregisters the enum type descriptor for `EEconResource` with the reflection registry.
    */
   EEconResourceTypeInfo::EEconResourceTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EEconResource), this);
+    scfa::PreRegisterRType(typeid(EEconResource), this);
   }
 
   EEconResourceTypeInfo::~EEconResourceTypeInfo() = default;
@@ -51,7 +51,7 @@ namespace moho
   void EEconResourceTypeInfo::Init()
   {
     size_ = sizeof(EEconResource);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -66,9 +66,9 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: gEEconResourcePrimitiveSerializer's Init() (run
-// later, from InitNewHelpers) calls gpg::LookupRType(typeid(EEconResource)),
+// later, from InitNewHelpers) calls scfa::LookupRType(typeid(EEconResource)),
 // so the descriptor must exist first. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EEconResourceTypeInfo_563980,
   moho::preregister_EEconResourceTypeInfo
 )

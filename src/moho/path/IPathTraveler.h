@@ -5,10 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/ai/IAiNavigator.h"
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 #include "moho/sim/SFootprint.h"
 
 namespace moho
@@ -20,9 +20,9 @@ namespace moho
    * PathQueue traveler interface used by CAiPathFinder.
    *
    * links onto its pending and in-flight lists (both
-   * `gpg::DList<IPathTraveler>`).
+   * `scfa::DList<IPathTraveler>`).
    */
-  class IPathTraveler : public gpg::DListItem<IPathTraveler>
+  class IPathTraveler : public scfa::DListItem<IPathTraveler>
   {
   public:
     IPathTraveler() = default;
@@ -60,7 +60,7 @@ namespace moho
     virtual void OnPathAccepted(const SNavPath& path);
 
     [[nodiscard]]
-    virtual bool ShouldSearchRect(const gpg::Rect2i& rect) const = 0;
+    virtual bool ShouldSearchRect(const scfa::Rect2i& rect) const = 0;
 
     /**
      * Default no-op hook for cancelled path searches.
@@ -88,7 +88,7 @@ namespace moho
     [[nodiscard]] virtual bool CanTraverseCellStatic(const SOCellPos& cellPos) const;
 
     /// `ShouldSearchRect` with only the goal as the place of interest.
-    [[nodiscard]] virtual bool ShouldSearchGoalRect(const gpg::Rect2i& rect) const;
+    [[nodiscard]] virtual bool ShouldSearchGoalRect(const scfa::Rect2i& rect) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IPathTraveler) == 0x0C, "IPathTraveler size must be 0x0C");

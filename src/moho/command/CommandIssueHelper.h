@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Deque.h"
 #include "moho/command/CmdDefs.h"
 #include "moho/command/SSTICommandConstantData.h"
@@ -47,7 +47,7 @@ namespace moho
     UserTarget mTarget;                     // +0x18: SetTarget
     EUnitCommandType mCommandType;          // +0x30: SetCommandType
     std::uint8_t mPad34[0x04];              // +0x34
-    gpg::fastvector_n<SOCellPos, 2> mCells; // +0x38
+    scfa::fastvector_n<SOCellPos, 2> mCells; // +0x38
 
     /**
      * Stores the beat and kind, brings the unit set up empty, zeroes the count and the target's type and weak link, and

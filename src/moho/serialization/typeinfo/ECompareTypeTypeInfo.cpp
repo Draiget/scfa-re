@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -42,7 +42,7 @@ namespace moho
   void ECompareTypeTypeInfo::Init()
   {
     size_ = sizeof(ECompareType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -59,11 +59,11 @@ namespace moho
   /**
    * Constructs startup-owned `ECompareTypeTypeInfo` storage and preregisters RTTI.
    */
-  gpg::REnumType* preregister_ECompareTypeTypeInfo()
+  scfa::REnumType* preregister_ECompareTypeTypeInfo()
   {
     auto* const typeInfo = AcquireECompareTypeTypeInfo();
     if (!gECompareTypeTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(ECompareType), typeInfo);
+      scfa::PreRegisterRType(typeid(ECompareType), typeInfo);
       gECompareTypeTypeInfoPreregistered = true;
     }
 
@@ -80,13 +80,13 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ECompareTypeTypeInfoStartup_358c70,
   moho::register_ECompareTypeTypeInfoStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_ECompareTypeTypeInfo_358c70,
   moho::preregister_ECompareTypeTypeInfo
 )

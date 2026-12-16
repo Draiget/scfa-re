@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/gal/VertexBufferContext.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
 #include "moho/render/ID3DVertexStream.h"
 
 namespace moho
@@ -30,7 +30,7 @@ namespace moho
     ~CD3DVertexStream() override;
 
     /**
-     * boost::shared_ptr<gpg::gal::VertexBuffer> &
+     * boost::shared_ptr<scfa::gal::VertexBuffer> &
      *
      * Copies retained vertex-buffer ownership into caller storage.
      */
@@ -62,7 +62,7 @@ namespace moho
 
   public:
     CD3DDevice* mDevice;                    // +0x04
-    gpg::gal::VertexBufferContext mContext; // +0x08
+    scfa::gal::VertexBufferContext mContext; // +0x08
     BufferHandle mBuffer;                   // +0x1C
   };
 

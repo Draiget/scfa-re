@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -27,7 +27,7 @@ namespace moho
   /**
    * Owns reflected metadata for the `EAlliance` enum.
    */
-  class EAllianceTypeInfo final : public gpg::REnumType
+  class EAllianceTypeInfo final : public scfa::REnumType
   {
   public:
     /**

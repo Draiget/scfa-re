@@ -9,7 +9,7 @@
 
 #include "moho/ai/IAiCommandDispatch.h"
 #include "moho/misc/Stats.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -25,10 +25,10 @@ namespace
    * Constructs the startup-owned `IAiCommandDispatchTypeInfo` object and
    * preregisters RTTI for `IAiCommandDispatch`.
    */
-  [[nodiscard]] gpg::RType* construct_IAiCommandDispatchTypeInfo()
+  [[nodiscard]] scfa::RType* construct_IAiCommandDispatchTypeInfo()
   {
     IAiCommandDispatchTypeInfo* const typeInfo = AcquireIAiCommandDispatchTypeInfo();
-    gpg::PreRegisterRType(typeid(IAiCommandDispatch), typeInfo);
+    scfa::PreRegisterRType(typeid(IAiCommandDispatch), typeInfo);
     return typeInfo;
   }
 
@@ -44,7 +44,7 @@ const char* IAiCommandDispatchTypeInfo::GetName() const
 void IAiCommandDispatchTypeInfo::Init()
 {
   size_ = sizeof(IAiCommandDispatch);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -70,13 +70,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiCommandDispatchTypeInfo_a4e299,
   moho::register_IAiCommandDispatchTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   construct_IAiCommandDispatchTypeInfo_a4e299,
   construct_IAiCommandDispatchTypeInfo
 )

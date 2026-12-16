@@ -7,17 +7,17 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -36,7 +36,7 @@ namespace moho
      * not mobile, weapon and nuclear flag cleared.
      */
     CUnitFireAtTask();
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Clears the owner-unit busy bit, unlinks the embedded fire-target weak
@@ -67,13 +67,13 @@ namespace moho
      * Loads fire-at-task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by reflected
      * type). 2. `IAiCommandDispatchImpl* mDispatch` at +0x30, read as a tracked 3.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes fire-at-task state to an archive in the same binary lane order as `MemberDeserialize`: base `CCommandTask`
      * subobject, `mDispatch` (as an unowned tracked `CCommandTask*` pointer), `mTarget` (by reflected type).
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(CAiTarget mTarget);   // +0x34
@@ -92,7 +92,7 @@ namespace moho
 
   /**
    * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,
-   * single-inheritance derived class of `gpg::SerSaveLoadHelper<CUnitFireAtTask>`
+   * single-inheritance derived class of `scfa::SerSaveLoadHelper<CUnitFireAtTask>`
    * (`HierarchyAttribs: 0x0`, `mdisp=0`) -- not a bare template instantiation.
    * Same two-adjacent-vtable shape already established for
    * `CUnitTeleportTaskSerializer` (see CUnitCallTeleport.h) and for this
@@ -100,7 +100,7 @@ namespace moho
    * subobject's own vtable write is elided in the ctor below since it is
    * immediately overwritten by this derived level's.
    */
-  class CUnitFireAtTaskSerializer final : public gpg::SerSaveLoadHelper<CUnitFireAtTask>
+  class CUnitFireAtTaskSerializer final : public scfa::SerSaveLoadHelper<CUnitFireAtTask>
   {};
 
   /**
@@ -110,7 +110,7 @@ namespace moho
   void register_CUnitFireAtTaskSerializer();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

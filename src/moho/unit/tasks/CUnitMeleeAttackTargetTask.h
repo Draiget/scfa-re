@@ -5,18 +5,18 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/EAiAttackerEvent.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CUnitAttackTargetTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -30,7 +30,7 @@ namespace moho
   class CUnitMeleeAttackTargetTask : public CAttackTargetTask
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Constructs one melee-attack-target task instance in place.
@@ -84,13 +84,13 @@ namespace moho
      * Deserializes base command-task state, melee-task pointer lanes, target
      * payload, navigation flags, destination cell, and planted-state lane.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base command-task state, melee-task pointer lanes, target
      * payload, navigation flags, destination cell, and planted-state lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
     /**
@@ -242,6 +242,6 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

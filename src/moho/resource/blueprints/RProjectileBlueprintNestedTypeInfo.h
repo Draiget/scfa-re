@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RProjectileBlueprintDisplayTypeInfo : public gpg::RType
+  class RProjectileBlueprintDisplayTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -29,10 +29,10 @@ namespace moho
     /**
      * Registers projectile display field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RProjectileBlueprintEconomyTypeInfo : public gpg::RType
+  class RProjectileBlueprintEconomyTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -55,10 +55,10 @@ namespace moho
     /**
      * Registers projectile economy field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RProjectileBlueprintPhysicsTypeInfo : public gpg::RType
+  class RProjectileBlueprintPhysicsTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -81,7 +81,7 @@ namespace moho
     /**
      * Registers projectile physics field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**

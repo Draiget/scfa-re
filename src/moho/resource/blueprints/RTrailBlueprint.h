@@ -8,20 +8,20 @@
 #include "legacy/containers/String.h"
 #include "moho/resource/blueprints/REffectBlueprint.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -39,18 +39,22 @@ namespace moho
      * Reads the owning rules and the blueprint id and hands back the rules' own `RTrailBlueprint` (owned by the rules,
      * so the archive may not delete it). Inlined into `SerConstructHelper<RTrailBlueprint>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     float Lifetime;                   // +0x28
@@ -65,7 +69,7 @@ namespace moho
     float TextureRepeatRate;          // +0x44
     fa::string RepeatTexture;         // +0x48
     fa::string RampTexture;           // +0x64
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes trail-blueprint defaults and empty texture string storage.
@@ -80,12 +84,12 @@ namespace moho
     /**
      * Returns cached reflection descriptor for `RTrailBlueprint`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Trail cast hook for effect-blueprint unions. Returns `this`.

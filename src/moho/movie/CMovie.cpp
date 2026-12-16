@@ -6,8 +6,8 @@
 #include <cstring>
 #include <new>
 
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -189,7 +189,7 @@ namespace moho
     const char* const path
   )
   {
-    gpg::Debugf("OpenMovie %s: %i", path, snd_index);
+    scfa::Debugf("OpenMovie %s: %i", path, snd_index);
     if (path == nullptr || *path == '\0') {
       return false;
     }
@@ -199,7 +199,7 @@ namespace moho
     fa::string resolvedPath{};
     waitSet->mHandle->FindFile(&resolvedPath, path, nullptr);
     if (resolvedPath.empty()) {
-      gpg::Warnf("Movie \"%s\" doesn't exist.", path);
+      scfa::Warnf("Movie \"%s\" doesn't exist.", path);
       return false;
     }
 
@@ -207,8 +207,8 @@ namespace moho
 
     // Open the resolved file and read up to the 5000-byte Sofdec header. The
     // stream is closed as soon as the header is parsed (before the create work).
-    fa::auto_ptr<gpg::Stream> movieStream = DISK_OpenFileRead(mMovieName.c_str());
-    gpg::Stream* const stream = movieStream.get();
+    fa::auto_ptr<scfa::Stream> movieStream = DISK_OpenFileRead(mMovieName.c_str());
+    scfa::Stream* const stream = movieStream.get();
 
     char headerBuffer[5004] = {};
     const std::size_t buffered = static_cast<std::size_t>(stream->mReadEnd - stream->mReadHead);
@@ -224,7 +224,7 @@ namespace moho
     ::mwPlyGetHdrInf(headerBuffer, kSofdecHeaderProbeBytes, &header);
 
     if ((header.ftype != kMwsfcreStreamVideoOnly && header.ftype != kMwsfcreStreamMps) || header.playable == 0) {
-      gpg::Warnf("%s is not a valid SFD file.", path);
+      scfa::Warnf("%s is not a valid SFD file.", path);
       Dispose();
       return false;
     }
@@ -247,7 +247,7 @@ namespace moho
     const std::int32_t workSize = ::mwPlyCalcWorkCprmSfd(&createParams);
     createParams.workSize = workSize;
     if (workSize <= 0) {
-      gpg::Warnf("Failed to get a valid worksize for %s", path);
+      scfa::Warnf("Failed to get a valid worksize for %s", path);
       return false;
     }
 
@@ -255,7 +255,7 @@ namespace moho
     mWorkbuffer.reset(workBuffer, &std::free);
     createParams.work = mWorkbuffer.get();
     if (mWorkbuffer.get() == nullptr) {
-      gpg::Warnf("Failed to get a valid workbuffer for %s", path);
+      scfa::Warnf("Failed to get a valid workbuffer for %s", path);
       return false;
     }
     std::memset(mWorkbuffer.get(), 0, static_cast<std::size_t>(createParams.workSize));
@@ -264,7 +264,7 @@ namespace moho
     MwsfdPlaybackStateSubobj* const created = ::mwPlyCreateSofdec(&createParams);
     ReplaceSofdecPlaybackHandle(created, &mPly);
     if (created == nullptr || ::mwPlyGetStat(created) == kSofdecStatFailed) {
-      gpg::Warnf("mwPlyCreateSofdec failed for movie %s", path);
+      scfa::Warnf("mwPlyCreateSofdec failed for movie %s", path);
       Dispose();
       return false;
     }
@@ -274,7 +274,7 @@ namespace moho
 
     ::mwPlyStartFname(mPly, mMovieName.c_str());
     if (::mwPlyGetStat(mPly) == kSofdecStatFailed) {
-      gpg::Warnf("initial mwPlyGetStat failed for movie %s", path);
+      scfa::Warnf("initial mwPlyGetStat failed for movie %s", path);
       Dispose();
       return false;
     }
@@ -285,32 +285,32 @@ namespace moho
                                                                           : createParams.maxHeight;
 
     if (!CreateTexture()) {
-      gpg::Warnf("CreateTexture failed for movie %s", path);
+      scfa::Warnf("CreateTexture failed for movie %s", path);
       Dispose();
       return false;
     }
 
     // Prepare loop: pump vsync/exec until the player leaves the preparing state.
-    gpg::Debugf("Preparing movie %s: %i", path, snd_index);
+    scfa::Debugf("Preparing movie %s: %i", path, snd_index);
     std::int32_t stat = ::mwPlyGetStat(mPly);
     if (stat == kSofdecStatFailed) {
-      gpg::Warnf("mwPlyGetStat failed for movie %s", path);
+      scfa::Warnf("mwPlyGetStat failed for movie %s", path);
       Dispose();
       return false;
     }
     while (stat == kSofdecStatPreparing) {
       (void)::ADXM_WaitVsync();
       (void)::ADXM_ExecMain();
-      gpg::Debugf("Preparing movie %s: %i", path, snd_index);
+      scfa::Debugf("Preparing movie %s: %i", path, snd_index);
       stat = ::mwPlyGetStat(mPly);
       if (stat == kSofdecStatFailed) {
-        gpg::Warnf("mwPlyGetStat failed for movie %s", path);
+        scfa::Warnf("mwPlyGetStat failed for movie %s", path);
         Dispose();
         return false;
       }
     }
 
-    mSubtitleBuffer = gpg::AllocMemBuffer(256);
+    mSubtitleBuffer = scfa::AllocMemBuffer(256);
     UploadCurrentFrameToTexture();
     mPlaybackEnabled = 1;
     return true;
@@ -336,7 +336,7 @@ namespace moho
    */
   bool CMovie::PlayMovie()
   {
-    gpg::Debugf("Playing movie %s: %i", mMovieName.c_str(), snd_index);
+    scfa::Debugf("Playing movie %s: %i", mMovieName.c_str(), snd_index);
     if (mPly == nullptr) {
       return false;
     }
@@ -392,7 +392,7 @@ namespace moho
     if (debug_movie) {
       MoviePlaybackInfoDebug playbackInfo{};
       (void)::mwPlyGetPlyInf(mPly, reinterpret_cast<std::int32_t*>(&playbackInfo));
-      gpg::Debugf(
+      scfa::Debugf(
         "skip_disp %i, no_supply %i, skip_dec %i", playbackInfo.skipDisp, playbackInfo.noSupply, playbackInfo.skipDec
       );
     }

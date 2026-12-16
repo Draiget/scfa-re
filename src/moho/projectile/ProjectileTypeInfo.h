@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class ProjectileTypeInfo final : public gpg::RType
+  class ProjectileTypeInfo final : public scfa::RType
   {
   public:
     ProjectileTypeInfo();
@@ -18,7 +18,7 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_Entity(gpg::RType* typeInfo);
+    static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ProjectileTypeInfo) == 0x64, "ProjectileTypeInfo size must be 0x64");

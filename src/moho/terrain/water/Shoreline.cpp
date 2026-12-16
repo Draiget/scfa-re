@@ -7,8 +7,8 @@
 #include <cstring>
 #include <new>
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/StatItem.h"
@@ -288,7 +288,7 @@ namespace moho
     {
       const Shoreline* owner = nullptr;
       VTransform transform{};
-      gpg::gal::Matrix projection{};
+      scfa::gal::Matrix projection{};
     };
     ShorelineView sShorelineView;
     bool sShorelineGpuSheet = false;
@@ -389,9 +389,9 @@ namespace moho
     // Changed in our engine implementation (ren_ShorelineMemo): upload memory is recycled, so a dynamic
     // sheet is copied again each frame though a still camera sees the same shoreline. In GPU memory it
     // uploads only when rewritten.
-    const gpg::gal::DeviceApi deviceApi = gpg::gal::Device::GetInstance()->GetDeviceContext()->mDeviceType;
+    const scfa::gal::DeviceApi deviceApi = scfa::gal::Device::GetInstance()->GetDeviceContext()->mDeviceType;
     sShorelineGpuSheet =
-      ren_ShorelineMemo && (deviceApi == gpg::gal::DeviceApi::Direct3D12 || deviceApi == gpg::gal::DeviceApi::Vulkan);
+      ren_ShorelineMemo && (deviceApi == scfa::gal::DeviceApi::Direct3D12 || deviceApi == scfa::gal::DeviceApi::Vulkan);
     CD3DVertexSheet* const vertexSheet = resources->NewVertexSheet(
       sShorelineGpuSheet ? 0U : kShorelineVertexSheetUsageToken, kShorelineVertexSheetVertexCount, vertexFormat
     );
@@ -502,7 +502,7 @@ namespace moho
       std::memcmp(
         static_cast<const void*>(&sShorelineView.projection),
         static_cast<const void*>(&camera.projection),
-        sizeof(gpg::gal::Matrix)
+        sizeof(scfa::gal::Matrix)
       ) == 0;
     if (keepVertices) {
       StoreStatCounter(sEngineStatShorelineVertices, mShorelineTris * 3);
@@ -517,7 +517,7 @@ namespace moho
       return;
     }
 
-    gpg::fastvector<ShoreCell*> visibleCells;
+    scfa::fastvector<ShoreCell*> visibleCells;
     (void)mSpatialDb.CollectInView(
       const_cast<GeomCamera3*>(&camera), visibleCells, static_cast<EEntityType>(kSpatialRoutingMask)
     );

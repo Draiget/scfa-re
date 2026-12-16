@@ -8,7 +8,7 @@ namespace scfa::editor::memtrace
 {
   /**
    * `/memtrace`: finds what a play leaves behind (board task WPE.16). Installs the engine's memory hook
-   * (`gpg::SetMemHook`, which `malloc_0` and `free_0` call for every block), and records each live block's size.
+   * (`scfa::SetMemHook`, which `malloc_0` and `free_0` call for every block), and records each live block's size.
    */
   void Start();
 

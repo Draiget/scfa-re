@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 
 // Engine side of the filtered shadows (docs/SHADOW_FILTERING.md): the quality level, the shadow map size that goes with
 // it, the shader parameters of the patched lookup (ShadowEffectPatch) and the render features registry entry
@@ -31,15 +31,15 @@ namespace moho::shadowfilter
   inline constexpr int kAtlasTileLimit = 2048;
 
   // Whether the effects can be patched on this API (the Direct3D 10 effect dialect: Direct3D 11, 12 and Vulkan).
-  bool Supported(gpg::gal::DeviceApi api);
+  bool Supported(scfa::gal::DeviceApi api);
 
   // Whether the effect patch is to be applied to mesh.fx and terrain.fx as they are built: the filter is on (render
   // features registry or ren_ShadowFilter) on an API that supports it.
-  bool EffectPatchWanted(gpg::gal::DeviceApi api);
+  bool EffectPatchWanted(scfa::gal::DeviceApi api);
 
   // The tile helpers (tex2Dtile ...) of the effect layer exist on this API: the patched text reads the cascade atlas in
   // the texels of the tile that holds each lookup (Direct3D 12 and Vulkan; Direct3D 11 has no cascades).
-  bool TileAware(gpg::gal::DeviceApi api);
+  bool TileAware(scfa::gal::DeviceApi api);
 
   // CD3DEffect::InitEffectFromFile reports the effects it patched, so that the engine never selects the filtered path
   // for an effect that does not have it.

@@ -9,8 +9,8 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
@@ -58,7 +58,7 @@ namespace moho
       const fa::string& rhs
     )
     {
-      return gpg::STR_CompareNoCase(lhs.c_str(), rhs.c_str()) < 0;
+      return scfa::STR_CompareNoCase(lhs.c_str(), rhs.c_str()) < 0;
     }
   };
 
@@ -137,7 +137,7 @@ namespace moho
      * Opens one zip archive path, parses central-directory metadata, and builds
      * entry-index lookup state used by the runtime read APIs.
      */
-    explicit CZipFile(gpg::StrArg sourcePath);
+    explicit CZipFile(scfa::StrArg sourcePath);
 
     /**
      * Releases map/vector-owned zip metadata and resets the owned path string.
@@ -152,17 +152,17 @@ namespace moho
     /**
      * Opens one zip entry by canonical path as a memory-backed read stream.
      */
-    [[nodiscard]] fa::auto_ptr<gpg::Stream> OpenFile(const fa::string& canonicalPath) const;
+    [[nodiscard]] fa::auto_ptr<scfa::Stream> OpenFile(const fa::string& canonicalPath) const;
 
     /**
      * Reads one zip entry by canonical path into immutable shared-memory bytes.
      */
-    [[nodiscard]] gpg::MemBuffer<const char> ReadFile(const fa::string& canonicalPath) const;
+    [[nodiscard]] scfa::MemBuffer<const char> ReadFile(const fa::string& canonicalPath) const;
 
     /**
      * Reads one zip entry by canonical path and returns a mutable byte copy.
      */
-    [[nodiscard]] gpg::MemBuffer<char> CopyFile(const fa::string& canonicalPath) const;
+    [[nodiscard]] scfa::MemBuffer<char> CopyFile(const fa::string& canonicalPath) const;
 
     /**
      * Returns the canonical zip-entry name for one validated entry index.
@@ -182,18 +182,18 @@ namespace moho
     /**
      * Opens one zip entry by index as a memory-backed read stream.
      */
-    [[nodiscard]] fa::auto_ptr<gpg::Stream> OpenEntry(std::uint32_t entryIndex) const;
+    [[nodiscard]] fa::auto_ptr<scfa::Stream> OpenEntry(std::uint32_t entryIndex) const;
 
     /**
      * Reads one zip entry by index, inflating method-8 entries when needed, and
      * caches immutable bytes for later reads.
      */
-    [[nodiscard]] gpg::MemBuffer<const char> ReadEntry(std::uint32_t entryIndex) const;
+    [[nodiscard]] scfa::MemBuffer<const char> ReadEntry(std::uint32_t entryIndex) const;
 
     /**
      * Reads one zip entry by index and returns a mutable byte copy.
      */
-    [[nodiscard]] gpg::MemBuffer<char> CopyEntry(std::uint32_t entryIndex) const;
+    [[nodiscard]] scfa::MemBuffer<char> CopyEntry(std::uint32_t entryIndex) const;
 
   private:
     [[nodiscard]] SZipFileCachedEntry& GetCachedEntryOrThrow(std::uint32_t entryIndex, const char* message) const;

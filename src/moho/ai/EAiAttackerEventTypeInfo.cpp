@@ -9,7 +9,7 @@
 #include <typeinfo>
 
 #include "moho/ai/EAiAttackerEvent.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -24,16 +24,16 @@ namespace
   // singleton (self-registering via `__xc_a`; see EAiAttackerEventTypeInfo.h
   // for the real-ctor/atexit-target evidence).
   /**
-   * Confirmed via raw asm: default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EAiAttackerEvent,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
    */
-  gpg::PrimitiveSerHelper<moho::EAiAttackerEvent, int> gEAiAttackerEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EAiAttackerEvent, int> gEAiAttackerEventPrimitiveSerializer;
 } // namespace
 
 EAiAttackerEventTypeInfo::EAiAttackerEventTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(EAiAttackerEvent), this);
+  scfa::PreRegisterRType(typeid(EAiAttackerEvent), this);
 }
 
 EAiAttackerEventTypeInfo::~EAiAttackerEventTypeInfo() = default;
@@ -63,7 +63,7 @@ void EAiAttackerEventTypeInfo::AddEnums()
 void EAiAttackerEventTypeInfo::Init()
 {
   size_ = sizeof(EAiAttackerEvent);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
@@ -77,8 +77,8 @@ void moho::register_EAiAttackerEventTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EAiAttackerEventTypeInfo_eef8ca,
   moho::register_EAiAttackerEventTypeInfo
 )

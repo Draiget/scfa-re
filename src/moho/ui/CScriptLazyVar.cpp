@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 extern "C" const LuaPlus::TObject* luaH_getnum(Table* t, int key);
 
@@ -36,7 +36,7 @@ moho::CScriptLazyVar_float::CScriptLazyVar_float(
       errorStack.TypeError("string");
       errorText = "<non-string>";
     }
-    gpg::Warnf("Error in lazyvar.Create(): %s", errorText);
+    scfa::Warnf("Error in lazyvar.Create(): %s", errorText);
   } else {
     LuaPlus::LuaObject created(state, -1);
     lazyVarObject = created;
@@ -92,7 +92,7 @@ float moho::CScriptLazyVar_float::GetValue(
         errorStack.TypeError("string");
         errorText = "<non-string>";
       }
-      gpg::Warnf("Evaluating LazyVar failed: %s", errorText);
+      scfa::Warnf("Evaluating LazyVar failed: %s", errorText);
       const_cast<LuaPlus::LuaObject&>(lazyVarObject).SetNumber(1, 0.0f);
       lua_settop(rawState, savedTop);
       return 0.0f;
@@ -107,7 +107,7 @@ float moho::CScriptLazyVar_float::GetValue(
   }
 
   const_cast<LuaPlus::LuaObject&>(lazyVarObject).SetNumber(1, 0.0f);
-  gpg::Warnf("LazyVar has non-number value.");
+  scfa::Warnf("LazyVar has non-number value.");
   return 0.0f;
 }
 
@@ -145,7 +145,7 @@ void moho::CScriptLazyVar_float::SetValue(
       errorStack.TypeError("string");
       errorText = "<non-string>";
     }
-    gpg::Warnf("Setting LazyVar value failed: %s", errorText);
+    scfa::Warnf("Setting LazyVar value failed: %s", errorText);
   }
 
   lua_settop(rawState, savedTop);

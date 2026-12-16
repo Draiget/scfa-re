@@ -6,11 +6,11 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/mesh/MeshThumbnail.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Texture;
 }
@@ -60,7 +60,7 @@ namespace moho
       const GeomCamera3& camera,
       const moho::math::Quaternionf& orientation,
       std::uint32_t color,
-      const gpg::Rect2f& outputRect,
+      const scfa::Rect2f& outputRect,
       const std::shared_ptr<ID3DTextureSheet>& outputSheet
     );
 
@@ -74,7 +74,7 @@ namespace moho
       std::uint32_t color,
       const moho::math::Vector3f& viewOffsetHint,
       const std::shared_ptr<ID3DTextureSheet>& outputSheet,
-      const gpg::Rect2f& outputRect
+      const scfa::Rect2f& outputRect
     );
 
     /**
@@ -103,7 +103,7 @@ namespace moho
     std::uint8_t mRenderResourcesInitialized; // +0x04
     std::uint8_t mPad05_07[0x03]{};
     /** The read-back copy of the colour target, 512 x 512 (EnsureTargets). */
-    std::shared_ptr<gpg::gal::Texture> mThumbnailTexture;   // +0x08
+    std::shared_ptr<scfa::gal::Texture> mThumbnailTexture;  // +0x08
     std::shared_ptr<ID3DRenderTarget> mColorTarget;         // +0x10
     std::shared_ptr<ID3DDepthStencil> mDepthStencil;        // +0x18
     std::uint32_t mNextRequestId;                           // +0x20
@@ -120,12 +120,12 @@ namespace moho
     std::uint32_t color,
     const moho::math::Vector3f& viewOffsetHint,
     std::shared_ptr<ID3DTextureSheet> outputSheet,
-    const gpg::Rect2f& outputRect
+    const scfa::Rect2f& outputRect
   );
 
   SCFA_LAYOUT_ASSERT(
-    sizeof(std::shared_ptr<gpg::gal::Texture>) == 0x08,
-    "boost::shared_ptr<gpg::gal::Texture> size must be 0x08"
+    sizeof(std::shared_ptr<scfa::gal::Texture>) == 0x08,
+    "boost::shared_ptr<scfa::gal::Texture> size must be 0x08"
   );
   SCFA_LAYOUT_ASSERT(
     sizeof(std::shared_ptr<ID3DRenderTarget>) == 0x08,

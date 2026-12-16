@@ -7,21 +7,21 @@
 #include "moho/entity/Entity.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using TypeInfo = moho::UnitTypeInfo;
 
-  gpg::RType* gEntityType = nullptr;
-  gpg::RType* gIUnitType = nullptr;
+  scfa::RType* gEntityType = nullptr;
+  scfa::RType* gIUnitType = nullptr;
 
   void ResetTypeInfoVectors(
     TypeInfo& typeInfo
   ) noexcept
   {
-    typeInfo.fields_ = fa::vector<gpg::RField>{};
-    typeInfo.bases_ = fa::vector<gpg::RField>{};
+    typeInfo.fields_ = fa::vector<scfa::RField>{};
+    typeInfo.bases_ = fa::vector<scfa::RField>{};
   }
 
   [[nodiscard]] TypeInfo& AcquireUnitTypeInfo()
@@ -48,9 +48,9 @@ namespace moho
    * descriptor for later startup initialization.
    */
   UnitTypeInfo::UnitTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(Unit), this);
+    scfa::PreRegisterRType(typeid(Unit), this);
   }
 
   /**
@@ -77,7 +77,7 @@ namespace moho
   {
     size_ = sizeof(Unit);
     AddBase_Entity(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Version(1);
     AddBase_IUnit(this);
     Finish();
@@ -87,32 +87,32 @@ namespace moho
    * Adds `Entity` as a reflected base at offset `8`.
    */
   void UnitTypeInfo::AddBase_Entity(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* baseType = gEntityType;
+    scfa::RType* baseType = gEntityType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(Entity));
+      baseType = scfa::LookupRType(typeid(Entity));
       gEntityType = baseType;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<Unit, Entity>());
+    scfa::AddReflectedBaseType(typeInfo, baseType, scfa::BaseSubobjectOffset<Unit, Entity>());
   }
 
   /**
    * Adds `IUnit` as a reflected base at offset `0`.
    */
   void UnitTypeInfo::AddBase_IUnit(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* baseType = gIUnitType;
+    scfa::RType* baseType = gIUnitType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(IUnit));
+      baseType = scfa::LookupRType(typeid(IUnit));
       gIUnitType = baseType;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
@@ -125,8 +125,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_UnitTypeInfo_fd4ea3,
   moho::register_UnitTypeInfo
 )

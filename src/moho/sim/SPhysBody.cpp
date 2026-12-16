@@ -8,15 +8,15 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/math/MathReflection.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/render/camera/VTransform.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -30,7 +30,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SPhysBody::sType = nullptr;
+  scfa::RType* SPhysBody::sType = nullptr;
 
   /**
    * Writes one `VTransform` view from body state by copying orientation and backing out world position from rotated
@@ -59,13 +59,13 @@ namespace moho
    * Returns cached reflected type metadata for `SPhysBody`, resolving it
    * through RTTI lookup on first use.
    */
-  gpg::RType* SPhysBody::StaticGetClass()
+  scfa::RType* SPhysBody::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(SPhysBody));
+      sType = scfa::LookupRType(typeid(SPhysBody));
     }
 
-    GPG_ASSERT(sType != nullptr);
+    SCFA_ASSERT(sType != nullptr);
     return sType;
   }
 
@@ -339,9 +339,9 @@ namespace moho
   }
 
   SPhysBodyTypeInfo::SPhysBodyTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SPhysBody), this);
+    scfa::PreRegisterRType(typeid(SPhysBody), this);
   }
 
   /**
@@ -352,7 +352,7 @@ namespace moho
     SPhysBodyTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   SPhysBodyTypeInfo::~SPhysBodyTypeInfo()
@@ -368,7 +368,7 @@ namespace moho
   void SPhysBodyTypeInfo::Init()
   {
     size_ = sizeof(SPhysBody);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -392,8 +392,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SPhysBodyTypeInfo_dc3862,
   moho::register_SPhysBodyTypeInfo
 )
@@ -401,35 +401,35 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void SPhysBody::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     SPhysConstants* constants = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&constants, &owner);
     SPhysBody* const body = new SPhysBody();
     (void)InitializeSPhysBodyDefaults(body, constants);
-    result.SetUnowned(gpg::MakeRRef(body), 0u);
+    result.SetUnowned(scfa::MakeRRef(body), 0u);
   }
 
   void SPhysBody::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mConstants, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mConstants, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     result.SetUnowned(0u);
   }
 
-  struct SPhysBodySaveConstruct : gpg::SerSaveConstructHelper<SPhysBody>
+  struct SPhysBodySaveConstruct : scfa::SerSaveConstructHelper<SPhysBody>
   {};
 
-  struct SPhysBodyConstruct : gpg::SerConstructHelper<SPhysBody>
+  struct SPhysBodyConstruct : scfa::SerConstructHelper<SPhysBody>
   {};
 } // namespace moho
 
@@ -443,45 +443,45 @@ namespace
 namespace moho
 {
   void SPhysBody::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->ReadFloat(&mMass);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mInvInertiaTensor, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCollisionOffset, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mInvInertiaTensor, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCollisionOffset, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &mOrientation, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mVelocity, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
   }
 
   void SPhysBody::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->WriteFloat(mMass);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mInvInertiaTensor, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCollisionOffset, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mInvInertiaTensor, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCollisionOffset, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &mOrientation, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mVelocity, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mWorldImpulse, nullOwner);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct SPhysBodySerializer : gpg::SerSaveLoadHelper<SPhysBody>
+  struct SPhysBodySerializer : scfa::SerSaveLoadHelper<SPhysBody>
   {};
 } // namespace moho
 

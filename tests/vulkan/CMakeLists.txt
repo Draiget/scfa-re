@@ -11,7 +11,7 @@ set_tests_properties(vulkan_limits PROPERTIES LABELS "Vulkan" TIMEOUT 120)
 # The allocator is compiled directly, without the engine or a Vulkan driver.
 add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL
   MemoryAllocatorTests.cpp
-  ${CMAKE_CURRENT_LIST_DIR}/../../src/gpg/gal/backends/vulkan/VulkanMemoryAllocator.cpp)
+  ${CMAKE_CURRENT_LIST_DIR}/../../src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp)
 target_include_directories(scfa_vulkan_allocator_tests PRIVATE
   ${CMAKE_CURRENT_LIST_DIR}/../../src
   ${SCFA_DEPENDENCIES_DIR}/vulkan/include)

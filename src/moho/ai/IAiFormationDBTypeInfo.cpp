@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiFormationDB.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -26,7 +26,7 @@ namespace
  */
 IAiFormationDBTypeInfo::IAiFormationDBTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(IAiFormationDB), this);
+  scfa::PreRegisterRType(typeid(IAiFormationDB), this);
 }
 
 IAiFormationDBTypeInfo::~IAiFormationDBTypeInfo() = default;
@@ -39,7 +39,7 @@ const char* IAiFormationDBTypeInfo::GetName() const
 void IAiFormationDBTypeInfo::Init()
 {
   size_ = sizeof(IAiFormationDB);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -66,8 +66,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiFormationDBTypeInfo_86cce9,
   moho::register_IAiFormationDBTypeInfo
 )

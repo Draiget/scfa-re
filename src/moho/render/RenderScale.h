@@ -6,9 +6,9 @@
 #include <vector>
 
 #include <memory>
-#include "gpg/gal/backends/common/RenderScale.h"
+#include "scfa/gal/backends/common/RenderScale.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
 }
@@ -56,8 +56,8 @@ namespace moho
     std::shared_ptr<CD3DDepthStencil> savedViewportDepth;
     struct View
     {
-      gpg::gal::RenderScaleRect source; ///< texels of the scaled colour target
-      gpg::gal::RenderScaleRect dest;   ///< pixels of the back buffer
+      scfa::gal::RenderScaleRect source; ///< texels of the scaled colour target
+      scfa::gal::RenderScaleRect dest;   ///< pixels of the back buffer
     };
     std::vector<View> views;
   };
@@ -83,7 +83,7 @@ namespace moho
 
   // Turns a view's rectangle in the window (x, y, width, height) into the rectangle of the scaled targets the world is
   // drawn into, and remembers the pair for the upscale. Idempotent for a rectangle already seen.
-  [[nodiscard]] gpg::gal::RenderScaleRect
+  [[nodiscard]] scfa::gal::RenderScaleRect
   REN_ScaledViewRect(ScaledWorldFrame& frame, int x, int y, int width, int height);
 
   // Puts the scaled targets back into the engine's lanes after REN_SuspendScaledWorld, without clearing them (the next
@@ -108,7 +108,7 @@ namespace moho
 
   // Draws every view recorded since the last call (scaled rectangle -> back buffer: upscale and, when `sharpness` > 0,
   // sharpen) and forgets them. Run after REN_EndScaledWorld.
-  void REN_ResolveScaledWorld(ScaledWorldFrame& frame, gpg::gal::Device& device, float sharpness);
+  void REN_ResolveScaledWorld(ScaledWorldFrame& frame, scfa::gal::Device& device, float sharpness);
 
   // Frees every scaled target (a device reset or exit).
   void REN_ReleaseRenderScale();

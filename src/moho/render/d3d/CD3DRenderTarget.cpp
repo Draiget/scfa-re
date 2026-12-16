@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DRenderTarget.h"
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/Error.hpp"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/Error.hpp"
 
 namespace moho
 {
@@ -19,7 +19,7 @@ namespace moho
   {}
 
   /**
-   * CD3DDevice *,boost::shared_ptr<gpg::gal::RenderTarget> Initializes intrusive-list links, stores owner lane, and
+   * CD3DDevice *,boost::shared_ptr<scfa::gal::RenderTarget> Initializes intrusive-list links, stores owner lane, and
    * captures one incoming render-surface ownership handle.
    */
   CD3DRenderTarget::CD3DRenderTarget(
@@ -50,7 +50,7 @@ namespace moho
   }
 
   /**
-   * boost::shared_ptr<gpg::gal::RenderTarget> &
+   * boost::shared_ptr<scfa::gal::RenderTarget> &
    *
    * Copies retained render-surface ownership into caller storage.
    */
@@ -71,15 +71,15 @@ namespace moho
   }
 
   /**
-   * Recreates the surface from the retained context through `gpg::gal::RenderTarget::Create`. A device error is fatal:
-   * the handler hands the error's file, line and text to `gpg::Die`.
+   * Recreates the surface from the retained context through `scfa::gal::RenderTarget::Create`. A device error is fatal:
+   * the handler hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DRenderTarget::RecreateFromContext()
   {
     try {
-      mSurface = gpg::gal::RenderTarget::Create(mRenderTargetContext);
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+      mSurface = scfa::gal::RenderTarget::Create(mRenderTargetContext);
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }

@@ -7,7 +7,7 @@
 
 #include "CNetDatagramSocketImpl.h"
 #include "Common.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 using namespace moho;
 
 /**
@@ -35,14 +35,14 @@ INetDatagramSocket* moho::NET_OpenDatagramSocket(
 
   const platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (sock == platform::net::kInvalidSocket) {
-    gpg::Logf("NET_OpenDatagramSocket: socket() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_OpenDatagramSocket: socket() failed: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
 
   {
     const int on = 1; // a BOOL TRUE
     if (platform::net::SetOption(sock, SOL_SOCKET, SO_BROADCAST, &on, sizeof(on)) == platform::net::kSocketError) {
-      gpg::Logf("NET_OpenDatagramSocket: setsockopt(SO_BROADCAST) failed : %s", NET_GetWinsockErrorString());
+      scfa::Logf("NET_OpenDatagramSocket: setsockopt(SO_BROADCAST) failed : %s", NET_GetWinsockErrorString());
       platform::net::CloseSocket(sock);
       return nullptr;
     }
@@ -50,7 +50,7 @@ INetDatagramSocket* moho::NET_OpenDatagramSocket(
 
   {
     if (platform::net::SetNonBlocking(sock) == platform::net::kSocketError) {
-      gpg::Logf("NET_OpenDatagramSocket: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("NET_OpenDatagramSocket: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
       platform::net::CloseSocket(sock);
       return nullptr;
     }
@@ -61,7 +61,7 @@ INetDatagramSocket* moho::NET_OpenDatagramSocket(
   name.sin_port = htons(port);
   name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
-    gpg::Logf("NET_OpenDatagramSocket: bind() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_OpenDatagramSocket: bind() failed: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }

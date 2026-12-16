@@ -8,7 +8,7 @@
 
 #include "moho/audio/AudioReflectionHelpers.h"
 #include "moho/audio/HSound.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,9 +24,9 @@ namespace
 namespace moho
 {
   HSoundTypeInfo::HSoundTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(HSound), this);
+    scfa::PreRegisterRType(typeid(HSound), this);
   }
 
   HSoundTypeInfo::~HSoundTypeInfo() = default;
@@ -40,12 +40,12 @@ namespace moho
   {
     size_ = sizeof(HSound);
     AddBase_CScriptEvent(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void HSoundTypeInfo::AddBase_CScriptEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     audio_reflection::AddBase(typeInfo, audio_reflection::ResolveCScriptEventType());
@@ -71,8 +71,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_HSoundTypeInfo_6cd9a3,
   moho::register_HSoundTypeInfo
 )

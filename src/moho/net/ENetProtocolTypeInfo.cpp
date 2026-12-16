@@ -9,7 +9,7 @@
 #include <typeinfo>
 
 #include "moho/net/NetTransportEnums.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,9 +24,9 @@ namespace
 namespace moho
 {
   ENetProtocolTypeInfo::ENetProtocolTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(ENetProtocolType), this);
+    scfa::PreRegisterRType(typeid(ENetProtocolType), this);
   }
 
   ENetProtocolTypeInfo::~ENetProtocolTypeInfo() = default;
@@ -39,7 +39,7 @@ namespace moho
   void ENetProtocolTypeInfo::Init()
   {
     size_ = sizeof(ENetProtocolType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -72,8 +72,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ENetProtocolTypeInfo_691d12,
   moho::register_ENetProtocolTypeInfo
 )

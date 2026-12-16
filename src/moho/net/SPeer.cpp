@@ -6,7 +6,7 @@
 
 #include "CMessageStream.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "lua/LuaObject.h"
 
@@ -47,7 +47,7 @@ namespace moho
   fa::string SPeer::ToString() const
   {
     const auto hostname = NET_GetHostName(address);
-    return gpg::STR_Printf("\"%s\" [%s:%d, uid=%d]", playerName.c_str(), hostname.c_str(), port, uid);
+    return scfa::STR_Printf("\"%s\" [%s:%d, uid=%d]", playerName.c_str(), hostname.c_str(), port, uid);
   }
 
   /**
@@ -96,7 +96,7 @@ namespace moho
   {
     const auto connectionStr = connection->ToString();
     const auto peerStr = ToString();
-    gpg::Logf("LOBBY: sending info on peer %s to %s", peerStr.c_str(), connectionStr.c_str());
+    scfa::Logf("LOBBY: sending info on peer %s to %s", peerStr.c_str(), connectionStr.c_str());
 
     CMessage msg(EMatchLobbyMsg::LOBMSG_NewPeer);
     CMessageStream stream(msg, CMessageStream::Access::kReadWrite);

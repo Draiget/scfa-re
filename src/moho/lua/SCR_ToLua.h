@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/SPointVector.h"
 #include "moho/math/Quaternion.h"
@@ -19,14 +19,14 @@ namespace moho
    * `x0`,`y0`,`x1`,`y1`.
    */
   template <>
-  LuaPlus::LuaObject SCR_ToLua<gpg::Rect2<float>>(LuaPlus::LuaState* state, const gpg::Rect2<float>& value);
+  LuaPlus::LuaObject SCR_ToLua<scfa::Rect2<float>>(LuaPlus::LuaState* state, const scfa::Rect2<float>& value);
 
   /**
    * Converts one `Rect2i` payload into a Lua hash table with keys
    * `x0`,`y0`,`x1`,`y1`.
    */
   template <>
-  LuaPlus::LuaObject SCR_ToLua<gpg::Rect2<int>>(LuaPlus::LuaState* state, const gpg::Rect2<int>& value);
+  LuaPlus::LuaObject SCR_ToLua<scfa::Rect2<int>>(LuaPlus::LuaState* state, const scfa::Rect2<int>& value);
 
   /**
    * Converts one `SPointVector` payload into a Lua hash table with keys

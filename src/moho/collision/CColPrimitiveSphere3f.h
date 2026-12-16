@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/math/Sphere3.h"
 
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Owns reflected metadata for `CColPrimitive<moho::math::Sphere3<float>>`.
    */
-  class DColPrimSphereTypeInfo final : public gpg::RType
+  class DColPrimSphereTypeInfo final : public scfa::RType
   {
   public:
     ~DColPrimSphereTypeInfo() override;
@@ -33,7 +33,7 @@ namespace moho
     /**
      * Registers `CColPrimitiveBase` as this type's reflected base at offset 0.
      */
-    static void AddBase_CColPrimitiveBase(gpg::RType* typeInfo);
+    static void AddBase_CColPrimitiveBase(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(DColPrimSphereTypeInfo) == 0x64, "DColPrimSphereTypeInfo size must be 0x64");

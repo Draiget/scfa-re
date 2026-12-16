@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -16,9 +16,9 @@ namespace moho
   /**
    * Multi-inheritance layout:
    * - +0x00 IConOutputHandler
-   * - +0x0C gpg::RObject
+   * - +0x0C scfa::RObject
    */
-  class CLuaConOutputHandler final : public IConOutputHandler, public gpg::RObject
+  class CLuaConOutputHandler final : public IConOutputHandler, public scfa::RObject
   {
   public:
     /**
@@ -29,9 +29,9 @@ namespace moho
     ~CLuaConOutputHandler() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Forwards one console line into stored Lua callback.
@@ -39,15 +39,15 @@ namespace moho
     void Handle(const char* text) override;
 
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Returns the reflection descriptor for `CLuaConOutputHandler*`, resolving
      * it into `sPointerType` on first use.
      */
     [[nodiscard]]
-    static gpg::RType* GetPointerType();
+    static scfa::RType* GetPointerType();
 
     LuaPlus::LuaFunction<void> mCallback; // +0x10
   };
@@ -74,7 +74,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  class CLuaConOutputHandlerTypeInfo : public gpg::RType
+  class CLuaConOutputHandlerTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -91,9 +91,9 @@ namespace moho
 
   private:
     /**
-     * Registers `gpg::RObject` as base class at offset `+0x0C`.
+     * Registers `scfa::RObject` as base class at offset `+0x0C`.
      */
-    static void AddBaseRObject(gpg::RType* typeInfo);
+    static void AddBaseRObject(scfa::RType* typeInfo);
   };
 
   using AddConsoleOutputReciever_LuaFuncDef = ::moho::CScrLuaBinder;

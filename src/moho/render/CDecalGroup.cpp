@@ -5,8 +5,8 @@
 #include <algorithm>
 #include <cstring>
 
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
 #include "moho/render/CWldTerrainDecal.h"
 
 namespace moho
@@ -106,7 +106,7 @@ namespace moho
   }
 
   void CDecalGroup::WriteToStream(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     writer.Write(mIndex);
@@ -181,7 +181,7 @@ namespace moho
    * reads the group index, name, decal count.
    */
   void CDecalGroup::ReadFromStream(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const int version
   )
   {

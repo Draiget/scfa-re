@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitFireAtTask;
 
-  class CUnitFireAtTaskTypeInfo final : public gpg::RType
+  class CUnitFireAtTaskTypeInfo final : public scfa::RType
   {
   public:
     CUnitFireAtTaskTypeInfo();
@@ -21,15 +21,15 @@ namespace moho
 
     void Init() override;
 
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one fire-at-task runtime lane in caller storage and
      * returns typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 

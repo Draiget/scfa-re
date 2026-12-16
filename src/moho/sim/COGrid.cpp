@@ -4,7 +4,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/path/PathAhead.h"
 #include "moho/math/AxisAlignedBounds.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/sim/COGrid.h"
 
 #include <utility>
@@ -23,9 +23,9 @@
 
 #include "legacy/math/X87Math.h"
 #include "moho/containers/SCoordsVec2.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/containers/BVIntSet.h"
@@ -41,7 +41,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/sim/GridTraversalLine.h"
 #include "moho/sim/SimThreadRole.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -255,7 +255,7 @@ namespace
    */
   std::int32_t MarchLineAndGatherCollisionSpans(
     moho::EntityOccupationManager& manager,
-    gpg::core::FastVectorInline<moho::CollisionShapeBase*>& outSpans,
+    scfa::core::FastVectorInline<moho::CollisionShapeBase*>& outSpans,
     const moho::math::Vector3f& lineStart,
     const moho::math::Vector3f& lineEnd
   )
@@ -323,11 +323,11 @@ namespace
 
   /// Here the shapes go into a vector of their own, and the owners into the
   /// caller's.
-  using GatheredShapes = gpg::core::FastVectorN<moho::CollisionShapeBase*, 20>;
+  using GatheredShapes = scfa::core::FastVectorN<moho::CollisionShapeBase*, 20>;
 
   std::int32_t CopyGatheredOwners(
     const GatheredShapes& shapes,
-    gpg::core::FastVectorInline<moho::Entity*>& outEntities
+    scfa::core::FastVectorInline<moho::Entity*>& outEntities
   )
   {
     outEntities.ResetStorageToInline();
@@ -343,7 +343,7 @@ namespace
    */
   std::int32_t GatherUnmarkedEntitiesInLine(
     moho::EntityOccupationManager& manager,
-    gpg::core::FastVectorInline<moho::Entity*>& outEntities,
+    scfa::core::FastVectorInline<moho::Entity*>& outEntities,
     const moho::math::Vector3f& lineStart,
     const moho::math::Vector3f& lineEnd
   )
@@ -513,7 +513,7 @@ namespace moho
    * Marks `mOccupation` set over `rect` by filling the rectangle extents.
    */
   void COGrid::OccupyRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     mOccupation.FillRect(rect, true);
@@ -523,7 +523,7 @@ namespace moho
    * Clears `mOccupation` bits over `rect`.
    */
   void COGrid::VacateRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     mOccupation.FillRect(rect, false);
@@ -533,7 +533,7 @@ namespace moho
    * Returns whether any `mOccupation` bit over `rect` is set.
    */
   bool COGrid::IsRectOccupied(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   ) const
   {
     return mOccupation.GetRectOr(rect.x0, rect.z0, rect.x1 - rect.x0, rect.z1 - rect.z0, true);
@@ -643,7 +643,7 @@ namespace moho
   }
 
   void EntityOccupationManager::SaveBucketOrder(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const EntityDB& entities
   ) const
   {
@@ -684,7 +684,7 @@ namespace moho
   }
 
   void EntityOccupationManager::LoadBucketOrder(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const EntityDB& entities
   )
   {
@@ -713,7 +713,7 @@ namespace moho
 
       const auto found = entities.mAllUnits.find(id);
       if (found == entities.mAllUnits.end() || found->second == nullptr) {
-        throw gpg::SerializationError("Keyframe: an entity with a saved grid rect was not loaded");
+        throw scfa::SerializationError("Keyframe: an entity with a saved grid rect was not loaded");
       }
       static_cast<CollisionDBRect&>(*static_cast<CollisionShape<Entity>*>(found->second)) = rect;
     }
@@ -726,7 +726,7 @@ namespace moho
           break;
         }
         if (bucket > mLastIndex) {
-          throw gpg::SerializationError("Keyframe: a saved grid bucket is out of range");
+          throw scfa::SerializationError("Keyframe: a saved grid bucket is out of range");
         }
 
         int count = 0;
@@ -739,7 +739,7 @@ namespace moho
 
           const auto found = entities.mAllUnits.find(id);
           if (found == entities.mAllUnits.end() || found->second == nullptr) {
-            throw gpg::SerializationError("Keyframe: an entity in a saved grid bucket was not loaded");
+            throw scfa::SerializationError("Keyframe: an entity in a saved grid bucket was not loaded");
           }
 
           EntityCollisionCellNode* const node = mFreeNodeHead;
@@ -988,7 +988,7 @@ namespace moho
 
   int GatherUnmarkedInRect(
     EntityOccupationManager& manager,
-    gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
+    scfa::core::FastVectorInline<CollisionShapeBase*>& outSpans,
     const CollisionDBRect& rect,
     const EEntityType flags,
     const std::uint64_t skipArmies = 0u
@@ -1148,7 +1148,7 @@ namespace moho
   }
 
   int EntityOccupationManager::GatherUnmarkedUnitsInRect(
-    gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
+    scfa::core::FastVectorInline<CollisionShapeBase*>& outSpans,
     const CollisionDBRect& rect,
     const EEntityType flags,
     const std::uint64_t skipArmies
@@ -1158,7 +1158,7 @@ namespace moho
   }
 
   int EntityOccupationManager::GatherUnmarkedEntities(
-    gpg::core::FastVectorInline<Entity*>& outEntities,
+    scfa::core::FastVectorInline<Entity*>& outEntities,
     const CollisionDBRect& rect,
     const EEntityType flags,
     const std::uint64_t skipArmies
@@ -1170,9 +1170,9 @@ namespace moho
   }
 
   COGridTypeInfo::COGridTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(COGrid), this);
+    scfa::PreRegisterRType(typeid(COGrid), this);
   }
 
   COGridTypeInfo::~COGridTypeInfo() = default;
@@ -1185,7 +1185,7 @@ namespace moho
   void COGridTypeInfo::Init()
   {
     size_ = sizeof(COGrid);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -1208,7 +1208,7 @@ namespace moho
    */
   void COGrid::ExecuteOccupy(
     const EOccupancyCaps caps,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     const std::uint8_t capsBits = std::to_underlying(caps);
@@ -1230,7 +1230,7 @@ namespace moho
    */
   void COGrid::ReleaseOccupy(
     const EOccupancyCaps caps,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     const std::uint8_t capsBits = std::to_underlying(caps);
@@ -1252,14 +1252,14 @@ namespace moho
      * The footprint's cells at `origin`: (x, z, x + mSizeX, z + mSizeZ), from
      * the 16-bit origin words and the footprint's two size bytes.
      */
-    [[nodiscard]] gpg::Rect2i FootprintRectAt(
+    [[nodiscard]] scfa::Rect2i FootprintRectAt(
       const SOCellPos& origin,
       const SFootprint& footprint
     ) noexcept
     {
       const int x0 = origin.x;
       const int z0 = origin.z;
-      return gpg::Rect2i{x0, z0, x0 + footprint.mSizeX, z0 + footprint.mSizeZ};
+      return scfa::Rect2i{x0, z0, x0 + footprint.mSizeX, z0 + footprint.mSizeZ};
     }
   } // namespace
 
@@ -1292,7 +1292,7 @@ namespace moho
   int COGrid::GatherUnmarkedEntities(
     const moho::math::AxisAlignedBox3f& bounds,
     const EEntityType flags,
-    gpg::core::FastVectorInline<Entity*>& outEntities
+    scfa::core::FastVectorInline<Entity*>& outEntities
   )
   {
     CollisionDBRect rect{};
@@ -1339,10 +1339,10 @@ namespace moho
     template <class T, std::size_t LargeCapacity, std::size_t BinaryCapacity>
     struct GatherScratch
     {
-      gpg::core::FastVectorN<T, LargeCapacity> large{};
-      gpg::core::FastVectorN<T, BinaryCapacity> binary{};
+      scfa::core::FastVectorN<T, LargeCapacity> large{};
+      scfa::core::FastVectorN<T, BinaryCapacity> binary{};
 
-      [[nodiscard]] gpg::core::FastVectorInline<T>& Get() noexcept
+      [[nodiscard]] scfa::core::FastVectorInline<T>& Get() noexcept
       {
         if (sim_GatherLargeBuffers) {
           return large;
@@ -1421,7 +1421,7 @@ namespace moho
    * overlap, then appends primitive `CollideBox` hits to `outCollisions`.
    */
   void COGrid::CollectEntitiesInBox(
-    gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
+    scfa::core::FastVectorN<CollisionResult, 10>& outCollisions,
     const EEntityType flags,
     const moho::math::Box3f& box
   )
@@ -1429,7 +1429,7 @@ namespace moho
     const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(box);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-    gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
+    scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
     const int gatheredCount = GatherUnmarkedEntities(queryBounds, flags, gatheredEntities);
 
     outCollisions.ResetStorageToInline();
@@ -1644,7 +1644,7 @@ namespace moho
   }
 
   void COGrid::CollectPatrolCandidates(
-    gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
+    scfa::core::FastVectorN<CollisionResult, 10>& outCollisions,
     const moho::math::Box3f& box,
     const void* const owner
   )
@@ -1654,7 +1654,7 @@ namespace moho
     SPatrolCandidateStats& stats = gPatrolCandidateStats;
     ++stats.mCalls;
     if (sim_PatrolCandidatesCheck && (stats.mCalls & 0xFFFFu) == 0u) {
-      gpg::Logf(
+      scfa::Logf(
         "PATROLCAND stats calls=%llu kept=%llu rebuilt=%llu full=%llu checked=%llu mismatches=%llu unitsGathered=%llu "
         "propsKept=%llu fullHits=%llu",
         static_cast<unsigned long long>(stats.mCalls),
@@ -1692,9 +1692,9 @@ namespace moho
 
     // The units, gathered and tested as CollectEntitiesInBox does (units come before props within a cell, so the
     // unit-only gather keeps their relative order); each with the walk position of its first cell.
-    const auto keptAnswer = [&](gpg::core::FastVectorN<CollisionResult, 10>& out) {
+    const auto keptAnswer = [&](scfa::core::FastVectorN<CollisionResult, 10>& out) {
       GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-      gpg::core::FastVectorInline<Entity*>& units = gatherScratch.Get();
+      scfa::core::FastVectorInline<Entity*>& units = gatherScratch.Get();
       const int unitCount = GatherUnmarkedEntities(queryBounds, ENTITYTYPE_Unit, units);
       stats.mUnitsGathered += static_cast<std::uint64_t>(unitCount);
       stats.mPropsKept += kept.mProps.size();
@@ -1745,7 +1745,7 @@ namespace moho
     stats.mFullHits += static_cast<std::uint64_t>(outCollisions.end() - outCollisions.begin());
     if (holds) {
       ++stats.mChecked;
-      gpg::core::FastVectorN<CollisionResult, 10> fast;
+      scfa::core::FastVectorN<CollisionResult, 10> fast;
       const bool answered = keptAnswer(fast);
       bool same = answered && (fast.end() - fast.begin()) == (outCollisions.end() - outCollisions.begin());
       for (std::ptrdiff_t i = 0; same && i < (fast.end() - fast.begin()); ++i) {
@@ -1753,7 +1753,7 @@ namespace moho
       }
       if (answered && !same) {
         ++stats.mMismatches;
-        gpg::Logf(
+        scfa::Logf(
           "PATROLCAND mismatch: kept %d full %d",
           static_cast<int>(fast.end() - fast.begin()),
           static_cast<int>(outCollisions.end() - outCollisions.begin())
@@ -1795,11 +1795,11 @@ namespace moho
   void GatherUnmarkedUnitsInBox(
     COGrid& grid,
     const moho::math::AxisAlignedBox3f& box,
-    gpg::core::FastVectorInline<CollisionResult>& into
+    scfa::core::FastVectorInline<CollisionResult>& into
   )
   {
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-    gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
+    scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
     const int gatheredCount = grid.GatherUnmarkedEntities(box, ENTITYTYPE_Unit, gatheredEntities);
 
     into.ResetStorageToInline();
@@ -1843,7 +1843,7 @@ namespace moho
     box.Max.z = static_cast<float>(cellPos.z + maxSpan);
 
     GatherScratch<CollisionResult, kUnitBlockedInlineCapacity, 10> nearbyScratch{};
-    gpg::core::FastVectorInline<CollisionResult>& nearbyUnits = nearbyScratch.Get();
+    scfa::core::FastVectorInline<CollisionResult>& nearbyUnits = nearbyScratch.Get();
     GatherUnmarkedUnitsInBox(grid, box, nearbyUnits);
     if (nearbyUnits.empty()) {
       return false; // the loop below would not run; skip building the query box
@@ -1979,7 +1979,7 @@ namespace moho
     if (sim_SweptProbeEarlyOut) {
       const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromOrientedBox(sweptBox);
       GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-      gpg::core::FastVectorInline<Entity*>& gathered = gatherScratch.Get();
+      scfa::core::FastVectorInline<Entity*>& gathered = gatherScratch.Get();
       const int gatheredCount = grid.GatherUnmarkedEntities(queryBounds, ENTITYTYPE_Unit, gathered);
       CollisionResult collisionResult{};
       for (int index = 0; index < gatheredCount; ++index) {
@@ -2006,7 +2006,7 @@ namespace moho
       return false;
     }
 
-    gpg::core::FastVectorN<CollisionResult, 10> hits{};
+    scfa::core::FastVectorN<CollisionResult, 10> hits{};
     grid.CollectEntitiesInBox(hits, ENTITYTYPE_Unit, sweptBox);
 
     for (const CollisionResult& hit : hits) {
@@ -2062,7 +2062,7 @@ namespace moho
    * For larger radii, first accepts entities whose cached bounds overlap a reduced inner box (0.707r).
    */
   void COGrid::ForAllEntitiesIterator(
-    gpg::core::FastVectorInline<CollisionResult>& outCollisions,
+    scfa::core::FastVectorInline<CollisionResult>& outCollisions,
     const EEntityType flags,
     const moho::math::Sphere3f& sphere
   )
@@ -2070,7 +2070,7 @@ namespace moho
     const moho::math::AxisAlignedBox3f queryBounds = BuildAxisAlignedBoundsFromSphere(sphere);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-    gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
+    scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
     const int gatheredCount = GatherUnmarkedEntities(queryBounds, flags, gatheredEntities);
 
     outCollisions.ResetStorageToInline();
@@ -2128,13 +2128,13 @@ namespace moho
   }
 
   void COGrid::GetEntityCollisionsInLine(
-    gpg::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
+    scfa::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
     const moho::math::Vector3f& lineStart,
     const moho::math::Vector3f& lineEnd
   )
   {
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-    gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
+    scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
     const std::int32_t gatheredCount =
       GatherUnmarkedEntitiesInLine(mEntityOccupationManager, gatheredEntities, lineStart, lineEnd);
 
@@ -2176,12 +2176,12 @@ namespace moho
   }
 
   /**
-   * Quantizes a world-space `gpg::Rect2f` into a 16-bit cell-space `CollisionDBRect` by right-shifting each corner by 2
-   * (4-world-unit cells: `kWorldToCollisionCellShift`), clamping the start corners into `[0, 0xFFFF]`.
+   * Quantizes a world-space `scfa::Rect2f` into a 16-bit cell-space `CollisionDBRect` by right-shifting each corner by
+   * 2 (4-world-unit cells: `kWorldToCollisionCellShift`), clamping the start corners into `[0, 0xFFFF]`.
    */
   CollisionDBRect* func_Rect2fToInt16(
     CollisionDBRect* const out,
-    const gpg::Rect2f& rect
+    const scfa::Rect2f& rect
   )
   {
     constexpr int kCollisionCellMaxValue = 0xFFFF;
@@ -2256,7 +2256,7 @@ namespace moho
    * unit", not "rect is free".
    */
   bool COGrid_RectHasBlockingUnit(
-    const gpg::Rect2f& rect,
+    const scfa::Rect2f& rect,
     COGrid& grid
   )
   {
@@ -2264,7 +2264,7 @@ namespace moho
     (void)func_Rect2fToInt16(&cellRect, rect);
 
     GatherScratch<CollisionShapeBase*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-    gpg::core::FastVectorInline<CollisionShapeBase*>& gatheredSpans = gatherScratch.Get();
+    scfa::core::FastVectorInline<CollisionShapeBase*>& gatheredSpans = gatherScratch.Get();
     (void)grid.mEntityOccupationManager.GatherUnmarkedUnitsInRect(gatheredSpans, cellRect, ENTITYTYPE_Unit);
 
     // Each gathered shape is the `CollisionShape<Entity>` base of its entity.
@@ -2288,7 +2288,7 @@ namespace moho
       const moho::math::Vector3f& unitPosition = ownerUnit->GetPosition();
       const SCoordsVec2 unitPosXZ{unitPosition.x, unitPosition.z};
       const RUnitBlueprint* const unitBlueprint = ownerUnit->GetBlueprint();
-      const gpg::Rect2f unitSkirtRect = unitBlueprint->GetSkirtRect(unitPosXZ);
+      const scfa::Rect2f unitSkirtRect = unitBlueprint->GetSkirtRect(unitPosXZ);
 
       if (
         unitSkirtRect.x1 > rect.x0 && rect.x1 > unitSkirtRect.x0 && unitSkirtRect.z1 > rect.z0 &&
@@ -2306,7 +2306,7 @@ namespace moho
    * `CollisionResult` per hit, `sourceEntity` set).
    */
   void EntitiesAroundPoint(
-    gpg::core::FastVectorN<CollisionResult, 10>& outResults,
+    scfa::core::FastVectorN<CollisionResult, 10>& outResults,
     const float radius,
     COGrid& grid,
     const EEntityType type,
@@ -2327,7 +2327,7 @@ namespace moho
     (void)func_AABoxToRect(&gatherRect, queryBounds);
 
     GatherScratch<Entity*, kGatherInlineCapacity, kGatherBinaryCapacity> gatherScratch{};
-    gpg::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
+    scfa::core::FastVectorInline<Entity*>& gatheredEntities = gatherScratch.Get();
     grid.mEntityOccupationManager.GatherUnmarkedEntities(gatheredEntities, gatherRect, type, skipArmies);
 
     // Release any escaped heap storage and rebind to the inline window before
@@ -2369,8 +2369,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_COGridTypeInfo_dc0e5e,
   moho::register_COGridTypeInfo
 )

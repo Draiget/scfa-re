@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class ISimResourcesTypeInfo : public gpg::RType
+  class ISimResourcesTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -32,7 +32,7 @@ namespace moho
     /**
      * Registers `IResources` as reflection base metadata at offset `0`.
      */
-    static void AddBase_IResources(gpg::RType* typeInfo);
+    static void AddBase_IResources(scfa::RType* typeInfo);
   };
 
   /**

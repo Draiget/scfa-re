@@ -4,7 +4,7 @@
 
 using namespace moho;
 
-gpg::RType* IAiCommandDispatch::sType = nullptr;
+scfa::RType* IAiCommandDispatch::sType = nullptr;
 
 /**
  * Initializes one AI-command-dispatch base object with interface vtable ownership. Neither had a caller, now annotated

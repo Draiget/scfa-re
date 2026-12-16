@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include "CMessageStream.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "legacy/containers/Vector.h"
 
 namespace moho
@@ -42,7 +42,7 @@ namespace moho
 
     virtual void Process(CMessage& msg) = 0;
 
-    virtual void ReceiveChat(gpg::MemBuffer<const char> data) = 0;
+    virtual void ReceiveChat(scfa::MemBuffer<const char> data) = 0;
 
     virtual void GetQueuedBeat(uint32_t& out) = 0;
 

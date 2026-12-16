@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class VertexFormat;
 }
@@ -16,7 +16,7 @@ namespace moho
   class ID3DVertexFormat
   {
   public:
-    using FormatHandle = std::shared_ptr<gpg::gal::VertexFormat>;
+    using FormatHandle = std::shared_ptr<scfa::gal::VertexFormat>;
 
     ID3DVertexFormat();
 

@@ -8,11 +8,11 @@
 #include "moho/entity/Entity.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -27,7 +27,7 @@ namespace moho
      * `CCommandTask` base only the completion flag at +0x30 is written.
      */
     CUnitCarrierRetrieve();
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one retrieve-task from parent dispatch context, copies the tracked-unit set template into the task's
@@ -57,13 +57,13 @@ namespace moho
      * Serializes one retrieve-task payload: base `CCommandTask` state,
      * retrieval-complete flag, and tracked transport-unit set.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Deserializes one retrieve-task payload: base `CCommandTask` state,
      * retrieval-complete flag, and tracked transport-unit set.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
     bool mRetrievalComplete;               // 0x30

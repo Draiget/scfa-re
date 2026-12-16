@@ -7,12 +7,12 @@
 
 #include <memory>
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class RenderTargetContext;
 }
@@ -62,7 +62,7 @@ namespace moho
     /**
      * Preserves one legacy render-target creation lane using a context payload.
      */
-    virtual RenderTargetHandle& Func3(RenderTargetHandle& outTarget, const gpg::gal::RenderTargetContext& context) = 0;
+    virtual RenderTargetHandle& Func3(RenderTargetHandle& outTarget, const scfa::gal::RenderTargetContext& context) = 0;
 
     /**
      * Creates one depth-stencil wrapper from width/height/format.
@@ -171,7 +171,7 @@ namespace moho
     /**
      * Dumps preloaded texture usage lines to a stream.
      */
-    virtual void DumpPreloadedTextures(gpg::Stream* stream) = 0;
+    virtual void DumpPreloadedTextures(scfa::Stream* stream) = 0;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ID3DDeviceResources) == 0x04, "ID3DDeviceResources size must be 0x04");

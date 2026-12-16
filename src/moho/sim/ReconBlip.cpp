@@ -17,9 +17,9 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/animation/CAniActor.h"
@@ -44,7 +44,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -187,9 +187,9 @@ namespace
 
 } // namespace
 
-gpg::RType* SPerArmyReconInfo::sType = nullptr;
-gpg::RType* ReconBlip::sType = nullptr;
-gpg::RType* ReconBlip::sPointerType = nullptr;
+scfa::RType* SPerArmyReconInfo::sType = nullptr;
+scfa::RType* ReconBlip::sType = nullptr;
+scfa::RType* ReconBlip::sPointerType = nullptr;
 
 namespace
 {
@@ -197,18 +197,18 @@ namespace
    * Constructs the `RPointerType<ReconBlip>` descriptor once and preregisters
    * it under the `ReconBlip*` type-info key.
    */
-  gpg::RType* PreregisterReconBlipPointerType()
+  scfa::RType* PreregisterReconBlipPointerType()
   {
-    static gpg::RPointerType<moho::ReconBlip> sDescriptor;
-    gpg::PreRegisterRType(typeid(moho::ReconBlip*), &sDescriptor);
+    static scfa::RPointerType<moho::ReconBlip> sDescriptor;
+    scfa::PreRegisterRType(typeid(moho::ReconBlip*), &sDescriptor);
     return &sDescriptor;
   }
 } // namespace
 
-gpg::RType* ReconBlip::StaticGetClass()
+scfa::RType* ReconBlip::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(ReconBlip));
+    sType = scfa::LookupRType(typeid(ReconBlip));
   }
   return sType;
 }
@@ -217,13 +217,13 @@ gpg::RType* ReconBlip::StaticGetClass()
  * On first call, pre-registers the static `RPointerType<ReconBlip>` descriptor. After that, lazily caches the
  * `LookupRType(typeid(ReconBlip*))` result in `sPointerType` and returns it.
  */
-gpg::RType* ReconBlip::GetPointerType()
+scfa::RType* ReconBlip::GetPointerType()
 {
   static const bool sOnceInit = (PreregisterReconBlipPointerType(), true);
   (void)sOnceInit;
 
   if (!sPointerType) {
-    sPointerType = gpg::LookupRType(typeid(ReconBlip*));
+    sPointerType = scfa::LookupRType(typeid(ReconBlip*));
   }
   return sPointerType;
 }
@@ -591,12 +591,12 @@ ReconBlip::ReconBlip(
 #pragma clang diagnostic pop
 
 void SPerArmyReconInfo::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int version
 )
 {
   if (version < 1) {
-    throw gpg::SerializationError("unsupported version.");
+    throw scfa::SerializationError("unsupported version.");
   }
 
   archive->ReadUInt(&mReconFlags);
@@ -612,7 +612,7 @@ void SPerArmyReconInfo::MemberDeserialize(
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
   archive->ReadPointer(&mStiMesh, &ownerRef);
   archive->ReadPointerShared(&mMesh, &ownerRef);
   archive->ReadPointerShared(&mPriorPose, &ownerRef);
@@ -630,12 +630,12 @@ void SPerArmyReconInfo::MemberDeserialize(
 }
 
 void SPerArmyReconInfo::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int version
 )
 {
   if (version < 1) {
-    throw gpg::SerializationError("unsupported version.");
+    throw scfa::SerializationError("unsupported version.");
   }
 
   archive->WriteUInt(mReconFlags);
@@ -644,11 +644,11 @@ void SPerArmyReconInfo::MemberSerialize(
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->WritePointer(mStiMesh, gpg::TrackedPointerState::Unowned, ownerRef);
-  archive->WritePointer(mMesh.get(), gpg::TrackedPointerState::Shared, ownerRef);
-  archive->WritePointer(mPriorPose.get(), gpg::TrackedPointerState::Shared, ownerRef);
-  archive->WritePointer(mPose.get(), gpg::TrackedPointerState::Shared, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->WritePointer(mStiMesh, scfa::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer(mMesh.get(), scfa::TrackedPointerState::Shared, ownerRef);
+  archive->WritePointer(mPriorPose.get(), scfa::TrackedPointerState::Shared, ownerRef);
+  archive->WritePointer(mPose.get(), scfa::TrackedPointerState::Shared, ownerRef);
   archive->WriteFloat(mHealth);
   archive->WriteFloat(gSimExactArchive.load(std::memory_order_relaxed) ? mMaxHealth : mHealth);
   archive->WriteFloat(mFractionComplete);
@@ -755,24 +755,24 @@ ReconBlip::~ReconBlip()
  * returns it as an unowned construct result.
  */
 void ReconBlip::MemberConstruct(
-  gpg::ReadArchive& archive,
+  scfa::ReadArchive& archive,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
   Sim* sim = nullptr;
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive.ReadPointer(&sim, &owner);
-  result.SetUnowned(gpg::MakeRRef(new ReconBlip(sim)), 0u);
+  result.SetUnowned(scfa::MakeRRef(new ReconBlip(sim)), 0u);
 }
 
 /**
  * Returns one typed reflection reference for this recon blip instance.
  */
-gpg::RRef ReconBlip::GetDerivedObjectRef()
+scfa::RRef ReconBlip::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 ReconBlip* ReconBlip::IsReconBlip()
@@ -1312,8 +1312,8 @@ void ReconBlip::UpdateVisibility()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterReconBlipPointerType_a752bd,
   PreregisterReconBlipPointerType
 )
@@ -1350,10 +1350,10 @@ namespace
 
 namespace moho
 {
-  struct ReconBlipConstruct : gpg::SerConstructHelper<ReconBlip>
+  struct ReconBlipConstruct : scfa::SerConstructHelper<ReconBlip>
   {};
 
-  struct ReconBlipSaveConstruct : gpg::SerSaveConstructHelper<ReconBlip>
+  struct ReconBlipSaveConstruct : scfa::SerSaveConstructHelper<ReconBlip>
   {};
 } // namespace moho
 
@@ -1366,7 +1366,7 @@ namespace
 
 namespace moho
 {
-  struct SPerArmyReconInfoSerializer : gpg::SerSaveLoadHelper<SPerArmyReconInfo>
+  struct SPerArmyReconInfoSerializer : scfa::SerSaveLoadHelper<SPerArmyReconInfo>
   {};
 } // namespace moho
 

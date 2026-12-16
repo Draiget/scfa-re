@@ -8,8 +8,8 @@
 
 #include "platform/Platform.h"
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/CountedObject.h"
@@ -39,7 +39,7 @@ namespace moho
     /**
      * Looks up or creates one cached D3D font object for point-size + face-name.
      */
-    [[nodiscard]] static CountedPtr<CD3DFont> Create(std::int32_t pointSize, gpg::StrArg faceName);
+    [[nodiscard]] static CountedPtr<CD3DFont> Create(std::int32_t pointSize, scfa::StrArg faceName);
 
     /** HFONT Initializes D3D font metrics, glyph-page cache lanes, and kerning pairs from one Win32 font handle. */
     explicit CD3DFont(HFONT font);
@@ -65,7 +65,7 @@ namespace moho
 
     /** float, float Draws one UTF-8 string along caller-provided axis vectors and returns the final pen position. */
     [[nodiscard]] Vector3f Render(
-      gpg::StrArg text,
+      scfa::StrArg text,
       CD3DPrimBatcher* primBatcher,
       const Vector3f& origin,
       const Vector3f& xAxis,
@@ -80,7 +80,7 @@ namespace moho
      * screen-space axes.
      */
     void Render2D(
-      gpg::StrArg text,
+      scfa::StrArg text,
       CD3DPrimBatcher* primBatcher,
       const moho::math::Vector2f& origin,
       std::uint32_t color,
@@ -91,12 +91,12 @@ namespace moho
     /**
      * Returns cumulative glyph advance for one UTF-8 string.
      */
-    [[nodiscard]] float GetAdvance(gpg::StrArg text, std::int32_t flags);
+    [[nodiscard]] float GetAdvance(scfa::StrArg text, std::int32_t flags);
 
     /**
      * Returns the UTF-8 character index closest to the caller-provided advance.
      */
-    [[nodiscard]] std::int32_t GetNearestCharacterIndex(gpg::StrArg text, float targetAdvance);
+    [[nodiscard]] std::int32_t GetNearestCharacterIndex(scfa::StrArg text, float targetAdvance);
 
     /**
      * Added in our engine implementation (issue #304): a family from `LoadFont`, whose metrics change when

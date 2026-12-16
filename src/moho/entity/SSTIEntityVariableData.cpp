@@ -11,13 +11,13 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/audio/CSndParams.h"
 #include "moho/command/SSTITarget.h"
 #include "moho/entity/Entity.h"
@@ -25,7 +25,7 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/resource/RScmResource.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -33,7 +33,7 @@ namespace
   constexpr std::uint32_t kAttachmentParentSentinel = moho::ToRaw(moho::EEntityIdSentinel::Invalid);
   constexpr moho::EUserEntityVisibilityMode kDefaultVisibilityMode = moho::EUserEntityVisibilityMode::MapPlayableRect;
 
-  class SSTIEntityAttachInfoTypeInfo final : public gpg::RType
+  class SSTIEntityAttachInfoTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -44,12 +44,12 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SSTIEntityAttachInfo);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  class EntityAttributesTypeInfo final : public gpg::RType
+  class EntityAttributesTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -60,7 +60,7 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SSTIIntelAttributes);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -70,12 +70,12 @@ namespace
 
   // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
   // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
-  [[nodiscard]] gpg::RType* ResolveEntityAttributesType();
+  [[nodiscard]] scfa::RType* ResolveEntityAttributesType();
 
-  struct EntityAttributesSerializerHelper : public gpg::SerHelperBase
+  struct EntityAttributesSerializerHelper : public scfa::SerHelperBase
   {
     /**
-     * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+     * Default-constructs the `scfa::SerHelperBase` base and binds the load/save
      * callback fields.
      */
     EntityAttributesSerializerHelper();
@@ -88,16 +88,16 @@ namespace
      */
     void Init() override
     {
-      gpg::RType* const type = ResolveEntityAttributesType();
-      GPG_ASSERT(type != nullptr);
-      GPG_ASSERT(type->serLoadFunc_ == nullptr);
+      scfa::RType* const type = ResolveEntityAttributesType();
+      SCFA_ASSERT(type != nullptr);
+      SCFA_ASSERT(type->serLoadFunc_ == nullptr);
       type->serLoadFunc_ = mLoadCallback;
-      GPG_ASSERT(type->serSaveFunc_ == nullptr);
+      SCFA_ASSERT(type->serSaveFunc_ == nullptr);
       type->serSaveFunc_ = mSaveCallback;
     }
 
-    gpg::RType::load_func_t mLoadCallback = nullptr;
-    gpg::RType::save_func_t mSaveCallback = nullptr;
+    scfa::RType::load_func_t mLoadCallback = nullptr;
+    scfa::RType::save_func_t mSaveCallback = nullptr;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(EntityAttributesSerializerHelper, mLoadCallback) == 0x0C,
@@ -121,10 +121,10 @@ namespace
    * override -- kept as a distinct type instead of reusing
    * `EntityAttributesSerializerHelper` for a second serializer global.
    */
-  struct SSTIEntityAttachInfoSerializerHelper : public gpg::SerHelperBase
+  struct SSTIEntityAttachInfoSerializerHelper : public scfa::SerHelperBase
   {
     /**
-     * Default-constructs the `gpg::SerHelperBase` base and binds the
+     * Default-constructs the `scfa::SerHelperBase` base and binds the
      * load/save callback fields.
      */
     SSTIEntityAttachInfoSerializerHelper();
@@ -137,28 +137,28 @@ namespace
      */
     void Init() override
     {
-      gpg::RType* type = moho::SSTIEntityAttachInfo::sType;
+      scfa::RType* type = moho::SSTIEntityAttachInfo::sType;
       if (type == nullptr) {
-        type = gpg::LookupRType(typeid(moho::SSTIEntityAttachInfo));
+        type = scfa::LookupRType(typeid(moho::SSTIEntityAttachInfo));
         moho::SSTIEntityAttachInfo::sType = type;
       }
 
       if (type->serLoadFunc_ != nullptr) {
-        gpg::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
       }
 
       const bool saveWasNull = type->serSaveFunc_ == nullptr;
       type->serLoadFunc_ = mLoadCallback;
 
       if (!saveWasNull) {
-        gpg::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
       }
 
       type->serSaveFunc_ = mSaveCallback;
     }
 
-    gpg::RType::load_func_t mLoadCallback = nullptr;
-    gpg::RType::save_func_t mSaveCallback = nullptr;
+    scfa::RType::load_func_t mLoadCallback = nullptr;
+    scfa::RType::save_func_t mSaveCallback = nullptr;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(SSTIEntityAttachInfoSerializerHelper, mLoadCallback) == 0x0C,
@@ -179,12 +179,12 @@ namespace
    * It is not `SSTIEntityAttachInfo::sType` (the helper's Init): sharing that one wrote the attach info as itself, and
    * a save recursed until the stack ran out.
    */
-  [[nodiscard]] gpg::RType* CachedEntIdType()
+  [[nodiscard]] scfa::RType* CachedEntIdType()
   {
-    static gpg::RType* sEntIdType = nullptr;
+    static scfa::RType* sEntIdType = nullptr;
     if (sEntIdType == nullptr) {
       // `moho::EntId` is still an int typedef here; `EntIdValue` holds the class descriptor.
-      sEntIdType = gpg::RTypeOf<moho::EntIdValue>();
+      sEntIdType = scfa::RTypeOf<moho::EntIdValue>();
     }
     return sEntIdType;
   }
@@ -194,13 +194,13 @@ namespace
    * through `moho::EntId`'s reflected type.
    */
   void DeserializeSSTIEntityAttachInfoSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
-    const gpg::RRef entIdRef{};
+    const scfa::RRef entIdRef{};
     archive->Read(CachedEntIdType(), objectPtr, entIdRef);
   }
 
@@ -209,13 +209,13 @@ namespace
    * `moho::EntId`'s reflected type.
    */
   void SerializeSSTIEntityAttachInfoSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
-    const gpg::RRef entIdRef{};
+    const scfa::RRef entIdRef{};
     archive->Write(CachedEntIdType(), static_cast<const void*>(objectPtr), entIdRef);
   }
 
@@ -227,20 +227,20 @@ namespace
   SSTIEntityAttachInfoSerializerHelper::~SSTIEntityAttachInfoSerializerHelper() = default;
 
   void DeserializeEntityAttributesSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<moho::EntityAttributes*>(objectPtr)->MemberDeserialize(archive);
   }
 
   void SerializeEntityAttributesSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<const moho::EntityAttributes*>(objectPtr)->MemberSerialize(archive);
@@ -253,49 +253,49 @@ namespace
 
   EntityAttributesSerializerHelper::~EntityAttributesSerializerHelper() = default;
 
-  [[nodiscard]] gpg::RType* ResolveEntIdType()
+  [[nodiscard]] scfa::RType* ResolveEntIdType()
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::RTypeOf<moho::EntIdValue>();
+      sType = scfa::RTypeOf<moho::EntIdValue>();
     }
     return sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveAttachInfoVectorType()
+  [[nodiscard]] scfa::RType* ResolveAttachInfoVectorType()
   {
-    return gpg::RTypeOf<gpg::fastvector<moho::SSTIEntityAttachInfo>>();
+    return scfa::RTypeOf<scfa::fastvector<moho::SSTIEntityAttachInfo>>();
   }
 
-  [[nodiscard]] gpg::RType* ResolveVisibilityModeType()
+  [[nodiscard]] scfa::RType* ResolveVisibilityModeType()
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::REF_FindFirstTypeNamed({"EVisibilityMode", "Moho::EVisibilityMode"});
+      sType = scfa::REF_FindFirstTypeNamed({"EVisibilityMode", "Moho::EVisibilityMode"});
       if (!sType) {
-        sType = gpg::LookupRType(typeid(int));
+        sType = scfa::LookupRType(typeid(int));
       }
     }
     return sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveLayerType()
+  [[nodiscard]] scfa::RType* ResolveLayerType()
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::REF_FindFirstTypeNamed({"ELayer", "Moho::ELayer"});
+      sType = scfa::REF_FindFirstTypeNamed({"ELayer", "Moho::ELayer"});
       if (!sType) {
-        sType = gpg::LookupRType(typeid(int));
+        sType = scfa::LookupRType(typeid(int));
       }
     }
     return sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveEntityAttributesType()
+  [[nodiscard]] scfa::RType* ResolveEntityAttributesType()
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::REF_FindFirstTypeNamed({"EntityAttributes", "Moho::EntityAttributes", "SSTIIntelAttributes"});
+      sType = scfa::REF_FindFirstTypeNamed({"EntityAttributes", "Moho::EntityAttributes", "SSTIIntelAttributes"});
       if (!sType) {
         sType = moho::preregister_EntityAttributesTypeInfo();
       }
@@ -304,19 +304,19 @@ namespace
   }
 
   template <typename TObject>
-  [[nodiscard]] gpg::RRef MakeObjectRef(
+  [[nodiscard]] scfa::RRef MakeObjectRef(
     TObject* const object,
-    gpg::RType* const type
+    scfa::RType* const type
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
     ref.mType = type;
     return ref;
   }
 
   void ReadBoolByte(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     std::uint8_t& value
   )
   {
@@ -329,7 +329,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SSTIEntityVariableData::sType = nullptr;
+  scfa::RType* SSTIEntityVariableData::sType = nullptr;
 
   // Every initialiser is a constant or a copy, so the order changes nothing.
 #pragma clang diagnostic push
@@ -511,15 +511,15 @@ namespace moho
    * by `MemberSerialize` and rejects older serializer versions.
    */
   void SSTIEntityVariableData::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int version
   )
   {
     if (version < 2) {
-      throw gpg::SerializationError("Unsupported version.");
+      throw scfa::SerializationError("Unsupported version.");
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     archive->ReadPointerShared(&mScmResource, &ownerRef);
 
@@ -527,8 +527,8 @@ namespace moho
     (void)archive->ReadPointer(&meshBlueprint, &ownerRef);
     mMeshBlueprint = meshBlueprint;
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
-    GPG_ASSERT(vector3Type != nullptr);
+    scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>();
+    SCFA_ASSERT(vector3Type != nullptr);
     archive->Read(vector3Type, &mScale, ownerRef);
     archive->ReadFloat(&mHealth);
     archive->ReadFloat(&mMaxHealth);
@@ -536,19 +536,19 @@ namespace moho
     ReadBoolByte(archive, mIsDead);
     ReadBoolByte(archive, mRequestRefreshUI);
 
-    gpg::RType* const transformType = gpg::RTypeOf<moho::VTransform>();
-    GPG_ASSERT(transformType != nullptr);
+    scfa::RType* const transformType = scfa::RTypeOf<moho::VTransform>();
+    SCFA_ASSERT(transformType != nullptr);
     archive->Read(transformType, &mCurTransform, ownerRef);
     archive->Read(transformType, &mLastTransform, ownerRef);
     archive->ReadFloat(&mCurImpactValue);
     archive->ReadFloat(&mFractionComplete);
 
-    gpg::RType* const entIdType = ResolveEntIdType();
-    GPG_ASSERT(entIdType != nullptr);
+    scfa::RType* const entIdType = ResolveEntIdType();
+    SCFA_ASSERT(entIdType != nullptr);
     archive->Read(entIdType, &mAttachmentParentRef, ownerRef);
 
-    gpg::RType* const attachInfoType = ResolveAttachInfoVectorType();
-    GPG_ASSERT(attachInfoType != nullptr);
+    scfa::RType* const attachInfoType = ResolveAttachInfoVectorType();
+    SCFA_ASSERT(attachInfoType != nullptr);
     archive->Read(attachInfoType, &mAuxValueVector, ownerRef);
 
     archive->ReadFloat(&mScrollBeatStart.x);
@@ -561,12 +561,12 @@ namespace moho
 
     ReadBoolByte(archive, mVisibilityHidden);
 
-    gpg::RType* const visibilityModeType = ResolveVisibilityModeType();
-    GPG_ASSERT(visibilityModeType != nullptr);
+    scfa::RType* const visibilityModeType = ResolveVisibilityModeType();
+    SCFA_ASSERT(visibilityModeType != nullptr);
     archive->Read(visibilityModeType, &mVisibilityMode, ownerRef);
 
-    gpg::RType* const layerType = ResolveLayerType();
-    GPG_ASSERT(layerType != nullptr);
+    scfa::RType* const layerType = ResolveLayerType();
+    SCFA_ASSERT(layerType != nullptr);
     archive->Read(layerType, &mLayerMask, ownerRef);
 
     if (UsesFootprintWord()) {
@@ -587,21 +587,21 @@ namespace moho
       SIM_SharedWrite(mUsingAltFootprint, static_cast<std::uint8_t>(usingAltFootprint ? 1u : 0u));
     }
 
-    gpg::RType* const attributesType = ResolveEntityAttributesType();
-    GPG_ASSERT(attributesType != nullptr);
+    scfa::RType* const attributesType = ResolveEntityAttributesType();
+    SCFA_ASSERT(attributesType != nullptr);
     archive->Read(attributesType, &mIntelAttributes, ownerRef);
   }
 
   void SSTIEntityVariableData::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int version
   )
   {
     if (version < 2) {
-      throw gpg::SerializationError("Unsupported version.");
+      throw scfa::SerializationError("Unsupported version.");
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     // The reflected type has to be the one the reflection system registered
     // against `typeid(T)`, because that is the `RType` the load/save-construct
@@ -609,15 +609,15 @@ namespace moho
     // different descriptor, and then the reader silently falls through to
     // default construction.
     archive->WritePointer<moho::RScmResource>(
-      const_cast<RScmResource*>(mScmResource.get()), gpg::TrackedPointerState::Shared, ownerRef
+      const_cast<RScmResource*>(mScmResource.get()), scfa::TrackedPointerState::Shared, ownerRef
     );
 
     archive->WritePointer<moho::RMeshBlueprint>(
-      const_cast<RMeshBlueprint*>(mMeshBlueprint), gpg::TrackedPointerState::Unowned, ownerRef
+      const_cast<RMeshBlueprint*>(mMeshBlueprint), scfa::TrackedPointerState::Unowned, ownerRef
     );
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
-    GPG_ASSERT(vector3Type != nullptr);
+    scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>();
+    SCFA_ASSERT(vector3Type != nullptr);
     archive->Write(vector3Type, &mScale, ownerRef);
     archive->WriteFloat(mHealth);
     archive->WriteFloat(mMaxHealth);
@@ -625,19 +625,19 @@ namespace moho
     archive->WriteBool(mIsDead != 0u);
     archive->WriteBool(mRequestRefreshUI != 0u);
 
-    gpg::RType* const transformType = gpg::RTypeOf<moho::VTransform>();
-    GPG_ASSERT(transformType != nullptr);
+    scfa::RType* const transformType = scfa::RTypeOf<moho::VTransform>();
+    SCFA_ASSERT(transformType != nullptr);
     archive->Write(transformType, &mCurTransform, ownerRef);
     archive->Write(transformType, &mLastTransform, ownerRef);
     archive->WriteFloat(mCurImpactValue);
     archive->WriteFloat(mFractionComplete);
 
-    gpg::RType* const entIdType = ResolveEntIdType();
-    GPG_ASSERT(entIdType != nullptr);
+    scfa::RType* const entIdType = ResolveEntIdType();
+    SCFA_ASSERT(entIdType != nullptr);
     archive->Write(entIdType, &mAttachmentParentRef, ownerRef);
 
-    gpg::RType* const attachInfoType = ResolveAttachInfoVectorType();
-    GPG_ASSERT(attachInfoType != nullptr);
+    scfa::RType* const attachInfoType = ResolveAttachInfoVectorType();
+    SCFA_ASSERT(attachInfoType != nullptr);
     archive->Write(attachInfoType, &mAuxValueVector, ownerRef);
 
     archive->WriteFloat(mScrollBeatStart.x);
@@ -645,18 +645,18 @@ namespace moho
     archive->WriteFloat(mScrollBeatEnd.x);
     archive->WriteFloat(mScrollBeatEnd.y);
 
-    archive->WritePointer<moho::CSndParams>(mAmbientSound, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::CSndParams>(mAmbientSound, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->WritePointer<moho::CSndParams>(mRumbleSound, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::CSndParams>(mRumbleSound, scfa::TrackedPointerState::Unowned, ownerRef);
 
     archive->WriteBool(mVisibilityHidden != 0u);
 
-    gpg::RType* const visibilityModeType = ResolveVisibilityModeType();
-    GPG_ASSERT(visibilityModeType != nullptr);
+    scfa::RType* const visibilityModeType = ResolveVisibilityModeType();
+    SCFA_ASSERT(visibilityModeType != nullptr);
     archive->Write(visibilityModeType, &mVisibilityMode, ownerRef);
 
-    gpg::RType* const layerType = ResolveLayerType();
-    GPG_ASSERT(layerType != nullptr);
+    scfa::RType* const layerType = ResolveLayerType();
+    SCFA_ASSERT(layerType != nullptr);
     archive->Write(layerType, &mLayerMask, ownerRef);
 
     // FAF FA-Binary-Patches #134 (Serialize add patched entity var dat fields, game version 3840):
@@ -673,8 +673,8 @@ namespace moho
       archive->WriteBool(mUsingAltFootprint != 0u);
     }
 
-    gpg::RType* const attributesType = ResolveEntityAttributesType();
-    GPG_ASSERT(attributesType != nullptr);
+    scfa::RType* const attributesType = ResolveEntityAttributesType();
+    SCFA_ASSERT(attributesType != nullptr);
     archive->Write(attributesType, &mIntelAttributes, ownerRef);
   }
 
@@ -740,10 +740,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTIEntityAttachInfo`.
    */
-  gpg::RType* preregister_SSTIEntityAttachInfoTypeInfo()
+  scfa::RType* preregister_SSTIEntityAttachInfoTypeInfo()
   {
     static SSTIEntityAttachInfoTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(SSTIEntityAttachInfo), &typeInfo);
+    scfa::PreRegisterRType(typeid(SSTIEntityAttachInfo), &typeInfo);
     SSTIEntityAttachInfo::sType = &typeInfo;
     return &typeInfo;
   }
@@ -751,20 +751,20 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `EntityAttributes`.
    */
-  gpg::RType* preregister_EntityAttributesTypeInfo()
+  scfa::RType* preregister_EntityAttributesTypeInfo()
   {
     static EntityAttributesTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(SSTIIntelAttributes), &typeInfo);
+    scfa::PreRegisterRType(typeid(SSTIIntelAttributes), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs/preregisters RTTI metadata for `SSTIEntityVariableData`.
    */
-  gpg::RType* preregister_SSTIEntityVariableDataTypeInfo()
+  scfa::RType* preregister_SSTIEntityVariableDataTypeInfo()
   {
     static SSTIEntityVariableDataTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(SSTIEntityVariableData), &typeInfo);
+    scfa::PreRegisterRType(typeid(SSTIEntityVariableData), &typeInfo);
     return &typeInfo;
   }
 
@@ -778,33 +778,33 @@ namespace moho
   void SSTIEntityVariableDataTypeInfo::Init()
   {
     size_ = sizeof(SSTIEntityVariableData);
-    gpg::RType::Init();
+    scfa::RType::Init();
     version_ = 2;
     Finish();
   }
 
   // Cached reflected `SSTIEntityAttachInfo` lane.
-  gpg::RType* SSTIEntityAttachInfo::sType = nullptr;
+  scfa::RType* SSTIEntityAttachInfo::sType = nullptr;
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SSTIEntityAttachInfoTypeInfo_a1a5ff,
   moho::preregister_SSTIEntityAttachInfoTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EntityAttributesTypeInfo_a1a5ff,
   moho::preregister_EntityAttributesTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SSTIEntityVariableDataTypeInfo_a1a5ff,
   moho::preregister_SSTIEntityVariableDataTypeInfo
 )
 
 namespace moho
 {
-  struct SSTIEntityVariableDataSerializer : gpg::SerSaveLoadHelper<SSTIEntityVariableData>
+  struct SSTIEntityVariableDataSerializer : scfa::SerSaveLoadHelper<SSTIEntityVariableData>
   {};
 } // namespace moho
 

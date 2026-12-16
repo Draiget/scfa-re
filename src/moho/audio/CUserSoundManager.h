@@ -8,8 +8,8 @@
 #include <type_traits>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
 #include "moho/audio/CSndParams.h"
@@ -127,7 +127,7 @@ namespace moho
      * Consumes sim-produced audio requests and starts/stops one-shot and loop
      * cues after camera/visibility filtering.
      */
-    void UpdateSoundRequests(const gpg::fastvector<SAudioRequest>& requests) override;
+    void UpdateSoundRequests(const scfa::fastvector<SAudioRequest>& requests) override;
 
     /**
      * float simDeltaSeconds, float frameSeconds Updates listener transform and active handles, runs ducking updates,
@@ -165,12 +165,12 @@ namespace moho
     /**
      * Applies category volume to active audio engines and clears ducking.
      */
-    void SetVolume(gpg::StrArg category, float value) override;
+    void SetVolume(scfa::StrArg category, float value) override;
 
     /**
      * Reads category volume from the active voice audio engine.
      */
-    float GetVolume(gpg::StrArg category) override;
+    float GetVolume(scfa::StrArg category) override;
 
     /**
      * bool enabled
@@ -266,9 +266,9 @@ namespace moho
     EFilterType FilterSound(const CSndParams* params, ELayer layer, const moho::math::Vector3f* worldPos) const;
 
   public:
-    gpg::fastvector_n<std::uint32_t, 64> mRecentOneShotKeys; // +0x08, 8-aligned behind the vfptr
+    scfa::fastvector_n<std::uint32_t, 64> mRecentOneShotKeys; // +0x08, 8-aligned behind the vfptr
     SoundHandleIdPool mLoopHandleIdPool;                     // +0x118
-    gpg::fastvector_n<SoundHandleRecord, 256> mSoundHandles; // +0x140
+    scfa::fastvector_n<SoundHandleRecord, 256> mSoundHandles; // +0x140
 
     fa::set<IXACTCue*> mPendingDestroyCues; // +0x2950
     WeakPtr<UserArmy> mListenerArmy;        // +0x295C (the army whose recon filters positional sounds)

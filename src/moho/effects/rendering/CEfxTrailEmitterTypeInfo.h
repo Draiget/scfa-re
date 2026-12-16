@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CEfxTrailEmitterTypeInfo final : public gpg::RType
+  class CEfxTrailEmitterTypeInfo final : public scfa::RType
   {
   public:
     ~CEfxTrailEmitterTypeInfo() override;
@@ -17,15 +17,15 @@ namespace moho
     void Init() override;
 
   private:
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 
     static void Destruct(void* objectStorage);
 
-    static void AddBase_CEffectImpl(gpg::RType* typeInfo);
+    static void AddBase_CEffectImpl(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CEfxTrailEmitterTypeInfo) == 0x64, "CEfxTrailEmitterTypeInfo size must be 0x64");
@@ -33,7 +33,7 @@ namespace moho
   /**
    * Constructs and preregisters startup RTTI metadata for `moho::CEfxTrailEmitter`.
    */
-  gpg::RType* register_CEfxTrailEmitterTypeInfo_00();
+  scfa::RType* register_CEfxTrailEmitterTypeInfo_00();
 
   /**
    * Registers `CEfxTrailEmitter` RTTI bootstrap and installs process-exit

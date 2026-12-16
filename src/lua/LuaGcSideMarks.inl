@@ -565,7 +565,7 @@ namespace side_marks
       }
       ++sCounts.mismatches;
       if (++sReported <= 100) {
-        gpg::Warnf(
+        scfa::Warnf(
           "[GCLISTS] collection %ld: table %p skipped as a leaf but written %d, metatable %s, %zu operations",
           sCollection,
           static_cast<void*>(h),
@@ -747,11 +747,11 @@ namespace side_marks
             byCount[index].second == sDefaultMetatable ? "(default)" : ""
           );
         }
-        gpg::Logf("%s (of %zu metatables)", line, byCount.size());
+        scfa::Logf("%s (of %zu metatables)", line, byCount.size());
       }
       sLeafMetatables.clear();
       if (lua::GcTimer::Current() != nullptr) { // SCFA_LUAGC_TIMING: what the replay did this collection
-        gpg::Logf(
+        scfa::Logf(
           "[LUAGC-L] replayed=%llu recorded=%llu empty=%llu entries=%llu leafskipped=%llu kernel=%d",
           static_cast<unsigned long long>(sCounts.replayed),
           static_cast<unsigned long long>(sCounts.recorded),
@@ -762,7 +762,7 @@ namespace side_marks
         );
       }
       if (sCheck && (sCounts.mismatches != 0u || sCollection % 25 == 1)) {
-        gpg::Logf(
+        scfa::Logf(
           "[GCLISTS] collection %ld: replayed %llu, recorded %llu, empty %llu, entries %llu, mismatches %llu, "
           "changed unmarked %llu, leaf skipped %llu",
           sCollection,
@@ -835,7 +835,7 @@ namespace side_marks
       if (clean && found != sContent.end() && found->second != hash) {
         ++sContentChanged;
         if (++sReported <= 100) {
-          gpg::Warnf(
+          scfa::Warnf(
             "[GCLISTS] collection %ld: table %p (array %d, nodes %d) changed without LuaTableWritten",
             sCollection,
             static_cast<const void*>(h),
@@ -869,7 +869,7 @@ namespace side_marks
       }
       ++sCounts.mismatches;
       if (++sReported <= 100) {
-        gpg::Warnf(
+        scfa::Warnf(
           "[GCLISTS] collection %ld: table %p written without LuaTableWritten: list %zu operations, slots %zu",
           sCollection,
           static_cast<void*>(h),
@@ -1280,7 +1280,7 @@ namespace side_marks
         return;
       }
       tFresh = false;
-      gpg::Logf(
+      scfa::Logf(
         "[LUAGC-R] prefetch=%d walked=%zu walk=%.3f",
         moho::lua_GcRootPrefetch ? 1 : 0,
         tWalked,

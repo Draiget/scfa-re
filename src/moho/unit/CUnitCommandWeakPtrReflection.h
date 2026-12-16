@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 
 namespace moho
@@ -14,27 +14,27 @@ namespace moho
     /**
      * Deserializes one `WeakPtr<CUnitCommand>` payload from a tracked pointer.
      */
-    static void Deserialize(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Deserialize(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one `WeakPtr<CUnitCommand>` payload as an unowned tracked pointer.
      */
-    static void Serialize(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Serialize(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
   template <class T>
   class RWeakPtrType;
 
   template <>
-  class RWeakPtrType<CUnitCommand> final : public gpg::RType, public gpg::RIndexed
+  class RWeakPtrType<CUnitCommand> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     [[nodiscard]] const char* GetName() const override;
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
-    [[nodiscard]] const gpg::RIndexed* IsPointer() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsPointer() const override;
     void Init() override;
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
   };
 
@@ -43,7 +43,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `WeakPtr<CUnitCommand>`.
    */
-  [[nodiscard]] gpg::RType* register_WeakPtr_CUnitCommand_Type_00();
+  [[nodiscard]] scfa::RType* register_WeakPtr_CUnitCommand_Type_00();
 
   /**
    * Registers `WeakPtr<CUnitCommand>` reflection.
@@ -51,26 +51,26 @@ namespace moho
   void register_WeakPtr_CUnitCommand_Type();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RVectorType;
 
   template <>
-  class RVectorType<moho::WeakPtr<moho::CUnitCommand>> final : public gpg::RType, public gpg::RIndexed
+  class RVectorType<moho::WeakPtr<moho::CUnitCommand>> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -81,14 +81,14 @@ namespace gpg
     sizeof(RVectorType<moho::WeakPtr<moho::CUnitCommand>>) == 0x68,
     "RVectorType<WeakPtr<CUnitCommand>> size must be 0x68"
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   /**
    * Constructs/preregisters RTTI for `vector<WeakPtr<CUnitCommand>>`.
    */
-  [[nodiscard]] gpg::RType* register_WeakPtr_CUnitCommand_VectorType_00();
+  [[nodiscard]] scfa::RType* register_WeakPtr_CUnitCommand_VectorType_00();
 
   /**
    * Registers `vector<WeakPtr<CUnitCommand>>` reflection.

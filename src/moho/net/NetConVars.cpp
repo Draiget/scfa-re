@@ -7,7 +7,7 @@
 #include <chrono>
 #include <cstdint>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 
@@ -597,7 +597,7 @@ namespace moho
     const std::uint64_t before = sTotal.fetch_add(static_cast<std::uint64_t>(count));
     const std::uint64_t after = before + static_cast<std::uint64_t>(count);
     if (before == 0 || before / 1000 != after / 1000) {
-      gpg::Logf("NET: %llu packets resent early so far (net_FastRetransmit)", static_cast<unsigned long long>(after));
+      scfa::Logf("NET: %llu packets resent early so far (net_FastRetransmit)", static_cast<unsigned long long>(after));
     }
   }
 

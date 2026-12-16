@@ -368,6 +368,6 @@ void moho::UI_FactoryCommandQueueHandlerBeat()
     LuaPlus::LuaFunction<void> callbackFunction(callbackObject);
     callbackFunction(queueTable);
   } catch (const std::exception& exception) {
-    gpg::Warnf(kFactoryQueueChangedWarning, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kFactoryQueueChangedWarning, exception.what() != nullptr ? exception.what() : "");
   }
 }

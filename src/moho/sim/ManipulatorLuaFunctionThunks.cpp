@@ -9,9 +9,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Vector3.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/IAniManipulator.h"
@@ -326,14 +326,14 @@ namespace
     "ThrustManipulator:SetThrustingParam(xCapMin, xCapMax, yCapMin, yCapMax, zCapMin, zCapMax, turnForceMult, "
     "turnSpeed)";
 
-  [[nodiscard]] gpg::RType* CachedCRotateManipulatorType()
+  [[nodiscard]] scfa::RType* CachedCRotateManipulatorType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::REF_FindTypeNamed("CRotateManipulator");
+      cached = scfa::REF_FindTypeNamed("CRotateManipulator");
     }
     if (!cached) {
-      cached = gpg::REF_FindTypeNamed("Moho::CRotateManipulator");
+      cached = scfa::REF_FindTypeNamed("Moho::CRotateManipulator");
     }
     return cached;
   }
@@ -354,9 +354,9 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RType* const rotateType = CachedCRotateManipulatorType();
-    const gpg::RRef upcast = rotateType ? gpg::REF_UpcastPtr(sourceRef, rotateType) : gpg::RRef{};
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RType* const rotateType = CachedCRotateManipulatorType();
+    const scfa::RRef upcast = rotateType ? scfa::REF_UpcastPtr(sourceRef, rotateType) : scfa::RRef{};
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;

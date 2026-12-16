@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAniPoseTypeInfo final : public gpg::RType
+  class CAniPoseTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -30,13 +30,13 @@ namespace moho
      * Allocates one default-initialized `CAniPose` and returns its typed
      * reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Allocates one destination `CAniPose`, copy-constructs it from the source
      * reference, and returns the typed reflection reference.
      */
-    static gpg::RRef CpyRef(gpg::RRef* sourceRef);
+    static scfa::RRef CpyRef(scfa::RRef* sourceRef);
 
     /**
      * Destroys and frees one heap-owned `CAniPose`.
@@ -47,13 +47,13 @@ namespace moho
      * Placement-initializes one `CAniPose` in caller-provided storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Placement-copy-constructs one `CAniPose` in caller-provided storage from
      * the source reflection reference.
      */
-    static gpg::RRef MovRef(void* objectStorage, gpg::RRef* sourceRef);
+    static scfa::RRef MovRef(void* objectStorage, scfa::RRef* sourceRef);
 
     /**
      * Runs the `CAniPose` destructor in place without freeing storage.

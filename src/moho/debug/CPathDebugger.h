@@ -18,7 +18,7 @@ namespace moho
   class CPathDebugger : public CScriptObject
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Constructs CScriptObject base state, and binds the provided Lua object.
@@ -29,12 +29,12 @@ namespace moho
      * Returns cached reflection descriptor for `CPathDebugger`.
      */
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     ~CPathDebugger() override;
   };

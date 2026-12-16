@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/resource/CParticleTexture.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -31,9 +31,9 @@ namespace
 namespace moho
 {
   CParticleTextureTypeInfo::CParticleTextureTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CParticleTexture), this);
+    scfa::PreRegisterRType(typeid(CParticleTexture), this);
   }
 
   CParticleTextureTypeInfo::~CParticleTextureTypeInfo() = default;
@@ -46,7 +46,7 @@ namespace moho
   void CParticleTextureTypeInfo::Init()
   {
     size_ = sizeof(CParticleTexture);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -57,8 +57,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CParticleTextureTypeInfo_88240b,
   moho::register_CParticleTextureTypeInfo
 )

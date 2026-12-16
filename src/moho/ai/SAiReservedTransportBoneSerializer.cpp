@@ -6,7 +6,7 @@
 
 #include "moho/ai/SAiReservedTransportBone.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -50,7 +50,7 @@ SAiReservedTransportBone::SAiReservedTransportBone(
  * attach-bone list from one archive payload.
  */
 void SAiReservedTransportBone::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
@@ -60,14 +60,14 @@ void SAiReservedTransportBone::MemberDeserialize(
   archive->ReadUInt(&transportBoneIndex);
   archive->ReadUInt(&attachBoneIndex);
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  GPG_ASSERT(weakUnitType != nullptr);
+  scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>();
+  SCFA_ASSERT(weakUnitType != nullptr);
   archive->Read(weakUnitType, &reservedUnit, ownerRef);
 
-  gpg::RType* const intVectorType = gpg::RTypeOf<fa::vector<int>>();
-  GPG_ASSERT(intVectorType != nullptr);
+  scfa::RType* const intVectorType = scfa::RTypeOf<fa::vector<int>>();
+  SCFA_ASSERT(intVectorType != nullptr);
   archive->Read(intVectorType, &reservedBones, ownerRef);
 }
 
@@ -76,7 +76,7 @@ void SAiReservedTransportBone::MemberDeserialize(
  * attach-bone list into one archive payload.
  */
 void SAiReservedTransportBone::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
@@ -86,20 +86,20 @@ void SAiReservedTransportBone::MemberSerialize(
   archive->WriteUInt(transportBoneIndex);
   archive->WriteUInt(attachBoneIndex);
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  GPG_ASSERT(weakUnitType != nullptr);
+  scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>();
+  SCFA_ASSERT(weakUnitType != nullptr);
   archive->Write(weakUnitType, &reservedUnit, ownerRef);
 
-  gpg::RType* const intVectorType = gpg::RTypeOf<fa::vector<int>>();
-  GPG_ASSERT(intVectorType != nullptr);
+  scfa::RType* const intVectorType = scfa::RTypeOf<fa::vector<int>>();
+  SCFA_ASSERT(intVectorType != nullptr);
   archive->Write(intVectorType, &reservedBones, ownerRef);
 }
 
 namespace moho
 {
-  struct SAiReservedTransportBoneSerializer : gpg::SerSaveLoadHelper<SAiReservedTransportBone>
+  struct SAiReservedTransportBoneSerializer : scfa::SerSaveLoadHelper<SAiReservedTransportBone>
   {};
 } // namespace moho
 

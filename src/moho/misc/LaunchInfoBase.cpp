@@ -9,20 +9,20 @@
 #include <typeinfo>
 #include <utility>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/STIMap.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
   using ArmyLaunchInfoVector = fa::vector<moho::ArmyLaunchInfo>;
 
-  class ArmyLaunchInfoVectorTypeInfo final : public gpg::RType, public gpg::RIndexed
+  class ArmyLaunchInfoVectorTypeInfo final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~ArmyLaunchInfoVectorTypeInfo() override;
@@ -36,12 +36,12 @@ namespace
     /**
      * Formats base lexical text with indexed element count.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
      * Returns indexed-view support for `vector<ArmyLaunchInfo>`.
      */
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Sets reflected size/version lanes and wires vector serialization
@@ -49,22 +49,22 @@ namespace
      */
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
     void SetCount(void* obj, int count) const override;
 
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ArmyLaunchInfoVectorTypeInfo) == 0x68, "ArmyLaunchInfoVectorTypeInfo size must be 0x68");
 
-  [[nodiscard]] const gpg::RRef& NullOwnerRef()
+  [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -76,7 +76,7 @@ namespace
 
   bool gArmyLaunchInfoTypeRegistered = false;
   bool gArmyLaunchInfoVectorTypeRegistered = false;
-  gpg::RType* gArmyLaunchInfoVectorType = nullptr;
+  scfa::RType* gArmyLaunchInfoVectorType = nullptr;
 
   [[nodiscard]] moho::LaunchInfoNewTypeInfo& AcquireLaunchInfoNewTypeInfo()
   {
@@ -88,10 +88,10 @@ namespace
    * Startup lane that preregisters reflected RTTI metadata for
    * `ArmyLaunchInfo`.
    */
-  [[nodiscard]] gpg::RType* RegisterArmyLaunchInfoTypeInfoStartup()
+  [[nodiscard]] scfa::RType* RegisterArmyLaunchInfoTypeInfoStartup()
   {
     if (!gArmyLaunchInfoTypeRegistered) {
-      gpg::PreRegisterRType(typeid(moho::ArmyLaunchInfo), &gArmyLaunchInfoTypeInfo);
+      scfa::PreRegisterRType(typeid(moho::ArmyLaunchInfo), &gArmyLaunchInfoTypeInfo);
       gArmyLaunchInfoTypeRegistered = true;
     }
 
@@ -102,17 +102,17 @@ namespace
    * Lazily resolves and caches RTTI metadata for
    * `fa::vector<moho::ArmyLaunchInfo>`.
    */
-  [[nodiscard]] gpg::RType* ResolveArmyLaunchInfoVectorTypeFast()
+  [[nodiscard]] scfa::RType* ResolveArmyLaunchInfoVectorTypeFast()
   {
-    gpg::RType* type = gArmyLaunchInfoVectorType;
+    scfa::RType* type = gArmyLaunchInfoVectorType;
     if (!type) {
-      type = gpg::LookupRType(typeid(ArmyLaunchInfoVector));
+      type = scfa::LookupRType(typeid(ArmyLaunchInfoVector));
       gArmyLaunchInfoVectorType = type;
     }
     return type;
   }
 
-  [[nodiscard]] gpg::RType* ResolveArmyLaunchInfoVectorType()
+  [[nodiscard]] scfa::RType* ResolveArmyLaunchInfoVectorType()
   {
     (void)RegisterArmyLaunchInfoTypeInfoStartup();
 
@@ -120,32 +120,32 @@ namespace
       (void)moho::preregister_ArmyLaunchInfoVectorTypeStartup();
     }
 
-    gpg::RType* type = ResolveArmyLaunchInfoVectorTypeFast();
+    scfa::RType* type = ResolveArmyLaunchInfoVectorTypeFast();
     if (!type) {
-      type = gpg::REF_FindTypeNamed("vector<ArmyLaunchInfo>");
+      type = scfa::REF_FindTypeNamed("vector<ArmyLaunchInfo>");
       if (!type) {
-        type = gpg::REF_FindTypeNamed("vector<Moho::ArmyLaunchInfo>");
+        type = scfa::REF_FindTypeNamed("vector<Moho::ArmyLaunchInfo>");
       }
       gArmyLaunchInfoVectorType = type;
     }
     return type;
   }
 
-  [[nodiscard]] gpg::RType* ResolveLaunchInfoNewType()
+  [[nodiscard]] scfa::RType* ResolveLaunchInfoNewType()
   {
     (void)AcquireLaunchInfoNewTypeInfo();
-    return gpg::LookupRType(typeid(moho::LaunchInfoNew));
+    return scfa::LookupRType(typeid(moho::LaunchInfoNew));
   }
 
   /**
    * Wires the reflected `LaunchInfoNew` constructor and destructor callback
-   * lanes into an initialized `gpg::RType` descriptor.
+   * lanes into an initialized `scfa::RType` descriptor.
    */
   void InitializeLaunchInfoNewTypeInfoCallbacks(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    GPG_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
     if (!typeInfo) {
       return;
     }
@@ -161,14 +161,14 @@ namespace
    * archive read for the provided object lane.
    */
   void ReadArmyLaunchInfoReflectedObject(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const object,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RType* type = moho::ArmyLaunchInfo::sType;
+    scfa::RType* type = moho::ArmyLaunchInfo::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::ArmyLaunchInfo));
+      type = scfa::LookupRType(typeid(moho::ArmyLaunchInfo));
       moho::ArmyLaunchInfo::sType = type;
     }
     archive->Read(type, object, ownerRef);
@@ -179,14 +179,14 @@ namespace
    * archive write for the provided object lane.
    */
   void WriteArmyLaunchInfoReflectedObject(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const void* const object,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RType* type = moho::ArmyLaunchInfo::sType;
+    scfa::RType* type = moho::ArmyLaunchInfo::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::ArmyLaunchInfo));
+      type = scfa::LookupRType(typeid(moho::ArmyLaunchInfo));
       moho::ArmyLaunchInfo::sType = type;
     }
     archive->Write(type, object, ownerRef);
@@ -197,14 +197,14 @@ namespace
    * archive read for the provided object lane.
    */
   void ReadLaunchInfoBaseReflectedObject(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const object,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RType* type = moho::LaunchInfoBase::sType;
+    scfa::RType* type = moho::LaunchInfoBase::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::LaunchInfoBase));
+      type = scfa::LookupRType(typeid(moho::LaunchInfoBase));
       moho::LaunchInfoBase::sType = type;
     }
     archive->Read(type, object, ownerRef);
@@ -215,14 +215,14 @@ namespace
    * archive write for the provided object lane.
    */
   void WriteLaunchInfoBaseReflectedObject(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const void* const object,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RType* type = moho::LaunchInfoBase::sType;
+    scfa::RType* type = moho::LaunchInfoBase::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::LaunchInfoBase));
+      type = scfa::LookupRType(typeid(moho::LaunchInfoBase));
       moho::LaunchInfoBase::sType = type;
     }
     archive->Write(type, object, ownerRef);
@@ -233,12 +233,12 @@ namespace
    * read for the provided object lane.
    */
   void ReadStringVectorReflectedObject(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const object,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RType* const type = gpg::RTypeOf<fa::vector<fa::string>>();
+    scfa::RType* const type = scfa::RTypeOf<fa::vector<fa::string>>();
     archive->Read(type, object, ownerRef);
   }
 
@@ -247,12 +247,12 @@ namespace
    * write for the provided object lane.
    */
   void WriteStringVectorReflectedObject(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const void* const object,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RType* const type = gpg::RTypeOf<fa::vector<fa::string>>();
+    scfa::RType* const type = scfa::RTypeOf<fa::vector<fa::string>>();
     archive->Write(type, object, ownerRef);
   }
 
@@ -263,19 +263,19 @@ namespace
    */
   const char* ArmyLaunchInfoVectorTypeInfo::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<moho::ArmyLaunchInfo>()->GetName());
+    static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<moho::ArmyLaunchInfo>()->GetName());
     return sName.c_str();
   }
 
   fa::string ArmyLaunchInfoVectorTypeInfo::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  const gpg::RIndexed* ArmyLaunchInfoVectorTypeInfo::IsIndexed() const
+  const scfa::RIndexed* ArmyLaunchInfoVectorTypeInfo::IsIndexed() const
   {
     return this;
   }
@@ -288,18 +288,18 @@ namespace
     serSaveFunc_ = &ArmyLaunchInfoVectorTypeInfo::SerSave;
   }
 
-  gpg::RRef ArmyLaunchInfoVectorTypeInfo::SubscriptIndex(
+  scfa::RRef ArmyLaunchInfoVectorTypeInfo::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     auto* const vectorStorage = static_cast<ArmyLaunchInfoVector*>(obj);
     moho::ArmyLaunchInfo* element = nullptr;
     if (vectorStorage != nullptr && !vectorStorage->empty()) {
       element = &((*vectorStorage)[static_cast<std::size_t>(ind)]);
     }
-    gpg::RRef_ArmyLaunchInfo(&out, element);
+    scfa::RRef_ArmyLaunchInfo(&out, element);
     return out;
   }
 
@@ -325,15 +325,15 @@ namespace
   }
 
   void ArmyLaunchInfoVectorTypeInfo::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const vectorStorage = static_cast<ArmyLaunchInfoVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(vectorStorage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(vectorStorage != nullptr);
     if (!archive || !vectorStorage) {
       return;
     }
@@ -349,7 +349,7 @@ namespace
       // resize takes _Insert_n's in-place branch and does not reallocate.
       loaded.resize(targetCount, moho::ArmyLaunchInfo{});
     }
-    const gpg::RRef owner = NullOwnerRef();
+    const scfa::RRef owner = NullOwnerRef();
     for (unsigned int i = 0; i < itemCount; ++i) {
       ReadArmyLaunchInfoReflectedObject(archive, &loaded[static_cast<std::size_t>(i)], owner);
     }
@@ -358,14 +358,14 @@ namespace
   }
 
   void ArmyLaunchInfoVectorTypeInfo::SerSave(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     const auto* const vectorStorage = static_cast<const ArmyLaunchInfoVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -376,7 +376,7 @@ namespace
       return;
     }
 
-    const gpg::RRef& owner = ownerRef ? *ownerRef : NullOwnerRef();
+    const scfa::RRef& owner = ownerRef ? *ownerRef : NullOwnerRef();
     for (const moho::ArmyLaunchInfo& item : *vectorStorage) {
       WriteArmyLaunchInfoReflectedObject(archive, &item, owner);
     }
@@ -426,13 +426,13 @@ namespace
    * Startup lane that preregisters reflected RTTI metadata for
    * `LaunchInfoBase`.
    */
-  [[nodiscard]] gpg::RType* EnsureLaunchInfoBaseTypeRegistered()
+  [[nodiscard]] scfa::RType* EnsureLaunchInfoBaseTypeRegistered()
   {
     if (gLaunchInfoBaseTypeRegistered) {
       return &gLaunchInfoBaseTypeInfo;
     }
 
-    gpg::PreRegisterRType(typeid(moho::LaunchInfoBase), &gLaunchInfoBaseTypeInfo);
+    scfa::PreRegisterRType(typeid(moho::LaunchInfoBase), &gLaunchInfoBaseTypeInfo);
     gLaunchInfoBaseTypeRegistered = true;
     return &gLaunchInfoBaseTypeInfo;
   }
@@ -450,17 +450,17 @@ namespace
 
 namespace moho
 {
-  gpg::RType* ArmyLaunchInfo::sType = nullptr;
-  gpg::RType* LaunchInfoBase::sType = nullptr;
-  gpg::RType* LaunchInfoNew::sType = nullptr;
+  scfa::RType* ArmyLaunchInfo::sType = nullptr;
+  scfa::RType* LaunchInfoBase::sType = nullptr;
+  scfa::RType* LaunchInfoNew::sType = nullptr;
 
   /**
    * Constructs/preregisters RTTI metadata for `vector<ArmyLaunchInfo>`.
    */
-  gpg::RType* preregister_ArmyLaunchInfoVectorTypeStartup()
+  scfa::RType* preregister_ArmyLaunchInfoVectorTypeStartup()
   {
     auto* const typeInfo = &gArmyLaunchInfoVectorTypeInfo;
-    gpg::PreRegisterRType(typeid(ArmyLaunchInfoVector), typeInfo);
+    scfa::PreRegisterRType(typeid(ArmyLaunchInfoVector), typeInfo);
     gArmyLaunchInfoVectorTypeRegistered = true;
     return typeInfo;
   }
@@ -475,14 +475,14 @@ namespace moho
   void ArmyLaunchInfoTypeInfo::Init()
   {
     size_ = sizeof(ArmyLaunchInfo);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   LaunchInfoNewTypeInfo::LaunchInfoNewTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(LaunchInfoNew), this);
+    scfa::PreRegisterRType(typeid(LaunchInfoNew), this);
   }
 
   LaunchInfoNewTypeInfo::~LaunchInfoNewTypeInfo() = default;
@@ -495,38 +495,38 @@ namespace moho
   void LaunchInfoNewTypeInfo::Init()
   {
     size_ = sizeof(LaunchInfoNew);
-    gpg::RType::Init();
+    scfa::RType::Init();
     InitializeLaunchInfoNewTypeInfoCallbacks(this);
     AddBase_LaunchInfoBase(this);
     Finish();
   }
 
   void __stdcall LaunchInfoNewTypeInfo::AddBase_LaunchInfoBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* baseType = LaunchInfoBase::sType;
+    scfa::RType* baseType = LaunchInfoBase::sType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(LaunchInfoBase));
+      baseType = scfa::LookupRType(typeid(LaunchInfoBase));
       LaunchInfoBase::sType = baseType;
     }
 
-    GPG_ASSERT(typeInfo != nullptr);
-    GPG_ASSERT(baseType != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(baseType != nullptr);
     if (!typeInfo || !baseType) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
-  gpg::RRef LaunchInfoNewTypeInfo::NewRef()
+  scfa::RRef LaunchInfoNewTypeInfo::NewRef()
   {
     auto* const object = new LaunchInfoNew();
-    return gpg::RRef{object, ResolveLaunchInfoNewType()};
+    return scfa::RRef{object, ResolveLaunchInfoNewType()};
   }
 
-  gpg::RRef LaunchInfoNewTypeInfo::CtrRef(
+  scfa::RRef LaunchInfoNewTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -534,7 +534,7 @@ namespace moho
     if (object) {
       new (object) LaunchInfoNew();
     }
-    return gpg::RRef{object, ResolveLaunchInfoNewType()};
+    return scfa::RRef{object, ResolveLaunchInfoNewType()};
   }
 
   void LaunchInfoNewTypeInfo::Delete(
@@ -556,11 +556,11 @@ namespace moho
     object->~LaunchInfoNew();
   }
 
-  gpg::RType* LaunchInfoBase::StaticGetClass()
+  scfa::RType* LaunchInfoBase::StaticGetClass()
   {
     (void)EnsureLaunchInfoBaseTypeRegistered();
     if (!sType) {
-      sType = gpg::LookupRType(typeid(LaunchInfoBase));
+      sType = scfa::LookupRType(typeid(LaunchInfoBase));
     }
     return sType;
   }
@@ -645,25 +645,25 @@ namespace moho
     createdInfo->mLanguage = mLanguage;
     createdInfo->mCheatsEnabled = mCheatsEnabled;
     createdInfo->mStrVec = mStrVec;
-    createdInfo->mInitSeed = static_cast<std::int32_t>(gpg::time::GetSystemTimer().ElapsedCycles());
+    createdInfo->mInitSeed = static_cast<std::int32_t>(scfa::time::GetSystemTimer().ElapsedCycles());
 
     outCreated.reset();
     outCreated = std::shared_ptr<LaunchInfoNew>(createdInfo);
   }
 
   void LaunchInfoNew::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef baseOwner{};
+    scfa::RRef baseOwner{};
     ReadLaunchInfoBaseReflectedObject(archive, static_cast<LaunchInfoBase*>(this), baseOwner);
 
-    gpg::RRef stringVectorOwner{};
+    scfa::RRef stringVectorOwner{};
     ReadStringVectorReflectedObject(archive, &mStrVec, stringVectorOwner);
 
     unsigned int seed = 0;
@@ -672,18 +672,18 @@ namespace moho
   }
 
   void LaunchInfoNew::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef baseOwner{};
+    scfa::RRef baseOwner{};
     WriteLaunchInfoBaseReflectedObject(archive, static_cast<const LaunchInfoBase*>(this), baseOwner);
 
-    gpg::RRef stringVectorOwner{};
+    scfa::RRef stringVectorOwner{};
     WriteStringVectorReflectedObject(archive, &mStrVec, stringVectorOwner);
 
     archive->WriteUInt(static_cast<unsigned int>(mInitSeed));
@@ -740,12 +740,12 @@ namespace moho
   void LaunchInfoBaseTypeInfo::Init()
   {
     size_ = sizeof(LaunchInfoBase);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds an `RRef` for `LaunchInfoBase*`, upcasting derived launch-info
@@ -760,7 +760,7 @@ namespace gpg
       return nullptr;
     }
 
-    gpg::RType* const baseType = moho::LaunchInfoBase::StaticGetClass();
+    scfa::RType* const baseType = moho::LaunchInfoBase::StaticGetClass();
     outRef->mObj = value;
     outRef->mType = baseType;
 
@@ -768,45 +768,45 @@ namespace gpg
       return outRef;
     }
 
-    gpg::RType* dynamicType = baseType;
+    scfa::RType* dynamicType = baseType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*value));
+      dynamicType = scfa::LookupRType(typeid(*value));
     } catch (...) {
       dynamicType = baseType;
     }
 
     std::int32_t baseOffset = 0;
     const bool isDerived = dynamicType->IsDerivedFrom(baseType, &baseOffset);
-    GPG_ASSERT(isDerived);
+    SCFA_ASSERT(isDerived);
     if (!isDerived) {
       outRef->mObj = value;
       outRef->mType = dynamicType;
       return outRef;
     }
 
-    outRef->mObj = gpg::CompleteObject(value, baseOffset);
+    outRef->mObj = scfa::CompleteObject(value, baseOffset);
     outRef->mType = dynamicType;
     return outRef;
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_LaunchInfoNewTypeInfo_05cb74,
   moho::register_LaunchInfoNewTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_ArmyLaunchInfoVectorTypeStartup_05cb74,
   moho::preregister_ArmyLaunchInfoVectorTypeStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   RegisterArmyLaunchInfoTypeInfoStartup_05cb74,
   RegisterArmyLaunchInfoTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   EnsureLaunchInfoBaseTypeRegistered_05cb74,
   EnsureLaunchInfoBaseTypeRegistered
 )
@@ -818,10 +818,10 @@ namespace moho
    * control lanes, language, and cheat flag.
    */
   void LaunchInfoBase::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -829,7 +829,7 @@ namespace moho
     archive->ReadString(&mGameMods);
     archive->ReadString(&mScenarioInfo);
 
-    gpg::RType* const vectorType = ResolveArmyLaunchInfoVectorType();
+    scfa::RType* const vectorType = ResolveArmyLaunchInfoVectorType();
     archive->Read(vectorType, &mArmyLaunchInfo, NullOwnerRef());
 
     archive->ReadInt(&mCommandSources.v4);
@@ -842,10 +842,10 @@ namespace moho
    * Saves LaunchInfoBase fields in the same order as the load callback.
    */
   void LaunchInfoBase::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -853,7 +853,7 @@ namespace moho
     archive->WriteString(&mGameMods);
     archive->WriteString(&mScenarioInfo);
 
-    gpg::RType* const vectorType = ResolveArmyLaunchInfoVectorType();
+    scfa::RType* const vectorType = ResolveArmyLaunchInfoVectorType();
     archive->Write(vectorType, &mArmyLaunchInfo, NullOwnerRef());
 
     archive->WriteInt(mCommandSources.v4);
@@ -865,7 +865,7 @@ namespace moho
 
 namespace moho
 {
-  struct LaunchInfoBaseSerializer : gpg::SerSaveLoadHelper<LaunchInfoBase>
+  struct LaunchInfoBaseSerializer : scfa::SerSaveLoadHelper<LaunchInfoBase>
   {};
 } // namespace moho
 
@@ -876,7 +876,7 @@ namespace
 
 namespace moho
 {
-  struct ArmyLaunchInfoSerializer : gpg::SerSaveLoadHelper<ArmyLaunchInfo>
+  struct ArmyLaunchInfoSerializer : scfa::SerSaveLoadHelper<ArmyLaunchInfo>
   {};
 } // namespace moho
 

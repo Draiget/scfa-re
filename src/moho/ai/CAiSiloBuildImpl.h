@@ -10,13 +10,13 @@
 #include "moho/ai/IAiSiloBuild.h"
 #include "moho/misc/CEconomyEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -33,17 +33,17 @@ namespace moho
 
   struct SSiloBuildInfo
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Loads one silo slot payload from archive lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves one silo slot payload into archive lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     UnitWeapon* mWeapon;           // +0x00
     std::int32_t mAmmo;            // +0x04
@@ -108,21 +108,25 @@ namespace moho
      * Allocates one silo-build implementation object for serializer construct
      * callbacks and publishes it to the construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads reflected silo-build implementation state from archive lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves reflected silo-build implementation state into archive lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     Unit* mUnit;                 // +0x04
     SSiloBuildInfo mSiloInfo[2]; // +0x08

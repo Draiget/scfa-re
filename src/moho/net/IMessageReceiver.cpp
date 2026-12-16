@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <new>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 
 using namespace moho;
 
@@ -62,7 +62,7 @@ void CMessageDispatcher::RemoveReceiver(
     }
   }
 
-  gpg::HandleAssertFailure(
+  scfa::HandleAssertFailure(
     "Reached the supposably unreachable.", 241, "c:\\work\\rts\\main\\code\\src\\core\\Message.cpp"
   );
 }

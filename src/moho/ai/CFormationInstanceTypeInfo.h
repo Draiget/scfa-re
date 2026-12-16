@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -17,7 +17,7 @@ namespace moho
    * ("CFormationInstance") and registers it as `CAiFormationInstance`'s
    * reflected base.
    */
-  class CFormationInstanceTypeInfo final : public gpg::RType
+  class CFormationInstanceTypeInfo final : public scfa::RType
   {
   public:
     /**

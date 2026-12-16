@@ -268,7 +268,7 @@ namespace
     const UserCommandQueue* const manager
   ) noexcept
   {
-    const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueRange =
+    const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueRange =
       ResolveUserCommandQueueRange(manager);
     return queueRange == nullptr || queueRange->empty();
   }
@@ -285,7 +285,7 @@ namespace
       return false;
     }
 
-    const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueRange =
+    const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueRange =
       ResolveUserCommandQueueRange(unit->GetCommandQueue());
     return queueRange != nullptr && queueRange->empty();
   }
@@ -524,7 +524,7 @@ namespace moho
     fa::list<const RUnitBlueprint*>& out
   )
   {
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queue =
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queue =
       RebuildAndGetUserUnitManagerQueue(unit->mManager);
     if (queue == nullptr) {
       return;
@@ -540,14 +540,14 @@ namespace moho
         continue;
       }
 
-      gpg::RRef entityRef{};
-      entityRef = gpg::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
+      scfa::RRef entityRef{};
+      entityRef = scfa::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
       // The reference `RRef_REntityBlueprint` builds describes the blueprint
       // *object*, and `upcast.mObj` is used as one below, so the target is the
       // class descriptor. `GetPointerType()` is the descriptor for
       // `RUnitBlueprint*`; `REF_UpcastPtr` would walk the object's base list
       // looking for it, never find it, and hand back a null `mObj`.
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(entityRef, RUnitBlueprint::StaticGetClass());
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(entityRef, RUnitBlueprint::StaticGetClass());
       if (upcast.mObj != nullptr) {
         out.push_back(static_cast<const RUnitBlueprint*>(upcast.mObj));
       }
@@ -566,7 +566,7 @@ namespace
   ) noexcept
   {
     const char* const message = exception.what() != nullptr ? exception.what() : "";
-    gpg::Warnf("Error running '/lua/ui/game/gamemain.lua:OnFocusArmyUnitDamaged': %s", message);
+    scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnFocusArmyUnitDamaged': %s", message);
   }
 } // namespace
 
@@ -582,7 +582,7 @@ namespace moho
       return nullptr;
     }
 
-    const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(manager);
     if (queueVector == nullptr) {
       return nullptr;
@@ -744,7 +744,7 @@ UserUnit::~UserUnit()
 }
 
 void UserUnit::QueueTransportPreOrders(
-  const gpg::fastvector<UserUnit*>& units,
+  const scfa::fastvector<UserUnit*>& units,
   const SSTICommandIssueData& order,
   const bool clearQueue
 )
@@ -788,7 +788,7 @@ void UserUnit::QueueTransportPreOrder(
         *session, finalOrder.mBlueprint, buildPos, false, &buildInfo, nullptr, 0, finalOrder.nextCommandId
       );
       if (!placeable) {
-        gpg::Warnf(
+        scfa::Warnf(
           "TransportPreOrders: Pre-order build rejected (cannot be built at %.1f, %.1f)",
           finalOrder.mTarget.mPos.x,
           finalOrder.mTarget.mPos.z
@@ -1135,7 +1135,7 @@ void UserUnit::DispatchDisembarkedPreOrders()
     return;
   }
 
-  gpg::fastvector<UserUnit*> groupUnits;
+  scfa::fastvector<UserUnit*> groupUnits;
   for (const std::uint32_t entityId : plan.mGroup) {
     if (entityId == ownEntityId) {
       groupUnits.push_back(this);
@@ -1146,7 +1146,7 @@ void UserUnit::DispatchDisembarkedPreOrders()
     }
   }
 
-  gpg::Logf(
+  scfa::Logf(
     "TransportPreOrders: dispatching %zu pre-orders to %zu units (cmdId %d)",
     plan.mOrders.size(),
     groupUnits.size(),
@@ -1161,8 +1161,8 @@ void UserUnit::DispatchDisembarkedPreOrders()
  * Samples this unit's current world XZ position and writes the resolved
  * blueprint skirt rectangle into `outSkirtRect`.
  */
-gpg::Rect2f* UserUnit::GetSkirt(
-  gpg::Rect2f* const outSkirtRect
+scfa::Rect2f* UserUnit::GetSkirt(
+  scfa::Rect2f* const outSkirtRect
 ) const
 {
   const UserEntity* const entityView = this;
@@ -1318,7 +1318,7 @@ void UserUnit::FinishUnitDataLinks()
   }
 }
 
-gpg::RType* UserUnit::sType = nullptr;
+scfa::RType* UserUnit::sType = nullptr;
 
 /**
  * IUnit slot 4.
@@ -1452,7 +1452,7 @@ bool UserUnit::HasScriptBit(
  * unit's stats root.
  */
 StatItem* UserUnit::GetStat(
-  const gpg::StrArg statPath,
+  const scfa::StrArg statPath,
   const std::string& defaultValue
 )
 {
@@ -1464,7 +1464,7 @@ StatItem* UserUnit::GetStat(
  * IUnit slot 19.
  */
 StatItem* UserUnit::GetStat(
-  const gpg::StrArg statPath,
+  const scfa::StrArg statPath,
   const float& defaultValue
 )
 {
@@ -1474,7 +1474,7 @@ StatItem* UserUnit::GetStat(
 
 /** IUnit slot 20. The int-defaulted lane is the only one that creates the stat when it is missing. */
 StatItem* UserUnit::GetStat(
-  const gpg::StrArg statPath,
+  const scfa::StrArg statPath,
   const int& defaultValue
 )
 {
@@ -1486,7 +1486,7 @@ StatItem* UserUnit::GetStat(
  * IUnit slot 21.
  */
 StatItem* UserUnit::GetStat(
-  const gpg::StrArg statPath
+  const scfa::StrArg statPath
 )
 {
   return mUnitConstDat.mStatsRoot->GetItem(statPath, false);
@@ -1495,7 +1495,7 @@ StatItem* UserUnit::GetStat(
 /**
  * CScriptObject slot 0.
  */
-gpg::RType* UserUnit::GetClass() const
+scfa::RType* UserUnit::GetClass() const
 {
   return CachedUserUnitType();
 }
@@ -1504,9 +1504,9 @@ gpg::RType* UserUnit::GetClass() const
  * CScriptObject slot 1. Pairs the whole-object pointer with the reflected type. There is no dynamic walk here -
  * `UserUnit` is the most-derived type by construction.
  */
-gpg::RRef UserUnit::GetDerivedObjectRef()
+scfa::RRef UserUnit::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -1799,7 +1799,7 @@ void UserUnit::NotifyFocusArmyUnitDamaged()
   } catch (const std::exception& exception) {
     WarnFocusArmyUnitDamagedCallbackError(exception);
   } catch (...) {
-    gpg::Warnf("Error running '/lua/ui/game/gamemain.lua:OnFocusArmyUnitDamaged': unknown exception");
+    scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnFocusArmyUnitDamaged': unknown exception");
   }
 }
 
@@ -1828,12 +1828,12 @@ bool UserUnit::DoOnDetectAdjacencyBonusFor(
     const LuaPlus::LuaObject callbackResult = callback.Call_Obj2_Obj(unitObject, blueprintObject);
     return callbackResult.GetBoolean();
   } catch (const std::exception& exception) {
-    gpg::Warnf(
+    scfa::Warnf(
       "Error running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s",
       exception.what() != nullptr ? exception.what() : "<unknown>"
     );
   } catch (...) {
-    gpg::Warnf("Error running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s", "<unknown>");
+    scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s", "<unknown>");
   }
 
   return false;
@@ -2325,8 +2325,8 @@ bool moho::USERUNIT_CanBeBuiltAt(
   }
 
   const SCoordsVec2 candidatePosition{buildInfo->pos.x, buildInfo->pos.z};
-  const gpg::Rect2f candidateSkirt = buildBlueprint->GetSkirtRect(candidatePosition);
-  const gpg::Rect2i& playableRect = map->mPlayableRect;
+  const scfa::Rect2f candidateSkirt = buildBlueprint->GetSkirtRect(candidatePosition);
+  const scfa::Rect2i& playableRect = map->mPlayableRect;
   if (
     static_cast<float>(playableRect.x0 + 2) >= candidateSkirt.x0 ||
     static_cast<float>(playableRect.z0 + 2) >= candidateSkirt.z0 ||
@@ -2345,10 +2345,10 @@ bool moho::USERUNIT_CanBeBuiltAt(
   overlapQuery.Max.z = candidateSkirt.z1 + 8.0f;
 
   constexpr std::uint32_t kIntelVisibleMask = 0x08u;
-  // Heap-backed: `CollectInBox`/`Collect` take the base `gpg::fastvector<T>&`,
+  // Heap-backed: `CollectInBox`/`Collect` take the base `scfa::fastvector<T>&`,
   // whose grow path frees `start_` without an `originalVec_` test. See the
   // note in CWldSession::DoBeat.
-  gpg::fastvector<UserEntity*> nearbyUnits{};
+  scfa::fastvector<UserEntity*> nearbyUnits{};
   auto* const spatialStorage = session.GetEntitySpatialDbStorage();
   spatialStorage->CollectInBox(nearbyUnits, overlapQuery);
 
@@ -2361,7 +2361,7 @@ bool moho::USERUNIT_CanBeBuiltAt(
     const IUnit* const iunitBridge = GetIUnitBridge(nearbyUnit);
     const RUnitBlueprint* const nearbyBlueprint = iunitBridge->GetBlueprint();
     if (!nearbyBlueprint->IsMobile() || nearbyUnit->IsBeingBuilt()) {
-      gpg::Rect2f nearbySkirt{};
+      scfa::Rect2f nearbySkirt{};
       if (nearbyUnit->GetSkirt(&nearbySkirt)->Overlaps(candidateSkirt)) {
         return false;
       }
@@ -2380,8 +2380,8 @@ bool moho::USERUNIT_CanBeBuiltAt(
         continue;
       }
 
-      gpg::RRef buildBlueprintRef{};
-      buildBlueprintRef = gpg::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
+      scfa::RRef buildBlueprintRef{};
+      buildBlueprintRef = scfa::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
       // Object reference in, object pointer out (it is handed to `GetSkirtRect`
       // below), so the upcast target is the class descriptor - the same one
       // `RefreshQueuedBuildGhosts` uses on this exact blueprint lane. Aimed at
@@ -2390,7 +2390,7 @@ bool moho::USERUNIT_CanBeBuiltAt(
       // every queued order and this loop skipped all of them. That is why two
       // queued buildings could be placed overlapping, or one inside another: the
       // footprint test that rejects it is right here and was never reached.
-      const gpg::RRef unitBlueprintRef = gpg::REF_UpcastPtr(buildBlueprintRef, RUnitBlueprint::StaticGetClass());
+      const scfa::RRef unitBlueprintRef = scfa::REF_UpcastPtr(buildBlueprintRef, RUnitBlueprint::StaticGetClass());
       const auto* const queuedBuildBlueprint = static_cast<const RUnitBlueprint*>(unitBlueprintRef.mObj);
       if (queuedBuildBlueprint == nullptr) {
         continue;
@@ -2398,7 +2398,7 @@ bool moho::USERUNIT_CanBeBuiltAt(
 
       const moho::math::Vector3<float> queuedTarget = ResolveHelperTargetPosition(*helper, &session);
       const SCoordsVec2 queuedPosition{queuedTarget.x, queuedTarget.z};
-      const gpg::Rect2f queuedSkirt = queuedBuildBlueprint->GetSkirtRect(queuedPosition);
+      const scfa::Rect2f queuedSkirt = queuedBuildBlueprint->GetSkirtRect(queuedPosition);
       if (queuedSkirt.Overlaps(candidateSkirt)) {
         return false;
       }
@@ -2431,7 +2431,7 @@ bool moho::USERUNIT_CanBeBuiltAt(
       }
 
       const SCoordsVec2 queuedPosition{order.mTarget.mPos.x, order.mTarget.mPos.z};
-      const gpg::Rect2f queuedSkirt = queuedBp->GetSkirtRect(queuedPosition);
+      const scfa::Rect2f queuedSkirt = queuedBp->GetSkirtRect(queuedPosition);
       if (queuedSkirt.Overlaps(candidateSkirt)) {
         return false;
       }

@@ -7,9 +7,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/entity/Entity.h"
@@ -36,7 +36,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitCarrierRetrieve::sType = nullptr;
+  scfa::RType* CUnitCarrierRetrieve::sType = nullptr;
 
   /**
    * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
@@ -288,15 +288,15 @@ namespace moho
    * retrieval-complete flag, and tracked transport-unit set.
    */
   void CUnitCarrierRetrieve::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), this, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), this, ownerRef);
     archive->ReadBool(&mRetrievalComplete);
 
-    const gpg::RRef trackedUnitsOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mTrackedUnits, trackedUnitsOwnerRef);
+    const scfa::RRef trackedUnitsOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mTrackedUnits, trackedUnitsOwnerRef);
   }
 
   /**
@@ -304,15 +304,15 @@ namespace moho
    * retrieval-complete flag, and tracked transport-unit set.
    */
   void CUnitCarrierRetrieve::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), this, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), this, ownerRef);
     archive->WriteBool(mRetrievalComplete);
 
-    const gpg::RRef trackedUnitsOwnerRef{};
-    archive->Write(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mTrackedUnits, trackedUnitsOwnerRef);
+    const scfa::RRef trackedUnitsOwnerRef{};
+    archive->Write(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mTrackedUnits, trackedUnitsOwnerRef);
   }
 
 } // namespace moho
@@ -320,16 +320,16 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
    * sibling `SerHelperBase`-derived serializer in this codebase.
    */
-  class CUnitCarrierRetrieveSerializerHelper : public gpg::SerHelperBase
+  class CUnitCarrierRetrieveSerializerHelper : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list).
      */
     CUnitCarrierRetrieveSerializerHelper();
@@ -347,8 +347,8 @@ namespace
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mLoadCallback;
-    gpg::RType::save_func_t mSaveCallback;
+    scfa::RType::load_func_t mLoadCallback;
+    scfa::RType::save_func_t mSaveCallback;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierRetrieveSerializerHelper, mLoadCallback) == 0x0C,
@@ -366,20 +366,20 @@ namespace
   CUnitCarrierRetrieveSerializerHelper gCUnitCarrierRetrieveSerializer;
 
   void DeserializeCUnitCarrierRetrieveSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<moho::CUnitCarrierRetrieve*>(objectPtr)->MemberDeserialize(archive);
   }
 
   void SerializeCUnitCarrierRetrieveSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<const moho::CUnitCarrierRetrieve*>(objectPtr)->MemberSerialize(archive);
@@ -392,15 +392,15 @@ namespace
 
   void CUnitCarrierRetrieveSerializerHelper::Init()
   {
-    gpg::RType* type = moho::CUnitCarrierRetrieve::sType;
+    scfa::RType* type = moho::CUnitCarrierRetrieve::sType;
     if (type == nullptr) {
-      type = gpg::LookupRType(typeid(moho::CUnitCarrierRetrieve));
+      type = scfa::LookupRType(typeid(moho::CUnitCarrierRetrieve));
       moho::CUnitCarrierRetrieve::sType = type;
     }
 
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mLoadCallback;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSaveCallback;
   }
 } // namespace

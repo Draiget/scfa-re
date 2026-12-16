@@ -17,7 +17,7 @@ namespace
     "number GetFrameRate() - returns the frame rate of the movie in FPS";
 } // namespace
 
-gpg::RType* moho::CMauiMovie::sType = nullptr;
+scfa::RType* moho::CMauiMovie::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to
@@ -115,7 +115,7 @@ bool moho::CMauiMovie::LoadFile(
   mMovie = newMovie;
 
   if (!newMovie->OpenMovie(filename)) {
-    gpg::Warnf("Error opening movie %s", filename);
+    scfa::Warnf("Error opening movie %s", filename);
     if (mMovie != nullptr) {
       delete mMovie;
     }
@@ -124,7 +124,7 @@ bool moho::CMauiMovie::LoadFile(
     return false;
   }
 
-  SetDebugName(gpg::STR_Printf("Movie filename = %s", filename));
+  SetDebugName(scfa::STR_Printf("Movie filename = %s", filename));
   moho::CScriptLazyVar_float::SetValue(&mMovieWidthLV, static_cast<float>(newMovie->GetWidth()));
   moho::CScriptLazyVar_float::SetValue(&mMovieHeightLV, static_cast<float>(newMovie->GetHeight()));
   return true;
@@ -354,10 +354,10 @@ float moho::CMauiMovie::GetFrameRate() const
 void moho::CMauiMovie::Dump()
 {
   CMauiControl::Dump();
-  gpg::Logf("CMauiMovie");
+  scfa::Logf("CMauiMovie");
 
   const char* const isPlaying = mIsPlaying ? "true" : "false";
-  gpg::Logf("Is Playing = %s", isPlaying);
+  scfa::Logf("Is Playing = %s", isPlaying);
 }
 
 /**
@@ -676,10 +676,10 @@ int moho::cfunc_CMauiMovieGetFrameRateL(
  * Returns the cached reflection descriptor for `CMauiMovie`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiMovie::GetClass() const
+scfa::RType* moho::CMauiMovie::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiMovie));
+    sType = scfa::LookupRType(typeid(CMauiMovie));
   }
   return sType;
 }
@@ -687,7 +687,7 @@ gpg::RType* moho::CMauiMovie::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiMovie::GetDerivedObjectRef()
+scfa::RRef moho::CMauiMovie::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

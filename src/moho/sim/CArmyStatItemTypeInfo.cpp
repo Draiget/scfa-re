@@ -9,17 +9,17 @@
 #include "moho/misc/StatItem.h"
 #include "moho/sim/CArmyStats.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   moho::CArmyStatItemTypeInfo gCArmyStatItemTypeInfo;
 
-  [[nodiscard]] gpg::RRef MakeCArmyStatItemRef(
+  [[nodiscard]] scfa::RRef MakeCArmyStatItemRef(
     moho::CArmyStatItem* const object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = moho::CArmyStatItem::StaticGetClass();
     return out;
@@ -29,9 +29,9 @@ namespace
 namespace moho
 {
   CArmyStatItemTypeInfo::CArmyStatItemTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CArmyStatItem), this);
+    scfa::PreRegisterRType(typeid(CArmyStatItem), this);
   }
 
   /**
@@ -54,13 +54,13 @@ namespace moho
   {
     size_ = sizeof(CArmyStatItem);
     (void)AssignLifecycleCallbacks(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_StatItem(this);
     Finish();
   }
 
-  gpg::RType* CArmyStatItemTypeInfo::AssignLifecycleCallbacks(
-    gpg::RType* const typeInfo
+  scfa::RType* CArmyStatItemTypeInfo::AssignLifecycleCallbacks(
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->newRefFunc_ = &CArmyStatItemTypeInfo::NewRef;
@@ -70,13 +70,13 @@ namespace moho
     return typeInfo;
   }
 
-  gpg::RRef CArmyStatItemTypeInfo::NewRef()
+  scfa::RRef CArmyStatItemTypeInfo::NewRef()
   {
     CArmyStatItem* const object = new (std::nothrow) CArmyStatItem("Root");
     return MakeCArmyStatItemRef(object);
   }
 
-  gpg::RRef CArmyStatItemTypeInfo::CtrRef(
+  scfa::RRef CArmyStatItemTypeInfo::CtrRef(
     void* const objectPtr
   )
   {
@@ -108,21 +108,21 @@ namespace moho
   }
 
   void CArmyStatItemTypeInfo::AddBase_StatItem(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<StatItem>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<StatItem>(typeInfo);
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CArmyStatItem*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CArmyStatItem(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_CArmyStatItem(
+    scfa::RRef* const outRef,
     moho::CArmyStatItem* const value
   )
   {
@@ -130,16 +130,16 @@ namespace gpg
       return nullptr;
     }
 
-    gpg::RType* const baseType = moho::CArmyStatItem::StaticGetClass();
+    scfa::RType* const baseType = moho::CArmyStatItem::StaticGetClass();
     outRef->mType = baseType;
     outRef->mObj = value;
     if (!value) {
       return outRef;
     }
 
-    gpg::RType* dynamicType = baseType;
+    scfa::RType* dynamicType = baseType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*value));
+      dynamicType = scfa::LookupRType(typeid(*value));
     } catch (...) {
       dynamicType = baseType;
     }
@@ -156,11 +156,11 @@ namespace gpg
     }
 
     outRef->mType = dynamicType;
-    outRef->mObj = gpg::CompleteObject(value, baseOffset);
+    outRef->mObj = scfa::CompleteObject(value, baseOffset);
     return outRef;
   }
 
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -176,8 +176,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CArmyStatItemTypeInfo_657ad0,
   moho::register_CArmyStatItemTypeInfo
 )

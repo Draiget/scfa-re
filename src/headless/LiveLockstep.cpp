@@ -24,7 +24,7 @@
 #include <thread>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "headless/ReplayLuaState.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
@@ -243,7 +243,7 @@ namespace scfa::headless
           } else if (auto message = nl::CandidatesMessageFromJson(*text); message) {
             peer->link->OnSignal(*message);
           } else {
-            gpg::Logf("LIVE: bad signal %s (%s)", name.c_str(), message.error().c_str());
+            scfa::Logf("LIVE: bad signal %s (%s)", name.c_str(), message.error().c_str());
           }
         }
       }
@@ -457,7 +457,7 @@ namespace scfa::headless
         };
         const std::string prefix = "NETLINK: peer " + human.name + "(" + std::to_string(human.uid) + "): ";
         callbacks.onLog = [prefix](const std::string& line) {
-          gpg::Logf("%s%s", prefix.c_str(), line.c_str());
+          scfa::Logf("%s%s", prefix.c_str(), line.c_str());
         };
         peer->link = std::make_shared<nl::Link>(linkOptions, std::move(callbacks));
         auto transport = std::make_shared<SLinkTransport>();

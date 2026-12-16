@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 
 namespace moho
 {
-  class IConOutputHandler : public gpg::DListItem<IConOutputHandler, void>
+  class IConOutputHandler : public scfa::DListItem<IConOutputHandler, void>
   {
   public:
     /**
@@ -23,7 +23,7 @@ namespace moho
     ~IConOutputHandler() = default;
   };
 
-  using ConOutputHandlerList = gpg::DList<IConOutputHandler, void>;
+  using ConOutputHandlerList = scfa::DList<IConOutputHandler, void>;
 
   /**
    * Returns the process-wide intrusive list head for console output handlers.

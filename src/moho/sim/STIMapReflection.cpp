@@ -4,15 +4,15 @@
 
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/sim/STIMap.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  class STIMapTypeInfo final : public gpg::RType
+  class STIMapTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -23,16 +23,16 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::STIMap);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  [[nodiscard]] gpg::RType* CachedSTIMapTypeVariant1()
+  [[nodiscard]] scfa::RType* CachedSTIMapTypeVariant1()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::STIMap));
+      cached = scfa::LookupRType(typeid(moho::STIMap));
       if (!cached) {
         cached = moho::preregister_STIMapTypeInfo();
       }
@@ -40,7 +40,7 @@ namespace
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* CachedSTIMapTypeVariant2()
+  [[nodiscard]] scfa::RType* CachedSTIMapTypeVariant2()
   {
     return CachedSTIMapTypeVariant1();
   }
@@ -52,18 +52,18 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `STIMap`.
    */
-  gpg::RType* preregister_STIMapTypeInfo()
+  scfa::RType* preregister_STIMapTypeInfo()
   {
     static STIMapTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(STIMap), &typeInfo);
+    scfa::PreRegisterRType(typeid(STIMap), &typeInfo);
     return &typeInfo;
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-  gpg::RRef* RRef_STIMap(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_STIMap(
+    scfa::RRef* const outRef,
     moho::STIMap* const value
   )
   {
@@ -77,60 +77,60 @@ namespace gpg
   }
 
   moho::STIMap* ReadPointerSTIMap(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
     if (!archive) {
       return nullptr;
     }
 
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, CachedSTIMapTypeVariant1());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, CachedSTIMapTypeVariant1());
     if (upcast.mObj) {
       return static_cast<moho::STIMap*>(upcast.mObj);
     }
 
-    const gpg::RType* const expectedType = CachedSTIMapTypeVariant1();
+    const scfa::RType* const expectedType = CachedSTIMapTypeVariant1();
     const char* const expectedName = expectedType ? expectedType->GetName() : "STIMap";
     const char* const actualName = source.GetTypeName();
 
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "STIMap",
       actualName ? actualName : "null"
     );
-    throw gpg::SerializationError(message.c_str());
+    throw scfa::SerializationError(message.c_str());
   }
 
-  gpg::WriteArchive* WriteUnownedPointerSTIMap(
+  scfa::WriteArchive* WriteUnownedPointerSTIMap(
     moho::STIMap* const value,
-    gpg::WriteArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::WriteArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
     if (!archive) {
       return nullptr;
     }
 
-    gpg::RRef pointerRef{};
-    (void)gpg::RRef_STIMap(&pointerRef, value);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef pointerRef{};
+    (void)scfa::RRef_STIMap(&pointerRef, value);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
     return archive;
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_STIMapTypeInfo_f195ea,
   moho::preregister_STIMapTypeInfo
 )

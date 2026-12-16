@@ -4,17 +4,17 @@
 
 #include <cstddef>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class RRef;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -25,7 +25,7 @@ namespace moho
    */
   struct SEfxCurve
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Arms `mKeys` on its own two-slot inline window and leaves the two bounds lanes alone, `capacity_ = edx`, which is
@@ -36,17 +36,17 @@ namespace moho
     SEfxCurve& operator=(const SEfxCurve& other);
 
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
     /**
      * Loads bounds and key-vector payload from a read archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves bounds and key-vector payload to a write archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Evaluates one interpolated curve sample at `interp` and applies per-key
@@ -56,7 +56,7 @@ namespace moho
 
     moho::math::Vector2f mBoundsMin;
     moho::math::Vector2f mBoundsMax;
-    gpg::fastvector_n<moho::math::Vector3f, 2> mKeys;
+    scfa::fastvector_n<moho::math::Vector3f, 2> mKeys;
   };
 
   /**

@@ -2,15 +2,15 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DDynamicTextureSheet.h"
 
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/D3D9Utils.h"
-#include "gpg/gal/Error.hpp"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/D3D9Utils.h"
+#include "scfa/gal/Error.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
-#include "gpg/gal/backends/d3d9/TextureD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/TextureD3D9.hpp"
 #endif
 #include "moho/render/d3d/CD3DDevice.h"
 
@@ -72,7 +72,7 @@ namespace moho
       return nullptr;
     }
 
-    const gpg::gal::TextureContext* context = &mContext;
+    const scfa::gal::TextureContext* context = &mContext;
     if (auto* const texture = mTexture.get(); texture != nullptr) {
       context = texture->GetContext();
     }
@@ -111,7 +111,7 @@ namespace moho
   }
 
   /**
-   * boost::shared_ptr<gpg::gal::TextureD3D9> &
+   * boost::shared_ptr<scfa::gal::TextureD3D9> &
    *
    * Copies retained texture ownership into caller storage.
    */
@@ -139,10 +139,10 @@ namespace moho
 
     auto* const context = mTexture->GetContext();
     const auto lockFlags = static_cast<int>(
-      context->usage_ == kTextureUsageDynamic ? gpg::gal::MohoD3DLockFlags::Discard : gpg::gal::MohoD3DLockFlags::None
+      context->usage_ == kTextureUsageDynamic ? scfa::gal::MohoD3DLockFlags::Discard : scfa::gal::MohoD3DLockFlags::None
     );
 
-    const gpg::gal::TextureLockRect lockRect = mTexture->Lock(0, fullRect, lockFlags);
+    const scfa::gal::TextureLockRect lockRect = mTexture->Lock(0, fullRect, lockFlags);
     *outPitch = static_cast<std::uint32_t>(lockRect.pitch);
     *outBits = lockRect.bits;
 
@@ -162,7 +162,7 @@ namespace moho
       return false;
     }
 
-    const gpg::gal::TextureLockRect lockRect = mTexture->Lock(0, *rect, 0);
+    const scfa::gal::TextureLockRect lockRect = mTexture->Lock(0, *rect, 0);
     *outPitch = static_cast<std::uint32_t>(lockRect.pitch);
     *outBits = lockRect.bits;
     return true;
@@ -170,7 +170,7 @@ namespace moho
 
   /**
    * Unlocks retained texture level 0. A gal error is fatal: the handler (try
-   * over state 0) hands the error's file, line and text to `gpg::Die`.
+   * over state 0) hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DDynamicTextureSheet::Unlock()
   {
@@ -179,8 +179,8 @@ namespace moho
     }
     try {
       mTexture->Unlock(0);
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }
@@ -189,7 +189,7 @@ namespace moho
    * Reads raw texture bytes from archive and recreates the wrapped texture.
    */
   bool CD3DDynamicTextureSheet::ReadFromArchive(
-    gpg::BinaryReader* const reader
+    scfa::BinaryReader* const reader
   )
   {
     if (reader == nullptr) {
@@ -199,7 +199,7 @@ namespace moho
     std::uint32_t byteCount = 0;
     reader->Read(&byteCount, sizeof(byteCount));
 
-    gpg::MemBuffer<char> textureBytes = gpg::AllocMemBuffer(byteCount);
+    scfa::MemBuffer<char> textureBytes = scfa::AllocMemBuffer(byteCount);
     if (byteCount != 0) {
       reader->Read(textureBytes.data(), byteCount);
     }
@@ -211,10 +211,10 @@ namespace moho
 
   /**
    * Saves retained texture bytes to stream, with optional byte-count prefix. A gal error while reading the texture back
-   * is fatal: the handler (try over state 1) hands the error's file, line and text to `gpg::Die`.
+   * is fatal: the handler (try over state 1) hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DDynamicTextureSheet::SaveToArchive(
-    gpg::Stream* const stream,
+    scfa::Stream* const stream,
     const bool writeSizeHeader
   )
   {
@@ -222,11 +222,11 @@ namespace moho
       return false;
     }
 
-    gpg::MemBuffer<char> textureBytes{};
+    scfa::MemBuffer<char> textureBytes{};
     try {
       mTexture->SaveToBuffer(&textureBytes);
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
 
     const std::uint32_t byteCount = static_cast<std::uint32_t>(textureBytes.Size());
@@ -242,15 +242,15 @@ namespace moho
   }
 
   /**
-   * Recreates retained texture ownership from the current texture context through `gpg::gal::Texture::Create`. A gal
-   * error is fatal: the handler (try over states 0..1) hands the error's file, line and text to `gpg::Die`.
+   * Recreates retained texture ownership from the current texture context through `scfa::gal::Texture::Create`. A gal
+   * error is fatal: the handler (try over states 0..1) hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DDynamicTextureSheet::CreateTexture()
   {
     try {
-      mTexture = gpg::gal::Texture::Create(mContext);
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+      mTexture = scfa::gal::Texture::Create(mContext);
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }

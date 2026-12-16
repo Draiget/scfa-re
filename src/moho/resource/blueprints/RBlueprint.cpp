@@ -7,7 +7,7 @@
 #include <cstring>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/InstanceCounter.h"
@@ -15,7 +15,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/resource/RResId.h"
 #include "moho/sim/RRuleGameRules.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -35,7 +35,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RBlueprint::sPointerType = nullptr;
+  scfa::RType* RBlueprint::sPointerType = nullptr;
 
   /**
    * Initializes a base `RBlueprint` from `(rules, resId)` (the `InstanceCounter<RBlueprint>` base counts it): captures
@@ -77,7 +77,7 @@ namespace moho
 
   /**
    * Releases base blueprint string lanes; the `InstanceCounter<RBlueprint>` base then takes the instance count back and
-   * `gpg::RObject` restores its vtable lane.
+   * `scfa::RObject` restores its vtable lane.
    */
   RBlueprint::~RBlueprint()
   {
@@ -101,10 +101,10 @@ namespace moho
      * Constructs the `RPointerType<RBlueprint>` descriptor once and
      * preregisters it under the `RBlueprint*` type-info key.
      */
-    gpg::RType* PreregisterRBlueprintPointerType()
+    scfa::RType* PreregisterRBlueprintPointerType()
     {
-      static gpg::RPointerType<moho::RBlueprint> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::RBlueprint*), &sDescriptor);
+      static scfa::RPointerType<moho::RBlueprint> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::RBlueprint*), &sDescriptor);
       return &sDescriptor;
     }
   } // namespace
@@ -113,14 +113,14 @@ namespace moho
    * On first call, pre-registers the static `RPointerType<RBlueprint>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(RBlueprint*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* RBlueprint::GetPointerType()
+  scfa::RType* RBlueprint::GetPointerType()
   {
     static const bool sOnceInit = (PreregisterRBlueprintPointerType(), true);
     (void)sOnceInit;
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(RBlueprint*));
+      cached = scfa::LookupRType(typeid(RBlueprint*));
       sPointerType = cached;
     }
     return cached;
@@ -130,14 +130,14 @@ namespace moho
    * Preregisters the `RBlueprint` RTTI instance at startup.
    */
   RBlueprintTypeInfo::RBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RBlueprint), this);
+    scfa::PreRegisterRType(typeid(RBlueprint), this);
   }
 
   /**
    * Releases the startup-owned reflection descriptor and restores the base
-   * `gpg::RObject` vtable.
+   * `scfa::RObject` vtable.
    */
   RBlueprintTypeInfo::~RBlueprintTypeInfo() = default;
 
@@ -150,25 +150,25 @@ namespace moho
   }
 
   /**
-   * Registers `gpg::RObject` as this type's reflected base at offset 0 -
+   * Registers `scfa::RObject` as this type's reflected base at offset 0 -
    * RBlueprint derives from it singly.
    */
   void RBlueprintTypeInfo::AddBase_RObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<gpg::RObject>(typeInfo);
+    scfa::AddReflectedBase<scfa::RObject>(typeInfo);
   }
 
   /**
-   * Sets the reflected size, registers the `gpg::RObject` base lane, and
+   * Sets the reflected size, registers the `scfa::RObject` base lane, and
    * publishes the `RBlueprint` field metadata.
    */
   void RBlueprintTypeInfo::Init()
   {
     size_ = sizeof(RBlueprint);
     AddBase_RObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -192,11 +192,11 @@ namespace moho
    * Registers the base blueprint reflection fields and writes version/description
    * metadata for editor/runtime inspection lanes.
    */
-  gpg::RField* RBlueprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+  scfa::RField* RBlueprintTypeInfo::AddFields(
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RField* field = typeInfo->AddField<fa::string>("BlueprintId", offsetof(RBlueprint, mBlueprintId));
+    scfa::RField* field = typeInfo->AddField<fa::string>("BlueprintId", offsetof(RBlueprint, mBlueprintId));
     field->mFlags = 1;
     field->mDesc = "Blueprint Id";
 
@@ -219,13 +219,13 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RBlueprintTypeInfo_c294bc,
   moho::register_RBlueprintTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   PreregisterRBlueprintPointerType_c294bc,
   moho::PreregisterRBlueprintPointerType
 )

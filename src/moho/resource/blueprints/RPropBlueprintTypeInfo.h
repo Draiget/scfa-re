@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Owns reflection metadata for `RPropBlueprint`.
    */
-  class RPropBlueprintTypeInfo : public gpg::RType
+  class RPropBlueprintTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -35,7 +35,7 @@ namespace moho
     /**
      * Adds `REntityBlueprint` as the reflected base class lane.
      */
-    static void AddBaseREntityBlueprint(gpg::RType* typeInfo);
+    static void AddBaseREntityBlueprint(scfa::RType* typeInfo);
   };
 
   /**

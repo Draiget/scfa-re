@@ -36,13 +36,13 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/BitArray2D.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/containers/BitArray2D.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaAssertion.h"
@@ -633,7 +633,7 @@ namespace
       invoke(callbackFunction);
       return true;
     } catch (const std::exception& exception) {
-      gpg::Warnf(
+      scfa::Warnf(
         "Error running '%s:%s':\n%s",
         modulePath != nullptr ? modulePath : "",
         callbackName != nullptr ? callbackName : "",
@@ -1041,8 +1041,8 @@ static IMauiDragger* func_GetCurrentDragger2()
   sMouseScrubDelta.x = 0;
   sMouseScrubDelta.y = 0;
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  scfa::gal::DeviceContext* const context = device->GetDeviceContext();
 
   HWND secondHeadWindow = nullptr;
   if (static_cast<unsigned int>(context->GetHeadCount()) > 1u) {

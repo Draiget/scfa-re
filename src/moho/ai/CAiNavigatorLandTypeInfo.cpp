@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiNavigatorLand.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -24,10 +24,10 @@ namespace
    * RTTI node.
    */
   void AddCAiNavigatorImplBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<CAiNavigatorImpl>(&typeInfo);
+    scfa::AddReflectedBase<CAiNavigatorImpl>(&typeInfo);
   }
 
 } // namespace
@@ -37,7 +37,7 @@ namespace
  */
 CAiNavigatorLandTypeInfo::CAiNavigatorLandTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(CAiNavigatorLand), this);
+  scfa::PreRegisterRType(typeid(CAiNavigatorLand), this);
 }
 
 CAiNavigatorLandTypeInfo::~CAiNavigatorLandTypeInfo() = default;
@@ -50,7 +50,7 @@ const char* CAiNavigatorLandTypeInfo::GetName() const
 void CAiNavigatorLandTypeInfo::Init()
 {
   size_ = sizeof(CAiNavigatorLand);
-  gpg::RType::Init();
+  scfa::RType::Init();
 
   AddCAiNavigatorImplBase(*this);
 
@@ -80,8 +80,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiNavigatorLandTypeInfo_fd73e5,
   moho::register_CAiNavigatorLandTypeInfo
 )

@@ -13,7 +13,7 @@
 // README.md, "Sim targets on engine objects".
 #include "fuzz.h"
 #include "retail_thunks.h"
-#include "gpg/core/containers/BitArray2D.h"
+#include "scfa/core/containers/BitArray2D.h"
 
 #include <cmath>
 #include <cstddef>
@@ -84,7 +84,7 @@ computesizes(int ntotal, int* narray, int* nhash, const int* nums); // src/lua/L
 #include "moho/sim/CollisionShape.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/CIntelGrid.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/sim/GridTraversalLine.h"
 #include "moho/math/MathReflection.h"
 #include "moho/math/VMatrix4.h"
@@ -308,7 +308,7 @@ namespace difffuzz
     )
     {
       FillFieldSamples(field.data, static_cast<int>(spec[0]) + 1, static_cast<int>(spec[1]) + 1, spec[2], spec[3]);
-      field.UpdateBounds(gpg::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
+      field.UpdateBounds(scfa::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
     }
 #endif
 
@@ -402,7 +402,7 @@ namespace difffuzz
       BuildOurField(field, in);
       FillFieldSamples(field.data, static_cast<int>(in[0]) + 1, static_cast<int>(in[1]) + 1, in[4], in[5]);
       field.UpdateBounds(
-        gpg::Rect2i{static_cast<int>(in[6]), static_cast<int>(in[7]), static_cast<int>(in[8]), static_cast<int>(in[9])}
+        scfa::Rect2i{static_cast<int>(in[6]), static_cast<int>(in[7]), static_cast<int>(in[8]), static_cast<int>(in[9])}
       );
       Fnv hash;
       u32 tiers = 0;
@@ -1488,7 +1488,7 @@ namespace difffuzz
       moho::STIMap map(in[0], in[1]);
       moho::CIntelGrid grid(&map, in[2]);
       FillIntelCells(in, grid.mGrid.get(), grid.mWidth * grid.mHeight);
-      gpg::Rect2i rect;
+      scfa::Rect2i rect;
       std::memcpy(&rect, &in[5], 16);
       out[0] = grid.IsVisible(rect, false) ? 1u : 0u;
     }
@@ -1627,7 +1627,7 @@ namespace difffuzz
       std::vector<std::max_align_t> gridStore(sizeof(moho::COGrid) / sizeof(std::max_align_t) + 1u);
       auto* const grid = reinterpret_cast<moho::COGrid*>(gridStore.data());
       grid->sim = sim;
-      gpg::BitArray2D* const arrays[2] = {&grid->terrainOccupation, &grid->waterOccupation};
+      scfa::BitArray2D* const arrays[2] = {&grid->terrainOccupation, &grid->waterOccupation};
       u32* const words[2] = {terrain.data(), water.data()};
       for (int i = 0; i < 2; ++i) {
         arrays[i]->ptr = reinterpret_cast<std::int32_t*>(words[i]);
@@ -1781,7 +1781,7 @@ namespace difffuzz
         sim->mMapData = &map;
         grid = reinterpret_cast<moho::COGrid*>(gridStore.data());
         grid->sim = sim;
-        gpg::BitArray2D* const arrays[2] = {&grid->terrainOccupation, &grid->waterOccupation};
+        scfa::BitArray2D* const arrays[2] = {&grid->terrainOccupation, &grid->waterOccupation};
         u32* const words[2] = {terrain.data(), water.data()};
         for (int i = 0; i < 2; ++i) {
           arrays[i]->ptr = reinterpret_cast<std::int32_t*>(words[i]);
@@ -2049,11 +2049,11 @@ namespace difffuzz
       std::memcpy(&finder->mGoal, &in[4], 32);
       auto* const history = new (&finder->mRecentSearchRects) moho::SRectList();
       for (u32 i = 0; i < in[12]; ++i) {
-        gpg::Rect2i r;
+        scfa::Rect2i r;
         std::memcpy(&r, &in[13 + i * 4u], 16);
         history->push_back(r);
       }
-      gpg::Rect2i rect;
+      scfa::Rect2i rect;
       std::memcpy(&rect, &in[25], 16);
       out[0] = finder->moho::CAiPathFinder::ShouldSearchRect(rect) ? 1u : 0u;
       std::destroy_at(history);
@@ -4497,7 +4497,7 @@ namespace difffuzz
     }
 #endif
 
-    // ---- occupancy bit grids (gpg::BitArray2D) ----------------------------------
+    // ---- occupancy bit grids (scfa::BitArray2D) ----------------------------------
     //
     // COGrid's occupation and the build-site checks (func_LocationIsFree's
     // static path calls GetRectNeg) test footprints against one of these.
@@ -4594,7 +4594,7 @@ namespace difffuzz
       retail::OperatorDelete(words);
     }
     void BuildOurGrid(
-      gpg::BitArray2D& grid,
+      scfa::BitArray2D& grid,
       const u32* in
     )
     {
@@ -4641,7 +4641,7 @@ namespace difffuzz
       u32* out
     )
     {
-      gpg::BitArray2D grid(in[0], in[1]);
+      scfa::BitArray2D grid(in[0], in[1]);
       BuildOurGrid(grid, in);
       HashGrid(grid.ptr, grid.size, out);
     }
@@ -4682,7 +4682,7 @@ namespace difffuzz
       u32* out
     )
     {
-      gpg::BitArray2D grid(in[0], in[1]);
+      scfa::BitArray2D grid(in[0], in[1]);
       BuildOurGrid(grid, in);
       const u32* const q = in + kGridQuery;
       out[0] =
@@ -4725,9 +4725,9 @@ namespace difffuzz
       u32* out
     )
     {
-      gpg::BitArray2D grid(in[0], in[1]);
+      scfa::BitArray2D grid(in[0], in[1]);
       BuildOurGrid(grid, in);
-      gpg::Rect2i rect{};
+      scfa::Rect2i rect{};
       rect.x0 = static_cast<int>(in[kGridQuery + 0]);
       rect.z0 = static_cast<int>(in[kGridQuery + 1]);
       rect.x1 = static_cast<int>(in[kGridQuery + 2]);
@@ -4771,7 +4771,7 @@ namespace difffuzz
        ENGINE_ONLY(NormalOurs)},
       {"BitArray2D::FillRect",
        0x008D8370,
-       "gpg/core/containers/BitArray2D.cpp BitArray2D::FillRect",
+       "scfa/core/containers/BitArray2D.cpp BitArray2D::FillRect",
        kGridQuery,
        3,
        "width height (x0 z0 w h fill)[3]",
@@ -4782,7 +4782,7 @@ namespace difffuzz
        true},
       {"BitArray2D::GetRectOr",
        0x008D8460,
-       "gpg/core/containers/BitArray2D.cpp BitArray2D::GetRectOr",
+       "scfa/core/containers/BitArray2D.cpp BitArray2D::GetRectOr",
        kGridQuery + 5,
        1,
        "width height (x0 z0 w h fill)[3] x0 z0 w h disallowNegative",
@@ -4793,7 +4793,7 @@ namespace difffuzz
        true},
       {"BitArray2D::GetRectNeg",
        0x00720580,
-       "gpg/core/containers/BitArray2D.cpp BitArray2D::GetRectNeg",
+       "scfa/core/containers/BitArray2D.cpp BitArray2D::GetRectNeg",
        kGridQuery + 4,
        1,
        "width height (x0 z0 w h fill)[3] x0 z0 x1 z1",

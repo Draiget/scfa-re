@@ -9,11 +9,11 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -30,7 +30,7 @@ namespace moho
       CUnitRefuel
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Builds one default refuel-task lane with null target and cleared
@@ -54,13 +54,13 @@ namespace moho
      * Loads `CCommandTask` base state, then deserializes target-unit weak link
      * and both refuel task runtime flags from the archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `CCommandTask` base state, then serializes target-unit weak link
      * and both refuel task runtime flags into the archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Runs the refuel/rearm state machine that flies the owning unit onto an air staging platform (or into a carrier's
@@ -84,6 +84,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CUnitRefuel, mIsCarrier) == 0x39, "CUnitRefuel::mIsCarrier offset must be 0x39");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

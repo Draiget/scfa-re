@@ -10,14 +10,14 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/StatItem.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -30,32 +30,32 @@ namespace
   {
     static CCommandTaskTypeInfo sInstance;
     if (!gCCommandTaskTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(CCommandTask), &sInstance);
+      scfa::PreRegisterRType(typeid(CCommandTask), &sInstance);
       gCCommandTaskTypeInfoPreregistered = true;
     }
 
     return &sInstance;
   }
 
-  gpg::RRef MakeEAiResultRef(
+  scfa::RRef MakeEAiResultRef(
     EAiResult* const value
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = value;
-    out.mType = gpg::RTypeOf<EAiResult>();
+    out.mType = scfa::RTypeOf<EAiResult>();
     return out;
   }
 
   template <class TObject>
   TObject* ReadTypedPointer(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef,
-    gpg::RType* const expectedType,
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef,
+    scfa::RType* const expectedType,
     const char* const expectedName
   )
   {
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
@@ -64,12 +64,12 @@ namespace
       return static_cast<TObject*>(tracked.object);
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
     if (expectedType != nullptr && tracked.type != nullptr) {
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
       if (upcast.mObj) {
         return static_cast<TObject*>(upcast.mObj);
       }
@@ -77,7 +77,7 @@ namespace
 
     const char* const expectedTypeName = expectedType ? expectedType->GetName() : expectedName;
     const char* const actualTypeName = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expectedTypeName ? expectedTypeName : expectedName,
@@ -89,14 +89,14 @@ namespace
   /**
    * Constructs and preregisters static RTTI descriptor storage for `CCommandTask`.
    */
-  gpg::RType* construct_CCommandTaskTypeInfo()
+  scfa::RType* construct_CCommandTaskTypeInfo()
   {
     return AcquireCCommandTaskTypeInfo();
   }
 
 } // namespace
 
-gpg::RType* CCommandTask::sType = nullptr;
+scfa::RType* CCommandTask::sType = nullptr;
 
 /**
  * Base teardown only: `InstanceCounter<CCommandTask>`'s -1, then `CTask`.
@@ -109,7 +109,7 @@ int CCommandTask::Execute()
   // what happened to the attack tasks while they carried `CCommandTask` as raw
   // storage instead of a real base, and it aborted the sim thread with no clue
   // as to which task was at fault. Name the object before going down.
-  gpg::Warnf(
+  scfa::Warnf(
     "CCommandTask::Execute reached on '%s': that vtable slot is pure in the "
     "binary, so this task type never installed its own Execute.",
     typeid(*this).name()
@@ -185,7 +185,7 @@ const char* CCommandTaskTypeInfo::GetName() const
 void CCommandTaskTypeInfo::Init()
 {
   size_ = sizeof(CCommandTask);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_CTask(this);
   Finish();
 }
@@ -194,26 +194,26 @@ void CCommandTaskTypeInfo::Init()
  * Registers `CTask` as the primary base at offset 0.
  */
 void CCommandTaskTypeInfo::AddBase_CTask(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddReflectedBase<CTask>(typeInfo);
+  scfa::AddReflectedBase<CTask>(typeInfo);
 }
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CCommandTask*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CCommandTask(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_CCommandTask(
+    scfa::RRef* const outRef,
     moho::CCommandTask* const value
   )
   {
-    return gpg::WriteDerivedRef(outRef, value);
+    return scfa::WriteDerivedRef(outRef, value);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -241,13 +241,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CCommandTaskTypeInfo_7e4818,
   moho::register_CCommandTaskTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   AcquireCCommandTaskTypeInfo_7e4818,
   AcquireCCommandTaskTypeInfo
 )
@@ -255,76 +255,76 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void CCommandTask::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->TrackPointer(MakeEAiResultRef(&mLinkResult));
 
-    gpg::RType* taskType = CTask::sType;
+    scfa::RType* taskType = CTask::sType;
     if (!taskType) {
-      taskType = gpg::RTypeOf<CTask>();
+      taskType = scfa::RTypeOf<CTask>();
       CTask::sType = taskType;
     }
     archive->Read(taskType, static_cast<CTask*>(this), owner);
 
-    mUnit = ReadTypedPointer<Unit>(archive, owner, gpg::RTypeOf<Unit>(), "Unit");
-    mSim = ReadTypedPointer<Sim>(archive, owner, gpg::RTypeOf<Sim>(), "Sim");
+    mUnit = ReadTypedPointer<Unit>(archive, owner, scfa::RTypeOf<Unit>(), "Unit");
+    mSim = ReadTypedPointer<Sim>(archive, owner, scfa::RTypeOf<Sim>(), "Sim");
 
     int taskState = 0;
     archive->ReadInt(&taskState);
     mTaskState = static_cast<ETaskState>(taskState);
 
-    gpg::RType* aiResultType = gpg::RTypeOf<EAiResult>();
+    scfa::RType* aiResultType = scfa::RTypeOf<EAiResult>();
     archive->Read(aiResultType, &mLinkResult, owner);
     mDispatchResult = ReadTypedPointer<EAiResult>(archive, owner, aiResultType, "EAiResult");
   }
 
   void CCommandTask::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->PreCreatedPtr(MakeEAiResultRef(&mLinkResult));
 
-    gpg::RType* taskType = CTask::sType;
+    scfa::RType* taskType = CTask::sType;
     if (!taskType) {
-      taskType = gpg::RTypeOf<CTask>();
+      taskType = scfa::RTypeOf<CTask>();
       CTask::sType = taskType;
     }
     archive->Write(taskType, static_cast<const CTask*>(this), owner);
 
-    gpg::WriteRawPointer(
-      archive, gpg::MakeDerivedRef(mUnit, gpg::RTypeOf<Unit>()), gpg::TrackedPointerState::Unowned, owner
+    scfa::WriteRawPointer(
+      archive, scfa::MakeDerivedRef(mUnit, scfa::RTypeOf<Unit>()), scfa::TrackedPointerState::Unowned, owner
     );
-    gpg::WriteRawPointer(
-      archive, gpg::MakeDerivedRef(mSim, gpg::RTypeOf<Sim>()), gpg::TrackedPointerState::Unowned, owner
+    scfa::WriteRawPointer(
+      archive, scfa::MakeDerivedRef(mSim, scfa::RTypeOf<Sim>()), scfa::TrackedPointerState::Unowned, owner
     );
     archive->WriteInt(static_cast<int>(mTaskState));
 
-    gpg::RType* const aiResultType = gpg::RTypeOf<EAiResult>();
+    scfa::RType* const aiResultType = scfa::RTypeOf<EAiResult>();
     archive->Write(aiResultType, &mLinkResult, owner);
-    gpg::WriteRawPointer(archive, MakeEAiResultRef(mDispatchResult), gpg::TrackedPointerState::Unowned, owner);
+    scfa::WriteRawPointer(archive, MakeEAiResultRef(mDispatchResult), scfa::TrackedPointerState::Unowned, owner);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CCommandTaskSerializer : gpg::SerSaveLoadHelper<CCommandTask>
+  struct CCommandTaskSerializer : scfa::SerSaveLoadHelper<CCommandTask>
   {};
 } // namespace moho
 

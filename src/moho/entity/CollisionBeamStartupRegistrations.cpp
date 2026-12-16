@@ -7,27 +7,27 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/console/CConCommand.h"
 #include "moho/unit/tasks/CAcquireTargetTask.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
-namespace gpg
+namespace scfa
 {
   void LoadAndBroadcastManyToOneListenerECollisionBeamEvent(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int version,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   );
 
   void SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int version,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -46,7 +46,7 @@ namespace moho
 namespace
 {
 
-  class RManyToOneBroadcasterCollisionBeamEventTypeInfo final : public gpg::RType
+  class RManyToOneBroadcasterCollisionBeamEventTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -55,7 +55,7 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("ManyToOneBroadcaster<%s>", gpg::RTypeOf<moho::ECollisionBeamEvent>()->GetName());
+        scfa::STR_Printf("ManyToOneBroadcaster<%s>", scfa::RTypeOf<moho::ECollisionBeamEvent>()->GetName());
       return sName.c_str();
     }
 
@@ -67,12 +67,12 @@ namespace
     {
       size_ = sizeof(moho::ManyToOneBroadcaster_ECollisionBeamEvent);
       version_ = 1;
-      serLoadFunc_ = &gpg::LoadAndBroadcastManyToOneListenerECollisionBeamEvent;
-      serSaveFunc_ = &gpg::SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1;
+      serLoadFunc_ = &scfa::LoadAndBroadcastManyToOneListenerECollisionBeamEvent;
+      serSaveFunc_ = &scfa::SaveUnownedRawPointerFromManyToOneListener_ECollisionBeamEventIntrusiveHeadLane1;
     }
   };
 
-  class RManyToOneListenerCollisionBeamEventTypeInfo final : public gpg::RType
+  class RManyToOneListenerCollisionBeamEventTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -81,22 +81,22 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("ManyToOneListener<%s>", gpg::RTypeOf<moho::ECollisionBeamEvent>()->GetName());
+        scfa::STR_Printf("ManyToOneListener<%s>", scfa::RTypeOf<moho::ECollisionBeamEvent>()->GetName());
       return sName.c_str();
     }
 
     void Init() override
     {
       size_ = sizeof(moho::ManyToOneListener_ECollisionBeamEvent);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  [[nodiscard]] gpg::REnumType* ConstructECollisionBeamEventTypeInfo()
+  [[nodiscard]] scfa::REnumType* ConstructECollisionBeamEventTypeInfo()
   {
     static moho::ECollisionBeamEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::ECollisionBeamEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::ECollisionBeamEvent), &sInstance);
     return &sInstance;
   }
 
@@ -104,10 +104,10 @@ namespace
    * Constructs/preregisters startup RTTI for
    * `ManyToOneBroadcaster<ECollisionBeamEvent>` and updates the lane `sType`.
    */
-  [[nodiscard]] gpg::RType* ConstructManyToOneBroadcasterCollisionBeamEventTypeInfo()
+  [[nodiscard]] scfa::RType* ConstructManyToOneBroadcasterCollisionBeamEventTypeInfo()
   {
     static RManyToOneBroadcasterCollisionBeamEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::ManyToOneBroadcaster_ECollisionBeamEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::ManyToOneBroadcaster_ECollisionBeamEvent), &sInstance);
     moho::ManyToOneBroadcaster_ECollisionBeamEvent::sType = &sInstance;
     return &sInstance;
   }
@@ -116,10 +116,10 @@ namespace
    * Constructs/preregisters startup RTTI for
    * `ManyToOneListener<ECollisionBeamEvent>` and updates the lane `sType`.
    */
-  [[nodiscard]] gpg::RType* ConstructManyToOneListenerCollisionBeamEventTypeInfo()
+  [[nodiscard]] scfa::RType* ConstructManyToOneListenerCollisionBeamEventTypeInfo()
   {
     static RManyToOneListenerCollisionBeamEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::ManyToOneListener_ECollisionBeamEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::ManyToOneListener_ECollisionBeamEvent), &sInstance);
     moho::ManyToOneListener_ECollisionBeamEvent::sType = &sInstance;
     return &sInstance;
   }
@@ -145,9 +145,9 @@ namespace moho
   }
 
   ECollisionBeamEventTypeInfo::ECollisionBeamEventTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(ECollisionBeamEvent), this);
+    scfa::PreRegisterRType(typeid(ECollisionBeamEvent), this);
   }
 
   ECollisionBeamEventTypeInfo::~ECollisionBeamEventTypeInfo() = default;
@@ -160,13 +160,13 @@ namespace moho
   void ECollisionBeamEventTypeInfo::Init()
   {
     size_ = sizeof(ECollisionBeamEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
 
   void ECollisionBeamEventTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     if (typeInfo == nullptr) {
@@ -195,7 +195,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * The `serLoadFunc_` lane `RManyToOneBroadcasterCollisionBeamEventTypeInfo::Init` binds at +0x1C. Reads the archive's
@@ -215,7 +215,7 @@ namespace gpg
     (void)archive->ReadPointer(&listener, ownerRef);
     broadcaster->SetListener(listener);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -234,29 +234,29 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ECollisionBeamEventTypeInfo_f04c7b,
   moho::register_ECollisionBeamEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ManyToOneBroadcaster_ECollisionBeamEvent_TypeInfo_f04c7b,
   moho::register_ManyToOneBroadcaster_ECollisionBeamEvent_TypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ManyToOneListener_ECollisionBeamEvent_TypeInfo_f04c7b,
   moho::register_ManyToOneListener_ECollisionBeamEvent_TypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   ConstructECollisionBeamEventTypeInfo_f04c7b,
   ConstructECollisionBeamEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   ConstructManyToOneBroadcasterCollisionBeamEventTypeInfo_f04c7b,
   ConstructManyToOneBroadcasterCollisionBeamEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   ConstructManyToOneListenerCollisionBeamEventTypeInfo_f04c7b,
   ConstructManyToOneListenerCollisionBeamEventTypeInfo
 )

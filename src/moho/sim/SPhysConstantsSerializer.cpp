@@ -4,9 +4,9 @@
 
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/SPhysConstants.h"
 #include "moho/sim/SPhysConstantsTypeInfo.h"
 
@@ -16,32 +16,32 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SPhysConstants::sType = nullptr;
+  scfa::RType* SPhysConstants::sType = nullptr;
 
   void SPhysConstants::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGravity, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mGravity, nullOwner);
   }
 
   void SPhysConstants::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGravity, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mGravity, nullOwner);
   }
 } // namespace moho
 

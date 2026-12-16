@@ -7,7 +7,7 @@
 #include <cmath>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/Vector4f.h"
 #include "moho/misc/CountedObject.h"
@@ -200,7 +200,7 @@ namespace moho::water::falls
         for (const Emitter& e : s.emitters) {
           falls += e.kind == Kind::Fall ? 1u : 0u;
         }
-        gpg::Logf(
+        scfa::Logf(
           "Waterfalls: %u emitters of the rivers of this map (%u falls, %u rapids)",
           static_cast<unsigned>(s.emitters.size()),
           static_cast<unsigned>(falls),
@@ -240,7 +240,7 @@ namespace moho::water::falls
       float (&m)[16]
     ) noexcept
     {
-      const gpg::gal::Matrix& vp = camera.viewProjection;
+      const scfa::gal::Matrix& vp = camera.viewProjection;
       for (int row = 0; row < 4; ++row) {
         m[row * 4 + 0] = vp.r[row].x;
         m[row * 4 + 1] = vp.r[row].y;
@@ -496,7 +496,7 @@ namespace moho::water::falls
     const float dt = s.clock.Advance(REN_GetGameTick(), wall);
     RunFrame(s, camera, dt);
     if (ren_WaterfallLog > 0 && (++s.logFrames % static_cast<std::uint32_t>(ren_WaterfallLog)) == 0u) {
-      gpg::Logf(
+      scfa::Logf(
         "Waterfalls: %u served of %u, +%u particles (%u alive, %llu in all), %u foam sources, %llu beams in all, clock "
         "dt %.4f s%s, speed %.2f",
         s.stats.served,

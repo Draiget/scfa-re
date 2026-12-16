@@ -13,7 +13,7 @@
 
 set(_scfa_client_only_patterns
   # Render backends, shader tooling and Effects 11.
-  "^gpg/gal/"
+  "^scfa/gal/"
   "/FX11/"
   # Render, UI, application shell, movies; the render-side terrain, water
   # and mesh code (the sim's map is moho/sim/STIMap, its blueprints
@@ -66,9 +66,9 @@ set(_scfa_client_only_patterns
   "^moho/misc/SessionStartup\\.cpp$"
   # The crash dialog (window, clipboard, shell; CrashReport.cpp writes the
   # report and the minidump without it).
-  "^gpg/core/diagnostics/CrashReportDialog\\.cpp$"
+  "^scfa/core/diagnostics/CrashReportDialog\\.cpp$"
   # The frame-stall sampler (SCFA_FRAME_SAMPLER; the client's frame loop marks it).
-  "^gpg/core/diagnostics/FrameSampler\\.cpp$"
+  "^scfa/core/diagnostics/FrameSampler\\.cpp$"
   # The application shell, its windows and the developer windows on SDL3 (issues #407, #412).
   "^platform/(shell|sdl)/"
   # The touch controls' gestures (issue #480).

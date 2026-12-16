@@ -157,7 +157,7 @@ namespace
     return radius * radius;
   }
 
-  [[nodiscard]] gpg::RType* CachedCUnitCommandType()
+  [[nodiscard]] scfa::RType* CachedCUnitCommandType()
   {
     return moho::CUnitCommand::StaticGetClass();
   }
@@ -182,8 +182,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, CachedCUnitCommandType());
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, CachedCUnitCommandType());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -226,7 +226,7 @@ namespace moho
     }
 
     if (outObject->IsNil()) {
-      gpg::Logf(" can't find Platoon, using CPlatoon directly");
+      scfa::Logf(" can't find Platoon, using CPlatoon directly");
       LuaPlus::LuaObject fallbackFactory;
       (void)func_GetCPlatoonFactory(&fallbackFactory, state);
       *outObject = fallbackFactory;
@@ -667,8 +667,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -734,8 +734,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -976,8 +976,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -1032,8 +1032,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -1088,8 +1088,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -1144,8 +1144,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -1410,8 +1410,8 @@ namespace moho
       const int requiredSize = fa::FloorToIntX87(scaledSize);
 
       ESquadClass squadClass = static_cast<ESquadClass>(0);
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
       const LuaPlus::LuaObject squadClassNameObject = squadSpec[4];
       const char* const squadClassName = squadClassNameObject.GetString();
       SCR_GetEnum(state, squadClassName, enumRef);
@@ -1572,8 +1572,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -1668,8 +1668,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef squadClassRef{};
-    squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef squadClassRef{};
+    squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 2);
@@ -1678,8 +1678,8 @@ namespace moho
     SCR_GetEnum(state, squadClassName, squadClassRef);
 
     EAlliance alliance = static_cast<EAlliance>(0);
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&alliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&alliance);
     const char* const allianceName = lua_tostring(state->m_state, 3);
     if (allianceName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 3);
@@ -1723,8 +1723,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef squadClassRef{};
-    squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef squadClassRef{};
+    squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 2);
@@ -1733,8 +1733,8 @@ namespace moho
     SCR_GetEnum(state, squadClassName, squadClassRef);
 
     EAlliance alliance = static_cast<EAlliance>(0);
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&alliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&alliance);
     const char* const allianceName = lua_tostring(state->m_state, 3);
     if (allianceName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 3);
@@ -1772,8 +1772,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef squadClassRef{};
-    squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef squadClassRef{};
+    squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 2);
@@ -1782,8 +1782,8 @@ namespace moho
     SCR_GetEnum(state, squadClassName, squadClassRef);
 
     EAlliance alliance = static_cast<EAlliance>(0);
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&alliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&alliance);
     const char* const allianceName = lua_tostring(state->m_state, 3);
     if (allianceName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 3);
@@ -1821,8 +1821,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef squadClassRef{};
-    squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef squadClassRef{};
+    squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 2);
@@ -1831,8 +1831,8 @@ namespace moho
     SCR_GetEnum(state, squadClassName, squadClassRef);
 
     EAlliance alliance = static_cast<EAlliance>(0);
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&alliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&alliance);
     const char* const allianceName = lua_tostring(state->m_state, 3);
     if (allianceName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 3);
@@ -1870,8 +1870,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef squadClassRef{};
-    squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef squadClassRef{};
+    squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 2);
@@ -1880,8 +1880,8 @@ namespace moho
     SCR_GetEnum(state, squadClassName, squadClassRef);
 
     EAlliance alliance = static_cast<EAlliance>(0);
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&alliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&alliance);
     const char* const allianceName = lua_tostring(state->m_state, 3);
     if (allianceName == nullptr) {
       LuaPlus::LuaStackObject typeErrorArg(state, 3);
@@ -2027,8 +2027,8 @@ namespace moho
     CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
     ESquadClass squadClass = static_cast<ESquadClass>(0);
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
     const char* const squadClassName = lua_tostring(state->m_state, 2);
     if (squadClassName == nullptr) {
@@ -2107,8 +2107,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (argumentCount > 1) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* squadClassName = lua_tostring(state->m_state, 2);
       if (squadClassName == nullptr) {
@@ -2162,8 +2162,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 2) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 3);
       if (squadClassName == nullptr) {
@@ -2247,8 +2247,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 3) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 4);
       if (squadClassName == nullptr) {
@@ -2336,8 +2336,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 3) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 4);
       if (squadClassName == nullptr) {
@@ -2426,8 +2426,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 2) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 3);
       if (squadClassName == nullptr) {
@@ -2779,8 +2779,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 2) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 3);
       if (squadClassName == nullptr) {
@@ -2843,8 +2843,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 2) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 3);
       if (squadClassName == nullptr) {
@@ -2923,8 +2923,8 @@ namespace moho
     if (platoon != nullptr) {
       ESquadClass squadClass = kAllSquadClasses;
       if (lua_gettop(state->m_state) > 1) {
-        gpg::RRef enumRef{};
-        enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+        scfa::RRef enumRef{};
+        enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
         const char* const squadClassName = lua_tostring(state->m_state, 2);
         if (squadClassName == nullptr) {
@@ -3117,8 +3117,8 @@ namespace moho
 
     ESquadClass squadClass = kAllSquadClasses;
     if (lua_gettop(state->m_state) > 2) {
-      gpg::RRef enumRef{};
-      enumRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+      scfa::RRef enumRef{};
+      enumRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
       const char* const squadClassName = lua_tostring(state->m_state, 3);
       if (squadClassName == nullptr) {

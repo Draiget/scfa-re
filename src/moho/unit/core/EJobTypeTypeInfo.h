@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -19,7 +19,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EJobType) == 0x4, "EJobType size must be 0x4");
 
-  class EJobTypeTypeInfo final : public gpg::REnumType
+  class EJobTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -43,5 +43,5 @@ namespace moho
    * Constructs the static `EJobTypeTypeInfo` descriptor in place and returns
    * it; construction preregisters `EJobType` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EJobTypeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EJobTypeTypeInfo();
 } // namespace moho

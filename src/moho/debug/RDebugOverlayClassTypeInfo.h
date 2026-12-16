@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RDebugOverlayClassTypeInfo : public gpg::RType
+  class RDebugOverlayClassTypeInfo : public scfa::RType
   {
   public:
     ~RDebugOverlayClassTypeInfo() override;
@@ -19,15 +19,15 @@ namespace moho
 
     /**
      * Initializes reflection metadata for `RDebugOverlayClass`
-     * (`sizeof = 0xA8`) and registers the `gpg::RType` base.
+     * (`sizeof = 0xA8`) and registers the `scfa::RType` base.
      */
     void Init() override;
 
   private:
     /**
-     * Registers `gpg::RType` as reflection base for `RDebugOverlayClass`.
+     * Registers `scfa::RType` as reflection base for `RDebugOverlayClass`.
      */
-    static void AddBase_RType(gpg::RType* typeInfo);
+    static void AddBase_RType(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RDebugOverlayClassTypeInfo) == 0x64, "RDebugOverlayClassTypeInfo size must be 0x64");

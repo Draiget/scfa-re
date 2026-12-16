@@ -5,13 +5,13 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gpg
+namespace scfa
 {
   struct MD5Context;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -21,7 +21,7 @@ namespace moho
   class CMersenneTwister
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     static constexpr std::uint32_t kStateWordCount = 0x270; // 624
     using StateWords = std::uint32_t[kStateWordCount];
@@ -64,17 +64,17 @@ namespace moho
     /**
      * Appends the 624-word MT state block to MD5 (excludes extraction index).
      */
-    void Checksum(gpg::MD5Context& md5) const;
+    void Checksum(scfa::MD5Context& md5) const;
 
     /**
      * Reads the full MT state vector and the extraction position from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the full MT state vector and the extraction position to archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(CMersenneTwister, state) == 0x0000, "CMersenneTwister::state offset must be 0x0000");

@@ -7,7 +7,7 @@
 
 #include "moho/entity/Entity.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 namespace
 {
@@ -37,9 +37,9 @@ namespace
    * Assigns one `fastvector_n<SAudioRequest, 64>` into another while reusing
    * destination storage when capacity is sufficient.
    */
-  [[nodiscard]] gpg::fastvector_n<moho::SAudioRequest, 8>* CopyRequests(
-    gpg::fastvector_n<moho::SAudioRequest, 8>& destination,
-    const gpg::fastvector_n<moho::SAudioRequest, 64>& source
+  [[nodiscard]] scfa::fastvector_n<moho::SAudioRequest, 8>* CopyRequests(
+    scfa::fastvector_n<moho::SAudioRequest, 8>& destination,
+    const scfa::fastvector_n<moho::SAudioRequest, 64>& source
   )
   {
     // Source and destination carry different inline capacities, so the
@@ -119,7 +119,7 @@ namespace moho
    * sync packet's eight-slot lane.
    */
   void CSimSoundManager::DrainRequests(
-    gpg::fastvector_n<SAudioRequest, 8>& outRequests
+    scfa::fastvector_n<SAudioRequest, 8>& outRequests
   )
   {
     (void)CopyRequests(outRequests, mRequests);
@@ -203,33 +203,33 @@ namespace moho
 namespace moho
 {
   void CSimSoundManager::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(static_cast<ISoundManager*>(new CSimSoundManager(sim))), 0u);
+    result.SetUnowned(scfa::MakeRRef(static_cast<ISoundManager*>(new CSimSoundManager(sim))), 0u);
   }
 
   void CSimSoundManager::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mOwnerSim, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mOwnerSim, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     result.SetUnowned(0u);
   }
 
-  struct CSimSoundManagerConstruct : gpg::SerConstructHelper<CSimSoundManager>
+  struct CSimSoundManagerConstruct : scfa::SerConstructHelper<CSimSoundManager>
   {};
 
-  struct CSimSoundManagerSaveConstruct : gpg::SerSaveConstructHelper<CSimSoundManager>
+  struct CSimSoundManagerSaveConstruct : scfa::SerSaveConstructHelper<CSimSoundManager>
   {};
 } // namespace moho
 

@@ -6,9 +6,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/BadRefCast.h"
+#include "scfa/core/reflection/BadRefCast.h"
 #include "moho/animation/CAniPose.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -16,18 +16,18 @@ namespace
 {
 
   [[nodiscard]] CAniPose* TryUpcastCAniPoseOrThrow(
-    const gpg::RRef& sourceRef
+    const scfa::RRef& sourceRef
   )
   {
     return sourceRef.TryUpcastCAniPose();
   }
 
-  [[nodiscard]] gpg::RRef MakePoseRef(
+  [[nodiscard]] scfa::RRef MakePoseRef(
     CAniPose* const pose
   )
   {
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::CAniPose>(pose);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::CAniPose>(pose);
     return out;
   }
 
@@ -35,8 +35,8 @@ namespace
    * Installs all six `CAniPose` reflection reference lifecycle callbacks on one
    * `RType` lane.
    */
-  [[nodiscard]] gpg::RType* InstallPoseTypeInfoAllRefCallbacks(
-    gpg::RType* const result
+  [[nodiscard]] scfa::RType* InstallPoseTypeInfoAllRefCallbacks(
+    scfa::RType* const result
   )
   {
     result->newRefFunc_ = &CAniPoseTypeInfo::NewRef;
@@ -106,9 +106,9 @@ namespace
  * Preregisters `CAniPose` RTTI for this type-info helper.
  */
 CAniPoseTypeInfo::CAniPoseTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CAniPose), this);
+  scfa::PreRegisterRType(typeid(CAniPose), this);
 }
 
 CAniPoseTypeInfo::~CAniPoseTypeInfo() = default;
@@ -124,7 +124,7 @@ const char* CAniPoseTypeInfo::GetName() const
 void CAniPoseTypeInfo::Init()
 {
   size_ = sizeof(CAniPose);
-  gpg::RType::Init();
+  scfa::RType::Init();
   (void)InstallPoseTypeInfoAllRefCallbacks(this);
   Finish();
 }
@@ -133,7 +133,7 @@ void CAniPoseTypeInfo::Init()
  * Allocates one default-initialized `CAniPose` and returns its typed
  * reflection reference.
  */
-gpg::RRef CAniPoseTypeInfo::NewRef()
+scfa::RRef CAniPoseTypeInfo::NewRef()
 {
   auto* const pose = static_cast<CAniPose*>(::operator new(sizeof(CAniPose), std::nothrow));
   if (pose) {
@@ -147,8 +147,8 @@ gpg::RRef CAniPoseTypeInfo::NewRef()
  * Allocates one destination `CAniPose`, copy-constructs it from the source
  * reference, and returns the typed reflection reference.
  */
-gpg::RRef CAniPoseTypeInfo::CpyRef(
-  gpg::RRef* const sourceRef
+scfa::RRef CAniPoseTypeInfo::CpyRef(
+  scfa::RRef* const sourceRef
 )
 {
   auto* const pose = static_cast<CAniPose*>(::operator new(sizeof(CAniPose), std::nothrow));
@@ -174,7 +174,7 @@ void CAniPoseTypeInfo::Delete(
  * Placement-initializes one `CAniPose` in caller-provided storage and returns
  * its typed reflection reference.
  */
-gpg::RRef CAniPoseTypeInfo::CtrRef(
+scfa::RRef CAniPoseTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
@@ -190,9 +190,9 @@ gpg::RRef CAniPoseTypeInfo::CtrRef(
  * Placement-copy-constructs one `CAniPose` in caller-provided storage from the
  * source reflection reference.
  */
-gpg::RRef CAniPoseTypeInfo::MovRef(
+scfa::RRef CAniPoseTypeInfo::MovRef(
   void* const objectStorage,
-  gpg::RRef* const sourceRef
+  scfa::RRef* const sourceRef
 )
 {
   auto* const pose = static_cast<CAniPose*>(objectStorage);
@@ -224,8 +224,8 @@ void moho::register_CAniPoseTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAniPoseTypeInfoStartup_e9036b,
   moho::register_CAniPoseTypeInfoStartup
 )

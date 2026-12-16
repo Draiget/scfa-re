@@ -10,8 +10,8 @@
 #include <cstdio>
 #include <cstring>
 
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/diagnostics/CrashHooks.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "lua/LuaPrimitives.h"
 #include "lua/LuaRuntimeTypes.h"
 
@@ -582,13 +582,13 @@ namespace lua
     // Lua dump without an explicit startup call in engine code.
     void WriteLuaCrashSectionAdapter(
       std::FILE* const sink,
-      const gpg::diag::CrashSectionInfo& info
+      const scfa::diag::CrashSectionInfo& info
     )
     {
       WriteLuaCrashSection(sink, info.faultAddress, info.accessTarget);
     }
 
-    const bool sLuaCrashSectionRegistered = (gpg::diag::AddCrashSection("Lua", &WriteLuaCrashSectionAdapter), true);
+    const bool sLuaCrashSectionRegistered = (scfa::diag::AddCrashSection("Lua", &WriteLuaCrashSectionAdapter), true);
 
   } // namespace
 
@@ -615,7 +615,7 @@ namespace lua
     // Field-useful: a crash report with "registered VMs: 0" then becomes
     // checkable against this line - either no VM ever opened on this run
     // (early crash) or the registry is broken.
-    gpg::diag::DiagLine(
+    scfa::diag::DiagLine(
       "[LUA] VM opened: %p (tid %lu, total %d)",
       static_cast<const void*>(state),
       static_cast<unsigned long>(::GetCurrentThreadId()),

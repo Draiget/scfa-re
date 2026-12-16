@@ -9,7 +9,7 @@ namespace
   constexpr const char* kCUIMapPreviewClearTextureHelpText = "CUIMapPreview::ClearTexture()";
 } // namespace
 
-gpg::RType* moho::CUIMapPreview::sType = nullptr;
+scfa::RType* moho::CUIMapPreview::sType = nullptr;
 
 /**
  * Constructs one map-preview control from Lua object + parent lanes and
@@ -303,10 +303,10 @@ int moho::cfunc_CUIMapPreviewClearTextureL(
  * Returns the cached reflection descriptor for `CUIMapPreview`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CUIMapPreview::GetClass() const
+scfa::RType* moho::CUIMapPreview::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CUIMapPreview));
+    sType = scfa::LookupRType(typeid(CUIMapPreview));
   }
   return sType;
 }
@@ -314,7 +314,7 @@ gpg::RType* moho::CUIMapPreview::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CUIMapPreview::GetDerivedObjectRef()
+scfa::RRef moho::CUIMapPreview::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

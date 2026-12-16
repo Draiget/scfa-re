@@ -30,7 +30,7 @@ namespace moho
   void RDebugWeaponsTypeInfo::Init()
   {
     size_ = sizeof(RDebugWeapons);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &RDebugWeaponsTypeInfo::NewRef,
       &RDebugWeaponsTypeInfo::CtrRef,
@@ -38,17 +38,17 @@ namespace moho
       &RDebugWeaponsTypeInfo::Destruct
     );
     AddBase_RDebugOverlay(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterRDebugWeaponsOverlayClass(this);
     Finish();
   }
 
-  gpg::RRef RDebugWeaponsTypeInfo::NewRef()
+  scfa::RRef RDebugWeaponsTypeInfo::NewRef()
   {
     return debug_reflection::NewRef<RDebugWeapons>(RDebugWeapons::sType);
   }
 
-  gpg::RRef RDebugWeaponsTypeInfo::CtrRef(
+  scfa::RRef RDebugWeaponsTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -70,7 +70,7 @@ namespace moho
   }
 
   void RDebugWeaponsTypeInfo::AddBase_RDebugOverlay(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     debug_reflection::AddBaseRDebugOverlay(typeInfo);

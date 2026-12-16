@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -10,7 +10,7 @@ namespace moho
    * Reflection type descriptor for the packed grid-cell path payload
    * `moho::SNavPath`.
    */
-  class NavPathTypeInfo final : public gpg::RType
+  class NavPathTypeInfo final : public scfa::RType
   {
   public:
     /**

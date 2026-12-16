@@ -97,7 +97,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugNavPath::sType = nullptr;
+  scfa::RType* RDebugNavPath::sType = nullptr;
 
   /**
    * Initializes the nav-path overlay vtable lane and inherited intrusive
@@ -105,17 +105,17 @@ namespace moho
    */
   RDebugNavPath::RDebugNavPath() = default;
 
-  gpg::RType* RDebugNavPath::GetClass() const
+  scfa::RType* RDebugNavPath::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(RDebugNavPath));
+      sType = scfa::LookupRType(typeid(RDebugNavPath));
     }
     return sType;
   }
 
-  gpg::RRef RDebugNavPath::GetDerivedObjectRef()
+  scfa::RRef RDebugNavPath::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   RDebugNavPath::~RDebugNavPath() = default;

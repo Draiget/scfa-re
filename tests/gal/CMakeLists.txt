@@ -1,5 +1,5 @@
 # Unit tests for the graphics layer's code that runs without a device: the effect layer of the
-# Direct3D 12 and Vulkan backends (gpg/gal/effects: text helpers, effect parser, HLSL rewrite,
+# Direct3D 12 and Vulkan backends (scfa/gal/effects: text helpers, effect parser, HLSL rewrite,
 # parameter store, SPIR-V reading, the effect runtime's objects), the Direct3D 11 override layer
 # the effects pass through first, the D3D error tables, gal::Math and the small backend helpers.
 # The effect sources are written in the tests; no game data is read. Tests named DISABLED_ show

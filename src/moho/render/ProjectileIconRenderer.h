@@ -22,11 +22,11 @@
 #include "moho/render/GpuArrayStream.h"
 #include "moho/render/ProjectileIconShader.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class GpuBuffer;
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -78,8 +78,8 @@ namespace moho
     bool mInitialized = false;
     bool mSupported = false;
     std::uint64_t mDraws = 0U;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
-    std::shared_ptr<gpg::gal::GpuBuffer> mSlotBuffer;
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuBuffer> mSlotBuffer;
     std::uint32_t mSlotCapacity = 0U;
     std::vector<ViewStream> mStreams;
 

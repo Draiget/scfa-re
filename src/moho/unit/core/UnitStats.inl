@@ -3,7 +3,7 @@
 // Part of Unit.cpp, included there: stats.
 
 StatItem* Unit::GetStat(
-  gpg::StrArg name,
+  scfa::StrArg name,
   const std::string&
 )
 {
@@ -11,7 +11,7 @@ StatItem* Unit::GetStat(
 }
 
 StatItem* Unit::GetStat(
-  gpg::StrArg name,
+  scfa::StrArg name,
   const float&
 )
 {
@@ -19,7 +19,7 @@ StatItem* Unit::GetStat(
 }
 
 StatItem* Unit::GetStat(
-  gpg::StrArg name,
+  scfa::StrArg name,
   const int&
 )
 {
@@ -27,7 +27,7 @@ StatItem* Unit::GetStat(
 }
 
 StatItem* Unit::GetStat(
-  gpg::StrArg name
+  scfa::StrArg name
 )
 {
   return moho::ResolveStatByMode(mConstDat.mStatsRoot.get(), name, 0);
@@ -117,7 +117,7 @@ EntitySetTemplate<Unit>* Unit::CollectAllOverlapping(
   // 3, otherwise the collision primitive's sphere test; no primitive ->
   // skipped).
   const moho::math::Sphere3f querySphere{unit->GetPosition(), 20.0f};
-  gpg::core::FastVectorN<CollisionResult, 10> sphereHits{};
+  scfa::core::FastVectorN<CollisionResult, 10> sphereHits{};
   unit->SimulationRef->mOGrid->ForAllEntitiesIterator(sphereHits, ENTITYTYPE_Unit, querySphere);
 
   for (const CollisionResult& hit : sphereHits) {

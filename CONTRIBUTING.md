@@ -41,7 +41,7 @@ A feature that only works when other players run our engine asks one shared anno
 
 The original game's behaviour is the reference: what players see, and what replays and multiplayer games show (the parity rules above).
 
-- Containers use the project's types (`fa::vector`, `fa::string`, `gpg::` containers). Some structures keep a fixed size, checked by `SCFA_LAYOUT_ASSERT(sizeof(...))` in the `clang-x86-retail-layout` preset (the `Layout check` workflow compiles it on every change to the engine). Build that preset when you change one of them.
+- Containers use the project's types (`fa::vector`, `fa::string`, `scfa::` containers). Some structures keep a fixed size, checked by `SCFA_LAYOUT_ASSERT(sizeof(...))` in the `clang-x86-retail-layout` preset (the `Layout check` workflow compiles it on every change to the engine). Build that preset when you change one of them.
 - Use named fields and real virtual calls, not pointer arithmetic or offsets (`*(int*)(p + 0x78)`).
 - No stub or placeholder functions.
 
@@ -73,7 +73,7 @@ Prefer the C++23 spelling where it fits:
 
 libc++ 18 lacks `std::flat_map`, `std::move_only_function`, `std::generator`, `std::stacktrace`, `std::out_ptr`, `std::bind_back`, `std::spanstream`, `std::ranges::contains`, `std::ranges::fold_left`, and `views::zip`, `views::enumerate`, `views::chunk` and `views::stride`. clang 18 lacks `[[assume]]`. clang 18 does support explicit object parameters but leaves `__cpp_explicit_this_parameter` undefined, so don't test that macro.
 
-Keep `GPG_UNREACHABLE`, which reports an error and carries on. For a point no input can reach, such as the end of a switch that returns for every value of an enum the engine itself produces, use `SCFA_UNREACHABLE()` (`gpg/core/utils/Unreachable.h`): `std::unreachable()` in release builds, a report and an abort otherwise. Never use it where the value can come from a replay, the network, Lua or a file.
+Keep `SCFA_UNREACHABLE`, which reports an error and carries on. For a point no input can reach, such as the end of a switch that returns for every value of an enum the engine itself produces, use `SCFA_UNREACHABLE()` (`scfa/core/utils/Unreachable.h`): `std::unreachable()` in release builds, a report and an abort otherwise. Never use it where the value can come from a replay, the network, Lua or a file.
 
 ### Platform guards
 

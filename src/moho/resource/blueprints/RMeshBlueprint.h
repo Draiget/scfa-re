@@ -6,19 +6,19 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/blueprints/RBlueprint.h"
 #include "moho/resource/blueprints/RMeshBlueprintLODTypeInfo.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -83,18 +83,22 @@ namespace moho
      * Reads the owning rules and the blueprint id and hands back the rules' own `RMeshBlueprint` (owned by the rules,
      * so the archive may not delete it). Inlined into `SerConstructHelper<RMeshBlueprint>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     fa::vector<RMeshBlueprintLOD> mLods; // +0x60
@@ -103,7 +107,7 @@ namespace moho
     float mUniformScale{1.0f};           // +0x78
     std::uint8_t mStraddleWater{0};      // +0x7C
     std::uint8_t mPad7D[3]{0, 0, 0};     // +0x7D
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Forwards to `RBlueprint` base ctor; all member defaults are handled by in-class initializers (`mLods` empty,
@@ -120,12 +124,12 @@ namespace moho
     /**
      * Returns cached reflection descriptor for `RMeshBlueprint`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const;
+    [[nodiscard]] scfa::RType* GetClass() const;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef();
+    scfa::RRef GetDerivedObjectRef();
 
     /**
      * Initializes each LOD entry using blueprint source-path derived rules.

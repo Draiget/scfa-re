@@ -258,7 +258,7 @@ int moho::cfunc_GetEconomyTotalsL(
 
   CWldSession* const session = WLD_GetActiveSession();
   if (session == nullptr) {
-    gpg::Warnf(kGetEconomyTotalsMissingSessionWarning);
+    scfa::Warnf(kGetEconomyTotalsMissingSessionWarning);
     return 0;
   }
 
@@ -380,7 +380,7 @@ int moho::cfunc_GetResourceSharingL(
 
   const CWldSession* const session = WLD_GetActiveSession();
   if (session == nullptr) {
-    gpg::Warnf(kGetEconomyTotalsMissingSessionWarning);
+    scfa::Warnf(kGetEconomyTotalsMissingSessionWarning);
     return 0;
   }
 
@@ -674,7 +674,7 @@ int moho::cfunc_GetArmiesTableL(
 
     armyEntry.SetBoolean("showScore", army->mVarDat.mShowScore != 0u);
     armyEntry.SetBoolean("civilian", army->mIsCivilian != 0u);
-    armyEntry.SetBoolean("human", gpg::STR_CompareNoCase(army->mVarDat.mArmyType.c_str(), "human") == 0);
+    armyEntry.SetBoolean("human", scfa::STR_CompareNoCase(army->mVarDat.mArmyType.c_str(), "human") == 0);
     armyEntry.SetBoolean("outOfGame", army->mVarDat.mIsOutOfGame != 0u);
 
     LuaPlus::LuaObject authorizedCommandSources(state);

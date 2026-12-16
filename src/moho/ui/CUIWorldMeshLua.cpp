@@ -28,13 +28,13 @@ namespace
     "Vector WorldMesh:GetInterpolatedOrientedBox()";
   constexpr const char* kCUIWorldMeshGetInterpolatedScrollHelpText = "Vector WorldMesh:GetInterpolatedScroll()";
 
-  [[nodiscard]] gpg::RType* CachedCUIWorldMeshType()
+  [[nodiscard]] scfa::RType* CachedCUIWorldMeshType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::REF_FindTypeNamed("CUIWorldMesh");
+      cached = scfa::REF_FindTypeNamed("CUIWorldMesh");
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("Moho::CUIWorldMesh");
+        cached = scfa::REF_FindTypeNamed("Moho::CUIWorldMesh");
       }
     }
     return cached;
@@ -64,14 +64,14 @@ namespace
       return nullptr;
     }
 
-    gpg::RType* const worldMeshType = CachedCUIWorldMeshType();
+    scfa::RType* const worldMeshType = CachedCUIWorldMeshType();
     if (worldMeshType == nullptr) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, worldMeshType);
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, worldMeshType);
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -453,7 +453,7 @@ int moho::cfunc_CUIWorldMeshSetMeshL(
   moho::SCR_ExpectExactArgs(state, 2, kCUIWorldMeshSetMeshHelpText);
 
   if (lua_type(state->m_state, 2) != LUA_TTABLE) {
-    gpg::Warnf("WorldMesh: Expected second parameter to be table");
+    scfa::Warnf("WorldMesh: Expected second parameter to be table");
     return 0;
   }
 

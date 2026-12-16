@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,22 +33,22 @@ namespace
    *
    * Without this the reflection graph has CMauiFrame standing alone.
    */
-  [[nodiscard]] gpg::RType* CachedCMauiControlType()
+  [[nodiscard]] scfa::RType* CachedCMauiControlType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::CMauiControl));
+      cached = scfa::LookupRType(typeid(moho::CMauiControl));
     }
     return cached;
   }
 
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::RType* const baseType = CachedCMauiControlType();
+    scfa::RType* const baseType = CachedCMauiControlType();
 
-    gpg::RField baseField{};
+    scfa::RField baseField{};
     baseField.mName = baseType->GetName();
     baseField.mType = baseType;
     baseField.mOffset = 0;
@@ -59,9 +59,9 @@ namespace
 } // namespace
 
 CMauiFrameTypeInfo::CMauiFrameTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiFrame), this);
+  scfa::PreRegisterRType(typeid(CMauiFrame), this);
 }
 
 CMauiFrameTypeInfo::~CMauiFrameTypeInfo() = default;
@@ -76,7 +76,7 @@ void CMauiFrameTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiFrame) == 0x134, "moho::CMauiFrame is 0x134 bytes on x86");
   size_ = sizeof(moho::CMauiFrame);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -89,8 +89,8 @@ void moho::register_CMauiFrameTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiFrameTypeInfoStartup_050fa0,
   moho::register_CMauiFrameTypeInfoStartup
 )

@@ -21,8 +21,8 @@
 #include <new>
 #include <vector>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/app/WinApp.h"
 #include "moho/net/CClientBase.h"
@@ -108,7 +108,7 @@ void CSimDriver::DrawNetworkStatsPanel(
 
   // Each ack column is headed by the index of the client whose data it counts.
   for (std::size_t i = 0; i < numClients; ++i) {
-    columns[kFirstAckColumn + i].push_back(gpg::STR_Printf(" %3d", static_cast<int>(i)));
+    columns[kFirstAckColumn + i].push_back(scfa::STR_Printf(" %3d", static_cast<int>(i)));
   }
 
   // Beat cells are relative: data and behind to the beat we last dispatched
@@ -120,7 +120,7 @@ void CSimDriver::DrawNetworkStatsPanel(
   for (std::size_t i = 0; i < numClients; ++i) {
     IClient* const client = mClientManager->GetClient(static_cast<int>(i));
 
-    columns[0].push_back(gpg::STR_Printf("%d: ", static_cast<int>(i)));
+    columns[0].push_back(scfa::STR_Printf("%d: ", static_cast<int>(i)));
     columns[1].push_back(client->GetNickname());
 
     if (!client->NoEjectionPending()) {
@@ -137,22 +137,22 @@ void CSimDriver::DrawNetworkStatsPanel(
     const int remoteDispatched = static_cast<int>(remoteDispatchedBeat);
 
     const float ping = client->GetStatusMetricA();
-    columns[2].push_back(gpg::STR_Printf(" %7.3fms", ping));
+    columns[2].push_back(scfa::STR_Printf(" %7.3fms", ping));
 
-    columns[3].push_back(gpg::STR_Printf(" %+3d", client->GetSimRate()));
+    columns[3].push_back(scfa::STR_Printf(" %+3d", client->GetSimRate()));
 
     // data: how far this client's queued commands run past our last dispatched beat.
     std::uint32_t queuedBeat = 0;
     client->GetQueuedBeat(queuedBeat);
-    columns[4].push_back(gpg::STR_Printf(" %3d", static_cast<int>(queuedBeat) - lastDispatchedBeat));
+    columns[4].push_back(scfa::STR_Printf(" %3d", static_cast<int>(queuedBeat) - lastDispatchedBeat));
 
     // behind: how many beats this client's dispatch trails ours.
-    columns[5].push_back(gpg::STR_Printf(" %3d", lastDispatchedBeat - remoteDispatched));
+    columns[5].push_back(scfa::STR_Printf(" %3d", lastDispatchedBeat - remoteDispatched));
 
     // avail: beats the client has available but not yet dispatched.
     std::uint32_t availableBeatRemote = 0;
     client->GetAvailableBeatRemote(availableBeatRemote);
-    columns[6].push_back(gpg::STR_Printf(" %3d", static_cast<int>(availableBeatRemote) - remoteDispatched));
+    columns[6].push_back(scfa::STR_Printf(" %3d", static_cast<int>(availableBeatRemote) - remoteDispatched));
 
     // One ack cell per client j: how far this client has acked j's data past
     // its own dispatch.
@@ -160,7 +160,7 @@ void CSimDriver::DrawNetworkStatsPanel(
     for (std::size_t j = 0; j < numClients; ++j) {
       fa::vector<fa::string>& ackColumn = columns[kFirstAckColumn + j];
       if (mClientManager->GetClient(static_cast<int>(j))->NoEjectionPending()) {
-        ackColumn.push_back(gpg::STR_Printf(" %3d", (*acks)[j] - remoteDispatched));
+        ackColumn.push_back(scfa::STR_Printf(" %3d", (*acks)[j] - remoteDispatched));
       } else {
         ackColumn.push_back(fa::string(""));
       }
@@ -173,7 +173,7 @@ void CSimDriver::DrawNetworkStatsPanel(
   // Added in our engine implementation (issue #215): the exe's build as the first
   // line, so F11 (FAF's connectivity screen turns this panel on) tells which build
   // each player runs.
-  summary.push_back(fa::string(gpg::diag::BuildLabel()));
+  summary.push_back(fa::string(scfa::diag::BuildLabel()));
 
   {
     int availableBeat = 0;
@@ -182,20 +182,20 @@ void CSimDriver::DrawNetworkStatsPanel(
     const int inflight = (mNextIssueBeat - 1) - availableBeat;
     const int available = availableBeat - (mDispatchBeat - 1);
     const int queued = static_cast<int>(mSyncDataQueue.Size());
-    summary.push_back(gpg::STR_Printf("inflight: %d, available: %d, queued: %d", inflight, available, queued));
+    summary.push_back(scfa::STR_Printf("inflight: %d, available: %d, queued: %d", inflight, available, queued));
   }
 
   {
     const float medianDispatchMs = mSimSpeedSamples.Median();
     summary.push_back(
-      gpg::STR_Printf("sim time: %.3f, max speed=%+d", static_cast<double>(medianDispatchMs), mCurrentSimRate)
+      scfa::STR_Printf("sim time: %.3f, max speed=%+d", static_cast<double>(medianDispatchMs), mCurrentSimRate)
     );
   }
 
   {
     const int desiredSpeed = mClientManager->GetSimRateRequested();
     const int actualSpeed = mClientManager->GetSimRate();
-    summary.push_back(gpg::STR_Printf("desired speed: %+d, actual speed: %+d", desiredSpeed, actualSpeed));
+    summary.push_back(scfa::STR_Printf("desired speed: %+d, actual speed: %+d", desiredSpeed, actualSpeed));
   }
 
   {
@@ -272,7 +272,7 @@ void CSimDriver::DrawNetworkStatsPanel(
   constexpr float kGlyphScale = 0.0f;
   // Render's maxAdvance sentinel is the "NaN_206" global -- a quiet NaN meaning
   // "no advance limit", matching sibling debug-HUD Render call sites.
-  const float kNoMaxAdvance = gpg::NaN;
+  const float kNoMaxAdvance = scfa::NaN;
 
   // Shared pen Y: the summary block renders first (top), then the per-client
   // table continues BELOW it from the same running Y.

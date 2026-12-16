@@ -4,11 +4,11 @@
 
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 
 namespace moho
 {
-  gpg::RType* RDebugOverlay::sType = nullptr;
+  scfa::RType* RDebugOverlay::sType = nullptr;
 
   /**
    * Initializes the debug-overlay base lane and seeds intrusive links as a
@@ -28,24 +28,24 @@ namespace moho
    * `RDebugOverlay`, and returns the typed object pointer.
    */
   RDebugOverlay* RDebugOverlay::NewPtr(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
     if (typeInfo.newRefFunc_ == nullptr) {
       return nullptr;
     }
 
-    const gpg::RRef source = typeInfo.newRefFunc_();
+    const scfa::RRef source = typeInfo.newRefFunc_();
 
-    gpg::RType* overlayType = sType;
+    scfa::RType* overlayType = sType;
     if (overlayType == nullptr) {
-      overlayType = gpg::LookupRType(typeid(RDebugOverlay));
+      overlayType = scfa::LookupRType(typeid(RDebugOverlay));
       sType = overlayType;
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, overlayType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, overlayType);
     if (upcast.mObj == nullptr) {
-      gpg::HandleAssertFailure("result", 540, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/reflection.h");
+      scfa::HandleAssertFailure("result", 540, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/reflection.h");
       return nullptr;
     }
 

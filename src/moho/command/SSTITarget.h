@@ -7,12 +7,12 @@
 #include "moho/ai/EAiTargetType.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -22,13 +22,13 @@ namespace moho
      * Reads target-kind enum, then conditionally deserializes either entity-id
      * payload or ground-position payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes target-kind enum, then conditionally serializes either entity-id
      * payload or ground-position payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     EAiTargetType mType; // +0x00
     union
@@ -77,10 +77,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `EntId`.
    */
-  [[nodiscard]] gpg::RType* preregister_EntIdTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_EntIdTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for `SSTITarget`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTITargetTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTITargetTypeInfo();
 } // namespace moho

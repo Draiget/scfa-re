@@ -17,9 +17,9 @@
 
 #include <mutex>
 #include <memory>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/Vector3f.h"
 
@@ -83,7 +83,7 @@ namespace moho
 
     [[nodiscard]] std::int64_t QueryCurrentCycles()
     {
-      const gpg::time::Timer& timer = gpg::time::GetSystemTimer();
+      const scfa::time::Timer& timer = scfa::time::GetSystemTimer();
       return timer.ElapsedCycles();
     }
 
@@ -344,7 +344,7 @@ namespace moho
       const STimeBarEventRecord& record = state.mHistory[historyIndex];
       if (maxAgeSeconds >= 0.0f) {
         const std::int64_t startCycles = CombineCycles(record.mStartCycleLo, record.mStartCycleHi);
-        const float ageSeconds = gpg::time::CyclesToSeconds(nowCycles - startCycles);
+        const float ageSeconds = scfa::time::CyclesToSeconds(nowCycles - startCycles);
         if (ageSeconds > maxAgeSeconds) {
           break;
         }

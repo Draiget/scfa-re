@@ -15,17 +15,17 @@ namespace moho
   class CUIWorldMesh : public CScriptObject
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflection descriptor for `CUIWorldMesh`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Initializes one script-visible world-mesh owner and binds the provided

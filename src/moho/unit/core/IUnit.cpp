@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/STIMap.h"
 
@@ -13,7 +13,7 @@ using namespace moho;
 
 namespace moho
 {
-  gpg::RType* IUnit::sType = nullptr;
+  scfa::RType* IUnit::sType = nullptr;
 }
 
 namespace

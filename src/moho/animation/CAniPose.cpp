@@ -15,10 +15,10 @@
 
 #include "platform/SpinPause.h"
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/animation/CAniSkel.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/console/CConCommand.h"
@@ -41,11 +41,11 @@ namespace
     &sim_PoseRestStart
   );
 
-  // See `gpg::SerSaveLoadHelper<T>`'s class-level comment in Reflection.h.
+  // See `scfa::SerSaveLoadHelper<T>`'s class-level comment in Reflection.h.
   moho::CAniPoseSerializer gCAniPoseSerializer;
 
   // same shape as gCAniPoseSerializer above, for
-  // `gpg::SerSaveLoadHelper<CAniPoseBone>`.
+  // `scfa::SerSaveLoadHelper<CAniPoseBone>`.
   moho::CAniPoseBoneSerializer gCAniPoseBoneSerializer;
 
   /**
@@ -192,8 +192,8 @@ namespace moho
 
 namespace moho
 {
-  gpg::RType* CAniPoseBone::sType = nullptr;
-  gpg::RType* CAniPose::sType = nullptr;
+  scfa::RType* CAniPoseBone::sType = nullptr;
+  scfa::RType* CAniPose::sType = nullptr;
 
   /**
    * Copy-constructs one pose-bone lane including transform payload, owning pose
@@ -391,20 +391,20 @@ namespace moho
    * skip-interpolation flag in archive order.
    */
   void CAniPoseBone::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteBool(mCompositeIsLocal);
 
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
 
     archive->WriteBool(mVisible);
     archive->WriteBool(mSkipNextInterp);
   }
 
   void CAniPoseBone::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     mCompositeDirty = 1u;
@@ -416,8 +416,8 @@ namespace moho
     archive->ReadBool(&compositeIsLocal);
     mCompositeIsLocal = compositeIsLocal ? 1u : 0u;
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
 
     bool visible = false;
     archive->ReadBool(&visible);
@@ -440,11 +440,11 @@ namespace moho
     , mScale(scale)
     , mLocalTransform(MakeIdentityPoseTransform())
 #if SCFA_ARCH_64BIT
-    , mMaxOffset(gpg::nInf)
+    , mMaxOffset(scfa::nInf)
     , mBones()
 #else
     , mBones()
-    , mMaxOffset(gpg::nInf)
+    , mMaxOffset(scfa::nInf)
 #endif
   {
     InitializePoseBonesInlineStorage(*this);
@@ -1106,18 +1106,18 @@ namespace moho
    * pose-bone array, then rebuilds each bone's owning-pose/index/parent links.
    */
   void CAniPose::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->ReadPointerShared(&mSkeleton, &nullOwner);
     archive->ReadFloat(&mScale);
-    archive->Read(gpg::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
-    archive->Read(gpg::RTypeOf<gpg::fastvector<moho::CAniPoseBone>>(), &mBones, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
+    archive->Read(scfa::RTypeOf<scfa::fastvector<moho::CAniPoseBone>>(), &mBones, nullOwner);
 
     CAniPoseBone* const bonesBegin = mBones.begin();
     CAniPoseBone* const bonesEnd = mBones.end();
@@ -1158,17 +1158,17 @@ namespace moho
   }
 
   void CAniPose::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef nullOwner{};
-    const gpg::RRef skeletonRef =
-      gpg::MakeDerivedRef(const_cast<CAniSkel*>(mSkeleton.get()), gpg::RTypeOf<moho::CAniSkel>());
-    gpg::WriteRawPointer(archive, skeletonRef, gpg::TrackedPointerState::Shared, nullOwner);
+    const scfa::RRef nullOwner{};
+    const scfa::RRef skeletonRef =
+      scfa::MakeDerivedRef(const_cast<CAniSkel*>(mSkeleton.get()), scfa::RTypeOf<moho::CAniSkel>());
+    scfa::WriteRawPointer(archive, skeletonRef, scfa::TrackedPointerState::Shared, nullOwner);
 
     archive->WriteFloat(mScale);
-    archive->Write(gpg::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
-    archive->Write(gpg::RTypeOf<gpg::fastvector<moho::CAniPoseBone>>(), &mBones, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::VTransform>(), &mLocalTransform, nullOwner);
+    archive->Write(scfa::RTypeOf<scfa::fastvector<moho::CAniPoseBone>>(), &mBones, nullOwner);
     archive->WriteFloat(mMaxOffset);
 
     // Added in our engine implementation (replay keyframes): see

@@ -9,9 +9,9 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -20,7 +20,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/script/CScriptEvent.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/math/X87Math.h"
 
 using namespace moho;
@@ -145,36 +145,36 @@ namespace
   constexpr std::int32_t kTemplateFieldCount = 33;
   constexpr float kDefaultDifficulty = 0.5f;
 
-  gpg::RType* gCScriptObjectType = nullptr;
-  gpg::RType* gSimType = nullptr;
+  scfa::RType* gCScriptObjectType = nullptr;
+  scfa::RType* gSimType = nullptr;
 
-  [[nodiscard]] gpg::RType* CachedCScriptObjectType()
+  [[nodiscard]] scfa::RType* CachedCScriptObjectType()
   {
     if (!CScriptObject::sType) {
-      CScriptObject::sType = gpg::CachedLookup<CScriptObject>(gCScriptObjectType);
+      CScriptObject::sType = scfa::CachedLookup<CScriptObject>(gCScriptObjectType);
     }
     return CScriptObject::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedSimType()
+  [[nodiscard]] scfa::RType* CachedSimType()
   {
     if (!Sim::sType) {
-      Sim::sType = gpg::CachedLookup<Sim>(gSimType);
+      Sim::sType = scfa::CachedLookup<Sim>(gSimType);
     }
     return Sim::sType;
   }
 
   template <typename TObject>
   void WritePointerWithType(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& owner
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& owner
   )
   {
-    const gpg::RRef objectRef = gpg::MakeDerivedRef(object, staticType);
-    gpg::WriteRawPointer(archive, objectRef, state, owner);
+    const scfa::RRef objectRef = scfa::MakeDerivedRef(object, staticType);
+    scfa::WriteRawPointer(archive, objectRef, state, owner);
   }
 
   [[nodiscard]] const char* SafeCString(
@@ -200,7 +200,7 @@ namespace
     }
 
     if (metatable.IsNil()) {
-      gpg::Logf("Can't find AIPersonality, using CAiPersonality directly");
+      scfa::Logf("Can't find AIPersonality, using CAiPersonality directly");
       metatable = CScrLuaMetatableFactory<CAiPersonality>::Instance().Get(state);
     }
     return metatable;
@@ -219,7 +219,7 @@ namespace
       }
 
       LuaPlus::LuaObject rowNameValue = row.GetByIndex(1);
-      if (gpg::STR_EqualsNoCase(SafeCString(rowNameValue.GetString()), rowName)) {
+      if (scfa::STR_EqualsNoCase(SafeCString(rowNameValue.GetString()), rowName)) {
         return row;
       }
     }
@@ -267,7 +267,7 @@ namespace
 
 } // namespace
 
-gpg::RType* CAiPersonality::sType = nullptr;
+scfa::RType* CAiPersonality::sType = nullptr;
 CScrLuaMetatableFactory<CAiPersonality> CScrLuaMetatableFactory<CAiPersonality>::sInstance{};
 
 /**
@@ -1766,19 +1766,19 @@ CAiPersonality::~CAiPersonality()
   // Member and base teardown only, including InstanceCounter<CAiPersonality>'s -1.
 }
 
-gpg::RType* CAiPersonality::GetClass() const
+scfa::RType* CAiPersonality::GetClass() const
 {
-  gpg::RType* type = sType;
+  scfa::RType* type = sType;
   if (!type) {
-    type = gpg::LookupRType(typeid(CAiPersonality));
+    type = scfa::LookupRType(typeid(CAiPersonality));
     sType = type;
   }
   return type;
 }
 
-gpg::RRef CAiPersonality::GetDerivedObjectRef()
+scfa::RRef CAiPersonality::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 void CAiPersonality::ReadData()
@@ -1790,13 +1790,13 @@ void CAiPersonality::ReadData()
   LuaPlus::LuaObject moduleObj = SCR_ImportLuaModule(mSim->mLuaState, kAiPersonalityModulePath);
   LuaPlus::LuaObject templateTable = SCR_GetLuaTableField(mSim->mLuaState, moduleObj, kAiPersonalityTemplateName);
   if (templateTable.IsNil()) {
-    gpg::Logf("Can't find AIPersonalityTemplate");
+    scfa::Logf("Can't find AIPersonalityTemplate");
     return;
   }
 
   LuaPlus::LuaObject personalityTemplateRow = FindTemplateRow(templateTable, kDefaultPersonalityName);
   if (personalityTemplateRow.IsNil()) {
-    gpg::Logf("Can't find the template for personality %s", kDefaultPersonalityName);
+    scfa::Logf("Can't find the template for personality %s", kDefaultPersonalityName);
     return;
   }
 
@@ -1837,23 +1837,23 @@ void CAiPersonality::ReadData()
 }
 
 void CAiPersonality::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive->Read(CachedCScriptObjectType(), this, owner);
-  mSim = gpg::ReadPointerAs<Sim>(archive, owner, CachedSimType());
+  mSim = scfa::ReadPointerAs<Sim>(archive, owner, CachedSimType());
   archive->ReadString(&mPersonalityName);
   archive->ReadString(&mChatPersonality);
 
-  gpg::RType* const rangeType = gpg::RTypeOf<SAiPersonalityRange>();
-  GPG_ASSERT(rangeType != nullptr);
-  gpg::RType* const stringVectorType = gpg::RTypeOf<fa::vector<fa::string>>();
-  GPG_ASSERT(stringVectorType != nullptr);
+  scfa::RType* const rangeType = scfa::RTypeOf<SAiPersonalityRange>();
+  SCFA_ASSERT(rangeType != nullptr);
+  scfa::RType* const stringVectorType = scfa::RTypeOf<fa::vector<fa::string>>();
+  SCFA_ASSERT(stringVectorType != nullptr);
 
   archive->Read(rangeType, &mArmySize, owner);
   archive->Read(rangeType, &mPlatoonSize, owner);
@@ -1890,23 +1890,23 @@ void CAiPersonality::MemberDeserialize(
 }
 
 void CAiPersonality::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive->Write(CachedCScriptObjectType(), const_cast<CAiPersonality*>(this), owner);
-  WritePointerWithType(archive, mSim, CachedSimType(), gpg::TrackedPointerState::Unowned, owner);
+  WritePointerWithType(archive, mSim, CachedSimType(), scfa::TrackedPointerState::Unowned, owner);
   archive->WriteString(const_cast<fa::string*>(&mPersonalityName));
   archive->WriteString(const_cast<fa::string*>(&mChatPersonality));
 
-  gpg::RType* const rangeType = gpg::RTypeOf<SAiPersonalityRange>();
-  GPG_ASSERT(rangeType != nullptr);
-  gpg::RType* const stringVectorType = gpg::RTypeOf<fa::vector<fa::string>>();
-  GPG_ASSERT(stringVectorType != nullptr);
+  scfa::RType* const rangeType = scfa::RTypeOf<SAiPersonalityRange>();
+  SCFA_ASSERT(rangeType != nullptr);
+  scfa::RType* const stringVectorType = scfa::RTypeOf<fa::vector<fa::string>>();
+  SCFA_ASSERT(stringVectorType != nullptr);
 
   archive->Write(rangeType, const_cast<SAiPersonalityRange*>(&mArmySize), owner);
   archive->Write(rangeType, const_cast<SAiPersonalityRange*>(&mPlatoonSize), owner);
@@ -2001,16 +2001,16 @@ namespace
 namespace moho
 {
   void CAiPersonality::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAiPersonality()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAiPersonality()), 0u);
   }
 
-  struct CAiPersonalityConstruct : gpg::SerConstructHelper<CAiPersonality>
+  struct CAiPersonalityConstruct : scfa::SerConstructHelper<CAiPersonality>
   {};
 } // namespace moho
 
@@ -2021,7 +2021,7 @@ namespace
 
 namespace moho
 {
-  struct CAiPersonalitySerializer : gpg::SerSaveLoadHelper<CAiPersonality>
+  struct CAiPersonalitySerializer : scfa::SerSaveLoadHelper<CAiPersonality>
   {};
 } // namespace moho
 

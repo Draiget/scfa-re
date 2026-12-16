@@ -11,38 +11,38 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
 #include "moho/misc/Listener.h"
 #include "moho/unit/core/UnitWeapon.h"
 #include "moho/unit/tasks/CAcquireTargetTask.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
-gpg::RType* IAiAttacker::sType = nullptr;
+scfa::RType* IAiAttacker::sType = nullptr;
 
 namespace moho
 {
-  class RBroadcasterRType_EAiAttackerEvent final : public gpg::RType
+  class RBroadcasterRType_EAiAttackerEvent final : public scfa::RType
   {
   public:
     /**
      * Deserializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by reading listener pointers until a null
      * sentinel and relinking each listener node into the broadcaster ring.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one intrusive `Broadcaster<EAiAttackerEvent>` lane by writing
      * each listener pointer as `UNOWNED`, terminated by one null pointer.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     [[nodiscard]] const char* GetName() const override;
 
@@ -59,7 +59,7 @@ namespace moho
     }
   };
 
-  class RListenerRType_EAiAttackerEvent final : public gpg::RType
+  class RListenerRType_EAiAttackerEvent final : public scfa::RType
   {
   public:
     /**
@@ -81,9 +81,9 @@ namespace moho
   };
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-  class RVectorType_UnitWeaponPtr final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_UnitWeaponPtr final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorType_UnitWeaponPtr() override = default;
@@ -94,28 +94,28 @@ namespace gpg
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<UnitWeapon*>` payload.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     void Init() override;
 
     /**
      * Deserializes one `fa::vector<moho::UnitWeapon*>` payload from archive
      * count + reflected pointer lanes.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Save mirror of `SerLoad`: writes the element count, then each weapon as
      * an unowned tracked pointer.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
 
-  class RVectorType_CAcquireTargetTaskPtr final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_CAcquireTargetTaskPtr final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorType_CAcquireTargetTaskPtr() override = default;
@@ -126,34 +126,34 @@ namespace gpg
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<CAcquireTargetTask*>` payload.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     void Init() override;
 
     /**
      * Deserializes one `fa::vector<moho::CAcquireTargetTask*>` payload from
      * archive count + pointer lanes.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one `fa::vector<moho::CAcquireTargetTask*>` payload as
      * count + unowned reflected pointer lanes.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
   using BroadcasterAttackerType = moho::RBroadcasterRType_EAiAttackerEvent;
   using ListenerAttackerType = moho::RListenerRType_EAiAttackerEvent;
-  using UnitWeaponPtrVectorType = gpg::RVectorType_UnitWeaponPtr;
-  using CAcquireTargetTaskPtrVectorType = gpg::RVectorType_CAcquireTargetTaskPtr;
+  using UnitWeaponPtrVectorType = scfa::RVectorType_UnitWeaponPtr;
+  using CAcquireTargetTaskPtrVectorType = scfa::RVectorType_CAcquireTargetTaskPtr;
 
   using UnitWeaponPtrVector = fa::vector<moho::UnitWeapon*>;
   using CAcquireTargetTaskPtrVector = fa::vector<moho::CAcquireTargetTask*>;
@@ -182,37 +182,37 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* ResolveUnitWeaponPtrType()
+  [[nodiscard]] scfa::RType* ResolveUnitWeaponPtrType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::UnitWeapon*));
+      cached = scfa::LookupRType(typeid(moho::UnitWeapon*));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("UnitWeapon *");
+        cached = scfa::REF_FindTypeNamed("UnitWeapon *");
       }
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* ResolveCAcquireTargetTaskPtrType()
+  [[nodiscard]] scfa::RType* ResolveCAcquireTargetTaskPtrType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::CAcquireTargetTask*));
+      cached = scfa::LookupRType(typeid(moho::CAcquireTargetTask*));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("CAcquireTargetTask *");
+        cached = scfa::REF_FindTypeNamed("CAcquireTargetTask *");
       }
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* ResolveEAiAttackerEventType()
+  [[nodiscard]] scfa::RType* ResolveEAiAttackerEventType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::EAiAttackerEvent));
+      cached = scfa::LookupRType(typeid(moho::EAiAttackerEvent));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("EAiAttackerEvent");
+        cached = scfa::REF_FindTypeNamed("EAiAttackerEvent");
       }
     }
     return cached;
@@ -220,14 +220,14 @@ namespace
 
   template <class TVector>
   [[nodiscard]] fa::string MakeVectorLexical(
-    const gpg::RType* const ownerType,
-    const gpg::RRef& ref,
+    const scfa::RType* const ownerType,
+    const scfa::RRef& ref,
     const TVector* vec
   )
   {
-    const fa::string base = ownerType != nullptr ? ownerType->gpg::RType::GetLexical(ref) : fa::string("vector");
+    const fa::string base = ownerType != nullptr ? ownerType->scfa::RType::GetLexical(ref) : fa::string("vector");
     const int size = vec ? static_cast<int>(vec->size()) : 0;
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), size);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
   }
 
 } // namespace
@@ -236,9 +236,9 @@ namespace
  * Pre-registers `Listener<EAiAttackerEvent>` RTTI during object construction.
  */
 moho::RListenerRType_EAiAttackerEvent::RListenerRType_EAiAttackerEvent()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(moho::Listener<moho::EAiAttackerEvent>), this);
+  scfa::PreRegisterRType(typeid(moho::Listener<moho::EAiAttackerEvent>), this);
 }
 
 /**
@@ -247,7 +247,7 @@ moho::RListenerRType_EAiAttackerEvent::RListenerRType_EAiAttackerEvent()
  */
 const char* moho::RBroadcasterRType_EAiAttackerEvent::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Broadcaster<%s>", ResolveEAiAttackerEventType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Broadcaster<%s>", ResolveEAiAttackerEventType()->GetName());
   return sName.c_str();
 }
 
@@ -257,7 +257,7 @@ const char* moho::RBroadcasterRType_EAiAttackerEvent::GetName() const
  */
 const char* moho::RListenerRType_EAiAttackerEvent::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Listener<%s>", ResolveEAiAttackerEventType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Listener<%s>", ResolveEAiAttackerEventType()->GetName());
   return sName.c_str();
 }
 
@@ -266,15 +266,15 @@ const char* moho::RListenerRType_EAiAttackerEvent::GetName() const
  * intrusive broadcaster node before the destination broadcaster sentinel.
  */
 void moho::RBroadcasterRType_EAiAttackerEvent::SerLoad(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   auto* const broadcaster = static_cast<moho::Broadcaster<moho::EAiAttackerEvent>*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(broadcaster != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(broadcaster != nullptr);
   if (!archive || !broadcaster) {
     return;
   }
@@ -292,37 +292,37 @@ void moho::RBroadcasterRType_EAiAttackerEvent::SerLoad(
  * and terminating with one null pointer record.
  */
 void moho::RBroadcasterRType_EAiAttackerEvent::SerSave(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto* const broadcaster = static_cast<moho::Broadcaster<moho::EAiAttackerEvent>*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(broadcaster != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(broadcaster != nullptr);
   if (!archive || !broadcaster) {
     return;
   }
 
-  const gpg::RRef nullOwner{};
+  const scfa::RRef nullOwner{};
 
   for (moho::Listener<moho::EAiAttackerEvent>* const listener : broadcaster->mListeners.owners()) {
     archive->WritePointer<moho::Listener<moho::EAiAttackerEvent>>(
-      listener, gpg::TrackedPointerState::Unowned, nullOwner
+      listener, scfa::TrackedPointerState::Unowned, nullOwner
     );
   }
 
-  archive->WritePointer<moho::Listener<moho::EAiAttackerEvent>>(nullptr, gpg::TrackedPointerState::Unowned, nullOwner);
+  archive->WritePointer<moho::Listener<moho::EAiAttackerEvent>>(nullptr, scfa::TrackedPointerState::Unowned, nullOwner);
 }
 
 /**
  * Formats the reflected type name for `fa::vector<moho::UnitWeapon*>` once
  * from `UnitWeapon::GetPointerType()` and returns it.
  */
-const char* gpg::RVectorType_UnitWeaponPtr::GetName() const
+const char* scfa::RVectorType_UnitWeaponPtr::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", moho::UnitWeapon::GetPointerType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", moho::UnitWeapon::GetPointerType()->GetName());
   return sName.c_str();
 }
 
@@ -330,19 +330,19 @@ const char* gpg::RVectorType_UnitWeaponPtr::GetName() const
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<UnitWeapon*>` payload.
  */
-fa::string gpg::RVectorType_UnitWeaponPtr::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_UnitWeaponPtr::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
   return MakeVectorLexical(this, ref, static_cast<const UnitWeaponPtrVector*>(ref.mObj));
 }
 
-const gpg::RIndexed* gpg::RVectorType_UnitWeaponPtr::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_UnitWeaponPtr::IsIndexed() const
 {
   return this;
 }
 
-void gpg::RVectorType_UnitWeaponPtr::Init()
+void scfa::RVectorType_UnitWeaponPtr::Init()
 {
   size_ = sizeof(UnitWeaponPtrVector);
   version_ = 1;
@@ -354,16 +354,16 @@ void gpg::RVectorType_UnitWeaponPtr::Init()
  * Reads a uint element count, then that many reflected `moho::UnitWeapon*` entries via ReadPointer_UnitWeapon, and
  * replaces the destination `fa::vector<moho::UnitWeapon*>` storage in a single assignment.
  */
-void gpg::RVectorType_UnitWeaponPtr::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_UnitWeaponPtr::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   auto* const storage = static_cast<UnitWeaponPtrVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -386,16 +386,16 @@ void gpg::RVectorType_UnitWeaponPtr::SerLoad(
  * Save mirror of `SerLoad`: writes the element count, then each weapon as an unowned tracked pointer. Without this the
  * type could read a weapon-pointer vector back but had no way to write one.
  */
-void gpg::RVectorType_UnitWeaponPtr::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_UnitWeaponPtr::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   const auto* const storage = static_cast<const UnitWeaponPtrVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -403,19 +403,19 @@ void gpg::RVectorType_UnitWeaponPtr::SerSave(
   const auto count = static_cast<unsigned int>(storage->size());
   archive->WriteUInt(count);
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
   for (unsigned int i = 0; i < count; ++i) {
-    archive->WritePointer<moho::UnitWeapon>((*storage)[i], gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::UnitWeapon>((*storage)[i], scfa::TrackedPointerState::Unowned, ownerRef);
   }
 }
 
-gpg::RRef gpg::RVectorType_UnitWeaponPtr::SubscriptIndex(
+scfa::RRef scfa::RVectorType_UnitWeaponPtr::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<UnitWeaponPtrVector*>(obj);
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = nullptr;
   out.mType = ResolveUnitWeaponPtrType();
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
@@ -426,7 +426,7 @@ gpg::RRef gpg::RVectorType_UnitWeaponPtr::SubscriptIndex(
   return out;
 }
 
-size_t gpg::RVectorType_UnitWeaponPtr::GetCount(
+size_t scfa::RVectorType_UnitWeaponPtr::GetCount(
   void* const obj
 ) const
 {
@@ -434,14 +434,14 @@ size_t gpg::RVectorType_UnitWeaponPtr::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_UnitWeaponPtr::SetCount(
+void scfa::RVectorType_UnitWeaponPtr::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<UnitWeaponPtrVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -453,9 +453,9 @@ void gpg::RVectorType_UnitWeaponPtr::SetCount(
  * Formats the reflected type name for `fa::vector<moho::CAcquireTargetTask*>`
  * once from `CAcquireTargetTask::GetPointerType()` and returns it.
  */
-const char* gpg::RVectorType_CAcquireTargetTaskPtr::GetName() const
+const char* scfa::RVectorType_CAcquireTargetTaskPtr::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", moho::CAcquireTargetTask::GetPointerType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", moho::CAcquireTargetTask::GetPointerType()->GetName());
   return sName.c_str();
 }
 
@@ -463,19 +463,19 @@ const char* gpg::RVectorType_CAcquireTargetTaskPtr::GetName() const
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<CAcquireTargetTask*>` payload.
  */
-fa::string gpg::RVectorType_CAcquireTargetTaskPtr::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_CAcquireTargetTaskPtr::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
   return MakeVectorLexical(this, ref, static_cast<const CAcquireTargetTaskPtrVector*>(ref.mObj));
 }
 
-const gpg::RIndexed* gpg::RVectorType_CAcquireTargetTaskPtr::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_CAcquireTargetTaskPtr::IsIndexed() const
 {
   return this;
 }
 
-void gpg::RVectorType_CAcquireTargetTaskPtr::Init()
+void scfa::RVectorType_CAcquireTargetTaskPtr::Init()
 {
   size_ = sizeof(CAcquireTargetTaskPtrVector);
   version_ = 1;
@@ -487,16 +487,16 @@ void gpg::RVectorType_CAcquireTargetTaskPtr::Init()
  * Deserializes one `vector<CAcquireTargetTask*>` payload from archive count +
  * pointer lanes and replaces destination storage in one assignment.
  */
-void gpg::RVectorType_CAcquireTargetTaskPtr::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_CAcquireTargetTaskPtr::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   auto* const storage = static_cast<CAcquireTargetTaskPtrVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -519,16 +519,16 @@ void gpg::RVectorType_CAcquireTargetTaskPtr::SerLoad(
  * Serializes one `vector<CAcquireTargetTask*>` payload as count + unowned
  * reflected pointer entries.
  */
-void gpg::RVectorType_CAcquireTargetTaskPtr::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_CAcquireTargetTaskPtr::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   const auto* const storage = static_cast<const CAcquireTargetTaskPtrVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -536,21 +536,21 @@ void gpg::RVectorType_CAcquireTargetTaskPtr::SerSave(
   const unsigned int count = static_cast<unsigned int>(storage->size());
   archive->WriteUInt(count);
 
-  const gpg::RRef nullOwner{};
+  const scfa::RRef nullOwner{};
   for (unsigned int i = 0; i < count; ++i) {
     archive->WritePointer<moho::CAcquireTargetTask>(
-      (*storage)[static_cast<std::size_t>(i)], gpg::TrackedPointerState::Unowned, nullOwner
+      (*storage)[static_cast<std::size_t>(i)], scfa::TrackedPointerState::Unowned, nullOwner
     );
   }
 }
 
-gpg::RRef gpg::RVectorType_CAcquireTargetTaskPtr::SubscriptIndex(
+scfa::RRef scfa::RVectorType_CAcquireTargetTaskPtr::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<CAcquireTargetTaskPtrVector*>(obj);
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = nullptr;
   out.mType = ResolveCAcquireTargetTaskPtrType();
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
@@ -561,7 +561,7 @@ gpg::RRef gpg::RVectorType_CAcquireTargetTaskPtr::SubscriptIndex(
   return out;
 }
 
-size_t gpg::RVectorType_CAcquireTargetTaskPtr::GetCount(
+size_t scfa::RVectorType_CAcquireTargetTaskPtr::GetCount(
   void* const obj
 ) const
 {
@@ -569,14 +569,14 @@ size_t gpg::RVectorType_CAcquireTargetTaskPtr::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_CAcquireTargetTaskPtr::SetCount(
+void scfa::RVectorType_CAcquireTargetTaskPtr::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<CAcquireTargetTaskPtrVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -598,10 +598,10 @@ IAiAttacker::~IAiAttacker() = default;
 /**
  * Constructs/preregisters RTTI metadata for `Broadcaster<EAiAttackerEvent>`.
  */
-gpg::RType* moho::preregister_RBroadcasterRType_EAiAttackerEvent()
+scfa::RType* moho::preregister_RBroadcasterRType_EAiAttackerEvent()
 {
   auto* const type = AcquireBroadcasterAttackerType();
-  gpg::PreRegisterRType(typeid(moho::Broadcaster<moho::EAiAttackerEvent>), type);
+  scfa::PreRegisterRType(typeid(moho::Broadcaster<moho::EAiAttackerEvent>), type);
   return type;
 }
 
@@ -627,10 +627,10 @@ void moho::register_RListenerRType_EAiAttackerEvent()
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::UnitWeapon*>`.
  */
-gpg::RType* moho::preregister_RVectorType_UnitWeaponPtr()
+scfa::RType* moho::preregister_RVectorType_UnitWeaponPtr()
 {
   auto* const type = AcquireUnitWeaponPtrVectorType();
-  gpg::PreRegisterRType(typeid(fa::vector<moho::UnitWeapon*>), type);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::UnitWeapon*>), type);
   return type;
 }
 
@@ -638,10 +638,10 @@ gpg::RType* moho::preregister_RVectorType_UnitWeaponPtr()
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::CAcquireTargetTask*>`.
  */
-gpg::RType* moho::preregister_RVectorType_CAcquireTargetTaskPtr()
+scfa::RType* moho::preregister_RVectorType_CAcquireTargetTaskPtr()
 {
   auto* const type = AcquireCAcquireTargetTaskPtrVectorType();
-  gpg::PreRegisterRType(typeid(fa::vector<moho::CAcquireTargetTask*>), type);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::CAcquireTargetTask*>), type);
   return type;
 }
 
@@ -682,16 +682,16 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RBroadcasterRType_EAiAttackerEvent_1874e7,
   moho::preregister_RBroadcasterRType_EAiAttackerEvent
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RVectorType_UnitWeaponPtr_1874e7,
   moho::preregister_RVectorType_UnitWeaponPtr
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RVectorType_CAcquireTargetTaskPtr_1874e7,
   moho::preregister_RVectorType_CAcquireTargetTaskPtr
 )

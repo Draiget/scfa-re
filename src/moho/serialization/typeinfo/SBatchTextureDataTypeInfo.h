@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct SBatchTextureData;
 
-  class SBatchTextureDataTypeInfo final : public gpg::RType
+  class SBatchTextureDataTypeInfo final : public scfa::RType
   {
   public:
     /**

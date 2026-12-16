@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiBuilderImplTypeInfo : public gpg::RType
+  class CAiBuilderImplTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -37,7 +37,7 @@ namespace moho
    * Constructs/preregisters reflection metadata for
    * `std::map<unsigned int,moho::RUnitBlueprint const *>`.
    */
-  [[nodiscard]] gpg::RType* preregister_CAiBuilderRebuildMapTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CAiBuilderRebuildMapTypeInfo();
 
   /**
    * Preregisters builder rebuild-map RTTI and installs process-exit cleanup.

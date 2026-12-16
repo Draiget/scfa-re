@@ -11,12 +11,12 @@
 #include "moho/particles/CParticleTextureCountedPtr.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -30,8 +30,8 @@ namespace moho
       Mode3 = 3,
     };
 
-    inline static gpg::RType* sType = nullptr;
-    inline static gpg::RType* sBlendModeType = nullptr;
+    inline static scfa::RType* sType = nullptr;
+    inline static scfa::RType* sBlendModeType = nullptr;
 
     /**
      * Initializes the four endpoint transforms to identity rotation and zero
@@ -64,12 +64,12 @@ namespace moho
     /**
      * Loads one world-beam payload from archive in the original field order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves one world-beam payload to archive in the original field order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SWorldBeam, mCurStart) == 0x00, "SWorldBeam::mCurStart offset must be 0x00");

@@ -20,7 +20,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugNavSteering::sType = nullptr;
+  scfa::RType* RDebugNavSteering::sType = nullptr;
 
   /**
    * Initializes the steering-overlay vtable lane and inherited intrusive
@@ -28,12 +28,12 @@ namespace moho
    */
   RDebugNavSteering::RDebugNavSteering() = default;
 
-  gpg::RType* RDebugNavSteering::GetClass() const
+  scfa::RType* RDebugNavSteering::GetClass() const
   {
     return debug_reflection::ResolveObjectType<RDebugNavSteering>(sType);
   }
 
-  gpg::RRef RDebugNavSteering::GetDerivedObjectRef()
+  scfa::RRef RDebugNavSteering::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }

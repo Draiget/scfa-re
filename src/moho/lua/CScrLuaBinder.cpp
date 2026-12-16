@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/lua/CScrLuaBinder.h"
 
-#include "gpg/core/profiling/ProfileNames.h"
+#include "scfa/core/profiling/ProfileNames.h"
 
 namespace moho
 {
@@ -23,7 +23,7 @@ namespace moho
   {
 #if defined(TRACY_ENABLE)
     // Profile builds: the Lua call path names its zone after the bound function.
-    gpg::profiling::NameLuaCFunction(reinterpret_cast<const void*>(function), groupName, name);
+    scfa::profiling::NameLuaCFunction(reinterpret_cast<const void*>(function), groupName, name);
 #endif
   }
 

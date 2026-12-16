@@ -6,16 +6,16 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/gal/Effect.hpp"
+#include "scfa/gal/Effect.hpp"
 #include "legacy/containers/String.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class DepthStencilTarget;
   class IndexBuffer;
@@ -23,7 +23,7 @@ namespace gpg::gal
   class Texture;
   class VertexBuffer;
   class VertexFormat;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -93,7 +93,7 @@ namespace moho
      */
     CartographicDecalBatch(const CartographicDecalBatch& other);
 
-    CartographicDecalBatch(std::uint32_t version, gpg::BinaryReader& reader);
+    CartographicDecalBatch(std::uint32_t version, scfa::BinaryReader& reader);
 
     /**
      * Tears down one cartographic decal-batch lane by clearing active decal nodes, releasing retained resource handles,
@@ -107,13 +107,13 @@ namespace moho
      */
     void Shutdown();
 
-    void Write(gpg::BinaryWriter& writer);
+    void Write(scfa::BinaryWriter& writer);
 
     /**
      * Reads the technique name (defaulting to `"Decal"` for legacy map versions < 0x3C), the texture resource path, the
      * decal count, and each decal's nine-float instance payload.
      */
-    void Read(std::uint32_t version, gpg::BinaryReader& reader);
+    void Read(std::uint32_t version, scfa::BinaryReader& reader);
 
     /**
      * Ensures cartographic decal GPU resources and texture state exist, uploads dirty decal instance vertices, binds
@@ -142,11 +142,11 @@ namespace moho
   public:
     fa::string mTechniqueName;                                       // +0x04
     fa::string mTexturePath;                                         // +0x20
-    std::shared_ptr<gpg::gal::Texture> mDecalTexture;                // +0x3C
-    std::shared_ptr<gpg::gal::VertexFormat> mVertexFormat;           // +0x44
-    std::shared_ptr<gpg::gal::VertexBuffer> mQuadVertexBuffer;       // +0x4C
-    std::shared_ptr<gpg::gal::VertexBuffer> mInstanceVertexBuffer;   // +0x54
-    std::shared_ptr<gpg::gal::IndexBuffer> mIndexBuffer;             // +0x5C
+    std::shared_ptr<scfa::gal::Texture> mDecalTexture;               // +0x3C
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;          // +0x44
+    std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;      // +0x4C
+    std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;  // +0x54
+    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;            // +0x5C
     bool mNeedsVertexUpload;                                         // +0x64
     std::uint8_t mPadding65_67[0x03];                                // +0x65
     CartographicDecalList mDecals;                                   // +0x68
@@ -233,19 +233,19 @@ namespace moho
      * Writes the cartographic decal-batch count lane and then serializes each
      * intrusive decal batch node in list order.
      */
-    void WriteDecals(gpg::BinaryWriter& writer);
+    void WriteDecals(scfa::BinaryWriter& writer);
 
     /**
      * Clears the cartographic decal-batch list, reads the batch count lane from the stream, and then deserializes each
      * batch through the `CartographicDecalBatch(version, reader)` constructor.
      */
-    void ReadDecals(std::uint32_t version, gpg::BinaryReader& reader);
+    void ReadDecals(std::uint32_t version, scfa::BinaryReader& reader);
 
     /**
      * Resolves the cartographic shader from the active D3D device resources
      * and returns the backing GAL effect handle.
      */
-    [[nodiscard]] std::shared_ptr<gpg::gal::Effect> GetEffect();
+    [[nodiscard]] std::shared_ptr<scfa::gal::Effect> GetEffect();
 
     /**
      * Creates the screen-frame quad GPU resources, then hands the terrain resource plus its topographic sample count
@@ -272,8 +272,8 @@ namespace moho
       RangeRenderer* rangeRenderer,
       VisionRenderer* visionRenderer,
       BoundaryRenderer* boundaryRenderer,
-      std::shared_ptr<gpg::gal::RenderTarget> colorTarget,
-      std::shared_ptr<gpg::gal::DepthStencilTarget> depthStencilTarget,
+      std::shared_ptr<scfa::gal::RenderTarget> colorTarget,
+      std::shared_ptr<scfa::gal::DepthStencilTarget> depthStencilTarget,
       std::shared_ptr<CD3DPrimBatcher> primBatcher
     );
 
@@ -322,7 +322,7 @@ namespace moho
      * Composites the offscreen cartographic frame back onto the head. Clears the head to opaque black, uploads a
      * screen-space quad covering the head's render target (half-texel corrected, `z = rhw = 1`).
      */
-    void RenderTerrainStage1(std::int32_t headIndex, std::shared_ptr<gpg::gal::RenderTarget> colorTarget);
+    void RenderTerrainStage1(std::int32_t headIndex, std::shared_ptr<scfa::gal::RenderTarget> colorTarget);
 
     /**
      * Binds this view's hypsometric ramp into the shared `"mesh"` effect and makes that effect current, then rebuilds
@@ -378,14 +378,14 @@ namespace moho
 
     // GPU resource handles, all lazily created by InitializeTerrain /
     // InitializeTerrainTextures and released by Shutdown / the dtor.
-    std::shared_ptr<gpg::gal::Texture> mTopographicTexture;       // +0x64
-    std::shared_ptr<gpg::gal::Texture> mHypsometricTexture;       // +0x6C
-    std::shared_ptr<gpg::gal::Texture> mElevTexture;              // +0x74
-    std::shared_ptr<gpg::gal::VertexFormat> mTerrainVertexFormat; // +0x7C
-    std::shared_ptr<gpg::gal::VertexBuffer> mTerrainVertexBuffer; // +0x84
-    std::shared_ptr<gpg::gal::VertexFormat> mFrameVertexFormat;   // +0x8C
-    std::shared_ptr<gpg::gal::VertexBuffer> mFrameVertexBuffer;   // +0x94
-    std::shared_ptr<gpg::gal::IndexBuffer> mQuadIndexBuffer;      // +0x9C
+    std::shared_ptr<scfa::gal::Texture> mTopographicTexture;       // +0x64
+    std::shared_ptr<scfa::gal::Texture> mHypsometricTexture;       // +0x6C
+    std::shared_ptr<scfa::gal::Texture> mElevTexture;              // +0x74
+    std::shared_ptr<scfa::gal::VertexFormat> mTerrainVertexFormat; // +0x7C
+    std::shared_ptr<scfa::gal::VertexBuffer> mTerrainVertexBuffer; // +0x84
+    std::shared_ptr<scfa::gal::VertexFormat> mFrameVertexFormat;   // +0x8C
+    std::shared_ptr<scfa::gal::VertexBuffer> mFrameVertexBuffer;   // +0x94
+    std::shared_ptr<scfa::gal::IndexBuffer> mQuadIndexBuffer;      // +0x9C
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mInitialized) == 0x04, "Cartographic::mInitialized offset must be 0x04");

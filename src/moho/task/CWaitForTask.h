@@ -9,10 +9,10 @@
 
 #include "CTask.h"
 #include "CTaskEvent.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
 }
@@ -48,18 +48,22 @@ namespace moho
      * Builds a new `CWaitForTask` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads base `CTask`, wait-link weak pointer, and Lua payload object from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves base `CTask`, wait-link weak pointer, and Lua payload object to archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     // 0x18: reserved/unknown dword.
@@ -70,7 +74,7 @@ namespace moho
     SCFA_RETAIL_PLACE(LuaPlus::LuaObject mEventObject);          // 0x24
   };
 
-  class CWaitForTaskTypeInfo : public gpg::RType
+  class CWaitForTaskTypeInfo : public scfa::RType
   {
   public:
     ~CWaitForTaskTypeInfo() override;

@@ -7,19 +7,19 @@
 
 #include "moho/render/CDecalBuffer.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  gpg::RRef NewRef_CDecalBuffer()
+  scfa::RRef NewRef_CDecalBuffer()
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = new (std::nothrow) moho::CDecalBuffer(nullptr);
     out.mType = moho::CDecalBuffer::StaticGetClass();
     return out;
   }
 
-  gpg::RRef CtrRef_CDecalBuffer(
+  scfa::RRef CtrRef_CDecalBuffer(
     void* const objectStorage
   )
   {
@@ -28,7 +28,7 @@ namespace
       new (object) moho::CDecalBuffer(nullptr);
     }
 
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = moho::CDecalBuffer::StaticGetClass();
     return out;
@@ -49,7 +49,7 @@ namespace
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<moho::CDecalBuffer>(objectStorage);
+    scfa::DestructInStorage<moho::CDecalBuffer>(objectStorage);
   }
 
   /**
@@ -81,7 +81,7 @@ namespace moho
   void CDecalBufferTypeInfo::Init()
   {
     size_ = sizeof(CDecalBuffer);
-    gpg::RType::Init();
+    scfa::RType::Init();
     (void)BindDecalBufferTypeCallbackSlotsPrimary(this);
     Finish();
   }
@@ -89,17 +89,17 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `moho::CDecalBuffer`.
    */
-  [[nodiscard]] gpg::RType* preregister_CDecalBufferTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CDecalBufferTypeInfo()
   {
     static CDecalBufferTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(CDecalBuffer), &typeInfo);
+    scfa::PreRegisterRType(typeid(CDecalBuffer), &typeInfo);
     return &typeInfo;
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CDecalBufferTypeInfo_5f3209,
   moho::preregister_CDecalBufferTypeInfo
 )

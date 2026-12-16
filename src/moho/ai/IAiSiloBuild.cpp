@@ -8,7 +8,7 @@
 
 using namespace moho;
 
-gpg::RType* IAiSiloBuild::sType = nullptr;
+scfa::RType* IAiSiloBuild::sType = nullptr;
 
 /**
  * Initializes one silo-build interface base object; the second constructor

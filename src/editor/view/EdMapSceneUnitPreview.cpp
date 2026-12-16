@@ -8,7 +8,7 @@
 #include "editor/view/EdMapScene.h"
 
 #include "editor/doc/EdDocument.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/console/CConCommand.h"
 #include "lua/LuaTableIterator.h"
@@ -123,7 +123,7 @@ namespace scfa::editor
     for (const char* name : {"ren_Terrain", "ren_SkyDome", "ren_Water", "ren_WorldBorder"}) {
       moho::CON_Executef("%s %s", name, on ? "false" : "true");
     }
-    gpg::Logf("editor: unit view: the empty stage %s", on ? "on (terrain, sky, water and border not drawn)" : "off");
+    scfa::Logf("editor: unit view: the empty stage %s", on ? "on (terrain, sky, water and border not drawn)" : "off");
   }
 
   void EdMapScene::SetPreviewLight(
@@ -187,7 +187,7 @@ namespace scfa::editor
     mDocument.ApplyLighting(next);
     mDocument.LightingEdited(before);
     mDocument.SetModified(true);
-    gpg::Logf("editor: unit view: light %s (one undo step)", name.c_str());
+    scfa::Logf("editor: unit view: light %s (one undo step)", name.c_str());
   }
 
   void EdMapScene::FirePreview(
@@ -263,7 +263,7 @@ namespace scfa::editor
       static_cast<double>(range)
     );
     s.fireStatus = text;
-    gpg::Logf("editor: unit view: %s", text);
+    scfa::Logf("editor: unit view: %s", text);
   }
 
   void EdMapScene::TickPreviewShots(
@@ -297,7 +297,7 @@ namespace scfa::editor
       const bool landed = shot.gravity > 0.0f && shot.vel[1] < 0.0f && shot.pos[1] <= ground;
       if (landed || shot.travelled > shot.range * 1.2f + 5.0f) {
         const float distance = std::hypot(shot.pos[0] - shot.startX, shot.pos[2] - shot.startZ);
-        gpg::Logf(
+        scfa::Logf(
           "editor: unit view: the shot %s %.1f units from the unit",
           landed ? "landed" : "ran out",
           static_cast<double>(distance)
@@ -429,7 +429,7 @@ namespace scfa::editor
       }
       std::sort(s->animations.begin(), s->animations.end());
       s->animations.erase(std::unique(s->animations.begin(), s->animations.end()), s->animations.end());
-      gpg::Logf("editor: unit view: %s in the view, %zu animations named", s->unit.c_str(), s->animations.size());
+      scfa::Logf("editor: unit view: %s in the view, %zu animations named", s->unit.c_str(), s->animations.size());
     }
     // The animation: read again when its path changed.
     if (s->animation != mPreviewAnimPath) {
@@ -465,7 +465,7 @@ namespace scfa::editor
           target = std::max(1.0f, cutoff * 0.5f);
         }
         mDistance = std::max(target, 2.0f);
-        gpg::Logf(
+        scfa::Logf(
           "editor: unit view: LOD %d of %s: the camera at %.0f (its range %.0f to %.0f)",
           s->lod,
           s->unit.c_str(),
@@ -505,7 +505,7 @@ namespace scfa::editor
         mPitch = 1.1f;
         mDistance = std::max(range * 2.4f, mDistance);
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: unit view: camera %s (heading %.2f, pitch %.2f, distance %.1f)",
         frame.c_str(),
         static_cast<double>(mHeading),

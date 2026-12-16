@@ -8,7 +8,7 @@
 #include "moho/entity/intel/CIntel.h"
 #include "moho/entity/intel/CIntelPosHandle.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 namespace
 {
   [[nodiscard]] moho::CIntelTypeInfo& GetCIntelTypeInfo()
@@ -17,11 +17,11 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCIntelRef(
+  [[nodiscard]] scfa::RRef MakeCIntelRef(
     moho::CIntel* const object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = moho::CIntel::StaticGetClass();
     return out;
@@ -31,9 +31,9 @@ namespace
 namespace moho
 {
   CIntelTypeInfo::CIntelTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CIntel), this);
+    scfa::PreRegisterRType(typeid(CIntel), this);
   }
 
   CIntelTypeInfo::~CIntelTypeInfo() = default;
@@ -46,20 +46,20 @@ namespace moho
   void CIntelTypeInfo::Init()
   {
     size_ = sizeof(CIntel);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this, &CIntelTypeInfo::NewRef, &CIntelTypeInfo::CtrRef, &CIntelTypeInfo::Delete, &CIntelTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
-  gpg::RRef CIntelTypeInfo::NewRef()
+  scfa::RRef CIntelTypeInfo::NewRef()
   {
     CIntel* const object = new (std::nothrow) CIntel();
     return MakeCIntelRef(object);
   }
 
-  gpg::RRef CIntelTypeInfo::CtrRef(
+  scfa::RRef CIntelTypeInfo::CtrRef(
     void* const objectPtr
   )
   {
@@ -114,8 +114,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CIntelTypeInfo_c83258,
   moho::register_CIntelTypeInfo
 )

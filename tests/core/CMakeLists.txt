@@ -1,4 +1,4 @@
-# Unit tests for gpg/core: streams, binary readers and writers, hashes, archives,
+# Unit tests for scfa/core: streams, binary readers and writers, hashes, archives,
 # the small utils and the timer. They make their own inputs; files go to a
 # temporary folder each test removes.
 #

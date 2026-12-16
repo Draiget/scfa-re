@@ -21,7 +21,7 @@
 
 #include <gtest/gtest.h>
 
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CMessage.h"
@@ -82,7 +82,7 @@ namespace
       SEntry entry{message->GetType().raw(), -1};
       if (entry.type == static_cast<std::uint8_t>(ECmdStreamOp::CMDST_SetCommandSource)) {
         moho::CMessageStream stream(*message, moho::CMessageStream::Access::kReadOnly);
-        gpg::BinaryReader reader(&stream);
+        scfa::BinaryReader reader(&stream);
         std::uint8_t source = 0xFFu;
         reader.ReadExact(source);
         entry.source = source;

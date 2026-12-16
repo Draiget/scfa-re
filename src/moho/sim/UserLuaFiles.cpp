@@ -56,7 +56,7 @@ namespace
   )
   {
     throw std::runtime_error(
-      gpg::STR_Printf("Invalid special file type %s", lexical != nullptr ? lexical : "").to_std()
+      scfa::STR_Printf("Invalid special file type %s", lexical != nullptr ? lexical : "").to_std()
     );
   }
   [[nodiscard]] bool TryParseSpecialFileType(
@@ -483,7 +483,7 @@ int moho::cfunc_GetSpecialFileInfoL(
   }
 
   const fa::string fullPath = directory + profileName + "\\" + baseName + "." + extension;
-  const std::wstring widePath = gpg::STR_Utf8ToWide(fullPath.c_str());
+  const std::wstring widePath = scfa::STR_Utf8ToWide(fullPath.c_str());
 
   WIN32_FILE_ATTRIBUTE_DATA attributeData{};
   if (::GetFileAttributesExW(widePath.c_str(), GetFileExInfoStandard, &attributeData) == FALSE) {
@@ -501,7 +501,7 @@ int moho::cfunc_GetSpecialFileInfoL(
   ULARGE_INTEGER writeTimeStamp{};
   writeTimeStamp.LowPart = attributeData.ftLastWriteTime.dwLowDateTime;
   writeTimeStamp.HighPart = attributeData.ftLastWriteTime.dwHighDateTime;
-  const fa::string stampText = gpg::STR_Printf("%016llx", static_cast<unsigned long long>(writeTimeStamp.QuadPart));
+  const fa::string stampText = scfa::STR_Printf("%016llx", static_cast<unsigned long long>(writeTimeStamp.QuadPart));
   fileInfo.SetString("TimeStamp", stampText.c_str());
 
   FILETIME localWriteFileTime{};
@@ -644,11 +644,11 @@ int moho::cfunc_CopyCurrentReplayL(
   const fa::string sourcePath = replayPrefix + localizedLastGame + "." + replayExtension;
   const fa::string destinationPath = replayPrefix + newFilename + "." + replayExtension;
 
-  const std::wstring destinationWide = gpg::STR_Utf8ToWide(destinationPath.c_str());
-  const std::wstring sourceWide = gpg::STR_Utf8ToWide(sourcePath.c_str());
+  const std::wstring destinationWide = scfa::STR_Utf8ToWide(destinationPath.c_str());
+  const std::wstring sourceWide = scfa::STR_Utf8ToWide(sourcePath.c_str());
   if (::CopyFileW(sourceWide.c_str(), destinationWide.c_str(), FALSE) == FALSE) {
     const fa::string lastError = WIN_GetLastError();
-    gpg::Logf("Unable to copy replay file: %s", lastError.c_str());
+    scfa::Logf("Unable to copy replay file: %s", lastError.c_str());
   }
   return 0;
 }

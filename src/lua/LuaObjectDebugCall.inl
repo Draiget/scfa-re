@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Part of LuaObject.cpp, included there: bytecode checks, runtime errors and calls (ldebug, ldo).
 
-[[nodiscard]] gpg::RRef BuildRefFromUserdata(
+[[nodiscard]] scfa::RRef BuildRefFromUserdata(
   Udata* const userdata
 )
 {
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = userdata->Payload();
   out.mType = userdata->type;
   return out;
@@ -977,18 +977,18 @@ void Ensure(
 }
 
 template <class TObjectType>
-[[nodiscard]] gpg::RType* CachedType(
-  gpg::RType*& slot
+[[nodiscard]] scfa::RType* CachedType(
+  scfa::RType*& slot
 )
 {
   if (slot == nullptr) {
-    slot = gpg::LookupRType(typeid(TObjectType));
+    slot = scfa::LookupRType(typeid(TObjectType));
   }
   return slot;
 }
 
-gpg::RType* gLuaTObjectType = nullptr;
-gpg::RType* gWrapFileType = nullptr;
+scfa::RType* gLuaTObjectType = nullptr;
+scfa::RType* gWrapFileType = nullptr;
 
 struct WrapFile
 {
@@ -1000,7 +1000,7 @@ SCFA_LAYOUT_ASSERT(sizeof(WrapFile) == 0x8, "WrapFile size must be 0x8");
 SCFA_LAYOUT_ASSERT(offsetof(WrapFile, stream) == 0x0, "WrapFile::stream offset must be 0x0");
 SCFA_LAYOUT_ASSERT(offsetof(WrapFile, closeEnabled) == 0x4, "WrapFile::closeEnabled offset must be 0x4");
 
-class WrapFileTypeInfo final : public gpg::RType
+class WrapFileTypeInfo final : public scfa::RType
 {
 public:
   /**
@@ -1018,7 +1018,7 @@ public:
   void Init() override;
 };
 
-class TObjectTypeInfo final : public gpg::RType
+class TObjectTypeInfo final : public scfa::RType
 {
 public:
   /**
@@ -1062,10 +1062,10 @@ static_assert(
 
 /**
  * Reads one userdata stack lane, then materializes `{payload, rtype}` into
- * a reflected `gpg::RRef`; non-userdata/out-of-range lanes return null ref.
+ * a reflected `scfa::RRef`; non-userdata/out-of-range lanes return null ref.
  */
 void GetRRefFromUserdata(
-  gpg::RRef* const out,
+  scfa::RRef* const out,
   lua_State* const state,
   const int index
 )
@@ -1103,7 +1103,7 @@ bool IsWrapFileTypeName(
  * pointer; throws `BadRefCast` on mismatch to match runtime cast-failure behavior.
  */
 WrapFile* TryUpcastWrapFile(
-  gpg::RRef* const reference
+  scfa::RRef* const reference
 )
 {
   const char* sourceTypeName = "null";
@@ -1113,7 +1113,7 @@ WrapFile* TryUpcastWrapFile(
   }
 
   if (reference == nullptr || reference->mObj == nullptr || !IsWrapFileTypeName(sourceTypeName)) {
-    throw gpg::BadRefCast(nullptr, sourceTypeName, "WrapFile");
+    throw scfa::BadRefCast(nullptr, sourceTypeName, "WrapFile");
   }
 
   return static_cast<WrapFile*>(reference->mObj);
@@ -1127,7 +1127,7 @@ int AuxClose(
   lua_State* const state
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, 1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 

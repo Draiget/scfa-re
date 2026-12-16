@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct ResourceDeposit;
 }
 
-namespace gpg
+namespace scfa
 {
   class RVectorType_ResourceDeposit final : public RType, public RIndexed
   {
@@ -36,7 +36,7 @@ namespace gpg
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RVectorType_ResourceDeposit) == 0x68, "RVectorType_ResourceDeposit size must be 0x68");
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -44,6 +44,6 @@ namespace moho
    * Constructs/preregisters RTTI metadata for
    * `fa::vector<moho::ResourceDeposit>`.
    */
-  [[nodiscard]] gpg::RType* preregister_VectorResourceDepositType();
+  [[nodiscard]] scfa::RType* preregister_VectorResourceDepositType();
   void register_VectorResourceDepositType();
 } // namespace moho

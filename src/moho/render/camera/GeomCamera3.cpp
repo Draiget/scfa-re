@@ -365,7 +365,7 @@ namespace moho
    */
   GeomCamera3::GeomCamera3(
     const VTransform& viewTransform,
-    const gpg::gal::Matrix& projectionMatrix
+    const scfa::gal::Matrix& projectionMatrix
   )
     : lodScale(1.0f)
   {
@@ -384,7 +384,7 @@ namespace moho
    */
   void GeomCamera3::Init(
     const VTransform& viewTransform,
-    const gpg::gal::Matrix& projectionMatrix
+    const scfa::gal::Matrix& projectionMatrix
   )
   {
     tranform = viewTransform;
@@ -476,7 +476,7 @@ namespace moho
    * Applies a new projection while preserving current camera transform.
    */
   void GeomCamera3::SetProjection(
-    const gpg::gal::Matrix& projectionMatrix
+    const scfa::gal::Matrix& projectionMatrix
   )
   {
     Init(tranform, projectionMatrix);
@@ -573,7 +573,7 @@ namespace moho
    * Converts one screen-space rectangle into a world-space frustum solid.
    */
   CGeomSolid3 GeomCamera3::Unproject(
-    const gpg::Rect2f& screenRect
+    const scfa::Rect2f& screenRect
   ) const
   {
     const float viewportX = viewport.r[3].x;

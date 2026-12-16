@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "gpg/core/containers/FlatGenerationMap.h"
-#include "gpg/core/containers/SortedVectorMap.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FlatGenerationMap.h"
+#include "scfa/core/containers/SortedVectorMap.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -20,12 +20,12 @@ namespace LuaPlus
   class LuaObject;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -72,8 +72,8 @@ namespace moho
 
   struct SThreat
   {
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     // Lane order is `EThreatType - 1` (Overall/OverallNotAssigned share +0x00):
     // GetThreat and AssignThreatAtPosition jump tables index type 2 -> +0x04, 3
@@ -106,12 +106,12 @@ namespace moho
     /**
      * Reads one 14-float `SThreat` record from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes one 14-float `SThreat` record to archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   /**
@@ -131,15 +131,15 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     std::uint32_t entityId;                // +0x00
     CArmyImpl* sourceArmy;                 // +0x04
@@ -159,15 +159,15 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes per-cell influence storage and zeroes aggregated threat lanes.
@@ -206,7 +206,7 @@ namespace moho
     // Changed in our engine implementation (64-bit): the blips in key order in one array, so the per-update walk
     // and the blip lookups read consecutive memory instead of a tree node per blip. Saved through the tree form
     // (same stream).
-    gpg::core::SortedVectorMap<std::uint32_t, InfluenceMapEntry> entries;
+    scfa::core::SortedVectorMap<std::uint32_t, InfluenceMapEntry> entries;
 #else
     fa::map<std::uint32_t, InfluenceMapEntry> entries; // +0x00
 #endif
@@ -221,15 +221,15 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes empty influence-map storage for serializer construct paths.
@@ -246,8 +246,12 @@ namespace moho
      * Builds a new `CInfluenceMap` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Releases id->cell lookup and per-cell influence grid storage.
@@ -376,7 +380,7 @@ namespace moho
     /// first use and after a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees
     /// stay what is saved and walked; tree nodes don't move, so the entry pointers hold until the entry is erased,
     /// which always drops the blip's `mBlipCells` record too.
-    gpg::core::FlatGenerationMap<SBlipIndexValue> mBlipIndex{8};
+    scfa::core::FlatGenerationMap<SBlipIndexValue> mBlipIndex{8};
     bool mBlipIndexValid = false;
     /// Added in our engine implementation (sim_ThreatZeroCells): 1 for a cell whose per-army threat rows `Update`
     /// left all zero; the next `Update` need not clear them again. Only `Update` writes those rows; empty after

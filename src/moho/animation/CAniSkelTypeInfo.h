@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAniSkelTypeInfo : public gpg::RType
+  class CAniSkelTypeInfo : public scfa::RType
   {
   public:
     ~CAniSkelTypeInfo() override;
@@ -24,7 +24,7 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI metadata for `CAniSkel`.
    */
-  [[nodiscard]] gpg::RType* preregister_CAniSkelTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CAniSkelTypeInfo();
 
   /**
    * Preregisters `CAniSkel` RTTI.

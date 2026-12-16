@@ -9,13 +9,13 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/resource/RResId.h"
 #include "moho/sim/RRuleGameRules.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 namespace
 {
@@ -24,7 +24,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RPropBlueprint::sType = nullptr;
+  scfa::RType* RPropBlueprint::sType = nullptr;
 
   /**
    * Runs base entity-blueprint construction with `(owner, resId)` and
@@ -66,10 +66,10 @@ namespace moho
   /**
    * Returns cached reflection descriptor for `RPropBlueprint`.
    */
-  gpg::RType* RPropBlueprint::GetClass() const
+  scfa::RType* RPropBlueprint::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(RPropBlueprint));
+      sType = scfa::LookupRType(typeid(RPropBlueprint));
     }
     return sType;
   }
@@ -77,9 +77,9 @@ namespace moho
   /**
    * Packs `{this, GetClass()}` as a reflection reference handle.
    */
-  gpg::RRef RPropBlueprint::GetDerivedObjectRef()
+  scfa::RRef RPropBlueprint::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -91,7 +91,7 @@ namespace moho
     REntityBlueprint::OnInitBlueprint();
 
     fa::string completedMeshPath = RES_CompletePath(Display.MeshBlueprint.name.c_str(), mSource.c_str());
-    gpg::STR_NormalizeFilenameLowerSlash(completedMeshPath);
+    scfa::STR_NormalizeFilenameLowerSlash(completedMeshPath);
     Display.MeshBlueprint.name.assign_owned(completedMeshPath.view());
   }
 } // namespace moho
@@ -99,38 +99,38 @@ namespace moho
 namespace moho
 {
   void RPropBlueprint::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     RRuleGameRules* rules = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&rules, &owner);
     fa::string id;
     archive.ReadString(&id);
     RResId resId{};
-    gpg::STR_CopyFilename(&resId.name, &id);
-    result.SetOwned(gpg::MakeRRef(rules->GetPropBlueprint(resId)), 1u);
+    scfa::STR_CopyFilename(&resId.name, &id);
+    result.SetOwned(scfa::MakeRRef(rules->GetPropBlueprint(resId)), 1u);
   }
 
   void RPropBlueprint::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mOwner, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mOwner, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     archive.WriteString(&mBlueprintId);
     result.SetOwned(1u);
   }
 
-  struct RPropBlueprintSaveConstruct : gpg::SerSaveConstructHelper<RPropBlueprint>
+  struct RPropBlueprintSaveConstruct : scfa::SerSaveConstructHelper<RPropBlueprint>
   {};
 
-  struct RPropBlueprintConstruct : gpg::SerConstructHelper<RPropBlueprint>
+  struct RPropBlueprintConstruct : scfa::SerConstructHelper<RPropBlueprint>
   {};
 } // namespace moho
 

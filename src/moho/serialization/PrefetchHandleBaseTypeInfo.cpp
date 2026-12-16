@@ -9,9 +9,9 @@
 namespace moho
 {
   PrefetchHandleBaseTypeInfo::PrefetchHandleBaseTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(PrefetchHandleBase), this);
+    scfa::PreRegisterRType(typeid(PrefetchHandleBase), this);
   }
 
   PrefetchHandleBaseTypeInfo::~PrefetchHandleBaseTypeInfo() = default;
@@ -24,7 +24,7 @@ namespace moho
   void PrefetchHandleBaseTypeInfo::Init()
   {
     size_ = sizeof(PrefetchHandleBase);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho

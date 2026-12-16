@@ -8,7 +8,7 @@
 
 #include "moho/animation/CAniDefaultSkel.h"
 #include "moho/animation/CAniSkel.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -42,10 +42,10 @@ namespace moho
    * Registers `CAniSkel` as this type's reflected base at offset 0.
    */
   void CAniDefaultSkelTypeInfo::AddBase_CAniSkel(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CAniSkel>(typeInfo);
+    scfa::AddReflectedBase<moho::CAniSkel>(typeInfo);
   }
 
   /**
@@ -55,15 +55,15 @@ namespace moho
   void CAniDefaultSkelTypeInfo::Init()
   {
     size_ = sizeof(CAniDefaultSkel);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CAniSkel(this);
     Finish();
   }
 
-  gpg::RType* preregister_CAniDefaultSkelTypeInfo()
+  scfa::RType* preregister_CAniDefaultSkelTypeInfo()
   {
     CAniDefaultSkelTypeInfo* const typeInfo = AcquireCAniDefaultSkelTypeInfo();
-    gpg::PreRegisterRType(typeid(CAniDefaultSkel), typeInfo);
+    scfa::PreRegisterRType(typeid(CAniDefaultSkel), typeInfo);
     return typeInfo;
   }
 
@@ -74,8 +74,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CAniDefaultSkelTypeInfo_08e177,
   moho::preregister_CAniDefaultSkelTypeInfo
 )

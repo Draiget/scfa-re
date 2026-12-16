@@ -106,7 +106,7 @@ namespace scfa::remote
 
     void SetCommandSource(moho::CommandSourceId sourceId) override;
     void OnCommandSourceTerminated() override;
-    void VerifyChecksum(const gpg::MD5Digest& digest, moho::CSeqNo seqNo) override;
+    void VerifyChecksum(const scfa::MD5Digest& digest, moho::CSeqNo seqNo) override;
     void RequestPause() override;
     void Resume() override;
     void SingleStep() override;
@@ -114,7 +114,7 @@ namespace scfa::remote
     void CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     void DestroyEntity(moho::EntId entityId) override;
     void WarpEntity(moho::EntId entityId, const moho::VTransform& transform) override;
-    void ProcessInfoPair(moho::EntId entityId, gpg::StrArg key, gpg::StrArg value) override;
+    void ProcessInfoPair(moho::EntId entityId, scfa::StrArg key, scfa::StrArg value) override;
     void IssueCommand(
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities,
       const moho::SSTICommandIssueData& data,
@@ -131,7 +131,7 @@ namespace scfa::remote
     void SetCommandType(moho::CmdId id, moho::EUnitCommandType type) override;
     void SetCommandCells(
       moho::CmdId id,
-      const gpg::core::FastVector<moho::SOCellPos>& cells,
+      const scfa::core::FastVector<moho::SOCellPos>& cells,
       const moho::math::Vector3<float>& target
     ) override;
     void RemoveCommandFromUnitQueue(moho::CmdId id, moho::EntId unitId) override;

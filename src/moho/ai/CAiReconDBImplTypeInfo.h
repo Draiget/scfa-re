@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiReconDBImplTypeInfo : public gpg::RType
+  class CAiReconDBImplTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -54,7 +54,7 @@ namespace moho
    * Constructs/preregisters reflection metadata for
    * `fa::vector<ReconBlip*>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RVectorType_ReconBlipPtr();
+  [[nodiscard]] scfa::RType* preregister_RVectorType_ReconBlipPtr();
 
   /**
    * Registers `vector<ReconBlip*>` reflection metadata.
@@ -64,7 +64,7 @@ namespace moho
   /**
    * Constructs/preregisters reflection metadata for recon-blip map storage.
    */
-  [[nodiscard]] gpg::RType* preregister_RMultiMapType_SReconKey_ReconBlipPtr();
+  [[nodiscard]] scfa::RType* preregister_RMultiMapType_SReconKey_ReconBlipPtr();
 
   /**
    * Registers recon-blip map reflection metadata.

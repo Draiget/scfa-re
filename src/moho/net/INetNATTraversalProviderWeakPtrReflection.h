@@ -3,10 +3,10 @@
 #pragma once
 
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/net/INetNATTraversalProvider.h"
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RWeakPointerType;
@@ -15,14 +15,14 @@ namespace gpg
    * Reflection adapter for `boost::weak_ptr<moho::INetNATTraversalProvider>`.
    */
   template <>
-  class RWeakPointerType<moho::INetNATTraversalProvider> final : public gpg::RType
+  class RWeakPointerType<moho::INetNATTraversalProvider> final : public scfa::RType
   {
   public:
     ~RWeakPointerType() override;
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     void Init() override;
   };
@@ -39,4 +39,4 @@ namespace gpg
    * storage address in `out->mObj` and the cached `boost::weak_ptr<...>` `RType*` in `out->mType`.
    */
   RRef* RRef_weak_ptr_INetNATTraversalProvider(RRef* out, std::weak_ptr<moho::INetNATTraversalProvider>* provider);
-} // namespace gpg
+} // namespace scfa

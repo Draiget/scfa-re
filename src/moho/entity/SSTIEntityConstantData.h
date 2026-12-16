@@ -5,12 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -21,12 +21,12 @@ namespace moho
     /**
      * Deserializes entity id, unowned entity-blueprint pointer, and creation tick.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes entity id, unowned entity-blueprint pointer, and creation tick.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     std::int32_t mEntityId;       // +0x00
     REntityBlueprint* mBlueprint; // +0x04
@@ -50,5 +50,5 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTIEntityConstantData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTIEntityConstantDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTIEntityConstantDataTypeInfo();
 } // namespace moho

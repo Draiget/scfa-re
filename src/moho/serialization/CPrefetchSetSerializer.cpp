@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 
 #include <cstddef>
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/serialization/CPrefetchSet.h"
 #include "moho/serialization/PrefetchHandleBaseVectorReflection.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -18,43 +18,43 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CPrefetchSet>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CPrefetchSet>::Deserialize`.
    */
   void CPrefetchSet::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    archive->Read(gpg::ResolvePrefetchHandleBaseVectorType(), this, ownerRef);
+    archive->Read(scfa::ResolvePrefetchHandleBaseVectorType(), this, ownerRef);
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CPrefetchSet>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CPrefetchSet>::Serialize`.
    */
   void CPrefetchSet::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    archive->Write(gpg::ResolvePrefetchHandleBaseVectorType(), this, ownerRef);
+    archive->Write(scfa::ResolvePrefetchHandleBaseVectorType(), this, ownerRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CPrefetchSetSerializer : gpg::SerSaveLoadHelper<CPrefetchSet>
+  struct CPrefetchSetSerializer : scfa::SerSaveLoadHelper<CPrefetchSet>
   {};
 } // namespace moho
 

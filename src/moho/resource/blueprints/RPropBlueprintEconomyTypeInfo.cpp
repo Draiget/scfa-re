@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/resource/blueprints/RPropBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,9 +24,9 @@ namespace
 namespace moho
 {
   RPropBlueprintEconomyTypeInfo::RPropBlueprintEconomyTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RPropBlueprintEconomy), this);
+    scfa::PreRegisterRType(typeid(RPropBlueprintEconomy), this);
   }
 
   RPropBlueprintEconomyTypeInfo::~RPropBlueprintEconomyTypeInfo() = default;
@@ -39,7 +39,7 @@ namespace moho
   void RPropBlueprintEconomyTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprintEconomy);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<float>(
       "ReclaimMassMax", offsetof(RPropBlueprintEconomy, ReclaimMassMax), 3, "Max Reclaimable mass resource."
     );
@@ -56,8 +56,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RPropBlueprintEconomyTypeInfo_51d7a0,
   moho::register_RPropBlueprintEconomyTypeInfo
 )

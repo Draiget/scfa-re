@@ -8,8 +8,8 @@
 
 #include "moho/entity/Entity.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -25,9 +25,9 @@ namespace
 namespace moho
 {
   WeakUnitSetTypeInfo::WeakUnitSetTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(WeakEntitySetTemplate<Unit>), this);
+    scfa::PreRegisterRType(typeid(WeakEntitySetTemplate<Unit>), this);
   }
 
   /**
@@ -38,7 +38,7 @@ namespace moho
     WeakUnitSetTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   WeakUnitSetTypeInfo::~WeakUnitSetTypeInfo()
@@ -55,28 +55,28 @@ namespace moho
    * Resolves `EntitySetTemplate<Unit>` RTTI and appends it as base type.
    */
   void WeakUnitSetTypeInfo::AddBase_UnitSet(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* baseType = EntitySetTemplate<Unit>::sType;
+    scfa::RType* baseType = EntitySetTemplate<Unit>::sType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(EntitySetTemplate<Unit>));
+      baseType = scfa::LookupRType(typeid(EntitySetTemplate<Unit>));
       EntitySetTemplate<Unit>::sType = baseType;
     }
 
-    GPG_ASSERT(typeInfo != nullptr);
-    GPG_ASSERT(baseType != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(baseType != nullptr);
     if (!typeInfo || !baseType) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   void WeakUnitSetTypeInfo::Init()
   {
     size_ = sizeof(WeakEntitySetTemplate<Unit>);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_UnitSet(this);
     Finish();
   }
@@ -101,8 +101,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_WeakUnitSetTypeInfo_72e330,
   moho::register_WeakUnitSetTypeInfo
 )
@@ -110,9 +110,9 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<WeakEntitySetTemplate<Unit>>`.
+   * `scfa::SerSaveLoadHelper<WeakEntitySetTemplate<Unit>>`.
    */
-  struct WeakUnitSetSerializer : gpg::SerSaveLoadHelper<WeakEntitySetTemplate<Unit>>
+  struct WeakUnitSetSerializer : scfa::SerSaveLoadHelper<WeakEntitySetTemplate<Unit>>
   {};
 } // namespace moho
 

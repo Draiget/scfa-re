@@ -18,7 +18,7 @@ namespace moho
     , mMaxRadius(-1.0f)
     , mMinRadiusSq(-1.0f)
     , mMaxRadiusSq(-1.0f)
-    , mMaxHeightDiff(gpg::pInf)
+    , mMaxHeightDiff(scfa::pInf)
     , mType()
     , mDamageRadius(-1.0f)
     , mDamage(-1.0f)

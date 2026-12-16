@@ -9,11 +9,11 @@
 #include "moho/math/Simd.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho::math
 {
@@ -121,8 +121,8 @@ namespace moho::math
     }
 
     // Reflection (moho/math/MathReflection.cpp).
-    void MemberDeserialize(gpg::ReadArchive* archive);
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberDeserialize(scfa::ReadArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   using AxisAlignedBox3f = AxisAlignedBox3<float>;

@@ -7,10 +7,10 @@
 #include <cmath>
 #include <cstdint>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/GpuDriven.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/GpuDriven.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/Backdrop.h"
@@ -64,8 +64,8 @@ namespace moho
 
     struct TaaConstants
     {
-      gpg::gal::Matrix inverseViewProjection;
-      gpg::gal::Matrix prevViewProjection;
+      scfa::gal::Matrix inverseViewProjection;
+      scfa::gal::Matrix prevViewProjection;
       float viewRect[4];
       float params[4];
       float lowRect[4];
@@ -106,7 +106,7 @@ namespace moho
       mPending = false;
       return false;
     }
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return false;
     }
@@ -122,22 +122,22 @@ namespace moho
       mHistoryDistance[1].reset();
       mHistoryCapacity = 0U;
       mHistoryValid = false;
-      constexpr std::uint32_t kNeeded = gpg::gal::kGpuFeatureVertexPulling | gpg::gal::kGpuFeatureCompute;
+      constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
-        gpg::gal::GpuProgramDesc compute{};
+        scfa::gal::GpuProgramDesc compute{};
         compute.name = "TemporalAA";
         compute.source = kTemporalAAShaderSource;
         compute.sourceBytes = sizeof(kTemporalAAShaderSource) - 1U;
         compute.computeEntry = "TaaCS";
         mCompute = device->CreateGpuProgram(compute);
 
-        gpg::gal::GpuProgramDesc composite{};
+        scfa::gal::GpuProgramDesc composite{};
         composite.name = "TemporalAAComposite";
         composite.source = kTemporalAAShaderSource;
         composite.sourceBytes = sizeof(kTemporalAAShaderSource) - 1U;
         composite.vertexEntry = "TaaCompositeVS";
         composite.pixelEntry = "TaaCompositePS";
-        composite.blend = gpg::gal::GpuBlend::Opaque;
+        composite.blend = scfa::gal::GpuBlend::Opaque;
         composite.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
         composite.depthTest = false;
         composite.depthWrite = false;
@@ -149,7 +149,7 @@ namespace moho
       }
       mSupported = mCompute != nullptr && mComposite != nullptr && mCompositeAlpha != nullptr;
       if (mSupported) {
-        gpg::Logf("TAA: on this renderer (ren_Taa)");
+        scfa::Logf("TAA: on this renderer (ren_Taa)");
       }
     }
     return mSupported;
@@ -202,7 +202,7 @@ namespace moho
     const float jitterX = mJitterPixels[0] * 2.0f / width;
     const float jitterY = -mJitterPixels[1] * 2.0f / height;
     // Row vectors: clip.x += jitter * clip.w, for perspective (w from z, row 2) and orthographic (w = 1, row 3).
-    gpg::gal::Matrix projection = camera.projection;
+    scfa::gal::Matrix projection = camera.projection;
     projection.r[2].x += jitterX * projection.r[2].w;
     projection.r[3].x += jitterX * projection.r[3].w;
     projection.r[2].y += jitterY * projection.r[2].w;
@@ -250,7 +250,7 @@ namespace moho
       return true;
     }
     for (int index = 0; index < 2; ++index) {
-      gpg::gal::GpuBufferDesc desc{};
+      scfa::gal::GpuBufferDesc desc{};
       desc.name = "TemporalAAHistory";
       desc.stride = 4U * sizeof(float);
       desc.capacity = needed;
@@ -266,7 +266,7 @@ namespace moho
   }
 
   bool TemporalAA::Resolve(
-    gpg::gal::RenderTarget& copy,
+    scfa::gal::RenderTarget& copy,
     const int x,
     const int y,
     const int width,
@@ -321,7 +321,7 @@ namespace moho
 
     const int read = mCurrent;
     const int write = 1 - mCurrent;
-    gpg::gal::GpuDispatch dispatch{};
+    scfa::gal::GpuDispatch dispatch{};
     dispatch.program = mCompute.get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
@@ -335,7 +335,7 @@ namespace moho
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
     mDevice->DispatchGpuProgram(dispatch);
 
-    gpg::gal::GpuDrawCall draw{};
+    scfa::gal::GpuDrawCall draw{};
     draw.program = upscaled ? mCompositeAlpha.get() : mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAniDefaultSkelTypeInfo : public gpg::RType
+  class CAniDefaultSkelTypeInfo : public scfa::RType
   {
   public:
     ~CAniDefaultSkelTypeInfo() override;
@@ -22,7 +22,7 @@ namespace moho
     /**
      * Registers `CAniSkel` as this type's reflected base at offset 0.
      */
-    static void AddBase_CAniSkel(gpg::RType* typeInfo);
+    static void AddBase_CAniSkel(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CAniDefaultSkelTypeInfo) == 0x64, "CAniDefaultSkelTypeInfo size must be 0x64");
@@ -30,7 +30,7 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI metadata for `CAniDefaultSkel`.
    */
-  [[nodiscard]] gpg::RType* preregister_CAniDefaultSkelTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CAniDefaultSkelTypeInfo();
 
   /**
    * Preregisters `CAniDefaultSkel` RTTI.

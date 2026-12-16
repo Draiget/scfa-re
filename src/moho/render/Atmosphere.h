@@ -17,12 +17,12 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuBuffer;
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -49,19 +49,19 @@ namespace moho
     /** Bakes the sun heights for the map's heightfield and `sun` when either changed; false when it can't. */
     [[nodiscard]] bool PrepareSunHeights(const float sun[3]);
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mCompute;
-    std::shared_ptr<gpg::gal::GpuProgram> mBake;
-    std::shared_ptr<gpg::gal::GpuProgram> mComposite;
+    std::shared_ptr<scfa::gal::GpuProgram> mCompute;
+    std::shared_ptr<scfa::gal::GpuProgram> mBake;
+    std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     // ren_AtmosphereVolume: the volume's programs and its two buffers (cells, then the summed cells).
-    std::shared_ptr<gpg::gal::GpuProgram> mFroxels;
-    std::shared_ptr<gpg::gal::GpuProgram> mFroxelSum;
-    std::shared_ptr<gpg::gal::GpuProgram> mFroxelApply;
-    std::shared_ptr<gpg::gal::GpuProgram> mGlow; // the lights' glow, added after the composite
-    std::shared_ptr<gpg::gal::GpuBuffer> mVolume;
-    std::shared_ptr<gpg::gal::GpuBuffer> mVolumeSum;
-    std::shared_ptr<gpg::gal::GpuBuffer> mTerms;
+    std::shared_ptr<scfa::gal::GpuProgram> mFroxels;
+    std::shared_ptr<scfa::gal::GpuProgram> mFroxelSum;
+    std::shared_ptr<scfa::gal::GpuProgram> mFroxelApply;
+    std::shared_ptr<scfa::gal::GpuProgram> mGlow; // the lights' glow, added after the composite
+    std::shared_ptr<scfa::gal::GpuBuffer> mVolume;
+    std::shared_ptr<scfa::gal::GpuBuffer> mVolumeSum;
+    std::shared_ptr<scfa::gal::GpuBuffer> mTerms;
     std::uint32_t mTermCapacity = 0U;
 
     // The bake: the heightfield it was made from, the sun, the buffers.
@@ -70,8 +70,8 @@ namespace moho
     std::int32_t mFieldWidth = 0;
     std::int32_t mFieldHeight = 0;
     float mBakedSun[3]{};
-    std::shared_ptr<gpg::gal::GpuBuffer> mHeights;
-    std::shared_ptr<gpg::gal::GpuBuffer> mSunHeights;
+    std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
+    std::shared_ptr<scfa::gal::GpuBuffer> mSunHeights;
     std::uint32_t mCellSize = 1U;
     std::uint32_t mCellsAcross = 0U;
     std::uint32_t mCellsDown = 0U;

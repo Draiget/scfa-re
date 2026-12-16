@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
@@ -17,14 +17,14 @@ namespace
   constexpr const char* kRemoveConOutputReceiverHelp = "RemoveConsoleOutputReciever(handler)";
 
   /**
-   * Builds `gpg::RRef` for `CLuaConOutputHandler*` userdata payload. A `gpg::RRef` names a value *by address*: `mObj`
+   * Builds `scfa::RRef` for `CLuaConOutputHandler*` userdata payload. A `scfa::RRef` names a value *by address*: `mObj`
    * points at storage holding a `mType`, which here is the reflected type of `CLuaConOutputHandler*`.
    */
-  gpg::RRef MakeConOutputHandlerPointerRef(
+  scfa::RRef MakeConOutputHandlerPointerRef(
     moho::CLuaConOutputHandler*& handlerSlot
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = &handlerSlot;
     ref.mType = moho::CLuaConOutputHandler::GetPointerType();
     return ref;
@@ -34,12 +34,12 @@ namespace
    * Recreates LuaPlus userdata extraction shape: - `mObj` is pointer to userdata value slot (pointer-to-pointer
    * payload), - `mType` is reflection type stored next to that slot.
    */
-  gpg::RRef ExtractUserDataSlotRef(
+  scfa::RRef ExtractUserDataSlotRef(
     const LuaPlus::LuaObject& userDataObject
   )
   {
     if (!userDataObject.IsUserData()) {
-      return gpg::RRef{};
+      return scfa::RRef{};
     }
 
     return userDataObject.GetUserData();
@@ -108,14 +108,14 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CLuaConOutputHandler::sType = nullptr;
-  gpg::RType* CLuaConOutputHandler::sPointerType = nullptr;
+  scfa::RType* CLuaConOutputHandler::sType = nullptr;
+  scfa::RType* CLuaConOutputHandler::sPointerType = nullptr;
   CLuaConOutputHandlerTypeInfo gCLuaConOutputHandlerTypeInfo{};
 
-  gpg::RType* CLuaConOutputHandler::GetPointerType()
+  scfa::RType* CLuaConOutputHandler::GetPointerType()
   {
     if (!sPointerType) {
-      sPointerType = gpg::LookupRType(typeid(CLuaConOutputHandler*));
+      sPointerType = scfa::LookupRType(typeid(CLuaConOutputHandler*));
     }
     return sPointerType;
   }
@@ -165,22 +165,22 @@ moho::CLuaConOutputHandler::CLuaConOutputHandler(
  * Preregisters the CLuaConOutputHandler RTTI descriptor for global lookup.
  */
 moho::CLuaConOutputHandlerTypeInfo::CLuaConOutputHandlerTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(moho::CLuaConOutputHandler), this);
+  scfa::PreRegisterRType(typeid(moho::CLuaConOutputHandler), this);
 }
 
 moho::CLuaConOutputHandler::~CLuaConOutputHandler() = default;
 
-gpg::RType* moho::CLuaConOutputHandler::GetClass() const
+scfa::RType* moho::CLuaConOutputHandler::GetClass() const
 {
-  return gpg::RTypeOf<moho::CLuaConOutputHandler>();
+  return scfa::RTypeOf<moho::CLuaConOutputHandler>();
 }
 
-gpg::RRef moho::CLuaConOutputHandler::GetDerivedObjectRef()
+scfa::RRef moho::CLuaConOutputHandler::GetDerivedObjectRef()
 {
-  gpg::RRef out{};
-  out = gpg::MakeRRef<moho::CLuaConOutputHandler>(this);
+  scfa::RRef out{};
+  out = scfa::MakeRRef<moho::CLuaConOutputHandler>(this);
   return out;
 }
 
@@ -216,18 +216,18 @@ const char* moho::CLuaConOutputHandlerTypeInfo::GetName() const
 }
 
 void moho::CLuaConOutputHandlerTypeInfo::AddBaseRObject(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::RType* const rObjectType = gpg::RTypeOf<gpg::RObject>();
-  gpg::AddReflectedBaseType(typeInfo, rObjectType, gpg::BaseSubobjectOffset<CLuaConOutputHandler, gpg::RObject>());
+  scfa::RType* const rObjectType = scfa::RTypeOf<scfa::RObject>();
+  scfa::AddReflectedBaseType(typeInfo, rObjectType, scfa::BaseSubobjectOffset<CLuaConOutputHandler, scfa::RObject>());
 }
 
 void moho::CLuaConOutputHandlerTypeInfo::Init()
 {
   size_ = sizeof(CLuaConOutputHandler);
   AddBaseRObject(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -302,8 +302,8 @@ moho::CLuaConOutputHandler** moho::SCR_GetLuaConOutputHandlerSlot(
     return nullptr;
   }
 
-  const gpg::RRef userDataRef = ExtractUserDataSlotRef(payload);
-  const gpg::RRef upcast = gpg::REF_UpcastPtr(userDataRef, moho::CLuaConOutputHandler::GetPointerType());
+  const scfa::RRef userDataRef = ExtractUserDataSlotRef(payload);
+  const scfa::RRef upcast = scfa::REF_UpcastPtr(userDataRef, moho::CLuaConOutputHandler::GetPointerType());
   return static_cast<CLuaConOutputHandler**>(upcast.mObj);
 }
 
@@ -321,7 +321,7 @@ int moho::cfunc_AddConsoleOutputRecieverL(
 {
   ValidateLuaArgCount(state, kAddConOutputReceiverHelp, 1);
   if (!IsLuaFunctionLike(state, 1)) {
-    gpg::Warnf("AddConsoleOutputReciever received an object that was not a function!");
+    scfa::Warnf("AddConsoleOutputReciever received an object that was not a function!");
     return 0;
   }
 
@@ -351,13 +351,13 @@ int moho::cfunc_RemoveConsoleOutputRecieverL(
 
   const LuaPlus::LuaObject payload(LuaPlus::LuaStackObject(state, 1));
   CLuaConOutputHandler** const slot = SCR_GetLuaConOutputHandlerSlot(payload);
-  GPG_ASSERT(slot != nullptr);
+  SCFA_ASSERT(slot != nullptr);
   if (!slot) {
     return 0;
   }
 
   CLuaConOutputHandler* const handler = *slot;
-  GPG_ASSERT(handler != nullptr);
+  SCFA_ASSERT(handler != nullptr);
   if (!handler) {
     return 0;
   }

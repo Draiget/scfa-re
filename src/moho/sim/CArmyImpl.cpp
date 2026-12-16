@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CArmyImpl.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <algorithm>
 #include <bit>
@@ -22,9 +22,9 @@
 #include "CEconomy.h"
 #include "CInfluenceMap.h"
 #include "UserArmy.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "legacy/math/X87Math.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiBrain.h"
@@ -46,7 +46,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/console/CConCommand.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "Sim.h"
 #include "SSTIArmyConstantData.h"
 
@@ -125,17 +125,17 @@ namespace
     "vector<EntitySetTemplate<Unit>>"
   };
 
-  gpg::RType* gCAiBrainType = nullptr;
-  gpg::RType* gCAiReconDBImplType = nullptr;
-  gpg::RType* gIAiReconDBType = nullptr;
-  gpg::RType* gCEconomyType = nullptr;
-  gpg::RType* gPathQueueType = nullptr;
-  gpg::RType* gCPlatoonType = nullptr;
-  gpg::RType* gEntitySetTemplateUnitVectorType = nullptr;
+  scfa::RType* gCAiBrainType = nullptr;
+  scfa::RType* gCAiReconDBImplType = nullptr;
+  scfa::RType* gIAiReconDBType = nullptr;
+  scfa::RType* gCEconomyType = nullptr;
+  scfa::RType* gPathQueueType = nullptr;
+  scfa::RType* gCPlatoonType = nullptr;
+  scfa::RType* gEntitySetTemplateUnitVectorType = nullptr;
 
   template <std::size_t NameCount>
-  [[nodiscard]] gpg::RType* ResolveTypeByNames(
-    gpg::RType*& slot,
+  [[nodiscard]] scfa::RType* ResolveTypeByNames(
+    scfa::RType*& slot,
     const char* const (&typeNames)[NameCount]
   )
   {
@@ -148,7 +148,7 @@ namespace
         continue;
       }
 
-      slot = gpg::REF_FindTypeNamed(typeName);
+      slot = scfa::REF_FindTypeNamed(typeName);
       if (slot != nullptr) {
         return slot;
       }
@@ -157,32 +157,32 @@ namespace
     return nullptr;
   }
 
-  [[nodiscard]] gpg::RType* ResolveCAiBrainType()
+  [[nodiscard]] scfa::RType* ResolveCAiBrainType()
   {
     return ResolveTypeByNames(gCAiBrainType, kCAiBrainTypeNames);
   }
 
-  [[nodiscard]] gpg::RType* ResolveCAiReconDBImplType()
+  [[nodiscard]] scfa::RType* ResolveCAiReconDBImplType()
   {
     return ResolveTypeByNames(gCAiReconDBImplType, kCAiReconDBImplTypeNames);
   }
 
-  [[nodiscard]] gpg::RType* ResolveIAiReconDBType()
+  [[nodiscard]] scfa::RType* ResolveIAiReconDBType()
   {
     return ResolveTypeByNames(gIAiReconDBType, kIAiReconDBTypeNames);
   }
 
-  [[nodiscard]] gpg::RType* ResolveCEconomyType()
+  [[nodiscard]] scfa::RType* ResolveCEconomyType()
   {
     return ResolveTypeByNames(gCEconomyType, kCEconomyTypeNames);
   }
 
-  [[nodiscard]] gpg::RType* ResolvePathQueueType()
+  [[nodiscard]] scfa::RType* ResolvePathQueueType()
   {
     return ResolveTypeByNames(gPathQueueType, kPathQueueTypeNames);
   }
 
-  [[nodiscard]] gpg::RType* ResolveCPlatoonType()
+  [[nodiscard]] scfa::RType* ResolveCPlatoonType()
   {
     return ResolveTypeByNames(gCPlatoonType, kCPlatoonTypeNames);
   }
@@ -192,10 +192,10 @@ namespace
    * resulting object pointer (or null on mismatch).
    */
   [[nodiscard]] moho::CPlatoon* UpcastCPlatoonRef(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    return static_cast<moho::CPlatoon*>(gpg::REF_UpcastPtr(source, ResolveCPlatoonType()).mObj);
+    return static_cast<moho::CPlatoon*>(scfa::REF_UpcastPtr(source, ResolveCPlatoonType()).mObj);
   }
 
   /**
@@ -203,43 +203,43 @@ namespace
    * (`Unowned -> Owned`), and upcasts to `CPlatoon`.
    */
   [[nodiscard]] moho::CPlatoon* ReadOwnedCPlatoonPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    if (tracked.state != gpg::TrackedPointerState::Unowned) {
-      throw gpg::SerializationError("Ownership conflict while loading archive");
+    if (tracked.state != scfa::TrackedPointerState::Unowned) {
+      throw scfa::SerializationError("Ownership conflict while loading archive");
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
     moho::CPlatoon* const platoon = UpcastCPlatoonRef(source);
     if (!platoon) {
-      gpg::RType* expectedType = moho::CPlatoon::sType;
+      scfa::RType* expectedType = moho::CPlatoon::sType;
       if (!expectedType) {
-        expectedType = gpg::LookupRType(typeid(moho::CPlatoon));
+        expectedType = scfa::LookupRType(typeid(moho::CPlatoon));
         moho::CPlatoon::sType = expectedType;
       }
 
       const char* const expectedName = expectedType ? expectedType->GetName() : "CPlatoon";
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
-      const fa::string message = gpg::STR_Printf(
+      const fa::string message = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : "CPlatoon",
         actualName ? actualName : "null"
       );
-      throw gpg::SerializationError(message.c_str());
+      throw scfa::SerializationError(message.c_str());
     }
 
-    tracked.state = gpg::TrackedPointerState::Owned;
+    tracked.state = scfa::TrackedPointerState::Owned;
     return platoon;
   }
 
@@ -248,12 +248,12 @@ namespace
    * pointer serialization.
    */
   void WriteOwnedCPlatoonPointer(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     moho::CPlatoon* platoon,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    archive->WritePointer<moho::CPlatoon>(platoon, gpg::TrackedPointerState::Owned, ownerRef);
+    archive->WritePointer<moho::CPlatoon>(platoon, scfa::TrackedPointerState::Owned, ownerRef);
   }
 
   /**
@@ -261,18 +261,18 @@ namespace
    * pointer serialization.
    */
   void WriteUnownedCPlatoonPointer(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     moho::CPlatoon* platoon,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    archive->WritePointer<moho::CPlatoon>(platoon, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::CPlatoon>(platoon, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
-  [[nodiscard]] gpg::RType* ResolveEntitySetTemplateUnitVectorType()
+  [[nodiscard]] scfa::RType* ResolveEntitySetTemplateUnitVectorType()
   {
     if (!gEntitySetTemplateUnitVectorType) {
-      gEntitySetTemplateUnitVectorType = gpg::ResolveEntitySetTemplateUnitVectorType();
+      gEntitySetTemplateUnitVectorType = scfa::ResolveEntitySetTemplateUnitVectorType();
       if (!gEntitySetTemplateUnitVectorType) {
         gEntitySetTemplateUnitVectorType =
           ResolveTypeByNames(gEntitySetTemplateUnitVectorType, kEntitySetTemplateUnitVectorTypeNames);
@@ -282,8 +282,8 @@ namespace
   }
 
   template <class TObject>
-  [[nodiscard]] gpg::RType* ResolveDynamicTypeOr(
-    gpg::RType* const fallbackType,
+  [[nodiscard]] scfa::RType* ResolveDynamicTypeOr(
+    scfa::RType* const fallbackType,
     const TObject* const object
   )
   {
@@ -292,7 +292,7 @@ namespace
     }
 
     if constexpr (std::is_polymorphic_v<TObject>) {
-      if (gpg::RType* const dynamicType = gpg::LookupRType(typeid(*object)); dynamicType != nullptr) {
+      if (scfa::RType* const dynamicType = scfa::LookupRType(typeid(*object)); dynamicType != nullptr) {
         return dynamicType;
       }
     }
@@ -301,25 +301,25 @@ namespace
   }
 
   void PromoteTrackedPointerToOwned(
-    gpg::TrackedPointerInfo& tracked
+    scfa::TrackedPointerInfo& tracked
   )
   {
     if (tracked.object == nullptr) {
       return;
     }
 
-    if (tracked.state == gpg::TrackedPointerState::Unowned) {
-      tracked.state = gpg::TrackedPointerState::Owned;
+    if (tracked.state == scfa::TrackedPointerState::Unowned) {
+      tracked.state = scfa::TrackedPointerState::Owned;
       return;
     }
 
-    GPG_ASSERT(tracked.state == gpg::TrackedPointerState::Owned);
+    SCFA_ASSERT(tracked.state == scfa::TrackedPointerState::Owned);
   }
 
   template <class TObject>
   [[nodiscard]] TObject* DecodeTrackedPointer(
-    const gpg::TrackedPointerInfo& tracked,
-    gpg::RType* const expectedType
+    const scfa::TrackedPointerInfo& tracked,
+    scfa::RType* const expectedType
   )
   {
     if (tracked.object == nullptr) {
@@ -327,10 +327,10 @@ namespace
     }
 
     if (expectedType != nullptr && tracked.type != nullptr) {
-      gpg::RRef source{};
+      scfa::RRef source{};
       source.mObj = tracked.object;
       source.mType = tracked.type;
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
       return static_cast<TObject*>(upcast.mObj);
     }
 
@@ -339,13 +339,13 @@ namespace
 
   template <class TObject>
   [[nodiscard]] TObject* ReadPointerTyped(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& owner,
-    gpg::RType* const expectedType,
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& owner,
+    scfa::RType* const expectedType,
     bool owned
   )
   {
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, owner);
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, owner);
     if (owned) {
       PromoteTrackedPointerToOwned(tracked);
     }
@@ -354,17 +354,17 @@ namespace
 
   template <class TObject>
   void WritePointerTyped(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const TObject* const object,
-    gpg::RType* const objectType,
-    const gpg::TrackedPointerState trackedState,
-    const gpg::RRef& owner
+    scfa::RType* const objectType,
+    const scfa::TrackedPointerState trackedState,
+    const scfa::RRef& owner
   )
   {
-    gpg::RRef objectRef{};
+    scfa::RRef objectRef{};
     objectRef.mObj = const_cast<TObject*>(object);
     objectRef.mType = (object != nullptr) ? objectType : nullptr;
-    gpg::WriteRawPointer(archive, objectRef, trackedState, owner);
+    scfa::WriteRawPointer(archive, objectRef, trackedState, owner);
   }
 
   template <class TObject>
@@ -379,7 +379,7 @@ namespace
     }
 
     field = value;
-    GPG_NONVIRTUAL_DESTROY(delete prior);
+    SCFA_NONVIRTUAL_DESTROY(delete prior);
   }
 
   void ReplaceEconomyOwnedPointer(
@@ -1037,12 +1037,12 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CArmyImpl::sType = nullptr;
+  scfa::RType* CArmyImpl::sType = nullptr;
 
-  gpg::RType* CArmyImpl::StaticGetClass()
+  scfa::RType* CArmyImpl::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CArmyImpl));
+      sType = scfa::LookupRType(typeid(CArmyImpl));
     }
     return sType;
   }
@@ -1201,7 +1201,7 @@ namespace moho
     InfluenceMap = nullptr;
 
     if (Stats != nullptr) {
-      GPG_NONVIRTUAL_DESTROY(delete Stats);
+      SCFA_NONVIRTUAL_DESTROY(delete Stats);
       Stats = nullptr;
     }
 
@@ -1262,14 +1262,14 @@ namespace moho
   }
 
   void CArmyImpl::DeserializePlatoons(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     while (true) {
       CPlatoon* const platoon = ReadOwnedCPlatoonPointer(archive, owner);
       if (!platoon) {
@@ -1281,14 +1281,14 @@ namespace moho
   }
 
   void CArmyImpl::SerializePlatoons(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     for (CPlatoon* const* it = PlatoonPool.platoons.begin(); it != PlatoonPool.platoons.end(); ++it) {
       WriteOwnedCPlatoonPointer(archive, *it, owner);
     }
@@ -1297,17 +1297,17 @@ namespace moho
   }
 
   void CArmyImpl::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Read(SimArmy::StaticGetClass(), static_cast<SimArmy*>(this), owner);
 
-    Simulation = ReadPointerTyped<Sim>(archive, owner, gpg::RTypeOf<moho::Sim>(), false);
+    Simulation = ReadPointerTyped<Sim>(archive, owner, scfa::RTypeOf<moho::Sim>(), false);
     ReplaceDeleteOwnedPointer(AiBrain, ReadPointerTyped<CAiBrain>(archive, owner, ResolveCAiBrainType(), true));
     ReplaceDeleteOwnedPointer(
       AiReconDb, ReadPointerTyped<CAiReconDBImpl>(archive, owner, ResolveCAiReconDBImplType(), true)
@@ -1317,10 +1317,10 @@ namespace moho
     archive->ReadString(&ArmyPlans);
 
     ReplaceDeleteOwnedPointer(
-      Stats, ReadPointerTyped<CArmyStats>(archive, owner, gpg::RTypeOf<moho::CArmyStats>(), true)
+      Stats, ReadPointerTyped<CArmyStats>(archive, owner, scfa::RTypeOf<moho::CArmyStats>(), true)
     );
     ReplaceDeleteOwnedPointer(
-      InfluenceMap, ReadPointerTyped<CInfluenceMap>(archive, owner, gpg::RTypeOf<moho::CInfluenceMap>(), true)
+      InfluenceMap, ReadPointerTyped<CInfluenceMap>(archive, owner, scfa::RTypeOf<moho::CInfluenceMap>(), true)
     );
     {
       // Canonical PathQueue owned-pointer read; binary stores the pointer as
@@ -1331,8 +1331,8 @@ namespace moho
       ReplacePathFinderOwnedPointer(PathFinder, loadedPathQueue);
     }
 
-    gpg::RType* const categoryVectorType = ResolveEntitySetTemplateUnitVectorType();
-    GPG_ASSERT(categoryVectorType != nullptr);
+    scfa::RType* const categoryVectorType = ResolveEntitySetTemplateUnitVectorType();
+    SCFA_ASSERT(categoryVectorType != nullptr);
     if (categoryVectorType != nullptr) {
       // `RVectorType<EntitySetTemplate<Unit>>::Init()` sets `size_ =
       // sizeof(fa::vector<EntitySetTemplate<Unit>>)` (0x10) and its
@@ -1357,56 +1357,56 @@ namespace moho
   }
 
   void CArmyImpl::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(SimArmy::StaticGetClass(), static_cast<const SimArmy*>(this), owner);
 
     WritePointerTyped(
       archive,
       Simulation,
-      ResolveDynamicTypeOr(gpg::RTypeOf<moho::Sim>(), Simulation),
-      gpg::TrackedPointerState::Unowned,
+      ResolveDynamicTypeOr(scfa::RTypeOf<moho::Sim>(), Simulation),
+      scfa::TrackedPointerState::Unowned,
       owner
     );
     WritePointerTyped(
-      archive, AiBrain, ResolveDynamicTypeOr(ResolveCAiBrainType(), AiBrain), gpg::TrackedPointerState::Owned, owner
+      archive, AiBrain, ResolveDynamicTypeOr(ResolveCAiBrainType(), AiBrain), scfa::TrackedPointerState::Owned, owner
     );
 
-    gpg::RType* reconType = ResolveIAiReconDBType();
+    scfa::RType* reconType = ResolveIAiReconDBType();
     if (!reconType) {
       reconType = ResolveCAiReconDBImplType();
     }
     WritePointerTyped(
-      archive, AiReconDb, ResolveDynamicTypeOr(reconType, AiReconDb), gpg::TrackedPointerState::Owned, owner
+      archive, AiReconDb, ResolveDynamicTypeOr(reconType, AiReconDb), scfa::TrackedPointerState::Owned, owner
     );
 
-    WritePointerTyped(archive, EconomyInfo, ResolveCEconomyType(), gpg::TrackedPointerState::Owned, owner);
+    WritePointerTyped(archive, EconomyInfo, ResolveCEconomyType(), scfa::TrackedPointerState::Owned, owner);
     archive->WriteString(const_cast<fa::string*>(&ArmyPlans));
 
     WritePointerTyped(
       archive,
       Stats,
-      ResolveDynamicTypeOr(gpg::RTypeOf<moho::CArmyStats>(), Stats),
-      gpg::TrackedPointerState::Owned,
+      ResolveDynamicTypeOr(scfa::RTypeOf<moho::CArmyStats>(), Stats),
+      scfa::TrackedPointerState::Owned,
       owner
     );
     WritePointerTyped(
       archive,
       InfluenceMap,
-      ResolveDynamicTypeOr(gpg::RTypeOf<moho::CInfluenceMap>(), InfluenceMap),
-      gpg::TrackedPointerState::Owned,
+      ResolveDynamicTypeOr(scfa::RTypeOf<moho::CInfluenceMap>(), InfluenceMap),
+      scfa::TrackedPointerState::Owned,
       owner
     );
-    WritePointerTyped(archive, PathFinder, ResolvePathQueueType(), gpg::TrackedPointerState::Owned, owner);
+    WritePointerTyped(archive, PathFinder, ResolvePathQueueType(), scfa::TrackedPointerState::Owned, owner);
 
-    gpg::RType* const categoryVectorType = ResolveEntitySetTemplateUnitVectorType();
-    GPG_ASSERT(categoryVectorType != nullptr);
+    scfa::RType* const categoryVectorType = ResolveEntitySetTemplateUnitVectorType();
+    SCFA_ASSERT(categoryVectorType != nullptr);
     if (categoryVectorType != nullptr) {
       archive->Write(categoryVectorType, &UnitCategorySets, owner);
     }
@@ -1540,7 +1540,7 @@ namespace moho
       return;
     }
 
-    const gpg::Rect2i& playableRect = mapData->mPlayableRect;
+    const scfa::Rect2i& playableRect = mapData->mPlayableRect;
 
     const moho::math::Vector2f lowerLeft{static_cast<float>(playableRect.x0), static_cast<float>(playableRect.z0)};
     const moho::math::Vector2f upperLeft{static_cast<float>(playableRect.x0), static_cast<float>(playableRect.z1)};
@@ -1957,12 +1957,12 @@ namespace moho
 #if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
     if (static bool sNoted = false; useList && !sNoted) {
       sNoted = true;
-      gpg::Logf("sim_EntitySubsetsCheck: comparing unit-cap totals with the walk\n");
+      scfa::Logf("sim_EntitySubsetsCheck: comparing unit-cap totals with the walk\n");
     }
     if (useList && std::bit_cast<std::uint32_t>(listTotal) != std::bit_cast<std::uint32_t>(currentCap)) {
       static int sReported = 0;
       if (++sReported <= 20) {
-        gpg::Warnf(
+        scfa::Warnf(
           "SUBSETS-CHECK: unit-cap total of army %u is %.9g from the list, %.9g from the walk (tick %u)",
           armyIndex,
           static_cast<double>(listTotal),
@@ -2383,7 +2383,7 @@ namespace moho
 
 namespace moho
 {
-  struct CArmyImplSerializer : gpg::SerSaveLoadHelper<CArmyImpl>
+  struct CArmyImplSerializer : scfa::SerSaveLoadHelper<CArmyImpl>
   {};
 } // namespace moho
 

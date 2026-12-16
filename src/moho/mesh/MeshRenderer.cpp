@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-#include "gpg/gal/PipelineDefer.h"
+#include "scfa/gal/PipelineDefer.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/lights/LightBinding.h"
 
@@ -1135,7 +1135,7 @@ namespace moho
     }
     // Added in our engine implementation (ren_AsyncPipelines): these draws repeat every frame, so one can wait a
     // frame or two for a pipeline a worker builds instead of the frame stalling on the driver.
-    const gpg::gal::PipelineDeferScope deferPipelines;
+    const scfa::gal::PipelineDeferScope deferPipelines;
 
     // Active render-time terrain resource (nullptr when no map/terrain).
     IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
@@ -1363,7 +1363,7 @@ namespace moho
     // Collect every renderable instance whose bounds intersect the camera
     // frustum solid. SpatialDB<MeshInstance> yields its own payload type, so
     // these slots no longer have to be laundered through UserEntity*.
-    gpg::fastvector<MeshInstance*> collected;
+    scfa::fastvector<MeshInstance*> collected;
     meshSpatialDb.CollectAllInVolume(collected, &const_cast<GeomCamera3&>(camera).solid2, cameraForward, fadePlane);
 
     // Changed in our engine implementation (ren_MeshParallelInterp): the instances the walk below would
@@ -1586,7 +1586,7 @@ namespace moho
   /** Added in our engine implementation. */
   void MeshRenderer::SetDistanceFog(
     const bool enabled,
-    const gpg::gal::Matrix* const projection,
+    const scfa::gal::Matrix* const projection,
     const float fogStart,
     const float fogEnd,
     const std::uint32_t fogColor

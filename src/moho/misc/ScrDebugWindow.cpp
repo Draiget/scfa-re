@@ -13,7 +13,7 @@
 
 #include "imgui.h"
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/ScrActivation.h"

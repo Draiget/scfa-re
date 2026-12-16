@@ -39,8 +39,8 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/GameFilesUpdate.h"
 #include "moho/misc/StartupHelpers.h"
@@ -74,7 +74,7 @@ namespace
     const std::string& line
   )
   {
-    gpg::Logf("LAUNCHER: %s", line.c_str());
+    scfa::Logf("LAUNCHER: %s", line.c_str());
   }
 
   void SetField(
@@ -418,9 +418,9 @@ namespace
       return std::unexpected(std::string("releases have no package for this system"));
     }
     const char* const any = std::getenv(SCFA_ENV("UPDATE_ANY_BUILD")); // tests: a build of any commit installs too
-    if (!moho::IsReleaseVersion(gpg::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
+    if (!moho::IsReleaseVersion(scfa::diag::BuildVersion()) && (any == nullptr || std::string(any) != "1")) {
       return std::unexpected(
-        "this is a development build (" + std::string(gpg::diag::BuildVersion()) + "), not a release"
+        "this is a development build (" + std::string(scfa::diag::BuildVersion()) + "), not a release"
       );
     }
     const std::filesystem::path folder = ExeFolder();
@@ -716,7 +716,7 @@ namespace
   {
     std::error_code error;
     const std::filesystem::path file = StageRoot() / "result.json";
-    const std::string running = gpg::diag::BuildVersion();
+    const std::string running = scfa::diag::BuildVersion();
     for (const auto& entry : std::filesystem::directory_iterator(StageRoot(), error)) {
       const std::string tag = moho::PathToUtf8(entry.path().filename());
       if (entry.is_directory(error) && moho::IsStaleStage(tag, running)) {
@@ -807,7 +807,7 @@ namespace
     scfa::update::FaPathLines lines;
     lines.mod = mod;
     lines.version = version;
-    lines.clientVersion = gpg::diag::BuildVersion();
+    lines.clientVersion = scfa::diag::BuildVersion();
     auto faPath = scfa::update::FaPathText(text, lines);
     if (!faPath) {
       return std::unexpected(std::string("FAF's fa_path.lua isn't next to the game's init file"));

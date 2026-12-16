@@ -4,15 +4,15 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/containers/BVIntSet.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -74,7 +74,7 @@ namespace moho
   class IdPool
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes the released-id bitset and the 100-slot recycle history ring.
@@ -107,12 +107,12 @@ namespace moho
     /**
      * Reads the next low-id cursor and released-id set from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Compacts the released-id set with the recycle ring and writes it to archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
   SCFA_LAYOUT_ASSERT(offsetof(IdPool, mNextLowId) == 0x00, "IdPool::mNextLowId offset must be 0x00");
   SCFA_LAYOUT_ASSERT(offsetof(IdPool, mReserved04) == 0x04, "IdPool::mReserved04 offset must be 0x04");

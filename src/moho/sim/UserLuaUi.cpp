@@ -13,7 +13,7 @@ namespace
     const fa::string& language
   )
   {
-    const fa::string voiceDirectory = gpg::STR_Printf("/sounds/voice/%s", language.c_str());
+    const fa::string voiceDirectory = scfa::STR_Printf("/sounds/voice/%s", language.c_str());
     return FILE_GetFileInfo(voiceDirectory.c_str(), nullptr, false);
   }
   constexpr const char* kAudioSetLanguageUserHelpText = "AudioSetLanguage(name)";
@@ -389,8 +389,8 @@ int moho::cfunc_GetCurrentUIStateL(
   lua_State* const rawState = state->m_state;
   moho::SCR_ExpectExactArgs(state, 0, kGetCurrentUIStateHelpText);
 
-  gpg::RRef currentUiStateRef{};
-  gpg::RRef::CurrentUIState(&currentUiStateRef);
+  scfa::RRef currentUiStateRef{};
+  scfa::RRef::CurrentUIState(&currentUiStateRef);
   const fa::string lexical = currentUiStateRef.GetLexical();
   lua_pushstring(rawState, lexical.c_str());
   (void)lua_gettop(rawState);
@@ -509,10 +509,10 @@ int moho::cfunc_CopyToClipboard(
   }
 
   // The patch converts `lua_tostring` with `wstring(const char*)`, i.e.
-  // `gpg::STR_Utf8ToWide`. A non-string argument (nil) copies the empty string
+  // `scfa::STR_Utf8ToWide`. A non-string argument (nil) copies the empty string
   // here instead of handing that conversion a null pointer.
   const char* const text = lua_tostring(luaContext, 1);
-  const std::wstring wideText = gpg::STR_Utf8ToWide(text != nullptr ? text : "");
+  const std::wstring wideText = scfa::STR_Utf8ToWide(text != nullptr ? text : "");
   lua_pushboolean(luaContext, WIN_CopyToClipboard(wideText.c_str()) ? 1 : 0);
   return 1;
 }
@@ -601,7 +601,7 @@ int moho::cfunc_RenderOverlayMilitary(
 {
   LuaPlus::LuaState* const state = LuaPlus::LuaState::CastState(luaContext);
   moho::SCR_ExpectExactArgs(state, 1, kRenderOverlayMilitaryHelpText);
-  gpg::Warnf("RenderOverlayMilitary is deprecated");
+  scfa::Warnf("RenderOverlayMilitary is deprecated");
   return 0;
 }
 
@@ -631,7 +631,7 @@ int moho::cfunc_RenderOverlayIntel(
 {
   LuaPlus::LuaState* const state = LuaPlus::LuaState::CastState(luaContext);
   moho::SCR_ExpectExactArgs(state, 1, kRenderOverlayIntelHelpText);
-  gpg::Warnf("RenderOverlayIntel is deprecated");
+  scfa::Warnf("RenderOverlayIntel is deprecated");
   return 0;
 }
 
@@ -748,11 +748,11 @@ int moho::cfunc_SetInvertMidMouseButton(
 {
   const int argumentCount = lua_gettop(luaContext);
   if (argumentCount != 1) {
-    gpg::Warnf(kLuaExpectedArgsWarning, kSetInvertMidMouseButtonHelpText, 1, argumentCount);
+    scfa::Warnf(kLuaExpectedArgsWarning, kSetInvertMidMouseButtonHelpText, 1, argumentCount);
   }
 
   if (lua_type(luaContext, 1) != LUA_TBOOLEAN) {
-    gpg::Warnf(kLuaInvalidBoolWarning, kSetInvertMidMouseButtonHelpText, 1);
+    scfa::Warnf(kLuaInvalidBoolWarning, kSetInvertMidMouseButtonHelpText, 1);
   }
 
   const bool invertMiddleMouse = lua_toboolean(luaContext, 1) != 0;
@@ -823,7 +823,7 @@ int moho::cfunc_AudioSetLanguageUserL(
   // Added in our engine implementation (snd_CreateEarly): while the sound manager is still being
   // built, the language is set by the thread building it, right after; nothing comes back to Lua
   // either way.
-  const fa::string normalizedLanguage = gpg::STR_ToLower(languageText);
+  const fa::string normalizedLanguage = scfa::STR_ToLower(languageText);
   USER_WithSound([normalizedLanguage](IUserSoundManager* const sound) {
     CUserSoundManager* const userSound = static_cast<CUserSoundManager*>(sound);
     if (userSound == nullptr) {
@@ -834,7 +834,7 @@ int moho::cfunc_AudioSetLanguageUserL(
       return;
     }
 
-    fa::string localizedRootPath = gpg::STR_Printf("/sounds/voice/%s", normalizedLanguage.c_str());
+    fa::string localizedRootPath = scfa::STR_Printf("/sounds/voice/%s", normalizedLanguage.c_str());
     if (AudioEngine* const voiceEngine = userSound->mTutorialEngine.get(); voiceEngine != nullptr) {
       voiceEngine->Shutdown();
     }

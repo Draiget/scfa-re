@@ -9,7 +9,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiNavigator.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -23,17 +23,17 @@ namespace
 
   // singleton (self-registering via `__xc_a`; see EAiNavigatorStatusTypeInfo.h
   // for the real-ctor/atexit-target evidence).
-  gpg::PrimitiveSerHelper<moho::EAiNavigatorStatus, int> gEAiNavigatorStatusPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EAiNavigatorStatus, int> gEAiNavigatorStatusPrimitiveSerializer;
 } // namespace
 
 /**
  * Constructs the `EAiNavigatorStatus` enum reflection descriptor and hands it
- * to `gpg::PreRegisterRType` so the enum resolves through `gpg::LookupRType`.
+ * to `scfa::PreRegisterRType` so the enum resolves through `scfa::LookupRType`.
  */
 EAiNavigatorStatusTypeInfo::EAiNavigatorStatusTypeInfo()
-  : gpg::REnumType()
+  : scfa::REnumType()
 {
-  gpg::PreRegisterRType(typeid(EAiNavigatorStatus), this);
+  scfa::PreRegisterRType(typeid(EAiNavigatorStatus), this);
 }
 
 EAiNavigatorStatusTypeInfo::~EAiNavigatorStatusTypeInfo() = default;
@@ -63,7 +63,7 @@ void EAiNavigatorStatusTypeInfo::AddEnums()
 void EAiNavigatorStatusTypeInfo::Init()
 {
   size_ = sizeof(EAiNavigatorStatus);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
@@ -91,8 +91,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EAiNavigatorStatusTypeInfo_cb0714,
   moho::register_EAiNavigatorStatusTypeInfo
 )

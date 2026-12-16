@@ -42,7 +42,7 @@ namespace moho
    */
   void IClientMgrUIInterface::ReceiveChat(
     const CClientBase* const sender,
-    const gpg::MemBuffer<const char>& data
+    const scfa::MemBuffer<const char>& data
   )
   {
     (void)sender;

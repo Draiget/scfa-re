@@ -6,10 +6,10 @@
 
 #include <memory>
 #include <typeinfo>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
 }
@@ -47,23 +47,23 @@ namespace moho
   /**
    * `ResourceManager::PrefetchResource` on the singleton.
    */
-  [[nodiscard]] PrefetchHandleBase RES_PrefetchResource(gpg::StrArg resourcePath, const gpg::RType* type);
+  [[nodiscard]] PrefetchHandleBase RES_PrefetchResource(scfa::StrArg resourcePath, const scfa::RType* type);
 
   /**
    * Registers one textual prefetch key to resolved reflected type metadata.
    */
-  void RES_RegisterPrefetchType(gpg::StrArg key, gpg::RType* type);
+  void RES_RegisterPrefetchType(scfa::StrArg key, scfa::RType* type);
 
   /**
    * Added in our engine implementation: the same key, for a registration that runs at static init, where the type's
    * RType may not be registered yet (the linker decides the order; ThinLTO changes it).
    */
-  void RES_RegisterPrefetchType(gpg::StrArg key, const std::type_info& type);
+  void RES_RegisterPrefetchType(scfa::StrArg key, const std::type_info& type);
 
   /**
    * Resolves one prefetch kind key to the registered reflected payload type.
    */
-  [[nodiscard]] gpg::RType* RES_FindPrefetchType(gpg::StrArg key);
+  [[nodiscard]] scfa::RType* RES_FindPrefetchType(scfa::StrArg key);
 
   /**
    * Ensures `CPrefetchSet` reflection descriptor preregistration is materialized.
@@ -78,7 +78,7 @@ namespace moho
   class PrefetchHandleBase
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     PrefetchHandleBase() = default;
 
@@ -89,18 +89,18 @@ namespace moho
       : mPtr(data)
     {}
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Reads path/type handle and resolves prefetch payload shared pointer.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the resource path and type of the prefetched record. Inlined into
      * `SerSaveLoadHelper<PrefetchHandleBase>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Returns the prefetch payload path lane for this handle.

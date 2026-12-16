@@ -5,18 +5,18 @@
 #include <cstdint>
 #include <vector>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/TDatList.h"
 #include "moho/sim/IdPool.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -49,7 +49,7 @@ namespace moho
 
   /**
    * Binary layout of
-   * `gpg::PriorityQueue<moho::SPropPriorityInfo, moho::WeakPtr<moho::Prop>>` as
+   * `scfa::PriorityQueue<moho::SPropPriorityInfo, moho::WeakPtr<moho::Prop>>` as
    * used by `EntityDB::mBoundedProps`: a min-heap of
    * `CEntityDbBoundedPropQueueNode` ordered by `(mPriority, mBoundedTick)`,
    * plus a stable-id -> heap-index map (`handleSlots`, doubling as a free list
@@ -318,7 +318,7 @@ namespace moho
     // Reflection RTTI cache slot -- confirmed against the real
     // `EntityDBSerializer::Init()` body, which reads/writes
     // `moho::EntityDB::sType` directly (not a local/file-static cache).
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Constructs all tree/list sentinel lanes and clears bounded-prop queue
@@ -410,35 +410,35 @@ namespace moho
     /**
      * Loads EntityDB-owned entity/id-pool/set payload lanes from a read archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves EntityDB-owned entity/id-pool/set payload lanes into a write archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Reads the entity-id + owned-entity pointer stream until sentinel id `0xF0000000`.
      */
-    void SerEntities(gpg::ReadArchive* archive);
+    void SerEntities(scfa::ReadArchive* archive);
 
     /**
      * Writes the entity-id + owned-entity pointer stream and appends sentinel id
      * `0xF0000000`.
      */
-    void SerEntities(gpg::WriteArchive* archive);
+    void SerEntities(scfa::WriteArchive* archive);
 
     /**
      * Reads unowned `EntitySetBase` pointers and links them into the registered
      * intrusive set list.
      */
-    void SerSets(gpg::ReadArchive* archive);
+    void SerSets(scfa::ReadArchive* archive);
 
     /**
      * Writes registered intrusive `EntitySetBase` pointers as an unowned pointer
      * stream terminated by `nullptr`.
      */
-    void SerSets(gpg::WriteArchive* archive);
+    void SerSets(scfa::WriteArchive* archive);
 
   public:
     // `std::map<moho::EntId, moho::Entity*>`. The node layout is the
@@ -446,7 +446,7 @@ namespace moho
     // family-boundary iterators).
     fa::map<std::uint32_t, Entity*> mAllUnits; // +0x00
     // `std::map<unsigned int, moho::IdPool>`. Confirmed against
-    // `gpg/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
+    // `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own
     // reflection typing, both of which read this field through
     // `typeid(std::map<unsigned int, moho::IdPool>)`.
     fa::map<std::uint32_t, IdPool> mIdPoolTree; // +0x0C

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/unit/EUnitMotionEnums.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Reflection descriptor for `EUnitMotionState`.
    */
-  class EUnitMotionStateTypeInfo final : public gpg::REnumType
+  class EUnitMotionStateTypeInfo final : public scfa::REnumType
   {
   public:
     ~EUnitMotionStateTypeInfo() override;
@@ -24,7 +24,7 @@ namespace moho
   /**
    * Reflection descriptor for `EUnitMotionCarrierEvent`.
    */
-  class EUnitMotionCarrierEventTypeInfo final : public gpg::REnumType
+  class EUnitMotionCarrierEventTypeInfo final : public scfa::REnumType
   {
   public:
     ~EUnitMotionCarrierEventTypeInfo() override;
@@ -41,7 +41,7 @@ namespace moho
   /**
    * Reflection descriptor for `EUnitMotionHorzEvent`.
    */
-  class EUnitMotionHorzEventTypeInfo final : public gpg::REnumType
+  class EUnitMotionHorzEventTypeInfo final : public scfa::REnumType
   {
   public:
     ~EUnitMotionHorzEventTypeInfo() override;
@@ -55,7 +55,7 @@ namespace moho
   /**
    * Reflection descriptor for `EUnitMotionVertEvent`.
    */
-  class EUnitMotionVertEventTypeInfo final : public gpg::REnumType
+  class EUnitMotionVertEventTypeInfo final : public scfa::REnumType
   {
   public:
     ~EUnitMotionVertEventTypeInfo() override;
@@ -69,7 +69,7 @@ namespace moho
   /**
    * Reflection descriptor for `EUnitMotionTurnEvent`.
    */
-  class EUnitMotionTurnEventTypeInfo final : public gpg::REnumType
+  class EUnitMotionTurnEventTypeInfo final : public scfa::REnumType
   {
   public:
     ~EUnitMotionTurnEventTypeInfo() override;
@@ -84,31 +84,31 @@ namespace moho
    * Constructs/preregisters the reflected enum descriptor for
    * `EUnitMotionState`.
    */
-  gpg::REnumType* construct_EUnitMotionStateTypeInfo();
+  scfa::REnumType* construct_EUnitMotionStateTypeInfo();
 
   /**
    * Constructs/preregisters the reflected enum descriptor for
    * `EUnitMotionCarrierEvent`.
    */
-  gpg::REnumType* construct_EUnitMotionCarrierEventTypeInfo();
+  scfa::REnumType* construct_EUnitMotionCarrierEventTypeInfo();
 
   /**
    * Constructs/preregisters the reflected enum descriptor for
    * `EUnitMotionHorzEvent`.
    */
-  gpg::REnumType* construct_EUnitMotionHorzEventTypeInfo();
+  scfa::REnumType* construct_EUnitMotionHorzEventTypeInfo();
 
   /**
    * Constructs/preregisters the reflected enum descriptor for
    * `EUnitMotionVertEvent`.
    */
-  gpg::REnumType* construct_EUnitMotionVertEventTypeInfo();
+  scfa::REnumType* construct_EUnitMotionVertEventTypeInfo();
 
   /**
    * Constructs/preregisters the reflected enum descriptor for
    * `EUnitMotionTurnEvent`.
    */
-  gpg::REnumType* construct_EUnitMotionTurnEventTypeInfo();
+  scfa::REnumType* construct_EUnitMotionTurnEventTypeInfo();
 
   void register_EUnitMotionStateTypeInfo();
 

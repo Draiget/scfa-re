@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/render/ID3DTextureSheet.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -19,9 +19,9 @@ namespace
 namespace moho
 {
   ID3DTextureSheetTypeInfo::ID3DTextureSheetTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(ID3DTextureSheet), this);
+    scfa::PreRegisterRType(typeid(ID3DTextureSheet), this);
   }
 
   ID3DTextureSheetTypeInfo::~ID3DTextureSheetTypeInfo() = default;
@@ -34,7 +34,7 @@ namespace moho
   void ID3DTextureSheetTypeInfo::Init()
   {
     size_ = sizeof(ID3DTextureSheet);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -61,8 +61,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ID3DTextureSheetTypeInfo_d04b8a,
   moho::register_ID3DTextureSheetTypeInfo
 )

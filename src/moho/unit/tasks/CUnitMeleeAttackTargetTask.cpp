@@ -12,9 +12,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/ai/CAiAttackerImpl.h"
@@ -38,9 +38,9 @@
 #include "moho/unit/CUnitCommand.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace moho
@@ -224,7 +224,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitMeleeAttackTargetTask::sType = nullptr;
+  scfa::RType* CUnitMeleeAttackTargetTask::sType = nullptr;
 
   /**
    * Initializes one detached melee attack-target task with self-linked listener
@@ -434,7 +434,7 @@ namespace moho
     goal.mPos1.z0 = static_cast<std::int32_t>(destinationCell.z);
     goal.mPos1.x1 = goal.mPos1.x0 + 1;
     goal.mPos1.z1 = goal.mPos1.z0 + 1;
-    goal.mPos2 = gpg::Rect2i{};
+    goal.mPos2 = scfa::Rect2i{};
     goal.mLayer = static_cast<ELayer>(0);
     navigator->SetGoal(goal);
 
@@ -458,7 +458,7 @@ namespace moho
     goal.mPos1.z0 = static_cast<std::int32_t>(destinationCell.z);
     goal.mPos1.x1 = goal.mPos1.x0 + 1;
     goal.mPos1.z1 = goal.mPos1.z0 + 1;
-    goal.mPos2 = gpg::Rect2i{};
+    goal.mPos2 = scfa::Rect2i{};
     goal.mLayer = static_cast<ELayer>(0);
     navigator->SetGoal(goal);
   }
@@ -672,14 +672,14 @@ namespace moho
       targetCenterXZ.z = targetPosition.z;
     }
 
-    gpg::Rect2i targetRect{};
+    scfa::Rect2i targetRect{};
     COORDS_ToGridRect(&targetRect, targetCenterXZ, targetFootprint);
 
     SCoordsVec2 destinationCenterXZ{};
     destinationCenterXZ.x = static_cast<float>(mDestination.x) + (static_cast<float>(ownerFootprint.mSizeX) * 0.5f);
     destinationCenterXZ.z = static_cast<float>(mDestination.z) + (static_cast<float>(ownerFootprint.mSizeZ) * 0.5f);
 
-    gpg::Rect2i destinationRect{};
+    scfa::Rect2i destinationRect{};
     COORDS_ToGridRect(&destinationRect, destinationCenterXZ, ownerFootprint);
     return destinationRect.Touches(targetRect);
   }
@@ -739,8 +739,8 @@ namespace moho
         mFormation->SetCoords(SCoordsVec2{targetPos.x, targetPos.z});
       } else {
         if (!mFormation->Contains(unit, true)) {
-          gpg::Warnf(" formation does not contain attackin unit! ");
-          gpg::Warnf(" -- Unit id = (%d) -- ", unit->id_);
+          scfa::Warnf(" formation does not contain attackin unit! ");
+          scfa::Warnf(" -- Unit id = (%d) -- ", unit->id_);
         }
 
         const SFootprint& footprint = unit->GetFootprint();
@@ -852,7 +852,7 @@ namespace moho
             const moho::math::Vector3f reserveCenter =
               COORDS_ToWorldPos(unit->SimulationRef->mMapData, mDestination, unit->GetFootprint());
             const SCoordsVec2 reserveCenterXZ{reserveCenter.x, reserveCenter.z};
-            gpg::Rect2i reserveRect{};
+            scfa::Rect2i reserveRect{};
             COORDS_ToGridRect(&reserveRect, reserveCenterXZ, unit->GetFootprint());
             unit->ReserveOgridRect(reserveRect);
             mPlanted = true;
@@ -903,7 +903,7 @@ namespace moho
     const float guardScanRadius = ownerUnit->GetBlueprint()->AI.GuardScanRadius;
 
     // `func_EntitiesAroundPoint`, whose own range test is `r*r > d*d`.
-    gpg::core::FastVectorN<CollisionResult, 10> nearbyEntities{};
+    scfa::core::FastVectorN<CollisionResult, 10> nearbyEntities{};
     EntitiesAroundPoint(
       nearbyEntities, guardScanRadius, *ownerUnit->SimulationRef->mOGrid, EEntityType::ENTITYTYPE_Unit, ownerPosition
     );
@@ -942,8 +942,8 @@ namespace moho
 
     Entity* bestReachableEntity = nullptr;
     Entity* bestFallbackEntity = nullptr;
-    float bestReachableScore = gpg::pInf;
-    float bestFallbackScore = gpg::pInf;
+    float bestReachableScore = scfa::pInf;
+    float bestFallbackScore = scfa::pInf;
 
     for (Entity* const candidateEntity : candidateSet) {
       Unit* const candidateUnit = candidateEntity ? candidateEntity->IsUnit() : nullptr;
@@ -1073,7 +1073,7 @@ namespace moho
       const moho::math::Vector3f reserveCenter =
         COORDS_ToWorldPos(unit->SimulationRef->mMapData, mDestination, unit->GetFootprint());
       const SCoordsVec2 reserveCenterXZ{reserveCenter.x, reserveCenter.z};
-      gpg::Rect2i reserveRect{};
+      scfa::Rect2i reserveRect{};
       COORDS_ToGridRect(&reserveRect, reserveCenterXZ, unit->GetFootprint());
       unit->ReserveOgridRect(reserveRect);
       mPlanted = true;
@@ -1180,7 +1180,7 @@ namespace moho
     case TASKSTATE_6: {
       const moho::math::Vector3f currentPosition = unit->GetPosition();
       const SCoordsVec2 centerXZ{currentPosition.x, currentPosition.z};
-      gpg::Rect2i reserveRect{};
+      scfa::Rect2i reserveRect{};
       COORDS_ToGridRect(&reserveRect, centerXZ, unit->GetFootprint());
       unit->ReserveOgridRect(reserveRect);
       mPlanted = true;
@@ -1195,7 +1195,7 @@ namespace moho
       return -1;
 
     default:
-      gpg::HandleAssertFailure(kMeleeTaskAssertText, kMeleeTaskAssertLine, kMeleeTaskSourcePath);
+      scfa::HandleAssertFailure(kMeleeTaskAssertText, kMeleeTaskAssertLine, kMeleeTaskSourcePath);
       return -1;
     }
   }
@@ -1205,7 +1205,7 @@ namespace moho
    * payload, navigation flags, destination cell, and planted-state lane.
    */
   void CUnitMeleeAttackTargetTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -1213,9 +1213,9 @@ namespace moho
     }
 
     CCommandTask* const commandTask = static_cast<CCommandTask*>(this);
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
     archive->ReadPointer(&mDispatchTask, &ownerRef);
     archive->ReadPointer(&mCommand, &ownerRef);
 
@@ -1223,8 +1223,8 @@ namespace moho
     archive->ReadPointer(&formationBase, &ownerRef);
     mFormation = static_cast<CAiFormationInstance*>(formationBase);
 
-    archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
 
     bool hasMobileTarget = mHasMobileTarget;
     archive->ReadBool(&hasMobileTarget);
@@ -1238,7 +1238,7 @@ namespace moho
     archive->ReadBool(&needsNavigatorGoalUpdate);
     mNeedsNavigatorGoalUpdate = needsNavigatorGoalUpdate;
 
-    archive->Read(gpg::RTypeOf<moho::SOCellPos>(), &mDestination, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::SOCellPos>(), &mDestination, ownerRef);
 
     bool planted = mPlanted;
     archive->ReadBool(&planted);
@@ -1250,7 +1250,7 @@ namespace moho
    * payload, navigation flags, destination cell, and planted-state lane.
    */
   void CUnitMeleeAttackTargetTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
@@ -1258,35 +1258,35 @@ namespace moho
     }
 
     CCommandTask* const commandTask = const_cast<CCommandTask*>(static_cast<const CCommandTask*>(this));
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
 
-    gpg::RRef pointerRef{};
-    (void)gpg::RRef_CCommandTask(&pointerRef, mDispatchTask);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef pointerRef{};
+    (void)scfa::RRef_CCommandTask(&pointerRef, mDispatchTask);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    pointerRef = gpg::MakeRRef<moho::CUnitCommand>(mCommand);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    pointerRef = scfa::MakeRRef<moho::CUnitCommand>(mCommand);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    (void)gpg::RRef_IFormationInstance(&pointerRef, static_cast<IFormationInstance*>(mFormation));
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    (void)scfa::RRef_IFormationInstance(&pointerRef, static_cast<IFormationInstance*>(mFormation));
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
     archive->WriteBool(mHasMobileTarget);
     archive->WriteBool(mIgnoreFormationUpdates);
     archive->WriteBool(mNeedsNavigatorGoalUpdate);
-    archive->Write(gpg::RTypeOf<moho::SOCellPos>(), &mDestination, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SOCellPos>(), &mDestination, ownerRef);
     archive->WriteBool(mPlanted);
   }
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -1298,7 +1298,7 @@ namespace moho
 
 namespace moho
 {
-  struct CUnitMeleeAttackTargetTaskSerializer : gpg::SerSaveLoadHelper<CUnitMeleeAttackTargetTask>
+  struct CUnitMeleeAttackTargetTaskSerializer : scfa::SerSaveLoadHelper<CUnitMeleeAttackTargetTask>
   {};
 } // namespace moho
 

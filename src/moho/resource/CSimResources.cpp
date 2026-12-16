@@ -28,7 +28,7 @@ namespace
     return static_cast<std::int16_t>(fa::RoundToInt(centre - static_cast<float>(extent) * 0.5f));
   }
 
-  [[nodiscard]] gpg::Rect2i BuildRectFromPointAndSize(
+  [[nodiscard]] scfa::Rect2i BuildRectFromPointAndSize(
     const moho::math::Vector3f& point,
     const moho::math::Vector2i& size
   ) noexcept
@@ -39,22 +39,22 @@ namespace
   }
 
   [[nodiscard]] bool HasPositiveArea(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   ) noexcept
   {
     return rect.x0 < rect.x1 && rect.z0 < rect.z1;
   }
 
   [[nodiscard]] bool HasPositiveArea(
-    const gpg::Rect2f& rect
+    const scfa::Rect2f& rect
   ) noexcept
   {
     return rect.x0 < rect.x1 && rect.z0 < rect.z1;
   }
 
   [[nodiscard]] bool RectsOverlapStrict(
-    const gpg::Rect2i& lhs,
-    const gpg::Rect2i& rhs
+    const scfa::Rect2i& lhs,
+    const scfa::Rect2i& rhs
   ) noexcept
   {
     return lhs.x0 < rhs.x1 && rhs.x0 < lhs.x1 && lhs.z0 < rhs.z1 && rhs.z0 < lhs.z1 && HasPositiveArea(lhs) &&
@@ -65,8 +65,8 @@ namespace
    * DepositIsInArea's test of one deposit.
    */
   [[nodiscard]] bool DepositContainsOrIsContained(
-    const gpg::Rect2i& rect,
-    const gpg::Rect2i& area
+    const scfa::Rect2i& rect,
+    const scfa::Rect2i& area
   ) noexcept
   {
     if (area.x0 <= rect.x0) {
@@ -84,9 +84,9 @@ namespace
    * AreaHasDeposit's test of one deposit of `type`.
    */
   [[nodiscard]] bool DepositOverlapsArea(
-    const gpg::Rect2i& footprintRect,
+    const scfa::Rect2i& footprintRect,
     const moho::EDepositType type,
-    const gpg::Rect2f& area
+    const scfa::Rect2f& area
   ) noexcept
   {
     float minX = 0.0f;
@@ -129,7 +129,7 @@ namespace
     std::int64_t minWidth = 0;
     std::int64_t maxWidth = 0;
     int x0[kCapacity];            // footprintRect.x0, ascending
-    gpg::Rect2i rects[kCapacity]; // the same deposits' rectangles, side by side in that order
+    scfa::Rect2i rects[kCapacity]; // the same deposits' rectangles, side by side in that order
   };
 
   struct DepositIndex
@@ -174,7 +174,7 @@ namespace
             typeIndex.usable = false;
             break;
           }
-          const gpg::Rect2i& rect = deposit.footprintRect;
+          const scfa::Rect2i& rect = deposit.footprintRect;
           const std::int64_t width = static_cast<std::int64_t>(rect.x1) - static_cast<std::int64_t>(rect.x0);
           typeIndex.minWidth = typeIndex.count == 0 ? width : (std::min)(typeIndex.minWidth, width);
           typeIndex.maxWidth = typeIndex.count == 0 ? width : (std::max)(typeIndex.maxWidth, width);
@@ -227,7 +227,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CSimResources::sType = nullptr;
+  scfa::RType* CSimResources::sType = nullptr;
 
   void RES_NoteDepositsChanged() noexcept
   {
@@ -292,7 +292,7 @@ namespace moho
    */
   void CSimResources::AddDeposit(
     const EDepositType type,
-    gpg::Rect2i* const pos
+    scfa::Rect2i* const pos
   )
   {
     fa::mutex::scoped_lock lock(lock_);
@@ -313,7 +313,7 @@ namespace moho
     moho::math::Vector2i* size
   )
   {
-    gpg::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
+    scfa::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
     AddDeposit(type, &rect);
   }
 
@@ -331,7 +331,7 @@ namespace moho
    * Tests strict rectangle overlap against deposits of the requested type.
    */
   bool CSimResources::IsDepositAt(
-    gpg::Rect2i* pos,
+    scfa::Rect2i* pos,
     EDepositType type
   )
   {
@@ -353,7 +353,7 @@ namespace moho
     EDepositType type
   )
   {
-    gpg::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
+    scfa::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
     return IsDepositAt(&rect, type);
   }
 
@@ -364,7 +364,7 @@ namespace moho
   void CSimResources::DepositCollides(
     CGeomSolid3* solid,
     CHeightField* field,
-    gpg::fastvector<ResourceDeposit>* outDeposits,
+    scfa::fastvector<ResourceDeposit>* outDeposits,
     EDepositType type
   )
   {
@@ -384,7 +384,7 @@ namespace moho
    */
   bool CSimResources::DepositIsInArea(
     EDepositType type,
-    gpg::Rect2i* area
+    scfa::Rect2i* area
   )
   {
     fa::mutex::scoped_lock lock(lock_);
@@ -396,8 +396,8 @@ namespace moho
         const std::int64_t ax1 = area->x1;
         const std::int64_t lo = (std::min)(ax0, ax1 - index->maxWidth);
         const std::int64_t hi = (std::max)(ax1 - index->minWidth, ax0);
-        const gpg::Rect2i query = *area;
-        return AnyIndexedDepositInX0Range(*index, lo, hi, [&query](const gpg::Rect2i& rect) {
+        const scfa::Rect2i query = *area;
+        return AnyIndexedDepositInX0Range(*index, lo, hi, [&query](const scfa::Rect2i& rect) {
           return DepositContainsOrIsContained(rect, query);
         });
       }
@@ -423,7 +423,7 @@ namespace moho
     moho::math::Vector2i* size
   )
   {
-    gpg::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
+    scfa::Rect2i rect = BuildRectFromPointAndSize(*pos, *size);
     return DepositIsInArea(type, &rect);
   }
 
@@ -474,7 +474,7 @@ namespace moho
    */
   bool CSimResources::AreaHasDeposit(
     EDepositType type,
-    gpg::Rect2f* area
+    scfa::Rect2f* area
   )
   {
     fa::mutex::scoped_lock lock(lock_);
@@ -487,8 +487,8 @@ namespace moho
         const std::int64_t lo =
           static_cast<std::int64_t>(std::floor(static_cast<double>(area->x0) - margin)) - index->maxWidth - 1;
         const std::int64_t hi = static_cast<std::int64_t>(std::floor(static_cast<double>(area->x1) + margin)) + 1;
-        const gpg::Rect2f query = *area;
-        return AnyIndexedDepositInX0Range(*index, lo, hi, [&query, type](const gpg::Rect2i& rect) {
+        const scfa::Rect2f query = *area;
+        return AnyIndexedDepositInX0Range(*index, lo, hi, [&query, type](const scfa::Rect2i& rect) {
           return DepositOverlapsArea(rect, type, query);
         });
       }
@@ -513,7 +513,7 @@ namespace moho
     const float z,
     float radius,
     const EDepositType type,
-    gpg::fastvector<ResourceDepositDistance>* const outDeposits
+    scfa::fastvector<ResourceDepositDistance>* const outDeposits
   ) const
   {
     if (!outDeposits) {

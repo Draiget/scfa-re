@@ -9,12 +9,12 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,7 +31,7 @@ namespace moho
      * +0x30 and the assist link at +0x34 are written. Default-constructs one task for the reflection factory.
      */
     CUnitPodAssist();
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes pod-assist task state, marks the owning unit with `UNITSTATE_AssistingCommander`, binds creator
@@ -84,13 +84,13 @@ namespace moho
      * Reads the CCommandTask base via the cached `CCommandTask` RType, then reads the dispatch-task pointer
      * (`mDispatchTask`) and the assist-target `WeakPtr<Unit>` from the archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the CCommandTask base, then writes the dispatch-task as an
      * UNOWNED raw pointer ref, then writes the assist-target weak ref.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
@@ -109,6 +109,6 @@ namespace moho
   );
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CSimResourcesTypeInfo : public gpg::RType
+  class CSimResourcesTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -32,19 +32,19 @@ namespace moho
     /**
      * Registers `ISimResources` as reflection base metadata at offset `0`.
      */
-    static void AddBase_ISimResources(gpg::RType* typeInfo);
+    static void AddBase_ISimResources(scfa::RType* typeInfo);
 
     /**
      * Allocates + default-constructs one `CSimResources` and returns its typed
      * reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Default-constructs one `CSimResources` in caller-provided storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectPtr);
+    static scfa::RRef CtrRef(void* objectPtr);
 
     /**
      * Deletes one `CSimResources` object through its virtual deleting

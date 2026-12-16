@@ -4,7 +4,7 @@
 
 #include <new>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 #include "moho/render/CDecalHandle.h"
 #include "moho/script/CScriptObject.h"
@@ -17,21 +17,21 @@ namespace
     return sInstance;
   }
 
-  gpg::RRef NewRef_CDecalHandle()
+  scfa::RRef NewRef_CDecalHandle()
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = new (std::nothrow) moho::CDecalHandle();
     out.mType = moho::CDecalHandle::StaticGetClass();
     return out;
   }
 
-  gpg::RRef CtrRef_CDecalHandle(
+  scfa::RRef CtrRef_CDecalHandle(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<moho::CDecalHandle>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<moho::CDecalHandle>(objectStorage);
 
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = moho::CDecalHandle::StaticGetClass();
     return out;
@@ -48,7 +48,7 @@ namespace
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<moho::CDecalHandle>(objectStorage);
+    scfa::DestructInStorage<moho::CDecalHandle>(objectStorage);
   }
 
   /**
@@ -70,9 +70,9 @@ namespace
 namespace moho
 {
   CDecalHandleTypeInfo::CDecalHandleTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CDecalHandle), this);
+    scfa::PreRegisterRType(typeid(CDecalHandle), this);
   }
 
   CDecalHandleTypeInfo::~CDecalHandleTypeInfo() = default;
@@ -96,21 +96,21 @@ namespace moho
     size_ = sizeof(CDecalHandle);
     (void)BindDecalHandleTypeCallbackSlots(this);
     AddBase_CScriptObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void CDecalHandleTypeInfo::AddBase_CScriptObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, CScriptObject::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, CScriptObject::StaticGetClass());
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CDecalHandleTypeInfo,
   moho::register_CDecalHandleTypeInfo
 )

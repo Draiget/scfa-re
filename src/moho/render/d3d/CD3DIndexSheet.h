@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
 #include "moho/containers/TDatList.h"
 #include "moho/render/ID3DIndexSheet.h"
 
@@ -47,7 +47,7 @@ namespace moho
     bool Func3() override;
 
     /**
-     * boost::shared_ptr<gpg::gal::IndexBuffer> &
+     * boost::shared_ptr<scfa::gal::IndexBuffer> &
      *
      * Copies retained index-buffer ownership into caller storage.
      */
@@ -103,7 +103,7 @@ namespace moho
     TDatListItem<CD3DIndexSheet, void> mLink; // +0x04
     CD3DDevice* mDevice;                      // +0x0C
     BufferHandle mBuffer;                     // +0x10
-    gpg::gal::IndexBufferContext mContext;    // +0x18
+    scfa::gal::IndexBufferContext mContext;   // +0x18
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CD3DIndexSheet::BufferHandle) == 0x08, "CD3DIndexSheet::BufferHandle size must be 0x08");

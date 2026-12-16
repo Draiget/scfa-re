@@ -6,22 +6,22 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/entity/EntityPositionWatchEntry.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -36,9 +36,9 @@ namespace moho
   {
   public:
     SCFA_PART_SLAB_ALLOCATED // Added in our engine implementation, sim_UnitParts
-      [[nodiscard]] static gpg::RType* StaticGetClass();
+      [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes intel-position handle state and retains one shared reference
@@ -74,20 +74,24 @@ namespace moho
      * Builds a new `CIntelPosHandle` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Deserializes base position-watch fields (`mLastPos`, `mRadius`,
      * `mEnabled`, `mGrid`, `mLastTickUpdated`) from archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base position-watch fields (`mLastPos`, `mRadius`, `mEnabled`,
      * `mGrid`, `mLastTickUpdated`) into archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Adds this handle's circular coverage into the bound intel grid.

@@ -7,9 +7,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiTarget.h"
@@ -29,12 +29,12 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -140,8 +140,8 @@ namespace moho
     // Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
     // open sits in the block behind the unit (moho/core/PartSlab.h).
     SCFA_PART_SLAB_ALLOCATED
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Initializes UnitWeapon runtime lanes, category filters, and default target
@@ -184,12 +184,12 @@ namespace moho
     /**
      * Lazily resolves and caches reflected RTTI for `UnitWeapon`.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Lazily resolves and caches reflected RTTI for `UnitWeapon*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Sets weapon firing-randomness lane.
@@ -205,18 +205,22 @@ namespace moho
      * Builds a new `UnitWeapon` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads the serialized `UnitWeapon` payload from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the serialized `UnitWeapon` payload into archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Logs and checksums current target lanes, then picks one target-point
@@ -382,7 +386,7 @@ namespace moho
      * the nearest surviving collision lane.
      */
     [[nodiscard]] static EntityLineCollision* GetClosestCollision(
-      gpg::fastvector_n<EntityLineCollision, 10>* collisions,
+      scfa::fastvector_n<EntityLineCollision, 10>* collisions,
       UnitWeapon* weapon,
       Unit* ownerUnit,
       bool ignoreAlly

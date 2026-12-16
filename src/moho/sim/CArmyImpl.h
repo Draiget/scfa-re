@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "../../gpg/core/containers/FastVector.h"
+#include "../../scfa/core/containers/FastVector.h"
 #include "../containers/BVIntSet.h"
 #include "../../legacy/containers/String.h"
 #include "../../legacy/containers/Vector.h"
@@ -45,12 +45,12 @@ namespace moho
     // `myProxy_` (debug-iterator) lane of the adjacent, separate
     // `CArmyImpl::UnitCategorySets` real `fa::vector<EntitySetTemplate<Unit>>`
     // member that starts immediately after this struct (CArmyImpl+0x258).
-    gpg::fastvector_n<CPlatoon*, 8> platoons;
+    scfa::fastvector_n<CPlatoon*, 8> platoons;
   };
 
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<CPlatoon*, 8>) == 0x30,
-    "gpg::fastvector_n<CPlatoon*,8> size must be 0x30"
+    sizeof(scfa::fastvector_n<CPlatoon*, 8>) == 0x30,
+    "scfa::fastvector_n<CPlatoon*,8> size must be 0x30"
   );
   SCFA_LAYOUT_ASSERT(sizeof(ArmyPool) == 0x30, "ArmyPool size must be 0x30");
   SCFA_LAYOUT_ASSERT(offsetof(ArmyPool, platoons) == 0x00, "ArmyPool::platoons offset must be 0x00");
@@ -72,8 +72,8 @@ namespace moho
   class CArmyImpl : public SimArmy
   {
   public:
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes CArmyImpl-owned runtime pointer lanes and inline platoon
@@ -193,24 +193,24 @@ namespace moho
     /**
      * Deserializes CArmyImpl-owned runtime fields and dependent owned pointers.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes CArmyImpl-owned runtime fields and dependent owned pointers.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Reads owned platoon pointers until null terminator and appends them into
      * the platoon pool.
      */
-    void DeserializePlatoons(gpg::ReadArchive* archive);
+    void DeserializePlatoons(scfa::ReadArchive* archive);
 
     /**
      * Writes owned platoon pointers from the platoon pool and emits a null
      * pointer terminator.
      */
-    void SerializePlatoons(gpg::WriteArchive* archive) const;
+    void SerializePlatoons(scfa::WriteArchive* archive) const;
 
   public:
     // +0x00 vfptr (SimArmy), +0x04 alignment padding, +0x08..+0x1E8 the

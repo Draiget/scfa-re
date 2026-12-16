@@ -6,15 +6,15 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/String.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -28,7 +28,7 @@ namespace moho
    * owning sim-resource deposit map.
    */
   [[nodiscard]] bool
-  CheckBuildRestriction(const RUnitBlueprint* blueprint, gpg::Rect2i* buildArea, CBuildTaskHelper* buildTaskHelper);
+  CheckBuildRestriction(const RUnitBlueprint* blueprint, scfa::Rect2i* buildArea, CBuildTaskHelper* buildTaskHelper);
 
   /**
    * Shared build/assist progress helper used by multiple unit command tasks.
@@ -77,13 +77,13 @@ namespace moho
      * Restores helper owner links, focus weak pointer, and runtime progress
      * lanes from one archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores helper owner links, focus weak pointer, and runtime progress
      * lanes into one archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(Unit* mUnit);               // 0x00

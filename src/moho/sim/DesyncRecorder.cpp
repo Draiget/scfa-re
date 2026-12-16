@@ -23,10 +23,10 @@
 #include <zlib.h>
 
 #include "faf/EngineSwitchesGenerated.h"
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/command/ICommandSink.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
@@ -126,12 +126,12 @@ namespace moho
     struct SChecksumReport
     {
       int mSource = 0;
-      gpg::MD5Digest mReported{};
+      scfa::MD5Digest mReported{};
     };
 
     struct SChecksumBeat
     {
-      gpg::MD5Digest mOurs{};
+      scfa::MD5Digest mOurs{};
       std::vector<SChecksumReport> mReports;
       bool mMismatch = false;
     };
@@ -782,7 +782,7 @@ namespace moho
           if (!take(twister.data(), twister.size()) || !take(&hasPair, 1u) || !take(&pair, sizeof(pair))) {
             break;
           }
-          gpg::MD5Context hash{};
+          scfa::MD5Context hash{};
           hash.Reset();
           hash.Update(twister.data(), twister.size());
           text += "Random\n";
@@ -876,7 +876,7 @@ namespace moho
         try {
           job();
         } catch (const std::exception& exception) {
-          gpg::Warnf("Desync recorder: %s", exception.what());
+          scfa::Warnf("Desync recorder: %s", exception.what());
         }
       }
     }
@@ -952,11 +952,11 @@ namespace moho
     {
       std::FILE* const file = std::fopen(path.c_str(), "wb");
       if (file == nullptr) {
-        gpg::Warnf("Desync recorder: can't create %s", path.c_str());
+        scfa::Warnf("Desync recorder: can't create %s", path.c_str());
         return;
       }
-      std::string environment = CaptureFileText(&gpg::diag::WriteEnvironmentReport);
-      const std::string modules = CaptureFileText(&gpg::diag::WriteModuleList);
+      std::string environment = CaptureFileText(&scfa::diag::WriteEnvironmentReport);
+      const std::string modules = CaptureFileText(&scfa::diag::WriteModuleList);
       TELEMETRY_Scrub(header); // the replay path
       TELEMETRY_Scrub(recentLog);
       TELEMETRY_Scrub(environment); // the command line, with /telemetrytoken
@@ -1000,7 +1000,7 @@ namespace moho
       (void)std::fclose(file);
       mZip->SetFile(nullptr);
       mDumpWritten = true;
-      gpg::Logf("Desync recorder: wrote %s (%u bytes)", path.c_str(), size);
+      scfa::Logf("Desync recorder: wrote %s (%u bytes)", path.c_str(), size);
       if (upload) {
         WriteUpload(path, header, hashes, beats, state, recentLog, environment, modules);
       }
@@ -1024,7 +1024,7 @@ namespace moho
       const std::string path = std::filesystem::path(zipPath).replace_extension(".tar.gz").string();
       std::FILE* const file = std::fopen(path.c_str(), "wb");
       if (file == nullptr) {
-        gpg::Warnf("Desync recorder: can't create %s", path.c_str());
+        scfa::Warnf("Desync recorder: can't create %s", path.c_str());
         return;
       }
       bool written = false;
@@ -1056,10 +1056,10 @@ namespace moho
       std::error_code error;
       if (!written || !closed) {
         std::filesystem::remove(path, error);
-        gpg::Warnf("Desync recorder: can't write %s", path.c_str());
+        scfa::Warnf("Desync recorder: can't write %s", path.c_str());
         return;
       }
-      gpg::Logf(
+      scfa::Logf(
         "Desync recorder: wrote %s (%u bytes) for upload",
         path.c_str(),
         static_cast<unsigned>(std::filesystem::file_size(path, error))
@@ -1169,7 +1169,7 @@ namespace moho
     const char* const why = sim_DesyncRecorder < 0 ? "live multiplayer game" : "sim_DesyncRecorder 1";
     const std::string folder = DumpFolder().string();
     if (stateRing) {
-      gpg::Logf(
+      scfa::Logf(
         "Desync recorder: hashed state of recent beats in memory (sim_DesyncDump, %s), cap %d MB; a desync writes its "
         "dump to %s",
         sim_DesyncDump < 0 ? "live multiplayer game" : "1",
@@ -1177,9 +1177,9 @@ namespace moho
         folder.c_str()
       );
     } else if (!recording) {
-      gpg::Logf("Desync recorder: checksums only, for telemetry");
+      scfa::Logf("Desync recorder: checksums only, for telemetry");
     } else if (sim_DesyncDumpBeat >= 0) {
-      gpg::Logf(
+      scfa::Logf(
         "Desync recorder: on (%s), cap %d MB, dump at beat %d to %s",
         why,
         sim_DesyncRecorderMB,
@@ -1187,7 +1187,7 @@ namespace moho
         folder.c_str()
       );
     } else {
-      gpg::Logf(
+      scfa::Logf(
         "Desync recorder: on (%s), cap %d MB; a desync writes its dump to %s", why, sim_DesyncRecorderMB, folder.c_str()
       );
     }
@@ -1401,8 +1401,8 @@ namespace moho
     Sim& sim,
     const int beat,
     const int source,
-    const gpg::MD5Digest& reported,
-    const gpg::MD5Digest& ours
+    const scfa::MD5Digest& reported,
+    const scfa::MD5Digest& ours
   )
   {
     Impl& impl = *mImpl;
@@ -1421,7 +1421,7 @@ namespace moho
     const int oldest = static_cast<int>(sim.mCurBeat) - kChecksumWindowBeats - kBeatsAfterDesync;
     impl.mChecks.erase(impl.mChecks.begin(), impl.mChecks.lower_bound(oldest));
 
-    const bool match = std::memcmp(&reported, &ours, sizeof(gpg::MD5Digest)) == 0;
+    const bool match = std::memcmp(&reported, &ours, sizeof(scfa::MD5Digest)) == 0;
     if (match) {
       // A beat is agreed once every live source matched it. A source counts until it has been
       // silent for kQuietPeriods checksum periods; one that never reported counts as having
@@ -1473,7 +1473,7 @@ namespace moho
     impl.mDesyncs.push_back(std::move(desync));
     if (!impl.mKeepText && !impl.mStateRing) {
       impl.mLocalArmy = sim.mSyncFilter.focusArmy;
-      gpg::Warnf(
+      scfa::Warnf(
         "Desync recorder: beat %d mismatched with %s; telemetry record at beat %d",
         beat,
         sourceName.c_str(),
@@ -1482,7 +1482,7 @@ namespace moho
       return;
     }
     ChooseDumpPath(sim, Printf("beat%d", beat));
-    gpg::Warnf(
+    scfa::Warnf(
       "Desync recorder: beat %d mismatched with %s; %s to beat %d, then writing %s",
       beat,
       sourceName.c_str(),
@@ -1523,7 +1523,7 @@ namespace moho
     }
     if (impl.mDumpPath.empty()) { // forced dump without a mismatch
       ChooseDumpPath(sim, Printf("at%d", static_cast<int>(sim.mCurBeat)));
-      gpg::Logf("Desync recorder: dump at beat %d (sim_DesyncDumpBeat)", static_cast<int>(sim.mCurBeat));
+      scfa::Logf("Desync recorder: dump at beat %d (sim_DesyncDumpBeat)", static_cast<int>(sim.mCurBeat));
     }
 
     std::string mapName;
@@ -1542,13 +1542,13 @@ namespace moho
 
     std::string header = "{\n";
     header += "  \"format\": 1,\n";
-    header += "  \"build\": {\"label\": " + TELEMETRY_JsonString(gpg::diag::BuildLabel()) +
-      ", \"identity\": " + TELEMETRY_JsonString(gpg::diag::BuildIdentity()) +
-      ", \"commit\": " + TELEMETRY_JsonString(gpg::diag::BuildCommit()) +
-      ", \"arch\": " + TELEMETRY_JsonString(gpg::diag::BuildArch()) +
-      ", \"dirty\": " + (gpg::diag::BuildDirty() ? "true" : "false") + "},\n";
+    header += "  \"build\": {\"label\": " + TELEMETRY_JsonString(scfa::diag::BuildLabel()) +
+      ", \"identity\": " + TELEMETRY_JsonString(scfa::diag::BuildIdentity()) +
+      ", \"commit\": " + TELEMETRY_JsonString(scfa::diag::BuildCommit()) +
+      ", \"arch\": " + TELEMETRY_JsonString(scfa::diag::BuildArch()) +
+      ", \"dirty\": " + (scfa::diag::BuildDirty() ? "true" : "false") + "},\n";
     // The game mods are the launch info's serialized Lua table, not text: the header names its MD5.
-    gpg::MD5Context modsHash{};
+    scfa::MD5Context modsHash{};
     modsHash.Reset();
     modsHash.Update(gameMods.data(), gameMods.size());
     header += Printf(
@@ -1636,7 +1636,7 @@ namespace moho
           ? sim.mCommandSources[static_cast<std::size_t>(report.mSource)].mName.c_str()
           : "?";
         std::replace(name.begin(), name.end(), ',', ' ');
-        const bool match = std::memcmp(&report.mReported, &entry.mOurs, sizeof(gpg::MD5Digest)) == 0;
+        const bool match = std::memcmp(&report.mReported, &entry.mOurs, sizeof(scfa::MD5Digest)) == 0;
         hashes += Printf(
           "%d,%d,%s,%s,%s,%d\n",
           beat,
@@ -1651,7 +1651,7 @@ namespace moho
 
     std::string state;
     SIM_DescribeStateForDesync(sim, state);
-    const std::string recentLog = gpg::GetRecentLogLines().c_str();
+    const std::string recentLog = scfa::GetRecentLogLines().c_str();
 
     if (impl.mStateRing) {
       // The kept bytes become beat logs on the recorder's thread, ahead of the dump in its queue.
@@ -1714,7 +1714,7 @@ namespace moho
     mapFolder = mapFolder.substr(0, mapFolder.find('/'));
     out.Add("faf.map", mapFolder);
     // As the dump header's game_mods_md5: the launch info's serialized mods table, hashed.
-    gpg::MD5Context modsHash{};
+    scfa::MD5Context modsHash{};
     modsHash.Reset();
     modsHash.Update(gameMods.data(), gameMods.size());
     out.Add("faf.game.mods_md5", std::string(modsHash.Digest().ToString().c_str()));
@@ -1760,7 +1760,7 @@ namespace moho
         changed += (changed.empty() ? "" : ";") + line;
       }
     }
-    gpg::MD5Context context{};
+    scfa::MD5Context context{};
     context.Reset();
     context.Update(hashed.data(), hashed.size());
     out.Add("faf.switches.hash", std::string(context.Digest().ToString().c_str()));
@@ -1791,7 +1791,7 @@ namespace moho
     const SChecksumBeat& entry = check->second;
     std::size_t disagreeing = 0;
     for (const SChecksumReport& report : entry.mReports) {
-      disagreeing += std::memcmp(&report.mReported, &entry.mOurs, sizeof(gpg::MD5Digest)) != 0 ? 1u : 0u;
+      disagreeing += std::memcmp(&report.mReported, &entry.mOurs, sizeof(scfa::MD5Digest)) != 0 ? 1u : 0u;
     }
     CTelemetryAttributes common;
     AddGameAttributes(sim, common);
@@ -1811,7 +1811,7 @@ namespace moho
 
     std::vector<CTelemetryAttributes> records;
     for (const SChecksumReport& report : entry.mReports) {
-      if (std::memcmp(&report.mReported, &entry.mOurs, sizeof(gpg::MD5Digest)) == 0) {
+      if (std::memcmp(&report.mReported, &entry.mOurs, sizeof(scfa::MD5Digest)) == 0) {
         continue;
       }
       CTelemetryAttributes record = common;

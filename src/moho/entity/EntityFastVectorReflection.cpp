@@ -5,20 +5,20 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using WeakPtrEntityType = moho::RWeakPtrType<moho::Entity>;
   using WeakPtrEntity = moho::WeakPtr<moho::Entity>;
-  using EntityPtrVectorType = gpg::RVectorType<moho::Entity*>;
+  using EntityPtrVectorType = scfa::RVectorType<moho::Entity*>;
   using EntityPtrVector = fa::vector<moho::Entity*>;
-  using EntityPtrFastVectorType = gpg::RFastVectorType<moho::Entity*>;
+  using EntityPtrFastVectorType = scfa::RFastVectorType<moho::Entity*>;
 
   [[nodiscard]] WeakPtrEntityType* AcquireWeakPtrEntityType()
   {
@@ -38,53 +38,53 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* CachedEntityPointerType()
+  [[nodiscard]] scfa::RType* CachedEntityPointerType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::Entity*));
+      cached = scfa::LookupRType(typeid(moho::Entity*));
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RRef MakeEntityObjectRef(
+  [[nodiscard]] scfa::RRef MakeEntityObjectRef(
     moho::Entity* entity
   )
   {
-    gpg::RRef out{};
-    out.mType = gpg::RTypeOf<moho::Entity>();
+    scfa::RRef out{};
+    out.mType = scfa::RTypeOf<moho::Entity>();
     out.mObj = entity;
     if (!entity) {
       return out;
     }
 
-    gpg::RType* dynamicType = gpg::RTypeOf<moho::Entity>();
+    scfa::RType* dynamicType = scfa::RTypeOf<moho::Entity>();
     try {
-      dynamicType = gpg::LookupRType(typeid(*entity));
+      dynamicType = scfa::LookupRType(typeid(*entity));
     } catch (...) {
-      dynamicType = gpg::RTypeOf<moho::Entity>();
+      dynamicType = scfa::RTypeOf<moho::Entity>();
     }
 
     int baseOffset = 0;
     if (
-      dynamicType && gpg::RTypeOf<moho::Entity>() &&
-      dynamicType->IsDerivedFrom(gpg::RTypeOf<moho::Entity>(), &baseOffset)
+      dynamicType && scfa::RTypeOf<moho::Entity>() &&
+      dynamicType->IsDerivedFrom(scfa::RTypeOf<moho::Entity>(), &baseOffset)
     ) {
-      out.mObj = gpg::CompleteObject(entity, baseOffset);
+      out.mObj = scfa::CompleteObject(entity, baseOffset);
       out.mType = dynamicType;
       return out;
     }
 
-    out.mType = dynamicType ? dynamicType : gpg::RTypeOf<moho::Entity>();
+    out.mType = dynamicType ? dynamicType : scfa::RTypeOf<moho::Entity>();
     return out;
   }
 
-  [[nodiscard]] gpg::RRef MakeEntityPointerSlotRef(
+  [[nodiscard]] scfa::RRef MakeEntityPointerSlotRef(
     moho::Entity** slot
   )
   {
-    if (gpg::RType* const pointerType = CachedEntityPointerType(); pointerType != nullptr) {
-      gpg::RRef out{};
+    if (scfa::RType* const pointerType = CachedEntityPointerType(); pointerType != nullptr) {
+      scfa::RRef out{};
       out.mObj = slot;
       out.mType = pointerType;
       return out;
@@ -94,40 +94,40 @@ namespace
   }
 
   [[nodiscard]] moho::Entity* ReadEntityPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<moho::Entity>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<moho::Entity>());
     if (upcast.mObj) {
       return static_cast<moho::Entity*>(upcast.mObj);
     }
 
-    const char* const expected = gpg::RTypeOf<moho::Entity>() ? gpg::RTypeOf<moho::Entity>()->GetName() : "Entity";
+    const char* const expected = scfa::RTypeOf<moho::Entity>() ? scfa::RTypeOf<moho::Entity>()->GetName() : "Entity";
     const char* const actual = source.GetTypeName();
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "Entity",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(message.c_str());
+    throw scfa::SerializationError(message.c_str());
   }
 
   void LoadWeakPtrEntity(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<WeakPtrEntity*>(objectPtr);
@@ -135,15 +135,15 @@ namespace
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     weak->ResetFromObject(ReadEntityPointer(archive, owner));
   }
 
   void SaveWeakPtrEntity(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<WeakPtrEntity*>(objectPtr);
@@ -151,15 +151,17 @@ namespace
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    gpg::WriteRawPointer(archive, MakeEntityObjectRef(weak->GetObjectPtr()), gpg::TrackedPointerState::Unowned, owner);
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    scfa::WriteRawPointer(
+      archive, MakeEntityObjectRef(weak->GetObjectPtr()), scfa::TrackedPointerState::Unowned, owner
+    );
   }
 
   void LoadEntityPointerVector(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const storage = static_cast<EntityPtrVector*>(objectPtr);
@@ -177,7 +179,7 @@ namespace
       loaded.resize(targetCount, nullptr);
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       loaded[static_cast<std::size_t>(i)] = ReadEntityPointer(archive, owner);
     }
@@ -186,10 +188,10 @@ namespace
   }
 
   void SaveEntityPointerVector(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const storage = static_cast<const EntityPtrVector*>(objectPtr);
@@ -200,10 +202,10 @@ namespace
     const unsigned int count = static_cast<unsigned int>(storage->size());
     archive->WriteUInt(count);
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
-      gpg::WriteRawPointer(
-        archive, MakeEntityObjectRef((*storage)[static_cast<std::size_t>(i)]), gpg::TrackedPointerState::Unowned, owner
+      scfa::WriteRawPointer(
+        archive, MakeEntityObjectRef((*storage)[static_cast<std::size_t>(i)]), scfa::TrackedPointerState::Unowned, owner
       );
     }
   }
@@ -212,17 +214,17 @@ namespace
    * Deserializes tracked `Entity*` pointer lanes into `fastvector<Entity*>` storage.
    */
   void LoadFastVectorEntityPointer(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::Entity*>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::Entity*>*>(objectPtr);
 
     unsigned int count = 0;
     archive->ReadUInt(&count);
@@ -230,33 +232,33 @@ namespace
     moho::Entity* fill = nullptr;
     vec.resize(count, fill);
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
-      const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, owner);
+      const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, owner);
       if (!tracked.object) {
         vec[i] = nullptr;
         continue;
       }
 
-      gpg::RRef source{};
+      scfa::RRef source{};
       source.mObj = tracked.object;
       source.mType = tracked.type;
 
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<moho::Entity>());
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<moho::Entity>());
       if (upcast.mObj) {
         vec[i] = static_cast<moho::Entity*>(upcast.mObj);
         continue;
       }
 
-      const char* const expected = gpg::RTypeOf<moho::Entity>() ? gpg::RTypeOf<moho::Entity>()->GetName() : "Entity";
+      const char* const expected = scfa::RTypeOf<moho::Entity>() ? scfa::RTypeOf<moho::Entity>()->GetName() : "Entity";
       const char* const actual = source.GetTypeName();
-      const fa::string message = gpg::STR_Printf(
+      const fa::string message = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expected ? expected : "Entity",
         actual ? actual : "null"
       );
-      throw gpg::SerializationError(message.c_str());
+      throw scfa::SerializationError(message.c_str());
     }
   }
 
@@ -264,25 +266,25 @@ namespace
    * Serializes tracked `Entity*` pointer lanes from `fastvector<Entity*>` storage.
    */
   void SaveFastVectorEntityPointer(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    const auto& vec = *static_cast<const gpg::fastvector<moho::Entity*>*>(objectPtr);
+    const auto& vec = *static_cast<const scfa::fastvector<moho::Entity*>*>(objectPtr);
 
     const unsigned int count = static_cast<unsigned int>(vec.size());
     archive->WriteUInt(count);
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
-      const gpg::RRef objectRef = MakeEntityObjectRef(vec[i]);
-      gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, owner);
+      const scfa::RRef objectRef = MakeEntityObjectRef(vec[i]);
+      scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, owner);
     }
   }
 
@@ -293,7 +295,7 @@ namespace
   void ResizeFastVectorEntityPointers(
     const unsigned int newSize,
     moho::Entity* const* fillItem,
-    gpg::core::FastVectorInline<moho::Entity*>& vec
+    scfa::core::FastVectorInline<moho::Entity*>& vec
   )
   {
     moho::Entity* const fill = fillItem ? *fillItem : nullptr;
@@ -316,20 +318,20 @@ namespace
 namespace moho
 {
   void WeakPtr_Entity::Deserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     LoadWeakPtrEntity(archive, objectPtr, 0, ownerRef);
   }
 
   void WeakPtr_Entity::Serialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     SaveWeakPtrEntity(archive, objectPtr, 0, ownerRef);
@@ -340,12 +342,12 @@ namespace moho
    */
   const char* RWeakPtrType<Entity>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("WeakPtr<%s>", gpg::RTypeOf<moho::Entity>()->GetName());
+    static const fa::string sName = scfa::STR_Printf("WeakPtr<%s>", scfa::RTypeOf<moho::Entity>()->GetName());
     return sName.c_str();
   }
 
   fa::string RWeakPtrType<Entity>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
     auto* const weak = static_cast<const WeakPtrEntity*>(ref.mObj);
@@ -353,21 +355,21 @@ namespace moho
       return fa::string("NULL");
     }
 
-    const gpg::RRef pointeeRef = MakeEntityObjectRef(weak->GetObjectPtr());
+    const scfa::RRef pointeeRef = MakeEntityObjectRef(weak->GetObjectPtr());
     if (!pointeeRef.mObj) {
       return fa::string("NULL");
     }
 
     const fa::string inner = pointeeRef.GetLexical();
-    return gpg::STR_Printf("[%s]", inner.c_str());
+    return scfa::STR_Printf("[%s]", inner.c_str());
   }
 
-  const gpg::RIndexed* RWeakPtrType<Entity>::IsIndexed() const
+  const scfa::RIndexed* RWeakPtrType<Entity>::IsIndexed() const
   {
     return this;
   }
 
-  const gpg::RIndexed* RWeakPtrType<Entity>::IsPointer() const
+  const scfa::RIndexed* RWeakPtrType<Entity>::IsPointer() const
   {
     return this;
   }
@@ -380,12 +382,12 @@ namespace moho
     serSaveFunc_ = &WeakPtr_Entity::Serialize;
   }
 
-  gpg::RRef RWeakPtrType<Entity>::SubscriptIndex(
+  scfa::RRef RWeakPtrType<Entity>::SubscriptIndex(
     void* obj,
     const int ind
   ) const
   {
-    GPG_ASSERT(ind == 0);
+    SCFA_ASSERT(ind == 0);
 
     auto* const weak = static_cast<WeakPtrEntity*>(obj);
     return MakeEntityObjectRef(weak ? weak->GetObjectPtr() : nullptr);
@@ -402,10 +404,10 @@ namespace moho
   /**
    * Constructs and preregisters RTTI for `WeakPtr<Entity>`.
    */
-  gpg::RType* register_WeakPtr_Entity_Type_00()
+  scfa::RType* register_WeakPtr_Entity_Type_00()
   {
     WeakPtrEntityType* const type = AcquireWeakPtrEntityType();
-    gpg::PreRegisterRType(typeid(WeakPtrEntity), type);
+    scfa::PreRegisterRType(typeid(WeakPtrEntity), type);
     return type;
   }
 
@@ -418,7 +420,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   RVectorType<moho::Entity*>::~RVectorType() = default;
 
@@ -428,19 +430,19 @@ namespace gpg
    */
   const char* RVectorType<moho::Entity*>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("vector<%s>", moho::Entity::GetPointerType()->GetName());
+    static const fa::string sName = scfa::STR_Printf("vector<%s>", moho::Entity::GetPointerType()->GetName());
     return sName.c_str();
   }
 
   fa::string RVectorType<moho::Entity*>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  const gpg::RIndexed* RVectorType<moho::Entity*>::IsIndexed() const
+  const scfa::RIndexed* RVectorType<moho::Entity*>::IsIndexed() const
   {
     return this;
   }
@@ -453,15 +455,15 @@ namespace gpg
     serSaveFunc_ = &SaveEntityPointerVector;
   }
 
-  gpg::RRef RVectorType<moho::Entity*>::SubscriptIndex(
+  scfa::RRef RVectorType<moho::Entity*>::SubscriptIndex(
     void* obj,
     const int ind
   ) const
   {
     auto* const storage = static_cast<EntityPtrVector*>(obj);
-    GPG_ASSERT(storage != nullptr);
-    GPG_ASSERT(ind >= 0);
-    GPG_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < GetCount(obj));
+    SCFA_ASSERT(storage != nullptr);
+    SCFA_ASSERT(ind >= 0);
+    SCFA_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < GetCount(obj));
 
     if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= GetCount(obj)) {
       return MakeEntityPointerSlotRef(nullptr);
@@ -487,8 +489,8 @@ namespace gpg
   ) const
   {
     auto* const storage = static_cast<EntityPtrVector*>(obj);
-    GPG_ASSERT(storage != nullptr);
-    GPG_ASSERT(count >= 0);
+    SCFA_ASSERT(storage != nullptr);
+    SCFA_ASSERT(count >= 0);
     if (!storage || count < 0) {
       return;
     }
@@ -504,7 +506,7 @@ namespace gpg
    */
   const char* RFastVectorType<moho::Entity*>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("fastvector<%s>", moho::Entity::GetPointerType()->GetName());
+    static const fa::string sName = scfa::STR_Printf("fastvector<%s>", moho::Entity::GetPointerType()->GetName());
     return sName.c_str();
   }
 
@@ -512,14 +514,14 @@ namespace gpg
    * Formats inherited lexical text and appends current fastvector element count.
    */
   fa::string RFastVectorType<moho::Entity*>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  const gpg::RIndexed* RFastVectorType<moho::Entity*>::IsIndexed() const
+  const scfa::RIndexed* RFastVectorType<moho::Entity*>::IsIndexed() const
   {
     return this;
   }
@@ -527,16 +529,16 @@ namespace gpg
   void RFastVectorType<moho::Entity*>::Init()
   {
     SCFA_LAYOUT_ASSERT(
-      sizeof(gpg::core::FastVectorInline<moho::Entity*>) == 0x10,
-      "gpg::core::FastVectorInline<moho::Entity*> is 0x10 bytes on x86"
+      sizeof(scfa::core::FastVectorInline<moho::Entity*>) == 0x10,
+      "scfa::core::FastVectorInline<moho::Entity*> is 0x10 bytes on x86"
     );
-    size_ = sizeof(gpg::core::FastVectorInline<moho::Entity*>);
+    size_ = sizeof(scfa::core::FastVectorInline<moho::Entity*>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorEntityPointer;
     serSaveFunc_ = &SaveFastVectorEntityPointer;
   }
 
-  gpg::RRef RFastVectorType<moho::Entity*>::SubscriptIndex(
+  scfa::RRef RFastVectorType<moho::Entity*>::SubscriptIndex(
     void* obj,
     const int ind
   ) const
@@ -545,9 +547,9 @@ namespace gpg
       return MakeEntityPointerSlotRef(nullptr);
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::Entity*>*>(obj);
-    GPG_ASSERT(ind >= 0);
-    GPG_ASSERT(static_cast<std::size_t>(ind) < GetCount(obj));
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::Entity*>*>(obj);
+    SCFA_ASSERT(ind >= 0);
+    SCFA_ASSERT(static_cast<std::size_t>(ind) < GetCount(obj));
     if (vec.Data() == nullptr || ind < 0 || static_cast<std::size_t>(ind) >= GetCount(obj)) {
       return MakeEntityPointerSlotRef(nullptr);
     }
@@ -563,7 +565,7 @@ namespace gpg
       return 0u;
     }
 
-    const auto& vec = *static_cast<const gpg::fastvector<moho::Entity*>*>(obj);
+    const auto& vec = *static_cast<const scfa::fastvector<moho::Entity*>*>(obj);
     return vec.size();
   }
 
@@ -572,27 +574,27 @@ namespace gpg
     const int count
   ) const
   {
-    GPG_ASSERT(obj != nullptr);
-    GPG_ASSERT(count >= 0);
+    SCFA_ASSERT(obj != nullptr);
+    SCFA_ASSERT(count >= 0);
     if (!obj || count < 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::Entity*>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::Entity*>*>(obj);
     moho::Entity* fill = nullptr;
     ResizeFastVectorEntityPointers(static_cast<unsigned int>(count), &fill, vec);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   /**
    * Constructs and preregisters RTTI for `vector<Entity*>`.
    */
-  gpg::RType* register_VectorEntityPtr_Type_00()
+  scfa::RType* register_VectorEntityPtr_Type_00()
   {
     EntityPtrVectorType* const type = AcquireEntityPtrVectorType();
-    gpg::PreRegisterRType(typeid(fa::vector<Entity*>), type);
+    scfa::PreRegisterRType(typeid(fa::vector<Entity*>), type);
     return type;
   }
 
@@ -607,10 +609,10 @@ namespace moho
   /**
    * Constructs and preregisters RTTI for `fastvector<Entity*>`.
    */
-  gpg::RType* register_FastVectorEntityPtrType_00()
+  scfa::RType* register_FastVectorEntityPtrType_00()
   {
     EntityPtrFastVectorType* const type = AcquireEntityPtrFastVectorType();
-    gpg::PreRegisterRType(typeid(gpg::fastvector<Entity*>), type);
+    scfa::PreRegisterRType(typeid(scfa::fastvector<Entity*>), type);
     return type;
   }
 
@@ -624,16 +626,16 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_WeakPtr_Entity_Type_00_d52ccd,
   moho::register_WeakPtr_Entity_Type_00
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VectorEntityPtr_Type_00_d52ccd,
   moho::register_VectorEntityPtr_Type_00
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_FastVectorEntityPtrType_00_d52ccd,
   moho::register_FastVectorEntityPtrType_00
 )

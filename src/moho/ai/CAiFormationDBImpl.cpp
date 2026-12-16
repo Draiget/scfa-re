@@ -8,12 +8,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/ai/CAiFormationInstance.h"
@@ -28,12 +28,12 @@ using namespace moho;
 namespace
 {
 
-  [[nodiscard]] gpg::RRef MakeSimRef(
+  [[nodiscard]] scfa::RRef MakeSimRef(
     Sim* sim
   )
   {
-    gpg::RRef out{};
-    gpg::RType* const staticType = gpg::RTypeOf<Sim>();
+    scfa::RRef out{};
+    scfa::RType* const staticType = scfa::RTypeOf<Sim>();
     out.mObj = nullptr;
     out.mType = staticType;
     if (!sim || !staticType) {
@@ -41,7 +41,7 @@ namespace
       return out;
     }
 
-    gpg::RType* const dynamicType = gpg::LookupRType(typeid(*sim));
+    scfa::RType* const dynamicType = scfa::LookupRType(typeid(*sim));
     std::int32_t baseOffset = 0;
     const bool isDerived = dynamicType != nullptr && dynamicType->IsDerivedFrom(staticType, &baseOffset);
     if (!isDerived) {
@@ -50,53 +50,53 @@ namespace
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(sim, baseOffset);
+    out.mObj = scfa::CompleteObject(sim, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
   [[nodiscard]] Sim* ReadPointerSim(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RType* const expectedType = gpg::RTypeOf<Sim>();
+    scfa::RType* const expectedType = scfa::RTypeOf<Sim>();
     if (!expectedType || !tracked.type) {
       return static_cast<Sim*>(tracked.object);
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (upcast.mObj) {
       return static_cast<Sim*>(upcast.mObj);
     }
 
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "Sim",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(message.c_str());
+    throw scfa::SerializationError(message.c_str());
   }
 
   void WritePointerSim(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     Sim* const sim,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::RRef objectRef = MakeSimRef(sim);
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef objectRef = MakeSimRef(sim);
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   constexpr const char* kFormationModulePath = "/lua/formations.lua";
@@ -182,13 +182,13 @@ unsigned int moho::FORMATION_GetNumScripts(
 
   LuaPlus::LuaObject module = SCR_ImportLuaModule(state, kFormationModulePath);
   if (module.IsNil()) {
-    gpg::Warnf("can't load the formations module -- no formations for you.");
+    scfa::Warnf("can't load the formations module -- no formations for you.");
     return 0;
   }
 
   LuaPlus::LuaObject scripts = module.GetByName(bucketName.c_str());
   if (!scripts.IsTable()) {
-    gpg::Warnf("The formations module didn't define formations.  Hmm Odd?");
+    scfa::Warnf("The formations module didn't define formations.  Hmm Odd?");
     return 0;
   }
 
@@ -213,13 +213,13 @@ const char* moho::FORMATION_GetScriptName(
 
   LuaPlus::LuaObject module = SCR_ImportLuaModule(state, kFormationModulePath);
   if (module.IsNil()) {
-    gpg::Warnf("can't load the formations module -- no formations for you.");
+    scfa::Warnf("can't load the formations module -- no formations for you.");
     return nullptr;
   }
 
   LuaPlus::LuaObject scripts = module.GetByName(bucketName.c_str());
   if (!scripts.IsTable()) {
-    gpg::Warnf("The formations module didn't define formations.  Hmm Odd?");
+    scfa::Warnf("The formations module didn't define formations.  Hmm Odd?");
     return nullptr;
   }
 
@@ -235,7 +235,7 @@ const char* moho::FORMATION_GetScriptName(
  */
 int moho::FORMATION_GetScriptIndex(
   LuaPlus::LuaState* const state,
-  const gpg::StrArg scriptName,
+  const scfa::StrArg scriptName,
   const EFormationType formationType
 )
 {
@@ -243,13 +243,13 @@ int moho::FORMATION_GetScriptIndex(
 
   LuaPlus::LuaObject module = SCR_ImportLuaModule(state, kFormationModulePath);
   if (module.IsNil()) {
-    gpg::Warnf("Couldn't load the formations module -- no formations for you.");
+    scfa::Warnf("Couldn't load the formations module -- no formations for you.");
     return 0;
   }
 
   LuaPlus::LuaObject scripts = module.GetByName(bucketName.c_str());
   if (!scripts.IsTable()) {
-    gpg::Warnf("The formations module didn't define formations.  Hmm Odd?");
+    scfa::Warnf("The formations module didn't define formations.  Hmm Odd?");
     return 0;
   }
 
@@ -261,7 +261,7 @@ int moho::FORMATION_GetScriptIndex(
     }
 
     const char* const candidate = scriptObj.GetString();
-    if (gpg::STR_EqualsNoCase(candidate, scriptName)) {
+    if (scfa::STR_EqualsNoCase(candidate, scriptName)) {
       return luaIndex - 1;
     }
   }
@@ -386,7 +386,7 @@ moho::SFormationScriptResult::~SFormationScriptResult()
 moho::SFormationScriptResult moho::FORMATION_RunScript(
   LuaPlus::LuaState* const state,
   RRuleGameRules* const gameRules,
-  const gpg::StrArg scriptName,
+  const scfa::StrArg scriptName,
   const LuaPlus::LuaObject& unitTable
 )
 {
@@ -402,7 +402,7 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
 
   LuaPlus::LuaObject scriptFunc = module.GetByName(scriptName);
   if (!scriptFunc.IsFunction()) {
-    gpg::Warnf("Could not find lua create formation function %s.", scriptName);
+    scfa::Warnf("Could not find lua create formation function %s.", scriptName);
     return result;
   }
 
@@ -413,7 +413,7 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
   unitTable.PushStack(state);
   if (LuaCallProtected(rawState, 1, 1) != 0) {
     const LuaPlus::LuaStackObject errorSlot(state, -1);
-    gpg::Warnf("Formation script %s threw an error:\n%s", scriptName, errorSlot.GetString());
+    scfa::Warnf("Formation script %s threw an error:\n%s", scriptName, errorSlot.GetString());
     lua_settop(rawState, savedTop);
     return result;
   }
@@ -422,12 +422,12 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
     const LuaPlus::LuaStackObject returnedSlot(state, -1);
     LuaPlus::LuaObject slotTable(returnedSlot);
     if (!slotTable.IsTable()) {
-      gpg::Warnf("Formation script did not retuan a table!");
+      scfa::Warnf("Formation script did not retuan a table!");
     } else {
       for (LuaPlus::LuaTableIterator entryIt(slotTable, 1); entryIt.IsValid(); entryIt.Next()) {
         LuaPlus::LuaObject entry = entryIt.GetValue();
         if (!entry.IsTable() || entry.GetCount() != 5) {
-          gpg::Warnf("Error in the formation slot! Either not a table or num params != 5.");
+          scfa::Warnf("Error in the formation slot! Either not a table or num params != 5.");
           continue;
         }
 
@@ -443,7 +443,7 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
         const EntityCategorySet* const category = func_GetCObj_EntityCategory(entry[3]);
         slot.mCategory.mUniverse = category->mUniverse;
         slot.mCategory.mBits.mFirstWordIndex = category->mBits.mFirstWordIndex;
-        // `gpg::fastvector_uint::cpy` over the word lanes only - the two
+        // `scfa::fastvector_uint::cpy` over the word lanes only - the two
         // reserved dwords are deliberately not carried across.
         slot.mCategory.mBits.mWords = category->mBits.mWords;
 
@@ -481,14 +481,14 @@ CAiFormationDBImpl::~CAiFormationDBImpl()
  * Reads serialized formation DB members from archive lanes.
  */
 void CAiFormationDBImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  gpg::RRef owner{};
+  scfa::RRef owner{};
   mSim = ReadPointerSim(archive, owner);
 
-  gpg::RType* const vectorType = gpg::RTypeOf<gpg::fastvector<IFormationInstance*>>();
-  gpg::RRef vectorOwner{};
+  scfa::RType* const vectorType = scfa::RTypeOf<scfa::fastvector<IFormationInstance*>>();
+  scfa::RRef vectorOwner{};
   archive->Read(vectorType, &mFormInstances, vectorOwner);
 }
 
@@ -496,14 +496,14 @@ void CAiFormationDBImpl::MemberDeserialize(
  * Writes serialized formation DB members to archive lanes.
  */
 void CAiFormationDBImpl::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
-  gpg::RRef owner{};
+  scfa::RRef owner{};
   WritePointerSim(archive, mSim, owner);
 
-  gpg::RType* const vectorType = gpg::RTypeOf<gpg::fastvector<IFormationInstance*>>();
-  gpg::RRef vectorOwner{};
+  scfa::RType* const vectorType = scfa::RTypeOf<scfa::fastvector<IFormationInstance*>>();
+  scfa::RRef vectorOwner{};
   archive->Write(vectorType, &mFormInstances, vectorOwner);
 }
 
@@ -549,7 +549,7 @@ const char* CAiFormationDBImpl::GetScriptName(
 }
 
 int CAiFormationDBImpl::GetScriptIndex(
-  const gpg::StrArg scriptName,
+  const scfa::StrArg scriptName,
   const EntitySetTemplate<Unit>* const unitSet
 )
 {
@@ -576,7 +576,7 @@ CAiFormationInstance* CAiFormationDBImpl::NewFormation(
   const int commandType
 )
 {
-  gpg::fastvector_n<WeakPtr<IUnit>, 4> units;
+  scfa::fastvector_n<WeakPtr<IUnit>, 4> units;
   for (Entity* const entry : unitSet->mVec) {
     units.push_back(WeakPtr<IUnit>(static_cast<Unit*>(entry)));
   }
@@ -603,7 +603,7 @@ CAiFormationInstance* CAiFormationDBImpl::NewFormation(
 
 namespace moho
 {
-  struct CAiFormationDBImplSerializer : gpg::SerSaveLoadHelper<CAiFormationDBImpl>
+  struct CAiFormationDBImplSerializer : scfa::SerSaveLoadHelper<CAiFormationDBImpl>
   {};
 } // namespace moho
 

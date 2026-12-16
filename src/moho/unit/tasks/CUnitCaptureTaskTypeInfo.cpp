@@ -10,8 +10,8 @@
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CUnitCaptureTask.h"
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,10 +24,10 @@ namespace moho
    * Constructs/preregisters the startup `CUnitCaptureTaskTypeInfo`
    * reflection lane.
    */
-  gpg::RType* preregister_CUnitCaptureTaskTypeInfo()
+  scfa::RType* preregister_CUnitCaptureTaskTypeInfo()
   {
     static CUnitCaptureTaskTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CUnitCaptureTask), &sInstance);
+    scfa::PreRegisterRType(typeid(CUnitCaptureTask), &sInstance);
     return &sInstance;
   }
 
@@ -44,14 +44,14 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitCaptureTask) == 0x64, "moho::CUnitCaptureTask is 0x64 bytes on x86");
     size_ = sizeof(moho::CUnitCaptureTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitCaptureTaskTypeInfo::NewRef,
       &CUnitCaptureTaskTypeInfo::CtrRef,
       &CUnitCaptureTaskTypeInfo::Delete,
       &CUnitCaptureTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     AddBase_Listener_ECommandEvent(this);
     Finish();
@@ -61,10 +61,10 @@ namespace moho
    * Registers `CCommandTask` as the primary reflection base.
    */
   void __stdcall CUnitCaptureTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
@@ -72,22 +72,22 @@ namespace moho
    * offset `0x34`.
    */
   void __stdcall CUnitCaptureTaskTypeInfo::AddBase_Listener_ECommandEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitCaptureTask, Listener<ECommandEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitCaptureTask, Listener<ECommandEvent>>()
     );
   }
 
   /**
    * Allocates one `CUnitCaptureTask` and returns a typed reflection ref.
    */
-  gpg::RRef CUnitCaptureTaskTypeInfo::NewRef()
+  scfa::RRef CUnitCaptureTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitCaptureTask();
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitCaptureTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitCaptureTask>(task);
     return ref;
   }
 
@@ -95,7 +95,7 @@ namespace moho
    * Constructs one `CUnitCaptureTask` in caller-provided storage and returns a
    * typed reflection ref.
    */
-  gpg::RRef CUnitCaptureTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitCaptureTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -104,8 +104,8 @@ namespace moho
       task = new (objectStorage) CUnitCaptureTask();
     }
 
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitCaptureTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitCaptureTask>(task);
     return ref;
   }
 
@@ -136,8 +136,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CUnitCaptureTaskTypeInfo_25c7bf,
   moho::preregister_CUnitCaptureTaskTypeInfo
 )

@@ -14,7 +14,7 @@
 #include "moho/resource/blueprints/RBlueprint.h"
 #include "moho/sim/SFootprint.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -50,7 +50,7 @@ namespace moho
     // field.
     /**
      * `push 60h` / `push offset "Categories"` / `call
-     * gpg::RType::AddField<fa::vector<fa::string>>` registers the
+     * scfa::RType::AddField<fa::vector<fa::string>>` registers the
      * reflected "Categories" field at `this+0x60` with an explicit
      * `vector<string>` type descriptor; the very next reflected field
      * (`push 70h` / "ScriptModule" / `AddField<fa::string>`) starts
@@ -135,7 +135,7 @@ namespace moho
     std::shared_ptr<CD3DBatchTexture> mStrategicIconOver;         // +0x16C
     std::shared_ptr<CD3DBatchTexture> mStrategicIconSelectedOver; // +0x174
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Local source compatibility constructor for scratch/entity-copy lanes

@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Type-info owner for `CUnitUnloadUnits`.
    */
-  class CUnitUnloadUnitsTypeInfo final : public gpg::RType
+  class CUnitUnloadUnitsTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;
@@ -22,25 +22,25 @@ namespace moho
     /**
      * Registers `CCommandTask` as this type's reflected base at offset 0.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CUnitUnloadUnits` and returns a typed reflection ref.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `CUnitUnloadUnits` in caller-provided storage and returns
      * a typed reflection ref.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
   };
 
   /**
    * Constructs/preregisters the startup `CUnitUnloadUnitsTypeInfo` reflection
    * lane.
    */
-  [[nodiscard]] gpg::RType* preregister_CUnitUnloadUnitsTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CUnitUnloadUnitsTypeInfo();
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsTypeInfo) == 0x64, "CUnitUnloadUnitsTypeInfo size must be 0x64");
 } // namespace moho

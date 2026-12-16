@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
 
@@ -21,7 +21,7 @@ namespace moho
       CUnitCallAirStagingPlatform
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     CUnitCallAirStagingPlatform() = default;
 
@@ -41,13 +41,13 @@ namespace moho
      * Loads base command-task state plus air-staging platform weak pointer and
      * completion flag from archive data.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves base command-task state plus air-staging platform weak pointer and
      * completion flag into archive data.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Runs the air-staging call state machine: validates unit/platform state,
@@ -72,6 +72,6 @@ namespace moho
   );
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

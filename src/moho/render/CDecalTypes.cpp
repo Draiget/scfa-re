@@ -8,13 +8,13 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/RListType.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/RListType.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/entity/CTextureScroller.h"
 
 namespace
@@ -28,11 +28,11 @@ namespace
    * (the real body does a typeid/RTTI-pointer `LookupRType`, not a by-name
    * string lookup); left untouched here.
    */
-  struct SDecalInfoSerializer : gpg::SerSaveLoadHelper<moho::SDecalInfo>
+  struct SDecalInfoSerializer : scfa::SerSaveLoadHelper<moho::SDecalInfo>
   {};
 
   // compiler-generated dynamic initializer for this global runs the real
-  // `gpg::SerSaveLoadHelper<SDecalInfo>` ctor and registers the real destructor
+  // `scfa::SerSaveLoadHelper<SDecalInfo>` ctor and registers the real destructor
   // via `atexit`.
   SDecalInfoSerializer gSDecalInfoSerializer;
 
@@ -46,18 +46,18 @@ namespace
 } // namespace
 
 /**
- * Constructs the `gpg::RListType<moho::SDecalInfo>` static, which preregisters it for
+ * Constructs the `scfa::RListType<moho::SDecalInfo>` static, which preregisters it for
  * `typeid(fa::list<moho::SDecalInfo>)`, and returns it.
  */
-[[nodiscard]] gpg::RType* preregister_RListType_SDecalInfo()
+[[nodiscard]] scfa::RType* preregister_RListType_SDecalInfo()
 {
-  static gpg::RListType<moho::SDecalInfo> sInstance;
+  static scfa::RListType<moho::SDecalInfo> sInstance;
   return &sInstance;
 }
 
 namespace moho
 {
-  gpg::RType* SDecalInfo::sType = nullptr;
+  scfa::RType* SDecalInfo::sType = nullptr;
 
   /** Releases one decal-info payload. */
   SDecalInfo::~SDecalInfo() = default;
@@ -119,15 +119,15 @@ namespace moho
    * runtime metadata fields from archive payload.
    */
   void SDecalInfo::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
-    gpg::RRef ownerRef{};
+    scfa::RType* const vector3fType = scfa::RTypeOf<moho::math::Vector3<float>>();
+    scfa::RRef ownerRef{};
     archive->Read(vector3fType, &mPos, ownerRef);
     archive->Read(vector3fType, &mSize, ownerRef);
     archive->Read(vector3fType, &mRot, ownerRef);
@@ -159,15 +159,15 @@ namespace moho
    * runtime metadata fields to archive payload.
    */
   void SDecalInfo::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
-    gpg::RRef ownerRef{};
+    scfa::RType* const vector3fType = scfa::RTypeOf<moho::math::Vector3<float>>();
+    scfa::RRef ownerRef{};
     archive->Write(vector3fType, &mPos, ownerRef);
     archive->Write(vector3fType, &mSize, ownerRef);
     archive->Write(vector3fType, &mRot, ownerRef);
@@ -185,8 +185,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RListType_SDecalInfo_874f42,
   preregister_RListType_SDecalInfo
 )

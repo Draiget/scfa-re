@@ -6,11 +6,11 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/gal/VertexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
 #include "moho/render/CRenFrame.h"
 #include "moho/render/RenderGeometryBuffers.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Effect;
 }
@@ -54,7 +54,7 @@ namespace moho
      * `D3DLOCK_NOOVERWRITE`, wrapping back to 0 with `D3DLOCK_DISCARD`.
      */
     std::uint32_t mInstanceRingCursor = 0;                    // +0x24
-    std::shared_ptr<gpg::gal::VertexBuffer> mVertexBuffer2;   // +0x28
+    std::shared_ptr<scfa::gal::VertexBuffer> mVertexBuffer2;  // +0x28
     CRenFrame mFrame;                                         // +0x30
   };
 
@@ -76,7 +76,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(VisionRenderer) == 0x78, "VisionRenderer size must be 0x78");
 
   /** Resolves the `"vision"` D3D effect from the device resources and returns its base GAL effect handle. */
-  [[nodiscard]] std::shared_ptr<gpg::gal::Effect> AcquireVisionBaseEffect();
+  [[nodiscard]] std::shared_ptr<scfa::gal::Effect> AcquireVisionBaseEffect();
 
   /**
    * Draws one frame of the fog-of-war overlay: collects every visible vision circle inside the camera's terrain

@@ -261,8 +261,8 @@ namespace moho
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, CachedUserUnitType());
+    const scfa::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, CachedUserUnitType());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -662,7 +662,7 @@ int moho::cfunc_UserUnitGetEntityIdL(
   UserUnit* const userUnit = SCR_FromLua_UserUnit(userUnitObject, state);
   const UserEntity* const entityView = userUnit;
   const std::int32_t entityId = entityView != nullptr ? static_cast<std::int32_t>(entityView->mParams.mEntityId) : 0;
-  const fa::string entityIdText = gpg::STR_Printf("%d", entityId);
+  const fa::string entityIdText = scfa::STR_Printf("%d", entityId);
 
   const char* const entityIdChars = entityIdText.c_str();
   lua_pushstring(rawState, entityIdChars ? entityIdChars : "");
@@ -1802,7 +1802,7 @@ int moho::cfunc_UserUnitIsIdleL(
 
   bool isIdle = false;
   if (userUnit != nullptr && userUnit->mUnitVarDat.mIsBusy == 0u) {
-    const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
+    const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
       ResolveUserCommandQueueRange(userUnit->GetCommandQueue());
     if (commandRange == nullptr || commandRange->empty()) {
       isIdle = true;
@@ -2177,7 +2177,7 @@ int moho::cfunc_UserUnitGetCommandQueueL(
   const LuaPlus::LuaObject userUnitObject(LuaPlus::LuaStackObject(state, 1));
   UserUnit* const userUnit = SCR_FromLua_UserUnit(userUnitObject, state);
 
-  const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
+  const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
     ResolveUserCommandQueueRange(SelectActiveQueue(userUnit));
   const bool hasPreOrders = (userUnit != nullptr && userUnit->HasTransportPreOrders());
 
@@ -2206,8 +2206,8 @@ int moho::cfunc_UserUnitGetCommandQueueL(
       row.SetInteger(kCommandQueueIdKey, static_cast<int>(helper->mConstantData.cmd));
 
       EUnitCommandType commandTypeValue = ResolveHelperCommandType(*helper);
-      gpg::RRef commandTypeRef{};
-      commandTypeRef = gpg::MakeRRef<moho::EUnitCommandType>(&commandTypeValue);
+      scfa::RRef commandTypeRef{};
+      commandTypeRef = scfa::MakeRRef<moho::EUnitCommandType>(&commandTypeValue);
       const fa::string commandTypeLexical = commandTypeRef.GetLexical();
       row.SetString(kCommandQueueTypeKey, commandTypeLexical.c_str());
 
@@ -2224,7 +2224,7 @@ int moho::cfunc_UserUnitGetCommandQueueL(
         unitIds.AssignNewTable(state, static_cast<int>(helper->mVariableData.mEntIds.size()), 0);
         int unitIndex = 1;
         for (const EntId entityId : helper->mVariableData.mEntIds) {
-          const fa::string entityIdText = gpg::STR_Printf("%d", static_cast<std::int32_t>(entityId));
+          const fa::string entityIdText = scfa::STR_Printf("%d", static_cast<std::int32_t>(entityId));
           unitIds.SetString(unitIndex++, entityIdText.c_str());
         }
         row.SetObject(kCommandQueueUnloadUnitsKey, unitIds);
@@ -2242,8 +2242,8 @@ int moho::cfunc_UserUnitGetCommandQueueL(
       row.SetInteger(kCommandQueueIdKey, static_cast<int>(order.nextCommandId));
 
       EUnitCommandType commandTypeValue = order.mCommandType;
-      gpg::RRef commandTypeRef{};
-      commandTypeRef = gpg::MakeRRef<moho::EUnitCommandType>(&commandTypeValue);
+      scfa::RRef commandTypeRef{};
+      commandTypeRef = scfa::MakeRRef<moho::EUnitCommandType>(&commandTypeValue);
       const fa::string commandTypeLexical = commandTypeRef.GetLexical();
       row.SetString(kCommandQueueTypeKey, commandTypeLexical.c_str());
 
@@ -2381,7 +2381,7 @@ void moho::RebuildFactoryQueueDisplaySnapshot(
     if (commandQueue != nullptr) {
       sCurrentBuildFactory = factoryLink;
 
-      const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
+      const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const commandRange =
         ResolveUserCommandQueueRange(commandQueue);
       if (commandRange != nullptr) {
         for (const WeakPtr<UserCommandIssueHelper>& link : *commandRange) {

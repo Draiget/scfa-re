@@ -18,12 +18,12 @@ namespace moho
   {
     size_ = sizeof(RDebugOverlayClass);
     AddBase_RType(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void RDebugOverlayClassTypeInfo::AddBase_RType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     debug_reflection::AddBaseRType(typeInfo);

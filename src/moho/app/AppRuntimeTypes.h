@@ -13,7 +13,7 @@
 
 #include "legacy/thread/Mutex.h"
 #include <memory>
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/effects/rendering/SEfxCurve.h"
@@ -183,11 +183,11 @@ namespace moho
   /**
    * Runtime owner for the global log-window target (`sLogWindowTarget`).
    */
-  class CWinLogTarget : public gpg::LogTarget
+  class CWinLogTarget : public scfa::LogTarget
   {
   public:
     /**
-     * Initializes the global log-target owner and auto-registers it with gpg logging.
+     * Initializes the global log-target owner and auto-registers it with scfa logging.
      */
     CWinLogTarget();
 
@@ -197,12 +197,12 @@ namespace moho
     ~CWinLogTarget() override;
 
     /**
-     * gpg::LogSeverity level, fa::string const &, fa::vector<fa::string> const &, int
+     * scfa::LogSeverity level, fa::string const &, fa::vector<fa::string> const &, int
      *
      * Queues replay/context lines plus the current line into the pending log queue.
      */
     void OnMessage(
-      gpg::LogSeverity level,
+      scfa::LogSeverity level,
       const fa::string& message,
       const fa::vector<fa::string>& context,
       int previousDepth

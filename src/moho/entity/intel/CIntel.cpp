@@ -11,11 +11,11 @@
 #include "CIntelCounterHandle.h"
 #include "CIntelPosHandle.h"
 #include "moho/console/CConCommand.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/unit/core/EIntelTypeInfo.h"
@@ -23,12 +23,12 @@
 namespace
 {
 
-  [[nodiscard]] gpg::RRef MakePosHandleRef(
+  [[nodiscard]] scfa::RRef MakePosHandleRef(
     moho::CIntelPosHandle* const handle
   )
   {
-    gpg::RRef out{};
-    gpg::RType* const baseType = gpg::RTypeOf<moho::CIntelPosHandle>();
+    scfa::RRef out{};
+    scfa::RType* const baseType = scfa::RTypeOf<moho::CIntelPosHandle>();
     out.mObj = handle;
     out.mType = baseType;
     if (!handle || !baseType) {
@@ -36,7 +36,7 @@ namespace
     }
 
     try {
-      gpg::RType* dynamicType = gpg::LookupRType(typeid(*handle));
+      scfa::RType* dynamicType = scfa::LookupRType(typeid(*handle));
       if (!dynamicType) {
         return out;
       }
@@ -47,7 +47,7 @@ namespace
         return out;
       }
 
-      out.mObj = gpg::CompleteObject(handle, baseOffset);
+      out.mObj = scfa::CompleteObject(handle, baseOffset);
       out.mType = dynamicType;
       return out;
     } catch (...) {
@@ -68,7 +68,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CIntel::sType = nullptr;
+  scfa::RType* CIntel::sType = nullptr;
 
   void IntelHandleDeleter::operator()(
     CIntelPosHandle* const handle
@@ -83,10 +83,10 @@ namespace moho
    * Returns cached reflected type metadata for `CIntel`, resolving it
    * through RTTI lookup on first use.
    */
-  gpg::RType* CIntel::StaticGetClass()
+  scfa::RType* CIntel::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CIntel));
+      sType = scfa::LookupRType(typeid(CIntel));
     }
     return sType;
   }
@@ -257,10 +257,10 @@ namespace moho
    * replacing any existing handle instances.
    */
   void CIntel::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 #if SCFA_ARCH_64BIT
     DropSettled();
 #endif
@@ -285,12 +285,12 @@ namespace moho
    * serializes 5 toggle-state `{present,enabled}` pairs.
    */
   void CIntel::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     for (std::size_t i = 0; i < kHandleCount; ++i) {
-      gpg::WriteRawPointer(
-        archive, MakePosHandleRef(mIntelHandles[i].get()), gpg::TrackedPointerState::Owned, gpg::RRef{}
+      scfa::WriteRawPointer(
+        archive, MakePosHandleRef(mIntelHandles[i].get()), scfa::TrackedPointerState::Owned, scfa::RRef{}
       );
     }
 
@@ -372,7 +372,7 @@ namespace moho
       mSonarStealth.present = 1u;
       return;
     default:
-      gpg::Warnf("Unknown intel type %i", intelType);
+      scfa::Warnf("Unknown intel type %i", intelType);
       return;
     }
   }
@@ -385,7 +385,7 @@ namespace moho
 
 namespace moho
 {
-  struct CIntelSerializer : gpg::SerSaveLoadHelper<CIntel>
+  struct CIntelSerializer : scfa::SerSaveLoadHelper<CIntel>
   {};
 } // namespace moho
 

@@ -10,12 +10,12 @@
 #include "moho/misc/CountedObject.h"
 #include "moho/unit/Broadcaster.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -49,8 +49,8 @@ namespace moho
   class IFormationInstance : public CountedObject, public Broadcaster<EFormationdStatus>
   {
   public:
-    inline static gpg::RType* sType = nullptr;
-    inline static gpg::RType* sPointerType = nullptr;
+    inline static scfa::RType* sType = nullptr;
+    inline static scfa::RType* sPointerType = nullptr;
 
     /**
      * Nothing of its own -- the cleared reference count and the self-linked
@@ -67,17 +67,17 @@ namespace moho
      * Lazily resolves and caches the reflection descriptor for
      * `IFormationInstance*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Loads reflected formation-status broadcaster payload for this instance.
      */
-    static void MemberDeserialize(IFormationInstance* object, gpg::ReadArchive* archive);
+    static void MemberDeserialize(IFormationInstance* object, scfa::ReadArchive* archive);
 
     /**
      * Saves reflected formation-status broadcaster payload for this instance.
      */
-    static void MemberSerialize(const IFormationInstance* object, gpg::WriteArchive* archive);
+    static void MemberSerialize(const IFormationInstance* object, scfa::WriteArchive* archive);
 
     /**
      * `CFormationInstance` fills every one of them and adds slot 25 (`FindSlotFor`); `CAiFormationInstance` overrides

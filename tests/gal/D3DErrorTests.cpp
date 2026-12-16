@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// gpg::D3DErrorToString / D3DErrorToWideString: the DirectX error text tables. Codes come from
+// scfa::D3DErrorToString / D3DErrorToWideString: the DirectX error text tables. Codes come from
 // the SDK headers' macros, so a wrong code value in the table shows as a wrong text. Expected
 // texts come from the headers too: ddraw.h's comment above each DDERR_ code, winerror.h's
 // MessageText, and for the Direct3D 9 and DXGI codes the words of the code's name, which is what
@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-#include "gpg/gal/Error.hpp"
+#include "scfa/gal/Error.hpp"
 
 namespace
 {
@@ -134,8 +134,8 @@ namespace
   {
     for (std::size_t index = 0U; index < count; ++index) {
       const long code = static_cast<long>(rows[index].code);
-      EXPECT_STREQ(gpg::D3DErrorToString(code), rows[index].text) << std::hex << static_cast<unsigned long>(code);
-      EXPECT_EQ(std::wstring(gpg::D3DErrorToWideString(code)), Widen(rows[index].text))
+      EXPECT_STREQ(scfa::D3DErrorToString(code), rows[index].text) << std::hex << static_cast<unsigned long>(code);
+      EXPECT_EQ(std::wstring(scfa::D3DErrorToWideString(code)), Widen(rows[index].text))
         << std::hex << static_cast<unsigned long>(code);
     }
   }
@@ -171,8 +171,8 @@ TEST(
 )
 {
   for (const std::uint32_t code : {0x12340001U, 0x80FF0001U, 0xFFFFFFFFU, 0x7FFFFFFFU}) {
-    EXPECT_STREQ(gpg::D3DErrorToString(static_cast<long>(code)), "n/a") << std::hex << code;
-    EXPECT_STREQ(gpg::D3DErrorToWideString(static_cast<long>(code)), L"n/a") << std::hex << code;
+    EXPECT_STREQ(scfa::D3DErrorToString(static_cast<long>(code)), "n/a") << std::hex << code;
+    EXPECT_STREQ(scfa::D3DErrorToWideString(static_cast<long>(code)), L"n/a") << std::hex << code;
   }
 }
 
@@ -207,8 +207,8 @@ TEST(
   for (const std::uint32_t facility : facilities) {
     for (std::uint32_t low = 0U; low <= 0xFFFFU; ++low) {
       const long code = static_cast<long>((facility << 16U) | low);
-      const char* const narrow = gpg::D3DErrorToString(code);
-      const wchar_t* const wide = gpg::D3DErrorToWideString(code);
+      const char* const narrow = scfa::D3DErrorToString(code);
+      const wchar_t* const wide = scfa::D3DErrorToWideString(code);
       std::size_t index = 0U;
       while (narrow[index] != '\0' && static_cast<wchar_t>(static_cast<unsigned char>(narrow[index])) == wide[index]) {
         ++index;

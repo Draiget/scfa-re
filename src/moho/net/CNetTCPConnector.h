@@ -4,14 +4,14 @@
 
 #include <cstdint>
 
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 #include "INetConnector.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/WeakObject.h"
 #include "platform/Net.h"
 #include "platform/Platform.h"
 
-namespace gpg
+namespace scfa
 {
   class PipeStream;
 }
@@ -98,7 +98,7 @@ namespace moho
     /**
      * Binds accepted partial socket stream to a TCP connection.
      */
-    void ReadFromStream(platform::net::Socket socket, u_long address, u_short port, gpg::PipeStream& stream);
+    void ReadFromStream(platform::net::Socket socket, u_long address, u_short port, scfa::PipeStream& stream);
 
     /**
      * Returns currently selected socket-event handle for this connector.
@@ -110,7 +110,7 @@ namespace moho
     friend struct SPartialConnection;
 
     platform::net::Socket mSocket{platform::net::kInvalidSocket}; // +0x08
-    gpg::DList<CNetTCPConnection> mConnections;                   // +0x0C
+    scfa::DList<CNetTCPConnection> mConnections;                  // +0x0C
     TDatList<SPartialConnection, void> mPartials;                 // +0x14
     HANDLE mHandle{nullptr};                                      // +0x1C
   };

@@ -73,10 +73,10 @@ namespace moho
     // Pass one: refresh every live projectile's track.
     //
     // Heap-backed on purpose - `Collect` takes the vector by its
-    // `gpg::fastvector<T>` base and that base's grow path frees `start_`
+    // `scfa::fastvector<T>` base and that base's grow path frees `start_`
     // unconditionally. See the matching note on the ENTITYTYPE_Unit collect in
     // CWldSession.cpp.
-    gpg::fastvector<UserEntity*> projectiles;
+    scfa::fastvector<UserEntity*> projectiles;
     auto* const spatialDb = session->GetEntitySpatialDbStorage();
     (void)spatialDb->Collect(projectiles, ENTITYTYPE_Projectile);
 
@@ -139,7 +139,7 @@ namespace moho
     primBatcher->SetTexture(trailTexture);
 
     const float halfWidth = UI_RenProectileTrailWidth;
-    gpg::fastvector_n<std::int32_t, 16> expiredKeys{};
+    scfa::fastvector_n<std::int32_t, 16> expiredKeys{};
 
     for (ProjectileArcTable::iterator it = arcTable.begin(); it != arcTable.end(); ++it) {
       ProjectileArcTrack& track = it->second;

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CEffectImplTypeInfo : public gpg::RType
+  class CEffectImplTypeInfo : public scfa::RType
   {
   public:
     ~CEffectImplTypeInfo() override;
@@ -17,7 +17,7 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_IEffect(gpg::RType* typeInfo);
+    static void AddBase_IEffect(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CEffectImplTypeInfo) == 0x64, "CEffectImplTypeInfo size must be 0x64");
@@ -25,7 +25,7 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::CEffectImpl`.
    */
-  gpg::RType* register_CEffectImplTypeInfo_00();
+  scfa::RType* register_CEffectImplTypeInfo_00();
 
   /**
    * Registers `CEffectImpl` RTTI bootstrap and installs process-exit cleanup.

@@ -10,8 +10,8 @@
 #include <cstring>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/IAiBuilder.h"
 #include "moho/animation/CAniActor.h"
@@ -25,7 +25,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -109,16 +109,16 @@ namespace moho
    * all builder-arm tracking parameters.
    */
   void CBuilderArmManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
-    archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mGoalUnit, owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mGoalUnit, owner);
 
     archive->ReadFloat(&mHeading);
     archive->ReadFloat(&mPitch);
@@ -138,16 +138,16 @@ namespace moho
    * base state, goal weak-pointer lane, and all builder-arm tracking fields.
    */
   void CBuilderArmManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
-    archive->Write(gpg::RTypeOf<moho::IAniManipulator>(), this, owner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mGoalUnit, owner);
+    const scfa::RRef owner{};
+    archive->Write(scfa::RTypeOf<moho::IAniManipulator>(), this, owner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mGoalUnit, owner);
 
     archive->WriteFloat(mHeading);
     archive->WriteFloat(mPitch);
@@ -487,7 +487,7 @@ namespace moho
     if (isTracking != mTrackingScriptActive && POSE_InJob()) {
       // Added in our engine implementation (sim_ParallelPose): IsPoseJobQuiet queued this update as one
       // without a script call.
-      gpg::Die("sim_ParallelPose: builder arm would call Lua inside a pose job");
+      scfa::Die("sim_ParallelPose: builder arm would call Lua inside a pose job");
     }
     if (isTracking) {
       if (!mTrackingScriptActive) {
@@ -667,7 +667,7 @@ namespace moho
 
 namespace moho
 {
-  struct CBuilderArmManipulatorSerializer : gpg::SerSaveLoadHelper<CBuilderArmManipulator>
+  struct CBuilderArmManipulatorSerializer : scfa::SerSaveLoadHelper<CBuilderArmManipulator>
   {};
 } // namespace moho
 

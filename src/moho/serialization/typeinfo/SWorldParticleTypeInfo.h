@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/particles/SWorldParticle.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Constructs and preregisters reflection metadata for `SWorldParticle::BlendMode`.
    */
-  class SWorldParticle_BlendModeTypeInfo final : public gpg::REnumType
+  class SWorldParticle_BlendModeTypeInfo final : public scfa::REnumType
   {
   public:
     SWorldParticle_BlendModeTypeInfo();
@@ -35,7 +35,7 @@ namespace moho
   /**
    * Constructs and preregisters reflection metadata for `SWorldParticle::ZMode`.
    */
-  class SWorldParticle_ZModeTypeInfo final : public gpg::REnumType
+  class SWorldParticle_ZModeTypeInfo final : public scfa::REnumType
   {
   public:
     SWorldParticle_ZModeTypeInfo();
@@ -57,7 +57,7 @@ namespace moho
   /**
    * Constructs and preregisters reflection metadata for `SWorldParticle`.
    */
-  class SWorldParticleTypeInfo final : public gpg::RType
+  class SWorldParticleTypeInfo final : public scfa::RType
   {
   public:
     SWorldParticleTypeInfo();

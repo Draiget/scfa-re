@@ -47,13 +47,13 @@ namespace moho
      * Loads the reflected base task, weapon pointer, unit pointer, and fire
      * clock from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves the reflected base task, weapon pointer, unit pointer, and fire
      * clock into archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
   public:
     SCFA_PACKED_PLACE(Unit* mUnit);             // 0x1C

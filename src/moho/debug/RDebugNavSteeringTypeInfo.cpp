@@ -31,7 +31,7 @@ namespace moho
   void RDebugNavSteeringTypeInfo::Init()
   {
     size_ = sizeof(RDebugNavSteering);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &RDebugNavSteeringTypeInfo::NewRef,
       &RDebugNavSteeringTypeInfo::CtrRef,
@@ -39,17 +39,17 @@ namespace moho
       &RDebugNavSteeringTypeInfo::Destruct
     );
     AddBase_RDebugOverlay(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterRDebugNavSteeringOverlayClass(this);
     Finish();
   }
 
-  gpg::RRef RDebugNavSteeringTypeInfo::NewRef()
+  scfa::RRef RDebugNavSteeringTypeInfo::NewRef()
   {
     return debug_reflection::NewRef<RDebugNavSteering>(RDebugNavSteering::sType);
   }
 
-  gpg::RRef RDebugNavSteeringTypeInfo::CtrRef(
+  scfa::RRef RDebugNavSteeringTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -71,7 +71,7 @@ namespace moho
   }
 
   void RDebugNavSteeringTypeInfo::AddBase_RDebugOverlay(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     debug_reflection::AddBaseRDebugOverlay(typeInfo);

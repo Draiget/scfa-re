@@ -10,14 +10,14 @@
 #include "moho/math/Sphere3.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -169,14 +169,14 @@ namespace moho
   public:
     /**
      * Nothing: the construct arguments carry the whole shape.
-     * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>::Deserialize` and `Serialize` are a bare `ret`.
+     * `scfa::SerSaveLoadHelper<CColPrimitive<moho::math::Box3f>>::Deserialize` and `Serialize` are a bare `ret`.
      */
     void MemberDeserialize(
-      gpg::ReadArchive*
+      scfa::ReadArchive*
     )
     {}
     void MemberSerialize(
-      gpg::WriteArchive*
+      scfa::WriteArchive*
     ) const
     {}
 
@@ -184,17 +184,21 @@ namespace moho
      * Reads the shape and the local centre and builds a primitive from them for an archive load, handed back unowned.
      * Inlined into `SerConstructHelper<CColPrimitive<moho::math::Box3f>>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the shape and the local centre through the primitive accessors.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     explicit CColPrimitive(const moho::math::Box3f& localBox);
@@ -240,14 +244,14 @@ namespace moho
   public:
     /**
      * Nothing: the construct arguments carry the whole shape.
-     * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>::Deserialize` and `Serialize` are a bare `ret`.
+     * `scfa::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>::Deserialize` and `Serialize` are a bare `ret`.
      */
     void MemberDeserialize(
-      gpg::ReadArchive*
+      scfa::ReadArchive*
     )
     {}
     void MemberSerialize(
-      gpg::WriteArchive*
+      scfa::WriteArchive*
     ) const
     {}
 
@@ -255,17 +259,21 @@ namespace moho
      * Reads the shape and the local centre and builds a primitive from them for an archive load, handed back unowned.
      * Inlined into `SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the shape and the local centre through the primitive accessors.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     CColPrimitive(const moho::math::Vector3f& localCenter, float radius);

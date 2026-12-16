@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitRepairTask;
 
-  class CUnitRepairTaskTypeInfo final : public gpg::RType
+  class CUnitRepairTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -33,25 +33,25 @@ namespace moho
     /**
      * Registers `CCommandTask` as the primary reflection base at offset 0.
      */
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<ECommandEvent>` as the secondary reflection base at
      * offset `0x34`.
      */
-    static void __stdcall AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void __stdcall AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     /**
      * Allocates one repair-task reflection object and returns its typed
      * reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one repair-task reflection object in caller-provided
      * storage and returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned repair-task reflection object through the deleting

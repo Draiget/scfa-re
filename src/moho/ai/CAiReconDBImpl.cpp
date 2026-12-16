@@ -589,8 +589,8 @@ namespace moho
   };
 } // namespace moho
 
-gpg::RType* SReconKey::sType = nullptr;
-gpg::RType* CAiReconDBImpl::sType = nullptr;
+scfa::RType* SReconKey::sType = nullptr;
+scfa::RType* CAiReconDBImpl::sType = nullptr;
 
 /**
  * Builds an empty recon DB instance with no owning army and all recon grids
@@ -846,7 +846,7 @@ void CAiReconDBImpl::ReconTick(
     if (sim_ReconMergeCheck) {
       const auto tree = FindReconBlipRange(this, unit);
       if (tree.first != first || tree.second != mergeCursor) {
-        gpg::Logf("RECONMERGE mismatch: army %d unit 0x%08x", mArmy->mConstDat.mArmyIndex, id);
+        scfa::Logf("RECONMERGE mismatch: army %d unit 0x%08x", mArmy->mConstDat.mArmyIndex, id);
         mergeCursor = tree.second;
         return tree;
       }
@@ -928,7 +928,7 @@ void CAiReconDBImpl::ReconTick(
 
   // The per-army readout the `recon_debug` convar selects.
   if (recon_debug == mArmy->mConstDat.mArmyIndex) {
-    gpg::Logf(
+    scfa::Logf(
       "BlipMap: %i, Orphans: %i, BlipList: %i",
       static_cast<int>(mBlipMap.size()),
       static_cast<int>(mTempBlips.size()),
@@ -1456,7 +1456,7 @@ namespace
       if (sim_SyncUnitDeltaCheck && (perArmy.mPose.get() != nullptr || perArmy.mPriorPose.get() != nullptr)) {
         static std::atomic<unsigned> sMismatches{0u};
         if (sMismatches.fetch_add(1u, std::memory_order_relaxed) < 50u) {
-          gpg::Warnf("POSEHINT mismatch: army %d record holds a pose with its bit clear", static_cast<int>(armyIndex));
+          scfa::Warnf("POSEHINT mismatch: army %d record holds a pose with its bit clear", static_cast<int>(armyIndex));
         }
       }
 #endif
@@ -2167,7 +2167,7 @@ EReconFlags CAiReconDBImpl::ReconCanDetect(
  */
 void CAiReconDBImpl::ReconGetBlips(
   const moho::math::Box3<float>& box,
-  gpg::core::FastVector<Entity*>* const outBlips
+  scfa::core::FastVector<Entity*>* const outBlips
 ) const
 {
   for (ReconBlip* const blip : mBblips) {
@@ -2187,7 +2187,7 @@ void CAiReconDBImpl::ReconGetBlips(
 void CAiReconDBImpl::ReconGetBlips(
   const moho::math::Vector3f& center,
   const float radius,
-  gpg::core::FastVector<Entity*>* const outBlips
+  scfa::core::FastVector<Entity*>* const outBlips
 ) const
 {
   const float radiusSquared = radius * radius;
@@ -2555,7 +2555,7 @@ std::size_t moho::RECON_StartQueryCache(
   cache.mStopFills.store(false);
 
   if ((++cache.mStarts % 5000u) == 0u) {
-    gpg::Logf(
+    scfa::Logf(
       "sim_ReconQueryCache: %llu ticks, %llu of %llu queries served",
       static_cast<unsigned long long>(cache.mStarts),
       static_cast<unsigned long long>(cache.mServed),

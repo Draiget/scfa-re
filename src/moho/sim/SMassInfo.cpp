@@ -4,9 +4,9 @@
 
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/containers/SCoordsVec2.h"
 
 namespace
@@ -16,19 +16,19 @@ namespace
 namespace moho
 {
   /**
-   * Reads the embedded `SCoordsVec2 mPosition` (`+0x00`, 8 bytes) via reflection-driven `gpg::ReadArchive::Read`
+   * Reads the embedded `SCoordsVec2 mPosition` (`+0x00`, 8 bytes) via reflection-driven `scfa::ReadArchive::Read`
    * against the cached `SCoordsVec2` RType, then reads the trailing `float mVal` (`+0x08`).
    */
   void SMassInfo::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    gpg::RType* const coordsType = gpg::RTypeOf<moho::SCoordsVec2>();
-    gpg::RRef ownerRef{};
+    scfa::RType* const coordsType = scfa::RTypeOf<moho::SCoordsVec2>();
+    scfa::RRef ownerRef{};
     archive->Read(coordsType, &mPosition, ownerRef);
     archive->ReadFloat(&mVal);
   }
@@ -38,15 +38,15 @@ namespace moho
    * `float mVal`.
    */
   void SMassInfo::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    gpg::RType* const coordsType = gpg::RTypeOf<moho::SCoordsVec2>();
-    gpg::RRef ownerRef{};
+    scfa::RType* const coordsType = scfa::RTypeOf<moho::SCoordsVec2>();
+    scfa::RRef ownerRef{};
     archive->Write(coordsType, &mPosition, ownerRef);
     archive->WriteFloat(mVal);
   }
@@ -54,7 +54,7 @@ namespace moho
 
 namespace moho
 {
-  struct SMassInfoSerializer : gpg::SerSaveLoadHelper<SMassInfo>
+  struct SMassInfoSerializer : scfa::SerSaveLoadHelper<SMassInfo>
   {};
 } // namespace moho
 

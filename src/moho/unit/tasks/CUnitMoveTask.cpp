@@ -8,11 +8,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/CAiTarget.h"
@@ -34,7 +34,7 @@ namespace
 {
 
   void ReadBoolIntoByteLane(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     std::uint8_t& laneValue
   )
   {
@@ -125,7 +125,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitMoveTask::sType = nullptr;
+  scfa::RType* CUnitMoveTask::sType = nullptr;
 
   /**
    * Returns whether one command type is considered instant for move-task
@@ -277,24 +277,24 @@ namespace moho
    * command weak link, and command-lane state bytes read as booleans.
    */
   void CUnitMoveTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
-    gpg::RRef dispatchTaskRef{};
+    scfa::RRef dispatchTaskRef{};
     archive->ReadPointer(&mDispatchTask, &dispatchTaskRef);
 
-    const gpg::RRef moveGoalOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, moveGoalOwnerRef);
+    const scfa::RRef moveGoalOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mMoveGoal, moveGoalOwnerRef);
 
-    const gpg::RRef commandOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, commandOwnerRef);
+    const scfa::RRef commandOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, commandOwnerRef);
 
     ReadBoolIntoByteLane(archive, mNextCmdIsInstant);
     ReadBoolIntoByteLane(archive, mRequiresTransportCategoryCheck);
@@ -309,22 +309,22 @@ namespace moho
    * command weak link, and command-lane state bytes emitted as booleans.
    */
   void CUnitMoveTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    gpg::RRef dispatchTaskRef{};
-    (void)gpg::RRef_CCommandTask(&dispatchTaskRef, mDispatchTask);
-    gpg::WriteRawPointer(archive, dispatchTaskRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef dispatchTaskRef{};
+    (void)scfa::RRef_CCommandTask(&dispatchTaskRef, mDispatchTask);
+    scfa::WriteRawPointer(archive, dispatchTaskRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, ownerRef);
 
     archive->WriteBool(mNextCmdIsInstant != 0u);
     archive->WriteBool(mRequiresTransportCategoryCheck != 0u);
@@ -525,7 +525,7 @@ namespace moho
 
         // Coerce the destination onto a reachable cell with an empty exclusion
         // rect, then rebuild the goal from where it actually landed.
-        gpg::Rect2f skirtRect{};
+        scfa::Rect2f skirtRect{};
         (void)mUnit->PrepareMove(/*moveFlags=*/0, &destination, &skirtRect, mUnit->ArmyRef->UseWholeMap());
 
         const ELayer preservedLayer = moveGoal.mLayer;
@@ -537,7 +537,7 @@ namespace moho
         }
 
         const SCoordsVec2 destinationXZ{destination.x, destination.z};
-        gpg::Rect2i ogridRect{};
+        scfa::Rect2i ogridRect{};
         (void)COORDS_ToGridRect(&ogridRect, destinationXZ, mUnit->GetFootprint());
         mUnit->ReserveOgridRect(ogridRect);
         mIsOccupying = 1;
@@ -630,7 +630,7 @@ namespace moho
     (void)CUnitCommand::GetPosition(command, mUnit, &commandCell);
     moho::math::Vector3f worldPos = COORDS_ToWorldPos(mapData, commandCell, footprint);
 
-    gpg::Rect2f skirtRect{};
+    scfa::Rect2f skirtRect{};
     (void)mUnit->PrepareMove(/*moveFlags=*/0, &worldPos, &skirtRect, mUnit->ArmyRef->UseWholeMap());
 
     const ELayer preservedLayer = mMoveGoal.mLayer;
@@ -641,7 +641,7 @@ namespace moho
     if (mIsOccupying != 0u) {
       mUnit->FreeOgridRect();
       const SCoordsVec2 worldPosXZ{worldPos.x, worldPos.z};
-      gpg::Rect2i ogridRect{};
+      scfa::Rect2i ogridRect{};
       (void)COORDS_ToGridRect(&ogridRect, worldPosXZ, mUnit->GetFootprint());
       mUnit->ReserveOgridRect(ogridRect);
     }
@@ -677,23 +677,23 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes.
    */
-  class CUnitMoveTaskSerializerHelper : public gpg::SerHelperBase
+  class CUnitMoveTaskSerializerHelper : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitMoveTaskSerializerHelper();
@@ -711,8 +711,8 @@ namespace
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mLoadCallback;
-    gpg::RType::save_func_t mSaveCallback;
+    scfa::RType::load_func_t mLoadCallback;
+    scfa::RType::save_func_t mSaveCallback;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CUnitMoveTaskSerializerHelper, mLoadCallback) == 0x0C,
@@ -727,20 +727,20 @@ namespace
   CUnitMoveTaskSerializerHelper gCUnitMoveTaskSerializer;
 
   void DeserializeCUnitMoveTaskSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<moho::CUnitMoveTask*>(objectPtr)->MemberDeserialize(archive);
   }
 
   void SerializeCUnitMoveTaskSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<const moho::CUnitMoveTask*>(objectPtr)->MemberSerialize(archive);
@@ -753,10 +753,10 @@ namespace
 
   void CUnitMoveTaskSerializerHelper::Init()
   {
-    gpg::RType* const type = gpg::RTypeOf<moho::CUnitMoveTask>();
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    scfa::RType* const type = scfa::RTypeOf<moho::CUnitMoveTask>();
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mLoadCallback;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSaveCallback;
   }
 } // namespace

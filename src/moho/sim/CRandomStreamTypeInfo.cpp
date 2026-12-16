@@ -13,12 +13,12 @@ namespace
    * Allocates a default-constructed (seed 5489) CRandomStream and wraps it in
    * an RTTI ref.
    */
-  [[nodiscard]] gpg::RRef NewRef()
+  [[nodiscard]] scfa::RRef NewRef()
   {
     auto* const stream = new (std::nothrow) moho::CRandomStream();
 
-    gpg::RRef ref{};
-    gpg::AssignCRandomStreamRef(&ref, stream);
+    scfa::RRef ref{};
+    scfa::AssignCRandomStreamRef(&ref, stream);
     return ref;
   }
 
@@ -26,14 +26,14 @@ namespace
    * Default-constructs (seed 5489) a CRandomStream in caller storage before
    * wrapping it in an RTTI ref.
    */
-  [[nodiscard]] gpg::RRef CtrRef(
+  [[nodiscard]] scfa::RRef CtrRef(
     void* const storage
   )
   {
     moho::CRandomStream* const stream = storage ? new (storage) moho::CRandomStream() : nullptr;
 
-    gpg::RRef ref{};
-    gpg::AssignCRandomStreamRef(&ref, stream);
+    scfa::RRef ref{};
+    scfa::AssignCRandomStreamRef(&ref, stream);
     return ref;
   }
 
@@ -63,9 +63,9 @@ namespace
 namespace moho
 {
   CRandomStreamTypeInfo::CRandomStreamTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CRandomStream), this);
+    scfa::PreRegisterRType(typeid(CRandomStream), this);
   }
 
   CRandomStreamTypeInfo::~CRandomStreamTypeInfo() = default;
@@ -82,7 +82,7 @@ namespace moho
     deleteFunc_ = &Delete;
     ctorRefFunc_ = &CtrRef;
     dtrFunc_ = &Destruct;
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho

@@ -5,9 +5,9 @@
 #include <cstddef>
 
 #include <memory>
-#include "gpg/gal/IndexBuffer.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
-#include "gpg/gal/VertexFormat.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
+#include "scfa/gal/VertexFormat.hpp"
 
 namespace moho
 {
@@ -16,9 +16,9 @@ namespace moho
    */
   struct RenderGeometryBuffers
   {
-    std::shared_ptr<gpg::gal::VertexFormat> mVertexFormat; // +0x00
-    std::shared_ptr<gpg::gal::VertexBuffer> mVertexBuffer; // +0x08
-    std::shared_ptr<gpg::gal::IndexBuffer> mIndexBuffer;   // +0x10
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat; // +0x00
+    std::shared_ptr<scfa::gal::VertexBuffer> mVertexBuffer; // +0x08
+    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;   // +0x10
 
     void Reset() noexcept;
   };

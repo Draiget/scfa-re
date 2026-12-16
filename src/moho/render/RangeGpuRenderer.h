@@ -17,13 +17,13 @@
 #include "moho/misc/RangeExtractor.h"
 #include "moho/render/GpuArrayStream.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuBuffer;
   class GpuProgram;
   class VertexBuffer;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -54,13 +54,13 @@ namespace moho
 
     [[nodiscard]] bool RefreshCylinder(RangeRenderer& renderer);
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
-    std::shared_ptr<gpg::gal::GpuBuffer> mCylinder;
-    const gpg::gal::VertexBuffer* mCylinderSource = nullptr;
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuBuffer> mCylinder;
+    const scfa::gal::VertexBuffer* mCylinderSource = nullptr;
     std::uint64_t mCylinderGeneration = ~0ULL; // RangeRenderer::TemplateGeneration of the copy
-    gpg::gal::GpuBuffer* mPayloadBuffer = nullptr;
+    scfa::gal::GpuBuffer* mPayloadBuffer = nullptr;
     GpuArrayStream mPayloadStream{"RangePayloads", sizeof(SRangeExtractionPayload)};
   };
 } // namespace moho

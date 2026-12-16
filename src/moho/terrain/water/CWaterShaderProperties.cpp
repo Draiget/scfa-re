@@ -5,8 +5,8 @@
 #include <cmath>
 #include <new>
 
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
@@ -30,7 +30,7 @@ namespace
   }
 
   void WriteFloat(
-    gpg::BinaryWriter& writer,
+    scfa::BinaryWriter& writer,
     const float value
   )
   {
@@ -38,7 +38,7 @@ namespace
   }
 
   void ReadFloat(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     float& value
   )
   {
@@ -138,7 +138,7 @@ namespace moho
    * archive order (float lanes + shader-name strings + ramp/cubemap paths).
    */
   void CWaterShaderProperties::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   ) const
   {
     const WaterShaderNumericState& state = mNumericState;
@@ -193,7 +193,7 @@ namespace moho
    */
   void CWaterShaderProperties::Load(
     const unsigned int version,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     (void)version;

@@ -7,8 +7,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/BadRefCast.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/reflection/BadRefCast.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaClassBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -39,13 +39,13 @@ namespace
    * `BadRefCast` on mismatch.
    */
   [[nodiscard]] moho::CPrefetchSet* TryUpcastCPrefetchSetOrThrow(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, moho::CPrefetchSet::StaticGetClass());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, moho::CPrefetchSet::StaticGetClass());
     auto* const prefetchSet = static_cast<moho::CPrefetchSet*>(upcast.mObj);
     if (!prefetchSet) {
-      throw gpg::BadRefCast("type error");
+      throw scfa::BadRefCast("type error");
     }
     return prefetchSet;
   }
@@ -65,14 +65,14 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CPrefetchSet::sType = nullptr;
+  scfa::RType* CPrefetchSet::sType = nullptr;
   CScrLuaMetatableFactory<CPrefetchSet> CScrLuaMetatableFactory<CPrefetchSet>::sInstance{};
 
-  gpg::RType* CPrefetchSet::StaticGetClass()
+  scfa::RType* CPrefetchSet::StaticGetClass()
   {
     EnsurePrefetchSetTypeRegistration();
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CPrefetchSet));
+      sType = scfa::LookupRType(typeid(CPrefetchSet));
     }
     return sType;
   }
@@ -89,7 +89,7 @@ namespace moho
       LuaPlus::LuaObject& kindKeyObject = kindIterator.GetKey();
       const char* const prefetchKind = kindKeyObject.GetString();
 
-      gpg::RType* const prefetchType = RES_FindPrefetchType(prefetchKind);
+      scfa::RType* const prefetchType = RES_FindPrefetchType(prefetchKind);
       if (!prefetchType) {
         if (state) {
           LuaPlus::LuaState::Error(
@@ -145,7 +145,7 @@ namespace moho
 
     LuaPlus::LuaObject metatable = CScrLuaMetatableFactory<CPrefetchSet>::Instance().Get(state);
 
-    gpg::RType* const type = CPrefetchSet::StaticGetClass();
+    scfa::RType* const type = CPrefetchSet::StaticGetClass();
     if (!type) {
       return out;
     }
@@ -176,7 +176,7 @@ namespace moho
       return nullptr;
     }
 
-    const gpg::RRef userDataRef = moho::SCR_UserDataRef(payload);
+    const scfa::RRef userDataRef = moho::SCR_UserDataRef(payload);
     return TryUpcastCPrefetchSetOrThrow(userDataRef);
   }
 
@@ -244,7 +244,7 @@ namespace moho
     LuaPlus::LuaObject tableArg(LuaPlus::LuaStackObject(state, 2));
     LuaPlus::LuaObject selfArg(LuaPlus::LuaStackObject(state, 1));
     CPrefetchSet* const prefetchSet = func_GetCObj_CPrefetchSet(selfArg);
-    GPG_ASSERT(prefetchSet != nullptr);
+    SCFA_ASSERT(prefetchSet != nullptr);
     if (!prefetchSet) {
       return 0;
     }
@@ -294,7 +294,7 @@ namespace moho
 
     LuaPlus::LuaObject selfArg(LuaPlus::LuaStackObject(state, 1));
     CPrefetchSet* const prefetchSet = func_GetCObj_CPrefetchSet(selfArg);
-    GPG_ASSERT(prefetchSet != nullptr);
+    SCFA_ASSERT(prefetchSet != nullptr);
     if (!prefetchSet) {
       return 0;
     }

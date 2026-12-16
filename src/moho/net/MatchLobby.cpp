@@ -24,9 +24,9 @@
 #include "CNetNullConnector.h"
 #include "CNetUDPConnection.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "INetDatagramSocket.h"
 #include "INetNATTraversalProviderWeakPtrReflection.h"
@@ -210,7 +210,7 @@ namespace
     const Clock::time_point now = Clock::now();
     if (now - sWindowStart >= kWindow) {
       if (sSuppressedLines != 0) {
-        gpg::Warnf("LOBBY: %d more dropped-message lines suppressed.", sSuppressedLines);
+        scfa::Warnf("LOBBY: %d more dropped-message lines suppressed.", sSuppressedLines);
       }
       sWindowStart = now;
       sLinesInWindow = 0;
@@ -225,9 +225,9 @@ namespace
 
     va_list va;
     va_start(va, fmt);
-    const fa::string line = gpg::STR_Va(fmt, va);
+    const fa::string line = scfa::STR_Va(fmt, va);
     va_end(va);
-    gpg::Warnf("%s", line.c_str());
+    scfa::Warnf("%s", line.c_str());
   }
 } // namespace
 
@@ -275,17 +275,17 @@ namespace
 /**
  * Returns cached reflection type for `CMatchLobby`.
  */
-gpg::RType* CMatchLobby::GetClass() const
+scfa::RType* CMatchLobby::GetClass() const
 {
-  return gpg::RTypeOf<moho::CMatchLobby>();
+  return scfa::RTypeOf<moho::CMatchLobby>();
 }
 
 /**
  * Returns reflection reference `{this, GetClass()}`.
  */
-gpg::RRef CMatchLobby::GetDerivedObjectRef()
+scfa::RRef CMatchLobby::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 namespace
@@ -322,7 +322,7 @@ CMatchLobby::CMatchLobby(
   INetConnector* const connectorArg,
   const int32_t maxConnectionsArg,
   const bool hasNAT,
-  const gpg::StrArg playerName,
+  const scfa::StrArg playerName,
   const int32_t localUidArg
 )
   : CScriptObject(clazz, LuaPlus::LuaObject{}, LuaPlus::LuaObject{}, LuaPlus::LuaObject{})
@@ -333,16 +333,16 @@ CMatchLobby::CMatchLobby(
   , mPeerFeatures(std::make_unique<CMatchLobbyPeerFeatures>(*this))
 {
   if (localUidArg != -1) {
-    gpg::Logf("LOBBY: starting with local uid of %d [%s]", localUidArg, playerName);
+    scfa::Logf("LOBBY: starting with local uid of %d [%s]", localUidArg, playerName);
   }
 
-  const gpg::StrArg requestedPlayerName = playerName ? playerName : "";
+  const scfa::StrArg requestedPlayerName = playerName ? playerName : "";
   this->playerName = MakeValidPlayerName(fa::string(requestedPlayerName), localUidArg);
 
   event = CreateEventW(nullptr, TRUE, FALSE, nullptr);
   if (event == nullptr) {
     const fa::string errorText = WIN_GetLastError();
-    throw std::runtime_error(gpg::STR_Printf("CreateEvent() call failed: %s", errorText.c_str()).c_str());
+    throw std::runtime_error(scfa::STR_Printf("CreateEvent() call failed: %s", errorText.c_str()).c_str());
   }
 
   this->connector->SelectEvent(event);
@@ -528,7 +528,7 @@ void CMatchLobby::OnDatagram(
     return;
   }
 
-  gpg::Logf("LOBBY: received discovery request from %s:%d", hostName.c_str(), static_cast<unsigned>(port));
+  scfa::Logf("LOBBY: received discovery request from %s:%d", hostName.c_str(), static_cast<unsigned>(port));
 
   LuaPlus::LuaObject cfg;
   RunScriptObj(cfg, "GameConfigRequested");
@@ -546,7 +546,7 @@ void CMatchLobby::OnDatagram(
   if (cfg.ToByteStream(s)) {
     sock->Send(&reply, address, port);
   } else {
-    gpg::Warnf("Error serializing lua game config.");
+    scfa::Warnf("Error serializing lua game config.");
   }
 }
 
@@ -556,7 +556,7 @@ void CMatchLobby::OnJoin(
 )
 {
   CMessageStream stream{message};
-  const gpg::BinaryReader br{&stream};
+  const scfa::BinaryReader br{&stream};
 
   fa::string joiningName;
   br.ReadString(&joiningName);
@@ -580,7 +580,7 @@ void CMatchLobby::OnJoin(
   }
 
   const auto fromStr = connection->ToString();
-  gpg::Logf("LOBBY: Got join (name=\"%s\", uid=%u) from %s", joiningName.c_str(), requestedUid, fromStr.c_str());
+  scfa::Logf("LOBBY: Got join (name=\"%s\", uid=%u) from %s", joiningName.c_str(), requestedUid, fromStr.c_str());
 
   bool canAccept = true;
   // host
@@ -616,7 +616,7 @@ void CMatchLobby::OnJoin(
 
   if (player->uid == -1) {
     player->uid = mNextId++;
-    gpg::Logf("LOBBY: assigning uid %d", player->uid);
+    scfa::Logf("LOBBY: assigning uid %d", player->uid);
   }
 
   CMessage accept(EMatchLobbyMsg::LOBMSG_Welcome);
@@ -655,7 +655,7 @@ void CMatchLobby::OnRejected(
 )
 {
   CMessageStream s(message, CMessageStream::Access::kReadOnly);
-  const gpg::BinaryReader br{&s};
+  const scfa::BinaryReader br{&s};
   fa::string reason;
   br.ReadString(&reason);
 
@@ -681,7 +681,7 @@ void CMatchLobby::OnWelcome(
   if (connection == peerConnection) {
     // If this is a host.
     CMessageStream s(message, CMessageStream::Access::kReadOnly);
-    const gpg::BinaryReader br{&s};
+    const scfa::BinaryReader br{&s};
 
     fa::string hostDisplayName; // v20
     int32_t hostUid = 0;        // v17 (read as 4 bytes)
@@ -701,19 +701,19 @@ void CMatchLobby::OnWelcome(
     if (peer->uid == -1) {
       peer->uid = hostUid;
       peer->playerName = hostDisplayName;
-      gpg::Logf("LOBBY: welcomed by host \"%s\" (uid=%u)", hostDisplayName.c_str(), hostUid);
+      scfa::Logf("LOBBY: welcomed by host \"%s\" (uid=%u)", hostDisplayName.c_str(), hostUid);
     }
 
     // Adopt our own local UID if not set; otherwise warn on mismatch
     if (localUid == -1) {
       localUid = assignedUid;
-      gpg::Logf("LOBBY: assigned uid of %u by host", assignedUid);
+      scfa::Logf("LOBBY: assigned uid of %u by host", assignedUid);
     } else if (localUid != assignedUid) {
-      gpg::Logf("LOBBY: host thinks our uid is %u, but we think it is %u", assignedUid, localUid);
+      scfa::Logf("LOBBY: host thinks our uid is %u, but we think it is %u", assignedUid, localUid);
     }
 
     if (playerName != renameSelfTo) {
-      gpg::Logf("LOBBY: host renamed us to %s", renameSelfTo.c_str());
+      scfa::Logf("LOBBY: host renamed us to %s", renameSelfTo.c_str());
       playerName = renameSelfTo;
     }
 
@@ -750,7 +750,7 @@ void CMatchLobby::OnNewPeer(
   }
 
   CMessageStream s(message, CMessageStream::Access::kReadOnly);
-  const gpg::BinaryReader br{&s};
+  const scfa::BinaryReader br{&s};
 
   fa::string name{};
   std::uint32_t host{0}; // 4 bytes, as SPeer::SendInfoTo writes them, whatever this build's u_long is
@@ -778,11 +778,11 @@ void CMatchLobby::OnDeletePeer(
   }
 
   CMessageStream s(message, CMessageStream::Access::kReadOnly);
-  const gpg::BinaryReader br{&s};
+  const scfa::BinaryReader br{&s};
 
   int32_t uid{0};
   br.ReadExact(uid);
-  gpg::Logf("LOBBY: received LOBMSG_DeletePeer, uid=%d", uid);
+  scfa::Logf("LOBBY: received LOBMSG_DeletePeer, uid=%d", uid);
 
   // The host never deletes itself. Acting on it would free the host's peer
   // and schedule `peerConnection` for destruction while it stays our
@@ -812,7 +812,7 @@ void CMatchLobby::OnEstablishedPeers(
   peer->establishedUids.clear();
 
   CMessageStream s(message, CMessageStream::Access::kReadOnly);
-  const gpg::BinaryReader br{&s};
+  const scfa::BinaryReader br{&s};
 
   while (true) {
     int32_t uid = 0;
@@ -829,10 +829,10 @@ void CMatchLobby::OnEstablishedPeers(
       joined.append(", ", 2);
     }
 
-    joined.append(gpg::STR_Printf("%d", uid).c_str());
+    joined.append(scfa::STR_Printf("%d", uid).c_str());
   }
 
-  gpg::Logf("LOBBY: %s has established connections to: %s", peer->ToString().c_str(), joined.c_str());
+  scfa::Logf("LOBBY: %s has established connections to: %s", peer->ToString().c_str(), joined.c_str());
 
   LuaPlus::LuaObject obj;
   obj.AssignNewTable(mLuaObj.GetActiveState(), 0, 0);
@@ -858,7 +858,7 @@ void CMatchLobby::OnScriptData(
 )
 {
   CMessageStream s(message, CMessageStream::Access::kReadOnly);
-  const gpg::BinaryReader br{&s};
+  const scfa::BinaryReader br{&s};
 
   LuaPlus::LuaObject script;
   mLuaObj.SCR_FromByteStream(script, mLuaObj.m_state, &br);
@@ -937,7 +937,7 @@ void CMatchLobby::CheckFlowField(
     return;
   }
   const std::string text = FlowFieldMismatchText(mPeerFeatures->FlowField(), peer.playerName.c_str());
-  gpg::Logf("LOBBY: %s", text.c_str());
+  scfa::Logf("LOBBY: %s", text.c_str());
   if (peerConnection == nullptr) {
     // The host: the player can't play here. The reason is what their lobby shows them.
     const std::string reason = mPeerFeatures->FlowField()
@@ -965,7 +965,7 @@ void CMatchLobby::CheckSilentFlowFieldPeers()
       continue;
     }
     const std::string text = FlowFieldMismatchText(true, peer->playerName.c_str());
-    gpg::Logf("LOBBY: %s (announced nothing)", text.c_str());
+    scfa::Logf("LOBBY: %s (announced nothing)", text.c_str());
     if (peerConnection == nullptr) {
       KickPeer(peer, "This game uses experimental flow-field pathing; your game doesn't have it.");
     } else {
@@ -1013,7 +1013,7 @@ void CMatchLobby::OnConnectionFailed(
 {
   if (connection == peerConnection) {
     // If this is not a host.
-    gpg::Logf("LOBBY: connection to master failed -- giving up.");
+    scfa::Logf("LOBBY: connection to master failed -- giving up.");
     auto reason = "HostLeft";
     CallbackStr("ConnectionFailed", &reason);
     return;
@@ -1034,7 +1034,7 @@ void CMatchLobby::OnConnectionFailed(
   }
 
   const auto peerStr = peer->ToString();
-  gpg::Logf("LOBBY: connection to %s failed, retrying...", peerStr.c_str());
+  scfa::Logf("LOBBY: connection to %s failed, retrying...", peerStr.c_str());
 
   INetConnection* newConn = connector->Connect(peer->address, peer->port);
   peer->peerConnection = newConn;
@@ -1071,7 +1071,7 @@ void CMatchLobby::OnConnectionMade(
     return;
   }
 
-  gpg::Logf("LOBBY: connection to %s made, status=%s.", who.c_str(), peerStateStr.c_str());
+  scfa::Logf("LOBBY: connection to %s made, status=%s.", who.c_str(), peerStateStr.c_str());
 
   if (peer->state == ENetworkPlayerState::kConnecting) {
     peer->state = ENetworkPlayerState::kConnected;
@@ -1099,7 +1099,7 @@ void CMatchLobby::Reconnect(
 {
   if (connection == peerConnection) {
     // If this is not a host.
-    gpg::Logf("LOBBY: host disconnected.");
+    scfa::Logf("LOBBY: host disconnected.");
     auto reason = "HostLeft";
     CallbackStr("ConnectionFailed", &reason);
     return;
@@ -1111,7 +1111,7 @@ void CMatchLobby::Reconnect(
   case ENetworkPlayerState::kConnecting:
   case ENetworkPlayerState::kConnected: {
     const auto peerStr = peer->ToString();
-    gpg::Logf("LOBBY: connection to %s lost, retrying", peerStr.c_str());
+    scfa::Logf("LOBBY: connection to %s lost, retrying", peerStr.c_str());
     const auto newConn = connector->Connect(peer->address, peer->port);
     peer->peerConnection = newConn;
     newConn->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
@@ -1120,11 +1120,11 @@ void CMatchLobby::Reconnect(
     break;
   }
   case ENetworkPlayerState::kPending:
-    GPG_UNREACHABLE("unreachable")
+    SCFA_ASSERT_UNREACHABLE("unreachable")
     break;
   case ENetworkPlayerState::kWaitingJoin: {
     const auto peerStr = peer->ToString();
-    gpg::Logf("LOBBY: lost connection to %s, waiting for them to reconnect.", peerStr.c_str());
+    scfa::Logf("LOBBY: lost connection to %s, waiting for them to reconnect.", peerStr.c_str());
     peer->state = ENetworkPlayerState::kPending;
     const auto newConn = connector->Accept(peer->address, peer->port);
     peer->peerConnection = newConn;
@@ -1136,7 +1136,7 @@ void CMatchLobby::Reconnect(
     peersDirty = true;
     const auto peerStr = peer->ToString();
     if (peerConnection != nullptr || !mHasNAT) {
-      gpg::Logf("LOBBY: lost connection to %s, waiting for them to reconnect.", peerStr.c_str());
+      scfa::Logf("LOBBY: lost connection to %s, waiting for them to reconnect.", peerStr.c_str());
 
       LuaPlus::LuaState* l = mLuaObj.GetActiveState();
       const fa::string locMsg = Loc(l, "<LOC Engine0003>Lost connection to %s.");
@@ -1155,7 +1155,7 @@ void CMatchLobby::Reconnect(
       newConn->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
       connection->ScheduleDestroy();
     } else {
-      gpg::Logf("LOBBY: lost connection to %s, ejecting 'em.", peerStr.c_str());
+      scfa::Logf("LOBBY: lost connection to %s, ejecting 'em.", peerStr.c_str());
 
       LuaPlus::LuaState* l = mLuaObj.GetActiveState();
       const fa::string locMsg = Loc(l, "<LOC Engine0002>%s disconnected.");
@@ -1169,7 +1169,7 @@ void CMatchLobby::Reconnect(
     break;
   }
   default:
-    GPG_UNREACHABLE("unreachable")
+    SCFA_ASSERT_UNREACHABLE("unreachable")
     break;
   }
 }
@@ -1247,8 +1247,8 @@ fa::string CMatchLobby::MakeValidPlayerName(
       break;
     }
 
-    if (gpg::STR_CompareNoCase(playerName.c_str(), joiningName.c_str()) == 0) {
-      fa::string num = gpg::STR_Printf("%d", suffix++);
+    if (scfa::STR_CompareNoCase(playerName.c_str(), joiningName.c_str()) == 0) {
+      fa::string num = scfa::STR_Printf("%d", suffix++);
       const std::size_t keep = (num.size() < maxLen) ? (maxLen - num.size()) : 0;
       joiningName = desired.substr(0, keep) + num;
       continue;
@@ -1260,8 +1260,8 @@ fa::string CMatchLobby::MakeValidPlayerName(
         continue;
       }
 
-      if (gpg::STR_CompareNoCase(it->playerName.c_str(), joiningName.c_str()) == 0) {
-        fa::string num = gpg::STR_Printf("%d", suffix++);
+      if (scfa::STR_CompareNoCase(it->playerName.c_str(), joiningName.c_str()) == 0) {
+        fa::string num = scfa::STR_Printf("%d", suffix++);
         const std::size_t keep = (num.size() < maxLen) ? (maxLen - num.size()) : 0;
         joiningName = desired.substr(0, keep) + num;
         conflict = true;
@@ -1344,8 +1344,8 @@ std::weak_ptr<moho::INetNATTraversalProvider>* moho::func_GetCObj_NatTraversalPr
     valueObject = valueObject.GetByName("_c_object");
   }
 
-  const gpg::RRef userDataRef = moho::SCR_UserDataRef(valueObject);
-  const gpg::RRef upcastRef = gpg::REF_UpcastPtr(userDataRef, gpg::ResolveWeakPtrINetNATTraversalProviderType());
+  const scfa::RRef userDataRef = moho::SCR_UserDataRef(valueObject);
+  const scfa::RRef upcastRef = scfa::REF_UpcastPtr(userDataRef, scfa::ResolveWeakPtrINetNATTraversalProviderType());
   auto* const providerSlot = static_cast<std::weak_ptr<INetNATTraversalProvider>*>(upcastRef.mObj);
   if (providerSlot == nullptr) {
     throw std::bad_cast{};
@@ -1443,7 +1443,7 @@ int moho::cfunc_InternalCreateLobbyL(
 
   const fa::string protocolName = NET_GetProtocolName(protocol);
   const u_short gamePort = connector->GetLocalPort();
-  gpg::Logf("LOBBY: Game port %d[%s] opened.", gamePort, protocolName.c_str());
+  scfa::Logf("LOBBY: Game port %d[%s] opened.", gamePort, protocolName.c_str());
 
   CMatchLobby* const lobby = new CMatchLobby(clazz, connector, maxConnections, noNatTraversalProvider, playerName, uid);
 #if SCFA_SERVER_MODE
@@ -2486,7 +2486,7 @@ int moho::cfunc_ValidateIPAddressL(
   u_short port = 0;
   if (NET_GetAddrInfo(ipAddressText, 0, false, address, port)) {
     const fa::string host = NET_GetDottedOctetFromUInt32(address);
-    const fa::string hostAndPort = gpg::STR_Printf("%s:%d", host.c_str(), static_cast<int>(port));
+    const fa::string hostAndPort = scfa::STR_Printf("%s:%d", host.c_str(), static_cast<int>(port));
     lua_pushstring(state->m_state, hostAndPort.c_str());
     (void)lua_gettop(state->m_state);
   } else {
@@ -2525,7 +2525,7 @@ moho::CScrLuaInitForm* moho::func_ValidateIPAddress_LuaFuncDef()
 }
 
 void CMatchLobby::Msg(
-  gpg::StrArg msg
+  scfa::StrArg msg
 )
 {
   CallbackStr("SystemMessage", &msg);
@@ -2538,7 +2538,7 @@ void CMatchLobby::Msgf(
 {
   va_list va;
   va_start(va, fmt);
-  const fa::string msg = gpg::STR_Va(fmt, va);
+  const fa::string msg = scfa::STR_Va(fmt, va);
   va_end(va);
 
   const char* str = msg.c_str();
@@ -2579,13 +2579,13 @@ void CMatchLobby::ConnectToPeer(
 {
   for (SPeer* it : peers.owners()) {
     if (it->uid == uid) {
-      const fa::string msg = gpg::STR_Printf("Attempting to redundently add peer uid=%d", uid);
+      const fa::string msg = scfa::STR_Printf("Attempting to redundently add peer uid=%d", uid);
       throw std::runtime_error(msg.c_str());
     }
   }
 
   if (uid == localUid) {
-    const fa::string msg = gpg::STR_Printf("Attempting to add peer uid=%d, but that is us.", uid);
+    const fa::string msg = scfa::STR_Printf("Attempting to add peer uid=%d, but that is us.", uid);
     throw std::runtime_error(msg.c_str());
   }
 
@@ -2611,7 +2611,7 @@ void CMatchLobby::ConnectToPeer(
   peers.push_back(peer);
 
   const auto connStr = peer->ToString();
-  gpg::Logf("LOBBY: Adding peer %s", connStr.c_str());
+  scfa::Logf("LOBBY: Adding peer %s", connStr.c_str());
 
   LuaPlus::LuaState* l = mLuaObj.GetActiveState();
   const fa::string locMsg = Loc(l, "<LOC Engine0005>Connecting to %s...");
@@ -2623,7 +2623,7 @@ void CMatchLobby::DisconnectFromPeer(
 )
 {
   if (localUid == uid) {
-    gpg::Logf("LOBBY: we've been ejected.");
+    scfa::Logf("LOBBY: we've been ejected.");
     ProcessEjected();
     return;
   }
@@ -2634,7 +2634,7 @@ void CMatchLobby::DisconnectFromPeer(
     return;
   }
 
-  gpg::Logf("LOBBY: deleting unknown peer uid %d.", uid);
+  scfa::Logf("LOBBY: deleting unknown peer uid %d.", uid);
 }
 
 /**
@@ -2712,7 +2712,7 @@ void CMatchLobby::PullTask()
       );
     } else {
       INetConnection* acceptedConnection = connector->Accept(address, port);
-      gpg::Logf("LOBBY: lan game connection from %s.", acceptedConnection->ToString().c_str());
+      scfa::Logf("LOBBY: lan game connection from %s.", acceptedConnection->ToString().c_str());
       acceptedConnection->PushReceiver(MSGTYPE_MatchLobbyBase, MSGTYPE_MatchLobbyEnd, this);
 
       SPeer* peer = new SPeer(fa::string{}, -1, address, port, acceptedConnection, ENetworkPlayerState::kPending);
@@ -2763,19 +2763,19 @@ void CMatchLobby::HostGame()
     mSocket = sock;
 
     if (mSocket != nullptr) {
-      gpg::Logf("LOBBY: Listening for discovery requests on port %d", 15000);
+      scfa::Logf("LOBBY: Listening for discovery requests on port %d", 15000);
       WIN_GetWaitHandleSet()->AddHandle(mSocket->CreateEvent());
     } else {
-      gpg::Logf("LOBBY: Creating discovery listener failed -- someone else must be hosting a game on this machine.");
+      scfa::Logf("LOBBY: Creating discovery listener failed -- someone else must be hosting a game on this machine.");
     }
   }
 
   if (localUid == -1) {
     localUid = mNextId++;
-    gpg::Logf("LOBBY: assigning ourselves the uid of %d", localUid);
+    scfa::Logf("LOBBY: assigning ourselves the uid of %d", localUid);
   }
 
-  hostedTime = gpg::time::GetSystemTimer().ElapsedCycles();
+  hostedTime = scfa::time::GetSystemTimer().ElapsedCycles();
   RunScript("Hosting");
 }
 
@@ -2802,7 +2802,7 @@ void CMatchLobby::JoinGame(
     fa::string(remPlayerName), remPlayerUid, remoteAddress, remotePort, peerConnection, ENetworkPlayerState::kConnecting
   );
   peer->ListLinkBefore(&peers);
-  gpg::Logf("LOBBY: Connecting to host %s", peer->ToString().c_str());
+  scfa::Logf("LOBBY: Connecting to host %s", peer->ToString().c_str());
   LuaPlus::LuaState* l = mLuaObj.GetActiveState();
   const fa::string locMsg = Loc(l, "<LOC Engine0001>Connecting to game host...");
   Msg(locMsg.c_str());
@@ -2921,7 +2921,7 @@ void CMatchLobby::LaunchGame(
   // same choice, so a game with players who differ doesn't start. A game with it on says so in its options,
   // which the launch (and the replay's header) carries to every sim that plays it (`SCFA_BeginSession`).
   if (std::string reason; !FlowFieldLaunchAllowed(reason)) {
-    gpg::Logf("LOBBY: launch refused: %s", reason.c_str());
+    scfa::Logf("LOBBY: launch refused: %s", reason.c_str());
     Msg(reason.c_str());
     const char* reasonText = reason.c_str();
     CallbackStr("LaunchFailed", &reasonText);
@@ -2957,9 +2957,9 @@ void CMatchLobby::LaunchGame(
       (void)scfa::remote::SendServerLaunchRequest(
         std::span<const std::uint8_t>(bytes + kHeaderBytes, size - kHeaderBytes)
       );
-      gpg::Logf("LOBBY: launch sent to the server (%u bytes).", static_cast<unsigned>(size - kHeaderBytes));
+      scfa::Logf("LOBBY: launch sent to the server (%u bytes).", static_cast<unsigned>(size - kHeaderBytes));
     } else {
-      gpg::Logf("LOBBY: the host launched; the server starts the match.");
+      scfa::Logf("LOBBY: the host launched; the server starts the match.");
     }
     return;
   }
@@ -3001,7 +3001,7 @@ void CMatchLobby::LaunchGame(
     const char* const scenarioText = scenarioObject.IsString() ? scenarioObject.GetString() : nullptr;
     const std::string scenario = scenarioText != nullptr ? scenarioText : "";
     const std::string text = LaunchFailureText(build.failure, scenario, false); // keys stay keys for FAF's Lua
-    gpg::Logf(
+    scfa::Logf(
       "LOBBY: launch failed: %s (map %s)",
       LaunchFailureText(build.failure, scenario, true).c_str(),
       scenario.empty() ? "-" : scenario.c_str()
@@ -3079,12 +3079,12 @@ void CMatchLobby::LaunchGame(
  */
 void CMatchLobby::DebugDump()
 {
-  gpg::Logf("Peers:");
+  scfa::Logf("Peers:");
   for (SPeer* peer : peers.owners()) {
     fa::string peerState;
     ENetworkPlayerStateToStr(peer->state, peerState);
     const fa::string peerLabel = peer->ToString();
-    gpg::Logf("  %p: %s: %s", static_cast<const void*>(peer), peerLabel.c_str(), peerState.c_str());
+    scfa::Logf("  %p: %s: %s", static_cast<const void*>(peer), peerLabel.c_str(), peerState.c_str());
   }
 
   connector->Debug();
@@ -3145,7 +3145,7 @@ uint32_t CMatchLobby::AssignCommandSource(
 
   if (peer == nullptr) {
     // Binary path assumes ownership uid resolves to an existing SPeer.
-    GPG_UNREACHABLE("unreachable")
+    SCFA_ASSERT_UNREACHABLE("unreachable")
     return kInvalidCommandSourceId;
   }
 

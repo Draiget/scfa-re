@@ -117,7 +117,7 @@ int lua_getn(lua_State* L, int index);
 #define LUA_NOREF (-2)
 #define LUA_REFNIL (-1)
 
-namespace gpg
+namespace scfa
 {
   class Stream;
   class BinaryReader;
@@ -127,7 +127,7 @@ namespace gpg
   class ReadArchive;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
 struct global_State;
 union GCObject;
@@ -361,13 +361,13 @@ namespace LuaPlus
      * Serializes one tagged Lua value lane into write-archive format,
      * including named-object indirection and type-specific payload dispatch.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Deserializes one tagged Lua value lane from read-archive format,
      * including named-object lookup and type-specific payload dispatch.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
   };
 
   /// The 32 bits `luaH_mainposition` hashes for a pointer key.

@@ -10,11 +10,11 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CBuildTaskHelper.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,13 +31,13 @@ namespace moho
      * Deserializes upgrade-task runtime state (base command-task lane, target
      * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes upgrade-task runtime state (base command-task lane, target
      * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Initializes detached upgrade-task storage with empty build-helper/focus

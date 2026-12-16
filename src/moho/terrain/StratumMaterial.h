@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 #include "moho/math/Vector2.h"
 

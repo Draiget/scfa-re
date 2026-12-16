@@ -8,7 +8,7 @@
 
 #include "platform/posix/win32/Windows.h"
 #include "platform/posix/win32/io.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "platform/posix/NativePath.h"
 
 #include <algorithm>
@@ -3579,7 +3579,7 @@ std::intptr_t _findfirst64(
   // NTFS keeps a directory's names in upper-cased order, which is the order FindNextFile
   // and so the CRT report them in (plan WPL.15: the engine's one comparison for it).
   std::sort(search->matches.begin(), search->matches.end(), [](const __finddata64_t& a, const __finddata64_t& b) {
-    return gpg::STR_FileNameOrderLess(a.name, b.name);
+    return scfa::STR_FileNameOrderLess(a.name, b.name);
   });
 
   *data = search->matches[0];

@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// gpg/gal/effects/EffectRuntime.h: the effect objects of the Direct3D 12 and Vulkan backends, up to
+// scfa/gal/effects/EffectRuntime.h: the effect objects of the Direct3D 12 and Vulkan backends, up to
 // the point where a pass needs the device (BeginTechnique asks the device; compiling is in
 // ShaderCompilerTests.cpp). The program is built from the shared kDrawEffect; what each call must
 // do is what the gal interfaces document: names resolve to parameters, samplers or an error, the
@@ -20,15 +20,15 @@
 
 #include "GalTestSupport.h"
 #include <memory>
-#include "gpg/gal/DrawStatistics.h"
-#include "gpg/gal/EffectContext.hpp"
-#include "gpg/gal/Error.hpp"
-#include "gpg/gal/Matrix.h"
-#include "gpg/gal/effects/EffectRuntime.h"
+#include "scfa/gal/DrawStatistics.h"
+#include "scfa/gal/EffectContext.hpp"
+#include "scfa/gal/Error.hpp"
+#include "scfa/gal/Matrix.h"
+#include "scfa/gal/effects/EffectRuntime.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 
-using namespace gpg::gal;
+using namespace scfa::gal;
 using scfa_gal_tests::FloatAt;
 using scfa_gal_tests::IntAt;
 

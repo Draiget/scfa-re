@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RTrailBlueprintTypeInfo : public gpg::RType
+  class RTrailBlueprintTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -28,9 +28,9 @@ namespace moho
     /**
      * Registers `REffectBlueprint` as this type's reflected base at offset 0.
      */
-    static void AddBase_REffectBlueprint(gpg::RType* typeInfo);
+    static void AddBase_REffectBlueprint(scfa::RType* typeInfo);
 
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**

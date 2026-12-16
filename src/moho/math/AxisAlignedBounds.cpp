@@ -5,7 +5,7 @@
 
 #include "moho/math/GeomQueries.h"
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 
 // Engine helpers around moho::math::AxisAlignedBox3f.
 namespace moho
@@ -33,7 +33,7 @@ namespace moho
   template <>
   const moho::math::AxisAlignedBox3f& Empty<moho::math::AxisAlignedBox3f>()
   {
-    static const float kPositiveInfinity = gpg::pInf;
+    static const float kPositiveInfinity = scfa::pInf;
     static const moho::math::AxisAlignedBox3f kEmpty{
       moho::math::Vector3f{kPositiveInfinity, kPositiveInfinity, kPositiveInfinity},
       moho::math::Vector3f{-kPositiveInfinity, -kPositiveInfinity, -kPositiveInfinity},

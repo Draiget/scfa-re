@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/misc/ScrFileCtrl.h"
 #include "moho/misc/StartupHelpers.h"
 
@@ -206,7 +206,7 @@ bool moho::ScrSourceCtrl::SetCursorLine(
   ClearCursor();
 
   const fa::vector<ScrFileCtrl*>::iterator page =
-    std::find_if(mPages.begin(), mPages.end(), ScrFileCtrlHasPath(gpg::STR_ToLower(fileName.c_str())));
+    std::find_if(mPages.begin(), mPages.end(), ScrFileCtrlHasPath(scfa::STR_ToLower(fileName.c_str())));
   if (page == mPages.end()) {
     return false;
   }

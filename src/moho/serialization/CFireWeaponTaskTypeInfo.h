@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
    */
   void register_CFireWeaponTaskTypeInfo();
 
-  class CFireWeaponTaskTypeInfo final : public gpg::RType
+  class CFireWeaponTaskTypeInfo final : public scfa::RType
   {
   public:
     CFireWeaponTaskTypeInfo();
@@ -27,17 +27,17 @@ namespace moho
     /**
      * Adds `CTask` as the reflected base type for `CFireWeaponTask`.
      */
-    static void __stdcall AddBase_CTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CTask(scfa::RType* typeInfo);
 
     /**
      * Allocates and default-constructs one reflected `CFireWeaponTask`.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one reflected `CFireWeaponTask` in caller-provided storage.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one reflected `CFireWeaponTask` allocation.

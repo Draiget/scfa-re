@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/math/Box3.h"
 
@@ -19,7 +19,7 @@ namespace moho
   /**
    * Owns reflected metadata for `CColPrimitive<moho::math::Box3<float>>`.
    */
-  class DColPrimBoxTypeInfo final : public gpg::RType
+  class DColPrimBoxTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -45,7 +45,7 @@ namespace moho
     /**
      * Registers `CColPrimitiveBase` as this type's reflected base at offset 0.
      */
-    static void AddBase_CColPrimitiveBase(gpg::RType* typeInfo);
+    static void AddBase_CColPrimitiveBase(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(DColPrimBoxTypeInfo) == 0x64, "DColPrimBoxTypeInfo size must be 0x64");
@@ -55,7 +55,7 @@ namespace moho
    */
   void register_DColPrimBoxTypeInfo();
 
-  class Box3fTypeInfo final : public gpg::RType
+  class Box3fTypeInfo final : public scfa::RType
   {
   public:
     /**

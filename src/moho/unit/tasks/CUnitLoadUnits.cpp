@@ -11,10 +11,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/algorithms/Sort.h"
 #include "moho/ai/CAiBrain.h"
 #include "moho/ai/IAiNavigator.h"
@@ -31,14 +31,14 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/misc/DiagnosticBudget.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace moho
 {
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -74,9 +74,9 @@ namespace
   ) noexcept
   {
     const moho::Unit* const unit = entry.GetUnit();
-    GPG_ASSERT(unit != nullptr);
+    SCFA_ASSERT(unit != nullptr);
     const moho::RUnitBlueprint* const blueprint = unit != nullptr ? unit->GetBlueprint() : nullptr;
-    GPG_ASSERT(blueprint != nullptr);
+    SCFA_ASSERT(blueprint != nullptr);
     if (blueprint == nullptr) {
       return 0.0f;
     }
@@ -138,7 +138,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitLoadUnits::sType = nullptr;
+  scfa::RType* CUnitLoadUnits::sType = nullptr;
 
   /**
    * Initializes one detached load-units task lane with empty pickup queue,
@@ -359,11 +359,11 @@ namespace moho
         mPickupCenter.y *= invCount;
         mPickupCenter.z *= invCount;
 
-        gpg::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
+        scfa::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
         const bool useWholeMap = (mUnit->ArmyRef != nullptr) && mUnit->ArmyRef->UseWholeMap();
         (void)PrepareMove(0, mUnit, &mPickupCenter, &moveSkirt, useWholeMap);
 
-        gpg::Rect2i reservationRect{};
+        scfa::Rect2i reservationRect{};
         const SCoordsVec2 pickupCenterXZ{mPickupCenter.x, mPickupCenter.z};
         (void)COORDS_ToGridRect(&reservationRect, pickupCenterXZ, mUnit->GetFootprint());
         mUnit->ReserveOgridRect(reservationRect);
@@ -422,7 +422,7 @@ namespace moho
     if (mIsTeleporter) {
       const moho::math::Vector3f teleportDestination = transport->TransportGetTeleportDest();
       if (teleportDestination.x == 0.0f && teleportDestination.y == 0.0f && teleportDestination.z == 0.0f) {
-        gpg::Logf("No teleport destination set for this teleporter. Cancelling teleportation task.");
+        scfa::Logf("No teleport destination set for this teleporter. Cancelling teleportation task.");
         return -1;
       }
     }
@@ -597,18 +597,18 @@ namespace moho
    * center, counters, and transport mode flags from archive storage.
    */
   void CUnitLoadUnits::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
-    archive->Read(gpg::RTypeOf<fa::vector<moho::SPickUpInfo>>(), &mPickupQueue, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mRequestedUnits, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPickupCenter, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<fa::vector<moho::SPickUpInfo>>(), &mPickupQueue, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mRequestedUnits, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mPickupCenter, ownerRef);
     archive->ReadInt(&mReadyUnitCount);
     archive->ReadInt(&mLoadedUnitCount);
     archive->ReadInt(&mProcessingTicks);
@@ -622,18 +622,18 @@ namespace moho
    * center, counters, and transport mode flags into archive storage.
    */
   void CUnitLoadUnits::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
-    archive->Write(gpg::RTypeOf<fa::vector<moho::SPickUpInfo>>(), &mPickupQueue, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mRequestedUnits, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mPickupCenter, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<fa::vector<moho::SPickUpInfo>>(), &mPickupQueue, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mRequestedUnits, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mPickupCenter, ownerRef);
     archive->WriteInt(mReadyUnitCount);
     archive->WriteInt(mLoadedUnitCount);
     archive->WriteInt(mProcessingTicks);
@@ -645,7 +645,7 @@ namespace moho
 
 namespace moho
 {
-  struct CUnitLoadUnitsSerializer : gpg::SerSaveLoadHelper<CUnitLoadUnits>
+  struct CUnitLoadUnitsSerializer : scfa::SerSaveLoadHelper<CUnitLoadUnits>
   {};
 } // namespace moho
 

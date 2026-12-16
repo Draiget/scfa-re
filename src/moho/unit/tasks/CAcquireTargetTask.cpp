@@ -8,10 +8,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/math/X87Math.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
@@ -27,8 +27,8 @@
 #include "moho/command/SSTITarget.h"
 #include "moho/task/ETaskStatus.h"
 #include "moho/unit/core/EFireStateTypeInfo.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -36,80 +36,80 @@ namespace
 {
 
   template <class T>
-  [[nodiscard]] gpg::RRef MakeTrackedRef(
+  [[nodiscard]] scfa::RRef MakeTrackedRef(
     T* object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::RTypeOf<T>();
+    out.mType = scfa::RTypeOf<T>();
     if (!object) {
       return out;
     }
 
-    gpg::RType* dynamicType = out.mType;
+    scfa::RType* dynamicType = out.mType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*object));
+      dynamicType = scfa::LookupRType(typeid(*object));
     } catch (...) {
       dynamicType = out.mType;
     }
 
     int32_t baseOffset = 0;
     const bool isDerived = dynamicType->IsDerivedFrom(out.mType, &baseOffset);
-    GPG_ASSERT(isDerived);
+    SCFA_ASSERT(isDerived);
     if (!isDerived) {
       out.mObj = object;
       out.mType = dynamicType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(object, baseOffset);
+    out.mObj = scfa::CompleteObject(object, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
   template <class T>
   [[nodiscard]] T* ReadTrackedPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RType* const expectedType = gpg::RTypeOf<T>();
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RType* const expectedType = scfa::RTypeOf<T>();
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (upcast.mObj) {
       return static_cast<T*>(upcast.mObj);
     }
 
     const char* const expectedName = expectedType ? expectedType->GetName() : "null";
     const char* const actualName = source.GetTypeName();
-    const fa::string errorMessage = gpg::STR_Printf(
+    const fa::string errorMessage = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "null",
       actualName ? actualName : "null"
     );
-    throw gpg::SerializationError(errorMessage.c_str());
+    throw scfa::SerializationError(errorMessage.c_str());
   }
 
   template <class T>
   void WriteTrackedPointer(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     T* pointer,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& ownerRef
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::RRef pointerRef = MakeTrackedRef(pointer);
-    gpg::WriteRawPointer(archive, pointerRef, state, ownerRef);
+    const scfa::RRef pointerRef = MakeTrackedRef(pointer);
+    scfa::WriteRawPointer(archive, pointerRef, state, ownerRef);
   }
 
   constexpr std::int32_t kAcquireTargetRetargetCooldownTicks = 30;
@@ -224,23 +224,23 @@ namespace moho
   // Both listener subobjects' `sType` lanes and their weak-link-clearing
   // constructors are `ManyToOneListener<TEvent>`'s own, in
   // moho/misc/ManyToOneBroadcaster.h, rather than two copies here.
-  gpg::RType* CAcquireTargetTask::sType = nullptr;
-  gpg::RType* CAcquireTargetTask::sPointerType = nullptr;
+  scfa::RType* CAcquireTargetTask::sType = nullptr;
+  scfa::RType* CAcquireTargetTask::sPointerType = nullptr;
 
   /**
    * Lazily resolves and caches reflected RTTI for `CAcquireTargetTask*`.
    */
-  gpg::RType* CAcquireTargetTask::GetPointerType()
+  scfa::RType* CAcquireTargetTask::GetPointerType()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CAcquireTargetTask));
+      sType = scfa::LookupRType(typeid(CAcquireTargetTask));
     }
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::preregister_CAcquireTargetTaskPointerTypeStartup();
+      cached = scfa::preregister_CAcquireTargetTaskPointerTypeStartup();
       if (!cached) {
-        cached = gpg::LookupRType(typeid(CAcquireTargetTask*));
+        cached = scfa::LookupRType(typeid(CAcquireTargetTask*));
       }
       sPointerType = cached;
     }
@@ -450,7 +450,7 @@ namespace moho
       const float effectiveMaxRadius =
         (instanceMaxRadius < 0.0f) ? mWeapon->mAttributes.mBlueprint->MaxRadius : instanceMaxRadius;
       if (effectiveMaxRadius <= 0.0f) {
-        gpg::Warnf(
+        scfa::Warnf(
           "%s's weapon %s has 0 max radius.",
           mUnit->GetBlueprint()->mBlueprintId.c_str(),
           mWeapon->mWeaponBlueprint->Label.c_str()
@@ -499,7 +499,7 @@ namespace moho
     // The reschedule value (waitStatus == v6 == intervalTicks + 1) doubles as the
     // blip staleness bound: a value of 1 would use the raw cached list, but since
     // v6 is always >= 2 - 1 (== intervalTicks).
-    gpg::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange;
+    scfa::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange;
     if (waitStatus == 1) {
       blipsInRange = &mUnit->mBlipsInRange;
     } else {
@@ -553,8 +553,8 @@ namespace moho
     const CAiTarget* const sourceTarget
   )
   {
-    GPG_ASSERT(outTarget != nullptr);
-    GPG_ASSERT(sourceTarget != nullptr);
+    SCFA_ASSERT(outTarget != nullptr);
+    SCFA_ASSERT(sourceTarget != nullptr);
     if (outTarget == nullptr || sourceTarget == nullptr) {
       return outTarget;
     }
@@ -668,9 +668,9 @@ namespace moho
    */
   void CAcquireTargetTask::HandleRetargetProbeOnListenerTick()
   {
-    GPG_ASSERT(mWeapon != nullptr);
-    GPG_ASSERT(mAttacker != nullptr);
-    GPG_ASSERT(mUnit != nullptr);
+    SCFA_ASSERT(mWeapon != nullptr);
+    SCFA_ASSERT(mAttacker != nullptr);
+    SCFA_ASSERT(mUnit != nullptr);
     if (mWeapon == nullptr || mAttacker == nullptr || mUnit == nullptr) {
       return;
     }
@@ -718,17 +718,17 @@ namespace moho
   }
 
   void CAcquireTargetTask::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int /*version*/,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RType* const baseTaskType = gpg::CachedLookup<CTask>(CTask::sType);
+    scfa::RType* const baseTaskType = scfa::CachedLookup<CTask>(CTask::sType);
     archive->Read(baseTaskType, this, ownerRef);
 
     mWeapon = ReadTrackedPointer<UnitWeapon>(archive, ownerRef);
@@ -742,22 +742,22 @@ namespace moho
   }
 
   void CAcquireTargetTask::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int /*version*/,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RType* const baseTaskType = gpg::CachedLookup<CTask>(CTask::sType);
+    scfa::RType* const baseTaskType = scfa::CachedLookup<CTask>(CTask::sType);
     archive->Write(baseTaskType, this, ownerRef);
 
-    WriteTrackedPointer(archive, mWeapon, gpg::TrackedPointerState::Unowned, ownerRef);
-    WriteTrackedPointer(archive, mAttacker, gpg::TrackedPointerState::Unowned, ownerRef);
-    WriteTrackedPointer(archive, mUnit, gpg::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(archive, mWeapon, scfa::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(archive, mAttacker, scfa::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(archive, mUnit, scfa::TrackedPointerState::Unowned, ownerRef);
 
     archive->WriteInt(mTargetCooldown);
     archive->WriteBool(mUpdateAttackerState != 0u);
@@ -808,7 +808,7 @@ namespace moho
 
 namespace moho
 {
-  struct CAcquireTargetTaskSerializer : gpg::SerSaveLoadHelper<CAcquireTargetTask>
+  struct CAcquireTargetTaskSerializer : scfa::SerSaveLoadHelper<CAcquireTargetTask>
   {};
 } // namespace moho
 

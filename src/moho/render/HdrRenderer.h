@@ -4,11 +4,11 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -79,14 +79,14 @@ namespace moho
     [[nodiscard]] bool IsSupported();
     [[nodiscard]] bool EnsureTargets(int width, int height);
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mMaskProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mClampProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mRecutProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
-    std::shared_ptr<gpg::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mMaskProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mClampProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mRecutProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mMaskAddProgram; // a later pass: strength added to red
+    std::shared_ptr<scfa::gal::GpuProgram> mMaskCutProgram; // a later pass: cut factors, red kept
     int mWidth = 0;
     int mHeight = 0;
     // Outside a view: the float frame and the float frame copy. Inside one: the head's own lock and the view's

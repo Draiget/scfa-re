@@ -9,7 +9,7 @@ namespace
 
   [[nodiscard]] bool ShouldTestPrepareMoveCellAgainstSkirt(
     const SOCellPos& candidateCell,
-    const gpg::Rect2f& skirtRect
+    const scfa::Rect2f& skirtRect
   ) noexcept
   {
     const float cellMinX = static_cast<float>(candidateCell.x);
@@ -27,7 +27,7 @@ namespace
     const ELayer moveLayer,
     const SOCellPos& cell,
     const moho::math::Vector3f& worldPos,
-    const gpg::Rect2f& skirtRect,
+    const scfa::Rect2f& skirtRect,
     const bool useWholeMap
   )
   {
@@ -181,7 +181,7 @@ int Unit::MotionTick()
     } else if (sim_SyncUnitDeltaCheck && !mEconomyEventListHead.empty()) {
       static std::uint32_t sMismatches = 0u;
       if (++sMismatches <= 50u) {
-        gpg::Warnf("ECONHINT mismatch: unit 0x%08x has economy events, hint says none", static_cast<unsigned>(id_));
+        scfa::Warnf("ECONHINT mismatch: unit 0x%08x has economy events, hint says none", static_cast<unsigned>(id_));
       }
       for (CEconomyEvent* const economyEvent : mEconomyEventListHead) {
         economyEvent->ProcessTick();
@@ -407,7 +407,7 @@ bool Unit::IsSameFormationLayerWith(
 bool Unit::PrepareMove(
   const int moveFlags,
   moho::math::Vector3f* const inOutPos,
-  gpg::Rect2f* const skirtRect,
+  scfa::Rect2f* const skirtRect,
   const bool useWholeMap
 )
 {
@@ -523,7 +523,7 @@ bool Unit::PrepareMove(
   }
 
   const moho::math::Vector3f unitPosition = GetPosition();
-  float bestDistanceSq = gpg::pInf;
+  float bestDistanceSq = scfa::pInf;
   moho::math::Vector3f bestCandidatePos = *inOutPos;
   for (const moho::math::Vector3f& candidateWorldPos : candidatePositions) {
     const float dx = candidateWorldPos.x - unitPosition.x;
@@ -548,7 +548,7 @@ bool Unit::PrepareMove(
  */
 bool Unit::PrepareMoveWithinReach(
   moho::math::Vector3f* const inOutPos,
-  const gpg::Rect2f& skirtRect,
+  const scfa::Rect2f& skirtRect,
   const float reach,
   const bool useWholeMap
 )
@@ -581,7 +581,7 @@ bool Unit::PrepareMoveWithinReach(
   const int outerRing = std::min(kMaxRing, static_cast<int>(limit) + 1);
   for (int ring = outerRing; ring >= 1; --ring) {
     bool found = false;
-    float bestDistanceSq = gpg::pInf;
+    float bestDistanceSq = scfa::pInf;
     moho::math::Vector3f bestPos{};
     for (int dx = -ring; dx <= ring; ++dx) {
       const int stepZ = (dx == -ring || dx == ring) ? 1 : (2 * ring);

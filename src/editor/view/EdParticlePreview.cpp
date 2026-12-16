@@ -9,7 +9,7 @@
 #include "moho/particles/SWorldTrail.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/resource/CParticleTexture.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 #include <algorithm>
 #include <cmath>
@@ -273,7 +273,7 @@ namespace scfa::editor
         moho::sWorldParticles.AddWorldParticle(particle, nullptr);
         // The first particle and every 1000th: a line in the log: what the renderer was given (test runs read it).
         if (mEmitted % 1000 == 0) {
-          gpg::Logf(
+          scfa::Logf(
             "editor: particle preview tick %d (age %.0f): at %.1f %.1f %.1f, born %+.2f, life %.1f, size %.2f-%.2f, "
             "dir %.3f %.3f %.3f, %s",
             now,

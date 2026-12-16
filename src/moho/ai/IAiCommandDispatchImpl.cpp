@@ -7,12 +7,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/CAiSiloBuildImpl.h"
@@ -66,68 +66,68 @@
 #include "moho/unit/tasks/CUnitUpgradeTask.h"
 #include "moho/unit/tasks/CUnitWaitForFerryTask.h"
 #include "moho/script/CUnitScriptTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
 namespace
 {
 
-  [[nodiscard]] gpg::RRef MakeDispatchObjectRef(
+  [[nodiscard]] scfa::RRef MakeDispatchObjectRef(
     IAiCommandDispatchImpl* const object
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
-    ref.mType = gpg::RTypeOf<IAiCommandDispatchImpl>();
+    ref.mType = scfa::RTypeOf<IAiCommandDispatchImpl>();
     return ref;
   }
 
   [[nodiscard]] CUnitCommandQueue* ReadCommandQueuePointer(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
     if (!archive) {
       return nullptr;
     }
 
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RType* const expectedType = gpg::RTypeOf<CUnitCommandQueue>();
+    scfa::RType* const expectedType = scfa::RTypeOf<CUnitCommandQueue>();
     if (!expectedType || !tracked.type) {
       return static_cast<CUnitCommandQueue*>(tracked.object);
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (upcast.mObj) {
       return static_cast<CUnitCommandQueue*>(upcast.mObj);
     }
 
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "CUnitCommandQueue",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(message.c_str());
+    throw scfa::SerializationError(message.c_str());
   }
 
-  [[nodiscard]] gpg::RRef MakeCommandQueueRef(
+  [[nodiscard]] scfa::RRef MakeCommandQueueRef(
     CUnitCommandQueue* const queue
   )
   {
-    gpg::RRef out{};
-    gpg::RType* const staticType = gpg::RTypeOf<CUnitCommandQueue>();
+    scfa::RRef out{};
+    scfa::RType* const staticType = scfa::RTypeOf<CUnitCommandQueue>();
     out.mObj = nullptr;
     out.mType = staticType;
     if (!queue || !staticType) {
@@ -135,9 +135,9 @@ namespace
       return out;
     }
 
-    gpg::RType* dynamicType = staticType;
+    scfa::RType* dynamicType = staticType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*queue));
+      dynamicType = scfa::LookupRType(typeid(*queue));
     } catch (...) {
       dynamicType = staticType;
     }
@@ -150,7 +150,7 @@ namespace
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(queue, baseOffset);
+    out.mObj = scfa::CompleteObject(queue, baseOffset);
     out.mType = dynamicType;
     return out;
   }
@@ -308,7 +308,7 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_BuildAssist: {
-      gpg::Logf("UNITCOMMAND_BuildAssist not implemented");
+      scfa::Logf("UNITCOMMAND_BuildAssist not implemented");
       return;
     }
 
@@ -707,7 +707,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* IAiCommandDispatchImpl::sType = nullptr;
+scfa::RType* IAiCommandDispatchImpl::sType = nullptr;
 
 /**
  * Allocates one command-dispatch implementation lane for `unit`, then runs the startup built-task child allocation lane
@@ -847,7 +847,7 @@ void IAiCommandDispatchImpl::IssueCarrierLandTask(
   }
 
   if (unit->AiTransport == nullptr) {
-    gpg::Die("Attepted to load on illegal carrier %s", BlueprintIdOrUnknown(unit));
+    scfa::Die("Attepted to load on illegal carrier %s", BlueprintIdOrUnknown(unit));
   }
 
   (void)new (std::nothrow) CUnitCarrierLand(parentTask, unit);
@@ -977,7 +977,7 @@ void IAiCommandDispatchImpl::IssueCallTeleportTask(
   }
 
   if (!unit->IsInCategory("TELEPORTATION")) {
-    gpg::Warnf("Attepted to call illegal teleport %s", BlueprintIdOrUnknown(unit));
+    scfa::Warnf("Attepted to call illegal teleport %s", BlueprintIdOrUnknown(unit));
     return;
   }
 
@@ -993,7 +993,7 @@ void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
   }
 
   if (!unit->IsInCategory("AIRSTAGINGPLATFORM")) {
-    gpg::Warnf("Attepted to call illegal air staging platform %s", BlueprintIdOrUnknown(unit));
+    scfa::Warnf("Attepted to call illegal air staging platform %s", BlueprintIdOrUnknown(unit));
     return;
   }
 
@@ -1013,7 +1013,7 @@ void IAiCommandDispatchImpl::IssueCallLandTransportTask(
     return;
   }
 
-  gpg::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(unit));
+  scfa::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(unit));
 }
 
 void IAiCommandDispatchImpl::IssueRefuelTask(
@@ -1028,32 +1028,32 @@ void IAiCommandDispatchImpl::IssueRefuelTask(
   if (!transport || !transport->TransportIsAirStagingPlatform()) {
     const RUnitBlueprint* const blueprint = unit->GetBlueprint();
     const char* const blueprintId = (blueprint != nullptr) ? blueprint->mBlueprintId.c_str() : "<unknown>";
-    gpg::Die("Attepted to call illegal refuel on non-air staging platform %s", blueprintId);
+    scfa::Die("Attepted to call illegal refuel on non-air staging platform %s", blueprintId);
   }
 
   (void)new (std::nothrow) CUnitRefuel(unit, this);
 }
 
 void IAiCommandDispatchImpl::MemberConstruct(
-  gpg::ReadArchive&,
+  scfa::ReadArchive&,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
   result.SetUnowned(MakeDispatchObjectRef(new IAiCommandDispatchImpl()), 0u);
 }
 
 void IAiCommandDispatchImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Read(gpg::RTypeOf<CCommandTask>(), this, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Read(scfa::RTypeOf<CCommandTask>(), this, ownerRef);
 
   bool state = false;
   archive->ReadBool(&state);
@@ -1063,24 +1063,24 @@ void IAiCommandDispatchImpl::MemberDeserialize(
 }
 
 void IAiCommandDispatchImpl::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Write(gpg::RTypeOf<CCommandTask>(), this, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Write(scfa::RTypeOf<CCommandTask>(), this, ownerRef);
   archive->WriteBool(mState != 0u);
 
-  const gpg::RRef queueRef = MakeCommandQueueRef(mCommandQueue);
-  gpg::WriteRawPointer(archive, queueRef, gpg::TrackedPointerState::Unowned, ownerRef);
+  const scfa::RRef queueRef = MakeCommandQueueRef(mCommandQueue);
+  scfa::WriteRawPointer(archive, queueRef, scfa::TrackedPointerState::Unowned, ownerRef);
 }
 
 namespace moho
 {
-  struct IAiCommandDispatchImplConstruct : gpg::SerConstructHelper<IAiCommandDispatchImpl>
+  struct IAiCommandDispatchImplConstruct : scfa::SerConstructHelper<IAiCommandDispatchImpl>
   {};
 } // namespace moho
 
@@ -1091,7 +1091,7 @@ namespace
 
 namespace moho
 {
-  struct IAiCommandDispatchImplSerializer : gpg::SerSaveLoadHelper<IAiCommandDispatchImpl>
+  struct IAiCommandDispatchImplSerializer : scfa::SerSaveLoadHelper<IAiCommandDispatchImpl>
   {};
 } // namespace moho
 

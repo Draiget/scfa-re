@@ -38,7 +38,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiBitmap::sType = nullptr;
+scfa::RType* moho::CMauiBitmap::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to
@@ -113,7 +113,7 @@ int moho::cfunc_CMauiBitmapSetNewTextureL(
       bitmap->SetTexture(CD3DBatchTexture::FromSolidColor(0xFFAAAA00u));
     }
 
-    bitmap->SetDebugName(gpg::STR_Printf("Bitmap file = %s", texturePath));
+    bitmap->SetDebugName(scfa::STR_Printf("Bitmap file = %s", texturePath));
   } else if (lua_type(state->m_state, 2) == LUA_TTABLE) {
     LuaPlus::LuaObject frameTableObject(LuaPlus::LuaStackObject(state, 2));
     const int frameCount = frameTableObject.GetCount();
@@ -129,7 +129,7 @@ int moho::cfunc_CMauiBitmapSetNewTextureL(
         bitmap->SetTexture(CD3DBatchTexture::FromSolidColor(0xFFAAAA00u));
       }
 
-      const fa::string frameText = gpg::STR_Printf("Frame %d = %s\n", frameIndex, pathText);
+      const fa::string frameText = scfa::STR_Printf("Frame %d = %s\n", frameIndex, pathText);
       fa::string debugName = bitmap->GetDebugName();
       debugName += frameText;
       bitmap->SetDebugName(debugName);
@@ -921,7 +921,7 @@ int moho::cfunc_CMauiBitmapSetFramePatternL(
 
     bitmap->SetFramePattern(framePattern);
   } else {
-    gpg::Warnf("Bitmap:SetFramePattern requires an array of integers!");
+    scfa::Warnf("Bitmap:SetFramePattern requires an array of integers!");
   }
 
   lua_settop(state->m_state, 1);
@@ -1208,7 +1208,7 @@ bool moho::CMauiBitmap::HitTest(
   const float localX = x - CScriptLazyVar_float::GetValue(&mLeftLV);
   const float localY = y - CScriptLazyVar_float::GetValue(&mTopLV);
 
-  const gpg::BitArray2D* const hitMask = mHitMask;
+  const scfa::BitArray2D* const hitMask = mHitMask;
   if (hitMask != nullptr) {
     const int sampleX = static_cast<int>(localX);
     const int sampleY = static_cast<int>(localY);
@@ -1260,7 +1260,7 @@ void moho::CMauiBitmap::DoRender(
   const float top = CScriptLazyVar_float::GetValue(&mTopLV);
   const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
 
-  gpg::Rect2f destRect;
+  scfa::Rect2f destRect;
   destRect.x0 = left;
   destRect.z0 = top;
   destRect.x1 = right;
@@ -1272,14 +1272,14 @@ void moho::CMauiBitmap::DoRender(
   const std::uint32_t vertexColor = mVertexAlpha;
 
   if (mIsTiled) {
-    gpg::Rect2f tileRect;
+    scfa::Rect2f tileRect;
     tileRect.x0 = 0.0f;
     tileRect.z0 = 0.0f;
     tileRect.x1 = (right - left) / static_cast<float>(texture->mWidth);
     tileRect.z1 = (bottom - top) / static_cast<float>(texture->mHeight);
     DRAW_TiledQuad(primBatcher, destRect, tileRect, destRect, vertexColor);
   } else {
-    gpg::Rect2f uvRect;
+    scfa::Rect2f uvRect;
     uvRect.x0 = mU0;
     uvRect.z0 = mV0;
     uvRect.x1 = mU1;
@@ -1324,7 +1324,7 @@ void moho::CMauiBitmap::SetTexture(
   const std::shared_ptr<CD3DBatchTexture>* const parentTexture = mTextureBatches.begin();
   const CD3DBatchTexture* const addedTexture = texture.get();
   if (addedTexture->mWidth != (*parentTexture)->mWidth || addedTexture->mHeight != (*parentTexture)->mHeight) {
-    gpg::Warnf(
+    scfa::Warnf(
       "CMauiBitmap:SetTexture - bitmap #%d in sequence does not have same width and height as parent.",
       GetBitmapTextureBatchCount(this)
     );
@@ -1352,14 +1352,14 @@ void moho::CMauiBitmap::SetFramePattern(
     const std::int32_t requestedFrame = frameStart[frameCursor];
     if (requestedFrame >= 0) {
       if (requestedFrame > textureCount - 1) {
-        gpg::Warnf(
+        scfa::Warnf(
           "Bitmap:SetFramePattern - Frame index %d found in frame pattern which is larger than number of textures(%d).",
           requestedFrame,
           textureCount
         );
       }
     } else {
-      gpg::Warnf("Bitmap:SetFramePattern - Negative frame index %d found in frame pattern.", requestedFrame);
+      scfa::Warnf("Bitmap:SetFramePattern - Negative frame index %d found in frame pattern.", requestedFrame);
     }
 
     std::int32_t clampedFrame = textureCount - 1;
@@ -1568,21 +1568,21 @@ void moho::CMauiBitmap::OnPatternEnd()
 void moho::CMauiBitmap::Dump()
 {
   CMauiControl::Dump();
-  gpg::Logf("CMauiBitmap");
+  scfa::Logf("CMauiBitmap");
 
   const int textureCount = static_cast<int>(mTextureBatches.size());
 
   const float bitmapHeight = CScriptLazyVar_float::GetValue(&mBitmapHeightLV);
   const float bitmapWidth = CScriptLazyVar_float::GetValue(&mBitmapWidthLV);
-  gpg::Logf("Num Textures = %d Width = %.3f Height = %.3f", textureCount, bitmapWidth, bitmapHeight);
-  gpg::Logf("uv = %.3f,%.3f %.3f,%.3f", mU0, mV0, mU1, mV1);
+  scfa::Logf("Num Textures = %d Width = %.3f Height = %.3f", textureCount, bitmapWidth, bitmapHeight);
+  scfa::Logf("uv = %.3f,%.3f %.3f,%.3f", mU0, mV0, mU1, mV1);
 
   const char* const alphaHitTest = mUseAlphaHitTest ? "true" : "false";
-  gpg::Logf("Alpha Hit Test = %s", alphaHitTest);
+  scfa::Logf("Alpha Hit Test = %s", alphaHitTest);
 
   const char* const playing = mIsPlaying ? "true" : "false";
   const int frameCount = static_cast<int>(mFrames.size());
-  gpg::Logf(
+  scfa::Logf(
     "Num frames = %d Frame rate = %.3f Playing = %s Current Frame = %d",
     frameCount,
     mFrameDurationSeconds,
@@ -1595,10 +1595,10 @@ void moho::CMauiBitmap::Dump()
  * Returns the cached reflection descriptor for `CMauiBitmap`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiBitmap::GetClass() const
+scfa::RType* moho::CMauiBitmap::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiBitmap));
+    sType = scfa::LookupRType(typeid(CMauiBitmap));
   }
   return sType;
 }
@@ -1606,7 +1606,7 @@ gpg::RType* moho::CMauiBitmap::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiBitmap::GetDerivedObjectRef()
+scfa::RRef moho::CMauiBitmap::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

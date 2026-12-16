@@ -570,8 +570,8 @@ namespace moho
 
       for (LuaPlus::LuaTableIterator iter(genericIcons, 1); iter.IsValid(); iter.Next()) {
         EGenericIconType iconType{};
-        gpg::RRef enumRef{};
-        enumRef = gpg::MakeRRef<moho::EGenericIconType>(&iconType);
+        scfa::RRef enumRef{};
+        enumRef = scfa::MakeRRef<moho::EGenericIconType>(&iconType);
         SCR_GetEnum(session->mState, iter.GetKey().GetString(), enumRef);
 
         mGenericIcons[static_cast<std::size_t>(iconType)] = CD3DBatchTexture::FromFile(iter.GetValue().GetString(), 0u);
@@ -1359,8 +1359,8 @@ namespace moho
 
       // The trailing glyph-scale / max-advance pair is not passed at either call site - `Render2D` materialises its own
       // axis constants on entry - so both draws use the file's established unscaled / unclipped defaults.
-      font->Render2D(customName.c_str(), aux.mBatcher, shadowOrigin, kLabelShadowColor, 1.0f, gpg::NaN);
-      font->Render2D(customName.c_str(), aux.mBatcher, textOrigin, ui_CustomNameColor, 1.0f, gpg::NaN);
+      font->Render2D(customName.c_str(), aux.mBatcher, shadowOrigin, kLabelShadowColor, 1.0f, scfa::NaN);
+      font->Render2D(customName.c_str(), aux.mBatcher, textOrigin, ui_CustomNameColor, 1.0f, scfa::NaN);
 
       return textOrigin;
     }
@@ -1426,8 +1426,8 @@ namespace moho
       const moho::math::Vector2f shadowOrigin{snappedLeft + kLabelShadowOffset, snappedBaseline + kLabelShadowOffset};
       const moho::math::Vector2f textOrigin{snappedLeft, snappedBaseline};
 
-      font->Render2D(joinedNames.c_str(), aux.mBatcher, shadowOrigin, kLabelShadowColor, 1.0f, gpg::NaN);
-      font->Render2D(joinedNames.c_str(), aux.mBatcher, textOrigin, ui_SelectionSetNamesColor, 1.0f, gpg::NaN);
+      font->Render2D(joinedNames.c_str(), aux.mBatcher, shadowOrigin, kLabelShadowColor, 1.0f, scfa::NaN);
+      font->Render2D(joinedNames.c_str(), aux.mBatcher, textOrigin, ui_SelectionSetNamesColor, 1.0f, scfa::NaN);
 
       return textOrigin;
     }
@@ -1851,7 +1851,7 @@ namespace moho
           ++sMismatches;
           if (sReported < 8) {
             ++sReported;
-            gpg::Warnf(
+            scfa::Warnf(
               "icon record check: entry %zu differs (units stored %zu, records stored %zu; first run %d/%d, pos "
               "%g,%g,%g / %g,%g,%g)",
               i,
@@ -1870,7 +1870,7 @@ namespace moho
         }
       }
       if (++sCalls % 300u == 0u) {
-        gpg::Logf("icon record check: %llu entries compared, %llu differ", sCompared, sMismatches);
+        scfa::Logf("icon record check: %llu entries compared, %llu differ", sCompared, sMismatches);
       }
     }
 
@@ -1921,7 +1921,7 @@ namespace moho
           ++sReported;
           const StrategicIconInstance& a = expected[i];
           const StrategicIconInstance& b = drawn[i];
-          gpg::Warnf(
+          scfa::Warnf(
             "icon GPU check (%s): record %zu differs: cpu {pos %08X color %08X layers %08X %08X} gpu {pos %08X color "
             "%08X layers %08X %08X}",
             miniMap ? "minimap" : "view",
@@ -1940,7 +1940,7 @@ namespace moho
       sRecords += common;
       sDiffering += differing;
       if (expected.size() != drawn.size() || differing != 0u || sChecks % 20u == 0u) {
-        gpg::Logf(
+        scfa::Logf(
           "icon GPU check (%s): %zu records on the CPU, %zu drawn by the GPU, %zu differ; totals: %llu checks (%llu "
           "minimap), "
           "%llu records, %llu differ, %llu count mismatches",
@@ -1975,7 +1975,7 @@ namespace moho
       const bool showAttachedUnitLifebars;
       const float currentZoomValue;
       UserArmy* const focusArmy;
-      gpg::core::FastVectorInline<WeakPtr<UserEntity>>& frustumUnits;
+      scfa::core::FastVectorInline<WeakPtr<UserEntity>>& frustumUnits;
       const std::size_t frustumUnitCount;
       StrategicIconRenderer& gpuIcons;
       const UserEntity* const hoveredEntity;
@@ -2537,7 +2537,7 @@ namespace moho
       // Added in our engine implementation (`ren_GpuIconClassify`): the four icon runs classified, placed and drawn on
       // the GPU (StrategicIconClassifyShader.h) from the records' GPU form.
       bool DrawClassifiedOnGpu(
-        std::optional<gpg::gal::RenderProfileScope>& profilePhase
+        std::optional<scfa::gal::RenderProfileScope>& profilePhase
       )
       {
         bool drawnByClassifier = false;
@@ -2665,7 +2665,7 @@ namespace moho
           session.mWldMap->mTerrainRes->mMap != nullptr
         ) {
           // `CWldTerrainRes::IsInPlayableRect`'s bounds.
-          const gpg::Rect2i& playableRect = session.mWldMap->mTerrainRes->mMap->mPlayableRect;
+          const scfa::Rect2i& playableRect = session.mWldMap->mTerrainRes->mMap->mPlayableRect;
           constants.mPlayableRect[0] = static_cast<float>(playableRect.x0);
           constants.mPlayableRect[1] = static_cast<float>(playableRect.z0);
           constants.mPlayableRect[2] = static_cast<float>(playableRect.x1);
@@ -2772,7 +2772,7 @@ namespace moho
 
       // The CPU path: classifies the frustum list and draws the icon quads.
       void ClassifyAndDraw(
-        std::optional<gpg::gal::RenderProfileScope>& profilePhase
+        std::optional<scfa::gal::RenderProfileScope>& profilePhase
       )
       {
         // Main-thread scratch, kept across frames so the chunk lists keep their capacity.
@@ -3034,7 +3034,7 @@ namespace moho
     // unit - one riding a transport or docked - normally has its lifebar
     // suppressed; this option puts it back.
     const bool showAttachedUnitLifebars = OPTIONS_GetBool("show_attached_unit_lifebars");
-    const gpg::gal::RenderProfileScope profileIcons("StrategicIcons"); // FAF instrumentation
+    const scfa::gal::RenderProfileScope profileIcons("StrategicIcons"); // FAF instrumentation
 
     // --- Phase 1: lazy singleton build --------------------------------
     if (gStrategicIconAuxiliary == nullptr) {
@@ -3079,7 +3079,7 @@ namespace moho
 
     // --- Phase 3: classify every unit in frustum ------------------------
     UserArmy* const focusArmy = GetFocusArmy();
-    gpg::core::FastVectorInline<WeakPtr<UserEntity>>& frustumUnits = *camera->GetAllUnitsInFrustum();
+    scfa::core::FastVectorInline<WeakPtr<UserEntity>>& frustumUnits = *camera->GetAllUnitsInFrustum();
     const std::size_t frustumUnitCount = frustumUnits.size();
     StrategicIconRenderer& gpuIcons = StrategicIconRenderer::Get();
     const UserEntity* const hoveredEntity = GetHoveredUserEntity();
@@ -3108,7 +3108,7 @@ namespace moho
     if (ui_IconRecords) {
       frame.UpdateSources();
     }
-    std::optional<gpg::gal::RenderProfileScope> profilePhase(std::in_place, "IconClassify"); // FAF instrumentation
+    std::optional<scfa::gal::RenderProfileScope> profilePhase(std::in_place, "IconClassify"); // FAF instrumentation
 
     bool drawnByClassifier = false;
     if (
@@ -3216,7 +3216,7 @@ namespace moho
       }
     };
 
-    gpg::fastvector<UserEntity*> visibleEntities{};
+    scfa::fastvector<UserEntity*> visibleEntities{};
     auto* const spatialStorage = GetEntitySpatialDbStorage();
     (void)spatialStorage->CollectInView(const_cast<GeomCamera3*>(&view), visibleEntities, ENTITYTYPE_Projectile);
 
@@ -3441,7 +3441,7 @@ namespace moho
     void DrawResourceSplats(
       CD3DPrimBatcher& primBatcher,
       const std::shared_ptr<CD3DBatchTexture>& splat,
-      const gpg::fastvector<moho::math::Vector2f>& screenPoints
+      const scfa::fastvector<moho::math::Vector2f>& screenPoints
     )
     {
       if (!splat) {
@@ -3486,7 +3486,7 @@ namespace moho
 
     // The resource-icon shader animates off the process wall clock, not off a
     // sim tick.
-    const float shaderTime = gpg::time::GetSystemTimer().ElapsedSeconds();
+    const float shaderTime = scfa::time::GetSystemTimer().ElapsedSeconds();
     if (shaderVarPrimBatcherTime.Exists()) {
       shaderVarPrimBatcherTime.SetFloat(shaderTime);
     }
@@ -3496,7 +3496,7 @@ namespace moho
 
     // `mWldMap->mTerrainRes` + 0x04 is the active `STIMap`; its playable rect
     // sits at +0x08.
-    const gpg::Rect2i& playableRect = mWldMap->mTerrainRes->mMap->mPlayableRect;
+    const scfa::Rect2i& playableRect = mWldMap->mTerrainRes->mMap->mPlayableRect;
 
     primBatcher->SetProjectionMatrix(MakeViewportPixelProjection(*camera));
     primBatcher->SetViewMatrix(VMatrix4::Identity());
@@ -3504,22 +3504,22 @@ namespace moho
     IResources* const resources = mSimResources.get();
     CHeightField* const heightField = mWldMap->mTerrainRes->GetHeightField();
 
-    gpg::fastvector_n<moho::math::Vector2f, 64> massPoints;
-    gpg::fastvector_n<moho::math::Vector2f, 16> hydrocarbonPoints;
+    scfa::fastvector_n<moho::math::Vector2f, 64> massPoints;
+    scfa::fastvector_n<moho::math::Vector2f, 16> hydrocarbonPoints;
 
     // This tree's `CSimResources::DepositCollides` takes the plain
-    // `gpg::fastvector<T>` base and appends through that base's `PushBack`,
+    // `scfa::fastvector<T>` base and appends through that base's `PushBack`,
     // whose grow path frees `start_` unconditionally, so an inline window
     // cannot be handed across the call - heap-backed on purpose, same as the
     // projectile-arc `Collect` site.
-    gpg::fastvector<ResourceDeposit> deposits;
+    scfa::fastvector<ResourceDeposit> deposits;
 
     // Virtual dispatch through `IResources` slot 7. `kNone` asks for every
     // deposit kind.
     resources->DepositCollides(&camera->solid2, heightField, &deposits, kNone);
 
     for (const ResourceDeposit& deposit : deposits) {
-      const gpg::Rect2i& footprint = deposit.footprintRect;
+      const scfa::Rect2i& footprint = deposit.footprintRect;
 
       // Centre of the integer footprint, then halved and re-based.
       const float centreX = (static_cast<float>(footprint.x1 - footprint.x0) * 0.5f) + static_cast<float>(footprint.x0);
@@ -3660,8 +3660,9 @@ namespace moho
     )
     {
       const bool useDecimals = kEconOverlayDecimalCutoff > ratePerSecond && ratePerSecond > -kEconOverlayDecimalCutoff;
-      const fa::string formatted = useDecimals ? gpg::STR_Printf(decimalFormat, static_cast<double>(ratePerSecond))
-                                               : gpg::STR_Printf(wholeFormat, static_cast<std::int32_t>(ratePerSecond));
+      const fa::string formatted = useDecimals
+        ? scfa::STR_Printf(decimalFormat, static_cast<double>(ratePerSecond))
+        : scfa::STR_Printf(wholeFormat, static_cast<std::int32_t>(ratePerSecond));
       (void)out.assign(formatted, 0, fa::string::npos);
     }
 

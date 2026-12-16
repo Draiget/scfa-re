@@ -4,9 +4,9 @@
 
 #include <type_traits>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/GridPos.h"
@@ -14,7 +14,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -24,10 +24,10 @@ namespace moho
   class CGeomSolid3;
   class CHeightField;
 
-  class IResources : public gpg::NonCopyable
+  class IResources : public scfa::NonCopyable
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
   protected:
     /**
@@ -41,22 +41,22 @@ namespace moho
      */
     virtual ~IResources() noexcept;
 
-    virtual void AddDeposit(EDepositType type, gpg::Rect2i* pos) = 0;
+    virtual void AddDeposit(EDepositType type, scfa::Rect2i* pos) = 0;
     virtual void AddDepositPoint(EDepositType type, moho::math::Vector3f* pos, moho::math::Vector2i* size) = 0;
     virtual const fa::vector<ResourceDeposit>& GetDeposits() const = 0;
     virtual fa::vector<ResourceDeposit>& GetDeposits() = 0;
-    virtual bool IsDepositAt(gpg::Rect2i* pos, EDepositType type) = 0;
+    virtual bool IsDepositAt(scfa::Rect2i* pos, EDepositType type) = 0;
     virtual bool IsDepositAtPoint(moho::math::Vector3f* pos, moho::math::Vector2i* size, EDepositType type) = 0;
     virtual void DepositCollides(
       CGeomSolid3* solid,
       CHeightField* field,
-      gpg::fastvector<ResourceDeposit>* outDeposits,
+      scfa::fastvector<ResourceDeposit>* outDeposits,
       EDepositType type
     ) = 0;
-    virtual bool DepositIsInArea(EDepositType type, gpg::Rect2i* area) = 0;
+    virtual bool DepositIsInArea(EDepositType type, scfa::Rect2i* area) = 0;
     virtual bool DepositIsInAreaPoint(EDepositType type, moho::math::Vector3f* pos, moho::math::Vector2i* size) = 0;
     virtual bool FindClosestDeposit(GridPos* from, GridPos* outPos, float radius, EDepositType type) = 0;
-    virtual bool AreaHasDeposit(EDepositType type, gpg::Rect2f* area) = 0;
+    virtual bool AreaHasDeposit(EDepositType type, scfa::Rect2f* area) = 0;
 
     /**
      * Maps one deposit-type string to its `EDepositType` enum lane (`""`,

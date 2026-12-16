@@ -312,8 +312,8 @@ void Sim::WarpEntity(
  */
 void Sim::ProcessInfoPair(
   const EntId entityId,
-  const gpg::StrArg key,
-  const gpg::StrArg val
+  const scfa::StrArg key,
+  const scfa::StrArg val
 )
 {
   Entity* const entity = FindEntityById(mEntityDB, entityId);
@@ -321,15 +321,15 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SetFireState")) {
+  if (scfa::STR_EqualsNoCase(key, "SetFireState")) {
     Unit* const unit = entity->IsUnit();
     if (!unit) {
       return;
     }
 
     EFireState fireState = static_cast<EFireState>(0);
-    gpg::RRef fireStateRef{};
-    fireStateRef = gpg::MakeRRef<moho::EFireState>(&fireState);
+    scfa::RRef fireStateRef{};
+    fireStateRef = scfa::MakeRRef<moho::EFireState>(&fireState);
     (void)fireStateRef.SetLexical(val);
     if (static_cast<std::uint32_t>(fireState) <= 2u) {
       unit->SetFireState(static_cast<int>(fireState));
@@ -338,7 +338,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SetAutoMode")) {
+  if (scfa::STR_EqualsNoCase(key, "SetAutoMode")) {
     Unit* const unit = entity->IsUnit();
     bool value = false;
     if (unit && ParseBoolLiteral(val, value)) {
@@ -348,7 +348,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SetAutoSurfaceMode")) {
+  if (scfa::STR_EqualsNoCase(key, "SetAutoSurfaceMode")) {
     Unit* const unit = entity->IsUnit();
     bool value = false;
     if (unit && ParseBoolLiteral(val, value)) {
@@ -358,7 +358,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SetRepeatQueue")) {
+  if (scfa::STR_EqualsNoCase(key, "SetRepeatQueue")) {
     Unit* const unit = entity->IsUnit();
     bool value = false;
     if (unit && ParseBoolLiteral(val, value)) {
@@ -368,7 +368,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SetPaused")) {
+  if (scfa::STR_EqualsNoCase(key, "SetPaused")) {
     Unit* const unit = entity->IsUnit();
     bool value = false;
     if (unit && ParseBoolLiteral(val, value)) {
@@ -378,25 +378,25 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SiloBuildTactical")) {
+  if (scfa::STR_EqualsNoCase(key, "SiloBuildTactical")) {
     Unit* const unit = entity->IsUnit();
-    if (unit && gpg::STR_EqualsNoCase(val, "add")) {
+    if (unit && scfa::STR_EqualsNoCase(val, "add")) {
       QueueSiloBuildRequest(unit, 0);
     }
 
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "SiloBuildNuke")) {
+  if (scfa::STR_EqualsNoCase(key, "SiloBuildNuke")) {
     Unit* const unit = entity->IsUnit();
-    if (unit && gpg::STR_EqualsNoCase(val, "add")) {
+    if (unit && scfa::STR_EqualsNoCase(val, "add")) {
       QueueSiloBuildRequest(unit, 1);
     }
 
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "CustomName")) {
+  if (scfa::STR_EqualsNoCase(key, "CustomName")) {
     Unit* const unit = entity->IsUnit();
     if (unit) {
       unit->SetCustomName(std::string(val ? val : ""));
@@ -405,7 +405,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "ToggleScriptBit")) {
+  if (scfa::STR_EqualsNoCase(key, "ToggleScriptBit")) {
     Unit* const unit = entity->IsUnit();
     if (unit) {
       unit->ToggleScriptBit(std::atoi(val));
@@ -414,7 +414,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "PlayNoStagingPlatformsVO")) {
+  if (scfa::STR_EqualsNoCase(key, "PlayNoStagingPlatformsVO")) {
     Unit* const unit = entity->IsUnit();
     if (!unit) {
       return;
@@ -424,7 +424,7 @@ void Sim::ProcessInfoPair(
     return;
   }
 
-  if (gpg::STR_EqualsNoCase(key, "PlayBusyStagingPlatformsVO")) {
+  if (scfa::STR_EqualsNoCase(key, "PlayBusyStagingPlatformsVO")) {
     Unit* const unit = entity->IsUnit();
     if (!unit) {
       return;
@@ -455,7 +455,7 @@ void Sim::ExecuteLuaInSim(
     function.Call_Object(args);
     lua_settop(state, savedTop);
   } catch (const std::exception& error) {
-    gpg::Warnf("Error running global lua function '%s':\n%s", functionName, error.what());
+    scfa::Warnf("Error running global lua function '%s':\n%s", functionName, error.what());
   }
 }
 
@@ -505,7 +505,7 @@ void Sim::LuaSimCallback(
     doCallback(callbackName, args, selectedUnits);
     lua_settop(state, oldTop);
   } catch (const lua_RuntimeError& error) {
-    gpg::Warnf("Error running sim lua callback function '%s':\n%s", callbackName, error.what());
+    scfa::Warnf("Error running sim lua callback function '%s':\n%s", callbackName, error.what());
   }
 }
 
@@ -635,7 +635,7 @@ int Sim::dbg(
 
   const std::string& requestedOverlayName = commandArgs->at(1);
 
-  gpg::RType* selectedType = TryFindExactDebugOverlayType(requestedOverlayName);
+  scfa::RType* selectedType = TryFindExactDebugOverlayType(requestedOverlayName);
   if (selectedType == nullptr) {
     std::vector<const RDebugOverlayClass*> prefixMatches;
     CollectPrefixDebugOverlayTypes(requestedOverlayName, prefixMatches);
@@ -951,7 +951,7 @@ int Sim::DumpUnits(
       continue;
     }
 
-    gpg::Logf("%s %i", entry.blueprint->mBlueprintId.c_str(), entry.count);
+    scfa::Logf("%s %i", entry.blueprint->mBlueprintId.c_str(), entry.count);
   }
 
   return 0;

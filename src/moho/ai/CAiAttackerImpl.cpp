@@ -8,7 +8,7 @@
 #include <utility>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/console/CConCommand.h"
 #include "moho/ai/EAiAttackerEvent.h"
 #include "moho/ai/CAiReconDBImpl.h"
@@ -55,7 +55,7 @@
 #include "moho/unit/core/UnitWeapon.h"
 #include "moho/unit/tasks/CAcquireTargetTask.h"
 #include "lua/LuaObject.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
 
 #include <cmath>
@@ -395,18 +395,18 @@ CAiAttackerImpl::CAiAttackerImpl() noexcept
 }
 
 void CAiAttackerImpl::MemberConstruct(
-  gpg::ReadArchive&,
+  scfa::ReadArchive&,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
-  result.SetUnowned(gpg::MakeRRef(new CAiAttackerImpl()), 0u);
+  result.SetUnowned(scfa::MakeRRef(new CAiAttackerImpl()), 0u);
 }
 
 namespace moho
 {
-  struct CAiAttackerImplConstruct : gpg::SerConstructHelper<CAiAttackerImpl>
+  struct CAiAttackerImplConstruct : scfa::SerConstructHelper<CAiAttackerImpl>
   {};
 } // namespace moho
 
@@ -546,7 +546,7 @@ UnitWeapon* CAiAttackerImpl::GetWeapon(
   const unsigned int weaponCount = static_cast<unsigned int>(view->mWeapons.size());
   const unsigned int weaponIndex = static_cast<unsigned int>(index);
   if (weaponIndex >= weaponCount) {
-    gpg::Die("Invalid weapon index %i passed to AttackerGetWeaponByIndex.", index);
+    scfa::Die("Invalid weapon index %i passed to AttackerGetWeaponByIndex.", index);
     return nullptr;
   }
 
@@ -670,8 +670,8 @@ bool moho::AI_TestForTerrainBlockage(
   }
 
   CColHitResult hit{};
-  hit.distance = gpg::NaN;
-  hit.v1 = gpg::NaN;
+  hit.distance = scfa::NaN;
+  hit.v1 = scfa::NaN;
   hit.hitKind = 0;
 
   moho::math::Vector3f unitTop = unit->GetPosition();
@@ -721,7 +721,7 @@ bool moho::AI_TestForTerrainBlockage(
  */
 Entity* CAiAttackerImpl::FindBestEnemy(
   UnitWeapon* const weapon,
-  gpg::core::FastVectorN<WeakPtr<Entity>, 20>* const entities,
+  scfa::core::FastVectorN<WeakPtr<Entity>, 20>* const entities,
   const float range,
   const bool use3DDistance
 )
@@ -750,7 +750,7 @@ Entity* CAiAttackerImpl::FindBestEnemy(
   const float maxRangeSq = range * range;
 
   Entity* bestEntity = nullptr;
-  float bestDistance = gpg::pInf;
+  float bestDistance = scfa::pInf;
   ESolutionStatus bestSolution = ESolutionStatus::TRS_OutsideMaxRange;
   std::uint32_t bestCategory = 9999u;
 
@@ -826,7 +826,7 @@ Entity* CAiAttackerImpl::FindBestEnemy(
         continue;
       }
 
-      const gpg::Rect2i& playableRect = candidateMap->mPlayableRect;
+      const scfa::Rect2i& playableRect = candidateMap->mPlayableRect;
       if (
         candidatePosition.x < static_cast<float>(playableRect.x0) ||
         candidatePosition.z < static_cast<float>(playableRect.z0) ||
@@ -1361,16 +1361,16 @@ void CAiAttackerImpl::ForceEngage(
   BroadcastEvent(kAiAttackerEventCanTarget);
 }
 
-gpg::RType* CAiAttackerImpl::sType = nullptr;
+scfa::RType* CAiAttackerImpl::sType = nullptr;
 
 /**
  * Resolves and caches the reflection descriptor for `CAiAttackerImpl`.
  */
-gpg::RType* CAiAttackerImpl::GetClass() const
+scfa::RType* CAiAttackerImpl::GetClass() const
 {
-  gpg::RType* type = CAiAttackerImpl::sType;
+  scfa::RType* type = CAiAttackerImpl::sType;
   if (!type) {
-    type = gpg::LookupRType(typeid(CAiAttackerImpl));
+    type = scfa::LookupRType(typeid(CAiAttackerImpl));
     CAiAttackerImpl::sType = type;
   }
   return type;
@@ -1380,9 +1380,9 @@ gpg::RType* CAiAttackerImpl::GetClass() const
  * Returns a reflection reference to the whole attacker (the `CScriptObject`
  * subobject adjusted back by 0x0C) typed by `GetClass()`.
  */
-gpg::RRef CAiAttackerImpl::GetDerivedObjectRef()
+scfa::RRef CAiAttackerImpl::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -1462,9 +1462,9 @@ Entity* CAiAttackerImpl::TrackToTarget(
   }
 
   Entity* bestProjectile = nullptr;
-  float bestDistanceSquared = gpg::pInf;
+  float bestDistanceSquared = scfa::pInf;
 
-  gpg::core::FastVectorN<CollisionResult, 10> projectilesInRange{};
+  scfa::core::FastVectorN<CollisionResult, 10> projectilesInRange{};
   EntitiesAroundPoint(projectilesInRange, searchRadius, *sim->mOGrid, ENTITYTYPE_Projectile, unitPosition);
 
   for (const CollisionResult& hit : projectilesInRange) {

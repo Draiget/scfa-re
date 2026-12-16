@@ -9,43 +9,43 @@
 #include "legacy/containers/String.h"
 #include "moho/resource/blueprints/REffectBlueprint.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   /**
    * Reflection type init for emitter-curve key samples (`sizeof = 0x10`).
    */
-  class REmitterCurveKey : public gpg::RObject
+  class REmitterCurveKey : public scfa::RObject
   {
   public:
     float X{0.0f}; // +0x04
     float Y{0.0f}; // +0x08
     float Z{0.0f}; // +0x0C
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflection descriptor for `REmitterCurveKey`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Runtime destructor for curve-key samples.
@@ -66,24 +66,24 @@ namespace moho
    * Reflection type init for `REmitterBlueprintCurve` (`sizeof = 0x18`) and fields:
    * `XRange` (+0x04), `Keys` (+0x08).
    */
-  class REmitterBlueprintCurve : public gpg::RObject
+  class REmitterBlueprintCurve : public scfa::RObject
   {
   public:
     float XRange{0.0f};               // +0x04
     REmitterCurveKeyListStorage Keys; // +0x08
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     REmitterBlueprintCurve();
 
     /**
      * Returns cached reflection descriptor for `REmitterBlueprintCurve`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Releases key-storage payload for this curve instance.
@@ -103,18 +103,22 @@ namespace moho
      * Reads the owning rules and the blueprint id and hands back the rules' own `REmitterBlueprint` (owned by the
      * rules, so the archive may not delete it). Inlined into `SerConstructHelper<REmitterBlueprint>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     REmitterBlueprintCurve SizeCurve;             // +0x28
@@ -161,7 +165,7 @@ namespace moho
     std::int32_t BlendMode{0};                    // +0x248
     fa::string TextureName;                       // +0x24C
     fa::string RampTextureName;                   // +0x268
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Default-constructs an emitter blueprint: zero-initializes the 21 curve subobjects, resets emitter flag bytes to
@@ -172,12 +176,12 @@ namespace moho
     /**
      * Returns cached reflection descriptor for `REmitterBlueprint`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Emitter cast hook for effect-blueprint unions. Returns `this`.

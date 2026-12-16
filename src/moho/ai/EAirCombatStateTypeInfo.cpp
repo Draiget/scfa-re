@@ -22,6 +22,6 @@ const char* EAirCombatStateTypeInfo::GetName() const
 void EAirCombatStateTypeInfo::Init()
 {
   size_ = sizeof(EAirCombatState);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }

@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IAiReconDBTypeInfo : public gpg::RType
+  class IAiReconDBTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -17,7 +17,7 @@ namespace moho
     IAiReconDBTypeInfo();
 
     /**
-     * Destroys the type-info instance through `gpg::RType` teardown and frees
+     * Destroys the type-info instance through `scfa::RType` teardown and frees
      * memory when the scalar-delete flag is set.
      */
     ~IAiReconDBTypeInfo() override;

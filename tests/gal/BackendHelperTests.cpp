@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Small device-free helpers of gpg/gal and its backends: the backends' error reporting and
+// Small device-free helpers of scfa/gal and its backends: the backends' error reporting and
 // diagnostic switches (backends/common/BackendErrors.h), the guarded lock copy
 // (backends/common/LockShadow.h), the recent-pipeline table (backends/common/PipelineMemo.h), the
 // driver version text (backends/common/RuntimeInfo.h), the float16 conversion (HalfFloat.h, IEEE
@@ -21,18 +21,18 @@
 #include <limits>
 #include <string>
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/Error.hpp"
-#include "gpg/gal/HalfFloat.h"
-#include "gpg/gal/StateCache.h"
-#include "gpg/gal/StringUtils.h"
-#include "gpg/gal/backends/common/BackendErrors.h"
-#include "gpg/gal/backends/common/LockShadow.h"
-#include "gpg/gal/backends/common/PipelineMemo.h"
-#include "gpg/gal/backends/common/RuntimeInfo.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/Error.hpp"
+#include "scfa/gal/HalfFloat.h"
+#include "scfa/gal/StateCache.h"
+#include "scfa/gal/StringUtils.h"
+#include "scfa/gal/backends/common/BackendErrors.h"
+#include "scfa/gal/backends/common/LockShadow.h"
+#include "scfa/gal/backends/common/PipelineMemo.h"
+#include "scfa/gal/backends/common/RuntimeInfo.h"
 #include "legacy/containers/String.h"
 
-namespace backend = gpg::gal::backend;
+namespace backend = scfa::gal::backend;
 
 namespace
 {
@@ -80,7 +80,7 @@ namespace
     Thrown thrown;
     try {
       call();
-    } catch (const gpg::gal::Error& error) {
+    } catch (const scfa::gal::Error& error) {
       thrown.file = error.GetFile();
       thrown.line = error.GetLine();
       thrown.message = error.what();
@@ -238,7 +238,7 @@ TEST(
     std::uint32_t state;
     std::uint32_t topology;
   };
-  gpg::gal::PipelineMemo<Inputs, std::uintptr_t> memo;
+  scfa::gal::PipelineMemo<Inputs, std::uintptr_t> memo;
   Inputs first;
   std::memset(&first, 0, sizeof(first));
   first.format = 7U;
@@ -279,15 +279,15 @@ TEST(
   DriverVersionsAreFourSixteenBitFields
 )
 {
-  EXPECT_EQ(gpg::gal::common::FormatWindowsDriverVersion(0x001F000D00110E4CULL), "31.13.17.3660");
-  EXPECT_EQ(gpg::gal::common::FormatWindowsDriverVersion(0U), "0.0.0.0");
-  EXPECT_EQ(gpg::gal::common::FormatWindowsDriverVersion(~0ULL), "65535.65535.65535.65535");
+  EXPECT_EQ(scfa::gal::common::FormatWindowsDriverVersion(0x001F000D00110E4CULL), "31.13.17.3660");
+  EXPECT_EQ(scfa::gal::common::FormatWindowsDriverVersion(0U), "0.0.0.0");
+  EXPECT_EQ(scfa::gal::common::FormatWindowsDriverVersion(~0ULL), "65535.65535.65535.65535");
 
-  gpg::gal::DeviceRuntimeInfo info;
+  scfa::gal::DeviceRuntimeInfo info;
   info.api = "D3D12";
   info.adapter = "Test adapter";
   info.dedicatedVideoMemory = 1024ULL * 1024ULL * 1024ULL;
-  EXPECT_NO_THROW(gpg::gal::common::LogRuntimeInfo("D3D12", info));
+  EXPECT_NO_THROW(scfa::gal::common::LogRuntimeInfo("D3D12", info));
 }
 
 TEST(
@@ -295,7 +295,7 @@ TEST(
   ExactValuesAndSpecialCases
 )
 {
-  using gpg::gal::FloatToHalf;
+  using scfa::gal::FloatToHalf;
   EXPECT_EQ(FloatToHalf(0.0f), 0x0000U);
   EXPECT_EQ(FloatToHalf(-0.0f), 0x8000U);
   EXPECT_EQ(FloatToHalf(1.0f), 0x3C00U);
@@ -324,7 +324,7 @@ TEST(
   RoundsToNearestAndHalfwayDown
 )
 {
-  using gpg::gal::FloatToHalf;
+  using scfa::gal::FloatToHalf;
   EXPECT_EQ(FloatToHalf(0.1f), 0x2E66U);
   EXPECT_EQ(FloatToHalf(1.0f / 3.0f), 0x3555U);
   // 1 + 2^-11 and 1 + 3 * 2^-11 lie exactly between two halves: D3DX rounds both down (IEEE
@@ -342,7 +342,7 @@ TEST(
   CompareIsBoundedAndNormalised
 )
 {
-  using gpg::gal::STR_Compare;
+  using scfa::gal::STR_Compare;
   EXPECT_EQ(STR_Compare("abcd", "abcd", 4U), 0);
   EXPECT_EQ(STR_Compare("abcd", "abce", 4U), -1);
   EXPECT_EQ(STR_Compare("abce", "abcd", 4U), 1);
@@ -367,16 +367,16 @@ TEST(
   fa::string* const begin = names;
   fa::string* const end = names + 3;
   const char* search = "alpha";
-  EXPECT_EQ(gpg::gal::STR_FindInRange(begin, end, &search), names + 0);
+  EXPECT_EQ(scfa::gal::STR_FindInRange(begin, end, &search), names + 0);
   search = "alphabet";
-  EXPECT_EQ(gpg::gal::STR_FindInRange(begin, end, &search), names + 2);
+  EXPECT_EQ(scfa::gal::STR_FindInRange(begin, end, &search), names + 2);
   search = "beta";
-  EXPECT_EQ(gpg::gal::STR_FindInRange(begin, end, &search), names + 1);
+  EXPECT_EQ(scfa::gal::STR_FindInRange(begin, end, &search), names + 1);
   search = "alp";
-  EXPECT_EQ(gpg::gal::STR_FindInRange(begin, end, &search), end) << "a prefix is not a match";
+  EXPECT_EQ(scfa::gal::STR_FindInRange(begin, end, &search), end) << "a prefix is not a match";
   search = "alphabets";
-  EXPECT_EQ(gpg::gal::STR_FindInRange(begin, end, &search), end);
-  EXPECT_EQ(gpg::gal::STR_FindInRange(begin, begin, &search), begin) << "an empty range";
+  EXPECT_EQ(scfa::gal::STR_FindInRange(begin, end, &search), end);
+  EXPECT_EQ(scfa::gal::STR_FindInRange(begin, begin, &search), begin) << "an empty range";
 }
 
 TEST(
@@ -384,7 +384,7 @@ TEST(
   OnlyAChangedValueNeedsADeviceCall
 )
 {
-  gpg::gal::StateCache<_D3DRENDERSTATETYPE, unsigned int> cache;
+  scfa::gal::StateCache<_D3DRENDERSTATETYPE, unsigned int> cache;
   EXPECT_TRUE(cache.Update(D3DRS_ZENABLE, 1U)) << "the first value of a state";
   EXPECT_FALSE(cache.Update(D3DRS_ZENABLE, 1U)) << "the same value again";
   EXPECT_TRUE(cache.Update(D3DRS_ZENABLE, 0U));
@@ -392,7 +392,7 @@ TEST(
   EXPECT_TRUE(cache.Update(D3DRS_CULLMODE, 0U)) << "another state is cached on its own";
   EXPECT_FALSE(cache.Update(D3DRS_ZENABLE, 0U));
 
-  gpg::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int> sampler;
+  scfa::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int> sampler;
   EXPECT_TRUE(sampler.Update(D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP));
   EXPECT_FALSE(sampler.Update(D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP));
 }

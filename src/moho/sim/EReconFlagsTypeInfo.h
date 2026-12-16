@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   enum EReconFlags : std::int32_t;
 
-  class EReconFlagsTypeInfo final : public gpg::REnumType
+  class EReconFlagsTypeInfo final : public scfa::REnumType
   {
   public:
     EReconFlagsTypeInfo();
@@ -19,7 +19,7 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddEnums(gpg::REnumType* enumType);
+    static void AddEnums(scfa::REnumType* enumType);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(EReconFlagsTypeInfo) == 0x78, "EReconFlagsTypeInfo size must be 0x78");

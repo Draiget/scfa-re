@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class EBeamParamTypeInfo : public gpg::REnumType
+  class EBeamParamTypeInfo : public scfa::REnumType
   {
   public:
     /**
@@ -40,5 +40,5 @@ namespace moho
    * Constructs the static `EBeamParamTypeInfo` descriptor in place and returns
    * it; construction preregisters `EBeamParam` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EBeamParamTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EBeamParamTypeInfo();
 } // namespace moho

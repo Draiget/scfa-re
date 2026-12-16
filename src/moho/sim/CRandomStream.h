@@ -7,13 +7,13 @@
 
 #include "moho/sim/CMersenneTwister.h"
 
-namespace gpg
+namespace scfa
 {
   struct MD5Context;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -23,7 +23,7 @@ namespace moho
   class CRandomStream
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /// MT19937 reference seed the default constructor uses (0x1571).
     static constexpr std::uint32_t kDefaultSeed = 5489u;
@@ -57,7 +57,7 @@ namespace moho
     /**
      * Hashes twister state words plus gaussian-cache lanes into MD5.
      */
-    void Checksum(gpg::MD5Context& md5) const;
+    void Checksum(scfa::MD5Context& md5) const;
 
     /**
      * Generates a standard-normal random value using Marsaglia polar method
@@ -68,12 +68,12 @@ namespace moho
     /**
      * Deserializes the embedded MT state, cached gaussian sample, and cache flag.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes the embedded MT state, cached gaussian sample, and cache flag.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(CRandomStream, twister) == 0x0000, "CRandomStream::twister offset must be 0x0000");

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/misc/CEconomyEvent.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -30,9 +30,9 @@ namespace
 } // namespace
 
 CEconRequestTypeInfo::CEconRequestTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CEconRequest), this);
+  scfa::PreRegisterRType(typeid(CEconRequest), this);
 }
 
 CEconRequestTypeInfo::~CEconRequestTypeInfo() = default;
@@ -46,7 +46,7 @@ void CEconRequestTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CEconRequest) == 0x18, "moho::CEconRequest is 0x18 bytes on x86");
   size_ = sizeof(moho::CEconRequest);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -56,8 +56,8 @@ void moho::register_CEconRequestTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CEconRequestTypeInfoStartup_c49737,
   moho::register_CEconRequestTypeInfoStartup
 )

@@ -13,10 +13,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/IFormationInstanceCountedPtrReflection.h"
@@ -55,10 +55,10 @@ namespace
     REntityBlueprint* const blueprint
   )
   {
-    gpg::RRef blueprintRef{};
-    blueprintRef = gpg::MakeRRef<moho::REntityBlueprint>(blueprint);
+    scfa::RRef blueprintRef{};
+    blueprintRef = scfa::MakeRRef<moho::REntityBlueprint>(blueprint);
 
-    const gpg::RRef unitRef = gpg::REF_UpcastPtr(blueprintRef, gpg::RTypeOf<RUnitBlueprint>());
+    const scfa::RRef unitRef = scfa::REF_UpcastPtr(blueprintRef, scfa::RTypeOf<RUnitBlueprint>());
     return static_cast<const RUnitBlueprint*>(unitRef.mObj);
   }
 
@@ -164,23 +164,23 @@ namespace
 
   constexpr std::uint32_t kNoTargetEntityId = 0xF0000000u;
 
-  [[nodiscard]] gpg::RType* ResolveBroadcasterCommandEventType()
+  [[nodiscard]] scfa::RType* ResolveBroadcasterCommandEventType()
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
       sType = register_Broadcaster_ECommandEvent_RType();
       if (!sType) {
-        sType = gpg::LookupRType(typeid(Broadcaster<ECommandEvent>));
+        sType = scfa::LookupRType(typeid(Broadcaster<ECommandEvent>));
       }
     }
     return sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveWeakPtrCUnitCommandVectorType()
+  [[nodiscard]] scfa::RType* ResolveWeakPtrCUnitCommandVectorType()
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::LookupRType(typeid(fa::vector<WeakPtr<CUnitCommand>>));
+      sType = scfa::LookupRType(typeid(fa::vector<WeakPtr<CUnitCommand>>));
       if (!sType) {
         sType = register_WeakPtr_CUnitCommand_VectorType_00();
       }
@@ -188,11 +188,11 @@ namespace
     return sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveWeakPtrUnitType()
+  [[nodiscard]] scfa::RType* ResolveWeakPtrUnitType()
   {
-    gpg::RType* sType = WeakPtr<Unit>::sType;
+    scfa::RType* sType = WeakPtr<Unit>::sType;
     if (!sType) {
-      sType = gpg::LookupRType(typeid(WeakPtr<Unit>));
+      sType = scfa::LookupRType(typeid(WeakPtr<Unit>));
       if (!sType) {
         sType = register_WeakPtr_Unit_Type_00();
       }
@@ -201,12 +201,12 @@ namespace
     return sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveCountedPtrIFormationInstanceType()
+  [[nodiscard]] scfa::RType* ResolveCountedPtrIFormationInstanceType()
   {
-    gpg::RType* sType = CountedPtr<IFormationInstance>::sType;
+    scfa::RType* sType = CountedPtr<IFormationInstance>::sType;
     if (!sType) {
       register_IFormationInstanceCountedPtrReflection();
-      sType = gpg::LookupRType(typeid(CountedPtr<IFormationInstance>));
+      sType = scfa::LookupRType(typeid(CountedPtr<IFormationInstance>));
       CountedPtr<IFormationInstance>::sType = sType;
     }
     return sType;
@@ -492,9 +492,9 @@ CUnitCommand::CUnitCommand(
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef CUnitCommand::GetDerivedObjectRef()
+scfa::RRef CUnitCommand::GetDerivedObjectRef()
 {
-  gpg::RRef ref{};
+  scfa::RRef ref{};
   ref.mObj = this;
   ref.mType = StaticGetClass();
   return ref;
@@ -513,13 +513,13 @@ fa::vector<WeakPtr<CUnitCommand>> CUnitCommand::GetCoordinatingOrdersSnapshot() 
  * the result as an unowned construct payload.
  */
 void CUnitCommand::MemberConstruct(
-  gpg::ReadArchive&,
+  scfa::ReadArchive&,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
-  result.SetUnowned(gpg::MakeRRef(new CUnitCommand()), 0u);
+  result.SetUnowned(scfa::MakeRRef(new CUnitCommand()), 0u);
 }
 
 /**
@@ -527,7 +527,7 @@ void CUnitCommand::MemberConstruct(
  * serialized unit-set lane into command-runtime unit entries.
  */
 void CUnitCommand::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int version
 )
 {
@@ -535,31 +535,31 @@ void CUnitCommand::MemberDeserialize(
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  if (gpg::RType* const scriptType = gpg::RTypeOf<CScriptObject>()) {
+  if (scfa::RType* const scriptType = scfa::RTypeOf<CScriptObject>()) {
     archive->Read(scriptType, this, ownerRef);
   }
 
-  if (gpg::RType* const broadcasterType = ResolveBroadcasterCommandEventType()) {
+  if (scfa::RType* const broadcasterType = ResolveBroadcasterCommandEventType()) {
     archive->Read(broadcasterType, BroadcasterSubobjectPtr(this), ownerRef);
   }
 
   (void)archive->ReadPointer(&mSim, &ownerRef);
 
-  if (gpg::RType* const constDataType = gpg::RTypeOf<SSTICommandConstantData>()) {
+  if (scfa::RType* const constDataType = scfa::RTypeOf<SSTICommandConstantData>()) {
     archive->Read(constDataType, &mConstDat, ownerRef);
   }
 
-  if (gpg::RType* const variableDataType = gpg::RTypeOf<SSTICommandVariableData>()) {
+  if (scfa::RType* const variableDataType = scfa::RTypeOf<SSTICommandVariableData>()) {
     archive->Read(variableDataType, &mVarDat, ownerRef);
   }
 
-  if (gpg::RType* const unitSetType = gpg::RTypeOf<EntitySetTemplate<Unit>>()) {
+  if (scfa::RType* const unitSetType = scfa::RTypeOf<EntitySetTemplate<Unit>>()) {
     archive->Read(unitSetType, &mUnitSet, ownerRef);
   }
 
-  if (gpg::RType* const formationType = ResolveCountedPtrIFormationInstanceType()) {
+  if (scfa::RType* const formationType = ResolveCountedPtrIFormationInstanceType()) {
     // The reflected descriptor is `RCountedPtrType<IFormationInstance>`, so no
     // `CountedPtr` temporary is constructed or destroyed around either call.
     // The reference `RCountedPtrType::SerLoad` takes is the one that transfers
@@ -569,7 +569,7 @@ void CUnitCommand::MemberDeserialize(
     mFormationInstance = static_cast<CAiFormationInstance*>(formation);
   }
 
-  if (gpg::RType* const targetType = gpg::RTypeOf<CAiTarget>()) {
+  if (scfa::RType* const targetType = scfa::RTypeOf<CAiTarget>()) {
     archive->Read(targetType, &mTarget, ownerRef);
   }
 
@@ -579,20 +579,20 @@ void CUnitCommand::MemberDeserialize(
 
   archive->ReadBool(&mUnknownFlag142);
 
-  if (gpg::RType* const coordinatingOrdersType = ResolveWeakPtrCUnitCommandVectorType()) {
+  if (scfa::RType* const coordinatingOrdersType = ResolveWeakPtrCUnitCommandVectorType()) {
     archive->Read(coordinatingOrdersType, &mCoordinatingOrders, ownerRef);
   }
 
   archive->ReadBool(&mUnknownFlag154);
 
   if (version >= 1) {
-    if (gpg::RType* const weakUnitType = ResolveWeakPtrUnitType()) {
+    if (scfa::RType* const weakUnitType = ResolveWeakPtrUnitType()) {
       archive->Read(weakUnitType, &mUnit, ownerRef);
     }
   }
 
   if (version >= 2) {
-    if (gpg::RType* const luaObjectType = gpg::RTypeOf<LuaPlus::LuaObject>()) {
+    if (scfa::RType* const luaObjectType = scfa::RTypeOf<LuaPlus::LuaObject>()) {
       archive->Read(luaObjectType, &mArgs, ownerRef);
     }
   }
@@ -603,7 +603,7 @@ void CUnitCommand::MemberDeserialize(
  * the command-unit set through legacy `EntitySetTemplate<Unit>` RTTI lanes.
  */
 void CUnitCommand::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int version
 )
 {
@@ -611,61 +611,61 @@ void CUnitCommand::MemberSerialize(
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  if (gpg::RType* const scriptType = gpg::RTypeOf<CScriptObject>()) {
+  if (scfa::RType* const scriptType = scfa::RTypeOf<CScriptObject>()) {
     archive->Write(scriptType, this, ownerRef);
   }
 
-  if (gpg::RType* const broadcasterType = ResolveBroadcasterCommandEventType()) {
+  if (scfa::RType* const broadcasterType = ResolveBroadcasterCommandEventType()) {
     archive->Write(broadcasterType, BroadcasterSubobjectPtr(this), ownerRef);
   }
 
-  if (gpg::RType* const simType = gpg::RTypeOf<Sim>()) {
-    const gpg::RRef simRef = gpg::MakeDerivedRef(mSim, simType);
-    gpg::WriteRawPointer(archive, simRef, gpg::TrackedPointerState::Unowned, ownerRef);
+  if (scfa::RType* const simType = scfa::RTypeOf<Sim>()) {
+    const scfa::RRef simRef = scfa::MakeDerivedRef(mSim, simType);
+    scfa::WriteRawPointer(archive, simRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
-  if (gpg::RType* const constDataType = gpg::RTypeOf<SSTICommandConstantData>()) {
+  if (scfa::RType* const constDataType = scfa::RTypeOf<SSTICommandConstantData>()) {
     archive->Write(constDataType, &mConstDat, ownerRef);
   }
 
-  if (gpg::RType* const variableDataType = gpg::RTypeOf<SSTICommandVariableData>()) {
+  if (scfa::RType* const variableDataType = scfa::RTypeOf<SSTICommandVariableData>()) {
     archive->Write(variableDataType, &mVarDat, ownerRef);
   }
 
-  if (gpg::RType* const unitSetType = gpg::RTypeOf<EntitySetTemplate<Unit>>()) {
+  if (scfa::RType* const unitSetType = scfa::RTypeOf<EntitySetTemplate<Unit>>()) {
     archive->Write(unitSetType, &mUnitSet, ownerRef);
   }
 
   // Bare pointer slot, as on the load side above -- the save path takes no
   // reference either.
   IFormationInstance* formation = mFormationInstance;
-  if (gpg::RType* const formationType = ResolveCountedPtrIFormationInstanceType()) {
+  if (scfa::RType* const formationType = ResolveCountedPtrIFormationInstanceType()) {
     archive->Write(formationType, &formation, ownerRef);
   }
 
-  if (gpg::RType* const targetType = gpg::RTypeOf<CAiTarget>()) {
+  if (scfa::RType* const targetType = scfa::RTypeOf<CAiTarget>()) {
     archive->Write(targetType, &mTarget, ownerRef);
   }
 
   archive->WriteUInt(static_cast<unsigned int>(mInstanceSerial));
   archive->WriteBool(mUnknownFlag142);
 
-  if (gpg::RType* const coordinatingOrdersType = ResolveWeakPtrCUnitCommandVectorType()) {
+  if (scfa::RType* const coordinatingOrdersType = ResolveWeakPtrCUnitCommandVectorType()) {
     archive->Write(coordinatingOrdersType, &mCoordinatingOrders, ownerRef);
   }
 
   archive->WriteBool(mUnknownFlag154);
 
   if (version >= 1) {
-    if (gpg::RType* const weakUnitType = ResolveWeakPtrUnitType()) {
+    if (scfa::RType* const weakUnitType = ResolveWeakPtrUnitType()) {
       archive->Write(weakUnitType, &mUnit, ownerRef);
     }
   }
 
   if (version >= 2) {
-    if (gpg::RType* const luaObjectType = gpg::RTypeOf<LuaPlus::LuaObject>()) {
+    if (scfa::RType* const luaObjectType = scfa::RTypeOf<LuaPlus::LuaObject>()) {
       archive->Write(luaObjectType, &mArgs, ownerRef);
     }
   }
@@ -1113,7 +1113,7 @@ void CUnitCommand::DestroyInternal()
   }
 
   // +0x0F8 command unit-set vector payload.
-  mUnitSet.mVec = gpg::core::FastVectorN<Entity*, 4>{};
+  mUnitSet.mVec = scfa::core::FastVectorN<Entity*, 4>{};
 
   // +0x0068 legacy fa::string payload in constant command data.
   mConstDat.unk2 = fa::string{};
@@ -1264,10 +1264,10 @@ void moho::SimGetCommandQueueInsert(
 
 namespace moho
 {
-  struct CUnitCommandConstruct : gpg::SerConstructHelper<CUnitCommand>
+  struct CUnitCommandConstruct : scfa::SerConstructHelper<CUnitCommand>
   {};
 
-  struct CUnitCommandSerializer : gpg::SerSaveLoadHelper<CUnitCommand>
+  struct CUnitCommandSerializer : scfa::SerSaveLoadHelper<CUnitCommand>
   {};
 } // namespace moho
 

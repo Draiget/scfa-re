@@ -95,10 +95,10 @@ namespace moho::shadowfilter
     // Direct3D 11, 12 and Vulkan: the Direct3D 10 effect dialect, where the tap loop runs on a shader parameter and the
     // level switches live.
     bool UsesDynamicDialect(
-      const gpg::gal::DeviceApi api
+      const scfa::gal::DeviceApi api
     )
     {
-      return gpg::gal::UsesD3D10EffectDialect(api);
+      return scfa::gal::UsesD3D10EffectDialect(api);
     }
 
     const bool gRegisteredFeature = [] {
@@ -151,21 +151,21 @@ namespace moho::shadowfilter
   }
 
   bool Supported(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   )
   {
     return UsesDynamicDialect(api);
   }
 
   bool TileAware(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   )
   {
-    return api == gpg::gal::DeviceApi::Direct3D12 || api == gpg::gal::DeviceApi::Vulkan;
+    return api == scfa::gal::DeviceApi::Direct3D12 || api == scfa::gal::DeviceApi::Vulkan;
   }
 
   bool EffectPatchWanted(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   )
   {
     if (!Supported(api)) {

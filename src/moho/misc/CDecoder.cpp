@@ -8,9 +8,9 @@
 #include <new>
 #include <stdexcept>
 
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/misc/DiagnosticBudget.h"
@@ -86,7 +86,7 @@ namespace
    * straight out of one in-memory `CMessageStream`, so this is everything a count field may still describe.
    */
   [[nodiscard]] std::size_t UnreadPayloadBytes(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     return reader.stream()->BytesRead();
@@ -104,7 +104,7 @@ namespace moho
    */
   CDecoder::CDecoder(
     ICommandSink* const sink,
-    fa::auto_ptr<gpg::Stream>& stream,
+    fa::auto_ptr<scfa::Stream>& stream,
     RRuleGameRules* const rules,
     LuaPlus::LuaState* const luaState
   )
@@ -167,7 +167,7 @@ namespace moho
   )
   {
     CMessageStream stream(const_cast<CMessage*>(&message), CMessageStream::Access::kReadOnly);
-    gpg::BinaryReader reader(&stream);
+    scfa::BinaryReader reader(&stream);
 
     const auto opcode = static_cast<ECmdStreamOp>(static_cast<std::uint8_t>(message.mBuff[0]));
 
@@ -184,11 +184,11 @@ namespace moho
       DecodeOpcode(opcode, reader);
     } catch (const XDecoderMessageError& error) {
       if (sDroppedCommandWarnings.Take(kMaxDroppedCommandWarnings)) {
-        gpg::Warnf("CDecoder: dropping malformed command: %s", error.what());
+        scfa::Warnf("CDecoder: dropping malformed command: %s", error.what());
       }
-    } catch (const gpg::BinaryReader::PrematureEOF&) {
+    } catch (const scfa::BinaryReader::PrematureEOF&) {
       if (sDroppedCommandWarnings.Take(kMaxDroppedCommandWarnings)) {
-        gpg::Warnf("CDecoder: dropping truncated command (opcode 0x%02x)", static_cast<unsigned>(opcode));
+        scfa::Warnf("CDecoder: dropping truncated command (opcode 0x%02x)", static_cast<unsigned>(opcode));
       }
     }
   }
@@ -199,7 +199,7 @@ namespace moho
    */
   void CDecoder::DecodeOpcode(
     const ECmdStreamOp opcode,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     switch (opcode) {
@@ -279,11 +279,11 @@ namespace moho
       break;
     }
 
-    ThrowDecoderError(gpg::STR_Printf("Unexpected opcode in command stream: 0x%02x", std::to_underlying(opcode)));
+    ThrowDecoderError(scfa::STR_Printf("Unexpected opcode in command stream: 0x%02x", std::to_underlying(opcode)));
   }
 
   void CDecoder::DecodeAdvance(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     if (mStream) {
@@ -296,7 +296,7 @@ namespace moho
   }
 
   void CDecoder::DecodeSetCommandSource(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     std::uint8_t source = 0;
@@ -309,7 +309,7 @@ namespace moho
    * any payload bytes.
    */
   void CDecoder::DecodeCommandSourceTerminated(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     (void)reader;
@@ -317,10 +317,10 @@ namespace moho
   }
 
   void CDecoder::DecodeVerifyChecksum(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
-    const gpg::MD5Digest digest = reader.ReadExact<gpg::MD5Digest>();
+    const scfa::MD5Digest digest = reader.ReadExact<scfa::MD5Digest>();
     CSeqNo beat = 0;
     reader.ReadExact(beat);
     mSink->VerifyChecksum(digest, beat);
@@ -331,7 +331,7 @@ namespace moho
    * bytes.
    */
   void CDecoder::DecodeRequestPause(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     (void)reader;
@@ -342,7 +342,7 @@ namespace moho
    * Forwards `CMDST_Resume` to the sink without consuming any payload bytes.
    */
   void CDecoder::DecodeResume(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     (void)reader;
@@ -354,7 +354,7 @@ namespace moho
    * bytes.
    */
   void CDecoder::DecodeSingleStep(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     (void)reader;
@@ -362,7 +362,7 @@ namespace moho
   }
 
   void CDecoder::DecodeCreateUnit(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     std::uint8_t armyIndex = 0;
@@ -382,7 +382,7 @@ namespace moho
   }
 
   void CDecoder::DecodeCreateProp(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     fa::string blueprintPath;
@@ -393,7 +393,7 @@ namespace moho
   }
 
   void CDecoder::DecodeDestroyEntity(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     EntId entityId = 0;
@@ -402,7 +402,7 @@ namespace moho
   }
 
   void CDecoder::DecodeWarpEntity(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     EntId entityId = 0;
@@ -413,7 +413,7 @@ namespace moho
   }
 
   void CDecoder::DecodeProcessInfoPair(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     EntId entityId = 0;
@@ -428,7 +428,7 @@ namespace moho
   }
 
   void CDecoder::DecodeIssueCommand(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     const BVSet<EntId, EntIdUniverse> entities = DecodeEntIdSet(reader);
@@ -439,7 +439,7 @@ namespace moho
     reader.ReadExact(clearQueue);
     if (clearQueue >= 2u) {
       ThrowDecoderError(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           "Invalid value for ClearQueue flag in CDecoder::DecodeIssueCommand(): %d", static_cast<int>(clearQueue)
         )
       );
@@ -449,7 +449,7 @@ namespace moho
   }
 
   void CDecoder::DecodeIssueFactoryCommand(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     const BVSet<EntId, EntIdUniverse> entities = DecodeEntIdSet(reader);
@@ -460,7 +460,7 @@ namespace moho
     reader.ReadExact(clearQueue);
     if (clearQueue >= 2u) {
       ThrowDecoderError(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           "Invalid value for ClearQueue flag in CDecoder::DecodeIssueCommand(): %d", static_cast<int>(clearQueue)
         )
       );
@@ -470,7 +470,7 @@ namespace moho
   }
 
   void CDecoder::DecodeIncreaseCommandCount(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     CmdId commandId = 0;
@@ -481,7 +481,7 @@ namespace moho
   }
 
   void CDecoder::DecodeDecreaseCommandCount(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     CmdId commandId = 0;
@@ -492,7 +492,7 @@ namespace moho
   }
 
   void CDecoder::DecodeSetCommandTarget(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     CmdId commandId = 0;
@@ -503,7 +503,7 @@ namespace moho
   }
 
   void CDecoder::DecodeSetCommandType(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     CmdId commandId = 0;
@@ -514,11 +514,11 @@ namespace moho
   }
 
   void CDecoder::DecodeSetCommandCells(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     CmdId commandId = 0;
-    gpg::core::FastVectorN<SOCellPos, 2> cells{};
+    scfa::core::FastVectorN<SOCellPos, 2> cells{};
     moho::math::Vector3f targetPosition{};
 
     reader.ReadExact(commandId);
@@ -529,7 +529,7 @@ namespace moho
   }
 
   void CDecoder::DecodeRemoveCommandFromQueue(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     CmdId commandId = 0;
@@ -540,7 +540,7 @@ namespace moho
   }
 
   void CDecoder::DecodeExecuteLuaInSim(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     fa::string functionName;
@@ -551,7 +551,7 @@ namespace moho
   }
 
   void CDecoder::DecodeLuaSimCallback(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     fa::string callbackName;
@@ -563,7 +563,7 @@ namespace moho
   }
 
   void CDecoder::DecodeDebugCommand(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     fa::string command;
@@ -585,7 +585,7 @@ namespace moho
   }
 
   BVSet<EntId, EntIdUniverse> CDecoder::DecodeEntIdSet(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     BVSet<EntId, EntIdUniverse> entities{};
@@ -598,10 +598,10 @@ namespace moho
 
     // Added in our engine implementation: the count must fit in the message.
     if (count > UnreadPayloadBytes(reader) / sizeof(EntId)) {
-      ThrowDecoderError(gpg::STR_Printf("EntIdSet count %u exceeds the message in DecodeEntIdSet", count));
+      ThrowDecoderError(scfa::STR_Printf("EntIdSet count %u exceeds the message in DecodeEntIdSet", count));
     }
 
-    gpg::core::FastVectorN<EntId, 4> rawIds(static_cast<std::size_t>(count));
+    scfa::core::FastVectorN<EntId, 4> rawIds(static_cast<std::size_t>(count));
     reader.Read(rawIds.start_, static_cast<std::size_t>(count) * sizeof(EntId));
 
     const auto firstEntityId = static_cast<std::uint32_t>(rawIds[0]);
@@ -620,7 +620,7 @@ namespace moho
       const auto lastEntityId = static_cast<std::uint32_t>(rawIds[static_cast<std::size_t>(count - 1u)]);
       if ((lastEntityId >> 28) != firstType) {
         ThrowDecoderError(
-          gpg::STR_Printf(
+          scfa::STR_Printf(
             "Attempt to construct EntIdSet with different types of IDs (%d and %d) in DecodeEntIdSet",
             static_cast<int>(firstType),
             static_cast<int>(lastEntityId >> 28)
@@ -634,7 +634,7 @@ namespace moho
         const auto entityType = entityId >> 28;
         if (entityType != firstType) {
           ThrowDecoderError(
-            gpg::STR_Printf(
+            scfa::STR_Printf(
               "Attempt to construct EntIdSet with different types of IDs (%d and %d) in DecodeEntIdSet",
               static_cast<int>(firstType),
               static_cast<int>(entityType)
@@ -650,7 +650,7 @@ namespace moho
   }
 
   void CDecoder::DecodeCommandData(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const char* decodeContext,
     SSTICommandIssueData& commandData
   )
@@ -665,7 +665,7 @@ namespace moho
     reader.ReadExact(commandType);
     if (commandType >= 0x28u) {
       ThrowDecoderError(
-        gpg::STR_Printf("Invalid command type in %s/DecodeCommandData()", decodeContext ? decodeContext : "")
+        scfa::STR_Printf("Invalid command type in %s/DecodeCommandData()", decodeContext ? decodeContext : "")
       );
     }
     commandData.mCommandType = static_cast<EUnitCommandType>(commandType);
@@ -691,7 +691,7 @@ namespace moho
 
       commandData.mBlueprint = mRules ? static_cast<RUnitBlueprint*>(mRules->GetEntityBlueprint(lookupId)) : nullptr;
       if (!commandData.mBlueprint) {
-        ThrowDecoderError(gpg::STR_Printf("Invalid blueprint ID in %s", targetContext.c_str()));
+        ThrowDecoderError(scfa::STR_Printf("Invalid blueprint ID in %s", targetContext.c_str()));
       }
     } else {
       commandData.mBlueprint = nullptr;
@@ -704,7 +704,7 @@ namespace moho
   }
 
   SSTITarget CDecoder::DecodeTarget(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const char* decodeContext
   )
   {
@@ -731,7 +731,7 @@ namespace moho
       break;
     }
 
-    ThrowDecoderError(gpg::STR_Printf("Invalid target type in %s/DecodeTarget()", decodeContext ? decodeContext : ""));
+    ThrowDecoderError(scfa::STR_Printf("Invalid target type in %s/DecodeTarget()", decodeContext ? decodeContext : ""));
   }
 
   /**
@@ -739,8 +739,8 @@ namespace moho
    * faithfully (`FastVector.h`'s `Resize`/`GrowToCapacity`/`ResetInline_` family).
    */
   void CDecoder::DecodeCells(
-    gpg::BinaryReader& reader,
-    gpg::core::FastVectorN<SOCellPos, 2>& cells
+    scfa::BinaryReader& reader,
+    scfa::core::FastVectorN<SOCellPos, 2>& cells
   )
   {
     std::int32_t count = 0;
@@ -749,7 +749,7 @@ namespace moho
     // Added in our engine implementation: a negative count or one larger than
     // the message would have resized the vector to billions of cells first.
     if (count < 0 || static_cast<std::size_t>(count) > UnreadPayloadBytes(reader) / sizeof(SOCellPos)) {
-      ThrowDecoderError(gpg::STR_Printf("Invalid cell count %d in DecodeCells", count));
+      ThrowDecoderError(scfa::STR_Printf("Invalid cell count %d in DecodeCells", count));
     }
 
     cells.resize(static_cast<std::size_t>(count));
@@ -765,14 +765,14 @@ namespace moho
     fa::string& inOut
   )
   {
-    gpg::STR_NormalizeFilenameLowerSlash(inOut);
+    scfa::STR_NormalizeFilenameLowerSlash(inOut);
   }
 
   /**
    * Decodes one LuaObject payload from stream using decoder-owned Lua state.
    */
   void CDecoder::DecodeLuaObject(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     LuaPlus::LuaObject& out
   )
   {
@@ -786,7 +786,7 @@ namespace moho
     } catch (const std::bad_alloc&) {
       throw;
     } catch (const std::exception& error) {
-      ThrowDecoderError(gpg::STR_Printf("Malformed Lua payload: %s", error.what()));
+      ThrowDecoderError(scfa::STR_Printf("Malformed Lua payload: %s", error.what()));
     }
   }
 } // namespace moho

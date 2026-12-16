@@ -4,16 +4,16 @@
 
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  [[nodiscard]] const gpg::RRef& NullOwnerRef()
+  [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -47,15 +47,15 @@ namespace
    * replaces the destination vector.
    */
   void LoadSavedGameArmyInfoVector(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     auto* const storage = static_cast<fa::vector<moho::SSavedGameArmyInfo>*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -66,7 +66,7 @@ namespace
     fa::vector<moho::SSavedGameArmyInfo> loaded{};
     loaded.reserve(static_cast<std::size_t>(count));
 
-    gpg::RType* const elementType = moho::SSavedGameArmyInfo::StaticGetClass();
+    scfa::RType* const elementType = moho::SSavedGameArmyInfo::StaticGetClass();
     for (unsigned int i = 0; i < count; ++i) {
       moho::SSavedGameArmyInfo loadedItem{};
       archive->Read(elementType, &loadedItem, NullOwnerRef());
@@ -97,15 +97,15 @@ namespace
    * Writes vector count and serializes each SSavedGameArmyInfo element.
    */
   void SaveSavedGameArmyInfoVector(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const storage = static_cast<fa::vector<moho::SSavedGameArmyInfo>*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -113,35 +113,35 @@ namespace
     const unsigned int count = static_cast<unsigned int>(storage->size());
     archive->WriteUInt(count);
 
-    gpg::RType* const elementType = moho::SSavedGameArmyInfo::StaticGetClass();
-    const gpg::RRef owner = ownerRef ? *ownerRef : NullOwnerRef();
+    scfa::RType* const elementType = moho::SSavedGameArmyInfo::StaticGetClass();
+    const scfa::RRef owner = ownerRef ? *ownerRef : NullOwnerRef();
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &(*storage)[static_cast<std::size_t>(i)], owner);
     }
   }
 
   /**
-   * Builds one `gpg::RRef` payload for one `SSavedGameArmyInfo` lane and
+   * Builds one `scfa::RRef` payload for one `SSavedGameArmyInfo` lane and
    * writes the object/type pair to caller-provided output storage.
    */
-  [[nodiscard]] gpg::RRef* BuildSavedGameArmyInfoRefLane(
+  [[nodiscard]] scfa::RRef* BuildSavedGameArmyInfoRefLane(
     moho::SSavedGameArmyInfo* const value,
-    gpg::RRef* const outRef
+    scfa::RRef* const outRef
   )
   {
-    gpg::RRef temp{};
-    gpg::RRef_SSavedGameArmyInfo(&temp, value);
+    scfa::RRef temp{};
+    scfa::RRef_SSavedGameArmyInfo(&temp, value);
     outRef->mObj = temp.mObj;
     outRef->mType = temp.mType;
     return outRef;
   }
 
-  gpg::RVectorType_SSavedGameArmyInfo gSavedGameArmyInfoVectorType;
+  scfa::RVectorType_SSavedGameArmyInfo gSavedGameArmyInfoVectorType;
 
   void EnsureSavedGameArmyInfoVectorRegistered()
   {
     static const bool kRegistered = []() {
-      (void)gpg::preregister_SSavedGameArmyInfoVectorTypeStartup();
+      (void)scfa::preregister_SSavedGameArmyInfoVectorTypeStartup();
       return true;
     }();
 
@@ -153,40 +153,40 @@ namespace
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::SSavedGameArmyInfo>`.
  */
-gpg::RType* gpg::preregister_SSavedGameArmyInfoVectorTypeStartup()
+scfa::RType* scfa::preregister_SSavedGameArmyInfoVectorTypeStartup()
 {
-  gpg::PreRegisterRType(typeid(fa::vector<moho::SSavedGameArmyInfo>), &gSavedGameArmyInfoVectorType);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::SSavedGameArmyInfo>), &gSavedGameArmyInfoVectorType);
   return &gSavedGameArmyInfoVectorType;
 }
 
-gpg::RType* gpg::ResolveSavedGameArmyInfoVectorType()
+scfa::RType* scfa::ResolveSavedGameArmyInfoVectorType()
 {
   EnsureSavedGameArmyInfoVectorRegistered();
-  return gpg::LookupRType(typeid(fa::vector<moho::SSavedGameArmyInfo>));
+  return scfa::LookupRType(typeid(fa::vector<moho::SSavedGameArmyInfo>));
 }
 
-gpg::RVectorType_SSavedGameArmyInfo::~RVectorType_SSavedGameArmyInfo() = default;
+scfa::RVectorType_SSavedGameArmyInfo::~RVectorType_SSavedGameArmyInfo() = default;
 
-const char* gpg::RVectorType_SSavedGameArmyInfo::GetName() const
+const char* scfa::RVectorType_SSavedGameArmyInfo::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", moho::SSavedGameArmyInfo::StaticGetClass()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", moho::SSavedGameArmyInfo::StaticGetClass()->GetName());
   return sName.c_str();
 }
 
-fa::string gpg::RVectorType_SSavedGameArmyInfo::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_SSavedGameArmyInfo::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-const gpg::RIndexed* gpg::RVectorType_SSavedGameArmyInfo::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_SSavedGameArmyInfo::IsIndexed() const
 {
   return this;
 }
 
-void gpg::RVectorType_SSavedGameArmyInfo::Init()
+void scfa::RVectorType_SSavedGameArmyInfo::Init()
 {
   size_ = sizeof(fa::vector<moho::SSavedGameArmyInfo>);
   version_ = 1;
@@ -194,29 +194,29 @@ void gpg::RVectorType_SSavedGameArmyInfo::Init()
   serSaveFunc_ = &SaveSavedGameArmyInfoVector;
 }
 
-gpg::RRef gpg::RVectorType_SSavedGameArmyInfo::SubscriptIndex(
+scfa::RRef scfa::RVectorType_SSavedGameArmyInfo::SubscriptIndex(
   void* obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<fa::vector<moho::SSavedGameArmyInfo>*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(ind >= 0);
-  GPG_ASSERT(static_cast<std::size_t>(ind) < storage->size());
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(ind >= 0);
+  SCFA_ASSERT(static_cast<std::size_t>(ind) < storage->size());
 
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = moho::SSavedGameArmyInfo::StaticGetClass();
     return out;
   }
 
-  gpg::RRef out{};
+  scfa::RRef out{};
   (void)BuildSavedGameArmyInfoRefLane(&(*storage)[static_cast<std::size_t>(ind)], &out);
   return out;
 }
 
-size_t gpg::RVectorType_SSavedGameArmyInfo::GetCount(
+size_t scfa::RVectorType_SSavedGameArmyInfo::GetCount(
   void* obj
 ) const
 {
@@ -224,14 +224,14 @@ size_t gpg::RVectorType_SSavedGameArmyInfo::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_SSavedGameArmyInfo::SetCount(
+void scfa::RVectorType_SSavedGameArmyInfo::SetCount(
   void* obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<fa::vector<moho::SSavedGameArmyInfo>*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -239,8 +239,8 @@ void gpg::RVectorType_SSavedGameArmyInfo::SetCount(
   storage->resize(static_cast<std::size_t>(count));
 }
 
-gpg::RRef* gpg::RRef_SSavedGameArmyInfo(
-  gpg::RRef* outRef,
+scfa::RRef* scfa::RRef_SSavedGameArmyInfo(
+  scfa::RRef* outRef,
   moho::SSavedGameArmyInfo* value
 )
 {
@@ -254,8 +254,8 @@ gpg::RRef* gpg::RRef_SSavedGameArmyInfo(
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SSavedGameArmyInfoVectorTypeStartup_7c867d,
-  gpg::preregister_SSavedGameArmyInfoVectorTypeStartup
+  scfa::preregister_SSavedGameArmyInfoVectorTypeStartup
 )

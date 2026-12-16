@@ -8,14 +8,14 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/Entity.h"
 #include "moho/resource/RResId.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -31,7 +31,7 @@ namespace
   using WeaponTypeInfo = moho::RUnitBlueprintWeaponTypeInfo;
   using VectorFloatType = fa::vector<float>;
   void EnsureVectorFloatLoadCapacity(VectorFloatType& storage, std::size_t requiredCount);
-  [[nodiscard]] gpg::RType* CachedFloatType();
+  [[nodiscard]] scfa::RType* CachedFloatType();
 
   /**
    * Forward declaration; defined after the reflection class body. Inserts
@@ -44,7 +44,7 @@ namespace
   // compiled addresses carry 8 real incoming call_edges total, two of which are
   // NOT any of these six thunks.
 
-  class VectorFloatReflectionType final : public gpg::RType, public gpg::RIndexed
+  class VectorFloatReflectionType final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -62,12 +62,12 @@ namespace
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Vtable slot override for `gpg::RVectorType<float>::GetLexical`. Returns base lexical text from the parent
-     * `gpg::RType::GetLexical` lane plus the reflected vector size formatted as ", size=%d".
+     * Vtable slot override for `scfa::RVectorType<float>::GetLexical`. Returns base lexical text from the parent
+     * `scfa::RType::GetLexical` lane plus the reflected vector size formatted as ", size=%d".
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override
     {
       return this;
     }
@@ -84,12 +84,12 @@ namespace
       serSaveFunc_ = &VectorFloatReflectionType::SerSave;
     }
 
-    [[nodiscard]] gpg::RRef SubscriptIndex(
+    [[nodiscard]] scfa::RRef SubscriptIndex(
       void* const obj,
       const int ind
     ) const override
     {
-      gpg::RRef out{};
+      scfa::RRef out{};
       out.mObj = nullptr;
       out.mType = nullptr;
 
@@ -98,7 +98,7 @@ namespace
         return out;
       }
 
-      out = gpg::MakeRRef<float>(&(*storage)[static_cast<std::size_t>(ind)]);
+      out = scfa::MakeRRef<float>(&(*storage)[static_cast<std::size_t>(ind)]);
       return out;
     }
 
@@ -133,10 +133,10 @@ namespace
      * the destination, and loads each float with push_back, which is exactly what push_back does.
      */
     static void SerLoad(
-      gpg::ReadArchive* archive,
+      scfa::ReadArchive* archive,
       void* objectPtr,
       int,
-      gpg::RRef*
+      scfa::RRef*
     )
     {
       if (!archive || objectPtr == 0) {
@@ -164,10 +164,10 @@ namespace
      * float.
      */
     static void SerSave(
-      gpg::WriteArchive* archive,
+      scfa::WriteArchive* archive,
       void* objectPtr,
       int,
-      gpg::RRef*
+      scfa::RRef*
     )
     {
       if (!archive) {
@@ -192,7 +192,7 @@ namespace
    */
   VectorFloatReflectionType::VectorFloatReflectionType()
   {
-    gpg::PreRegisterRType(typeid(VectorFloatType), this);
+    scfa::PreRegisterRType(typeid(VectorFloatType), this);
   }
 
   VectorFloatReflectionType::~VectorFloatReflectionType() = default;
@@ -203,20 +203,20 @@ namespace
    */
   const char* VectorFloatReflectionType::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("vector<%s>", CachedFloatType()->GetName());
+    static const fa::string sName = scfa::STR_Printf("vector<%s>", CachedFloatType()->GetName());
     return sName.c_str();
   }
 
   /**
-   * Vtable slot override that combines parent `gpg::RType::GetLexical` text
+   * Vtable slot override that combines parent `scfa::RType::GetLexical` text
    * with the reflected vector size as ", size=%d".
    */
   fa::string VectorFloatReflectionType::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
   /**
@@ -316,23 +316,23 @@ namespace
     (void)AcquireVectorFloatReflectionType();
   }
 
-  [[nodiscard]] gpg::RType* CachedFloatType()
+  [[nodiscard]] scfa::RType* CachedFloatType()
   {
-    return gpg::RTypeOf<float>();
+    return scfa::RTypeOf<float>();
   }
 
-  [[nodiscard]] gpg::RType* CachedMovementType()
+  [[nodiscard]] scfa::RType* CachedMovementType()
   {
-    return gpg::RTypeOf<moho::ERuleBPUnitMovementType>();
+    return scfa::RTypeOf<moho::ERuleBPUnitMovementType>();
   }
 
-  [[nodiscard]] gpg::RType* CachedSMinMaxUInt32Type()
+  [[nodiscard]] scfa::RType* CachedSMinMaxUInt32Type()
   {
-    return gpg::RTypeOf<moho::SMinMax<std::uint32_t>>();
+    return scfa::RTypeOf<moho::SMinMax<std::uint32_t>>();
   }
 
   void SetLastFieldName(
-    gpg::RType* const typeInfo,
+    scfa::RType* const typeInfo,
     const char* const fieldName
   )
   {
@@ -366,9 +366,9 @@ namespace
 namespace moho
 {
   RUnitBlueprintGeneralTypeInfo::RUnitBlueprintGeneralTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintGeneral), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintGeneral), this);
   }
 
   RUnitBlueprintGeneralTypeInfo::~RUnitBlueprintGeneralTypeInfo() = default;
@@ -382,15 +382,15 @@ namespace moho
    * Registers `RUnitBlueprintGeneral` field descriptors and descriptions.
    */
   void RUnitBlueprintGeneralTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RField* const commandCapsField =
+    scfa::RField* const commandCapsField =
       typeInfo->AddField<moho::ERuleBPUnitCommandCaps>("CommandCaps", offsetof(RUnitBlueprintGeneral, CommandCaps));
     commandCapsField->mFlags = 3;
     commandCapsField->mDesc = "Command capability flags for this unit";
 
-    gpg::RField* const toggleCapsField =
+    scfa::RField* const toggleCapsField =
       typeInfo->AddField<moho::ERuleBPUnitToggleCaps>("ToggleCaps", offsetof(RUnitBlueprintGeneral, ToggleCaps));
     toggleCapsField->mFlags = 3;
     toggleCapsField->mDesc = "Command capability flags for this unit";
@@ -432,15 +432,15 @@ namespace moho
   void RUnitBlueprintGeneralTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintGeneral);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RUnitBlueprintDisplayTypeInfo::RUnitBlueprintDisplayTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintDisplay), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintDisplay), this);
   }
 
   RUnitBlueprintDisplayTypeInfo::~RUnitBlueprintDisplayTypeInfo() = default;
@@ -454,7 +454,7 @@ namespace moho
    * Registers `RUnitBlueprintDisplay` field descriptors and descriptions.
    */
   void RUnitBlueprintDisplayTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<fa::string>(
@@ -490,15 +490,15 @@ namespace moho
   void RUnitBlueprintDisplayTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintDisplay);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RUnitBlueprintPhysicsTypeInfo::RUnitBlueprintPhysicsTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintPhysics), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintPhysics), this);
   }
 
   RUnitBlueprintPhysicsTypeInfo::~RUnitBlueprintPhysicsTypeInfo() = default;
@@ -511,8 +511,8 @@ namespace moho
   /**
    * Appends a reflected movement-type field descriptor at the requested offset.
    */
-  gpg::RField* RUnitBlueprintPhysicsTypeInfo::AddFieldMovementType(
-    gpg::RType* const typeInfo,
+  scfa::RField* RUnitBlueprintPhysicsTypeInfo::AddFieldMovementType(
+    scfa::RType* const typeInfo,
     const char* const fieldName,
     const int offset
   )
@@ -521,16 +521,16 @@ namespace moho
       return nullptr;
     }
 
-    GPG_ASSERT(!typeInfo->initFinished_);
-    typeInfo->fields_.push_back(gpg::RField(fieldName, CachedMovementType(), offset, 0, nullptr));
+    SCFA_ASSERT(!typeInfo->initFinished_);
+    typeInfo->fields_.push_back(scfa::RField(fieldName, CachedMovementType(), offset, 0, nullptr));
     return &typeInfo->fields_.back();
   }
 
   /**
    * Appends a reflected `vector<float>` field descriptor.
    */
-  gpg::RField* RUnitBlueprintPhysicsTypeInfo::AddFieldVectorFloat(
-    gpg::RType* const typeInfo,
+  scfa::RField* RUnitBlueprintPhysicsTypeInfo::AddFieldVectorFloat(
+    scfa::RType* const typeInfo,
     const char* const fieldName,
     const int offset
   )
@@ -539,13 +539,13 @@ namespace moho
       return nullptr;
     }
 
-    GPG_ASSERT(!typeInfo->initFinished_);
-    static gpg::RType* cachedVectorFloatType = nullptr;
+    SCFA_ASSERT(!typeInfo->initFinished_);
+    static scfa::RType* cachedVectorFloatType = nullptr;
     if (!cachedVectorFloatType) {
-      cachedVectorFloatType = gpg::LookupRType(typeid(fa::vector<float>));
+      cachedVectorFloatType = scfa::LookupRType(typeid(fa::vector<float>));
     }
 
-    typeInfo->fields_.push_back(gpg::RField(fieldName, cachedVectorFloatType, offset, 0, nullptr));
+    typeInfo->fields_.push_back(scfa::RField(fieldName, cachedVectorFloatType, offset, 0, nullptr));
     return &typeInfo->fields_.back();
   }
 
@@ -553,7 +553,7 @@ namespace moho
    * Registers `RUnitBlueprintPhysics` field descriptors and descriptions.
    */
   void RUnitBlueprintPhysicsTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<bool>(
@@ -586,11 +586,11 @@ namespace moho
       3,
       "Maximum elevation difference across skirt for build site"
     );
-    gpg::RField* const motionTypeField =
+    scfa::RField* const motionTypeField =
       AddFieldMovementType(typeInfo, "MotionType", offsetof(RUnitBlueprintPhysics, MotionType));
     motionTypeField->mFlags = 3;
     motionTypeField->mDesc = "Method of locomotion";
-    gpg::RField* const altMotionTypeField =
+    scfa::RField* const altMotionTypeField =
       AddFieldMovementType(typeInfo, "AltMotionType", offsetof(RUnitBlueprintPhysics, AltMotionType));
     altMotionTypeField->mFlags = 3;
     altMotionTypeField->mDesc = "Alternate method of locomotion";
@@ -685,11 +685,11 @@ namespace moho
       3,
       "Preferred attack height when attacking ground targets... used by dive bombers"
     );
-    gpg::RField* const buildOnLayerCapsField =
+    scfa::RField* const buildOnLayerCapsField =
       typeInfo->AddField<moho::ELayer>("BuildOnLayerCaps", offsetof(RUnitBlueprintPhysics, BuildOnLayerCapsMask));
     buildOnLayerCapsField->mFlags = 3;
     buildOnLayerCapsField->mDesc = "Unit may be built on these layers (only applies to structures";
-    gpg::RField* const buildRestrictionField = typeInfo->AddField<moho::ERuleBPUnitBuildRestriction>(
+    scfa::RField* const buildRestrictionField = typeInfo->AddField<moho::ERuleBPUnitBuildRestriction>(
       "BuildRestriction", offsetof(RUnitBlueprintPhysics, BuildRestriction)
     );
     buildRestrictionField->mFlags = 3;
@@ -728,13 +728,13 @@ namespace moho
       "GroundCollisionOffset", offsetof(RUnitBlueprintPhysics, GroundCollisionOffset), 3, "Collision with ground offset"
     );
 
-    gpg::RField* const raisedPlatformsField =
+    scfa::RField* const raisedPlatformsField =
       AddFieldVectorFloat(typeInfo, "RaisedPlatforms", offsetof(RUnitBlueprintPhysics, RaisedPlatforms));
     raisedPlatformsField->mName = "RaisedPlatforms";
     raisedPlatformsField->mFlags = 3;
     raisedPlatformsField->mDesc = "Raised platoform definition for ground units to move on";
 
-    gpg::RField* const occupyRectsField =
+    scfa::RField* const occupyRectsField =
       AddFieldVectorFloat(typeInfo, "OccupyRects", offsetof(RUnitBlueprintPhysics, OccupyRects));
     occupyRectsField->mName = "OccupyRects";
     occupyRectsField->mFlags = 3;
@@ -747,14 +747,14 @@ namespace moho
   void RUnitBlueprintPhysicsTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintPhysics);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
   RUnitBlueprintAirTypeInfo::RUnitBlueprintAirTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintAir), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintAir), this);
   }
 
   RUnitBlueprintAirTypeInfo::~RUnitBlueprintAirTypeInfo() = default;
@@ -768,7 +768,7 @@ namespace moho
    * Registers `RUnitBlueprintAir` field descriptors and descriptions.
    */
   void RUnitBlueprintAirTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<bool>("CanFly", offsetof(RUnitBlueprintAir, CanFly), 3, "Is the unit capable of flight?");
@@ -957,15 +957,15 @@ namespace moho
   void RUnitBlueprintAirTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintAir);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RUnitBlueprintTransportTypeInfo::RUnitBlueprintTransportTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintTransport), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintTransport), this);
   }
 
   RUnitBlueprintTransportTypeInfo::~RUnitBlueprintTransportTypeInfo() = default;
@@ -979,7 +979,7 @@ namespace moho
    * Registers `RUnitBlueprintTransport` field descriptors and descriptions.
    */
   void RUnitBlueprintTransportTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<std::int32_t>(
@@ -1050,15 +1050,15 @@ namespace moho
   void RUnitBlueprintTransportTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintTransport);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RUnitBlueprintAITypeInfo::RUnitBlueprintAITypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintAI), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintAI), this);
   }
 
   RUnitBlueprintAITypeInfo::~RUnitBlueprintAITypeInfo() = default;
@@ -1072,7 +1072,7 @@ namespace moho
    * Registers `RUnitBlueprintAI` field descriptors and descriptions.
    */
   void RUnitBlueprintAITypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<float>(
@@ -1114,7 +1114,7 @@ namespace moho
       3,
       "Thie is the beacon that this unit will create under some circumstances"
     );
-    gpg::RField* const targetBonesField =
+    scfa::RField* const targetBonesField =
       typeInfo->AddField<fa::vector<fa::string>>("TargetBones", offsetof(RUnitBlueprintAI, TargetBones));
     targetBonesField->mFlags = 3;
     targetBonesField->mDesc = "Some target bones setup for other units to aim at instead of the default center pos";
@@ -1162,15 +1162,15 @@ namespace moho
   void RUnitBlueprintAITypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintAI);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RUnitBlueprintDefenseTypeInfo::RUnitBlueprintDefenseTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintDefense), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintDefense), this);
   }
 
   RUnitBlueprintDefenseTypeInfo::~RUnitBlueprintDefenseTypeInfo() = default;
@@ -1184,7 +1184,7 @@ namespace moho
    * Registers `RUnitBlueprintDefense` field descriptors and descriptions.
    */
   void RUnitBlueprintDefenseTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<float>(
@@ -1221,7 +1221,7 @@ namespace moho
       "Amount of threat this poses to the enemy air units"
     );
     typeInfo->AddField<fa::string>("ArmorType", offsetof(RUnitBlueprintDefense, ArmorType), 3, "The Armor type name");
-    gpg::RField* const shieldField =
+    scfa::RField* const shieldField =
       typeInfo->AddField<moho::RUnitBlueprintDefenseShield>("Shield", offsetof(RUnitBlueprintDefense, Shield));
     shieldField->mFlags = 3;
     shieldField->mDesc = "Shield information";
@@ -1233,14 +1233,14 @@ namespace moho
   void RUnitBlueprintDefenseTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintDefense);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
   RUnitBlueprintIntelTypeInfo::RUnitBlueprintIntelTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintIntel), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintIntel), this);
   }
 
   RUnitBlueprintIntelTypeInfo::~RUnitBlueprintIntelTypeInfo() = default;
@@ -1253,8 +1253,8 @@ namespace moho
   /**
    * Appends a reflected `SMinMax<uint32_t>` field descriptor.
    */
-  gpg::RField* RUnitBlueprintIntelTypeInfo::AddFieldSMinMaxUInt(
-    gpg::RType* const typeInfo,
+  scfa::RField* RUnitBlueprintIntelTypeInfo::AddFieldSMinMaxUInt(
+    scfa::RType* const typeInfo,
     const char* const fieldName,
     const int offset
   )
@@ -1263,8 +1263,8 @@ namespace moho
       return nullptr;
     }
 
-    GPG_ASSERT(!typeInfo->initFinished_);
-    typeInfo->fields_.push_back(gpg::RField(fieldName, CachedSMinMaxUInt32Type(), offset, 0, nullptr));
+    SCFA_ASSERT(!typeInfo->initFinished_);
+    typeInfo->fields_.push_back(scfa::RField(fieldName, CachedSMinMaxUInt32Type(), offset, 0, nullptr));
     return &typeInfo->fields_.back();
   }
 
@@ -1272,7 +1272,7 @@ namespace moho
    * Registers `RUnitBlueprintIntel` field descriptors and descriptions.
    */
   void RUnitBlueprintIntelTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<std::uint32_t>(
@@ -1315,15 +1315,15 @@ namespace moho
     typeInfo->AddField<std::uint32_t>(
       "CloakFieldRadius", offsetof(RUnitBlueprintIntel, CloakFieldRadius), 3, "How far our cloaking goes"
     );
-    gpg::RField* const jamRadiusField =
+    scfa::RField* const jamRadiusField =
       AddFieldSMinMaxUInt(typeInfo, "JamRadius", offsetof(RUnitBlueprintIntel, JamRadius));
     jamRadiusField->mFlags = 3;
     jamRadiusField->mDesc = "How far we create fake blips";
-    gpg::RField* const spoofRadiusField =
+    scfa::RField* const spoofRadiusField =
       AddFieldSMinMaxUInt(typeInfo, "SpoofRadius", offsetof(RUnitBlueprintIntel, SpoofRadius));
     spoofRadiusField->mFlags = 3;
     spoofRadiusField->mDesc = "How far off to displace blip";
-    gpg::RField* const jammerBlipsField =
+    scfa::RField* const jammerBlipsField =
       typeInfo->AddField<unsigned char>("JammerBlips", offsetof(RUnitBlueprintIntel, JammerBlips));
     jammerBlipsField->mFlags = 3;
     jammerBlipsField->mDesc = "How many blips does a jammer produce?";
@@ -1335,15 +1335,15 @@ namespace moho
   void RUnitBlueprintIntelTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintIntel);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RUnitBlueprintEconomyTypeInfo::RUnitBlueprintEconomyTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintEconomy), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintEconomy), this);
   }
 
   RUnitBlueprintEconomyTypeInfo::~RUnitBlueprintEconomyTypeInfo() = default;
@@ -1357,7 +1357,7 @@ namespace moho
    * Registers `RUnitBlueprintEconomy` field descriptors and descriptions.
    */
   void RUnitBlueprintEconomyTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<float>(
@@ -1388,14 +1388,14 @@ namespace moho
       "Produces resouce naturally and does not consume anything"
     );
 
-    gpg::RField* const buildableCategoriesField = typeInfo->AddField<fa::vector<fa::string>>(
+    scfa::RField* const buildableCategoriesField = typeInfo->AddField<fa::vector<fa::string>>(
       "BuildableCategories", offsetof(RUnitBlueprintEconomy, BuildableCategories)
     );
     buildableCategoriesField->mFlags = 3;
     buildableCategoriesField->mDesc = "One of the unit categories that can be built by this unit";
     SetLastFieldName(typeInfo, "BuildableCategory");
 
-    gpg::RField* const rebuildBonusIdsField =
+    scfa::RField* const rebuildBonusIdsField =
       typeInfo->AddField<fa::vector<fa::string>>("RebuildBonusIds", offsetof(RUnitBlueprintEconomy, RebuildBonusIds));
     rebuildBonusIdsField->mFlags = 3;
     rebuildBonusIdsField->mDesc = "You will get bonus if you rebuild this unit over the wreckage of these wreckages";
@@ -1439,14 +1439,14 @@ namespace moho
   void RUnitBlueprintEconomyTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintEconomy);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
   RUnitBlueprintWeaponTypeInfo::RUnitBlueprintWeaponTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprintWeapon), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprintWeapon), this);
   }
 
   RUnitBlueprintWeaponTypeInfo::~RUnitBlueprintWeaponTypeInfo() = default;
@@ -1460,7 +1460,7 @@ namespace moho
    * Registers `RUnitBlueprintWeapon` field descriptors and descriptions.
    */
   void RUnitBlueprintWeaponTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<fa::string>(
@@ -1469,7 +1469,7 @@ namespace moho
     typeInfo->AddField<fa::string>(
       "DisplayName", offsetof(RUnitBlueprintWeapon, DisplayName), 3, "The display name of this weapon."
     );
-    gpg::RField* const rangeCategoryField =
+    scfa::RField* const rangeCategoryField =
       typeInfo->AddField<moho::UnitWeaponRangeCategory>("RangeCategory", offsetof(RUnitBlueprintWeapon, RangeCategory));
     rangeCategoryField->mFlags = 3;
     rangeCategoryField->mDesc = "The range category this weapon satisfies.";
@@ -1638,7 +1638,7 @@ namespace moho
     typeInfo->AddField<moho::RResId>(
       "ProjectileId", offsetof(RUnitBlueprintWeapon, ProjectileId), 3, "Blueprint Id for projectile, if any."
     );
-    gpg::RField* const ballisticArcField = typeInfo->AddField<moho::ERuleBPUnitWeaponBallisticArc>(
+    scfa::RField* const ballisticArcField = typeInfo->AddField<moho::ERuleBPUnitWeaponBallisticArc>(
       "BallisticArc", offsetof(RUnitBlueprintWeapon, BallisticArc)
     );
     ballisticArcField->mFlags = 3;
@@ -1655,7 +1655,7 @@ namespace moho
       3,
       "Comma separated list of Entity Category that are always invalid targets."
     );
-    gpg::RField* const targetTypeField =
+    scfa::RField* const targetTypeField =
       typeInfo->AddField<moho::ERuleBPUnitWeaponTargetType>("TargetType", offsetof(RUnitBlueprintWeapon, TargetType));
     targetTypeField->mFlags = 3;
     targetTypeField->mDesc = "The type of entity this unit can target.";
@@ -1784,7 +1784,7 @@ namespace moho
   void RUnitBlueprintWeaponTypeInfo::Init()
   {
     size_ = sizeof(RUnitBlueprintWeapon);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -1841,49 +1841,49 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintGeneralTypeInfo_db3407,
   moho::register_RUnitBlueprintGeneralTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintDisplayTypeInfo_db3407,
   moho::register_RUnitBlueprintDisplayTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintPhysicsTypeInfo_db3407,
   moho::register_RUnitBlueprintPhysicsTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintAirTypeInfo_db3407,
   moho::register_RUnitBlueprintAirTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintTransportTypeInfo_db3407,
   moho::register_RUnitBlueprintTransportTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintAITypeInfo_db3407,
   moho::register_RUnitBlueprintAITypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintDefenseTypeInfo_db3407,
   moho::register_RUnitBlueprintDefenseTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintIntelTypeInfo_db3407,
   moho::register_RUnitBlueprintIntelTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintEconomyTypeInfo_db3407,
   moho::register_RUnitBlueprintEconomyTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintWeaponTypeInfo_db3407,
   moho::register_RUnitBlueprintWeaponTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VectorFloatReflectionType_db3407,
   register_VectorFloatReflectionType
 )

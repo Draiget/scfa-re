@@ -10,27 +10,27 @@
 
 #include "moho/entity/Entity.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   bool gEImpactTypeTypeInfoPreregistered = false;
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
+   * Default-constructs the `scfa::SerHelperBase` base and binds the
    * load/save callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). The previous raw-struct stand-in
+   * `scfa::SerHelperBase::InitNewHelpers`). The previous raw-struct stand-in
    * for this helper required an explicit
    * `register_EImpactTypePrimitiveSerializer()` call from a bootstrap
    * struct to run its equivalent logic; the real binary never does that --
    * the global's own dynamic initializer is the entire registration.
    *
-   * Doxygen block on `gpg::PrimitiveSerHelper` in Reflection.h.
+   * Doxygen block on `scfa::PrimitiveSerHelper` in Reflection.h.
    *
    * It is not: per `vtable_writers`, the same distinct ~50-instantiation
    * template family flagged on `EAlliance`'s conversion, out of scope here.
    */
-  gpg::PrimitiveSerHelper<moho::EImpactType, int> gEImpactTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EImpactType, int> gEImpactTypePrimitiveSerializer;
 
   [[nodiscard]] moho::EImpactTypeTypeInfo* AcquireEImpactTypeTypeInfo()
   {
@@ -38,11 +38,11 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::REnumType* ConstructEImpactTypeTypeInfoInternal()
+  [[nodiscard]] scfa::REnumType* ConstructEImpactTypeTypeInfoInternal()
   {
     auto* const typeInfo = AcquireEImpactTypeTypeInfo();
     if (!gEImpactTypeTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(moho::EImpactType), typeInfo);
+      scfa::PreRegisterRType(typeid(moho::EImpactType), typeInfo);
       gEImpactTypeTypeInfoPreregistered = true;
     }
 
@@ -150,7 +150,7 @@ namespace moho
   void EImpactTypeTypeInfo::Init()
   {
     size_ = sizeof(EImpactType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -192,13 +192,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EImpactTypeTypeInfo_c2a1f9,
   moho::register_EImpactTypeTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   ConstructEImpactTypeTypeInfoInternal_c2a1f9,
   ConstructEImpactTypeTypeInfoInternal
 )

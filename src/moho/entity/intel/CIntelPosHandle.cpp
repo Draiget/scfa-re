@@ -7,11 +7,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/math/GridPos.h"
 #include "moho/sim/CIntelGrid.h"
@@ -34,13 +34,13 @@ namespace
 {
 
   [[nodiscard]]
-  gpg::RRef MakeSharedIntelGridRef(
+  scfa::RRef MakeSharedIntelGridRef(
     moho::CIntelGrid* const intelGrid
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = intelGrid;
-    out.mType = gpg::RTypeOf<moho::CIntelGrid>();
+    out.mType = scfa::RTypeOf<moho::CIntelGrid>();
     return out;
   }
 
@@ -124,12 +124,12 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CIntelPosHandle::sType = nullptr;
+  scfa::RType* CIntelPosHandle::sType = nullptr;
 
-  gpg::RType* CIntelPosHandle::StaticGetClass()
+  scfa::RType* CIntelPosHandle::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CIntelPosHandle));
+      sType = scfa::LookupRType(typeid(CIntelPosHandle));
     }
     return sType;
   }
@@ -227,16 +227,16 @@ namespace moho
    * `mEnabled`, `mGrid`, `mLastTickUpdated`) from archive payload.
    */
   void CIntelPosHandle::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mLastPos, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mLastPos, ownerRef);
     archive->ReadUInt(&mRadius);
 
     bool enabled = false;
@@ -253,21 +253,21 @@ namespace moho
    * `mGrid`, `mLastTickUpdated`) into archive payload.
    */
   void CIntelPosHandle::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mLastPos, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mLastPos, ownerRef);
     archive->WriteUInt(mRadius);
     archive->WriteBool(mEnabled != 0u);
 
-    const gpg::RRef gridRef = MakeSharedIntelGridRef(mGrid.get());
-    gpg::WriteRawPointer(archive, gridRef, gpg::TrackedPointerState::Shared, ownerRef);
+    const scfa::RRef gridRef = MakeSharedIntelGridRef(mGrid.get());
+    scfa::WriteRawPointer(archive, gridRef, scfa::TrackedPointerState::Shared, ownerRef);
     archive->WriteInt(mLastTickUpdated);
   }
 
@@ -315,16 +315,16 @@ namespace moho
 namespace moho
 {
   void CIntelPosHandle::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CIntelPosHandle(0u, std::shared_ptr<CIntelGrid>{})), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CIntelPosHandle(0u, std::shared_ptr<CIntelGrid>{})), 0u);
   }
 
-  struct CIntelPosHandleConstruct : gpg::SerConstructHelper<CIntelPosHandle>
+  struct CIntelPosHandleConstruct : scfa::SerConstructHelper<CIntelPosHandle>
   {};
 } // namespace moho
 
@@ -335,7 +335,7 @@ namespace
 
 namespace moho
 {
-  struct CIntelPosHandleSerializer : gpg::SerSaveLoadHelper<CIntelPosHandle>
+  struct CIntelPosHandleSerializer : scfa::SerSaveLoadHelper<CIntelPosHandle>
   {};
 } // namespace moho
 

@@ -20,8 +20,8 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/CZipFile.h"
 #include "moho/misc/CDiskWatch.h"
@@ -56,7 +56,7 @@ namespace moho
         ? static_cast<int>(std::max(0L, std::strtol(args[0].c_str(), nullptr, 10)))
         : 0;
       if (seed != 0) {
-        gpg::Logf("res_EnumOrderFuzz: directory listings shuffled with seed %d before they are sorted", seed);
+        scfa::Logf("res_EnumOrderFuzz: directory listings shuffled with seed %d before they are sorted", seed);
       }
       res_EnumOrderFuzz = seed;
     }
@@ -179,7 +179,7 @@ void moho::DISK_InvalidateFileLookups()
 namespace
 {
   [[nodiscard]] const char* SafePathArg(
-    const gpg::StrArg sourcePath
+    const scfa::StrArg sourcePath
   )
   {
     return sourcePath != nullptr ? sourcePath : "";
@@ -317,7 +317,7 @@ namespace
     // Added in our engine implementation (dedicated-server plan WPL.15): the matches in NTFS's order on every platform
     // and file system, as the shipped game sees them on NTFS.
     std::sort(matches.begin(), matches.end(), [](const __finddata64_t& lhs, const __finddata64_t& rhs) {
-      return gpg::STR_FileNameOrderLess(lhs.name, rhs.name);
+      return scfa::STR_FileNameOrderLess(lhs.name, rhs.name);
     });
 
     const fa::string parentDirectory = ParentDirectoryFromPattern(canonicalPattern);
@@ -336,7 +336,7 @@ namespace
       (void)candidatePath.append(match.name, std::strlen(match.name));
 
       fa::string canonicalCandidate{};
-      gpg::STR_CanonizeFilename(&canonicalCandidate, candidatePath.c_str());
+      scfa::STR_CanonizeFilename(&canonicalCandidate, candidatePath.c_str());
       if (canonicalCandidate.empty()) {
         continue;
       }
@@ -365,7 +365,7 @@ namespace
 
     fa::string canonicalPath{};
     const std::string resolvedUtf8 = resolvedPath.string();
-    gpg::STR_CanonizeFilename(&canonicalPath, resolvedUtf8.c_str());
+    scfa::STR_CanonizeFilename(&canonicalPath, resolvedUtf8.c_str());
     return canonicalPath;
   }
 
@@ -437,8 +437,8 @@ namespace
     std::vector<std::string> names;
     names.reserve(zipFile.mEntries.size());
     for (std::size_t index = 0; index < zipFile.mEntries.size(); ++index) {
-      fa::string name = gpg::STR_ToLower(zipFile.GetEntryName(static_cast<std::uint32_t>(index)).c_str());
-      gpg::STR_Replace(name, "\\", "/", -1);
+      fa::string name = scfa::STR_ToLower(zipFile.GetEntryName(static_cast<std::uint32_t>(index)).c_str());
+      scfa::STR_Replace(name, "\\", "/", -1);
       names.emplace_back(name.c_str());
     }
     const std::unique_lock lock(sMutex);
@@ -475,10 +475,10 @@ namespace
         }
         entryPath.assign_owned((*loweredNames)[entryIndex]);
       } else {
-        entryPath = gpg::STR_ToLower(zipFile->GetEntryName(static_cast<std::uint32_t>(entryIndex)).c_str());
-        gpg::STR_Replace(entryPath, "\\", "/", -1);
+        entryPath = scfa::STR_ToLower(zipFile->GetEntryName(static_cast<std::uint32_t>(entryIndex)).c_str());
+        scfa::STR_Replace(entryPath, "\\", "/", -1);
 
-        if (!gpg::STR_StartsWith(entryPath.c_str(), relativePrefix)) {
+        if (!scfa::STR_StartsWith(entryPath.c_str(), relativePrefix)) {
           continue;
         }
       }
@@ -486,10 +486,10 @@ namespace
       const char* const relativeTail = entryPath.c_str() + prefixLength;
       const char* const leafSlash = std::strrchr(relativeTail, '/');
       if (leafSlash != nullptr) {
-        if (!recursive || !gpg::STR_MatchWildcard(leafSlash + 1, wildcardPattern)) {
+        if (!recursive || !scfa::STR_MatchWildcard(leafSlash + 1, wildcardPattern)) {
           continue;
         }
-      } else if (!gpg::STR_MatchWildcard(relativeTail, wildcardPattern)) {
+      } else if (!scfa::STR_MatchWildcard(relativeTail, wildcardPattern)) {
         continue;
       }
 
@@ -525,10 +525,10 @@ namespace
         }
         entryPath.assign_owned((*loweredNames)[entryIndex]);
       } else {
-        entryPath = gpg::STR_ToLower(zipFile->GetEntryName(static_cast<std::uint32_t>(entryIndex)).c_str());
-        gpg::STR_Replace(entryPath, "\\", "/", -1);
+        entryPath = scfa::STR_ToLower(zipFile->GetEntryName(static_cast<std::uint32_t>(entryIndex)).c_str());
+        scfa::STR_Replace(entryPath, "\\", "/", -1);
 
-        if (!gpg::STR_StartsWith(entryPath.c_str(), relativePrefix)) {
+        if (!scfa::STR_StartsWith(entryPath.c_str(), relativePrefix)) {
           continue;
         }
       }
@@ -578,7 +578,7 @@ namespace
     // adds, in the order the file system lists it; the callers sort them (SortAndUniquePaths).
     const std::size_t firstAdded = outPaths.size();
     do {
-      fa::string loweredName = gpg::STR_ToLower(findData.name);
+      fa::string loweredName = scfa::STR_ToLower(findData.name);
       const bool isDirectory = (findData.attrib & _A_SUBDIR) != 0u;
       if (isDirectory) {
         if (!recursive || std::strcmp(findData.name, ".") == 0 || std::strcmp(findData.name, "..") == 0) {
@@ -596,7 +596,7 @@ namespace
         continue;
       }
 
-      if (!gpg::STR_MatchWildcard(loweredName.c_str(), wildcardPattern)) {
+      if (!scfa::STR_MatchWildcard(loweredName.c_str(), wildcardPattern)) {
         continue;
       }
 
@@ -637,7 +637,7 @@ namespace
         continue;
       }
 
-      fa::string loweredName = gpg::STR_ToLower(findData.name);
+      fa::string loweredName = scfa::STR_ToLower(findData.name);
       fa::string mountedPath = mountedDirectory;
       (void)mountedPath.append(loweredName.c_str(), loweredName.size());
       outPaths.push_back(std::move(mountedPath));
@@ -689,8 +689,8 @@ namespace moho
    * tokens and clears mounted-zip ownership.
    */
   SVFSMountPoint::SVFSMountPoint(
-    const gpg::StrArg dir,
-    const gpg::StrArg mountpoint
+    const scfa::StrArg dir,
+    const scfa::StrArg mountpoint
   )
     : mDir(dir != nullptr ? dir : "", dir != nullptr ? std::strlen(dir) : 0u)
     , mMountpoint(mountpoint != nullptr ? mountpoint : "", mountpoint != nullptr ? std::strlen(mountpoint) : 0u)
@@ -803,7 +803,7 @@ namespace moho
 
   void CVFSImpl::MountDirectoryLate(
     const std::filesystem::path& directory,
-    const gpg::StrArg mountpoint
+    const scfa::StrArg mountpoint
   )
   {
     const SVFSMountPoint point(directory.string().c_str(), mountpoint);
@@ -867,19 +867,19 @@ namespace moho
   )
   {
     fa::string canonicalPath{};
-    gpg::STR_CanonizeFilename(&canonicalPath, resolvedPath.c_str());
+    scfa::STR_CanonizeFilename(&canonicalPath, resolvedPath.c_str());
     if (canonicalPath.empty()) {
       return;
     }
 
     SVFSMountPoint mountedPath{};
-    mountedPath.mDir = gpg::STR_ToLower(canonicalPath.c_str());
-    mountedPath.mMountpoint = gpg::STR_ToLower(mountPoint.mMountpoint.c_str());
+    mountedPath.mDir = scfa::STR_ToLower(canonicalPath.c_str());
+    mountedPath.mMountpoint = scfa::STR_ToLower(mountPoint.mMountpoint.c_str());
     if (mountedPath.mMountpoint.empty() || mountedPath.mMountpoint[mountedPath.mMountpoint.size() - 1] != '/') {
       (void)mountedPath.mMountpoint.push_back('/');
     }
 
-    gpg::Logf("DISK: AddSearchPath: '%s', mounted as '%s'", mountedPath.mDir.c_str(), mountedPath.mMountpoint.c_str());
+    scfa::Logf("DISK: AddSearchPath: '%s', mounted as '%s'", mountedPath.mDir.c_str(), mountedPath.mMountpoint.c_str());
 
     MountedFileLookups()
       .Invalidate(); // Added in our engine implementation: the mounts change, see MountedFileLookupCache
@@ -894,7 +894,7 @@ namespace moho
 
     mountedPath.mZipHandle = DISK_MountZipFile(mountedPath.mDir.c_str());
     if (mountedPath.mZipHandle == nullptr) {
-      gpg::Warnf("Search path element \"%s\" is not a valid .zip file.", mountedPath.mDir.c_str());
+      scfa::Warnf("Search path element \"%s\" is not a valid .zip file.", mountedPath.mDir.c_str());
       return;
     }
 
@@ -907,7 +907,7 @@ namespace moho
    */
   fa::string* CVFSImpl::FindFile(
     fa::string* const outPath,
-    const gpg::StrArg sourcePath,
+    const scfa::StrArg sourcePath,
     SDiskFileInfo* const outInfo
   )
   {
@@ -915,7 +915,7 @@ namespace moho
       return nullptr;
     }
 
-    fa::string loweredPath = gpg::STR_ToLower(SafePathArg(sourcePath));
+    fa::string loweredPath = scfa::STR_ToLower(SafePathArg(sourcePath));
     if (!ConfineMountedPath(loweredPath)) {
       outPath->clear();
       return outPath;
@@ -940,7 +940,7 @@ namespace moho
 
     bool triedLooseDirectory = false;
     for (const SVFSMountPoint& mountpoint : mMountpoints) {
-      if (!gpg::STR_StartsWith(loweredPath.c_str(), mountpoint.mMountpoint.c_str())) {
+      if (!scfa::STR_StartsWith(loweredPath.c_str(), mountpoint.mMountpoint.c_str())) {
         continue;
       }
       triedLooseDirectory = triedLooseDirectory || mountpoint.mZipHandle == nullptr;
@@ -979,14 +979,14 @@ namespace moho
    */
   fa::string* CVFSImpl::ToMountedPath(
     fa::string* const outPath,
-    const gpg::StrArg sourcePath
+    const scfa::StrArg sourcePath
   )
   {
     if (outPath == nullptr) {
       return nullptr;
     }
 
-    const fa::string loweredPath = gpg::STR_ToLower(SafePathArg(sourcePath));
+    const fa::string loweredPath = scfa::STR_ToLower(SafePathArg(sourcePath));
 #if !SCFA_RETAIL_LAYOUT
     // Added in our engine implementation (SetFileReplacements): a replaced file's archive path maps
     // back to its game path.
@@ -998,7 +998,7 @@ namespace moho
     }
 #endif
     for (const SVFSMountPoint& mountpoint : mMountpoints) {
-      if (!gpg::STR_StartsWith(loweredPath.c_str(), mountpoint.mDir.c_str())) {
+      if (!scfa::STR_StartsWith(loweredPath.c_str(), mountpoint.mDir.c_str())) {
         continue;
       }
 
@@ -1025,11 +1025,11 @@ namespace moho
    * Resolves metadata for one mounted path via wait-handle set lookup.
    */
   bool CVFSImpl::GetFileInfo(
-    const gpg::StrArg sourcePath,
+    const scfa::StrArg sourcePath,
     SDiskFileInfo* const outInfo
   )
   {
-    fa::string loweredPath = gpg::STR_ToLower(SafePathArg(sourcePath));
+    fa::string loweredPath = scfa::STR_ToLower(SafePathArg(sourcePath));
     if (!ConfineMountedPath(loweredPath)) {
       return false;
     }
@@ -1042,7 +1042,7 @@ namespace moho
       }
     }
     for (const SVFSMountPoint& mountpoint : mMountpoints) {
-      if (!gpg::STR_StartsWith(loweredPath.c_str(), mountpoint.mMountpoint.c_str())) {
+      if (!scfa::STR_StartsWith(loweredPath.c_str(), mountpoint.mMountpoint.c_str())) {
         continue;
       }
 
@@ -1063,12 +1063,12 @@ namespace moho
   }
 
   /**
-   * gpg::StrArg,gpg::StrArg,bool,std::vector<std::string> * Enumerates mounted file paths under one prefix from both
+   * scfa::StrArg,scfa::StrArg,bool,std::vector<std::string> * Enumerates mounted file paths under one prefix from both
    * zip and directory sources, applies wildcard filtering, then sorts and de-duplicates output.
    */
   void CVFSImpl::EnumerateFiles(
-    const gpg::StrArg mountPrefix,
-    const gpg::StrArg queryPath,
+    const scfa::StrArg mountPrefix,
+    const scfa::StrArg queryPath,
     const bool allowPrefixWildcard,
     fa::vector<fa::string>* const outPaths
   )
@@ -1077,22 +1077,22 @@ namespace moho
       return;
     }
 
-    fa::string normalizedPrefix = gpg::STR_ToLower(SafePathArg(mountPrefix));
+    fa::string normalizedPrefix = scfa::STR_ToLower(SafePathArg(mountPrefix));
     if (!ConfineMountedPath(normalizedPrefix)) {
       return;
     }
     if (normalizedPrefix.empty() || normalizedPrefix[normalizedPrefix.size() - 1u] != '/') {
       (void)normalizedPrefix.push_back('/');
     }
-    fa::string wildcardPattern = gpg::STR_ToLower(SafePathArg(queryPath));
+    fa::string wildcardPattern = scfa::STR_ToLower(SafePathArg(queryPath));
     if (!ConfineMountedPath(wildcardPattern)) {
       return;
     }
 
     for (const SVFSMountPoint& mountpoint : mMountpoints) {
-      const bool prefixContainsMount = gpg::STR_StartsWith(normalizedPrefix.c_str(), mountpoint.mMountpoint.c_str());
+      const bool prefixContainsMount = scfa::STR_StartsWith(normalizedPrefix.c_str(), mountpoint.mMountpoint.c_str());
       const bool mountContainsPrefix =
-        allowPrefixWildcard && gpg::STR_StartsWith(mountpoint.mMountpoint.c_str(), normalizedPrefix.c_str());
+        allowPrefixWildcard && scfa::STR_StartsWith(mountpoint.mMountpoint.c_str(), normalizedPrefix.c_str());
       if (!prefixContainsMount && !mountContainsPrefix) {
         continue;
       }
@@ -1127,7 +1127,7 @@ namespace moho
     // Added in our engine implementation (`DISK_SetAccessTrace`): the query and
     // every path it returned.
     if (DISK_AccessTraceOn()) {
-      const fa::string query = gpg::STR_Printf(
+      const fa::string query = scfa::STR_Printf(
         "%s %s%s", normalizedPrefix.c_str(), wildcardPattern.c_str(), allowPrefixWildcard ? " recursive" : ""
       );
       DISK_TraceAccess("list", query.c_str());
@@ -1138,11 +1138,11 @@ namespace moho
   }
 
   /**
-   * gpg::StrArg,std::vector<std::string> * Enumerates child directory paths under one mounted prefix from zip and
+   * scfa::StrArg,std::vector<std::string> * Enumerates child directory paths under one mounted prefix from zip and
    * directory search roots, then sorts and de-duplicates output.
    */
   void CVFSImpl::EnumerateChildren(
-    const gpg::StrArg mountPrefix,
+    const scfa::StrArg mountPrefix,
     fa::vector<fa::string>* const outPaths
   )
   {
@@ -1150,7 +1150,7 @@ namespace moho
       return;
     }
 
-    fa::string normalizedPrefix = gpg::STR_ToLower(SafePathArg(mountPrefix));
+    fa::string normalizedPrefix = scfa::STR_ToLower(SafePathArg(mountPrefix));
     if (!ConfineMountedPath(normalizedPrefix)) {
       return;
     }
@@ -1159,7 +1159,7 @@ namespace moho
     }
 
     for (const SVFSMountPoint& mountpoint : mMountpoints) {
-      if (!gpg::STR_StartsWith(normalizedPrefix.c_str(), mountpoint.mMountpoint.c_str())) {
+      if (!scfa::STR_StartsWith(normalizedPrefix.c_str(), mountpoint.mMountpoint.c_str())) {
         continue;
       }
 

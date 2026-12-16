@@ -10,15 +10,15 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/math/Vector3.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -207,7 +207,7 @@ namespace moho
    * transform payload from a binary reader into caller storage.
    */
   VTransform* VTransform::Load(
-    gpg::BinaryReader* const reader,
+    scfa::BinaryReader* const reader,
     VTransform* const outTransform
   )
   {
@@ -230,7 +230,7 @@ namespace moho
     const moho::math::Vector3f& value
   )
   {
-    return gpg::STR_Printf("x=%f,y=%f,z=%f", value.x, value.y, value.z);
+    return scfa::STR_Printf("x=%f,y=%f,z=%f", value.x, value.y, value.z);
   }
 
   /**
@@ -242,7 +242,7 @@ namespace moho
   {
     const moho::math::Vector3f vectorLane{value.x, value.y, value.z};
     const fa::string vectorText = ToString(vectorLane);
-    return gpg::STR_Printf("v=(%s),s=%f", vectorText.c_str(), value.w);
+    return scfa::STR_Printf("v=(%s),s=%f", vectorText.c_str(), value.w);
   }
 
   /**
@@ -254,16 +254,16 @@ namespace moho
   {
     const fa::string rotationText = ToString(value.orient_);
     const fa::string translationText = ToString(value.pos_);
-    return gpg::STR_Printf("t=%s, r={%s}", translationText.c_str(), rotationText.c_str());
+    return scfa::STR_Printf("t=%s, r={%s}", translationText.c_str(), rotationText.c_str());
   }
 
   /**
    * Constructs and preregisters the `VTransform` reflection descriptor.
    */
   VTransformTypeInfo::VTransformTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(VTransform), this);
+    scfa::PreRegisterRType(typeid(VTransform), this);
   }
 
   VTransformTypeInfo::~VTransformTypeInfo() = default;
@@ -276,30 +276,30 @@ namespace moho
   void VTransformTypeInfo::Init()
   {
     size_ = sizeof(VTransform);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<moho::math::Vector3f>("t", offsetof(VTransform, pos_));
     AddField<moho::math::Quaternionf>("r", offsetof(VTransform, orient_));
     Finish();
   }
 
   void VTransform::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &pos_, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &orient_, ownerRef);
+    SCFA_ASSERT(archive != nullptr);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &pos_, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &orient_, ownerRef);
   }
 
   void VTransform::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &pos_, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &orient_, ownerRef);
+    SCFA_ASSERT(archive != nullptr);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &pos_, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &orient_, ownerRef);
   }
 
   void register_VTransformTypeInfo()
@@ -308,7 +308,7 @@ namespace moho
   }
 } // namespace moho
 
-gpg::RType* moho::VTransform::sType = nullptr;
+scfa::RType* moho::VTransform::sType = nullptr;
 
 namespace
 {
@@ -324,15 +324,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_VTransformTypeInfo_2fd396,
   moho::register_VTransformTypeInfo
 )
 
 namespace moho
 {
-  struct VTransformSerializer : gpg::SerSaveLoadHelper<VTransform>
+  struct VTransformSerializer : scfa::SerSaveLoadHelper<VTransform>
   {};
 } // namespace moho
 

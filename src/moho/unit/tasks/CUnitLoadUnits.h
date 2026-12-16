@@ -12,20 +12,20 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   class CUnitLoadUnits : public CCommandTask
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one detached load-units task lane with empty pickup queue,
@@ -68,13 +68,13 @@ namespace moho
      * Loads base task state, pickup queue lanes, requested-unit set, pickup
      * center, counters, and transport mode flags from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves base task state, pickup queue lanes, requested-unit set, pickup
      * center, counters, and transport mode flags into archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40

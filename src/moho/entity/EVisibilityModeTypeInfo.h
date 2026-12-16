@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -18,7 +18,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EVisibilityMode) == 0x04, "EVisibilityMode size must be 0x04");
 
-  class EVisibilityModeTypeInfo final : public gpg::REnumType
+  class EVisibilityModeTypeInfo final : public scfa::REnumType
   {
   public:
     ~EVisibilityModeTypeInfo() override;
@@ -36,7 +36,7 @@ namespace moho
    * Constructs/preregisters startup-owned RTTI descriptor storage for
    * `EVisibilityMode`.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EVisibilityModeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EVisibilityModeTypeInfo();
 
   /**
    * Runs `EVisibilityMode` typeinfo preregistration.

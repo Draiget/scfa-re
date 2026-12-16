@@ -242,12 +242,12 @@ void Unit::SetFireState(
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_UnitWeaponInfoTypeInfo_d3b904,
   moho::preregister_UnitWeaponInfoTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SSTIUnitVariableDataTypeInfo_d3b904,
   moho::preregister_SSTIUnitVariableDataTypeInfo
 )
@@ -411,13 +411,13 @@ namespace
 } // namespace
 namespace moho
 {
-  struct UnitConstruct : gpg::SerConstructHelper<Unit>
+  struct UnitConstruct : scfa::SerConstructHelper<Unit>
   {};
 
-  struct UnitSaveConstruct : gpg::SerSaveConstructHelper<Unit>
+  struct UnitSaveConstruct : scfa::SerSaveConstructHelper<Unit>
   {};
 
-  struct UnitSerializer : gpg::SerSaveLoadHelper<Unit>
+  struct UnitSerializer : scfa::SerSaveLoadHelper<Unit>
   {};
 } // namespace moho
 
@@ -432,7 +432,7 @@ namespace
 
 namespace moho
 {
-  struct SSTIUnitVariableDataSerializer : gpg::SerSaveLoadHelper<SSTIUnitVariableData>
+  struct SSTIUnitVariableDataSerializer : scfa::SerSaveLoadHelper<SSTIUnitVariableData>
   {};
 } // namespace moho
 
@@ -443,7 +443,7 @@ namespace
 
 namespace moho
 {
-  struct UnitWeaponInfoSerializer : gpg::SerSaveLoadHelper<UnitWeaponInfo>
+  struct UnitWeaponInfoSerializer : scfa::SerSaveLoadHelper<UnitWeaponInfo>
   {};
 } // namespace moho
 

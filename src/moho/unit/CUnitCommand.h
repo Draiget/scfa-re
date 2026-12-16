@@ -9,7 +9,7 @@
 
 #include <memory>
 #include "Broadcaster.h"
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiTarget.h"
@@ -20,14 +20,14 @@
 #include "moho/script/CScriptObject.h"
 #include "moho/entity/Entity.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class SerConstructResult;
   class RRef;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -47,21 +47,21 @@ namespace moho
       CUnitCommand
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Returns the cached reflection descriptor for `CUnitCommand`, resolved
      * via RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Runs `DestroyInternal()` teardown; the compiler-generated scalar deleting
@@ -90,18 +90,22 @@ namespace moho
      * Allocates one `CUnitCommand`, default-constructs it, and returns it as an
      * unowned construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads the serialized command payload lanes into this command instance.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Saves the serialized command payload lanes from this command instance.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     /**
      * Adds `unit` into the command's unit-set and inserts this command weak-ref

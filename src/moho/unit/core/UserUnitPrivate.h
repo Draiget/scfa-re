@@ -16,9 +16,9 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "moho/command/CommandIssueHelper.h"
@@ -83,10 +83,10 @@ namespace moho
 namespace
 {
 
-  [[nodiscard]] gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>*
+  [[nodiscard]] scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>*
   RebuildAndGetUserUnitManagerQueue(UserCommandQueue* managerPtr) noexcept;
 
-  [[maybe_unused]] [[nodiscard]] const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>*
+  [[maybe_unused]] [[nodiscard]] const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>*
   ResolveUserCommandQueueRange(
     const UserCommandQueue* const queue
   ) noexcept
@@ -142,7 +142,7 @@ namespace
    * Rebuilds one resolved command queue from the primary queue and pending issue operations when the resolved view is
    * dirty, then returns the active queue vector (`primary` when no pending issues, otherwise `resolved`).
    */
-  [[nodiscard]] gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* RebuildAndGetUserUnitManagerQueue(
+  [[nodiscard]] scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* RebuildAndGetUserUnitManagerQueue(
     UserCommandQueue* const managerPtr
   ) noexcept
   {
@@ -387,10 +387,10 @@ namespace
     return session->LookupEntityId(entityId);
   }
 
-  [[maybe_unused]] [[nodiscard]] gpg::RType* CachedUserUnitType()
+  [[maybe_unused]] [[nodiscard]] scfa::RType* CachedUserUnitType()
   {
     if (UserUnit::sType == nullptr) {
-      UserUnit::sType = gpg::LookupRType(typeid(UserUnit));
+      UserUnit::sType = scfa::LookupRType(typeid(UserUnit));
     }
     return UserUnit::sType;
   }

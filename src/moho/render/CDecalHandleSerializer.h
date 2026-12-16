@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/render/CDecalHandle.h"
 
 namespace moho
 {
-  struct CDecalHandleSerializer : gpg::SerSaveLoadHelper<CDecalHandle>
+  struct CDecalHandleSerializer : scfa::SerSaveLoadHelper<CDecalHandle>
   {};
 } // namespace moho

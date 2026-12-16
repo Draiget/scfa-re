@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class REmitterBlueprintCurveTypeInfo : public gpg::RType
+  class REmitterBlueprintCurveTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -29,15 +29,15 @@ namespace moho
      * Constructs one `REmitterBlueprintCurve` in caller-provided storage and
      * returns a typed reflection reference for that object.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
   private:
-    static void AddBaseRObject(gpg::RType* typeInfo);
+    static void AddBaseRObject(scfa::RType* typeInfo);
 
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class REmitterCurveKeyTypeInfo : public gpg::RType
+  class REmitterCurveKeyTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -57,9 +57,9 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBaseRObject(gpg::RType* typeInfo);
+    static void AddBaseRObject(scfa::RType* typeInfo);
 
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   void register_REmitterBlueprintCurveTypeInfo();
@@ -69,7 +69,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `vector<REmitterCurveKey>`.
    */
-  gpg::RType* preregister_VectorREmitterCurveKeyType();
+  scfa::RType* preregister_VectorREmitterCurveKeyType();
 
   /**
    * Registers `vector<REmitterCurveKey>` reflection and installs `atexit`

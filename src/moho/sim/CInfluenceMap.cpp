@@ -15,9 +15,9 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/algorithms/MD5.h"
+#include "scfa/core/algorithms/MD5.h"
 #include "moho/console/CConCommand.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/ai/IAiReconDB.h"
 #include "moho/command/SSTITarget.h"
 #include "moho/console/CConAlias.h"
@@ -32,13 +32,13 @@
 #include "moho/sim/ReconBlip.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
-  class RMapType_uint_int final : public gpg::RType
+  class RMapType_uint_int final : public scfa::RType
   {
   public:
     ~RMapType_uint_int() override = default;
@@ -48,7 +48,7 @@ namespace gpg
     /**
      * Formats inherited map lexical text with current element count.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
      * Initializes map reflection metadata and binds typed archive callbacks.
@@ -56,7 +56,7 @@ namespace gpg
     void Init() override;
   };
 
-  class RMapType_uint_InfluenceMapEntry final : public gpg::RType
+  class RMapType_uint_InfluenceMapEntry final : public scfa::RType
   {
   public:
     ~RMapType_uint_InfluenceMapEntry() override = default;
@@ -66,7 +66,7 @@ namespace gpg
     /**
      * Formats inherited map lexical text with current element count.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
      * Initializes map reflection metadata and binds typed archive callbacks.
@@ -74,7 +74,7 @@ namespace gpg
     void Init() override;
   };
 
-  class RVectorType_InfluenceGrid final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_InfluenceGrid final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorType_InfluenceGrid() override = default;
@@ -84,19 +84,19 @@ namespace gpg
     /**
      * Formats inherited vector lexical text with current `InfluenceGrid` count.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
-     * Returns the `gpg::RIndexed` subobject (`this ? this + 0x64 : nullptr`).
+     * Returns the `scfa::RIndexed` subobject (`this ? this + 0x64 : nullptr`).
      */
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
     /**
-     * Wraps `&vec[ind]` (stride 0x8C) as one `gpg::RRef_InfluenceGrid` reference.
+     * Wraps `&vec[ind]` (stride 0x8C) as one `scfa::RRef_InfluenceGrid` reference.
      */
-    [[nodiscard]] gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    [[nodiscard]] scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     /**
      * Returns `(last - first) / sizeof(InfluenceGrid)`, or 0 for an empty lane.
@@ -111,7 +111,7 @@ namespace gpg
   };
   SCFA_LAYOUT_ASSERT(sizeof(RVectorType_InfluenceGrid) == 0x68, "RVectorType_InfluenceGrid size must be 0x68");
 
-  class RVectorType_SThreat final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_SThreat final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorType_SThreat() override = default;
@@ -121,19 +121,19 @@ namespace gpg
     /**
      * Formats inherited vector lexical text with current `SThreat` count.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
-     * Returns the `gpg::RIndexed` subobject (`this ? this + 0x64 : nullptr`).
+     * Returns the `scfa::RIndexed` subobject (`this ? this + 0x64 : nullptr`).
      */
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
     /**
-     * Wraps `&vec[ind]` (stride 0x38) as one `gpg::RRef_SThreat` reference.
+     * Wraps `&vec[ind]` (stride 0x38) as one `scfa::RRef_SThreat` reference.
      */
-    [[nodiscard]] gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    [[nodiscard]] scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     /**
      * Returns `(last - first) / sizeof(SThreat)`, or 0 for an empty lane.
@@ -147,7 +147,7 @@ namespace gpg
     void SetCount(void* obj, int count) const override;
   };
   SCFA_LAYOUT_ASSERT(sizeof(RVectorType_SThreat) == 0x68, "RVectorType_SThreat size must be 0x68");
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -224,28 +224,28 @@ namespace
     return owner->mVarDat.mAllies.Contains(static_cast<std::uint32_t>(source->mConstDat.mArmyIndex));
   }
 
-  [[nodiscard]] gpg::RType* CachedUIntType()
+  [[nodiscard]] scfa::RType* CachedUIntType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(unsigned int));
+      type = scfa::LookupRType(typeid(unsigned int));
       if (!type) {
-        type = gpg::REF_FindTypeNamed("unsigned int");
+        type = scfa::REF_FindTypeNamed("unsigned int");
       }
       if (!type) {
-        type = gpg::REF_FindTypeNamed("uint");
+        type = scfa::REF_FindTypeNamed("uint");
       }
     }
     return type;
   }
 
-  [[nodiscard]] gpg::RType* CachedIntType()
+  [[nodiscard]] scfa::RType* CachedIntType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(int));
+      type = scfa::LookupRType(typeid(int));
       if (!type) {
-        type = gpg::REF_FindTypeNamed("int");
+        type = scfa::REF_FindTypeNamed("int");
       }
     }
     return type;
@@ -255,15 +255,15 @@ namespace
    * Loads one `map<unsigned int,int>` payload from archive lanes.
    */
   void LoadUIntIntMap(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     auto* const mapObject = static_cast<UIntIntMap*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(mapObject != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(mapObject != nullptr);
     if (!archive || !mapObject) {
       return;
     }
@@ -285,15 +285,15 @@ namespace
    * Saves one `map<unsigned int,int>` payload into archive lanes.
    */
   void SaveUIntIntMap(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     const auto* const mapObject = static_cast<const UIntIntMap*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(mapObject != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(mapObject != nullptr);
     if (!archive || !mapObject) {
       return;
     }
@@ -309,15 +309,15 @@ namespace
    * Loads one `map<unsigned int,InfluenceMapEntry>` payload from archive lanes.
    */
   void LoadUIntInfluenceMapEntryMap(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     auto* const mapObject = static_cast<UIntInfluenceMapEntryMap*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(mapObject != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(mapObject != nullptr);
     if (!archive || !mapObject) {
       return;
     }
@@ -326,13 +326,13 @@ namespace
     archive->ReadUInt(&count);
 
     mapObject->clear();
-    gpg::RType* const valueType = gpg::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType);
-    GPG_ASSERT(valueType != nullptr);
+    scfa::RType* const valueType = scfa::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType);
+    SCFA_ASSERT(valueType != nullptr);
     if (!valueType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       unsigned int key = 0;
       moho::InfluenceMapEntry value{};
@@ -346,28 +346,28 @@ namespace
    * Saves one `map<unsigned int,InfluenceMapEntry>` payload into archive lanes.
    */
   void SaveUIntInfluenceMapEntryMap(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     const auto* const mapObject = static_cast<const UIntInfluenceMapEntryMap*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(mapObject != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(mapObject != nullptr);
     if (!archive || !mapObject) {
       return;
     }
 
     archive->WriteUInt(static_cast<unsigned int>(mapObject->size()));
 
-    gpg::RType* const valueType = gpg::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType);
-    GPG_ASSERT(valueType != nullptr);
+    scfa::RType* const valueType = scfa::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType);
+    SCFA_ASSERT(valueType != nullptr);
     if (!valueType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (auto it = mapObject->begin(); it != mapObject->end(); ++it) {
       archive->WriteUInt(it->first);
       archive->Write(valueType, &(it->second), owner);
@@ -386,15 +386,15 @@ namespace
    * destroyed and freed afterwards, by the scratch vector's scope-exit teardown.
    */
   void LoadInfluenceGridVectorArchive(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     auto* const vectorObject = static_cast<InfluenceGridVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(vectorObject != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(vectorObject != nullptr);
     if (!archive || !vectorObject) {
       return;
     }
@@ -409,10 +409,10 @@ namespace
     for (unsigned int i = 0; i < count; ++i) {
       moho::InfluenceGrid element;
 
-      gpg::RType* const valueType = gpg::CachedLookup<moho::InfluenceGrid>(moho::InfluenceGrid::sType);
-      GPG_ASSERT(valueType != nullptr);
+      scfa::RType* const valueType = scfa::CachedLookup<moho::InfluenceGrid>(moho::InfluenceGrid::sType);
+      SCFA_ASSERT(valueType != nullptr);
 
-      const gpg::RRef elementOwner{};
+      const scfa::RRef elementOwner{};
       archive->Read(valueType, &element, elementOwner);
 
       loaded.push_back(element);
@@ -426,14 +426,14 @@ namespace
    * and then each `InfluenceGrid` element lane.
    */
   void SaveInfluenceGridVectorArchive(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     const auto* const vectorObject = static_cast<const InfluenceGridVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -444,13 +444,13 @@ namespace
       return;
     }
 
-    gpg::RType* const valueType = gpg::CachedLookup<moho::InfluenceGrid>(moho::InfluenceGrid::sType);
-    GPG_ASSERT(valueType != nullptr);
+    scfa::RType* const valueType = scfa::CachedLookup<moho::InfluenceGrid>(moho::InfluenceGrid::sType);
+    SCFA_ASSERT(valueType != nullptr);
     if (!valueType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(valueType, const_cast<moho::InfluenceGrid*>(&(*vectorObject)[static_cast<std::size_t>(i)]), owner);
     }
@@ -465,15 +465,15 @@ namespace
    * `SThreat` values and replaces the destination vector's contents.
    */
   void LoadSThreatVectorArchive(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const vectorObject = static_cast<SThreatVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(vectorObject != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(vectorObject != nullptr);
     if (!archive || !vectorObject) {
       return;
     }
@@ -484,15 +484,15 @@ namespace
     SThreatVector loaded{};
     loaded.reserve(static_cast<std::size_t>(count));
 
-    gpg::RType* const valueType = gpg::CachedLookup<moho::SThreat>(moho::SThreat::sType);
-    GPG_ASSERT(valueType != nullptr);
+    scfa::RType* const valueType = scfa::CachedLookup<moho::SThreat>(moho::SThreat::sType);
+    SCFA_ASSERT(valueType != nullptr);
     if (!valueType) {
       return;
     }
 
     for (unsigned int i = 0u; i < count; ++i) {
       moho::SThreat value{};
-      const gpg::RRef elementOwner{};
+      const scfa::RRef elementOwner{};
       archive->Read(valueType, &value, elementOwner);
       loaded.push_back(value);
     }
@@ -501,14 +501,14 @@ namespace
   }
 
   void SaveSThreatVectorArchive(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     const auto* const vectorObject = static_cast<const SThreatVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -519,13 +519,13 @@ namespace
       return;
     }
 
-    gpg::RType* const valueType = gpg::CachedLookup<moho::SThreat>(moho::SThreat::sType);
-    GPG_ASSERT(valueType != nullptr);
+    scfa::RType* const valueType = scfa::CachedLookup<moho::SThreat>(moho::SThreat::sType);
+    SCFA_ASSERT(valueType != nullptr);
     if (!valueType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(valueType, const_cast<moho::SThreat*>(&(*vectorObject)[static_cast<std::size_t>(i)]), owner);
     }
@@ -565,22 +565,22 @@ namespace
 /**
  * Builds `map<unsigned int,int>` once and returns it.
  */
-const char* gpg::RMapType_uint_int::GetName() const
+const char* scfa::RMapType_uint_int::GetName() const
 {
   static const fa::string sName =
-    gpg::STR_Printf("map<%s,%s>", CachedUIntType()->GetName(), CachedIntType()->GetName());
+    scfa::STR_Printf("map<%s,%s>", CachedUIntType()->GetName(), CachedIntType()->GetName());
   return sName.c_str();
 }
 
 /**
  * Formats inherited map lexical text with current element count.
  */
-fa::string gpg::RMapType_uint_int::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RMapType_uint_int::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf(
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf(
     "%s, size=%d", base.c_str(), static_cast<int>(CountLegacyMapElements<fa::map<unsigned int, int>>(ref.mObj))
   );
 }
@@ -588,7 +588,7 @@ fa::string gpg::RMapType_uint_int::GetLexical(
 /**
  * Initializes map reflection metadata and binds typed archive callbacks.
  */
-void gpg::RMapType_uint_int::Init()
+void scfa::RMapType_uint_int::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(fa::map<unsigned int, int>) == 0x0C, "fa::map<unsigned int, int> is 0x0C bytes on x86");
   size_ = sizeof(fa::map<unsigned int, int>);
@@ -600,12 +600,12 @@ void gpg::RMapType_uint_int::Init()
 /**
  * Builds `map<unsigned int,InfluenceMapEntry>` once and returns it.
  */
-const char* gpg::RMapType_uint_InfluenceMapEntry::GetName() const
+const char* scfa::RMapType_uint_InfluenceMapEntry::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf(
+  static const fa::string sName = scfa::STR_Printf(
     "map<%s,%s>",
     CachedUIntType()->GetName(),
-    gpg::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType)->GetName()
+    scfa::CachedLookup<moho::InfluenceMapEntry>(moho::InfluenceMapEntry::sType)->GetName()
   );
   return sName.c_str();
 }
@@ -613,12 +613,12 @@ const char* gpg::RMapType_uint_InfluenceMapEntry::GetName() const
 /**
  * Formats inherited map lexical text with current element count.
  */
-fa::string gpg::RMapType_uint_InfluenceMapEntry::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RMapType_uint_InfluenceMapEntry::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf(
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf(
     "%s, size=%d",
     base.c_str(),
     static_cast<int>(CountLegacyMapElements<fa::map<unsigned int, moho::InfluenceMapEntry>>(ref.mObj))
@@ -628,7 +628,7 @@ fa::string gpg::RMapType_uint_InfluenceMapEntry::GetLexical(
 /**
  * Initializes map reflection metadata and binds typed archive callbacks.
  */
-void gpg::RMapType_uint_InfluenceMapEntry::Init()
+void scfa::RMapType_uint_InfluenceMapEntry::Init()
 {
   SCFA_LAYOUT_ASSERT(
     sizeof(fa::map<unsigned int, moho::InfluenceMapEntry>) == 0x0C,
@@ -643,10 +643,10 @@ void gpg::RMapType_uint_InfluenceMapEntry::Init()
 /**
  * Constructs/preregisters RTTI metadata for `std::map<std::uint32_t,int>`.
  */
-[[nodiscard]] gpg::RType* preregister_RMapType_uint_int()
+[[nodiscard]] scfa::RType* preregister_RMapType_uint_int()
 {
-  static gpg::RMapType_uint_int typeInfo;
-  gpg::PreRegisterRType(typeid(UIntIntMap), &typeInfo);
+  static scfa::RMapType_uint_int typeInfo;
+  scfa::PreRegisterRType(typeid(UIntIntMap), &typeInfo);
   return &typeInfo;
 }
 
@@ -654,52 +654,52 @@ void gpg::RMapType_uint_InfluenceMapEntry::Init()
  * Constructs/preregisters RTTI metadata for
  * `std::map<std::uint32_t,moho::InfluenceMapEntry>`.
  */
-[[nodiscard]] gpg::RType* preregister_RMapType_uint_InfluenceMapEntry()
+[[nodiscard]] scfa::RType* preregister_RMapType_uint_InfluenceMapEntry()
 {
-  static gpg::RMapType_uint_InfluenceMapEntry typeInfo;
-  gpg::PreRegisterRType(typeid(UIntInfluenceMapEntryMap), &typeInfo);
+  static scfa::RMapType_uint_InfluenceMapEntry typeInfo;
+  scfa::PreRegisterRType(typeid(UIntInfluenceMapEntryMap), &typeInfo);
   return &typeInfo;
 }
 
 /**
  * Constructs/preregisters RTTI metadata for `std::vector<moho::InfluenceGrid>`.
  */
-[[nodiscard]] gpg::RType* preregister_RVectorType_InfluenceGrid()
+[[nodiscard]] scfa::RType* preregister_RVectorType_InfluenceGrid()
 {
-  static gpg::RVectorType_InfluenceGrid typeInfo;
-  gpg::PreRegisterRType(typeid(InfluenceGridVector), &typeInfo);
+  static scfa::RVectorType_InfluenceGrid typeInfo;
+  scfa::PreRegisterRType(typeid(InfluenceGridVector), &typeInfo);
   return &typeInfo;
 }
 
 /**
  * Constructs/preregisters RTTI metadata for `std::vector<moho::SThreat>`.
  */
-[[nodiscard]] gpg::RType* preregister_RVectorType_SThreat()
+[[nodiscard]] scfa::RType* preregister_RVectorType_SThreat()
 {
-  static gpg::RVectorType_SThreat typeInfo;
-  gpg::PreRegisterRType(typeid(SThreatVector), &typeInfo);
+  static scfa::RVectorType_SThreat typeInfo;
+  scfa::PreRegisterRType(typeid(SThreatVector), &typeInfo);
   return &typeInfo;
 }
 
 /**
  * Builds `vector<InfluenceGrid>` once and returns it.
  */
-const char* gpg::RVectorType_InfluenceGrid::GetName() const
+const char* scfa::RVectorType_InfluenceGrid::GetName() const
 {
   static const fa::string sName =
-    gpg::STR_Printf("vector<%s>", gpg::CachedLookup<moho::InfluenceGrid>(moho::InfluenceGrid::sType)->GetName());
+    scfa::STR_Printf("vector<%s>", scfa::CachedLookup<moho::InfluenceGrid>(moho::InfluenceGrid::sType)->GetName());
   return sName.c_str();
 }
 
 /**
  * Formats inherited vector lexical text with current `InfluenceGrid` count.
  */
-fa::string gpg::RVectorType_InfluenceGrid::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_InfluenceGrid::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf(
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf(
     "%s, size=%d", base.c_str(), static_cast<int>(CountLegacyVectorElements<moho::InfluenceGrid>(ref.mObj))
   );
 }
@@ -708,7 +708,7 @@ fa::string gpg::RVectorType_InfluenceGrid::GetLexical(
  * Registers `sizeof(vector<InfluenceGrid>)`, version 1, and the archive
  * load/save callbacks.
  */
-void gpg::RVectorType_InfluenceGrid::Init()
+void scfa::RVectorType_InfluenceGrid::Init()
 {
   SCFA_LAYOUT_ASSERT(
     sizeof(fa::vector<moho::InfluenceGrid>) == 0x10, "fa::vector<moho::InfluenceGrid> is 0x10 bytes on x86"
@@ -720,34 +720,34 @@ void gpg::RVectorType_InfluenceGrid::Init()
 }
 
 /**
- * Returns the `gpg::RIndexed` subobject at `this + 0x64`.
+ * Returns the `scfa::RIndexed` subobject at `this + 0x64`.
  */
-const gpg::RIndexed* gpg::RVectorType_InfluenceGrid::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_InfluenceGrid::IsIndexed() const
 {
   return this;
 }
 
 /**
  * Forms `&vec[ind]` as `first + ind * 0x8C` and wraps it as one
- * `gpg::RRef_InfluenceGrid` reference, returned by value.
+ * `scfa::RRef_InfluenceGrid` reference, returned by value.
  */
-gpg::RRef gpg::RVectorType_InfluenceGrid::SubscriptIndex(
+scfa::RRef scfa::RVectorType_InfluenceGrid::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<InfluenceGridVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(ind >= 0);
-  GPG_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < storage->size());
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(ind >= 0);
+  SCFA_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < storage->size());
 
-  gpg::RRef out{};
+  scfa::RRef out{};
   if (!storage || ind < 0) {
-    out = gpg::MakeRRef<moho::InfluenceGrid>(nullptr);
+    out = scfa::MakeRRef<moho::InfluenceGrid>(nullptr);
     return out;
   }
 
-  out = gpg::MakeRRef<moho::InfluenceGrid>(&(*storage)[static_cast<std::size_t>(ind)]);
+  out = scfa::MakeRRef<moho::InfluenceGrid>(&(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
@@ -755,7 +755,7 @@ gpg::RRef gpg::RVectorType_InfluenceGrid::SubscriptIndex(
  * Returns `(last - first) / 0x8C`, short-circuiting to 0 when the lane has no
  * storage.
  */
-std::size_t gpg::RVectorType_InfluenceGrid::GetCount(
+std::size_t scfa::RVectorType_InfluenceGrid::GetCount(
   void* const obj
 ) const
 {
@@ -770,14 +770,14 @@ std::size_t gpg::RVectorType_InfluenceGrid::GetCount(
  * Default-constructs one `moho::InfluenceGrid` in the caller frame and resizes the reflected `vector<InfluenceGrid>` to
  * `count` with that grid as the fill value, passing it by value to the resize lane.
  */
-void gpg::RVectorType_InfluenceGrid::SetCount(
+void scfa::RVectorType_InfluenceGrid::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<InfluenceGridVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -788,27 +788,27 @@ void gpg::RVectorType_InfluenceGrid::SetCount(
 /**
  * Builds `vector<SThreat>` once and returns it.
  */
-const char* gpg::RVectorType_SThreat::GetName() const
+const char* scfa::RVectorType_SThreat::GetName() const
 {
   static const fa::string sName =
-    gpg::STR_Printf("vector<%s>", gpg::CachedLookup<moho::SThreat>(moho::SThreat::sType)->GetName());
+    scfa::STR_Printf("vector<%s>", scfa::CachedLookup<moho::SThreat>(moho::SThreat::sType)->GetName());
   return sName.c_str();
 }
 
 /**
  * Formats inherited vector lexical text with current `SThreat` count.
  */
-fa::string gpg::RVectorType_SThreat::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_SThreat::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf(
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf(
     "%s, size=%d", base.c_str(), static_cast<int>(CountLegacyVectorElements<moho::SThreat>(ref.mObj))
   );
 }
 
-void gpg::RVectorType_SThreat::Init()
+void scfa::RVectorType_SThreat::Init()
 {
   size_ = sizeof(SThreatVector);
   version_ = 1;
@@ -817,34 +817,34 @@ void gpg::RVectorType_SThreat::Init()
 }
 
 /**
- * Returns the `gpg::RIndexed` subobject at `this + 0x64`.
+ * Returns the `scfa::RIndexed` subobject at `this + 0x64`.
  */
-const gpg::RIndexed* gpg::RVectorType_SThreat::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_SThreat::IsIndexed() const
 {
   return this;
 }
 
 /**
  * Forms `&vec[ind]` as `first + ind * 0x38` and wraps it as one
- * `gpg::RRef_SThreat` reference, returned by value.
+ * `scfa::RRef_SThreat` reference, returned by value.
  */
-gpg::RRef gpg::RVectorType_SThreat::SubscriptIndex(
+scfa::RRef scfa::RVectorType_SThreat::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<SThreatVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(ind >= 0);
-  GPG_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < storage->size());
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(ind >= 0);
+  SCFA_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < storage->size());
 
-  gpg::RRef out{};
+  scfa::RRef out{};
   if (!storage || ind < 0) {
-    out = gpg::MakeRRef<moho::SThreat>(nullptr);
+    out = scfa::MakeRRef<moho::SThreat>(nullptr);
     return out;
   }
 
-  out = gpg::MakeRRef<moho::SThreat>(&(*storage)[static_cast<std::size_t>(ind)]);
+  out = scfa::MakeRRef<moho::SThreat>(&(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
@@ -852,7 +852,7 @@ gpg::RRef gpg::RVectorType_SThreat::SubscriptIndex(
  * Returns `(last - first) / 0x38`, short-circuiting to 0 when the lane has no
  * storage.
  */
-std::size_t gpg::RVectorType_SThreat::GetCount(
+std::size_t scfa::RVectorType_SThreat::GetCount(
   void* const obj
 ) const
 {
@@ -863,14 +863,14 @@ std::size_t gpg::RVectorType_SThreat::GetCount(
   return static_cast<const SThreatVector*>(obj)->size();
 }
 
-void gpg::RVectorType_SThreat::SetCount(
+void scfa::RVectorType_SThreat::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<SThreatVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -880,39 +880,39 @@ void gpg::RVectorType_SThreat::SetCount(
 
 namespace moho
 {
-  gpg::RType* SThreat::sType = nullptr;
-  gpg::RType* InfluenceMapEntry::sType = nullptr;
-  gpg::RType* InfluenceGrid::sType = nullptr;
-  gpg::RType* CInfluenceMap::sType = nullptr;
+  scfa::RType* SThreat::sType = nullptr;
+  scfa::RType* InfluenceMapEntry::sType = nullptr;
+  scfa::RType* InfluenceGrid::sType = nullptr;
+  scfa::RType* CInfluenceMap::sType = nullptr;
 
-  gpg::RType* SThreat::StaticGetClass()
+  scfa::RType* SThreat::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(SThreat));
+      sType = scfa::LookupRType(typeid(SThreat));
     }
     return sType;
   }
 
-  gpg::RType* InfluenceMapEntry::StaticGetClass()
+  scfa::RType* InfluenceMapEntry::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(InfluenceMapEntry));
+      sType = scfa::LookupRType(typeid(InfluenceMapEntry));
     }
     return sType;
   }
 
-  gpg::RType* InfluenceGrid::StaticGetClass()
+  scfa::RType* InfluenceGrid::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(InfluenceGrid));
+      sType = scfa::LookupRType(typeid(InfluenceGrid));
     }
     return sType;
   }
 
-  gpg::RType* CInfluenceMap::StaticGetClass()
+  scfa::RType* CInfluenceMap::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CInfluenceMap));
+      sType = scfa::LookupRType(typeid(CInfluenceMap));
     }
     return sType;
   }
@@ -1500,7 +1500,7 @@ namespace moho
     }
 
     if (sim && sim->IsSyncLogOn()) {
-      const gpg::MD5Digest digest = sim->mContext.Digest();
+      const scfa::MD5Digest digest = sim->mContext.Digest();
       const fa::string checksum = digest.ToString();
       sim->Logf("after GetThreatsAroundPosition checksum=%s\n", checksum.c_str());
     }
@@ -1677,7 +1677,7 @@ namespace moho
 #endif
 
     if (sim && sim->IsSyncLogOn()) {
-      const gpg::MD5Digest digest = sim->mContext.Digest();
+      const scfa::MD5Digest digest = sim->mContext.Digest();
       const fa::string checksum = digest.ToString();
       sim->Logf("after inf checksum=%s\n", checksum.c_str());
     }
@@ -1980,20 +1980,20 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RMapType_uint_int_9e247f,
   preregister_RMapType_uint_int
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RMapType_uint_InfluenceMapEntry_9e247f,
   preregister_RMapType_uint_InfluenceMapEntry
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RVectorType_InfluenceGrid_9e247f,
   preregister_RVectorType_InfluenceGrid
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RVectorType_SThreat_9e247f,
   preregister_RVectorType_SThreat
 )
@@ -2001,16 +2001,16 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void CInfluenceMap::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CInfluenceMap()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CInfluenceMap()), 0u);
   }
 
-  struct CInfluenceMapConstruct : gpg::SerConstructHelper<CInfluenceMap>
+  struct CInfluenceMapConstruct : scfa::SerConstructHelper<CInfluenceMap>
   {};
 } // namespace moho
 
@@ -2026,19 +2026,19 @@ namespace moho
    * `entries`, `threats`, aggregate threat, and decay lanes.
    */
   void InfluenceGrid::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
     if (archive == nullptr || static_cast<const void*>(this) == nullptr) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
-    gpg::RType* const entryMapType = gpg::RTypeOf<UIntInfluenceMapEntryMap>();
-    GPG_ASSERT(entryMapType != nullptr);
+    scfa::RType* const entryMapType = scfa::RTypeOf<UIntInfluenceMapEntryMap>();
+    SCFA_ASSERT(entryMapType != nullptr);
     if (!entryMapType) {
       return;
     }
@@ -2057,15 +2057,15 @@ namespace moho
     archive->Read(entryMapType, &entries, owner);
 #endif
 
-    gpg::RType* const threatVectorType = gpg::RTypeOf<fa::vector<moho::SThreat>>();
-    GPG_ASSERT(threatVectorType != nullptr);
+    scfa::RType* const threatVectorType = scfa::RTypeOf<fa::vector<moho::SThreat>>();
+    SCFA_ASSERT(threatVectorType != nullptr);
     if (!threatVectorType) {
       return;
     }
     archive->Read(threatVectorType, &threats, owner);
 
-    gpg::RType* const threatType = gpg::CachedLookup<moho::SThreat>(moho::SThreat::sType);
-    GPG_ASSERT(threatType != nullptr);
+    scfa::RType* const threatType = scfa::CachedLookup<moho::SThreat>(moho::SThreat::sType);
+    SCFA_ASSERT(threatType != nullptr);
     if (!threatType) {
       return;
     }
@@ -2078,19 +2078,19 @@ namespace moho
    * `entries`, `threats`, aggregate threat, and decay lanes.
    */
   void InfluenceGrid::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
     if (archive == nullptr || static_cast<const void*>(this) == nullptr) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
-    gpg::RType* const entryMapType = gpg::RTypeOf<UIntInfluenceMapEntryMap>();
-    GPG_ASSERT(entryMapType != nullptr);
+    scfa::RType* const entryMapType = scfa::RTypeOf<UIntInfluenceMapEntryMap>();
+    SCFA_ASSERT(entryMapType != nullptr);
     if (!entryMapType) {
       return;
     }
@@ -2107,15 +2107,15 @@ namespace moho
     archive->Write(entryMapType, &entries, owner);
 #endif
 
-    gpg::RType* const threatVectorType = gpg::RTypeOf<fa::vector<moho::SThreat>>();
-    GPG_ASSERT(threatVectorType != nullptr);
+    scfa::RType* const threatVectorType = scfa::RTypeOf<fa::vector<moho::SThreat>>();
+    SCFA_ASSERT(threatVectorType != nullptr);
     if (!threatVectorType) {
       return;
     }
     archive->Write(threatVectorType, &threats, owner);
 
-    gpg::RType* const threatType = gpg::CachedLookup<moho::SThreat>(moho::SThreat::sType);
-    GPG_ASSERT(threatType != nullptr);
+    scfa::RType* const threatType = scfa::CachedLookup<moho::SThreat>(moho::SThreat::sType);
+    SCFA_ASSERT(threatType != nullptr);
     if (!threatType) {
       return;
     }
@@ -2128,20 +2128,20 @@ namespace moho
    * `RUnitBlueprint*`, `ELayer`, detail flag, threat magnitude/decay, and decay tick count.
    */
   void InfluenceMapEntry::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    static gpg::RType* entIdType = nullptr;
+    static scfa::RType* entIdType = nullptr;
     if (entIdType == nullptr) {
-      entIdType = gpg::RTypeOf<moho::EntIdValue>(); // `moho::EntId`, not `int`
+      entIdType = scfa::RTypeOf<moho::EntIdValue>(); // `moho::EntId`, not `int`
     }
     archive->Read(entIdType, &entityId, ownerRef);
 
@@ -2149,9 +2149,9 @@ namespace moho
     archive->ReadPointer(&loadedArmy, &ownerRef);
     sourceArmy = static_cast<moho::CArmyImpl*>(loadedArmy);
 
-    static gpg::RType* vector3fType = nullptr;
+    static scfa::RType* vector3fType = nullptr;
     if (vector3fType == nullptr) {
-      vector3fType = gpg::LookupRType(typeid(moho::math::Vector3f));
+      vector3fType = scfa::LookupRType(typeid(moho::math::Vector3f));
     }
     archive->Read(vector3fType, &lastPosition, ownerRef);
 
@@ -2159,9 +2159,9 @@ namespace moho
     archive->ReadPointer(&loadedBlueprint, &ownerRef);
     sourceBlueprint = loadedBlueprint;
 
-    static gpg::RType* layerType = nullptr;
+    static scfa::RType* layerType = nullptr;
     if (layerType == nullptr) {
-      layerType = gpg::LookupRType(typeid(moho::ELayer));
+      layerType = scfa::LookupRType(typeid(moho::ELayer));
     }
     archive->Read(layerType, &sourceLayer, ownerRef);
 
@@ -2179,40 +2179,40 @@ namespace moho
    * unowned pointer lanes for `SimArmy*` and `RUnitBlueprint*`.
    */
   void InfluenceMapEntry::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    static gpg::RType* entIdType = nullptr;
+    static scfa::RType* entIdType = nullptr;
     if (entIdType == nullptr) {
-      entIdType = gpg::RTypeOf<moho::EntIdValue>(); // `moho::EntId`, not `int`
+      entIdType = scfa::RTypeOf<moho::EntIdValue>(); // `moho::EntId`, not `int`
     }
     archive->Write(entIdType, &entityId, ownerRef);
 
     archive->WritePointer<moho::SimArmy>(
-      static_cast<moho::SimArmy*>(sourceArmy), gpg::TrackedPointerState::Unowned, ownerRef
+      static_cast<moho::SimArmy*>(sourceArmy), scfa::TrackedPointerState::Unowned, ownerRef
     );
 
-    static gpg::RType* vector3fType = nullptr;
+    static scfa::RType* vector3fType = nullptr;
     if (vector3fType == nullptr) {
-      vector3fType = gpg::LookupRType(typeid(moho::math::Vector3f));
+      vector3fType = scfa::LookupRType(typeid(moho::math::Vector3f));
     }
     archive->Write(vector3fType, &lastPosition, ownerRef);
 
     archive->WritePointer<moho::RUnitBlueprint>(
-      const_cast<moho::RUnitBlueprint*>(sourceBlueprint), gpg::TrackedPointerState::Unowned, ownerRef
+      const_cast<moho::RUnitBlueprint*>(sourceBlueprint), scfa::TrackedPointerState::Unowned, ownerRef
     );
 
-    static gpg::RType* layerType = nullptr;
+    static scfa::RType* layerType = nullptr;
     if (layerType == nullptr) {
-      layerType = gpg::LookupRType(typeid(moho::ELayer));
+      layerType = scfa::LookupRType(typeid(moho::ELayer));
     }
     archive->Write(layerType, &sourceLayer, ownerRef);
 
@@ -2225,7 +2225,7 @@ namespace moho
 
 namespace moho
 {
-  struct InfluenceGridSerializer : gpg::SerSaveLoadHelper<InfluenceGrid>
+  struct InfluenceGridSerializer : scfa::SerSaveLoadHelper<InfluenceGrid>
   {};
 } // namespace moho
 
@@ -2236,7 +2236,7 @@ namespace
 
 namespace moho
 {
-  struct InfluenceMapEntrySerializer : gpg::SerSaveLoadHelper<InfluenceMapEntry>
+  struct InfluenceMapEntrySerializer : scfa::SerSaveLoadHelper<InfluenceMapEntry>
   {};
 } // namespace moho
 

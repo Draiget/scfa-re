@@ -12,29 +12,29 @@
 #include <typeinfo>
 
 #include <memory>
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/RListType.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/RListType.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/misc/Stats.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CArmyStats.h"
-#include "gpg/core/reflection/RSharedPointerType.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/RSharedPointerType.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "legacy/thread/Mutex.h"
 
 namespace
 {
-  class ETriggerOperatorTypeInfo final : public gpg::REnumType
+  class ETriggerOperatorTypeInfo final : public scfa::REnumType
   {
   public:
     ETriggerOperatorTypeInfo()
-      : gpg::REnumType()
+      : scfa::REnumType()
     {
-      gpg::PreRegisterRType(typeid(moho::ETriggerOperator), this);
+      scfa::PreRegisterRType(typeid(moho::ETriggerOperator), this);
     }
 
     ~ETriggerOperatorTypeInfo() override = default;
@@ -47,7 +47,7 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::ETriggerOperator);
-      gpg::RType::Init();
+      scfa::RType::Init();
       AddEnums();
       Finish();
     }
@@ -63,13 +63,13 @@ namespace
   };
   SCFA_LAYOUT_ASSERT(sizeof(ETriggerOperatorTypeInfo) == 0x78, "ETriggerOperatorTypeInfo size must be 0x78");
 
-  class SConditionTypeInfo final : public gpg::RType
+  class SConditionTypeInfo final : public scfa::RType
   {
   public:
     SConditionTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(moho::SCondition), this);
+      scfa::PreRegisterRType(typeid(moho::SCondition), this);
     }
 
     ~SConditionTypeInfo() override = default;
@@ -82,29 +82,29 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SCondition);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
   SCFA_LAYOUT_ASSERT(sizeof(SConditionTypeInfo) == 0x64, "SConditionTypeInfo size must be 0x64");
 
-  [[nodiscard]] gpg::RRef MakeSTriggerRef(
+  [[nodiscard]] scfa::RRef MakeSTriggerRef(
     moho::STrigger* const trigger
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = trigger;
     out.mType = moho::STrigger::StaticGetClass();
     return out;
   }
 
-  class STriggerTypeInfo final : public gpg::RType
+  class STriggerTypeInfo final : public scfa::RType
   {
   public:
     STriggerTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(moho::STrigger), this);
+      scfa::PreRegisterRType(typeid(moho::STrigger), this);
     }
 
     ~STriggerTypeInfo() override = default;
@@ -114,13 +114,13 @@ namespace
       return "STrigger";
     }
 
-    static gpg::RRef NewRef()
+    static scfa::RRef NewRef()
     {
       moho::STrigger* const object = new (std::nothrow) moho::STrigger();
       return MakeSTriggerRef(object);
     }
 
-    static gpg::RRef CtrRef(
+    static scfa::RRef CtrRef(
       void* const objectPtr
     )
     {
@@ -153,8 +153,8 @@ namespace
      * Installs `STrigger` allocation/construct/delete/destruct callback slots
      * on one reflected type descriptor.
      */
-    static gpg::RType* AssignSTriggerLifecycleCallbacks(
-      gpg::RType* const typeInfo
+    static scfa::RType* AssignSTriggerLifecycleCallbacks(
+      scfa::RType* const typeInfo
     )
     {
       typeInfo->newRefFunc_ = &STriggerTypeInfo::NewRef;
@@ -168,7 +168,7 @@ namespace
     {
       size_ = sizeof(moho::STrigger);
       (void)AssignSTriggerLifecycleCallbacks(this);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -180,14 +180,14 @@ namespace
 #if defined(MOHO_ABI_MSVC8_COMPAT)
 #endif
 
-  class RFastVectorSConditionTypeInfo final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorSConditionTypeInfo final : public scfa::RType, public scfa::RIndexed
   {
   public:
     RFastVectorSConditionTypeInfo()
-      : gpg::RType()
-      , gpg::RIndexed()
+      : scfa::RType()
+      , scfa::RIndexed()
     {
-      gpg::PreRegisterRType(typeid(gpg::fastvector<moho::SCondition>), this);
+      scfa::PreRegisterRType(typeid(scfa::fastvector<moho::SCondition>), this);
     }
 
     ~RFastVectorSConditionTypeInfo() override = default;
@@ -197,7 +197,7 @@ namespace
      */
     [[nodiscard]] const char* GetName() const override
     {
-      static const fa::string sName = gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<moho::SCondition>()->GetName());
+      static const fa::string sName = scfa::STR_Printf("fastvector<%s>", scfa::RTypeOf<moho::SCondition>()->GetName());
       return sName.c_str();
     }
 
@@ -205,14 +205,14 @@ namespace
      * Formats inherited lexical text and appends current fastvector size.
      */
     [[nodiscard]] fa::string GetLexical(
-      const gpg::RRef& ref
+      const scfa::RRef& ref
     ) const override
     {
-      const fa::string base = gpg::RType::GetLexical(ref);
-      return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+      const fa::string base = scfa::RType::GetLexical(ref);
+      return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
     }
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override
     {
       return this;
     }
@@ -222,20 +222,20 @@ namespace
      * `fastvector<SCondition>` lane to it with a default-constructed fill element.
      */
     static void Deserialize(
-      gpg::ReadArchive* archive,
+      scfa::ReadArchive* archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const ownerRef
+      scfa::RRef* const ownerRef
     )
     {
-      auto& vec = *static_cast<gpg::fastvector_n<moho::SCondition, 2>*>(objectPtr);
+      auto& vec = *static_cast<scfa::fastvector_n<moho::SCondition, 2>*>(objectPtr);
       unsigned int count = 0;
       archive->ReadUInt(&count);
 
       const moho::SCondition fill{};
       vec.Resize(static_cast<std::size_t>(count), fill);
 
-      const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+      const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
       for (unsigned int i = 0; i < count; ++i) {
         archive->Read(moho::SCondition::StaticGetClass(), &vec[i], owner);
       }
@@ -246,17 +246,17 @@ namespace
      * then each `SCondition` payload through reflected write callbacks.
      */
     static void Serialize(
-      gpg::WriteArchive* archive,
+      scfa::WriteArchive* archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const ownerRef
+      scfa::RRef* const ownerRef
     )
     {
-      auto& vec = *static_cast<gpg::fastvector_n<moho::SCondition, 2>*>(objectPtr);
+      auto& vec = *static_cast<scfa::fastvector_n<moho::SCondition, 2>*>(objectPtr);
       const unsigned int count = static_cast<unsigned int>(vec.size());
       archive->WriteUInt(count);
 
-      const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+      const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
       for (unsigned int i = 0; i < count; ++i) {
         archive->Write(moho::SCondition::StaticGetClass(), &vec[i], owner);
       }
@@ -265,28 +265,28 @@ namespace
     void Init() override
     {
       SCFA_LAYOUT_ASSERT(
-        sizeof(gpg::core::FastVectorInline<moho::SCondition>) == 0x10,
-        "gpg::core::FastVectorInline<moho::SCondition> is 0x10 bytes on x86"
+        sizeof(scfa::core::FastVectorInline<moho::SCondition>) == 0x10,
+        "scfa::core::FastVectorInline<moho::SCondition> is 0x10 bytes on x86"
       );
-      size_ = sizeof(gpg::core::FastVectorInline<moho::SCondition>);
+      size_ = sizeof(scfa::core::FastVectorInline<moho::SCondition>);
       version_ = 1;
       serLoadFunc_ = &RFastVectorSConditionTypeInfo::Deserialize;
       serSaveFunc_ = &RFastVectorSConditionTypeInfo::Serialize;
     }
 
-    gpg::RRef SubscriptIndex(
+    scfa::RRef SubscriptIndex(
       void* const obj,
       const int ind
     ) const override
     {
-      gpg::RRef out{};
+      scfa::RRef out{};
       out.mType = moho::SCondition::StaticGetClass();
 
       if (!obj || ind < 0) {
         return out;
       }
 
-      auto& vec = *static_cast<gpg::fastvector_n<moho::SCondition, 2>*>(obj);
+      auto& vec = *static_cast<scfa::fastvector_n<moho::SCondition, 2>*>(obj);
       if (vec.Data() == nullptr || static_cast<std::size_t>(ind) >= vec.size()) {
         return out;
       }
@@ -303,7 +303,7 @@ namespace
         return 0u;
       }
 
-      auto& vec = *static_cast<gpg::fastvector_n<moho::SCondition, 2>*>(obj);
+      auto& vec = *static_cast<scfa::fastvector_n<moho::SCondition, 2>*>(obj);
       return vec.size();
     }
 
@@ -320,7 +320,7 @@ namespace
         return;
       }
 
-      auto& vec = *static_cast<gpg::fastvector_n<moho::SCondition, 2>*>(obj);
+      auto& vec = *static_cast<scfa::fastvector_n<moho::SCondition, 2>*>(obj);
       const moho::SCondition fill{};
       vec.Resize(static_cast<unsigned int>(count), fill);
     }
@@ -337,10 +337,10 @@ namespace
    * `RUnitBlueprint* -> float` lanes from the archive.
    */
   void DeserializeUnitBlueprintWeightMap(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr || objectPtr == 0) {
@@ -352,7 +352,7 @@ namespace
     archive->ReadUInt(&count);
     destination->clear();
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int index = 0u; index < count; ++index) {
       moho::RUnitBlueprint* blueprint = nullptr;
       float value = 0.0f;
@@ -367,10 +367,10 @@ namespace
    * map-order.
    */
   void SerializeUnitBlueprintWeightMap(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr) {
@@ -384,9 +384,9 @@ namespace
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (const auto& entry : *source) {
-      archive->WritePointer(entry.first, gpg::TrackedPointerState::Unowned, owner);
+      archive->WritePointer(entry.first, scfa::TrackedPointerState::Unowned, owner);
       archive->WriteFloat(entry.second);
     }
   }
@@ -396,10 +396,10 @@ namespace
    * with the save lane below, which the same `Init` installs as `serSaveFunc_`.
    */
   void DeserializeStringArmyStatItemMap(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr || objectPtr == 0) {
@@ -411,7 +411,7 @@ namespace
     archive->ReadUInt(&count);
     destination->clear();
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int index = 0u; index < count; ++index) {
       fa::string key{};
       moho::CArmyStatItem* value = nullptr;
@@ -426,10 +426,10 @@ namespace
    * map-order.
    */
   void SerializeStringArmyStatItemMap(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr) {
@@ -443,13 +443,13 @@ namespace
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (const auto& entry : *source) {
       archive->WriteString(const_cast<fa::string*>(&entry.first));
 
-      gpg::RRef pointerRef{};
-      gpg::RRef_CArmyStatItem(&pointerRef, entry.second);
-      gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, owner);
+      scfa::RRef pointerRef{};
+      scfa::RRef_CArmyStatItem(&pointerRef, entry.second);
+      scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, owner);
     }
   }
 
@@ -458,10 +458,10 @@ namespace
    * archive, swaps it into `mItem`, and deletes the previous root.
    */
   void DeserializeStatsCArmyStatItemOwnedRootLane(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     auto* const stats = static_cast<moho::Stats<moho::CArmyStatItem>*>(objectPtr);
@@ -471,7 +471,7 @@ namespace
 
     fa::mutex::scoped_lock lock(stats->mLock);
     moho::CArmyStatItem* loadedRoot = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->ReadPointerOwned(&loadedRoot, &owner);
 
     stats->mItem.reset(loadedRoot);
@@ -482,15 +482,15 @@ namespace
    * `WriteRawPointer` with state 2. The lock is taken on `+0x08` itself; the load half above locks the same way.
    */
   void SerializeStatsCArmyStatItemOwnedRoot(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const stats = static_cast<moho::Stats<moho::CArmyStatItem>*>(objectPtr);
     fa::mutex::scoped_lock lock(stats->mLock);
-    archive->WritePointer(stats->mItem.get(), gpg::TrackedPointerState::Owned, gpg::RRef{});
+    archive->WritePointer(stats->mItem.get(), scfa::TrackedPointerState::Owned, scfa::RRef{});
   }
 
   /**
@@ -498,20 +498,20 @@ namespace
    * publishes it as an unowned serializer construct result.
    */
   void ConstructStatsCArmyStatItemForSerializer(
-    gpg::ReadArchive* const,
+    scfa::ReadArchive* const,
     const int,
-    gpg::RRef* const,
-    gpg::SerConstructResult* const constructResult
+    scfa::RRef* const,
+    scfa::SerConstructResult* const constructResult
   )
   {
     auto* const stats = new (std::nothrow) moho::Stats<moho::CArmyStatItem>();
     if (constructResult == nullptr) {
-      GPG_NONVIRTUAL_DESTROY(delete stats);
+      SCFA_NONVIRTUAL_DESTROY(delete stats);
       return;
     }
 
-    gpg::RRef statsRef{};
-    statsRef = gpg::MakeRRef<moho::Stats<moho::CArmyStatItem>>(stats);
+    scfa::RRef statsRef{};
+    statsRef = scfa::MakeRRef<moho::Stats<moho::CArmyStatItem>>(stats);
     constructResult->SetUnowned(statsRef, 0u);
   }
 
@@ -523,16 +523,16 @@ namespace
     void* const object
   )
   {
-    GPG_NONVIRTUAL_DESTROY(delete static_cast<moho::Stats<moho::CArmyStatItem>*>(object));
+    SCFA_NONVIRTUAL_DESTROY(delete static_cast<moho::Stats<moho::CArmyStatItem>*>(object));
   }
 
-  class RMapUnitBlueprintFloatTypeInfo final : public gpg::RType
+  class RMapUnitBlueprintFloatTypeInfo final : public scfa::RType
   {
   public:
     RMapUnitBlueprintFloatTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(UnitBlueprintWeightMap), this);
+      scfa::PreRegisterRType(typeid(UnitBlueprintWeightMap), this);
     }
 
     ~RMapUnitBlueprintFloatTypeInfo() override = default;
@@ -543,8 +543,8 @@ namespace
      */
     [[nodiscard]] const char* GetName() const override
     {
-      static const fa::string sName = gpg::STR_Printf(
-        "map<%s,%s>", moho::RUnitBlueprint::GetPointerType()->GetName(), gpg::LookupRType(typeid(float))->GetName()
+      static const fa::string sName = scfa::STR_Printf(
+        "map<%s,%s>", moho::RUnitBlueprint::GetPointerType()->GetName(), scfa::LookupRType(typeid(float))->GetName()
       );
       return sName.c_str();
     }
@@ -553,13 +553,13 @@ namespace
      * Formats inherited lexical text and appends current map element count.
      */
     [[nodiscard]] fa::string GetLexical(
-      const gpg::RRef& ref
+      const scfa::RRef& ref
     ) const override
     {
-      const fa::string base = gpg::RType::GetLexical(ref);
+      const fa::string base = scfa::RType::GetLexical(ref);
       const auto* const map = static_cast<const UnitBlueprintWeightMap*>(ref.mObj);
       const int size = map ? static_cast<int>(map->size()) : 0;
-      return gpg::STR_Printf("%s, size=%d", base.c_str(), size);
+      return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
     }
 
     /**
@@ -574,13 +574,13 @@ namespace
     }
   };
 
-  class StatsCArmyStatItemTypeInfo final : public gpg::RType
+  class StatsCArmyStatItemTypeInfo final : public scfa::RType
   {
   public:
     StatsCArmyStatItemTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(moho::Stats<moho::CArmyStatItem>), this);
+      scfa::PreRegisterRType(typeid(moho::Stats<moho::CArmyStatItem>), this);
     }
 
     ~StatsCArmyStatItemTypeInfo() override = default;
@@ -590,7 +590,7 @@ namespace
      */
     [[nodiscard]] const char* GetName() const override
     {
-      static const fa::string sName = gpg::STR_Printf("Stats<%s>", moho::CArmyStatItem::StaticGetClass()->GetName());
+      static const fa::string sName = scfa::STR_Printf("Stats<%s>", moho::CArmyStatItem::StaticGetClass()->GetName());
       return sName.c_str();
     }
 
@@ -605,13 +605,13 @@ namespace
     }
   };
 
-  class RMapStringArmyStatItemPtrTypeInfo final : public gpg::RType
+  class RMapStringArmyStatItemPtrTypeInfo final : public scfa::RType
   {
   public:
     RMapStringArmyStatItemPtrTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(StringToArmyStatItemMap), this);
+      scfa::PreRegisterRType(typeid(StringToArmyStatItemMap), this);
     }
 
     ~RMapStringArmyStatItemPtrTypeInfo() override = default;
@@ -622,8 +622,8 @@ namespace
      */
     [[nodiscard]] const char* GetName() const override
     {
-      static const fa::string sName = gpg::STR_Printf(
-        "map<%s,%s>", gpg::LookupRType(typeid(fa::string))->GetName(), moho::CArmyStatItem::GetPointerType()->GetName()
+      static const fa::string sName = scfa::STR_Printf(
+        "map<%s,%s>", scfa::LookupRType(typeid(fa::string))->GetName(), moho::CArmyStatItem::GetPointerType()->GetName()
       );
       return sName.c_str();
     }
@@ -632,13 +632,13 @@ namespace
      * Formats inherited lexical text and appends current map element count.
      */
     [[nodiscard]] fa::string GetLexical(
-      const gpg::RRef& ref
+      const scfa::RRef& ref
     ) const override
     {
-      const fa::string base = gpg::RType::GetLexical(ref);
+      const fa::string base = scfa::RType::GetLexical(ref);
       const auto* const map = static_cast<const StringToArmyStatItemMap*>(ref.mObj);
       const int size = map ? static_cast<int>(map->size()) : 0;
-      return gpg::STR_Printf("%s, size=%d", base.c_str(), size);
+      return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
     }
 
     /**
@@ -656,7 +656,7 @@ namespace
   ETriggerOperatorTypeInfo gETriggerOperatorTypeInfo;
 
   /**
-   * Confirmed via raw asm: default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<ETriggerOperator,int>` vtable -- modeled by the template's own real destructor, no explicit
    * `atexit` call needed.
    *
@@ -673,44 +673,44 @@ namespace
    * free-function" anti-pattern the `PrimitiveSerHelper` class comment (Reflection.h) already warns about. Both are
    * replaced by this self-registering template instantiation, the actual live wiring.
    */
-  gpg::PrimitiveSerHelper<moho::ETriggerOperator, int> gETriggerOperatorPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ETriggerOperator, int> gETriggerOperatorPrimitiveSerializer;
 
   SConditionTypeInfo gSConditionTypeInfo;
   STriggerTypeInfo gSTriggerTypeInfo;
 
   RFastVectorSConditionTypeInfo gFastVectorSConditionTypeInfo;
-  gpg::RSharedPointerType<moho::STrigger> gSharedPointerSTriggerTypeInfo;
+  scfa::RSharedPointerType<moho::STrigger> gSharedPointerSTriggerTypeInfo;
   /**
-   * `gpg::RListType<boost::shared_ptr<moho::STrigger>>` (the trigger lists):
+   * `scfa::RListType<boost::shared_ptr<moho::STrigger>>` (the trigger lists):
    */
-  gpg::RListType<std::shared_ptr<moho::STrigger>> gListSharedPtrSTriggerTypeInfo;
+  scfa::RListType<std::shared_ptr<moho::STrigger>> gListSharedPtrSTriggerTypeInfo;
   RMapUnitBlueprintFloatTypeInfo gMapUnitBlueprintFloatTypeInfo;
   StatsCArmyStatItemTypeInfo gStatsCArmyStatItemTypeInfo;
   RMapStringArmyStatItemPtrTypeInfo gMapStringArmyStatItemPtrTypeInfo;
 
   std::string gDesktopPath;
 
-  [[nodiscard]] gpg::RType* GetFastVectorSConditionTypeInfo()
+  [[nodiscard]] scfa::RType* GetFastVectorSConditionTypeInfo()
   {
     return &gFastVectorSConditionTypeInfo;
   }
 
-  [[nodiscard]] gpg::RType* GetSharedPtrSTriggerTypeInfo()
+  [[nodiscard]] scfa::RType* GetSharedPtrSTriggerTypeInfo()
   {
     return &gSharedPointerSTriggerTypeInfo;
   }
 
-  [[nodiscard]] gpg::RType* GetMapUnitBlueprintFloatTypeInfo()
+  [[nodiscard]] scfa::RType* GetMapUnitBlueprintFloatTypeInfo()
   {
     return &gMapUnitBlueprintFloatTypeInfo;
   }
 
-  [[nodiscard]] gpg::RType* GetStatsCArmyStatItemTypeInfo()
+  [[nodiscard]] scfa::RType* GetStatsCArmyStatItemTypeInfo()
   {
     return &gStatsCArmyStatItemTypeInfo;
   }
 
-  [[nodiscard]] gpg::RType* GetMapStringArmyStatItemPtrTypeInfo()
+  [[nodiscard]] scfa::RType* GetMapStringArmyStatItemPtrTypeInfo()
   {
     return &gMapStringArmyStatItemPtrTypeInfo;
   }
@@ -724,7 +724,7 @@ namespace moho
     (void)gETriggerOperatorTypeInfo;
   }
 
-  /** Forces the self-registering `gpg::PrimitiveSerHelper<ETriggerOperator, int>` global to link in. */
+  /** Forces the self-registering `scfa::PrimitiveSerHelper<ETriggerOperator, int>` global to link in. */
   void register_ETriggerOperatorPrimitiveSerializer()
   {
     (void)gETriggerOperatorPrimitiveSerializer;
@@ -794,16 +794,16 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ETriggerOperatorTypeInfo_61eef0,
   moho::register_ETriggerOperatorTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SConditionTypeInfo_61eef0,
   moho::register_SConditionTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_STriggerTypeInfo_61eef0,
   moho::register_STriggerTypeInfo
 )

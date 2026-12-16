@@ -5,18 +5,18 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/CSimResources.h"
 #include "moho/resource/ResourceDeposit.h"
 #include "moho/resource/ResourceReflectionHelpers.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
-  [[nodiscard]] const gpg::RRef& NullOwnerRef() noexcept
+  [[nodiscard]] const scfa::RRef& NullOwnerRef() noexcept
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -25,34 +25,34 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CSimResources>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CSimResources>::Deserialize`.
    */
   void CSimResources::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    gpg::RType* const vectorType = gpg::RTypeOf<fa::vector<moho::ResourceDeposit>>();
-    GPG_ASSERT(vectorType != nullptr);
+    scfa::RType* const vectorType = scfa::RTypeOf<fa::vector<moho::ResourceDeposit>>();
+    SCFA_ASSERT(vectorType != nullptr);
     archive->Read(vectorType, &deposits_, NullOwnerRef());
     RES_NoteDepositsChanged(); // Added in our engine implementation (sim_DepositIndex)
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CSimResources>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CSimResources>::Serialize`.
    */
   void CSimResources::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    gpg::RType* const vectorType = gpg::RTypeOf<fa::vector<moho::ResourceDeposit>>();
-    GPG_ASSERT(vectorType != nullptr);
+    scfa::RType* const vectorType = scfa::RTypeOf<fa::vector<moho::ResourceDeposit>>();
+    SCFA_ASSERT(vectorType != nullptr);
     archive->Write(vectorType, &deposits_, NullOwnerRef());
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CSimResourcesSerializer : gpg::SerSaveLoadHelper<CSimResources>
+  struct CSimResourcesSerializer : scfa::SerSaveLoadHelper<CSimResources>
   {};
 } // namespace moho
 

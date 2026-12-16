@@ -10,7 +10,7 @@
 #include <thread>
 #include <gtest/gtest.h>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/misc/CDiskWatch.h"
 #include "moho/misc/XFileError.h"
 #include "platform/PlatformDefines.h"
@@ -212,7 +212,7 @@ TEST(
 
     ASSERT_TRUE(watch.AddDirectory(folder.string().c_str()));
     // The same folder twice is refused, whatever its case.
-    EXPECT_FALSE(watch.AddDirectory(gpg::STR_ToUpper(folder.string().c_str()).c_str()));
+    EXPECT_FALSE(watch.AddDirectory(scfa::STR_ToUpper(folder.string().c_str()).c_str()));
     EXPECT_EQ(watch.mDirWatchMap.size(), 1u);
 
     {

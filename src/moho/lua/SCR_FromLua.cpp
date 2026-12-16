@@ -7,11 +7,11 @@
  * (`y*` lanes map onto `z*` rectangle fields).
  */
 template <>
-gpg::Rect2<float> moho::SCR_FromLuaCopy<gpg::Rect2<float>>(
+scfa::Rect2<float> moho::SCR_FromLuaCopy<scfa::Rect2<float>>(
   const LuaPlus::LuaObject& object
 )
 {
-  gpg::Rect2<float> out{};
+  scfa::Rect2<float> out{};
 
   LuaPlus::LuaObject x0Object = object.GetByName("x0");
   out.x0 = static_cast<float>(x0Object.GetNumber());
@@ -33,11 +33,11 @@ gpg::Rect2<float> moho::SCR_FromLuaCopy<gpg::Rect2<float>>(
  * (`y*` lanes map onto `z*` rectangle fields).
  */
 template <>
-gpg::Rect2<int> moho::SCR_FromLuaCopy<gpg::Rect2<int>>(
+scfa::Rect2<int> moho::SCR_FromLuaCopy<scfa::Rect2<int>>(
   const LuaPlus::LuaObject& object
 )
 {
-  gpg::Rect2<int> out{};
+  scfa::Rect2<int> out{};
 
   LuaPlus::LuaObject x0Object = object.GetByName("x0");
   out.x0 = static_cast<int>(x0Object.GetNumber());

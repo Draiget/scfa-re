@@ -187,7 +187,7 @@ namespace
 
     for (int read = 0; read < 2; ++read) {
       SCOPED_TRACE(read == 0 ? "through the local header" : "from the cached offset");
-      const gpg::MemBuffer<const char> bytes = archive.ReadEntry(0);
+      const scfa::MemBuffer<const char> bytes = archive.ReadEntry(0);
       ASSERT_NE(bytes.data(), nullptr);
       EXPECT_EQ(std::string(bytes.data(), bytes.Size()), payload);
       EXPECT_EQ(static_cast<std::uint32_t>(entry.mCachedDataOffset), dataOffset);

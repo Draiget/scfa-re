@@ -20,8 +20,8 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/app/WinApp.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/Common.h"
@@ -38,10 +38,10 @@
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
 
-namespace gpg
+namespace scfa
 {
   void Logf(const char* fmt, ...);
-} // namespace gpg
+} // namespace scfa
 
 namespace scfa::remote
 {
@@ -318,7 +318,7 @@ namespace scfa::remote
         }
         if (!mStallSaid) {
           mStallSaid = true;
-          gpg::Logf("Server session: the game's thread is busy; the link to the server is kept up meanwhile.");
+          scfa::Logf("Server session: the game's thread is busy; the link to the server is kept up meanwhile.");
         }
         if (!mLinkThread) { // with its own thread the link moves already, and stops on its own after the cover
           mLink.Pump(now);
@@ -412,7 +412,7 @@ namespace scfa::remote
         }
         mQueueing = !mQueueing;
         mQueueSeconds = 0;
-        gpg::Logf(
+        scfa::Logf(
           mQueueing
             ? "Server session: the round trip stays %.0f ms over its lowest (%.0f ms): a queue on the line, "
               "most often another download or upload filling the home router's buffer"
@@ -434,7 +434,7 @@ namespace scfa::remote
             mReconnecting = true;
             mReconnectFromUs = now;
           }
-          gpg::Logf(
+          scfa::Logf(
             "Server session: %s; connecting again (try %u, up to %d s)",
             mLink.LastReconnectForAddress() ? "the server answers but the link stays silent: this end's address changed"
                                             : "the link to the server is lost",
@@ -444,13 +444,13 @@ namespace scfa::remote
         }
         if (mReconnecting && state == net::CClientLink::EState::Connected) {
           mReconnecting = false;
-          gpg::Logf(
+          scfa::Logf(
             "Server session: back with the server after %.1f s; the next view comes whole",
             static_cast<double>(now - mReconnectFromUs) / 1e6
           );
         } else if (mReconnecting && state != net::CClientLink::EState::Connecting) {
           mReconnecting = false;
-          gpg::Logf(
+          scfa::Logf(
             "Server session: couldn't connect again in %.1f s; the link is lost",
             static_cast<double>(now - mReconnectFromUs) / 1e6
           );
@@ -465,7 +465,7 @@ namespace scfa::remote
           } else if (!mMessage.empty() && mMessage[0] == static_cast<std::uint8_t>(net::ESeatMessage::Closing)) {
             // Issue #538: the server closes the game's link for good, so its going isn't a lost link to win back.
             const std::string reason(mMessage.begin() + 1, mMessage.end());
-            gpg::Logf("Server session: the server closes the game's link: %s", reason.c_str());
+            scfa::Logf("Server session: the server closes the game's link: %s", reason.c_str());
             mLink.SetReconnectWindow(0u);
           } else {
             mForGame.push_back(std::move(mMessage)); // the game's session takes these (plan WP11)
@@ -596,7 +596,7 @@ namespace scfa::remote
         return std::unexpected("Can't find the game server " + request.endpoint + ": " + server.error() + ".");
       }
       if (server->Text() != request.endpoint) {
-        gpg::Logf("server session: %s is %s", request.endpoint.c_str(), server->Text().c_str());
+        scfa::Logf("server session: %s is %s", request.endpoint.c_str(), server->Text().c_str());
       }
       return *server;
     }
@@ -642,7 +642,7 @@ namespace scfa::remote
         return "The game server refused this player" +
           (refusal ? " (reason " + std::to_string(static_cast<int>(*refusal)) + ")" : std::string()) + ".";
       }
-      gpg::Logf("Server session: connected to %s", endpoint.c_str());
+      scfa::Logf("Server session: connected to %s", endpoint.c_str());
       // Issue #529: from here on a lost link connects again on its own (the first connect has its own limit).
       if (moho::net_ServerReconnect > 0) {
         sSession->link.SetReconnectWindow(static_cast<std::uint64_t>(moho::net_ServerReconnect) * 1'000'000u);
@@ -682,7 +682,7 @@ namespace scfa::remote
     const SContentReport report = MakeContentReport(rules, gameMods);
     const std::vector<std::uint8_t> message = EncodeContentReport(report);
     sSession->channel.SendGameMessage(message);
-    gpg::Logf(
+    scfa::Logf(
       "Server session: content reported: blueprints %016llx, mods %016llx",
       static_cast<unsigned long long>(report.blueprints),
       static_cast<unsigned long long>(report.mods)
@@ -721,13 +721,13 @@ namespace scfa::remote
         }
       }
     } catch (const std::exception& error) {
-      gpg::Warnf("Server session: the UI mods couldn't be read: %s", error.what());
+      scfa::Warnf("Server session: the UI mods couldn't be read: %s", error.what());
     }
     sSession->channel.SendGameMessage(EncodeModReport(mods));
     const auto ui = static_cast<std::size_t>(std::count_if(mods.begin(), mods.end(), [](const SModEntry& mod) {
       return mod.ui;
     }));
-    gpg::Logf("Server session: mods reported: %zu sim, %zu UI", mods.size() - ui, ui);
+    scfa::Logf("Server session: mods reported: %zu sim, %zu UI", mods.size() - ui, ui);
   }
 
   bool TakeServerLobbySignal(
@@ -834,7 +834,7 @@ namespace scfa::remote
       return EServerSessionStart::NotRequested;
     case EServerConnectArgs::Invalid:
       // Issue #536: the reason goes to the log first; the box waits for a click that an unattended run never gives.
-      gpg::Warnf("Server session: %s", error.c_str());
+      scfa::Warnf("Server session: %s", error.c_str());
       moho::WIN_OkBox("Ack!", error.c_str());
       return EServerSessionStart::Failed;
     case EServerConnectArgs::Valid:
@@ -874,7 +874,7 @@ namespace scfa::remote
     }
     sSession.reset(); // the stall cover stops with it
     client::ClearServerLaunch();
-    gpg::Logf("Server session: ended; the next session is a lockstep one.");
+    scfa::Logf("Server session: ended; the next session is a lockstep one.");
   }
 
   EServerSessionStart StartServerSession(
@@ -887,10 +887,10 @@ namespace scfa::remote
       error = "a server session is already running";
       return EServerSessionStart::Failed;
     }
-    gpg::Logf("Server session requested: %s as player %d", request.endpoint.c_str(), request.uid);
+    scfa::Logf("Server session requested: %s as player %d", request.endpoint.c_str(), request.uid);
     const auto fail = [&](std::string text) {
       // Issue #536: logged before the box, which waits for a click.
-      gpg::Warnf("Server session: %s", text.c_str());
+      scfa::Warnf("Server session: %s", text.c_str());
       moho::WIN_OkBox("Ack!", text.c_str());
       error = std::move(text);
       sSession.reset();
@@ -929,7 +929,7 @@ namespace scfa::remote
       error = "a server session is already running";
       return false;
     }
-    gpg::Logf("Server session requested: %s as player %d", request.endpoint.c_str(), request.uid);
+    scfa::Logf("Server session requested: %s as player %d", request.endpoint.c_str(), request.uid);
     sConnectRequest = request;
     sConnectStart = std::chrono::steady_clock::now();
     sConnecting = true;
@@ -957,7 +957,7 @@ namespace scfa::remote
       return EServerSessionStart::Failed;
     }
     const auto fail = [&](std::string text) {
-      gpg::Logf("Server session: %s", text.c_str());
+      scfa::Logf("Server session: %s", text.c_str());
       error = std::move(text);
       sSession.reset();
       sLookup.reset();

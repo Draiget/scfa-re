@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "../../legacy/containers/String.h"
 #include "../../legacy/containers/Vector.h"
 #include "ESquadClass.h"
@@ -14,7 +14,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -60,8 +60,8 @@ namespace moho
   class IArmy
   {
   public:
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Constructs the two replicated payload members in declaration order:
@@ -79,13 +79,13 @@ namespace moho
      * Deserializes the fixed `SSTIArmyConstantData` (+0x00) and
      * `SSTIArmyVariableData` (+0x80) lanes of the IArmy payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes the fixed `SSTIArmyConstantData` (+0x00) and
      * `SSTIArmyVariableData` (+0x80) lanes of the IArmy payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Resolves alliance relation against `other` using the neutral/ally/enemy

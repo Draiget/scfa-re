@@ -8,7 +8,7 @@
 
 #include "moho/render/ETrailParam.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -22,7 +22,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_ETrailParamTypeInfo()
+  scfa::REnumType* preregister_ETrailParamTypeInfo()
   {
     static moho::ETrailParamTypeInfo sInstance;
     return &sInstance;
@@ -34,7 +34,7 @@ namespace moho
  */
 ETrailParamTypeInfo::ETrailParamTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(ETrailParam), this);
+  scfa::PreRegisterRType(typeid(ETrailParam), this);
 }
 
 ETrailParamTypeInfo::~ETrailParamTypeInfo() = default;
@@ -69,14 +69,14 @@ void ETrailParamTypeInfo::AddEnums()
 void ETrailParamTypeInfo::Init()
 {
   size_ = sizeof(ETrailParam);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
 
 // Phase-1 pre-registration: no consumer resolves ETrailParam through
-// gpg::LookupRType yet. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// scfa::LookupRType yet. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_ETrailParamTypeInfo_770dd0,
   moho::preregister_ETrailParamTypeInfo
 )

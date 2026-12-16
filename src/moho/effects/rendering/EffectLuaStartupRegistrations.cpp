@@ -28,7 +28,7 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/Sim.h"
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 
 #include <cmath>
 #include <cstdint>
@@ -253,31 +253,31 @@ namespace
     return sim->mDecalBuffer->CreateHandle(info);
   }
 
-  [[nodiscard]] const gpg::REnumType* ResolveEBeamParamType()
+  [[nodiscard]] const scfa::REnumType* ResolveEBeamParamType()
   {
-    static gpg::RType* sCachedType = nullptr;
+    static scfa::RType* sCachedType = nullptr;
     if (!sCachedType) {
-      sCachedType = gpg::LookupRType(typeid(moho::EBeamParam));
+      sCachedType = scfa::LookupRType(typeid(moho::EBeamParam));
     }
 
     return sCachedType ? sCachedType->IsEnumType() : nullptr;
   }
 
-  [[nodiscard]] const gpg::REnumType* ResolveEEmitterParamType()
+  [[nodiscard]] const scfa::REnumType* ResolveEEmitterParamType()
   {
-    static gpg::RType* sCachedType = nullptr;
+    static scfa::RType* sCachedType = nullptr;
     if (!sCachedType) {
-      sCachedType = gpg::LookupRType(typeid(moho::EEmitterParam));
+      sCachedType = scfa::LookupRType(typeid(moho::EEmitterParam));
     }
 
     return sCachedType ? sCachedType->IsEnumType() : nullptr;
   }
 
-  [[nodiscard]] const gpg::REnumType* ResolveEEmitterCurveType()
+  [[nodiscard]] const scfa::REnumType* ResolveEEmitterCurveType()
   {
-    static gpg::RType* sCachedType = nullptr;
+    static scfa::RType* sCachedType = nullptr;
     if (!sCachedType) {
-      sCachedType = gpg::LookupRType(typeid(moho::EEmitterCurve));
+      sCachedType = scfa::LookupRType(typeid(moho::EEmitterCurve));
     }
 
     return sCachedType ? sCachedType->IsEnumType() : nullptr;
@@ -289,9 +289,9 @@ namespace
   )
   {
     int paramIndex = 0;
-    const gpg::REnumType* const enumType = ResolveEEmitterCurveType();
+    const scfa::REnumType* const enumType = ResolveEEmitterCurveType();
     if (!enumType || !enumType->GetEnumValue(paramName, &paramIndex)) {
-      lua_pushstring(rawState, gpg::STR_Printf(kInvalidEmitterCurveParameterErrorText, paramName).c_str());
+      lua_pushstring(rawState, scfa::STR_Printf(kInvalidEmitterCurveParameterErrorText, paramName).c_str());
       (void)lua_gettop(rawState);
       lua_error(rawState);
     }
@@ -304,7 +304,7 @@ namespace
    */
   int ApplyIEffectNamedFloatParam(
     LuaPlus::LuaState* const state,
-    const gpg::REnumType* const enumType
+    const scfa::REnumType* const enumType
   )
   {
     lua_State* const rawState = state->m_state;
@@ -322,7 +322,7 @@ namespace
 
     int paramIndex = 0;
     if (!enumType || !enumType->GetEnumValue(paramName, &paramIndex)) {
-      lua_pushstring(rawState, gpg::STR_Printf(kInvalidEffectParameterErrorText, paramName).c_str());
+      lua_pushstring(rawState, scfa::STR_Printf(kInvalidEffectParameterErrorText, paramName).c_str());
       (void)lua_gettop(rawState);
       lua_error(rawState);
     }
@@ -505,7 +505,7 @@ namespace moho
 
     Sim* const sim = ResolveGlobalSim(rawState);
     RResId beamId{};
-    gpg::STR_InitFilename(&beamId.name, blueprintName);
+    scfa::STR_InitFilename(&beamId.name, blueprintName);
     RBeamBlueprint* const beamBlueprint = sim->mRules->GetBeamBlueprint(beamId);
     if (beamBlueprint == nullptr) {
       LuaPlus::LuaState::Error(state, kUnknownBeamKindErrorText, blueprintName);
@@ -589,7 +589,7 @@ namespace moho
     }
 
     RResId beamId{};
-    gpg::STR_InitFilename(&beamId.name, blueprintName);
+    scfa::STR_InitFilename(&beamId.name, blueprintName);
     RBeamBlueprint* const beamBlueprint = sim->mRules->GetBeamBlueprint(beamId);
     if (!beamBlueprint) {
       LuaPlus::LuaState::Error(state, kUnknownBeamKindErrorText, blueprintName);
@@ -695,7 +695,7 @@ namespace moho
     }
 
     RResId beamId{};
-    gpg::STR_InitFilename(&beamId.name, blueprintName);
+    scfa::STR_InitFilename(&beamId.name, blueprintName);
     RBeamBlueprint* const beamBlueprint = sim->mRules->GetBeamBlueprint(beamId);
     if (!beamBlueprint) {
       const char* const beamNameForError = lua_tostring(rawState, 6);
@@ -786,7 +786,7 @@ namespace moho
     }
 
     RResId beamId{};
-    gpg::STR_InitFilename(&beamId.name, blueprintName);
+    scfa::STR_InitFilename(&beamId.name, blueprintName);
     const RBeamBlueprint* const beamBlueprint = sim->mRules->GetBeamBlueprint(beamId);
     if (!beamBlueprint) {
       LuaPlus::LuaState::Error(state, kUnknownBeamKindErrorText, blueprintName);
@@ -2190,7 +2190,7 @@ namespace moho
       return 1;
     }
 
-    gpg::Warnf("Failed to create a %s decal", textureNamePrimary.raw_data_unsafe());
+    scfa::Warnf("Failed to create a %s decal", textureNamePrimary.raw_data_unsafe());
     lua_pushnil(rawState);
     return 1;
   }

@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class InfluenceMapEntryTypeInfo : public gpg::RType
+  class InfluenceMapEntryTypeInfo : public scfa::RType
   {
   public:
     /**

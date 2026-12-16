@@ -19,7 +19,7 @@
 // gone through named. A recording was made by a lockstep client, which holds more than a server's view does,
 // so what this counts is the most that could ever be refused, not what would be.
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -95,7 +95,7 @@ namespace scfa::headless
 
     remote::CViewFrames& mViews;
     std::unique_ptr<LuaPlus::LuaState> mLuaState; // the decoder's own, apart from the sim's
-    fa::auto_ptr<gpg::Stream> mNoRecording;
+    fa::auto_ptr<scfa::Stream> mNoRecording;
     scfa::remote::client::CRemoteClientManager mCapture;
     std::unique_ptr<moho::CMarshaller> mMarshaller;
     CSink mSink;

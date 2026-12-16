@@ -29,12 +29,12 @@
 #include <memory>
 #include "moho/render/GpuArrayStream.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class GpuBuffer;
   class GpuProgram;
   class Texture;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -145,14 +145,14 @@ namespace moho
     bool RefreshAtlasSlots(CD3DPrimBatcher& batcher);
     void UploadSlots();
     /** Everything both draws need first: the atlas slots, the batcher flushed, the atlas texture. */
-    [[nodiscard]] gpg::gal::Texture* PrepareDraw(CD3DPrimBatcher& batcher);
+    [[nodiscard]] scfa::gal::Texture* PrepareDraw(CD3DPrimBatcher& batcher);
     ViewStream& StreamFor(const void* viewKey);
 
     bool mInitialized = false;
     bool mSupported = false;
     std::uint64_t mFrame = 0U;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
-    std::shared_ptr<gpg::gal::GpuBuffer> mSlotBuffer;
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuBuffer> mSlotBuffer;
     std::uint32_t mSlotCapacity = 0U;
     bool mSlotsDirty = false;
     float mUploadedIconScale = 1.0f; // `ui_StrategicIconScale` the slot buffer was built with
@@ -162,13 +162,13 @@ namespace moho
 
     bool mClassifyInitialized = false;
     bool mClassifySupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mClassifyProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mCompactProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mClassifyProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mCompactProgram;
     std::uint32_t mClassifyCapacity = 0U;
-    std::shared_ptr<gpg::gal::GpuBuffer> mStaged; // one record per source
-    std::shared_ptr<gpg::gal::GpuBuffer> mRunOf;  // one run per source
-    std::shared_ptr<gpg::gal::GpuBuffer> mOutput; // the records in draw order
-    std::shared_ptr<gpg::gal::GpuBuffer> mDrawArgs;
+    std::shared_ptr<scfa::gal::GpuBuffer> mStaged; // one record per source
+    std::shared_ptr<scfa::gal::GpuBuffer> mRunOf;  // one run per source
+    std::shared_ptr<scfa::gal::GpuBuffer> mOutput; // the records in draw order
+    std::shared_ptr<scfa::gal::GpuBuffer> mDrawArgs;
     std::uint32_t mLastClassifiedSources = 0U;
   };
 } // namespace moho

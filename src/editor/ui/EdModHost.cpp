@@ -9,7 +9,7 @@
 #include "editor/ui/EdControls.h"
 #include "editor/ui/EdUiScale.h"
 #include "editor/ui/EdWorkspaces.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "imgui.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaPrimitives.h"
@@ -73,7 +73,7 @@ namespace scfa::editor
     )
     {
       Mod* const mod = ModOf(L);
-      gpg::Logf("editor mod %s: %s", mod != nullptr ? mod->info.name.c_str() : "?", ArgString(L, 1).c_str());
+      scfa::Logf("editor mod %s: %s", mod != nullptr ? mod->info.name.c_str() : "?", ArgString(L, 1).c_str());
       return 0;
     }
 
@@ -1076,7 +1076,7 @@ namespace scfa::editor
       std::error_code ec;
       std::filesystem::remove(mTrialFile, ec);
       mTrialOpen = false;
-      gpg::Logf("editor: editor mods: the editor came up with its mods (start-up trial passed)");
+      scfa::Logf("editor: editor mods: the editor came up with its mods (start-up trial passed)");
     }
   }
 
@@ -1105,7 +1105,7 @@ namespace scfa::editor
         }
         trial.close();
         if (!mTrialOff.empty()) {
-          gpg::Warnf(
+          scfa::Warnf(
             "editor: editor mods: the editor didn't come up last time with these turned on: %zu %s off now",
             mTrialOff.size(),
             mTrialOff.size() == 1 ? "mod is" : "mods are"
@@ -1164,7 +1164,7 @@ namespace scfa::editor
         Start(added);
       }
     }
-    gpg::Logf("editor: %zu editor mods in %s, %zu turned on", mMods.size(), mods.string().c_str(), mEnabled.size());
+    scfa::Logf("editor: %zu editor mods in %s, %zu turned on", mMods.size(), mods.string().c_str(), mEnabled.size());
   }
 
   bool EdModHost::SetEnabled(
@@ -1203,7 +1203,7 @@ namespace scfa::editor
     mod.commands.clear();
     if (const std::string why = EditorModIncompatibility(mod.info.api); !why.empty()) {
       mod.error = why;
-      gpg::Warnf("editor mod %s not started: %s", mod.info.name.c_str(), why.c_str());
+      scfa::Warnf("editor mod %s not started: %s", mod.info.name.c_str(), why.c_str());
       return;
     }
     std::ifstream in(mod.info.folder / "editor" / "commands.lua", std::ios::binary);
@@ -1329,7 +1329,7 @@ namespace scfa::editor
       Fail(mod, message);
       return;
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor mod %s started: %zu commands, %zu panels",
       mod.info.name.c_str(),
       mod.commands.size(),
@@ -1374,7 +1374,7 @@ namespace scfa::editor
     const std::string& what
   )
   {
-    gpg::Warnf(
+    scfa::Warnf(
       "editor mod %s failed: %s; its commands are off until the editor starts again",
       mod.info.name.c_str(),
       what.c_str()
@@ -1608,7 +1608,7 @@ namespace scfa::editor
           if (result != 0) {
             panel.error = lua_isstring(L, -1) != 0 ? lua_tostring(L, -1) : "an error";
             lua_settop(L, 0);
-            gpg::Warnf(
+            scfa::Warnf(
               "editor mod %s: its panel %s stopped: %s",
               panel.mod->info.name.c_str(),
               panel.id.c_str(),

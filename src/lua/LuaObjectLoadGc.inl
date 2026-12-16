@@ -729,7 +729,7 @@ extern "C" void freeobj(
     break;
   }
   case LUA_TUSERDATA: {
-    // `Udata::len` carries the object's `gpg::RType*` in this fork, not a
+    // `Udata::len` carries the object's `scfa::RType*` in this fork, not a
     // byte count, so the payload size is the type's. Charging `ud->len`
     // refunded a pointer value - tens of megabytes - on every userdata
     // free, which underflowed `nblocks` and left it permanently above

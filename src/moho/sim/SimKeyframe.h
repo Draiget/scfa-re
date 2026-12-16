@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <vector>
 
-#include "gpg/core/algorithms/MD5.h"
+#include "scfa/core/algorithms/MD5.h"
 
 namespace LuaPlus
 {
@@ -46,8 +46,8 @@ namespace moho
     bool singleStep = false;
     bool gameEnded = false;
     bool gameOver = false;
-    gpg::MD5Context context{};
-    gpg::MD5Digest hashes[128]{};
+    scfa::MD5Context context{};
+    scfa::MD5Digest hashes[128]{};
     std::vector<std::int32_t> timeouts; // per command source
     std::vector<SSimFlatten> flattens;  // in stamping order
     // The Lua collector's counters. A collection clears weak tables such as TrashBag, and a bag with

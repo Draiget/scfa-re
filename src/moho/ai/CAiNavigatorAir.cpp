@@ -7,8 +7,8 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/IAiSteering.h"
 #include "moho/ai/IFormationInstance.h"
 #include "moho/entity/Entity.h"
@@ -19,7 +19,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 using namespace moho;
 
@@ -73,7 +73,7 @@ namespace
 
 } // namespace
 
-gpg::RType* CAiNavigatorAir::sType = nullptr;
+scfa::RType* CAiNavigatorAir::sType = nullptr;
 
 CAiNavigatorAir::CAiNavigatorAir()
   : CAiNavigatorImpl()
@@ -105,19 +105,19 @@ CAiNavigatorAir::~CAiNavigatorAir()
  * position, and formation-tracking flag.
  */
 void CAiNavigatorAir::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Read(gpg::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Read(scfa::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
 
-  archive->Read(gpg::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
-  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCurrentTargetPos, ownerRef);
-  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGoalPos, ownerRef);
+  archive->Read(scfa::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
+  archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCurrentTargetPos, ownerRef);
+  archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mGoalPos, ownerRef);
 
   bool trackFormation = false;
   archive->ReadBool(&trackFormation);
@@ -129,19 +129,19 @@ void CAiNavigatorAir::MemberDeserialize(
  * position, and formation-tracking flag.
  */
 void CAiNavigatorAir::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Write(gpg::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Write(scfa::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
 
-  archive->Write(gpg::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
-  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCurrentTargetPos, ownerRef);
-  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGoalPos, ownerRef);
+  archive->Write(scfa::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
+  archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCurrentTargetPos, ownerRef);
+  archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mGoalPos, ownerRef);
   archive->WriteBool(mTrackFormationTarget != 0u);
 }
 
@@ -404,7 +404,7 @@ SOCellPos CAiNavigatorAir::BuildGoalCell(
 
   std::int32_t bestX = minX;
   std::int32_t bestZ = minZ;
-  float bestDistSq = gpg::pInf;
+  float bestDistSq = scfa::pInf;
 
   for (std::int32_t x = minX; x < maxX; ++x) {
     for (std::int32_t z = minZ; z < maxZ; ++z) {
@@ -489,16 +489,16 @@ void CAiNavigatorAir::UpdateCurrentTargetFromFormation()
 namespace moho
 {
   void CAiNavigatorAir::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAiNavigatorAir()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAiNavigatorAir()), 0u);
   }
 
-  struct CAiNavigatorAirConstruct : gpg::SerConstructHelper<CAiNavigatorAir>
+  struct CAiNavigatorAirConstruct : scfa::SerConstructHelper<CAiNavigatorAir>
   {};
 } // namespace moho
 
@@ -509,7 +509,7 @@ namespace
 
 namespace moho
 {
-  struct CAiNavigatorAirSerializer : gpg::SerSaveLoadHelper<CAiNavigatorAir>
+  struct CAiNavigatorAirSerializer : scfa::SerSaveLoadHelper<CAiNavigatorAir>
   {};
 } // namespace moho
 

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/Entity.h"
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RVectorType;
@@ -15,12 +15,12 @@ namespace gpg
    * Reflection/indexing adapter for `fa::vector<moho::EntitySetTemplate<moho::Unit>>`.
    */
   template <>
-  class RVectorType<moho::EntitySetTemplate<moho::Unit>> final : public gpg::RType, public gpg::RIndexed
+  class RVectorType<moho::EntitySetTemplate<moho::Unit>> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
      * Tears down one `RVectorType<EntitySetTemplate<Unit>>` descriptor and
-     * releases inherited `gpg::RType` reflection storage lanes.
+     * releases inherited `scfa::RType` reflection storage lanes.
      */
     ~RVectorType() override;
 
@@ -29,19 +29,19 @@ namespace gpg
     /**
      * Appends the element count to the base `RType::GetLexical` text.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     void Init() override;
 
     /**
-     * (`gpg::RIndexed` sub-vtable).
+     * (`scfa::RIndexed` sub-vtable).
      */
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
     /**
-     * +0x8 (`gpg::RIndexed` sub-vtable).
+     * +0x8 (`scfa::RIndexed` sub-vtable).
      */
     void SetCount(void* obj, int count) const override;
 
@@ -61,17 +61,17 @@ namespace gpg
    * Builds one reflected, dynamically-typed reference for `EntitySetTemplate<Unit>`, adjusting for multiple inheritance
    * via `IsDerivedFrom` when the dynamic type differs from the base.
    */
-  gpg::RRef* MakeUnitSetDerivedRef(gpg::RRef* outRef, moho::EntitySetTemplate<moho::Unit>* value);
+  scfa::RRef* MakeUnitSetDerivedRef(scfa::RRef* outRef, moho::EntitySetTemplate<moho::Unit>* value);
 
-  [[nodiscard]] gpg::RType* ResolveEntitySetTemplateUnitVectorType();
-} // namespace gpg
+  [[nodiscard]] scfa::RType* ResolveEntitySetTemplateUnitVectorType();
+} // namespace scfa
 
 namespace moho
 {
   /**
    * Constructs/preregisters RTTI for `vector<EntitySetTemplate<Unit>>`.
    */
-  [[nodiscard]] gpg::RType* register_EntitySetTemplateUnitVectorType();
+  [[nodiscard]] scfa::RType* register_EntitySetTemplateUnitVectorType();
 
   /**
    * Registers `vector<EntitySetTemplate<Unit>>` reflection.

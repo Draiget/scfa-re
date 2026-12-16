@@ -6,18 +6,18 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
+   * Default-constructs the `scfa::SerHelperBase` base and binds the
    * load/save callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
+   * `scfa::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
    * static initializer, separate from `EJobTypeTypeInfo`'s own initializer
    * above.
    */
-  gpg::PrimitiveSerHelper<moho::EJobType, int> gEJobTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EJobType, int> gEJobTypePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -26,7 +26,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EJobTypeTypeInfo()
+  scfa::REnumType* preregister_EJobTypeTypeInfo()
   {
     static moho::EJobTypeTypeInfo sInstance;
     return &sInstance;
@@ -36,9 +36,9 @@ namespace moho
    * Preregisters the enum type descriptor for `EJobType` with the reflection registry.
    */
   EJobTypeTypeInfo::EJobTypeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EJobType), this);
+    scfa::PreRegisterRType(typeid(EJobType), this);
   }
 
   EJobTypeTypeInfo::~EJobTypeTypeInfo() = default;
@@ -51,7 +51,7 @@ namespace moho
   void EJobTypeTypeInfo::Init()
   {
     size_ = sizeof(EJobType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -69,9 +69,9 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: RegisterSerializeFunctions above is a consumer
-// that calls gpg::LookupRType, so the descriptor must exist first. See
+// that calls scfa::LookupRType, so the descriptor must exist first. See
 // StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EJobTypeTypeInfo_55b810,
   moho::preregister_EJobTypeTypeInfo
 )

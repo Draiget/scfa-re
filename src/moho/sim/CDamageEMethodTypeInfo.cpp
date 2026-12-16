@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -32,13 +32,13 @@ namespace moho
   void CDamageEMethodTypeInfo::Init()
   {
     size_ = sizeof(CDamageMethod);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
 
   void CDamageEMethodTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     typeInfo->mPrefix = "CDamage::";
@@ -47,11 +47,11 @@ namespace moho
     typeInfo->AddEnum(typeInfo->StripPrefix("CDamage::RING_EFFECT"), std::to_underlying(CDamage_RING_EFFECT));
   }
 
-  gpg::REnumType* preregister_CDamageEMethodTypeInfo()
+  scfa::REnumType* preregister_CDamageEMethodTypeInfo()
   {
     auto* const typeInfo = AcquireCDamageEMethodTypeInfo();
     if (!gCDamageEMethodTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(CDamageMethod), typeInfo);
+      scfa::PreRegisterRType(typeid(CDamageMethod), typeInfo);
       gCDamageEMethodTypeInfoPreregistered = true;
     }
     return typeInfo;
@@ -77,13 +77,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CDamageEMethodTypeInfo_ca3e35,
   moho::register_CDamageEMethodTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CDamageEMethodTypeInfo_ca3e35,
   moho::preregister_CDamageEMethodTypeInfo
 )

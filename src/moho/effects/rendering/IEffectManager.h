@@ -7,13 +7,13 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -103,10 +103,10 @@ namespace moho
   class IEffectManager
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
   protected:
     /**

@@ -7,16 +7,16 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  class SRuleFootprintsBlueprintTypeInfo final : public gpg::RType
+  class SRuleFootprintsBlueprintTypeInfo final : public scfa::RType
   {
   public:
     /**
-     * Destroys reflected field/base storage through the inherited `gpg::RType`
+     * Destroys reflected field/base storage through the inherited `scfa::RType`
      * teardown lane.
      */
     ~SRuleFootprintsBlueprintTypeInfo() override;
@@ -35,7 +35,7 @@ namespace
     /**
      * Reflects the `Footprints` list: a tail jump into its `AddField`.
      */
-    static gpg::RField* AddFields(gpg::RType* typeInfo);
+    static scfa::RField* AddFields(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -61,7 +61,7 @@ namespace
       sizeof(moho::SRuleFootprintsBlueprint) == 0x0C, "moho::SRuleFootprintsBlueprint is 0x0C bytes on x86"
     );
     size_ = sizeof(moho::SRuleFootprintsBlueprint);
-    gpg::RType::Init();
+    scfa::RType::Init();
     (void)AddFields(this);
     Finish();
   }
@@ -69,8 +69,8 @@ namespace
   /**
    * Reflects the `Footprints` list: a tail jump into its `AddField`.
    */
-  gpg::RField* SRuleFootprintsBlueprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+  scfa::RField* SRuleFootprintsBlueprintTypeInfo::AddFields(
+    scfa::RType* const typeInfo
   )
   {
     return typeInfo->AddField<fa::list<moho::SNamedFootprint>>(
@@ -79,7 +79,7 @@ namespace
   }
 
   /**
-   * Destroys reflected field/base storage through the inherited `gpg::RType`
+   * Destroys reflected field/base storage through the inherited `scfa::RType`
    * teardown lane.
    */
   SRuleFootprintsBlueprintTypeInfo::~SRuleFootprintsBlueprintTypeInfo() = default;
@@ -105,17 +105,17 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SRuleFootprintsBlueprint::sType = nullptr;
+  scfa::RType* SRuleFootprintsBlueprint::sType = nullptr;
 
   /**
    * Constructs and preregisters startup RTTI storage for `SRuleFootprintsBlueprint`.
    */
-  gpg::RType* preregister_SRuleFootprintsBlueprintTypeInfo()
+  scfa::RType* preregister_SRuleFootprintsBlueprintTypeInfo()
   {
-    gpg::RType* const typeInfo = AcquireSRuleFootprintsBlueprintTypeInfo();
+    scfa::RType* const typeInfo = AcquireSRuleFootprintsBlueprintTypeInfo();
     SRuleFootprintsBlueprint::sType = typeInfo;
     if (!gSRuleFootprintsBlueprintTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(SRuleFootprintsBlueprint), typeInfo);
+      scfa::PreRegisterRType(typeid(SRuleFootprintsBlueprint), typeInfo);
       gSRuleFootprintsBlueprintTypeInfoPreregistered = true;
     }
 
@@ -132,13 +132,13 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SRuleFootprintsBlueprintTypeInfoStartup_6adcb7,
   moho::register_SRuleFootprintsBlueprintTypeInfoStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SRuleFootprintsBlueprintTypeInfo_6adcb7,
   moho::preregister_SRuleFootprintsBlueprintTypeInfo
 )

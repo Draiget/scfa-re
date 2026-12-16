@@ -43,6 +43,6 @@ namespace moho
     const CUnitMotion& motion,
     EEntityType flags,
     const moho::math::Box3f& box,
-    gpg::core::FastVectorN<CollisionResult, 10>& out
+    scfa::core::FastVectorN<CollisionResult, 10>& out
   );
 } // namespace moho

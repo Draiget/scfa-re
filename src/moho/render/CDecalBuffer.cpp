@@ -15,9 +15,9 @@
 #include <vector>
 #include <utility>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/render/CDecalHandle.h"
 #include "moho/sim/CArmyImpl.h"
@@ -26,7 +26,7 @@
 
 using namespace moho;
 
-gpg::RType* CDecalBuffer::sType = nullptr;
+scfa::RType* CDecalBuffer::sType = nullptr;
 
 namespace
 {
@@ -105,10 +105,10 @@ namespace
   }
 } // namespace
 
-gpg::RType* CDecalBuffer::StaticGetClass()
+scfa::RType* CDecalBuffer::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CDecalBuffer));
+    sType = scfa::LookupRType(typeid(CDecalBuffer));
   }
   return sType;
 }
@@ -249,11 +249,11 @@ CDecalHandle* CDecalBuffer::CreateHandle(
  * `CDecalHandle*`; a null pointer terminates the stream.
  */
 void CDecalBuffer::ReadDecalHandles(
-  gpg::ReadArchive* const ar
+  scfa::ReadArchive* const ar
 )
 {
   for (;;) {
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     CDecalHandle* handle = nullptr;
     (void)ar->ReadPointerOwned(&handle, &ownerRef);
     if (handle == nullptr) {

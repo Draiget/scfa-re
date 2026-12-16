@@ -4,16 +4,16 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   struct SerHelperBase;
 }
 
 namespace moho
 {
-  class SInfoCacheTypeInfo final : public gpg::RType
+  class SInfoCacheTypeInfo final : public scfa::RType
   {
   public:
     /**

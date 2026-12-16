@@ -4,10 +4,10 @@
 
 #include <cstddef>
 
-namespace gpg
+namespace scfa
 {
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -23,7 +23,7 @@ namespace moho
     virtual ~IAiCommandDispatch();
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatch) == 0x04, "IAiCommandDispatch size must be 0x04");

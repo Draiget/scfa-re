@@ -3,7 +3,7 @@
 #pragma once
 #include <cstddef>
 
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "ISessionListener.h"
 #include "moho/misc/Listener.h"
 

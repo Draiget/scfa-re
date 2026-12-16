@@ -531,7 +531,7 @@ int moho::cfunc_RectL(
     LuaPlus::LuaStackObject::TypeError(&y1Arg, "number");
   }
 
-  gpg::Rect2<float> rect{
+  scfa::Rect2<float> rect{
     static_cast<float>(lua_tonumber(state->m_state, 1)),
     static_cast<float>(lua_tonumber(state->m_state, 2)),
     static_cast<float>(lua_tonumber(state->m_state, 3)),

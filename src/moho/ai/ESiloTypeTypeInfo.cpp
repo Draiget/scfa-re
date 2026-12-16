@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -25,11 +25,11 @@ namespace
    * progress DB by an earlier pass this session. There is no real `SerSaveLoadHelper<ESiloType>`
    * instance in this binary.
    *
-   * Confirmed via raw asm: the real ctor default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: the real ctor default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<ESiloType,int>` vtable -- modeled by the template's own real destructor, no
    * explicit `atexit` call needed.
    */
-  gpg::PrimitiveSerHelper<moho::ESiloType, int> gESiloTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ESiloType, int> gESiloTypePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -44,14 +44,14 @@ namespace moho
   void ESiloTypeTypeInfo::Init()
   {
     size_ = sizeof(ESiloType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
-  gpg::REnumType* preregister_ESiloTypeTypeInfo()
+  scfa::REnumType* preregister_ESiloTypeTypeInfo()
   {
     ESiloTypeTypeInfo* const typeInfo = AcquireESiloTypeTypeInfo();
-    gpg::PreRegisterRType(typeid(ESiloType), typeInfo);
+    scfa::PreRegisterRType(typeid(ESiloType), typeInfo);
     return typeInfo;
   }
 
@@ -75,13 +75,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ESiloTypeTypeInfo_9672e7,
   moho::register_ESiloTypeTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_ESiloTypeTypeInfo_9672e7,
   moho::preregister_ESiloTypeTypeInfo
 )

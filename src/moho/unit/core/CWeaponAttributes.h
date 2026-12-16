@@ -11,7 +11,7 @@
 // declaration.
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -26,12 +26,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     RUnitBlueprintWeapon* mBlueprint; // +0x00
     /**

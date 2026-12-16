@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiFormationInstance.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -19,12 +19,12 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeFormationInstanceRef(
+  [[nodiscard]] scfa::RRef MakeFormationInstanceRef(
     CAiFormationInstance* const object
   )
   {
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::CAiFormationInstance>(object);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::CAiFormationInstance>(object);
     return out;
   }
 
@@ -33,10 +33,10 @@ namespace
    * `CAiFormationInstance` at offset `+0x00`.
    */
   void AddCFormationInstanceBaseToCAiFormationInstanceType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<CFormationInstance>(typeInfo);
+    scfa::AddReflectedBase<CFormationInstance>(typeInfo);
   }
 
 } // namespace
@@ -47,7 +47,7 @@ namespace
  */
 CAiFormationInstanceTypeInfo::CAiFormationInstanceTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(CAiFormationInstance), this);
+  scfa::PreRegisterRType(typeid(CAiFormationInstance), this);
 }
 
 CAiFormationInstanceTypeInfo::~CAiFormationInstanceTypeInfo() = default;
@@ -62,7 +62,7 @@ void CAiFormationInstanceTypeInfo::Init()
   size_ = sizeof(CAiFormationInstance);
   (void)InitializeAllocationCallbacks(this);
 
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddCFormationInstanceBaseToCAiFormationInstanceType(this);
   Finish();
 }
@@ -71,8 +71,8 @@ void CAiFormationInstanceTypeInfo::Init()
  * Wires `newRef/ctorRef/delete/dtr` callback lanes for
  * `CAiFormationInstance` reflection ownership.
  */
-gpg::RType* CAiFormationInstanceTypeInfo::InitializeAllocationCallbacks(
-  gpg::RType* const typeInfo
+scfa::RType* CAiFormationInstanceTypeInfo::InitializeAllocationCallbacks(
+  scfa::RType* const typeInfo
 )
 {
   typeInfo->newRefFunc_ = &CAiFormationInstanceTypeInfo::NewRef;
@@ -86,7 +86,7 @@ gpg::RType* CAiFormationInstanceTypeInfo::InitializeAllocationCallbacks(
  * `::operator new(0x330)` followed by the inlined `CAiFormationInstance` default constructor (the base
  * `CFormationInstance` state, the derived vtable and a null `mSim`), wrapped into a reflected reference.
  */
-gpg::RRef CAiFormationInstanceTypeInfo::NewRef()
+scfa::RRef CAiFormationInstanceTypeInfo::NewRef()
 {
   auto* const object = new (std::nothrow) CAiFormationInstance();
   return MakeFormationInstanceRef(object);
@@ -96,11 +96,11 @@ gpg::RRef CAiFormationInstanceTypeInfo::NewRef()
  * The placement form of `NewRef`: runs the same default constructor on
  * caller-provided storage.
  */
-gpg::RRef CAiFormationInstanceTypeInfo::CtrRef(
+scfa::RRef CAiFormationInstanceTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
-  auto* const object = gpg::ConstructInStorage<CAiFormationInstance>(objectStorage);
+  auto* const object = scfa::ConstructInStorage<CAiFormationInstance>(objectStorage);
   return MakeFormationInstanceRef(object);
 }
 
@@ -143,8 +143,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiFormationInstanceTypeInfo_0197ce,
   moho::register_CAiFormationInstanceTypeInfo
 )

@@ -161,7 +161,7 @@ void Unit::RefreshSyncBlock(
     if (!IsDead() && !DestroyQueued()) {
       const std::int32_t weaponCount = AiAttacker != nullptr ? AiAttacker->GetWeaponCount() : 0;
 
-      gpg::fastvector_n<UnitWeaponInfo, 1>& weaponInfo = varDat.mWeaponInfo;
+      scfa::fastvector_n<UnitWeaponInfo, 1>& weaponInfo = varDat.mWeaponInfo;
       if (static_cast<std::size_t>(weaponCount) > weaponInfo.size()) {
         weaponInfo.resize(static_cast<std::size_t>(weaponCount), UnitWeaponInfo{});
       }

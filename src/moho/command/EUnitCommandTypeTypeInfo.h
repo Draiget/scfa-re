@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/command/SSTICommandIssueData.h"
 
 namespace moho
 {
-  class EUnitCommandTypeTypeInfo final : public gpg::REnumType
+  class EUnitCommandTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**

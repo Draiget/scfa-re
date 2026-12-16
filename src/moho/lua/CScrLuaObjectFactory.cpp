@@ -21,10 +21,10 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/exceptions/StdExcept.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/console/CConCommand.h"
@@ -64,14 +64,14 @@ namespace
 
   struct LuaFileLoaderDat final
   {
-    gpg::MemBuffer<const char> buf{};
+    scfa::MemBuffer<const char> buf{};
     bool done{false};
   };
   SCFA_LAYOUT_ASSERT(sizeof(LuaFileLoaderDat) == 0x14, "LuaFileLoaderDat size must be 0x14");
 
   struct LuaConcatLoadData final
   {
-    gpg::MemBuffer<const char> currentChunk{};
+    scfa::MemBuffer<const char> currentChunk{};
     const fa::vector<fa::string>* files{nullptr};
     std::uint32_t nextFileIndex{0};
     bool pendingTrailingNewline{false};
@@ -79,7 +79,7 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(LuaConcatLoadData) == 0x1C, "LuaConcatLoadData size must be 0x1C");
 
   [[nodiscard]] const char* ReflectedTypeNameOrNull(
-    const gpg::RType* const type
+    const scfa::RType* const type
   ) noexcept
   {
     return type ? type->GetName() : "null";
@@ -145,10 +145,10 @@ namespace
    */
   [[nodiscard]] bool TrySetFloatDirectly(
     const LuaPlus::LuaObject& value,
-    const gpg::RRef& destination
+    const scfa::RRef& destination
   )
   {
-    static const gpg::RType* const floatType = gpg::LookupRType(typeid(float));
+    static const scfa::RType* const floatType = scfa::LookupRType(typeid(float));
     if (
       !sim_BlueprintFieldShortcuts || value.m_object.tt != LUA_TNUMBER || destination.mType != floatType ||
       std::isnan(value.m_object.value.n)
@@ -165,7 +165,7 @@ namespace
    */
   [[nodiscard]] bool TrySetPlainValue(
     const LuaPlus::LuaObject& value,
-    const gpg::RRef& destination
+    const scfa::RRef& destination
   )
   {
     if (TrySetFloatDirectly(value, destination)) {
@@ -196,7 +196,7 @@ namespace
    */
   [[nodiscard]] bool TryBuildQuietly(
     LuaPlus::LuaObject value,
-    const gpg::RRef& destination
+    const scfa::RRef& destination
   )
   {
     if (!value.IsTable()) {
@@ -206,7 +206,7 @@ namespace
       return false;
     }
 
-    if (const gpg::RIndexed* const indexedType = destination.mType->IsIndexed()) {
+    if (const scfa::RIndexed* const indexedType = destination.mType->IsIndexed()) {
       const int count = value.GetN();
       if (static_cast<int>(indexedType->GetCount(destination.mObj)) != count) {
         indexedType->SetCount(destination.mObj, count);
@@ -226,8 +226,8 @@ namespace
       if (!LuaObjectTryToString(LuaPlus::LuaObject(iter.GetKey()), keyName)) {
         return false;
       }
-      if (const gpg::RField* const field = destination.mType->GetFieldNamed(keyName.c_str())) {
-        const gpg::RRef fieldDestination{static_cast<std::uint8_t*>(destination.mObj) + field->mOffset, field->mType};
+      if (const scfa::RField* const field = destination.mType->GetFieldNamed(keyName.c_str())) {
+        const scfa::RRef fieldDestination{static_cast<std::uint8_t*>(destination.mObj) + field->mOffset, field->mType};
         if (!TryBuildQuietly(LuaPlus::LuaObject(iter.GetValue()), fieldDestination)) {
           return false;
         }
@@ -242,15 +242,15 @@ namespace
    * on success, otherwise null.
    */
   [[nodiscard]] const float* TryUpcastFloatScalar(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(float));
+      sType = scfa::LookupRType(typeid(float));
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, sType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, sType);
     return upcast.mObj != nullptr ? static_cast<const float*>(upcast.mObj) : nullptr;
   }
 
@@ -259,15 +259,15 @@ namespace
    * success, otherwise null.
    */
   [[nodiscard]] const int* TryUpcastIntScalar(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(int));
+      sType = scfa::LookupRType(typeid(int));
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, sType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, sType);
     return upcast.mObj != nullptr ? static_cast<const int*>(upcast.mObj) : nullptr;
   }
 
@@ -276,15 +276,15 @@ namespace
    * pointee on success, otherwise null.
    */
   [[nodiscard]] const unsigned int* TryUpcastUnsignedIntScalar(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(unsigned int));
+      sType = scfa::LookupRType(typeid(unsigned int));
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, sType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, sType);
     return upcast.mObj != nullptr ? static_cast<const unsigned int*>(upcast.mObj) : nullptr;
   }
 
@@ -293,15 +293,15 @@ namespace
    * success, otherwise null.
    */
   [[nodiscard]] const char* TryUpcastCharScalar(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(char));
+      sType = scfa::LookupRType(typeid(char));
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, sType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, sType);
     return upcast.mObj != nullptr ? static_cast<const char*>(upcast.mObj) : nullptr;
   }
 
@@ -310,15 +310,15 @@ namespace
    * pointee on success, otherwise null.
    */
   [[nodiscard]] const unsigned char* TryUpcastUnsignedCharScalar(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(unsigned char));
+      sType = scfa::LookupRType(typeid(unsigned char));
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, sType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, sType);
     return upcast.mObj != nullptr ? static_cast<const unsigned char*>(upcast.mObj) : nullptr;
   }
 
@@ -327,15 +327,15 @@ namespace
    * success, otherwise null.
    */
   [[nodiscard]] const bool* TryUpcastBoolScalar(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(bool));
+      sType = scfa::LookupRType(typeid(bool));
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, sType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, sType);
     return upcast.mObj != nullptr ? static_cast<const bool*>(upcast.mObj) : nullptr;
   }
 
@@ -472,10 +472,10 @@ namespace
       return;
     }
     if (!mightExist) {
-      gpg::Warnf("hook probe verify: the listing misses %s", candidatePath.c_str());
+      scfa::Warnf("hook probe verify: the listing misses %s", candidatePath.c_str());
     }
 
-    gpg::Logf("Hooked %s with %s", scriptPath != nullptr ? scriptPath : "", candidatePath.c_str());
+    scfa::Logf("Hooked %s with %s", scriptPath != nullptr ? scriptPath : "", candidatePath.c_str());
     outFiles.push_back(resolvedPath);
   }
 
@@ -584,7 +584,7 @@ namespace
 
       data->currentChunk = moho::DISK_MemoryMapFile(filePath.c_str());
       if (data->currentChunk.mBegin == nullptr) {
-        gpg::Warnf("Can't open lua file \"%s\"", filePath.c_str());
+        scfa::Warnf("Can't open lua file \"%s\"", filePath.c_str());
         continue;
       }
 
@@ -622,7 +622,7 @@ namespace
    */
   [[nodiscard]] bool ParseEnumFlagTable(
     LuaPlus::LuaObject tableObject,
-    const gpg::RRef& destination
+    const scfa::RRef& destination
   )
   {
     std::string lexicalValue;
@@ -633,7 +633,7 @@ namespace
       LuaPlus::LuaObject keyObject(iter.GetKey());
       std::string keyText;
       if (!LuaObjectTryToString(keyObject, keyText)) {
-        gpg::Die("Bad key for lua enum, expected string, got %s", LuaObjectTypeName(keyObject));
+        scfa::Die("Bad key for lua enum, expected string, got %s", LuaObjectTypeName(keyObject));
       }
 
       LuaPlus::LuaObject valueObject(iter.GetValue());
@@ -656,7 +656,7 @@ namespace
     }
 
     if (!destination.mType->SetLexical(destination, lexicalValue.c_str())) {
-      gpg::Die(
+      scfa::Die(
         "Invalid value for %s at %p: %s",
         ReflectedTypeNameOrNull(destination.mType),
         destination.mObj,
@@ -704,7 +704,7 @@ namespace moho
    */
   LuaPlus::LuaObject SCR_Import(
     LuaPlus::LuaState* const state,
-    const gpg::StrArg modulePath
+    const scfa::StrArg modulePath
   )
   {
     const LuaPlus::LuaAutoBlock autoBlock(state);
@@ -716,7 +716,7 @@ namespace moho
       lua_call(lstate, 1, 1);
       return LuaPlus::LuaObject(state, -1);
     } catch (const fa::runtime_error& error) {
-      gpg::Warnf("Error importing %s:\n%s", modulePath, error.what());
+      scfa::Warnf("Error importing %s:\n%s", modulePath, error.what());
       return LuaPlus::LuaObject(state);
     }
   }
@@ -791,7 +791,7 @@ namespace moho
 
     if (!tableObj.IsTable()) {
       throw std::runtime_error(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           missingFieldFormat != nullptr ? missingFieldFormat : "Lua table field \"%s\" is unavailable.",
           fieldName != nullptr ? fieldName : ""
         )
@@ -803,7 +803,7 @@ namespace moho
     LuaPlus::LuaObject fieldObject = SCR_GetLuaTableField(state, tableObj, fieldName);
     if (fieldObject.IsNil()) {
       throw std::runtime_error(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           missingFieldFormat != nullptr ? missingFieldFormat : "Lua table field \"%s\" is unavailable.",
           fieldName != nullptr ? fieldName : ""
         )
@@ -819,7 +819,7 @@ namespace moho
    * char, backslash, tab/newline, and non-printable bytes.
    */
   fa::string SCR_QuoteLuaString(
-    const gpg::StrArg text
+    const scfa::StrArg text
   )
   {
     const char* const source = text != nullptr ? text : "";
@@ -848,7 +848,7 @@ namespace moho
 
       const unsigned char u = static_cast<unsigned char>(ch);
       if (u < 32u || u > 126u) {
-        quoted.append(gpg::STR_Printf("\\%03d", static_cast<int>(static_cast<signed char>(ch))).view());
+        quoted.append(scfa::STR_Printf("\\%03d", static_cast<int>(static_cast<signed char>(ch))).view());
         continue;
       }
 
@@ -863,7 +863,7 @@ namespace moho
     const LuaPlus::LuaObject& object
   )
   {
-    gpg::MemBufferStream stream(256u);
+    scfa::MemBufferStream stream(256u);
     LuaPlus::LuaObject copy = object;
     (void)copy.ToByteStream(stream);
 
@@ -1046,15 +1046,15 @@ namespace moho
 
       {
         // The reference lives in the userdata HEADER, not in its payload:
-        // `Udata::len` carries the `gpg::RType*` and the value itself starts
-        // one header further on. Reading `*(gpg::RRef*)lua_touserdata(...)`
+        // `Udata::len` carries the `scfa::RType*` and the value itself starts
+        // one header further on. Reading `*(scfa::RRef*)lua_touserdata(...)`
         // instead took the first eight payload bytes as if they were a
         // reference, so this clone copied from a bogus address through
         // whatever type those bytes happened to spell.
-        const gpg::RRef userDataRef = source.GetUserData();
+        const scfa::RRef userDataRef = source.GetUserData();
 
         if (userDataRef.mType->movRefFunc_ == nullptr) {
-          gpg::Die("Can't clone %s userdata.", userDataRef.mType->GetName());
+          scfa::Die("Can't clone %s userdata.", userDataRef.mType->GetName());
         }
 
         (void)out.AssignNewUserData(state, userDataRef);
@@ -1063,7 +1063,7 @@ namespace moho
 
     default:
       if (source.m_state != state->m_rootState) {
-        gpg::Die("Can't copy lua objects of type %s from one state to another.", source.TypeName());
+        scfa::Die("Can't copy lua objects of type %s from one state to another.", source.TypeName());
       }
 
       out = source;
@@ -1076,7 +1076,7 @@ namespace moho
    * pointers, indexed ranges, and named reflected fields.
    */
   void SCR_RObjectToLuaMerge(
-    const gpg::RRef& source,
+    const scfa::RRef& source,
     LuaPlus::LuaObject& destination
   )
   {
@@ -1175,8 +1175,8 @@ namespace moho
    */
   void SCR_GetEnum(
     LuaPlus::LuaState* const state,
-    const gpg::StrArg enumString,
-    gpg::RRef& ref
+    const scfa::StrArg enumString,
+    scfa::RRef& ref
   )
   {
     const char* const lexicalValue = enumString != nullptr ? enumString : "";
@@ -1185,15 +1185,15 @@ namespace moho
     }
 
     fa::string validOptions{};
-    if (const gpg::REnumType* const enumType = ref.mType != nullptr ? ref.mType->IsEnumType() : nullptr; enumType) {
-      const fa::vector<gpg::REnumType::ROptionValue>& options = enumType->GetEnumOptions();
-      for (const gpg::REnumType::ROptionValue* it = options.begin(); it != options.end(); ++it) {
-        validOptions.append(gpg::STR_Printf("   %s\n", it->mName != nullptr ? it->mName : "").view());
+    if (const scfa::REnumType* const enumType = ref.mType != nullptr ? ref.mType->IsEnumType() : nullptr; enumType) {
+      const fa::vector<scfa::REnumType::ROptionValue>& options = enumType->GetEnumOptions();
+      for (const scfa::REnumType::ROptionValue* it = options.begin(); it != options.end(); ++it) {
+        validOptions.append(scfa::STR_Printf("   %s\n", it->mName != nullptr ? it->mName : "").view());
       }
     }
 
     const fa::string errorMessage =
-      gpg::STR_Printf("Invalid enum value %s\nValid Options are:\n%s", lexicalValue, validOptions.c_str());
+      scfa::STR_Printf("Invalid enum value %s\nValid Options are:\n%s", lexicalValue, validOptions.c_str());
     LuaPlus::LuaState::Error(state, "%s", errorMessage.c_str());
   }
 
@@ -1226,7 +1226,7 @@ namespace moho
         errorText = lua_tostring(rawState, -1);
       }
 
-      gpg::Warnf("Error running lua command: %s", errorText != nullptr ? errorText : "<unknown>");
+      scfa::Warnf("Error running lua command: %s", errorText != nullptr ? errorText : "<unknown>");
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1253,9 +1253,9 @@ namespace moho
     const int savedTop = lua_gettop(rawState);
 
     // Map the script source into memory.
-    gpg::MemBuffer<const char> mappedFile = moho::DISK_MemoryMapFile(filename);
+    scfa::MemBuffer<const char> mappedFile = moho::DISK_MemoryMapFile(filename);
     if (mappedFile.mBegin == nullptr) {
-      gpg::Warnf("Can't open lua file \"%s\"", filename);
+      scfa::Warnf("Can't open lua file \"%s\"", filename);
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1265,7 +1265,7 @@ namespace moho
     loaderData.buf = mappedFile;
     loaderData.done = false;
 
-    const fa::string chunkName = gpg::STR_Printf("@%s", filename);
+    const fa::string chunkName = scfa::STR_Printf("@%s", filename);
     const int loadStatus = lua_load(rawState, func_LuaFileLoader, &loaderData, chunkName.c_str());
 
     if (loadStatus != 0) {
@@ -1278,7 +1278,7 @@ namespace moho
         LuaPlus::LuaStackObject::TypeError(&errorObject, "string");
       }
 
-      gpg::Warnf("Loading \"%s\" failed: %s", filename, errorText);
+      scfa::Warnf("Loading \"%s\" failed: %s", filename, errorText);
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1297,7 +1297,7 @@ namespace moho
       errorStackObject.m_state = state;
       errorStackObject.m_stackIndex = -1;
       const char* const errorText = errorStackObject.GetString();
-      gpg::Warnf("Running \"%s\" failed: %s", filename, errorText);
+      scfa::Warnf("Running \"%s\" failed: %s", filename, errorText);
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1312,7 +1312,7 @@ namespace moho
    */
   bool SCR_LuaDoScript(
     LuaPlus::LuaState* const state,
-    const gpg::StrArg scriptPath,
+    const scfa::StrArg scriptPath,
     LuaPlus::LuaObject* const outEnvironment
   )
   {
@@ -1327,11 +1327,11 @@ namespace moho
     try {
       func_LuaDoScript(state, filePath, outEnvironment);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Error in file %s : %s", filePath, exception.what() != nullptr ? exception.what() : "");
+      scfa::Warnf("Error in file %s : %s", filePath, exception.what() != nullptr ? exception.what() : "");
       lua_settop(rawState, savedTop);
       return false;
     } catch (...) {
-      gpg::Warnf("Error in file %s : %s", filePath, "<unknown>");
+      scfa::Warnf("Error in file %s : %s", filePath, "<unknown>");
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1351,7 +1351,7 @@ namespace moho
   )
   {
     if (files.empty()) {
-      gpg::Warnf("SCR_LuaDoFileConcat: No files specified");
+      scfa::Warnf("SCR_LuaDoFileConcat: No files specified");
       return;
     }
 
@@ -1360,7 +1360,7 @@ namespace moho
     loadData.nextFileIndex = 0;
     loadData.pendingTrailingNewline = false;
 
-    const fa::string chunkName = gpg::STR_Printf("@%s", files.front().c_str());
+    const fa::string chunkName = scfa::STR_Printf("@%s", files.front().c_str());
     int loadStatus = 0;
     if (SCR_ScriptChunkCacheActive()) {
       // Added in our engine implementation (res_ScriptChunkCache): the text lua_load would
@@ -1384,7 +1384,7 @@ namespace moho
         LuaPlus::LuaStackObject::TypeError(&errorObject, "string");
       }
 
-      gpg::Warnf("SCR_LuaDoFileConcat: Loading \"%s\" failed: %s", files.front().c_str(), errorText);
+      scfa::Warnf("SCR_LuaDoFileConcat: Loading \"%s\" failed: %s", files.front().c_str(), errorText);
       return;
     }
 
@@ -1415,7 +1415,7 @@ namespace moho
 
     fa::string resolvedPath{};
     if (!ResolveMountedScriptPath(scriptPath, resolvedPath) || resolvedPath.empty()) {
-      const fa::string errorText = gpg::STR_Printf("Unable to find file %s", scriptPath);
+      const fa::string errorText = scfa::STR_Printf("Unable to find file %s", scriptPath);
       LuaPlus::LuaState::Error(state, "%s", errorText.c_str());
     }
 
@@ -1449,7 +1449,7 @@ namespace moho
    */
   bool SCR_LuaBuildObject(
     LuaPlus::LuaObject valueObject,
-    const gpg::RRef& destination,
+    const scfa::RRef& destination,
     const bool ignoreMissingFields
   )
   {
@@ -1462,7 +1462,7 @@ namespace moho
         return true;
       }
 
-      gpg::Warnf(
+      scfa::Warnf(
         "Invalid value for %s at %p: %s %s",
         ReflectedTypeNameOrNull(destination.mType),
         destination.mObj,
@@ -1478,7 +1478,7 @@ namespace moho
         return true;
       }
 
-      gpg::Warnf(
+      scfa::Warnf(
         "Invalid value for %s at %p: %s %s",
         ReflectedTypeNameOrNull(destination.mType),
         destination.mObj,
@@ -1489,7 +1489,7 @@ namespace moho
     }
 
     if (!valueObject.IsTable()) {
-      gpg::Warnf(
+      scfa::Warnf(
         "Invalid type for %s at %p: %s",
         ReflectedTypeNameOrNull(destination.mType),
         destination.mObj,
@@ -1502,7 +1502,7 @@ namespace moho
       return ParseEnumFlagTable(valueObject, destination);
     }
 
-    const gpg::RIndexed* const indexedType = destination.mType->IsIndexed();
+    const scfa::RIndexed* const indexedType = destination.mType->IsIndexed();
     if (indexedType) {
       const int count = valueObject.GetN();
       if (static_cast<int>(indexedType->GetCount(destination.mObj)) != count) {
@@ -1511,7 +1511,7 @@ namespace moho
 
       bool recovered = true;
       for (int index = 0; index < count; ++index) {
-        gpg::RRef elementDestination = indexedType->SubscriptIndex(destination.mObj, index);
+        scfa::RRef elementDestination = indexedType->SubscriptIndex(destination.mObj, index);
         LuaPlus::LuaObject elementValue = valueObject[index + 1];
         if (!SCR_LuaBuildObject(elementValue, elementDestination, true)) {
           recovered = false;
@@ -1527,7 +1527,7 @@ namespace moho
       LuaPlus::LuaObject keyObject(iter.GetKey());
       std::string keyName;
       if (!LuaObjectTryToString(keyObject, keyName)) {
-        gpg::Warnf(
+        scfa::Warnf(
           "Bad key initializing %s at %p, expected string but got %s",
           ReflectedTypeNameOrNull(destination.mType),
           destination.mObj,
@@ -1535,9 +1535,9 @@ namespace moho
         );
         recovered = false;
       } else {
-        const gpg::RField* const field = destination.mType->GetFieldNamed(keyName.c_str());
+        const scfa::RField* const field = destination.mType->GetFieldNamed(keyName.c_str());
         if (field) {
-          gpg::RRef fieldDestination{
+          scfa::RRef fieldDestination{
             static_cast<std::uint8_t*>(destination.mObj) + field->mOffset,
             field->mType,
           };
@@ -1551,17 +1551,17 @@ namespace moho
             ? sim_BlueprintTableShortcuts && TryBuildQuietly(fieldValue, fieldDestination)
             : sim_BlueprintFieldShortcuts && TrySetPlainValue(fieldValue, fieldDestination);
           if (!quietlySet) {
-            const fa::string fieldContext = gpg::STR_Printf(
+            const fa::string fieldContext = scfa::STR_Printf(
               "Initializing field %s of %s at %p", keyName.c_str(), destination.GetName(), destination.mObj
             );
-            gpg::ScopedLogContext scope(fieldContext);
+            scfa::ScopedLogContext scope(fieldContext);
 
             if (!SCR_LuaBuildObject(fieldValue, fieldDestination, true)) {
               recovered = false;
             }
           }
         } else if (!ignoreMissingFields) {
-          gpg::Warnf("No such field %s in %s at %p", keyName.c_str(), destination.GetName(), destination.mObj);
+          scfa::Warnf("No such field %s in %s at %p", keyName.c_str(), destination.GetName(), destination.mObj);
           recovered = false;
         }
       }

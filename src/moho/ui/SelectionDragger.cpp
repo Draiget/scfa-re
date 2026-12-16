@@ -7,8 +7,8 @@
 #include <limits>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/collision/CGeomSolid3.h"
 #include "moho/entity/UserEntity.h"
 #include "moho/mesh/Mesh.h"
@@ -525,7 +525,7 @@ namespace moho
    */
   CGeomSolid3 SelectionDragger2D::BuildSelectionSolid() const
   {
-    gpg::Rect2f screenRect{};
+    scfa::Rect2f screenRect{};
     screenRect.x0 = std::min(mX0, mX1);
     screenRect.x1 = std::max(mX0, mX1);
     screenRect.z0 = std::min(mY0, mY1);
@@ -758,10 +758,10 @@ namespace moho
     }
 
     CGeomSolid3 selectionSolid = dragger.BuildSelectionSolid();
-    // Heap-backed: `CollectInVolume` takes the base `gpg::fastvector<T>&`,
+    // Heap-backed: `CollectInVolume` takes the base `scfa::fastvector<T>&`,
     // whose grow path frees `start_` without an `originalVec_` test. See the
     // note in CWldSession::DoBeat.
-    gpg::fastvector<UserEntity*> collectedEntities;
+    scfa::fastvector<UserEntity*> collectedEntities;
 
     auto* const spatialDb = dragger.mSess->GetEntitySpatialDbStorage();
     (void)spatialDb->CollectInVolume(collectedEntities, ENTITYTYPE_Unit, &selectionSolid);

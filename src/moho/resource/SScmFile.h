@@ -15,7 +15,7 @@ namespace moho
    * Three readers walk the vertex array: `RScmResource`'s constructor takes the
    * mesh bounding box over the positions, `CAniSkel::UpdateBoneBounds` grows
    * each bone's box, and `HardwareMeshBatch::Initialize` copies every vertex
-   * into a `gpg::gal::MeshVertex` for the vertex formatter. The vector names
+   * into a `scfa::gal::MeshVertex` for the vertex formatter. The vector names
    * come from that last copy: +0x0C lands in the formatter's NORMAL input,
    * +0x18 in TANGENT, +0x24 in BINORMAL.
    */

@@ -12,9 +12,9 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/animation/CAniSkel.h"
@@ -29,7 +29,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/math/Quaternion.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -70,70 +70,70 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RType* CachedCCollisionManipulatorType()
+  [[nodiscard]] scfa::RType* CachedCCollisionManipulatorType()
   {
-    return gpg::CachedLookup<moho::CCollisionManipulator>(moho::CCollisionManipulator::sType);
+    return scfa::CachedLookup<moho::CCollisionManipulator>(moho::CCollisionManipulator::sType);
   }
 
   void AddIAniManipulatorBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::IAniManipulator>(typeInfo);
+    scfa::AddReflectedBase<moho::IAniManipulator>(typeInfo);
   }
 
-  [[nodiscard]] gpg::RRef MakeIUnitRef(
+  [[nodiscard]] scfa::RRef MakeIUnitRef(
     const moho::Unit* unit
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::RTypeOf<moho::IUnit>();
+    out.mType = scfa::RTypeOf<moho::IUnit>();
     if (!unit) {
       return out;
     }
 
     auto* const iunit = const_cast<moho::IUnit*>(static_cast<const moho::IUnit*>(unit));
-    gpg::RType* dynamicType = gpg::RTypeOf<moho::IUnit>();
+    scfa::RType* dynamicType = scfa::RTypeOf<moho::IUnit>();
     try {
-      dynamicType = gpg::LookupRType(typeid(*iunit));
+      dynamicType = scfa::LookupRType(typeid(*iunit));
     } catch (...) {
-      dynamicType = gpg::RTypeOf<moho::IUnit>();
+      dynamicType = scfa::RTypeOf<moho::IUnit>();
     }
 
     std::int32_t baseOffset = 0;
-    const bool derived = dynamicType->IsDerivedFrom(gpg::RTypeOf<moho::IUnit>(), &baseOffset);
-    GPG_ASSERT(derived);
+    const bool derived = dynamicType->IsDerivedFrom(scfa::RTypeOf<moho::IUnit>(), &baseOffset);
+    SCFA_ASSERT(derived);
     if (!derived) {
       out.mObj = iunit;
       out.mType = dynamicType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(iunit, baseOffset);
+    out.mObj = scfa::CompleteObject(iunit, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
   [[nodiscard]] moho::Unit* ReadUnitPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<moho::IUnit>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<moho::IUnit>());
     if (!upcast.mObj) {
-      const char* const expected = gpg::RTypeOf<moho::IUnit>()->GetName();
+      const char* const expected = scfa::RTypeOf<moho::IUnit>()->GetName();
       const char* const actual = source.GetTypeName();
-      const fa::string message = gpg::STR_Printf(
+      const fa::string message = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expected ? expected : "IUnit",
@@ -147,13 +147,13 @@ namespace
   }
 
   void WriteUnitPointer(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     moho::Unit* unit,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::RRef objectRef = MakeIUnitRef(unit);
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef objectRef = MakeIUnitRef(unit);
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   /**
@@ -183,9 +183,9 @@ namespace
     return sim->mMapData->GetSurface(pos);
   }
 
-  [[nodiscard]] gpg::RRef CreateCollisionManipulatorRefOwned()
+  [[nodiscard]] scfa::RRef CreateCollisionManipulatorRefOwned()
   {
-    return gpg::MakeTypedRef(new moho::CCollisionManipulator(), CachedCCollisionManipulatorType());
+    return scfa::MakeTypedRef(new moho::CCollisionManipulator(), CachedCCollisionManipulatorType());
   }
 
   void DeleteCollisionManipulatorOwned(
@@ -195,7 +195,7 @@ namespace
     delete static_cast<moho::CCollisionManipulator*>(object);
   }
 
-  [[nodiscard]] gpg::RRef ConstructCollisionManipulatorRefInPlace(
+  [[nodiscard]] scfa::RRef ConstructCollisionManipulatorRefInPlace(
     void* objectStorage
   )
   {
@@ -203,7 +203,7 @@ namespace
     if (object) {
       new (object) moho::CCollisionManipulator();
     }
-    return gpg::MakeTypedRef(object, CachedCCollisionManipulatorType());
+    return scfa::MakeTypedRef(object, CachedCCollisionManipulatorType());
   }
 
   void DestroyCollisionManipulatorInPlace(
@@ -219,7 +219,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CCollisionManipulator::sType = nullptr;
+  scfa::RType* CCollisionManipulator::sType = nullptr;
 
   /**
    * Returns cached `CCollisionManipulator` metatable object from Lua
@@ -265,11 +265,11 @@ namespace moho
    * collision mode booleans.
    */
   void CCollisionManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef owner{};
-    archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
     mOwnerUnit = ReadUnitPointer(archive, owner);
     archive->ReadBool(&mCollisionCallbacksEnabled);
     archive->ReadBool(&mTerrainCollisionCheckEnabled);
@@ -280,24 +280,24 @@ namespace moho
    * `MemberDeserialize` -- fresh zeroed owner `RRef`, not the caller's.
    */
   void CCollisionManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef owner{};
-    archive->Write(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<const IAniManipulator*>(this), owner);
+    const scfa::RRef owner{};
+    archive->Write(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<const IAniManipulator*>(this), owner);
     WriteUnitPointer(archive, mOwnerUnit, owner);
     archive->WriteBool(mCollisionCallbacksEnabled);
     archive->WriteBool(mTerrainCollisionCheckEnabled);
   }
 
-  gpg::RType* CCollisionManipulator::GetClass() const
+  scfa::RType* CCollisionManipulator::GetClass() const
   {
     return CachedCCollisionManipulatorType();
   }
 
-  gpg::RRef CCollisionManipulator::GetDerivedObjectRef()
+  scfa::RRef CCollisionManipulator::GetDerivedObjectRef()
   {
-    return gpg::MakeTypedRef(this, CachedCCollisionManipulatorType());
+    return scfa::MakeTypedRef(this, CachedCCollisionManipulatorType());
   }
 
   CCollisionManipulator* CCollisionManipulator::CreateCollisionDetector(
@@ -763,14 +763,14 @@ namespace moho
   void CCollisionManipulatorTypeInfo::Init()
   {
     size_ = sizeof(CCollisionManipulator);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CreateCollisionManipulatorRefOwned,
       &ConstructCollisionManipulatorRefInPlace,
       &DeleteCollisionManipulatorOwned,
       &DestroyCollisionManipulatorInPlace
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddIAniManipulatorBase(this);
     Finish();
   }
@@ -778,10 +778,10 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI metadata for `CCollisionManipulator`.
    */
-  gpg::RType* preregister_CCollisionManipulatorTypeInfo()
+  scfa::RType* preregister_CCollisionManipulatorTypeInfo()
   {
     CCollisionManipulatorTypeInfo& typeInfo = AcquireCCollisionManipulatorTypeInfo();
-    gpg::PreRegisterRType(typeid(CCollisionManipulator), &typeInfo);
+    scfa::PreRegisterRType(typeid(CCollisionManipulator), &typeInfo);
     return &typeInfo;
   }
 
@@ -803,10 +803,10 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -823,8 +823,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CCollisionManipulatorTypeInfo_fb0e04,
   moho::preregister_CCollisionManipulatorTypeInfo
 )

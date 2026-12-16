@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -20,7 +20,7 @@ namespace moho
     Cancel = 7,
   };
 
-  class EUIActionTypeTypeInfo final : public gpg::REnumType
+  class EUIActionTypeTypeInfo final : public scfa::REnumType
   {
   public:
     EUIActionTypeTypeInfo();
@@ -29,7 +29,7 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddEnums(gpg::REnumType* enumType);
+    static void AddEnums(scfa::REnumType* enumType);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(EUIActionTypeTypeInfo) == 0x78, "EUIActionTypeTypeInfo size must be 0x78");

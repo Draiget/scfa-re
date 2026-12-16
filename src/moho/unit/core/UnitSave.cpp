@@ -12,20 +12,20 @@ namespace
    * storage when capacity allows.
    */
   void CopyUnitCommandSnapshotVector(
-    gpg::fastvector_n<moho::CmdId, 8>& destination,
-    const gpg::fastvector_n<moho::CmdId, 8>& source
+    scfa::fastvector_n<moho::CmdId, 8>& destination,
+    const scfa::fastvector_n<moho::CmdId, 8>& source
   )
   {
     destination = source;
   }
 
   /**
-   * Instantiates `gpg::core::FastVectorInline<T>::AssignFrom` per element type.
+   * Instantiates `scfa::core::FastVectorInline<T>::AssignFrom` per element type.
    */
   template <class T, std::size_t N>
   void CopyFastVectorN(
-    gpg::fastvector_n<T, N>& destination,
-    const gpg::fastvector_n<T, N>& source
+    scfa::fastvector_n<T, N>& destination,
+    const scfa::fastvector_n<T, N>& source
   )
   {
     destination = source;
@@ -66,20 +66,20 @@ namespace
 
   // Lazy reflected-type caches used by SSTIUnitVariableData::MemberDeserialize. EntId's distinct class RTTI is
   // represented by EntIdValue while runtime id fields retain their integer aliases.
-  [[nodiscard]] gpg::RType* CachedEntIdType()
+  [[nodiscard]] scfa::RType* CachedEntIdType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::RTypeOf<EntIdValue>();
+      cached = scfa::RTypeOf<EntIdValue>();
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* CachedUnitWeaponInfoVectorType()
+  [[nodiscard]] scfa::RType* CachedUnitWeaponInfoVectorType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::RTypeOf<gpg::fastvector<UnitWeaponInfo>>();
+      cached = scfa::RTypeOf<scfa::fastvector<UnitWeaponInfo>>();
     }
     return cached;
   }
@@ -90,14 +90,14 @@ namespace
  * mCommands/mBuildQueue (+0x98/+0xC8) are runtime command queues and are deliberately not serialized.
  */
 void SSTIUnitVariableData::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
   archive->Read(CachedEntIdType(), &mCreator, ownerRef);
   archive->ReadInt(&mCreationTick);
@@ -112,10 +112,10 @@ void SSTIUnitVariableData::MemberDeserialize(
   archive->ReadBool(&mRepeatQueue);
   // These enum values include reflected archive framing around the integer.
   EJobType jobType{};
-  archive->Read(gpg::RTypeOf<EJobType>(), &jobType, ownerRef);
+  archive->Read(scfa::RTypeOf<EJobType>(), &jobType, ownerRef);
   mJobType = static_cast<int>(jobType);
   EFireState fireState{};
-  archive->Read(gpg::RTypeOf<EFireState>(), &fireState, ownerRef);
+  archive->Read(scfa::RTypeOf<EFireState>(), &fireState, ownerRef);
   mFireState = static_cast<int>(fireState);
   archive->ReadFloat(&mWorkProgress);
 
@@ -132,9 +132,9 @@ void SSTIUnitVariableData::MemberDeserialize(
   archive->Read(CachedEntIdType(), &mSelectionInheritorId, ownerRef);
   archive->ReadString(&mCustomName);
 
-  archive->Read(gpg::RTypeOf<SEconValue>(), &mProduced, ownerRef);
-  archive->Read(gpg::RTypeOf<SEconValue>(), &mResourcesSpent, ownerRef);
-  archive->Read(gpg::RTypeOf<SEconValue>(), &mMaintainenceCost, ownerRef);
+  archive->Read(scfa::RTypeOf<SEconValue>(), &mProduced, ownerRef);
+  archive->Read(scfa::RTypeOf<SEconValue>(), &mResourcesSpent, ownerRef);
+  archive->Read(scfa::RTypeOf<SEconValue>(), &mMaintainenceCost, ownerRef);
 
   archive->Read(CachedEntIdType(), &mFocusUnit, ownerRef);
   archive->Read(CachedEntIdType(), &mGuardedUnit, ownerRef);
@@ -144,9 +144,9 @@ void SSTIUnitVariableData::MemberDeserialize(
   archive->ReadPointerShared(&mSharedPose, &ownerRef);
 
   archive->Read(
-    CachedUnitWeaponInfoVectorType(), static_cast<gpg::core::FastVectorInline<UnitWeaponInfo>*>(&mWeaponInfo), ownerRef
+    CachedUnitWeaponInfoVectorType(), static_cast<scfa::core::FastVectorInline<UnitWeaponInfo>*>(&mWeaponInfo), ownerRef
   );
-  archive->Read(gpg::RTypeOf<UnitAttributes>(), &mAttributes, ownerRef);
+  archive->Read(scfa::RTypeOf<UnitAttributes>(), &mAttributes, ownerRef);
 
   {
     int value{};
@@ -167,14 +167,14 @@ void SSTIUnitVariableData::MemberDeserialize(
  * field-for-field and in the same order the deserializer reads.
  */
 void SSTIUnitVariableData::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
   archive->Write(CachedEntIdType(), &mCreator, ownerRef);
   archive->WriteInt(mCreationTick);
@@ -188,9 +188,9 @@ void SSTIUnitVariableData::MemberSerialize(
   archive->WriteBool(mIsValidTarget);
   archive->WriteBool(mRepeatQueue);
   const EJobType jobType = static_cast<EJobType>(mJobType);
-  archive->Write(gpg::RTypeOf<EJobType>(), &jobType, ownerRef);
+  archive->Write(scfa::RTypeOf<EJobType>(), &jobType, ownerRef);
   const EFireState fireState = static_cast<EFireState>(mFireState);
-  archive->Write(gpg::RTypeOf<EFireState>(), &fireState, ownerRef);
+  archive->Write(scfa::RTypeOf<EFireState>(), &fireState, ownerRef);
   archive->WriteFloat(mWorkProgress);
 
   // Binary emits a 2-iteration, stride-4 interleaved loop over the tactical/
@@ -208,30 +208,30 @@ void SSTIUnitVariableData::MemberSerialize(
   archive->Write(CachedEntIdType(), &mSelectionInheritorId, ownerRef);
   archive->WriteString(&mCustomName);
 
-  archive->Write(gpg::RTypeOf<SEconValue>(), &mProduced, ownerRef);
-  archive->Write(gpg::RTypeOf<SEconValue>(), &mResourcesSpent, ownerRef);
-  archive->Write(gpg::RTypeOf<SEconValue>(), &mMaintainenceCost, ownerRef);
+  archive->Write(scfa::RTypeOf<SEconValue>(), &mProduced, ownerRef);
+  archive->Write(scfa::RTypeOf<SEconValue>(), &mResourcesSpent, ownerRef);
+  archive->Write(scfa::RTypeOf<SEconValue>(), &mMaintainenceCost, ownerRef);
 
   archive->Write(CachedEntIdType(), &mFocusUnit, ownerRef);
   archive->Write(CachedEntIdType(), &mGuardedUnit, ownerRef);
   archive->Write(CachedEntIdType(), &mTargetBlip, ownerRef);
 
   // Two SHARED tracked animation-pose pointers: prior pose then current pose,
-  // each wrapped via gpg::RRef_CAniPose and emitted through WriteRawPointer
+  // each wrapped via scfa::RRef_CAniPose and emitted through WriteRawPointer
   // with TrackedPointerState::Shared.
-  gpg::RRef poseRef{};
-  poseRef = gpg::MakeRRef<moho::CAniPose>(mPriorSharedPose.get());
-  gpg::WriteRawPointer(archive, poseRef, gpg::TrackedPointerState::Shared, ownerRef);
+  scfa::RRef poseRef{};
+  poseRef = scfa::MakeRRef<moho::CAniPose>(mPriorSharedPose.get());
+  scfa::WriteRawPointer(archive, poseRef, scfa::TrackedPointerState::Shared, ownerRef);
 
-  poseRef = gpg::MakeRRef<moho::CAniPose>(mSharedPose.get());
-  gpg::WriteRawPointer(archive, poseRef, gpg::TrackedPointerState::Shared, ownerRef);
+  poseRef = scfa::MakeRRef<moho::CAniPose>(mSharedPose.get());
+  scfa::WriteRawPointer(archive, poseRef, scfa::TrackedPointerState::Shared, ownerRef);
 
   archive->Write(
     CachedUnitWeaponInfoVectorType(),
-    static_cast<const gpg::core::FastVectorInline<UnitWeaponInfo>*>(&mWeaponInfo),
+    static_cast<const scfa::core::FastVectorInline<UnitWeaponInfo>*>(&mWeaponInfo),
     ownerRef
   );
-  archive->Write(gpg::RTypeOf<UnitAttributes>(), &mAttributes, ownerRef);
+  archive->Write(scfa::RTypeOf<UnitAttributes>(), &mAttributes, ownerRef);
 
   archive->WriteInt(static_cast<int>(mScriptbits));
   archive->WriteInt64(static_cast<std::int64_t>(mUnitStates));
@@ -603,12 +603,12 @@ float Unit::CalcTransportLoadFactor() const
  * prior ring and linking it into this unit's event-list head.
  */
 void Unit::SerEconomyEvents(
-  gpg::ReadArchive& archive,
+  scfa::ReadArchive& archive,
   const int
 )
 {
   CEconomyEvent* economyEvent = nullptr;
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   archive.ReadPointerOwned(&economyEvent, &ownerRef);
 
   while (economyEvent != nullptr) {
@@ -617,7 +617,7 @@ void Unit::SerEconomyEvents(
     NoteEconomyEvent(); // sim_EconomyEventHint
 #endif
     economyEvent = nullptr;
-    ownerRef = gpg::RRef{};
+    ownerRef = scfa::RRef{};
     archive.ReadPointerOwned(&economyEvent, &ownerRef);
   }
 }
@@ -627,17 +627,17 @@ void Unit::SerEconomyEvents(
  * then writes a null terminator pointer lane.
  */
 void Unit::SerEconomyEvents(
-  gpg::WriteArchive& archive,
+  scfa::WriteArchive& archive,
   const int
 ) const
 {
   for (auto* node = mEconomyEventListHead.mNext; node != &mEconomyEventListHead; node = node->mNext) {
-    gpg::RRef eventOwnerRef{};
-    archive.WritePointer<moho::CEconomyEvent>(node->Get(), gpg::TrackedPointerState::Owned, eventOwnerRef);
+    scfa::RRef eventOwnerRef{};
+    archive.WritePointer<moho::CEconomyEvent>(node->Get(), scfa::TrackedPointerState::Owned, eventOwnerRef);
   }
 
-  gpg::RRef tailOwnerRef{};
-  archive.WritePointer<moho::CEconomyEvent*>(nullptr, gpg::TrackedPointerState::Owned, tailOwnerRef);
+  scfa::RRef tailOwnerRef{};
+  archive.WritePointer<moho::CEconomyEvent*>(nullptr, scfa::TrackedPointerState::Owned, tailOwnerRef);
 }
 namespace moho
 {
@@ -647,11 +647,11 @@ namespace moho
      * Reflection type-descriptor cache used by the runtime `Unit` member serializer pair.
      */
     template <class TReflected>
-    [[nodiscard]] gpg::RType* ResolveUnitSerializerType()
+    [[nodiscard]] scfa::RType* ResolveUnitSerializerType()
     {
-      static gpg::RType* sType = nullptr;
+      static scfa::RType* sType = nullptr;
       if (!sType) {
-        sType = gpg::LookupRType(typeid(TReflected));
+        sType = scfa::LookupRType(typeid(TReflected));
       }
       return sType;
     }
@@ -663,16 +663,16 @@ namespace moho
    * sub-object, the constant/variable unit data payloads.
    */
   void Unit::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int version
   )
   {
     if (version < 1) {
-      throw gpg::SerializationError("unsupported version.");
+      throw scfa::SerializationError("unsupported version.");
     }
 
-    const gpg::RRef ownerRef{};
-    const gpg::RRef unowned{};
+    const scfa::RRef ownerRef{};
+    const scfa::RRef unowned{};
 
     // Entity base sub-object (adjusted `this + 0x08`).
     archive->Write(ResolveUnitSerializerType<Entity>(), static_cast<const Entity*>(this), ownerRef);
@@ -683,13 +683,13 @@ namespace moho
 
     // Owned AI / motion / command sidecar pointers (tracked OWNED lanes).
     {
-      archive->WritePointer<moho::IAiSteering>(AiSteering, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiSteering>(AiSteering, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::CUnitMotion>(UnitMotion, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::CUnitMotion>(UnitMotion, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::CUnitCommandQueue>(CommandQueue, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::CUnitCommandQueue>(CommandQueue, scfa::TrackedPointerState::Owned, unowned);
     }
 
     // Weak-reference lanes.
@@ -706,9 +706,9 @@ namespace moho
 
     // Owned formation instance.
     {
-      gpg::RRef ref{};
-      gpg::RRef_IFormationInstance(&ref, GuardFormation);
-      gpg::WriteRawPointer(archive, ref, gpg::TrackedPointerState::Owned, unowned);
+      scfa::RRef ref{};
+      scfa::RRef_IFormationInstance(&ref, GuardFormation);
+      scfa::WriteRawPointer(archive, ref, scfa::TrackedPointerState::Owned, unowned);
     }
 
     archive->WriteBool(mNeedsKillCleanup);
@@ -716,14 +716,14 @@ namespace moho
 
     // Owned extra economy storage.
     {
-      archive->WritePointer<moho::CEconStorage>(mExtraStorage, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::CEconStorage>(mExtraStorage, scfa::TrackedPointerState::Owned, unowned);
     }
 
     archive->WriteInt(PriorityBoost);
 
     // Owned consumption (upkeep) request.
     {
-      archive->WritePointer<moho::CEconRequest>(mConsumptionData, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::CEconRequest>(mConsumptionData, scfa::TrackedPointerState::Owned, unowned);
     }
 
     archive->WriteBool(ConsumptionActive);
@@ -732,27 +732,27 @@ namespace moho
 
     // Owned animation actor.
     {
-      archive->WritePointer<moho::CAniActor>(AniActor, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::CAniActor>(AniActor, scfa::TrackedPointerState::Owned, unowned);
     }
 
     // Owned AI implementation lanes.
     {
-      archive->WritePointer<moho::IAiAttacker>(AiAttacker, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiAttacker>(AiAttacker, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::IAiCommandDispatch>(AiCommandDispatch, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiCommandDispatch>(AiCommandDispatch, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::IAiNavigator>(AiNavigator, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiNavigator>(AiNavigator, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::IAiBuilder>(AiBuilder, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiBuilder>(AiBuilder, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::IAiSiloBuild>(AiSiloBuild, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiSiloBuild>(AiSiloBuild, scfa::TrackedPointerState::Owned, unowned);
     }
     {
-      archive->WritePointer<moho::IAiTransport>(AiTransport, gpg::TrackedPointerState::Owned, unowned);
+      archive->WritePointer<moho::IAiTransport>(AiTransport, scfa::TrackedPointerState::Owned, unowned);
     }
 
     archive->WriteBool(FootprintDown);
@@ -768,8 +768,8 @@ namespace moho
     archive->WriteBool(mDebugAIStates);
 
     archive->Write(ResolveUnitSerializerType<SInfoCache>(), &mInfoCache, ownerRef);
-    archive->Write(ResolveUnitSerializerType<gpg::Rect2i>(), &mReservedOgridRect, ownerRef);
-    archive->Write(ResolveUnitSerializerType<gpg::fastvector<WeakPtr<Entity>>>(), &mBlipsInRange, ownerRef);
+    archive->Write(ResolveUnitSerializerType<scfa::Rect2i>(), &mReservedOgridRect, ownerRef);
+    archive->Write(ResolveUnitSerializerType<scfa::fastvector<WeakPtr<Entity>>>(), &mBlipsInRange, ownerRef);
 
     archive->WriteUInt(static_cast<unsigned int>(mBlipLastUpdateTick));
     archive->WriteBool(mIsNotPod);
@@ -780,7 +780,7 @@ namespace moho
     archive->WriteBool(mUsesGridBasedMotion);
     archive->WriteInt(CaptorCount);
 
-    archive->Write(ResolveUnitSerializerType<gpg::fastvector<ReconBlip*>>(), &mReconBlips, ownerRef);
+    archive->Write(ResolveUnitSerializerType<scfa::fastvector<ReconBlip*>>(), &mReconBlips, ownerRef);
 
     // A keyframe keeps the published ids as they stand: refreshing them on load would replace one of
     // a creator that is gone, or a command that has ended, which the game keeps publishing until the
@@ -788,7 +788,7 @@ namespace moho
     if (gSimExactArchive.load()) {
       archive->WriteBool(NeedSyncGameData);
       SSTIUnitVariableData& published = VarDat();
-      for (const gpg::fastvector_n<CmdId, 8>* const ids : {&published.mCommands, &published.mBuildQueue}) {
+      for (const scfa::fastvector_n<CmdId, 8>* const ids : {&published.mCommands, &published.mBuildQueue}) {
         archive->WriteInt(static_cast<int>(ids->size()));
         for (const CmdId id : *ids) {
           archive->WriteInt(static_cast<int>(id));
@@ -804,15 +804,15 @@ namespace moho
    * pre-existing owned sidecar object as each owned pointer lane is replaced.
    */
   void Unit::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int version
   )
   {
     if (version < 1) {
-      throw gpg::SerializationError("unsupported version.");
+      throw scfa::SerializationError("unsupported version.");
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     // Entity base sub-object (adjusted `this + 0x08`).
     archive->Read(ResolveUnitSerializerType<Entity>(), static_cast<Entity*>(this), ownerRef);
@@ -977,8 +977,8 @@ namespace moho
     archive->ReadBool(&mDebugAIStates);
 
     archive->Read(ResolveUnitSerializerType<SInfoCache>(), &mInfoCache, ownerRef);
-    archive->Read(ResolveUnitSerializerType<gpg::Rect2i>(), &mReservedOgridRect, ownerRef);
-    archive->Read(ResolveUnitSerializerType<gpg::fastvector<WeakPtr<Entity>>>(), &mBlipsInRange, ownerRef);
+    archive->Read(ResolveUnitSerializerType<scfa::Rect2i>(), &mReservedOgridRect, ownerRef);
+    archive->Read(ResolveUnitSerializerType<scfa::fastvector<WeakPtr<Entity>>>(), &mBlipsInRange, ownerRef);
 
     {
       unsigned int value{};
@@ -993,13 +993,13 @@ namespace moho
     archive->ReadBool(&mUsesGridBasedMotion);
     archive->ReadInt(&CaptorCount);
 
-    archive->Read(ResolveUnitSerializerType<gpg::fastvector<ReconBlip*>>(), &mReconBlips, ownerRef);
+    archive->Read(ResolveUnitSerializerType<scfa::fastvector<ReconBlip*>>(), &mReconBlips, ownerRef);
 
     bool needSyncGameData = true;
     if (gSimExactArchive.load()) {
       archive->ReadBool(&needSyncGameData); // see MemberSerialize
       SSTIUnitVariableData& published = VarDat();
-      for (gpg::fastvector_n<CmdId, 8>* const ids : {&published.mCommands, &published.mBuildQueue}) {
+      for (scfa::fastvector_n<CmdId, 8>* const ids : {&published.mCommands, &published.mBuildQueue}) {
         int count = 0;
         archive->ReadInt(&count);
         ids->ResetStorageToInline();

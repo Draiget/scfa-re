@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RD3DTextureResourceTypeInfo : public gpg::RType
+  class RD3DTextureResourceTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -31,7 +31,7 @@ namespace moho
     /**
      * Registers `ID3DTextureSheet` as reflection base metadata at offset `0`.
      */
-    static void AddBase_ID3DTextureSheet(gpg::RType* typeInfo);
+    static void AddBase_ID3DTextureSheet(scfa::RType* typeInfo);
   };
 
   /**

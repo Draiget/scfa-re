@@ -6,12 +6,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiSiloBuildImpl.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
@@ -65,7 +65,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitFireAtTask::sType = nullptr;
+  scfa::RType* CUnitFireAtTask::sType = nullptr;
 
   /**
    * `CUnitFireAtTaskTypeInfo::NewRef` and its `CtrRef` sibling: dispatch lane and target cleared, target point -1, not
@@ -211,7 +211,7 @@ namespace moho
           const moho::math::Vector3f anchor = mTarget.GetTargetPosGun(false);
           moho::math::Vector3f destination{anchor.x + backOff.x, anchor.y + backOff.y, anchor.z + backOff.z};
 
-          gpg::Rect2f skirt{};
+          scfa::Rect2f skirt{};
           (void)unit->PrepareMove(0, &destination, &skirt, unit->ArmyRef->UseWholeMap());
           navigator->SetGoal(SNavGoal{unit->GetFootprint().ToCellPos(destination)});
         }
@@ -262,7 +262,7 @@ namespace moho
 
       if (navigator->GetStatus() == AINAVSTATUS_Idle) {
         moho::math::Vector3f destination = mTarget.GetTargetPosGun(false);
-        gpg::Rect2f skirt{};
+        scfa::Rect2f skirt{};
         (void)unit->PrepareMove(0, &destination, &skirt, unit->ArmyRef->UseWholeMap());
         navigator->SetGoal(SNavGoal{unit->GetFootprint().ToCellPos(destination)});
       }
@@ -299,7 +299,7 @@ namespace moho
       return unit->IsUnitState(UNITSTATE_Busy) ? 3 : -1;
 
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 910, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitCommands.cpp"
       );
       return -1;
@@ -311,23 +311,23 @@ namespace moho
    * type). 2. `mDispatch` at +0x30, read as a tracked `CCommandTask*` pointer 3.
    */
   void CUnitFireAtTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
     CCommandTask* dispatchAsCommandTask = nullptr;
     archive->ReadPointer(&dispatchAsCommandTask, &ownerRef);
     mDispatch = static_cast<IAiCommandDispatchImpl*>(dispatchAsCommandTask);
 
-    archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
     archive->ReadPointer(&mWeapon, &ownerRef);
-    archive->Read(gpg::RTypeOf<moho::ESiloType>(), &mIsNuclear, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::ESiloType>(), &mIsNuclear, ownerRef);
   }
 
   /**
@@ -335,25 +335,25 @@ namespace moho
    * subobject, `mDispatch` (as an unowned tracked `CCommandTask*` pointer), `mTarget` (by reflected type).
    */
   void CUnitFireAtTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    gpg::RRef dispatchRef{};
-    (void)gpg::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
-    gpg::WriteRawPointer(archive, dispatchRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef dispatchRef{};
+    (void)scfa::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
+    scfa::WriteRawPointer(archive, dispatchRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
 
-    archive->WritePointer<moho::UnitWeapon>(mWeapon, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::UnitWeapon>(mWeapon, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::ESiloType>(), &mIsNuclear, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::ESiloType>(), &mIsNuclear, ownerRef);
   }
 
   namespace
@@ -382,7 +382,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

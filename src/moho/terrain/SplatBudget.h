@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <new>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/terrain/splat/CWldSplat.h"
 
 namespace moho
@@ -22,7 +22,7 @@ namespace moho
 
   template <std::size_t InlineVertices>
   SplatOutputBudget PrepareSplatOutput(
-    gpg::core::FastVectorN<CWldSplat::SplatVertex, InlineVertices>& vertices,
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, InlineVertices>& vertices,
     int tier
   )
   {
@@ -89,7 +89,7 @@ namespace moho
 
   template <std::size_t InlineVertices>
   bool TryGrowSplatOutput(
-    gpg::core::FastVectorN<CWldSplat::SplatVertex, InlineVertices>& vertices,
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, InlineVertices>& vertices,
     SplatOutputBudget& budget
   )
   {

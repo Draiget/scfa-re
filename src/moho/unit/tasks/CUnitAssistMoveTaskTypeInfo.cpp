@@ -8,7 +8,7 @@
 #include <typeinfo>
 
 #include "moho/task/CCommandTask.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -20,11 +20,11 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeAssistMoveTaskRef(
+  [[nodiscard]] scfa::RRef MakeAssistMoveTaskRef(
     moho::CUnitAssistMoveTask* const task
   )
   {
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitAssistMoveTask>()};
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitAssistMoveTask>()};
   }
 } // namespace
 
@@ -34,9 +34,9 @@ namespace moho
    * Preregisters `CUnitAssistMoveTask` RTTI into the reflection lookup table.
    */
   CUnitAssistMoveTaskTypeInfo::CUnitAssistMoveTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitAssistMoveTask), this);
+    scfa::PreRegisterRType(typeid(CUnitAssistMoveTask), this);
   }
 
   CUnitAssistMoveTaskTypeInfo::~CUnitAssistMoveTaskTypeInfo() = default;
@@ -53,14 +53,14 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitAssistMoveTask) == 0x68, "moho::CUnitAssistMoveTask is 0x68 bytes on x86");
     size_ = sizeof(moho::CUnitAssistMoveTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitAssistMoveTaskTypeInfo::NewRef,
       &CUnitAssistMoveTaskTypeInfo::CtrRef,
       &CUnitAssistMoveTaskTypeInfo::Delete,
       &CUnitAssistMoveTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
@@ -69,17 +69,17 @@ namespace moho
    * Registers `CCommandTask` as reflection base for `CUnitAssistMoveTask`.
    */
   void CUnitAssistMoveTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
    * Allocates one `CUnitAssistMoveTask` and returns a typed reflection
    * reference to it.
    */
-  gpg::RRef CUnitAssistMoveTaskTypeInfo::NewRef()
+  scfa::RRef CUnitAssistMoveTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitAssistMoveTask();
     return MakeAssistMoveTaskRef(static_cast<CUnitAssistMoveTask*>(task));
@@ -89,11 +89,11 @@ namespace moho
    * Placement-constructs one `CUnitAssistMoveTask` in caller storage and
    * returns a typed reflection reference to it.
    */
-  gpg::RRef CUnitAssistMoveTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitAssistMoveTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CUnitAssistMoveTask>(objectStorage);
+    auto* const task = scfa::ConstructInStorage<CUnitAssistMoveTask>(objectStorage);
     return MakeAssistMoveTaskRef(static_cast<CUnitAssistMoveTask*>(task));
   }
 
@@ -115,7 +115,7 @@ namespace moho
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<CUnitAssistMoveTask>(objectStorage);
+    scfa::DestructInStorage<CUnitAssistMoveTask>(objectStorage);
   }
 
   void register_CUnitAssistMoveTaskTypeInfo()
@@ -125,8 +125,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitAssistMoveTaskTypeInfo_aa59cd,
   moho::register_CUnitAssistMoveTaskTypeInfo
 )

@@ -6,7 +6,7 @@
 #include <chrono>
 #include <string>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/entity/Entity.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/entity/EntityId.h"
@@ -42,7 +42,7 @@ namespace scfa::remote
     // Plan WP6.9: read once, with the game's views, so the views' work never sees the audit come or go.
     if (ViewAuditSwitchOn()) {
       mAudit = std::make_unique<CViewAudit>();
-      gpg::Logf("view audit: on (srv_ViewAudit)");
+      scfa::Logf("view audit: on (srv_ViewAudit)");
     }
   }
 
@@ -68,7 +68,7 @@ namespace scfa::remote
     }
     AuditHeldIds();
     std::string summary = mAudit->Summary();
-    gpg::Logf("%s", summary.c_str());
+    scfa::Logf("%s", summary.c_str());
     return summary;
   }
 

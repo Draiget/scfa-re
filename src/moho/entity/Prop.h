@@ -8,19 +8,19 @@
 #include "Entity.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -32,20 +32,20 @@ namespace moho
   {
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SPropPriorityInfo>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SPropPriorityInfo>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SPropPriorityInfo>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SPropPriorityInfo>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     std::int32_t mPriority;    // +0x00
     std::int32_t mBoundedTick; // +0x04
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SPropPriorityInfo) == 0x08, "SPropPriorityInfo size must be 0x08");
@@ -68,7 +68,7 @@ namespace moho
   class Prop final : public Entity, public InstanceCounter<Prop>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Serialization constructor lane used by Prop construct callback paths.
@@ -96,12 +96,12 @@ namespace moho
      * Returns cached reflection descriptor for Prop.
      */
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflected object reference.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     Prop* IsProp() override;
 
@@ -113,24 +113,28 @@ namespace moho
 
     float Materialize(float) override;
 
-    void Kill(Entity*, gpg::StrArg, float) override;
+    void Kill(Entity*, scfa::StrArg, float) override;
 
     /**
      * Builds a new `Prop` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads Prop reclaim/priority state after deserializing Entity base lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Saves Prop reclaim/priority state after serializing Entity base lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version) const;
 
   public:
     float mReclaimMass;      // +0x270

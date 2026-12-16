@@ -14,9 +14,9 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/algorithms/Sort.h"
 #include "legacy/containers/Set.h"
 #include "lua/LuaTableIterator.h"
@@ -30,7 +30,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
 #include "moho/sim/SOCellPos.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -168,8 +168,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<moho::Unit>());
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<moho::Unit>());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -194,8 +194,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<moho::CUnitCommand>());
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<moho::CUnitCommand>());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -2590,7 +2590,7 @@ namespace moho
 
       if (!cellObject.IsTable() || cellObject.GetCount() != 2) {
         if (cellObject.IsTable()) {
-          const fa::string describe = gpg::STR_Printf("%d element table", cellObject.GetCount());
+          const fa::string describe = scfa::STR_Printf("%d element table", cellObject.GetCount());
           LuaPlus::LuaState::Error(state, kInvalidCellError, kIssueBuildMobileName, describe.c_str());
         } else {
           const LuaPlus::LuaObject listObject(cellListArg);
@@ -2642,7 +2642,7 @@ namespace moho
 
     // NaN sentinel: a real closest unit's squared distance always beats an
     // invalid sentinel via IsValidVector3f.
-    static const moho::math::Vector3f kInvalidVec(gpg::NaN, gpg::NaN, gpg::NaN);
+    static const moho::math::Vector3f kInvalidVec(scfa::NaN, scfa::NaN, scfa::NaN);
 
     Unit* closestUnit = nullptr;
     moho::math::Vector3f closestDelta = kInvalidVec;

@@ -82,8 +82,8 @@ flowchart TB
         shared["lua, script, task, resource,<br/>serialization, math, core"]
     end
     subgraph base["Foundation"]
-        gal["gpg/gal<br/>graphics abstraction + backends"]
-        gcore["gpg/core<br/>reflection, streams, containers"]
+        gal["scfa/gal<br/>graphics abstraction + backends"]
+        gcore["scfa/core<br/>reflection, streams, containers"]
         lua["lua<br/>Lua 5.0 VM, LuaPlus"]
         legacy["legacy<br/>containers, math, threads"]
         platform["platform<br/>Windows, POSIX, SDL"]
@@ -218,11 +218,11 @@ flowchart TB
         feat["features: shadows, AO, dynamic lights,<br/>water, ray tracing, post effects"]
         d3d["CD3DDevice, ID3D* sheets"]
     end
-    subgraph gal["gpg/gal"]
+    subgraph gal["scfa/gal"]
         dev["Device, Effect, PipelineState,<br/>buffers, textures, targets"]
         fx["effects: .fx from game files<br/>translated at load time"]
     end
-    subgraph backends["gpg/gal/backends"]
+    subgraph backends["scfa/gal/backends"]
         b12["Direct3D 12<br/>DXIL via DXC"]
         bvk["Vulkan 1.3<br/>SPIR-V via DXC"]
         b11["Direct3D 11<br/>Effects 11"]
@@ -252,7 +252,7 @@ flowchart LR
 ```
 
 - **Backend choice:** newest that starts, falling back in order (`CScApp::CreateDevice`, `RendererAttemptOrder`); x64 tries Direct3D 12, Vulkan, Direct3D 11, then Direct3D 9. [RENDERER_BACKENDS.md](RENDERER_BACKENDS.md).
-- **Shaders:** the game's `.fx` files are preprocessed and patched at load time; Direct3D 12 and Vulkan compile them through the engine's effect layer (`src/gpg/gal/effects`) with DXC and keep a pipeline cache on disk.
+- **Shaders:** the game's `.fx` files are preprocessed and patched at load time; Direct3D 12 and Vulkan compile them through the engine's effect layer (`src/scfa/gal/effects`) with DXC and keep a pipeline cache on disk.
 - **Features** each have their own page: [SHADOW_FILTERING.md](SHADOW_FILTERING.md), [AMBIENT_OCCLUSION.md](AMBIENT_OCCLUSION.md), [DYNAMIC_LIGHTS.md](DYNAMIC_LIGHTS.md), [LIGHTING_V2.md](LIGHTING_V2.md), [WATER_SIMULATION.md](WATER_SIMULATION.md), [WATER_REFLECTIONS.md](WATER_REFLECTIONS.md), [RAY_TRACING.md](RAY_TRACING.md), [DISPLAY.md](DISPLAY.md). None of them feeds back into the sim.
 
 ## 7. Lockstep networking

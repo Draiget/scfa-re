@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiBrain.h"
 #include "moho/script/CScriptObject.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -25,10 +25,10 @@ namespace
    * offset `+0x00`.
    */
   void AddCScriptObjectBaseToCAiBrainType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<CScriptObject>(typeInfo);
+    scfa::AddReflectedBase<CScriptObject>(typeInfo);
   }
 
   struct CAiBrainTypeInfoStartupBootstrap
@@ -46,9 +46,9 @@ namespace
  * Preregisters `CAiBrain` RTTI for this type-info helper.
  */
 CAiBrainTypeInfo::CAiBrainTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CAiBrain), this);
+  scfa::PreRegisterRType(typeid(CAiBrain), this);
 }
 
 CAiBrainTypeInfo::~CAiBrainTypeInfo() = default;
@@ -61,7 +61,7 @@ const char* CAiBrainTypeInfo::GetName() const
 void CAiBrainTypeInfo::Init()
 {
   size_ = sizeof(CAiBrain);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddCScriptObjectBaseToCAiBrainType(this);
   Finish();
 }
@@ -75,8 +75,8 @@ void moho::register_CAiBrainTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiBrainTypeInfoStartup_776a4f,
   moho::register_CAiBrainTypeInfoStartup
 )

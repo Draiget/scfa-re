@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/entity/Entity.h"
@@ -17,12 +17,12 @@
 #include "moho/sim/EImpactTypeTypeInfo.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -57,7 +57,7 @@ namespace moho
     void UpdateTracking(VTransform& trn);
 
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Constructs one live projectile from runtime launch parameters: reserves a projectile-family entity id, seeds
@@ -131,12 +131,16 @@ namespace moho
      */
     void Impact();
 
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     // Single-listener impact-event notifier: one intrusive weak node aimed at

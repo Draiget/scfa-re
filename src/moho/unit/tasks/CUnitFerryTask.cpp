@@ -7,9 +7,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiBuilder.h"
@@ -125,7 +125,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitFerryTask::sType = nullptr;
+  scfa::RType* CUnitFerryTask::sType = nullptr;
 
   /**
    * Builds an empty task for the serializer to fill (what `CUnitFerryTaskTypeInfo::NewRef`,
@@ -196,7 +196,7 @@ namespace moho
     }
 
     RResId beaconResId{};
-    (void)gpg::STR_CopyFilename(&beaconResId.name, &ownerBlueprint->AI.BeaconName);
+    (void)scfa::STR_CopyFilename(&beaconResId.name, &ownerBlueprint->AI.BeaconName);
 
     RUnitBlueprint* const beaconBlueprint = mUnit->SimulationRef->mRules->GetUnitBlueprint(beaconResId);
     if (beaconBlueprint == nullptr) {
@@ -798,12 +798,12 @@ namespace moho
    * mFollowsExistingRoute, mPos, then mRouteUnit/ mFerryUnit/mBeacon in that order.
    */
   void CUnitFerryTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), owner);
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), owner);
 
     CCommandTask* dispatchAsCommandTask = nullptr;
     archive->ReadPointer(&dispatchAsCommandTask, &owner);
@@ -812,10 +812,10 @@ namespace moho
     archive->ReadInt(&mCommandIndex);
     archive->ReadBool(&mFollowsExistingRoute);
 
-    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mPos, owner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mRouteUnit, owner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, owner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBeacon, owner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mPos, owner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mRouteUnit, owner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, owner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBeacon, owner);
   }
 
   /**
@@ -823,49 +823,49 @@ namespace moho
    * pointer), mCommandIndex, mFollowsExistingRoute, mPos, then mRouteUnit/mFerryUnit/mBeacon.
    */
   void CUnitFerryTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), owner);
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), owner);
 
-    gpg::RRef dispatchRef{};
-    (void)gpg::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
-    gpg::WriteRawPointer(archive, dispatchRef, gpg::TrackedPointerState::Unowned, owner);
+    scfa::RRef dispatchRef{};
+    (void)scfa::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
+    scfa::WriteRawPointer(archive, dispatchRef, scfa::TrackedPointerState::Unowned, owner);
 
     archive->WriteInt(mCommandIndex);
     archive->WriteBool(mFollowsExistingRoute);
 
-    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mPos, owner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mRouteUnit, owner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, owner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBeacon, owner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mPos, owner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mRouteUnit, owner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, owner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBeacon, owner);
   }
 
   /**
-   * `gpg::RType::load_func_t`-shaped trampoline: reads `archive`/`objectPtr` from the leading two stack args (the
+   * `scfa::RType::load_func_t`-shaped trampoline: reads `archive`/`objectPtr` from the leading two stack args (the
    * trailing `version`/`ownerRef` args load_func_t reserves are unused here) and tail-calls.
    */
   void DeserializeCUnitFerryTaskSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int /*version*/,
-    gpg::RRef* const /*ownerRef*/
+    scfa::RRef* const /*ownerRef*/
   )
   {
     static_cast<CUnitFerryTask*>(objectPtr)->MemberDeserialize(archive);
   }
 
   /**
-   * `gpg::RType::save_func_t`-shaped trampoline, the save-side mirror of `DeserializeCUnitFerryTaskSerializerCallback`:
-   * calls `CUnitFerryTask::MemberSerialize`.
+   * `scfa::RType::save_func_t`-shaped trampoline, the save-side mirror of
+   * `DeserializeCUnitFerryTaskSerializerCallback`: calls `CUnitFerryTask::MemberSerialize`.
    */
   void SerializeCUnitFerryTaskSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int /*version*/,
-    gpg::RRef* const /*ownerRef*/
+    scfa::RRef* const /*ownerRef*/
   )
   {
     static_cast<const CUnitFerryTask*>(objectPtr)->MemberSerialize(archive);
@@ -875,16 +875,16 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes -- same shape as
    * the sibling CUnitCarrierRetrieve / CUnitWaitForFerryTask serializers.
    */
-  class CUnitFerryTaskSerializerHelper : public gpg::SerHelperBase
+  class CUnitFerryTaskSerializerHelper : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitFerryTaskSerializerHelper();
@@ -902,8 +902,8 @@ namespace
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mLoadCallback;
-    gpg::RType::save_func_t mSaveCallback;
+    scfa::RType::load_func_t mLoadCallback;
+    scfa::RType::save_func_t mSaveCallback;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CUnitFerryTaskSerializerHelper, mLoadCallback) == 0x0C,
@@ -927,15 +927,15 @@ namespace
 
   void CUnitFerryTaskSerializerHelper::Init()
   {
-    gpg::RType* const type = gpg::RTypeOf<moho::CUnitFerryTask>();
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    scfa::RType* const type = scfa::RTypeOf<moho::CUnitFerryTask>();
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mLoadCallback;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSaveCallback;
   }
 } // namespace
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

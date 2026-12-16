@@ -2755,8 +2755,8 @@ namespace fa
 
   private:
     /**
-     * body instantiated for `fa::list<std::pair<const SubclusterData, gpg::HaStar::Cluster::Data*>>`
-     * (`gpg/core/algorithms/Cluster.cpp`'s subcluster-key table).
+     * body instantiated for `fa::list<std::pair<const SubclusterData, scfa::HaStar::Cluster::Data*>>`
+     * (`scfa/core/algorithms/Cluster.cpp`'s subcluster-key table).
      */
     _Nodeptr _Buynode(
       _Nodeptr next,
@@ -2780,8 +2780,8 @@ namespace fa
     }
 
     /**
-     * size increment instantiated for `fa::list<std::pair<const SubclusterData, gpg::HaStar::Cluster::Data*>>`
-     * (`gpg/core/algorithms/Cluster.cpp`'s subcluster-key table).
+     * size increment instantiated for `fa::list<std::pair<const SubclusterData, scfa::HaStar::Cluster::Data*>>`
+     * (`scfa/core/algorithms/Cluster.cpp`'s subcluster-key table).
      */
     void _Incsize(
       size_type count

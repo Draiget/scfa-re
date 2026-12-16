@@ -18,7 +18,7 @@ namespace moho
   {}
 
   /**
-   * Releases `BlueprintId` storage and tears down to `gpg::RObject`.
+   * Releases `BlueprintId` storage and tears down to `scfa::RObject`.
    */
   REffectBlueprint::~REffectBlueprint() = default;
 

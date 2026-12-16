@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/render/camera/GeomCamera3.h"
 
@@ -41,7 +41,7 @@ namespace moho
      * Allocates one `CameraImpl`, constructs it from map/Lua context, and
      * appends the pointer to the manager camera list.
      */
-    [[nodiscard]] CameraImpl* CreateCamera(gpg::StrArg name, const STIMap& map, LuaPlus::LuaState* luaState);
+    [[nodiscard]] CameraImpl* CreateCamera(scfa::StrArg name, const STIMap& map, LuaPlus::LuaState* luaState);
 
     /**
      * Removes one camera pointer from the manager camera vector when present.
@@ -51,7 +51,7 @@ namespace moho
     /**
      * Finds a camera by runtime name, scanning from newest to oldest entry.
      */
-    [[nodiscard]] CameraImpl* GetCamera(gpg::StrArg name);
+    [[nodiscard]] CameraImpl* GetCamera(scfa::StrArg name);
 
     /**
      * Returns a copy of the current camera pointer vector.
@@ -73,7 +73,7 @@ namespace moho
   /**
    * Looks up one runtime camera by name through the global manager.
    */
-  [[nodiscard]] CameraImpl* CAM_GetCamera(gpg::StrArg name);
+  [[nodiscard]] CameraImpl* CAM_GetCamera(scfa::StrArg name);
 
   /**
    * Copies all non-minimap camera views into one output camera-view vector.

@@ -4,12 +4,12 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuProgram;
   class RenderTarget;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -32,11 +32,11 @@ namespace moho
      * Draws the anti-aliased image of `copy` (a copy of the bound colour target, `width` by `height`)
      * into the bound colour target over the current viewport, colour only.
      */
-    void Render(gpg::gal::RenderTarget& copy, int width, int height);
+    void Render(scfa::gal::RenderTarget& copy, int width, int height);
 
   private:
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
   };
 } // namespace moho

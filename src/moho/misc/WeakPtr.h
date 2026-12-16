@@ -18,7 +18,7 @@
 #undef GetObject
 #endif
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -177,7 +177,7 @@ namespace moho
   template <class T>
   struct WeakPtr : WeakPtrNode
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     WeakPtr() noexcept
       : WeakPtrNode()

@@ -9,10 +9,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/ai/IAiTransport.h"
@@ -34,7 +34,7 @@ namespace moho
 {
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -62,7 +62,7 @@ namespace
   // A prior pass left these untouched pending separate evidence (see the
   // CUnitUnloadUnitsSerializer class comment below); that evidence is now in:
   // the real, wired bodies are
-  // `gpg::SerSaveLoadHelper<CUnitUnloadUnits>::Deserialize`/`::Serialize`,
+  // `scfa::SerSaveLoadHelper<CUnitUnloadUnits>::Deserialize`/`::Serialize`,
   // which already forward into
   // `CUnitUnloadUnits::MemberDeserialize`/`MemberSerialize` via the template
   // body.
@@ -105,19 +105,19 @@ namespace moho
    * and loaded-unit entity-set lanes from archive storage.
    */
   void CUnitUnloadUnits::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mUnloadGoal, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mUnloadGoal, ownerRef);
     archive->ReadBool(&mIsStagingPlatform);
     archive->ReadBool(&mHasEligibleLoadedUnits);
-    archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mLoadedUnits, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mLoadedUnits, ownerRef);
   }
 
   /**
@@ -125,19 +125,19 @@ namespace moho
    * and loaded-unit entity-set lanes into archive storage.
    */
   void CUnitUnloadUnits::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mUnloadGoal, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mUnloadGoal, ownerRef);
     archive->WriteBool(mIsStagingPlatform);
     archive->WriteBool(mHasEligibleLoadedUnits);
-    archive->Write(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mLoadedUnits, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mLoadedUnits, ownerRef);
   }
 
   /**
@@ -280,7 +280,7 @@ namespace moho
 
         if (mIsStagingPlatform) {
           if (detachedUnit->mIsAir && detachedUnit->UnitMotion != nullptr) {
-            detachedUnit->UnitMotion->mHeight = gpg::pInf;
+            detachedUnit->UnitMotion->mHeight = scfa::pInf;
           }
           continue;
         }
@@ -309,7 +309,7 @@ namespace moho
           unloadWorldPos = COORDS_ToWorldPos(mUnit->SimulationRef->mMapData, unloadCell, detachedUnit->GetFootprint());
         } else {
           unloadWorldPos = detachedUnit->GetPosition();
-          gpg::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
+          scfa::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
           const bool useWholeMap = mUnit->ArmyRef != nullptr && mUnit->ArmyRef->UseWholeMap();
           (void)PrepareMove(1, detachedUnit, &unloadWorldPos, &moveSkirt, useWholeMap);
         }
@@ -322,7 +322,7 @@ namespace moho
         }
 
         const SCoordsVec2 unloadCenter{unloadWorldPos.x, unloadWorldPos.z};
-        gpg::Rect2i reservationRect{};
+        scfa::Rect2i reservationRect{};
         (void)COORDS_ToGridRect(&reservationRect, unloadCenter, detachedUnit->GetFootprint());
         detachedUnit->ReserveOgridRect(reservationRect);
       }
@@ -425,7 +425,7 @@ namespace moho
    *   `CUnitUnloadUnitsMemberSerializeThunkB`/`ThunkJumpAlias` were likewise
    *   confirmed dead and removed.)
    */
-  class CUnitUnloadUnitsSerializer : public gpg::SerSaveLoadHelper<CUnitUnloadUnits>
+  class CUnitUnloadUnitsSerializer : public scfa::SerSaveLoadHelper<CUnitUnloadUnits>
   {};
   SCFA_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsSerializer) == 0x14, "CUnitUnloadUnitsSerializer size must be 0x14");
 } // namespace moho

@@ -6,24 +6,24 @@
 #include <cstddef>
 
 #include <memory>
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "moho/math/AxisAlignedBox3.h"
 #include "moho/math/AxisAlignedBounds.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -37,26 +37,30 @@ namespace moho
      * Reads the model path and hands back the shared model for it (`GetModel`).
      * Inlined into `SerConstructHelper<RScmResource>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the model's name as a mounted path.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Binds one SCM data-owner lane + resource path and computes cached
      * bounds/size from embedded bone-bounds samples.
      */
-    RScmResource(gpg::StrArg resourcePath, const std::shared_ptr<const SScmFile>& scmFile);
+    RScmResource(scfa::StrArg resourcePath, const std::shared_ptr<const SScmFile>& scmFile);
 
     /**
      * Releases owned skeleton payload and tears down shared resource lanes.
@@ -102,7 +106,7 @@ namespace moho
    * Lazily resolves the `RScmResource` reflection descriptor, dispatches one model path through `RES_GetResource`, and
    * returns the resolved SCM model as a live owning handle.
    */
-  [[nodiscard]] std::shared_ptr<RScmResource> GetModel(gpg::StrArg path, CResourceWatcher* resourceWatcher);
+  [[nodiscard]] std::shared_ptr<RScmResource> GetModel(scfa::StrArg path, CResourceWatcher* resourceWatcher);
 
   /**
    * Resolves `RScmResource` RTTI and registers the `"models"` prefetch lane.

@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/gal/EffectVariable.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/terrain/water/WaterBanks.h"

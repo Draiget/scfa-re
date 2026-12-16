@@ -16,11 +16,11 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/animation/CAniActor.h"
@@ -47,7 +47,7 @@
 #include "moho/task/CTaskEvent.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -57,7 +57,7 @@ namespace moho
 } // namespace moho
 
 bool moho::dbg_Ballistics = false;
-gpg::RType* moho::CAimManipulator::sType = nullptr;
+scfa::RType* moho::CAimManipulator::sType = nullptr;
 moho::CScrLuaMetatableFactory<moho::CAimManipulator> moho::CScrLuaMetatableFactory<moho::CAimManipulator>::sInstance{};
 
 namespace
@@ -120,14 +120,14 @@ namespace
   // body, emitted twice, but both copies already carry their address on the
   // methods that are nothing but this body -- `CAimManipulator::StaticGetClass`
   // and `CAimManipulator::GetClass`, each 28 bytes / 8 instructions reading the
-  // cache and passing the type descriptor at 0x00F71B3C to `gpg::LookupRType`.
+  // cache and passing the type descriptor at 0x00F71B3C to `scfa::LookupRType`.
   // ---------------------------------------------------------------------
 
-  [[nodiscard]] gpg::RType* CachedCAimManipulatorType()
+  [[nodiscard]] scfa::RType* CachedCAimManipulatorType()
   {
-    gpg::RType* type = moho::CAimManipulator::sType;
+    scfa::RType* type = moho::CAimManipulator::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::CAimManipulator));
+      type = scfa::LookupRType(typeid(moho::CAimManipulator));
       moho::CAimManipulator::sType = type;
     }
     return type;
@@ -135,14 +135,14 @@ namespace
 
   /**
    * Resolves and caches the reflected runtime type for `IAniManipulator`, reading the cache and passing the type
-   * descriptor at 0x00F71B60 to `gpg::LookupRType`.
+   * descriptor at 0x00F71B60 to `scfa::LookupRType`.
    */
-  [[nodiscard]] gpg::RType* CachedIAniManipulatorType()
+  [[nodiscard]] scfa::RType* CachedIAniManipulatorType()
   {
-    return gpg::CachedLookup<moho::IAniManipulator>(moho::IAniManipulator::sType);
+    return scfa::CachedLookup<moho::IAniManipulator>(moho::IAniManipulator::sType);
   }
 
-  [[nodiscard]] gpg::RRef NullOwnerRef() noexcept
+  [[nodiscard]] scfa::RRef NullOwnerRef() noexcept
   {
     return {};
   }
@@ -649,7 +649,7 @@ moho::CAimManipulator::CAimManipulator(
  * Returns cached reflection type for `CAimManipulator`, resolving it from
  * RTTI on first use.
  */
-gpg::RType* moho::CAimManipulator::StaticGetClass()
+scfa::RType* moho::CAimManipulator::StaticGetClass()
 {
   return CachedCAimManipulatorType();
 }
@@ -657,7 +657,7 @@ gpg::RType* moho::CAimManipulator::StaticGetClass()
 /**
  * Returns cached reflection type for this object view.
  */
-gpg::RType* moho::CAimManipulator::GetClass() const
+scfa::RType* moho::CAimManipulator::GetClass() const
 {
   return CachedCAimManipulatorType();
 }
@@ -665,9 +665,9 @@ gpg::RType* moho::CAimManipulator::GetClass() const
 /**
  * Builds one reflected object reference for this manipulator instance.
  */
-gpg::RRef moho::CAimManipulator::GetDerivedObjectRef()
+scfa::RRef moho::CAimManipulator::GetDerivedObjectRef()
 {
-  return gpg::MakeDerivedRef(this, CachedCAimManipulatorType());
+  return scfa::MakeDerivedRef(this, CachedCAimManipulatorType());
 }
 
 /**
@@ -1096,7 +1096,7 @@ moho::math::Vector3f* moho::CAimManipulator::Aim(
   if (muzzleBone == nullptr) {
     const RUnitBlueprint* const unitBlueprint = (unit != nullptr) ? unit->GetBlueprint() : nullptr;
     const char* const unitBlueprintId = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "<null>";
-    gpg::Warnf(kInvalidMuzzleBoneWarningFormat, unitBlueprintId);
+    scfa::Warnf(kInvalidMuzzleBoneWarningFormat, unitBlueprintId);
 
     if (unit != nullptr) {
       aimDirection = ComputeUnitForwardDirection(*unit);
@@ -1574,7 +1574,7 @@ bool moho::CAimManipulator::Track(
   if (shouldBeTracking != this->mIsTracking && POSE_InJob()) {
     // Added in our engine implementation (sim_ParallelPose): IsPoseJobQuiet queued this update as one
     // without a script call.
-    gpg::Die("sim_ParallelPose: aim manipulator '%s' would call Lua inside a pose job", this->mLabel.c_str());
+    scfa::Die("sim_ParallelPose: aim manipulator '%s' would call Lua inside a pose job", this->mLabel.c_str());
   }
   if (shouldBeTracking) {
     if (!this->mIsTracking) {
@@ -1890,18 +1890,18 @@ int moho::cfunc_CAimManipulatorSetAimHeadingOffsetL(
  * Loads serialized `CAimManipulator` member lanes from archive state.
  */
 void moho::CAimManipulator::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (static_cast<const void*>(this) == nullptr || archive == nullptr) {
     return;
   }
 
-  const gpg::RRef ownerRef = NullOwnerRef();
+  const scfa::RRef ownerRef = NullOwnerRef();
 
   archive->Read(CachedIAniManipulatorType(), this, ownerRef);
-  archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, ownerRef);
-  archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::UnitWeapon>>(), &mWeapon, ownerRef);
+  archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, ownerRef);
+  archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::UnitWeapon>>(), &mWeapon, ownerRef);
   archive->ReadString(&mLabel);
 
   archive->ReadPointer(&mUnitWepBlueprint, &ownerRef);
@@ -1930,8 +1930,8 @@ void moho::CAimManipulator::MemberDeserialize(
   archive->ReadBool(&mUnknownBoolE1);
   archive->ReadInt(&mResetPoseTime);
   archive->ReadInt(&mResetTime);
-  archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
-  archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mPitchRot, ownerRef);
+  archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
+  archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &mPitchRot, ownerRef);
   archive->ReadFloat(&mHeadingOffset);
 
   // Added in our engine implementation (keyframes): `MemberSerialize`'s
@@ -1947,29 +1947,31 @@ void moho::CAimManipulator::MemberDeserialize(
  * Saves serialized `CAimManipulator` member lanes into archive state.
  */
 void moho::CAimManipulator::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (static_cast<const void*>(this) == nullptr || archive == nullptr) {
     return;
   }
 
-  const gpg::RRef ownerRef = NullOwnerRef();
+  const scfa::RRef ownerRef = NullOwnerRef();
 
   // Name that aliasing once here instead of casting per site.
   CAimManipulator* const self = const_cast<CAimManipulator*>(this);
 
   archive->Write(CachedIAniManipulatorType(), this, ownerRef);
-  archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, ownerRef);
-  archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::UnitWeapon>>(), &mWeapon, ownerRef);
+  archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, ownerRef);
+  archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::UnitWeapon>>(), &mWeapon, ownerRef);
   archive->WriteString(&self->mLabel);
 
-  archive->WritePointer<moho::RUnitBlueprintWeapon>(mUnitWepBlueprint, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<moho::RUnitBlueprintWeapon>(mUnitWepBlueprint, scfa::TrackedPointerState::Unowned, ownerRef);
 
   const bool exact = gSimExactArchive.load(std::memory_order_relaxed);
   if (UnitWeapon* const weapon = mWeapon.GetObjectPtr(); weapon != nullptr) {
     RProjectileBlueprint* const projectileBlueprint = weapon->mProjectileBlueprint;
-    archive->WritePointer<moho::RProjectileBlueprint>(projectileBlueprint, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::RProjectileBlueprint>(
+      projectileBlueprint, scfa::TrackedPointerState::Unowned, ownerRef
+    );
     if (projectileBlueprint != nullptr && !exact) {
       self->mProjBlueprint = projectileBlueprint;
     }
@@ -1990,22 +1992,22 @@ void moho::CAimManipulator::MemberSerialize(
   archive->WriteBool(mUnknownBoolE1);
   archive->WriteInt(mResetPoseTime);
   archive->WriteInt(mResetTime);
-  archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
-  archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mPitchRot, ownerRef);
+  archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
+  archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &mPitchRot, ownerRef);
   archive->WriteFloat(mHeadingOffset);
 
   // Added in our engine implementation (keyframes): the cached physics as it is, which may
   // be null or an older projectile blueprint than the weapon's current one.
   if (exact) {
     RProjectileBlueprint* const cachedBlueprint = mProjBlueprint;
-    archive->WritePointer<moho::RProjectileBlueprint>(cachedBlueprint, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::RProjectileBlueprint>(cachedBlueprint, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 }
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -2037,7 +2039,7 @@ namespace
 
 namespace moho
 {
-  struct CAimManipulatorSerializer : gpg::SerSaveLoadHelper<CAimManipulator>
+  struct CAimManipulatorSerializer : scfa::SerSaveLoadHelper<CAimManipulator>
   {};
 } // namespace moho
 

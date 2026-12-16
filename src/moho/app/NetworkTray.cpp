@@ -38,8 +38,8 @@ namespace moho
 #include <thread>
 #include <vector>
 
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/app/NetworkPanel.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/NetlinkPeers.h"
@@ -178,8 +178,8 @@ namespace moho
     )
     {
       std::string out;
-      out += std::string("scfa-re ") + gpg::diag::BuildDescribe() + " (" + gpg::diag::BuildCommitShort() + ", " +
-        gpg::diag::BuildArch() + ")\r\n";
+      out += std::string("scfa-re ") + scfa::diag::BuildDescribe() + " (" + scfa::diag::BuildCommitShort() + ", " +
+        scfa::diag::BuildArch() + ")\r\n";
       char when[64] = {};
       const std::time_t now = std::time(nullptr);
       std::tm local{};
@@ -278,7 +278,7 @@ namespace moho
         result = std::string("Explorer refused (") + code + ")" +
           (copied ? "; the log file's path is on the clipboard" : "; the log file is " + Narrow(target));
       }
-      gpg::Logf("NETLINK: log folder: %s (%s)", result.c_str(), Narrow(target).c_str());
+      scfa::Logf("NETLINK: log folder: %s (%s)", result.c_str(), Narrow(target).c_str());
       return result;
     }
 
@@ -424,7 +424,7 @@ namespace moho
         const HWND hwnd =
           ::CreateWindowExW(0, kClass, L"scfa-re network", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, instance, this);
         if (hwnd == nullptr) {
-          gpg::Logf("NETLINK: no tray icon, CreateWindowEx failed (%lu)", ::GetLastError());
+          scfa::Logf("NETLINK: no tray icon, CreateWindowEx failed (%lu)", ::GetLastError());
           return;
         }
         {
@@ -477,7 +477,7 @@ namespace moho
         if (!mShown) {
           mShown = ::Shell_NotifyIconW(NIM_ADD, &nid) != FALSE;
           if (mShown) {
-            gpg::Logf("NETLINK: tray icon shown");
+            scfa::Logf("NETLINK: tray icon shown");
           }
         } else {
           ::Shell_NotifyIconW(NIM_MODIFY, &nid);
@@ -520,7 +520,7 @@ namespace moho
         ::Shell_NotifyIconW(NIM_DELETE, &nid);
         mShown = false;
         mTip.clear();
-        gpg::Logf("NETLINK: tray icon removed");
+        scfa::Logf("NETLINK: tray icon removed");
       }
 
       void ShowMenu(
@@ -574,7 +574,7 @@ namespace moho
         }
         if (cmd == kCmdPanel) {
           NETPANEL_Toggle();
-          gpg::Logf("NETLINK: tray: network panel %s", net_ShowPanel ? "shown" : "hidden");
+          scfa::Logf("NETLINK: tray: network panel %s", net_ShowPanel ? "shown" : "hidden");
         } else if (cmd == kCmdLogFolder) {
           const std::string result = OpenLogFolder(hwnd);
           if (!result.starts_with("Log folder opened")) {
@@ -583,7 +583,7 @@ namespace moho
         } else if (cmd == kCmdDiagnostics) {
           const std::string text = DiagnosticsText(NETLINK_GetSnapshot());
           const bool ok = CopyToClipboard(hwnd, text);
-          gpg::Logf(
+          scfa::Logf(
             "NETLINK: tray: diagnostics %s (%d bytes)",
             ok ? "copied to the clipboard" : "not copied",
             static_cast<int>(text.size())
@@ -591,7 +591,7 @@ namespace moho
         } else if (cmd >= kCmdReconnectFirst && cmd - kCmdReconnectFirst < ids.size()) {
           const std::int64_t id = ids[cmd - kCmdReconnectFirst];
           if (!NETLINK_ReconnectPeer(id)) {
-            gpg::Logf("NETLINK: tray: no link to peer %lld any more", static_cast<long long>(id));
+            scfa::Logf("NETLINK: tray: no link to peer %lld any more", static_cast<long long>(id));
           }
         }
       }

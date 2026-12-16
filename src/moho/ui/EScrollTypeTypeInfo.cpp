@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -19,7 +19,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EScrollTypeTypeInfo()
+  scfa::REnumType* preregister_EScrollTypeTypeInfo()
   {
     static moho::EScrollTypeTypeInfo sInstance;
     return &sInstance;
@@ -30,7 +30,7 @@ namespace moho
    */
   EScrollTypeTypeInfo::EScrollTypeTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EScrollType), this);
+    scfa::PreRegisterRType(typeid(EScrollType), this);
   }
 
   EScrollTypeTypeInfo::~EScrollTypeTypeInfo() = default;
@@ -43,7 +43,7 @@ namespace moho
   void EScrollTypeTypeInfo::Init()
   {
     size_ = sizeof(EScrollType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -62,7 +62,7 @@ namespace moho
 namespace
 {
   /**
-   * Confirmed via raw asm: default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EScrollType,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
    *
@@ -76,13 +76,13 @@ namespace
    *
    * This self-registering template instantiation is the actual, live wiring.
    */
-  gpg::PrimitiveSerHelper<moho::EScrollType, int> gEScrollTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EScrollType, int> gEScrollTypePrimitiveSerializer;
 } // namespace
 
 // Phase-1 pre-registration: CTextureScroller caches the reflected EScrollType
-// through gpg::LookupRType, so the descriptor must exist before that consumer
+// through scfa::LookupRType, so the descriptor must exist before that consumer
 // runs. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EScrollTypeTypeInfo_7771b0,
   moho::preregister_EScrollTypeTypeInfo
 )

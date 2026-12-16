@@ -10,8 +10,8 @@
 
 #include <gtest/gtest.h>
 
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
@@ -188,9 +188,9 @@ TEST(
   moho::SWldSessionInfo session{};
   session.mMapName.assign("/maps/test/test_scenario.lua", 28);
   session.mLaunchInfo = launch;
-  gpg::MemBufferStream header{4096u};
+  scfa::MemBufferStream header{4096u};
   moho::VCR_WriteReplayHeader(header, session);
-  const gpg::MemBuffer<const char> written = header.GetConstBuffer();
+  const scfa::MemBuffer<const char> written = header.GetConstBuffer();
   const auto* const bytes = reinterpret_cast<const std::uint8_t*>(written.data());
   const std::size_t size = header.GetLength();
 
@@ -218,9 +218,9 @@ TEST(
   moho::SWldSessionInfo session{};
   session.mMapName.assign("/maps/test/test.scmap", 21);
   session.mLaunchInfo = launch;
-  gpg::MemBufferStream header{4096u};
+  scfa::MemBufferStream header{4096u};
   moho::VCR_WriteReplayHeader(header, session);
-  const gpg::MemBuffer<const char> written = header.GetConstBuffer();
+  const scfa::MemBuffer<const char> written = header.GetConstBuffer();
   const std::string bytes(written.data(), header.GetLength());
 
   std::size_t at = bytes.find('\0') + 1; // the build
@@ -255,7 +255,7 @@ namespace
       const std::uint8_t type = message->GetType().raw();
       if (type == static_cast<std::uint8_t>(moho::ECmdStreamOp::CMDST_SetCommandSource)) {
         moho::CMessageStream stream(*message, moho::CMessageStream::Access::kReadOnly);
-        gpg::BinaryReader reader(&stream);
+        scfa::BinaryReader reader(&stream);
         std::uint8_t source = 0xFFu;
         reader.ReadExact(source);
         current = source;

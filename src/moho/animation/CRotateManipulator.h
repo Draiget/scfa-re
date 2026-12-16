@@ -94,15 +94,15 @@ namespace moho
      * Loads `IAniManipulator` base payload, then rotate-state flags, axis,
      * angular lanes, and follow-bone index.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `IAniManipulator` base payload, then rotate-state flags, axis,
      * angular lanes, and follow-bone index.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::uint8_t mHasGoal = 0;     // +0x80
     std::uint8_t mSpinDown = 0;    // +0x81
@@ -145,10 +145,10 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(CRotateManipulator) == 0xA8, "CRotateManipulator size must be 0xA8");
 
-  struct CRotateManipulatorSerializer : gpg::SerSaveLoadHelper<CRotateManipulator>
+  struct CRotateManipulatorSerializer : scfa::SerSaveLoadHelper<CRotateManipulator>
   {};
 
-  class CRotateManipulatorTypeInfo : public gpg::RType
+  class CRotateManipulatorTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -166,13 +166,13 @@ namespace moho
      * Allocates one `CRotateManipulator`, runs detached default construction,
      * and returns its typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one detached `CRotateManipulator` in caller-owned storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CRotateManipulator`.
@@ -187,7 +187,7 @@ namespace moho
     /**
      * Registers `IAniManipulator` as reflected base at offset `0`.
      */
-    static void AddBase_IAniManipulator(gpg::RType* typeInfo);
+    static void AddBase_IAniManipulator(scfa::RType* typeInfo);
 
     /**
      * Installs all reflection lifecycle callbacks on one type-info instance.
@@ -323,11 +323,11 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CRotateManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CRotateManipulator(gpg::RRef* outRef, moho::CRotateManipulator* value);
-} // namespace gpg
+  scfa::RRef* RRef_CRotateManipulator(scfa::RRef* outRef, moho::CRotateManipulator* value);
+} // namespace scfa

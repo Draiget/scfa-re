@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/task/CCommandTask.h"
@@ -22,7 +22,7 @@ namespace moho
       CUnitCallTransport
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes detached transport-call task state with identity transforms
@@ -46,13 +46,13 @@ namespace moho
      * Loads base command-task state, transport weak pointer, beamup flags, and
      * two transform lanes for one `CUnitCallTransport` object.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves base command-task state, transport weak pointer, beamup flags, and
      * two transform lanes for one `CUnitCallTransport` object.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Runs transport-call state transitions from pickup staging through beamup
@@ -103,6 +103,6 @@ namespace moho
   void NewCallTransportCommand(CCommandTask* parentTask, Unit* transportUnit);
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

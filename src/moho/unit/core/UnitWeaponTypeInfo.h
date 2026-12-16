@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class UnitWeaponTypeInfo final : public gpg::RType
+  class UnitWeaponTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -33,14 +33,14 @@ namespace moho
     /**
      * Adds `CScriptEvent` as a reflected base for `UnitWeapon`.
      */
-    static void AddBase_CScriptEvent(gpg::RType* typeInfo);
+    static void AddBase_CScriptEvent(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(UnitWeaponTypeInfo) == 0x64, "UnitWeaponTypeInfo size must be 0x64");
 
   /**
    * Constructs the static `UnitWeaponTypeInfo` descriptor. Runs in the phase-1 initializer walk so consumers that call
-   * `gpg::LookupRType(typeid(UnitWeapon))` cannot outrun it.
+   * `scfa::LookupRType(typeid(UnitWeapon))` cannot outrun it.
    */
-  [[nodiscard]] gpg::RType* preregister_UnitWeaponTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_UnitWeaponTypeInfo();
 } // namespace moho

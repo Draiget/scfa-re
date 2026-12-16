@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/PipeStream.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/PipeStream.h"
 #include "IClient.h"
 #include "moho/command/CmdDefs.h"
 #include "moho/containers/BVIntSet.h"
@@ -84,7 +84,7 @@ namespace moho
      */
     void Process(CMessage& msg) override = 0;
 
-    void ReceiveChat(gpg::MemBuffer<const char> data) override;
+    void ReceiveChat(scfa::MemBuffer<const char> data) override;
 
     void GetQueuedBeat(uint32_t& out) override;
 
@@ -145,7 +145,7 @@ namespace moho
      * Pumps queued per-client command-stream data up to `beat`, enforces command-source ownership, and forwards
      * authorized packets to output pipe.
      */
-    void UpdateState(int beat, CommandSourceId* lastEmittedSource, gpg::PipeStream* outPipe);
+    void UpdateState(int beat, CommandSourceId* lastEmittedSource, scfa::PipeStream* outPipe);
 
     /**
      * Called on the client being ejected: broadcasts its eject with `beat` as
@@ -172,7 +172,7 @@ namespace moho
     BVIntSet mValidCommandSources;            // 0x030
     uint32_t mCommandSourceId{0};             // 0x050
     bool mReady{false};                       // 0x054
-    gpg::PipeStream mPipe;                    // 0x058
+    scfa::PipeStream mPipe;                   // 0x058
     uint32_t mQueuedBeat{0};                  // 0x0A0
     uint32_t mDispatchedBeat{0};              // 0x0A4
     uint32_t mAvailableBeatRemote{0};         // 0x0A8

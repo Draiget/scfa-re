@@ -8,7 +8,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiPersonality.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -16,12 +16,12 @@ namespace
 {
   using SValuePair = moho::SAiPersonalityRange;
 
-  class SValuePairTypeInfo final : public gpg::RType
+  class SValuePairTypeInfo final : public scfa::RType
   {
   public:
     /**
      * Tears down one `SValuePair` reflection type-info object and releases
-     * inherited `gpg::RType` field/base vector storage.
+     * inherited `scfa::RType` field/base vector storage.
      */
     ~SValuePairTypeInfo() override;
 
@@ -33,7 +33,7 @@ namespace
     void Init() override
     {
       size_ = sizeof(SValuePair);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -41,15 +41,15 @@ namespace
 
   /**
    * Tears down one `SValuePair` reflection type-info object and releases
-   * inherited `gpg::RType` field/base vector storage.
+   * inherited `scfa::RType` field/base vector storage.
    */
   SValuePairTypeInfo::~SValuePairTypeInfo() = default;
 
-  class SValuePairSerializer final : public gpg::SerHelperBase
+  class SValuePairSerializer final : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     SValuePairSerializer();
@@ -63,22 +63,22 @@ namespace
     /**
      * Loads both `float` lanes of one `SValuePair`.
      */
-    static void Deserialize(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Deserialize(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Saves both `float` lanes of one `SValuePair`.
      */
-    static void Serialize(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Serialize(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Binds `SValuePair` load/save callbacks into the reflected type descriptor. Dispatched by
-     * `gpg::SerHelperBase::InitNewHelpers` when this helper is drained from the pending list (vtable slot 0).
+     * `scfa::SerHelperBase::InitNewHelpers` when this helper is drained from the pending list (vtable slot 0).
      */
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mDeserialize;
-    gpg::RType::save_func_t mSerialize;
+    scfa::RType::load_func_t mDeserialize;
+    scfa::RType::save_func_t mSerialize;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(SValuePairSerializer, mDeserialize) == 0x0C,
@@ -99,15 +99,15 @@ namespace
   /**
    * Constructs and preregisters startup RTTI for `SValuePair`.
    */
-  [[nodiscard]] gpg::RType* preregister_SValuePairTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_SValuePairTypeInfo()
   {
     SValuePairTypeInfo* const typeInfo = AcquireSValuePairTypeInfo();
-    gpg::PreRegisterRType(typeid(SValuePair), typeInfo);
+    scfa::PreRegisterRType(typeid(SValuePair), typeInfo);
     return typeInfo;
   }
 
-  // , which splices this helper into gpg::SerHelperBase::sNewHelpers;
-  // gpg::SerHelperBase::InitNewHelpers() later dispatches Init() on it from
+  // , which splices this helper into scfa::SerHelperBase::sNewHelpers;
+  // scfa::SerHelperBase::InitNewHelpers() later dispatches Init() on it from
   // within the first ReadArchive/ WriteArchive construction. Its destructor
   // (~SValuePairSerializer) runs at normal static-duration teardown.
   SValuePairSerializer gSValuePairSerializer;
@@ -115,10 +115,10 @@ namespace
 } // namespace
 
 void SValuePairSerializer::Deserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   if (!archive || objectPtr == 0) {
@@ -131,10 +131,10 @@ void SValuePairSerializer::Deserialize(
 }
 
 void SValuePairSerializer::Serialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   if (!archive || objectPtr == 0) {
@@ -147,7 +147,7 @@ void SValuePairSerializer::Serialize(
 }
 
 /**
- * Default-constructs the `gpg::SerHelperBase` base (self-links and splices
+ * Default-constructs the `scfa::SerHelperBase` base (self-links and splices
  * into `sNewHelpers`) and binds the load/save callback fields.
  */
 SValuePairSerializer::SValuePairSerializer()
@@ -157,10 +157,10 @@ SValuePairSerializer::SValuePairSerializer()
 
 void SValuePairSerializer::Init()
 {
-  gpg::RType* const type = gpg::RTypeOf<SValuePair>();
-  GPG_ASSERT(type != nullptr);
-  GPG_ASSERT(type->serLoadFunc_ == nullptr || type->serLoadFunc_ == mDeserialize);
-  GPG_ASSERT(type->serSaveFunc_ == nullptr || type->serSaveFunc_ == mSerialize);
+  scfa::RType* const type = scfa::RTypeOf<SValuePair>();
+  SCFA_ASSERT(type != nullptr);
+  SCFA_ASSERT(type->serLoadFunc_ == nullptr || type->serLoadFunc_ == mDeserialize);
+  SCFA_ASSERT(type->serSaveFunc_ == nullptr || type->serSaveFunc_ == mSerialize);
   type->serLoadFunc_ = mDeserialize;
   type->serSaveFunc_ = mSerialize;
 }
@@ -175,13 +175,13 @@ void moho::register_SValuePairTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SValuePairTypeInfo_95b24f,
   moho::register_SValuePairTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SValuePairTypeInfo_95b24f,
   preregister_SValuePairTypeInfo
 )

@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct SPickUpInfo;
 }
 
-namespace gpg
+namespace scfa
 {
   /**
    * Reflected descriptor for the intrusive-weak vector `vector<SPickUpInfo>`
@@ -41,7 +41,7 @@ namespace gpg
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RVectorType_SPickUpInfo) == 0x68, "RVectorType_SPickUpInfo size must be 0x68");
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -49,7 +49,7 @@ namespace moho
    * Constructs/preregisters RTTI metadata for the intrusive-weak
    * `vector<moho::SPickUpInfo>` reflected descriptor.
    */
-  [[nodiscard]] gpg::RType* preregister_VectorSPickUpInfoType();
+  [[nodiscard]] scfa::RType* preregister_VectorSPickUpInfoType();
 
   /**
    * Runs the vector<SPickUpInfo> preregistration at process static-init and

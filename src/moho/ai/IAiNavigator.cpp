@@ -12,33 +12,33 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiNavigatorAir.h"
 #include "moho/ai/CAiNavigatorImpl.h"
 #include "moho/ai/CAiNavigatorLand.h"
 #include "moho/misc/Listener.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
 namespace moho
 {
-  class RBroadcasterRType_EAiNavigatorEvent final : public gpg::RType
+  class RBroadcasterRType_EAiNavigatorEvent final : public scfa::RType
   {
   public:
     /**
      * Deserializes listener pointer lanes and relinks them into the target
      * broadcaster ring.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes broadcaster listener pointers as `UNOWNED` and appends a null
      * pointer sentinel.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     [[nodiscard]] const char* GetName() const override;
 
@@ -55,7 +55,7 @@ namespace moho
     }
   };
 
-  class RListenerRType_EAiNavigatorEvent final : public gpg::RType
+  class RListenerRType_EAiNavigatorEvent final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;
@@ -89,13 +89,13 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* ResolveEAiNavigatorEventType()
+  [[nodiscard]] scfa::RType* ResolveEAiNavigatorEventType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::EAiNavigatorEvent));
+      cached = scfa::LookupRType(typeid(moho::EAiNavigatorEvent));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("EAiNavigatorEvent");
+        cached = scfa::REF_FindTypeNamed("EAiNavigatorEvent");
       }
     }
     return cached;
@@ -123,16 +123,16 @@ namespace
    * Writes one `Listener<EAiNavigatorEvent>` pointer lane as `UNOWNED` to the
    * target archive.
    */
-  [[nodiscard]] gpg::WriteArchive* WriteUnownedListenerEAiNavigatorEvent(
+  [[nodiscard]] scfa::WriteArchive* WriteUnownedListenerEAiNavigatorEvent(
     moho::Listener<moho::EAiNavigatorEvent>* const listener,
-    gpg::WriteArchive* const archive,
-    const gpg::RRef* const ownerRef
+    scfa::WriteArchive* const archive,
+    const scfa::RRef* const ownerRef
   )
   {
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->WritePointer<moho::Listener<moho::EAiNavigatorEvent>>(
-      listener, gpg::TrackedPointerState::Unowned, ownerRef ? *ownerRef : nullOwner
+      listener, scfa::TrackedPointerState::Unowned, ownerRef ? *ownerRef : nullOwner
     );
     return archive;
   }
@@ -141,10 +141,10 @@ namespace
    * Constructs/registers the broadcaster reflection type for
    * `EAiNavigatorEvent`.
    */
-  [[nodiscard]] gpg::RType* RegisterBroadcasterEAiNavigatorEventType()
+  [[nodiscard]] scfa::RType* RegisterBroadcasterEAiNavigatorEventType()
   {
-    gpg::RType* const type = AcquireBroadcasterNavigatorType();
-    gpg::PreRegisterRType(typeid(moho::Broadcaster<moho::EAiNavigatorEvent>), type);
+    scfa::RType* const type = AcquireBroadcasterNavigatorType();
+    scfa::PreRegisterRType(typeid(moho::Broadcaster<moho::EAiNavigatorEvent>), type);
     return type;
   }
 
@@ -152,15 +152,15 @@ namespace
    * Constructs/registers the listener reflection type for
    * `EAiNavigatorEvent`.
    */
-  [[nodiscard]] gpg::RType* RegisterListenerEAiNavigatorEventType()
+  [[nodiscard]] scfa::RType* RegisterListenerEAiNavigatorEventType()
   {
-    gpg::RType* const type = AcquireListenerNavigatorType();
-    gpg::PreRegisterRType(typeid(moho::Listener<moho::EAiNavigatorEvent>), type);
+    scfa::RType* const type = AcquireListenerNavigatorType();
+    scfa::PreRegisterRType(typeid(moho::Listener<moho::EAiNavigatorEvent>), type);
     return type;
   }
 
   // deleting destructor for `moho::RBroadcasterRType<moho::EAiNavigatorEvent>`
-  // (the dtor slot inherited from `gpg::RObject`'s vtable shape).
+  // (the dtor slot inherited from `scfa::RObject`'s vtable shape).
 
 } // namespace
 
@@ -170,7 +170,7 @@ namespace
  */
 const char* moho::RBroadcasterRType_EAiNavigatorEvent::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Broadcaster<%s>", ResolveEAiNavigatorEventType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Broadcaster<%s>", ResolveEAiNavigatorEventType()->GetName());
   return sName.c_str();
 }
 
@@ -179,15 +179,15 @@ const char* moho::RBroadcasterRType_EAiNavigatorEvent::GetName() const
  * destination broadcaster ring.
  */
 void moho::RBroadcasterRType_EAiNavigatorEvent::SerLoad(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   auto* const broadcaster = static_cast<moho::Broadcaster<moho::EAiNavigatorEvent>*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(broadcaster != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(broadcaster != nullptr);
   if (!archive || !broadcaster) {
     return;
   }
@@ -205,15 +205,15 @@ void moho::RBroadcasterRType_EAiNavigatorEvent::SerLoad(
  * writes one null sentinel pointer terminator.
  */
 void moho::RBroadcasterRType_EAiNavigatorEvent::SerSave(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   auto* const broadcaster = static_cast<moho::Broadcaster<moho::EAiNavigatorEvent>*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(broadcaster != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(broadcaster != nullptr);
   if (!archive || !broadcaster) {
     return;
   }
@@ -230,7 +230,7 @@ void moho::RBroadcasterRType_EAiNavigatorEvent::SerSave(
  */
 const char* moho::RListenerRType_EAiNavigatorEvent::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Listener<%s>", ResolveEAiNavigatorEventType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Listener<%s>", ResolveEAiNavigatorEventType()->GetName());
   return sName.c_str();
 }
 
@@ -631,7 +631,7 @@ void SNavPath::AppendCell(
   ++finish;
 }
 
-gpg::RType* IAiNavigator::sType = nullptr;
+scfa::RType* IAiNavigator::sType = nullptr;
 
 /**
  * Allocates one `CAiNavigatorLand` instance bound to `unit` and returns it as
@@ -664,16 +664,16 @@ IAiNavigator::~IAiNavigator() = default;
  * `Broadcaster<EAiNavigatorEvent>` metadata.
  */
 void IAiNavigator::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
   archive->Read(
-    gpg::RTypeOf<Broadcaster<EAiNavigatorEvent>>(), static_cast<Broadcaster<EAiNavigatorEvent>*>(this), ownerRef
+    scfa::RTypeOf<Broadcaster<EAiNavigatorEvent>>(), static_cast<Broadcaster<EAiNavigatorEvent>*>(this), ownerRef
   );
 }
 
@@ -682,16 +682,16 @@ void IAiNavigator::MemberDeserialize(
  * `Broadcaster<EAiNavigatorEvent>` metadata.
  */
 void IAiNavigator::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
   archive->Write(
-    gpg::RTypeOf<Broadcaster<EAiNavigatorEvent>>(), static_cast<const Broadcaster<EAiNavigatorEvent>*>(this), ownerRef
+    scfa::RTypeOf<Broadcaster<EAiNavigatorEvent>>(), static_cast<const Broadcaster<EAiNavigatorEvent>*>(this), ownerRef
   );
 }
 
@@ -728,19 +728,19 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   RegisterBroadcasterEAiNavigatorEventType_2f6ef0,
   RegisterBroadcasterEAiNavigatorEventType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   RegisterListenerEAiNavigatorEventType_2f6ef0,
   RegisterListenerEAiNavigatorEventType
 )
 
 namespace moho
 {
-  struct IAiNavigatorSerializer : gpg::SerSaveLoadHelper<IAiNavigator>
+  struct IAiNavigatorSerializer : scfa::SerSaveLoadHelper<IAiNavigator>
   {};
 } // namespace moho
 

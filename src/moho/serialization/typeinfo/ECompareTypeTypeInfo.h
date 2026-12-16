@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/ECompareType.h"
 
 namespace moho
 {
-  class ECompareTypeTypeInfo final : public gpg::REnumType
+  class ECompareTypeTypeInfo final : public scfa::REnumType
   {
   public:
     ~ECompareTypeTypeInfo() override;
@@ -27,7 +27,7 @@ namespace moho
   /**
    * Constructs startup-owned `ECompareTypeTypeInfo` storage and preregisters RTTI.
    */
-  [[nodiscard]] gpg::REnumType* preregister_ECompareTypeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_ECompareTypeTypeInfo();
 
   /**
    * Runs preregistration for `ECompareTypeTypeInfo`.

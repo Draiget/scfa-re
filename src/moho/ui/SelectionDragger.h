@@ -9,7 +9,7 @@
 #include <memory>
 #include <vector>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/ui/UiRuntimeTypes.h"

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/misc/FileWaitHandleSet.h"
 
-#include "gpg/core/utils/Tss.h"
+#include "scfa/core/utils/Tss.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/CZipFile.h"
@@ -27,7 +27,7 @@
 #include <tuple>
 #include <unordered_map>
 
-#include "gpg/core/streams/FileStream.h"
+#include "scfa/core/streams/FileStream.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/ScriptChunkCache.h"
@@ -103,9 +103,9 @@ namespace
    * Per-thread error-string storage, whose string is deleted when the thread ends. The engine has one wait-handle set,
    * so one slot serves it.
    */
-  [[nodiscard]] gpg::core::TssPtr<fa::string, DiskThreadStateStringDeleter>& DiskThreadStateString()
+  [[nodiscard]] scfa::core::TssPtr<fa::string, DiskThreadStateStringDeleter>& DiskThreadStateString()
   {
-    static auto* const slot = new gpg::core::TssPtr<fa::string, DiskThreadStateStringDeleter>();
+    static auto* const slot = new scfa::core::TssPtr<fa::string, DiskThreadStateStringDeleter>();
     return *slot;
   }
 
@@ -226,7 +226,7 @@ namespace
     moho::SDiskFileInfo* const outInfo
   )
   {
-    const std::wstring sourcePathWide = gpg::STR_Utf8ToWide(canonicalPath.c_str());
+    const std::wstring sourcePathWide = scfa::STR_Utf8ToWide(canonicalPath.c_str());
     WIN32_FILE_ATTRIBUTE_DATA fileInfo{};
     if (::GetFileAttributesExW(sourcePathWide.c_str(), GetFileExInfoStandard, &fileInfo) == FALSE) {
       if (outInfo != nullptr) {
@@ -363,13 +363,13 @@ namespace
    * otherwise opens a plain file stream from disk.
    */
   [[nodiscard]]
-  fa::auto_ptr<gpg::Stream> OpenFileReadFromWaitHandleSet(
+  fa::auto_ptr<scfa::Stream> OpenFileReadFromWaitHandleSet(
     moho::FWaitHandleSet& waitHandleSet,
-    const gpg::StrArg sourcePath
+    const scfa::StrArg sourcePath
   )
   {
     fa::string canonicalPath{};
-    gpg::STR_CanonizeFilename(&canonicalPath, sourcePath != nullptr ? sourcePath : "");
+    scfa::STR_CanonizeFilename(&canonicalPath, sourcePath != nullptr ? sourcePath : "");
 
     ScopedWaitNotify notifyGuard(waitHandleSet);
 
@@ -381,7 +381,7 @@ namespace
       notifyGuard.NotifyNow();
 
       if (handle == nullptr || handle->mZipFile == nullptr) {
-        return fa::auto_ptr<gpg::Stream>(nullptr);
+        return fa::auto_ptr<scfa::Stream>(nullptr);
       }
 
       moho::DISK_TraceAccess("open", canonicalPath.c_str());
@@ -389,7 +389,9 @@ namespace
     }
 
     moho::DISK_TraceAccess("open", canonicalPath.c_str());
-    return fa::auto_ptr<gpg::Stream>(new gpg::FileStream(canonicalPath.c_str(), gpg::Stream::ModeReceive, 0x0Bu, 4096));
+    return fa::auto_ptr<scfa::Stream>(
+      new scfa::FileStream(canonicalPath.c_str(), scfa::Stream::ModeReceive, 0x0Bu, 4096)
+    );
   }
 
   /**
@@ -468,7 +470,7 @@ namespace
     // (CZipFile opens the archive through CreateFileW).
     const std::filesystem::path path(platform::posix::NativePath(canonicalPath.c_str()));
 #else
-    const std::filesystem::path path(gpg::STR_Utf8ToWide(canonicalPath.c_str()));
+    const std::filesystem::path path(scfa::STR_Utf8ToWide(canonicalPath.c_str()));
 #endif
     std::error_code error;
     ArchiveStamp stamp;
@@ -522,7 +524,7 @@ namespace
     for (const moho::SZipFileCachedEntry& cached : before.mEntries) {
       if (const moho::CZipFileEntry* const e = cached.mEntry.get()) {
         old.emplace(
-          gpg::STR_ToLower(e->mName.c_str()),
+          scfa::STR_ToLower(e->mName.c_str()),
           std::tuple{e->mCompressedSize, e->mUncompressedSize, e->mDosDate, e->mDosTime}
         );
       }
@@ -544,7 +546,7 @@ namespace
       if (e == nullptr) {
         continue;
       }
-      const fa::string lowered = gpg::STR_ToLower(e->mName.c_str());
+      const fa::string lowered = scfa::STR_ToLower(e->mName.c_str());
       const auto it = old.find(lowered);
       if (
         it == old.end() || it->second != std::tuple{e->mCompressedSize, e->mUncompressedSize, e->mDosDate, e->mDosTime}
@@ -595,11 +597,11 @@ namespace
   [[nodiscard]]
   moho::SFileWaitHandle* MountZipFile(
     moho::FWaitHandleSet& waitHandleSet,
-    const gpg::StrArg sourcePath
+    const scfa::StrArg sourcePath
   )
   {
     fa::string canonicalPath{};
-    gpg::STR_CanonizeFilename(&canonicalPath, sourcePath != nullptr ? sourcePath : "");
+    scfa::STR_CanonizeFilename(&canonicalPath, sourcePath != nullptr ? sourcePath : "");
 
     waitHandleSet.Lock();
     if (
@@ -652,7 +654,7 @@ namespace
       const std::size_t entryCount = mountedHandle->mZipFile->mEntries.size();
       for (std::size_t entryIndex = 0; entryIndex < entryCount; ++entryIndex) {
         const fa::string loweredEntryName =
-          gpg::STR_ToLower(mountedHandle->mZipFile->GetEntryName(static_cast<std::uint32_t>(entryIndex)).c_str());
+          scfa::STR_ToLower(mountedHandle->mZipFile->GetEntryName(static_cast<std::uint32_t>(entryIndex)).c_str());
         if (!loweredEntryName.empty() && loweredEntryName[loweredEntryName.size() - 1] == '/') {
           continue;
         }
@@ -761,33 +763,33 @@ moho::FWaitHandleSet* moho::FILE_GetWaitHandleSet()
  * Opens one source path for read through the file wait-handle owner and
  * mounted zip-entry lookup chain.
  */
-fa::auto_ptr<gpg::Stream> moho::DISK_OpenFileRead(
-  const gpg::StrArg sourcePath
+fa::auto_ptr<scfa::Stream> moho::DISK_OpenFileRead(
+  const scfa::StrArg sourcePath
 )
 {
   FILE_EnsureWaitHandleSet();
   if (sPFWaitHandleSet == nullptr) {
-    return fa::auto_ptr<gpg::Stream>(nullptr);
+    return fa::auto_ptr<scfa::Stream>(nullptr);
   }
 
   return OpenFileReadFromWaitHandleSet(*sPFWaitHandleSet, sourcePath);
 }
 
 /**
- * Opens one source path for write through a buffered `gpg::FileStream`. A failed open records the exception text as the
- * disk error, read back by `DISK_GetLastError`, and returns null.
+ * Opens one source path for write through a buffered `scfa::FileStream`. A failed open records the exception text as
+ * the disk error, read back by `DISK_GetLastError`, and returns null.
  */
-fa::auto_ptr<gpg::Stream> moho::DISK_OpenFileWrite(
-  const gpg::StrArg sourcePath
+fa::auto_ptr<scfa::Stream> moho::DISK_OpenFileWrite(
+  const scfa::StrArg sourcePath
 )
 {
   try {
-    return fa::auto_ptr<gpg::Stream>(
-      new gpg::FileStream(sourcePath != nullptr ? sourcePath : "", gpg::Stream::ModeSend, 0u, 4096)
+    return fa::auto_ptr<scfa::Stream>(
+      new scfa::FileStream(sourcePath != nullptr ? sourcePath : "", scfa::Stream::ModeSend, 0u, 4096)
     );
   } catch (const std::exception& error) {
     FWaitHandleSet::GetErrorString()->assign_owned(error.what());
-    return fa::auto_ptr<gpg::Stream>(nullptr);
+    return fa::auto_ptr<scfa::Stream>(nullptr);
   }
 }
 
@@ -796,7 +798,7 @@ fa::auto_ptr<gpg::Stream> moho::DISK_OpenFileWrite(
  * the intrusive mounted-handle reference.
  */
 moho::SFileWaitHandle* moho::DISK_MountZipFile(
-  const gpg::StrArg sourcePath
+  const scfa::StrArg sourcePath
 )
 {
   FILE_EnsureWaitHandleSet();
@@ -824,8 +826,8 @@ fa::vector<fa::string> moho::DISK_TakeReplacedArchiveEntries()
  * Reads one source path into an owned mutable memory buffer through the
  * process wait-handle runtime.
  */
-gpg::MemBuffer<char> moho::DISK_ReadFile(
-  const gpg::StrArg sourcePath
+scfa::MemBuffer<char> moho::DISK_ReadFile(
+  const scfa::StrArg sourcePath
 )
 {
   FILE_EnsureWaitHandleSet();
@@ -840,8 +842,8 @@ gpg::MemBuffer<char> moho::DISK_ReadFile(
  * Maps one source path into an immutable shared byte view through the process
  * wait-handle runtime.
  */
-gpg::MemBuffer<const char> moho::DISK_MemoryMapFile(
-  const gpg::StrArg sourcePath
+scfa::MemBuffer<const char> moho::DISK_MemoryMapFile(
+  const scfa::StrArg sourcePath
 )
 {
   FILE_EnsureWaitHandleSet();
@@ -895,7 +897,7 @@ moho::CVirtualFileSystem* moho::DISK_ExchangeVFS(
  * singleton.
  */
 void moho::DISK_InvalidateFileInfoCache(
-  const gpg::StrArg sourcePath
+  const scfa::StrArg sourcePath
 )
 {
   if (sourcePath == nullptr || sourcePath[0] == '\0') {
@@ -937,7 +939,7 @@ bool moho::DISK_AccessTraceOn()
  */
 void moho::DISK_TraceAccess(
   const char* const kind,
-  const gpg::StrArg path
+  const scfa::StrArg path
 )
 {
   if (!DISK_AccessTraceOn()) {
@@ -1058,7 +1060,7 @@ int moho::cfunc_DiskGetFileInfoL(
 
     const std::uint64_t rawTimestamp = (static_cast<std::uint64_t>(fileInfo.mLastWriteTime.dwHighDateTime) << 32U) |
       static_cast<std::uint64_t>(fileInfo.mLastWriteTime.dwLowDateTime);
-    const fa::string timestampText = gpg::STR_Printf("%016llx", rawTimestamp);
+    const fa::string timestampText = scfa::STR_Printf("%016llx", rawTimestamp);
     flagsTable.SetString("TimeStamp", timestampText.c_str());
 
     FILETIME localFileTime{};
@@ -1447,7 +1449,7 @@ void moho::FWaitHandleSet::RemoveEntry(
  * cached file-info map, then falls back to Win32 file attributes.
  */
 bool moho::FWaitHandleSet::GetFileInfo(
-  const gpg::StrArg sourcePath,
+  const scfa::StrArg sourcePath,
   SDiskFileInfo* const outInfo,
   const bool realOnly
 )
@@ -1457,7 +1459,7 @@ bool moho::FWaitHandleSet::GetFileInfo(
   }
 
   fa::string canonicalPath{};
-  gpg::STR_CanonizeFilename(&canonicalPath, sourcePath);
+  scfa::STR_CanonizeFilename(&canonicalPath, sourcePath);
 
   Wait();
   const FWHSZipEntryMap::iterator zipEntry = mZipEntries.find(canonicalPath);
@@ -1544,8 +1546,8 @@ fa::string* moho::FWaitHandleSet::GetErrorString()
  * Reads one canonicalized file path into an owned mutable memory buffer,
  * preferring mounted zip entries when present.
  */
-gpg::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
-  const gpg::StrArg sourcePath
+scfa::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
+  const scfa::StrArg sourcePath
 )
 {
   if (sourcePath == nullptr || sourcePath[0] == '\0') {
@@ -1553,7 +1555,7 @@ gpg::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
   }
 
   fa::string canonicalPath{};
-  gpg::STR_CanonizeFilename(&canonicalPath, sourcePath);
+  scfa::STR_CanonizeFilename(&canonicalPath, sourcePath);
 
   ScopedWaitNotify notifyGuard(*this);
 
@@ -1573,7 +1575,7 @@ gpg::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
     return zipFile->CopyEntry(zipEntryIndex);
   }
 
-  const std::wstring sourcePathWide = gpg::STR_Utf8ToWide(canonicalPath.c_str());
+  const std::wstring sourcePathWide = scfa::STR_Utf8ToWide(canonicalPath.c_str());
   HANDLE fileHandle = ::CreateFileW(
     sourcePathWide.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr
   );
@@ -1589,7 +1591,7 @@ gpg::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
     return {};
   }
 
-  gpg::MemBuffer<char> diskBytes = gpg::AllocMemBuffer(static_cast<std::size_t>(fileSize));
+  scfa::MemBuffer<char> diskBytes = scfa::AllocMemBuffer(static_cast<std::size_t>(fileSize));
   if (fileSize != 0 && diskBytes.data() == nullptr) {
     (void)::CloseHandle(fileHandle);
     return {};
@@ -1602,7 +1604,7 @@ gpg::MemBuffer<char> moho::FWaitHandleSet::ReadFile(
     if (readOk == FALSE) {
       SetWaitHandleErrorFromWin32(this);
     } else {
-      SetWaitHandleErrorString(this, gpg::STR_Printf("short read (%u/%u bytes)", bytesRead, fileSize));
+      SetWaitHandleErrorString(this, scfa::STR_Printf("short read (%u/%u bytes)", bytesRead, fileSize));
     }
     return {};
   }
@@ -1617,7 +1619,7 @@ namespace
     "res_LowerInPlace",
     "Lowercase and canonize file names by copying them once and editing in place (1, the default), or a character "
     "at a time as the original does (0). Same names either way.",
-    &gpg::str_LowerInPlace
+    &scfa::str_LowerInPlace
   );
 
 } // namespace
@@ -1626,8 +1628,8 @@ namespace
  * Maps one canonicalized file path into an immutable shared memory view,
  * preferring mounted zip entries when present.
  */
-gpg::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
-  const gpg::StrArg sourcePath
+scfa::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
+  const scfa::StrArg sourcePath
 )
 {
   if (sourcePath == nullptr || sourcePath[0] == '\0') {
@@ -1635,7 +1637,7 @@ gpg::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
   }
 
   fa::string canonicalPath{};
-  gpg::STR_CanonizeFilename(&canonicalPath, sourcePath);
+  scfa::STR_CanonizeFilename(&canonicalPath, sourcePath);
 
   ScopedWaitNotify notifyGuard(*this);
 
@@ -1655,7 +1657,7 @@ gpg::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
     return zipFile->ReadEntry(zipEntryIndex);
   }
 
-  const std::wstring sourcePathWide = gpg::STR_Utf8ToWide(canonicalPath.c_str());
+  const std::wstring sourcePathWide = scfa::STR_Utf8ToWide(canonicalPath.c_str());
   HANDLE fileHandle = ::CreateFileW(
     sourcePathWide.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr
   );
@@ -1690,7 +1692,7 @@ gpg::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
   const char* const end = begin + fileSize;
   std::shared_ptr<const char> mappedOwner(begin, &UnmapFileView);
   DISK_TraceAccess("map", canonicalPath.c_str());
-  return gpg::MemBuffer<const char>(mappedOwner, begin, end);
+  return scfa::MemBuffer<const char>(mappedOwner, begin, end);
 }
 
 /**
@@ -1698,7 +1700,7 @@ gpg::MemBuffer<const char> moho::FWaitHandleSet::MemoryMapFile(
  * matching cached file-info entries.
  */
 void moho::FWaitHandleSet::InvalidateFileInfoCache(
-  const gpg::StrArg sourcePath
+  const scfa::StrArg sourcePath
 )
 {
   if (sourcePath == nullptr || sourcePath[0] == '\0') {
@@ -1706,7 +1708,7 @@ void moho::FWaitHandleSet::InvalidateFileInfoCache(
   }
 
   fa::string canonicalPath{};
-  gpg::STR_CanonizeFilename(&canonicalPath, sourcePath);
+  scfa::STR_CanonizeFilename(&canonicalPath, sourcePath);
 
   Lock();
   (void)mFileInfo.erase(canonicalPath);
@@ -1718,7 +1720,7 @@ void moho::FWaitHandleSet::InvalidateFileInfoCache(
  * The `realOnly` gate is preserved for callsite parity.
  */
 bool moho::FILE_GetFileInfo(
-  const gpg::StrArg sourcePath,
+  const scfa::StrArg sourcePath,
   SDiskFileInfo* const outInfo,
   const bool realOnly
 )
@@ -1741,7 +1743,7 @@ bool moho::FILE_GetFileInfo(
 
 fa::string* moho::FILE_ToMountedPath(
   fa::string* const outPath,
-  const gpg::StrArg sourcePath
+  const scfa::StrArg sourcePath
 )
 {
   if (outPath == nullptr) {

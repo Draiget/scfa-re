@@ -176,7 +176,7 @@ namespace
       }
 
       RResId blueprintId{};
-      gpg::STR_SetFilename(&blueprintId.name, blueprintText);
+      scfa::STR_SetFilename(&blueprintId.name, blueprintText);
       return session->mRules->GetUnitBlueprint(blueprintId);
     }
 
@@ -241,8 +241,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<UserUnit>());
+    const scfa::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<UserUnit>());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -455,12 +455,12 @@ int moho::cfunc_GetUnitCommandFromCommandCapL(
   }
 
   ERuleBPUnitCommandCaps commandCap = RULEUCC_None;
-  gpg::RRef commandCapRef(&commandCap, gpg::RTypeOf<moho::ERuleBPUnitCommandCaps>());
+  scfa::RRef commandCapRef(&commandCap, scfa::RTypeOf<moho::ERuleBPUnitCommandCaps>());
   (void)commandCapRef.SetLexical(commandCapLexical);
 
   EUnitCommandType commandType = moho::UnitCommandCapToCommandType(commandCap);
 
-  gpg::RRef commandTypeRef(&commandType, gpg::RTypeOf<moho::EUnitCommandType>());
+  scfa::RRef commandTypeRef(&commandType, scfa::RTypeOf<moho::EUnitCommandType>());
   const fa::string commandTypeLexical = commandTypeRef.GetLexical();
   lua_pushstring(rawState, commandTypeLexical.c_str());
   (void)lua_gettop(rawState);
@@ -2303,7 +2303,7 @@ int moho::cfunc_CreateUnitAtMouseL(
   }
 
   RResId lookupId{};
-  gpg::STR_InitFilename(&lookupId.name, blueprintText ? blueprintText : "");
+  scfa::STR_InitFilename(&lookupId.name, blueprintText ? blueprintText : "");
 
   RUnitBlueprint* const blueprint = session->mRules ? session->mRules->GetUnitBlueprint(lookupId) : nullptr;
   if (!blueprint) {
@@ -2371,7 +2371,7 @@ int moho::cfunc_CreateUnitAtMouseL(
   ISTIDriver* const activeDriver = WLD_GetDriver();
   if (activeDriver != nullptr) {
     RResId createId{};
-    gpg::STR_CopyFilename(&createId.name, &blueprint->mBlueprintId);
+    scfa::STR_CopyFilename(&createId.name, &blueprint->mBlueprintId);
     activeDriver->CreateUnit(static_cast<std::uint32_t>(armyIndex), createId, spawnPos, rotation);
   }
 

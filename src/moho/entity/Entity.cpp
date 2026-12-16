@@ -102,21 +102,21 @@ namespace
     // unit whose blueprint named neither "unit" nor its script class exactly
     // "Unit" fell through to "can't tell the type of blueprint id '<x>'. No
     // scripts for you", and then every GetWeaponClass on it returned nil.
-    gpg::RRef blueprintRef{};
+    scfa::RRef blueprintRef{};
     // The RRef builder takes a mutable pointer because an RRef models a mutable
     // reflected reference; nothing here writes through it.
-    blueprintRef = gpg::MakeRRef<moho::REntityBlueprint>(const_cast<moho::REntityBlueprint*>(blueprint));
+    blueprintRef = scfa::MakeRRef<moho::REntityBlueprint>(const_cast<moho::REntityBlueprint*>(blueprint));
 
-    if (gpg::REF_UpcastPtr(blueprintRef, moho::RUnitBlueprint::StaticGetClass()).mObj != nullptr) {
+    if (scfa::REF_UpcastPtr(blueprintRef, moho::RUnitBlueprint::StaticGetClass()).mObj != nullptr) {
       return BlueprintKind::Unit;
     }
 
-    gpg::RType* projectileType = moho::RProjectileBlueprint::sType;
+    scfa::RType* projectileType = moho::RProjectileBlueprint::sType;
     if (!projectileType) {
-      projectileType = gpg::LookupRType(typeid(moho::RProjectileBlueprint));
+      projectileType = scfa::LookupRType(typeid(moho::RProjectileBlueprint));
       moho::RProjectileBlueprint::sType = projectileType;
     }
-    if (gpg::REF_UpcastPtr(blueprintRef, projectileType).mObj != nullptr) {
+    if (scfa::REF_UpcastPtr(blueprintRef, projectileType).mObj != nullptr) {
       return BlueprintKind::Projectile;
     }
 
@@ -125,35 +125,35 @@ namespace
     }
 
     const std::string scriptModule = blueprint->mScriptModule.to_std();
-    if (gpg::STR_ContainsNoCase(scriptModule.c_str(), "projectile")) {
+    if (scfa::STR_ContainsNoCase(scriptModule.c_str(), "projectile")) {
       return BlueprintKind::Projectile;
     }
-    if (gpg::STR_ContainsNoCase(scriptModule.c_str(), "unit")) {
+    if (scfa::STR_ContainsNoCase(scriptModule.c_str(), "unit")) {
       return BlueprintKind::Unit;
     }
-    if (gpg::STR_ContainsNoCase(scriptModule.c_str(), "prop")) {
+    if (scfa::STR_ContainsNoCase(scriptModule.c_str(), "prop")) {
       return BlueprintKind::Prop;
     }
 
     const std::string scriptClass = blueprint->mScriptClass.to_std();
-    if (gpg::STR_EqualsNoCase(scriptClass.c_str(), "Projectile")) {
+    if (scfa::STR_EqualsNoCase(scriptClass.c_str(), "Projectile")) {
       return BlueprintKind::Projectile;
     }
-    if (gpg::STR_EqualsNoCase(scriptClass.c_str(), "Unit")) {
+    if (scfa::STR_EqualsNoCase(scriptClass.c_str(), "Unit")) {
       return BlueprintKind::Unit;
     }
-    if (gpg::STR_EqualsNoCase(scriptClass.c_str(), "Prop")) {
+    if (scfa::STR_EqualsNoCase(scriptClass.c_str(), "Prop")) {
       return BlueprintKind::Prop;
     }
 
     const std::string id = blueprint->mBlueprintId.to_std();
-    if (gpg::STR_ContainsNoCase(id.c_str(), "/projectiles/")) {
+    if (scfa::STR_ContainsNoCase(id.c_str(), "/projectiles/")) {
       return BlueprintKind::Projectile;
     }
-    if (gpg::STR_ContainsNoCase(id.c_str(), "/units/")) {
+    if (scfa::STR_ContainsNoCase(id.c_str(), "/units/")) {
       return BlueprintKind::Unit;
     }
-    if (gpg::STR_ContainsNoCase(id.c_str(), "/props/")) {
+    if (scfa::STR_ContainsNoCase(id.c_str(), "/props/")) {
       return BlueprintKind::Prop;
     }
 
@@ -199,7 +199,7 @@ namespace
       return {};
     }
 
-    gpg::STR_NormalizeFilenameLowerSlash(id);
+    scfa::STR_NormalizeFilenameLowerSlash(id);
 
     std::size_t start = 0;
     if (!id.empty() && id.front() == '/') {
@@ -296,7 +296,7 @@ namespace
     const ScriptFallbackSpec fallback = GetScriptFallbackSpec(kind);
     if (!fallback.module || !fallback.className) {
       const char* id = (blueprint && !blueprint->mBlueprintId.empty()) ? blueprint->mBlueprintId.c_str() : "<unknown>";
-      gpg::Warnf("Can't tell the type of blueprint id '%s'.  No scripts for you -- one year.", id);
+      scfa::Warnf("Can't tell the type of blueprint id '%s'.  No scripts for you -- one year.", id);
       return GetEntityFactory(sim->mLuaState);
     }
 
@@ -360,7 +360,7 @@ namespace
           return factoryObj;
         }
 
-        gpg::Logf(
+        scfa::Logf(
           "Script module '%s' exists but doesn't define '%s'.\nFalling back to '%s' in module '%s'.",
           requestedModule,
           requestedClass,
@@ -368,7 +368,7 @@ namespace
           fallback.module
         );
       } else {
-        gpg::Logf(
+        scfa::Logf(
           "Problems loading module '%s'.  Falling back to '%s' in '%s'.",
           requestedModule,
           fallback.className,
@@ -382,7 +382,7 @@ namespace
     const bool fallbackFileExists = waitHandleSet != nullptr && waitHandleSet->mHandle != nullptr &&
       waitHandleSet->mHandle->GetFileInfo(fallback.module, nullptr);
     if (!fallbackFileExists) {
-      gpg::Logf("Can't find module '%s'.  No scripts for you -- one year.", fallback.module);
+      scfa::Logf("Can't find module '%s'.  No scripts for you -- one year.", fallback.module);
       return defaultFactory;
     }
 
@@ -393,13 +393,13 @@ namespace
         return fallbackFactory;
       }
 
-      gpg::Logf(
+      scfa::Logf(
         "Script module '%s' exists but doesn't define '%s'.\nNo scripts for you -- one year.",
         fallback.module,
         fallback.className
       );
     } else {
-      gpg::Logf("Problems loading module '%s'.  No scripts for you -- one year.", fallback.module);
+      scfa::Logf("Problems loading module '%s'.  No scripts for you -- one year.", fallback.module);
     }
 
     return defaultFactory;
@@ -749,7 +749,7 @@ namespace moho
    * Loads all eight intel payload lanes from archive storage in field order.
    */
   void EntityAttributes::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadUInt(&vision);
@@ -766,7 +766,7 @@ namespace moho
    * Stores all eight intel payload lanes to archive storage in field order.
    */
   void EntityAttributes::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteUInt(vision);
@@ -836,11 +836,11 @@ namespace moho
   /**
    * Returns cached reflection descriptor for Entity.
    */
-  gpg::RType* Entity::GetClass() const
+  scfa::RType* Entity::GetClass() const
   {
-    static gpg::RType* sEntityType = nullptr;
+    static scfa::RType* sEntityType = nullptr;
     if (!sEntityType) {
-      sEntityType = gpg::LookupRType(typeid(Entity));
+      sEntityType = scfa::LookupRType(typeid(Entity));
     }
     return sEntityType;
   }
@@ -854,10 +854,10 @@ namespace moho
    * order, restoring each tracked pointer's OWNED/UNOWNED state.
    */
   void Entity::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (archive == nullptr) {
       return;
     }
@@ -865,24 +865,24 @@ namespace moho
     NoteEntityColdChanged(); // sim_SyncEntityDelta: the loaded record goes out whole first
 #endif
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
     // Through a real block: Entity's flat lanes need not have its spacing (see MemberSerialize).
     SSTIEntityConstantData constantData{};
-    archive->Read(gpg::RTypeOf<SSTIEntityConstantData>(), &constantData, owner);
+    archive->Read(scfa::RTypeOf<SSTIEntityConstantData>(), &constantData, owner);
     id_ = static_cast<EntId>(constantData.mEntityId);
     BluePrint = constantData.mBlueprint;
     mTickCreated = constantData.mTickCreated;
-    archive->Read(gpg::RTypeOf<CScriptObject>(), static_cast<CScriptObject*>(this), owner);
-    archive->Read(gpg::CachedLookup<CTask>(CTask::sType), static_cast<CTask*>(this), owner);
-    archive->Read(gpg::RTypeOf<SSTIEntityVariableData>(), &mVarDat, owner);
+    archive->Read(scfa::RTypeOf<CScriptObject>(), static_cast<CScriptObject*>(this), owner);
+    archive->Read(scfa::CachedLookup<CTask>(CTask::sType), static_cast<CTask*>(this), owner);
+    archive->Read(scfa::RTypeOf<SSTIEntityVariableData>(), &mVarDat, owner);
 
     // Owning army (UNOWNED).
     auto* army = static_cast<SimArmy*>(ArmyRef);
     (void)archive->ReadPointer(&army, &owner);
     ArmyRef = static_cast<CArmyImpl*>(army);
 
-    archive->Read(gpg::RTypeOf<VTransform>(), &mPendingTransform, owner);
+    archive->Read(scfa::RTypeOf<VTransform>(), &mPendingTransform, owner);
 
     (void)archive->ReadPointerOwned(&mPositionHistory, &owner);
 
@@ -894,8 +894,8 @@ namespace moho
 
     (void)archive->ReadPointerOwned(&CollisionExtents, &owner);
 
-    archive->Read(gpg::RTypeOf<fa::vector<Entity*>>(), &mAttachedEntities, owner);
-    archive->Read(gpg::RTypeOf<SEntAttachInfo>(), &mAttachInfo, owner);
+    archive->Read(scfa::RTypeOf<fa::vector<Entity*>>(), &mAttachedEntities, owner);
+    archive->Read(scfa::RTypeOf<SEntAttachInfo>(), &mAttachInfo, owner);
 
     bool queueRelinkBlocked = false;
     bool destroyQueued = false;
@@ -907,11 +907,11 @@ namespace moho
     DestroyQueuedFlag = destroyQueued ? 1u : 0u;
     mOnDestroyDispatched = onDestroyDispatched ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<RResId>(), &mResId, owner);
+    archive->Read(scfa::RTypeOf<RResId>(), &mResId, owner);
 
     (void)archive->ReadPointerOwned(&mIntelManager, &owner);
 
-    gpg::RType* const visibilityType = gpg::RTypeOf<EVisibilityMode>();
+    scfa::RType* const visibilityType = scfa::RTypeOf<EVisibilityMode>();
     archive->Read(visibilityType, &mVizToFocusPlayer, owner);
     archive->Read(visibilityType, &mVizToAllies, owner);
     archive->Read(visibilityType, &mVizToEnemies, owner);
@@ -926,7 +926,7 @@ namespace moho
 
     archive->ReadString(&mUniqueName);
 
-    archive->Read(gpg::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
+    archive->Read(scfa::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
 #if SCFA_ARCH_64BIT
     SetTaskHint(
       kHintShooters | kHintScroller | kHintAttached | kHintChildren
@@ -935,12 +935,12 @@ namespace moho
 
     (void)archive->ReadPointerOwned(&mMotor, &owner);
 
-    archive->Read(gpg::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
+    archive->Read(scfa::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
 
     // Added in our engine implementation (replay keyframes): Entity:GetPosition() returns this one
     // table and updates it in place, so Lua holding it keeps seeing the entity move.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-      archive->Read(gpg::LookupRType(typeid(LuaPlus::LuaObject)), &mLuaPositionCache, owner);
+      archive->Read(scfa::LookupRType(typeid(LuaPlus::LuaObject)), &mLuaPositionCache, owner);
     }
 
     // The grid buckets are not saved; this puts the entity back in them.
@@ -952,93 +952,93 @@ namespace moho
    * preserving each tracked pointer's original OWNED/UNOWNED state: 1.
    */
   void Entity::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
     // Constant-data sub-object (+0x68). The three lanes (id/blueprint/tick) are modeled
     // flat because they are referenced across the engine.
     const SSTIEntityConstantData constantData{static_cast<std::int32_t>(id_), BluePrint, mTickCreated};
-    archive->Write(gpg::RTypeOf<SSTIEntityConstantData>(), &constantData, owner);
+    archive->Write(scfa::RTypeOf<SSTIEntityConstantData>(), &constantData, owner);
 
     // CScriptObject base subobject (+0x00).
-    archive->Write(gpg::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), owner);
+    archive->Write(scfa::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), owner);
 
     // CTask base subobject (+0x34).
-    archive->Write(gpg::CachedLookup<CTask>(CTask::sType), static_cast<const CTask*>(this), owner);
+    archive->Write(scfa::CachedLookup<CTask>(CTask::sType), static_cast<const CTask*>(this), owner);
 
     // Variable-data sub-object (+0x78).
-    archive->Write(gpg::RTypeOf<SSTIEntityVariableData>(), &mVarDat, owner);
+    archive->Write(scfa::RTypeOf<SSTIEntityVariableData>(), &mVarDat, owner);
 
     // Owning army pointer (UNOWNED). CArmyImpl derives from SimArmy.
-    archive->WritePointer<moho::SimArmy>(static_cast<SimArmy*>(ArmyRef), gpg::TrackedPointerState::Unowned, owner);
+    archive->WritePointer<moho::SimArmy>(static_cast<SimArmy*>(ArmyRef), scfa::TrackedPointerState::Unowned, owner);
 
     // Pending world transform (+0x150), logically a VTransform payload.
-    archive->Write(gpg::RTypeOf<VTransform>(), &mPendingTransform, owner);
+    archive->Write(scfa::RTypeOf<VTransform>(), &mPendingTransform, owner);
 
     // Position-history pointer (OWNED).
-    archive->WritePointer<moho::PositionHistory>(mPositionHistory, gpg::TrackedPointerState::Owned, owner);
+    archive->WritePointer<moho::PositionHistory>(mPositionHistory, scfa::TrackedPointerState::Owned, owner);
 
     archive->WriteFloat(mPendingVelocityScale);
     archive->WriteInt(static_cast<int>(mLastTickProcessed));
 
     // Collision-primitive pointer (OWNED).
-    archive->WritePointer<moho::CColPrimitiveBase>(CollisionExtents, gpg::TrackedPointerState::Owned, owner);
+    archive->WritePointer<moho::CColPrimitiveBase>(CollisionExtents, scfa::TrackedPointerState::Owned, owner);
 
     // Attached-entity vector (+0x17C).
-    archive->Write(gpg::RTypeOf<fa::vector<Entity*>>(), &mAttachedEntities, owner);
+    archive->Write(scfa::RTypeOf<fa::vector<Entity*>>(), &mAttachedEntities, owner);
 
     // Attach-info payload (+0x18C).
-    archive->Write(gpg::RTypeOf<SEntAttachInfo>(), &mAttachInfo, owner);
+    archive->Write(scfa::RTypeOf<SEntAttachInfo>(), &mAttachInfo, owner);
 
     archive->WriteBool(mQueueRelinkBlocked != 0u);
     archive->WriteBool(DestroyQueuedFlag != 0u);
     archive->WriteBool(mOnDestroyDispatched != 0u);
 
     // Resource id (+0x1BC).
-    archive->Write(gpg::RTypeOf<RResId>(), &mResId, owner);
+    archive->Write(scfa::RTypeOf<RResId>(), &mResId, owner);
 
     // Intel-manager pointer (OWNED).
-    archive->WritePointer<moho::CIntel>(mIntelManager, gpg::TrackedPointerState::Owned, owner);
+    archive->WritePointer<moho::CIntel>(mIntelManager, scfa::TrackedPointerState::Owned, owner);
 
     // Four visibility-mode lanes (+0x1DC..+0x1E8).
-    gpg::RType* const visibilityType = gpg::RTypeOf<EVisibilityMode>();
+    scfa::RType* const visibilityType = scfa::RTypeOf<EVisibilityMode>();
     archive->Write(visibilityType, &mVizToFocusPlayer, owner);
     archive->Write(visibilityType, &mVizToAllies, owner);
     archive->Write(visibilityType, &mVizToEnemies, owner);
     archive->Write(visibilityType, &mVizToNeutrals, owner);
 
     // Texture-scroller pointer (OWNED).
-    archive->WritePointer<moho::CTextureScroller>(mScroller, gpg::TrackedPointerState::Owned, owner);
+    archive->WritePointer<moho::CTextureScroller>(mScroller, scfa::TrackedPointerState::Owned, owner);
 
     // Physics-body pointer (OWNED).
-    archive->WritePointer<moho::SPhysBody>(mPhysBody, gpg::TrackedPointerState::Owned, owner);
+    archive->WritePointer<moho::SPhysBody>(mPhysBody, scfa::TrackedPointerState::Owned, owner);
 
     archive->WriteBool(RealtimeStatsEnabled != 0u);
     archive->WriteString(const_cast<fa::string*>(&mUniqueName));
 
     // Shooter set (+0x218): EntitySetBase IS-A EntitySetTemplate<Entity>.
-    archive->Write(gpg::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
+    archive->Write(scfa::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
 
     // Motor pointer (OWNED).
-    archive->WritePointer<moho::Motor>(mMotor, gpg::TrackedPointerState::Owned, owner);
+    archive->WritePointer<moho::Motor>(mMotor, scfa::TrackedPointerState::Owned, owner);
 
     // Collision AABB (+0x240): min/max modeled split, first field is min.
-    archive->Write(gpg::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
+    archive->Write(scfa::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
 
     // Added in our engine implementation (replay keyframes): see
     // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-      archive->Write(gpg::LookupRType(typeid(LuaPlus::LuaObject)), &mLuaPositionCache, owner);
+      archive->Write(scfa::LookupRType(typeid(LuaPlus::LuaObject)), &mLuaPositionCache, owner);
     }
   }
   namespace
   {
-    gpg::RType* PreregisterEntityPointerType()
+    scfa::RType* PreregisterEntityPointerType()
     {
-      static gpg::RPointerType<moho::Entity> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::Entity*), &sDescriptor);
+      static scfa::RPointerType<moho::Entity> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::Entity*), &sDescriptor);
       return &sDescriptor;
     }
   } // namespace
@@ -1047,13 +1047,13 @@ namespace moho
    * On first call, pre-registers the static `RPointerType<Entity>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(Entity*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* Entity::GetPointerType()
+  scfa::RType* Entity::GetPointerType()
   {
     static const bool sOnceInit = (PreregisterEntityPointerType(), true);
     (void)sOnceInit;
 
     if (!sPointerType) {
-      sPointerType = gpg::LookupRType(typeid(Entity*));
+      sPointerType = scfa::LookupRType(typeid(Entity*));
     }
     return sPointerType;
   }
@@ -1061,22 +1061,22 @@ namespace moho
   /**
    * Packs {this, GetClass()} as a reflection reference handle.
    */
-  gpg::RRef Entity::GetDerivedObjectRef()
+  scfa::RRef Entity::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
    * Saves construct payload (`Sim*`) as an unowned tracked-pointer lane.
    */
   void Entity::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(SimulationRef, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(SimulationRef, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     result.SetUnowned(0u);
   }
 
@@ -1085,16 +1085,16 @@ namespace moho
    * default entity collision-bucket flags (`0x800`).
    */
   void Entity::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new Entity(sim, 0x800u)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new Entity(sim, 0x800u)), 0u);
   }
 
   /**
@@ -1443,10 +1443,10 @@ namespace moho
       const char* const blueprintId = BluePrint->mBlueprintId.c_str();
       mUniqueName.assign(blueprintId, std::strlen(blueprintId));
       if (!BluePrint->mDescription.empty()) {
-        mUniqueName += gpg::STR_Printf("(%s)", BluePrint->mDescription.c_str());
+        mUniqueName += scfa::STR_Printf("(%s)", BluePrint->mDescription.c_str());
       }
       mUniqueName +=
-        gpg::STR_Printf("-%d", static_cast<int>(static_cast<std::uint16_t>(static_cast<std::uint32_t>(entityId))));
+        scfa::STR_Printf("-%d", static_cast<int>(static_cast<std::uint16_t>(static_cast<std::uint32_t>(entityId))));
     } else {
       mUniqueName.assign("", 0);
     }
@@ -1511,7 +1511,7 @@ namespace moho
    */
   fa::string Entity::GetErrorDescription()
   {
-    return gpg::STR_Printf("Entity %s at %p", GetBlueprintId(), static_cast<const void*>(this));
+    return scfa::STR_Printf("Entity %s at %p", GetBlueprintId(), static_cast<const void*>(this));
   }
 
   Unit* Entity::IsUnit()
@@ -1710,11 +1710,11 @@ namespace moho
         return;
       }
 
-      gpg::Warnf("Failed to load ExplicitPlaceholder %s", explicitPlaceholder->mBlueprintId.raw_data_unsafe());
+      scfa::Warnf("Failed to load ExplicitPlaceholder %s", explicitPlaceholder->mBlueprintId.raw_data_unsafe());
       return;
     }
 
-    gpg::Warnf("Failed to load mesh for blueprint %s", meshResId.name.raw_data_unsafe());
+    scfa::Warnf("Failed to load mesh for blueprint %s", meshResId.name.raw_data_unsafe());
   }
 
   /**
@@ -2551,7 +2551,7 @@ namespace moho
    */
   void Entity::Kill(
     Entity*,
-    gpg::StrArg,
+    scfa::StrArg,
     float
   )
   {
@@ -3142,7 +3142,7 @@ namespace moho
         viz = mVizToEnemies;
         break;
       default:
-        gpg::HandleAssertFailure(
+        scfa::HandleAssertFailure(
           "Reached the supposably unreachable.", 354, "c:\\work\\rts\\main\\code\\src\\sim\\Entity.cpp"
         );
         viz = mVizToEnemies;
@@ -3447,8 +3447,8 @@ namespace moho
    * Computes the axis-aligned integer grid rectangle that a footprint of dimensions `sizeX × sizeZ` occupies when
    * centered at world coordinates `centerXZ`. The corners are rounded to nearest by `fistp`, then narrowed to `int16`.
    */
-  gpg::Rect2i* COORDS_ToGridRect(
-    gpg::Rect2i* const result,
+  scfa::Rect2i* COORDS_ToGridRect(
+    scfa::Rect2i* const result,
     const SCoordsVec2& centerXZ,
     const int sizeX,
     const int sizeZ
@@ -3469,8 +3469,8 @@ namespace moho
    * Footprint-typed overload of `COORDS_ToGridRect`: delegates to the raw
    * integer-dimensions overload using the footprint's `mSizeX`/`mSizeZ`.
    */
-  gpg::Rect2i* COORDS_ToGridRect(
-    gpg::Rect2i* const result,
+  scfa::Rect2i* COORDS_ToGridRect(
+    scfa::Rect2i* const result,
     const SCoordsVec2& centerXZ,
     const SFootprint& footprint
   )
@@ -3617,8 +3617,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterEntityPointerType_26ac7a,
   moho::PreregisterEntityPointerType
 )
@@ -3697,7 +3697,7 @@ namespace
 } // namespace
 namespace moho
 {
-  struct EntitySerializer : gpg::SerSaveLoadHelper<Entity>
+  struct EntitySerializer : scfa::SerSaveLoadHelper<Entity>
   {};
 } // namespace moho
 

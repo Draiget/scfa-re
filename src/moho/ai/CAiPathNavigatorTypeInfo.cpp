@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/misc/Listener.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -32,13 +32,13 @@ namespace
   /**
    * Builds a reflected `RRef` for one `CAiPathNavigator` into caller storage.
    */
-  gpg::RRef* PopulateCAiPathNavigatorRef(
-    gpg::RRef* const out,
+  scfa::RRef* PopulateCAiPathNavigatorRef(
+    scfa::RRef* const out,
     CAiPathNavigator* const value
   )
   {
-    gpg::RRef temp{};
-    temp = gpg::MakeRRef<moho::CAiPathNavigator>(value);
+    scfa::RRef temp{};
+    temp = scfa::MakeRRef<moho::CAiPathNavigator>(value);
     *out = temp;
     return out;
   }
@@ -55,9 +55,9 @@ namespace
  * Preregisters `CAiPathNavigator` RTTI for this type-info helper.
  */
 CAiPathNavigatorTypeInfo::CAiPathNavigatorTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CAiPathNavigator), this);
+  scfa::PreRegisterRType(typeid(CAiPathNavigator), this);
 }
 
 CAiPathNavigatorTypeInfo::~CAiPathNavigatorTypeInfo() = default;
@@ -71,27 +71,27 @@ void CAiPathNavigatorTypeInfo::Init()
 {
   size_ = sizeof(CAiPathNavigator);
   BindCAiPathNavigatorTypeInfoCallbacks(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_Listener_NavPath(this);
   Version(1);
   Finish();
 }
 
 void __stdcall CAiPathNavigatorTypeInfo::AddBase_Listener_NavPath(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddReflectedBase<moho::Listener<const moho::SNavPath&>>(typeInfo);
+  scfa::AddReflectedBase<moho::Listener<const moho::SNavPath&>>(typeInfo);
 }
 
 /**
  * Allocates one detached `CAiPathNavigator` and returns a typed reflection
  * reference for it.
  */
-gpg::RRef CAiPathNavigatorTypeInfo::NewRef()
+scfa::RRef CAiPathNavigatorTypeInfo::NewRef()
 {
   auto* const navigator = new (std::nothrow) CAiPathNavigator();
-  gpg::RRef out{};
+  scfa::RRef out{};
   PopulateCAiPathNavigatorRef(&out, navigator);
   return out;
 }
@@ -100,13 +100,13 @@ gpg::RRef CAiPathNavigatorTypeInfo::NewRef()
  * Constructs one detached `CAiPathNavigator` in caller-provided storage and
  * returns a typed reflection reference for it.
  */
-gpg::RRef CAiPathNavigatorTypeInfo::CtrRef(
+scfa::RRef CAiPathNavigatorTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
-  auto* const navigator = gpg::ConstructInStorage<CAiPathNavigator>(objectStorage);
+  auto* const navigator = scfa::ConstructInStorage<CAiPathNavigator>(objectStorage);
 
-  gpg::RRef out{};
+  scfa::RRef out{};
   PopulateCAiPathNavigatorRef(&out, navigator);
   return out;
 }
@@ -115,7 +115,7 @@ void CAiPathNavigatorTypeInfo::Delete(
   void* const objectStorage
 )
 {
-  GPG_NONVIRTUAL_DESTROY(delete static_cast<CAiPathNavigator*>(objectStorage));
+  SCFA_NONVIRTUAL_DESTROY(delete static_cast<CAiPathNavigator*>(objectStorage));
 }
 
 void CAiPathNavigatorTypeInfo::Destruct(
@@ -148,8 +148,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiPathNavigatorTypeInfo_7e1f6e,
   moho::register_CAiPathNavigatorTypeInfo
 )

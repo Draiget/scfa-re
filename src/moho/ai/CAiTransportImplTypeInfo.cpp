@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiTransportImpl.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -25,10 +25,10 @@ namespace
    * `IAiTransport::sType` on first lookup.
    */
   void AddBaseIAiTransportToCAiTransportImplTypeInfo(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<IAiTransport>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<IAiTransport>(typeInfo);
   }
 } // namespace
 
@@ -37,9 +37,9 @@ namespace
  * helper.
  */
 CAiTransportImplTypeInfo::CAiTransportImplTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CAiTransportImpl), this);
+  scfa::PreRegisterRType(typeid(CAiTransportImpl), this);
 }
 
 CAiTransportImplTypeInfo::~CAiTransportImplTypeInfo() = default;
@@ -52,7 +52,7 @@ const char* CAiTransportImplTypeInfo::GetName() const
 void CAiTransportImplTypeInfo::Init()
 {
   size_ = sizeof(CAiTransportImpl);
-  gpg::RType::Init();
+  scfa::RType::Init();
 
   AddBaseIAiTransportToCAiTransportImplTypeInfo(this);
 
@@ -69,8 +69,8 @@ void moho::register_CAiTransportImplTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiTransportImplTypeInfo_aad447,
   moho::register_CAiTransportImplTypeInfo
 )

@@ -5,8 +5,8 @@
 
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/containers/TDatList.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -88,7 +88,7 @@ namespace moho
     bool mSuccess{false};                                // +0x00
     std::uint8_t mPad01[3]{};                            // +0x01
     std::uint32_t mReserved04{0};                        // +0x04
-    gpg::fastvector_n<SFormationScriptSlot, 20> mObjs{}; // +0x08
+    scfa::fastvector_n<SFormationScriptSlot, 20> mObjs{}; // +0x08
 
     SFormationScriptResult() = default;
     SFormationScriptResult(const SFormationScriptResult&) = default;
@@ -126,7 +126,7 @@ namespace moho
    * Loads `/lua/formations.lua`, resolves a formation bucket table, and returns
    * the zero-based index for one script name (`-1` when missing).
    */
-  int FORMATION_GetScriptIndex(LuaPlus::LuaState* state, gpg::StrArg scriptName, EFormationType formationType);
+  int FORMATION_GetScriptIndex(LuaPlus::LuaState* state, scfa::StrArg scriptName, EFormationType formationType);
 
   /**
    * Calls `/lua/formations.lua`::`PickBestTravelFormationIndex(formationTypeName, dist)` and returns the chosen
@@ -147,7 +147,7 @@ namespace moho
   [[nodiscard]] SFormationScriptResult FORMATION_RunScript(
     LuaPlus::LuaState* state,
     RRuleGameRules* gameRules,
-    gpg::StrArg scriptName,
+    scfa::StrArg scriptName,
     const LuaPlus::LuaObject& unitTable
   );
 
@@ -174,7 +174,7 @@ namespace moho
      * Resolves a formation script name into its zero-based index within the bucket derived from the passed unit set. As
      * with GetScriptName, the second parameter is the unit set, which the PDB mislabels as `EFormationType`.
      */
-    virtual int GetScriptIndex(gpg::StrArg scriptName, const EntitySetTemplate<Unit>* unitSet) = 0;
+    virtual int GetScriptIndex(scfa::StrArg scriptName, const EntitySetTemplate<Unit>* unitSet) = 0;
 
     /**
      * Removes one formation-instance pointer from the DB storage.

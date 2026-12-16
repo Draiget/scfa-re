@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SPropPriorityInfoTypeInfo : public gpg::RType
+  class SPropPriorityInfoTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -24,7 +24,7 @@ namespace moho
     void Init() override;
   };
 
-  class PropTypeInfo : public gpg::RType
+  class PropTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -43,7 +43,7 @@ namespace moho
     /**
      * Adds `Entity` as the reflected base type at offset 0.
      */
-    static void AddBase_Entity(gpg::RType* typeInfo);
+    static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SPropPriorityInfoTypeInfo) == 0x64, "SPropPriorityInfoTypeInfo size must be 0x64");

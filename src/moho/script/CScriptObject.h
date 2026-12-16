@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 #include "platform/FieldOrder.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "lua/LuaObject.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/InstanceCounter.h"
@@ -28,9 +28,9 @@ namespace moho
   class UnitWeapon;
 
   class MOHO_EMPTY_BASES CScriptObject :
-    public gpg::RObject,
+    public scfa::RObject,
     public WeakObject,
-    public gpg::NonCopyable,
+    public scfa::NonCopyable,
     public InstanceCounter<CScriptObject>
   {
     // Legacy MSVC8 ABI places empty-base storage ahead of first data member.
@@ -57,16 +57,16 @@ namespace moho
     );
 
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
     [[nodiscard]]
-    virtual gpg::RType* GetClass() const = 0;
+    virtual scfa::RType* GetClass() const = 0;
 
-    virtual gpg::RRef GetDerivedObjectRef() = 0;
+    virtual scfa::RRef GetDerivedObjectRef() = 0;
 
     virtual ~CScriptObject();
 
@@ -93,7 +93,7 @@ namespace moho
 
     bool RunScriptMultiRet(
       const char* funcName,
-      gpg::core::FastVector<LuaPlus::LuaObject>& out,
+      scfa::core::FastVector<LuaPlus::LuaObject>& out,
       LuaPlus::LuaObject arg1,
       LuaPlus::LuaObject arg2,
       LuaPlus::LuaObject arg3,
@@ -110,17 +110,17 @@ namespace moho
     /**
      * Lazily resolves and caches reflected pointer type descriptor for `CScriptObject*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Loads `cObject` and `mLuaObj` lanes from archive using LuaObject reflected type.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `cObject` and `mLuaObj` lanes into archive using LuaObject reflected type.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * @param callback

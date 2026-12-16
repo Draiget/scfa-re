@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DDevice.h"
 #include "platform/EnvNames.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <Windows.h>
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
@@ -19,25 +19,25 @@
 #include <cstring>
 #include <iterator>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/CursorContext.hpp"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/DrawStatistics.h"
-#include "gpg/gal/RenderProfiler.h"
-#include "gpg/gal/Error.hpp"
-#include "gpg/gal/Head.hpp"
-#include "gpg/gal/OutputContext.hpp"
-#include "gpg/gal/RenderTargetContext.hpp"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/CursorContext.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/DrawStatistics.h"
+#include "scfa/gal/RenderProfiler.h"
+#include "scfa/gal/Error.hpp"
+#include "scfa/gal/Head.hpp"
+#include "scfa/gal/OutputContext.hpp"
+#include "scfa/gal/RenderTargetContext.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
 #include "moho/resource/ResourceManager.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -237,7 +237,7 @@ namespace
   {
   public:
     void AddFrame(
-      const gpg::gal::DrawStatistics& frame
+      const scfa::gal::DrawStatistics& frame
     )
     {
       if (mInterval < 0) {
@@ -261,7 +261,7 @@ namespace
       }
 
       const double frames = static_cast<double>(mFrames);
-      gpg::Logf(
+      scfa::Logf(
         "Draw stats over %d frames: %.1f draw calls, %.0f primitives, %.0f vertices, %.1f state changes, %.1f KB "
         "uploaded per frame",
         mFrames,
@@ -274,7 +274,7 @@ namespace
       // Wall time per frame, and the part not spent waiting in Present
       // (vsync), which is what a renderer change moves.
       const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - mStart).count();
-      gpg::Logf(
+      scfa::Logf(
         "Frame time over %d frames: %.2f ms/frame (%.1f fps), %.2f ms/frame outside Present",
         mFrames,
         1000.0 * seconds / frames,
@@ -305,7 +305,7 @@ namespace
         const moho::StatItem* const item = stats->GetItem(path, false);
         return item != nullptr ? static_cast<int>(item->mPrimaryValueBits) : -1;
       };
-      gpg::Logf(
+      scfa::Logf(
         "Entity counts: ids %d (unit %d, projectile %d, prop %d, blip %d, shield %d, other %d); "
         "live Entity %d, Unit %d, Projectile %d, Prop %d, ReconBlip %d",
         value("EntityCount"),
@@ -384,7 +384,7 @@ namespace moho
    * re-emits init callbacks/events.
    */
   bool CD3DDevice::InitContext(
-    gpg::gal::DeviceContext* const context
+    scfa::gal::DeviceContext* const context
   )
   {
     if (context == nullptr) {
@@ -394,7 +394,7 @@ namespace moho
     try {
       mInitialized = 0;
 
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       const int headCount = context->GetHeadCount();
       const std::size_t lockHeadCount = std::min(static_cast<std::size_t>(headCount), std::size(mRenderTargetLocks));
 
@@ -424,7 +424,7 @@ namespace moho
         }
 
         // Slot 7, then a copy of the head's output context.
-        const gpg::gal::OutputContext outputContext =
+        const scfa::gal::OutputContext outputContext =
           *device->GetHeadOutputContext(static_cast<unsigned int>(headIndex));
 
         mRenderTargetLocks[headIndex].reset(new moho::CD3DRenderTarget(this, outputContext.surface));
@@ -441,7 +441,7 @@ namespace moho
       BroadcastEvent(deviceInitEvent);
 
       for (int headIndex = 1; headIndex < headCount; ++headIndex) {
-        const gpg::gal::Head& head = context->GetHead(static_cast<unsigned int>(headIndex));
+        const scfa::gal::Head& head = context->GetHead(static_cast<unsigned int>(headIndex));
         ::ShowWindow(static_cast<HWND>(head.mWindow), SW_SHOWNORMAL);
       }
 
@@ -450,8 +450,8 @@ namespace moho
       }
 
       mInitialized = 1;
-    } catch (const gpg::gal::Error& error) {
-      gpg::Warnf("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Warnf("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return mInitialized != 0;
   }
@@ -475,10 +475,10 @@ namespace moho
       ResetResourcesForContextTransition(mResources, true);
       mResources.ClearCachedVertexFormats();
 
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       int headCount = 0;
       if (device != nullptr) {
-        if (gpg::gal::DeviceContext* const context = device->GetDeviceContext(); context != nullptr) {
+        if (scfa::gal::DeviceContext* const context = device->GetDeviceContext(); context != nullptr) {
           headCount = context->GetHeadCount();
         }
       }
@@ -489,13 +489,13 @@ namespace moho
       }
 
       // copy-assigned over the device's.
-      mCursorContext = gpg::gal::CursorContext();
+      mCursorContext = scfa::gal::CursorContext();
 
       if (device != nullptr) {
-        gpg::gal::Device::DestroyInstance();
+        scfa::gal::Device::DestroyInstance();
       }
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
   }
 
@@ -527,12 +527,12 @@ namespace moho
   /**
    * Returns the active gal device, or null before one exists.
    */
-  gpg::gal::Device* CD3DDevice::GetGalDevice()
+  scfa::gal::Device* CD3DDevice::GetGalDevice()
   {
-    if (!gpg::gal::Device::IsReady()) {
+    if (!scfa::gal::Device::IsReady()) {
       return nullptr;
     }
-    return gpg::gal::Device::GetInstance();
+    return scfa::gal::Device::GetInstance();
   }
 
   /**
@@ -545,12 +545,12 @@ namespace moho
   {
     mViewport = viewport;
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return;
     }
 
-    gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+    scfa::gal::DeviceContext* const context = device->GetDeviceContext();
     if (context == nullptr) {
       return;
     }
@@ -568,7 +568,7 @@ namespace moho
     bool supportsAdvancedFidelity = true;
     if (headCount > 0) {
       for (int headIndex = 0; headIndex < headCount; ++headIndex) {
-        const gpg::gal::Head& head = context->GetHead(static_cast<unsigned int>(headIndex));
+        const scfa::gal::Head& head = context->GetHead(static_cast<unsigned int>(headIndex));
         supportsAdvancedShadowFidelity = supportsAdvancedShadowFidelity && head.HasCapability1(kShadowFidelityFormat);
         supportsAdvancedFidelity = supportsAdvancedFidelity && head.HasCapability2(kAdvancedFidelityFormat);
       }
@@ -587,7 +587,8 @@ namespace moho
     for (std::size_t headIndex = 0U; headIndex < lockHeadCount; ++headIndex) {
       ReleaseHeadWriterLocks(headIndex);
 
-      const gpg::gal::OutputContext outputContext = *device->GetHeadOutputContext(static_cast<unsigned int>(headIndex));
+      const scfa::gal::OutputContext outputContext =
+        *device->GetHeadOutputContext(static_cast<unsigned int>(headIndex));
 
       mRenderTargetLocks[headIndex].reset(new moho::CD3DRenderTarget(this, outputContext.surface));
       mDepthStencilLocks[headIndex].reset(new moho::CD3DDepthStencil(this, outputContext.depthStencil));
@@ -640,7 +641,7 @@ namespace moho
     if (WRenViewport* const viewport = GetViewport(); viewport != nullptr) {
       // A hidden window gets no WM_PAINT, so it draws nothing here either.
       const HWND window = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(viewport->GetHandle()));
-      if (ren_DirectPaint && gpg::gal::Device::IsReady() && ::IsWindowVisible(window) != FALSE) {
+      if (ren_DirectPaint && scfa::gal::Device::IsReady() && ::IsWindowVisible(window) != FALSE) {
         sDirectPaintPending = true;
         return true;
       }
@@ -672,8 +673,8 @@ namespace moho
    */
   void CD3DDevice::Init()
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-    gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    scfa::gal::DeviceContext* const context = device->GetDeviceContext();
     (void)InitContext(context);
   }
 
@@ -686,12 +687,12 @@ namespace moho
     const unsigned int headIndex
   )
   {
-    if (!gpg::gal::Device::IsReady()) {
+    if (!scfa::gal::Device::IsReady()) {
       return 0;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-    gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    scfa::gal::DeviceContext* const context = device->GetDeviceContext();
     return static_cast<int>(context->GetHead(headIndex).mWidth);
   }
 
@@ -704,12 +705,12 @@ namespace moho
     const unsigned int headIndex
   )
   {
-    if (!gpg::gal::Device::IsReady()) {
+    if (!scfa::gal::Device::IsReady()) {
       return 0;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-    gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    scfa::gal::DeviceContext* const context = device->GetDeviceContext();
     return static_cast<int>(context->GetHead(headIndex).mHeight);
   }
 
@@ -719,8 +720,8 @@ namespace moho
    */
   void D3D_InitCursor()
   {
-    if (gpg::gal::Device::IsReady()) {
-      gpg::gal::Device::GetInstance()->InitCursor();
+    if (scfa::gal::Device::IsReady()) {
+      scfa::gal::Device::GetInstance()->InitCursor();
     }
   }
 
@@ -761,7 +762,7 @@ namespace moho
     float* const outMaxZ
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     D3DVIEWPORT9 viewport{};
     viewport.MaxZ = 1.0f;
@@ -785,7 +786,7 @@ namespace moho
     const float maxZ
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     D3DVIEWPORT9 viewport{};
     viewport.X = static_cast<DWORD>(pos->x);
@@ -826,7 +827,8 @@ namespace moho
       }
 
       if (
-        gpg::gal::Device* const device = gpg::gal::Device::GetInstance(); device != nullptr && outSheet.get() != nullptr
+        scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+        device != nullptr && outSheet.get() != nullptr
       ) {
         ID3DTextureSheet::TextureHandle destinationTexture{};
         outSheet->GetTexture(destinationTexture);
@@ -857,20 +859,20 @@ namespace moho
     try {
       ID3DTextureSheet::TextureHandle probe{};
       if (
-        !gpg::gal::Device::IsReady() || cursorTexture.get() == nullptr ||
+        !scfa::gal::Device::IsReady() || cursorTexture.get() == nullptr ||
         cursorTexture->GetTexture(probe).get() == nullptr
       ) {
         return false;
       }
 
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       mCursorContext.hotspotX_ = hotspotX;
       mCursorContext.hotspotY_ = hotspotY;
       ID3DTextureSheet::TextureHandle cursorPixels{};
       mCursorContext.texture_ = cursorTexture->GetTexture(cursorPixels);
       device->SetCursor(&mCursorContext);
       isSet = true;
-    } catch (const gpg::gal::Error&) {}
+    } catch (const scfa::gal::Error&) {}
 
     return isSet;
   }
@@ -884,9 +886,9 @@ namespace moho
     const bool show
   )
   {
-    int result = gpg::gal::Device::IsReady() ? 1 : 0;
+    int result = scfa::gal::Device::IsReady() ? 1 : 0;
     if (result != 0) {
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       result = device->ShowCursor(show);
       mShowingCursor = show ? 1u : 0u;
     }
@@ -1021,14 +1023,14 @@ namespace moho
       return;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     ID3DRenderTarget::SurfaceHandle renderSurface{};
     renderTarget->GetSurface(renderSurface);
     ID3DDepthStencil::SurfaceHandle depthSurface{};
     depthStencil->GetSurface(depthSurface);
 
-    const gpg::gal::OutputContext outputContext(renderSurface, depthSurface);
+    const scfa::gal::OutputContext outputContext(renderSurface, depthSurface);
     device->ClearTarget(&outputContext);
     (void)device->BeginScene();
     device->Clear(clear, clear, clear, static_cast<std::uint32_t>(color), zValue, stencil);
@@ -1044,7 +1046,7 @@ namespace moho
       return;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     (void)device->BeginScene();
     mSceneStarted = 1;
   }
@@ -1058,7 +1060,7 @@ namespace moho
       return;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     device->EndScene();
     mSceneStarted = 0;
   }
@@ -1098,14 +1100,14 @@ namespace moho
   )
   {
     MSDF_FlushPendingText();
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     ID3DRenderTarget::SurfaceHandle renderSurface{};
     renderTarget->GetSurface(renderSurface);
     ID3DDepthStencil::SurfaceHandle depthSurface{};
     depthStencil->GetSurface(depthSurface);
 
-    const gpg::gal::OutputContext outputContext(renderSurface, depthSurface);
+    const scfa::gal::OutputContext outputContext(renderSurface, depthSurface);
     device->ClearTarget(&outputContext);
     device->Clear(clear, clear, clear, static_cast<std::uint32_t>(color), zValue, stencil);
   }
@@ -1135,14 +1137,14 @@ namespace moho
    */
   void CD3DDevice::PublishDrawStatistics()
   {
-    const gpg::gal::DrawStatistics submitted = gpg::gal::TakeDrawStatistics();
+    const scfa::gal::DrawStatistics submitted = scfa::gal::TakeDrawStatistics();
     (void)AddToStatCounter(
       EnsureEngineIntStat(sEngineStatRenderDrawPrimCalls, "Render_DrawPrimCalls"), submitted.drawCalls
     );
     (void)AddPrimStats(submitted.primitives, false);
     (void)AddVertexStats(submitted.vertices, false);
     sDrawStatisticsLog.AddFrame(submitted);
-    gpg::gal::RenderProfiler::Get().EndFrame(submitted);
+    scfa::gal::RenderProfiler::Get().EndFrame(submitted);
     REN_LogRuntimeInfoOnce(); // FAF: the `ren_Info` block, once the first frame is out
   }
 
@@ -1215,20 +1217,20 @@ namespace moho
     const int sampleCount
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return;
     }
 
-    gpg::gal::DeviceContext* const activeContext = device->GetDeviceContext();
+    scfa::gal::DeviceContext* const activeContext = device->GetDeviceContext();
     if (activeContext == nullptr) {
       return;
     }
 
-    gpg::gal::DeviceContext context = *activeContext;
+    scfa::gal::DeviceContext context = *activeContext;
     const int headCount = context.GetHeadCount();
     for (int headIndex = 0; headIndex < headCount; ++headIndex) {
-      gpg::gal::Head& head = context.GetHead(static_cast<std::uint32_t>(headIndex));
+      scfa::gal::Head& head = context.GetHead(static_cast<std::uint32_t>(headIndex));
       head.antialiasingHigh = static_cast<std::uint32_t>(sampleCount >> 5);
       head.antialiasingLow = static_cast<std::uint32_t>(sampleCount & 0x1F);
     }
@@ -1247,12 +1249,12 @@ namespace moho
   )
   {
     MSDF_FlushPendingText();
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
       vertexSheet->Func9();
       indexSheet->SetBufferIndices();
 
-      gpg::gal::EffectTechnique* const technique = GetCurEffect()->mCurrentTechnique.get();
+      scfa::gal::EffectTechnique* const technique = GetCurEffect()->mCurrentTechnique.get();
       const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
       for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
         technique->BeginPass(static_cast<int>(passIndex));
@@ -1260,30 +1262,30 @@ namespace moho
         try {
           // The five-argument constructor, so the sheet's vertex count is the
           // vertex count and the index sheet's size the index count.
-          gpg::gal::DrawIndexedContext drawContext(
-            static_cast<gpg::gal::DrawContext::TOPOLOGY>(*primitiveType),
+          scfa::gal::DrawIndexedContext drawContext(
+            static_cast<scfa::gal::DrawContext::TOPOLOGY>(*primitiveType),
             static_cast<std::uint32_t>(vertexSheet->Func5()),
             indexSheet->GetSize(),
             0U,
             0U
           );
           (void)device->DrawIndexedPrimitive(&drawContext);
-        } catch (const gpg::gal::Error& error) {
-          gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+        } catch (const scfa::gal::Error& error) {
+          scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
         }
 
         technique->EndPass();
       }
       technique->EndTechnique();
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }
 
   /**
    * Binds one vertex-sheet view, iterates active effect passes, and submits one non-indexed primitive draw per pass.
-   * Two nested `catch (const gpg::gal::Error&)` blocks (FuncInfo 0x00F189C8).
+   * Two nested `catch (const scfa::gal::Error&)` blocks (FuncInfo 0x00F189C8).
    */
   bool CD3DDevice::DrawPrimitiveList(
     const SD3DVertexRange* const vertexSheetView,
@@ -1291,39 +1293,39 @@ namespace moho
   )
   {
     MSDF_FlushPendingText();
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
       vertexSheetView->sheet->Func9();
 
-      gpg::gal::EffectTechnique* const technique = GetCurEffect()->mCurrentTechnique.get();
+      scfa::gal::EffectTechnique* const technique = GetCurEffect()->mCurrentTechnique.get();
       const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
       for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
         technique->BeginPass(static_cast<int>(passIndex));
 
         try {
           // The first vertex is the view's base vertex (+0x04), not its start.
-          gpg::gal::DrawContext drawContext(
-            static_cast<gpg::gal::DrawContext::TOPOLOGY>(*primitiveType),
+          scfa::gal::DrawContext drawContext(
+            static_cast<scfa::gal::DrawContext::TOPOLOGY>(*primitiveType),
             static_cast<std::uint32_t>((vertexSheetView->endVertex - vertexSheetView->startVertex) + 1),
             static_cast<std::uint32_t>(vertexSheetView->baseVertex)
           );
           (void)device->DrawPrimitive(&drawContext);
-        } catch (const gpg::gal::Error& error) {
-          gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+        } catch (const scfa::gal::Error& error) {
+          scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
         }
 
         technique->EndPass();
       }
       technique->EndTechnique();
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }
 
   /**
    * Binds vertex/index views, iterates active effect passes, and submits one indexed primitive draw per pass. Two
-   * nested `catch (const gpg::gal::Error&)` blocks (FuncInfo 0x00F18934).
+   * nested `catch (const scfa::gal::Error&)` blocks (FuncInfo 0x00F18934).
    */
   bool CD3DDevice::DrawTriangleList(
     const SD3DVertexRange* const vertexSheetView,
@@ -1337,19 +1339,19 @@ namespace moho
       return true;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
       vertexSheetView->sheet->Func9();
       indexSheetView->sheet->SetBufferIndices();
 
-      gpg::gal::EffectTechnique* const technique = GetCurEffect()->mCurrentTechnique.get();
+      scfa::gal::EffectTechnique* const technique = GetCurEffect()->mCurrentTechnique.get();
       const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
       for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
         technique->BeginPass(static_cast<int>(passIndex));
 
         try {
-          gpg::gal::DrawIndexedContext drawContext(
-            static_cast<gpg::gal::DrawContext::TOPOLOGY>(*primitiveType),
+          scfa::gal::DrawIndexedContext drawContext(
+            static_cast<scfa::gal::DrawContext::TOPOLOGY>(*primitiveType),
             static_cast<std::uint32_t>(vertexSheetView->startVertex),
             static_cast<std::uint32_t>(vertexCount),
             static_cast<std::uint32_t>(indexSheetView->indexCount),
@@ -1357,15 +1359,15 @@ namespace moho
             vertexSheetView->baseVertex
           );
           (void)device->DrawIndexedPrimitive(&drawContext);
-        } catch (const gpg::gal::Error& error) {
-          gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+        } catch (const scfa::gal::Error& error) {
+          scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
         }
 
         technique->EndPass();
       }
       technique->EndTechnique();
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }
@@ -1380,11 +1382,11 @@ namespace moho
     const bool colorWrite1
   )
   {
-    if (!gpg::gal::Device::IsReady()) {
+    if (!scfa::gal::Device::IsReady()) {
       return;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     (void)device->SetColorWriteState(colorWrite0, colorWrite1);
   }
 
@@ -1442,7 +1444,7 @@ namespace moho
    */
   int CD3DDevice::GetCurThreadId()
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     return device->GetCurThreadId();
   }
 
@@ -1456,7 +1458,7 @@ namespace moho
     const RECT* const destinationRect
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     ID3DTextureSheet::TextureHandle destinationTexture{};
     destinationSheet->GetTexture(destinationTexture);
@@ -1488,7 +1490,7 @@ namespace moho
     const RECT* const destinationRect
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     ID3DRenderTarget::SurfaceHandle destinationSurface{};
     destinationRenderTarget->GetSurface(destinationSurface);
@@ -1520,7 +1522,7 @@ namespace moho
     ID3DTextureSheet* const destinationTextureSheet
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
 
     ID3DTextureSheet::TextureHandle destinationTexture{};
     destinationTextureSheet->GetTexture(destinationTexture);
@@ -1548,16 +1550,16 @@ namespace moho
    */
   void CD3DDevice::Clear()
   {
-    if (!gpg::gal::Device::IsReady()) {
+    if (!scfa::gal::Device::IsReady()) {
       return;
     }
 
     try {
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       (void)device->BeginScene();
       device->Clear(true, true, true, 0xFF000000u, 1.0f, 0);
       device->EndScene();
-    } catch (const gpg::gal::Error&) {}
+    } catch (const scfa::gal::Error&) {}
   }
 
   /**
@@ -1579,18 +1581,18 @@ namespace moho
    */
   void CD3DDevice::Paint()
   {
-    if (mInitialized == 0 || !gpg::gal::Device::IsReady() || mViewport == nullptr) {
+    if (mInitialized == 0 || !scfa::gal::Device::IsReady() || mViewport == nullptr) {
       return;
     }
 
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
       const int coop = device->TestCooperativeLevel();
       if (coop == 2) {
         return;
       }
       if (coop == 1) {
-        gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+        scfa::gal::DeviceContext* const context = device->GetDeviceContext();
         (void)InitContext(context);
       }
 
@@ -1607,8 +1609,8 @@ namespace moho
       } else {
         mViewport->D3DWindowOnDeviceRender();
       }
-    } catch (const gpg::gal::Error& error) {
-      gpg::Warnf("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Warnf("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
       mSceneStarted = 0;
     }
   }
@@ -1653,7 +1655,7 @@ namespace moho
     waitHandleSet->mHandle->EnumerateFiles("/fonts", "*.ttf", true, &fontFiles);
 
     for (const fa::string& fontFile : fontFiles) {
-      gpg::Logf("adding font file %s", fontFile.c_str());
+      scfa::Logf("adding font file %s", fontFile.c_str());
 
       FILE_EnsureWaitHandleSet();
       waitHandleSet = FILE_GetWaitHandleSet();
@@ -1667,17 +1669,17 @@ namespace moho
         continue;
       }
 
-      gpg::MemBuffer<char> fontBytes = DISK_ReadFile(mountedPath.c_str());
+      scfa::MemBuffer<char> fontBytes = DISK_ReadFile(mountedPath.c_str());
       if (fontBytes.mBegin == nullptr) {
         const fa::string diskError = DISK_GetLastError();
-        gpg::Warnf("D3D_InitFonts: %s", diskError.c_str());
+        scfa::Warnf("D3D_InitFonts: %s", diskError.c_str());
         continue;
       }
 
       DWORD loadedFontCount = 0;
       const DWORD byteSize = static_cast<DWORD>(fontBytes.mEnd - fontBytes.mBegin);
       if (::AddFontMemResourceEx(fontBytes.mBegin, byteSize, nullptr, &loadedFontCount) == 0) {
-        gpg::Warnf("D3D_InitFonts: Error loading font %s", mountedPath.c_str());
+        scfa::Warnf("D3D_InitFonts: Error loading font %s", mountedPath.c_str());
       }
       // Added in our engine implementation: the same file can also draw through an
       // MSDF atlas (issue #306).

@@ -6,7 +6,7 @@
 #include <string.h>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/resource/ResourceManager.h"
@@ -21,8 +21,8 @@ namespace moho
     /**
      * Memory-maps a DDS file; an out-of-line wrapper over `DISK_MemoryMapFile`.
      */
-    [[nodiscard]] gpg::MemBuffer<const char> MapFromFile(
-      const gpg::StrArg path
+    [[nodiscard]] scfa::MemBuffer<const char> MapFromFile(
+      const scfa::StrArg path
     )
     {
       return DISK_MemoryMapFile(path);
@@ -31,11 +31,11 @@ namespace moho
     /**
      * The texture file's bytes; both texture loaders inline this.
      */
-    [[nodiscard]] gpg::MemBuffer<const char> MapTextureFile(
-      const gpg::StrArg path
+    [[nodiscard]] scfa::MemBuffer<const char> MapTextureFile(
+      const scfa::StrArg path
     )
     {
-      gpg::MemBuffer<const char> data;
+      scfa::MemBuffer<const char> data;
       data = _stricmp(FILE_Ext(path), "dds") == 0 ? MapFromFile(path) : DISK_MemoryMapFile(path);
       return data;
     }
@@ -53,11 +53,11 @@ namespace moho
   }
 
   std::shared_ptr<RD3DTextureResource> CD3DTextureResourceFactory::LoadImpl(
-    const gpg::StrArg path
+    const scfa::StrArg path
   )
   {
     if (path != nullptr && path[0] != '\0') {
-      const gpg::MemBuffer<const char> data = MapTextureFile(path);
+      const scfa::MemBuffer<const char> data = MapTextureFile(path);
       if (data.mBegin != nullptr) {
         std::shared_ptr<RD3DTextureResource> resource(new RD3DTextureResource(path));
         if (resource->Init(data)) {
@@ -68,22 +68,22 @@ namespace moho
     return std::shared_ptr<RD3DTextureResource>();
   }
 
-  std::shared_ptr<gpg::MemBuffer<const char>> CD3DTextureResourceFactory::PreloadImpl(
-    const gpg::StrArg path
+  std::shared_ptr<scfa::MemBuffer<const char>> CD3DTextureResourceFactory::PreloadImpl(
+    const scfa::StrArg path
   )
   {
     if (path != nullptr && path[0] != '\0') {
-      const gpg::MemBuffer<const char> data = MapTextureFile(path);
+      const scfa::MemBuffer<const char> data = MapTextureFile(path);
       if (data.mBegin != nullptr) {
-        return std::shared_ptr<gpg::MemBuffer<const char>>(new gpg::MemBuffer<const char>(data));
+        return std::shared_ptr<scfa::MemBuffer<const char>>(new scfa::MemBuffer<const char>(data));
       }
     }
-    return std::shared_ptr<gpg::MemBuffer<const char>>();
+    return std::shared_ptr<scfa::MemBuffer<const char>>();
   }
 
   std::shared_ptr<RD3DTextureResource> CD3DTextureResourceFactory::LoadFromImpl(
-    const gpg::StrArg path,
-    const std::shared_ptr<gpg::MemBuffer<const char>> prefetchData
+    const scfa::StrArg path,
+    const std::shared_ptr<scfa::MemBuffer<const char>> prefetchData
   )
   {
     std::shared_ptr<RD3DTextureResource> resource(new RD3DTextureResource(path));

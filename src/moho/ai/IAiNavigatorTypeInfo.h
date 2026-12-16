@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IAiNavigatorTypeInfo : public gpg::RType
+  class IAiNavigatorTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -27,7 +27,7 @@ namespace moho
      * Registers the navigator-event broadcaster as a reflected base at
      * offset 4 - the only non-zero base offset in this family.
      */
-    static void AddBase_Broadcaster_EAiNavigatorEvent(gpg::RType* typeInfo);
+    static void AddBase_Broadcaster_EAiNavigatorEvent(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IAiNavigatorTypeInfo) == 0x64, "IAiNavigatorTypeInfo size must be 0x64");

@@ -15,13 +15,13 @@
 
 #include <Windows.h>
 
-#include "gpg/gal/Matrix.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/gal/Matrix.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/CRandomStream.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -30,11 +30,11 @@ namespace
    * Appends one canonical `"x"/"y"/"z"` float-field trio to the current
    * reflection type at offsets `0/4/8` and returns the `z` field handle.
    */
-  gpg::RField* RegisterXyzFloatReflectionFields(
-    gpg::RType* const typeInfo
+  scfa::RField* RegisterXyzFloatReflectionFields(
+    scfa::RType* const typeInfo
   )
   {
-    GPG_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
     if (typeInfo == nullptr) {
       return nullptr;
     }
@@ -48,11 +48,11 @@ namespace
    * Appends one canonical `"x"/"y"` float-field pair to the current
    * reflection type at offsets `0/4` and returns the `y` field handle.
    */
-  gpg::RField* RegisterXyFloatReflectionFields(
-    gpg::RType* const typeInfo
+  scfa::RField* RegisterXyFloatReflectionFields(
+    scfa::RType* const typeInfo
   )
   {
-    GPG_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
     if (typeInfo == nullptr) {
       return nullptr;
     }
@@ -239,7 +239,7 @@ namespace moho
     const fa::string zText = ToString(value.vZ);
     const fa::string yText = ToString(value.vY);
     const fa::string xText = ToString(value.vX);
-    return gpg::STR_Printf("X=(%s) Y=(%s) Z=(%s)", xText.c_str(), yText.c_str(), zText.c_str());
+    return scfa::STR_Printf("X=(%s) Y=(%s) Z=(%s)", xText.c_str(), yText.c_str(), zText.c_str());
   }
 
   /**
@@ -264,9 +264,9 @@ namespace moho
   }
 
   AxisAlignedBox3fTypeInfo::AxisAlignedBox3fTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::AxisAlignedBox3f), this);
+    scfa::PreRegisterRType(typeid(moho::math::AxisAlignedBox3f), this);
   }
 
   AxisAlignedBox3fTypeInfo::~AxisAlignedBox3fTypeInfo() = default;
@@ -279,15 +279,15 @@ namespace moho
   void AxisAlignedBox3fTypeInfo::Init()
   {
     size_ = sizeof(moho::math::AxisAlignedBox3f);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBlueprintAxisAlignedBox3f();
     Finish();
   }
 
   Vector2iTypeInfo::Vector2iTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::Vector2i), this);
+    scfa::PreRegisterRType(typeid(moho::math::Vector2i), this);
   }
 
   Vector2iTypeInfo::~Vector2iTypeInfo() = default;
@@ -300,16 +300,16 @@ namespace moho
   void Vector2iTypeInfo::Init()
   {
     size_ = sizeof(Vector2i);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<int>("x", offsetof(Vector2i, x));
     AddField<int>("y", offsetof(Vector2i, y));
     Finish();
   }
 
   Vector3iTypeInfo::Vector3iTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::Vector3i), this);
+    scfa::PreRegisterRType(typeid(moho::math::Vector3i), this);
   }
 
   Vector3iTypeInfo::~Vector3iTypeInfo() = default;
@@ -322,7 +322,7 @@ namespace moho
   void Vector3iTypeInfo::Init()
   {
     size_ = sizeof(Vector3i);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<int>("x", offsetof(Vector3i, x));
     AddField<int>("y", offsetof(Vector3i, y));
     AddField<int>("z", offsetof(Vector3i, z));
@@ -330,9 +330,9 @@ namespace moho
   }
 
   Vector2fTypeInfo::Vector2fTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::Vector2<float>), this);
+    scfa::PreRegisterRType(typeid(moho::math::Vector2<float>), this);
   }
 
   Vector2fTypeInfo::~Vector2fTypeInfo() = default;
@@ -345,15 +345,15 @@ namespace moho
   void Vector2fTypeInfo::Init()
   {
     size_ = sizeof(Vector2f);
-    gpg::RType::Init();
+    scfa::RType::Init();
     (void)RegisterXyFloatReflectionFields(this);
     Finish();
   }
 
   Vector3fTypeInfo::Vector3fTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::Vector3<float>), this);
+    scfa::PreRegisterRType(typeid(moho::math::Vector3<float>), this);
   }
 
   Vector3fTypeInfo::~Vector3fTypeInfo() = default;
@@ -366,15 +366,15 @@ namespace moho
   void Vector3fTypeInfo::Init()
   {
     size_ = sizeof(Vector3f);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterXyzFloatReflectionFields(this);
     Finish();
   }
 
   Vector4fTypeInfo::Vector4fTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(Vector4f), this);
+    scfa::PreRegisterRType(typeid(Vector4f), this);
   }
 
   Vector4fTypeInfo::~Vector4fTypeInfo() = default;
@@ -387,7 +387,7 @@ namespace moho
   void Vector4fTypeInfo::Init()
   {
     size_ = sizeof(Vector4f);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<float>("x", offsetof(Vector4f, x));
     AddField<float>("y", offsetof(Vector4f, y));
     AddField<float>("z", offsetof(Vector4f, z));
@@ -396,9 +396,9 @@ namespace moho
   }
 
   QuaternionfTypeInfo::QuaternionfTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::Quaternion<float>), this);
+    scfa::PreRegisterRType(typeid(moho::math::Quaternion<float>), this);
   }
 
   QuaternionfTypeInfo::~QuaternionfTypeInfo() = default;
@@ -411,7 +411,7 @@ namespace moho
   void QuaternionfTypeInfo::Init()
   {
     size_ = sizeof(Quaternionf);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<float>("w", offsetof(Quaternionf, w));
     AddField<float>("x", offsetof(Quaternionf, x));
     AddField<float>("y", offsetof(Quaternionf, y));
@@ -420,9 +420,9 @@ namespace moho
   }
 
   VEulers3TypeInfo::VEulers3TypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(VEulers3), this);
+    scfa::PreRegisterRType(typeid(VEulers3), this);
   }
 
   VEulers3TypeInfo::~VEulers3TypeInfo() = default;
@@ -435,28 +435,28 @@ namespace moho
   void VEulers3TypeInfo::Init()
   {
     size_ = sizeof(VEulers3);
-    gpg::RType::Init();
+    scfa::RType::Init();
     // Rename each field immediately; The returned RField* points into
     // `fields_`, so it only stays valid until the next AddField* grows that
     // vector. Holding all three and renaming afterwards writes through two
     // dangling pointers - and because an RField begins with mName, that write
     // lands on the freed block's free-list link.
-    if (gpg::RField* const roll = AddField<float>("r", offsetof(VEulers3, r))) {
+    if (scfa::RField* const roll = AddField<float>("r", offsetof(VEulers3, r))) {
       roll->mName = "Roll";
     }
-    if (gpg::RField* const pitch = AddField<float>("p", offsetof(VEulers3, p))) {
+    if (scfa::RField* const pitch = AddField<float>("p", offsetof(VEulers3, p))) {
       pitch->mName = "Pitch";
     }
-    if (gpg::RField* const yaw = AddField<float>("y", offsetof(VEulers3, y))) {
+    if (scfa::RField* const yaw = AddField<float>("y", offsetof(VEulers3, y))) {
       yaw->mName = "Yaw";
     }
     Finish();
   }
 
   VAxes3TypeInfo::VAxes3TypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(VAxes3), this);
+    scfa::PreRegisterRType(typeid(VAxes3), this);
   }
 
   VAxes3TypeInfo::~VAxes3TypeInfo() = default;
@@ -469,7 +469,7 @@ namespace moho
   void VAxes3TypeInfo::Init()
   {
     size_ = sizeof(VAxes3);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<moho::math::Vector3f>("vX", offsetof(VAxes3, vX));
     AddField<moho::math::Vector3f>("vY", offsetof(VAxes3, vY));
     AddField<moho::math::Vector3f>("vZ", offsetof(VAxes3, vZ));
@@ -548,9 +548,9 @@ namespace moho
   }
 
   VMatrix4TypeInfo::VMatrix4TypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(VMatrix4), this);
+    scfa::PreRegisterRType(typeid(VMatrix4), this);
   }
 
   VMatrix4TypeInfo::~VMatrix4TypeInfo() = default;
@@ -563,15 +563,15 @@ namespace moho
   void VMatrix4TypeInfo::Init()
   {
     size_ = sizeof(VMatrix4);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void VMatrix4::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (archive == nullptr) {
       return;
     }
@@ -585,10 +585,10 @@ namespace moho
   }
 
   void VMatrix4::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (archive == nullptr) {
       return;
     }
@@ -773,51 +773,51 @@ namespace
 // defined in legacy/math/X87Math.cpp, next to the helpers that read the lane.
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_AxisAlignedBox3fTypeInfo_e3917f,
   moho::register_AxisAlignedBox3fTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Vector2iTypeInfo_e3917f,
   moho::register_Vector2iTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Vector3iTypeInfo_e3917f,
   moho::register_Vector3iTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Vector2fTypeInfo_e3917f,
   moho::register_Vector2fTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Vector3fTypeInfo_e3917f,
   moho::register_Vector3fTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Vector4fTypeInfo_e3917f,
   moho::register_Vector4fTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_QuaternionfTypeInfo_e3917f,
   moho::register_QuaternionfTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VEulers3TypeInfo_e3917f,
   moho::register_VEulers3TypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VAxes3TypeInfo_e3917f,
   moho::register_VAxes3TypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VMatrix4TypeInfo_e3917f,
   moho::register_VMatrix4TypeInfo
 )
 
 namespace moho
 {
-  struct VMatrix4Serializer : gpg::SerSaveLoadHelper<VMatrix4>
+  struct VMatrix4Serializer : scfa::SerSaveLoadHelper<VMatrix4>
   {};
 } // namespace moho
 
@@ -829,39 +829,39 @@ namespace
 namespace moho
 {
   void VAxes3::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (archive == nullptr || static_cast<const void*>(this) == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &vX, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &vY, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &vZ, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &vX, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &vY, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &vZ, ownerRef);
   }
 
   void VAxes3::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (archive == nullptr || static_cast<const void*>(this) == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &vX, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &vY, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &vZ, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &vX, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &vY, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &vZ, ownerRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct VAxes3Serializer : gpg::SerSaveLoadHelper<VAxes3>
+  struct VAxes3Serializer : scfa::SerSaveLoadHelper<VAxes3>
   {};
 } // namespace moho
 
@@ -874,11 +874,11 @@ namespace moho::math
 {
   /**
    * Reads `x`, `y`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector2i>::Deserialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector2i>::Deserialize`.
    */
   template <>
   void IVector2<int>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadInt(&x);
@@ -887,11 +887,11 @@ namespace moho::math
 
   /**
    * Writes `x`, `y`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector2i>::Serialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector2i>::Serialize`.
    */
   template <>
   void IVector2<int>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteInt(x);
@@ -900,11 +900,11 @@ namespace moho::math
 
   /**
    * Reads `x`, `y`, `z`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector3i>::Deserialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector3i>::Deserialize`.
    */
   template <>
   void IVector3<int>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadInt(&x);
@@ -914,11 +914,11 @@ namespace moho::math
 
   /**
    * Writes `x`, `y`, `z`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector3i>::Serialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector3i>::Serialize`.
    */
   template <>
   void IVector3<int>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteInt(x);
@@ -928,11 +928,11 @@ namespace moho::math
 
   /**
    * Reads `x`, `y`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector2f>::Deserialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector2f>::Deserialize`.
    */
   template <>
   void Vector2<float>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadFloat(&x);
@@ -941,11 +941,11 @@ namespace moho::math
 
   /**
    * Writes `x`, `y`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector2f>::Serialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector2f>::Serialize`.
    */
   template <>
   void Vector2<float>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteFloat(x);
@@ -954,11 +954,11 @@ namespace moho::math
 
   /**
    * Reads `x`, `y`, `z`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector3f>::Deserialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector3f>::Deserialize`.
    */
   template <>
   void Vector3<float>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadFloat(&x);
@@ -968,11 +968,11 @@ namespace moho::math
 
   /**
    * Writes `x`, `y`, `z`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Vector3f>::Serialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector3f>::Serialize`.
    */
   template <>
   void Vector3<float>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteFloat(x);
@@ -982,11 +982,11 @@ namespace moho::math
 
   /**
    * Reads `x`, `y`, `z`, then `w` (+0x04, +0x08, +0x0C, +0x00). Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Quaternionf>::Deserialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Quaternionf>::Deserialize`.
    */
   template <>
   void Quaternion<float>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadFloat(&x);
@@ -997,11 +997,11 @@ namespace moho::math
 
   /**
    * Writes `x`, `y`, `z`, then `w`. Inlined into
-   * `gpg::SerSaveLoadHelper<moho::math::Quaternionf>::Serialize`.
+   * `scfa::SerSaveLoadHelper<moho::math::Quaternionf>::Serialize`.
    */
   template <>
   void Quaternion<float>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteFloat(x);
@@ -1014,7 +1014,7 @@ namespace moho::math
 namespace moho
 {
   void Vector4f::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadFloat(&x);
@@ -1024,7 +1024,7 @@ namespace moho
   }
 
   void Vector4f::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteFloat(x);
@@ -1034,7 +1034,7 @@ namespace moho
   }
 
   void VEulers3::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadFloat(&r);
@@ -1043,7 +1043,7 @@ namespace moho
   }
 
   void VEulers3::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteFloat(r);
@@ -1059,7 +1059,7 @@ namespace moho::math
    */
   template <>
   void AxisAlignedBox3<float>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadFloat(&Min.x);
@@ -1075,7 +1075,7 @@ namespace moho::math
    */
   template <>
   void AxisAlignedBox3<float>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteFloat(Min.x);
@@ -1090,9 +1090,9 @@ namespace moho::math
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::AxisAlignedBox3f>`.
+   * `scfa::SerSaveLoadHelper<moho::math::AxisAlignedBox3f>`.
    */
-  struct AxisAlignedBox3fSerializer : gpg::SerSaveLoadHelper<moho::math::AxisAlignedBox3f>
+  struct AxisAlignedBox3fSerializer : scfa::SerSaveLoadHelper<moho::math::AxisAlignedBox3f>
   {};
 } // namespace moho
 
@@ -1104,9 +1104,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Vector2i>`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector2i>`.
    */
-  struct Vector2iSerializer : gpg::SerSaveLoadHelper<moho::math::Vector2i>
+  struct Vector2iSerializer : scfa::SerSaveLoadHelper<moho::math::Vector2i>
   {};
 } // namespace moho
 
@@ -1118,9 +1118,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Vector3i>`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector3i>`.
    */
-  struct Vector3iSerializer : gpg::SerSaveLoadHelper<moho::math::Vector3i>
+  struct Vector3iSerializer : scfa::SerSaveLoadHelper<moho::math::Vector3i>
   {};
 } // namespace moho
 
@@ -1132,9 +1132,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Vector2f>`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector2f>`.
    */
-  struct Vector2fSerializer : gpg::SerSaveLoadHelper<moho::math::Vector2f>
+  struct Vector2fSerializer : scfa::SerSaveLoadHelper<moho::math::Vector2f>
   {};
 } // namespace moho
 
@@ -1146,9 +1146,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Vector3f>`.
+   * `scfa::SerSaveLoadHelper<moho::math::Vector3f>`.
    */
-  struct Vector3fSerializer : gpg::SerSaveLoadHelper<moho::math::Vector3f>
+  struct Vector3fSerializer : scfa::SerSaveLoadHelper<moho::math::Vector3f>
   {};
 } // namespace moho
 
@@ -1159,7 +1159,7 @@ namespace
 
 namespace moho
 {
-  struct Vector4fSerializer : gpg::SerSaveLoadHelper<Vector4f>
+  struct Vector4fSerializer : scfa::SerSaveLoadHelper<Vector4f>
   {};
 } // namespace moho
 
@@ -1171,9 +1171,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Quaternionf>`.
+   * `scfa::SerSaveLoadHelper<moho::math::Quaternionf>`.
    */
-  struct QuaternionfSerializer : gpg::SerSaveLoadHelper<moho::math::Quaternionf>
+  struct QuaternionfSerializer : scfa::SerSaveLoadHelper<moho::math::Quaternionf>
   {};
 } // namespace moho
 
@@ -1184,7 +1184,7 @@ namespace
 
 namespace moho
 {
-  struct VEulers3Serializer : gpg::SerSaveLoadHelper<VEulers3>
+  struct VEulers3Serializer : scfa::SerSaveLoadHelper<VEulers3>
   {};
 } // namespace moho
 

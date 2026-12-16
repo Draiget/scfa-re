@@ -146,7 +146,7 @@ namespace moho
 
   /**
    * Added in our engine implementation (`ren_ShadowCascades`): the shadow textures' width in texels. With cascades on
-   * it is the 2x2 atlas of `mShadowSize` tiles (gpg/gal/effects/ShadowCascades.h), otherwise `mShadowSize`.
+   * it is the 2x2 atlas of `mShadowSize` tiles (scfa/gal/effects/ShadowCascades.h), otherwise `mShadowSize`.
    */
   [[nodiscard]] int ShadowTextureSize(const Shadow& shadow);
 

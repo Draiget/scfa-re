@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <vector>
 
-#include "gpg/core/time/Timer.h"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/time/Timer.h"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/app/IWinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
 
@@ -46,7 +46,7 @@ namespace moho
    * command-line switches, with no Direct3D 9 or 10 fallback after them. Empty in the game, which
    * keeps its own order.
    */
-  extern std::vector<gpg::gal::DeviceApi> gAppRenderers;
+  extern std::vector<scfa::gal::DeviceApi> gAppRenderers;
 
   /**
    * Added in our engine implementation (the map editor): when set, `CScApp::CreateDevice` makes one
@@ -67,7 +67,7 @@ namespace moho
    * Added in our engine implementation (the map editor): called by `CScApp::CreateAppFrame` just before the device is
    * created, with the context and the top-level frame's window.
    */
-  extern void (*gAppBeforeDeviceCreate)(gpg::gal::DeviceContext& context, void* frameWindow);
+  extern void (*gAppBeforeDeviceCreate)(scfa::gal::DeviceContext& context, void* frameWindow);
 } // namespace moho
 
 class CScApp final : public moho::IWinApp
@@ -143,8 +143,12 @@ public:
    * Creates primary/secondary frame windows, viewport bindings, and D3D
    * bootstrap handoff for the startup render path.
    */
-  bool
-  CreateAppFrame(const fa::string& title, bool maximized, const ShellPoint& position, gpg::gal::DeviceContext& context);
+  bool CreateAppFrame(
+    const fa::string& title,
+    bool maximized,
+    const ShellPoint& position,
+    scfa::gal::DeviceContext& context
+  );
 
   /**
    * Returns whether low-level keyboard suppression should be active.
@@ -173,7 +177,7 @@ public:
   // +0x55..+0x57
   std::uint8_t reserved55[3];
   // +0x58
-  gpg::time::Timer curTime;
+  scfa::time::Timer curTime;
   // +0x60
   RollingFrameRates framerates;
 };

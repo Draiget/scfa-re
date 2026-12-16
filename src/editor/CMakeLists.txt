@@ -43,7 +43,7 @@ target_link_options(scfa_editor PRIVATE /MANIFEST:NO)
 # does: it starts on a machine without the June 2010 DirectX runtime (d3dx9_43.dll, as
 # scfa_main's issue #317 delay-load), and Direct3D 9 is never loaded at all. Direct3D 11 stays
 # usable on demand: Direct3D 12 and Vulkan decode textures on a private WARP device
-# (gpg/gal/backends/common/ImageCodec).
+# (scfa/gal/backends/common/ImageCodec).
 target_link_options(scfa_editor PRIVATE
   /DELAYLOAD:d3d9.dll /DELAYLOAD:d3dx9_43.dll /DELAYLOAD:d3d10.dll /DELAYLOAD:d3d11.dll)
 target_link_libraries(scfa_editor PRIVATE delayimp)

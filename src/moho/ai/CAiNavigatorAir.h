@@ -9,12 +9,12 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/sim/SOCellPos.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,20 +31,24 @@ namespace moho
      * Builds a new `CAiNavigatorAir` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads base navigator state, destination weak link, current target, goal
      * position, and formation-tracking flag.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves base navigator state, destination weak link, current target, goal
      * position, and formation-tracking flag.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     void SetGoal(const SAiNavigatorGoal& goal) override;
 
@@ -104,7 +108,7 @@ namespace moho
     void UpdateCurrentTargetFromFormation();
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * What this navigator is chasing, if anything. Reflected as

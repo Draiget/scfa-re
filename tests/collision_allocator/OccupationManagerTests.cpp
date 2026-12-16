@@ -335,8 +335,8 @@ namespace
             flags |= pick(0, 1) != 0 ? family : 0u;
           }
         }
-        gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> walked;
-        gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> skipped;
+        scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> walked;
+        scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> skipped;
         moho::sim_GatherOccupiedCells = false;
         const int walkedCount = manager.GatherUnmarkedUnitsInRect(walked, rect, static_cast<moho::EEntityType>(flags));
         moho::sim_GatherOccupiedCells = true;
@@ -437,9 +437,9 @@ namespace
       rect.mStartZ = static_cast<std::uint16_t>(pick(0, cellsZ - 1));
       rect.mWidth = static_cast<std::uint16_t>(pick(1, 60));
       rect.mHeight = static_cast<std::uint16_t>(pick(1, 60));
-      gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> full;
-      gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> units;
-      gpg::core::FastVectorN<moho::CollisionShapeBase*, 20> props;
+      scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> full;
+      scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> units;
+      scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> props;
       const int fullCount = manager.GatherUnmarkedUnitsInRect(
         full, rect, static_cast<moho::EEntityType>(moho::ENTITYTYPE_Unit | moho::ENTITYTYPE_Prop)
       );

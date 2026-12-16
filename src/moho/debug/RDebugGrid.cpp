@@ -3,7 +3,7 @@
 #include "moho/debug/RDebugGrid.h"
 
 #include "moho/debug/RDebugOverlayReflectionHelpers.h"
-#include "gpg/core/containers/BitArray2D.h"
+#include "scfa/core/containers/BitArray2D.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/sim/CDebugCanvas.h"
 #include "moho/sim/COGrid.h"
@@ -129,14 +129,14 @@ namespace
   // `{maskGrid, colorSet, colorClear, stride}` stack block.
   struct GridCellDecalParams
   {
-    const gpg::BitArray2D* maskGrid = nullptr;
+    const scfa::BitArray2D* maskGrid = nullptr;
     std::int32_t colorSet = 0;
     std::int32_t colorClear = 0;
     std::int32_t stride = 1;
   };
 
   [[nodiscard]] bool IsOccupancyLaneSet(
-    const gpg::BitArray2D& maskGrid,
+    const scfa::BitArray2D& maskGrid,
     unsigned int cellX,
     unsigned int cellZ
   ) noexcept
@@ -223,7 +223,7 @@ namespace
     case 1u:
       return 500.0f;
     default:
-      return gpg::pInf;
+      return scfa::pInf;
     }
   }
 
@@ -357,7 +357,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugGrid::sType = nullptr;
+  scfa::RType* RDebugGrid::sType = nullptr;
 
   /**
    * Initializes the grid-overlay vtable lane and inherited intrusive
@@ -365,12 +365,12 @@ namespace moho
    */
   RDebugGrid::RDebugGrid() = default;
 
-  gpg::RType* RDebugGrid::GetClass() const
+  scfa::RType* RDebugGrid::GetClass() const
   {
-    return gpg::CachedLookup<moho::RDebugGrid>(moho::RDebugGrid::sType);
+    return scfa::CachedLookup<moho::RDebugGrid>(moho::RDebugGrid::sType);
   }
 
-  gpg::RRef RDebugGrid::GetDerivedObjectRef()
+  scfa::RRef RDebugGrid::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }

@@ -44,18 +44,18 @@ namespace moho
      * Loads reflected base lanes (`IAiNavigator`, `CScriptObject`, `CTask`)
      * followed by unit pointer, ignore-formation flag, and navigator status.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Saves reflected base lanes (`IAiNavigator`, `CScriptObject`, `CTask`)
      * followed by unit pointer, ignore-formation flag, and navigator status.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version) const;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     [[nodiscard]]
     Unit* GetUnit() override;
@@ -86,7 +86,7 @@ namespace moho
     LuaPlus::LuaObject GetMetatable(LuaPlus::LuaState* luaState);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     Unit* mUnit;                   // +0x5C
     std::uint8_t mIgnoreFormation; // +0x60

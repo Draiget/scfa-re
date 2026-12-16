@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/EFormationdStatusTypeInfo.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/misc/Listener.h"
@@ -33,7 +33,7 @@ namespace moho
       CUnitFormAndMoveTask
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one detached form-move task with self-linked listener lanes.
@@ -69,13 +69,13 @@ namespace moho
      * Deserializes base command-task state, weak formation pointer lane, and
      * the formation-arrival flag.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base command-task state, weak formation pointer lane, and the
      * formation-arrival flag.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Applies navigator event state transitions and resumes owner thread
@@ -117,7 +117,7 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

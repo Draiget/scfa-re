@@ -6,15 +6,15 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/ReconBlip.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  class SPerArmyReconInfoTypeInfo final : public gpg::RType
+  class SPerArmyReconInfoTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -29,26 +29,26 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SPerArmyReconInfo);
-      gpg::RType::Init();
+      scfa::RType::Init();
       version_ = 1;
       Finish();
     }
   };
   SCFA_LAYOUT_ASSERT(sizeof(SPerArmyReconInfoTypeInfo) == 0x64, "SPerArmyReconInfoTypeInfo size must be 0x64");
 
-  [[nodiscard]] gpg::RType* ResolveSPerArmyReconInfoType()
+  [[nodiscard]] scfa::RType* ResolveSPerArmyReconInfoType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::SPerArmyReconInfo));
+      cached = scfa::LookupRType(typeid(moho::SPerArmyReconInfo));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("SPerArmyReconInfo");
+        cached = scfa::REF_FindTypeNamed("SPerArmyReconInfo");
       }
     }
     return cached;
   }
 
-  class SPerArmyReconInfoVectorType final : public gpg::RType, public gpg::RIndexed
+  class SPerArmyReconInfoVectorType final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~SPerArmyReconInfoVectorType() override = default;
@@ -59,14 +59,14 @@ namespace
      * Formats vector lexical text and appends the runtime per-army recon count.
      */
     [[nodiscard]] fa::string GetLexical(
-      const gpg::RRef& ref
+      const scfa::RRef& ref
     ) const override
     {
-      const fa::string base = gpg::RType::GetLexical(ref);
-      return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+      const fa::string base = scfa::RType::GetLexical(ref);
+      return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
     }
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override
     {
       return this;
     }
@@ -76,18 +76,18 @@ namespace
     {
       size_ = sizeof(fa::vector<moho::SPerArmyReconInfo>);
       version_ = 1;
-      serSaveFunc_ = &gpg::SaveVectorSPerArmyReconInfo;
-      serLoadFunc_ = &gpg::LoadVectorSPerArmyReconInfo;
+      serSaveFunc_ = &scfa::SaveVectorSPerArmyReconInfo;
+      serLoadFunc_ = &scfa::LoadVectorSPerArmyReconInfo;
     }
 
-    gpg::RRef SubscriptIndex(
+    scfa::RRef SubscriptIndex(
       void* const obj,
       const int ind
     ) const override
     {
       auto* const storage = static_cast<fa::vector<moho::SPerArmyReconInfo>*>(obj);
 
-      gpg::RRef out{};
+      scfa::RRef out{};
       out.mObj = nullptr;
       out.mType = ResolveSPerArmyReconInfoType();
       if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
@@ -112,8 +112,8 @@ namespace
     ) const override
     {
       auto* const storage = static_cast<fa::vector<moho::SPerArmyReconInfo>*>(obj);
-      GPG_ASSERT(storage != nullptr);
-      GPG_ASSERT(count >= 0);
+      SCFA_ASSERT(storage != nullptr);
+      SCFA_ASSERT(count >= 0);
       if (!storage || count < 0) {
         return;
       }
@@ -149,7 +149,7 @@ namespace
    */
   const char* SPerArmyReconInfoVectorType::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("vector<%s>", ResolveSPerArmyReconInfoType()->GetName());
+    static const fa::string sName = scfa::STR_Printf("vector<%s>", ResolveSPerArmyReconInfoType()->GetName());
     return sName.c_str();
   }
 
@@ -170,7 +170,7 @@ namespace moho
 {
   ReconBlipTypeInfo::ReconBlipTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ReconBlip), this);
+    scfa::PreRegisterRType(typeid(ReconBlip), this);
   }
 
   ReconBlipTypeInfo::~ReconBlipTypeInfo() = default;
@@ -184,20 +184,20 @@ namespace moho
   {
     size_ = sizeof(ReconBlip);
     AddBase_Entity(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void ReconBlipTypeInfo::AddBase_Entity(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* cachedEntityType = nullptr;
+    static scfa::RType* cachedEntityType = nullptr;
     if (!cachedEntityType) {
-      cachedEntityType = gpg::LookupRType(typeid(Entity));
+      cachedEntityType = scfa::LookupRType(typeid(Entity));
     }
 
-    gpg::AddReflectedBaseType(typeInfo, cachedEntityType);
+    scfa::AddReflectedBaseType(typeInfo, cachedEntityType);
   }
 
   /**
@@ -212,10 +212,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `SPerArmyReconInfo`.
    */
-  gpg::RType* preregister_SPerArmyReconInfoTypeInfo()
+  scfa::RType* preregister_SPerArmyReconInfoTypeInfo()
   {
     auto* const type = AcquireSPerArmyReconInfoTypeInfo();
-    gpg::PreRegisterRType(typeid(SPerArmyReconInfo), type);
+    scfa::PreRegisterRType(typeid(SPerArmyReconInfo), type);
     return type;
   }
 
@@ -231,10 +231,10 @@ namespace moho
    * Constructs/preregisters reflection metadata for
    * `fa::vector<SPerArmyReconInfo>`.
    */
-  gpg::RType* preregister_RVectorType_SPerArmyReconInfo()
+  scfa::RType* preregister_RVectorType_SPerArmyReconInfo()
   {
     auto* const type = AcquireSPerArmyReconInfoVectorType();
-    gpg::PreRegisterRType(typeid(fa::vector<SPerArmyReconInfo>), type);
+    scfa::PreRegisterRType(typeid(fa::vector<SPerArmyReconInfo>), type);
     return type;
   }
 
@@ -249,21 +249,21 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ReconBlipTypeInfo_3acb48,
   moho::register_ReconBlipTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SPerArmyReconInfoTypeInfo_3acb48,
   moho::register_SPerArmyReconInfoTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SPerArmyReconInfoTypeInfo_3acb48,
   moho::preregister_SPerArmyReconInfoTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RVectorType_SPerArmyReconInfo_3acb48,
   moho::preregister_RVectorType_SPerArmyReconInfo
 )

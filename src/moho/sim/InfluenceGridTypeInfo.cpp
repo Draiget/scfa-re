@@ -4,7 +4,7 @@
 
 #include "moho/sim/CInfluenceMap.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -16,16 +16,16 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::RType* preregister_InfluenceGridTypeInfo()
+  scfa::RType* preregister_InfluenceGridTypeInfo()
   {
     static moho::InfluenceGridTypeInfo sInstance;
     return &sInstance;
   }
 
   InfluenceGridTypeInfo::InfluenceGridTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(InfluenceGrid), this);
+    scfa::PreRegisterRType(typeid(InfluenceGrid), this);
   }
 
   InfluenceGridTypeInfo::~InfluenceGridTypeInfo() = default;
@@ -38,15 +38,15 @@ namespace moho
   void InfluenceGridTypeInfo::Init()
   {
     size_ = sizeof(InfluenceGrid);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
 
 // Phase-1 pre-registration: InfluenceGridSerializer and CInfluenceMap resolve
-// InfluenceGrid through gpg::LookupRType, so the descriptor must exist before
+// InfluenceGrid through scfa::LookupRType, so the descriptor must exist before
 // those consumers run. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_InfluenceGridTypeInfo_717bb0,
   moho::preregister_InfluenceGridTypeInfo
 )

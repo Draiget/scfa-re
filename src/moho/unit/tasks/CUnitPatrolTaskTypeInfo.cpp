@@ -6,10 +6,10 @@
 #include <typeinfo>
 
 #include "moho/unit/tasks/CUnitPatrolTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/Listener.h"
 #include "moho/task/CCommandTask.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -21,10 +21,10 @@ namespace moho
    * Constructs/preregisters the startup `CUnitPatrolTaskTypeInfo`
    * reflection lane.
    */
-  gpg::RType* preregister_CUnitPatrolTaskTypeInfo()
+  scfa::RType* preregister_CUnitPatrolTaskTypeInfo()
   {
     static CUnitPatrolTaskTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CUnitPatrolTask), &sInstance);
+    scfa::PreRegisterRType(typeid(CUnitPatrolTask), &sInstance);
     return &sInstance;
   }
 
@@ -34,42 +34,42 @@ namespace moho
   }
 
   void CUnitPatrolTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CCommandTask));
+      sType = scfa::LookupRType(typeid(CCommandTask));
     }
-    gpg::AddBaseIfPresent(typeInfo, sType, 0x00);
+    scfa::AddBaseIfPresent(typeInfo, sType, 0x00);
   }
 
   void CUnitPatrolTaskTypeInfo::AddBase_Listener_ECommandEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::LookupRType(typeid(Listener<ECommandEvent>));
+      sType = scfa::LookupRType(typeid(Listener<ECommandEvent>));
     }
-    gpg::AddBaseIfPresent(typeInfo, sType, gpg::BaseSubobjectOffset<CUnitPatrolTask, Listener<ECommandEvent>>());
+    scfa::AddBaseIfPresent(typeInfo, sType, scfa::BaseSubobjectOffset<CUnitPatrolTask, Listener<ECommandEvent>>());
   }
 
   void CUnitPatrolTaskTypeInfo::AddBase_Listener_EFormationdStatus(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::LookupRType(typeid(Listener<EFormationdStatus>));
+      sType = scfa::LookupRType(typeid(Listener<EFormationdStatus>));
     }
-    gpg::AddBaseIfPresent(typeInfo, sType, gpg::BaseSubobjectOffset<CUnitPatrolTask, Listener<EFormationdStatus>>());
+    scfa::AddBaseIfPresent(typeInfo, sType, scfa::BaseSubobjectOffset<CUnitPatrolTask, Listener<EFormationdStatus>>());
   }
 
   void CUnitPatrolTaskTypeInfo::Init()
   {
     size_ = sizeof(CUnitPatrolTask);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     AddBase_Listener_ECommandEvent(this);
     AddBase_Listener_EFormationdStatus(this);
@@ -78,8 +78,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CUnitPatrolTaskTypeInfo_fdce9d,
   moho::preregister_CUnitPatrolTaskTypeInfo
 )

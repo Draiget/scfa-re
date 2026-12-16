@@ -15,10 +15,10 @@
 #include "moho/resource/RResId.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/resource/ResourceManager.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/sim/RRuleGameRules.h"
 
 namespace moho
@@ -83,21 +83,21 @@ namespace moho
     }
 
     /**
-     * Builds one `gpg::RRef` lane for an `RMeshBlueprint*` and writes it into
+     * Builds one `scfa::RRef` lane for an `RMeshBlueprint*` and writes it into
      * caller-provided storage.
      */
-    [[nodiscard]] gpg::RRef* BuildMeshBlueprintRef(
-      gpg::RRef* const out,
+    [[nodiscard]] scfa::RRef* BuildMeshBlueprintRef(
+      scfa::RRef* const out,
       RMeshBlueprint* const object
     )
     {
-      GPG_ASSERT(out != nullptr);
+      SCFA_ASSERT(out != nullptr);
       if (!out) {
         return nullptr;
       }
 
-      gpg::RRef temp{};
-      temp = gpg::MakeRRef<moho::RMeshBlueprint>(object);
+      scfa::RRef temp{};
+      temp = scfa::MakeRRef<moho::RMeshBlueprint>(object);
       out->mObj = temp.mObj;
       out->mType = temp.mType;
       return out;
@@ -105,7 +105,7 @@ namespace moho
 
   } // namespace
 
-  gpg::RType* RMeshBlueprint::sType = nullptr;
+  scfa::RType* RMeshBlueprint::sType = nullptr;
 
   /**
    * Forwards to `RBlueprint` base ctor; member defaults are supplied by the
@@ -231,17 +231,17 @@ namespace moho
   /**
    * Returns cached reflection descriptor for `RMeshBlueprint`.
    */
-  gpg::RType* RMeshBlueprint::GetClass() const
+  scfa::RType* RMeshBlueprint::GetClass() const
   {
-    return gpg::RTypeOf<RMeshBlueprint>();
+    return scfa::RTypeOf<RMeshBlueprint>();
   }
 
   /**
    * Packs `{this, GetClass()}` as a reflection reference handle.
    */
-  gpg::RRef RMeshBlueprint::GetDerivedObjectRef()
+  scfa::RRef RMeshBlueprint::GetDerivedObjectRef()
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     (void)BuildMeshBlueprintRef(&out, this);
     return out;
   }
@@ -287,38 +287,38 @@ namespace moho
 namespace moho
 {
   void RMeshBlueprint::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     RRuleGameRules* rules = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&rules, &owner);
     fa::string id;
     archive.ReadString(&id);
     RResId resId{};
-    gpg::STR_CopyFilename(&resId.name, &id);
-    result.SetOwned(gpg::MakeRRef(rules->GetMeshBlueprint(resId)), 1u);
+    scfa::STR_CopyFilename(&resId.name, &id);
+    result.SetOwned(scfa::MakeRRef(rules->GetMeshBlueprint(resId)), 1u);
   }
 
   void RMeshBlueprint::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mOwner, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mOwner, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     archive.WriteString(&mBlueprintId);
     result.SetOwned(1u);
   }
 
-  struct RMeshBlueprintSaveConstruct : gpg::SerSaveConstructHelper<RMeshBlueprint>
+  struct RMeshBlueprintSaveConstruct : scfa::SerSaveConstructHelper<RMeshBlueprint>
   {};
 
-  struct RMeshBlueprintConstruct : gpg::SerConstructHelper<RMeshBlueprint>
+  struct RMeshBlueprintConstruct : scfa::SerConstructHelper<RMeshBlueprint>
   {};
 } // namespace moho
 

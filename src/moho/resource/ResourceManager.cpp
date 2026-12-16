@@ -9,9 +9,9 @@
 
 #include <Windows.h>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -158,7 +158,7 @@ namespace
 namespace moho
 {
   ResourceWatch::ResourceWatch(
-    const gpg::StrArg path,
+    const scfa::StrArg path,
     CResourceWatcher* const watcher
   )
     : mPath(path)
@@ -167,8 +167,8 @@ namespace moho
   {}
 
   ResourceRecord::ResourceRecord(
-    const gpg::StrArg name,
-    const gpg::RType* const type
+    const scfa::StrArg name,
+    const scfa::RType* const type
   )
     : mId{fa::string(name)}
     , mType(type)
@@ -220,13 +220,13 @@ namespace moho
 
     const ResourceRecordSet::iterator first = mRecords.lower_bound(ResourceRecord(event.mPath.c_str(), nullptr));
     const ResourceRecordSet::iterator last = mRecords.upper_bound(
-      ResourceRecord(event.mPath.c_str(), reinterpret_cast<const gpg::RType*>(~std::uintptr_t{0}))
+      ResourceRecord(event.mPath.c_str(), reinterpret_cast<const scfa::RType*>(~std::uintptr_t{0}))
     );
     if (first == last) {
       return;
     }
 
-    gpg::fastvector_n<ResourceWatch*, 8> changed;
+    scfa::fastvector_n<ResourceWatch*, 8> changed;
     for (ResourceRecordSet::iterator it = first; it != last; ++it) {
       ResourceRecord& record = Record(it);
       if (record.mLoading) {
@@ -302,7 +302,7 @@ namespace moho
   }
 
   ResourceFactoryBase* ResourceManager::FindFactory(
-    const gpg::RType* const type
+    const scfa::RType* const type
   )
   {
     return mFactories.find(type)->second;
@@ -342,7 +342,7 @@ namespace moho
    */
   void ResourceManager::PrefetchThread()
   {
-    gpg::SetThreadName(0xFFFFFFFFu, "Prefetcher thread.");
+    scfa::SetThreadName(0xFFFFFFFFu, "Prefetcher thread.");
     (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_IDLE);
 
     fa::recursive_mutex::scoped_lock lock(mLock);
@@ -388,7 +388,7 @@ namespace moho
       record->mLoading = true;
       lock.unlock();
       if (res_SpewLoadSpam) {
-        gpg::Debugf("Prefetching %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
+        scfa::Debugf("Prefetching %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
       }
       std::shared_ptr<void> preloaded = factory->Preload(record->mId.name.c_str(), factory->mPrefetchType);
       lock.lock();
@@ -455,7 +455,7 @@ namespace moho
 
   void ResourceManager::PrefetchSoonThread()
   {
-    gpg::SetThreadName(0xFFFFFFFFu, "Prefetch soon thread.");
+    scfa::SetThreadName(0xFFFFFFFFu, "Prefetch soon thread.");
     (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     SoonQueue& soon = Soon();
     fa::recursive_mutex::scoped_lock lock(mLock);
@@ -473,8 +473,8 @@ namespace moho
   }
 
   PrefetchHandleBase ResourceManager::PrefetchResourceSoon(
-    const gpg::StrArg path,
-    const gpg::RType* const type
+    const scfa::StrArg path,
+    const scfa::RType* const type
   )
   {
     fa::recursive_mutex::scoped_lock lock(mLock);
@@ -516,8 +516,8 @@ namespace moho
   }
 
   PrefetchHandleBase ResourceManager::PrefetchResource(
-    const gpg::StrArg path,
-    const gpg::RType* const type
+    const scfa::StrArg path,
+    const scfa::RType* const type
   )
   {
     fa::recursive_mutex::scoped_lock lock(mLock);
@@ -555,9 +555,9 @@ namespace moho
    * mounted file system has no file for loads as nothing.
    */
   std::shared_ptr<void> ResourceManager::GetResource(
-    const gpg::StrArg path,
+    const scfa::StrArg path,
     CResourceWatcher* const watcher,
-    const gpg::RType* const type
+    const scfa::RType* const type
   )
   {
     fa::recursive_mutex::scoped_lock lock(mLock);
@@ -571,7 +571,7 @@ namespace moho
         return std::shared_ptr<void>();
       }
     } else {
-      gpg::Warnf("GetResource: Invalid name \"%s\"", path);
+      scfa::Warnf("GetResource: Invalid name \"%s\"", path);
       return std::shared_ptr<void>();
     }
 
@@ -617,14 +617,14 @@ namespace moho
       lock.unlock();
       if (prefetch && prefetch->mPrefetchData) {
         if (res_SpewLoadSpam) {
-          gpg::Debugf("Finishing %s resource prefetched from %s", record.mType->GetName(), record.mId.name.c_str());
+          scfa::Debugf("Finishing %s resource prefetched from %s", record.mType->GetName(), record.mId.name.c_str());
         }
         resource =
           factory->LoadFrom(record.mId.name.c_str(), record.mType, prefetch->mPrefetchData, factory->mPrefetchType);
         prefetch->mPrefetchData.reset();
       } else {
         if (res_SpewLoadSpam) {
-          gpg::Debugf("Loading %s resource from %s", record.mType->GetName(), record.mId.name.c_str());
+          scfa::Debugf("Loading %s resource from %s", record.mType->GetName(), record.mId.name.c_str());
         }
         resource = factory->Load(record.mId.name.c_str(), record.mType);
       }
@@ -701,9 +701,9 @@ namespace moho
   }
 
   std::shared_ptr<void> RES_GetResource(
-    const gpg::StrArg path,
+    const scfa::StrArg path,
     CResourceWatcher* const resourceWatcher,
-    const gpg::RType* const resourceType
+    const scfa::RType* const resourceType
   )
   {
     return RES_GetResourceManager()->GetResource(path, resourceWatcher, resourceType);

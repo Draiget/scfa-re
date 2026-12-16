@@ -5,14 +5,14 @@
 #include <typeinfo>
 #include <utility>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using EntityCategorySetVector = fa::vector<moho::EntityCategorySet>;
-  using EntityCategorySetVectorType = gpg::RVectorType<moho::EntityCategorySet>;
+  using EntityCategorySetVectorType = scfa::RVectorType<moho::EntityCategorySet>;
 
   [[nodiscard]] EntityCategorySetVectorType* AcquireEntityCategorySetVectorType()
   {
@@ -22,15 +22,15 @@ namespace
 
   /** Loads a `vector<EntityCategorySet>` payload and replaces destination storage. */
   void LoadEntityCategorySetVector(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const storage = static_cast<EntityCategorySetVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -49,13 +49,13 @@ namespace
       loaded.resize(targetCount, moho::EntityCategorySet{});
     }
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::EntityCategorySet>();
+    scfa::RType* const elementType = scfa::RTypeOf<moho::EntityCategorySet>();
     if (!elementType) {
       *storage = std::move(loaded);
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(elementType, &loaded[static_cast<std::size_t>(i)], owner);
     }
@@ -67,20 +67,20 @@ namespace
    * Writes a `vector<EntityCategorySet>` payload element-by-element.
    */
   void SaveEntityCategorySetVector(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const storage = static_cast<const EntityCategorySetVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::EntityCategorySet>();
+    scfa::RType* const elementType = scfa::RTypeOf<moho::EntityCategorySet>();
     if (!elementType) {
       return;
     }
@@ -88,7 +88,7 @@ namespace
     const unsigned int count = static_cast<unsigned int>(storage->size());
     archive->WriteUInt(count);
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &(*storage)[static_cast<std::size_t>(i)], owner);
     }
@@ -105,31 +105,31 @@ namespace
   EntityCategorySetVectorReflectionBootstrap gEntityCategorySetVectorReflectionBootstrap;
 } // namespace
 
-gpg::RVectorType<moho::EntityCategorySet>::~RVectorType() = default;
+scfa::RVectorType<moho::EntityCategorySet>::~RVectorType() = default;
 
 /**
  * Builds `vector<EntityCategorySet>` once and returns it.
  */
-const char* gpg::RVectorType<moho::EntityCategorySet>::GetName() const
+const char* scfa::RVectorType<moho::EntityCategorySet>::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<moho::EntityCategorySet>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<moho::EntityCategorySet>()->GetName());
   return sName.c_str();
 }
 
-fa::string gpg::RVectorType<moho::EntityCategorySet>::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType<moho::EntityCategorySet>::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-const gpg::RIndexed* gpg::RVectorType<moho::EntityCategorySet>::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType<moho::EntityCategorySet>::IsIndexed() const
 {
   return this;
 }
 
-void gpg::RVectorType<moho::EntityCategorySet>::Init()
+void scfa::RVectorType<moho::EntityCategorySet>::Init()
 {
   SCFA_LAYOUT_ASSERT(
     sizeof(fa::vector<moho::EntityCategorySet>) == 0x10, "fa::vector<moho::EntityCategorySet> is 0x10 bytes on x86"
@@ -140,18 +140,18 @@ void gpg::RVectorType<moho::EntityCategorySet>::Init()
   serSaveFunc_ = &SaveEntityCategorySetVector;
 }
 
-gpg::RRef gpg::RVectorType<moho::EntityCategorySet>::SubscriptIndex(
+scfa::RRef scfa::RVectorType<moho::EntityCategorySet>::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<EntityCategorySetVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(ind >= 0);
-  GPG_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < GetCount(obj));
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(ind >= 0);
+  SCFA_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < GetCount(obj));
 
-  gpg::RRef out{};
-  out.mType = gpg::RTypeOf<moho::EntityCategorySet>();
+  scfa::RRef out{};
+  out.mType = scfa::RTypeOf<moho::EntityCategorySet>();
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= GetCount(obj)) {
     return out;
   }
@@ -160,7 +160,7 @@ gpg::RRef gpg::RVectorType<moho::EntityCategorySet>::SubscriptIndex(
   return out;
 }
 
-size_t gpg::RVectorType<moho::EntityCategorySet>::GetCount(
+size_t scfa::RVectorType<moho::EntityCategorySet>::GetCount(
   void* const obj
 ) const
 {
@@ -171,14 +171,14 @@ size_t gpg::RVectorType<moho::EntityCategorySet>::GetCount(
   return static_cast<const EntityCategorySetVector*>(obj)->size();
 }
 
-void gpg::RVectorType<moho::EntityCategorySet>::SetCount(
+void scfa::RVectorType<moho::EntityCategorySet>::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<EntityCategorySetVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -191,10 +191,10 @@ void gpg::RVectorType<moho::EntityCategorySet>::SetCount(
 /**
  * Constructs and preregisters RTTI for `vector<EntityCategorySet>`.
  */
-gpg::RType* moho::register_EntityCategorySetVectorType()
+scfa::RType* moho::register_EntityCategorySetVectorType()
 {
   EntityCategorySetVectorType* const type = AcquireEntityCategorySetVectorType();
-  gpg::PreRegisterRType(typeid(fa::vector<moho::EntityCategorySet>), type);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::EntityCategorySet>), type);
   return type;
 }
 
@@ -225,8 +225,8 @@ void moho::PushBackEntityCategorySetVector(
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EntityCategorySetVectorType_0692e8,
   moho::register_EntityCategorySetVectorType
 )

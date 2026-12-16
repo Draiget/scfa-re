@@ -8,7 +8,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiPathNavigator.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -24,15 +24,15 @@ namespace
    * Constructs and preregisters the static `EAiPathNavigatorStateTypeInfo`
    * instance.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EAiPathNavigatorStateTypeInfo()
+  [[nodiscard]] scfa::REnumType* preregister_EAiPathNavigatorStateTypeInfo()
   {
     EAiPathNavigatorStateTypeInfo* const typeInfo = AcquireEAiPathNavigatorStateTypeInfo();
-    gpg::PreRegisterRType(typeid(EAiPathNavigatorState), typeInfo);
+    scfa::PreRegisterRType(typeid(EAiPathNavigatorState), typeInfo);
     return typeInfo;
   }
 
   /**
-   * Raw asm confirms the standard shape: default-constructs `gpg::SerHelperBase`, installs the
+   * Raw asm confirms the standard shape: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<CAiPathNavigator::State,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
    *
@@ -40,7 +40,7 @@ namespace
    * `EAiPathNavigatorState` type so the rest of this file's already-correct enum-value table stays
    * untouched.
    */
-  gpg::PrimitiveSerHelper<moho::EAiPathNavigatorState, int> gEAiPathNavigatorStatePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EAiPathNavigatorState, int> gEAiPathNavigatorStatePrimitiveSerializer;
 } // namespace
 
 EAiPathNavigatorStateTypeInfo::~EAiPathNavigatorStateTypeInfo() = default;
@@ -59,7 +59,7 @@ const char* EAiPathNavigatorStateTypeInfo::GetName() const
 void EAiPathNavigatorStateTypeInfo::Init()
 {
   size_ = sizeof(EAiPathNavigatorState);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -85,13 +85,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EAiPathNavigatorStateTypeInfo_5c34f8,
   moho::register_EAiPathNavigatorStateTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   AcquireEAiPathNavigatorStateTypeInfo_5c34f8,
   AcquireEAiPathNavigatorStateTypeInfo
 )

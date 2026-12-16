@@ -5,10 +5,10 @@
 /**
  * Constructs/preregisters RTTI metadata for `SSTIUnitVariableData`.
  */
-gpg::RType* preregister_SSTIUnitVariableDataTypeInfo()
+scfa::RType* preregister_SSTIUnitVariableDataTypeInfo()
 {
   static SSTIUnitVariableDataTypeInfo typeInfo;
-  gpg::PreRegisterRType(typeid(SSTIUnitVariableData), &typeInfo);
+  scfa::PreRegisterRType(typeid(SSTIUnitVariableData), &typeInfo);
   return &typeInfo;
 }
 }
@@ -79,12 +79,12 @@ UnitWeaponInfo::UnitWeaponInfo(
   // --- mCat1: BVSet copy (mUniverse + mBits.mFirstWordIndex + mBits.mWords) ---
   mCat1.mUniverse = other.mCat1.mUniverse;
   mCat1.mBits.mFirstWordIndex = other.mCat1.mBits.mFirstWordIndex;
-  (void)gpg::FastVectorN2RebindAndCopy<unsigned int>(&mCat1.mBits.mWords, &other.mCat1.mBits.mWords);
+  (void)scfa::FastVectorN2RebindAndCopy<unsigned int>(&mCat1.mBits.mWords, &other.mCat1.mBits.mWords);
 
   // --- mCat2: BVSet copy (mUniverse + mBits.mFirstWordIndex + mBits.mWords) ---
   mCat2.mUniverse = other.mCat2.mUniverse;
   mCat2.mBits.mFirstWordIndex = other.mCat2.mBits.mFirstWordIndex;
-  (void)gpg::FastVectorN2RebindAndCopy<unsigned int>(&mCat2.mBits.mWords, &other.mCat2.mBits.mWords);
+  (void)scfa::FastVectorN2RebindAndCopy<unsigned int>(&mCat2.mBits.mWords, &other.mCat2.mBits.mWords);
 
   // --- UI range visual-id strings: inline-default then assign from source. ---
   mUIMinRangeVisualId.tidy(false, 0U);
@@ -127,17 +127,17 @@ UnitWeaponInfo& UnitWeaponInfo::operator=(
  * strings from one archive payload.
  */
 void UnitWeaponInfo::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Read(gpg::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
-  archive->Read(gpg::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
-  archive->Read(gpg::RTypeOf<ELayer>(), &mLayer, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Read(scfa::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
+  archive->Read(scfa::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
+  archive->Read(scfa::RTypeOf<ELayer>(), &mLayer, ownerRef);
   archive->ReadFloat(&mMinRadius);
   archive->ReadFloat(&mMaxRadius);
   archive->ReadFloat(&mEffectiveRadius);
@@ -150,17 +150,17 @@ void UnitWeaponInfo::MemberDeserialize(
  * strings into one archive payload.
  */
 void UnitWeaponInfo::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Write(gpg::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
-  archive->Write(gpg::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
-  archive->Write(gpg::RTypeOf<ELayer>(), &mLayer, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Write(scfa::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
+  archive->Write(scfa::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
+  archive->Write(scfa::RTypeOf<ELayer>(), &mLayer, ownerRef);
   archive->WriteFloat(mMinRadius);
   archive->WriteFloat(mMaxRadius);
   archive->WriteFloat(mEffectiveRadius);
@@ -181,15 +181,15 @@ SSTIUnitVariableData const& Unit::VarDat() const noexcept
 /**
  * Returns cached reflection descriptor for `Unit`.
  */
-gpg::RType* Unit::StaticGetClass()
+scfa::RType* Unit::StaticGetClass()
 {
-  return gpg::RTypeOf<Unit>();
+  return scfa::RTypeOf<Unit>();
 }
 
 /**
  * Returns cached reflection descriptor for `Unit`.
  */
-gpg::RType* Unit::GetClass() const
+scfa::RType* Unit::GetClass() const
 {
   return StaticGetClass();
 }
@@ -197,9 +197,9 @@ gpg::RType* Unit::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef Unit::GetDerivedObjectRef()
+scfa::RRef Unit::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 namespace moho
 {
@@ -231,7 +231,7 @@ namespace moho
 
 namespace
 {
-  using BlipList = gpg::core::FastVectorN<moho::WeakPtr<moho::Entity>, 20>;
+  using BlipList = scfa::core::FastVectorN<moho::WeakPtr<moho::Entity>, 20>;
 
   /**
    * Added in our engine implementation (`sim_DeferBlipUnlinks`): the replaced (or, as a unit dies,

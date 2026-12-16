@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/Listener.h"
@@ -50,21 +50,21 @@ namespace moho
     ~CUnitScriptTask() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Loads command-task/script-object base lanes plus source-command and Lua
      * payload members from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Saves command-task/script-object base lanes plus source-command and Lua
      * payload members into archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     /**
      * Executes `TaskTick` script callback with weak-guard handling and returns
@@ -79,7 +79,7 @@ namespace moho
     void OnEvent(ECommandEvent event) override;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     CUnitCommand* mSourceCommand;     // +0x70
     LuaPlus::LuaObject mSourceLuaObj; // +0x74
@@ -192,6 +192,6 @@ namespace moho
   );
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

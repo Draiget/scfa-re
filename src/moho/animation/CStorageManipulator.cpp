@@ -3,11 +3,11 @@
 #include "moho/animation/CStorageManipulator.h"
 #include "moho/core/PartSlab.h"
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/ai/EEconResourceTypeInfo.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
@@ -91,25 +91,25 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CStorageManipulator::sType = nullptr;
+  scfa::RType* CStorageManipulator::sType = nullptr;
 
   /**
    * This template instantiation fixes both defects.
    */
-  struct CStorageManipulatorSerializer : gpg::SerSaveLoadHelper<CStorageManipulator>
+  struct CStorageManipulatorSerializer : scfa::SerSaveLoadHelper<CStorageManipulator>
   {};
 
   LuaPlus::LuaObject* func_CreateLuaCStorageManipulator(LuaPlus::LuaObject* object, LuaPlus::LuaState* state);
 
   /** Reads the cached reflected `CStorageManipulator` descriptor, resolving it through `LookupRType` on first use. */
-  gpg::RType* CStorageManipulator::StaticGetClass()
+  scfa::RType* CStorageManipulator::StaticGetClass()
   {
-    return gpg::RTypeOf<moho::CStorageManipulator>();
+    return scfa::RTypeOf<moho::CStorageManipulator>();
   }
 
-  gpg::RType* CStorageManipulator::GetClass() const
+  scfa::RType* CStorageManipulator::GetClass() const
   {
-    return gpg::RTypeOf<moho::CStorageManipulator>();
+    return scfa::RTypeOf<moho::CStorageManipulator>();
   }
 
   /**
@@ -194,8 +194,8 @@ namespace moho
     }
 
     moho::EEconResource resourceType{};
-    gpg::RRef resourceRef;
-    resourceRef = gpg::MakeRRef<moho::EEconResource>(&resourceType);
+    scfa::RRef resourceRef;
+    resourceRef = scfa::MakeRRef<moho::EEconResource>(&resourceType);
     const char* const resourceName = lua_tostring(rawState, 3);
     if (resourceName == nullptr) {
       LuaPlus::LuaStackObject resourceArg(state, 3);
@@ -355,21 +355,21 @@ namespace moho
    * `CStorageManipulator` type descriptor.
    */
   void AddBaseIAniManipulatorToCStorageManipulatorTypeInfo(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = IAniManipulator::StaticGetClass();
+    scfa::RType* const baseType = IAniManipulator::StaticGetClass();
     if (!baseType) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
    * Owns reflected metadata for `CStorageManipulator`.
    */
-  class CStorageManipulatorTypeInfo final : public gpg::RType
+  class CStorageManipulatorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -395,13 +395,13 @@ namespace moho
      * `new CStorageManipulator()`, handed to the reflected-reference builder. None of it is source, so the `unique_ptr`
      * and release that used to stand in for the funclet are gone.
      */
-    [[nodiscard]] static gpg::RRef NewRef();
+    [[nodiscard]] static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CStorageManipulator` into caller storage and
      * returns the resulting reflected reference.
      */
-    [[nodiscard]] static gpg::RRef CtrRef(void* objectStorage);
+    [[nodiscard]] static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * `delete` through the slot-0 deleting destructor.
@@ -419,7 +419,7 @@ namespace moho
 
   CStorageManipulatorTypeInfo::CStorageManipulatorTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(CStorageManipulator), this);
+    scfa::PreRegisterRType(typeid(CStorageManipulator), this);
   }
 
   const char* CStorageManipulatorTypeInfo::GetName() const
@@ -427,14 +427,14 @@ namespace moho
     return "CStorageManipulator";
   }
 
-  gpg::RRef CStorageManipulatorTypeInfo::NewRef()
+  scfa::RRef CStorageManipulatorTypeInfo::NewRef()
   {
-    gpg::RRef reflected{};
-    (void)gpg::RRef_CStorageManipulator(&reflected, new CStorageManipulator());
+    scfa::RRef reflected{};
+    (void)scfa::RRef_CStorageManipulator(&reflected, new CStorageManipulator());
     return reflected;
   }
 
-  gpg::RRef CStorageManipulatorTypeInfo::CtrRef(
+  scfa::RRef CStorageManipulatorTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -444,8 +444,8 @@ namespace moho
     CStorageManipulator* const manipulator =
       objectStorage ? std::construct_at(static_cast<CStorageManipulator*>(objectStorage)) : nullptr;
 
-    gpg::RRef reflected{};
-    (void)gpg::RRef_CStorageManipulator(&reflected, manipulator);
+    scfa::RRef reflected{};
+    (void)scfa::RRef_CStorageManipulator(&reflected, manipulator);
     return reflected;
   }
 
@@ -471,9 +471,9 @@ namespace moho
   void CStorageManipulatorTypeInfo::Init()
   {
     size_ = sizeof(CStorageManipulator);
-    (void)gpg::BindRTypeLifecycleCallbacks(this, &NewRef, &CtrRef, &Delete, &Destruct);
+    (void)scfa::BindRTypeLifecycleCallbacks(this, &NewRef, &CtrRef, &Delete, &Destruct);
     AddBaseIAniManipulatorToCStorageManipulatorTypeInfo(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
@@ -504,25 +504,25 @@ namespace moho
    * writes the owning `moho::Unit` as an unowned raw-pointer RRef; 3) writes `mMax`, `mMin`.
    */
   void CStorageManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     archive->Write(IAniManipulator::StaticGetClass(), this, ownerRef);
 
-    archive->WritePointer<moho::Unit>(mUnit, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::Unit>(mUnit, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
+    scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>();
     archive->Write(vector3Type, &mMax, ownerRef);
     archive->Write(vector3Type, &mMin, ownerRef);
     archive->Write(vector3Type, &mCur, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::EEconResource>(), &mResourceType, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::EEconResource>(), &mResourceType, ownerRef);
   }
 
   /**
@@ -530,25 +530,25 @@ namespace moho
    * resource type. Each read passes a fresh zeroed owner `RRef`.
    */
   void CStorageManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
 
     archive->Read(IAniManipulator::StaticGetClass(), this, ownerRef);
 
     archive->ReadPointer(&mUnit, &ownerRef);
 
-    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
+    scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>();
     archive->Read(vector3Type, &mMax, ownerRef);
     archive->Read(vector3Type, &mMin, ownerRef);
     archive->Read(vector3Type, &mCur, ownerRef);
 
-    archive->Read(gpg::RTypeOf<moho::EEconResource>(), &mResourceType, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EEconResource>(), &mResourceType, ownerRef);
   }
 
   /**
@@ -584,8 +584,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CStorageManipulatorTypeInfo_7d3a2f,
   moho::register_CStorageManipulatorTypeInfo
 )

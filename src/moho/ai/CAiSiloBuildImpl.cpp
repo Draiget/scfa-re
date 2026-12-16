@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiAttackerImpl.h"
@@ -23,15 +23,15 @@
 #include "moho/sim/CEconomy.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 using namespace moho;
 
 namespace
 {
-  gpg::RType* gCEconRequestType = nullptr;
-  gpg::RType* gSEconValueType = nullptr;
+  scfa::RType* gCEconRequestType = nullptr;
+  scfa::RType* gSEconValueType = nullptr;
 
   constexpr float kSiloMinimumBuildRate = 0.1f;
   constexpr std::uint64_t kSiloBuildingStateMask = (1ull << static_cast<std::uint32_t>(UNITSTATE_SiloBuildingAmmo));
@@ -52,33 +52,33 @@ namespace
     info->mMaxStorageCount = 0;
   }
 
-  [[nodiscard]] gpg::RType* ResolveCEconRequestType()
+  [[nodiscard]] scfa::RType* ResolveCEconRequestType()
   {
     if (!CEconRequest::sType) {
-      CEconRequest::sType = gpg::CachedLookup<CEconRequest>(gCEconRequestType);
+      CEconRequest::sType = scfa::CachedLookup<CEconRequest>(gCEconRequestType);
     }
     return CEconRequest::sType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveSEconValueType()
+  [[nodiscard]] scfa::RType* ResolveSEconValueType()
   {
     if (!SEconValue::sType) {
-      SEconValue::sType = gpg::CachedLookup<SEconValue>(gSEconValueType);
+      SEconValue::sType = scfa::CachedLookup<SEconValue>(gSEconValueType);
     }
     return SEconValue::sType;
   }
 
   template <typename TObject>
   void WritePointerWithType(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& owner
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& owner
   )
   {
-    const gpg::RRef objectRef = gpg::MakeDerivedRef(object, staticType);
-    gpg::WriteRawPointer(archive, objectRef, state, owner);
+    const scfa::RRef objectRef = scfa::MakeDerivedRef(object, staticType);
+    scfa::WriteRawPointer(archive, objectRef, state, owner);
   }
 
   [[nodiscard]] std::size_t ToSiloIndex(
@@ -145,33 +145,33 @@ namespace
   }
 } // namespace
 
-gpg::RType* SSiloBuildInfo::sType = nullptr;
-gpg::RType* CAiSiloBuildImpl::sType = nullptr;
+scfa::RType* SSiloBuildInfo::sType = nullptr;
+scfa::RType* CAiSiloBuildImpl::sType = nullptr;
 
 void SSiloBuildInfo::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  mWeapon = gpg::ReadPointerAs<UnitWeapon>(archive, owner, gpg::RTypeOf<UnitWeapon>());
+  const scfa::RRef owner{};
+  mWeapon = scfa::ReadPointerAs<UnitWeapon>(archive, owner, scfa::RTypeOf<UnitWeapon>());
   archive->ReadInt(&mAmmo);
   archive->ReadInt(&mMaxStorageCount);
 }
 
 void SSiloBuildInfo::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  WritePointerWithType(archive, mWeapon, gpg::RTypeOf<UnitWeapon>(), gpg::TrackedPointerState::Unowned, owner);
+  const scfa::RRef owner{};
+  WritePointerWithType(archive, mWeapon, scfa::RTypeOf<UnitWeapon>(), scfa::TrackedPointerState::Unowned, owner);
   archive->WriteInt(mAmmo);
   archive->WriteInt(mMaxStorageCount);
 }
@@ -211,42 +211,42 @@ CAiSiloBuildImpl::~CAiSiloBuildImpl()
 }
 
 void CAiSiloBuildImpl::MemberConstruct(
-  gpg::ReadArchive&,
+  scfa::ReadArchive&,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
-  result.SetUnowned(gpg::MakeRRef(new CAiSiloBuildImpl()), 0u);
+  result.SetUnowned(scfa::MakeRRef(new CAiSiloBuildImpl()), 0u);
 }
 
 void CAiSiloBuildImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  mUnit = gpg::ReadPointerAs<Unit>(archive, owner, gpg::RTypeOf<Unit>());
+  const scfa::RRef owner{};
+  mUnit = scfa::ReadPointerAs<Unit>(archive, owner, scfa::RTypeOf<Unit>());
 
   for (std::size_t index = 0; index < 2; ++index) {
-    gpg::RType* const siloInfoType = gpg::RTypeOf<SSiloBuildInfo>();
-    GPG_ASSERT(siloInfoType != nullptr);
+    scfa::RType* const siloInfoType = scfa::RTypeOf<SSiloBuildInfo>();
+    SCFA_ASSERT(siloInfoType != nullptr);
     archive->Read(siloInfoType, &mSiloInfo[index], owner);
   }
 
-  gpg::RType* const siloListType = gpg::RTypeOf<SSiloTypeList>();
-  GPG_ASSERT(siloListType != nullptr);
+  scfa::RType* const siloListType = scfa::RTypeOf<SSiloTypeList>();
+  SCFA_ASSERT(siloListType != nullptr);
   archive->Read(siloListType, &mSiloTypes, owner);
 
   CEconRequest* loadedRequest = nullptr;
   archive->ReadPointerOwned(&loadedRequest, &owner);
   ReplaceEconomyRequestPointer(mRequest, loadedRequest);
 
-  gpg::RType* const stateType = gpg::RTypeOf<ESiloBuildStage>();
-  GPG_ASSERT(stateType != nullptr);
+  scfa::RType* const stateType = scfa::RTypeOf<ESiloBuildStage>();
+  SCFA_ASSERT(stateType != nullptr);
   archive->Read(stateType, &mState, owner);
 
   archive->ReadFloat(&mSegments);
@@ -255,44 +255,44 @@ void CAiSiloBuildImpl::MemberDeserialize(
   archive->ReadInt(&curSegmentsBits);
   mCurSegments = std::bit_cast<float>(curSegmentsBits);
 
-  gpg::RType* const econValueType = ResolveSEconValueType();
-  GPG_ASSERT(econValueType != nullptr);
+  scfa::RType* const econValueType = ResolveSEconValueType();
+  SCFA_ASSERT(econValueType != nullptr);
   archive->Read(econValueType, &mSegmentCost, owner);
   archive->Read(econValueType, &mSegmentSpent, owner);
 }
 
 void CAiSiloBuildImpl::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  WritePointerWithType(archive, mUnit, gpg::RTypeOf<Unit>(), gpg::TrackedPointerState::Unowned, owner);
+  const scfa::RRef owner{};
+  WritePointerWithType(archive, mUnit, scfa::RTypeOf<Unit>(), scfa::TrackedPointerState::Unowned, owner);
 
   for (std::size_t index = 0; index < 2; ++index) {
-    gpg::RType* const siloInfoType = gpg::RTypeOf<SSiloBuildInfo>();
-    GPG_ASSERT(siloInfoType != nullptr);
+    scfa::RType* const siloInfoType = scfa::RTypeOf<SSiloBuildInfo>();
+    SCFA_ASSERT(siloInfoType != nullptr);
     archive->Write(siloInfoType, &mSiloInfo[index], owner);
   }
 
-  gpg::RType* const siloListType = gpg::RTypeOf<SSiloTypeList>();
-  GPG_ASSERT(siloListType != nullptr);
+  scfa::RType* const siloListType = scfa::RTypeOf<SSiloTypeList>();
+  SCFA_ASSERT(siloListType != nullptr);
   archive->Write(siloListType, &mSiloTypes, owner);
 
-  WritePointerWithType(archive, mRequest, ResolveCEconRequestType(), gpg::TrackedPointerState::Owned, owner);
+  WritePointerWithType(archive, mRequest, ResolveCEconRequestType(), scfa::TrackedPointerState::Owned, owner);
 
-  gpg::RType* const stateType = gpg::RTypeOf<ESiloBuildStage>();
-  GPG_ASSERT(stateType != nullptr);
+  scfa::RType* const stateType = scfa::RTypeOf<ESiloBuildStage>();
+  SCFA_ASSERT(stateType != nullptr);
   archive->Write(stateType, &mState, owner);
 
   archive->WriteFloat(mSegments);
   archive->WriteInt(std::bit_cast<std::int32_t>(mCurSegments));
 
-  gpg::RType* const econValueType = ResolveSEconValueType();
-  GPG_ASSERT(econValueType != nullptr);
+  scfa::RType* const econValueType = ResolveSEconValueType();
+  SCFA_ASSERT(econValueType != nullptr);
   archive->Write(econValueType, &mSegmentCost, owner);
   archive->Write(econValueType, &mSegmentSpent, owner);
 }
@@ -601,7 +601,7 @@ void CAiSiloBuildImpl::SiloTick()
 
 namespace moho
 {
-  struct CAiSiloBuildImplConstruct : gpg::SerConstructHelper<CAiSiloBuildImpl>
+  struct CAiSiloBuildImplConstruct : scfa::SerConstructHelper<CAiSiloBuildImpl>
   {};
 } // namespace moho
 
@@ -612,7 +612,7 @@ namespace
 
 namespace moho
 {
-  struct CAiSiloBuildImplSerializer : gpg::SerSaveLoadHelper<CAiSiloBuildImpl>
+  struct CAiSiloBuildImplSerializer : scfa::SerSaveLoadHelper<CAiSiloBuildImpl>
   {};
 } // namespace moho
 
@@ -623,7 +623,7 @@ namespace
 
 namespace moho
 {
-  struct SSiloBuildInfoSerializer : gpg::SerSaveLoadHelper<SSiloBuildInfo>
+  struct SSiloBuildInfoSerializer : scfa::SerSaveLoadHelper<SSiloBuildInfo>
   {};
 } // namespace moho
 

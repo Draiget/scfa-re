@@ -5,7 +5,7 @@
 
 namespace moho
 {
-  gpg::RType* ISimResources::sType = nullptr;
+  scfa::RType* ISimResources::sType = nullptr;
 
   /**
    * `CSimResources` objects are owned by `boost::shared_ptr<CSimResources>` (`Sim::mSimResources`); their

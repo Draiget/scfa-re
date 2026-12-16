@@ -3,7 +3,7 @@
 #include "moho/render/Clutter.h"
 
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/mesh/Mesh.h"
@@ -166,7 +166,7 @@ namespace moho
     }
 
     fa::string normalizedPath{};
-    gpg::STR_CopyFilename(&normalizedPath, &meshBlueprintId);
+    scfa::STR_CopyFilename(&normalizedPath, &meshBlueprintId);
     RPropBlueprint* const propBlueprint = rules->GetPropBlueprint(normalizedPath);
     if (!propBlueprint) {
       return;

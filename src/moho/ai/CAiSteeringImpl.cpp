@@ -10,10 +10,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiBrain.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/console/CVarAccess.h"
@@ -32,7 +32,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/CUnitMotion.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/math/Box2.h"
 #include "moho/math/GeomQueries.h"
@@ -511,8 +511,8 @@ namespace
    */
   void CollectCollisionCandidates(
     CAiSteeringImpl& steering,
-    gpg::core::FastVectorN<Unit*, 10>& preferred,
-    gpg::core::FastVectorN<Unit*, 10>& deferred
+    scfa::core::FastVectorN<Unit*, 10>& preferred,
+    scfa::core::FastVectorN<Unit*, 10>& deferred
   )
   {
     Unit* const owner = steering.mOwnerUnit;
@@ -524,7 +524,7 @@ namespace
     // COGrid::ForAllEntitiesIterator.
     const float queryRadius = ComputeCollisionQueryRadius(*owner, steering.mPath);
     const moho::math::Sphere3f querySphere{owner->GetPosition(), queryRadius};
-    gpg::core::FastVectorN<CollisionResult, 20> collisions{};
+    scfa::core::FastVectorN<CollisionResult, 20> collisions{};
     owner->SimulationRef->mOGrid->ForAllEntitiesIterator(collisions, ENTITYTYPE_Unit, querySphere);
 
     // Every hit, in grid order.
@@ -924,7 +924,7 @@ bool moho::func_IsSourceUnit(
   return owner.IsHigherPriorityThan(candidate);
 }
 
-gpg::RType* CAiSteeringImpl::sType = nullptr;
+scfa::RType* CAiSteeringImpl::sType = nullptr;
 
 namespace
 {
@@ -989,17 +989,17 @@ CAiSteeringImpl::~CAiSteeringImpl()
  * Loads steering runtime fields from one archive lane in serializer order.
  */
 void CAiSteeringImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  gpg::RType* const taskType = gpg::CachedLookup<CTask>(CTask::sType);
-  GPG_ASSERT(taskType != nullptr);
+  scfa::RType* const taskType = scfa::CachedLookup<CTask>(CTask::sType);
+  SCFA_ASSERT(taskType != nullptr);
   if (!taskType) {
     return;
   }
@@ -1020,8 +1020,8 @@ void CAiSteeringImpl::MemberDeserialize(
     mWaypointCount = static_cast<decltype(mWaypointCount)>(value);
   }
 
-  gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
-  GPG_ASSERT(vector3Type != nullptr);
+  scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>();
+  SCFA_ASSERT(vector3Type != nullptr);
   if (!vector3Type) {
     return;
   }
@@ -1040,8 +1040,8 @@ void CAiSteeringImpl::MemberDeserialize(
     mCurrentWaypointIndex = static_cast<decltype(mCurrentWaypointIndex)>(value);
   }
 
-  gpg::RType* const layerType = gpg::RTypeOf<ELayer>();
-  GPG_ASSERT(layerType != nullptr);
+  scfa::RType* const layerType = scfa::RTypeOf<ELayer>();
+  SCFA_ASSERT(layerType != nullptr);
   if (!layerType) {
     return;
   }
@@ -1049,8 +1049,8 @@ void CAiSteeringImpl::MemberDeserialize(
 
   archive->ReadPointer(&mUnitMotion, &ownerRef);
 
-  gpg::RType* const collisionInfoType = gpg::RTypeOf<SCollisionInfo>();
-  GPG_ASSERT(collisionInfoType != nullptr);
+  scfa::RType* const collisionInfoType = scfa::RTypeOf<SCollisionInfo>();
+  SCFA_ASSERT(collisionInfoType != nullptr);
   if (!collisionInfoType) {
     return;
   }
@@ -1077,30 +1077,30 @@ void CAiSteeringImpl::MemberDeserialize(
  * as `MemberDeserialize`.
  */
 void CAiSteeringImpl::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  gpg::RType* const taskType = gpg::CachedLookup<CTask>(CTask::sType);
-  GPG_ASSERT(taskType != nullptr);
+  scfa::RType* const taskType = scfa::CachedLookup<CTask>(CTask::sType);
+  SCFA_ASSERT(taskType != nullptr);
   if (!taskType) {
     return;
   }
   archive->Write(taskType, static_cast<const CTask*>(this), ownerRef);
 
-  archive->WritePointer<moho::CAiPathSpline>(mPath, gpg::TrackedPointerState::Owned, ownerRef);
+  archive->WritePointer<moho::CAiPathSpline>(mPath, scfa::TrackedPointerState::Owned, ownerRef);
 
-  archive->WritePointer<moho::Unit>(mOwnerUnit, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<moho::Unit>(mOwnerUnit, scfa::TrackedPointerState::Unowned, ownerRef);
 
   archive->WriteUInt(static_cast<unsigned int>(mWaypointCount));
 
-  gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>();
-  GPG_ASSERT(vector3Type != nullptr);
+  scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>();
+  SCFA_ASSERT(vector3Type != nullptr);
   if (!vector3Type) {
     return;
   }
@@ -1112,17 +1112,17 @@ void CAiSteeringImpl::MemberSerialize(
 
   archive->WriteUInt(static_cast<unsigned int>(mCurrentWaypointIndex));
 
-  gpg::RType* const layerType = gpg::RTypeOf<ELayer>();
-  GPG_ASSERT(layerType != nullptr);
+  scfa::RType* const layerType = scfa::RTypeOf<ELayer>();
+  SCFA_ASSERT(layerType != nullptr);
   if (!layerType) {
     return;
   }
   archive->Write(layerType, &mMovementLayer, ownerRef);
 
-  archive->WritePointer<moho::CUnitMotion>(mUnitMotion, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<moho::CUnitMotion>(mUnitMotion, scfa::TrackedPointerState::Unowned, ownerRef);
 
-  gpg::RType* const collisionInfoType = gpg::RTypeOf<SCollisionInfo>();
-  GPG_ASSERT(collisionInfoType != nullptr);
+  scfa::RType* const collisionInfoType = scfa::RTypeOf<SCollisionInfo>();
+  SCFA_ASSERT(collisionInfoType != nullptr);
   if (!collisionInfoType) {
     return;
   }
@@ -1279,7 +1279,7 @@ moho::math::Vector3f CAiSteeringImpl::TrySnapPosToWaypoint(
 
   const moho::math::Vector3f waypoint = steering.mWaypoints[index];
   if (!moho::math::Vector3f::IsntNaN(&waypoint)) {
-    gpg::Logf(
+    scfa::Logf(
       "INVALID POINT!!!! index=%d, pathSize=%d, x=%f, y=%f, z=%f",
       index,
       steering.mWaypointCount,
@@ -1366,8 +1366,8 @@ void CAiSteeringImpl::CheckCollisions()
   }
 
   ResetCollisionInfo(mCollisionInfo);
-  gpg::core::FastVectorN<Unit*, 10> preferred;
-  gpg::core::FastVectorN<Unit*, 10> deferred;
+  scfa::core::FastVectorN<Unit*, 10> preferred;
+  scfa::core::FastVectorN<Unit*, 10> deferred;
   CollectCollisionCandidates(*this, preferred, deferred);
 
   for (Unit* candidate : preferred) {
@@ -1613,7 +1613,7 @@ IAiSteering* moho::AI_CreateSteering(
 
 namespace moho
 {
-  struct CAiSteeringImplSerializer : gpg::SerSaveLoadHelper<CAiSteeringImpl>
+  struct CAiSteeringImplSerializer : scfa::SerSaveLoadHelper<CAiSteeringImpl>
   {};
 } // namespace moho
 

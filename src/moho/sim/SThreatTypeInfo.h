@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SThreatTypeInfo : public gpg::RType
+  class SThreatTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -39,5 +39,5 @@ namespace moho
    * Constructs the static `SThreatTypeInfo` descriptor in place and returns it;
    * construction preregisters `SThreat` with the reflection registry.
    */
-  [[nodiscard]] gpg::RType* preregister_SThreatTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SThreatTypeInfo();
 } // namespace moho

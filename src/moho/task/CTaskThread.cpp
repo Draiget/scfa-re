@@ -14,22 +14,22 @@
 #include <utility>
 
 #include "CTask.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/profiling/Profiler.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/profiling/Profiler.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/core/MemoryPool.h"
 #include "moho/misc/StatItem.h"
 
 using namespace moho;
 
-gpg::RType* CTaskThread::sType = nullptr;
-gpg::RType* CTaskThread::sPointerType = nullptr;
-gpg::RType* CTaskStage::sType = nullptr;
+scfa::RType* CTaskThread::sType = nullptr;
+scfa::RType* CTaskThread::sPointerType = nullptr;
+scfa::RType* CTaskStage::sType = nullptr;
 moho::CTaskStage* moho::sUserStage = nullptr;
 
 namespace
@@ -37,27 +37,27 @@ namespace
 
   template <class T>
   T* ReadTypedPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef,
-    gpg::RType* expectedType
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef,
+    scfa::RType* expectedType
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (upcast.mObj) {
       return static_cast<T*>(upcast.mObj);
     }
 
     const char* const expected = expectedType ? expectedType->GetName() : "<unknown>";
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "<unknown>",
@@ -70,8 +70,8 @@ namespace
    * Loads an owned CTask pointer record used by task-stack payloads.
    */
   CTask* DeserializeOwnedTaskPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
     CTask* task = nullptr;
@@ -83,11 +83,11 @@ namespace
    * Loads an unowned CTask pointer record used by task-stack payloads.
    */
   CTask* DeserializeWeakTaskPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    return ReadTypedPointer<CTask>(archive, ownerRef, gpg::RTypeOf<CTask>());
+    return ReadTypedPointer<CTask>(archive, ownerRef, scfa::RTypeOf<CTask>());
   }
 
   /**
@@ -95,22 +95,22 @@ namespace
    * appends terminating null pointer record.
    */
   void SerializeTaskStack(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     CTaskThread* thread,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
     for (CTask* task = thread->mTaskTop; task != nullptr; task = task->mSubtask) {
       archive->WriteBool(task->mAutoDelete);
-      const gpg::RRef taskRef = gpg::MakeTypedRef(task, gpg::RTypeOf<CTask>());
-      const gpg::TrackedPointerState state =
-        task->mAutoDelete ? gpg::TrackedPointerState::Owned : gpg::TrackedPointerState::Unowned;
-      gpg::WriteRawPointer(archive, taskRef, state, ownerRef);
+      const scfa::RRef taskRef = scfa::MakeTypedRef(task, scfa::RTypeOf<CTask>());
+      const scfa::TrackedPointerState state =
+        task->mAutoDelete ? scfa::TrackedPointerState::Owned : scfa::TrackedPointerState::Unowned;
+      scfa::WriteRawPointer(archive, taskRef, state, ownerRef);
     }
 
     archive->WriteBool(false);
-    const gpg::RRef nullTaskRef = gpg::MakeTypedRef<CTask>(nullptr, gpg::RTypeOf<CTask>());
-    gpg::WriteRawPointer(archive, nullTaskRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef nullTaskRef = scfa::MakeTypedRef<CTask>(nullptr, scfa::RTypeOf<CTask>());
+    scfa::WriteRawPointer(archive, nullTaskRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   /**
@@ -118,9 +118,9 @@ namespace
    * records until null pointer terminator.
    */
   void DeserializeTaskStack(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     CTaskThread* thread,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
     CTask** slot = &thread->mTaskTop;
@@ -146,24 +146,24 @@ namespace
    * resulting object pointer (or null on mismatch).
    */
   [[nodiscard]] CTaskStage* UpcastCTaskStageRef(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<CTaskStage>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<CTaskStage>());
     return static_cast<CTaskStage*>(upcast.mObj);
   }
 
   CTaskStage* DeserializeTaskStagePointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
     CTaskStage* const stage = UpcastCTaskStageRef(source);
@@ -171,9 +171,9 @@ namespace
       return stage;
     }
 
-    const char* const expected = gpg::RTypeOf<CTaskStage>() ? gpg::RTypeOf<CTaskStage>()->GetName() : "<unknown>";
+    const char* const expected = scfa::RTypeOf<CTaskStage>() ? scfa::RTypeOf<CTaskStage>()->GetName() : "<unknown>";
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "<unknown>",
@@ -187,10 +187,10 @@ namespace
    * resulting object pointer (or null on mismatch).
    */
   [[nodiscard]] CTaskThread* UpcastCTaskThreadRef(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<CTaskThread>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<CTaskThread>());
     return static_cast<CTaskThread*>(upcast.mObj);
   }
 
@@ -199,44 +199,44 @@ namespace
    * (`Unowned -> Owned`), and upcasts to `CTaskThread`.
    */
   CTaskThread* ReadOwnedTaskThreadPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    if (tracked.state != gpg::TrackedPointerState::Unowned) {
-      throw gpg::SerializationError("Ownership conflict while loading archive");
+    if (tracked.state != scfa::TrackedPointerState::Unowned) {
+      throw scfa::SerializationError("Ownership conflict while loading archive");
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
     CTaskThread* const thread = UpcastCTaskThreadRef(source);
     if (!thread) {
-      const char* const expected = gpg::RTypeOf<CTaskThread>()->GetName();
+      const char* const expected = scfa::RTypeOf<CTaskThread>()->GetName();
       const char* const actual = source.GetTypeName();
-      const fa::string msg = gpg::STR_Printf(
+      const fa::string msg = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expected ? expected : "CTaskThread",
         actual ? actual : "null"
       );
-      throw gpg::SerializationError(msg.c_str());
+      throw scfa::SerializationError(msg.c_str());
     }
 
-    tracked.state = gpg::TrackedPointerState::Owned;
+    tracked.state = scfa::TrackedPointerState::Owned;
     return thread;
   }
 
-  gpg::RRef SerializeTaskThreadPointer(
+  scfa::RRef SerializeTaskThreadPointer(
     const CTaskThread* thread
   )
   {
-    return gpg::MakeTypedRef(const_cast<CTaskThread*>(thread), gpg::RTypeOf<CTaskThread>());
+    return scfa::MakeTypedRef(const_cast<CTaskThread*>(thread), scfa::RTypeOf<CTaskThread>());
   }
 
   void InitializeTaskStage(
@@ -249,17 +249,17 @@ namespace
     new (stage) CTaskStage();
   }
 
-  gpg::RRef MakeTaskStageRef(
+  scfa::RRef MakeTaskStageRef(
     CTaskStage* const stage
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = stage;
-    out.mType = gpg::RTypeOf<CTaskStage>();
+    out.mType = scfa::RTypeOf<CTaskStage>();
     return out;
   }
 
-  gpg::RRef NewTaskStageRef()
+  scfa::RRef NewTaskStageRef()
   {
     CTaskStage* const stage = static_cast<CTaskStage*>(::operator new(sizeof(CTaskStage), std::nothrow));
     InitializeTaskStage(stage);
@@ -273,7 +273,7 @@ namespace
     delete static_cast<CTaskStage*>(object);
   }
 
-  gpg::RRef ConstructTaskStageRef(
+  scfa::RRef ConstructTaskStageRef(
     void* const object
   )
   {
@@ -336,10 +336,10 @@ namespace
         SCFA_PROFILE_ZONE_TRANSIENT(typeid(*task).name());
         executeResult = task->Execute();
       } catch (const std::exception& ex) {
-        gpg::Warnf("Unhandled error -- aborting thread: %s", ex.what());
+        scfa::Warnf("Unhandled error -- aborting thread: %s", ex.what());
         executeResult = -3;
       } catch (...) {
-        gpg::Warnf("Unhandled error -- aborting thread: %s", "<unknown>");
+        scfa::Warnf("Unhandled error -- aborting thread: %s", "<unknown>");
         executeResult = -3;
       }
 
@@ -399,9 +399,9 @@ namespace
  * Loads stage pointer, pending-frame counter, staged flag, and task stack.
  */
 void CTaskThread::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   mStage = DeserializeTaskStagePointer(archive, ownerRef);
@@ -414,12 +414,12 @@ void CTaskThread::MemberDeserialize(
  * Saves stage pointer, pending-frame counter, staged flag, and task stack.
  */
 void CTaskThread::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
-  archive->WritePointer<moho::CTaskStage>(mStage, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<moho::CTaskStage>(mStage, scfa::TrackedPointerState::Unowned, ownerRef);
 #if SCFA_ARCH_64BIT
   // sim_SubsetTimedWaits: a thread asleep in a wait is written with the frames it would have left in the walk.
   archive->WriteInt(mAsleep && mSleepDue != 0u && mStage != nullptr ? mStage->TimedPendingNow(this) : mPendingFrames);
@@ -430,11 +430,11 @@ void CTaskThread::MemberSerialize(
   SerializeTaskStack(archive, this, ownerRef);
 }
 
-gpg::RType* CTaskThread::GetPointerType()
+scfa::RType* CTaskThread::GetPointerType()
 {
-  gpg::RType* cached = sPointerType;
+  scfa::RType* cached = sPointerType;
   if (!cached) {
-    cached = gpg::LookupRType(typeid(CTaskThread*));
+    cached = scfa::LookupRType(typeid(CTaskThread*));
     sPointerType = cached;
   }
   return cached;
@@ -1179,7 +1179,7 @@ void CTaskStage::UserFrame()
       if (thread->mPendingFrames != expected) {
         static int sReported = 0;
         if (++sReported <= 20) {
-          gpg::Warnf(
+          scfa::Warnf(
             "SUBSETS-CHECK: timed wait of a %s thread has %d frames, %d expected (walk %u)",
             thread->mTaskTop != nullptr ? typeid(*thread->mTaskTop).name() : "taskless",
             thread->mPendingFrames,
@@ -1214,7 +1214,7 @@ void CTaskStage::UserFrame()
         static bool sNoted = false;
         if (!sNoted) {
           sNoted = true;
-          gpg::Logf("sim_EntitySubsetsCheck: comparing task waits with the walk\n");
+          scfa::Logf("sim_EntitySubsetsCheck: comparing task waits with the walk\n");
         }
         thread->mCheckDue = mWalkCount + static_cast<std::uint32_t>(thread->mPendingFrames);
       } else {
@@ -1250,27 +1250,27 @@ void CTaskStage::UserFrame()
  * terminated by a null pointer lane.
  */
 void CTaskStage::SerializeThreads(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
 #if SCFA_ARCH_64BIT
   const_cast<CTaskStage*>(this)->FlushSleepers(); // a save holds every thread at its place
 #endif
-  const gpg::RRef nullOwner{};
+  const scfa::RRef nullOwner{};
   for (const CTaskThread* const node : mThreads.owners()) {
-    const gpg::RRef threadRef = SerializeTaskThreadPointer(node);
-    gpg::WriteRawPointer(archive, threadRef, gpg::TrackedPointerState::Owned, nullOwner);
+    const scfa::RRef threadRef = SerializeTaskThreadPointer(node);
+    scfa::WriteRawPointer(archive, threadRef, scfa::TrackedPointerState::Owned, nullOwner);
   }
 
-  const gpg::RRef nullThread = SerializeTaskThreadPointer(nullptr);
-  gpg::WriteRawPointer(archive, nullThread, gpg::TrackedPointerState::Owned, nullOwner);
+  const scfa::RRef nullThread = SerializeTaskThreadPointer(nullptr);
+  scfa::WriteRawPointer(archive, nullThread, scfa::TrackedPointerState::Owned, nullOwner);
 
   for (const CTaskThread* const node : mStagedThreads.owners()) {
-    const gpg::RRef threadRef = SerializeTaskThreadPointer(node);
-    gpg::WriteRawPointer(archive, threadRef, gpg::TrackedPointerState::Owned, nullOwner);
+    const scfa::RRef threadRef = SerializeTaskThreadPointer(node);
+    scfa::WriteRawPointer(archive, threadRef, scfa::TrackedPointerState::Owned, nullOwner);
   }
 
-  gpg::WriteRawPointer(archive, nullThread, gpg::TrackedPointerState::Owned, nullOwner);
+  scfa::WriteRawPointer(archive, nullThread, scfa::TrackedPointerState::Owned, nullOwner);
 }
 
 /**
@@ -1278,10 +1278,10 @@ void CTaskStage::SerializeThreads(
  * list followed by stage staged-list.
  */
 void CTaskStage::DeserializeThreads(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  const gpg::RRef nullOwner{};
+  const scfa::RRef nullOwner{};
 
   while (CTaskThread* const thread = ReadOwnedTaskThreadPointer(archive, nullOwner)) {
 #if SCFA_ARCH_64BIT
@@ -1306,7 +1306,7 @@ const char* CTaskThreadTypeInfo::GetName() const
 void CTaskThreadTypeInfo::Init()
 {
   size_ = sizeof(CTaskThread);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -1314,9 +1314,9 @@ void CTaskThreadTypeInfo::Init()
  * Constructs and preregisters RTTI descriptor for `CTaskStage`.
  */
 CTaskStageTypeInfo::CTaskStageTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CTaskStage), this);
+  scfa::PreRegisterRType(typeid(CTaskStage), this);
 }
 
 CTaskStageTypeInfo::~CTaskStageTypeInfo() = default;
@@ -1333,23 +1333,23 @@ void CTaskStageTypeInfo::Init()
   deleteFunc_ = &DeleteTaskStage;
   ctorRefFunc_ = &ConstructTaskStageRef;
   dtrFunc_ = &DestroyTaskStageOnly;
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
 namespace moho
 {
   void CTaskThread::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CTaskThread()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CTaskThread()), 0u);
   }
 
-  struct CTaskThreadConstruct : gpg::SerConstructHelper<CTaskThread>
+  struct CTaskThreadConstruct : scfa::SerConstructHelper<CTaskThread>
   {};
 } // namespace moho
 
@@ -1360,7 +1360,7 @@ namespace
 
 namespace moho
 {
-  struct CTaskThreadSerializer : gpg::SerSaveLoadHelper<CTaskThread>
+  struct CTaskThreadSerializer : scfa::SerSaveLoadHelper<CTaskThread>
   {};
 } // namespace moho
 
@@ -1372,10 +1372,10 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTaskStage>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CTaskStage>::Deserialize`.
    */
   void CTaskStage::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
 
@@ -1384,10 +1384,10 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTaskStage>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CTaskStage>::Serialize`.
    */
   void CTaskStage::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
 
@@ -1398,7 +1398,7 @@ namespace moho
 
 namespace moho
 {
-  struct CTaskStageSerializer : gpg::SerSaveLoadHelper<CTaskStage>
+  struct CTaskStageSerializer : scfa::SerSaveLoadHelper<CTaskStage>
   {};
 } // namespace moho
 

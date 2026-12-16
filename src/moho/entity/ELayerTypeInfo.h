@@ -5,12 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/Entity.h"
 
 namespace moho
 {
-  class ELayerTypeInfo final : public gpg::REnumType
+  class ELayerTypeInfo final : public scfa::REnumType
   {
   public:
     ~ELayerTypeInfo() override;
@@ -27,7 +27,7 @@ namespace moho
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for `ELayer`.
    */
-  [[nodiscard]] gpg::REnumType* preregister_ELayerTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_ELayerTypeInfo();
 
   /**
    * Runs `ELayer` typeinfo preregistration.

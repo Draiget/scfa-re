@@ -7,11 +7,11 @@
 #include <typeinfo>
 
 #include "moho/ai/SAiReservedTransportBone.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
-gpg::RType* SAiReservedTransportBone::sType = nullptr;
+scfa::RType* SAiReservedTransportBone::sType = nullptr;
 
 namespace
 {
@@ -25,10 +25,10 @@ namespace
    * Initializes the startup-owned `SAiReservedTransportBoneTypeInfo` instance
    * and preregisters RTTI for `SAiReservedTransportBone`.
    */
-  [[nodiscard]] gpg::RType* preregister_SAiReservedTransportBoneTypeInfoStartup()
+  [[nodiscard]] scfa::RType* preregister_SAiReservedTransportBoneTypeInfoStartup()
   {
     SAiReservedTransportBoneTypeInfo* const typeInfo = AcquireSAiReservedTransportBoneTypeInfo();
-    gpg::PreRegisterRType(typeid(SAiReservedTransportBone), typeInfo);
+    scfa::PreRegisterRType(typeid(SAiReservedTransportBone), typeInfo);
     return typeInfo;
   }
 } // namespace
@@ -43,7 +43,7 @@ const char* SAiReservedTransportBoneTypeInfo::GetName() const
 void SAiReservedTransportBoneTypeInfo::Init()
 {
   size_ = sizeof(SAiReservedTransportBone);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -56,13 +56,13 @@ void moho::register_SAiReservedTransportBoneTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SAiReservedTransportBoneTypeInfo_147354,
   moho::register_SAiReservedTransportBoneTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SAiReservedTransportBoneTypeInfoStartup_147354,
   preregister_SAiReservedTransportBoneTypeInfoStartup
 )

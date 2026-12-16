@@ -3,7 +3,7 @@
 #include "moho/animation/AniPoseBones.h"
 #include "moho/core/PartSlab.h"
 #include "moho/animation/CRotateManipulator.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "legacy/math/X87Math.h"
 
@@ -16,7 +16,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
 #include "lua/LuaObject.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
@@ -29,7 +29,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -124,10 +124,10 @@ namespace
    * Constructs and preregisters startup reflection metadata for
    * `CRotateManipulator`.
    */
-  [[nodiscard]] gpg::RType* preregister_CRotateManipulatorTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CRotateManipulatorTypeInfo()
   {
     moho::CRotateManipulatorTypeInfo* const typeInfo = AcquireCRotateManipulatorTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::CRotateManipulator), typeInfo);
+    scfa::PreRegisterRType(typeid(moho::CRotateManipulator), typeInfo);
     return typeInfo;
   }
 
@@ -152,10 +152,10 @@ namespace
   /**
    * Resolves/caches reflection type metadata for `CRotateManipulator`.
    */
-  [[nodiscard]] gpg::RType* CachedCRotateManipulatorType()
+  [[nodiscard]] scfa::RType* CachedCRotateManipulatorType()
   {
     if (!moho::CRotateManipulator::sType) {
-      moho::CRotateManipulator::sType = gpg::LookupRType(typeid(moho::CRotateManipulator));
+      moho::CRotateManipulator::sType = scfa::LookupRType(typeid(moho::CRotateManipulator));
     }
     return moho::CRotateManipulator::sType;
   }
@@ -198,9 +198,9 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RType* const rotateType = CachedCRotateManipulatorType();
-    const gpg::RRef upcast = rotateType ? gpg::REF_UpcastPtr(sourceRef, rotateType) : gpg::RRef{};
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RType* const rotateType = CachedCRotateManipulatorType();
+    const scfa::RRef upcast = rotateType ? scfa::REF_UpcastPtr(sourceRef, rotateType) : scfa::RRef{};
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -236,7 +236,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CRotateManipulator::sType = nullptr;
+  scfa::RType* CRotateManipulator::sType = nullptr;
 } // namespace moho
 
 /**
@@ -244,15 +244,15 @@ namespace moho
  * angular lanes, and follow-bone index.
  */
 void moho::CRotateManipulator::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
+  const scfa::RRef owner{};
+  archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
 
   bool hasGoal = mHasGoal != 0;
   archive->ReadBool(&hasGoal);
@@ -262,7 +262,7 @@ void moho::CRotateManipulator::MemberDeserialize(
   archive->ReadBool(&spinDown);
   mSpinDown = static_cast<std::uint8_t>(spinDown ? 1 : 0);
 
-  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mAxis, owner);
+  archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mAxis, owner);
   archive->ReadFloat(&mCurrentAngle);
   archive->ReadFloat(&mGoalAngle);
   archive->ReadFloat(&mSpeed);
@@ -276,18 +276,18 @@ void moho::CRotateManipulator::MemberDeserialize(
  * angular lanes, and follow-bone index.
  */
 void moho::CRotateManipulator::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  archive->Write(gpg::RTypeOf<moho::IAniManipulator>(), this, owner);
+  const scfa::RRef owner{};
+  archive->Write(scfa::RTypeOf<moho::IAniManipulator>(), this, owner);
   archive->WriteBool(mHasGoal != 0);
   archive->WriteBool(mSpinDown != 0);
-  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mAxis, owner);
+  archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mAxis, owner);
   archive->WriteFloat(mCurrentAngle);
   archive->WriteFloat(mGoalAngle);
   archive->WriteFloat(mSpeed);
@@ -578,7 +578,7 @@ int moho::cfunc_CreateRotatorL(
     manipulator->mHasGoal = 1u;
     manipulator->mGoalAngle = goalRadians;
     manipulator->EventSetSignaled(goalRadians == manipulator->mCurrentAngle);
-    manipulator->mSpeed = gpg::pInf * kDegreesPerSecondToRadians;
+    manipulator->mSpeed = scfa::pInf * kDegreesPerSecondToRadians;
   }
 
   if (argumentCount >= 5 && lua_type(rawState, 5) != LUA_TNIL) {
@@ -963,11 +963,11 @@ void moho::CRotateManipulatorTypeInfo::Init()
   size_ = sizeof(moho::CRotateManipulator);
   ConfigureLifecycleCallbacks(this);
   AddBase_IAniManipulator(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
-gpg::RRef moho::CRotateManipulatorTypeInfo::NewRef()
+scfa::RRef moho::CRotateManipulatorTypeInfo::NewRef()
 {
   auto* const storage =
     static_cast<moho::CRotateManipulator*>(SCFA_PART_SLAB_RAW_NEW(moho::CRotateManipulator, std::nothrow));
@@ -976,8 +976,8 @@ gpg::RRef moho::CRotateManipulatorTypeInfo::NewRef()
     object = new (storage) moho::CRotateManipulator();
   }
 
-  gpg::RRef out{};
-  gpg::RRef_CRotateManipulator(&out, object);
+  scfa::RRef out{};
+  scfa::RRef_CRotateManipulator(&out, object);
   return out;
 }
 
@@ -985,7 +985,7 @@ gpg::RRef moho::CRotateManipulatorTypeInfo::NewRef()
  * Constructs one detached `CRotateManipulator` in caller-owned storage and
  * returns its typed reflection reference.
  */
-gpg::RRef moho::CRotateManipulatorTypeInfo::CtrRef(
+scfa::RRef moho::CRotateManipulatorTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
@@ -994,8 +994,8 @@ gpg::RRef moho::CRotateManipulatorTypeInfo::CtrRef(
     object = new (objectStorage) moho::CRotateManipulator();
   }
 
-  gpg::RRef out{};
-  gpg::RRef_CRotateManipulator(&out, object);
+  scfa::RRef out{};
+  scfa::RRef_CRotateManipulator(&out, object);
   return out;
 }
 
@@ -1016,35 +1016,35 @@ void moho::CRotateManipulatorTypeInfo::Destruct(
 }
 
 void moho::CRotateManipulatorTypeInfo::AddBase_IAniManipulator(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddReflectedBaseViaSlot<moho::IAniManipulator>(typeInfo);
+  scfa::AddReflectedBaseViaSlot<moho::IAniManipulator>(typeInfo);
 }
 
 /**
  * Builds one typed reflection reference for `moho::CRotateManipulator*`,
  * preserving dynamic-derived ownership and base-offset adjustment.
  */
-gpg::RRef* gpg::RRef_CRotateManipulator(
-  gpg::RRef* const outRef,
+scfa::RRef* scfa::RRef_CRotateManipulator(
+  scfa::RRef* const outRef,
   moho::CRotateManipulator* const value
 )
 {
-  const gpg::RRef typed = gpg::MakeDerivedRef(value, CachedCRotateManipulatorType());
+  const scfa::RRef typed = scfa::MakeDerivedRef(value, CachedCRotateManipulatorType());
   outRef->mObj = typed.mObj;
   outRef->mType = typed.mType;
   return outRef;
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CRotateManipulatorTypeInfoStartup_072343,
   register_CRotateManipulatorTypeInfoStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CRotateManipulatorTypeInfo_072343,
   preregister_CRotateManipulatorTypeInfo
 )

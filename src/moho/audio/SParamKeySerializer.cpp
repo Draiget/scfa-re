@@ -5,18 +5,18 @@
 #include "moho/audio/SParamKey.h"
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<SParamKey>::Deserialize`.
    */
   void SParamKey::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -30,10 +30,10 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SParamKey>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<SParamKey>::Serialize`.
    */
   void SParamKey::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -49,7 +49,7 @@ namespace moho
 
 namespace moho
 {
-  struct SParamKeySerializer : gpg::SerSaveLoadHelper<SParamKey>
+  struct SParamKeySerializer : scfa::SerSaveLoadHelper<SParamKey>
   {};
 } // namespace moho
 

@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CArmyStatsTypeInfo : public gpg::RType
+  class CArmyStatsTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -37,7 +37,7 @@ namespace moho
     /**
      * Registers Stats<CArmyStatItem> as reflection base for CArmyStats.
      */
-    static void AddBase_StatsCArmyStatItem(gpg::RType* typeInfo);
+    static void AddBase_StatsCArmyStatItem(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CArmyStatsTypeInfo) == 0x64, "CArmyStatsTypeInfo size must be 0x64");

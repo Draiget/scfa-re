@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Type-info owner for `CBuilderArmManipulator`.
    */
-  class CBuilderArmManipulatorTypeInfo final : public gpg::RType
+  class CBuilderArmManipulatorTypeInfo final : public scfa::RType
   {
   public:
     ~CBuilderArmManipulatorTypeInfo() override;
@@ -33,13 +33,13 @@ namespace moho
      * Allocates one `CBuilderArmManipulator` and returns a typed reflection
      * reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CBuilderArmManipulator` in caller storage and
      * returns a typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
   private:
     /**
@@ -62,7 +62,7 @@ namespace moho
 
     static void Delete(void* objectStorage);
     static void Destruct(void* objectStorage);
-    static void AddBase_IAniManipulator(gpg::RType* typeInfo);
+    static void AddBase_IAniManipulator(scfa::RType* typeInfo);
   };
 
   /**

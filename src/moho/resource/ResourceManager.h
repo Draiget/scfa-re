@@ -11,7 +11,7 @@
 #include "legacy/thread/Thread.h"
 #include <memory>
 #include <memory>
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Deque.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
@@ -21,7 +21,7 @@
 #include "moho/misc/CDiskWatch.h"
 #include "moho/resource/RResId.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -40,7 +40,7 @@ namespace moho
    */
   struct ResourceWatch : TDatListItem<ResourceWatch, void>
   {
-    ResourceWatch(gpg::StrArg path, CResourceWatcher* watcher);
+    ResourceWatch(scfa::StrArg path, CResourceWatcher* watcher);
 
     fa::string mPath;           // +0x08
     CResourceWatcher* mWatcher; // +0x24 (cleared when the watcher dies mid-notification)
@@ -62,7 +62,7 @@ namespace moho
     /**
      * A fresh, idle record for `name`; also the probe every lookup builds.
      */
-    ResourceRecord(gpg::StrArg name, const gpg::RType* type);
+    ResourceRecord(scfa::StrArg name, const scfa::RType* type);
 
     /**
      * Copies only the key; the copy starts idle with an empty watch list. The
@@ -72,7 +72,7 @@ namespace moho
     ResourceRecord& operator=(const ResourceRecord&) = delete;
 
     RResId mId;                              // +0x00
-    const gpg::RType* mType;                 // +0x1C
+    const scfa::RType* mType;                // +0x1C
     bool mLoading;                           // +0x20
     bool mReloadPending;                     // +0x21 (the file changed while it was loading)
     std::weak_ptr<void> mResource;           // +0x24
@@ -155,7 +155,7 @@ namespace moho
      * The factory registered for `type`. There is no miss check: a record is
      * only ever made for a registered type.
      */
-    [[nodiscard]] ResourceFactoryBase* FindFactory(const gpg::RType* type);
+    [[nodiscard]] ResourceFactoryBase* FindFactory(const scfa::RType* type);
 
     /**
      * `~CResourceWatcher`'s half of the watch bookkeeping: frees each of the watcher's watches, except one
@@ -173,13 +173,13 @@ namespace moho
      * Returns the record's prefetch handle for `path`, creating it when there is none, and queues it for the prefetch
      * thread (starting the thread on first use) unless the resource is already loaded.
      */
-    [[nodiscard]] PrefetchHandleBase PrefetchResource(gpg::StrArg path, const gpg::RType* type);
+    [[nodiscard]] PrefetchHandleBase PrefetchResource(scfa::StrArg path, const scfa::RType* type);
 
     /**
      * Added in our engine implementation: the same for something about to be drawn. A worker of its own preloads it
      * at once, where the prefetch thread waits for seconds without other loads.
      */
-    [[nodiscard]] PrefetchHandleBase PrefetchResourceSoon(gpg::StrArg path, const gpg::RType* type);
+    [[nodiscard]] PrefetchHandleBase PrefetchResourceSoon(scfa::StrArg path, const scfa::RType* type);
 
     /**
      * Added in our engine implementation: true once loading the handle's resource needs no file work (a
@@ -192,7 +192,7 @@ namespace moho
      * makes its record, registers `watcher` for changes to it, and loads it.
      */
     [[nodiscard]] std::shared_ptr<void>
-    GetResource(gpg::StrArg path, CResourceWatcher* watcher, const gpg::RType* type);
+    GetResource(scfa::StrArg path, CResourceWatcher* watcher, const scfa::RType* type);
 
   private:
     /**
@@ -218,7 +218,7 @@ namespace moho
 
     mutable fa::recursive_mutex mLock;                           // +0x30
     fa::vector<ResourceFactoryBase*> mPendingFactories;          // +0x3C
-    fa::map<const gpg::RType*, ResourceFactoryBase*> mFactories; // +0x4C
+    fa::map<const scfa::RType*, ResourceFactoryBase*> mFactories; // +0x4C
     bool mRunning;                                               // +0x58
     int mLoadsInProgress;                                        // +0x5C
     std::chrono::steady_clock::time_point mLastLoadTime;         // +0x60
@@ -263,7 +263,7 @@ namespace moho
    * resource. Callers `static_pointer_cast` it to the type they asked for.
    */
   [[nodiscard]] std::shared_ptr<void>
-  RES_GetResource(gpg::StrArg path, CResourceWatcher* resourceWatcher, const gpg::RType* resourceType);
+  RES_GetResource(scfa::StrArg path, CResourceWatcher* resourceWatcher, const scfa::RType* resourceType);
 
   /**
    * `ResourceManager::ActivatePendingFactories` on the singleton; `IWinApp`'s

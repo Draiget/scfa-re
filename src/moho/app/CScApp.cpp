@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CScApp.h"
 #include "moho/sim/ReplayTimeline.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <Windows.h>
 
@@ -20,14 +20,14 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/diagnostics/FrameSampler.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/Error.hpp"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/FrameSampler.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/Error.hpp"
 #if SCFA_PLATFORM_WINDOWS // the Direct3D 12 backend: Windows only (issue #255)
-#include "gpg/gal/backends/d3d12/DeviceD3D12.h"
+#include "scfa/gal/backends/d3d12/DeviceD3D12.h"
 #endif
 #include "moho/audio/AudioEngine.h"
 #include "moho/lua/ScriptChunkCache.h"
@@ -74,11 +74,11 @@
 #include "moho/app/ServerRoomUi.h"
 #endif
 
-namespace gpg
+namespace scfa
 {
   void Logf(const char* fmt, ...);
   void Warnf(const char* fmt, ...);
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -102,7 +102,7 @@ namespace
 
   bool sAddressSpaceMonitorInitialized = false;
   bool sAddressSpaceMonitorEnabled = false;
-  gpg::time::Timer sAddressSpaceMonitorTimer{};
+  scfa::time::Timer sAddressSpaceMonitorTimer{};
 
   void AccumulateClamped(
     std::uint32_t& counter,
@@ -164,7 +164,7 @@ namespace
   {
     const std::intptr_t scaled = static_cast<std::intptr_t>(valueBytes);
     if (valueBytes + 0x400u <= 0x800u) {
-      return gpg::STR_Printf("%dB", static_cast<int>(scaled));
+      return scfa::STR_Printf("%dB", static_cast<int>(scaled));
     }
 
     const char* suffix = "KMG";
@@ -177,12 +177,12 @@ namespace
     const double normalizedValue = static_cast<double>(shifted) * (1.0 / 1024.0);
     const double absValue = std::fabs(normalizedValue);
     if (absValue < 10.0) {
-      return gpg::STR_Printf("%.3f%c", normalizedValue, *suffix);
+      return scfa::STR_Printf("%.3f%c", normalizedValue, *suffix);
     }
     if (absValue < 100.0) {
-      return gpg::STR_Printf("%.2f%c", normalizedValue, *suffix);
+      return scfa::STR_Printf("%.2f%c", normalizedValue, *suffix);
     }
-    return gpg::STR_Printf("%.1f%c", normalizedValue, *suffix);
+    return scfa::STR_Printf("%.1f%c", normalizedValue, *suffix);
   }
 
   void PublishEngineStringStat(
@@ -270,8 +270,8 @@ namespace
    */
   void PublishAllocatorHeapStats()
   {
-    gpg::HeapStats heapStats{};
-    gpg::GetHeapInfo(&heapStats);
+    scfa::HeapStats heapStats{};
+    scfa::GetHeapInfo(&heapStats);
 
     PublishEngineStringStat(sEngineStatHeapReserved, "Heap_Reserved", heapStats.reserved);
     PublishEngineStringStat(sEngineStatHeapCommitted, "Heap_Committed", heapStats.committed);
@@ -370,7 +370,7 @@ namespace
   }
 
   [[nodiscard]] fa::string ResolveLoadPath(
-    gpg::StrArg requestedPath
+    scfa::StrArg requestedPath
   )
   {
     fa::string loadPath;
@@ -534,8 +534,8 @@ namespace
       return;
     }
     const fa::string& failureReason = begun.error();
-    gpg::Warnf("REJOIN: refused: %s", failureReason.c_str());
-    moho::WIN_OkBox("Ack!", gpg::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+    scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
+    moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
     (void)moho::UI_StartSplashScreens();
   }
 
@@ -563,11 +563,11 @@ namespace
       // Added in our engine implementation: the second line says why the replay
       // was refused.
       const fa::string message = failureReason.empty()
-        ? gpg::STR_Printf("Unable to load game replay from %s", args[0].c_str())
-        : gpg::STR_Printf("Unable to load game replay from %s\n\n%s", args[0].c_str(), failureReason.c_str());
+        ? scfa::STR_Printf("Unable to load game replay from %s", args[0].c_str())
+        : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", args[0].c_str(), failureReason.c_str());
       moho::WIN_OkBox("Ack!", message.c_str());
     } else {
-      gpg::Warnf("InitializeSession: /replay specified without a replay path.");
+      scfa::Warnf("InitializeSession: /replay specified without a replay path.");
     }
     (void)moho::UI_StartSplashScreens();
   }
@@ -590,18 +590,18 @@ namespace
           return;
         }
 
-        const fa::string message = gpg::STR_Printf("Unable to load saved game from %s", loadPath.c_str());
+        const fa::string message = scfa::STR_Printf("Unable to load saved game from %s", loadPath.c_str());
         moho::WIN_OkBox("Ack!", message.c_str());
       } catch (const std::exception& exception) {
         const fa::string message =
-          gpg::STR_Printf("Failed to load saved game from \"%s\":\n%s", loadPath.c_str(), exception.what());
+          scfa::STR_Printf("Failed to load saved game from \"%s\":\n%s", loadPath.c_str(), exception.what());
         moho::WIN_OkBox("Ack!", message.c_str());
       } catch (...) {
-        const fa::string message = gpg::STR_Printf("Failed to load saved game from \"%s\".", loadPath.c_str());
+        const fa::string message = scfa::STR_Printf("Failed to load saved game from \"%s\".", loadPath.c_str());
         moho::WIN_OkBox("Ack!", message.c_str());
       }
     } else {
-      gpg::Warnf("InitializeSession: /load specified without a save path.");
+      scfa::Warnf("InitializeSession: /load specified without a save path.");
     }
     (void)moho::UI_StartSplashScreens();
   }
@@ -916,7 +916,7 @@ namespace
    * `/borderless`): a full-screen head at the chosen display's own size and refresh rate.
    */
   void SetUpBorderlessHead(
-    gpg::gal::Head& head
+    scfa::gal::Head& head
   )
   {
     head.mWindowed = true;
@@ -930,7 +930,7 @@ namespace
   }
 
   void ApplyPackedAntiAliasing(
-    gpg::gal::Head& head,
+    scfa::gal::Head& head,
     const std::int32_t packedAntiAliasing
   )
   {
@@ -1213,7 +1213,7 @@ namespace
     "With SCFA_FRAME_SAMPLER and SCFA_FRAME_SAMPLER_DUMP set: samples taken while this is not 0 are counted by whole "
     "call "
     "stack and written to <dump>.<phase>.folded when it changes.",
-    &gpg::diag::dbg_FrameSamplerPhase
+    &scfa::diag::dbg_FrameSamplerPhase
   );
 } // namespace
 
@@ -1233,7 +1233,7 @@ CScApp::CScApp()
   , curTime()
   , framerates{}
 {
-  // FA ctor calls gpg::time::Timer::Timer/Reset at +0x58 and zeroes ring indexes.
+  // FA ctor calls scfa::time::Timer::Timer/Reset at +0x58 and zeroes ring indexes.
   curTime.Reset();
   framerates.start = 0;
   framerates.end = 0;
@@ -1347,13 +1347,13 @@ bool CScApp::Init()
   }
 
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, 0, nullptr, 0)) {
-    gpg::Warnf("unable to suppress screensaver");
+    scfa::Warnf("unable to suppress screensaver");
   }
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  scfa::gal::DeviceContext* const context = device->GetDeviceContext();
   if (context->GetHeadCount() > 0) {
-    const gpg::gal::Head& primaryHead = context->GetHead(0);
+    const scfa::gal::Head& primaryHead = context->GetHead(0);
     if (primaryHead.mWindowed && primaryHead.mHandle != nullptr) {
       PublishWindowedPresentationBounds(static_cast<HWND>(primaryHead.mHandle));
     } else if (!primaryHead.mWindowed && primaryHead.mHandle != nullptr && moho::USER_DebugFacilitiesEnabled()) {
@@ -1443,7 +1443,7 @@ void CScApp::Main()
     curTime.Reset();
   }
 
-  gpg::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
+  scfa::diag::FrameSamplerMark(); // debugging aid, off unless SCFA_FRAME_SAMPLER is set
   // Added in our engine implementation (wld_FrameClock): the clock may follow real time, in network
   // sessions only with wld_FrameClockNetwork. With wld_FrameClockOpening it then drops the session's
   // opening frames (its long first frame of play) from the window once its first tick is on screen;
@@ -1484,9 +1484,9 @@ void CScApp::Main()
       moho::UI_UpdateRejoinScreen("", -1.0f);
       moho::WLD_BeginSession(sessionInfo);
     } else if (failed) {
-      gpg::Warnf("REJOIN: refused: %s", failureReason.c_str());
+      scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
       moho::UI_UpdateRejoinScreen("", -1.0f);
-      moho::WIN_OkBox("Ack!", gpg::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+      moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
       (void)moho::UI_StartSplashScreens();
     } else {
       const float progress = moho::REJOIN_SetupProgress();
@@ -1577,7 +1577,7 @@ void CScApp::Main()
     if (moho::IUIManager* const uiManager = moho::UI_GetManager()) {
       uiManager->SetMinimized(minimizedNow);
     }
-    gpg::Logf("Minimized %s", minimizedNow ? "true" : "false");
+    scfa::Logf("Minimized %s", minimizedNow ? "true" : "false");
   }
 
   isMinimized = minimizedNow ? 1 : 0;
@@ -1590,7 +1590,7 @@ void CScApp::Main()
 void CScApp::Destroy()
 {
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, usingScreensaver, nullptr, 0)) {
-    gpg::Warnf("unable to reset screensaver");
+    scfa::Warnf("unable to reset screensaver");
   }
 
   moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
@@ -1626,17 +1626,17 @@ namespace
    * title, or null for the original Direct3D 9 path.
    */
   [[nodiscard]] const char* DeviceApiTitleName(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   ) noexcept
   {
     switch (api) {
-    case gpg::gal::DeviceApi::Direct3D10:
+    case scfa::gal::DeviceApi::Direct3D10:
       return "D3D10";
-    case gpg::gal::DeviceApi::Direct3D11:
+    case scfa::gal::DeviceApi::Direct3D11:
       return "D3D11";
-    case gpg::gal::DeviceApi::Direct3D12:
+    case scfa::gal::DeviceApi::Direct3D12:
       return "D3D12";
-    case gpg::gal::DeviceApi::Vulkan:
+    case scfa::gal::DeviceApi::Vulkan:
       return "Vulkan";
     default:
       return nullptr;
@@ -1645,17 +1645,17 @@ namespace
 
   /** Added in our engine implementation: a gal device API's name for the log. */
   [[nodiscard]] const char* DeviceApiLogName(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   ) noexcept
   {
     switch (api) {
-    case gpg::gal::DeviceApi::Direct3D10:
+    case scfa::gal::DeviceApi::Direct3D10:
       return "Direct3D 10";
-    case gpg::gal::DeviceApi::Direct3D11:
+    case scfa::gal::DeviceApi::Direct3D11:
       return "Direct3D 11";
-    case gpg::gal::DeviceApi::Direct3D12:
+    case scfa::gal::DeviceApi::Direct3D12:
       return "Direct3D 12";
-    case gpg::gal::DeviceApi::Vulkan:
+    case scfa::gal::DeviceApi::Vulkan:
       return "Vulkan";
     default:
       return "Direct3D 9";
@@ -1666,11 +1666,11 @@ namespace
    * Added in our engine implementation: the renderers CScApp::CreateDevice tries, in order. A command-line switch wins
    * (/D3D10 as shipped; /d3d9, /d3d11, /d3d12, /vulkan).
    */
-  [[nodiscard]] std::vector<gpg::gal::DeviceApi> RendererAttemptOrder(
+  [[nodiscard]] std::vector<scfa::gal::DeviceApi> RendererAttemptOrder(
     const bool logChoice = true
   )
   {
-    using gpg::gal::DeviceApi;
+    using scfa::gal::DeviceApi;
     // Added in our engine implementation (the map editor, moho::gAppRenderers): its own
     // renderers, and only those.
     if (!moho::gAppRenderers.empty()) {
@@ -1697,7 +1697,7 @@ namespace
     for (const auto& [name, api] : kSwitches) {
       if (moho::CFG_GetArgOption(name, 0, nullptr)) {
         if (logChoice) {
-          gpg::Logf("renderer: %s from the command line", DeviceApiLogName(api));
+          scfa::Logf("renderer: %s from the command line", DeviceApiLogName(api));
         }
         return explicitApi(api);
       }
@@ -1705,7 +1705,7 @@ namespace
 
     const fa::string option = moho::OPTIONS_GetString("graphics_api");
     if (logChoice) {
-      gpg::Logf("graphics_api option: %s", option.empty() ? "(unset)" : option.c_str());
+      scfa::Logf("graphics_api option: %s", option.empty() ? "(unset)" : option.c_str());
     }
     static constexpr std::pair<const char*, DeviceApi> kOptions[] = {
       {"d3d9", DeviceApi::Direct3D9},
@@ -1743,7 +1743,7 @@ namespace
 
   /**
    * Added in our engine implementation (`ren_PrepareDeviceEarly`): when Direct3D 12 is the first renderer CreateDevice
-   * will try, its device starts being created now (`gpg::gal::D3D12_PrepareDeviceEarly`).
+   * will try, its device starts being created now (`scfa::gal::D3D12_PrepareDeviceEarly`).
    */
   void PrepareDeviceEarly()
   {
@@ -1751,8 +1751,8 @@ namespace
       ren_PrepareDeviceEarly = false;
     }
 #if SCFA_PLATFORM_WINDOWS
-    if (ren_PrepareDeviceEarly && RendererAttemptOrder(false).front() == gpg::gal::DeviceApi::Direct3D12) {
-      gpg::gal::D3D12_PrepareDeviceEarly();
+    if (ren_PrepareDeviceEarly && RendererAttemptOrder(false).front() == scfa::gal::DeviceApi::Direct3D12) {
+      scfa::gal::D3D12_PrepareDeviceEarly();
     }
 #endif
   }
@@ -1763,7 +1763,7 @@ namespace
    */
   void ApplyWindowTitleDetails(
     const fa::string& baseTitle,
-    const gpg::gal::DeviceContext& context
+    const scfa::gal::DeviceContext& context
   )
   {
     fa::vector<fa::string> labelArgs;
@@ -1794,7 +1794,7 @@ namespace
    * `/fullscreen` or `/windowed` on the command line, else from the adapter options.
    */
   void SetUpHeads(
-    gpg::gal::DeviceContext& context,
+    scfa::gal::DeviceContext& context,
     fa::vector<fa::string>& options,
     moho::IUserPrefs* const preferences,
     bool& windowedByCommandLine,
@@ -1803,7 +1803,7 @@ namespace
   {
     // Head 0 through a pointer: adding the second monitor's head can move the head list, so it is fetched
     // again after AddHead.
-    gpg::gal::Head* primaryHead = &context.GetHead(0);
+    scfa::gal::Head* primaryHead = &context.GetHead(0);
 #if SCFA_PLATFORM_ANDROID // an app's one window is the whole screen of one display
     // Added in our engine implementation (the Android client): borderless full screen, whatever `primary_adapter`
     // holds (a desktop's resolution, `windowed`): an app changes no display mode.
@@ -1811,9 +1811,9 @@ namespace
     return;
 #endif
     if (TryGetWindowOptionArgs(&options)) {
-      context.AddHead(gpg::gal::Head{});
+      context.AddHead(scfa::gal::Head{});
       primaryHead = &context.GetHead(0); // AddHead may move the heads
-      gpg::gal::Head& secondaryHead = context.GetHead(1);
+      scfa::gal::Head& secondaryHead = context.GetHead(1);
 
       primaryHead->mWindowed = true;
       secondaryHead.mWindowed = true;
@@ -1857,9 +1857,9 @@ namespace
         // full-screen mode of its own.
         SetUpBorderlessHead(*primaryHead);
       } else if (!IsDisabledAdapterToken(secondaryAdapter) && !IsWindowedAdapterToken(primaryAdapter)) {
-        context.AddHead(gpg::gal::Head{});
+        context.AddHead(scfa::gal::Head{});
         primaryHead = &context.GetHead(0); // AddHead may move the heads
-        gpg::gal::Head& secondaryHead = context.GetHead(1);
+        scfa::gal::Head& secondaryHead = context.GetHead(1);
         primaryHead->mWindowed = true;
         secondaryHead.mWindowed = true;
 
@@ -1927,15 +1927,15 @@ bool CScApp::CreateDevice()
   // (RendererAttemptOrder). The context is built for the first; the loop below
   // swaps the API on failure. Only Direct3D 9 has a hardware cursor; the others
   // take the Windows cursor as /D3D10 does.
-  const std::vector<gpg::gal::DeviceApi> rendererAttempts = RendererAttemptOrder();
-  const bool useD3D10 = rendererAttempts.front() == gpg::gal::DeviceApi::Direct3D10;
-  moho::d3d_WindowsCursor = rendererAttempts.front() != gpg::gal::DeviceApi::Direct3D9;
-  gpg::gal::DeviceContext context(rendererAttempts.front());
+  const std::vector<scfa::gal::DeviceApi> rendererAttempts = RendererAttemptOrder();
+  const bool useD3D10 = rendererAttempts.front() == scfa::gal::DeviceApi::Direct3D10;
+  moho::d3d_WindowsCursor = rendererAttempts.front() != scfa::gal::DeviceApi::Direct3D9;
+  scfa::gal::DeviceContext context(rendererAttempts.front());
   context.mVSync = moho::OPTIONS_GetInt("vsync") == 1;
-  context.AddHead(gpg::gal::Head{});
+  context.AddHead(scfa::gal::Head{});
 
   {
-    gpg::gal::Head& defaults = context.GetHead(0);
+    scfa::gal::Head& defaults = context.GetHead(0);
     defaults.mWindowed = true;
     defaults.mWidth = static_cast<std::uint32_t>(moho::wnd_DefaultCreateWidth);
     defaults.mHeight = static_cast<std::uint32_t>(moho::wnd_DefaultCreateHeight);
@@ -1950,7 +1950,7 @@ bool CScApp::CreateDevice()
   // `mWindowed` is the full-screen flag (CreateAppFrame picks the frame style from it), so false
   // makes a window.
   if (moho::gAppWindowed) {
-    gpg::gal::Head& editorHead = context.GetHead(0);
+    scfa::gal::Head& editorHead = context.GetHead(0);
     editorHead.mWindowed = false;
     editorHead.mWidth = static_cast<std::uint32_t>(std::max(moho::wnd_DefaultCreateWidth, 1600));
     editorHead.mHeight = static_cast<std::uint32_t>(std::max(moho::wnd_DefaultCreateHeight, 1000));
@@ -1958,12 +1958,12 @@ bool CScApp::CreateDevice()
     SetUpHeads(context, options, preferences, windowedByCommandLine, secondarySetupMode);
   }
   // Fetched after SetUpHeads: the second monitor's head moves the head list.
-  gpg::gal::Head& primaryHead = context.GetHead(0);
+  scfa::gal::Head& primaryHead = context.GetHead(0);
 
   // Changed in our engine implementation (issue #566): DeviceContext::mAdapter is 0 when `/adapter` is not given,
   // so the backends are told whether it chose (AdapterChoice::byIndex); else the Graphics card option names the
   // card, by name, so that one choice holds for every renderer.
-  gpg::gal::AdapterChoice adapterChoice;
+  scfa::gal::AdapterChoice adapterChoice;
   if (
     context.GetHeadCount() == 1 && moho::CFG_GetArgOptionAliases(moho::CFG_GetAdapterOptionAliases(), 1, &options) &&
     !options.empty()
@@ -1976,7 +1976,7 @@ bool CScApp::CreateDevice()
       adapterChoice.name = chosenCard.c_str();
     }
   }
-  gpg::gal::SetAdapterChoice(adapterChoice);
+  scfa::gal::SetAdapterChoice(adapterChoice);
 
   const bool hasMaximizeOption = moho::CFG_HasMaximizeOption();
   if (hasMaximizeOption) {
@@ -2029,21 +2029,21 @@ bool CScApp::CreateDevice()
   // the same window settings. One whose device cannot be created and set up
   // (CreateAppFrame logs the GAL error) hands over to the next, which runs only
   // when all of them failed.
-  const gpg::gal::DeviceContext requestedContext = context;
+  const scfa::gal::DeviceContext requestedContext = context;
   bool created = false;
   for (std::size_t attempt = 0U; attempt < rendererAttempts.size() && !created; ++attempt) {
-    const gpg::gal::DeviceApi api = rendererAttempts[attempt];
+    const scfa::gal::DeviceApi api = rendererAttempts[attempt];
     if (attempt != 0U) {
       context = requestedContext;
       context.mDeviceType = api;
-      moho::d3d_WindowsCursor = api != gpg::gal::DeviceApi::Direct3D9;
+      moho::d3d_WindowsCursor = api != scfa::gal::DeviceApi::Direct3D9;
     }
     if (rendererAttempts.size() > 1U) {
-      gpg::Logf("renderer: trying %s", DeviceApiLogName(api));
+      scfa::Logf("renderer: trying %s", DeviceApiLogName(api));
     }
     created = CreateAppFrame(title, maximized, position, context);
     if (!created && attempt + 1U < rendererAttempts.size()) {
-      gpg::Warnf(
+      scfa::Warnf(
         "%s is unavailable; falling back to %s", DeviceApiLogName(api), DeviceApiLogName(rendererAttempts[attempt + 1U])
       );
     }
@@ -2059,12 +2059,12 @@ bool CScApp::CreateDevice()
   }
 
   if (!created) {
-    gpg::gal::DeviceContext fallbackContext(
-      useD3D10 ? gpg::gal::DeviceApi::Direct3D10 : gpg::gal::DeviceApi::Direct3D9
+    scfa::gal::DeviceContext fallbackContext(
+      useD3D10 ? scfa::gal::DeviceApi::Direct3D10 : scfa::gal::DeviceApi::Direct3D9
     );
     context = fallbackContext;
 
-    gpg::gal::Head fallbackHead{};
+    scfa::gal::Head fallbackHead{};
     fallbackHead.mWindowed = true;
     fallbackHead.mWidth = static_cast<std::uint32_t>(moho::wnd_DefaultCreateWidth);
     fallbackHead.mHeight = static_cast<std::uint32_t>(moho::wnd_DefaultCreateHeight);
@@ -2075,17 +2075,17 @@ bool CScApp::CreateDevice()
     }
   }
 
-  (void)gpg::gal::Device::GetInstance();
+  (void)scfa::gal::Device::GetInstance();
   // The startup option groups below import the options module, whose Video tab is built from the render features of the
   // running API.
-  if (const gpg::gal::DeviceContext* const earlyContext = gpg::gal::Device::GetInstance()->GetDeviceContext()) {
+  if (const scfa::gal::DeviceContext* const earlyContext = scfa::gal::Device::GetInstance()->GetDeviceContext()) {
     moho::render::SetActiveApi(earlyContext->mDeviceType);
   }
   ConfigureStartupGraphicsOptionGroups(secondarySetupMode);
   moho::SetupBasicMovieManager();
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  if (const gpg::gal::DeviceContext* const createdContext = device->GetDeviceContext()) {
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  if (const scfa::gal::DeviceContext* const createdContext = device->GetDeviceContext()) {
     ApplyWindowTitleDetails(title, *createdContext);
     // The renderer features (docs/RENDERER_BACKENDS.md, "Render features"): the registry learns which API runs and
     // hands every supported feature the level the player chose.
@@ -2103,7 +2103,7 @@ bool CScApp::CreateAppFrame(
   const fa::string& title,
   const bool maximized,
   const ShellPoint& position,
-  gpg::gal::DeviceContext& context
+  scfa::gal::DeviceContext& context
 )
 {
   auto handleFailure = [this](const char* const reason) -> bool {
@@ -2115,13 +2115,13 @@ bool CScApp::CreateAppFrame(
     while (gShellApp->ProcessIdle()) {}
 
     if (reason != nullptr && reason[0] != '\0') {
-      gpg::Warnf("GAL Exception: %s", reason);
+      scfa::Warnf("GAL Exception: %s", reason);
     }
     return false;
   };
 
   try {
-    gpg::gal::Head& primaryHead = context.GetHead(0);
+    scfa::gal::Head& primaryHead = context.GetHead(0);
     const std::int32_t frameStyle = primaryHead.mWindowed ? kFullscreenFrameStyle : kWindowedFrameStyle;
 
     const ShellSize primarySize{
@@ -2144,7 +2144,7 @@ bool CScApp::CreateAppFrame(
         int appliedHeight = 0;
         supcomFrame->GetClientSize(&appliedWidth, &appliedHeight);
         if (appliedWidth != primarySize.x || appliedHeight != primarySize.y) {
-          gpg::Warnf("Unable to set requested size %i,%i. Results are undefined.", primarySize.x, primarySize.y);
+          scfa::Warnf("Unable to set requested size %i,%i. Results are undefined.", primarySize.x, primarySize.y);
         }
       }
 
@@ -2177,7 +2177,7 @@ bool CScApp::CreateAppFrame(
     primaryHead.mWindow = reinterpret_cast<void*>(static_cast<std::uintptr_t>(viewport->GetHandle()));
 
     if (hasSecondHead) {
-      gpg::gal::Head& secondaryHead = context.GetHead(1);
+      scfa::gal::Head& secondaryHead = context.GetHead(1);
       const ShellSize secondarySize{
         static_cast<std::int32_t>(secondaryHead.mWidth),
         static_cast<std::int32_t>(secondaryHead.mHeight),
@@ -2211,7 +2211,7 @@ bool CScApp::CreateAppFrame(
     if (moho::gAppBeforeDeviceCreate != nullptr) {
       moho::gAppBeforeDeviceCreate(context, primaryHead.mHandle);
     }
-    gpg::gal::Device::Create(&context);
+    scfa::gal::Device::Create(&context);
 
     device->SetRenViewport(static_cast<moho::WRenViewport*>(viewport));
     device->Clear2(false);
@@ -2236,7 +2236,7 @@ bool CScApp::CreateAppFrame(
           static_cast<int>(primaryHead.mHeight),
           static_cast<int>(primaryHead.framesPerSecond)
         );
-      borderless = !ownMode && context.mDeviceType != gpg::gal::DeviceApi::Direct3D9 &&
+      borderless = !ownMode && context.mDeviceType != scfa::gal::DeviceApi::Direct3D9 &&
         platform::window::SetDesktopFullscreen(supcomFrame->GetPlatformWindow());
     }
 
@@ -2255,7 +2255,7 @@ bool CScApp::CreateAppFrame(
     }
 
     return true;
-  } catch (const gpg::gal::Error& error) {
+  } catch (const scfa::gal::Error& error) {
     std::ostringstream formatted;
     formatted << "file : " << error.GetFile() << "(" << error.GetLine() << ")\n";
     formatted << "error: " << error.what();
@@ -2276,11 +2276,11 @@ bool CScApp::AppDoSuppressWindowsKeys() const
   // The device context (slot 2) and `GetHead(0)` are both taken unguarded -- an
   // out-of-range head throws out of `GetHead` rather than reading past the
   // vector.
-  if (!gpg::gal::Device::IsReady()) {
+  if (!scfa::gal::Device::IsReady()) {
     return false;
   }
 
-  if (!gpg::gal::Device::GetInstance()->GetDeviceContext()->GetHead(0u).mWindowed) {
+  if (!scfa::gal::Device::GetInstance()->GetDeviceContext()->GetHead(0u).mWindowed) {
     return false;
   }
 
@@ -2293,7 +2293,7 @@ bool CScApp::AppDoSuppressWindowsKeys() const
 
 // Added in our engine implementation (the map editor, src/editor): empty in the game. CScApp.h
 // says what it does.
-std::vector<gpg::gal::DeviceApi> moho::gAppRenderers;
+std::vector<scfa::gal::DeviceApi> moho::gAppRenderers;
 
 // Added in our engine implementation (the map editor, src/editor): false in the game. CScApp.h
 // says what it does.
@@ -2302,4 +2302,4 @@ bool moho::gAppIdleClock = false;
 
 // Added in our engine implementation (the map editor, src/editor): null in the game. CScApp.h
 // says what it does.
-void (*moho::gAppBeforeDeviceCreate)(gpg::gal::DeviceContext& context, void* frameWindow) = nullptr;
+void (*moho::gAppBeforeDeviceCreate)(scfa::gal::DeviceContext& context, void* frameWindow) = nullptr;

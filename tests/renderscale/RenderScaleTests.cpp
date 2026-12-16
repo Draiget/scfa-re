@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Host test of the render scale (src/gpg/gal/backends/common/RenderScale.h): the arithmetic around the pass, and the
+// Host test of the render scale (src/scfa/gal/backends/common/RenderScale.h): the arithmetic around the pass, and the
 // upscale and sharpen shaders themselves, run on a software Direct3D 11 device (WARP) over synthetic images whose
 // answer is known: flat areas stay flat, nothing leaves the range of its neighbourhood (no ringing), a diagonal edge
 // and a thin line are reconstructed closer to the full-resolution truth than bilinear filtering does, a view rectangle
@@ -21,11 +21,11 @@
 
 #include <gtest/gtest.h>
 
-#include "gpg/gal/backends/common/RenderScale.h"
+#include "scfa/gal/backends/common/RenderScale.h"
 #include "moho/render/Backdrop.h"
 
 using Microsoft::WRL::ComPtr;
-using namespace gpg::gal;
+using namespace scfa::gal;
 
 namespace
 {

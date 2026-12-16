@@ -8,13 +8,13 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
   EMauiScrollAxisTypeInfo::EMauiScrollAxisTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EMauiScrollAxis), this);
+    scfa::PreRegisterRType(typeid(EMauiScrollAxis), this);
   }
 
   EMauiScrollAxisTypeInfo::~EMauiScrollAxisTypeInfo() = default;
@@ -27,7 +27,7 @@ namespace moho
   void EMauiScrollAxisTypeInfo::Init()
   {
     size_ = sizeof(EMauiScrollAxis);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -47,7 +47,7 @@ namespace
    * Constructs the static `EMauiScrollAxis` enum descriptor. The constructor pre-registers the RTTI mapping itself, so
    * constructing it here is the whole registration.
    */
-  gpg::REnumType* construct_EMauiScrollAxisTypeInfo()
+  scfa::REnumType* construct_EMauiScrollAxisTypeInfo()
   {
     static moho::EMauiScrollAxisTypeInfo sInstance;
     return &sInstance;
@@ -73,8 +73,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: the descriptor has to exist before anything calls
-// gpg::LookupRType on it. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// scfa::LookupRType on it. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EMauiScrollAxisTypeInfo_007865,
   register_EMauiScrollAxisTypeInfo
 )

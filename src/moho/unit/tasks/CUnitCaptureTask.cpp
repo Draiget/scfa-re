@@ -9,12 +9,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiBuilder.h"
@@ -41,7 +41,7 @@ namespace moho
 {
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -269,7 +269,7 @@ namespace moho
       if (distance > 5.0f) {
         moho::math::Vector3f targetPosition = targetEntity->GetCurrentTransform().pos_;
         if (!mUnit->mIsAir) {
-          gpg::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
+          scfa::Rect2f moveSkirt{0.0f, 0.0f, 0.0f, 0.0f};
           if (Unit* const unitTarget = targetEntity->IsUnit(); unitTarget != nullptr) {
             moveSkirt = unitTarget->GetSkirtRect();
           }
@@ -278,7 +278,7 @@ namespace moho
           (void)PrepareMove(1, mUnit, &targetPosition, &moveSkirt, useWholeMap);
 
           const SCoordsVec2 targetPos2d{targetPosition.x, targetPosition.z};
-          gpg::Rect2i reserveRect{};
+          scfa::Rect2i reserveRect{};
           (void)COORDS_ToGridRect(&reserveRect, targetPos2d, mUnit->GetFootprint());
           mUnit->ReserveOgridRect(reserveRect);
         }
@@ -323,7 +323,7 @@ namespace moho
         return -1;
       }
 
-      gpg::core::FastVector<LuaPlus::LuaObject> captureCostResults;
+      scfa::core::FastVector<LuaPlus::LuaObject> captureCostResults;
       LuaPlus::LuaObject arg2{};
       LuaPlus::LuaObject arg3{};
       LuaPlus::LuaObject arg4{};
@@ -334,7 +334,7 @@ namespace moho
         ) ||
         captureCostResults.size() != 3
       ) {
-        gpg::Warnf(kCaptureCostsError);
+        scfa::Warnf(kCaptureCostsError);
         return -1;
       }
 
@@ -357,7 +357,7 @@ namespace moho
           continue;
         }
 
-        gpg::core::FastVector<LuaPlus::LuaObject> attachedCaptureCosts;
+        scfa::core::FastVector<LuaPlus::LuaObject> attachedCaptureCosts;
         LuaPlus::LuaObject attachedArg2{};
         LuaPlus::LuaObject attachedArg3{};
         LuaPlus::LuaObject attachedArg4{};
@@ -445,7 +445,7 @@ namespace moho
     }
 
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 276, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitCapture.cpp"
       );
       return 1;
@@ -462,26 +462,26 @@ namespace moho
    * ownership lanes and capture progress/rate values.
    */
   void CUnitCaptureTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    archive->WritePointer<moho::CUnitCommand>(mCommand, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::CUnitCommand>(mCommand, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, ownerRef);
     archive->WriteBool(mHasStarted);
     archive->WriteInt(mCaptureProgress);
     archive->WriteInt(mCaptureTime);
 
-    archive->WritePointer<moho::CEconRequest>(mConsumptionData, gpg::TrackedPointerState::Owned, ownerRef);
+    archive->WritePointer<moho::CEconRequest>(mConsumptionData, scfa::TrackedPointerState::Owned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::SEconValue>(), &mCaptureRate, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SEconValue>(), &mCaptureRate, ownerRef);
   }
 
   /**
@@ -489,17 +489,17 @@ namespace moho
    * and replaces the owned economy request, unlinking the prior pointer from its intrusive lane.
    */
   void CUnitCaptureTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
     archive->ReadPointer(&mCommand, &nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
     archive->ReadBool(&mHasStarted);
     archive->ReadInt(&mCaptureProgress);
     archive->ReadInt(&mCaptureTime);
@@ -511,7 +511,7 @@ namespace moho
     mConsumptionData = loadedConsumption;
     DestroyEconomyRequestPointer(previousConsumption);
 
-    archive->Read(gpg::RTypeOf<moho::SEconValue>(), &mCaptureRate, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::SEconValue>(), &mCaptureRate, nullOwner);
   }
 
   /**
@@ -636,7 +636,7 @@ namespace moho
 
 namespace moho
 {
-  struct CUnitCaptureTaskSerializer : gpg::SerSaveLoadHelper<CUnitCaptureTask>
+  struct CUnitCaptureTaskSerializer : scfa::SerSaveLoadHelper<CUnitCaptureTask>
   {};
 } // namespace moho
 

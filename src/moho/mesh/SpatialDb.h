@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/AxisAlignedBox3.h"
@@ -107,7 +107,7 @@ namespace moho
   struct SpatialShard
   {
     SpatialShard<T>* mParent;               // +0x00
-    gpg::Rect2i mAreaRect;                  // +0x04
+    scfa::Rect2i mAreaRect;                 // +0x04
     std::int32_t mLevel;                    // +0x14
     std::int32_t mUnitCount;                // +0x18
     std::int32_t mProjectileCount;          // +0x1C
@@ -121,7 +121,7 @@ namespace moho
      * Builds one shard node (or one leaf-data lane set) for the recursive 4x4
      * spatial partition tree.
      */
-    SpatialShard(std::int32_t level, SpatialShard<T>* parent, const gpg::Rect2i& areaRect);
+    SpatialShard(std::int32_t level, SpatialShard<T>* parent, const scfa::Rect2i& areaRect);
 
     /**
      * Deletes the owned child shards or leaf-data lanes and clears whichever
@@ -178,7 +178,7 @@ namespace moho
      * constructors that build one of these leave it at zero -- the database for
      * its inline lane, and the shard for each of its 16 leaf lanes.
      *
-     * The sibling SpatialShard carries a gpg::Rect2i at this exact offset and
+     * The sibling SpatialShard carries a scfa::Rect2i at this exact offset and
      * width, followed by a dword at +0x14, so an identical header is the
      * natural reading. It stays unnamed because the shard *assigns* its rect
      * while this zeroes, and no reader exists to settle the difference.
@@ -215,7 +215,7 @@ namespace moho
     /**
      * Appends all entity pointers from selected leaf maps to destination.
      */
-    static void CollectFromData(EEntityType type, gpg::fastvector<T*>& destination, SpatialShardData<T>* data);
+    static void CollectFromData(EEntityType type, scfa::fastvector<T*>& destination, SpatialShardData<T>* data);
 
     /**
      * Returns true when this leaf-data lane has no entities for the requested
@@ -237,7 +237,7 @@ namespace moho
     /**
      * Recursively collects selected entities from every shard/data lane.
      */
-    static void Collect(SpatialShard<T>* shard, EEntityType type, gpg::fastvector<T*>& destination);
+    static void Collect(SpatialShard<T>* shard, EEntityType type, scfa::fastvector<T*>& destination);
 
     /**
      * Recursively collects selected entities that intersect one AABB query.
@@ -246,7 +246,7 @@ namespace moho
       SpatialShard<T>* shard,
       EEntityType type,
       const moho::math::AxisAlignedBox3f& bounds,
-      gpg::fastvector<T*>& destination
+      scfa::fastvector<T*>& destination
     );
 
     /**
@@ -255,26 +255,26 @@ namespace moho
     void CollectInBoxFromData(
       const moho::math::AxisAlignedBox3f& bounds,
       EEntityType type,
-      gpg::fastvector<T*>& destination
+      scfa::fastvector<T*>& destination
     );
 
     /**
      * Recursively collects selected entities that intersect one convex volume.
      */
     static void
-    CollectInVolume(SpatialShard<T>* shard, EEntityType type, CGeomSolid3* volume, gpg::fastvector<T*>& destination);
+    CollectInVolume(SpatialShard<T>* shard, EEntityType type, CGeomSolid3* volume, scfa::fastvector<T*>& destination);
 
     /**
      * Collects selected leaf-map entities intersecting one convex volume.
      */
-    void CollectInVolumeFromData(gpg::fastvector<T*>& destination, EEntityType type, CGeomSolid3* volume);
+    void CollectInVolumeFromData(scfa::fastvector<T*>& destination, EEntityType type, CGeomSolid3* volume);
 
     /** Recursively collects selected entities that intersect one bounding sphere — walks the 4x4 child shard array. */
     [[nodiscard]] static bool CollectInSphere(
       SpatialShard<T>* shard,
       EEntityType type,
       const SphereBoundsProbe& probe,
-      gpg::fastvector<T*>& destination
+      scfa::fastvector<T*>& destination
     );
 
     /**
@@ -282,7 +282,7 @@ namespace moho
      * shard reports no entities of the requested type or when the sphere does not touch the lane's AABB.
      */
     [[nodiscard]] bool
-    CollectInSphereFromData(EEntityType type, const SphereBoundsProbe& probe, gpg::fastvector<T*>& destination);
+    CollectInSphereFromData(EEntityType type, const SphereBoundsProbe& probe, scfa::fastvector<T*>& destination);
 
     /**
      * Erases one entry from the map its routing mask selects and decrements
@@ -300,7 +300,7 @@ namespace moho
       SpatialShardData<T>* data,
       EEntityType type,
       CGeomSolid3* volume,
-      gpg::fastvector<T*>& destination
+      scfa::fastvector<T*>& destination
     );
 
     /**
@@ -313,7 +313,7 @@ namespace moho
       CGeomSolid3* volume,
       const moho::math::Vector3f& supportSelector,
       const Vector4f& fadePlane,
-      gpg::fastvector<T*>& destination
+      scfa::fastvector<T*>& destination
     );
   };
 
@@ -381,17 +381,17 @@ namespace moho
 
     void ResizeForMap(std::int32_t width, std::int32_t height);
 
-    std::int32_t Collect(gpg::fastvector<T*>& dest, EEntityType type);
-    std::int32_t CollectInBox(gpg::fastvector<T*>& dest, const moho::math::AxisAlignedBox3f& bounds);
-    std::int32_t CollectInSphere(gpg::fastvector<T*>& dest, EEntityType type, const SphereBoundsProbe& probe);
-    std::int32_t CollectInVolume(gpg::fastvector<T*>& dest, EEntityType type, CGeomSolid3* volume);
+    std::int32_t Collect(scfa::fastvector<T*>& dest, EEntityType type);
+    std::int32_t CollectInBox(scfa::fastvector<T*>& dest, const moho::math::AxisAlignedBox3f& bounds);
+    std::int32_t CollectInSphere(scfa::fastvector<T*>& dest, EEntityType type, const SphereBoundsProbe& probe);
+    std::int32_t CollectInVolume(scfa::fastvector<T*>& dest, EEntityType type, CGeomSolid3* volume);
     std::int32_t CollectAllInVolume(
-      gpg::fastvector<T*>& dest,
+      scfa::fastvector<T*>& dest,
       CGeomSolid3* volume,
       const moho::math::Vector3f& supportSelector,
       const Vector4f& fadePlane
     );
-    std::int32_t CollectInView(GeomCamera3* camera, gpg::fastvector<T*>& dest, EEntityType type);
+    std::int32_t CollectInView(GeomCamera3* camera, scfa::fastvector<T*>& dest, EEntityType type);
   };
 
   /**

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Added in our engine implementation (issue #255): stb_image and stb_image_write's
 // implementations for the Linux client, which reads and writes PNG, BMP and JPG with them where
-// Windows uses WIC (gpg/gal/backends/common/ImageCodecDirectXTex.cpp). Only the formats the
+// Windows uses WIC (scfa/gal/backends/common/ImageCodecDirectXTex.cpp). Only the formats the
 // game uses are built.
 
 #define STBI_ONLY_PNG

@@ -8,7 +8,7 @@
 #include "IMessageReceiver.h"
 #include "legacy/containers/Vector.h"
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -30,7 +30,7 @@ namespace moho
     virtual IClient*
     CreateNetClient(const char* name, int idx, int32_t ownerId, unsigned int sourceId, INetConnection* connection) = 0;
 
-    virtual IClient* CreateReplayClient(gpg::Stream**, BVIntSet*) = 0;
+    virtual IClient* CreateReplayClient(scfa::Stream**, BVIntSet*) = 0;
 
     virtual IClient* CreateNullClient(const char* name, int idx, int32_t ownerId, unsigned int sourceId) = 0;
 

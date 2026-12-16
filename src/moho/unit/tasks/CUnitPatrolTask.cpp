@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/unit/tasks/CUnitPatrolTask.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 #include "moho/unit/tasks/CUnitPatrolTaskTypeInfo.h"
 
 #include <utility>
@@ -14,11 +14,11 @@
 #include <typeinfo>
 
 #include "moho/math/Box3.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/math/X87Math.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiTarget.h"
@@ -57,12 +57,12 @@
 namespace
 {
 
-  [[nodiscard]] gpg::RType* CachedBox3fType()
+  [[nodiscard]] scfa::RType* CachedBox3fType()
   {
     // Box3f has no class-static `sType`.
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::math::Box3<float>));
+      cached = scfa::LookupRType(typeid(moho::math::Box3<float>));
     }
     return cached;
   }
@@ -102,7 +102,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitPatrolTask::sType = nullptr;
+  scfa::RType* CUnitPatrolTask::sType = nullptr;
 
   /**
    * Default-constructs one patrol-task lane. The embedded `Listener<...>` and `EntitySetTemplate<Entity>` members
@@ -346,9 +346,9 @@ namespace moho
     }
 
     // Scratch collector of blips overlapping the patrol search box.
-    gpg::core::FastVectorN<WeakPtr<Entity>, 20> overlappingBlips;
+    scfa::core::FastVectorN<WeakPtr<Entity>, 20> overlappingBlips;
 
-    const gpg::core::FastVectorN<WeakPtr<Entity>, 20>& blips = unit->mBlipsInRange;
+    const scfa::core::FastVectorN<WeakPtr<Entity>, 20>& blips = unit->mBlipsInRange;
     const std::ptrdiff_t blipCount = blips.end() - blips.begin();
     for (std::ptrdiff_t i = 0; i < blipCount; ++i) {
       Entity* const blip = unit->mBlipsInRange.begin()[i].GetObjectPtr();
@@ -426,7 +426,7 @@ namespace moho
     const float noRushCenterX = army->mVarDat.mArmyStart.X() + army->mVarDat.mNoRushOffset.x;
     const float noRushCenterZ = army->mVarDat.mArmyStart.Y() + army->mVarDat.mNoRushOffset.y;
 
-    gpg::core::FastVectorN<CollisionResult, 10> collisions;
+    scfa::core::FastVectorN<CollisionResult, 10> collisions;
     Sim* const sim = unit->SimulationRef;
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_PatrolCandidates): the same candidates in the same order; only
@@ -439,7 +439,7 @@ namespace moho
 #endif
 
     Entity* bestCandidate = nullptr;
-    float bestWeightedDistanceSq = gpg::pInf;
+    float bestWeightedDistanceSq = scfa::pInf;
 
     const std::ptrdiff_t count = collisions.end() - collisions.begin();
     for (std::ptrdiff_t i = 0; i < count; ++i) {
@@ -740,16 +740,16 @@ namespace moho
    * type). 2. `mDispatch` via `ReadPointer_CCommandTask` (IAiCommandDispatchImpl is a 3.
    */
   void CUnitPatrolTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
     CCommandTask* dispatchTask = static_cast<CCommandTask*>(mDispatch);
     archive->ReadPointer(&dispatchTask, &ownerRef);
@@ -759,7 +759,7 @@ namespace moho
 
     archive->ReadPointer(&mFormationInstance, &ownerRef);
 
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mGoal, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mGoal, ownerRef);
 
     archive->ReadBool(&mMoving);
     archive->ReadBool(&mNavStalled);
@@ -767,7 +767,7 @@ namespace moho
 
     archive->Read(CachedBox3fType(), &mSearchBox, ownerRef);
     archive->ReadInt(&mTickCounter);
-    archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Entity>>(), &mMembership, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EntitySetTemplate<moho::Entity>>(), &mMembership, ownerRef);
   }
 
   /**
@@ -775,28 +775,28 @@ namespace moho
    * pointer lanes via `RRef_*` + `WriteRawPointer(...
    */
   void CUnitPatrolTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    gpg::RRef pointerRef{};
-    (void)gpg::RRef_CCommandTask(&pointerRef, static_cast<CCommandTask*>(mDispatch));
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef pointerRef{};
+    (void)scfa::RRef_CCommandTask(&pointerRef, static_cast<CCommandTask*>(mDispatch));
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    pointerRef = gpg::MakeRRef<moho::CUnitCommand>(mBoundCommand);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    pointerRef = scfa::MakeRRef<moho::CUnitCommand>(mBoundCommand);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    (void)gpg::RRef_IFormationInstance(&pointerRef, mFormationInstance);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    (void)scfa::RRef_IFormationInstance(&pointerRef, mFormationInstance);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mGoal, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mGoal, ownerRef);
 
     archive->WriteBool(mMoving);
     archive->WriteBool(mNavStalled);
@@ -804,7 +804,7 @@ namespace moho
 
     archive->Write(CachedBox3fType(), &mSearchBox, ownerRef);
     archive->WriteInt(mTickCounter);
-    archive->Write(gpg::RTypeOf<moho::EntitySetTemplate<moho::Entity>>(), &mMembership, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::EntitySetTemplate<moho::Entity>>(), &mMembership, ownerRef);
   }
 
   /**
@@ -863,19 +863,19 @@ namespace
 namespace moho
 {
   void CUnitPatrolTask::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CUnitPatrolTask()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CUnitPatrolTask()), 0u);
   }
 
-  struct CUnitPatrolTaskConstruct : gpg::SerConstructHelper<CUnitPatrolTask>
+  struct CUnitPatrolTaskConstruct : scfa::SerConstructHelper<CUnitPatrolTask>
   {};
 
-  struct CUnitPatrolTaskSerializer : gpg::SerSaveLoadHelper<CUnitPatrolTask>
+  struct CUnitPatrolTaskSerializer : scfa::SerSaveLoadHelper<CUnitPatrolTask>
   {};
 } // namespace moho
 

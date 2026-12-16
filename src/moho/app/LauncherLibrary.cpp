@@ -30,8 +30,8 @@
 #include <thread>
 #include <vector>
 
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/MapGenerator.h"
@@ -57,7 +57,7 @@ namespace
     const std::string& line
   )
   {
-    gpg::Logf("LIBRARY: %s", line.c_str());
+    scfa::Logf("LIBRARY: %s", line.c_str());
   }
 
   std::string Lower(
@@ -81,7 +81,7 @@ namespace
 
   std::string UserAgent()
   {
-    return std::string("scfa-re-client/") + gpg::diag::BuildVersion();
+    return std::string("scfa-re-client/") + scfa::diag::BuildVersion();
   }
 
   std::filesystem::path DownloadsFolder()

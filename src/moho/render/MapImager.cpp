@@ -5,7 +5,7 @@
 #include "moho/render/MapImager.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "moho/app/AppRuntimeTypes.h"
@@ -116,7 +116,7 @@ namespace moho
     const VTransform borderTransform(borderPosition, borderOrientation);
 
     fa::string normalizedBlueprintPath{};
-    gpg::STR_CopyFilename(&normalizedBlueprintPath, &meshBlueprintPath);
+    scfa::STR_CopyFilename(&normalizedBlueprintPath, &meshBlueprintPath);
 
     RResId meshBlueprintId{};
     meshBlueprintId.name = normalizedBlueprintPath;

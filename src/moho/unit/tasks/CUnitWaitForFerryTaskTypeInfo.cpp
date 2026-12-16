@@ -11,7 +11,7 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitWaitForFerryTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,20 +23,20 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitWaitForFerryTaskRef(
+  [[nodiscard]] scfa::RRef MakeCUnitWaitForFerryTaskRef(
     moho::CUnitWaitForFerryTask* const object
   )
   {
-    return gpg::RRef{object, gpg::RTypeOf<moho::CUnitWaitForFerryTask>()};
+    return scfa::RRef{object, scfa::RTypeOf<moho::CUnitWaitForFerryTask>()};
   }
 } // namespace
 
 namespace moho
 {
   CUnitWaitForFerryTaskTypeInfo::CUnitWaitForFerryTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::CUnitWaitForFerryTask), this);
+    scfa::PreRegisterRType(typeid(moho::CUnitWaitForFerryTask), this);
   }
 
   CUnitWaitForFerryTaskTypeInfo::~CUnitWaitForFerryTaskTypeInfo() = default;
@@ -49,26 +49,26 @@ namespace moho
   void CUnitWaitForFerryTaskTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitWaitForFerryTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitWaitForFerryTaskTypeInfo::NewRef,
       &CUnitWaitForFerryTaskTypeInfo::CtrRef,
       &CUnitWaitForFerryTaskTypeInfo::Delete,
       &CUnitWaitForFerryTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitWaitForFerryTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitWaitForFerryTaskTypeInfo::NewRef()
+  scfa::RRef CUnitWaitForFerryTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitWaitForFerryTask();
     return MakeCUnitWaitForFerryTaskRef(object);
@@ -78,11 +78,11 @@ namespace moho
    * Placement-constructs one wait-for-ferry task runtime lane in caller
    * storage and returns typed reflection reference.
    */
-  gpg::RRef CUnitWaitForFerryTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitWaitForFerryTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<moho::CUnitWaitForFerryTask>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<moho::CUnitWaitForFerryTask>(objectStorage);
     return MakeCUnitWaitForFerryTaskRef(object);
   }
 
@@ -112,8 +112,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitWaitForFerryTaskTypeInfo_a0b296,
   moho::register_CUnitWaitForFerryTaskTypeInfo
 )

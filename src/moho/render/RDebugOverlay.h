@@ -4,8 +4,8 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/containers/DList.h"
 
 namespace moho
 {
@@ -14,7 +14,7 @@ namespace moho
   /**
    * `Sim::mDebugOverlays`.
    */
-  class RDebugOverlay : public gpg::RObject, public gpg::DListItem<RDebugOverlay>
+  class RDebugOverlay : public scfa::RObject, public scfa::DListItem<RDebugOverlay>
   {
   public:
     /**
@@ -38,10 +38,10 @@ namespace moho
      * Creates one reflected object through `typeInfo`, upcasts it to
      * `RDebugOverlay`, and returns the typed object pointer.
      */
-    [[nodiscard]] static RDebugOverlay* NewPtr(gpg::RType& typeInfo);
+    [[nodiscard]] static RDebugOverlay* NewPtr(scfa::RType& typeInfo);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RDebugOverlay) == 0x0C, "RDebugOverlay size must be 0x0C");

@@ -8,7 +8,7 @@
 #include "moho/render/lights/LightGrid.h"
 #include "moho/render/lights/LightWaterLevels.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class RenderTarget;
 }
@@ -77,7 +77,7 @@ namespace moho::lights
 
   struct FieldFrame
   {
-    std::shared_ptr<gpg::gal::RenderTarget> atlas;
+    std::shared_ptr<scfa::gal::RenderTarget> atlas;
     float params[4] = {0.0f, 0.0f, 1.0f, 1.0f}; // originX, originZ, 1 / cellSize, cells
     float params2[4] = {
       0.0f,

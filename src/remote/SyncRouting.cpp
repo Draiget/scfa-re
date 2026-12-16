@@ -10,8 +10,8 @@
 #include <optional>
 #include <utility>
 
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/entity/Entity.h"
@@ -155,7 +155,7 @@ namespace scfa::remote
     };
 
     /** A stream that appends to a vector, for `LuaObject::ToByteStream`. */
-    class CByteVectorStream final : public gpg::Stream
+    class CByteVectorStream final : public scfa::Stream
     {
     public:
       explicit CByteVectorStream(
@@ -1149,7 +1149,7 @@ namespace scfa::remote
         const LuaPlus::LuaFunction<> note(sim.mLuaState->GetGlobal("NoteFocusArmyChanged"));
         note.Call_Int2(toLuaArmy(army), toLuaArmy(previous));
       } catch (const std::exception& error) {
-        gpg::Warnf("sync routing: NoteFocusArmyChanged failed: %s", error.what());
+        scfa::Warnf("sync routing: NoteFocusArmyChanged failed: %s", error.what());
       }
     }
     mMoves.clear();
@@ -1179,7 +1179,7 @@ namespace scfa::remote
               "if Sync.GameHasAIs == nil then Sync.GameHasAIs = info.GameHasAIs end\n",
               sim.mLuaState
             )) {
-          gpg::Warnf("sync routing: a view's resync could not send the game's start keys");
+          scfa::Warnf("sync routing: a view's resync could not send the game's start keys");
         }
         // `simInit` also imports `/lua/simsync.lua`, a second copy of what `doscript` already ran
         // (`:5`), whose `UnitData` and `Sync` are empty and its own. The live ones are the globals, and
@@ -1204,7 +1204,7 @@ namespace scfa::remote
           }
         }
       } catch (const std::exception& error) {
-        gpg::Warnf("sync routing: a view's resync failed: %s", error.what());
+        scfa::Warnf("sync routing: a view's resync failed: %s", error.what());
       }
     }
     mResyncs.clear();
@@ -1302,7 +1302,7 @@ namespace scfa::remote
     ++mFanOutViolations;
     if (std::find(mLoggedKeys.begin(), mLoggedKeys.end(), name) == mLoggedKeys.end()) {
       mLoggedKeys.emplace_back(name);
-      gpg::Warnf("sync routing: a function run for each player called '%s', which isn't known to only read", name);
+      scfa::Warnf("sync routing: a function run for each player called '%s', which isn't known to only read", name);
     }
   }
 
@@ -1428,7 +1428,7 @@ namespace scfa::remote
       if (function.IsFunction()) {
         mOwnedThreadFunctions.push_back(function.m_object.value.p);
       } else {
-        gpg::Warnf("sync routing: no %s.%s for its thread to follow", owned.className, owned.function);
+        scfa::Warnf("sync routing: no %s.%s for its thread to follow", owned.className, owned.function);
       }
     }
     // Before the wrappers go on: these two are called as they are. A session starts with every
@@ -1470,7 +1470,7 @@ namespace scfa::remote
       lua_call(state, 0, 1);
       const char* const version = lua_isstring(state, -1) ? lua_tostring(state, -1) : nullptr;
       if (version == nullptr || !ActiveSyncPolicyCovers(std::atoi(version))) {
-        gpg::Warnf(
+        scfa::Warnf(
           "sync routing: the policy was validated on FAF game versions %s, not %s: keys new since then go to observers "
           "only",
           SyncPolicyGameVersionsText().c_str(),
@@ -1498,7 +1498,7 @@ namespace scfa::remote
         owner = owner[wrapped.className];
       }
       if (!owner.IsTable()) {
-        gpg::Warnf(
+        scfa::Warnf(
           "sync routing: no %s to wrap %s in",
           wrapped.className != nullptr ? wrapped.className : wrapped.module,
           wrapped.name
@@ -1507,7 +1507,7 @@ namespace scfa::remote
       }
       LuaPlus::LuaObject original = owner[wrapped.name];
       if (!original.IsFunction()) {
-        gpg::Warnf("sync routing: %s is not a function here, so it isn't wrapped", wrapped.name);
+        scfa::Warnf("sync routing: %s is not a function here, so it isn't wrapped", wrapped.name);
         continue;
       }
       const int top = lua_gettop(state);
@@ -1596,7 +1596,7 @@ namespace scfa::remote
         lua_pushvalue(state, top + 1);
         lua_call(state, 1, 0);
       } catch (const std::exception& error) {
-        gpg::Warnf("sync routing: a view's recall status failed: %s", error.what());
+        scfa::Warnf("sync routing: a view's recall status failed: %s", error.what());
       }
       lua_settop(state, top);
     }
@@ -2110,7 +2110,7 @@ namespace scfa::remote
       ++mUnknownKeyWrites;
       if (std::find(mLoggedKeys.begin(), mLoggedKeys.end(), name) == mLoggedKeys.end()) {
         mLoggedKeys.emplace_back(name);
-        gpg::Warnf("sync routing: Sync key '%s' has no route: observers only", mLoggedKeys.back().c_str());
+        scfa::Warnf("sync routing: Sync key '%s' has no route: observers only", mLoggedKeys.back().c_str());
       }
     }
     if (value.IsTable()) {
@@ -2216,7 +2216,7 @@ namespace scfa::remote
           mScoreHistories.push_back(view);
         }
       }
-      gpg::Logf("sync routing: the server ends the game in this beat's Sync (%zu results)", mGameEndResults.size());
+      scfa::Logf("sync routing: the server ends the game in this beat's Sync (%zu results)", mGameEndResults.size());
       mGameEndResults.clear();
     }
     for (SPlayerSync& view : mPlayers) {
@@ -2242,7 +2242,7 @@ namespace scfa::remote
         scoreData = modules["/lua/sim/score.lua"]["scoreData"];
       }
       if (!scoreData.IsTable()) {
-        gpg::Warnf("sync routing: the game has no score history (/lua/sim/score.lua scoreData) to send");
+        scfa::Warnf("sync routing: the game has no score history (/lua/sim/score.lua scoreData) to send");
       }
     }
     for (const std::size_t index : mScoreHistories) {

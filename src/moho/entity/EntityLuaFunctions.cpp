@@ -203,14 +203,14 @@ namespace
     // (+0x1F8) before its ArmyRef.
     if (victim->IsRealtimeStatsEnabled() && victim->ArmyRef != nullptr) {
       fa::string statPath = fa::string(kEntityRealtimeStatsPrefix) + victim->GetUniqueName();
-      statPath += gpg::STR_Printf("_KilledBy_Army%d_", instigator->GetArmyIndex());
+      statPath += scfa::STR_Printf("_KilledBy_Army%d_", instigator->GetArmyIndex());
       statPath += ResolveEntityBlueprintId(instigator);
       AccumulateArmyRealtimeStat(victim->ArmyRef, statPath, 1L);
     }
 
     if (instigator->IsRealtimeStatsEnabled() && instigator->ArmyRef != nullptr) {
       fa::string statPath = fa::string(kEntityRealtimeStatsPrefix) + instigator->GetUniqueName();
-      statPath += gpg::STR_Printf("_Kills_Army%d_", victim->GetArmyIndex());
+      statPath += scfa::STR_Printf("_Kills_Army%d_", victim->GetArmyIndex());
       statPath += ResolveEntityBlueprintId(victim);
       AccumulateArmyRealtimeStat(instigator->ArmyRef, statPath, 1L);
     }
@@ -244,9 +244,9 @@ namespace
     moho::ECollisionShape* const outShape
   )
   {
-    static gpg::RType* sCollisionShapeType = nullptr;
+    static scfa::RType* sCollisionShapeType = nullptr;
     if (sCollisionShapeType == nullptr) {
-      sCollisionShapeType = gpg::LookupRType(typeid(moho::ECollisionShape));
+      sCollisionShapeType = scfa::LookupRType(typeid(moho::ECollisionShape));
     }
 
     int shapeValue = static_cast<int>(*outShape);
@@ -336,18 +336,18 @@ namespace
     shakeQueue.push_back(request);
   }
 
-  [[nodiscard]] gpg::RRef MakeVisibilityModeRef(
+  [[nodiscard]] scfa::RRef MakeVisibilityModeRef(
     moho::EVisibilityMode* const visibilityMode
   )
   {
-    gpg::RRef enumRef{};
+    scfa::RRef enumRef{};
     if (visibilityMode == nullptr) {
       return enumRef;
     }
 
-    static gpg::RType* sVisibilityModeType = nullptr;
+    static scfa::RType* sVisibilityModeType = nullptr;
     if (sVisibilityModeType == nullptr) {
-      sVisibilityModeType = gpg::LookupRType(typeid(moho::EVisibilityMode));
+      sVisibilityModeType = scfa::LookupRType(typeid(moho::EVisibilityMode));
     }
 
     enumRef.mObj = visibilityMode;
@@ -376,7 +376,7 @@ namespace
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     args.entity = moho::SCR_FromLua_Entity(entityObject, state);
 
-    gpg::RRef enumRef = MakeVisibilityModeRef(&args.mode);
+    scfa::RRef enumRef = MakeVisibilityModeRef(&args.mode);
     const LuaPlus::LuaStackObject modeArg(state, 2);
     const char* const modeName = lua_tostring(rawState, 2);
     if (modeName == nullptr) {
@@ -643,7 +643,7 @@ namespace moho
       : nullptr;
     if (!projectileBlueprint) {
       const fa::string message =
-        gpg::STR_Printf("CreateProjectileAtBone: Invalid blueprint %s", projectileBlueprintName);
+        scfa::STR_Printf("CreateProjectileAtBone: Invalid blueprint %s", projectileBlueprintName);
       lua_pushstring(rawState, message.c_str());
       (void)lua_gettop(rawState);
       lua_error(rawState);
@@ -2112,7 +2112,7 @@ namespace moho
 
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
-    const fa::string entityIdText = gpg::STR_Printf("%d", static_cast<int>(entity->id_));
+    const fa::string entityIdText = scfa::STR_Printf("%d", static_cast<int>(entity->id_));
     lua_pushstring(rawState, entityIdText.c_str());
     return 1;
   }
@@ -2645,7 +2645,7 @@ namespace moho
       const bool allowExplicitPlaceholder = !keepActor;
 
       fa::string normalizedPath;
-      gpg::STR_CopyFilename(&normalizedPath, &meshResourcePath);
+      scfa::STR_CopyFilename(&normalizedPath, &meshResourcePath);
 
       RResId meshResourceId{};
       meshResourceId.name = normalizedPath;

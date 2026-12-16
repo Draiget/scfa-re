@@ -20,8 +20,8 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 #include "moho/collision/CColPrimitiveBox3f.h"
 #include "moho/entity/Entity.h"
@@ -37,7 +37,7 @@
 #include "moho/task/CTaskEvent.h"
 #include "moho/math/MathReflection.h"
 #include "moho/math/Vector3f.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/time/Timer.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/math/Angle.h"
 #include "moho/mesh/Mesh.h"
@@ -227,7 +227,7 @@ namespace
    */
   float SystemTimeSource::Time()
   {
-    return gpg::time::GetSystemTimer().ElapsedSeconds();
+    return scfa::time::GetSystemTimer().ElapsedSeconds();
   }
 
   /**
@@ -420,23 +420,23 @@ moho::RCamCamera::~RCamCamera()
  * Sole caller: `RCamManager::CreateCamera` (in src/moho/render/RCamManager.cpp),
  * which placement-constructs this object.
  */
-gpg::RType* moho::CameraImpl::sType = nullptr;
+scfa::RType* moho::CameraImpl::sType = nullptr;
 
-gpg::RType* moho::CameraImpl::StaticGetClass()
+scfa::RType* moho::CameraImpl::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CameraImpl));
+    sType = scfa::LookupRType(typeid(CameraImpl));
   }
   return sType;
 }
 
-gpg::RType* moho::CameraImpl::GetClass() const
+scfa::RType* moho::CameraImpl::GetClass() const
 {
   return StaticGetClass();
 }
 
 moho::CameraImpl::CameraImpl(
-  const gpg::StrArg name,
+  const scfa::StrArg name,
   const STIMap& map,
   LuaPlus::LuaState* const state
 )
@@ -780,9 +780,9 @@ void moho::CameraImpl::CameraFollow(
  * Overrides `CScriptEvent::GetDerivedObjectRef` (which packs only the `CScriptEvent` sub-object) to pack
  * `{this, GetClass()}` for the complete `CameraImpl` object instead.
  */
-gpg::RRef moho::CameraImpl::GetDerivedObjectRef()
+scfa::RRef moho::CameraImpl::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -1005,7 +1005,7 @@ moho::math::Vector3f moho::CameraImpl::GetTargetPosition() const
 /**
  * One-line accessor returning the camera's unfiltered "every unit currently in frustum" lane (`mFrustumLaneB`, +0x5B0).
  */
-gpg::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::GetAllUnitsInFrustum()
+scfa::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::GetAllUnitsInFrustum()
 {
   return &mFrustumLaneB;
 }
@@ -1014,7 +1014,7 @@ gpg::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::
  * Returns one cached weak-vector view of focus-army units currently in camera
  * frustum.
  */
-gpg::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::GetArmyUnitsInFrustum()
+scfa::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::GetArmyUnitsInFrustum()
 {
   return &mArmyUnitsInFrustum;
 }
@@ -1089,7 +1089,7 @@ float moho::CameraImpl::LODMetric(
  * Hands back the sound/all-entities frustum cache at `camera + 0x460` -- the lane `CacheCameraFrustumUnits` above fills
  * with every live entity inside the current camera view.
  */
-gpg::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>& moho::CameraImpl::GetAllSoundEntitiesInFrustum()
+scfa::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>& moho::CameraImpl::GetAllSoundEntitiesInFrustum()
 {
   return mFrustumLaneA;
 }
@@ -1357,8 +1357,8 @@ void moho::CameraImpl::ClampFocusPos()
   moho::GeomLine3 line{};
   line.pos = mOffset;
   const float cosPitch = std::cos(mFarPitch);
-  line.closest = gpg::nInf;
-  line.farthest = gpg::pInf;
+  line.closest = scfa::nInf;
+  line.farthest = scfa::pInf;
   line.dir.x = std::sin(mHeading) * cosPitch;
   line.dir.y = -std::sin(mFarPitch);
   line.dir.z = cosPitch * std::cos(mHeading);
@@ -1468,7 +1468,7 @@ void moho::CameraImpl::UpdateBasis(
     startTargetZoom > mTargetZoom
   ) {
     moho::GeomLine3 pivotRay = mCam.Unproject(mPivot);
-    pivotRay.closest = gpg::nInf;
+    pivotRay.closest = scfa::nInf;
 
     moho::CColHitResult hit{};
     if (STIMap* const stiMap = mTerrainMap; stiMap != nullptr) {
@@ -1873,7 +1873,7 @@ void moho::CameraImpl::InterpolateBasis(
   const float cosPitch = std::cos(mFarPitch);
   line.pos = mOffset;
   line.closest = 0.0f;
-  line.farthest = gpg::pInf;
+  line.farthest = scfa::pInf;
   line.dir.x = std::sin(mHeading) * cosPitch;
   line.dir.y = -std::sin(mFarPitch);
   line.dir.z = cosPitch * std::cos(mHeading);
@@ -2026,7 +2026,7 @@ void moho::CameraImpl::CacheCameraFrustumUnits(
   UserArmy* const focusArmy = session->GetFocusArmy();
 
   // Collect every unit/entity intersecting the current camera view.
-  gpg::fastvector<UserEntity*> unitsInView;
+  scfa::fastvector<UserEntity*> unitsInView;
   auto* const spatialDb = session->GetEntitySpatialDbStorage();
   auto* const cameraView = const_cast<moho::GeomCamera3*>(&CameraGetView());
   spatialDb->CollectInView(cameraView, unitsInView, static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Entity));
@@ -2631,7 +2631,7 @@ int moho::cfunc_CameraImplMoveToRegionL(
   CameraImpl* const camera = SCR_FromLua_CameraImpl(cameraObject, state);
 
   const LuaPlus::LuaObject regionObject(LuaPlus::LuaStackObject(state, 2));
-  const gpg::Rect2f regionRect = SCR_FromLuaCopy<gpg::Rect2f>(regionObject);
+  const scfa::Rect2f regionRect = SCR_FromLuaCopy<scfa::Rect2f>(regionObject);
 
   float transitionSeconds = 0.0f;
   if (argumentCount > 2) {

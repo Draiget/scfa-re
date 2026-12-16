@@ -10,7 +10,7 @@
 #include "moho/ai/CAimManipulator.h"
 #include "moho/animation/IAniManipulator.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -20,11 +20,11 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCAimManipulatorRef(
+  [[nodiscard]] scfa::RRef MakeCAimManipulatorRef(
     moho::CAimManipulator* const object
   )
   {
-    return gpg::MakeRRef(object);
+    return scfa::MakeRRef(object);
   }
 
 } // namespace
@@ -32,9 +32,9 @@ namespace
 namespace moho
 {
   CAimManipulatorTypeInfo::CAimManipulatorTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CAimManipulator), this);
+    scfa::PreRegisterRType(typeid(CAimManipulator), this);
   }
 
   CAimManipulatorTypeInfo::~CAimManipulatorTypeInfo() = default;
@@ -48,7 +48,7 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CAimManipulator) == 0x110, "moho::CAimManipulator is 0x110 bytes on x86");
     size_ = sizeof(moho::CAimManipulator);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CAimManipulatorTypeInfo::NewRef,
       &CAimManipulatorTypeInfo::CtrRef,
@@ -56,14 +56,14 @@ namespace moho
       &CAimManipulatorTypeInfo::Destruct
     );
     AddBase_IAniManipulator(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   /**
    * Allocates and default-constructs one reflected aim manipulator.
    */
-  gpg::RRef CAimManipulatorTypeInfo::NewRef()
+  scfa::RRef CAimManipulatorTypeInfo::NewRef()
   {
     return MakeCAimManipulatorRef(new CAimManipulator());
   }
@@ -71,7 +71,7 @@ namespace moho
   /**
    * Default-constructs supplied storage and returns its reflected reference.
    */
-  gpg::RRef CAimManipulatorTypeInfo::CtrRef(
+  scfa::RRef CAimManipulatorTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -100,10 +100,10 @@ namespace moho
   }
 
   void CAimManipulatorTypeInfo::AddBase_IAniManipulator(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::IAniManipulator>(typeInfo);
+    scfa::AddReflectedBase<moho::IAniManipulator>(typeInfo);
   }
 
   /**
@@ -117,8 +117,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAimManipulatorTypeInfo_9e43e8,
   moho::register_CAimManipulatorTypeInfo
 )

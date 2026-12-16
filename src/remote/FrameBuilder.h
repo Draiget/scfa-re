@@ -13,9 +13,9 @@
 #include <vector>
 
 #include <memory>
-#include "gpg/core/containers/ChunkedVector.h"
-#include "gpg/core/containers/FlatGenerationMap.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/ChunkedVector.h"
+#include "scfa/core/containers/FlatGenerationMap.h"
+#include "scfa/core/containers/Rect2.h"
 
 #include "moho/entity/SSTIEntityVariableData.h"
 #include "remote/UnderlayPaths.h"
@@ -217,11 +217,11 @@ namespace scfa::remote
     wire::SFrameCodec mCodec;
     CUnderlayPathReader mNoUnderlays;
     wire::CSessionTableWriters* mSession = nullptr;
-    gpg::core::ChunkedVector<wire::SEntityRecord> mRecords;
-    gpg::core::ChunkedVector<SBlipRecord> mBlipRecords;
+    scfa::core::ChunkedVector<wire::SEntityRecord> mRecords;
+    scfa::core::ChunkedVector<SBlipRecord> mBlipRecords;
     std::vector<std::uint32_t> mFree;
     std::vector<std::uint32_t> mReplaced;          // this beat's old records, free from the next beat on
-    gpg::core::FlatGenerationMap<SEntry> mEntries; // by entity id
+    scfa::core::FlatGenerationMap<SEntry> mEntries; // by entity id
     std::unique_ptr<SSharedUpdate[]> mUpdates;
     std::size_t mUpdateCapacity = 0;
     std::size_t mUpdateCount = 0;
@@ -283,7 +283,7 @@ namespace scfa::remote
     void Collect(
       moho::CSimResources* resources,
       const moho::CHeightField* field,
-      std::span<const gpg::Rect2i> rects,
+      std::span<const scfa::Rect2i> rects,
       wire::CSessionTableWriters& session
     );
     /**
@@ -707,9 +707,9 @@ namespace scfa::remote
     // The world in ascending id order, as frames list it. Plan WPR.35: one flat index over stable
     // slots, so each beat's thousands of lookups and the frame's walk stay within a few arrays.
     std::vector<SWorldEntry> mWorldIndex;
-    gpg::core::ChunkedVector<const wire::SEntityRecord*> mWorldSlots; // a shared record or a local one
+    scfa::core::ChunkedVector<const wire::SEntityRecord*> mWorldSlots; // a shared record or a local one
     std::vector<std::uint32_t> mFreeSlots;
-    gpg::core::ChunkedVector<wire::SEntityRecord> mLocalRecords; // this view's own records
+    scfa::core::ChunkedVector<wire::SEntityRecord> mLocalRecords; // this view's own records
     std::vector<std::uint32_t> mLocalSlots;                      // per slot: index into them, or `kNoLocal`
     std::vector<std::uint32_t> mFreeLocal;
     bool mTrackChanges = false;
@@ -719,7 +719,7 @@ namespace scfa::remote
     std::vector<std::uint8_t> mWatched;                     // per slot
     std::vector<const wire::SEntityRecord*> mBeforeRecords; // per slot: before this beat's changes, or null
     std::vector<std::uint32_t> mBeforeSlots;                // the slots with one
-    gpg::core::ChunkedVector<wire::SEntityRecord> mBefore;  // the local ones among them, which change in place
+    scfa::core::ChunkedVector<wire::SEntityRecord> mBefore; // the local ones among them, which change in place
     std::map<std::uint32_t, std::uint32_t> mOrphanedAt;     // id -> beat of its erase
     std::map<std::uint32_t, std::shared_ptr<moho::Stats<moho::StatItem>>> mUnitStats; // the sim's live trees
     // With `mSharedStats`: the ids of each tree's records, and the records whose stats aren't set yet.

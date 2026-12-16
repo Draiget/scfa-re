@@ -10,11 +10,11 @@
 #include <typeinfo>
 
 #include "moho/math/Vector3.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/math/X87Math.h"
 #include "lua/LuaPrimitives.h"
 #include "moho/ai/CAiTarget.h"
@@ -34,7 +34,7 @@
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/render/camera/VTransform.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -55,15 +55,15 @@ namespace
   /**
    * Resolves and caches the reflected runtime type for `CUnitScriptTask`.
    */
-  [[nodiscard]] gpg::RType* CachedCUnitScriptTaskType()
+  [[nodiscard]] scfa::RType* CachedCUnitScriptTaskType()
   {
     if (!CUnitScriptTask::sType) {
-      CUnitScriptTask::sType = gpg::LookupRType(typeid(CUnitScriptTask));
+      CUnitScriptTask::sType = scfa::LookupRType(typeid(CUnitScriptTask));
     }
     return CUnitScriptTask::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedCScriptObjectType()
+  [[nodiscard]] scfa::RType* CachedCScriptObjectType()
   {
     return CScriptObject::StaticGetClass();
   }
@@ -89,7 +89,7 @@ namespace
       taskName = "ScriptTask";
     }
 
-    task->mTaskScriptPath = gpg::STR_Printf("/lua/sim/tasks/%s.lua", taskName);
+    task->mTaskScriptPath = scfa::STR_Printf("/lua/sim/tasks/%s.lua", taskName);
 
     taskClass.AssignNil(state);
     const LuaPlus::LuaObject importedTaskModule = SCR_Import(state, task->mTaskScriptPath.c_str());
@@ -98,7 +98,7 @@ namespace
     }
 
     if (taskClass.IsNil()) {
-      gpg::Logf("Can't find task %s, using ScriptTask directly", taskName);
+      scfa::Logf("Can't find task %s, using ScriptTask directly", taskName);
       const LuaPlus::LuaObject scriptTaskModule = SCR_Import(state, "/lua/sim/ScriptTask.lua");
       taskClass = scriptTaskModule.GetByName("ScriptTask");
     }
@@ -106,30 +106,30 @@ namespace
     return taskClass;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitScriptTaskRef(
+  [[nodiscard]] scfa::RRef MakeCUnitScriptTaskRef(
     CUnitScriptTask* object
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
     ref.mType = CachedCUnitScriptTaskType();
     return ref;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitCommandRef(
+  [[nodiscard]] scfa::RRef MakeCUnitCommandRef(
     CUnitCommand* command
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = nullptr;
-    ref.mType = gpg::RTypeOf<CUnitCommand>();
+    ref.mType = scfa::RTypeOf<CUnitCommand>();
     if (!command) {
       return ref;
     }
 
-    gpg::RType* dynamicType = ref.mType;
+    scfa::RType* dynamicType = ref.mType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*command));
+      dynamicType = scfa::LookupRType(typeid(*command));
     } catch (...) {
       dynamicType = ref.mType;
     }
@@ -143,45 +143,45 @@ namespace
       return ref;
     }
 
-    ref.mObj = gpg::CompleteObject(command, baseOffset);
+    ref.mObj = scfa::CompleteObject(command, baseOffset);
     ref.mType = dynamicType;
     return ref;
   }
 
   [[nodiscard]] CUnitCommand* ReadTrackedCUnitCommandPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<CUnitCommand>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<CUnitCommand>());
     if (upcast.mObj) {
       return static_cast<CUnitCommand*>(upcast.mObj);
     }
 
     const char* const expected =
-      gpg::RTypeOf<CUnitCommand>() ? gpg::RTypeOf<CUnitCommand>()->GetName() : "CUnitCommand";
+      scfa::RTypeOf<CUnitCommand>() ? scfa::RTypeOf<CUnitCommand>()->GetName() : "CUnitCommand";
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "CUnitCommand",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(msg.c_str());
+    throw scfa::SerializationError(msg.c_str());
   }
 
 } // namespace
 
-gpg::RType* CUnitScriptTask::sType = nullptr;
+scfa::RType* CUnitScriptTask::sType = nullptr;
 CScrLuaMetatableFactory<CUnitScriptTask> CScrLuaMetatableFactory<CUnitScriptTask>::sInstance{};
 
 /**
@@ -271,12 +271,12 @@ CUnitScriptTask::~CUnitScriptTask()
   ListUnlink();
 }
 
-gpg::RType* CUnitScriptTask::GetClass() const
+scfa::RType* CUnitScriptTask::GetClass() const
 {
   return CachedCUnitScriptTaskType();
 }
 
-gpg::RRef CUnitScriptTask::GetDerivedObjectRef()
+scfa::RRef CUnitScriptTask::GetDerivedObjectRef()
 {
   return MakeCUnitScriptTaskRef(this);
 }
@@ -413,8 +413,8 @@ int moho::cfunc_LUnitMoveL(
   const int originZ = static_cast<int>(static_cast<std::int16_t>(fa::RoundToInt(targetPos.z - halfFootprintZ)));
 
   SNavGoal goal{};
-  goal.mPos1 = gpg::Rect2i{originX, originZ, originX + 1, originZ + 1};
-  goal.mPos2 = gpg::Rect2i{0, 0, 0, 0};
+  goal.mPos1 = scfa::Rect2i{originX, originZ, originX + 1, originZ + 1};
+  goal.mPos2 = scfa::Rect2i{0, 0, 0, 0};
   goal.mLayer = LAYER_None;
 
   NewMoveTask(goal, task, 0, nullptr, 0);
@@ -446,9 +446,9 @@ namespace
    * Computes the target grid-cell rectangle for one AI target. For an entity target it uses the entity's world
    * origin-bone position + footprint.
    */
-  [[nodiscard]] gpg::Rect2i* ComputeTargetGridRect(
+  [[nodiscard]] scfa::Rect2i* ComputeTargetGridRect(
     const moho::CAiTarget* const target,
-    gpg::Rect2i* const out
+    scfa::Rect2i* const out
   )
   {
     if (target->targetType == moho::EAiTargetType::AITARGET_Entity) {
@@ -486,7 +486,7 @@ namespace
   void IssueMoveToGridRect(
     const int range,
     moho::CCommandTask* const task,
-    const gpg::Rect2i* const cellRect
+    const scfa::Rect2i* const cellRect
   )
   {
     const moho::SFootprint& footprint = task->mUnit->GetFootprint();
@@ -533,7 +533,7 @@ int moho::cfunc_LUnitMoveNearL(
     }
     const int range = static_cast<int>(lua_tonumber(rawState, 3));
 
-    gpg::Rect2i cellRect{};
+    scfa::Rect2i cellRect{};
     (void)ComputeTargetGridRect(&target, &cellRect);
     IssueMoveToGridRect(range, task, &cellRect);
   } else {
@@ -582,49 +582,49 @@ namespace moho
 } // namespace moho
 
 void CUnitScriptTask::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int version
 )
 {
   if (version < 1) {
-    throw gpg::SerializationError("unsupported version of CUnitScriptTask");
+    throw scfa::SerializationError("unsupported version of CUnitScriptTask");
   }
 
-  gpg::RRef owner{};
-  archive->Read(gpg::RTypeOf<CCommandTask>(), this, owner);
+  scfa::RRef owner{};
+  archive->Read(scfa::RTypeOf<CCommandTask>(), this, owner);
 
   CScriptObject* const scriptObject = static_cast<CScriptObject*>(this);
-  gpg::RRef scriptOwner{};
+  scfa::RRef scriptOwner{};
   archive->Read(CachedCScriptObjectType(), scriptObject, scriptOwner);
 
-  gpg::RRef pointerOwner{};
+  scfa::RRef pointerOwner{};
   mSourceCommand = ReadTrackedCUnitCommandPointer(archive, pointerOwner);
 
-  gpg::RRef luaOwner{};
-  archive->Read(gpg::RTypeOf<LuaPlus::LuaObject>(), &mSourceLuaObj, luaOwner);
+  scfa::RRef luaOwner{};
+  archive->Read(scfa::RTypeOf<LuaPlus::LuaObject>(), &mSourceLuaObj, luaOwner);
 }
 
 void CUnitScriptTask::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int version
 )
 {
   if (version < 1) {
-    throw gpg::SerializationError("unsupported version of CUnitScriptTask");
+    throw scfa::SerializationError("unsupported version of CUnitScriptTask");
   }
 
-  gpg::RRef owner{};
-  archive->Write(gpg::RTypeOf<CCommandTask>(), this, owner);
+  scfa::RRef owner{};
+  archive->Write(scfa::RTypeOf<CCommandTask>(), this, owner);
 
   CScriptObject* const scriptObject = static_cast<CScriptObject*>(this);
-  gpg::RRef scriptOwner{};
+  scfa::RRef scriptOwner{};
   archive->Write(CachedCScriptObjectType(), scriptObject, scriptOwner);
 
-  const gpg::RRef sourceCommandRef = MakeCUnitCommandRef(mSourceCommand);
-  gpg::WriteRawPointer(archive, sourceCommandRef, gpg::TrackedPointerState::Unowned, scriptOwner);
+  const scfa::RRef sourceCommandRef = MakeCUnitCommandRef(mSourceCommand);
+  scfa::WriteRawPointer(archive, sourceCommandRef, scfa::TrackedPointerState::Unowned, scriptOwner);
 
-  gpg::RRef luaOwner{};
-  archive->Write(gpg::RTypeOf<LuaPlus::LuaObject>(), &mSourceLuaObj, luaOwner);
+  scfa::RRef luaOwner{};
+  archive->Write(scfa::RTypeOf<LuaPlus::LuaObject>(), &mSourceLuaObj, luaOwner);
 }
 
 int CUnitScriptTask::Execute()
@@ -659,10 +659,10 @@ void CUnitScriptTask::OnEvent(
   }
 }
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -690,7 +690,7 @@ namespace
 
 namespace moho
 {
-  struct CUnitScriptTaskSerializer : gpg::SerSaveLoadHelper<CUnitScriptTask>
+  struct CUnitScriptTaskSerializer : scfa::SerSaveLoadHelper<CUnitScriptTask>
   {};
 } // namespace moho
 

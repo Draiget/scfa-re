@@ -15,11 +15,11 @@
 #include "moho/unit/Broadcaster.h"
 #include "moho/unit/ECommandEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -39,19 +39,19 @@ namespace moho
   class CUnitGuardTask : public CCommandTask, public Listener<ECommandEvent>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Deserializes guard-task runtime state, including command links, target
      * payload, guard-state flags, weak unit lanes, and movement goal vectors.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes guard-task runtime state, including command links, target
      * payload, guard-state flags, weak unit lanes, and movement goal vectors.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Initializes guard-task command/listener lanes, clears weak references,

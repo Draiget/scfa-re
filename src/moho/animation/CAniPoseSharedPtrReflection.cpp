@@ -3,20 +3,20 @@
 #include "moho/animation/CAniPoseSharedPtrReflection.h"
 
 #include "moho/animation/CAniPose.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
-namespace gpg
+namespace scfa
 {
-  gpg::RType* preregister_SharedPtrCAniPoseTypeStartup()
+  scfa::RType* preregister_SharedPtrCAniPoseTypeStartup()
   {
     static RSharedPointerType<moho::CAniPose> sType;
     return &sType;
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SharedPtrCAniPoseTypeStartup_4971d6,
-  gpg::preregister_SharedPtrCAniPoseTypeStartup
+  scfa::preregister_SharedPtrCAniPoseTypeStartup
 )

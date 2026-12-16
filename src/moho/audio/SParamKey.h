@@ -6,16 +6,16 @@
 
 #include "legacy/containers/String.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -26,17 +26,17 @@ namespace moho
   {
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SParamKey>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SParamKey>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SParamKey>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SParamKey>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     fa::string mCueName;               // +0x00
     fa::string mBankName;              // +0x1C

@@ -11,10 +11,10 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/gal/Matrix.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/gal/Matrix.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
 #include "moho/effects/rendering/EffectHost.h"
@@ -104,15 +104,15 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CEfxEmitter::sType = nullptr;
+  scfa::RType* CEfxEmitter::sType = nullptr;
 
   /**
    * Lazily resolves the concrete emitter RTTI descriptor.
    */
-  gpg::RType* CEfxEmitter::GetClass() const
+  scfa::RType* CEfxEmitter::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CEfxEmitter));
+      sType = scfa::LookupRType(typeid(CEfxEmitter));
     }
     return sType;
   }
@@ -191,7 +191,7 @@ namespace moho
     mBlueprint = const_cast<REmitterBlueprint*>(blueprint);
     if (blueprint != nullptr) {
       if (!EFFECT_LifetimeOnly()) {
-        gpg::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;
+        scfa::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;
         BuildEmitterCurveFromBlueprint(curves[EMITTER_XDIR_CURVE], blueprint->XDirectionCurve);
         BuildEmitterCurveFromBlueprint(curves[EMITTER_YDIR_CURVE], blueprint->YDirectionCurve);
         BuildEmitterCurveFromBlueprint(curves[EMITTER_ZDIR_CURVE], blueprint->ZDirectionCurve);
@@ -313,7 +313,7 @@ namespace moho
       boneLocalMatrix.Set(boneLocalTransform.orient_, boneLocalTransform.pos_);
 
       VMatrix4 composed{};
-      (void)gpg::gal::Math::mul(&composed, &boneLocalMatrix, outMatrix);
+      (void)scfa::gal::Math::mul(&composed, &boneLocalMatrix, outMatrix);
       *outMatrix = composed;
     }
 
@@ -545,16 +545,16 @@ namespace moho
    * blueprint pointer, lifetime, particle payload, and visibility/lifetime state from one read archive lane.
    */
   void CEfxEmitter::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
-    archive->Read(gpg::RTypeOf<moho::CEffectImpl>(), static_cast<CEffectImpl*>(this), nullOwner);
-    archive->Read(gpg::RTypeOf<moho::EmitterType>(), &mEmitterType, nullOwner);
-    archive->Read(gpg::RTypeOf<gpg::fastvector<moho::SEfxCurve>>(), &mCurves, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::CEffectImpl>(), static_cast<CEffectImpl*>(this), nullOwner);
+    archive->Read(scfa::RTypeOf<moho::EmitterType>(), &mEmitterType, nullOwner);
+    archive->Read(scfa::RTypeOf<scfa::fastvector<moho::SEfxCurve>>(), &mCurves, nullOwner);
 
-    const gpg::RRef blueprintOwner{};
+    const scfa::RRef blueprintOwner{};
     (void)archive->ReadPointer(&mBlueprint, &blueprintOwner);
 
     archive->ReadFloat(&mTotalEmissions);
@@ -563,7 +563,7 @@ namespace moho
       archive->ReadInt(&value);
       mLife = static_cast<decltype(mLife)>(value);
     }
-    archive->Read(gpg::RTypeOf<moho::SWorldParticle>(), &mParticle, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::SWorldParticle>(), &mParticle, nullOwner);
     archive->ReadBool(&mValid);
     {
       int value{};
@@ -573,7 +573,7 @@ namespace moho
     archive->ReadInt(&mMaxLifetime);
     archive->ReadBool(&mVisible);
     archive->ReadUInt(&mLastUpdate);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
   }
 
   /**
@@ -581,27 +581,27 @@ namespace moho
    * particle payload, and visibility/lifetime state.
    */
   void CEfxEmitter::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
-    gpg::RRef nullOwner{};
+    scfa::RRef nullOwner{};
 
-    archive->Write(gpg::RTypeOf<moho::CEffectImpl>(), static_cast<const CEffectImpl*>(this), nullOwner);
-    archive->Write(gpg::RTypeOf<moho::EmitterType>(), &mEmitterType, nullOwner);
-    archive->Write(gpg::RTypeOf<gpg::fastvector<moho::SEfxCurve>>(), &mCurves, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::CEffectImpl>(), static_cast<const CEffectImpl*>(this), nullOwner);
+    archive->Write(scfa::RTypeOf<moho::EmitterType>(), &mEmitterType, nullOwner);
+    archive->Write(scfa::RTypeOf<scfa::fastvector<moho::SEfxCurve>>(), &mCurves, nullOwner);
 
-    archive->WritePointer<moho::REmitterBlueprint>(mBlueprint, gpg::TrackedPointerState::Unowned, nullOwner);
+    archive->WritePointer<moho::REmitterBlueprint>(mBlueprint, scfa::TrackedPointerState::Unowned, nullOwner);
 
     archive->WriteFloat(mTotalEmissions);
     archive->WriteInt(static_cast<int>(mLife));
-    archive->Write(gpg::RTypeOf<moho::SWorldParticle>(), &mParticle, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::SWorldParticle>(), &mParticle, nullOwner);
     archive->WriteBool(mValid);
     archive->WriteInt(static_cast<int>(mZCurveMask));
     archive->WriteInt(mMaxLifetime);
     archive->WriteBool(mVisible);
     archive->WriteUInt(mLastUpdate);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mPos, nullOwner);
   }
 
   /**
@@ -612,13 +612,13 @@ namespace moho
   {
     UpdateCurveMask();
 
-    gpg::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;
+    scfa::fastvector_n<SEfxCurve, kEmitterCurveCount>& curves = mCurves;
     const float* const params = mParams.start_;
     const float scale = params[EFFECT_SCALE];
 
     // Peak lifetime envelope: max over lifetime-curve keys of (z*0.5 + y),
     // seeded with -infinity.
-    float lifetimePeak = -gpg::pInf;
+    float lifetimePeak = -scfa::pInf;
     {
       const SEfxCurve& lifetimeCurve = curves[EMITTER_LIFETIME_CURVE];
       for (const moho::math::Vector3f* key = lifetimeCurve.mKeys.begin(); key != lifetimeCurve.mKeys.end(); ++key) {
@@ -1045,7 +1045,7 @@ namespace moho
 
 namespace moho
 {
-  struct CEfxEmitterSerializer : gpg::SerSaveLoadHelper<CEfxEmitter>
+  struct CEfxEmitterSerializer : scfa::SerSaveLoadHelper<CEfxEmitter>
   {};
 } // namespace moho
 

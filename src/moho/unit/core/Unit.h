@@ -13,10 +13,10 @@
 #include <string_view>
 
 #include <memory>
-#include "gpg/core/containers/DList.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/DList.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/String.h"
 #include "IUnit.h"
 #include "UnitAttributes.h"
 #include "legacy/containers/Map.h"
@@ -68,14 +68,14 @@ namespace moho
   class IAiTransport;
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class RRef;
   class RType;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -163,7 +163,7 @@ namespace moho
     /**
      * Inline-storage pair vector (+0x00..+0x17).
      */
-    gpg::core::FastVectorN<SExtraUnitDataPair, 1> pairs; // +0x00 (+0x10 inline pair)
+    scfa::core::FastVectorN<SExtraUnitDataPair, 1> pairs; // +0x00 (+0x10 inline pair)
     EntId unitEntityId;                                  // +0x18
     std::int32_t syncAuxWord1C;                          // +0x1C (not written by Sim::AdvanceBeat)
   };
@@ -193,16 +193,16 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     // `SInfoCacheSerializer::Init`; see
     // `moho/unit/core/SInfoCacheReflection.cpp`.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(CFormationInstance* mFormationLayer); // +0x00
     SCFA_PACKED_PLACE(WeakPtr<Unit> mFormationLeadRef);     // +0x04
@@ -260,15 +260,15 @@ namespace moho
      * Loads build-state tag, stats root shared-pointer lane, and fake flag from
      * archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Saves build-state tag, stats root shared-pointer lane, and fake flag to
      * archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version) const;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::uint8_t mBuildStateTag;                   // +0x00
     std::uint8_t pad_01[3];                        // +0x01
@@ -320,13 +320,13 @@ namespace moho
      * Loads weapon category masks, layer/radius lanes, and UI visual-id strings
      * from one archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves weapon category masks, layer/radius lanes, and UI visual-id strings
      * into one archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     EntityCategorySet mCat1;        // +0x00
     EntityCategorySet mCat2;        // +0x28
@@ -359,10 +359,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `UnitWeaponInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_UnitWeaponInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_UnitWeaponInfoTypeInfo();
 
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<UnitWeaponInfo, 1>) == 0xA8,
+    sizeof(scfa::fastvector_n<UnitWeaponInfo, 1>) == 0xA8,
     "weapon-info vector (1 inline) size must be 0xA8"
   );
 
@@ -415,13 +415,13 @@ namespace moho
      * Deserializes the reflected unit variable-data payload (creator id, econ/silo counts, custom name, econ pairs,
      * focus/guard/target ids, shared animation poses, weapon-info vector, unit attributes, and script/state flags).
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Write mirror of `MemberDeserialize`: stores the reflected unit variable-data payload (creator id, econ/silo
      * counts, custom name, econ pairs, focus/guard/target ids, shared animation poses, weapon-info vector, unit.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     // Changed in our engine implementation (64-bit): states and flags first
     // (platform/FieldOrder.h).
@@ -475,9 +475,9 @@ namespace moho
     SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mSharedPose);      // +0x08C
     std::uint8_t mPad094_097[0x04];               // +0x094
     // Inline count 8 keeps the lane 0x30 bytes (0x10 header + 8 * 4).
-    gpg::fastvector_n<CmdId, 8> mCommands;            // +0x098
-    gpg::fastvector_n<CmdId, 8> mBuildQueue;          // +0x0C8
-    gpg::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo; // +0x0F8
+    scfa::fastvector_n<CmdId, 8> mCommands;            // +0x098
+    scfa::fastvector_n<CmdId, 8> mBuildQueue;          // +0x0C8
+    scfa::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo; // +0x0F8
     UnitAttributes mAttributes;                       // +0x1A0
     SCFA_RETAIL_PLACE(std::uint32_t mScriptbits);     // +0x210
     SCFA_RETAIL_PLACE(std::uint64_t mUnitStates);     // +0x218
@@ -614,13 +614,13 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTIUnitVariableData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTIUnitVariableDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTIUnitVariableDataTypeInfo();
 
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorN<WeakPtr<Entity>, 20>) == 0xB0,
+    sizeof(scfa::core::FastVectorN<WeakPtr<Entity>, 20>) == 0xB0,
     "FastVectorN<WeakPtr<Entity>,20> must be 0xB0"
   );
-  SCFA_LAYOUT_ASSERT(sizeof(gpg::core::FastVectorN<ReconBlip*, 2>) == 0x18, "FastVectorN<ReconBlip*,2> must be 0x18");
+  SCFA_LAYOUT_ASSERT(sizeof(scfa::core::FastVectorN<ReconBlip*, 2>) == 0x18, "FastVectorN<ReconBlip*,2> must be 0x18");
 
 #if defined(__clang__)
 #pragma clang diagnostic push
@@ -705,17 +705,17 @@ namespace moho
     /**
      * Returns cached reflection descriptor for `Unit`.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Returns cached reflection descriptor for `Unit`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Releases unit-owned AI, command, guard, economy, occupancy, recon, and
@@ -750,30 +750,34 @@ namespace moho
      * Deserializes construct-time owner lanes and returns a newly constructed
      * `Unit` via `SerConstructResult`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Deserializes runtime `Unit` state lanes for the given archive version.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Serializes runtime `Unit` state lanes for the given archive version.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     /**
      * Reads tracked owned economy-event pointers until a null terminator and
      * re-links each loaded event node into this unit's economy-event list.
      */
-    void SerEconomyEvents(gpg::ReadArchive& archive, int version);
+    void SerEconomyEvents(scfa::ReadArchive& archive, int version);
 
     /**
      * Serializes unit-owned economy-event pointer lanes as tracked owned
      * pointers, then writes a null terminator pointer lane.
      */
-    void SerEconomyEvents(gpg::WriteArchive& archive, int version) const;
+    void SerEconomyEvents(scfa::WriteArchive& archive, int version) const;
 
     /**
      * Returns this unit pointer through the const RTTI/downcast lane.
@@ -839,7 +843,7 @@ namespace moho
      * Applies unit death gating and teardown, notifies adjacency/transport and
      * script lanes, then updates army/platoon kill-value statistics.
      */
-    void Kill(Entity* instigator, gpg::StrArg reason, float excessDamageRatio) override;
+    void Kill(Entity* instigator, scfa::StrArg reason, float excessDamageRatio) override;
 
     /**
      * Dispatches unit destruction-side adjacency/transport cleanup and then
@@ -1000,13 +1004,13 @@ namespace moho
     UnitAttributes const& GetAttributes() const override;
 
     StatItem*
-    GetStat(gpg::StrArg, std::basic_string<char, std::char_traits<char>, std::allocator<char>> const&) override;
+    GetStat(scfa::StrArg, std::basic_string<char, std::char_traits<char>, std::allocator<char>> const&) override;
 
-    StatItem* GetStat(gpg::StrArg, float const&) override;
+    StatItem* GetStat(scfa::StrArg, float const&) override;
 
-    StatItem* GetStat(gpg::StrArg, int const&) override;
+    StatItem* GetStat(scfa::StrArg, int const&) override;
 
-    StatItem* GetStat(gpg::StrArg) override;
+    StatItem* GetStat(scfa::StrArg) override;
 
     /**
      * Stores the auto-mode flag and dispatches the matching script callback.
@@ -1083,7 +1087,7 @@ namespace moho
      * Projects this unit position to XZ and resolves world-space skirt bounds
      * through the owning unit blueprint.
      */
-    [[nodiscard]] gpg::Rect2f GetSkirtRect() const;
+    [[nodiscard]] scfa::Rect2f GetSkirtRect() const;
 
     /**
      * Returns `max(GetFootprint().mSizeX, GetFootprint().mSizeZ)`.
@@ -1226,7 +1230,7 @@ namespace moho
      * `maxAgeTicks` ticks stale (current sim tick minus `mBlipLastUpdateTick`).
      */
     [[nodiscard]]
-    gpg::core::FastVectorN<WeakPtr<Entity>, 20>& GetBlipsInRange(unsigned int maxAgeTicks);
+    scfa::core::FastVectorN<WeakPtr<Entity>, 20>& GetBlipsInRange(unsigned int maxAgeTicks);
 
     /**
      * Rebinds guarded-unit weak-link ownership, updates guarded-by lane membership, clears stale guard-formation
@@ -1318,22 +1322,26 @@ namespace moho
      * Frees previous unit occupancy reservation, stores `ogridRect`, and marks
      * the O-grid occupation bit-array region as occupied.
      */
-    void ReserveOgridRect(const gpg::Rect2i& ogridRect);
+    void ReserveOgridRect(const scfa::Rect2i& ogridRect);
 
     /**
      * Coerces one world-space move destination into the nearest valid move
      * cell for this unit, honoring occupancy/pathability and skirt exclusion.
      */
     [[nodiscard]]
-    bool PrepareMove(int moveFlags, moho::math::Vector3f* inOutPos, gpg::Rect2f* skirtRect, bool useWholeMap);
+    bool PrepareMove(int moveFlags, moho::math::Vector3f* inOutPos, scfa::Rect2f* skirtRect, bool useWholeMap);
 
     /**
      * Added in our engine implementation (flow-field pathing): `PrepareMove`'s spot search for a builder, from the
      * outside in.
      */
     [[nodiscard]]
-    bool
-    PrepareMoveWithinReach(moho::math::Vector3f* inOutPos, const gpg::Rect2f& skirtRect, float reach, bool useWholeMap);
+    bool PrepareMoveWithinReach(
+      moho::math::Vector3f* inOutPos,
+      const scfa::Rect2f& skirtRect,
+      float reach,
+      bool useWholeMap
+    );
 
     /**
      * Scans perimeter candidate cells around `target` using this unit footprint, filters by occupancy/pathability
@@ -1360,7 +1368,7 @@ namespace moho
      * `ogridRect` intersects occupied cells, then restores prior reservation.
      */
     [[nodiscard]]
-    bool CanReserveOgridRect(const gpg::Rect2i& ogridRect);
+    bool CanReserveOgridRect(const scfa::Rect2i& ogridRect);
 
     /**
      * Applies blueprint occupy-rect lanes (or footprint fallback rect) into
@@ -1458,13 +1466,13 @@ namespace moho
     SCFA_PACKED_PLACE(WeakPtr<Unit> GuardedUnitRef);                              // 0x04E0
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> GuardedByList);                     // 0x04F8
     SCFA_PACKED_PLACE(class CAiAttackerImpl* AiAttacker);                         // 0x0544
-    SCFA_PACKED_PLACE(gpg::DList<CEconomyEvent> mEconomyEventListHead);           // 0x0574
+    SCFA_PACKED_PLACE(scfa::DList<CEconomyEvent> mEconomyEventListHead);          // 0x0574
     // The formation cache in one line: every mobile unit's PreMotion reads and writes it, and the two plain
     // pointers that sat before the event list fill the rest of that line.
     SCFA_PACKED_PLACE(SInfoCache mInfoCache);                                     // 0x0580
     SCFA_PACKED_PLACE(IAiNavigator* AiNavigator);                                 // 0x054C
     SCFA_PACKED_PLACE(IAiSteering* AiSteering);                                   // 0x0550
-    SCFA_PACKED_PLACE(gpg::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
+    SCFA_PACKED_PLACE(scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
     SCFA_PACKED_PLACE(char pad_053A[2]);
     SCFA_PACKED_PLACE(char pad_068F[1]);
     SCFA_PACKED_PLACE(char pad_0525[0x03]);
@@ -1525,21 +1533,21 @@ namespace moho
      * the project's MSVC8-ABI-exact `std::map` reimplementation).
      */
     fa::map<fa::string, float> ArmorMultipliers;     // 0x0568
-    SCFA_RETAIL_PLACE(gpg::DList<CEconomyEvent> mEconomyEventListHead); // 0x0574
+    SCFA_RETAIL_PLACE(scfa::DList<CEconomyEvent> mEconomyEventListHead); // 0x0574
     std::uint8_t CurrentTerrainType;                 // 0x057C
     bool mDebugAIStates;                             // 0x057D
     char pad_057E[2];                                // 0x057E
     SCFA_RETAIL_PLACE(SInfoCache mInfoCache);        // 0x0580
-    gpg::Rect2i mReservedOgridRect;                  // 0x05A8, serialized as one Rect2i
+    scfa::Rect2i mReservedOgridRect;                 // 0x05A8, serialized as one Rect2i
     /**
      * Initializes the `mBlipsInRange` small-buffer vector to its inline
      * storage window and leaves the lane empty for range updates.
      */
-    SCFA_RETAIL_PLACE(gpg::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
+    SCFA_RETAIL_PLACE(scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
     std::int32_t mBlipLastUpdateTick; // 0x0668
     std::int32_t mUnknown066C;        // 0x066C
     // Unit::GetReconBlipList returns this+0x0670 (FA).
-    gpg::core::FastVectorN<ReconBlip*, 2> mReconBlips; // 0x0670
+    scfa::core::FastVectorN<ReconBlip*, 2> mReconBlips; // 0x0670
     SCFA_RETAIL_PLACE(bool mIsNotPod);                 // 0x0688 ("POD"/"STATIONASSISTPOD" category checks in ctor)
     SCFA_RETAIL_PLACE(bool mIsEngineer);               // 0x0689 ("ENGINEER" category check in ctor)
     SCFA_RETAIL_PLACE(bool mIsNaval);                  // 0x068A ("NAVAL" category check in ctor)
@@ -1647,7 +1655,7 @@ namespace moho
    * Loads `/lua/armordefinition.lua`, resolves the row that matches
    * `armorTypeName`, and returns all `<damageType multiplier>` string lanes.
    */
-  [[nodiscard]] fa::list<fa::string> ARMOR_GetArmorDefinations(LuaPlus::LuaState* state, gpg::StrArg armorTypeName);
+  [[nodiscard]] fa::list<fa::string> ARMOR_GetArmorDefinations(LuaPlus::LuaState* state, scfa::StrArg armorTypeName);
 
   /**
    * Unwraps raw Lua callback context and forwards to `cfunc_UnitGetUnitIdL`.

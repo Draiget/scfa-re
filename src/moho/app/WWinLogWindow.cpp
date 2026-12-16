@@ -59,7 +59,7 @@ namespace
     const std::wstring& text
   )
   {
-    return gpg::STR_WideToUtf8(text.c_str()).c_str();
+    return scfa::STR_WideToUtf8(text.c_str()).c_str();
   }
 } // namespace
 
@@ -125,7 +125,7 @@ void moho::WWinLogTextBuilder::WriteUtf8Text(
   const fa::string& text
 )
 {
-  WriteWideText(gpg::STR_Utf8ToWide(text.c_str()));
+  WriteWideText(scfa::STR_Utf8ToWide(text.c_str()));
 }
 
 /**
@@ -171,10 +171,10 @@ const wchar_t* moho::CWinLogLine::SeverityPrefix() const noexcept
 }
 
 /**
- * Initializes the global log-target owner and auto-registers it with gpg logging.
+ * Initializes the global log-target owner and auto-registers it with scfa logging.
  */
 moho::CWinLogTarget::CWinLogTarget()
-  : gpg::LogTarget(true)
+  : scfa::LogTarget(true)
 {}
 
 /**
@@ -257,12 +257,12 @@ void moho::CWinLogTarget::MergePendingLines()
 }
 
 /**
- * gpg::LogSeverity level, fa::string const &, fa::vector<fa::string> const &, int
+ * scfa::LogSeverity level, fa::string const &, fa::vector<fa::string> const &, int
  *
  * Queues replay/context lines plus the current line into the pending log queue.
  */
 void moho::CWinLogTarget::OnMessage(
-  const gpg::LogSeverity level,
+  const scfa::LogSeverity level,
   const fa::string& message,
   const fa::vector<fa::string>& context,
   const int previousDepth
@@ -450,7 +450,7 @@ bool moho::WWinLogWindow::ShouldDisplayCommittedLine(
     return false;
   }
 
-  const fa::string loweredLineText = gpg::STR_ToLower(line.text.c_str());
+  const fa::string loweredLineText = scfa::STR_ToLower(line.text.c_str());
   return std::strstr(loweredLineText.c_str(), mFilterText.c_str()) != nullptr;
 }
 
@@ -479,7 +479,7 @@ std::wstring moho::WWinLogWindow::BuildFormattedCommittedLineText(
   const std::size_t continuationIndent = mBufferedLines.size() * kReplayIndentWidth + severityPrefix.size();
   bool continuationLine = false;
   wchar_t decodedCodePoint = 0;
-  const char* cursor = gpg::STR_DecodeUtf8Char(line.text.c_str(), decodedCodePoint);
+  const char* cursor = scfa::STR_DecodeUtf8Char(line.text.c_str(), decodedCodePoint);
   while (decodedCodePoint != 0) {
     if (continuationLine) {
       lineBuilder.WriteSpaces(continuationIndent);
@@ -491,7 +491,7 @@ std::wstring moho::WWinLogWindow::BuildFormattedCommittedLineText(
       continuationLine = true;
     }
 
-    cursor = gpg::STR_DecodeUtf8Char(cursor, decodedCodePoint);
+    cursor = scfa::STR_DecodeUtf8Char(cursor, decodedCodePoint);
   }
 
   if (!continuationLine) {
@@ -514,7 +514,7 @@ void moho::WWinLogWindow::RebuildVisibleLinesFromControls()
     }
   }
 
-  mFilterText = gpg::STR_ToLower(mFilterEdit.data());
+  mFilterText = scfa::STR_ToLower(mFilterEdit.data());
 
   mOutput.clear();
   RequestRedraw();

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAniResourceSkelTypeInfo : public gpg::RType
+  class CAniResourceSkelTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -28,7 +28,7 @@ namespace moho
     /**
      * Registers `CAniSkel` as this type's reflected base at offset 0.
      */
-    static void AddBase_CAniSkel(gpg::RType* typeInfo);
+    static void AddBase_CAniSkel(scfa::RType* typeInfo);
   };
 
   /**

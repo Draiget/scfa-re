@@ -613,7 +613,7 @@ namespace moho
       const LuaPlus::LuaFunction<> onShow{commandGraph["OnCommandGraphShow"]};
       onShow.Call_Bool(visible);
     } catch (const std::exception& error) {
-      gpg::Warnf("Error running '/lua/ui/game/commandgraph.lua:OnCommandGraphShow': %s", error.what());
+      scfa::Warnf("Error running '/lua/ui/game/commandgraph.lua:OnCommandGraphShow': %s", error.what());
     }
   }
 
@@ -641,13 +641,13 @@ namespace moho
       (void)mNodes[index].CopyFrom(defaults);
 
       auto commandType = static_cast<EUnitCommandType>(index);
-      gpg::RRef commandTypeRef{};
-      commandTypeRef = gpg::MakeRRef<moho::EUnitCommandType>(&commandType);
+      scfa::RRef commandTypeRef{};
+      commandTypeRef = scfa::MakeRRef<moho::EUnitCommandType>(&commandType);
 
       // The reflected type is always the EUnitCommandType enum descriptor.
-      const auto* const enumType = static_cast<const gpg::REnumType*>(commandTypeRef.mType);
+      const auto* const enumType = static_cast<const scfa::REnumType*>(commandTypeRef.mType);
       const fa::string lexicalName = commandTypeRef.GetLexical();
-      const fa::string key = gpg::STR_Printf("%s%s", enumType->mPrefix, lexicalName.c_str());
+      const fa::string key = scfa::STR_Printf("%s%s", enumType->mPrefix, lexicalName.c_str());
 
       mNodes[index].LoadTextures(params, key.c_str(), state);
     }
@@ -869,7 +869,7 @@ namespace moho
     // `operator delete` a stack address the first time more than 100 units are
     // on screen - observed as push_back -> PushBack -> Reserve -> FreeElements
     // -> free faulting while the Shift command graph rebuilt its nodes.
-    gpg::fastvector<UserEntity*> entities;
+    scfa::fastvector<UserEntity*> entities;
     (void)mSession->GetEntitySpatialDbStorage()->Collect(entities, ENTITYTYPE_Unit);
 
     for (UserEntity* const entity : entities) {
@@ -1367,7 +1367,7 @@ namespace moho
       return -1;
     }
 
-    float bestScaledDistance = gpg::pInf;
+    float bestScaledDistance = scfa::pInf;
     CmdId bestCommandId = -1;
 
     for (auto& entry : mMapAB0) {
@@ -1472,7 +1472,7 @@ namespace moho
     const CmdId draggedCommandId
   ) const
   {
-    float bestScaledDistance = gpg::pInf;
+    float bestScaledDistance = scfa::pInf;
     CmdId bestCommandId = -1;
     for (const auto& entry : mMapAB0) {
       const UICommandGraphDrawNode& drawNode = entry.second;
@@ -1531,7 +1531,7 @@ namespace moho
     }
 
     CHeightField* const heightField = mSession->mWldMap->mTerrainRes->GetHeightField();
-    CameraImpl* const camera = CAM_GetCamera(gpg::StrArg("WorldCamera"));
+    CameraImpl* const camera = CAM_GetCamera(scfa::StrArg("WorldCamera"));
     //   mov  cl, [edi+1Eh]        ; mIsVisible
     //   neg  cl                   ; CF set when it is non-zero
     //   sbb  ecx, ecx             ; ecx = -1 when visible, 0 when not
@@ -1600,7 +1600,7 @@ namespace moho
 
     const float seconds = static_cast<float>(beatsUntilDue) * 0.1f;
     const auto truncSeconds = static_cast<std::int32_t>(std::trunc(seconds));
-    const fa::string label = gpg::STR_Printf("ETA: %d.%02d", truncSeconds / 60, truncSeconds % 60);
+    const fa::string label = scfa::STR_Printf("ETA: %d.%02d", truncSeconds / 60, truncSeconds % 60);
 
     const moho::math::Vector3f textAnchor{avg.x + glyphScale, avg.y, avg.z - glyphScale};
     const moho::math::Vector2f projected = camera.Project(textAnchor);
@@ -1612,7 +1612,7 @@ namespace moho
     // Color/scale use this file's other text-draw defaults (opaque white,
     // unscaled) pending a dedicated re-verification.
     mDebugFont.tex->Render2D(
-      gpg::StrArg(label.c_str()), &batcher, screenPos, 0xFFFFFFFFu, 1.0f, std::numeric_limits<float>::quiet_NaN()
+      scfa::StrArg(label.c_str()), &batcher, screenPos, 0xFFFFFFFFu, 1.0f, std::numeric_limits<float>::quiet_NaN()
     );
   }
 
@@ -2356,7 +2356,7 @@ namespace moho
             combinedBuildRate += 1.0f / buildRate;
           }
         } catch (const std::exception& exception) {
-          gpg::Warnf("Error estimating work time: %s", exception.what());
+          scfa::Warnf("Error estimating work time: %s", exception.what());
         }
       }
     }

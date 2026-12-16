@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RMeshBlueprintTypeInfo : public gpg::RType
+  class RMeshBlueprintTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -28,12 +28,12 @@ namespace moho
     /**
      * Adds `RBlueprint` as the reflected base class lane.
      */
-    static void AddBaseRBlueprint(gpg::RType* typeInfo);
+    static void AddBaseRBlueprint(scfa::RType* typeInfo);
 
     /**
      * Registers mesh-blueprint field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**

@@ -9,12 +9,12 @@
 #include <cstring>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/gal/GpuDriven.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/BoundDepthSupport.h"
@@ -239,7 +239,7 @@ namespace moho
 
   bool Weather::IsSupported()
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return false;
     }
@@ -251,20 +251,20 @@ namespace moho
       mSnow = snow;
       mDevice = device;
       const auto* const context = device->GetDeviceContext();
-      if (context != nullptr && context->mDeviceType == gpg::gal::DeviceApi::Direct3D9) {
+      if (context != nullptr && context->mDeviceType == scfa::gal::DeviceApi::Direct3D9) {
         auto& vars = Variables();
         mUseQuads = true;
         mSupported = vars.ground.Exists() && vars.box.Exists() && vars.water.Exists();
         if (mSupported) {
-          gpg::Logf(
+          scfa::Logf(
             "Weather: Direct3D 9 terrain, precipitation and rain on water available (ren_Weather %d)", ren_Weather
           );
         }
         return mSupported;
       }
-      constexpr std::uint32_t kNeeded = gpg::gal::kGpuFeatureVertexPulling | gpg::gal::kGpuFeatureCompute;
+      constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
-        gpg::gal::GpuProgramDesc surface{};
+        scfa::gal::GpuProgramDesc surface{};
         surface.name = "WeatherSurface";
         surface.source = kWeatherShaderSource;
         surface.sourceBytes = sizeof(kWeatherShaderSource) - 1U;
@@ -277,25 +277,25 @@ namespace moho
         surface.computeEntry = "WaterRainCS";
         mWaterRain = device->CreateGpuProgram(surface);
 
-        gpg::gal::GpuProgramDesc composite{};
+        scfa::gal::GpuProgramDesc composite{};
         composite.name = "WeatherComposite";
         composite.source = kWeatherShaderSource;
         composite.sourceBytes = sizeof(kWeatherShaderSource) - 1U;
         composite.vertexEntry = "SurfaceCompositeVS";
         composite.pixelEntry = "SurfaceCompositePS";
-        composite.blend = gpg::gal::GpuBlend::AlphaBlend;
+        composite.blend = scfa::gal::GpuBlend::AlphaBlend;
         composite.colorWriteMask = 0x07U; // alpha is the glow amount and the water mask
         composite.depthTest = false;
         composite.depthWrite = false;
         composite.cullBackFaces = false;
         mComposite = device->CreateGpuProgram(composite);
-        gpg::gal::GpuProgramDesc specular = composite;
+        scfa::gal::GpuProgramDesc specular = composite;
         specular.name = "WeatherSpecular";
         specular.pixelEntry = "SurfaceSpecularPS";
-        specular.blend = gpg::gal::GpuBlend::Additive;
+        specular.blend = scfa::gal::GpuBlend::Additive;
         mSpecular = device->CreateGpuProgram(specular);
 
-        gpg::gal::GpuProgramDesc precipitation = composite;
+        scfa::gal::GpuProgramDesc precipitation = composite;
         precipitation.name = "WeatherPrecipitation";
         precipitation.vertexEntry = "PrecipitationVS";
         precipitation.pixelEntry = "PrecipitationPS";
@@ -303,7 +303,7 @@ namespace moho
         precipitation.depthWrite = false;
         mPrecipitation = device->CreateGpuProgram(precipitation);
 
-        gpg::gal::GpuBufferDesc heights{};
+        scfa::gal::GpuBufferDesc heights{};
         heights.name = "WeatherHeights";
         heights.stride = sizeof(std::uint32_t);
         heights.capacity = 1U;
@@ -312,7 +312,7 @@ namespace moho
           const std::uint32_t zero = 0U;
           device->UpdateGpuBuffer(*mHeights, 0U, 1U, &zero);
         }
-        gpg::gal::GpuBufferDesc info{};
+        scfa::gal::GpuBufferDesc info{};
         info.name = "WeatherFieldInfo";
         info.stride = 2U * sizeof(std::uint32_t);
         info.capacity = 1U;
@@ -325,7 +325,7 @@ namespace moho
       mSupported = mSurface != nullptr && mWaterRain != nullptr && mFieldInfoProgram != nullptr &&
         mComposite != nullptr && mSpecular != nullptr && mPrecipitation != nullptr && mHeights != nullptr;
       if (mSupported) {
-        gpg::Logf("Weather: rain, snow and storms available on this renderer (ren_Weather %d)", ren_Weather);
+        scfa::Logf("Weather: rain, snow and storms available on this renderer (ren_Weather %d)", ren_Weather);
       }
     }
     return mSupported;
@@ -397,11 +397,11 @@ namespace moho
     for (std::size_t index = 0; index < samples; ++index) {
       packed[index >> 1U] |= static_cast<std::uint32_t>(heights[index]) << ((index & 1U) * 16U);
     }
-    gpg::gal::GpuBufferDesc desc{};
+    scfa::gal::GpuBufferDesc desc{};
     desc.name = "WeatherHeights";
     desc.stride = sizeof(std::uint32_t);
     desc.capacity = static_cast<std::uint32_t>(packed.size());
-    std::shared_ptr<gpg::gal::GpuBuffer> buffer = mDevice->CreateGpuBuffer(desc);
+    std::shared_ptr<scfa::gal::GpuBuffer> buffer = mDevice->CreateGpuBuffer(desc);
     if (buffer == nullptr) {
       return;
     }
@@ -415,7 +415,7 @@ namespace moho
     // The slope and hollowness grid, from the new heights.
     const auto across = static_cast<std::uint32_t>((mFieldWidth + 1) / 2);
     const auto down = static_cast<std::uint32_t>((mFieldHeight + 1) / 2);
-    gpg::gal::GpuBufferDesc infoDesc{};
+    scfa::gal::GpuBufferDesc infoDesc{};
     infoDesc.name = "WeatherFieldInfo";
     infoDesc.stride = 2U * sizeof(std::uint32_t);
     infoDesc.capacity = across * down;
@@ -425,7 +425,7 @@ namespace moho
       WeatherConstants constants{};
       constants.grid[0] = static_cast<float>(mFieldWidth);
       constants.grid[1] = static_cast<float>(mFieldHeight);
-      gpg::gal::GpuDispatch dispatch{};
+      scfa::gal::GpuDispatch dispatch{};
       dispatch.program = mFieldInfoProgram.get();
       dispatch.bindings.constants = &constants;
       dispatch.bindings.constantBytes = sizeof(constants);
@@ -454,7 +454,7 @@ namespace moho
     if (mWetness <= 0.0f && mSnow <= 0.0f && mFlash <= 0.0f && dim <= 0.0f) {
       return;
     }
-    const gpg::gal::RenderProfileScope profile("WeatherSurface"); // FAF instrumentation (gpg/gal/RenderProfiler.h)
+    const scfa::gal::RenderProfileScope profile("WeatherSurface"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
     if (mUseQuads) {
       ShaderVar& ground = Variables().ground;
       if (ground.Exists()) {
@@ -467,7 +467,7 @@ namespace moho
     PrepareHeights();
     const std::uint32_t needed = static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(height) * 2U;
     if (mSurfaceBuffer == nullptr || needed > mSurfaceCapacity) {
-      gpg::gal::GpuBufferDesc desc{};
+      scfa::gal::GpuBufferDesc desc{};
       desc.name = "WeatherSurface";
       desc.stride = sizeof(std::uint32_t);
       desc.capacity = needed;
@@ -508,7 +508,7 @@ namespace moho
     std::memcpy(mLastSurface, static_cast<const void*>(&constants), sizeof(constants));
     mLastSurfaceValid = true;
 
-    gpg::gal::GpuDispatch dispatch{};
+    scfa::gal::GpuDispatch dispatch{};
     dispatch.program = mSurface.get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
@@ -520,7 +520,7 @@ namespace moho
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
     mDevice->DispatchGpuProgram(dispatch);
 
-    gpg::gal::GpuDrawCall draw{};
+    scfa::gal::GpuDrawCall draw{};
     draw.program = mComposite.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
@@ -550,9 +550,9 @@ namespace moho
     if (constants.box[0] <= -1.0e8f) {
       return; // no water on this map
     }
-    const gpg::gal::RenderProfileScope profile("WeatherWaterRain"); // FAF instrumentation
+    const scfa::gal::RenderProfileScope profile("WeatherWaterRain"); // FAF instrumentation
     constants.inverseViewProjection = EyeRelativeInverseViewProjection(camera);
-    gpg::gal::GpuDispatch dispatch{};
+    scfa::gal::GpuDispatch dispatch{};
     dispatch.program = mWaterRain.get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
@@ -565,7 +565,7 @@ namespace moho
     dispatch.groupsY = (height + 7U) / 8U;
     mDevice->DispatchGpuProgram(dispatch);
 
-    gpg::gal::GpuDrawCall draw{};
+    scfa::gal::GpuDrawCall draw{};
     draw.program = mSpecular.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
@@ -594,14 +594,14 @@ namespace moho
     if (show <= 0.0f) {
       return;
     }
-    const gpg::gal::RenderProfileScope profile("WeatherPrecipitation"); // FAF instrumentation
+    const scfa::gal::RenderProfileScope profile("WeatherPrecipitation"); // FAF instrumentation
     const MapLight light = ReadMapLight();
     const bool snow = kind == kSnow;
 
     // The box: sized by the camera's distance to its focus, centred along the view, so drops look the same size on
     // screen at every zoom and their count stays fixed.
     const float size = std::clamp(zoom * 0.9f, 25.0f, 420.0f);
-    const gpg::gal::Matrix inverse = EyeRelativeInverseViewProjection(camera);
+    const scfa::gal::Matrix inverse = EyeRelativeInverseViewProjection(camera);
     const float centre[4] = {
       0.5f * inverse.r[2].x + inverse.r[3].x,
       0.5f * inverse.r[2].y + inverse.r[3].y,
@@ -663,7 +663,7 @@ namespace moho
       }
       return;
     }
-    gpg::gal::GpuDrawCall draw{};
+    scfa::gal::GpuDrawCall draw{};
     draw.program = mPrecipitation.get();
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);

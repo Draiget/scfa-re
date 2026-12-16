@@ -8,8 +8,8 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/entity/Entity.h"
@@ -23,7 +23,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -52,7 +52,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitCallLandTransport::sType = nullptr;
+  scfa::RType* CUnitCallLandTransport::sType = nullptr;
 
   /**
    * Tears down transport-call state, clears owner-unit transport flags,
@@ -164,7 +164,7 @@ namespace moho
         const moho::math::Vector3f pickupWorldPos =
           COORDS_ToWorldPos(mSim->mMapData, pickupCell, mUnit->GetFootprint());
         const SCoordsVec2 pickupPosXZ{pickupWorldPos.x, pickupWorldPos.z};
-        gpg::Rect2i pickupRect{};
+        scfa::Rect2i pickupRect{};
         (void)COORDS_ToGridRect(&pickupRect, pickupPosXZ, mUnit->GetFootprint());
         mUnit->ReserveOgridRect(pickupRect);
         mTaskState = NextTaskState(mTaskState);
@@ -178,7 +178,7 @@ namespace moho
       if (transport->TransportIsReadyForUnit(mUnit)) {
         static constexpr moho::math::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
         mUnit->UnitMotion->SetFacing(kZeroFacing);
-        mUnit->UnitMotion->mHeight = gpg::pInf;
+        mUnit->UnitMotion->mHeight = scfa::pInf;
 
         mSourceTransform = mUnit->GetTransform();
         mDestinationTransform = transport->TransportGetAttachBoneTransform(mUnit);
@@ -276,23 +276,23 @@ namespace moho
    * Loads base command-task state plus land-transport serialization fields.
    */
   void CUnitCallLandTransport::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
     archive->ReadBool(&mHasBeamupDestination);
     archive->ReadFloat(&mBeamupTime);
-    archive->Read(gpg::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
     archive->ReadBool(&mIsOccupying);
   }
 
@@ -300,36 +300,36 @@ namespace moho
    * Saves base command-task state plus land-transport serialization fields.
    */
   void CUnitCallLandTransport::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
     archive->WriteBool(mHasBeamupDestination);
     archive->WriteFloat(mBeamupTime);
-    archive->Write(gpg::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
     archive->WriteBool(mIsOccupying);
   }
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitCallLandTransportSerializer : gpg::SerSaveLoadHelper<CUnitCallLandTransport>
+  struct CUnitCallLandTransportSerializer : scfa::SerSaveLoadHelper<CUnitCallLandTransport>
   {};
 } // namespace moho
 

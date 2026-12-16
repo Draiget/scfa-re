@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 
@@ -21,24 +21,24 @@ namespace moho
     /**
      * Resolves one mounted path and fills disk metadata for the first matching entry.
      */
-    virtual fa::string* FindFile(fa::string* outPath, gpg::StrArg sourcePath, SDiskFileInfo* outInfo) = 0;
+    virtual fa::string* FindFile(fa::string* outPath, scfa::StrArg sourcePath, SDiskFileInfo* outInfo) = 0;
 
     /**
      * Maps an on-disk path to its mounted virtual-file-system path.
      */
-    virtual fa::string* ToMountedPath(fa::string* outPath, gpg::StrArg sourcePath) = 0;
+    virtual fa::string* ToMountedPath(fa::string* outPath, scfa::StrArg sourcePath) = 0;
 
     /**
      * Returns metadata for one mounted file path.
      */
-    virtual bool GetFileInfo(gpg::StrArg sourcePath, SDiskFileInfo* outInfo) = 0;
+    virtual bool GetFileInfo(scfa::StrArg sourcePath, SDiskFileInfo* outInfo) = 0;
 
     /**
      * Enumerates files under one mounted prefix and appends normalized results.
      */
     virtual void EnumerateFiles(
-      gpg::StrArg mountPrefix,
-      gpg::StrArg queryPath,
+      scfa::StrArg mountPrefix,
+      scfa::StrArg queryPath,
       bool allowPrefixWildcard,
       fa::vector<fa::string>* outPaths
     ) = 0;
@@ -46,6 +46,6 @@ namespace moho
     /**
      * Enumerates child path entries under one mounted prefix.
      */
-    virtual void EnumerateChildren(gpg::StrArg mountPrefix, fa::vector<fa::string>* outPaths) = 0;
+    virtual void EnumerateChildren(scfa::StrArg mountPrefix, fa::vector<fa::string>* outPaths) = 0;
   };
 } // namespace moho

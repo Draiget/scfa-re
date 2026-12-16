@@ -9,9 +9,9 @@
 #include <set>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
 #include "legacy/algorithms/Sort.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/UserEntity.h"
@@ -182,7 +182,7 @@ namespace
    * (entities or props gathered by `EntitiesInView`/`PropsInView`) into decal-draw order.
    */
   [[nodiscard]] std::int32_t SortDecalDrawOrder(
-    gpg::fastvector<moho::CWldTerrainDecal*>& entities
+    scfa::fastvector<moho::CWldTerrainDecal*>& entities
   )
   {
     if (entities.size() > 1u) {
@@ -671,7 +671,7 @@ namespace moho
    */
   std::int32_t CDecalManager::EntitiesInView(
     GeomCamera3* const camera,
-    gpg::fastvector<CWldTerrainDecal*>& entities,
+    scfa::fastvector<CWldTerrainDecal*>& entities,
     const bool ignoreDecalLod
   )
   {
@@ -691,7 +691,7 @@ namespace moho
    */
   std::int32_t CDecalManager::PropsInView(
     GeomCamera3* const camera,
-    gpg::fastvector<CWldTerrainDecal*>& props,
+    scfa::fastvector<CWldTerrainDecal*>& props,
     const bool ignoreDecalLod
   )
   {
@@ -818,7 +818,7 @@ namespace moho
     if (!mTex) {
       return false;
     }
-    const gpg::Rect2f* const uvRect = batcher->AddTexture(mTex);
+    const scfa::Rect2f* const uvRect = batcher->AddTexture(mTex);
     if (uvRect == nullptr) {
       return false;
     }
@@ -898,7 +898,7 @@ namespace moho
    * Writes manager decal counts, serializes active decals.
    */
   void CDecalManager::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     writer.Write(mDecalCount);
@@ -1017,7 +1017,7 @@ namespace moho
    * CWldTerrainDecal + DecalLoad + LoadDecal).
    */
   void CDecalManager::Load(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const unsigned int version
   )
   {

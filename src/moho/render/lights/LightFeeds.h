@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 
 #include <cstddef>
 #include <string>
@@ -36,7 +36,7 @@ namespace moho::lights
 
   // Whether the effects are patched with the light pass on this API: the Dynamic Lights option is not Off (render
   // features registry), or /dynlights is on the command line.
-  bool LightsWanted(gpg::gal::DeviceApi api);
+  bool LightsWanted(scfa::gal::DeviceApi api);
 
   // Whether the engine's two effect-light systems must yield to this one: the Dynamic Lights option is not Off and the
   // mesh or terrain effect in use carries the light pass (CD3DEffect::InitEffectFromFile tells through.

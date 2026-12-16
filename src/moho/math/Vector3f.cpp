@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 
 namespace moho
 {
@@ -248,7 +248,7 @@ namespace moho
     static moho::math::Vector3f invalidVector{};
     static bool initialized = false;
     if (!initialized) {
-      const float nanValue = gpg::NaN;
+      const float nanValue = scfa::NaN;
       invalidVector.x = nanValue;
       invalidVector.y = nanValue;
       invalidVector.z = nanValue;

@@ -5,12 +5,12 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/unit/core/UnitWeapon.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -22,64 +22,65 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeUnitWeaponRef(
+  [[nodiscard]] scfa::RRef MakeUnitWeaponRef(
     moho::UnitWeapon* weapon
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
+    out.mType = scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
     if (!weapon) {
       return out;
     }
 
-    gpg::RType* dynamicType = gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
+    scfa::RType* dynamicType = scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
     try {
-      dynamicType = gpg::LookupRType(typeid(*weapon));
+      dynamicType = scfa::LookupRType(typeid(*weapon));
     } catch (...) {
-      dynamicType = gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
+      dynamicType = scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
     }
 
     std::int32_t baseOffset = 0;
     const bool isDerived = dynamicType != nullptr &&
-      gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType) != nullptr &&
-      dynamicType->IsDerivedFrom(gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType), &baseOffset);
+      scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType) != nullptr &&
+      dynamicType->IsDerivedFrom(scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType), &baseOffset);
 
-    out.mObj = isDerived ? gpg::CompleteObject(weapon, baseOffset) : static_cast<void*>(weapon);
-    out.mType = dynamicType ? dynamicType : gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
+    out.mObj = isDerived ? scfa::CompleteObject(weapon, baseOffset) : static_cast<void*>(weapon);
+    out.mType = dynamicType ? dynamicType : scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType);
     return out;
   }
 
   [[nodiscard]] moho::UnitWeapon* ReadPointerUnitWeapon(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType));
+    const scfa::RRef upcast =
+      scfa::REF_UpcastPtr(source, scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType));
     if (upcast.mObj) {
       return static_cast<moho::UnitWeapon*>(upcast.mObj);
     }
 
-    const char* const expected = gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType)
-      ? gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType)->GetName()
+    const char* const expected = scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType)
+      ? scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType)->GetName()
       : "UnitWeapon";
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "UnitWeapon",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(msg.c_str());
+    throw scfa::SerializationError(msg.c_str());
   }
 
   struct UnitWeaponWeakPtrReflectionBootstrap
@@ -96,10 +97,10 @@ namespace
 namespace moho
 {
   void WeakPtr_UnitWeapon::Deserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<WeakPtr<UnitWeapon>*>(objectPtr);
@@ -107,15 +108,15 @@ namespace moho
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     weak->ResetFromObject(ReadPointerUnitWeapon(archive, owner));
   }
 
   void WeakPtr_UnitWeapon::Serialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<WeakPtr<UnitWeapon>*>(objectPtr);
@@ -123,20 +124,20 @@ namespace moho
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    const gpg::RRef objectRef = MakeUnitWeaponRef(weak->GetObjectPtr());
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, owner);
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    const scfa::RRef objectRef = MakeUnitWeaponRef(weak->GetObjectPtr());
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, owner);
   }
 
   const char* RWeakPtrType<UnitWeapon>::GetName() const
   {
     static const fa::string sName =
-      gpg::STR_Printf("WeakPtr<%s>", gpg::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType)->GetName());
+      scfa::STR_Printf("WeakPtr<%s>", scfa::CachedLookup<moho::UnitWeapon>(moho::UnitWeapon::sType)->GetName());
     return sName.c_str();
   }
 
   fa::string RWeakPtrType<UnitWeapon>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
     auto* const weak = static_cast<const WeakPtr<UnitWeapon>*>(ref.mObj);
@@ -144,21 +145,21 @@ namespace moho
       return fa::string("NULL");
     }
 
-    const gpg::RRef pointeeRef = MakeUnitWeaponRef(weak->GetObjectPtr());
+    const scfa::RRef pointeeRef = MakeUnitWeaponRef(weak->GetObjectPtr());
     if (!pointeeRef.mObj) {
       return fa::string("NULL");
     }
 
     const fa::string inner = pointeeRef.GetLexical();
-    return gpg::STR_Printf("[%s]", inner.c_str());
+    return scfa::STR_Printf("[%s]", inner.c_str());
   }
 
-  const gpg::RIndexed* RWeakPtrType<UnitWeapon>::IsIndexed() const
+  const scfa::RIndexed* RWeakPtrType<UnitWeapon>::IsIndexed() const
   {
     return this;
   }
 
-  const gpg::RIndexed* RWeakPtrType<UnitWeapon>::IsPointer() const
+  const scfa::RIndexed* RWeakPtrType<UnitWeapon>::IsPointer() const
   {
     return this;
   }
@@ -171,12 +172,12 @@ namespace moho
     serSaveFunc_ = &WeakPtr_UnitWeapon::Serialize;
   }
 
-  gpg::RRef RWeakPtrType<UnitWeapon>::SubscriptIndex(
+  scfa::RRef RWeakPtrType<UnitWeapon>::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
-    GPG_ASSERT(ind == 0);
+    SCFA_ASSERT(ind == 0);
 
     auto* const weak = static_cast<WeakPtr<UnitWeapon>*>(obj);
     return MakeUnitWeaponRef(weak ? weak->GetObjectPtr() : nullptr);
@@ -190,10 +191,10 @@ namespace moho
     return (weak && weak->HasValue()) ? 1u : 0u;
   }
 
-  gpg::RType* register_WeakPtr_UnitWeapon_Type_00()
+  scfa::RType* register_WeakPtr_UnitWeapon_Type_00()
   {
     WeakPtrUnitWeaponType* const type = AcquireWeakPtrUnitWeaponType();
-    gpg::PreRegisterRType(typeid(WeakPtr<UnitWeapon>), type);
+    scfa::PreRegisterRType(typeid(WeakPtr<UnitWeapon>), type);
     return type;
   }
 
@@ -204,8 +205,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_WeakPtr_UnitWeapon_Type_00_c604f3,
   moho::register_WeakPtr_UnitWeapon_Type_00
 )

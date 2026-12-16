@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/containers/BVSet.h"
 
 struct lua_State;
@@ -28,15 +28,15 @@ namespace moho
    */
   struct EntityCategoryHelper
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     RRuleGameRules* mRules{nullptr}; // +0x00
 
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
   };
   SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryHelper) == 0x04, "EntityCategoryHelper size must be 0x04");
 
@@ -61,12 +61,12 @@ namespace moho
     /**
      * Serializes helper dword (+0x00) and BVIntSet payload (+0x08).
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int unused, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int unused, scfa::RRef* ownerRef);
 
     /**
      * Deserializes helper dword (+0x00) and BVIntSet payload (+0x08).
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int unused, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int unused, scfa::RRef* ownerRef);
 
     /**
      * Iterates every set bit in `source` as a rules-ordinal lane, remaps that ordinal through
@@ -91,7 +91,7 @@ namespace moho
     static EntityCategorySet* Mul(EntityCategorySet* out, const EntityCategorySet* lhs, const EntityCategorySet* rhs);
   };
 
-  class EntityCategoryHelperTypeInfo final : public gpg::RType
+  class EntityCategoryHelperTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -111,7 +111,7 @@ namespace moho
   /**
    * See the reconstruction report.
    */
-  struct EntityCategoryHelperSerializer : gpg::SerSaveLoadHelper<EntityCategoryHelper>
+  struct EntityCategoryHelperSerializer : scfa::SerSaveLoadHelper<EntityCategoryHelper>
   {};
   SCFA_LAYOUT_ASSERT(
     sizeof(EntityCategoryHelperSerializer) == 0x14,

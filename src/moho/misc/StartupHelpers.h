@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -22,10 +22,10 @@ struct lua_State;
 struct IDirectSoundBuffer;
 struct _GUID;
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class DeviceContext;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace LuaPlus
 {
@@ -178,7 +178,7 @@ namespace moho
   /**
    * Parses `width,height,fps` CSV text into three integer lanes.
    */
-  bool CFG_ParseResolutionTriple(gpg::StrArg value, ResolutionTriple* outResolution);
+  bool CFG_ParseResolutionTriple(scfa::StrArg value, ResolutionTriple* outResolution);
 
   /**
    * - `USER_GetPreferences()` returns `IUserPrefs*` in startup/log-window paths.
@@ -245,15 +245,15 @@ namespace moho
    */
   [[nodiscard]] LuaPlus::LuaState* USER_GetLuaState();
 
-  [[nodiscard]] std::int32_t OPTIONS_GetInt(gpg::StrArg key);
+  [[nodiscard]] std::int32_t OPTIONS_GetInt(scfa::StrArg key);
 
-  [[nodiscard]] fa::string OPTIONS_GetString(gpg::StrArg key);
+  [[nodiscard]] fa::string OPTIONS_GetString(scfa::StrArg key);
 
   /**
    * Reads one options value from `/lua/user/prefs.lua:GetOption` and returns it
    * as a boolean lane.
    */
-  [[nodiscard]] bool OPTIONS_GetBool(gpg::StrArg key);
+  [[nodiscard]] bool OPTIONS_GetBool(scfa::StrArg key);
 
   /**
    * Invokes `/lua/options/optionslogic.lua:Apply()` and keeps execution
@@ -266,7 +266,7 @@ namespace moho
    * using `(customData, defaultValue)` Lua object lanes.
    */
   void
-  OPTIONS_SetCustomData(gpg::StrArg key, const LuaPlus::LuaObject& customData, const LuaPlus::LuaObject& defaultValue);
+  OPTIONS_SetCustomData(scfa::StrArg key, const LuaPlus::LuaObject& customData, const LuaPlus::LuaObject& defaultValue);
 
   /**
    * Invokes `/lua/user/prefs.lua:GetCurrentProfile()` and returns the
@@ -370,7 +370,7 @@ namespace moho
    * Resolves one movie path through the mounted VFS, reads SFD header metadata,
    * and returns movie duration in seconds (`0.0f` on missing/invalid data).
    */
-  [[nodiscard]] float MOV_GetDuration(gpg::StrArg sourcePath);
+  [[nodiscard]] float MOV_GetDuration(scfa::StrArg sourcePath);
 
   /**
    * Clamps a script volume to [0, 2] and hands it to the movie manager.
@@ -420,17 +420,17 @@ namespace moho
   /**
    * Replaces the startup company-name lane.
    */
-  void USER_SetCompanyName(gpg::StrArg companyName);
+  void USER_SetCompanyName(scfa::StrArg companyName);
 
   /**
    * Replaces the startup app/product-name lane.
    */
-  void USER_SetAppName(gpg::StrArg appName);
+  void USER_SetAppName(scfa::StrArg appName);
 
   /**
    * Replaces the startup app-extension/prefs-prefix lane.
    */
-  void USER_SetAppExtensionPrefix(gpg::StrArg extensionPrefix);
+  void USER_SetAppExtensionPrefix(scfa::StrArg extensionPrefix);
 
   /**
    * Writes the fixed 4-word game-id tuple used by save/profile identity logic.
@@ -462,13 +462,13 @@ namespace moho
    * Finds a command-line option case-insensitively and optionally copies
    * its following positional arguments.
    */
-  bool CFG_GetArgOption(gpg::StrArg option, std::uint32_t requiredArgCount, fa::vector<fa::string>* outArgs);
+  bool CFG_GetArgOption(scfa::StrArg option, std::uint32_t requiredArgCount, fa::vector<fa::string>* outArgs);
 
   /**
    * Added in our engine implementation (issue #633): true when the process's command line (`__argv`) holds `option`,
    * compared without case.
    */
-  [[nodiscard]] bool CFG_HasProcessArg(gpg::StrArg option);
+  [[nodiscard]] bool CFG_HasProcessArg(scfa::StrArg option);
 
   /**
    * Concatenates process command-line arguments (argv[1..]) with single-space
@@ -739,72 +739,72 @@ namespace moho
    * Returns `inputPath` unchanged when it already has an extension, otherwise
    * appends `suggestedExt` (with leading `.` normalization).
    */
-  fa::string FILE_SuggestedExt(gpg::StrArg inputPath, gpg::StrArg suggestedExt);
+  fa::string FILE_SuggestedExt(scfa::StrArg inputPath, scfa::StrArg suggestedExt);
 
   /**
    * Returns true when path starts with a single local-root slash (`/`) and is
    * not UNC-style.
    */
-  [[nodiscard]] bool FILE_IsLocal(gpg::StrArg filename);
+  [[nodiscard]] bool FILE_IsLocal(scfa::StrArg filename);
 
   /**
    * Returns true when `filename` starts with `<alpha>:` drive prefix.
    */
-  [[nodiscard]] bool FILE_HasDrive(gpg::StrArg filename);
+  [[nodiscard]] bool FILE_HasDrive(scfa::StrArg filename);
 
   /**
    * Returns true when `filename` starts with UNC prefix (`//` or `\\`).
    */
-  [[nodiscard]] bool FILE_HasUNC(gpg::StrArg filename);
+  [[nodiscard]] bool FILE_HasUNC(scfa::StrArg filename);
 
   /**
    * Returns true when `filename` is an absolute path.
    */
-  [[nodiscard]] bool FILE_IsAbsolute(gpg::StrArg filename);
+  [[nodiscard]] bool FILE_IsAbsolute(scfa::StrArg filename);
 
   /**
    * Combines one resource path (`dir`) with one base directory path (`filename`) while preserving drive/UNC semantics
    * and emitting the same validation failures as the original startup helper.
    */
-  [[nodiscard]] fa::string FILE_MakeAbsolute(gpg::StrArg dir, gpg::StrArg filename);
+  [[nodiscard]] fa::string FILE_MakeAbsolute(scfa::StrArg dir, scfa::StrArg filename);
 
   /**
    * Parses alphabetical drive prefix and returns 1..26 (`A/a` -> 1), throwing
    * `XFileError` on malformed input.
    */
-  [[nodiscard]] int GetDrive(gpg::StrArg filename);
+  [[nodiscard]] int GetDrive(scfa::StrArg filename);
 
   /**
    * Returns pointer to extension text in the final path segment, or null when
    * no extension exists.
    */
-  [[nodiscard]] const char* FILE_Ext(gpg::StrArg filename);
+  [[nodiscard]] const char* FILE_Ext(scfa::StrArg filename);
 
   /**
    * Forces a filename extension by removing existing extension and appending
    * `.` + `ext` when provided.
    */
-  [[nodiscard]] fa::string FILE_ForcedExt(gpg::StrArg filename, gpg::StrArg ext);
+  [[nodiscard]] fa::string FILE_ForcedExt(scfa::StrArg filename, scfa::StrArg ext);
 
   /**
    * Normalizes slashes and returns directory prefix text for `filename`.
    */
-  [[nodiscard]] fa::string FILE_DirPrefix(gpg::StrArg filename, bool unusedFlag = false);
+  [[nodiscard]] fa::string FILE_DirPrefix(scfa::StrArg filename, bool unusedFlag = false);
 
   /**
    * Builds a normalized system-directory path for `filename`.
    */
-  [[nodiscard]] fa::string FILE_Dir(gpg::StrArg filename);
+  [[nodiscard]] fa::string FILE_Dir(scfa::StrArg filename);
 
   /**
    * Returns final path segment text, optionally stripping extension.
    */
-  [[nodiscard]] fa::string FILE_Base(gpg::StrArg filename, bool stripExtension);
+  [[nodiscard]] fa::string FILE_Base(scfa::StrArg filename, bool stripExtension);
 
   /**
    * Collapses `.`/`..` path segments and normalizes separators.
    */
-  [[nodiscard]] fa::string FILE_CollapsePath(gpg::StrArg filename, bool* success);
+  [[nodiscard]] fa::string FILE_CollapsePath(scfa::StrArg filename, bool* success);
 
   /**
    * Compares two canonical path strings by reverse component order (leaf
@@ -905,13 +905,13 @@ namespace moho
    * Returns `/maps/<map>/<map>_scenario.lua` for plain map tokens, or the
    * input unchanged when it is already a path-like scenario reference.
    */
-  [[nodiscard]] fa::string FindMapScenario(gpg::StrArg mapName);
+  [[nodiscard]] fa::string FindMapScenario(scfa::StrArg mapName);
 
   /**
    * Imports `/lua/SinglePlayerLaunch.lua` and invokes
    * `StartCommandLineSession(mapName, isPerfTest)`.
    */
-  [[nodiscard]] bool StartCommandLineSession(gpg::StrArg mapName, bool isPerfTest);
+  [[nodiscard]] bool StartCommandLineSession(scfa::StrArg mapName, bool isPerfTest);
 
   /**
    * Resolves executable launch directory from `argv[0]`.
@@ -921,7 +921,7 @@ namespace moho
   /**
    * Moves one file/folder path into shell recycle bin without UI prompts.
    */
-  void DISK_Recycle(gpg::StrArg sourcePath);
+  void DISK_Recycle(scfa::StrArg sourcePath);
 
   /**
    * Validates and records launch-directory/data-script bootstrap paths for

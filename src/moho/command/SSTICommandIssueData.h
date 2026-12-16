@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "lua/LuaObject.h"
 #include "moho/sim/SOCellPos.h"
 #include "SSTITarget.h"
@@ -97,7 +97,7 @@ namespace moho
     float unk4C;                                 // +0x4C
     RUnitBlueprint* mBlueprint;                  // +0x50
     int32_t unk54;                               // +0x54
-    gpg::core::FastVectorN<SOCellPos, 2> mCells; // +0x58..+0x70
+    scfa::core::FastVectorN<SOCellPos, 2> mCells; // +0x58..+0x70
     int32_t unk70;                               // +0x70
     int32_t unk74;                               // +0x74
     LuaPlus::LuaObject mObject;                  // +0x78

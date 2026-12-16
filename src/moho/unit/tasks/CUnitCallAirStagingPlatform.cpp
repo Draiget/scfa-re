@@ -7,7 +7,7 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/path/SNavGoal.h"
@@ -18,7 +18,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -123,7 +123,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitCallAirStagingPlatform::sType = nullptr;
+  scfa::RType* CUnitCallAirStagingPlatform::sType = nullptr;
 
   /**
    * Runs the air-staging call task state machine, steering the owner unit to
@@ -288,7 +288,7 @@ namespace moho
       // `IsDead()` guard avoids dispatching through a stale vtable when the
       // platform was destroyed mid-flight.
       if (CUnitMotion* const unitMotion = mUnit->UnitMotion; unitMotion != nullptr) {
-        unitMotion->mHeight = gpg::pInf;
+        unitMotion->mHeight = scfa::pInf;
       }
 
       if (
@@ -316,19 +316,19 @@ namespace moho
    * completion flag from archive data.
    */
   void CUnitCallAirStagingPlatform::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mPlatform, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mPlatform, nullOwner);
     archive->ReadBool(&mDone);
   }
 
@@ -337,32 +337,32 @@ namespace moho
    * completion flag into archive data.
    */
   void CUnitCallAirStagingPlatform::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mPlatform, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mPlatform, nullOwner);
     archive->WriteBool(mDone);
   }
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitCallAirStagingPlatformSerializer : gpg::SerSaveLoadHelper<CUnitCallAirStagingPlatform>
+  struct CUnitCallAirStagingPlatformSerializer : scfa::SerSaveLoadHelper<CUnitCallAirStagingPlatform>
   {};
 } // namespace moho
 

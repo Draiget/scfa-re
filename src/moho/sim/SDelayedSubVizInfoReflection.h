@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/sim/CIntelGrid.h"
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RVectorType;
@@ -15,18 +15,18 @@ namespace gpg
    * Reflection/indexing adapter for `fa::vector<moho::SDelayedSubVizInfo>`.
    */
   template <>
-  class RVectorType<moho::SDelayedSubVizInfo> final : public gpg::RType, public gpg::RIndexed
+  class RVectorType<moho::SDelayedSubVizInfo> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -45,12 +45,12 @@ namespace gpg
   /**
    * Creates a typed `RRef` lane for one `SDelayedSubVizInfo` object pointer.
    */
-  gpg::RRef* RRef_SDelayedSubVizInfo(gpg::RRef* outRef, moho::SDelayedSubVizInfo* value);
-} // namespace gpg
+  scfa::RRef* RRef_SDelayedSubVizInfo(scfa::RRef* outRef, moho::SDelayedSubVizInfo* value);
+} // namespace scfa
 
 namespace moho
 {
-  struct SDelayedSubVizInfoSerializer : gpg::SerSaveLoadHelper<SDelayedSubVizInfo>
+  struct SDelayedSubVizInfoSerializer : scfa::SerSaveLoadHelper<SDelayedSubVizInfo>
   {};
 
   /**
@@ -62,9 +62,9 @@ namespace moho
   /**
    * Constructs/preregisters reflection metadata for `SDelayedSubVizInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_SDelayedSubVizInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SDelayedSubVizInfoTypeInfo();
 
-  [[nodiscard]] gpg::RType* register_SDelayedSubVizInfoVectorType();
+  [[nodiscard]] scfa::RType* register_SDelayedSubVizInfoVectorType();
 
   /**
    * Registers the delayed-sub-viz vector RTTI lane.

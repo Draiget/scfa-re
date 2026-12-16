@@ -12,17 +12,17 @@
 #include <cstring>
 
 #include <memory>
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/gal/EffectVariable.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/TextureD3D9.hpp"
+#include "scfa/gal/backends/d3d9/TextureD3D9.hpp"
 #endif
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DRenderTarget.h"
@@ -254,7 +254,7 @@ namespace moho
     ID3DDeviceResources* const resources = device->GetResources();
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kRenFrameVertexFormatToken);
     if (vertexFormat == nullptr) {
-      gpg::Die("CRenFrame::InitVerts: Unable to create vertex format");
+      scfa::Die("CRenFrame::InitVerts: Unable to create vertex format");
     }
 
     if (mVertexSheet != nullptr) {
@@ -266,7 +266,7 @@ namespace moho
     }
 
     if (mVertexSheet == nullptr) {
-      gpg::Die("CRenFrame::InitVerts: Unable to create vertex sheet");
+      scfa::Die("CRenFrame::InitVerts: Unable to create vertex sheet");
     }
 
     const float maxX = width - kHalfPixelOffset;
@@ -312,7 +312,7 @@ namespace moho
     const int height
   )
   {
-    auto* const galDevice = gpg::gal::Device::GetInstance();
+    auto* const galDevice = scfa::gal::Device::GetInstance();
 
     CD3DDevice* device = D3D_GetDevice();
     device->SelectFxFile("frame");

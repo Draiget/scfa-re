@@ -6,12 +6,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/effects/rendering/IEffect.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,20 +23,20 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeIEffectRef(
+  [[nodiscard]] scfa::RRef MakeIEffectRef(
     moho::IEffect* effect
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = moho::IEffect::StaticGetClass();
     if (!effect) {
       return out;
     }
 
-    gpg::RType* dynamicType = moho::IEffect::StaticGetClass();
+    scfa::RType* dynamicType = moho::IEffect::StaticGetClass();
     try {
-      dynamicType = gpg::LookupRType(typeid(*effect));
+      dynamicType = scfa::LookupRType(typeid(*effect));
     } catch (...) {
       dynamicType = moho::IEffect::StaticGetClass();
     }
@@ -45,26 +45,26 @@ namespace
     const bool isDerived = dynamicType != nullptr && moho::IEffect::StaticGetClass() != nullptr &&
       dynamicType->IsDerivedFrom(moho::IEffect::StaticGetClass(), &baseOffset);
 
-    out.mObj = isDerived ? gpg::CompleteObject(effect, baseOffset) : static_cast<void*>(effect);
+    out.mObj = isDerived ? scfa::CompleteObject(effect, baseOffset) : static_cast<void*>(effect);
     out.mType = dynamicType ? dynamicType : moho::IEffect::StaticGetClass();
     return out;
   }
 
   [[nodiscard]] moho::IEffect* ReadPointerIEffect(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, moho::IEffect::StaticGetClass());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, moho::IEffect::StaticGetClass());
     if (upcast.mObj) {
       return static_cast<moho::IEffect*>(upcast.mObj);
     }
@@ -72,13 +72,13 @@ namespace
     const char* const expected =
       moho::IEffect::StaticGetClass() ? moho::IEffect::StaticGetClass()->GetName() : "IEffect";
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "IEffect",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(msg.c_str());
+    throw scfa::SerializationError(msg.c_str());
   }
 
   struct IEffectWeakPtrReflectionBootstrap
@@ -112,10 +112,10 @@ namespace moho
   }
 
   void WeakPtr_IEffect::Deserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<WeakPtr<IEffect>*>(objectPtr);
@@ -123,15 +123,15 @@ namespace moho
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     (void)RelinkWeakPtrIEffect(weak, ReadPointerIEffect(archive, owner));
   }
 
   void WeakPtr_IEffect::Serialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<WeakPtr<IEffect>*>(objectPtr);
@@ -139,9 +139,9 @@ namespace moho
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    const gpg::RRef objectRef = MakeIEffectRef(weak->GetObjectPtr());
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, owner);
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    const scfa::RRef objectRef = MakeIEffectRef(weak->GetObjectPtr());
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, owner);
   }
 
   /**
@@ -149,12 +149,12 @@ namespace moho
    */
   const char* RWeakPtrType<IEffect>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("WeakPtr<%s>", moho::IEffect::StaticGetClass()->GetName());
+    static const fa::string sName = scfa::STR_Printf("WeakPtr<%s>", moho::IEffect::StaticGetClass()->GetName());
     return sName.c_str();
   }
 
   fa::string RWeakPtrType<IEffect>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
     auto* const weak = static_cast<const WeakPtr<IEffect>*>(ref.mObj);
@@ -162,21 +162,21 @@ namespace moho
       return fa::string("NULL");
     }
 
-    const gpg::RRef pointeeRef = MakeIEffectRef(weak->GetObjectPtr());
+    const scfa::RRef pointeeRef = MakeIEffectRef(weak->GetObjectPtr());
     if (!pointeeRef.mObj) {
       return fa::string("NULL");
     }
 
     const fa::string inner = pointeeRef.GetLexical();
-    return gpg::STR_Printf("[%s]", inner.c_str());
+    return scfa::STR_Printf("[%s]", inner.c_str());
   }
 
-  const gpg::RIndexed* RWeakPtrType<IEffect>::IsIndexed() const
+  const scfa::RIndexed* RWeakPtrType<IEffect>::IsIndexed() const
   {
     return this;
   }
 
-  const gpg::RIndexed* RWeakPtrType<IEffect>::IsPointer() const
+  const scfa::RIndexed* RWeakPtrType<IEffect>::IsPointer() const
   {
     return this;
   }
@@ -189,12 +189,12 @@ namespace moho
     serSaveFunc_ = &WeakPtr_IEffect::Serialize;
   }
 
-  gpg::RRef RWeakPtrType<IEffect>::SubscriptIndex(
+  scfa::RRef RWeakPtrType<IEffect>::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
-    GPG_ASSERT(ind == 0);
+    SCFA_ASSERT(ind == 0);
 
     auto* const weak = static_cast<WeakPtr<IEffect>*>(obj);
     return MakeIEffectRef(weak ? weak->GetObjectPtr() : nullptr);
@@ -208,10 +208,10 @@ namespace moho
     return (weak && weak->HasValue()) ? 1u : 0u;
   }
 
-  gpg::RType* register_WeakPtr_IEffect_Type_00()
+  scfa::RType* register_WeakPtr_IEffect_Type_00()
   {
     WeakPtrIEffectType* const type = AcquireWeakPtrIEffectType();
-    gpg::PreRegisterRType(typeid(WeakPtr<IEffect>), type);
+    scfa::PreRegisterRType(typeid(WeakPtr<IEffect>), type);
     return type;
   }
 
@@ -222,8 +222,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_WeakPtr_IEffect_Type_00_ad6e8d,
   moho::register_WeakPtr_IEffect_Type_00
 )

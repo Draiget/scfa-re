@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/math/Vector2f.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -23,11 +23,11 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -271,13 +271,13 @@ namespace moho
     virtual void CameraShake(const SCamShakeParams& shakeParams) = 0;
 
     /// Slot 39.
-    [[nodiscard]] virtual gpg::core::FastVectorInline<WeakPtr<UserEntity>>& GetAllSoundEntitiesInFrustum() = 0;
+    [[nodiscard]] virtual scfa::core::FastVectorInline<WeakPtr<UserEntity>>& GetAllSoundEntitiesInFrustum() = 0;
 
     /// Slot 40.
-    [[nodiscard]] virtual gpg::core::FastVectorInline<WeakPtr<UserEntity>>* GetAllUnitsInFrustum() = 0;
+    [[nodiscard]] virtual scfa::core::FastVectorInline<WeakPtr<UserEntity>>* GetAllUnitsInFrustum() = 0;
 
     /// Slot 41.
-    [[nodiscard]] virtual gpg::core::FastVectorInline<WeakPtr<UserEntity>>* GetArmyUnitsInFrustum() = 0;
+    [[nodiscard]] virtual scfa::core::FastVectorInline<WeakPtr<UserEntity>>* GetArmyUnitsInFrustum() = 0;
 
     /// Slot 42.
     [[nodiscard]] virtual moho::math::AxisAlignedBox3f GetViewBox() const = 0;
@@ -298,21 +298,21 @@ namespace moho
   public:
     /// Cached reflection descriptor for `CameraImpl`, lazily resolved by
     /// `StaticGetClass()`/`GetClass()`.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Overrides `CScriptEvent::GetClass` (which would otherwise report the
      * `CScriptEvent` base's own reflected type) to report `CameraImpl`'s.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Builds one runtime camera instance bound to terrain-map context and
      * optional Lua state ownership.
      */
-    CameraImpl(gpg::StrArg name, const STIMap& map, LuaPlus::LuaState* luaState);
+    CameraImpl(scfa::StrArg name, const STIMap& map, LuaPlus::LuaState* luaState);
 
     /**
      * Tears down one runtime camera in reverse construction order. Unlinks each of the three frustum/spotter inline
@@ -324,7 +324,7 @@ namespace moho
      * Overrides `CScriptEvent::GetDerivedObjectRef` to pack `{this, GetClass()}` (the complete `CameraImpl` object, not
      * just the `CScriptEvent` sub-object `CScriptEvent::GetDerivedObjectRef` would report) as a reflected object.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Advances one camera runtime for the current sim/frame delta pair. When the camera follows the game clock,
@@ -527,17 +527,17 @@ namespace moho
      * Returns the first of the three frustum caches `CacheCameraFrustumUnits` rebuilds -- every live entity currently
      * inside the camera view, held as weak references.
      */
-    [[nodiscard]] gpg::core::FastVectorInline<WeakPtr<UserEntity>>& GetAllSoundEntitiesInFrustum() override;
+    [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>& GetAllSoundEntitiesInFrustum() override;
     /**
      * One-line accessor returning the camera's *unfiltered* "every unit currently in frustum" weak-vector lane
      * (`mFrustumLaneB`, +0x5B0) - as opposed to `GetArmyUnitsInFrustum()` below (slot 41, +0x700).
      */
-    [[nodiscard]] gpg::core::FastVectorInline<WeakPtr<UserEntity>>* GetAllUnitsInFrustum() override;
+    [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>* GetAllUnitsInFrustum() override;
     /**
      * Returns one cached weak-vector view of focus-army units currently in
      * camera frustum.
      */
-    [[nodiscard]] gpg::core::FastVectorInline<WeakPtr<UserEntity>>* GetArmyUnitsInFrustum() override;
+    [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>* GetArmyUnitsInFrustum() override;
     /**
      * Returns an axis-aligned box centered on the target location with half
      * extents derived from half of the current near-zoom lane.
@@ -678,9 +678,9 @@ namespace moho
     // before releasing heap-grown storage. They are plain aggregates, so the
     // compiler emits neither construction nor destruction for them and that
     // explicit wiring is real source.
-    gpg::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneA;       // +0x460
-    gpg::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneB;       // +0x5B0
-    gpg::core::FastVectorN<WeakPtr<UserEntity>, 40> mArmyUnitsInFrustum; // +0x700
+    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneA;       // +0x460
+    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneB;       // +0x5B0
+    scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mArmyUnitsInFrustum; // +0x700
     float mMaxZoomMult = 0.0f;                                           // +0x850
     std::uint8_t mPadding0x854_[4]{};                                    // +0x854
   };

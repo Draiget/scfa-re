@@ -5,17 +5,17 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/BVSet.h"
 #include "moho/entity/EntityCategoryHelper.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -33,12 +33,12 @@ namespace moho
 
   struct SCondition
   {
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     CArmyStatItem* mItem;                                // +0x00
     ETriggerOperator mOp;                                // +0x04
@@ -49,8 +49,8 @@ namespace moho
 
   struct STrigger
   {
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes trigger string state and binds inline fastvector storage for two SCondition lanes.
@@ -62,15 +62,18 @@ namespace moho
      */
     ~STrigger();
 
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     fa::string mName;                             // +0x00
     std::uint32_t mUnk1C;                         // +0x1C
-    gpg::fastvector_n<SCondition, 2> mConditions; // +0x20 (0x10 header + two inline conditions)
+    scfa::fastvector_n<SCondition, 2> mConditions; // +0x20 (0x10 header + two inline conditions)
   };
-  SCFA_LAYOUT_ASSERT(sizeof(gpg::fastvector_n<SCondition, 2>) == 0x80, "fastvector_n<SCondition, 2> size must be 0x80");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(scfa::fastvector_n<SCondition, 2>) == 0x80,
+    "fastvector_n<SCondition, 2> size must be 0x80"
+  );
 
   SCFA_LAYOUT_ASSERT(sizeof(SCondition) == 0x38, "SCondition size must be 0x38");
   SCFA_LAYOUT_ASSERT(offsetof(SCondition, mItem) == 0x00, "SCondition::mItem offset must be 0x00");

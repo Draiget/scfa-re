@@ -20,13 +20,13 @@ using LuaCFunctionCallHook = void (*)(int (*function)(lua_State*));
 extern LuaCFunctionCallHook gLuaCFunctionCallHook;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
   class RRef;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -35,7 +35,7 @@ namespace LuaPlus
   class LuaObject
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     class MiniLuaObject
     {
@@ -102,12 +102,12 @@ namespace LuaPlus
     /**
      * Serializes LuaObject state binding and tagged payload into archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Deserializes LuaObject state binding and tagged payload from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Returns the active C Lua state pointer for this object's root state.
@@ -224,13 +224,13 @@ namespace LuaPlus
      * Rebinds this object to `state` root ownership and stores one
      * default-constructed reflected userdata payload of `type`.
      */
-    gpg::RRef AssignNewUserData(LuaState* state, const gpg::RType* type);
+    scfa::RRef AssignNewUserData(LuaState* state, const scfa::RType* type);
 
     /**
      * Rebinds this object to `state` root ownership and stores one reflected
      * userdata payload built from `value`.
      */
-    gpg::RRef AssignNewUserData(LuaState* state, const gpg::RRef& value);
+    scfa::RRef AssignNewUserData(LuaState* state, const scfa::RRef& value);
 
     /**
      * Binds this object to one thread-state lane and updates root used-list
@@ -509,15 +509,15 @@ namespace LuaPlus
     /**
      * Table payloads are decoded recursively and reject nil keys/values.
      */
-    void SCR_FromByteStream(LuaObject& out, LuaState* state, const gpg::BinaryReader* reader);
+    void SCR_FromByteStream(LuaObject& out, LuaState* state, const scfa::BinaryReader* reader);
 
     /**
      * Added in our engine implementation: SCR_FromByteStream without its table-nesting cap, for a stream this process
      * encoded itself (the sim's `Sync` table).
      */
-    void SCR_FromLocalByteStream(LuaObject& out, LuaState* state, const gpg::BinaryReader* reader);
+    void SCR_FromLocalByteStream(LuaObject& out, LuaState* state, const scfa::BinaryReader* reader);
 
-    bool ToByteStream(gpg::Stream& stream);
+    bool ToByteStream(scfa::Stream& stream);
 
     /**
      * Type checking methods
@@ -591,10 +591,10 @@ namespace LuaPlus
     [[nodiscard]] bool IsUserData() const noexcept;
 
     /**
-     * Builds the reflection reference a full userdata stands for. The engine stores the object's `gpg::RType*` in the
+     * Builds the reflection reference a full userdata stands for. The engine stores the object's `scfa::RType*` in the
      * `Udata` header's `len` field and lays the object itself out immediately after the header.
      */
-    [[nodiscard]] gpg::RRef GetUserData() const;
+    [[nodiscard]] scfa::RRef GetUserData() const;
 
     /**
      * Value getters
@@ -716,7 +716,7 @@ namespace LuaPlus
   class LuaState
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     enum StandardLibraries : int32_t
     {
@@ -757,18 +757,22 @@ namespace LuaPlus
      * Builds an unbound wrapper for an archive load, handed back unowned.
      * Inlined into `SerConstructHelper<LuaState>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Refuses to save the root state itself; a thread wrapper is saved
      * unowned with no arguments.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
@@ -787,13 +791,13 @@ namespace LuaPlus
      * Reads the root wrapper, then the thread against the root's own
      * `lua_State`, and binds this wrapper to that thread.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves the root wrapper against the owner, and the thread against the
      * root's own `lua_State`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
     lua_State* GetCState() const;
 
@@ -2853,7 +2857,7 @@ LuaPlusH_next(LuaPlus::LuaState* state, LuaPlus::LuaObject* table, LuaPlus::LuaO
 
 /**
  * The two `lua_CFunction` entries of the `serialize` library table (`serializelib`), defined in
- * `gpg/core/containers/ArchiveSerialization.cpp` next to the reflection archive plumbing they drive.
+ * `scfa/core/containers/ArchiveSerialization.cpp` next to the reflection archive plumbing they drive.
  */
 int LuaSerializeToString(lua_State* L);
 int LuaSerializeFromString(lua_State* L);

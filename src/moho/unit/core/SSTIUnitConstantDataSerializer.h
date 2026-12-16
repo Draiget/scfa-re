@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,5 +13,5 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTIUnitConstantData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTIUnitConstantDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTIUnitConstantDataTypeInfo();
 } // namespace moho

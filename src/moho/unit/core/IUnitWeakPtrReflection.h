@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/unit/core/IUnit.h"
 
@@ -14,18 +14,18 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `IUnit`.
    */
-  [[nodiscard]] gpg::RType* preregister_IUnitTypeInfoStartup();
+  [[nodiscard]] scfa::RType* preregister_IUnitTypeInfoStartup();
 
   /**
    * Constructs/preregisters RTTI metadata for `WeakPtr<IUnit>`.
    */
-  [[nodiscard]] gpg::RType* preregister_WeakPtrIUnitTypeStartup();
+  [[nodiscard]] scfa::RType* preregister_WeakPtrIUnitTypeStartup();
 
   /**
    * Reflection helper specialization for `WeakPtr<IUnit>`.
    */
   template <>
-  class RWeakPtrType<IUnit> final : public gpg::RType, public gpg::RIndexed
+  class RWeakPtrType<IUnit> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -36,11 +36,11 @@ namespace moho
     /**
      * Returns `"NULL"` for empty weak pointers, otherwise wraps pointee lexical with brackets.
      */
-    fa::string GetLexical(const gpg::RRef& ref) const override;
+    fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    const gpg::RIndexed* IsIndexed() const override;
+    const scfa::RIndexed* IsIndexed() const override;
 
-    const gpg::RIndexed* IsPointer() const override;
+    const scfa::RIndexed* IsPointer() const override;
 
     /**
      * Initializes size/version and weak-pointer serialization callbacks.
@@ -50,7 +50,7 @@ namespace moho
     /**
      * Returns element 0 as `RRef` (asserts on any other index).
      */
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     /**
      * Returns 1 only when weak pointer has a non-sentinel target.
@@ -61,7 +61,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<IUnit>) == 0x68, "RWeakPtrType<IUnit> size must be 0x68");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RFastVectorType;
@@ -70,7 +70,7 @@ namespace gpg
    * Reflection helper specialization for `fastvector<WeakPtr<IUnit>>`.
    */
   template <>
-  class RFastVectorType<moho::WeakPtr<moho::IUnit>> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::WeakPtr<moho::IUnit>> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RFastVectorType() override;
@@ -83,16 +83,16 @@ namespace gpg
     /**
      * Appends vector size info to the base lexical string.
      */
-    fa::string GetLexical(const gpg::RRef& ref) const override;
+    fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    const gpg::RIndexed* IsIndexed() const override;
+    const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Initializes size/version and vector serialization callbacks.
      */
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -106,7 +106,7 @@ namespace gpg
 
   /**
    * Constructs/preregisters RTTI metadata for
-   * `gpg::fastvector<moho::WeakPtr<moho::IUnit>>`.
+   * `scfa::fastvector<moho::WeakPtr<moho::IUnit>>`.
    */
-  [[nodiscard]] gpg::RType* preregister_FastVectorWeakPtrIUnitTypeStartup();
-} // namespace gpg
+  [[nodiscard]] scfa::RType* preregister_FastVectorWeakPtrIUnitTypeStartup();
+} // namespace scfa

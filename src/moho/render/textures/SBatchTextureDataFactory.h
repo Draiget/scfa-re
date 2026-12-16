@@ -18,7 +18,7 @@ namespace moho
      * Decodes one mapped texture payload through the active D3D9 device and
      * stores DXT blocks into `SBatchTextureData`.
      */
-    std::shared_ptr<SBatchTextureData> LoadImpl(gpg::StrArg path) override;
+    std::shared_ptr<SBatchTextureData> LoadImpl(scfa::StrArg path) override;
 
     /**
      * Added in our engine implementation (in-game launcher, moho/ui/UiArt.h): what LoadImpl does after reading the

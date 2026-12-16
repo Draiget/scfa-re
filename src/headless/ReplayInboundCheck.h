@@ -28,7 +28,7 @@
 // name and key path the summary counts such ids: the caller's own army's, blips, and foreign ones
 // (another army's or nobody's). Those keys are what the Lua routing policy (WP5.11) has to mark.
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -111,7 +111,7 @@ namespace scfa::headless
 
     const remote::CViewFrames& mViews;
     std::unique_ptr<LuaPlus::LuaState> mLuaState; // the decoders' own, apart from the sim's
-    fa::auto_ptr<gpg::Stream> mNoRecording;
+    fa::auto_ptr<scfa::Stream> mNoRecording;
     std::vector<std::vector<char>> mCaptured; // what a marshaller sent for one message
     scfa::remote::client::CRemoteClientManager mCapture;
     std::unique_ptr<moho::CMarshaller> mMarshaller;

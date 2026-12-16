@@ -303,7 +303,7 @@ namespace moho
 
       // Instancing capability gate: with no hardware instancing the LOD keeps a
       // null cached batch and falls back to the non-batched draw path.
-      if (!gpg::gal::MeshInstancingEnabled()) {
+      if (!scfa::gal::MeshInstancingEnabled()) {
         return nullptr;
       }
 
@@ -589,7 +589,7 @@ namespace moho
   }
 
   void Mesh::OnResourceChanged(
-    const gpg::StrArg /*resourcePath*/
+    const scfa::StrArg /*resourcePath*/
   )
   {
     // Binary path may resync global resource manager before reloading watched assets.

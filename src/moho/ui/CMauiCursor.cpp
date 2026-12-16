@@ -135,8 +135,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<moho::CMauiCursor>());
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<moho::CMauiCursor>());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -157,7 +157,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiCursor::sType = nullptr;
+scfa::RType* moho::CMauiCursor::sType = nullptr;
 
 /**
  * Initializes cursor texture/hotspot runtime lanes and binds one Lua object
@@ -185,10 +185,10 @@ moho::CMauiCursor::CMauiCursor(
  * Returns the cached reflection descriptor for `CMauiCursor`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiCursor::GetClass() const
+scfa::RType* moho::CMauiCursor::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiCursor));
+    sType = scfa::LookupRType(typeid(CMauiCursor));
   }
   return sType;
 }
@@ -196,9 +196,9 @@ gpg::RType* moho::CMauiCursor::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiCursor::GetDerivedObjectRef()
+scfa::RRef moho::CMauiCursor::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -587,7 +587,7 @@ void moho::UIWorldViewUpdateCursorEngineStats(
 
   if (_stricmp(camera->CameraGetName(), "WorldCamera") == 0) {
     const fa::string positionText =
-      gpg::STR_Printf("x=%.2f,y=%.2f,z=%.2f", cursorWorldPosition.x, cursorWorldPosition.y, cursorWorldPosition.z);
+      scfa::STR_Printf("x=%.2f,y=%.2f,z=%.2f", cursorWorldPosition.x, cursorWorldPosition.y, cursorWorldPosition.z);
     EnsureEngineStringStat(gCameraCursorPositionStat, "Camera_Cursor_Position")->SetValue(positionText);
 
     StoreEngineFloatStat(
@@ -597,7 +597,7 @@ void moho::UIWorldViewUpdateCursorEngineStats(
     );
 
     const CursorCell cell = CursorOccupancyCell(cursorWorldPosition.x, cursorWorldPosition.z);
-    const fa::string cellText = gpg::STR_Printf("x=%i,z=%i", cell.x, cell.z);
+    const fa::string cellText = scfa::STR_Printf("x=%i,z=%i", cell.x, cell.z);
     EnsureEngineStringStat(gCameraCursorOCellStat, "Camera_Cursor_OCell")->SetValue(cellText);
 
     StoreCursorLodAndFocusStats(
@@ -644,9 +644,9 @@ void moho::MAUI_UpdateCursor(
 
   cursor->mNeedsUpdate = false;
 
-  gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
-  gpg::gal::DeviceContext* const deviceContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
-  const gpg::gal::Head* primaryHead = nullptr;
+  scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
+  scfa::gal::DeviceContext* const deviceContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
+  const scfa::gal::Head* primaryHead = nullptr;
   if (deviceContext != nullptr && deviceContext->GetHeadCount() > 0) {
     primaryHead = &deviceContext->GetHead(0u);
   }

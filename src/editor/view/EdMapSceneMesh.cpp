@@ -10,11 +10,11 @@
 #include "editor/doc/EdMapFile.h"
 #include "editor/graph/EdTextureBake.h"
 #include "editor/graph/EdTextureGraph.h"
-#include "gpg/gal/backends/common/ImageCodec.h"
+#include "scfa/gal/backends/common/ImageCodec.h"
 #include "editor/doc/EdScenarioInfo.h"
 #include "editor/tools/EdMeshScan.h"
 #include "editor/tools/EdScm.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
 #include "moho/mesh/Mesh.h"
@@ -93,15 +93,15 @@ namespace scfa::editor
       MeshTexture& out
     )
     {
-      gpg::gal::imaging::ImageCodec* const codec = gpg::gal::imaging::ImageCodec::Instance();
+      scfa::gal::imaging::ImageCodec* const codec = scfa::gal::imaging::ImageCodec::Instance();
       std::string bytes;
       if (path.empty() || codec == nullptr || !ReadGameFile(path, bytes)) {
         return false;
       }
-      gpg::gal::imaging::DecodeOptions options;
+      scfa::gal::imaging::DecodeOptions options;
       options.format = DXGI_FORMAT_B8G8R8A8_UNORM;
       options.mipLevels = 1;
-      gpg::gal::imaging::Image image;
+      scfa::gal::imaging::Image image;
       if (
         FAILED(codec->Decode(bytes.data(), bytes.size(), options, image)) || image.subresources.empty() ||
         image.format != DXGI_FORMAT_B8G8R8A8_UNORM
@@ -518,11 +518,11 @@ namespace scfa::editor
       }
     }
     if (!mMeshViewCache.empty() && !moho::DISK_MountDirectoryNow(folder, vfs.c_str())) {
-      gpg::Warnf("editor: mesh terrain: the cache folder couldn't be mounted");
+      scfa::Warnf("editor: mesh terrain: the cache folder couldn't be mounted");
       views.clear();
       fillMesh.clear();
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: mesh terrain: %zu materials made ready (%d with light masks) in %.2f s%s%s",
       views.size(),
       masked,
@@ -610,7 +610,7 @@ namespace scfa::editor
         "/editor/meshterrain/fill_mesh", fillMesh, fill, "EditorMeshFill", 2, moho::math::Vector3f{0.0f, 0.0f, 0.0f}
       );
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: mesh terrain: %d of %zu patches drawn by the mesh technique (%d sky)%s",
       made,
       mMeshMap.patches.size(),
@@ -695,7 +695,7 @@ namespace scfa::editor
         (void)mMeshMap.Load(own);
         mMeshMap.manifestPath = own;
         mMeshViewOff = true;
-        gpg::Logf(
+        scfa::Logf(
           "editor: mesh terrain: %s read into the panel (%zu patches, %zu materials); the scenario doesn't name it",
           own.c_str(),
           mMeshMap.patches.size(),
@@ -711,7 +711,7 @@ namespace scfa::editor
       manifest = "/maps/" + mDocument.FolderName() + "/terrain/terrain.lua";
     }
     if (!mMeshMap.Load(manifest)) {
-      gpg::Warnf("editor: mesh terrain: %s", mMeshMap.error.c_str());
+      scfa::Warnf("editor: mesh terrain: %s", mMeshMap.error.c_str());
       return "The mesh terrain didn't load: " + mMeshMap.error;
     }
     const std::size_t drawn = BuildMeshLines();
@@ -725,10 +725,10 @@ namespace scfa::editor
       mMeshMap.TotalTriangles(),
       drawn < mMeshMap.TotalTriangles() ? " (the view draws the first 1.5 million)" : ""
     );
-    gpg::Logf("editor: %s", text);
+    scfa::Logf("editor: %s", text);
     if (!mMeshMap.error.empty()) {
       // Patches whose files are missing or broken: their entries stay (Save writes them back), they aren't drawn.
-      gpg::Warnf("editor: mesh terrain: patches not read: %s", mMeshMap.error.c_str());
+      scfa::Warnf("editor: mesh terrain: patches not read: %s", mMeshMap.error.c_str());
       return std::string(text) + "; not read (kept in the manifest, Check names them): " + mMeshMap.error;
     }
     return text;
@@ -810,7 +810,7 @@ namespace scfa::editor
       mMeshMap.patches.size(),
       drawn
     );
-    gpg::Logf("editor: mesh terrain: %s", text);
+    scfa::Logf("editor: mesh terrain: %s", text);
     return text;
   }
 
@@ -918,7 +918,7 @@ namespace scfa::editor
       give("sun_y", lighting.sunDirection[1] / length);
       give("sun_z", lighting.sunDirection[2] / length);
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: mesh terrain: %s: size %.0f, playable %.0f,%.0f - %.0f,%.0f, water %s, ground %.2f .. %.2f",
       fresh ? "new manifest from the map" : "synced from the map",
       static_cast<double>(s.size),

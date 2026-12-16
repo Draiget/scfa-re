@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Added in our engine implementation: what DeviceVulkan::CreateSwapChain makes a swap chain with
 // (VulkanSwapChain.h), on a desktop surface and on surfaces as Android's are.
-#include "gpg/gal/backends/vulkan/VulkanSwapChain.h"
+#include "scfa/gal/backends/vulkan/VulkanSwapChain.h"
 
 #include <vector>
 
@@ -10,7 +10,7 @@
 
 namespace
 {
-  using namespace gpg::gal::vulkan;
+  using namespace scfa::gal::vulkan;
 
   constexpr VkColorSpaceKHR kSrgb = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
 

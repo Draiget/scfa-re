@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/terrain/water/WaterFactory.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/terrain/water/HighFidelityWater.h"
 #include "moho/terrain/water/LowFidelityWater.h"
@@ -36,14 +36,14 @@ namespace moho
 
     if (graphics_Fidelity <= 1) {
       result = new LowFidelityWater();
-      gpg::Logf("creating low fidelity water");
+      scfa::Logf("creating low fidelity water");
     } else {
       if (graphics_Fidelity != 2) {
         return nullptr;
       }
 
       result = new HighFidelityWater();
-      gpg::Logf("creating high fidelity water");
+      scfa::Logf("creating high fidelity water");
     }
 
     if (result != nullptr) {

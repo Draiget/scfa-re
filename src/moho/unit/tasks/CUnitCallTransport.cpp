@@ -10,8 +10,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/path/SNavGoal.h"
@@ -23,7 +23,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
 #include "moho/misc/DiagnosticBudget.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -78,7 +78,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitCallTransport::sType = nullptr;
+  scfa::RType* CUnitCallTransport::sType = nullptr;
 
   /**
    * Tears down transport-call state, clears owner-unit transport flags,
@@ -186,7 +186,7 @@ namespace moho
       if (!(distanceToAttachPoint > (transportExtent * 2.0f))) {
         static constexpr moho::math::Vector3f kZeroFacing{0.0f, 0.0f, 0.0f};
         mUnit->UnitMotion->SetFacing(kZeroFacing);
-        mUnit->UnitMotion->mHeight = gpg::pInf;
+        mUnit->UnitMotion->mHeight = scfa::pInf;
 
         mSourceTransform = mUnit->GetTransform();
         mDestinationTransform = transport->TransportGetAttachBoneTransform(mUnit);
@@ -302,23 +302,23 @@ namespace moho
    * two transform lanes for one `CUnitCallTransport` object.
    */
   void CUnitCallTransport::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
     archive->ReadBool(&mHasBeamupDestination);
     archive->ReadFloat(&mBeamupTime);
-    archive->Read(gpg::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
     archive->ReadInt(&mArrivalTickOrSequence);
   }
 
@@ -327,23 +327,23 @@ namespace moho
    * two transform lanes for one `CUnitCallTransport` object.
    */
   void CUnitCallTransport::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
     archive->WriteBool(mHasBeamupDestination);
     archive->WriteFloat(mBeamupTime);
-    archive->Write(gpg::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::VTransform>(), &mSourceTransform, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::VTransform>(), &mDestinationTransform, nullOwner);
     archive->WriteInt(mArrivalTickOrSequence);
   }
 
@@ -365,18 +365,18 @@ namespace moho
       return;
     }
 
-    gpg::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(transportUnit));
+    scfa::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(transportUnit));
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitCallTransportSerializer : gpg::SerSaveLoadHelper<CUnitCallTransport>
+  struct CUnitCallTransportSerializer : scfa::SerSaveLoadHelper<CUnitCallTransport>
   {};
 } // namespace moho
 

@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/EAiTargetType.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Vector3.h"
@@ -29,12 +29,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     CAiTarget() = default;
 
@@ -149,7 +149,7 @@ namespace moho
     void UnlinkEntityTargetRef();
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     // `position` is left as it comes, as there; `targetPoint` is set by the
     // owners that need it.

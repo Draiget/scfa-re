@@ -4,8 +4,8 @@
 #include <memory>
 
 #include "legacy/thread/Mutex.h"
-#include "gpg/core/streams/PipeStream.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/streams/PipeStream.h"
+#include "scfa/core/time/Timer.h"
 #include "IClientManager.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
@@ -51,7 +51,7 @@ namespace moho
     /**
      * Marshals `CMDST_VerifyChecksum` payload (`MD5Digest`, `CSeqNo`).
      */
-    void VerifyChecksum(const gpg::MD5Digest& digest, CSeqNo seqNo) override;
+    void VerifyChecksum(const scfa::MD5Digest& digest, CSeqNo seqNo) override;
 
     /**
      * Marshals `CMDST_RequestPause` without payload.
@@ -91,7 +91,7 @@ namespace moho
     /**
      * Marshals `CMDST_ProcessInfoPair` (`EntId` + key/value strings).
      */
-    void ProcessInfoPair(EntId entityId, gpg::StrArg key, gpg::StrArg value) override;
+    void ProcessInfoPair(EntId entityId, scfa::StrArg key, scfa::StrArg value) override;
 
     /**
      * Marshals `CMDST_IssueCommand` (entity set + command data + clear flag).
@@ -136,7 +136,7 @@ namespace moho
      */
     void SetCommandCells(
       CmdId cmdId,
-      const gpg::core::FastVector<SOCellPos>& cells,
+      const scfa::core::FastVector<SOCellPos>& cells,
       const moho::math::Vector3<float>& pos
     ) override;
 
@@ -198,7 +198,7 @@ namespace moho
     /**
      * Writes compact SOCellPos vector payload (count + raw cell array).
      */
-    static void WriteCells(CMessageStream& stream, const gpg::core::FastVector<SOCellPos>& cells);
+    static void WriteCells(CMessageStream& stream, const scfa::core::FastVector<SOCellPos>& cells);
 
   public:
     CClientManagerImpl* mClientManager{nullptr};
@@ -225,7 +225,7 @@ namespace moho
     virtual IClient*
     CreateNetClient(const char* name, int32_t index, int32_t ownerId, uint32_t sourceId, INetConnection* connection);
 
-    virtual IClient* CreateReplayClient(gpg::Stream**, BVIntSet* set);
+    virtual IClient* CreateReplayClient(scfa::Stream**, BVIntSet* set);
 
     virtual IClient* CreateNullClient(const char* name, int32_t index, int32_t ownerId, uint32_t sourceId);
 
@@ -310,9 +310,9 @@ namespace moho
     bool mAdjustableGameSpeed{false};
     HANDLE mCurrentEvent{nullptr};
     int gap{0};
-    gpg::time::Timer mTimer3;
+    scfa::time::Timer mTimer3;
     SSendStampBuffer mStampBuffer;
-    gpg::PipeStream mStream;
+    scfa::PipeStream mStream;
     // The command source `CClientBase::UpdateState` last announced in
     // `mStream`. It is shared by every client and kept across beats, so a
     // `CMDST_SetCommandSource` is written only when the sender changes
@@ -323,8 +323,8 @@ namespace moho
     // `SetEvent`, because `DoBeat` is already draining. Read by
     // `CLocalClient::Process`, `CReplayClient::Process` and the replay thread.
     bool mInDoBeat{false};
-    gpg::time::Timer mDispatchedTimer;
-    gpg::time::Timer mTimer2;
+    scfa::time::Timer mDispatchedTimer;
+    scfa::time::Timer mTimer2;
 
     // Added in our engine implementation: compares every player's command
     // stream as each client received it (CommandStreamCheck.h). Null when

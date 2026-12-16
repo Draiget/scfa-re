@@ -2,16 +2,16 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CDecalHandleTypeInfo : public gpg::RType
+  class CDecalHandleTypeInfo : public scfa::RType
   {
   public:
     /**
-     * Initializes the base `gpg::RType` lane, installs the `CDecalHandleTypeInfo` vtable, and pre-registers this type
-     * against `typeid(CDecalHandle)` into the gpg pre-RType map.
+     * Initializes the base `scfa::RType` lane, installs the `CDecalHandleTypeInfo` vtable, and pre-registers this type
+     * against `typeid(CDecalHandle)` into the scfa pre-RType map.
      */
     CDecalHandleTypeInfo();
 
@@ -30,7 +30,7 @@ namespace moho
     /**
      * Registers `CScriptObject` as base metadata at subobject offset `0`.
      */
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CDecalHandleTypeInfo) == 0x64, "CDecalHandleTypeInfo size must be 0x64");

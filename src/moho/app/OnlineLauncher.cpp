@@ -28,8 +28,8 @@
 #include <thread>
 #include <vector>
 
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/NetworkTray.h"
@@ -72,7 +72,7 @@ namespace
     const char* const line
   )
   {
-    gpg::Logf("ONLINE: %s", line);
+    scfa::Logf("ONLINE: %s", line);
   }
 
   /** Where the launcher keeps its sign-in (scfa::update::GameDataFolder, where scfa-re-setup hands one over too). */
@@ -268,7 +268,7 @@ namespace
   {
     FafServerSessionSettings settings;
     settings.userAgent = "scfa-re-client";
-    settings.version = gpg::diag::BuildVersion();
+    settings.version = scfa::diag::BuildVersion();
     // The unique_id is the game's own (FafUid.h) when this build holds FAF's key; SCFA_UID still names a faf-uid
     // program to run instead, and a build without the key looks for one (UidProgram).
     if (scfa::online::FafUid_KeyBuiltIn() && moho::PathFromEnv(SCFA_ENV("UID")).empty()) {
@@ -305,7 +305,7 @@ namespace
     if (const std::string chat = TestSetting(SCFA_ENV("ONLINE_CHAT")); !chat.empty()) {
       settings.webSocketUrl = chat;
     }
-    settings.userAgent = "scfa-re-client/" + std::string(gpg::diag::BuildVersion());
+    settings.userAgent = "scfa-re-client/" + std::string(scfa::diag::BuildVersion());
     return settings;
   }
 
@@ -662,7 +662,7 @@ namespace
         return;
       }
       auto taken = std::make_unique<LauncherHandoff>();
-      const auto intent = taken->Start(*port, args[1].c_str(), gpg::diag::BuildVersion(), std::chrono::seconds(15));
+      const auto intent = taken->Start(*port, args[1].c_str(), scfa::diag::BuildVersion(), std::chrono::seconds(15));
       if (!intent) {
         LogLine(("handoff: " + intent.error()).c_str());
         handoffStep = 5;
@@ -3216,7 +3216,7 @@ namespace
           why = "This game has started.";
         } else if (why.empty() && game.openSeats <= 0) {
           why = "This game is full.";
-        } else if (why.empty() && !game.version.empty() && game.version != gpg::diag::BuildVersion()) {
+        } else if (why.empty() && !game.version.empty() && game.version != scfa::diag::BuildVersion()) {
           why = "Its host plays build " + game.version + "; you need the same build.";
         }
         SetBool(L, "joinable", why.empty());
@@ -3365,7 +3365,7 @@ namespace
     job->service = target->Address();
     const std::string myUid = s.haveMe ? s.me.id : std::string();
     auto client =
-      std::make_shared<ControlServiceClient>(job->service, std::string("scfa-re-client/") + gpg::diag::BuildVersion());
+      std::make_shared<ControlServiceClient>(job->service, std::string("scfa-re-client/") + scfa::diag::BuildVersion());
     client->SetTokens(s.Tokens());
     job->worker = std::thread([job, client, request, myUid] {
       const auto finish = [&job](const char* state, std::string why) {
@@ -3591,7 +3591,7 @@ namespace
     if (moho::gSessionSaveFolder != nullptr) {
       spec.saveFolder = moho::gSessionSaveFolder(); // issue #577: the host's lobby may restore one of these saves
     }
-    spec.version = gpg::diag::BuildVersion();
+    spec.version = scfa::diag::BuildVersion();
     // The master fills in the address the listing comes from (a game behind a router doesn't know its own).
     spec.publicHost.clear();
     ControlServiceClient* control = nullptr;
@@ -4570,7 +4570,7 @@ void moho::ONLINE_Frame()
     s.lobbyStarted = true;
     for (const std::string& address : ControlServiceAddresses()) {
       auto control =
-        std::make_unique<ControlServiceClient>(address, std::string("scfa-re-client/") + gpg::diag::BuildVersion());
+        std::make_unique<ControlServiceClient>(address, std::string("scfa-re-client/") + scfa::diag::BuildVersion());
       control->SetLog(LogLine);
       control->SetTokens(s.Tokens());
       control->SetQuietUntilLive(address == kBuiltInControlService);

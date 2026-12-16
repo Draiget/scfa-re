@@ -9,10 +9,10 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiSiloBuildImpl.h"
 #include "moho/misc/StatItem.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -49,60 +49,60 @@ namespace
   }
 
   template <class T>
-  gpg::RRef MakeTrackedRef(
+  scfa::RRef MakeTrackedRef(
     T* object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::RTypeOf<T>();
+    out.mType = scfa::RTypeOf<T>();
     if (!object) {
       return out;
     }
 
-    gpg::RType* dynamicType = out.mType;
+    scfa::RType* dynamicType = out.mType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*object));
+      dynamicType = scfa::LookupRType(typeid(*object));
     } catch (...) {
       dynamicType = out.mType;
     }
 
     std::int32_t baseOffset = 0;
     const bool derived = dynamicType->IsDerivedFrom(out.mType, &baseOffset);
-    GPG_ASSERT(derived);
+    SCFA_ASSERT(derived);
     if (!derived) {
       out.mObj = object;
       out.mType = dynamicType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(object, baseOffset);
+    out.mObj = scfa::CompleteObject(object, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
   template <class T>
   T* ReadTrackedPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RType* expectedType,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RType* expectedType,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    if (gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType); upcast.mObj) {
+    if (scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType); upcast.mObj) {
       return static_cast<T*>(upcast.mObj);
     }
 
     const char* const expected = expectedType ? expectedType->GetName() : "null";
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "null",
@@ -153,14 +153,14 @@ namespace
 
   template <class T>
   void WriteTrackedPointer(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     T* pointer,
-    gpg::TrackedPointerState state,
-    const gpg::RRef& owner
+    scfa::TrackedPointerState state,
+    const scfa::RRef& owner
   )
   {
-    const gpg::RRef objectRef = MakeTrackedRef(pointer);
-    gpg::WriteRawPointer(archive, objectRef, state, owner);
+    const scfa::RRef objectRef = MakeTrackedRef(pointer);
+    scfa::WriteRawPointer(archive, objectRef, state, owner);
   }
 } // namespace
 
@@ -266,19 +266,19 @@ namespace moho
    * from archive storage.
    */
   void CFireWeaponTask::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     int /*version*/,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    archive->Read(gpg::RTypeOf<CTask>(), this, ownerRef);
-    mWeapon = ReadTrackedPointer<UnitWeapon>(archive, gpg::RTypeOf<UnitWeapon>(), ownerRef);
-    mUnit = ReadTrackedPointer<Unit>(archive, gpg::RTypeOf<Unit>(), ownerRef);
+    archive->Read(scfa::RTypeOf<CTask>(), this, ownerRef);
+    mWeapon = ReadTrackedPointer<UnitWeapon>(archive, scfa::RTypeOf<UnitWeapon>(), ownerRef);
+    mUnit = ReadTrackedPointer<Unit>(archive, scfa::RTypeOf<Unit>(), ownerRef);
     archive->ReadInt(&mFireClock);
   }
 
@@ -287,19 +287,19 @@ namespace moho
    * into archive storage.
    */
   void CFireWeaponTask::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     int /*version*/,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    archive->Write(gpg::RTypeOf<CTask>(), this, ownerRef);
-    WriteTrackedPointer(archive, mWeapon, gpg::TrackedPointerState::Unowned, ownerRef);
-    WriteTrackedPointer(archive, mUnit, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->Write(scfa::RTypeOf<CTask>(), this, ownerRef);
+    WriteTrackedPointer(archive, mWeapon, scfa::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(archive, mUnit, scfa::TrackedPointerState::Unowned, ownerRef);
     archive->WriteInt(mFireClock);
   }
 } // namespace moho
@@ -322,7 +322,7 @@ namespace
 
 namespace moho
 {
-  struct CFireWeaponTaskSerializer : gpg::SerSaveLoadHelper<CFireWeaponTask>
+  struct CFireWeaponTaskSerializer : scfa::SerSaveLoadHelper<CFireWeaponTask>
   {};
 } // namespace moho
 

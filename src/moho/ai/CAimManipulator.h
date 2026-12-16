@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/animation/IAniManipulator.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
@@ -73,7 +73,7 @@ namespace moho
    * the address of a bare static byte, faking a vtable. That made every
    * `typeid`/RTTI operation on a live `CAimManipulator*` (reached via
    * `IAniManipulator:SetPrecedence` and friends, which resolve `self` through
-   * `SCR_FromLua_IAniManipulator` -> `gpg::REF_UpcastPtr` -> real C++ RTTI)
+   * `SCR_FromLua_IAniManipulator` -> `scfa::REF_UpcastPtr` -> real C++ RTTI)
    * read through that fake one-byte "vtable", crashing. Same root cause and fix
    * shape as `CameraImpl`'s `RCamCamera`/`CScriptEvent` conversion (commit
    * 34dfd4af).
@@ -81,7 +81,7 @@ namespace moho
   class CAimManipulator : public IAniManipulator
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes weak owner links, label/runtime defaults, tracking state,
@@ -106,17 +106,17 @@ namespace moho
      * Returns cached reflection type for `CAimManipulator`, resolving it from
      * RTTI on first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Returns cached reflection type for this object view.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Builds one reflected object reference for this manipulator instance.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Clears weak owner links and label storage before running
@@ -139,12 +139,12 @@ namespace moho
     /**
      * Loads serialized `CAimManipulator` member lanes from archive state.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves serialized `CAimManipulator` member lanes into archive state.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Stores centered heading/pitch arc lanes and corresponding half-range
@@ -572,6 +572,6 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

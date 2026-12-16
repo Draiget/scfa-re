@@ -31,8 +31,8 @@
 #include <unistd.h>
 #endif
 
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/DesyncRecorder.h"
@@ -453,10 +453,10 @@ namespace moho
     {
       CTelemetryAttributes resource;
       resource.Add("service.name", std::string("faf-engine"));
-      resource.Add("service.version", std::string(gpg::diag::BuildCommit()));
-      resource.Add("faf.engine.version", std::string(gpg::diag::BuildDescribe()));
-      resource.AddBool("faf.engine.dirty", gpg::diag::BuildDirty());
-      const std::string arch = gpg::diag::BuildArch();
+      resource.Add("service.version", std::string(scfa::diag::BuildCommit()));
+      resource.Add("faf.engine.version", std::string(scfa::diag::BuildDescribe()));
+      resource.AddBool("faf.engine.dirty", scfa::diag::BuildDirty());
+      const std::string arch = scfa::diag::BuildArch();
       resource.Add("host.arch", std::string(arch == "x86" ? "x86" : "amd64"));
       resource.Add("faf.arch", arch);
 #if SCFA_PLATFORM_WINDOWS
@@ -590,7 +590,7 @@ namespace moho
         if (!ParseEndpoint(url, endpoint)) {
           const std::lock_guard<std::mutex> lock(mMutex);
           if (!mAbandoned) {
-            gpg::Warnf(
+            scfa::Warnf(
               "Telemetry: endpoint \"%s\" is not http(s)://host[:port][/path]; %u record(s) kept",
               url.c_str(),
               static_cast<unsigned>(outbox.size())
@@ -654,10 +654,10 @@ namespace moho
         Save(path, outbox);
         for (std::size_t begin = 0; begin < uploads.size();) {
           const std::size_t end = uploads.find('\n', begin);
-          gpg::Logf("%s", uploads.substr(begin, end - begin).c_str());
+          scfa::Logf("%s", uploads.substr(begin, end - begin).c_str());
           begin = end + 1u;
         }
-        gpg::Logf(
+        scfa::Logf(
           "Telemetry: %u record(s) sent, %u dropped, %u kept for a retry (last HTTP status %d)",
           sent,
           dropped,
@@ -869,15 +869,15 @@ namespace moho
     }
     CDesyncRecorder::NoteSwitchDefaults();
     if (TELEMETRY_IsOn()) {
-      gpg::Logf("Telemetry: on, endpoint %s", telemetry_Endpoint.c_str());
+      scfa::Logf("Telemetry: on, endpoint %s", telemetry_Endpoint.c_str());
       if (TELEMETRY_DumpUploadOn()) {
-        gpg::Logf("Telemetry: dumps go to %s", telemetry_DumpEndpoint.c_str());
+        scfa::Logf("Telemetry: dumps go to %s", telemetry_DumpEndpoint.c_str());
       }
       if (!OutboxFiles(OutboxFolder()).empty()) {
         CSender::Get().RetryOutbox();
       }
     } else {
-      gpg::Logf(
+      scfa::Logf(
         "Telemetry: off, nothing is sent (%s)", telemetry_Enabled ? "no endpoint" : "no /telemetry on the command line"
       );
     }

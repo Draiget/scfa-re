@@ -11,7 +11,7 @@
 #include <cstring>
 #include <float.h>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
 #include "moho/misc/StartupHelpers.h"
@@ -44,8 +44,8 @@ namespace moho
     const char* const text = now.GetString();
 
     dump_Timestamp.assign(text, std::strlen(text));
-    (void)gpg::STR_Replace(dump_Timestamp, " ", "_", 1u);
-    (void)gpg::STR_Replace(dump_Timestamp, ":", "", 1u);
+    (void)scfa::STR_Replace(dump_Timestamp, " ", "_", 1u);
+    (void)scfa::STR_Replace(dump_Timestamp, ":", "", 1u);
   }
 
   /**
@@ -59,7 +59,7 @@ namespace moho
 
     if (defaultDirectory.empty()) {
       defaultDirectory.assign(
-        gpg::STR_Printf("%s/Desktop/SC_CAPTURE", std::getenv("USERPROFILE")), 0, fa::string::npos
+        scfa::STR_Printf("%s/Desktop/SC_CAPTURE", std::getenv("USERPROFILE")), 0, fa::string::npos
       );
     }
 

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/render/CDecalTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 // SDecalInfo registration runs from the earliest C++ initializer segment (binary
 // __xc_a) so the descriptor is preregistered before default-segment bootstrap
@@ -28,9 +28,9 @@ namespace moho
    * Preregisters `SDecalInfo` RTTI so lookup resolves to this type helper.
    */
   SDecalInfoTypeInfo::SDecalInfoTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SDecalInfo), this);
+    scfa::PreRegisterRType(typeid(SDecalInfo), this);
   }
 
   SDecalInfoTypeInfo::~SDecalInfoTypeInfo() = default;
@@ -49,7 +49,7 @@ namespace moho
   void SDecalInfoTypeInfo::Init()
   {
     size_ = sizeof(SDecalInfo);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -76,8 +76,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SDecalInfoTypeInfo_e40ec1,
   moho::register_SDecalInfoTypeInfo
 )

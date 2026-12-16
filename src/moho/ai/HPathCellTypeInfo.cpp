@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiPathFinder.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 // HPathCell registration runs from the earliest C++ initializer segment (binary
 // __xc_a) so the descriptor is preregistered before default-segment bootstrap
@@ -28,9 +28,9 @@ namespace moho
    * Preregisters `HPathCell` RTTI so lookup resolves to this type helper.
    */
   HPathCellTypeInfo::HPathCellTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(HPathCell), this);
+    scfa::PreRegisterRType(typeid(HPathCell), this);
   }
 
   HPathCellTypeInfo::~HPathCellTypeInfo() = default;
@@ -49,7 +49,7 @@ namespace moho
   void HPathCellTypeInfo::Init()
   {
     size_ = sizeof(HPathCell);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -76,8 +76,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_HPathCellTypeInfo_05227f,
   moho::register_HPathCellTypeInfo
 )

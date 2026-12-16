@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include <cstddef>
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiAttackerImplTypeInfo.h"
 
 #include <cstdlib>
@@ -12,7 +12,7 @@
 #include "moho/ai/LAiAttackerImplTypeInfo.h"
 #include "moho/ai/IAiAttacker.h"
 #include "moho/script/CScriptObject.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -42,7 +42,7 @@ namespace
  */
 CAiAttackerImplTypeInfo::CAiAttackerImplTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(CAiAttackerImpl), this);
+  scfa::PreRegisterRType(typeid(CAiAttackerImpl), this);
 }
 
 CAiAttackerImplTypeInfo::~CAiAttackerImplTypeInfo() = default;
@@ -53,21 +53,21 @@ const char* CAiAttackerImplTypeInfo::GetName() const
 }
 
 void CAiAttackerImplTypeInfo::AddBase_IAiAttacker(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddBaseIfPresent(typeInfo, gpg::RTypeOf<IAiAttacker>(), 0x00);
+  scfa::AddBaseIfPresent(typeInfo, scfa::RTypeOf<IAiAttacker>(), 0x00);
 }
 
 /**
  * Offset 0x0C: CScriptObject is the second base, after IAiAttacker at 0.
  */
 void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddBaseIfPresent(
-    typeInfo, gpg::RTypeOf<CScriptObject>(), gpg::BaseSubobjectOffset<CAiAttackerImpl, CScriptObject>()
+  scfa::AddBaseIfPresent(
+    typeInfo, scfa::RTypeOf<CScriptObject>(), scfa::BaseSubobjectOffset<CAiAttackerImpl, CScriptObject>()
   );
 }
 
@@ -75,7 +75,7 @@ void CAiAttackerImplTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::CAiAttackerImpl) == 0xA4, "moho::CAiAttackerImpl is 0xA4 bytes on x86");
   size_ = sizeof(moho::CAiAttackerImpl);
-  gpg::RType::Init();
+  scfa::RType::Init();
 
   AddBase_IAiAttacker(this);
   AddBase_CScriptObject(this);
@@ -93,8 +93,8 @@ void moho::register_CAiAttackerImplTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiAttackerImplTypeInfo_5671da,
   moho::register_CAiAttackerImplTypeInfo
 )

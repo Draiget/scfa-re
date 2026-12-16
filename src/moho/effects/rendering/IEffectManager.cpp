@@ -4,11 +4,11 @@
 
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  gpg::RType* IEffectManager::sType = nullptr;
+  scfa::RType* IEffectManager::sType = nullptr;
 
   /**
    * Initializes one beam create payload with default attachment, geometry,
@@ -33,10 +33,10 @@ namespace moho
    */
   IEffectManager::IEffectManager() = default;
 
-  gpg::RType* IEffectManager::StaticGetClass()
+  scfa::RType* IEffectManager::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(IEffectManager));
+      sType = scfa::LookupRType(typeid(IEffectManager));
     }
     return sType;
   }

@@ -7,8 +7,8 @@
 
 #include <mutex>
 #include <memory>
-#include "gpg/core/containers/DList.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/DList.h"
+#include "scfa/core/containers/String.h"
 #include "moho/math/Vector2.h"
 
 namespace moho
@@ -21,7 +21,7 @@ namespace moho
   /**
    * links a texture holding a device sheet onto `DeviceExitListener`'s list.
    */
-  class CD3DBatchTexture : public gpg::DListItem<CD3DBatchTexture>
+  class CD3DBatchTexture : public scfa::DListItem<CD3DBatchTexture>
   {
     friend class DeviceExitListener;
     friend class CD3DTextureBatcher;
@@ -65,7 +65,7 @@ namespace moho
      * Loads one file-backed batch texture by cache key `(filename,border)`,
      * reusing retained file-texture instances when available.
      */
-    [[nodiscard]] static std::shared_ptr<CD3DBatchTexture> FromFile(gpg::StrArg filename, std::uint32_t border);
+    [[nodiscard]] static std::shared_ptr<CD3DBatchTexture> FromFile(scfa::StrArg filename, std::uint32_t border);
 
     /**
      * Wraps caller-provided DXT5 block bytes into one `CD3DRawBatchTexture`
@@ -122,7 +122,7 @@ namespace moho
    * moho/entity/REntityBlueprint.cpp. Without a client it is null and the simulation
    * holds no texture.
    */
-  using BatchTextureFromFileHook = std::shared_ptr<CD3DBatchTexture> (*)(gpg::StrArg filename, std::uint32_t border);
+  using BatchTextureFromFileHook = std::shared_ptr<CD3DBatchTexture> (*)(scfa::StrArg filename, std::uint32_t border);
   extern BatchTextureFromFileHook sBatchTextureFromFile;
 
   SCFA_LAYOUT_ASSERT(offsetof(CD3DBatchTexture, mWidth) == 0x0C, "CD3DBatchTexture::mWidth offset must be 0x0C");

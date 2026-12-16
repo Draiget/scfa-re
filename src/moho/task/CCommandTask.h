@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "CTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/EAiResult.h"
 
 namespace moho
@@ -21,12 +21,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Base teardown only: `InstanceCounter<CCommandTask>`'s -1, then `CTask`.
@@ -61,7 +61,7 @@ namespace moho
     [[nodiscard]] Unit* GetUnit() const noexcept;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     // 0x18: reserved/unknown dword (all observed constructors clear it to zero).
     SCFA_PACKED_PLACE(Unit* mUnit);           // 0x1C
@@ -74,7 +74,7 @@ namespace moho
     EAiResult mLinkResult;      // 0x2C
   };
 
-  class CCommandTaskTypeInfo : public gpg::RType
+  class CCommandTaskTypeInfo : public scfa::RType
   {
   public:
     ~CCommandTaskTypeInfo() override;
@@ -82,7 +82,7 @@ namespace moho
     /**
      * Registers `CTask` as the primary base at offset 0.
      */
-    static void AddBase_CTask(gpg::RType* typeInfo);
+    static void AddBase_CTask(scfa::RType* typeInfo);
 
     [[nodiscard]]
     const char* GetName() const override;
@@ -112,11 +112,11 @@ namespace moho
   // `CUnitScriptTask` put a vptr-led base there instead, with no gap.
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CCommandTask*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CCommandTask(gpg::RRef* outRef, moho::CCommandTask* value);
-} // namespace gpg
+  scfa::RRef* RRef_CCommandTask(scfa::RRef* outRef, moho::CCommandTask* value);
+} // namespace scfa

@@ -12,8 +12,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/IAiFormationDB.h"
@@ -35,7 +35,7 @@
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -99,19 +99,19 @@ void STransportPickUpInfo::RemoveUnit(
  * (EntitySetTemplate<Unit>), and has-space flag from the archive via cached RType lookups.
  */
 void STransportPickUpInfo::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  static gpg::RType* const coordsType = gpg::LookupRType(typeid(SCoordsVec2));
-  static gpg::RType* const quatType = gpg::LookupRType(typeid(moho::math::Quaternion<float>));
-  static gpg::RType* const vecType = gpg::LookupRType(typeid(moho::math::Vector3<float>));
-  static gpg::RType* const unitsType = gpg::LookupRType(typeid(EntitySetTemplate<Unit>));
+  static scfa::RType* const coordsType = scfa::LookupRType(typeid(SCoordsVec2));
+  static scfa::RType* const quatType = scfa::LookupRType(typeid(moho::math::Quaternion<float>));
+  static scfa::RType* const vecType = scfa::LookupRType(typeid(moho::math::Vector3<float>));
+  static scfa::RType* const unitsType = scfa::LookupRType(typeid(EntitySetTemplate<Unit>));
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
   archive->Read(coordsType, &mFallbackPos, ownerRef);
   archive->Read(quatType, &mOri, ownerRef);
   archive->Read(vecType, &mPos, ownerRef);
@@ -127,19 +127,19 @@ void STransportPickUpInfo::MemberDeserialize(
  * (EntitySetTemplate<Unit>), and has-space flag to the archive via cached RType lookups.
  */
 void STransportPickUpInfo::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  static gpg::RType* const coordsType = gpg::LookupRType(typeid(SCoordsVec2));
-  static gpg::RType* const quatType = gpg::LookupRType(typeid(moho::math::Quaternion<float>));
-  static gpg::RType* const vecType = gpg::LookupRType(typeid(moho::math::Vector3<float>));
-  static gpg::RType* const unitsType = gpg::LookupRType(typeid(EntitySetTemplate<Unit>));
+  static scfa::RType* const coordsType = scfa::LookupRType(typeid(SCoordsVec2));
+  static scfa::RType* const quatType = scfa::LookupRType(typeid(moho::math::Quaternion<float>));
+  static scfa::RType* const vecType = scfa::LookupRType(typeid(moho::math::Vector3<float>));
+  static scfa::RType* const unitsType = scfa::LookupRType(typeid(EntitySetTemplate<Unit>));
 
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
   archive->Write(coordsType, &mFallbackPos, ownerRef);
   archive->Write(quatType, &mOri, ownerRef);
   archive->Write(vecType, &mPos, ownerRef);
@@ -149,12 +149,12 @@ void STransportPickUpInfo::MemberSerialize(
 
 namespace
 {
-  gpg::RType* gIAiTransportType = nullptr;
+  scfa::RType* gIAiTransportType = nullptr;
 
-  [[nodiscard]] gpg::RType* ResolveIAiTransportType()
+  [[nodiscard]] scfa::RType* ResolveIAiTransportType()
   {
     if (!IAiTransport::sType) {
-      IAiTransport::sType = gpg::CachedLookup<IAiTransport>(gIAiTransportType);
+      IAiTransport::sType = scfa::CachedLookup<IAiTransport>(gIAiTransportType);
     }
     return IAiTransport::sType;
   }
@@ -173,8 +173,8 @@ namespace
 
   template <class TObject>
   [[nodiscard]] TObject* DecodeTrackedPointer(
-    const gpg::TrackedPointerInfo& tracked,
-    gpg::RType* const expectedType
+    const scfa::TrackedPointerInfo& tracked,
+    scfa::RType* const expectedType
   )
   {
     if (!tracked.object) {
@@ -182,10 +182,10 @@ namespace
     }
 
     if (tracked.type && expectedType) {
-      gpg::RRef source{};
+      scfa::RRef source{};
       source.mObj = tracked.object;
       source.mType = tracked.type;
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
       return static_cast<TObject*>(upcast.mObj);
     }
 
@@ -194,27 +194,27 @@ namespace
 
   template <class TObject>
   [[nodiscard]] TObject* ReadPointerUnowned(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef,
-    gpg::RType* const expectedType
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef,
+    scfa::RType* const expectedType
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     return DecodeTrackedPointer<TObject>(tracked, expectedType);
   }
 
   template <class TObject>
   void WritePointerUnowned(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const TObject* const object,
-    gpg::RType* const objectType,
-    const gpg::RRef& ownerRef
+    scfa::RType* const objectType,
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::RRef objectRef{};
+    scfa::RRef objectRef{};
     objectRef.mObj = const_cast<TObject*>(object);
     objectRef.mType = object ? objectType : nullptr;
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   [[nodiscard]] float DistSq(
@@ -333,7 +333,7 @@ namespace
 
 } // namespace
 
-gpg::RType* CAiTransportImpl::sType = nullptr;
+scfa::RType* CAiTransportImpl::sType = nullptr;
 
 /**
  * Builds baseline transport state and, for unit-bound construction, resolves
@@ -424,35 +424,35 @@ CAiTransportImpl::~CAiTransportImpl()
  * `SerConstructResult::SetUnowned`.
  */
 void CAiTransportImpl::MemberConstruct(
-  gpg::ReadArchive&,
+  scfa::ReadArchive&,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
-  result.SetUnowned(gpg::MakeRRef(new CAiTransportImpl()), 0u);
+  result.SetUnowned(scfa::MakeRRef(new CAiTransportImpl()), 0u);
 }
 
 /**
  * Loads runtime transport state lanes from the read archive.
  */
 void CAiTransportImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const aiTransportType = ResolveIAiTransportType();
-  GPG_ASSERT(aiTransportType != nullptr);
+  const scfa::RRef ownerRef{};
+  scfa::RType* const aiTransportType = ResolveIAiTransportType();
+  SCFA_ASSERT(aiTransportType != nullptr);
   archive->Read(aiTransportType, static_cast<IAiTransport*>(this), ownerRef);
 
-  mUnit = ReadPointerUnowned<Unit>(archive, ownerRef, gpg::RTypeOf<Unit>());
+  mUnit = ReadPointerUnowned<Unit>(archive, ownerRef, scfa::RTypeOf<Unit>());
 
-  gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  GPG_ASSERT(weakUnitType != nullptr);
+  scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>();
+  SCFA_ASSERT(weakUnitType != nullptr);
   archive->Read(weakUnitType, &mTeleportBeacon, ownerRef);
 
   bool boolValue = false;
@@ -466,28 +466,28 @@ void CAiTransportImpl::MemberDeserialize(
   archive->ReadInt(&mLaunchAttachIndex);
   archive->ReadInt(&mGenericOverflow);
 
-  gpg::RType* const entitySetType = gpg::RTypeOf<EntitySetTemplate<Unit>>();
-  GPG_ASSERT(entitySetType != nullptr);
+  scfa::RType* const entitySetType = scfa::RTypeOf<EntitySetTemplate<Unit>>();
+  SCFA_ASSERT(entitySetType != nullptr);
   archive->Read(entitySetType, &mUnitSet30, ownerRef);
   archive->Read(entitySetType, &mStoredUnits, ownerRef);
   archive->Read(entitySetType, &mUnitSet80, ownerRef);
 
-  gpg::RType* const reservedBoneVectorType = gpg::RTypeOf<fa::vector<SAiReservedTransportBone>>();
-  GPG_ASSERT(reservedBoneVectorType != nullptr);
+  scfa::RType* const reservedBoneVectorType = scfa::RTypeOf<fa::vector<SAiReservedTransportBone>>();
+  SCFA_ASSERT(reservedBoneVectorType != nullptr);
   archive->Read(reservedBoneVectorType, &mReservedBones, ownerRef);
 
-  gpg::RType* const pickupInfoType = gpg::RTypeOf<STransportPickUpInfo>();
-  GPG_ASSERT(pickupInfoType != nullptr);
+  scfa::RType* const pickupInfoType = scfa::RTypeOf<STransportPickUpInfo>();
+  SCFA_ASSERT(pickupInfoType != nullptr);
   archive->Read(pickupInfoType, &mPickupInfo, ownerRef);
 
-  mWaitingFormation = ReadPointerUnowned<IFormationInstance>(archive, ownerRef, gpg::RTypeOf<IFormationInstance>());
+  mWaitingFormation = ReadPointerUnowned<IFormationInstance>(archive, ownerRef, scfa::RTypeOf<IFormationInstance>());
 
-  gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  GPG_ASSERT(vector3fType != nullptr);
+  scfa::RType* const vector3fType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  SCFA_ASSERT(vector3fType != nullptr);
   archive->Read(vector3fType, &mPickupFacing, ownerRef);
 
-  gpg::RType* const attachPointVectorType = gpg::RTypeOf<fa::vector<SAttachPoint>>();
-  GPG_ASSERT(attachPointVectorType != nullptr);
+  scfa::RType* const attachPointVectorType = scfa::RTypeOf<fa::vector<SAttachPoint>>();
+  SCFA_ASSERT(attachPointVectorType != nullptr);
   archive->Read(attachPointVectorType, &mGenericAttachPoints, ownerRef);
   archive->Read(attachPointVectorType, &mClass1AttachPoints, ownerRef);
   archive->Read(attachPointVectorType, &mClass2AttachPoints, ownerRef);
@@ -501,22 +501,22 @@ void CAiTransportImpl::MemberDeserialize(
  * Saves runtime transport state lanes into the write archive.
  */
 void CAiTransportImpl::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const aiTransportType = ResolveIAiTransportType();
-  GPG_ASSERT(aiTransportType != nullptr);
+  const scfa::RRef ownerRef{};
+  scfa::RType* const aiTransportType = ResolveIAiTransportType();
+  SCFA_ASSERT(aiTransportType != nullptr);
   archive->Write(aiTransportType, static_cast<const IAiTransport*>(this), ownerRef);
 
-  WritePointerUnowned(archive, mUnit, gpg::RTypeOf<Unit>(), ownerRef);
+  WritePointerUnowned(archive, mUnit, scfa::RTypeOf<Unit>(), ownerRef);
 
-  gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  GPG_ASSERT(weakUnitType != nullptr);
+  scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>();
+  SCFA_ASSERT(weakUnitType != nullptr);
   archive->Write(weakUnitType, &mTeleportBeacon, ownerRef);
 
   archive->WriteBool(mStagingPlatform != 0u);
@@ -526,28 +526,28 @@ void CAiTransportImpl::MemberSerialize(
   archive->WriteInt(mLaunchAttachIndex);
   archive->WriteInt(mGenericOverflow);
 
-  gpg::RType* const entitySetType = gpg::RTypeOf<EntitySetTemplate<Unit>>();
-  GPG_ASSERT(entitySetType != nullptr);
+  scfa::RType* const entitySetType = scfa::RTypeOf<EntitySetTemplate<Unit>>();
+  SCFA_ASSERT(entitySetType != nullptr);
   archive->Write(entitySetType, &mUnitSet30, ownerRef);
   archive->Write(entitySetType, &mStoredUnits, ownerRef);
   archive->Write(entitySetType, &mUnitSet80, ownerRef);
 
-  gpg::RType* const reservedBoneVectorType = gpg::RTypeOf<fa::vector<SAiReservedTransportBone>>();
-  GPG_ASSERT(reservedBoneVectorType != nullptr);
+  scfa::RType* const reservedBoneVectorType = scfa::RTypeOf<fa::vector<SAiReservedTransportBone>>();
+  SCFA_ASSERT(reservedBoneVectorType != nullptr);
   archive->Write(reservedBoneVectorType, &mReservedBones, ownerRef);
 
-  gpg::RType* const pickupInfoType = gpg::RTypeOf<STransportPickUpInfo>();
-  GPG_ASSERT(pickupInfoType != nullptr);
+  scfa::RType* const pickupInfoType = scfa::RTypeOf<STransportPickUpInfo>();
+  SCFA_ASSERT(pickupInfoType != nullptr);
   archive->Write(pickupInfoType, &mPickupInfo, ownerRef);
 
-  WritePointerUnowned(archive, mWaitingFormation, gpg::RTypeOf<IFormationInstance>(), ownerRef);
+  WritePointerUnowned(archive, mWaitingFormation, scfa::RTypeOf<IFormationInstance>(), ownerRef);
 
-  gpg::RType* const vector3fType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  GPG_ASSERT(vector3fType != nullptr);
+  scfa::RType* const vector3fType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  SCFA_ASSERT(vector3fType != nullptr);
   archive->Write(vector3fType, &mPickupFacing, ownerRef);
 
-  gpg::RType* const attachPointVectorType = gpg::RTypeOf<fa::vector<SAttachPoint>>();
-  GPG_ASSERT(attachPointVectorType != nullptr);
+  scfa::RType* const attachPointVectorType = scfa::RTypeOf<fa::vector<SAttachPoint>>();
+  SCFA_ASSERT(attachPointVectorType != nullptr);
   archive->Write(attachPointVectorType, &mGenericAttachPoints, ownerRef);
   archive->Write(attachPointVectorType, &mClass1AttachPoints, ownerRef);
   archive->Write(attachPointVectorType, &mClass2AttachPoints, ownerRef);
@@ -1314,17 +1314,17 @@ bool CAiTransportImpl::TransportDetachUnit(
   Entity* const expectedParent = static_cast<Entity*>(mUnit);
   Entity* const actualParent = unit->mAttachInfo.GetAttachTargetEntity();
   if (actualParent != expectedParent) {
-    gpg::Logf("Transport attemping to detach unit that is not attached");
+    scfa::Logf("Transport attemping to detach unit that is not attached");
 
     const RUnitBlueprint* const unitBlueprint = unit->GetBlueprint();
     const RUnitBlueprint* const transportBlueprint = mUnit->GetBlueprint();
     const char* const unitName = unitBlueprint ? unitBlueprint->mBlueprintId.c_str() : "<unknown-unit>";
     const char* const transportName =
       transportBlueprint ? transportBlueprint->mBlueprintId.c_str() : "<unknown-transport>";
-    gpg::Logf("Transport = %s, unit = %s", transportName, unitName);
+    scfa::Logf("Transport = %s, unit = %s", transportName, unitName);
 
     if (unit->IsDead()) {
-      gpg::Logf("Attempted to detach a dead unit");
+      scfa::Logf("Attempted to detach a dead unit");
     }
   }
 
@@ -1718,7 +1718,7 @@ bool CAiTransportImpl::TransportIsTeleportBeaconReady() const
 
 namespace moho
 {
-  struct CAiTransportImplConstruct : gpg::SerConstructHelper<CAiTransportImpl>
+  struct CAiTransportImplConstruct : scfa::SerConstructHelper<CAiTransportImpl>
   {};
 } // namespace moho
 
@@ -1729,7 +1729,7 @@ namespace
 
 namespace moho
 {
-  struct CAiTransportImplSerializer : gpg::SerSaveLoadHelper<CAiTransportImpl>
+  struct CAiTransportImplSerializer : scfa::SerSaveLoadHelper<CAiTransportImpl>
   {};
 } // namespace moho
 
@@ -1740,7 +1740,7 @@ namespace
 
 namespace moho
 {
-  struct STransportPickUpInfoSerializer : gpg::SerSaveLoadHelper<STransportPickUpInfo>
+  struct STransportPickUpInfoSerializer : scfa::SerSaveLoadHelper<STransportPickUpInfo>
   {};
 } // namespace moho
 

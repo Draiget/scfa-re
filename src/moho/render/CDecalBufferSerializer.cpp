@@ -5,20 +5,20 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/render/CDecalBuffer.h"
 #include "moho/render/CDecalHandle.h"
 #include "moho/sim/IdPool.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
-  // Defined in gpg/core/containers/ArchiveSerialization.cpp; builds one reflected
+  // Defined in scfa/core/containers/ArchiveSerialization.cpp; builds one reflected
   // reference for a `moho::Sim*` while preserving derived runtime type.
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -33,7 +33,7 @@ namespace moho
    */
   void WriteDecalHandles(
     const CDecalBuffer* const buf,
-    gpg::WriteArchive* const ar
+    scfa::WriteArchive* const ar
   )
   {
     const auto* const listHead = static_cast<const CDecalHandleListNode*>(&buf->mHandleListHead);
@@ -41,10 +41,10 @@ namespace moho
     for (CDecalHandleListNode* node = buf->mHandleListHead.mNext; node != listHead; node = node->mNext) {
       CDecalHandle* const handle = (node != nullptr) ? CDecalHandle::FromListNode(node) : nullptr;
 
-      ar->WritePointer<moho::CDecalHandle>(handle, gpg::TrackedPointerState::Owned, gpg::RRef{});
+      ar->WritePointer<moho::CDecalHandle>(handle, scfa::TrackedPointerState::Owned, scfa::RRef{});
     }
 
-    ar->WritePointer<moho::CDecalHandle*>(nullptr, gpg::TrackedPointerState::Owned, gpg::RRef{});
+    ar->WritePointer<moho::CDecalHandle*>(nullptr, scfa::TrackedPointerState::Owned, scfa::RRef{});
   }
 
   /**
@@ -52,13 +52,13 @@ namespace moho
    * (+0x08) via reflection with a lazily-resolved `RType`, then the owned decal-handle list.
    */
   void CDecalBuffer::MemberDeserialize(
-    gpg::ReadArchive* const ar
+    scfa::ReadArchive* const ar
   )
   {
-    const gpg::RRef simRef{};
+    const scfa::RRef simRef{};
     (void)ar->ReadPointer(&mSim, &simRef);
 
-    ar->Read(gpg::RTypeOf<moho::IdPool>(), &mPool, gpg::RRef{});
+    ar->Read(scfa::RTypeOf<moho::IdPool>(), &mPool, scfa::RRef{});
 
     ReadDecalHandles(ar);
   }
@@ -68,12 +68,12 @@ namespace moho
    * sub-object (+0x08) via reflection with a lazily-resolved `RType`, then the owned decal-handle list.
    */
   void CDecalBuffer::MemberSerialize(
-    gpg::WriteArchive* const ar
+    scfa::WriteArchive* const ar
   ) const
   {
-    ar->WritePointer<moho::Sim>(mSim, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    ar->WritePointer<moho::Sim>(mSim, scfa::TrackedPointerState::Unowned, scfa::RRef{});
 
-    ar->Write(gpg::RTypeOf<moho::IdPool>(), &mPool, gpg::RRef{});
+    ar->Write(scfa::RTypeOf<moho::IdPool>(), &mPool, scfa::RRef{});
 
     WriteDecalHandles(this, ar);
   }
@@ -81,7 +81,7 @@ namespace moho
 
 namespace moho
 {
-  struct CDecalBufferSerializer : gpg::SerSaveLoadHelper<CDecalBuffer>
+  struct CDecalBufferSerializer : scfa::SerSaveLoadHelper<CDecalBuffer>
   {};
 } // namespace moho
 

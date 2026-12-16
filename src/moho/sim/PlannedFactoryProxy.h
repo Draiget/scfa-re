@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/entity/EntityId.h"
 #include "moho/math/Vector3f.h"
 
@@ -129,7 +129,7 @@ namespace moho
     [[nodiscard]] static bool IsPlannedProxyUnit(const UserUnit* unit) noexcept;
 
     /// Whether any unit in `units` is a planned factory's client-only unit.
-    [[nodiscard]] static bool AnyPlannedProxyUnit(const gpg::fastvector<UserUnit*>& units) noexcept;
+    [[nodiscard]] static bool AnyPlannedProxyUnit(const scfa::fastvector<UserUnit*>& units) noexcept;
 
     /**
      * Called by `ISSUE_Command` after an engineer's build order: registers a planned factory for each builder of the
@@ -137,7 +137,7 @@ namespace moho
      */
     void OnBuildOrderIssued(
       CWldSession& session,
-      const gpg::fastvector<UserUnit*>& builders,
+      const scfa::fastvector<UserUnit*>& builders,
       std::int32_t commandId,
       const REntityBlueprint* bp,
       const Vector3f& pos
@@ -149,7 +149,7 @@ namespace moho
      */
     bool OnProxyCommand(
       CWldSession& session,
-      const gpg::fastvector<UserUnit*>& proxyUnits,
+      const scfa::fastvector<UserUnit*>& proxyUnits,
       const SSTICommandIssueData& data,
       bool clearQueue
     );
@@ -182,7 +182,7 @@ namespace moho
     /// The proxy half of `ISSUE_FactoryCommand`: records the rally order and draws its line.
     void OnProxyFactoryCommand(
       CWldSession& session,
-      const gpg::fastvector<UserUnit*>& proxyUnits,
+      const scfa::fastvector<UserUnit*>& proxyUnits,
       const SSTICommandIssueData& data,
       bool clearQueue
     );

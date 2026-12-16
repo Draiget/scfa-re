@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 
 namespace moho
 {
@@ -15,7 +15,7 @@ namespace moho
     /**
      * Initializes app identity strings used by startup/logging flows.
      */
-    IWinApp(gpg::StrArg shortNameArg, gpg::StrArg longNameArg);
+    IWinApp(scfa::StrArg shortNameArg, scfa::StrArg longNameArg);
 
     /**
      * Releases owned string buffers and resets base app identity state.

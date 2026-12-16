@@ -9,7 +9,7 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitFerryTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -21,19 +21,19 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitFerryTaskRef(
+  [[nodiscard]] scfa::RRef MakeCUnitFerryTaskRef(
     moho::CUnitFerryTask* const object
   )
   {
-    return gpg::RRef{object, gpg::RTypeOf<moho::CUnitFerryTask>()};
+    return scfa::RRef{object, scfa::RTypeOf<moho::CUnitFerryTask>()};
   }
 
   /**
    * Binds lifecycle callback lanes (`new/ctor/delete/destruct`) for one
    * `CUnitFerryTaskTypeInfo` descriptor.
    */
-  gpg::RType* BindCUnitFerryTaskTypeLifecycleCallbacks(
-    gpg::RType* const typeInfo
+  scfa::RType* BindCUnitFerryTaskTypeLifecycleCallbacks(
+    scfa::RType* const typeInfo
   ) noexcept
   {
     typeInfo->newRefFunc_ = &moho::CUnitFerryTaskTypeInfo::NewRef;
@@ -47,9 +47,9 @@ namespace
 namespace moho
 {
   CUnitFerryTaskTypeInfo::CUnitFerryTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitFerryTask), this);
+    scfa::PreRegisterRType(typeid(CUnitFerryTask), this);
   }
 
   CUnitFerryTaskTypeInfo::~CUnitFerryTaskTypeInfo() = default;
@@ -63,29 +63,29 @@ namespace moho
   {
     size_ = sizeof(CUnitFerryTask);
     (void)BindCUnitFerryTaskTypeLifecycleCallbacks(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitFerryTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitFerryTaskTypeInfo::NewRef()
+  scfa::RRef CUnitFerryTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) CUnitFerryTask();
     return MakeCUnitFerryTaskRef(object);
   }
 
-  gpg::RRef CUnitFerryTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitFerryTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<CUnitFerryTask>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<CUnitFerryTask>(objectStorage);
     return MakeCUnitFerryTaskRef(object);
   }
 
@@ -115,8 +115,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitFerryTaskTypeInfo_71ac00,
   moho::register_CUnitFerryTaskTypeInfo
 )

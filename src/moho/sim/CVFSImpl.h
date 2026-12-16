@@ -29,7 +29,7 @@ namespace moho
      * Initializes one mount-point lane from explicit directory/mountpoint text
      * tokens and clears mounted-zip ownership.
      */
-    SVFSMountPoint(gpg::StrArg dir, gpg::StrArg mountpoint);
+    SVFSMountPoint(scfa::StrArg dir, scfa::StrArg mountpoint);
 
     SVFSMountPoint(const SVFSMountPoint& other);
     SVFSMountPoint(SVFSMountPoint&& other) noexcept;
@@ -72,26 +72,26 @@ namespace moho
      * Resolves one mounted path to an on-disk/zip-backed path and writes the
      * first match to `outPath`.
      */
-    fa::string* FindFile(fa::string* outPath, gpg::StrArg sourcePath, SDiskFileInfo* outInfo) override;
+    fa::string* FindFile(fa::string* outPath, scfa::StrArg sourcePath, SDiskFileInfo* outInfo) override;
 
     /**
      * Converts one real path under mounted directories into mounted VFS path
      * form.
      */
-    fa::string* ToMountedPath(fa::string* outPath, gpg::StrArg sourcePath) override;
+    fa::string* ToMountedPath(fa::string* outPath, scfa::StrArg sourcePath) override;
 
     /**
      * Resolves metadata for one mounted path through the file wait-handle set.
      */
-    bool GetFileInfo(gpg::StrArg sourcePath, SDiskFileInfo* outInfo) override;
+    bool GetFileInfo(scfa::StrArg sourcePath, SDiskFileInfo* outInfo) override;
 
     /**
      * Enumerates mounted files that match `queryPath` under `mountPrefix`, traversing zip-backed and directory-backed
      * lanes, then sorts and de-duplicates the output list.
      */
     void EnumerateFiles(
-      gpg::StrArg mountPrefix,
-      gpg::StrArg queryPath,
+      scfa::StrArg mountPrefix,
+      scfa::StrArg queryPath,
       bool allowPrefixWildcard,
       fa::vector<fa::string>* outPaths
     ) override;
@@ -100,7 +100,7 @@ namespace moho
      * Enumerates child mounted directories beneath `mountPrefix`, then sorts
      * and de-duplicates the output list.
      */
-    void EnumerateChildren(gpg::StrArg mountPrefix, fa::vector<fa::string>* outPaths) override;
+    void EnumerateChildren(scfa::StrArg mountPrefix, fa::vector<fa::string>* outPaths) override;
 
   private:
     /**
@@ -120,7 +120,7 @@ namespace moho
      * Added in our engine implementation (map editor): mounts one more directory at `mountpoint`, after the others, as
      * an init file's MountDirectory does at startup. The editor mounts the map folders it makes this way.
      */
-    void MountDirectoryLate(const std::filesystem::path& directory, gpg::StrArg mountpoint);
+    void MountDirectoryLate(const std::filesystem::path& directory, scfa::StrArg mountpoint);
 
     /**
      * Added in our engine implementation (scfa-lua.nx2, moho/misc/ScfaLuaOverrides.cpp): one

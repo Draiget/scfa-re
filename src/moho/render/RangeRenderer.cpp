@@ -15,17 +15,17 @@
 #include <string_view>
 #include <vector>
 
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/Head.hpp"
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/Head.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/entity/EntityCategoryLookupResolver.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -48,7 +48,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/UserArmy.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
 
@@ -86,7 +86,7 @@ namespace
    * Resolves one `"range"` D3D effect from device resources and returns
    * its base GAL effect handle.
    */
-  [[nodiscard, maybe_unused]] std::shared_ptr<gpg::gal::Effect> AcquireRangeRingBaseEffect()
+  [[nodiscard, maybe_unused]] std::shared_ptr<scfa::gal::Effect> AcquireRangeRingBaseEffect()
   {
     moho::ID3DDeviceResources* const resources = moho::D3D_GetDevice()->GetResources();
     moho::CD3DEffect* const effect = resources->FindEffect("range");
@@ -155,7 +155,7 @@ namespace
     std::uint32_t* const outPreviousVertexCount
   ) noexcept
   {
-    gpg::gal::VertexBuffer* const vertexBuffer = rangeRenderer.mDynamicVertexBuffer.get();
+    scfa::gal::VertexBuffer* const vertexBuffer = rangeRenderer.mDynamicVertexBuffer.get();
     if (outVertexWriteBase == nullptr || vertexBuffer == nullptr) {
       return false;
     }
@@ -168,7 +168,7 @@ namespace
       void* const writeBase = vertexBuffer->Lock(
         used * kDynamicVertexStrideBytes,
         requestedVertexCount * kDynamicVertexStrideBytes,
-        gpg::gal::MohoD3DLockFlags::NoOverwrite
+        scfa::gal::MohoD3DLockFlags::NoOverwrite
       );
       *outVertexWriteBase = writeBase;
       if (writeBase != nullptr) {
@@ -191,7 +191,7 @@ namespace
     }
 
     void* const writeBase =
-      vertexBuffer->Lock(0u, requestedVertexCount * kDynamicVertexStrideBytes, gpg::gal::MohoD3DLockFlags::Discard);
+      vertexBuffer->Lock(0u, requestedVertexCount * kDynamicVertexStrideBytes, scfa::gal::MohoD3DLockFlags::Discard);
     *outVertexWriteBase = writeBase;
     return writeBase != nullptr;
   }
@@ -241,12 +241,12 @@ namespace
     const int dynamicStreamStartVertex
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
-    std::shared_ptr<gpg::gal::Effect> effect = AcquireRangeRingBaseEffect();
-    std::shared_ptr<gpg::gal::EffectTechnique> castTechnique = effect->GetTechnique("Cast");
-    std::shared_ptr<gpg::gal::EffectVariable> viewMatrixVar = effect->GetVariable("viewMatrix");
-    std::shared_ptr<gpg::gal::EffectVariable> projMatrixVar = effect->GetVariable("projMatrix");
+    std::shared_ptr<scfa::gal::Effect> effect = AcquireRangeRingBaseEffect();
+    std::shared_ptr<scfa::gal::EffectTechnique> castTechnique = effect->GetTechnique("Cast");
+    std::shared_ptr<scfa::gal::EffectVariable> viewMatrixVar = effect->GetVariable("viewMatrix");
+    std::shared_ptr<scfa::gal::EffectVariable> projMatrixVar = effect->GetVariable("projMatrix");
 
     // `range.fx` declares both `viewMatrix` and `projMatrix` as its own globals,
     // so both have to be pushed - the device's matrices are a different effect's
@@ -274,8 +274,8 @@ namespace
     const int passCount = castTechnique->BeginTechnique();
     for (int pass = 0; pass < passCount; ++pass) {
       castTechnique->BeginPass(pass);
-      gpg::gal::DrawIndexedContext drawContext(
-        gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST,
+      scfa::gal::DrawIndexedContext drawContext(
+        scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST,
         static_cast<std::uint32_t>(rangeRenderer.mVertexCount),
         static_cast<std::uint32_t>(rangeRenderer.mIndexCount),
         0,
@@ -331,7 +331,7 @@ namespace
   {
     // The frustum's corners: NDC x, y in {-1, 1}, z in {0, 1} (Direct3D depth), through the
     // inverse view-projection (row vectors, as the engine's matrices are).
-    const gpg::gal::Matrix& m = camera.inverseViewProjection;
+    const scfa::gal::Matrix& m = camera.inverseViewProjection;
     moho::math::Vector3f corners[8];
     for (std::uint32_t i = 0u; i < 8u; ++i) {
       const float x = (i & 1u) != 0u ? 1.0f : -1.0f;
@@ -839,15 +839,15 @@ namespace
       return;
     }
 
-    gpg::Rect2i playableRect{};
+    scfa::Rect2i playableRect{};
     (void)terrainRes->GetPlayableMapRect(playableRect);
     const std::int32_t widthSpan = playableRect.x1 - playableRect.x0;
     const std::int32_t heightSpan = playableRect.z1 - playableRect.z0;
     const float playableMapSpan = static_cast<float>(widthSpan < heightSpan ? heightSpan : widthSpan);
 
-    auto* const device = gpg::gal::Device::GetInstance();
-    gpg::gal::DeviceContext* const deviceContext = device->GetDeviceContext();
-    const gpg::gal::Head& head = deviceContext->GetHead(headIndex);
+    auto* const device = scfa::gal::Device::GetInstance();
+    scfa::gal::DeviceContext* const deviceContext = device->GetDeviceContext();
+    const scfa::gal::Head& head = deviceContext->GetHead(headIndex);
 
     const moho::GeomCamera3& cameraView = camera.CameraGetView();
     const float zoomScale = camera.CameraGetTargetZoom() / camera.GetMaxZoom();
@@ -1759,7 +1759,7 @@ namespace moho
   {
     ResetRenderResources();
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     if (!device) {
       return;
     }
@@ -1769,14 +1769,14 @@ namespace moho
     mVertexCount = kRangeVertexCount;
     mIndexCount = kRangeIndexCount;
 
-    gpg::gal::VertexBufferContext primaryVertexBufferContext{};
+    scfa::gal::VertexBufferContext primaryVertexBufferContext{};
     primaryVertexBufferContext.vertexCount_ = mVertexCount;
     primaryVertexBufferContext.stride_ = kPrimaryVertexStrideBytes;
     primaryVertexBufferContext.type_ = 2u;
     primaryVertexBufferContext.usage_ = 1u;
     mGeometry.mVertexBuffer = device->CreateVertexBuffer(&primaryVertexBufferContext);
 
-    gpg::gal::VertexBufferContext dynamicVertexBufferContext{};
+    scfa::gal::VertexBufferContext dynamicVertexBufferContext{};
     dynamicVertexBufferContext.vertexCount_ = kDynamicVertexCapacity;
     dynamicVertexBufferContext.stride_ = kDynamicVertexStrideBytes;
     dynamicVertexBufferContext.type_ = 3u;
@@ -1784,7 +1784,7 @@ namespace moho
     mDynamicVertexBuffer = device->CreateVertexBuffer(&dynamicVertexBufferContext);
     mDynamicRingVertexCount = 0u;
 
-    gpg::gal::IndexBufferContext indexBufferContext{};
+    scfa::gal::IndexBufferContext indexBufferContext{};
     indexBufferContext.format_ = 1u;
     indexBufferContext.size_ = mIndexCount;
     indexBufferContext.type_ = 1u;
@@ -1792,7 +1792,7 @@ namespace moho
 
     if (mGeometry.mVertexBuffer) {
       float* const vertexData =
-        static_cast<float*>(mGeometry.mVertexBuffer->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0)));
+        static_cast<float*>(mGeometry.mVertexBuffer->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0)));
 
       if (vertexData) {
         for (std::uint32_t i = 0u; i < kRangeRingSegmentCount; ++i) {
@@ -1819,7 +1819,7 @@ namespace moho
     }
 
     if (mGeometry.mIndexBuffer) {
-      std::int16_t* const indexData = mGeometry.mIndexBuffer->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+      std::int16_t* const indexData = mGeometry.mIndexBuffer->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
 
       if (indexData) {
         std::uint32_t writeIndex = 0u;
@@ -1928,7 +1928,7 @@ namespace moho
     if (!mVisibleProfiles.empty()) {
       if (const auto* const frustumList = camera->GetArmyUnitsInFrustum(); frustumList != nullptr) {
         // A copy for the length of the pass.
-        const gpg::core::FastVectorN<WeakPtr<UserEntity>, 40> candidatePool(*frustumList);
+        const scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> candidatePool(*frustumList);
 
         for (SRangeRenderProfile& profile : mVisibleProfiles) {
           SelectedRings* selected = nullptr;
@@ -1957,7 +1957,7 @@ namespace moho
           );
           if (selected != nullptr && scratchPayload.empty()) {
             // Nothing left to draw over the kept selection shape: clear it here.
-            gpg::gal::Device::GetInstance()->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
+            scfa::gal::Device::GetInstance()->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
             continue;
           }
           RenderRingBatch(
@@ -2050,7 +2050,7 @@ namespace moho
     profile.mCategoryFilter.mReserved04 = 0u;
     profile.mCategoryFilter.mBits.mFirstWordIndex = categoryFilter->mBits.mFirstWordIndex;
     profile.mCategoryFilter.mBits.mReservedMetaWord = 0u;
-    (void)gpg::FastVectorN2RebindAndCopy(&profile.mCategoryFilter.mBits.mWords, &categoryFilter->mBits.mWords);
+    (void)scfa::FastVectorN2RebindAndCopy(&profile.mCategoryFilter.mBits.mWords, &categoryFilter->mBits.mWords);
     profile.mBuildRingColor = DecodePackedRgbaColor(buildColorPacked);
     profile.mSelectedRingColor = DecodePackedRgbaColor(selectedColorPacked);
     profile.mHighlightedRingColor = DecodePackedRgbaColor(highlightedColorPacked);
@@ -2065,7 +2065,7 @@ namespace moho
    * the profile's extractor name, walks the pre-collected candidate selection-weak-ref pool.
    */
   void func_ExtractRanges(
-    const gpg::fastvector<WeakPtr<UserEntity>>& candidatePool,
+    const scfa::fastvector<WeakPtr<UserEntity>>& candidatePool,
     const float interpolationAlpha,
     const SRangeRenderProfile& profile,
     SRangeExtractionPayloadVector& outRingPayloadVector,

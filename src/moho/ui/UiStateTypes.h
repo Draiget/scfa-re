@@ -6,8 +6,8 @@
 
 // Added in our engine implementation (dedicated-server plan WPL.4, WPL.5): the user
 // interface's state and event enumerations the simulation's reflection names
-// (gpg::RRef::CurrentUIState and the EMauiEventType reflection in
-// gpg/core/reflection/Reflection.cpp), moved unchanged out of moho/ui/UiRuntimeTypes.h so
+// (scfa::RRef::CurrentUIState and the EMauiEventType reflection in
+// scfa/core/reflection/Reflection.cpp), moved unchanged out of moho/ui/UiRuntimeTypes.h so
 // that file can name them without the user interface's headers.
 
 namespace moho

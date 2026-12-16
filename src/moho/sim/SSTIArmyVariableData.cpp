@@ -10,10 +10,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -37,7 +37,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SSTIArmyVariableData::sType = nullptr;
+  scfa::RType* SSTIArmyVariableData::sType = nullptr;
 
   /**
    * Seeds default runtime values for army variable state and constructs the
@@ -109,29 +109,29 @@ namespace moho
   SSTIArmyVariableData::~SSTIArmyVariableData() = default;
 
   void SSTIArmyVariableData::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Read(gpg::RTypeOf<decltype(mEconomyTotals)>(), &mEconomyTotals, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mEconomyTotals)>(), &mEconomyTotals, ownerRef);
 
     bool boolValue = false;
     archive->ReadBool(&boolValue);
     mIsResourceSharingEnabled = boolValue ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<decltype(mNeutrals)>(), &mNeutrals, ownerRef);
-    archive->Read(gpg::RTypeOf<decltype(mAllies)>(), &mAllies, ownerRef);
-    archive->Read(gpg::RTypeOf<decltype(mEnemies)>(), &mEnemies, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mNeutrals)>(), &mNeutrals, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mAllies)>(), &mAllies, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mEnemies)>(), &mEnemies, ownerRef);
 
     archive->ReadBool(&boolValue);
     mIsAlly = boolValue ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<decltype(mValidCommandSources)>(), &mValidCommandSources, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mValidCommandSources)>(), &mValidCommandSources, ownerRef);
 
     archive->ReadUInt(&mPlayerColorBgra);
     archive->ReadUInt(&mArmyColorBgra);
@@ -144,38 +144,38 @@ namespace moho
     archive->ReadBool(&boolValue);
     mShowScore = boolValue ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<decltype(mCategoryFilterSet)>(), &mCategoryFilterSet, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mCategoryFilterSet)>(), &mCategoryFilterSet, ownerRef);
 
     archive->ReadBool(&boolValue);
     mIsOutOfGame = boolValue ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<decltype(mArmyStart)>(), &mArmyStart, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mArmyStart)>(), &mArmyStart, ownerRef);
     archive->ReadInt(&mNoRushTimer);
     archive->ReadFloat(&mNoRushRadius);
-    archive->Read(gpg::RTypeOf<decltype(mNoRushOffset)>(), &mNoRushOffset, ownerRef);
+    archive->Read(scfa::RTypeOf<decltype(mNoRushOffset)>(), &mNoRushOffset, ownerRef);
     archive->ReadFloat(&mHandicapValue);
     archive->ReadFloat(&mHandicapExtra);
   }
 
   void SSTIArmyVariableData::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Write(gpg::RTypeOf<decltype(mEconomyTotals)>(), &mEconomyTotals, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mEconomyTotals)>(), &mEconomyTotals, ownerRef);
     archive->WriteBool(mIsResourceSharingEnabled != 0u);
 
-    archive->Write(gpg::RTypeOf<decltype(mNeutrals)>(), &mNeutrals, ownerRef);
-    archive->Write(gpg::RTypeOf<decltype(mAllies)>(), &mAllies, ownerRef);
-    archive->Write(gpg::RTypeOf<decltype(mEnemies)>(), &mEnemies, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mNeutrals)>(), &mNeutrals, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mAllies)>(), &mAllies, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mEnemies)>(), &mEnemies, ownerRef);
 
     archive->WriteBool(mIsAlly != 0u);
-    archive->Write(gpg::RTypeOf<decltype(mValidCommandSources)>(), &mValidCommandSources, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mValidCommandSources)>(), &mValidCommandSources, ownerRef);
 
     archive->WriteUInt(mPlayerColorBgra);
     archive->WriteUInt(mArmyColorBgra);
@@ -184,21 +184,21 @@ namespace moho
     archive->WriteBool(mUseWholeMap != 0u);
     archive->WriteBool(mShowScore != 0u);
 
-    archive->Write(gpg::RTypeOf<decltype(mCategoryFilterSet)>(), &mCategoryFilterSet, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mCategoryFilterSet)>(), &mCategoryFilterSet, ownerRef);
 
     archive->WriteBool(mIsOutOfGame != 0u);
-    archive->Write(gpg::RTypeOf<decltype(mArmyStart)>(), &mArmyStart, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mArmyStart)>(), &mArmyStart, ownerRef);
     archive->WriteInt(mNoRushTimer);
     archive->WriteFloat(mNoRushRadius);
-    archive->Write(gpg::RTypeOf<decltype(mNoRushOffset)>(), &mNoRushOffset, ownerRef);
+    archive->Write(scfa::RTypeOf<decltype(mNoRushOffset)>(), &mNoRushOffset, ownerRef);
     archive->WriteFloat(mHandicapValue);
     archive->WriteFloat(mHandicapExtra);
   }
 
   SSTIArmyVariableDataTypeInfo::SSTIArmyVariableDataTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SSTIArmyVariableData), this);
+    scfa::PreRegisterRType(typeid(SSTIArmyVariableData), this);
   }
 
   SSTIArmyVariableDataTypeInfo::~SSTIArmyVariableDataTypeInfo() = default;
@@ -211,7 +211,7 @@ namespace moho
   void SSTIArmyVariableDataTypeInfo::Init()
   {
     size_ = sizeof(SSTIArmyVariableData);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -246,15 +246,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SSTIArmyVariableDataTypeInfo_275369,
   moho::register_SSTIArmyVariableDataTypeInfo
 )
 
 namespace moho
 {
-  struct SSTIArmyVariableDataSerializer : gpg::SerSaveLoadHelper<SSTIArmyVariableData>
+  struct SSTIArmyVariableDataSerializer : scfa::SerSaveLoadHelper<SSTIArmyVariableData>
   {};
 } // namespace moho
 

@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "gpg/gal/backends/common/TextureQuality.h"
+#include "scfa/gal/backends/common/TextureQuality.h"
 
 namespace
 {
@@ -40,10 +40,10 @@ namespace
     Put(data, 84U, 0x31545844U);
     const std::uint32_t chained = std::min(skip, 9U);
     const auto effective = [&](const std::size_t bytes = 148U) {
-      return gpg::gal::imaging::TextureQualityMipLevels(data, bytes, skip);
+      return scfa::gal::imaging::TextureQualityMipLevels(data, bytes, skip);
     };
 
-    EXPECT_EQ(gpg::gal::imaging::TextureQualityMipLevels(nullptr, 0U, skip), 0U) << "null input";
+    EXPECT_EQ(scfa::gal::imaging::TextureQualityMipLevels(nullptr, 0U, skip), 0U) << "null input";
     for (std::size_t bytes = 0U; bytes < 128U; ++bytes) {
       EXPECT_EQ(effective(bytes), 0U) << "short legacy header";
     }

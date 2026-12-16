@@ -22,7 +22,7 @@ namespace scfa::remote::client
   }
 
   void CLoopbackCommandIntake::VerifyChecksum(
-    const gpg::MD5Digest&,
+    const scfa::MD5Digest&,
     moho::CSeqNo
   )
   {
@@ -96,8 +96,8 @@ namespace scfa::remote::client
 
   void CLoopbackCommandIntake::ProcessInfoPair(
     const moho::EntId entityId,
-    const gpg::StrArg key,
-    const gpg::StrArg value
+    const scfa::StrArg key,
+    const scfa::StrArg value
   )
   {
     Took(mServer.ProcessInfoPair(entityId, key, value));
@@ -155,7 +155,7 @@ namespace scfa::remote::client
 
   void CLoopbackCommandIntake::SetCommandCells(
     const moho::CmdId id,
-    const gpg::core::FastVector<moho::SOCellPos>& cells,
+    const scfa::core::FastVector<moho::SOCellPos>& cells,
     const moho::math::Vector3<float>& target
   )
   {

@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/math/Quaternion.h"
 
@@ -45,7 +45,7 @@ namespace moho
       MeshInstance* meshInstance,
       const moho::math::Quaternionf& orientation,
       std::uint32_t color,
-      const gpg::Rect2f& outputRect,
+      const scfa::Rect2f& outputRect,
       const std::shared_ptr<ID3DTextureSheet>& outputSheet
     );
 
@@ -62,7 +62,7 @@ namespace moho
     MeshInstance* meshInstance;                      // +0x2D8
     moho::math::Quaternionf orientation;             // +0x2DC
     std::uint32_t color;                             // +0x2EC
-    gpg::Rect2f outputRect;                          // +0x2F0
+    scfa::Rect2f outputRect;                         // +0x2F0
     std::shared_ptr<ID3DTextureSheet> outputSheet;   // +0x300
   };
 

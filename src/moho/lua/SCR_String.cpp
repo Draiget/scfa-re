@@ -4,9 +4,9 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/lua/CScrLuaInitForm.h"
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -36,10 +36,10 @@ LuaPlus::LuaObject* moho::SCR_FromString(
   LuaPlus::LuaState* const state
 )
 {
-  gpg::MemBufferStream stream{0x100u};
+  scfa::MemBufferStream stream{0x100u};
   stream.Write(source.c_str(), source.size());
 
-  gpg::BinaryReader reader{&stream};
+  scfa::BinaryReader reader{&stream};
   outObject->SCR_FromByteStream(*outObject, state, &reader);
   return outObject;
 }
@@ -69,7 +69,7 @@ int moho::cfunc_STR_xtoiL(
     LuaPlus::LuaStackObject::TypeError(&sourceArgument, "string");
   }
 
-  lua_pushnumber(state->m_state, static_cast<float>(gpg::STR_Xtoi(sourceText)));
+  lua_pushnumber(state->m_state, static_cast<float>(scfa::STR_Xtoi(sourceText)));
   (void)lua_gettop(state->m_state);
   return 1;
 }
@@ -119,7 +119,7 @@ int moho::cfunc_STR_itoxL(
   }
 
   const double numericValue = lua_tonumber(state->m_state, 1);
-  const fa::string hexText = gpg::STR_Printf("%X", static_cast<int>(numericValue));
+  const fa::string hexText = scfa::STR_Printf("%X", static_cast<int>(numericValue));
   lua_pushstring(state->m_state, hexText.c_str());
   return 1;
 }
@@ -168,7 +168,7 @@ int moho::cfunc_STR_Utf8LenL(
     LuaPlus::LuaStackObject::TypeError(&sourceArgument, "string");
   }
 
-  lua_pushnumber(state->m_state, static_cast<float>(gpg::STR_Utf8Len(sourceText)));
+  lua_pushnumber(state->m_state, static_cast<float>(scfa::STR_Utf8Len(sourceText)));
   (void)lua_gettop(state->m_state);
   return 1;
 }
@@ -221,7 +221,7 @@ int moho::cfunc_STR_Utf8SubStringL(
   const LuaPlus::LuaStackObject sourceArgument(state, 1);
   const char* const sourceText = sourceArgument.GetString();
 
-  const fa::string substring = gpg::STR_Utf8SubString(sourceText, start - 1, count);
+  const fa::string substring = scfa::STR_Utf8SubString(sourceText, start - 1, count);
   lua_pushstring(state->m_state, substring.c_str());
   return 1;
 }
@@ -282,7 +282,7 @@ int moho::cfunc_STR_GetTokensL(
   }
 
   fa::vector<fa::string> tokens{};
-  gpg::STR_GetTokens(sourceText, delimiterText, tokens);
+  scfa::STR_GetTokens(sourceText, delimiterText, tokens);
 
   LuaPlus::LuaObject tokenTable;
   tokenTable.AssignNewTable(state, static_cast<int>(tokens.size()), 0);
@@ -323,7 +323,7 @@ fa::string moho::GetEngineVersion()
   // The build the engine reports is the FAF game version the FAF client stamps
   // into the exe (0xEFB / 3835 in the target binary). This engine carries the
   // engine patches up to `kFafGameVersionLatest`, so it reports that.
-  return gpg::STR_Printf("%1.1f.%i", 1.5, kFafGameVersionLatest);
+  return scfa::STR_Printf("%1.1f.%i", 1.5, kFafGameVersionLatest);
 }
 
 /**

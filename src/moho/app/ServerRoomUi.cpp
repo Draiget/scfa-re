@@ -15,8 +15,8 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/WinApp.h"
 #include "moho/console/CConCommand.h"
@@ -27,7 +27,7 @@
 #include "moho/ui/IUIManager.h"
 #include "moho/ui/UiStateTypes.h"
 #include "netlink/EngineLinks.h"
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/MatchLobby.h"
@@ -121,7 +121,7 @@ namespace
       return;
     }
     if (sForLauncher.size() >= kMaxForLauncher) {
-      gpg::Warnf("SERVER LOBBY: the launcher's link isn't up; %s dropped", command);
+      scfa::Warnf("SERVER LOBBY: the launcher's link isn't up; %s dropped", command);
       return;
     }
     SLauncherMessage message{command, {}};
@@ -208,10 +208,10 @@ namespace
       }
       if (mTestGameAt == std::chrono::steady_clock::time_point{}) {
         mTestGameAt = now;
-        gpg::Logf("SERVER LOBBY TEST: the game's session runs; leaving after %.0f s", leaveAfter);
+        scfa::Logf("SERVER LOBBY TEST: the game's session runs; leaving after %.0f s", leaveAfter);
       } else if (seconds(mTestGameAt) >= leaveAfter) {
         mTestQuit = true;
-        gpg::Logf("SERVER LOBBY TEST: leaving the game (ExitApplication)");
+        scfa::Logf("SERVER LOBBY TEST: leaving the game (ExitApplication)");
         (void)moho::SCR_LuaDoString("ExitApplication()", state);
       }
       return;
@@ -248,7 +248,7 @@ namespace
       try {
         Apply(signal);
       } catch (const std::exception& error) {
-        gpg::Warnf("SERVER LOBBY: signal %d failed: %s", static_cast<int>(signal.kind), error.what());
+        scfa::Warnf("SERVER LOBBY: signal %d failed: %s", static_cast<int>(signal.kind), error.what());
       }
     }
     // The server's launch: its first game message is the configuration it launched (with or without a lobby before).
@@ -258,7 +258,7 @@ namespace
         if (!message.empty() && message[0] == static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::LaunchInfo)) {
           Launch(message);
         } else {
-          gpg::Warnf(
+          scfa::Warnf(
             "SERVER LOBBY: a game message (%d) before the launch; dropped",
             message.empty() ? -1 : static_cast<int>(message[0])
           );
@@ -271,7 +271,7 @@ namespace
     TestLobby();
     if (mLobby == nullptr && !mLostSaid && !mLaunched && !scfa::remote::ServerSessionUp()) {
       mLostSaid = true;
-      gpg::Logf("SERVER LOBBY: the channel to the server is gone before the lobby started.");
+      scfa::Logf("SERVER LOBBY: the channel to the server is gone before the lobby started.");
       if (!sInGameLauncherOwns) {
         moho::WIN_OkBox("Ack!", "The connection to the game server was lost.");
       }
@@ -296,7 +296,7 @@ namespace
       // Plan WPR.50: a role while this game has a lobby: the logical host changed (the old one left or went quiet),
       // and a lobby can't change its host. The lobby script's `GameLaunched` closes the screen and destroys the
       // lobby (its connector with it) without leaving the game, as a launch does; the new lobby is made below.
-      gpg::Logf("SERVER LOBBY: the lobby starts again with a new host.");
+      scfa::Logf("SERVER LOBBY: the lobby starts again with a new host.");
       moho::LOBBY_ServerSessionLaunched();
       delete mLobby;
       mLobby = nullptr;
@@ -317,7 +317,7 @@ namespace
       state->GetGlobals().SetNil("ServerLobbyControl");
     }
     constexpr const char* kOnlineProviderModule = "/lua/multiplayer/onlineprovider.lua";
-    const LuaPlus::LuaObject provider = moho::SCR_Import(state, gpg::StrArg(kOnlineProviderModule));
+    const LuaPlus::LuaObject provider = moho::SCR_Import(state, scfa::StrArg(kOnlineProviderModule));
     if (!provider.IsTable()) {
       throw std::runtime_error(std::string("Failed to load \"") + kOnlineProviderModule + "\".");
     }
@@ -333,7 +333,7 @@ namespace
       nullptr,
       1
     ));
-    gpg::Logf("SERVER LOBBY: lobby made for \"%s\" (uid %s).", signal.name.c_str(), uidText.c_str());
+    scfa::Logf("SERVER LOBBY: lobby made for \"%s\" (uid %s).", signal.name.c_str(), uidText.c_str());
     if (!std::exchange(mLobbyToldLauncher, true)) {
       TellLauncher("GameState", {"Lobby"});
     }
@@ -350,15 +350,15 @@ namespace
       moho::CMessage bytes(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       (void)bytes.Append(reinterpret_cast<const char*>(message.data() + 1), message.size() - 1u);
       moho::CMessageStream stream(&bytes, moho::CMessageStream::Access::kReadOnly);
-      const gpg::BinaryReader reader{&stream};
+      const scfa::BinaryReader reader{&stream};
       LuaPlus::LuaObject codec = state->GetGlobals();
       codec.SCR_FromByteStream(config, state, &reader);
     } catch (const std::exception& error) {
-      gpg::Warnf("SERVER LOBBY: the server's launch doesn't read: %s", error.what());
+      scfa::Warnf("SERVER LOBBY: the server's launch doesn't read: %s", error.what());
       return;
     }
     if (!config.IsTable()) {
-      gpg::Warnf("SERVER LOBBY: the server's launch isn't a table");
+      scfa::Warnf("SERVER LOBBY: the server's launch isn't a table");
       return;
     }
     // This player's name, from their slot in the launch; the server's own observer entry (uid 0) is left out.
@@ -387,7 +387,7 @@ namespace
       const LuaPlus::LuaObject scenarioObject = options.IsTable() ? options["ScenarioFile"] : LuaPlus::LuaObject{};
       const std::string scenario = scenarioObject.IsString() ? scenarioObject.GetString() : "";
       const std::string text = "The game can't start here: " + moho::LaunchFailureText(build.failure, scenario, true);
-      gpg::Warnf("SERVER LOBBY: %s", text.c_str());
+      scfa::Warnf("SERVER LOBBY: %s", text.c_str());
       if (mLobby != nullptr) {
         if (LuaPlus::LuaObject chat = (*mLobby)["AddChatText"]; chat.IsFunction()) {
           LuaPlus::LuaFunction<void> addChatText(chat);
@@ -402,7 +402,7 @@ namespace
     launch.uid = uid;
     launch.source = build.localSourceId;
     scfa::remote::client::SetServerLaunch(launch);
-    gpg::Logf(
+    scfa::Logf(
       "SERVER LOBBY: launched by the server: map %s, client %d, source %u",
       build.mapName.c_str(),
       static_cast<int>(build.localClientIndex),
@@ -436,7 +436,7 @@ namespace
     case ERoomSignal::Host: {
       CreateLobby(signal);
       mHostUid = scfa::remote::ServerSessionUid();
-      gpg::Logf("SERVER LOBBY: hosting, map \"%s\".", signal.text.c_str());
+      scfa::Logf("SERVER LOBBY: hosting, map \"%s\".", signal.text.c_str());
       // As `CLauncherLink::HostGame`: `HostGame(gameName, scenarioFile)`.
       LuaPlus::LuaFunction<void> hostGame(LobbyMethod("HostGame"));
       hostGame("ServerGame", signal.text.c_str());
@@ -447,7 +447,7 @@ namespace
       mHostUid = signal.uid;
       const std::string address = AddressText(signal.uid);
       const std::string uidText = std::to_string(signal.uid);
-      gpg::Logf("SERVER LOBBY: joining \"%s\" (uid %d) at %s.", signal.text.c_str(), signal.uid, address.c_str());
+      scfa::Logf("SERVER LOBBY: joining \"%s\" (uid %d) at %s.", signal.text.c_str(), signal.uid, address.c_str());
       // As `CLauncherLink::JoinGame`:
       // `JoinGame(hostAddress, false, hostName, hostUid)`.
       LuaPlus::LuaFunction<void> joinGame(LobbyMethod("JoinGame"));
@@ -457,7 +457,7 @@ namespace
     case ERoomSignal::ConnectToPeer: {
       const std::string address = AddressText(signal.uid);
       const std::string uidText = std::to_string(signal.uid);
-      gpg::Logf("SERVER LOBBY: peer \"%s\" (uid %d) at %s.", signal.name.c_str(), signal.uid, address.c_str());
+      scfa::Logf("SERVER LOBBY: peer \"%s\" (uid %d) at %s.", signal.name.c_str(), signal.uid, address.c_str());
       // As `CLauncherLink::ConnectToPeer`.
       LuaPlus::LuaFunction<void> connectToPeer(LobbyMethod("ConnectToPeer"));
       connectToPeer(address.c_str(), signal.name.c_str(), uidText.c_str());
@@ -468,7 +468,7 @@ namespace
       const std::string text = signal.kind == ERoomSignal::Launching
         ? std::string("The game server is starting the match.")
         : "The game server won't start this: " + signal.text + ".";
-      gpg::Logf("SERVER LOBBY: %s", text.c_str());
+      scfa::Logf("SERVER LOBBY: %s", text.c_str());
       // Plan WP2.14: after a refused launch the host's lobby must be put back first (FAF's TryLaunch flattened its game
       // info); our lobby hook's `ServerLaunchRefused` does that and says why. Without the hook: FAF's lobby.lua
       // `AddChatText(text)`; autolobby.lua has neither, which the log line covers.
@@ -484,7 +484,7 @@ namespace
       return;
     }
     case ERoomSignal::DisconnectFromPeer: {
-      gpg::Logf("SERVER LOBBY: uid %d left.", signal.uid);
+      scfa::Logf("SERVER LOBBY: uid %d left.", signal.uid);
       if (signal.uid == mHostUid) {
         // The host's connection ends: `CMatchLobby` tells the Lua the host left, as it does when the host's link drops.
         scfa::remote::EndServerLobbyPeer(signal.uid);
@@ -521,7 +521,7 @@ bool moho::SERVERROOM_Start()
     )
   ) {
     (void)new CServerRoomTask();
-    gpg::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
+    scfa::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
     return true;
   }
   try {
@@ -532,10 +532,10 @@ bool moho::SERVERROOM_Start()
       createUiFn();
     }
   } catch (const std::exception& error) {
-    gpg::Warnf("SERVER LOBBY: no waiting screen: %s", error.what());
+    scfa::Warnf("SERVER LOBBY: no waiting screen: %s", error.what());
   }
   (void)new CServerRoomTask(); // runs every frame until the session ends (SERVERROOM_End), as CLauncherLink's
-  gpg::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
+  scfa::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
   return true;
 }
 
@@ -563,7 +563,7 @@ void moho::SERVERROOM_End()
     state->GetGlobals().SetNil("ServerLobbyControl");
   }
   scfa::remote::EndServerSession();
-  gpg::Logf("SERVER LOBBY: the server session is over.");
+  scfa::Logf("SERVER LOBBY: the server session is over.");
 }
 
 namespace
@@ -572,7 +572,7 @@ namespace
   bool StartServerLobbyTask()
   {
     (void)new CServerRoomTask();
-    gpg::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
+    scfa::Logf("SERVER LOBBY: waiting for the server's lobby signals.");
     return true;
   }
 
@@ -590,18 +590,18 @@ namespace
       throw std::runtime_error("Wrong arguments to JoinServer, expected address (string), token (string), uid (int)");
     }
     if (!net_ServerGames) {
-      gpg::Logf("GPGNET: JoinServer refused: games on our servers are turned off (net_ServerGames 0).");
+      scfa::Logf("GPGNET: JoinServer refused: games on our servers are turned off (net_ServerGames 0).");
       TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "games on game servers are turned off"});
       return;
     }
     if (scfa::remote::ServerSessionStarted()) {
-      gpg::Logf("GPGNET: JoinServer ignored: this game is on a game server already.");
+      scfa::Logf("GPGNET: JoinServer ignored: this game is on a game server already.");
       TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "this game is on a game server already"});
       return;
     }
     if (gpgnet.HasLobby()) {
       // The lobby `CreateLobby` made owns its port and screen; a launcher sends JoinServer in CreateLobby's place.
-      gpg::Logf("GPGNET: JoinServer refused: CreateLobby has made a lobby already.");
+      scfa::Logf("GPGNET: JoinServer refused: CreateLobby has made a lobby already.");
       TellLauncher(scfa::remote::kServerSessionCommand, {"refused", "CreateLobby has made a lobby already"});
       return;
     }
@@ -611,13 +611,13 @@ namespace
         scfa::remote::MakeServerConnectRequest(args[0].mStr.view(), args[1].mStr.view(), args[2].mNum, request);
       !made
     ) {
-      gpg::Logf("GPGNET: JoinServer refused: %s", made.error().c_str());
+      scfa::Logf("GPGNET: JoinServer refused: %s", made.error().c_str());
       TellLauncher(scfa::remote::kServerSessionCommand, {"refused", made.error().c_str()});
       moho::WIN_OkBox("Ack!", made.error().c_str());
       return;
     }
     // The token stays out of the log, as on the command-line path.
-    gpg::Logf(
+    scfa::Logf(
       "GPGNET: the launcher puts this game on the game server at %s as player %d.",
       request.endpoint.c_str(),
       request.uid
@@ -646,7 +646,7 @@ bool moho::SERVERROOM_HandleLauncherCommand(
     return true;
   }
   if (scfa::remote::ServerSessionStarted() && scfa::remote::IsPeerLinkCommand(command)) {
-    gpg::Logf("GPGNET: %s ignored: this game plays on a game server.", name.c_str());
+    scfa::Logf("GPGNET: %s ignored: this game plays on a game server.", name.c_str());
     return true;
   }
   return false;

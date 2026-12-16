@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CDiscoveryServiceTypeInfo final : public gpg::RType
+  class CDiscoveryServiceTypeInfo final : public scfa::RType
   {
   public:
     CDiscoveryServiceTypeInfo();

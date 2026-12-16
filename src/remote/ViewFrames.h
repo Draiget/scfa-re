@@ -17,7 +17,7 @@
 #include "remote/PoseTracker.h"
 #include "remote/ViewIdMap.h"
 #include "remote/ViewJobs.h"
-#include "gpg/core/containers/ChunkedVector.h"
+#include "scfa/core/containers/ChunkedVector.h"
 #include "remote/ViewPackets.h"
 #include "remote/VisibilityOracle.h"
 #include "remote/wire/EntityFrame.h"
@@ -332,7 +332,7 @@ namespace scfa::remote
     struct SHeldView
     {
       // What the client holds is the world's record, unless the view's differs (`ownSlot`).
-      gpg::core::ChunkedVector<wire::SEntityRecord> own; // in the view's ids
+      scfa::core::ChunkedVector<wire::SEntityRecord> own; // in the view's ids
       std::vector<std::uint32_t> ownSlot;                // per slot: index into `own`, or `kNoOwn`
       std::vector<std::uint32_t> ownFree;                // elements of `own` no slot uses
       std::vector<std::uint8_t> sent;                    // per slot: the client holds a record
@@ -350,7 +350,7 @@ namespace scfa::remote
       std::deque<std::pair<std::uint32_t, std::uint32_t>> recentlyGone; // beat, id; oldest first
       std::vector<const wire::SEntityRecord*> created;
       std::vector<wire::SFrameChange> changed;
-      gpg::core::ChunkedVector<wire::SEntityRecord> before; // changed `own` records as the client held them
+      scfa::core::ChunkedVector<wire::SEntityRecord> before; // changed `own` records as the client held them
       // With the check:
       std::unique_ptr<CViewIdMap> checkMap;
       wire::SViewFrame checkPrevious;

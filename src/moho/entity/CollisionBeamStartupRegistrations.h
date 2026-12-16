@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/ECollisionBeamEvent.h"
 
 namespace moho
@@ -16,7 +16,7 @@ namespace moho
   extern float gCollisionBeamConeSine;
   extern float gCollisionBeamConeAxisScaleY;
 
-  class ECollisionBeamEventTypeInfo final : public gpg::REnumType
+  class ECollisionBeamEventTypeInfo final : public scfa::REnumType
   {
   public:
     ECollisionBeamEventTypeInfo();
@@ -30,7 +30,7 @@ namespace moho
     /**
      * Registers enumerator literals for the reflected enum when available.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ECollisionBeamEventTypeInfo) == 0x78, "ECollisionBeamEventTypeInfo size must be 0x78");

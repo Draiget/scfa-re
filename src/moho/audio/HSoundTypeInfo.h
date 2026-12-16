@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class HSoundTypeInfo : public gpg::RType
+  class HSoundTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -31,7 +31,7 @@ namespace moho
     /**
      * Registers `CScriptEvent` as reflection base at subobject offset `0`.
      */
-    static void AddBase_CScriptEvent(gpg::RType* typeInfo);
+    static void AddBase_CScriptEvent(scfa::RType* typeInfo);
   };
 
   /**

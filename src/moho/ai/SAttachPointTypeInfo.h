@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SAttachPointTypeInfo : public gpg::RType
+  class SAttachPointTypeInfo : public scfa::RType
   {
   public:
     ~SAttachPointTypeInfo() override;

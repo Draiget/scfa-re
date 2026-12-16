@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class LAiAttackerImpl;
 
-  class LAiAttackerImplTypeInfo final : public gpg::RType
+  class LAiAttackerImplTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -24,19 +24,19 @@ namespace moho
 
     void Init() override;
 
-    static void __stdcall AddBase_CTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CTask(scfa::RType* typeInfo);
 
     /**
      * Allocates one `LAiAttackerImpl` and returns a reflection reference to
      * the constructed object.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `LAiAttackerImpl` in caller-provided storage and returns
      * a reflection reference to it.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 

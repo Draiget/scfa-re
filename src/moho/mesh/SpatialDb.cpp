@@ -209,7 +209,7 @@ namespace
   template <class T, class Predicate>
   void CollectEntries(
     const moho::SpatialMap<T>& map,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const Predicate& accept
   )
   {
@@ -229,7 +229,7 @@ namespace
     const moho::math::AxisAlignedBox3f& bounds,
     moho::SpatialShardData<T>& data,
     const moho::EEntityType type,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardDataHasNoRequestedType(data, type) || !bounds.TestIntersection(data.mBounds)) {
@@ -265,7 +265,7 @@ namespace
 
   template <class T>
   void CollectInVolumeFromLeafData(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     moho::SpatialShardData<T>& data,
     const moho::EEntityType type,
     const moho::CGeomSolid3& volume
@@ -341,7 +341,7 @@ namespace
    */
   template <class T>
   void CollectInViewFromLeafData(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     moho::SpatialShardData<T>* const data,
     moho::GeomCamera3* const camera,
     const moho::EEntityType type
@@ -360,7 +360,7 @@ namespace
   template <class T>
   void CollectInViewFromShard(
     moho::GeomCamera3* const camera,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     moho::SpatialShard<T>* const shard,
     const moho::EEntityType type
   )
@@ -381,7 +381,7 @@ namespace
     const moho::CGeomSolid3& volume,
     const bool dataBoundsContained,
     const float fadeThreshold,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     for (const moho::SpatialEntry<T>& entry : map) {
@@ -406,7 +406,7 @@ namespace
     const moho::SpatialShardData<T>& data,
     const moho::EEntityType type,
     const moho::CGeomSolid3& volume,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     const bool dataBoundsContained = SolidContainsAabb(volume, data.mBounds);
@@ -555,7 +555,7 @@ namespace
     moho::CGeomSolid3& volume,
     const moho::math::Vector3f& supportSelector,
     const moho::Vector4f& fadePlane,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (!moho::ren_ParallelCull || moho::CUserWorkerPool::ConfiguredWorkerCount() == 0u) {
@@ -595,7 +595,7 @@ namespace
     // which several leaves share, are brought up to date afterwards in leaf order. Every owner
     // ends with the bounds its last refresh computes from its final children - the same final
     // state the interleaved serial refreshes leave.
-    const std::unique_ptr<gpg::fastvector<T*>[]> parts(new gpg::fastvector<T*>[groups.size()]);
+    const std::unique_ptr<scfa::fastvector<T*>[]> parts(new scfa::fastvector<T*>[groups.size()]);
     std::vector<std::uint32_t> refreshedMasks(groups.size(), 0u);
     moho::CUserWorkerPool::Get().ParallelFor(groups.size(), 1u, [&](const std::size_t begin, const std::size_t end) {
       for (std::size_t g = begin; g < end; ++g) {
@@ -691,7 +691,7 @@ namespace moho
   SpatialShard<T>::SpatialShard(
     const std::int32_t level,
     SpatialShard<T>* const parent,
-    const gpg::Rect2i& areaRect
+    const scfa::Rect2i& areaRect
   )
     : mParent(parent)
     , mAreaRect(areaRect)
@@ -720,7 +720,7 @@ namespace moho
         const std::int32_t col = index % kSpatialShardGridDimension;
         const std::int32_t row = index / kSpatialShardGridDimension;
 
-        gpg::Rect2i childRect{};
+        scfa::Rect2i childRect{};
         childRect.x0 = mAreaRect.x0 + dx * col;
         childRect.z0 = mAreaRect.z0 + dz * row;
         childRect.x1 = mAreaRect.x0 + dx * (col + 1);
@@ -1006,7 +1006,7 @@ namespace moho
   template <class T>
   void SpatialShardData<T>::CollectFromData(
     const EEntityType type,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     SpatialShardData<T>* const data
   )
   {
@@ -1046,7 +1046,7 @@ namespace moho
   void SpatialShardData<T>::Collect(
     SpatialShard<T>* const shard,
     const EEntityType type,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardHasNoRequestedType(*shard, type)) {
@@ -1070,7 +1070,7 @@ namespace moho
     SpatialShard<T>* const shard,
     const EEntityType type,
     const moho::math::AxisAlignedBox3f& bounds,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardHasNoRequestedType(*shard, type) || !bounds.TestIntersection(shard->mBounds)) {
@@ -1093,7 +1093,7 @@ namespace moho
   void SpatialShardData<T>::CollectInBoxFromData(
     const moho::math::AxisAlignedBox3f& bounds,
     const EEntityType type,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     CollectInBoxFromLeafData(bounds, *this, type, destination);
@@ -1107,7 +1107,7 @@ namespace moho
     SpatialShard<T>* const shard,
     const EEntityType type,
     CGeomSolid3* const volume,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardHasNoRequestedType(*shard, type) || !volume->Intersects(shard->mBounds)) {
@@ -1129,7 +1129,7 @@ namespace moho
    */
   template <class T>
   void SpatialShardData<T>::CollectInVolumeFromData(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const EEntityType type,
     CGeomSolid3* const volume
   )
@@ -1152,7 +1152,7 @@ namespace moho
   bool SpatialShardData<T>::CollectInSphereFromData(
     const EEntityType type,
     const SphereBoundsProbe& probe,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardDataHasNoRequestedType(*this, type)) {
@@ -1202,7 +1202,7 @@ namespace moho
     SpatialShard<T>* const shard,
     const EEntityType type,
     const SphereBoundsProbe& probe,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardHasNoRequestedType(*shard, type)) {
@@ -1235,7 +1235,7 @@ namespace moho
     SpatialShardData<T>* const data,
     const EEntityType type,
     CGeomSolid3* const volume,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (PrepareVolumeLeaf(*data, type, *volume)) {
@@ -1254,7 +1254,7 @@ namespace moho
     CGeomSolid3* const volume,
     const moho::math::Vector3f& supportSelector,
     const Vector4f& fadePlane,
-    gpg::fastvector<T*>& destination
+    scfa::fastvector<T*>& destination
   )
   {
     if (SpatialShardHasNoRequestedType(*shard, type) || !volume->Intersects(shard->mBounds)) {
@@ -1333,7 +1333,7 @@ namespace moho
       const std::int32_t col = index % kSpatialShardGridDimension;
       const std::int32_t row = index / kSpatialShardGridDimension;
 
-      gpg::Rect2i cellRect{};
+      scfa::Rect2i cellRect{};
       cellRect.x0 = shardSize * col;
       cellRect.z0 = shardSize * row;
       cellRect.x1 = shardSize * (col + 1);
@@ -1468,7 +1468,7 @@ namespace moho
   template <class T>
   std::int32_t CollectShardsInBoxIntoDestination(
     const moho::math::AxisAlignedBox3f& bounds,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     moho::SpatialDB<T>& db,
     const EEntityType type
   )
@@ -1490,7 +1490,7 @@ namespace moho
   template <class T>
   [[nodiscard]] std::int32_t CollectShardsInVolumeIntoDestination(
     CGeomSolid3* const volume,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     moho::SpatialDB<T>& db,
     const EEntityType type
   )
@@ -1512,7 +1512,7 @@ namespace moho
   template <class T>
   std::int32_t CollectShardsInSphereIntoDestination(
     const SphereBoundsProbe& probe,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     moho::SpatialDB<T>& db,
     const EEntityType type
   )
@@ -1533,7 +1533,7 @@ namespace moho
    */
   template <class T>
   std::int32_t SpatialDB<T>::Collect(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const EEntityType type
   )
   {
@@ -1556,7 +1556,7 @@ namespace moho
    */
   template <class T>
   std::int32_t SpatialDB<T>::CollectInBox(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const moho::math::AxisAlignedBox3f& bounds
   )
   {
@@ -1570,7 +1570,7 @@ namespace moho
    */
   template <class T>
   std::int32_t SpatialDB<T>::CollectInSphere(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const EEntityType type,
     const SphereBoundsProbe& probe
   )
@@ -1584,7 +1584,7 @@ namespace moho
    */
   template <class T>
   std::int32_t SpatialDB<T>::CollectInVolume(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const EEntityType type,
     CGeomSolid3* const volume
   )
@@ -1598,7 +1598,7 @@ namespace moho
    */
   template <class T>
   std::int32_t SpatialDB<T>::CollectAllInVolume(
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     CGeomSolid3* const volume,
     const moho::math::Vector3f& supportSelector,
     const Vector4f& fadePlane
@@ -1635,7 +1635,7 @@ namespace moho
   template <class T>
   std::int32_t SpatialDB<T>::CollectInView(
     GeomCamera3* const camera,
-    gpg::fastvector<T*>& destination,
+    scfa::fastvector<T*>& destination,
     const EEntityType type
   )
   {

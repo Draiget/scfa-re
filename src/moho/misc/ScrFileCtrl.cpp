@@ -7,8 +7,8 @@
 
 #include "imgui.h"
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/ScrBreakpoint.h"
@@ -89,7 +89,7 @@ bool moho::ScrFileCtrl::Load(
   // The file is read the way the Lua loader reads it (DISK_MemoryMapFile). The lines are split as getline
   // split them: no carriage return, and a last line without a newline dropped. A line of 1024 characters or
   // more is cut there.
-  const gpg::MemBuffer<const char> file = DISK_MemoryMapFile(diskPath.c_str());
+  const scfa::MemBuffer<const char> file = DISK_MemoryMapFile(diskPath.c_str());
   if (file.mBegin == nullptr) {
     return false;
   }
@@ -265,7 +265,7 @@ bool moho::ScrFileCtrl::SetCursorLine(
     return true;
   }
 
-  gpg::Warnf("invalid cursor location: %s(%i)", mSourcePath.c_str(), line);
+  scfa::Warnf("invalid cursor location: %s(%i)", mSourcePath.c_str(), line);
   return false;
 }
 
@@ -330,7 +330,7 @@ void moho::ScrFileCtrl::LoadBreakpoints()
     if (index >= 0 && index < static_cast<int>(mLines.size())) {
       mLines[index].mMarkerState = breakpoint.enabled ? kBreakpointMarker : kDisabledBreakpointMarker;
     } else {
-      gpg::Warnf("Invalid breakpoint: %s(%d)", breakpoint.name.c_str(), breakpoint.line);
+      scfa::Warnf("Invalid breakpoint: %s(%d)", breakpoint.name.c_str(), breakpoint.line);
     }
   }
 }

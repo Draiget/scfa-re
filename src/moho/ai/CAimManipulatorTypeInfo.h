@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAimManipulatorTypeInfo final : public gpg::RType
+  class CAimManipulatorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -30,12 +30,12 @@ namespace moho
     /**
      * Creates a reflected owned-reference lane for `CAimManipulator`.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Creates a reflected in-place reference lane for `CAimManipulator`.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deleting-dtor callback lane for reflected `CAimManipulator` storage.
@@ -50,7 +50,7 @@ namespace moho
     /**
      * Registers `IAniManipulator` as reflection base for `CAimManipulator`.
      */
-    static void AddBase_IAniManipulator(gpg::RType* typeInfo);
+    static void AddBase_IAniManipulator(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CAimManipulatorTypeInfo) == 0x64, "CAimManipulatorTypeInfo size must be 0x64");

@@ -16,7 +16,7 @@ namespace
 {
 
   [[nodiscard]] CollisionDBRect COORDS_OgridRectToCollisionRect(
-    const gpg::Rect2i& ogridRect
+    const scfa::Rect2i& ogridRect
   ) noexcept
   {
     const std::int32_t xPos = std::clamp(ogridRect.x0 >> 2, 0, 0xFFFF);
@@ -41,10 +41,10 @@ namespace
   }
 
   [[maybe_unused]] [[nodiscard]] bool IsCollisionRectEquivalentToZero(
-    const gpg::Rect2i& ogridRect
+    const scfa::Rect2i& ogridRect
   ) noexcept
   {
-    const gpg::Rect2i zeroRect{};
+    const scfa::Rect2i zeroRect{};
     const CollisionDBRect currentCollisionRect = COORDS_OgridRectToCollisionRect(ogridRect);
     const CollisionDBRect zeroCollisionRect = COORDS_OgridRectToCollisionRect(zeroRect);
     return !currentCollisionRect.NotEqual(zeroCollisionRect);
@@ -80,7 +80,7 @@ namespace
       return false;
     }
 
-    const gpg::Rect2i ogridRect{
+    const scfa::Rect2i ogridRect{
       static_cast<std::int32_t>(candidateCell.x),
       static_cast<std::int32_t>(candidateCell.z),
       static_cast<std::int32_t>(candidateCell.x) + static_cast<std::int32_t>(moverFootprint.mSizeX),

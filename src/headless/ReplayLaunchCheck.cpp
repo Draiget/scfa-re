@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/containers/BVIntSet.h"
@@ -81,7 +81,7 @@ namespace scfa::headless
         return text + "}";
       }
       if (value.IsNumber()) {
-        return gpg::STR_Printf("%.9g", value.GetNumber()).c_str();
+        return scfa::STR_Printf("%.9g", value.GetNumber()).c_str();
       }
       if (value.IsString()) {
         const char* const text = value.GetString();
@@ -204,7 +204,7 @@ namespace scfa::headless
           participant.uid = kObserverUidBase + observerCount;
           LuaPlus::LuaObject observer;
           observer.AssignNewTable(state, 0, 0);
-          observer.SetString("OwnerID", gpg::STR_Printf("%d", participant.uid).c_str());
+          observer.SetString("OwnerID", scfa::STR_Printf("%d", participant.uid).c_str());
           observer.SetString("PlayerName", sources[source].mName.c_str());
           observers.SetObject(++observerCount, observer);
         }
@@ -265,7 +265,7 @@ namespace scfa::headless
           }
           return;
         }
-        differ(gpg::STR_Printf("%s differs in content (%zu vs %zu bytes)", name, a.size(), b.size()).c_str());
+        differ(scfa::STR_Printf("%s differs in content (%zu vs %zu bytes)", name, a.size(), b.size()).c_str());
       };
       const auto bytes = [&](const char* name, const fa::string& a, const fa::string& b) {
         if (!same(a, b)) {
@@ -274,7 +274,7 @@ namespace scfa::headless
             ++at;
           }
           differ(
-            gpg::STR_Printf("%s differs (%zu vs %zu bytes, first difference at %zu)", name, a.size(), b.size(), at)
+            scfa::STR_Printf("%s differs (%zu vs %zu bytes, first difference at %zu)", name, a.size(), b.size(), at)
               .c_str()
           );
         }
@@ -291,13 +291,13 @@ namespace scfa::headless
       const auto& a = recorded.mCommandSources.mSrcs;
       const auto& b = built.mCommandSources.mSrcs;
       if (a.size() != b.size()) {
-        differ(gpg::STR_Printf("command sources: %zu vs %zu", a.size(), b.size()).c_str());
+        differ(scfa::STR_Printf("command sources: %zu vs %zu", a.size(), b.size()).c_str());
       } else {
         for (std::size_t i = 0; i < a.size(); ++i) {
           if (
             a[i].mIndex != b[i].mIndex || a[i].mTimeouts != b[i].mTimeouts || a[i].mName.view() != b[i].mName.view()
           ) {
-            differ(gpg::STR_Printf("command source %zu differs", i).c_str());
+            differ(scfa::STR_Printf("command source %zu differs", i).c_str());
           }
         }
       }
@@ -305,13 +305,13 @@ namespace scfa::headless
         recorded.mStrVec.size() != built.mStrVec.size() ||
         recorded.mArmyLaunchInfo.size() != built.mArmyLaunchInfo.size()
       ) {
-        differ(gpg::STR_Printf("armies: %zu vs %zu", recorded.mStrVec.size(), built.mStrVec.size()).c_str());
+        differ(scfa::STR_Printf("armies: %zu vs %zu", recorded.mStrVec.size(), built.mStrVec.size()).c_str());
         return;
       }
       for (std::size_t army = 0; army < recorded.mStrVec.size(); ++army) {
-        lua(gpg::STR_Printf("army %zu options", army).c_str(), recorded.mStrVec[army], built.mStrVec[army]);
+        lua(scfa::STR_Printf("army %zu options", army).c_str(), recorded.mStrVec[army], built.mStrVec[army]);
         if (Sources(recorded.mArmyLaunchInfo[army].mUnitSources) != Sources(built.mArmyLaunchInfo[army].mUnitSources)) {
-          differ(gpg::STR_Printf("army %zu unit sources differ", army).c_str());
+          differ(scfa::STR_Printf("army %zu unit sources differ", army).c_str());
         }
       }
     }
@@ -393,7 +393,7 @@ namespace scfa::headless
       return result;
     }
     result.ran = true;
-    result.report += gpg::STR_Printf(
+    result.report += scfa::STR_Printf(
                        "LAUNCHCHECK armies=%zu sources=%zu differences=%d key-order-only=%d",
                        recorded.mStrVec.size(),
                        recorded.mCommandSources.mSrcs.size(),

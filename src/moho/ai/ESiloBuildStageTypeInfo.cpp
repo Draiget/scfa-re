@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -21,21 +21,21 @@ namespace
   /**
    * Constructs and preregisters the static `ESiloBuildStageTypeInfo` instance.
    */
-  [[nodiscard]] gpg::REnumType* preregister_ESiloBuildStageTypeInfo()
+  [[nodiscard]] scfa::REnumType* preregister_ESiloBuildStageTypeInfo()
   {
     ESiloBuildStageTypeInfo* const typeInfo = AcquireESiloBuildStageTypeInfo();
-    gpg::PreRegisterRType(typeid(ESiloBuildStage), typeInfo);
+    scfa::PreRegisterRType(typeid(ESiloBuildStage), typeInfo);
     return typeInfo;
   }
 
   // singleton (self-registering via `__xc_a`; see ESiloBuildStageTypeInfo.h for
   // the real-ctor/atexit-target evidence).
   /**
-   * Confirmed via raw asm: default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<ESiloBuildStage,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
    */
-  gpg::PrimitiveSerHelper<moho::ESiloBuildStage, int> gESiloBuildStagePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ESiloBuildStage, int> gESiloBuildStagePrimitiveSerializer;
 } // namespace
 
 ESiloBuildStageTypeInfo::~ESiloBuildStageTypeInfo() = default;
@@ -48,7 +48,7 @@ const char* ESiloBuildStageTypeInfo::GetName() const
 void ESiloBuildStageTypeInfo::Init()
 {
   size_ = sizeof(ESiloBuildStage);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -74,13 +74,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ESiloBuildStageTypeInfo_ea41ff,
   moho::register_ESiloBuildStageTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   AcquireESiloBuildStageTypeInfo_ea41ff,
   AcquireESiloBuildStageTypeInfo
 )

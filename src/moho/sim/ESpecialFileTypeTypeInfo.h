@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SpecialFileType.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Owns reflected metadata for `ESpecialFileType`.
    */
-  class ESpecialFileTypeTypeInfo final : public gpg::REnumType
+  class ESpecialFileTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -33,7 +33,7 @@ namespace moho
     /**
      * Registers the `SFT_` enum lexical/value mapping.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ESpecialFileTypeTypeInfo) == 0x78, "ESpecialFileTypeTypeInfo size must be 0x78");
@@ -42,7 +42,7 @@ namespace moho
    * Constructs/preregisters the process-global `ESpecialFileTypeTypeInfo`
    * descriptor for `typeid(ESpecialFileType)`.
    */
-  [[nodiscard]] gpg::REnumType* preregister_ESpecialFileTypeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_ESpecialFileTypeTypeInfo();
 
   /**
    * Runs preregistration for `ESpecialFileTypeTypeInfo`.

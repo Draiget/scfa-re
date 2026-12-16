@@ -6,15 +6,15 @@
 #include <cstdint>
 #include <cstring>
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
-#include "gpg/gal/VertexFormat.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
+#include "scfa/gal/VertexFormat.hpp"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 
@@ -101,7 +101,7 @@ namespace moho
 
     const int byteCount = count * static_cast<int>(sizeof(Instanced));
     return static_cast<Instanced*>(
-      mInstanceVertexBuffer->Lock(0U, static_cast<unsigned int>(byteCount), gpg::gal::MohoD3DLockFlags::Discard)
+      mInstanceVertexBuffer->Lock(0U, static_cast<unsigned int>(byteCount), scfa::gal::MohoD3DLockFlags::Discard)
     );
   }
 
@@ -122,7 +122,7 @@ namespace moho
     return static_cast<Instanced*>(mInstanceVertexBuffer->Lock(
       static_cast<unsigned int>(offsetBytes),
       static_cast<unsigned int>(sizeBytes),
-      gpg::gal::MohoD3DLockFlags::NoOverwrite
+      scfa::gal::MohoD3DLockFlags::NoOverwrite
     ));
   }
 
@@ -149,7 +149,7 @@ namespace moho
     }
 
     CD3DDevice* const d3dDevice = D3D_GetDevice();
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     CD3DEffect* const effect = d3dDevice->GetCurEffect();
 
     int renderCount = mMaxParticles - startIndex;
@@ -165,12 +165,12 @@ namespace moho
     device->SetVertexBuffer(1U, mInstanceVertexBuffer, 1, startIndex);
     device->SetBufferIndices(mQuadIndexBuffer);
 
-    gpg::gal::DrawIndexedContext drawContext;
-    drawContext.topology_ = gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
+    scfa::gal::DrawIndexedContext drawContext;
+    drawContext.topology_ = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
     drawContext.vertexCount_ = kParticleQuadVertexCount;
     drawContext.indexCount_ = kParticleQuadIndexCount;
 
-    gpg::gal::EffectTechnique* const technique = effect->mCurrentTechnique.get();
+    scfa::gal::EffectTechnique* const technique = effect->mCurrentTechnique.get();
     const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
       technique->BeginPass(static_cast<int>(passIndex));
@@ -181,7 +181,7 @@ namespace moho
   }
 
   void ParticleBuffer::RenderInstances(
-    const std::shared_ptr<gpg::gal::VertexBuffer>& instances,
+    const std::shared_ptr<scfa::gal::VertexBuffer>& instances,
     const int count,
     const int startIndex
   )
@@ -191,7 +191,7 @@ namespace moho
     }
 
     CD3DDevice* const d3dDevice = D3D_GetDevice();
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     CD3DEffect* const effect = d3dDevice->GetCurEffect();
 
     device->SetVertexDeclaration(mVertexFormat);
@@ -199,12 +199,12 @@ namespace moho
     device->SetVertexBuffer(1U, instances, 1, startIndex);
     device->SetBufferIndices(mQuadIndexBuffer);
 
-    gpg::gal::DrawIndexedContext drawContext;
-    drawContext.topology_ = gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
+    scfa::gal::DrawIndexedContext drawContext;
+    drawContext.topology_ = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
     drawContext.vertexCount_ = kParticleQuadVertexCount;
     drawContext.indexCount_ = kParticleQuadIndexCount;
 
-    gpg::gal::EffectTechnique* const technique = effect->mCurrentTechnique.get();
+    scfa::gal::EffectTechnique* const technique = effect->mCurrentTechnique.get();
     const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
       technique->BeginPass(static_cast<int>(passIndex));
@@ -223,28 +223,28 @@ namespace moho
       return true;
     }
 
-    gpg::gal::Device* const deviceBase = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const deviceBase = scfa::gal::Device::GetInstance();
     if (deviceBase == nullptr) {
       return false;
     }
 
     auto* const device = deviceBase;
 
-    std::shared_ptr<gpg::gal::VertexFormat> vertexFormat;
+    std::shared_ptr<scfa::gal::VertexFormat> vertexFormat;
     vertexFormat = device->CreateVertexFormat(19U);
     mVertexFormat = vertexFormat;
 
-    gpg::gal::VertexBufferContext quadVertexContext{};
+    scfa::gal::VertexBufferContext quadVertexContext{};
     quadVertexContext.type_ = 2U;
     quadVertexContext.usage_ = 1U;
     quadVertexContext.vertexCount_ = 4U;
     quadVertexContext.stride_ = 8U;
 
-    std::shared_ptr<gpg::gal::VertexBuffer> quadVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> quadVertexBuffer;
     quadVertexBuffer = device->CreateVertexBuffer(&quadVertexContext);
     mQuadVertexBuffer = quadVertexBuffer;
 
-    void* const quadVertexData = mQuadVertexBuffer->Lock(0U, 0U, gpg::gal::MohoD3DLockFlags::None);
+    void* const quadVertexData = mQuadVertexBuffer->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::None);
     // Raw GPU upload: static particle quad vertex blob into the locked buffer.
     std::copy(
       kParticleQuadVertexLane.begin(),
@@ -253,13 +253,13 @@ namespace moho
     );
     (void)mQuadVertexBuffer->Unlock();
 
-    gpg::gal::VertexBufferContext instanceVertexContext{};
+    scfa::gal::VertexBufferContext instanceVertexContext{};
     instanceVertexContext.type_ = 3U;
     instanceVertexContext.usage_ = 2U;
     instanceVertexContext.vertexCount_ = static_cast<unsigned int>(mMaxParticles);
     instanceVertexContext.stride_ = sizeof(Instanced);
 
-    std::shared_ptr<gpg::gal::VertexBuffer> instanceVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> instanceVertexBuffer;
     instanceVertexBuffer = device->CreateVertexBuffer(&instanceVertexContext);
     mInstanceVertexBuffer = instanceVertexBuffer;
     // Changed in our engine implementation (ren_CopyWrittenOnly): each particle is written once at its
@@ -269,17 +269,17 @@ namespace moho
       device->CopyWrittenOnly(*instanceVertexBuffer);
     }
 
-    gpg::gal::IndexBufferContext indexContext{};
+    scfa::gal::IndexBufferContext indexContext{};
     indexContext.type_ = 1U;
     indexContext.format_ = 1U;
     indexContext.size_ = 6U;
 
-    std::shared_ptr<gpg::gal::IndexBuffer> indexBuffer;
+    std::shared_ptr<scfa::gal::IndexBuffer> indexBuffer;
     indexBuffer = device->CreateIndexBuffer(&indexContext);
     mQuadIndexBuffer = indexBuffer;
 
     auto* const indexWords =
-      reinterpret_cast<std::uint32_t*>(mQuadIndexBuffer->Lock(0U, 0U, gpg::gal::MohoD3DLockFlags::None));
+      reinterpret_cast<std::uint32_t*>(mQuadIndexBuffer->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::None));
     indexWords[0] = kParticleQuadIndexLane[0];
     indexWords[1] = kParticleQuadIndexLane[1];
     indexWords[2] = kParticleQuadIndexLane[2];

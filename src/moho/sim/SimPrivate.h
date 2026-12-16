@@ -6,12 +6,12 @@
 
 #include "Sim.h"
 #include "legacy/math/X87Math.h"
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/CSimConCommand.h"
 #include "moho/sim/CSimConVarBase.h"
 #include "SimDriver.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <algorithm>
 #include <array>
@@ -43,14 +43,14 @@
 #include <Windows.h>
 #include <intrin.h>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiBrain.h"
@@ -136,7 +136,7 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CArmyStats.h"
 #include "moho/sim/CBackgroundTaskControl.h"
-#include "gpg/core/containers/BitArray2D.h"
+#include "scfa/core/containers/BitArray2D.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/path/SNavGoal.h"
 #include "moho/sim/COGrid.h"
@@ -167,7 +167,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "lua/LuaCrashDump.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/LockstepDriver.h"
@@ -912,7 +912,7 @@ namespace
    * stream as `LuaObject` entries, then writes one trailing nil marker object.
    */
   [[maybe_unused]] LuaPlus::LuaObject* func_ArchiveWriteLuaObj(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     LuaPlus::LuaObject* const tableObject
   )
   {
@@ -920,13 +920,13 @@ namespace
       return tableObject;
     }
 
-    gpg::RType* luaObjectType = LuaPlus::LuaObject::sType;
+    scfa::RType* luaObjectType = LuaPlus::LuaObject::sType;
     if (!luaObjectType) {
-      luaObjectType = gpg::LookupRType(typeid(LuaPlus::LuaObject));
+      luaObjectType = scfa::LookupRType(typeid(LuaPlus::LuaObject));
       LuaPlus::LuaObject::sType = luaObjectType;
     }
 
-    gpg::RRef nullOwner{};
+    scfa::RRef nullOwner{};
     for (LuaPlus::LuaTableIterator iter(tableObject, 1); !iter.m_isDone; iter.Next()) {
       archive->Write(luaObjectType, &iter.m_keyObj, nullOwner);
       archive->Write(luaObjectType, &iter.m_valueObj, nullOwner);
@@ -1054,16 +1054,16 @@ namespace
     RMeshBlueprint* const blueprint
   )
   {
-    gpg::RRef destination{};
-    destination = gpg::MakeRRef<moho::RMeshBlueprint>(blueprint);
+    scfa::RRef destination{};
+    destination = scfa::MakeRRef<moho::RMeshBlueprint>(blueprint);
 
     LuaPlus::LuaObject source(luaBlueprint);
     (void)SCR_LuaBuildObject(source, destination, true);
 
     blueprint->OnInitBlueprint();
 
-    gpg::RRef resolved{};
-    resolved = gpg::MakeRRef<moho::RMeshBlueprint>(blueprint);
+    scfa::RRef resolved{};
+    resolved = scfa::MakeRRef<moho::RMeshBlueprint>(blueprint);
     SCR_RObjectToLuaMerge(resolved, luaBlueprint);
   }
 
@@ -1114,7 +1114,7 @@ namespace
   {
     LuaPlus::LuaObject idObject = blueprintSpec.GetByName("BlueprintId");
     const char* const rawId = idObject.GetString();
-    return gpg::STR_ToLower(rawId ? rawId : "");
+    return scfa::STR_ToLower(rawId ? rawId : "");
   }
 
   /**
@@ -1138,10 +1138,10 @@ namespace
     const fa::string normalizedId = ResolveNormalizedBlueprintId(blueprintSpec);
 
     const fa::string logContextText =
-      gpg::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
-    gpg::ScopedLogContext logScope(logContextText);
+      scfa::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+    scfa::ScopedLogContext logScope(logContextText);
     if (CFG_GetArgOption("/spewbp", 0u, nullptr)) {
-      gpg::Logf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::Logf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     }
 
     TBlueprint* blueprint = nullptr;
@@ -1151,7 +1151,7 @@ namespace
 
     if (!blueprint) {
       RResId resourceId{};
-      gpg::STR_CopyFilename(&resourceId.name, &normalizedId);
+      scfa::STR_CopyFilename(&resourceId.name, &normalizedId);
 
       blueprint = new (std::nothrow) TBlueprint(rules, resourceId);
       if (!blueprint) {
@@ -1191,8 +1191,8 @@ namespace
     const fa::string normalizedId = ResolveNormalizedBlueprintId(blueprintSpec);
 
     const fa::string logContextText =
-      gpg::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
-    gpg::ScopedLogContext logScope(logContextText);
+      scfa::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+    scfa::ScopedLogContext logScope(logContextText);
 
     TBlueprint* blueprint = nullptr;
     if (const auto found = map.find(normalizedId); found != map.end()) {
@@ -1206,7 +1206,7 @@ namespace
       }
 
       blueprint->mOwnerRules = rules;
-      gpg::STR_CopyFilename(&blueprint->BlueprintId.name, &normalizedId);
+      scfa::STR_CopyFilename(&blueprint->BlueprintId.name, &normalizedId);
 
       const auto inserted = map.insert(RRuleGameRulesBlueprintMap::value_type(normalizedId, blueprint));
       if (!inserted.second) {
@@ -1215,7 +1215,7 @@ namespace
       }
     }
 
-    gpg::RRef destination{};
+    scfa::RRef destination{};
     (void)refBuilder(&destination, blueprint);
 
     LuaPlus::LuaObject source(blueprintSpec);
@@ -1275,8 +1275,8 @@ namespace
       rules,
       rules->mTrailBlueprints,
       "trail emitter",
-      [](gpg::RRef* const out, RTrailBlueprint* const trailBlueprint) {
-      *out = gpg::MakeRRef<moho::RTrailBlueprint>(trailBlueprint);
+      [](scfa::RRef* const out, RTrailBlueprint* const trailBlueprint) {
+      *out = scfa::MakeRRef<moho::RTrailBlueprint>(trailBlueprint);
       return out;
     }
     );
@@ -1301,8 +1301,8 @@ namespace
       rules,
       rules->mEmitterBlueprints,
       "particle emitter",
-      [](gpg::RRef* const out, REmitterBlueprint* const emitterBlueprint) {
-      *out = gpg::MakeRRef<moho::REmitterBlueprint>(emitterBlueprint);
+      [](scfa::RRef* const out, REmitterBlueprint* const emitterBlueprint) {
+      *out = scfa::MakeRRef<moho::REmitterBlueprint>(emitterBlueprint);
       return out;
     }
     );
@@ -1327,8 +1327,8 @@ namespace
       rules,
       rules->mBeamBlueprints,
       "beam effect",
-      [](gpg::RRef* const out, RBeamBlueprint* const beamBlueprint) {
-      *out = gpg::MakeRRef<moho::RBeamBlueprint>(beamBlueprint);
+      [](scfa::RRef* const out, RBeamBlueprint* const beamBlueprint) {
+      *out = scfa::MakeRRef<moho::RBeamBlueprint>(beamBlueprint);
       return out;
     }
     );

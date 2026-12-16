@@ -6,13 +6,13 @@
 #include <cstdint>
 #include <utility>
 
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 
 namespace moho
 {
   struct CMessage;
 
-  class CMessageStream : public gpg::Stream
+  class CMessageStream : public scfa::Stream
   {
   public:
     enum class Access : std::uint8_t

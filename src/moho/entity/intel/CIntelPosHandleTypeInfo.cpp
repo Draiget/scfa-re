@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/entity/intel/CIntelPosHandle.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -19,9 +19,9 @@ namespace
 namespace moho
 {
   CIntelPosHandleTypeInfo::CIntelPosHandleTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CIntelPosHandle), this);
+    scfa::PreRegisterRType(typeid(CIntelPosHandle), this);
   }
 
   CIntelPosHandleTypeInfo::~CIntelPosHandleTypeInfo() = default;
@@ -34,7 +34,7 @@ namespace moho
   void CIntelPosHandleTypeInfo::Init()
   {
     size_ = sizeof(CIntelPosHandle);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -61,8 +61,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CIntelPosHandleTypeInfo_d34bd8,
   moho::register_CIntelPosHandleTypeInfo
 )

@@ -8,19 +8,19 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/render/EmitterType.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   /**
-   * Default-constructs the `gpg::SerHelperBase` base (which self-links this
+   * Default-constructs the `scfa::SerHelperBase` base (which self-links this
    * helper onto the process-global pending-helper list) and binds the load/save
    * callback fields; `Init()` is dispatched later, from
-   * `gpg::SerHelperBase::InitNewHelpers`.
+   * `scfa::SerHelperBase::InitNewHelpers`.
    *
    * Previously modeled in this file as a hand-rolled
    * `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev; ... }` POD plus
@@ -29,7 +29,7 @@ namespace
    * the real binary does; `SerHelperBase`'s own ctor performs the real
    * self-registration onto the pending-helper list.
    */
-  gpg::PrimitiveSerHelper<moho::EmitterType, int> gEmitterTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EmitterType, int> gEmitterTypePrimitiveSerializer;
 
   [[nodiscard]] moho::EmitterTypeTypeInfo* AcquireEmitterTypeTypeInfo()
   {
@@ -57,17 +57,17 @@ namespace moho
   void EmitterTypeTypeInfo::Init()
   {
     size_ = sizeof(EmitterType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::EmitterType`.
    */
-  gpg::RType* register_EmitterTypeTypeInfo_00()
+  scfa::RType* register_EmitterTypeTypeInfo_00()
   {
     EmitterTypeTypeInfo* const typeInfo = AcquireEmitterTypeTypeInfo();
-    gpg::PreRegisterRType(typeid(EmitterType), typeInfo);
+    scfa::PreRegisterRType(typeid(EmitterType), typeInfo);
     return typeInfo;
   }
 
@@ -94,8 +94,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EmitterTypeTypeInfo_00_78818e,
   moho::register_EmitterTypeTypeInfo_00
 )

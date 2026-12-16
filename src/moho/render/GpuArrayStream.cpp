@@ -7,8 +7,8 @@
 #include <algorithm>
 #include <cstring>
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/GpuDriven.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/GpuDriven.h"
 
 namespace moho
 {
@@ -28,17 +28,17 @@ namespace moho
     mUploaded.clear();
   }
 
-  gpg::gal::GpuBuffer* GpuArrayStream::Update(
+  scfa::gal::GpuBuffer* GpuArrayStream::Update(
     const void* const data,
     const std::size_t count
   )
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return nullptr;
     }
     if (mBuffer == nullptr || mBuffer->Desc().capacity < count) {
-      gpg::gal::GpuBufferDesc desc{};
+      scfa::gal::GpuBufferDesc desc{};
       desc.name = mName;
       desc.stride = mStride;
       desc.capacity = static_cast<std::uint32_t>(std::max<std::size_t>(4096U, count + count / 2U));

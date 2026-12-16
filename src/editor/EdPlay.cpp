@@ -7,7 +7,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include "gpg/core/utils/Unreachable.h"
+#include "scfa/core/utils/Unreachable.h"
 
 #include <Windows.h>
 #include <psapi.h>
@@ -19,8 +19,8 @@
 #include <fstream>
 #include <stdexcept>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
 #include "lua/LuaArena.h"
 #include "lua/LuaObject.h"
 #include "moho/console/CConCommand.h"
@@ -305,7 +305,7 @@ end
   )
   {
     if (state != nullptr && !moho::SCR_LuaDoString(kLoadingView, state)) {
-      gpg::Warnf("editor: the loading view did not install; the game's loading screen shows");
+      scfa::Warnf("editor: the loading view did not install; the game's loading screen shows");
     }
   }
 
@@ -343,7 +343,7 @@ end
       try {
         loadScenario = moho::SCR_Import(state, "/lua/ui/maputil.lua")["LoadScenario"];
       } catch (const std::exception& error) {
-        gpg::Warnf("editor: /lua/ui/maputil.lua: %s", error.what());
+        scfa::Warnf("editor: /lua/ui/maputil.lua: %s", error.what());
       }
     }
     struct Entry
@@ -390,7 +390,7 @@ end
       mTitles.push_back(std::move(entry.title));
     }
     mSelected = 0;
-    gpg::Logf("editor: %zu maps in /maps (%d without a title in their scenario)", mMaps.size(), untitled);
+    scfa::Logf("editor: %zu maps in /maps (%d without a title in their scenario)", mMaps.size(), untitled);
     FindChoices();
   }
 
@@ -410,7 +410,7 @@ end
       try {
         const LuaPlus::LuaObject list = moho::SCR_Import(state, module)[table];
         if (!list.IsTable()) {
-          gpg::Warnf("editor: %s has no %s list", module, table);
+          scfa::Warnf("editor: %s has no %s list", module, table);
           return;
         }
         for (int32_t i = 1; i <= list.GetN(); ++i) {
@@ -427,7 +427,7 @@ end
           }
         }
       } catch (const std::exception& error) {
-        gpg::Warnf("editor: %s: %s", module, error.what());
+        scfa::Warnf("editor: %s: %s", module, error.what());
       }
     };
     read("/lua/ui/lobby/aitypes.lua", "aitypes", "key", "name", mAiTypes);
@@ -489,7 +489,7 @@ end
         }
       }
     } catch (const std::exception& error) {
-      gpg::Warnf("editor: the mod list: %s", error.what());
+      scfa::Warnf("editor: the mod list: %s", error.what());
     }
     std::sort(mMods.begin(), mMods.end(), [](const PlayMod& a, const PlayMod& b) {
       return a.name < b.name;
@@ -507,7 +507,7 @@ end
         mAiTypes.push_back(std::move(type));
       }
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: %zu sim mods, %zu of them with AI types",
       mMods.size(),
       static_cast<std::size_t>(std::count_if(mMods.begin(), mMods.end(), [](const PlayMod& mod) {
@@ -521,7 +521,7 @@ end
         mSetup.ai = static_cast<int>(i);
       }
     }
-    gpg::Logf("editor: %zu AI types, %zu factions", mAiTypes.size(), mFactions.size());
+    scfa::Logf("editor: %zu AI types, %zu factions", mAiTypes.size(), mFactions.size());
     ReadSetups();
     Select(mSelected);
 
@@ -699,10 +699,10 @@ end
       if (getGameMods.IsFunction()) {
         LuaPlus::LuaFunction<LuaPlus::LuaObject> call(getGameMods);
         moho::RULE_PrepareKept(moho::SCR_ToString(call(state->GetGlobal("__EditorPlayMods"))));
-        gpg::Logf("editor: rules built ahead for %zu mod%s", mods.size(), mods.size() == 1 ? "" : "s");
+        scfa::Logf("editor: rules built ahead for %zu mod%s", mods.size(), mods.size() == 1 ? "" : "s");
       }
     } catch (const std::exception& error) {
-      gpg::Warnf("editor: the game's mods for the rules built ahead: %s", error.what());
+      scfa::Warnf("editor: the game's mods for the rules built ahead: %s", error.what());
     }
   }
 
@@ -937,7 +937,7 @@ end
         }
       }
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: play setups from %s (%s last, %zu maps of their own)",
       mSetupsFile.c_str(),
       mHaveLastSetup ? "a" : "no",
@@ -952,7 +952,7 @@ end
     }
     std::ofstream out(mSetupsFile, std::ios::trunc);
     if (!out) {
-      gpg::Warnf("editor: %s could not be written", mSetupsFile.c_str());
+      scfa::Warnf("editor: %s could not be written", mSetupsFile.c_str());
       return;
     }
     const auto write = [&out](const char* header, const std::string& name, const StoredSetup& setup) {
@@ -1013,7 +1013,7 @@ end
   {
     if (const auto saved = mProfiles.find(name); saved != mProfiles.end()) {
       mSetup = Restore(saved->second);
-      gpg::Logf("editor: play profile %s", name.c_str());
+      scfa::Logf("editor: play profile %s", name.c_str());
       return;
     }
     // The built-in ones keep the faction, fog and mods; the AI is the chosen one.
@@ -1056,7 +1056,7 @@ end
     } else {
       return;
     }
-    gpg::Logf("editor: play profile %s (%zu slots)", name.c_str(), setup.slots.size());
+    scfa::Logf("editor: play profile %s (%zu slots)", name.c_str(), setup.slots.size());
     PrepareRules();
   }
 
@@ -1069,7 +1069,7 @@ end
     }
     mProfiles[name] = Store(mSetup);
     WriteSetups();
-    gpg::Logf("editor: play profile %s saved", name.c_str());
+    scfa::Logf("editor: play profile %s saved", name.c_str());
   }
 
   bool EdPlay::SeesWholeMap() const
@@ -1094,7 +1094,7 @@ end
       session->RequestFocusArmy(mPlayerArmy >= 0 ? mPlayerArmy : 0);
     }
     mWholeMap = wholeMap;
-    gpg::Logf("editor: the view shows %s", wholeMap ? "the whole map" : "the player's army");
+    scfa::Logf("editor: the view shows %s", wholeMap ? "the whole map" : "the player's army");
   }
 
   bool EdPlay::FogHidden() const
@@ -1112,7 +1112,7 @@ end
     mFogHidden = hidden;
     // Not `ren_FogOfWar`: each beat sets that one from the sim (CWldSession::DoBeat).
     moho::ren_FogOfWarHidden = hidden;
-    gpg::Logf("editor: the view %s the fog", hidden ? "leaves out" : "shows");
+    scfa::Logf("editor: the view %s the fog", hidden ? "leaves out" : "shows");
   }
 
   bool EdPlay::StartSession(
@@ -1142,7 +1142,7 @@ end
     moho::CON_Execute("sim_FixRivers 1");
     // Defined again whenever the state lacks it (a new UI Lua state has none).
     if (state->GetGlobal("EditorStartPlay").IsNil() && !moho::SCR_LuaDoString(kLauncher, state)) {
-      gpg::Warnf("editor: the session launcher did not load; playing with FAF's quick start");
+      scfa::Warnf("editor: the session launcher did not load; playing with FAF's quick start");
       return moho::StartCommandLineSession(scenario.c_str(), false);
     }
     const bool withAi = (mSetup.withAi ||
@@ -1158,7 +1158,7 @@ end
     const int faction =
       mSetup.faction >= 1 && mSetup.faction <= static_cast<int>(mFactions.size()) ? mSetup.faction : 0;
     const char* const fog = mSetup.fog ? "explored" : "none";
-    gpg::Logf(
+    scfa::Logf(
       "editor: play %s (%s, faction %s, fog %s, slot %d, %d AI, prebuilt %s)",
       scenario.c_str(),
       withAi ? aiKey.c_str() : "solo",
@@ -1204,7 +1204,7 @@ end
     );
     (void)moho::SCR_LuaDoString((extraText + options).c_str(), state);
     if (!playedMods.empty()) {
-      gpg::Logf("editor: play with %zu mod%s", playedMods.size(), playedMods.size() == 1 ? "" : "s");
+      scfa::Logf("editor: play with %zu mod%s", playedMods.size(), playedMods.size() == 1 ? "" : "s");
     }
     if (!mSetup.slots.empty()) {
       std::string list;
@@ -1213,7 +1213,7 @@ end
         list += slot.team > 0 ? "/t" + std::to_string(slot.team) : std::string();
         list += slot.faction > 0 ? "/f" + std::to_string(slot.faction) : std::string();
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: play slots:%s; victory %s, unit cap %d, AI cheat %.1f",
         list.c_str(),
         mSetup.victory.c_str(),
@@ -1230,9 +1230,9 @@ end
       call(scenario.c_str(), aiKey.c_str(), faction, fog);
       return true;
     } catch (const std::exception& error) {
-      gpg::Warnf("editor: the session for %s did not start: %s", scenario.c_str(), error.what());
+      scfa::Warnf("editor: the session for %s did not start: %s", scenario.c_str(), error.what());
     } catch (...) {
-      gpg::Warnf("editor: the session for %s did not start", scenario.c_str());
+      scfa::Warnf("editor: the session for %s did not start", scenario.c_str());
     }
     return false;
   }
@@ -1297,7 +1297,7 @@ end
         }
       }
       if (found < 0) {
-        gpg::Warnf("editor: /play %s: no such map in /maps", wanted.c_str());
+        scfa::Warnf("editor: /play %s: no such map in /maps", wanted.c_str());
         continue;
       }
       mAutoMaps.push_back(found);
@@ -1325,7 +1325,7 @@ end
         }
       }
       if (mAutoAi < 0) {
-        gpg::Warnf("editor: /playai %s: no such AI type", args[0].c_str());
+        scfa::Warnf("editor: /playai %s: no such AI type", args[0].c_str());
       }
     }
     // `/playprofile <n>`: the n-th profile (1 the first built-in one) applied before each test play.
@@ -1340,7 +1340,7 @@ end
     }
     mAutoQuit = moho::CFG_GetArgOption("/playquit", 0, nullptr);
     mAutoExitApp = moho::CFG_GetArgOption("/playexitapp", 0, nullptr);
-    gpg::Logf(
+    scfa::Logf(
       "editor: command-line play of %s, %d cycle(s), %.1f s each",
       MapDisplayName(mMaps[static_cast<std::size_t>(found)]).c_str(),
       mAutoCyclesLeft,
@@ -1381,14 +1381,14 @@ end
       } else {
         mAutoRun = false;
         mQuitRequested = mAutoQuit;
-        gpg::Logf("editor: command-line play done");
+        scfa::Logf("editor: command-line play done");
       }
       return;
     }
     if (action == moho::EWldFrameAction::Playing && mAutoSeconds > 0.0f) {
       if (mPlayingSince < 0.0) {
         mPlayingSince = now;
-        gpg::Logf("editor: playing");
+        scfa::Logf("editor: playing");
         if (mAutoWholeMap) {
           SetSeesWholeMap(true);
         }
@@ -1432,7 +1432,7 @@ end
             const moho::CWldSession* const session = moho::WLD_GetActiveSession();
             session != nullptr && session->GetSTIMap() != nullptr
           ) {
-            gpg::Logf(
+            scfa::Logf(
               "editor: terrain poke: rendered height at %.1f,%.1f before: %.2f",
               static_cast<double>(x),
               static_cast<double>(z),
@@ -1451,7 +1451,7 @@ end
             static_cast<double>(height)
           );
           moho::CON_Execute(command);
-          gpg::Logf("editor: terrain poke: %s", command);
+          scfa::Logf("editor: terrain poke: %s", command);
           // The sim's own height there, as the sim logs it (the rendered terrain follows only what the camera sees).
           (void)std::snprintf(
             command,
@@ -1468,7 +1468,7 @@ end
           const moho::CWldSession* const session = moho::WLD_GetActiveSession();
           session != nullptr && session->GetSTIMap() != nullptr
         ) {
-          gpg::Logf(
+          scfa::Logf(
             "editor: terrain poke: rendered height at %.1f,%.1f after: %.2f",
             static_cast<double>(mPokeX),
             static_cast<double>(mPokeZ),
@@ -1477,20 +1477,20 @@ end
         }
       } else if (mAutoWholeMap && mWholeMap && now - mPlayingSince >= static_cast<double>(mAutoSeconds) * 0.5) {
         if (const moho::CWldSession* const session = moho::WLD_GetActiveSession()) {
-          gpg::Logf("editor: the session's focus army is %d", session->FocusArmy);
+          scfa::Logf("editor: the session's focus army is %d", session->FocusArmy);
         }
         SetSeesWholeMap(false);
       } else if (now - mPlayingSince >= static_cast<double>(mAutoSeconds)) {
         if (mAutoWholeMap && !mExitAppSent) {
           if (const moho::CWldSession* const session = moho::WLD_GetActiveSession()) {
-            gpg::Logf("editor: the session's focus army is %d", session->FocusArmy);
+            scfa::Logf("editor: the session's focus army is %d", session->FocusArmy);
           }
         }
         if (mAutoExitApp) {
           // As the game's own "Exit to Windows" does; the editor turns it into a Stop (EdApp.cpp).
           if (!mExitAppSent) {
             mExitAppSent = true;
-            gpg::Logf("editor: the game asks to quit (ExitApplication)");
+            scfa::Logf("editor: the game asks to quit (ExitApplication)");
             moho::CON_Execute("UI_Lua ExitApplication()");
           }
         } else {
@@ -1570,7 +1570,7 @@ end
         camera->TargetBox(box, 0.0f);
         camera->TargetNothing();
         mQuickStartPending = false;
-        gpg::Logf(
+        scfa::Logf(
           "editor: quick start: the camera over your commander at %.0f,%.0f",
           static_cast<double>(at.x),
           static_cast<double>(at.z)
@@ -1589,7 +1589,7 @@ end
     const auto now = std::chrono::steady_clock::now();
     if (mLastAction != moho::EWldFrameAction::Inactive) {
       const double ms = std::chrono::duration<double, std::milli>(now - mPhaseStart).count();
-      gpg::Logf(
+      scfa::Logf(
         "editor: phase %d took %.0f ms (session start to now %.0f ms)",
         static_cast<int>(mLastAction),
         ms,
@@ -1613,7 +1613,7 @@ end
     DriveQuickStart();
     const moho::EWldFrameAction action = moho::WLD_GetFrameAction();
     if ((mStopRequested && action != moho::EWldFrameAction::Inactive) || action == moho::EWldFrameAction::Exit) {
-      gpg::Logf("editor: play ended (%s)", action == moho::EWldFrameAction::Exit ? "the session's exit" : "Stop");
+      scfa::Logf("editor: play ended (%s)", action == moho::EWldFrameAction::Exit ? "the session's exit" : "Stop");
       moho::WLD_Teardown();
       SetFogHidden(false);
       mMemoryCheckAt = std::chrono::steady_clock::now() + std::chrono::seconds(2);
@@ -1639,7 +1639,7 @@ end
           ::GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)
         )
       ) {
-        gpg::Logf(
+        scfa::Logf(
           "editor: after the play, %.1f MB private, %.1f MB working set",
           static_cast<double>(counters.PrivateUsage) / 1048576.0,
           static_cast<double>(counters.WorkingSetSize) / 1048576.0
@@ -1648,10 +1648,10 @@ end
       // What the graphics driver holds for the process: video memory, and system memory the GPU reads (DXGI's
       // or Vulkan's own counts), so a play that leaves GPU resources behind shows here.
       if (
-        gpg::gal::DeviceRuntimeInfo info;
-        gpg::gal::Device::IsReady() && gpg::gal::Device::GetInstance()->GetRuntimeInfo(info)
+        scfa::gal::DeviceRuntimeInfo info;
+        scfa::gal::Device::IsReady() && scfa::gal::Device::GetInstance()->GetRuntimeInfo(info)
       ) {
-        gpg::Logf(
+        scfa::Logf(
           "editor: after the play, GPU memory: %.1f MB video, %.1f MB system",
           static_cast<double>(info.localUsage) / 1048576.0,
           static_cast<double>(info.nonLocalUsage) / 1048576.0
@@ -1677,7 +1677,7 @@ end
           }
         }
         if (!changed.empty()) {
-          gpg::Logf("editor: instance counts changed since the last play:%s", changed.c_str());
+          scfa::Logf("editor: instance counts changed since the last play:%s", changed.c_str());
         }
         mInstanceCounts = std::move(now);
       }
@@ -1692,7 +1692,7 @@ end
       static lua::ArenaUsage lastArena;
       for (std::size_t c = 0; c < lua::ArenaUsage::kClasses && lastArena.committedBytes != 0; ++c) {
         if (arena.classSpans[c] != lastArena.classSpans[c]) {
-          gpg::Logf(
+          scfa::Logf(
             "editor:   Lua blocks of %u bytes: %u -> %u spans, %u -> %u blocks free on the shared lists",
             arena.classBytes[c],
             lastArena.classSpans[c],
@@ -1708,11 +1708,11 @@ end
       // The rules kept between plays (their blueprints' Lua state): what each play adds to it stays.
       if (moho::RRuleGameRules* const kept = moho::RULE_PeekKept(); kept != nullptr) {
         const LuaPlus::LuaState* const rules = static_cast<moho::RRuleGameRulesImpl*>(kept)->mLuaState;
-        gpg::Logf(
+        scfa::Logf(
           "editor: the kept rules' Lua state counts %d KB", rules != nullptr ? lua_getgccount(rules->m_state) : 0
         );
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: Lua range: %.1f MB committed, %.1f MB in spans (%.1f MB small-block spans, %.1f MB of them free on "
         "the shared lists; %.1f MB in %zu freed large runs), %zu light cells; the UI state counts %d KB",
         arena.committedBytes / kMB,

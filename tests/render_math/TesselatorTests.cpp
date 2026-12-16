@@ -48,7 +48,7 @@ namespace
           heights[static_cast<std::size_t>(x + z * mField.Width())] = Sample(x, z);
         }
       }
-      gpg::Rect2i all{}; // SetElevationRectRaw's rectangle is inclusive (z <= z1)
+      scfa::Rect2i all{}; // SetElevationRectRaw's rectangle is inclusive (z <= z1)
       all.x0 = 0;
       all.z0 = 0;
       all.x1 = mLastX;

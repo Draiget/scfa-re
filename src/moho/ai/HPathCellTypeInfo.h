@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflection type descriptor for the path-graph cell handle `moho::HPathCell`.
    */
-  class HPathCellTypeInfo final : public gpg::RType
+  class HPathCellTypeInfo final : public scfa::RType
   {
   public:
     /**

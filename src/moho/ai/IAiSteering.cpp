@@ -4,7 +4,7 @@
 
 using namespace moho;
 
-gpg::RType* IAiSteering::sType = nullptr;
+scfa::RType* IAiSteering::sType = nullptr;
 
 /**
  * Initializes the IAiSteering interface base lane for derived steering

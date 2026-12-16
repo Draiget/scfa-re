@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <utility>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/algorithms/Sort.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/containers/BVIntSet.h"
@@ -323,7 +323,7 @@ namespace moho
         if (extraArmiesObject.IsString()) {
           const char* const extraArmiesText = extraArmiesObject.GetString();
           fa::vector<fa::string> extraArmies;
-          gpg::STR_GetTokens(extraArmiesText ? extraArmiesText : "", " ", extraArmies);
+          scfa::STR_GetTokens(extraArmiesText ? extraArmiesText : "", " ", extraArmies);
           for (const fa::string& extraArmyName : extraArmies) {
             LuaPlus::LuaObject civilianOptions = participants.DefaultPlayerOptions(state);
             civilianOptions.SetString("PlayerName", "civilian");

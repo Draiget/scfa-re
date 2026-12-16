@@ -4,7 +4,7 @@
 
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -15,9 +15,9 @@ namespace
   }
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+   * Default-constructs the `scfa::SerHelperBase` base and binds the load/save
    * callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
+   * `scfa::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
    * static initializer, separate from `ECommandEventTypeInfo`'s own initializer
    * below.
    *
@@ -26,15 +26,15 @@ namespace
    * writers) and `?$SerSaveLoadHelper@W4ECommandEvent@Moho@@@gpg` (one ctor
    * writer). Only ONE of the three is `__xc_a`-reachable:
    */
-  gpg::PrimitiveSerHelper<moho::ECommandEvent, int> gECommandEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ECommandEvent, int> gECommandEventPrimitiveSerializer;
 } // namespace
 
 namespace moho
 {
   ECommandEventTypeInfo::ECommandEventTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(ECommandEvent), this);
+    scfa::PreRegisterRType(typeid(ECommandEvent), this);
   }
 
   ECommandEventTypeInfo::~ECommandEventTypeInfo() = default;
@@ -47,7 +47,7 @@ namespace moho
   void ECommandEventTypeInfo::Init()
   {
     size_ = sizeof(ECommandEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -61,8 +61,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ECommandEventTypeInfo_a42648,
   moho::register_ECommandEventTypeInfo
 )

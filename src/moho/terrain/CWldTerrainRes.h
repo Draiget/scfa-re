@@ -180,7 +180,7 @@ namespace moho
      * Rebuilds one clipped rectangle of the half-resolution RGBA water-map
      * texture from terrain height samples and water mask lanes.
      */
-    void UpdateWaterMap(const gpg::Rect2i& rect) override;
+    void UpdateWaterMap(const scfa::Rect2i& rect) override;
 
     /**
      * Rebuilds the full half-resolution RGBA water-map texture from terrain
@@ -197,24 +197,24 @@ namespace moho
     /**
      * Rebuilds one caller-provided rectangle of terrain normal-map data.
      */
-    void UpdateNormalMap(const gpg::Rect2i& rect) override;
+    void UpdateNormalMap(const scfa::Rect2i& rect) override;
 
     /**
      * Routes one map-change rectangle through normal-map updates, then records
      * the affected half-resolution region in debug dirty masks.
      */
-    void NotifyMapChange(const gpg::Rect2i& rect) override;
+    void NotifyMapChange(const scfa::Rect2i& rect) override;
 
     /**
      * Added in our engine implementation: as `NotifyMapChange` for each rectangle in order, with one lock and upload of
      * each normal-map tile for all the rectangles the terrain takes after it is finalized.
      */
-    void NotifyMapChanges(const gpg::Rect2i* rects, std::size_t count) override;
+    void NotifyMapChanges(const scfa::Rect2i* rects, std::size_t count) override;
 
     /**
      * Returns debug dirty-region bitmask storage.
      */
-    [[nodiscard]] gpg::BitArray2D* GetDebugDirtyTerrain() override;
+    [[nodiscard]] scfa::BitArray2D* GetDebugDirtyTerrain() override;
 
     /**
      * Returns the debug dirty-rectangle list lane.
@@ -361,13 +361,13 @@ namespace moho
      * Writes one playable-map rectangle through the owned terrain map and emits
      * warning text when bounds are invalid.
      */
-    [[nodiscard]] bool SetPlayableMapRect(const gpg::Rect2i& rect) override;
+    [[nodiscard]] bool SetPlayableMapRect(const scfa::Rect2i& rect) override;
 
     /**
      * Copies playable map bounds from terrain-res internal storage into `outRect`
      * and returns `&outRect`.
      */
-    [[nodiscard]] const gpg::Rect2i* GetPlayableMapRect(gpg::Rect2i& outRect) const override;
+    [[nodiscard]] const scfa::Rect2i* GetPlayableMapRect(scfa::Rect2i& outRect) const override;
 
     /**
      * Checks whether one world-space position lies inside the playable map
@@ -429,13 +429,13 @@ namespace moho
      * terrain state for the active world map.
      */
     [[nodiscard]]
-    bool Load(gpg::BinaryReader& reader, LuaPlus::LuaState* state, CBackgroundTaskControl& loadControl) override;
+    bool Load(scfa::BinaryReader& reader, LuaPlus::LuaState* state, CBackgroundTaskControl& loadControl) override;
 
     /**
      * i.e. the slot immediately after `Load` (slot 73). Writes the complete terrain payload of a `.scmap` in save
      * order: format version 60, heightfield extents/scale/samples.
      */
-    bool Save(gpg::BinaryWriter& writer) override;
+    bool Save(scfa::BinaryWriter& writer) override;
 
     /**
      * Finalizes terrain runtime resources and returns whether the pass
@@ -452,13 +452,13 @@ namespace moho
      * Loads the terrain strata/texturing state from the map stream. For map versions >= 54 it delegates to LoadLayer
      * for each stratum layer; for legacy versions it reads the historical flat layout.
      */
-    void LoadTexturing(gpg::BinaryReader& reader, std::uint32_t version);
+    void LoadTexturing(scfa::BinaryReader& reader, std::uint32_t version);
 
     /**
      * Deserializes one terrain stratum layer descriptor (path + size) into the
      * provided layer from the map stream.
      */
-    void LoadLayer(CStratumMaterial& outLayer, gpg::BinaryReader& reader);
+    void LoadLayer(CStratumMaterial& outLayer, scfa::BinaryReader& reader);
 
     /**
      * Reallocates terrain water mask lanes for foam/flatness/depth-bias and
@@ -470,7 +470,7 @@ namespace moho
      * Rebuilds one clipped rectangle of water-map texels and uploads the
      * result into the dynamic terrain water-map texture.
      */
-    void UpdateWaterMap(CBackgroundTaskControl& loadControl, const gpg::Rect2i& rect);
+    void UpdateWaterMap(CBackgroundTaskControl& loadControl, const scfa::Rect2i& rect);
 
     /**
      * Copies a packed RGBA texel buffer row-by-row into one dynamic texture
@@ -513,7 +513,7 @@ namespace moho
      * Saves stratum-layer texture path/size lanes in terrain save order, then
      * delegates decal-manager persistence.
      */
-    void SaveTexturing(gpg::BinaryWriter& writer);
+    void SaveTexturing(scfa::BinaryWriter& writer);
 
     /**
      * Rebuilds terrain strata with default layer descriptors and reapplies map
@@ -538,30 +538,30 @@ namespace moho
      * Rebuilds one clipped normal-map rectangle across all normal-map tiles and
      * encodes per-texel normal lanes into DXT payload blocks.
      */
-    void UpdateNormalMap(CBackgroundTaskControl& loadControl, const gpg::Rect2i& rect);
+    void UpdateNormalMap(CBackgroundTaskControl& loadControl, const scfa::Rect2i& rect);
 
     /**
      * Added in our engine implementation (`NotifyMapChanges`): `UpdateNormalMap(rect)` for each rectangle, each tile
      * locked once over the rectangles that reach it.
      */
-    void UpdateNormalMapRects(const gpg::Rect2i* rects, std::size_t count);
+    void UpdateNormalMapRects(const scfa::Rect2i* rects, std::size_t count);
 
-    void LoadEnvironmentLookups(gpg::BinaryReader& reader, std::uint32_t version);
+    void LoadEnvironmentLookups(scfa::BinaryReader& reader, std::uint32_t version);
     /**
      * Added in our engine implementation (ren_EnvPrefilter): the lookup's cubes pre-filtered for mesh.fx's GGX
      * reads (EnvPrefilter.h).
      */
     void PrefilterEnvLookups();
-    void LoadLightingAndFog(gpg::BinaryReader& reader);
-    void LoadMapPalette(gpg::BinaryReader& reader, std::uint32_t version);
+    void LoadLightingAndFog(scfa::BinaryReader& reader);
+    void LoadMapPalette(scfa::BinaryReader& reader, std::uint32_t version);
     void LoadStratumMasks(
-      gpg::BinaryReader& reader,
+      scfa::BinaryReader& reader,
       std::uint32_t version,
       ID3DDeviceResources* maskResources,
       CBackgroundTaskControl& loadControl
     );
-    void LoadWaterMapSheets(gpg::BinaryReader& reader, CBackgroundTaskControl& loadControl);
-    void LoadOrDeriveSkyDome(gpg::BinaryReader& reader, std::uint32_t version);
+    void LoadWaterMapSheets(scfa::BinaryReader& reader, CBackgroundTaskControl& loadControl);
+    void LoadOrDeriveSkyDome(scfa::BinaryReader& reader, std::uint32_t version);
 
   public:
     std::uint8_t mBool;                 // +0x008
@@ -615,7 +615,7 @@ namespace moho
     std::uint8_t* mWaterFoam;                                        // +0x9C8
     std::uint8_t* mWaterFlatness;                                    // +0x9CC
     std::uint8_t* mWaterDepthBias;                                   // +0x9D0
-    gpg::BitArray2D* mDebugDirtyTerrain;                             // +0x9D4
+    scfa::BitArray2D* mDebugDirtyTerrain;                            // +0x9D4
     TerrainDirtyRectList mDebugDirtyRects;                           // +0x9D8
     std::uint8_t mUnknown9E4_9E7[0x04];                              // +0x9E4
     WaveSystem mWaveSystem;                                          // +0x9E8

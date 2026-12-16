@@ -6,13 +6,13 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -22,37 +22,37 @@ namespace moho
   void register_FastVectorSAudioRequestType();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RFastVectorType;
 
   /**
-   * Reflection/indexing adapter for `gpg::fastvector<moho::SAudioRequest>` — a
+   * Reflection/indexing adapter for `scfa::fastvector<moho::SAudioRequest>` — a
    * value-element FastVector reflection modeled on the reviewed sibling
    * `RFastVectorType<moho::SAniManipBinding>`. `SAudioRequest` is a 28-byte
    * (0x1C) audio request record; the element (de)serialize lanes read/write
    * request values through `moho::SAudioRequest::sType`.
    */
   template <>
-  class RFastVectorType<moho::SAudioRequest> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::SAudioRequest> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
      * Constructs/preregisters startup RTTI metadata for
-     * `gpg::fastvector<moho::SAudioRequest>`.
+     * `scfa::fastvector<moho::SAudioRequest>`.
      */
     RFastVectorType();
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -64,11 +64,11 @@ namespace gpg
     "RFastVectorType<SAudioRequest> size must be 0x68"
   );
   SCFA_LAYOUT_ASSERT(sizeof(moho::SAudioRequest) == 0x1C, "SAudioRequest size must be 0x1C");
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
-  using FastVectorSAudioRequestType = gpg::RFastVectorType<moho::SAudioRequest>;
+  using FastVectorSAudioRequestType = scfa::RFastVectorType<moho::SAudioRequest>;
 
   [[nodiscard]] FastVectorSAudioRequestType* AcquireFastVectorSAudioRequestType()
   {
@@ -81,10 +81,10 @@ namespace
    * element in place (forwarding the caller's owner reference). Bound as `serLoadFunc_`.
    */
   void LoadFastVectorSAudioRequest(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
@@ -94,12 +94,12 @@ namespace
     unsigned int count = 0;
     archive->ReadUInt(&count);
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SAudioRequest>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SAudioRequest>*>(objectPtr);
     moho::SAudioRequest fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::SAudioRequest>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::SAudioRequest>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(elementType, &vec[i], owner);
     }
@@ -110,22 +110,22 @@ namespace
    * (forwarding the caller's owner reference). Bound as `serSaveFunc_`.
    */
   void SaveFastVectorSAudioRequest(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SAudioRequest>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SAudioRequest>*>(objectPtr);
     const unsigned int count = static_cast<unsigned int>(vec.size());
     archive->WriteUInt(count);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::SAudioRequest>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::SAudioRequest>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &vec[i], owner);
     }
@@ -142,14 +142,14 @@ namespace
   [[maybe_unused]] SAudioRequestFastVectorReflectionBootstrap gSAudioRequestFastVectorReflectionBootstrap;
 } // namespace
 
-namespace gpg
+namespace scfa
 {
   /**
-   * Preregisters this descriptor under `typeid(gpg::fastvector<moho::SAudioRequest>)`.
+   * Preregisters this descriptor under `typeid(scfa::fastvector<moho::SAudioRequest>)`.
    */
   RFastVectorType<moho::SAudioRequest>::RFastVectorType()
   {
-    gpg::PreRegisterRType(typeid(gpg::fastvector<moho::SAudioRequest>), this);
+    scfa::PreRegisterRType(typeid(scfa::fastvector<moho::SAudioRequest>), this);
   }
 
   /**
@@ -158,7 +158,7 @@ namespace gpg
    */
   const char* RFastVectorType<moho::SAudioRequest>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<moho::SAudioRequest>()->GetName());
+    static const fa::string sName = scfa::STR_Printf("fastvector<%s>", scfa::RTypeOf<moho::SAudioRequest>()->GetName());
     return sName.c_str();
   }
 
@@ -166,17 +166,17 @@ namespace gpg
    * Renders `"<base RType lexical>, size=<count>"`.
    */
   fa::string RFastVectorType<moho::SAudioRequest>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
   /**
    * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`).
    */
-  const gpg::RIndexed* RFastVectorType<moho::SAudioRequest>::IsIndexed() const
+  const scfa::RIndexed* RFastVectorType<moho::SAudioRequest>::IsIndexed() const
   {
     return this;
   }
@@ -188,10 +188,10 @@ namespace gpg
   void RFastVectorType<moho::SAudioRequest>::Init()
   {
     SCFA_LAYOUT_ASSERT(
-      sizeof(gpg::core::FastVectorInline<moho::SAudioRequest>) == 0x10,
-      "gpg::core::FastVectorInline<moho::SAudioRequest> is 0x10 bytes on x86"
+      sizeof(scfa::core::FastVectorInline<moho::SAudioRequest>) == 0x10,
+      "scfa::core::FastVectorInline<moho::SAudioRequest> is 0x10 bytes on x86"
     );
-    size_ = sizeof(gpg::core::FastVectorInline<moho::SAudioRequest>);
+    size_ = sizeof(scfa::core::FastVectorInline<moho::SAudioRequest>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorSAudioRequest;
     serSaveFunc_ = &SaveFastVectorSAudioRequest;
@@ -199,25 +199,25 @@ namespace gpg
 
   /**
    * Wraps `&vec[ind]` (a `moho::SAudioRequest*` slot inside the FastVector
-   * storage) as one `gpg::RRef_SAudioRequest` reference.
+   * storage) as one `scfa::RRef_SAudioRequest` reference.
    */
-  gpg::RRef RFastVectorType<moho::SAudioRequest>::SubscriptIndex(
+  scfa::RRef RFastVectorType<moho::SAudioRequest>::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::SAudioRequest>(nullptr);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::SAudioRequest>(nullptr);
     if (!obj || ind < 0) {
       return out;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SAudioRequest>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SAudioRequest>*>(obj);
     if (vec.Data() == nullptr || static_cast<std::size_t>(ind) >= GetCount(obj)) {
       return out;
     }
 
-    out = gpg::MakeRRef<moho::SAudioRequest>(vec.Data() + ind);
+    out = scfa::MakeRRef<moho::SAudioRequest>(vec.Data() + ind);
     return out;
   }
 
@@ -232,7 +232,7 @@ namespace gpg
       return 0u;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SAudioRequest>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SAudioRequest>*>(obj);
     if (vec.Data() == nullptr) {
       return 0u;
     }
@@ -253,11 +253,11 @@ namespace gpg
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SAudioRequest>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SAudioRequest>*>(obj);
     moho::SAudioRequest fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -268,8 +268,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_FastVectorSAudioRequestType_9ff453,
   moho::register_FastVectorSAudioRequestType
 )

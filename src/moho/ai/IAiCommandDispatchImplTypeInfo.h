@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IAiCommandDispatchImplTypeInfo : public gpg::RType
+  class IAiCommandDispatchImplTypeInfo : public scfa::RType
   {
   public:
     ~IAiCommandDispatchImplTypeInfo() override;

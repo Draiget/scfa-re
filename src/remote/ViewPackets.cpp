@@ -10,7 +10,7 @@
 #include "moho/entity/EntityId.h"
 #include "moho/entity/Prop.h"
 #include "moho/sim/ReconBlip.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CSimArmyEconomyInfo.h"
 #include "moho/sim/SSTIArmyVariableData.h"
@@ -303,7 +303,7 @@ namespace scfa::remote
         mObserverTeam = static_cast<std::int32_t>(mTeams.size());
         mTeams.push_back(std::move(observer));
       } else {
-        gpg::Warnf(
+        scfa::Warnf(
           "views: %zu armies and %zu teams leave no room for an observer view; a defeated player keeps their team's",
           armies,
           mTeams.size()
@@ -312,7 +312,7 @@ namespace scfa::remote
     }
     if (armies + mTeams.size() > kMaxViews) {
       mObserverTeam = -1;
-      gpg::Warnf(
+      scfa::Warnf(
         "views: %zu armies and %zu teams don't fit %zu views; each player gets a view of their own",
         armies,
         mTeams.size(),
@@ -368,7 +368,7 @@ namespace scfa::remote
         }
         team.mask &= ~(std::uint32_t{1} << leaving);
         mCutArmies |= std::uint32_t{1} << leaving;
-        gpg::Warnf(
+        scfa::Warnf(
           "views: army index %d is no longer allied with the rest of its team; from now on its player gets only a view "
           "of their own units",
           leaving
@@ -385,7 +385,7 @@ namespace scfa::remote
           !CutFromTeam(b) && !WatchesEverything(a) && !WatchesEverything(b) && mutual(a, b)
         ) {
           mTeamsJoined = true;
-          gpg::Warnf(
+          scfa::Warnf(
             "views: army indices %zu and %zu became allies across teams; their teams' views stay apart, so neither "
             "sees what the other does",
             a,

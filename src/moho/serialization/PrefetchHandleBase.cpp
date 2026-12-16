@@ -9,19 +9,19 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/serialization/CPrefetchSet.h"
 #include "moho/serialization/PrefetchHandleBaseTypeInfo.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
-  using PrefetchTypeMap = std::map<std::string, gpg::RType*, std::less<>>;
+  using PrefetchTypeMap = std::map<std::string, scfa::RType*, std::less<>>;
   // Added in our engine implementation: keys registered by type_info at static init, resolved at first
   // RES_FindPrefetchType.
   using PrefetchPendingMap = std::map<std::string, const std::type_info*, std::less<>>;
@@ -51,21 +51,21 @@ namespace
 #endif
 
   /**
-   * Allocates one CPrefetchSet object and returns it wrapped in `gpg::RRef`.
+   * Allocates one CPrefetchSet object and returns it wrapped in `scfa::RRef`.
    */
-  [[nodiscard]] gpg::RRef NewPrefetchSetRef()
+  [[nodiscard]] scfa::RRef NewPrefetchSetRef()
   {
     // fa::vector's default constructor already null-initialises all three
     // lanes.
     moho::CPrefetchSet* const object = new (std::nothrow) moho::CPrefetchSet();
-    return gpg::RRef(object, gpg::RTypeOf<moho::CPrefetchSet>());
+    return scfa::RRef(object, scfa::RTypeOf<moho::CPrefetchSet>());
   }
 
   /**
    * Constructs one CPrefetchSet in caller-provided storage and returns the
    * reflected object reference.
    */
-  [[nodiscard]] gpg::RRef ConstructPrefetchSetRef(
+  [[nodiscard]] scfa::RRef ConstructPrefetchSetRef(
     void* const objectStorage
   )
   {
@@ -74,7 +74,7 @@ namespace
       // Placement-new runs fa::vector's default constructor.
       new (object) moho::CPrefetchSet();
     }
-    return gpg::RRef(object, gpg::RTypeOf<moho::CPrefetchSet>());
+    return scfa::RRef(object, scfa::RTypeOf<moho::CPrefetchSet>());
   }
 
   /**
@@ -115,8 +115,8 @@ namespace
    * Assigns CPrefetchSet lifecycle callback lanes in one reflected type
    * descriptor.
    */
-  gpg::RType* BindCPrefetchSetLifecycleCallbacks(
-    gpg::RType* const typeInfo
+  scfa::RType* BindCPrefetchSetLifecycleCallbacks(
+    scfa::RType* const typeInfo
   )
   {
     if (!typeInfo) {
@@ -130,7 +130,7 @@ namespace
     return typeInfo;
   }
 
-  class CPrefetchSetTypeInfo final : public gpg::RType
+  class CPrefetchSetTypeInfo final : public scfa::RType
   {
   public:
     ~CPrefetchSetTypeInfo() override;
@@ -144,7 +144,7 @@ namespace
     void Init() override
     {
       size_ = static_cast<int>(sizeof(moho::CPrefetchSet));
-      gpg::RType::Init();
+      scfa::RType::Init();
       (void)BindCPrefetchSetLifecycleCallbacks(this);
       Finish();
     }
@@ -166,10 +166,10 @@ namespace
   /**
    * Constructs and preregisters reflected type-info object for CPrefetchSet.
    */
-  [[nodiscard]] gpg::RType* EnsurePrefetchSetTypeRegistered()
+  [[nodiscard]] scfa::RType* EnsurePrefetchSetTypeRegistered()
   {
     static const bool kRegistered = []() {
-      gpg::PreRegisterRType(typeid(moho::CPrefetchSet), &gPrefetchSetTypeInfo);
+      scfa::PreRegisterRType(typeid(moho::CPrefetchSet), &gPrefetchSetTypeInfo);
       moho::CPrefetchSet::sType = &gPrefetchSetTypeInfo;
       return true;
     }();
@@ -224,8 +224,8 @@ namespace moho
    * `ResourceManager::PrefetchResource` on the singleton.
    */
   PrefetchHandleBase RES_PrefetchResource(
-    const gpg::StrArg resourcePath,
-    const gpg::RType* const type
+    const scfa::StrArg resourcePath,
+    const scfa::RType* const type
   )
   {
     return RES_GetResourceManager()->PrefetchResource(resourcePath, type);
@@ -236,8 +236,8 @@ namespace moho
    * prefetch payload creation.
    */
   void RES_RegisterPrefetchType(
-    const gpg::StrArg key,
-    gpg::RType* const type
+    const scfa::StrArg key,
+    scfa::RType* const type
   )
   {
     if (key == nullptr || key[0] == '\0' || type == nullptr) {
@@ -253,7 +253,7 @@ namespace moho
   }
 
   void RES_RegisterPrefetchType(
-    const gpg::StrArg key,
+    const scfa::StrArg key,
     const std::type_info& type
   )
   {
@@ -263,8 +263,8 @@ namespace moho
     GetPrefetchPendingMap()[std::string(key)] = &type;
   }
 
-  gpg::RType* RES_FindPrefetchType(
-    const gpg::StrArg key
+  scfa::RType* RES_FindPrefetchType(
+    const scfa::StrArg key
   )
   {
     if (key == nullptr || key[0] == '\0') {
@@ -283,7 +283,7 @@ namespace moho
       if (wanted == pending.end()) {
         return nullptr;
       }
-      gpg::RType* const type = gpg::LookupRType(*wanted->second);
+      scfa::RType* const type = scfa::LookupRType(*wanted->second);
       (*typeMap)[std::string(key)] = type;
       pending.erase(wanted);
       return type;
@@ -292,22 +292,22 @@ namespace moho
     return it->second;
   }
 
-  gpg::RType* PrefetchHandleBase::sType = nullptr;
+  scfa::RType* PrefetchHandleBase::sType = nullptr;
 
-  gpg::RType* PrefetchHandleBase::StaticGetClass()
+  scfa::RType* PrefetchHandleBase::StaticGetClass()
   {
     EnsurePrefetchHandleBaseRegistered();
     if (!sType) {
-      sType = gpg::LookupRType(typeid(PrefetchHandleBase));
+      sType = scfa::LookupRType(typeid(PrefetchHandleBase));
     }
     return sType;
   }
 
   void PrefetchHandleBase::MemberDeserialize(
-    gpg::ReadArchive* archive
+    scfa::ReadArchive* archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -315,13 +315,13 @@ namespace moho
     fa::string resourcePath{};
     archive->ReadString(&resourcePath);
 
-    const gpg::TypeHandle typeHandle = archive->ReadTypeHandle();
+    const scfa::TypeHandle typeHandle = archive->ReadTypeHandle();
 
     *this = RES_PrefetchResource(resourcePath.c_str(), typeHandle.type);
   }
 
   void PrefetchHandleBase::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteString(&mPtr->mRecord->mId.name);
@@ -330,27 +330,27 @@ namespace moho
 
   const fa::string& PrefetchHandleBase::GetName() const
   {
-    GPG_ASSERT(mPtr.get() != nullptr && mPtr->mRecord != nullptr);
+    SCFA_ASSERT(mPtr.get() != nullptr && mPtr->mRecord != nullptr);
     return mPtr->mRecord->mId.name;
   }
 
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_PrefetchHandleBaseTypeInfo_dee002,
   moho::register_PrefetchHandleBaseTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   EnsurePrefetchSetTypeRegistered_dee002,
   EnsurePrefetchSetTypeRegistered
 )
 
 namespace moho
 {
-  struct PrefetchHandleBaseSerializer : gpg::SerSaveLoadHelper<PrefetchHandleBase>
+  struct PrefetchHandleBaseSerializer : scfa::SerSaveLoadHelper<PrefetchHandleBase>
   {};
 } // namespace moho
 

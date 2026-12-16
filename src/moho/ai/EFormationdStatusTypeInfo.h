@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -17,7 +17,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EFormationdStatus) == 0x4, "EFormationdStatus size must be 0x4");
 
-  class EFormationdStatusTypeInfo final : public gpg::REnumType
+  class EFormationdStatusTypeInfo final : public scfa::REnumType
   {
   public:
     /**

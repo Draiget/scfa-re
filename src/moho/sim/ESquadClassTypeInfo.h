@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/ESquadClass.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Owns reflected metadata for the `ESquadClass` enum.
    */
-  class ESquadClassTypeInfo final : public gpg::REnumType
+  class ESquadClassTypeInfo final : public scfa::REnumType
   {
   public:
     /**

@@ -9,9 +9,9 @@
 #include "Common.h"
 #include "MatchLobbyMsg.h"
 #include "NetMessageRanges.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/WeakPtr.h"
 
 using namespace moho;
@@ -53,7 +53,7 @@ namespace
     }
 
     if (connection.mScheduleDestroy) {
-      GPG_NONVIRTUAL_DESTROY(delete &connection);
+      SCFA_NONVIRTUAL_DESTROY(delete &connection);
       return true;
     }
     return false;
@@ -105,7 +105,7 @@ float CNetTCPConnection::GetPing()
  */
 float CNetTCPConnection::GetTime()
 {
-  return gpg::time::CyclesToMilliseconds(mTimer.ElapsedCycles());
+  return scfa::time::CyclesToMilliseconds(mTimer.ElapsedCycles());
 }
 
 /**
@@ -125,7 +125,7 @@ void CNetTCPConnection::Write(
  */
 void CNetTCPConnection::Close()
 {
-  mOutputStream.Close(gpg::Stream::ModeSend);
+  mOutputStream.Close(scfa::Stream::ModeSend);
 }
 
 /**
@@ -134,7 +134,7 @@ void CNetTCPConnection::Close()
 fa::string CNetTCPConnection::ToString()
 {
   const auto host = NET_GetHostName(mAddr);
-  return gpg::STR_Printf("%s:%d", host.c_str(), mPort);
+  return scfa::STR_Printf("%s:%d", host.c_str(), mPort);
 }
 
 /**
@@ -206,7 +206,7 @@ void CNetTCPConnection::Pull()
   const WeakPtr<CNetTCPConnector> connector{mConnector};
 
   if (mScheduleDestroy) {
-    GPG_NONVIRTUAL_DESTROY(delete this);
+    SCFA_NONVIRTUAL_DESTROY(delete this);
     return;
   }
 
@@ -219,13 +219,13 @@ void CNetTCPConnection::Pull()
     }
 
     if (polled == platform::net::ConnectPoll::kConnected) {
-      gpg::Logf("CNetTCPConnection<%s:%d>::Pull(): connection succeeded", NET_GetHostName(mAddr).c_str(), mPort);
+      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): connection succeeded", NET_GetHostName(mAddr).c_str(), mPort);
       mState = kNetStateEstablishing;
 
       CMessage connMade{EMatchLobbyMsg::LOBMSG_ConnMade};
       mInputStream.Write(connMade.mBuff);
     } else if (polled == platform::net::ConnectPoll::kFailed) {
-      gpg::Logf("CNetTCPConnection<%s:%d>::Pull(): connection failed", NET_GetHostName(mAddr).c_str(), mPort);
+      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): connection failed", NET_GetHostName(mAddr).c_str(), mPort);
       mState = kNetStateErrored;
       DispatchConnectionEvent(*this, EMatchLobbyMsg::LOBMSG_ConnFailed);
       DestroyedByHandler(*this, connector);
@@ -260,13 +260,13 @@ void CNetTCPConnection::Pull()
         break;
       }
 
-      gpg::Logf(
+      scfa::Logf(
         "CNetTCPConnection<%s:%d>::Pull(): recv() failed: %s",
         NET_GetHostName(mAddr).c_str(),
         mPort,
         NET_GetWinsockErrorString()
       );
-      mInputStream.Close(gpg::Stream::ModeSend);
+      mInputStream.Close(scfa::Stream::ModeSend);
       mPullFailed = 1;
       recvFailedWithError = true;
       break;
@@ -274,8 +274,8 @@ void CNetTCPConnection::Pull()
 
     mTimer.Reset();
     if (received == 0) {
-      gpg::Logf("CNetTCPConnection<%s:%d>::Pull(): at end of stream.", NET_GetHostName(mAddr).c_str(), mPort);
-      mInputStream.Close(gpg::Stream::ModeSend);
+      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): at end of stream.", NET_GetHostName(mAddr).c_str(), mPort);
+      mInputStream.Close(scfa::Stream::ModeSend);
       mPullFailed = 1;
       break;
     }
@@ -298,7 +298,7 @@ void CNetTCPConnection::Pull()
     if (receiver) {
       receiver->ReceiveMessage(&mDatagram, this);
     } else {
-      gpg::Logf(
+      scfa::Logf(
         "No receiver for message type %d received from %s:%d.",
         mDatagram.GetType().raw(),
         NET_GetHostName(mAddr).c_str(),
@@ -314,14 +314,14 @@ void CNetTCPConnection::Pull()
   // A header claiming under 3 bytes stops `Read` for good; the stream behind
   // it can never be framed, so treat it like a failed receive.
   if (mDatagram.HasInvalidLength()) {
-    gpg::Logf(
+    scfa::Logf(
       "CNetTCPConnection<%s:%d>::Pull(): corrupt message (type %u, size %u), dropping connection.",
       NET_GetHostName(mAddr).c_str(),
       mPort,
       static_cast<unsigned>(mDatagram.GetType().raw()),
       static_cast<unsigned>(mDatagram.GetSize())
     );
-    mInputStream.Close(gpg::Stream::ModeSend);
+    mInputStream.Close(scfa::Stream::ModeSend);
     mPullFailed = 1;
     recvFailedWithError = true;
   }
@@ -346,7 +346,7 @@ void CNetTCPConnection::Pull()
 void CNetTCPConnection::Push()
 {
   if (mScheduleDestroy) {
-    GPG_NONVIRTUAL_DESTROY(delete this);
+    SCFA_NONVIRTUAL_DESTROY(delete this);
     return;
   }
 
@@ -386,7 +386,7 @@ void CNetTCPConnection::Push()
         return;
       }
 
-      gpg::Logf("CNetTCPConnection::Push: send() failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("CNetTCPConnection::Push: send() failed: %s", NET_GetWinsockErrorString());
       mPushFailed = 1;
       // Wake the connector's poll so the next `Pull` reports the failure.
       const HANDLE connectorEvent = mConnector->GetSelectedEventHandle();

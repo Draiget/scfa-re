@@ -22,7 +22,7 @@
 namespace moho
 {
   inline bool CAiPathFinder::IsStrictRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     return rect.x0 < rect.x1 && rect.z0 < rect.z1;
@@ -30,7 +30,7 @@ namespace moho
 
   inline bool CAiPathFinder::CellInRectInclusiveExclusive(
     const SOCellPos& cellPos,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     const int x = static_cast<int>(cellPos.x);
@@ -39,29 +39,29 @@ namespace moho
   }
 
   inline bool CAiPathFinder::RectsOverlapStrict(
-    const gpg::Rect2i& lhs,
-    const gpg::Rect2i& rhs
+    const scfa::Rect2i& lhs,
+    const scfa::Rect2i& rhs
   )
   {
     return lhs.x0 < rhs.x1 && rhs.x0 < lhs.x1 && lhs.z0 < rhs.z1 && rhs.z0 < lhs.z1;
   }
 
   inline bool CAiPathFinder::RectInsideRect(
-    const gpg::Rect2i& inner,
-    const gpg::Rect2i& outer
+    const scfa::Rect2i& inner,
+    const scfa::Rect2i& outer
   )
   {
     return outer.x0 <= inner.x0 && inner.x1 <= outer.x1 && outer.z0 <= inner.z0 && inner.z1 <= outer.z1;
   }
 
-  inline gpg::Rect2i CAiPathFinder::GoalOuterRect(
+  inline scfa::Rect2i CAiPathFinder::GoalOuterRect(
     const SAiNavigatorGoal& goal
   )
   {
     return {goal.minX, goal.minZ, goal.maxX, goal.maxZ};
   }
 
-  inline gpg::Rect2i CAiPathFinder::GoalInnerRect(
+  inline scfa::Rect2i CAiPathFinder::GoalInnerRect(
     const SAiNavigatorGoal& goal
   )
   {
@@ -72,10 +72,10 @@ namespace moho
    * Both rects must then be non-empty.
    */
   inline bool CAiPathFinder::RectHistoryIntersects(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   ) const
   {
-    for (const gpg::Rect2i& historyRect : mRecentSearchRects) {
+    for (const scfa::Rect2i& historyRect : mRecentSearchRects) {
       const bool touches = rect.x0 <= historyRect.x1 && historyRect.x0 <= rect.x1 && rect.z0 <= historyRect.z1 &&
         historyRect.z0 <= rect.z1;
       if (touches && IsStrictRect(rect) && IsStrictRect(historyRect)) {
@@ -103,7 +103,7 @@ namespace moho
     if (out.admitsAll) {
       return out;
     }
-    const gpg::Rect2i& bounds = mSim->mMapData->mPlayableRect;
+    const scfa::Rect2i& bounds = mSim->mMapData->mPlayableRect;
     out.margin = static_cast<float>(static_cast<std::int32_t>(mMaxFootprintSpan));
     out.x0 = static_cast<float>(bounds.x0);
     out.z0 = static_cast<float>(bounds.z0);
@@ -135,7 +135,7 @@ namespace moho
     const SOCellPos& cellPos
   ) const
   {
-    const gpg::Rect2i outer = GoalOuterRect(mGoal);
+    const scfa::Rect2i outer = GoalOuterRect(mGoal);
 
     int dx = std::max(0, outer.x0 - static_cast<int>(cellPos.x));
     dx = std::max(dx, static_cast<int>(cellPos.x) - outer.x1 + 1);
@@ -152,12 +152,12 @@ namespace moho
     const SOCellPos& cellPos
   ) const
   {
-    const gpg::Rect2i outer = GoalOuterRect(mGoal);
+    const scfa::Rect2i outer = GoalOuterRect(mGoal);
     if (!CellInRectInclusiveExclusive(cellPos, outer)) {
       return false;
     }
 
-    const gpg::Rect2i inner = GoalInnerRect(mGoal);
+    const scfa::Rect2i inner = GoalInnerRect(mGoal);
     if (static_cast<int>(cellPos.x) < inner.x0 || inner.x1 <= static_cast<int>(cellPos.x)) {
       return true;
     }
@@ -165,7 +165,7 @@ namespace moho
   }
 
   inline bool CAiPathFinder::SearchWantsRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   ) const
   {
     if (!IsStrictRect(rect)) {
@@ -194,7 +194,7 @@ namespace moho
       return true;
     }
 
-    const gpg::Rect2i goalOuter = GoalOuterRect(mGoal);
+    const scfa::Rect2i goalOuter = GoalOuterRect(mGoal);
     if (!RectsOverlapStrict(rect, goalOuter)) {
       return false;
     }
@@ -205,7 +205,7 @@ namespace moho
       return false;
     }
 
-    const gpg::Rect2i goalInner = GoalInnerRect(mGoal);
+    const scfa::Rect2i goalInner = GoalInnerRect(mGoal);
     return !RectInsideRect(rect, goalInner);
   }
 } // namespace moho

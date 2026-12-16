@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -12,7 +12,7 @@ namespace moho
    * Owns reflected metadata for `SNamedFootprint`: `SFootprint` as its base at
    * offset 0, then `Name` and `Index`.
    */
-  class SNamedFootprintTypeInfo final : public gpg::RType
+  class SNamedFootprintTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -41,14 +41,14 @@ namespace moho
      * Registers `SFootprint` as this type's reflected base at offset 0, looking
      * its type up once into `SFootprint::sType`.
      */
-    static void AddBase_SFootprint(gpg::RType* typeInfo);
+    static void AddBase_SFootprint(scfa::RType* typeInfo);
 
   private:
     /**
      * The `SFootprint` base, then `Name` (`fa::string` at +0x10) and
      * `Index` (`int` at +0x2C).
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SNamedFootprintTypeInfo) == 0x64, "SNamedFootprintTypeInfo size must be 0x64");
@@ -57,7 +57,7 @@ namespace moho
    * Constructs the `SNamedFootprintTypeInfo` static, which preregisters it, and
    * returns it.
    */
-  [[nodiscard]] gpg::RType* preregister_SNamedFootprintTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SNamedFootprintTypeInfo();
 
   /**
    * Preregisters `SNamedFootprint` RTTI.
@@ -65,10 +65,10 @@ namespace moho
   void register_SNamedFootprintTypeInfoStartup();
 
   /**
-   * Constructs the `gpg::RListType<SNamedFootprint>` static, which preregisters
+   * Constructs the `scfa::RListType<SNamedFootprint>` static, which preregisters
    * it for `typeid(fa::list<SNamedFootprint>)`, and returns it.
    */
-  [[nodiscard]] gpg::RType* preregister_SNamedFootprintListTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SNamedFootprintListTypeInfo();
 
   /**
    * Preregisters `fa::list<SNamedFootprint>` RTTI.

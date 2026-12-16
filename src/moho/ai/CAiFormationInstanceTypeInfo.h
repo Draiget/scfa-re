@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiFormationInstanceTypeInfo : public gpg::RType
+  class CAiFormationInstanceTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -27,19 +27,19 @@ namespace moho
      * Wires `newRef/ctorRef/delete/dtr` callback lanes for
      * `CAiFormationInstance` reflection ownership.
      */
-    static gpg::RType* InitializeAllocationCallbacks(gpg::RType* typeInfo);
+    static scfa::RType* InitializeAllocationCallbacks(scfa::RType* typeInfo);
 
     /**
      * Allocates and default-constructs one `CAiFormationInstance`, then returns
      * it as a typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CAiFormationInstance` in caller-provided
      * storage and returns it as a typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Invokes slot-0 deleting lane (`deleteFlags=1`) when storage is non-null.

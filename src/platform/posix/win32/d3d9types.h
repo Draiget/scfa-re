@@ -4,7 +4,7 @@
 
 // Added in our engine implementation (issue #255): the two Direct3D 9 structures the render
 // interface keeps as parameter types on Linux, which has no Windows SDK and no D3D9 backend.
-// gpg::gal::Device takes a D3DVIEWPORT9 (SetViewport/GetViewport, as the original's interface did)
+// scfa::gal::Device takes a D3DVIEWPORT9 (SetViewport/GetViewport, as the original's interface did)
 // and the texture sheets hand out a D3DLOCKED_RECT. Fields have their Windows types and order
 // (d3d9types.h).
 

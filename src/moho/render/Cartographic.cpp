@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/render/Cartographic.h"
 
-#include "gpg/gal/HalfFloat.h"
+#include "scfa/gal/HalfFloat.h"
 
 #include <algorithm>
 #include <array>
@@ -21,36 +21,36 @@
 
 #include "legacy/containers/Vector.h"
 #include "platform/BinaryObjectBytes.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
 #include "legacy/containers/String.h"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/TextureD3D9.hpp"
+#include "scfa/gal/backends/d3d9/TextureD3D9.hpp"
 #endif
-#include "gpg/gal/VertexBuffer.hpp"
-#include "gpg/gal/VertexFormat.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
+#include "scfa/gal/VertexFormat.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/Head.hpp"
-#include "gpg/gal/OutputContext.hpp"
-#include "gpg/gal/RenderTargetContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/Head.hpp"
+#include "scfa/gal/OutputContext.hpp"
+#include "scfa/gal/RenderTargetContext.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/particles/CWorldParticles.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/render/BoundaryRenderer.h"
 #include "moho/render/IRenderWorldView.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
@@ -129,7 +129,7 @@ namespace
    * Resolves the `"cartographic"` effect from the device resources and returns its gal effect -- the same body as
    * `Cartographic::GetEffect`, emitted a second time for the decal renderer.
    */
-  [[nodiscard]] std::shared_ptr<gpg::gal::Effect> GetCartographicEffect()
+  [[nodiscard]] std::shared_ptr<scfa::gal::Effect> GetCartographicEffect()
   {
     moho::CD3DDevice* const device = moho::D3D_GetDevice();
     moho::ID3DDeviceResources* const resources = device->GetResources();
@@ -355,7 +355,7 @@ namespace
    * (`8 + 4 + 8 + 8 + 8` bytes) into the writer stream.
    */
   void WriteCartographicDecalPayload(
-    gpg::BinaryWriter& writer,
+    scfa::BinaryWriter& writer,
     const moho::CartographicDecal& decal
   )
   {
@@ -502,7 +502,7 @@ namespace
    * Locks the whole of texture level 0 and hands back the mapped bytes.
    */
   [[nodiscard]] void* LockWholeCartographicTexture(
-    gpg::gal::Texture& texture
+    scfa::gal::Texture& texture
   )
   {
     const RECT wholeSurface{};
@@ -510,7 +510,7 @@ namespace
   }
 
   void FillCartographicTextureContext(
-    gpg::gal::TextureContext& context,
+    scfa::gal::TextureContext& context,
     const std::uint32_t format,
     const std::uint32_t width,
     const std::uint32_t height
@@ -583,7 +583,7 @@ namespace
   }
 
   /**
-   * Fills one D3D9 viewport payload. `gpg::gal::Device::SetViewport` (slot 34, +0x88) forwards its opaque argument
+   * Fills one D3D9 viewport payload. `scfa::gal::Device::SetViewport` (slot 34, +0x88) forwards its opaque argument
    * straight to `IDirect3DDevice9::SetViewport`, so the payload is a plain `D3DVIEWPORT9`.
    */
   [[nodiscard]] D3DVIEWPORT9 MakeCartographicViewport(
@@ -661,7 +661,7 @@ namespace moho
    */
   CartographicDecalBatch::CartographicDecalBatch(
     const std::uint32_t version,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
     : mTechniqueName()
     , mTexturePath()
@@ -849,7 +849,7 @@ namespace moho
    * cartographic decal-batch node through its runtime payload view.
    */
   void Cartographic::WriteDecals(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     writer.Write(mBatchCount);
@@ -866,7 +866,7 @@ namespace moho
    */
   void Cartographic::ReadDecals(
     const std::uint32_t version,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     ClearCartographicBatchList(*this);
@@ -886,7 +886,7 @@ namespace moho
    * each decal payload from the intrusive entry list.
    */
   void CartographicDecalBatch::Write(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     writer.WriteString(mTechniqueName);
@@ -902,7 +902,7 @@ namespace moho
   /** Deserializes one batch payload from `reader` at the given map version. The wire format is:. */
   void CartographicDecalBatch::Read(
     const std::uint32_t version,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     Shutdown();
@@ -953,48 +953,48 @@ namespace moho
       return;
     }
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
-    std::shared_ptr<gpg::gal::VertexFormat> vertexFormat;
+    std::shared_ptr<scfa::gal::VertexFormat> vertexFormat;
     vertexFormat = device->CreateVertexFormat(kCartographicVertexFormatToken);
     mVertexFormat = vertexFormat;
 
-    gpg::gal::VertexBufferContext quadVertexContext{};
+    scfa::gal::VertexBufferContext quadVertexContext{};
     quadVertexContext.type_ = 2U;
     quadVertexContext.usage_ = 1U;
     quadVertexContext.vertexCount_ = kCartographicQuadVertexCount;
     quadVertexContext.stride_ = static_cast<std::uint32_t>(sizeof(float) * 2U);
 
-    std::shared_ptr<gpg::gal::VertexBuffer> quadVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> quadVertexBuffer;
     quadVertexBuffer = device->CreateVertexBuffer(&quadVertexContext);
     mQuadVertexBuffer = quadVertexBuffer;
 
-    void* const quadVertexData = mQuadVertexBuffer->Lock(0U, 0U, gpg::gal::MohoD3DLockFlags::None);
+    void* const quadVertexData = mQuadVertexBuffer->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::None);
     // Raw GPU upload: static quad vertex blob into the locked buffer.
     std::copy(kCartographicQuadVertices.begin(), kCartographicQuadVertices.end(), static_cast<float*>(quadVertexData));
     (void)mQuadVertexBuffer->Unlock();
 
-    gpg::gal::VertexBufferContext instanceVertexContext{};
+    scfa::gal::VertexBufferContext instanceVertexContext{};
     instanceVertexContext.type_ = 3U;
     instanceVertexContext.usage_ = 2U;
     instanceVertexContext.vertexCount_ = kCartographicMaxDecalInstances;
     instanceVertexContext.stride_ = static_cast<std::uint32_t>(sizeof(float) * kCartographicInstanceFloatCount);
 
-    std::shared_ptr<gpg::gal::VertexBuffer> instanceVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> instanceVertexBuffer;
     instanceVertexBuffer = device->CreateVertexBuffer(&instanceVertexContext);
     mInstanceVertexBuffer = instanceVertexBuffer;
 
-    gpg::gal::IndexBufferContext indexContext{};
+    scfa::gal::IndexBufferContext indexContext{};
     indexContext.type_ = 1U;
     indexContext.format_ = 1U;
     indexContext.size_ = kCartographicQuadIndexCount;
 
-    std::shared_ptr<gpg::gal::IndexBuffer> indexBuffer;
+    std::shared_ptr<scfa::gal::IndexBuffer> indexBuffer;
     indexBuffer = device->CreateIndexBuffer(&indexContext);
     mIndexBuffer = indexBuffer;
 
     auto* const indexWords =
-      reinterpret_cast<std::uint32_t*>(mIndexBuffer->Lock(0U, 0U, gpg::gal::MohoD3DLockFlags::None));
+      reinterpret_cast<std::uint32_t*>(mIndexBuffer->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::None));
     // Raw GPU upload: static quad index blob into the locked buffer.
     std::copy(kCartographicQuadIndexWords.begin(), kCartographicQuadIndexWords.end(), indexWords);
     (void)mIndexBuffer->Unlock();
@@ -1030,7 +1030,7 @@ namespace moho
       return;
     }
 
-    float* writeCursor = static_cast<float*>(mInstanceVertexBuffer->Lock(0U, 0U, gpg::gal::MohoD3DLockFlags::None));
+    float* writeCursor = static_cast<float*>(mInstanceVertexBuffer->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::None));
     CartographicDecalNode* const sentinel = mDecals.mDecalSentinel;
     for (CartographicDecalNode* node = sentinel->mNext; node != sentinel; node = node->mNext) {
       // Raw GPU upload: per-decal vertex blob into the locked instance buffer.
@@ -1060,9 +1060,9 @@ namespace moho
 
     UploadDecalVerticesIfDirty();
 
-    auto* const device = gpg::gal::Device::GetInstance();
-    std::shared_ptr<gpg::gal::Effect> effect = GetCartographicEffect();
-    std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique(mTechniqueName.c_str());
+    auto* const device = scfa::gal::Device::GetInstance();
+    std::shared_ptr<scfa::gal::Effect> effect = GetCartographicEffect();
+    std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique(mTechniqueName.c_str());
 
     device->SetVertexDeclaration(mVertexFormat);
     device->SetVertexBuffer(0U, mQuadVertexBuffer, decalCount, 0);
@@ -1076,8 +1076,8 @@ namespace moho
     const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
       technique->BeginPass(static_cast<int>(passIndex));
-      gpg::gal::DrawIndexedContext drawContext(
-        gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kCartographicQuadVertexCount, kCartographicQuadIndexCount, 0, 0
+      scfa::gal::DrawIndexedContext drawContext(
+        scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kCartographicQuadVertexCount, kCartographicQuadIndexCount, 0, 0
       );
       (void)device->DrawIndexedPrimitive(&drawContext);
       technique->EndPass();
@@ -1088,7 +1088,7 @@ namespace moho
   /**
    * Returns the gal effect of the device resources' `"cartographic"` effect.
    */
-  std::shared_ptr<gpg::gal::Effect> Cartographic::GetEffect()
+  std::shared_ptr<scfa::gal::Effect> Cartographic::GetEffect()
   {
     return D3D_GetDevice()->GetResources()->FindEffect("cartographic")->GetBaseEffect();
   }
@@ -1111,33 +1111,33 @@ namespace moho
    */
   void Cartographic::InitializeFrame()
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
-    std::shared_ptr<gpg::gal::VertexFormat> frameVertexFormat;
+    std::shared_ptr<scfa::gal::VertexFormat> frameVertexFormat;
     frameVertexFormat = device->CreateVertexFormat(kCartographicFrameVertexFormatToken);
     mFrameVertexFormat = frameVertexFormat;
 
-    gpg::gal::VertexBufferContext frameVertexContext(
+    scfa::gal::VertexBufferContext frameVertexContext(
       kCartographicFrameVertexCount,
       kCartographicFrameVertexStride,
       kCartographicBufferTypeManaged,
       kCartographicBufferUsageDynamic
     );
 
-    std::shared_ptr<gpg::gal::VertexBuffer> frameVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> frameVertexBuffer;
     frameVertexBuffer = device->CreateVertexBuffer(&frameVertexContext);
     mFrameVertexBuffer = frameVertexBuffer;
 
-    gpg::gal::IndexBufferContext quadIndexContext(
+    scfa::gal::IndexBufferContext quadIndexContext(
       kCartographicQuadIndexCount, kCartographicIndexFormat16Bit, kCartographicBufferUsageStatic
     );
 
-    std::shared_ptr<gpg::gal::IndexBuffer> quadIndexBuffer;
+    std::shared_ptr<scfa::gal::IndexBuffer> quadIndexBuffer;
     quadIndexBuffer = device->CreateIndexBuffer(&quadIndexContext);
     mQuadIndexBuffer = quadIndexBuffer;
 
     auto* const indexWords = reinterpret_cast<std::uint32_t*>(
-      mQuadIndexBuffer->Lock(0U, sizeof(kCartographicQuadIndexWords), gpg::gal::MohoD3DLockFlags::None)
+      mQuadIndexBuffer->Lock(0U, sizeof(kCartographicQuadIndexWords), scfa::gal::MohoD3DLockFlags::None)
     );
     // Raw GPU upload: static quad index blob into the locked buffer.
     std::copy(kCartographicQuadIndexWords.begin(), kCartographicQuadIndexWords.end(), indexWords);
@@ -1158,7 +1158,7 @@ namespace moho
     const std::int32_t bandCount =
       std::clamp(topographicSamples, kCartographicMinTopographicBands, kCartographicMaxTopographicBands);
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
     // Everything below works in "normalized elevation": 0 at the tier box
     // floor, 1 at its ceiling. A degenerate band keeps a unit scale so the
@@ -1175,7 +1175,7 @@ namespace moho
 
     // 1. Half-float elevation map at cartographic grid resolution.
     {
-      gpg::gal::TextureContext elevationContext;
+      scfa::gal::TextureContext elevationContext;
       FillCartographicTextureContext(
         elevationContext,
         kCartographicElevationTextureFormat,
@@ -1193,7 +1193,7 @@ namespace moho
           const auto sampleX = static_cast<std::int32_t>(static_cast<float>(x) * sampleStepX);
           const float elevation =
             SampleCartographicHeightKernel(heightField, sampleX, sampleZ, mElevMinimum, inverseElevationSpan);
-          *texel = gpg::gal::FloatToHalf(elevation);
+          *texel = scfa::gal::FloatToHalf(elevation);
           texel += kCartographicElevationTexelWordStride;
         }
         rowCursor += kCartographicElevationTexelWordStride * gridWidth;
@@ -1203,7 +1203,7 @@ namespace moho
 
     // 2. Hypsometric colour ramp.
     {
-      gpg::gal::TextureContext hypsometricContext;
+      scfa::gal::TextureContext hypsometricContext;
       FillCartographicTextureContext(
         hypsometricContext,
         kCartographicHypsometricTextureFormat,
@@ -1249,7 +1249,7 @@ namespace moho
     }
 
     {
-      gpg::gal::TextureContext topographicContext;
+      scfa::gal::TextureContext topographicContext;
       FillCartographicTextureContext(
         topographicContext,
         kCartographicTopographicTextureFormat,
@@ -1312,7 +1312,7 @@ namespace moho
     const std::uint32_t hypsometricColor4
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
     STIMap& map = CartographicTerrainMap(*terrain);
     const CHeightField& heightField = *map.GetHeightField();
@@ -1399,7 +1399,7 @@ namespace moho
             const float bodyRange = body.elevation - body.deep;
             shown = mSurfaceElevation - ((bodyRange > 0.0f && seaRange > 0.0f) ? below * seaRange / bodyRange : below);
           }
-          *texel = gpg::gal::FloatToHalf((shown - mElevMinimum) * inverseSpan);
+          *texel = scfa::gal::FloatToHalf((shown - mElevMinimum) * inverseSpan);
         }
         rowCursor += kCartographicElevationTexelWordStride * gridWidth;
       }
@@ -1407,7 +1407,7 @@ namespace moho
     }
     sCartographicWaterBodies = WaterBodiesGeneration(map);
 
-    std::shared_ptr<gpg::gal::VertexFormat> terrainVertexFormat;
+    std::shared_ptr<scfa::gal::VertexFormat> terrainVertexFormat;
     terrainVertexFormat = device->CreateVertexFormat(kCartographicTerrainVertexFormatToken);
     mTerrainVertexFormat = terrainVertexFormat;
 
@@ -1437,19 +1437,19 @@ namespace moho
       1,
     };
 
-    gpg::gal::VertexBufferContext terrainVertexContext(
+    scfa::gal::VertexBufferContext terrainVertexContext(
       kCartographicTerrainVertexCount,
       kCartographicTerrainVertexStride,
       kCartographicBufferTypeManaged,
       kCartographicBufferUsageStatic
     );
 
-    std::shared_ptr<gpg::gal::VertexBuffer> terrainVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> terrainVertexBuffer;
     terrainVertexBuffer = device->CreateVertexBuffer(&terrainVertexContext);
     mTerrainVertexBuffer = terrainVertexBuffer;
 
     void* const vertexData =
-      mTerrainVertexBuffer->Lock(0U, sizeof(terrainQuadVertices), gpg::gal::MohoD3DLockFlags::None);
+      mTerrainVertexBuffer->Lock(0U, sizeof(terrainQuadVertices), scfa::gal::MohoD3DLockFlags::None);
     // Raw GPU upload: terrain quad vertex blob into the locked buffer.
     std::copy(terrainQuadVertices.begin(), terrainQuadVertices.end(), static_cast<std::int16_t*>(vertexData));
     (void)mTerrainVertexBuffer->Unlock();
@@ -1503,8 +1503,8 @@ namespace moho
     ID3DDeviceResources* const resources = device->GetResources();
     CD3DEffect* const meshEffect = resources->FindEffect("mesh");
 
-    const std::shared_ptr<gpg::gal::Effect> meshBaseEffect = meshEffect->GetBaseEffect();
-    const std::shared_ptr<gpg::gal::EffectVariable> hypsometricTextureVar =
+    const std::shared_ptr<scfa::gal::Effect> meshBaseEffect = meshEffect->GetBaseEffect();
+    const std::shared_ptr<scfa::gal::EffectVariable> hypsometricTextureVar =
       meshBaseEffect->GetVariable("hypsometricTexture");
     hypsometricTextureVar->SetTexture(mHypsometricTexture);
 
@@ -1524,27 +1524,27 @@ namespace moho
     [[maybe_unused]] const bool mirrored
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     device->Clear(true, true, true, kCartographicFrameClearColor, kCartographicClearDepth, kCartographicClearStencil);
 
-    const std::shared_ptr<gpg::gal::Effect> effect = GetEffect();
-    gpg::gal::Effect& cartographicEffect = *effect;
+    const std::shared_ptr<scfa::gal::Effect> effect = GetEffect();
+    scfa::gal::Effect& cartographicEffect = *effect;
 
-    const std::shared_ptr<gpg::gal::EffectTechnique> technique = cartographicEffect.GetTechnique("Terrain_Stage0");
+    const std::shared_ptr<scfa::gal::EffectTechnique> technique = cartographicEffect.GetTechnique("Terrain_Stage0");
 
-    const std::shared_ptr<gpg::gal::EffectVariable> viewMatrixVar = cartographicEffect.GetVariable("viewMatrix");
-    const std::shared_ptr<gpg::gal::EffectVariable> projMatrixVar = cartographicEffect.GetVariable("projMatrix");
-    const std::shared_ptr<gpg::gal::EffectVariable> gridSizeCoeffVar = cartographicEffect.GetVariable("gridSizeCoeff");
-    const std::shared_ptr<gpg::gal::EffectVariable> terrainSizeCoeffVar =
+    const std::shared_ptr<scfa::gal::EffectVariable> viewMatrixVar = cartographicEffect.GetVariable("viewMatrix");
+    const std::shared_ptr<scfa::gal::EffectVariable> projMatrixVar = cartographicEffect.GetVariable("projMatrix");
+    const std::shared_ptr<scfa::gal::EffectVariable> gridSizeCoeffVar = cartographicEffect.GetVariable("gridSizeCoeff");
+    const std::shared_ptr<scfa::gal::EffectVariable> terrainSizeCoeffVar =
       cartographicEffect.GetVariable("terrainSizeCoeff");
-    const std::shared_ptr<gpg::gal::EffectVariable> terrainHeightScaleVar =
+    const std::shared_ptr<scfa::gal::EffectVariable> terrainHeightScaleVar =
       cartographicEffect.GetVariable("terrainHeightScale");
-    const std::shared_ptr<gpg::gal::EffectVariable> elevMaximumVar = cartographicEffect.GetVariable("elevMaximum");
-    const std::shared_ptr<gpg::gal::EffectVariable> elevMinimumVar = cartographicEffect.GetVariable("elevMinimum");
-    const std::shared_ptr<gpg::gal::EffectVariable> elevTextureVar = cartographicEffect.GetVariable("elevTexture");
-    const std::shared_ptr<gpg::gal::EffectVariable> hypsometricTextureVar =
+    const std::shared_ptr<scfa::gal::EffectVariable> elevMaximumVar = cartographicEffect.GetVariable("elevMaximum");
+    const std::shared_ptr<scfa::gal::EffectVariable> elevMinimumVar = cartographicEffect.GetVariable("elevMinimum");
+    const std::shared_ptr<scfa::gal::EffectVariable> elevTextureVar = cartographicEffect.GetVariable("elevTexture");
+    const std::shared_ptr<scfa::gal::EffectVariable> hypsometricTextureVar =
       cartographicEffect.GetVariable("hypsometricTexture");
-    const std::shared_ptr<gpg::gal::EffectVariable> topographicTextureVar =
+    const std::shared_ptr<scfa::gal::EffectVariable> topographicTextureVar =
       cartographicEffect.GetVariable("topographicTexture");
 
     viewMatrixVar->SetMatrix4x4(&camera.view);
@@ -1566,8 +1566,8 @@ namespace moho
     const auto passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
       technique->BeginPass(static_cast<int>(passIndex));
-      gpg::gal::DrawIndexedContext drawContext(
-        gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kCartographicQuadVertexCount, kCartographicQuadIndexCount, 0, 0
+      scfa::gal::DrawIndexedContext drawContext(
+        scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kCartographicQuadVertexCount, kCartographicQuadIndexCount, 0, 0
       );
       (void)device->DrawIndexedPrimitive(&drawContext);
       technique->EndPass();
@@ -1581,13 +1581,13 @@ namespace moho
    */
   void Cartographic::RenderTerrainStage1(
     const std::int32_t headIndex,
-    const std::shared_ptr<gpg::gal::RenderTarget> colorTarget
+    const std::shared_ptr<scfa::gal::RenderTarget> colorTarget
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     // The head's output context, its colour target, and that target's creation
     // descriptor (`RenderTarget` slot 1).
-    const gpg::gal::RenderTargetContext& headTarget =
+    const scfa::gal::RenderTargetContext& headTarget =
       *device->GetHeadOutputContext(static_cast<unsigned int>(headIndex))->surface->GetContext();
 
     device->Clear(true, true, true, kCartographicFrameClearColor, kCartographicClearDepth, kCartographicClearStencil);
@@ -1599,18 +1599,18 @@ namespace moho
       BuildCartographicFrameQuad(frameWidth, frameHeight);
 
     void* const vertexData =
-      mFrameVertexBuffer->Lock(0U, kCartographicFrameVertexByteSize, gpg::gal::MohoD3DLockFlags::Discard);
+      mFrameVertexBuffer->Lock(0U, kCartographicFrameVertexByteSize, scfa::gal::MohoD3DLockFlags::Discard);
     // Raw GPU upload: frame quad vertex blob into the locked buffer.
     std::copy(frameQuad.begin(), frameQuad.end(), static_cast<float*>(vertexData));
     (void)mFrameVertexBuffer->Unlock();
 
-    const std::shared_ptr<gpg::gal::Effect> effect = GetEffect();
-    gpg::gal::Effect& cartographicEffect = *effect;
+    const std::shared_ptr<scfa::gal::Effect> effect = GetEffect();
+    scfa::gal::Effect& cartographicEffect = *effect;
 
-    const std::shared_ptr<gpg::gal::EffectTechnique> technique = cartographicEffect.GetTechnique("Terrain_Stage1");
-    const std::shared_ptr<gpg::gal::EffectVariable> frameWidthVar = cartographicEffect.GetVariable("frameWidth");
-    const std::shared_ptr<gpg::gal::EffectVariable> frameHeightVar = cartographicEffect.GetVariable("frameHeight");
-    const std::shared_ptr<gpg::gal::EffectVariable> frameTextureVar = cartographicEffect.GetVariable("frameTexture");
+    const std::shared_ptr<scfa::gal::EffectTechnique> technique = cartographicEffect.GetTechnique("Terrain_Stage1");
+    const std::shared_ptr<scfa::gal::EffectVariable> frameWidthVar = cartographicEffect.GetVariable("frameWidth");
+    const std::shared_ptr<scfa::gal::EffectVariable> frameHeightVar = cartographicEffect.GetVariable("frameHeight");
+    const std::shared_ptr<scfa::gal::EffectVariable> frameTextureVar = cartographicEffect.GetVariable("frameTexture");
 
     device->SetVertexDeclaration(mFrameVertexFormat);
     device->SetVertexBuffer(0U, mFrameVertexBuffer, 1, 0);
@@ -1623,8 +1623,8 @@ namespace moho
     const auto passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int passIndex = 0; passIndex < passCount; ++passIndex) {
       technique->BeginPass(static_cast<int>(passIndex));
-      gpg::gal::DrawIndexedContext drawContext(
-        gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kCartographicQuadVertexCount, kCartographicQuadIndexCount, 0, 0
+      scfa::gal::DrawIndexedContext drawContext(
+        scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kCartographicQuadVertexCount, kCartographicQuadIndexCount, 0, 0
       );
       (void)device->DrawIndexedPrimitive(&drawContext);
       technique->EndPass();
@@ -1663,17 +1663,17 @@ namespace moho
     RangeRenderer* const rangeRenderer,
     VisionRenderer* const visionRenderer,
     BoundaryRenderer* const boundaryRenderer,
-    const std::shared_ptr<gpg::gal::RenderTarget> colorTarget,
-    const std::shared_ptr<gpg::gal::DepthStencilTarget> depthStencilTarget,
+    const std::shared_ptr<scfa::gal::RenderTarget> colorTarget,
+    const std::shared_ptr<scfa::gal::DepthStencilTarget> depthStencilTarget,
     const std::shared_ptr<CD3DPrimBatcher> primBatcher
   )
   {
     const bool previousAlwaysRenderStrategicIcons = ui_AlwaysRenderStrategicIcons;
     ui_AlwaysRenderStrategicIcons = true;
 
-    auto* const device = gpg::gal::Device::GetInstance();
-    const gpg::gal::Head& head = device->GetDeviceContext()->GetHead(headIndex);
-    gpg::gal::OutputContext& headOutputContext = *device->GetHeadOutputContext(headIndex);
+    auto* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::Head& head = device->GetDeviceContext()->GetHead(headIndex);
+    scfa::gal::OutputContext& headOutputContext = *device->GetHeadOutputContext(headIndex);
     (void)device->ClearTextures();
 
     CWldSession* const session = WLD_GetActiveSession();
@@ -1693,13 +1693,13 @@ namespace moho
       MakeCartographicViewport(0, 0, static_cast<std::int32_t>(head.mWidth), static_cast<std::int32_t>(head.mHeight));
 
     {
-      const gpg::gal::OutputContext cartographicTarget(colorTarget, depthStencilTarget);
+      const scfa::gal::OutputContext cartographicTarget(colorTarget, depthStencilTarget);
       device->ClearTarget(&cartographicTarget);
     }
 
     device->SetViewport(&worldViewViewport);
 
-    std::optional<gpg::gal::RenderProfileScope> profileStep(std::in_place, "CartoTerrain0"); // FAF instrumentation
+    std::optional<scfa::gal::RenderProfileScope> profileStep(std::in_place, "CartoTerrain0"); // FAF instrumentation
     RenderTerrainStage0(cameraView, false);
 
     if (session != nullptr) {

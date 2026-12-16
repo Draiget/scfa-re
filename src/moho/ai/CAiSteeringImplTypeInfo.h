@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiSteeringImplTypeInfo : public gpg::RType
+  class CAiSteeringImplTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -27,18 +27,18 @@ namespace moho
     /**
      * Registers `IAiSteering` as a reflected base at offset 0.
      */
-    static void AddBase_IAiSteering(gpg::RType* typeInfo);
+    static void AddBase_IAiSteering(scfa::RType* typeInfo);
 
     /**
      * Registers `CTask` as a reflected base at offset 4.
      */
-    static void AddBase_CTask(gpg::RType* typeInfo);
+    static void AddBase_CTask(scfa::RType* typeInfo);
 
     /**
      * Placement-constructs one `CAiSteeringImpl` in caller storage and returns
      * a typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
   };
 
   /**

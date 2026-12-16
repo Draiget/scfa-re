@@ -10,7 +10,7 @@
 #include "platform/shell/window.h"
 
 #include <memory>
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 
 class ShellBitmap;
 class SHELL_DC;
@@ -36,7 +36,7 @@ namespace moho
      * Creates the native window: `wxWindow(parent, -1, wxDefaultPosition, size, 0, name)`, the name being `title`
      * widened from UTF-8. The position argument is not used.
      */
-    WD3DViewport(ShellWindow* parent, gpg::StrArg title, const ShellPoint& position, const ShellSize& size);
+    WD3DViewport(ShellWindow* parent, scfa::StrArg title, const ShellPoint& position, const ShellSize& size);
 
     /**
      * Deletes the background image, if any, then runs `wxWindow::~wxWindow`.

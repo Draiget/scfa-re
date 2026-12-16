@@ -8,11 +8,11 @@
 #include <cstdint>
 
 #include "CTask.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
 }
@@ -44,7 +44,7 @@ namespace moho
    * Pushes lua traceback text for the provided message and returns it.
    */
   [[nodiscard]]
-  fa::string SCR_Traceback(LuaPlus::LuaState* state, gpg::StrArg message);
+  fa::string SCR_Traceback(LuaPlus::LuaState* state, scfa::StrArg message);
 
   class MOHO_CLANG_EMPTY_BASE_LAYOUT CLuaTask : public CTask, public InstanceCounter<CLuaTask>
   {
@@ -76,18 +76,22 @@ namespace moho
      * Builds a new `CLuaTask` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads base `CTask` lane, owned `LuaState*`, and resume-argument count.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves base `CTask` lane, owned `LuaState*`, and resume-argument count.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
   public:
     // 0x18: reserved/unknown dword.
@@ -99,7 +103,7 @@ namespace moho
     bool* mExecuteDestroyedFlag;  // 0x24
   };
 
-  class CLuaTaskTypeInfo : public gpg::RType
+  class CLuaTaskTypeInfo : public scfa::RType
   {
   public:
     ~CLuaTaskTypeInfo() override;
@@ -112,7 +116,7 @@ namespace moho
     /**
      * Registers `CTask` as this type's reflected base at offset 0.
      */
-    static void AddBase_CTask(gpg::RType* typeInfo);
+    static void AddBase_CTask(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CLuaTask) == 0x28, "CLuaTask size must be 0x28");

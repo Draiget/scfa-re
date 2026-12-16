@@ -11,12 +11,12 @@
 #include "moho/sim/EAllianceTypeInfo.h"
 #include "moho/sim/SSTIArmyConstantData.h"
 #include "moho/sim/SSTIArmyVariableData.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
-  class SSTIArmyConstantDataTypeInfo final : public gpg::RType
+  class SSTIArmyConstantDataTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -27,17 +27,17 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SSTIArmyConstantData);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  gpg::RType* gSSTIArmyConstantDataType = nullptr;
+  scfa::RType* gSSTIArmyConstantDataType = nullptr;
 
-  [[nodiscard]] gpg::RType* ResolveSSTIArmyConstantDataType()
+  [[nodiscard]] scfa::RType* ResolveSSTIArmyConstantDataType()
   {
     if (!gSSTIArmyConstantDataType) {
-      gSSTIArmyConstantDataType = gpg::LookupRType(typeid(moho::SSTIArmyConstantData));
+      gSSTIArmyConstantDataType = scfa::LookupRType(typeid(moho::SSTIArmyConstantData));
       if (!gSSTIArmyConstantDataType) {
         gSSTIArmyConstantDataType = moho::preregister_SSTIArmyConstantDataTypeInfo();
       }
@@ -52,50 +52,50 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTIArmyConstantData`.
    */
-  gpg::RType* preregister_SSTIArmyConstantDataTypeInfo()
+  scfa::RType* preregister_SSTIArmyConstantDataTypeInfo()
   {
     static SSTIArmyConstantDataTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(SSTIArmyConstantData), &typeInfo);
+    scfa::PreRegisterRType(typeid(SSTIArmyConstantData), &typeInfo);
     return &typeInfo;
   }
 
   void IArmy::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RType* const constantType = ResolveSSTIArmyConstantDataType();
-    const gpg::RType* const variableType = gpg::RTypeOf<moho::SSTIArmyVariableData>();
-    GPG_ASSERT(constantType != nullptr);
-    GPG_ASSERT(variableType != nullptr);
+    const scfa::RType* const constantType = ResolveSSTIArmyConstantDataType();
+    const scfa::RType* const variableType = scfa::RTypeOf<moho::SSTIArmyVariableData>();
+    SCFA_ASSERT(constantType != nullptr);
+    SCFA_ASSERT(variableType != nullptr);
 
-    gpg::RRef constantOwnerRef{};
+    scfa::RRef constantOwnerRef{};
     archive->Read(constantType, &mConstDat, constantOwnerRef);
 
-    gpg::RRef variableOwnerRef{};
+    scfa::RRef variableOwnerRef{};
     archive->Read(variableType, &mVarDat, variableOwnerRef);
   }
 
   void IArmy::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RType* const constantType = ResolveSSTIArmyConstantDataType();
-    const gpg::RType* const variableType = gpg::RTypeOf<moho::SSTIArmyVariableData>();
-    GPG_ASSERT(constantType != nullptr);
-    GPG_ASSERT(variableType != nullptr);
+    const scfa::RType* const constantType = ResolveSSTIArmyConstantDataType();
+    const scfa::RType* const variableType = scfa::RTypeOf<moho::SSTIArmyVariableData>();
+    SCFA_ASSERT(constantType != nullptr);
+    SCFA_ASSERT(variableType != nullptr);
 
-    gpg::RRef constantOwnerRef{};
+    scfa::RRef constantOwnerRef{};
     archive->Write(constantType, &mConstDat, constantOwnerRef);
 
-    gpg::RRef variableOwnerRef{};
+    scfa::RRef variableOwnerRef{};
     archive->Write(variableType, &mVarDat, variableOwnerRef);
   }
 
@@ -155,15 +155,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SSTIArmyConstantDataTypeInfo_ce637e,
   moho::preregister_SSTIArmyConstantDataTypeInfo
 )
 
 namespace moho
 {
-  struct IArmySerializer : gpg::SerSaveLoadHelper<IArmy>
+  struct IArmySerializer : scfa::SerSaveLoadHelper<IArmy>
   {};
 } // namespace moho
 

@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class ScriptedDecalTypeInfo : public gpg::RType
+  class ScriptedDecalTypeInfo : public scfa::RType
   {
   public:
     ~ScriptedDecalTypeInfo() override;

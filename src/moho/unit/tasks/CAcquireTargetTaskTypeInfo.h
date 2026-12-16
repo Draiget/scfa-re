@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CAcquireTargetTask;
 
-  class CAcquireTargetTaskTypeInfo final : public gpg::RType
+  class CAcquireTargetTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -30,15 +30,15 @@ namespace moho
      */
     void Init() override;
 
-    static void AddBase_CTask(gpg::RType* typeInfo);
+    static void AddBase_CTask(scfa::RType* typeInfo);
 
-    static void AddBase_ManyToOneListener_EProjectileImpactEvent(gpg::RType* typeInfo);
+    static void AddBase_ManyToOneListener_EProjectileImpactEvent(scfa::RType* typeInfo);
 
-    static void AddBase_ManyToOneListener_ECollisionBeamEvent(gpg::RType* typeInfo);
+    static void AddBase_ManyToOneListener_ECollisionBeamEvent(scfa::RType* typeInfo);
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 

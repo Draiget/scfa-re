@@ -10,11 +10,11 @@
 
 #include "CMessage.h"
 #include "PeerFeatures.h"
-#include "gpg/core/streams/PipeStream.h"
+#include "scfa/core/streams/PipeStream.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/String.h"
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -48,7 +48,7 @@ namespace moho
     /** `handoverBeat` is the last beat whose advance comes from the recording for the local client. */
     CRejoinFeed(
       CClientManagerImpl& manager,
-      std::unique_ptr<gpg::Stream> recording,
+      std::unique_ptr<scfa::Stream> recording,
       int handoverBeat,
       bool live,
       int recordingPeer = -1,
@@ -96,8 +96,13 @@ namespace moho
     void NotePeerReport(const CNetClient& peer, CMessage& msg);
     /// Queues one client's messages from `backlog`, skipping those of beats up to `skipThrough`. Returns the beat it
     /// reached.
-    int32_t
-    QueueBacklog(CClientBase& client, gpg::PipeStream& backlog, int32_t startBeat, int32_t skipThrough, int32_t stopAt);
+    int32_t QueueBacklog(
+      CClientBase& client,
+      scfa::PipeStream& backlog,
+      int32_t startBeat,
+      int32_t skipThrough,
+      int32_t stopAt
+    );
     /// Reads one recorded beat: other clients' data into their queues, the local client's into `mHeld`.
     [[nodiscard]] bool ReadRecordedBeat();
     /// Moves one beat of `mHeld` into the local client's queue.
@@ -110,10 +115,10 @@ namespace moho
     void EndOfRecording();
 
     CClientManagerImpl& mManager;
-    std::unique_ptr<gpg::Stream> mRecording;
+    std::unique_ptr<scfa::Stream> mRecording;
     CClientBase* mLocal;
     CMessage mMessage;
-    gpg::PipeStream mHeld;
+    scfa::PipeStream mHeld;
     int mHeldBeats = 0;
     CClientBase* mRecordedSource = nullptr;
     int32_t mReadBeat = 0;
@@ -139,7 +144,7 @@ namespace moho
     // (issue #275). Empty when the peer's build doesn't send it.
     std::vector<std::vector<int32_t>> mPeerStreamDispatched;
     // [peer][client]: what that peer holds of that client's stream.
-    std::vector<std::vector<std::unique_ptr<gpg::PipeStream>>> mBacklog;
+    std::vector<std::vector<std::unique_ptr<scfa::PipeStream>>> mBacklog;
     std::vector<std::vector<CMessage>> mHeldIncoming;
   };
 
@@ -149,7 +154,7 @@ namespace moho
    */
   [[nodiscard]] CClientManagerImpl* REJOIN_CreateRehearsalManager(
     const LaunchInfoBase& launchInfo,
-    std::unique_ptr<gpg::Stream> recording,
+    std::unique_ptr<scfa::Stream> recording,
     int localSource,
     int handoverBeat,
     int skipBeats = 0
@@ -189,17 +194,17 @@ namespace moho
    * Added in our engine implementation (issue #275): `sink` with a copy of everything written to it kept in memory, so
    * a peer back from a restart can be sent the recording.
    */
-  [[nodiscard]] std::unique_ptr<gpg::Stream> REJOIN_WrapRecording(std::unique_ptr<gpg::Stream> sink);
+  [[nodiscard]] std::unique_ptr<scfa::Stream> REJOIN_WrapRecording(std::unique_ptr<scfa::Stream> sink);
 
   /// Added in our engine implementation (issue #275): what follows on `stream` is
   /// the command stream.
-  void REJOIN_SealRecordingHeader(gpg::Stream* stream);
+  void REJOIN_SealRecordingHeader(scfa::Stream* stream);
 
   /**
    * Added in our engine implementation (issue #608): `stream` (from `REJOIN_WrapRecording`) starts with a replay that
    * already holds `beats` beats of command stream, written to it as raw bytes (a restored game's replay so far).
    */
-  void REJOIN_SealRecordingAt(gpg::Stream* stream, int beats);
+  void REJOIN_SealRecordingAt(scfa::Stream* stream, int beats);
 
   /**
    * Added in our engine implementation (issue #608): a copy of the running game's recording, header and every command

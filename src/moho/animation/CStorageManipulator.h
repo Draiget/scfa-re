@@ -9,12 +9,12 @@
 #include "moho/animation/IAniManipulator.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -88,26 +88,26 @@ namespace moho
      * Reads the `IAniManipulator` base payload, the owning unit as a tracked pointer, `mMax`/`mMin`/`mCur` as
      * `moho::math::Vector3f` values and `mResourceType` as an `EEconResource`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the same five payloads `MemberDeserialize` reads, the unit as an
      * unowned raw-pointer reference.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Resolves and caches this class's reflected type descriptor.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * The same cached lookup as `StaticGetClass`, reached virtually.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /// Cached reflected type descriptor.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /// The unit whose army economy drives the offset. Null on an instance
     /// built by the reflection construction paths, until deserialization

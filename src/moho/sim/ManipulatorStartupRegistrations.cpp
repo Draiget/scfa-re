@@ -10,10 +10,10 @@
 #include <stdexcept>
 #include <vector>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAimManipulator.h"
 #include "moho/ai/CAimManipulatorTypeInfo.h"
 #include "moho/ai/CBuilderArmManipulator.h"
@@ -35,7 +35,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/script/CUnitScriptTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -91,23 +91,23 @@ namespace
 
   moho::TConVar<bool> gTConVar_dbg_Ballistics("dbg_Ballistics", "Draw ballistic debug stuff.", &moho::dbg_Ballistics);
 
-  class RVectorTypeBool final : public gpg::RType, public gpg::RIndexed
+  class RVectorTypeBool final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorTypeBool() override;
 
     [[nodiscard]] const char* GetName() const override;
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     void Init() override;
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Builds one reflected proxy reference to the indexed legacy
      * `vector<bool>::reference` bit lane.
      */
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
@@ -126,10 +126,10 @@ namespace
    * Constructs/preregisters startup reflection metadata for `std::vector<bool>`
    * using the packed bit-storage runtime view.
    */
-  [[nodiscard]] gpg::RType* preregister_RVectorType_bool()
+  [[nodiscard]] scfa::RType* preregister_RVectorType_bool()
   {
     RVectorTypeBool* const type = AcquireRecoveredRVectorTypeBool();
-    gpg::PreRegisterRType(typeid(std::vector<bool>), type);
+    scfa::PreRegisterRType(typeid(std::vector<bool>), type);
     return type;
   }
 
@@ -140,7 +140,7 @@ namespace
    */
   const char* RVectorTypeBool::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<bool>()->GetName());
+    static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<bool>()->GetName());
     return sName.c_str();
   }
 
@@ -148,14 +148,14 @@ namespace
    * Formats inherited lexical text and appends current vector<bool> size.
    */
   fa::string RVectorTypeBool::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  const gpg::RIndexed* RVectorTypeBool::IsIndexed() const
+  const scfa::RIndexed* RVectorTypeBool::IsIndexed() const
   {
     return this;
   }
@@ -294,15 +294,15 @@ namespace
    * replaces destination `SBitStorage32` storage in one transfer.
    */
   void RVectorTypeBool::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const storage = static_cast<VectorBoolStorage*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -344,15 +344,15 @@ namespace
    * order from one `SBitStorage32` source.
    */
   void RVectorTypeBool::SerSave(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     const auto* const storage = static_cast<const VectorBoolStorage*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -368,22 +368,22 @@ namespace
    * Builds one reflected proxy reference to the indexed legacy
    * `vector<bool>::reference` bit lane.
    */
-  gpg::RRef RVectorTypeBool::SubscriptIndex(
+  scfa::RRef RVectorTypeBool::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
     auto* const storage = static_cast<VectorBoolStorage*>(obj);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(storage != nullptr);
 
     gRecoveredRVectorTypeBoolSubscriptCursorScratch.word = storage ? storage->mWords : nullptr;
     gRecoveredRVectorTypeBoolSubscriptCursorScratch.bit = 0;
     (void)fa::detail::AdvanceCursorBits(&gRecoveredRVectorTypeBoolSubscriptCursorScratch, ind);
 
-    gpg::RRef out{};
+    scfa::RRef out{};
     auto* const reference =
       reinterpret_cast<std::vector<bool>::reference*>(&gRecoveredRVectorTypeBoolSubscriptCursorScratch);
-    out = gpg::MakeRRef<std::vector<bool>::reference>(reference);
+    out = scfa::MakeRRef<std::vector<bool>::reference>(reference);
     return out;
   }
 
@@ -401,8 +401,8 @@ namespace
   ) const
   {
     auto* const storage = static_cast<VectorBoolStorage*>(obj);
-    GPG_ASSERT(storage != nullptr);
-    GPG_ASSERT(count >= 0);
+    SCFA_ASSERT(storage != nullptr);
+    SCFA_ASSERT(count >= 0);
     if (!storage || count < 0) {
       return;
     }
@@ -940,8 +940,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RVectorType_bool_324744,
   preregister_RVectorType_bool
 )

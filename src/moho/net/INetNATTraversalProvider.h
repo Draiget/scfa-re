@@ -7,7 +7,7 @@
 #include <memory>
 #include "INetNATTraversalHandler.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -17,9 +17,9 @@ namespace moho
   class INetNATTraversalProvider
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Registers or clears NAT traversal send handler for a local UDP port.

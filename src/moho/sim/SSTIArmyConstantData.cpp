@@ -7,23 +7,23 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/sim/CIntelGrid.h"
 #include "moho/command/SSTITarget.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
   // Resolve the distinct class RTTI key used by the original helper;
   // integer aliases at other callsites must not redirect it to int's type.
-  [[nodiscard]] gpg::RType* CachedEntIdType()
+  [[nodiscard]] scfa::RType* CachedEntIdType()
   {
-    static gpg::RType* sCachedType = nullptr;
+    static scfa::RType* sCachedType = nullptr;
     if (!sCachedType) {
-      sCachedType = gpg::RTypeOf<moho::EntIdValue>();
+      sCachedType = scfa::RTypeOf<moho::EntIdValue>();
     }
     return sCachedType;
   }
@@ -32,7 +32,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SSTIArmyConstantData::sType = nullptr;
+  scfa::RType* SSTIArmyConstantData::sType = nullptr;
 
   /**
    * Initializes fixed army identity lanes, clears civilian flag padding, and
@@ -87,23 +87,23 @@ namespace moho
    * `CIntelGrid` pointer lanes to a write archive.
    */
   void SSTIArmyConstantData::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     archive->WriteUInt(static_cast<std::uint32_t>(mArmyIndex));
     archive->WriteString(const_cast<fa::string*>(&mArmyName));
     archive->WriteString(const_cast<fa::string*>(&mPlayerName));
     archive->WriteBool(mIsCivilian != 0u);
 
     const auto writeSharedGridPointer = [archive, &ownerRef](const std::shared_ptr<CIntelGrid>& gridPointer) {
-      gpg::RRef gridRef{};
-      (void)gpg::RRef_CIntelGrid(&gridRef, const_cast<CIntelGrid*>(gridPointer.get()));
-      gpg::WriteRawPointer(archive, gridRef, gpg::TrackedPointerState::Shared, ownerRef);
+      scfa::RRef gridRef{};
+      (void)scfa::RRef_CIntelGrid(&gridRef, const_cast<CIntelGrid*>(gridPointer.get()));
+      scfa::WriteRawPointer(archive, gridRef, scfa::TrackedPointerState::Shared, ownerRef);
     };
 
     writeSharedGridPointer(mVisionReconGrid);
@@ -121,7 +121,7 @@ namespace moho
    * eight tracked-shared `CIntelGrid` pointers in declaration order via `ReadPointerShared<CIntelGrid>`.
    */
   void SSTIArmyConstantData::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -141,7 +141,7 @@ namespace moho
 
     // Eight tracked-shared grid pointers, in the same order MemberSerialize
     // writes them, each owned by nothing.
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     archive->ReadPointerShared(&mVisionReconGrid, &ownerRef);
     archive->ReadPointerShared(&mWaterReconGrid, &ownerRef);
     archive->ReadPointerShared(&mRadarReconGrid, &ownerRef);
@@ -170,7 +170,7 @@ namespace moho
   }
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
+   * Default-constructs the `scfa::SerHelperBase` base and binds the
    * load/save callback fields.
    */
   EntIdSerializer::EntIdSerializer()
@@ -185,10 +185,10 @@ namespace moho
    * directly through the archive.
    */
   void EntIdSerializer::Deserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     auto* const object = static_cast<std::uint32_t*>(objectPtr);
@@ -200,10 +200,10 @@ namespace moho
    * directly through the archive.
    */
   void EntIdSerializer::Serialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     const auto* const object = static_cast<const std::uint32_t*>(objectPtr);
@@ -212,10 +212,10 @@ namespace moho
 
   void EntIdSerializer::Init()
   {
-    gpg::RType* const type = CachedEntIdType();
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    scfa::RType* const type = CachedEntIdType();
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mLoadCallback;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSaveCallback;
   }
 } // namespace moho
@@ -228,7 +228,7 @@ namespace
 
 namespace moho
 {
-  struct SSTIArmyConstantDataSerializer : gpg::SerSaveLoadHelper<SSTIArmyConstantData>
+  struct SSTIArmyConstantDataSerializer : scfa::SerSaveLoadHelper<SSTIArmyConstantData>
   {};
 } // namespace moho
 

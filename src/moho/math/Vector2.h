@@ -13,11 +13,11 @@
 #include "moho/math/IVector2.h" // Vector2i comes with the float vector, as it always has
 #include "moho/math/Scalar.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho::math
 {
@@ -265,8 +265,8 @@ namespace moho::math
     static const Vector2 ZERO;
 
     // Reflection (moho/math/MathReflection.cpp).
-    void MemberDeserialize(gpg::ReadArchive* archive);
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberDeserialize(scfa::ReadArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   template <class Real>

@@ -65,8 +65,9 @@ void Sim::Setup(
     // ArmyName that is not a string made GetString raise a Lua error out of sim
     // construction; such an army is named by its slot the way FAF names armies.
     const LuaPlus::LuaObject armyNameObject = armySetup["ArmyName"];
-    const fa::string armyName = armyNameObject.IsString() ? fa::string(armyNameObject.GetString())
-                                                          : gpg::STR_Printf("ARMY_%d", static_cast<int>(armyIndex + 1));
+    const fa::string armyName = armyNameObject.IsString()
+      ? fa::string(armyNameObject.GetString())
+      : scfa::STR_Printf("ARMY_%d", static_cast<int>(armyIndex + 1));
     armySetupTable.SetObject(armyName.c_str(), armySetup);
   }
   scenarioInfo.SetObject("ArmySetup", armySetupTable);
@@ -84,14 +85,14 @@ void Sim::Setup(
     try {
       setupSession.Call();
     } catch (const fa::runtime_error& error) {
-      gpg::Warnf("Error running SetupSession in SimInit.lua: %s", error.what());
+      scfa::Warnf("Error running SetupSession in SimInit.lua: %s", error.what());
     }
   }
 
   // Refresh heightfield bounds to the full grid.
   {
     CHeightField* const heightField = mMapData->mHeightField.get();
-    const gpg::Rect2i fullBounds{0, 0, 0x7FFFFFFF, 0x7FFFFFFF};
+    const scfa::Rect2i fullBounds{0, 0, 0x7FFFFFFF, 0x7FFFFFFF};
     heightField->UpdateBounds(fullBounds);
   }
 
@@ -168,7 +169,7 @@ void Sim::Setup(
         (void)PROP_Create(this, entry->mTransform, entry->mBlueprintPath.c_str());
       }
     }
-    gpg::Warnf(" NUM PROPS = %d", propCount);
+    scfa::Warnf(" NUM PROPS = %d", propCount);
   }
 
   // Added in our engine implementation (dedicated-server plan WPL.18): the Lua pairs()
@@ -183,7 +184,7 @@ void Sim::Setup(
     const LuaPlus::LuaFunction<> beginSession(mLuaState->GetGlobal("BeginSession"));
     beginSession.Call();
   } catch (const std::exception& error) {
-    gpg::Warnf("BeginSession() failed: %s", error.what());
+    scfa::Warnf("BeginSession() failed: %s", error.what());
   }
 
   // Final post-initialization pass (prebuilt units, etc.).
@@ -214,7 +215,7 @@ Sim* Sim::Create(
     return sim;
   }
 
-  const fa::string message = gpg::STR_Printf("Unknown subclass of LaunchInfoBase: %s", typeid(*info).name());
+  const fa::string message = scfa::STR_Printf("Unknown subclass of LaunchInfoBase: %s", typeid(*info).name());
   throw std::runtime_error(message.c_str());
 }
 
@@ -316,7 +317,7 @@ Sim::~Sim()
     const fa::string logFile = mDesyncLogLines.front();
     (void)mDesyncLogLines.erase(mDesyncLogLines.begin());
     if (!::DeleteFileA(logFile.c_str())) {
-      gpg::Warnf("Error deleting sim log file: %s", logFile.c_str());
+      scfa::Warnf("Error deleting sim log file: %s", logFile.c_str());
     }
   }
 
@@ -390,7 +391,7 @@ void Sim::CreateArmies(
         army->mConstDat.mPlayerName.c_str()
       );
     } catch (const std::exception& ex) {
-      gpg::Warnf("Error running OnCreateArmyBrain: %s", ex.what());
+      scfa::Warnf("Error running OnCreateArmyBrain: %s", ex.what());
     }
   }
 }
@@ -423,7 +424,7 @@ void Sim::PostInitialize(
     try {
       initializePrebuiltUnits(army->mConstDat.mArmyName.c_str());
     } catch (const std::exception& ex) {
-      gpg::Warnf("Error running InitializePrebuiltUnits: %s", ex.what());
+      scfa::Warnf("Error running InitializePrebuiltUnits: %s", ex.what());
     }
   }
 }

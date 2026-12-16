@@ -17,7 +17,7 @@ Sim* moho::SIM_FromLuaState(
  * into both map-rect accumulation lists.
  */
 void Sim::FlattenMapRect(
-  const gpg::Rect2i& rect,
+  const scfa::Rect2i& rect,
   const float elevation
 )
 {
@@ -25,14 +25,14 @@ void Sim::FlattenMapRect(
 
   // Clamp the requested rect (expanded by one on the far edges) to the map's
   // valid cell range: [x0, min(width-1, x1+1)] x [z0, min(height-1, z1+1)].
-  gpg::Rect2i clampedRect{};
+  scfa::Rect2i clampedRect{};
   clampedRect.x0 = rect.x0;
   clampedRect.z0 = rect.z0;
   clampedRect.x1 = std::min(heightField->width - 1, rect.x1 + 1);
   clampedRect.z1 = std::min(heightField->height - 1, rect.z1 + 1);
 
   if (rect.x0 >= clampedRect.x1 || rect.z0 >= clampedRect.z1) {
-    gpg::Warnf(kFlattenMapRectOutsideBoundaryWarning);
+    scfa::Warnf(kFlattenMapRectOutsideBoundaryWarning);
     return;
   }
 
@@ -43,7 +43,7 @@ void Sim::FlattenMapRect(
   // clamped) into the cached and loaded map-rect lists.
   const int loX = std::max(0, rect.x0 - 1);
   const int loZ = std::max(0, rect.z0 - 1);
-  const gpg::Rect2i flattenedRect{loX, loZ, clampedRect.x1, clampedRect.z1};
+  const scfa::Rect2i flattenedRect{loX, loZ, clampedRect.x1, clampedRect.z1};
   mCachedMapRects.push_back(flattenedRect);
   mLoadedMapRects.push_back(flattenedRect);
 
@@ -62,7 +62,7 @@ void Sim::FlattenMapRect(
   const VAxes3 boxAxes{moho::math::Quaternionf(0.0f, 0.0f, 0.0f, 0.0f)};
   const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
-  gpg::core::FastVectorN<CollisionResult, 10> hits{};
+  scfa::core::FastVectorN<CollisionResult, 10> hits{};
   mOGrid->CollectEntitiesInBox(hits, ENTITYTYPE_Unit, queryBox);
 
   for (const CollisionResult& hit : hits) {
@@ -182,7 +182,7 @@ int moho::ARMY_IndexFromLuaState(
   return -1;
 }
 
-gpg::RType* Sim::sType = nullptr;
+scfa::RType* Sim::sType = nullptr;
 namespace
 {
   SimSerializer gSimSerializer;
@@ -195,10 +195,10 @@ SimSerializer::SimSerializer()
 
 void SimSerializer::Init()
 {
-  gpg::RType* const type = gpg::LookupRType(typeid(Sim));
-  GPG_ASSERT(type->serLoadFunc_ == nullptr);
+  scfa::RType* const type = scfa::LookupRType(typeid(Sim));
+  SCFA_ASSERT(type->serLoadFunc_ == nullptr);
   type->serLoadFunc_ = mSerLoadFunc;
-  GPG_ASSERT(type->serSaveFunc_ == nullptr);
+  SCFA_ASSERT(type->serSaveFunc_ == nullptr);
   type->serSaveFunc_ = mSerSaveFunc;
 }
 
@@ -210,17 +210,17 @@ const char* SimTypeInfo::GetName() const
 void SimTypeInfo::Init()
 {
   size_ = sizeof(Sim);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
 /**
  * Constructs/preregisters RTTI metadata for `moho::Sim`.
  */
-[[nodiscard]] gpg::RType* preregister_SimTypeInfo()
+[[nodiscard]] scfa::RType* preregister_SimTypeInfo()
 {
   static SimTypeInfo typeInfo;
-  gpg::PreRegisterRType(typeid(Sim), &typeInfo);
+  scfa::PreRegisterRType(typeid(Sim), &typeInfo);
   return &typeInfo;
 }
 namespace moho
@@ -233,7 +233,7 @@ namespace moho
   void Sim::DoCollisionsFor(
     Sim* const sim,
     Unit* const owner,
-    gpg::core::FastVectorN<CollisionResult, 10>* const collisions
+    scfa::core::FastVectorN<CollisionResult, 10>* const collisions
   )
   {
     constexpr float kMinPenetration = 0.001f;
@@ -397,7 +397,7 @@ namespace moho
   bool Sim::LocationIsFree(
     Sim* const sim,
     Unit* const ignore,
-    gpg::Rect2i* const loc,
+    scfa::Rect2i* const loc,
     const char requireIdle
   )
   {
@@ -415,7 +415,7 @@ namespace moho
     const VAxes3 boxAxes{moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
     const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
-    gpg::core::FastVectorN<CollisionResult, 10> hits{};
+    scfa::core::FastVectorN<CollisionResult, 10> hits{};
     sim->mOGrid->CollectEntitiesInBox(hits, ENTITYTYPE_Unit, queryBox);
 
     for (const CollisionResult& hit : hits) {
@@ -459,7 +459,7 @@ namespace moho
         SCoordsVec2 unitCoords{};
         unitCoords.x = unitPos.x;
         unitCoords.z = unitPos.z;
-        const gpg::Rect2f skirt = unit->GetBlueprint()->GetSkirtRect(unitCoords);
+        const scfa::Rect2f skirt = unit->GetBlueprint()->GetSkirtRect(unitCoords);
 
         const float locX1 = static_cast<float>(loc->x1);
         const float locX0 = static_cast<float>(loc->x0);
@@ -492,15 +492,15 @@ namespace moho
       COGrid& oGrid,
       Unit& blocker,
       const SFootprint& footprint,
-      const gpg::Rect2i& buildRect,
+      const scfa::Rect2i& buildRect,
       const float cellCenterX,
       const float cellCenterZ,
-      gpg::Rect2i& outRect
+      scfa::Rect2i& outRect
     )
     {
       const int x0 = static_cast<int>(std::lrint(cellCenterX - static_cast<float>(footprint.mSizeX) * 0.5f));
       const int z0 = static_cast<int>(std::lrint(cellCenterZ - static_cast<float>(footprint.mSizeZ) * 0.5f));
-      gpg::Rect2i rect{};
+      scfa::Rect2i rect{};
       rect.x0 = static_cast<std::int16_t>(x0);
       rect.z0 = static_cast<std::int16_t>(z0);
       rect.x1 = static_cast<std::int16_t>(x0 + footprint.mSizeX);
@@ -540,12 +540,12 @@ namespace moho
       COGrid& oGrid,
       Unit& blocker,
       const SFootprint& footprint,
-      const gpg::Rect2i& buildRect,
+      const scfa::Rect2i& buildRect,
       const float blockerX,
       const float blockerZ,
       const float farX,
       const float farZ,
-      gpg::Rect2i& outRect
+      scfa::Rect2i& outRect
     )
     {
       const float x1 = farX + 0.5f;     // far
@@ -601,8 +601,8 @@ namespace moho
       COGrid& oGrid,
       Unit& blocker,
       const SFootprint& footprint,
-      const gpg::Rect2i& buildRect,
-      gpg::Rect2i& outRect
+      const scfa::Rect2i& buildRect,
+      scfa::Rect2i& outRect
     )
     {
       const int ringStep = 4 * std::max<int>(footprint.mSizeX, footprint.mSizeZ);
@@ -635,7 +635,7 @@ namespace moho
   void SIM_TryToBuild(
     Sim* const sim,
     CArmyImpl* const army,
-    gpg::Rect2i* const rect,
+    scfa::Rect2i* const rect,
     const char requireIdle
   )
   {
@@ -655,7 +655,7 @@ namespace moho
     const VAxes3 boxAxes{moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
     const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
-    gpg::core::FastVectorN<CollisionResult, 10> hits{};
+    scfa::core::FastVectorN<CollisionResult, 10> hits{};
     oGrid->CollectEntitiesInBox(hits, ENTITYTYPE_Unit, queryBox);
 
     // Collect our own mobile blockers that are air or currently at rest (moving
@@ -682,7 +682,7 @@ namespace moho
 
     for (Unit* const blocker : blockers) {
       const SFootprint& footprint = blocker->GetFootprint();
-      gpg::Rect2i placedRect{};
+      scfa::Rect2i placedRect{};
       bool placed = false;
 
       // Phase 1: line walk toward a point pushed away from the rect center.
@@ -741,8 +741,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SimTypeInfo_e0dc23,
   preregister_SimTypeInfo
 )

@@ -6,7 +6,7 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class IndexBuffer;
 }
@@ -18,7 +18,7 @@ namespace moho
   class ID3DIndexSheet
   {
   public:
-    using BufferHandle = std::shared_ptr<gpg::gal::IndexBuffer>;
+    using BufferHandle = std::shared_ptr<scfa::gal::IndexBuffer>;
 
     ID3DIndexSheet();
 
@@ -40,7 +40,7 @@ namespace moho
     virtual bool Func3() = 0;
 
     /**
-     * boost::shared_ptr<gpg::gal::IndexBuffer> &
+     * boost::shared_ptr<scfa::gal::IndexBuffer> &
      *
      * Copies one index-buffer ownership lane into caller storage.
      */

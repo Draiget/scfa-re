@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/resource/blueprints/RPropBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,9 +24,9 @@ namespace
 namespace moho
 {
   RPropBlueprintDefenseTypeInfo::RPropBlueprintDefenseTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RPropBlueprintDefense), this);
+    scfa::PreRegisterRType(typeid(RPropBlueprintDefense), this);
   }
 
   RPropBlueprintDefenseTypeInfo::~RPropBlueprintDefenseTypeInfo() = default;
@@ -39,7 +39,7 @@ namespace moho
   void RPropBlueprintDefenseTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprintDefense);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<float>("MaxHealth", offsetof(RPropBlueprintDefense, MaxHealth), 3, "Max health value for the prop");
     AddField<float>("Health", offsetof(RPropBlueprintDefense, Health), 3, "Starting health value for the prop");
     Finish();
@@ -52,8 +52,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RPropBlueprintDefenseTypeInfo_51d5f0,
   moho::register_RPropBlueprintDefenseTypeInfo
 )

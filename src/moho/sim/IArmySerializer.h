@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Constructs/preregisters RTTI metadata for `SSTIArmyConstantData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTIArmyConstantDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTIArmyConstantDataTypeInfo();
 } // namespace moho

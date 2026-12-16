@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -20,31 +20,31 @@ namespace
   }
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
+   * Default-constructs the `scfa::SerHelperBase` base and binds the
    * load/save callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). The previous raw-struct stand-in
+   * `scfa::SerHelperBase::InitNewHelpers`). The previous raw-struct stand-in
    * for this helper required an explicit
    * `register_EAlliancePrimitiveSerializer()` call from a bootstrap struct
    * to run its equivalent logic; the real binary never does that -- the
    * global's own dynamic initializer is the entire registration.
    *
-   * Doxygen block on `gpg::PrimitiveSerHelper` in Reflection.h.
+   * Doxygen block on `scfa::PrimitiveSerHelper` in Reflection.h.
    *
    * It is not: per `vtable_writers`, a distinct ~50-instantiation template
    * family (see `ArchiveSerialization.cpp` and friends) that has not been
    * canonicalized and is out of scope here.
    */
-  gpg::PrimitiveSerHelper<moho::EAlliance, int> gEAlliancePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EAlliance, int> gEAlliancePrimitiveSerializer;
 
   /**
    * Constructs one static `EAllianceTypeInfo` instance and pre-registers RTTI
    * ownership for `EAlliance`.
    */
-  gpg::REnumType* ConstructEAllianceTypeInfoInternal()
+  scfa::REnumType* ConstructEAllianceTypeInfoInternal()
   {
     auto* const typeInfo = AcquireEAllianceTypeInfo();
     if (!gEAllianceTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(moho::EAlliance), typeInfo);
+      scfa::PreRegisterRType(typeid(moho::EAlliance), typeInfo);
       gEAllianceTypeInfoPreregistered = true;
     }
     return typeInfo;
@@ -63,7 +63,7 @@ namespace moho
   void EAllianceTypeInfo::Init()
   {
     size_ = sizeof(EAlliance);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -96,13 +96,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EAllianceTypeInfo_90bbef,
   moho::register_EAllianceTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   ConstructEAllianceTypeInfoInternal_90bbef,
   ConstructEAllianceTypeInfoInternal
 )

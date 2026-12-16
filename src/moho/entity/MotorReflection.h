@@ -4,17 +4,17 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/Motor.h"
 
-namespace gpg
+namespace scfa
 {
   struct SerHelperBase;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  class MotorTypeInfo final : public gpg::RType
+  class MotorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -40,7 +40,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(MotorTypeInfo) == 0x64, "MotorTypeInfo size must be 0x64");
 
-  struct MotorSerializer : gpg::SerSaveLoadHelper<Motor>
+  struct MotorSerializer : scfa::SerSaveLoadHelper<Motor>
   {};
 
   /**

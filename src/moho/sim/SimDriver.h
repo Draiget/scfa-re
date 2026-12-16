@@ -11,10 +11,10 @@
 #include "legacy/thread/Thread.h"
 #include <memory>
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/time/Timer.h"
 #include "ISTIDriver.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Deque.h"
@@ -251,12 +251,12 @@ namespace moho
     int32_t mCurTick = 0;               // +0x008
     bool mAdvanced = false;             // +0x00C
     std::uint8_t pad_000D_0010[0x03]{}; // +0x00D
-    gpg::Stream* mStream = nullptr;     // +0x010
+    scfa::Stream* mStream = nullptr;    // +0x010
     std::uint8_t pad_0014_0018[0x04]{}; // +0x014
     /// Inline audio-request queue handed straight to
     /// `IUserSoundManager::UpdateSoundRequests`. 0x10 of vector head plus
     /// eight inline 0x1C-byte requests is the whole 0xF0.
-    gpg::core::FastVectorN<SAudioRequest, 8> mAudioRequests; // +0x018
+    scfa::core::FastVectorN<SAudioRequest, 8> mAudioRequests; // +0x018
     fa::vector<SSTIArmyConstantData> mNewGrids;              // +0x108
     fa::vector<SSTIArmyVariableData> mArmyUpdates;           // +0x118
     fa::vector<SCreateEntityParams> mNewEntities;            // +0x128
@@ -289,7 +289,7 @@ namespace moho
     /// `fa::vector<SUpgradeNotifyPair>`.
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications; // +0x210
     fa::vector<SEntityPoseUpdateEntry> mPoseUpdates;          // +0x220
-    fa::vector<gpg::Rect2i> mPlayableRectUpdates;             // +0x230
+    fa::vector<scfa::Rect2i> mPlayableRectUpdates;            // +0x230
     fa::vector<SDesyncInfo> mDesyncs;                         // +0x240
     int32_t mPausedBy = -1;                                   // +0x250
     fa::string mSubmitArmyStats;                              // +0x254
@@ -535,7 +535,7 @@ namespace moho
      * Initializes driver state, synchronization primitives, marshaller, and startup thread state.
      */
     CSimDriver(
-      fa::auto_ptr<gpg::Stream> stream,
+      fa::auto_ptr<scfa::Stream> stream,
       fa::auto_ptr<CClientManagerImpl> clientManager,
       const std::shared_ptr<LaunchInfoBase>& launchInfo,
       uint32_t commandSourceId
@@ -578,7 +578,7 @@ namespace moho
     CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     CmdId DestroyEntity(EntId entityId) override;
     CmdId WarpEntity(EntId entityId, const VTransform& transform) override;
-    CmdId ProcessInfoPair(EntId entityId, gpg::StrArg key, gpg::StrArg val) override;
+    CmdId ProcessInfoPair(EntId entityId, scfa::StrArg key, scfa::StrArg val) override;
     CmdId
     IssueCommand(const BVSet<EntId, EntIdUniverse>& entities, const SSTICommandIssueData& data, bool clear) override;
     CmdId IssueFactoryCommand(
@@ -592,7 +592,7 @@ namespace moho
     CmdId SetCommandType(CmdId id, EUnitCommandType type) override;
     CmdId SetCommandCells(
       CmdId id,
-      const gpg::core::FastVector<SOCellPos>& cells,
+      const scfa::core::FastVector<SOCellPos>& cells,
       const moho::math::Vector3<float>& target
     ) override;
     CmdId RemoveCommandFromUnitQueue(CmdId id, EntId unitId) override;
@@ -715,7 +715,7 @@ namespace moho
     // later initialiser throws.
     std::unique_ptr<Sim> mSim;                       // +0x04
     fa::auto_ptr<CClientManagerImpl> mClientManager; // +0x08
-    fa::auto_ptr<gpg::Stream> mStream;               // +0x0C
+    fa::auto_ptr<scfa::Stream> mStream;              // +0x0C
     std::shared_ptr<LaunchInfoBase> mLaunchInfo;     // +0x10
     uint32_t mCommandSourceId = 0;                   // +0x18
     int32_t mLastDequeuedBeat = -1;                  // +0x1C
@@ -731,7 +731,7 @@ namespace moho
     fa::mutex mLock;                     // +0x30
     fa::thread* mSimThread = nullptr;    // +0x38
     int32_t mOutstandingRequests = 1;    // +0x3C
-    gpg::time::Timer mTimer;             // +0x40
+    scfa::time::Timer mTimer;            // +0x40
     HANDLE mConnectionEvent = nullptr;   // +0x48
     // +0x4C..+0x4F: compiler-inserted alignment before 8-byte cycle timestamp.
     int64_t mLastSyncCycleTime = 0; // +0x50
@@ -804,7 +804,7 @@ namespace moho
    */
   ISTIDriver* SIM_CreateDriver(
     CClientManagerImpl* clientManager,
-    gpg::Stream* stream,
+    scfa::Stream* stream,
     const std::shared_ptr<LaunchInfoBase>& launchInfo,
     uint32_t commandSourceId
   );

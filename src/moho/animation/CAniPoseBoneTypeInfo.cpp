@@ -6,14 +6,14 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using CAniPoseBoneTypeInfo = moho::CAniPoseBoneTypeInfo;
-  using FastVectorCAniPoseBoneType = gpg::RFastVectorType<moho::CAniPoseBone>;
+  using FastVectorCAniPoseBoneType = scfa::RFastVectorType<moho::CAniPoseBone>;
 
   [[nodiscard]] CAniPoseBoneTypeInfo* AcquireCAniPoseBoneTypeInfo()
   {
@@ -59,10 +59,10 @@ namespace
    * Deserializes one `fastvector<CAniPoseBone>` count and element payload lanes.
    */
   void LoadFastVectorCAniPoseBone(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
@@ -77,12 +77,12 @@ namespace
     const moho::CAniPoseBone fill = MakeDefaultCAniPoseBone();
     vec.resize(static_cast<std::size_t>(count), fill);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::CAniPoseBone>();
+    scfa::RType* const elementType = scfa::RTypeOf<moho::CAniPoseBone>();
     if (!elementType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(elementType, &vec[i], owner);
     }
@@ -92,26 +92,26 @@ namespace
    * Serializes one `fastvector<CAniPoseBone>` count and element payload lanes.
    */
   void SaveFastVectorCAniPoseBone(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CAniPoseBone>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CAniPoseBone>*>(objectPtr);
     const unsigned int count = static_cast<unsigned int>(vec.size());
     archive->WriteUInt(count);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::CAniPoseBone>();
+    scfa::RType* const elementType = scfa::RTypeOf<moho::CAniPoseBone>();
     if (!elementType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &vec[i], owner);
     }
@@ -141,14 +141,14 @@ namespace moho
   void CAniPoseBoneTypeInfo::Init()
   {
     size_ = sizeof(CAniPoseBone);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
-  gpg::RType* preregister_CAniPoseBoneTypeInfo()
+  scfa::RType* preregister_CAniPoseBoneTypeInfo()
   {
     CAniPoseBoneTypeInfo* const typeInfo = AcquireCAniPoseBoneTypeInfo();
-    gpg::PreRegisterRType(typeid(CAniPoseBone), typeInfo);
+    scfa::PreRegisterRType(typeid(CAniPoseBone), typeInfo);
     return typeInfo;
   }
 
@@ -157,10 +157,10 @@ namespace moho
     (void)preregister_CAniPoseBoneTypeInfo();
   }
 
-  gpg::RType* preregister_FastVectorCAniPoseBoneType()
+  scfa::RType* preregister_FastVectorCAniPoseBoneType()
   {
     FastVectorCAniPoseBoneType* const typeInfo = AcquireFastVectorCAniPoseBoneType();
-    gpg::PreRegisterRType(typeid(gpg::fastvector<CAniPoseBone>), typeInfo);
+    scfa::PreRegisterRType(typeid(scfa::fastvector<CAniPoseBone>), typeInfo);
     return typeInfo;
   }
 
@@ -170,7 +170,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   RFastVectorType<moho::CAniPoseBone>::~RFastVectorType() = default;
 
@@ -179,19 +179,19 @@ namespace gpg
    */
   const char* RFastVectorType<moho::CAniPoseBone>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<moho::CAniPoseBone>()->GetName());
+    static const fa::string sName = scfa::STR_Printf("fastvector<%s>", scfa::RTypeOf<moho::CAniPoseBone>()->GetName());
     return sName.c_str();
   }
 
   fa::string RFastVectorType<moho::CAniPoseBone>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  const gpg::RIndexed* RFastVectorType<moho::CAniPoseBone>::IsIndexed() const
+  const scfa::RIndexed* RFastVectorType<moho::CAniPoseBone>::IsIndexed() const
   {
     return this;
   }
@@ -199,34 +199,34 @@ namespace gpg
   void RFastVectorType<moho::CAniPoseBone>::Init()
   {
     SCFA_LAYOUT_ASSERT(
-      sizeof(gpg::core::FastVectorInline<moho::CAniPoseBone>) == 0x10,
-      "gpg::core::FastVectorInline<moho::CAniPoseBone> is 0x10 bytes on x86"
+      sizeof(scfa::core::FastVectorInline<moho::CAniPoseBone>) == 0x10,
+      "scfa::core::FastVectorInline<moho::CAniPoseBone> is 0x10 bytes on x86"
     );
-    size_ = sizeof(gpg::core::FastVectorInline<moho::CAniPoseBone>);
+    size_ = sizeof(scfa::core::FastVectorInline<moho::CAniPoseBone>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorCAniPoseBone;
     serSaveFunc_ = &SaveFastVectorCAniPoseBone;
   }
 
-  gpg::RRef RFastVectorType<moho::CAniPoseBone>::SubscriptIndex(
+  scfa::RRef RFastVectorType<moho::CAniPoseBone>::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::RTypeOf<moho::CAniPoseBone>();
+    out.mType = scfa::RTypeOf<moho::CAniPoseBone>();
 
     if (!obj || ind < 0) {
       return out;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CAniPoseBone>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CAniPoseBone>*>(obj);
     if (vec.Data() == nullptr || static_cast<std::size_t>(ind) >= GetCount(obj)) {
       return out;
     }
 
-    out = gpg::MakeRRef<moho::CAniPoseBone>(&vec[ind]);
+    out = scfa::MakeRRef<moho::CAniPoseBone>(&vec[ind]);
     return out;
   }
 
@@ -238,7 +238,7 @@ namespace gpg
       return 0u;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CAniPoseBone>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CAniPoseBone>*>(obj);
     if (vec.Data() == nullptr) {
       return 0u;
     }
@@ -254,23 +254,23 @@ namespace gpg
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CAniPoseBone>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CAniPoseBone>*>(obj);
     const moho::CAniPoseBone fill = MakeDefaultCAniPoseBone();
     vec.resize(static_cast<std::size_t>(count), fill);
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CAniPoseBoneTypeInfo_af44d4,
   moho::preregister_CAniPoseBoneTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_FastVectorCAniPoseBoneType_af44d4,
   moho::preregister_FastVectorCAniPoseBoneType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_FastVectorCAniPoseBoneType_af44d4,
   moho::register_FastVectorCAniPoseBoneType
 )

@@ -24,13 +24,13 @@
 #include <new>
 #include <string>
 #include <string_view>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/FileStream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/FileStream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/exceptions/StdExcept.h"
-#include "gpg/gal/MeshFormatter.h"
+#include "scfa/gal/MeshFormatter.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaRuntimeTypes.h"
@@ -196,7 +196,7 @@ namespace
       LuaPlus::LuaFunction<void> showRenameDialogFn(showRenameDialogObject);
       showRenameDialogFn(currentName != nullptr ? currentName : "");
     } catch (const std::exception& exception) {
-      gpg::Warnf("Error running '/lua/ui/game/rename.lua: %s", exception.what() != nullptr ? exception.what() : "");
+      scfa::Warnf("Error running '/lua/ui/game/rename.lua: %s", exception.what() != nullptr ? exception.what() : "");
     }
   }
   [[nodiscard]]
@@ -655,12 +655,12 @@ void moho::CON_DumpCamera(
     return;
   }
 
-  gpg::Logf("Camera:");
+  scfa::Logf("Camera:");
 
   const fa::string targetPositionText = moho::ToString(camera->mTargetLocation);
-  gpg::Logf("  TargetPos: %s", targetPositionText.c_str());
-  gpg::Logf("  Orientation: %f, %f, 0.0", camera->mHeading, camera->mFarPitch);
-  gpg::Logf("  Zoom: %f", camera->mTargetZoom);
+  scfa::Logf("  TargetPos: %s", targetPositionText.c_str());
+  scfa::Logf("  Orientation: %f, %f, 0.0", camera->mHeading, camera->mFarPitch);
+  scfa::Logf("  Zoom: %f", camera->mTargetZoom);
 }
 
 /**
@@ -1227,7 +1227,7 @@ void moho::CON_CreateUnit(
   requestedBlueprint.assign_owned(TokenDataOrEmpty(ConCommandArg(args, 1u)));
 
   RResId requestedBlueprintId{};
-  (void)gpg::STR_CopyFilename(&requestedBlueprintId.name, &requestedBlueprint);
+  (void)scfa::STR_CopyFilename(&requestedBlueprintId.name, &requestedBlueprint);
 
   RUnitBlueprint* const blueprint = session->mRules->GetUnitBlueprint(requestedBlueprintId);
   requestedBlueprintId.name.clear();
@@ -1242,7 +1242,7 @@ void moho::CON_CreateUnit(
   const SCoordsVec2 gridSnappedPos{snappedPos.x, snappedPos.z};
 
   RResId spawnBlueprintId{};
-  (void)gpg::STR_CopyFilename(&spawnBlueprintId.name, &blueprint->mBlueprintId);
+  (void)scfa::STR_CopyFilename(&spawnBlueprintId.name, &blueprint->mBlueprintId);
 
   WLD_GetDriver()->CreateUnit(
     static_cast<std::uint32_t>(spawnArmy->mArmyIndex), spawnBlueprintId, gridSnappedPos, 0.0f
@@ -1399,7 +1399,7 @@ void moho::CON_CopySelectedUnitsToClipboard(
           const UserArmy* const army = unit->mArmy;
           const RUnitBlueprint* const blueprint = unit->GetBlueprint();
 
-          const fa::string commandLine = gpg::STR_Printf(
+          const fa::string commandLine = scfa::STR_Printf(
             "   CreateUnitAtMouse('%s', %d, %7.2f, %7.2f, %8.5f)\n",
             blueprint->mBlueprintId.c_str(),
             army->mArmyIndex,
@@ -1413,7 +1413,7 @@ void moho::CON_CopySelectedUnitsToClipboard(
     }
   }
 
-  const std::wstring wideCommandScript = gpg::STR_Utf8ToWide(commandScript.c_str());
+  const std::wstring wideCommandScript = scfa::STR_Utf8ToWide(commandScript.c_str());
   (void)WIN_CopyToClipboard(wideCommandScript.c_str());
 }
 
@@ -1539,7 +1539,7 @@ void moho::RenameUnit(
   }
 
   const fa::string joinedName = JoinConCommandTokens(args, 1u);
-  const fa::string customName = gpg::STR_TrimWhitespace(joinedName.c_str());
+  const fa::string customName = scfa::STR_TrimWhitespace(joinedName.c_str());
 
   UserEntity* const entityView = selectedUnit;
   WLD_GetDriver()->ProcessInfoPair(entityView->mParams.mEntityId, kRenameUnitInfoKey, customName.c_str());
@@ -1607,8 +1607,8 @@ void moho::CON_StartCommandMode(
   // through the reflection lexical setter, then scan the selection for a live
   // user-unit that advertises that capability.
   ERuleBPUnitCommandCaps requestedCaps = static_cast<ERuleBPUnitCommandCaps>(0);
-  gpg::RRef capsRef{};
-  capsRef = gpg::MakeRRef<moho::ERuleBPUnitCommandCaps>(&requestedCaps);
+  scfa::RRef capsRef{};
+  capsRef = scfa::MakeRRef<moho::ERuleBPUnitCommandCaps>(&requestedCaps);
   (void)capsRef.mType->SetLexical(capsRef, requested.mPayload["name"].GetString());
 
   if (SelectionHasUnitWithCommandCap(session->mSelection, static_cast<std::uint32_t>(requestedCaps))) {
@@ -1838,9 +1838,9 @@ void moho::CON_DumpPreloadedTextures(
     return;
   }
 
-  gpg::FileStream stream("PreloadedTextures.txt", gpg::Stream::ModeSend, 0U, 4096);
+  scfa::FileStream stream("PreloadedTextures.txt", scfa::Stream::ModeSend, 0U, 4096);
   resources->DumpPreloadedTextures(&stream);
-  stream.VirtClose(gpg::Stream::ModeBoth);
+  stream.VirtClose(scfa::Stream::ModeBoth);
 }
 
 /**
@@ -1856,10 +1856,10 @@ void moho::CON_mesh_Rebatch(
     return;
   }
 
-  gpg::gal::sMeshAllowInstancing = TokenEq(ConCommandArg(args, 1), "true") ? 1U : 0U;
-  gpg::gal::sMeshAllowFloat16 = TokenEq(ConCommandArg(args, 2), "true") ? 1U : 0U;
+  scfa::gal::sMeshAllowInstancing = TokenEq(ConCommandArg(args, 1), "true") ? 1U : 0U;
+  scfa::gal::sMeshAllowFloat16 = TokenEq(ConCommandArg(args, 2), "true") ? 1U : 0U;
 
-  gpg::gal::ResetHardwareVertexFormatter();
+  scfa::gal::ResetHardwareVertexFormatter();
   MeshRenderer::GetInstance()->Reset();
 }
 
@@ -1972,7 +1972,7 @@ void moho::CON_DebugClearBuildTemplates(
 
   if (CWldSession* const session = WLD_GetActiveSession(); session != nullptr) {
     (void)session;
-    gpg::Warnf("CON_DebugClearBuildTemplates: clear path is not recovered yet.");
+    scfa::Warnf("CON_DebugClearBuildTemplates: clear path is not recovered yet.");
     return;
   }
 
@@ -2054,7 +2054,7 @@ void moho::CON_FindUnit(
 
   fa::vector<fa::string> searchTermsLower;
   for (std::size_t index = 1u; index < args.size(); ++index) {
-    searchTermsLower.push_back(gpg::STR_ToLower(TokenDataOrEmpty(ConCommandArg(args, index))));
+    searchTermsLower.push_back(scfa::STR_ToLower(TokenDataOrEmpty(ConCommandArg(args, index))));
   }
 
   RRuleGameRulesImpl* const rules = session->mRules;
@@ -2065,7 +2065,7 @@ void moho::CON_FindUnit(
       continue;
     }
 
-    const fa::string nameLower = gpg::STR_ToLower(unitBlueprint->Display.DisplayName.c_str());
+    const fa::string nameLower = scfa::STR_ToLower(unitBlueprint->Display.DisplayName.c_str());
     const bool allTermsMatch =
       std::all_of(searchTermsLower.begin(), searchTermsLower.end(), [&nameLower](const fa::string& term) {
       return std::strstr(nameLower.c_str(), term.c_str()) != nullptr;
@@ -3180,7 +3180,7 @@ namespace
       fa::string namePad;
       (void)namePad.assign(namePadWidth, ' ');
 
-      const fa::string line = gpg::STR_Printf(
+      const fa::string line = scfa::STR_Printf(
         "%s%s%sp=<%5.2f,%5.2f,%5.2f> q=<%5.2f,%5.2f,%5.2f,%5.2f>",
         indentPad.c_str(),
         bone->mBoneName,
@@ -3195,7 +3195,7 @@ namespace
       );
 
       moho::CON_Printf("%s", line.c_str());
-      gpg::Logf("%s", line.c_str());
+      scfa::Logf("%s", line.c_str());
 
       PrintAniSkeletonBoneHierarchy(dedupTree[bone], indent + 2u, dedupTree);
     }

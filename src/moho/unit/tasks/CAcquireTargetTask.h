@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/entity/ECollisionBeamEvent.h"
 #include "moho/misc/InstanceCounter.h"
@@ -28,13 +28,13 @@ namespace moho
     // Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
     // open sits in the block behind the unit (moho/core/PartSlab.h).
     SCFA_PART_SLAB_ALLOCATED
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Lazily resolves and caches reflected RTTI for `CAcquireTargetTask*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Initializes the task, both listener lanes, and the weapon/attacker state
@@ -89,13 +89,13 @@ namespace moho
      * Loads the reflected base task, weapon pointer, attacker pointer, owning
      * unit.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves the reflected base task, weapon pointer, attacker pointer, owning
      * unit.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Evaluates whether the current command queue state should auto-initiate a

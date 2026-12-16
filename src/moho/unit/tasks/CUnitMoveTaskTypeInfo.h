@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Type-info owner for `CUnitMoveTask`.
    */
-  class CUnitMoveTaskTypeInfo final : public gpg::RType
+  class CUnitMoveTaskTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;
@@ -27,13 +27,13 @@ namespace moho
     /**
      * Allocates one `CUnitMoveTask` and returns a typed reflection ref.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CUnitMoveTask` in caller storage and returns
      * a typed reflection ref.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
   private:
     /**
@@ -57,29 +57,29 @@ namespace moho
     /**
      * Registers the `CCommandTask` primary base at offset 0.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers the `Listener<EAiNavigatorEvent>` sub-object base at +0x34.
      */
-    static void AddBase_Listener_EAiNavigatorEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_EAiNavigatorEvent(scfa::RType* typeInfo);
 
     /**
      * Registers the `Listener<EFormationdStatus>` sub-object base at +0x44.
      */
-    static void AddBase_Listener_EFormationdStatus(gpg::RType* typeInfo);
+    static void AddBase_Listener_EFormationdStatus(scfa::RType* typeInfo);
 
     /**
      * Registers the `Listener<ECommandEvent>` sub-object base at +0x54.
      */
-    static void AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
   };
 
   /**
    * Constructs/preregisters the startup `CUnitMoveTaskTypeInfo` reflection
    * lane.
    */
-  [[nodiscard]] gpg::RType* preregister_CUnitMoveTaskTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CUnitMoveTaskTypeInfo();
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitMoveTaskTypeInfo) == 0x64, "CUnitMoveTaskTypeInfo size must be 0x64");
 } // namespace moho

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/sim/SMassInfo.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -34,9 +34,9 @@ namespace
  * Preregisters `SMassInfo` RTTI for this type-info helper.
  */
 SMassInfoTypeInfo::SMassInfoTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(SMassInfo), this);
+  scfa::PreRegisterRType(typeid(SMassInfo), this);
 }
 
 SMassInfoTypeInfo::~SMassInfoTypeInfo() = default;
@@ -52,7 +52,7 @@ const char* SMassInfoTypeInfo::GetName() const
 void SMassInfoTypeInfo::Init()
 {
   size_ = sizeof(SMassInfo);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -62,8 +62,8 @@ void moho::register_SMassInfoTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SMassInfoTypeInfoStartup_53a161,
   moho::register_SMassInfoTypeInfoStartup
 )

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * has CMauiItemList standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CMauiItemListTypeInfo::CMauiItemListTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiItemList), this);
+  scfa::PreRegisterRType(typeid(CMauiItemList), this);
 }
 
 CMauiItemListTypeInfo::~CMauiItemListTypeInfo() = default;
@@ -62,7 +62,7 @@ void CMauiItemListTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiItemList) == 0x158, "moho::CMauiItemList is 0x158 bytes on x86");
   size_ = sizeof(moho::CMauiItemList);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CMauiItemListTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiItemListTypeInfoStartup_7991f0,
   moho::register_CMauiItemListTypeInfoStartup
 )

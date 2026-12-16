@@ -6,9 +6,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/IdPool.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -24,12 +24,12 @@ namespace
   }
 
   template <class TObject>
-  [[nodiscard]] gpg::RRef MakeReflectionRef(
+  [[nodiscard]] scfa::RRef MakeReflectionRef(
     TObject* const object,
-    gpg::RType* const type
+    scfa::RType* const type
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
     ref.mType = type;
     return ref;
@@ -65,9 +65,9 @@ namespace moho
   }
 
   IdPoolTypeInfo::IdPoolTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(IdPool), this);
+    scfa::PreRegisterRType(typeid(IdPool), this);
   }
 
   IdPoolTypeInfo::~IdPoolTypeInfo() = default;
@@ -84,17 +84,17 @@ namespace moho
     ctorRefFunc_ = &IdPoolTypeInfo::CtrRef;
     deleteFunc_ = &IdPoolTypeInfo::Delete;
     dtrFunc_ = &IdPoolTypeInfo::Destruct;
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
-  gpg::RRef IdPoolTypeInfo::NewRef()
+  scfa::RRef IdPoolTypeInfo::NewRef()
   {
     IdPool* const object = new (std::nothrow) IdPool();
-    return MakeReflectionRef(object, gpg::CachedLookup<moho::IdPool>(moho::IdPool::sType));
+    return MakeReflectionRef(object, scfa::CachedLookup<moho::IdPool>(moho::IdPool::sType));
   }
 
-  gpg::RRef IdPoolTypeInfo::CtrRef(
+  scfa::RRef IdPoolTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -102,7 +102,7 @@ namespace moho
     if (object) {
       new (object) IdPool();
     }
-    return MakeReflectionRef(object, gpg::CachedLookup<moho::IdPool>(moho::IdPool::sType));
+    return MakeReflectionRef(object, scfa::CachedLookup<moho::IdPool>(moho::IdPool::sType));
   }
 
   void IdPoolTypeInfo::Delete(
@@ -132,8 +132,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IdPoolTypeInfo_7d0278,
   moho::register_IdPoolTypeInfo
 )

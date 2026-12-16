@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Owns reflected enum descriptor for `ENetProtocolType`.
    */
-  class ENetProtocolTypeInfo final : public gpg::REnumType
+  class ENetProtocolTypeInfo final : public scfa::REnumType
   {
   public:
     /**

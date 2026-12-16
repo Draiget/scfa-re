@@ -7,8 +7,8 @@
 // on the client: the selection, the focus army and the local command echo.
 #include "moho/sim/Sim.h"
 #include "legacy/math/X87Math.h"
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/CSimConCommand.h"
 #include "moho/sim/CSimConVarBase.h"
 #include "moho/sim/SimDriver.h"
@@ -44,14 +44,14 @@
 #include <Windows.h>
 #include <intrin.h>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiBrain.h"
@@ -142,7 +142,7 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CArmyStats.h"
 #include "moho/sim/CBackgroundTaskControl.h"
-#include "gpg/core/containers/BitArray2D.h"
+#include "scfa/core/containers/BitArray2D.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/path/SNavGoal.h"
 #include "moho/sim/COGrid.h"
@@ -174,7 +174,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "lua/LuaCrashDump.h"
 
 using namespace moho;
@@ -187,7 +187,7 @@ namespace moho
    */
   void func_DecodeEntIdSet(
     moho::BVSet<moho::EntId, moho::EntIdUniverse>& out,
-    const gpg::fastvector<moho::UserUnit*>& units
+    const scfa::fastvector<moho::UserUnit*>& units
   )
   {
     // out->mSet default-empty: mFirstWordIndex/reserved cleared, SBO words
@@ -211,7 +211,7 @@ namespace moho
       const std::uint32_t entityId = entityIdOf(unit);
       const std::uint32_t entityType = entityId >> 28u;
       if (firstType != entityType) {
-        gpg::Die(
+        scfa::Die(
           "Attempt to construct EntIdSet with different types of IDs (%d and %d) in DecodeEntIdSet",
           firstType,
           entityType
@@ -600,7 +600,7 @@ namespace moho
    * early-outs when the id's source byte is the 0xFF overflow marker.
    */
   void ISSUE_Command(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     SSTICommandIssueData data,
     const bool clearQueue,
     const bool notifyUi
@@ -615,8 +615,8 @@ namespace moho
     // unit. Its part of the order waits on it for the real factory, and the rest of the selection gets
     // the order without it.
     if (PlannedFactoryManager::AnyPlannedProxyUnit(units)) {
-      gpg::fastvector<UserUnit*> proxyUnits{};
-      gpg::fastvector<UserUnit*> realUnits{};
+      scfa::fastvector<UserUnit*> proxyUnits{};
+      scfa::fastvector<UserUnit*> realUnits{};
       for (UserUnit* const unit : units) {
         (PlannedFactoryManager::IsPlannedProxyUnit(unit) ? proxyUnits : realUnits).push_back(unit);
       }
@@ -659,7 +659,7 @@ namespace moho
     // concrete, valid point that violates the focus army's no-rush constraints.
     bool shouldIssue = true;
     if (data.mTarget.mType != EAiTargetType::AITARGET_None) {
-      const float kInvalidLane = gpg::NaN;
+      const float kInvalidLane = scfa::NaN;
       moho::math::Vector3f targetPoint{kInvalidLane, kInvalidLane, kInvalidLane};
 
       if (data.mTarget.mType == EAiTargetType::AITARGET_Entity) {
@@ -702,15 +702,15 @@ namespace moho
       (data.mCommandType != EUnitCommandType::UNITCOMMAND_TransportUnloadSpecificUnits) &&
       (data.mCommandType != EUnitCommandType::UNITCOMMAND_DetachFromTransport);
 
-    gpg::fastvector<UserUnit*> simUnits{};
-    const gpg::fastvector<UserUnit*>* commandUnits = &units;
+    scfa::fastvector<UserUnit*> simUnits{};
+    const scfa::fastvector<UserUnit*>* commandUnits = &units;
 
     if (routePreOrders) {
       // Added in our engine implementation: If any units are currently attached to a transport (and
       // not PODs/Carriers), in vanilla SupCom lockstep sim (SimPrivate.h) carried units cannot
       // receive commands. We route transport passengers into client-side pre-orders that dispatch on
       // disembark.
-      gpg::fastvector<UserUnit*> attachedUnits{};
+      scfa::fastvector<UserUnit*> attachedUnits{};
       static const fa::string kTransportCategory("TRANSPORTATION");
       static const fa::string kCarrierCategory("CARRIER");
       static const fa::string kPodCategory("POD");
@@ -731,7 +731,7 @@ namespace moho
       }
 
       if (!attachedUnits.empty()) {
-        gpg::Logf(
+        scfa::Logf(
           "[TransportPreOrders] Queuing cmd=%d for %zu attached unit(s) at (%.1f, %.1f, %.1f) clear=%d",
           static_cast<int>(data.mCommandType),
           attachedUnits.size(),

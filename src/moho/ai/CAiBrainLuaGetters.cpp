@@ -5,7 +5,7 @@
 
 #include <bit>
 #include <cstdint>
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/STIMap.h"
 
@@ -141,7 +141,7 @@ namespace
     const LuaPlus::LuaObject brainObject(LuaPlus::LuaStackObject(state, 1));
     moho::CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
-    gpg::RRef enumRef = MakeEconResourceRef(&outResource);
+    scfa::RRef enumRef = MakeEconResourceRef(&outResource);
     const LuaPlus::LuaStackObject resourceTypeArg(state, 2);
     const char* const resourceTypeName = lua_tostring(rawState, 2);
     if (resourceTypeName == nullptr) {
@@ -240,7 +240,7 @@ namespace
         const moho::RUnitBlueprint* const unitBlueprint = unit->GetBlueprint();
         if (
           unitBlueprint != nullptr &&
-          gpg::STR_EqualsNoCase(unitBlueprint->mBlueprintId.c_str(), fromBlueprint->mBlueprintId.c_str())
+          scfa::STR_EqualsNoCase(unitBlueprint->mBlueprintId.c_str(), fromBlueprint->mBlueprintId.c_str())
         ) {
           return unit;
         }
@@ -551,7 +551,7 @@ int moho::cfunc_CAiBrainGetUnitBlueprintL(
   }
 
   RResId lookupId{};
-  gpg::STR_InitFilename(&lookupId.name, blueprintName ? blueprintName : "");
+  scfa::STR_InitFilename(&lookupId.name, blueprintName ? blueprintName : "");
 
   RUnitBlueprint* blueprint = nullptr;
   if (brain != nullptr && brain->mSim != nullptr && brain->mSim->mRules != nullptr) {
@@ -960,8 +960,8 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
   // Optional alliance filter to ignore (arg 7); default = ALLIANCE_None.
   EAlliance optIgnoreAlliance = ALLIANCE_None;
   if (numArgs >= 7 && lua_type(state->m_state, 7) != 0) {
-    gpg::RRef enumRef;
-    enumRef = gpg::MakeRRef<moho::EAlliance>(&optIgnoreAlliance);
+    scfa::RRef enumRef;
+    enumRef = scfa::MakeRRef<moho::EAlliance>(&optIgnoreAlliance);
     LuaPlus::LuaStackObject allianceArg(state, 7);
     const char* const allianceName = lua_tostring(state->m_state, 7);
     if (allianceName == nullptr) {
@@ -990,7 +990,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
   RUnitBlueprint* structureBp = nullptr;
   {
     fa::string structureFilename;
-    gpg::STR_InitFilename(&structureFilename, structureName);
+    scfa::STR_InitFilename(&structureFilename, structureName);
     structureBp = sim->mRules->GetUnitBlueprint(RResId(structureFilename));
   }
 
@@ -1108,7 +1108,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
   }
 
   LuaPlus::LuaObject closestPlacement;
-  float closestDist = gpg::pInf;
+  float closestDist = scfa::pInf;
 
   for (int groupIndex = 1; groupIndex <= buildingTypes.GetCount(); ++groupIndex) {
     LuaPlus::LuaObject buildingGroup = buildingTypes[groupIndex];
@@ -1172,7 +1172,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
       SCoordsVec2 skirtPos{};
       skirtPos.x = position.x;
       skirtPos.z = position.z;
-      const gpg::Rect2f skirt = structureBp->GetSkirtRect(skirtPos);
+      const scfa::Rect2f skirt = structureBp->GetSkirtRect(skirtPos);
       for (const ResourceDeposit& deposit : resources->GetDeposits()) {
         const float depX0 = static_cast<float>(deposit.footprintRect.x0);
         const float depZ0 = static_cast<float>(deposit.footprintRect.z0);
@@ -1221,7 +1221,7 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
     }
   }
 
-  if (closestDist >= gpg::pInf) {
+  if (closestDist >= scfa::pInf) {
     lua_pushnil(state->m_state);
     (void)lua_gettop(state->m_state);
     return 1;
@@ -1647,7 +1647,7 @@ namespace
       if (moho::sim_WaterRatioMemoCheck) {
         const float fresh = moho::CalculateMapWaterRatio(map);
         if (std::bit_cast<std::uint32_t>(fresh) != std::bit_cast<std::uint32_t>(memo.mRatio)) {
-          gpg::Logf(
+          scfa::Logf(
             "WATERRATIO mismatch: kept %.9g fresh %.9g", static_cast<double>(memo.mRatio), static_cast<double>(fresh)
           );
         }
@@ -1725,7 +1725,7 @@ int moho::cfunc_CAiBrainGetEconomyStoredRatioL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   EEconResource resource = ECON_ENERGY;
-  gpg::RRef enumRef = MakeEconResourceRef(&resource);
+  scfa::RRef enumRef = MakeEconResourceRef(&resource);
   const LuaPlus::LuaStackObject resourceTypeArg(state, 2);
   const char* const resourceTypeName = lua_tostring(rawState, 2);
   if (resourceTypeName == nullptr) {
@@ -1933,9 +1933,9 @@ int moho::cfunc_CAiBrainFindUnitToUpgradeL(
       }
 
       RResId fromId{};
-      gpg::STR_InitFilename(&fromId.name, fromBlueprintId);
+      scfa::STR_InitFilename(&fromId.name, fromBlueprintId);
       RResId toId{};
-      gpg::STR_InitFilename(&toId.name, toBlueprintId);
+      scfa::STR_InitFilename(&toId.name, toBlueprintId);
 
       const RUnitBlueprint* const fromBlueprint = brain->mSim->mRules->GetUnitBlueprint(fromId);
       const RUnitBlueprint* const toBlueprint = brain->mSim->mRules->GetUnitBlueprint(toId);
@@ -2089,8 +2089,8 @@ int moho::cfunc_CAiBrainGetThreatAtPositionL(
   int armyIndex = -1;
 
   if (argumentCount > 4) {
-    gpg::RRef threatRef{};
-    threatRef = gpg::MakeRRef<moho::EThreatType>(&threatType);
+    scfa::RRef threatRef{};
+    threatRef = scfa::MakeRRef<moho::EThreatType>(&threatType);
     LuaPlus::LuaStackObject threatNameStackObject(state, 5);
     const char* const threatName = lua_tostring(rawState, 5);
     if (threatName == nullptr) {
@@ -2185,8 +2185,8 @@ int moho::cfunc_CAiBrainGetThreatBetweenPositionsL(
   int armyIndex = -1;
 
   if (argumentCount > 4) {
-    gpg::RRef threatRef{};
-    threatRef = gpg::MakeRRef<moho::EThreatType>(&threatType);
+    scfa::RRef threatRef{};
+    threatRef = scfa::MakeRRef<moho::EThreatType>(&threatType);
     LuaPlus::LuaStackObject threatNameStackObject(state, 5);
     const char* const threatName = lua_tostring(rawState, 5);
     if (threatName == nullptr) {
@@ -2291,8 +2291,8 @@ int moho::cfunc_CAiBrainGetThreatsAroundPositionL(
   int armyIndex = -1;
 
   if (argumentCount > 4) {
-    gpg::RRef threatRef{};
-    threatRef = gpg::MakeRRef<moho::EThreatType>(&threatType);
+    scfa::RRef threatRef{};
+    threatRef = scfa::MakeRRef<moho::EThreatType>(&threatType);
     LuaPlus::LuaStackObject threatNameStackObject(state, 5);
     const char* const threatName = lua_tostring(rawState, 5);
     if (threatName == nullptr) {
@@ -2378,7 +2378,7 @@ int moho::cfunc_CAiBrainCanBuildStructureAtL(
   }
 
   RResId lookupId{};
-  gpg::STR_InitFilename(&lookupId.name, blueprintName ? blueprintName : "");
+  scfa::STR_InitFilename(&lookupId.name, blueprintName ? blueprintName : "");
   RUnitBlueprint* const blueprint = brain->mSim->mRules->GetUnitBlueprint(lookupId);
 
   const LuaPlus::LuaObject positionObject(LuaPlus::LuaStackObject(state, 3));
@@ -2436,8 +2436,8 @@ int moho::cfunc_CAiBrainGetHighestThreatPositionL(
   int armyIndex = -1;
 
   if (argumentCount > 3) {
-    gpg::RRef threatRef{};
-    threatRef = gpg::MakeRRef<moho::EThreatType>(&threatType);
+    scfa::RRef threatRef{};
+    threatRef = scfa::MakeRRef<moho::EThreatType>(&threatType);
     LuaPlus::LuaStackObject threatNameStackObject(state, 4);
     const char* const threatName = lua_tostring(rawState, 4);
     if (threatName == nullptr) {
@@ -2961,8 +2961,8 @@ int moho::cfunc_CAiBrainFindClosestArmyWithBaseL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   EAlliance requestedAlliance{};
-  gpg::RRef enumRef{};
-  enumRef = gpg::MakeRRef<moho::EAlliance>(&requestedAlliance);
+  scfa::RRef enumRef{};
+  enumRef = scfa::MakeRRef<moho::EAlliance>(&requestedAlliance);
 
   const LuaPlus::LuaStackObject allianceArg(state, 2);
   const char* const allianceName = lua_tostring(rawState, 2);
@@ -2975,7 +2975,7 @@ int moho::cfunc_CAiBrainFindClosestArmyWithBaseL(
   brain->CenterOfArmy(&searchPosition);
 
   CArmyImpl* closestArmy = nullptr;
-  float closestDistance = gpg::pInf;
+  float closestDistance = scfa::pInf;
 
   CAiReconDBImpl* const reconDB = brain->mArmy->GetReconDB();
   if (reconDB == nullptr) {
@@ -3065,8 +3065,8 @@ int moho::cfunc_CAiBrainGetUnitsAroundPointL(
 
   if (lua_gettop(rawState) == 5) {
     EAlliance requestedAlliance{};
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&requestedAlliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&requestedAlliance);
 
     LuaPlus::LuaStackObject allianceArg(state, 5);
     const char* const allianceName = lua_tostring(rawState, 5);
@@ -3186,8 +3186,8 @@ int moho::cfunc_CAiBrainGetNumUnitsAroundPointL(
 
   EAlliance requestedAlliance = static_cast<EAlliance>(kAiBrainAllianceAnySentinel);
   if (lua_gettop(rawState) == 5) {
-    gpg::RRef allianceRef{};
-    allianceRef = gpg::MakeRRef<moho::EAlliance>(&requestedAlliance);
+    scfa::RRef allianceRef{};
+    allianceRef = scfa::MakeRRef<moho::EAlliance>(&requestedAlliance);
 
     LuaPlus::LuaStackObject allianceArg(state, 5);
     const char* const allianceName = lua_tostring(rawState, 5);

@@ -12,8 +12,8 @@
 #include <vector>
 #include <gtest/gtest.h>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/StartupHelpers.h"
 
@@ -58,18 +58,18 @@ namespace
   };
 
   /** Registered while it lives (LogTarget(true)); keeps the messages that hold `part`. */
-  class LogCapture final : public gpg::LogTarget
+  class LogCapture final : public scfa::LogTarget
   {
   public:
     explicit LogCapture(
       std::string part
     )
-      : gpg::LogTarget(true)
+      : scfa::LogTarget(true)
       , mPart(std::move(part))
     {}
 
     void OnMessage(
-      const gpg::LogSeverity,
+      const scfa::LogSeverity,
       const fa::string& message,
       const fa::vector<fa::string>&,
       const int
@@ -175,7 +175,7 @@ TEST_F(
   const moho::CfgAliasSet& prefixes = moho::CFG_GetOptionPrefixes();
   ASSERT_GT(prefixes.count, 0u);
   for (std::size_t i = 0; i < prefixes.count; ++i) {
-    const fa::string option = gpg::STR_Printf("%smaximized", prefixes.values[i]);
+    const fa::string option = scfa::STR_Printf("%smaximized", prefixes.values[i]);
     SetArgs({"game.exe", option.c_str()});
     EXPECT_TRUE(moho::CFG_HasMaximizeOption()) << option.c_str();
   }

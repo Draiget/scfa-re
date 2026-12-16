@@ -13,11 +13,11 @@
 #include <string_view>
 #include <gtest/gtest.h>
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace scfa_reflection_tests
 {
@@ -119,16 +119,16 @@ namespace scfa_reflection_tests
     ~ArchiveFixture() override;
 
     /** Runs `body` on a fresh write archive, closes it and returns the bytes it produced. */
-    std::string Write(const std::function<void(gpg::WriteArchive&)>& body, WriterKind kind = WriterKind::Binary);
+    std::string Write(const std::function<void(scfa::WriteArchive&)>& body, WriterKind kind = WriterKind::Binary);
 
     /** Runs `body` on a binary read archive over `bytes`. */
-    void Read(const std::string& bytes, const std::function<void(gpg::ReadArchive&)>& body);
+    void Read(const std::string& bytes, const std::function<void(scfa::ReadArchive&)>& body);
 
     /** Runs `body` on a text write archive and returns the text. */
-    static std::string WriteText(const std::function<void(gpg::WriteArchive&)>& body);
+    static std::string WriteText(const std::function<void(scfa::WriteArchive&)>& body);
 
     /** Runs `body` on a text read archive over `text`. */
-    static void ReadText(const std::string& text, const std::function<void(gpg::ReadArchive&)>& body);
+    static void ReadText(const std::string& text, const std::function<void(scfa::ReadArchive&)>& body);
 
   private:
     [[nodiscard]] std::string NextFile(const char* prefix);

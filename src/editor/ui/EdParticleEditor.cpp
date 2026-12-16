@@ -8,7 +8,7 @@
 #include "editor/doc/EdMapFile.h"
 #include "editor/ui/EdImGuiRenderer.h"
 #include "editor/view/EdParticleViewport.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "imgui.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -98,7 +98,7 @@ namespace scfa::editor
   {
     if (std::exchange(mAskUnsaved, false)) {
       ImGui::OpenPopup("Unsaved changes");
-      gpg::Logf(
+      scfa::Logf(
         "editor: particle editor: unsaved changes in %s, asked before opening another",
         (mFlatMode ? mName : mEffectName).c_str()
       );

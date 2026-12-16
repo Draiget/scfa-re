@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class EAiTargetTypeTypeInfo : public gpg::REnumType
+  class EAiTargetTypeTypeInfo : public scfa::REnumType
   {
   public:
     ~EAiTargetTypeTypeInfo() override;

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/audio/ISoundManager.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,9 +23,9 @@ namespace
 namespace moho
 {
   ISoundManagerTypeInfo::ISoundManagerTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(ISoundManager), this);
+    scfa::PreRegisterRType(typeid(ISoundManager), this);
   }
 
   ISoundManagerTypeInfo::~ISoundManagerTypeInfo() = default;
@@ -38,7 +38,7 @@ namespace moho
   void ISoundManagerTypeInfo::Init()
   {
     size_ = sizeof(ISoundManager);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -66,8 +66,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ISoundManagerTypeInfo_7eadb0,
   moho::register_ISoundManagerTypeInfo
 )

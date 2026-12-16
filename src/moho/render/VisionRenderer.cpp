@@ -9,19 +9,19 @@
 #include <cstring>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/Head.hpp"
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
-#include "gpg/gal/GpuDriven.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/Head.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
+#include "scfa/gal/GpuDriven.h"
 #include "moho/app/UserWorkerPool.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -61,8 +61,8 @@ namespace
    * GAL lock flags the shipped ring allocator passes: 4 = `NoOverwrite` on the
    * append path and 1 = `Discard` on the wrap path.
    */
-  constexpr auto kVisionRingAppendLock = gpg::gal::MohoD3DLockFlags::NoOverwrite;
-  constexpr auto kVisionRingWrapLock = gpg::gal::MohoD3DLockFlags::Discard;
+  constexpr auto kVisionRingAppendLock = scfa::gal::MohoD3DLockFlags::NoOverwrite;
+  constexpr auto kVisionRingWrapLock = scfa::gal::MohoD3DLockFlags::Discard;
 
   /**
    * Cached `"Vision_Total"` engine-stat slot (`sEngineStat_Vision_Total`),
@@ -165,8 +165,8 @@ namespace
 
     struct Constants
     {
-      gpg::gal::Matrix view;
-      gpg::gal::Matrix projection;
+      scfa::gal::Matrix view;
+      scfa::gal::Matrix projection;
       float boxCenter[2];
       float boxExtent[2];
       float interpolant;
@@ -174,16 +174,16 @@ namespace
     };
     static_assert(sizeof(Constants) == 160, "VisionConstants");
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
-    std::shared_ptr<gpg::gal::GpuBuffer> mCylinder;
-    const gpg::gal::VertexBuffer* mCylinderSource = nullptr;
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuBuffer> mCylinder;
+    const scfa::gal::VertexBuffer* mCylinderSource = nullptr;
     std::uint64_t mCylinderGeneration = ~0ULL; // sVisionCylinderGeneration of the copy
     const moho::VisionDB* mEmitterSource = nullptr;
     std::uint64_t mEmitterVersion = ~0ull;
     std::vector<moho::VisionDB::EmitterCircles> mEmitters;
-    gpg::gal::GpuBuffer* mEmitterBuffer = nullptr;
+    scfa::gal::GpuBuffer* mEmitterBuffer = nullptr;
     moho::GpuArrayStream mEmitterStream{"VisionEmitters", sizeof(moho::VisionDB::EmitterCircles)};
   };
 } // namespace
@@ -205,10 +205,10 @@ namespace
 {
   bool GpuVisionCaster::IsActive()
   {
-    if (!moho::GpuPathEnabled(moho::ren_GpuFog, gpg::gal::kGpuPathFogOfWar, gpg::gal::kGpuFeatureVertexPulling)) {
+    if (!moho::GpuPathEnabled(moho::ren_GpuFog, scfa::gal::kGpuPathFogOfWar, scfa::gal::kGpuFeatureVertexPulling)) {
       return false;
     }
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return false;
     }
@@ -223,8 +223,8 @@ namespace
       mEmitterSource = nullptr;
       mEmitterVersion = ~0ull;
       mSupported = false;
-      if ((device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureVertexPulling) != 0U) {
-        gpg::gal::GpuProgramDesc desc{};
+      if ((device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureVertexPulling) != 0U) {
+        scfa::gal::GpuProgramDesc desc{};
         desc.name = "CastVision";
         desc.source = moho::kVisionShaderSource;
         desc.sourceBytes = sizeof(moho::kVisionShaderSource) - 1U;
@@ -233,11 +233,11 @@ namespace
         // CastVision: no colour writes, cull none, depth test less without writes, two-sided
         // stencil counting z-failures (+1 front, -1 back, wrapping), reference 0, clipped to
         // near/far as D3D9 always clips.
-        desc.blend = gpg::gal::GpuBlend::Opaque;
+        desc.blend = scfa::gal::GpuBlend::Opaque;
         desc.colorWriteMask = 0x00U;
         desc.depthTest = true;
         desc.depthWrite = false;
-        desc.depthFunc = gpg::gal::GpuCompare::Less;
+        desc.depthFunc = scfa::gal::GpuCompare::Less;
         desc.depthClip = true;
         desc.cullBackFaces = false;
         desc.stencil.enable = true;
@@ -245,16 +245,16 @@ namespace
         desc.stencil.writeMask = 0xFFU;
         desc.stencil.reference = 0U;
         desc.stencil.front = {
-          gpg::gal::GpuStencilOp::Keep,
-          gpg::gal::GpuStencilOp::Increment,
-          gpg::gal::GpuStencilOp::Keep,
-          gpg::gal::GpuCompare::Always
+          scfa::gal::GpuStencilOp::Keep,
+          scfa::gal::GpuStencilOp::Increment,
+          scfa::gal::GpuStencilOp::Keep,
+          scfa::gal::GpuCompare::Always
         };
         desc.stencil.back = {
-          gpg::gal::GpuStencilOp::Keep,
-          gpg::gal::GpuStencilOp::Decrement,
-          gpg::gal::GpuStencilOp::Keep,
-          gpg::gal::GpuCompare::Always
+          scfa::gal::GpuStencilOp::Keep,
+          scfa::gal::GpuStencilOp::Decrement,
+          scfa::gal::GpuStencilOp::Keep,
+          scfa::gal::GpuCompare::Always
         };
         mProgram = device->CreateGpuProgram(desc);
         mSupported = mProgram != nullptr;
@@ -267,7 +267,7 @@ namespace
     moho::VisionRenderer& renderer
   )
   {
-    gpg::gal::VertexBuffer* const source = renderer.mGeometry.mVertexBuffer.get();
+    scfa::gal::VertexBuffer* const source = renderer.mGeometry.mVertexBuffer.get();
     if (source == nullptr) {
       return false;
     }
@@ -278,11 +278,11 @@ namespace
     // The cylinder exactly as `VisionRenderer::Init` wrote it: read back from the buffer the
     // effect path draws, so it carries the same map heights.
     const auto vertexCount = static_cast<std::uint32_t>(renderer.mVertexCount);
-    const void* const vertices = source->Lock(0U, 0U, gpg::gal::MohoD3DLockFlags::ReadOnly);
+    const void* const vertices = source->Lock(0U, 0U, scfa::gal::MohoD3DLockFlags::ReadOnly);
     if (vertices == nullptr) {
       return false;
     }
-    gpg::gal::GpuBufferDesc desc{};
+    scfa::gal::GpuBufferDesc desc{};
     desc.name = "VisionCylinder";
     desc.stride = 12U;
     desc.capacity = vertexCount;
@@ -375,7 +375,7 @@ namespace
     constants.boxExtent[1] = box.Extent[1];
     constants.interpolant = interpolant;
 
-    gpg::gal::GpuDrawCall call{};
+    scfa::gal::GpuDrawCall call{};
     call.program = mProgram.get();
     call.bindings.constants = &constants;
     call.bindings.constantBytes = sizeof(constants);
@@ -399,7 +399,7 @@ namespace moho
    * Resolves one `"vision"` D3D effect from device resources and returns its
    * base GAL effect handle.
    */
-  std::shared_ptr<gpg::gal::Effect> AcquireVisionBaseEffect()
+  std::shared_ptr<scfa::gal::Effect> AcquireVisionBaseEffect()
   {
     ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
     CD3DEffect* const effect = resources->FindEffect("vision");
@@ -433,7 +433,7 @@ namespace moho
   {
     ResetRenderResources();
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     if (!device) {
       return;
     }
@@ -443,14 +443,14 @@ namespace moho
     mVertexCount = kVisionVertexCount;
     mIndexCount = kVisionIndexCount;
 
-    gpg::gal::VertexBufferContext vertexBuffer1Context{};
+    scfa::gal::VertexBufferContext vertexBuffer1Context{};
     vertexBuffer1Context.vertexCount_ = mVertexCount;
     vertexBuffer1Context.stride_ = 12u;
     vertexBuffer1Context.type_ = 2u;
     vertexBuffer1Context.usage_ = 1u;
     mGeometry.mVertexBuffer = device->CreateVertexBuffer(&vertexBuffer1Context);
 
-    gpg::gal::VertexBufferContext vertexBuffer2Context{};
+    scfa::gal::VertexBufferContext vertexBuffer2Context{};
     vertexBuffer2Context.vertexCount_ = kVisionInstanceRingCapacity;
     vertexBuffer2Context.stride_ = 12u;
     vertexBuffer2Context.type_ = 3u;
@@ -459,7 +459,7 @@ namespace moho
 
     mInstanceRingCursor = 0;
 
-    gpg::gal::IndexBufferContext indexBufferContext{};
+    scfa::gal::IndexBufferContext indexBufferContext{};
     indexBufferContext.format_ = 1u;
     indexBufferContext.size_ = mIndexCount;
     indexBufferContext.type_ = 1u;
@@ -467,7 +467,7 @@ namespace moho
 
     if (mGeometry.mVertexBuffer) {
       float* const vertexData =
-        static_cast<float*>(mGeometry.mVertexBuffer->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0)));
+        static_cast<float*>(mGeometry.mVertexBuffer->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0)));
       if (vertexData) {
         for (std::uint32_t i = 0; i < kVisionSegmentCount; ++i) {
           const float angle = static_cast<float>(i) * kVisionAngleStep;
@@ -505,7 +505,7 @@ namespace moho
     }
 
     if (mGeometry.mIndexBuffer) {
-      std::int16_t* const indexData = mGeometry.mIndexBuffer->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+      std::int16_t* const indexData = mGeometry.mIndexBuffer->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
       if (indexData) {
         std::uint32_t outIndex = 0u;
 
@@ -610,11 +610,11 @@ namespace moho
     const float interpolant
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
-    const gpg::gal::Head& head = device->GetDeviceContext()->GetHead(headIndex);
+    auto* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::Head& head = device->GetDeviceContext()->GetHead(headIndex);
 
-    const std::shared_ptr<gpg::gal::Effect> effect = AcquireVisionBaseEffect();
-    const std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique("CastVision");
+    const std::shared_ptr<scfa::gal::Effect> effect = AcquireVisionBaseEffect();
+    const std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique("CastVision");
 
     VisionDB& visionDb = session.mVisionDb;
     const CHeightField* const heightField = session.GetSTIMap()->mHeightField.get();
@@ -641,7 +641,7 @@ namespace moho
     GpuVisionCaster& gpuCaster = GpuVisionCaster::Get();
     const bool castOnGpu = gpuCaster.IsActive() && gpuCaster.Prepare(renderer, visionDb);
 
-    gpg::fastvector_n<moho::math::Circle2f, VisionDB::kVisibleCircleInlineCapacity> visibleCircles;
+    scfa::fastvector_n<moho::math::Circle2f, VisionDB::kVisibleCircleInlineCapacity> visibleCircles;
     std::int32_t visibleCircleCount = 0;
     if (castOnGpu) {
       visibleCircleCount = gpuCaster.CountVisible(footprintBox, interpolant);
@@ -659,8 +659,8 @@ namespace moho
 
     device->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
 
-    const std::shared_ptr<gpg::gal::EffectVariable> viewMatrix = effect->GetVariable("viewMatrix");
-    const std::shared_ptr<gpg::gal::EffectVariable> projMatrix = effect->GetVariable("projMatrix");
+    const std::shared_ptr<scfa::gal::EffectVariable> viewMatrix = effect->GetVariable("viewMatrix");
+    const std::shared_ptr<scfa::gal::EffectVariable> projMatrix = effect->GetVariable("projMatrix");
     viewMatrix->SetMatrix4x4(&camera.view);
     projMatrix->SetMatrix4x4(&camera.projection);
 
@@ -705,8 +705,8 @@ namespace moho
         for (int pass = 0; pass < passCount; ++pass) {
           technique->BeginPass(pass);
 
-          const gpg::gal::DrawIndexedContext draw{
-            gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST,
+          const scfa::gal::DrawIndexedContext draw{
+            scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST,
             static_cast<std::uint32_t>(renderer.mVertexCount),
             static_cast<std::uint32_t>(renderer.mIndexCount),
             0,

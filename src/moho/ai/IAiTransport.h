@@ -11,16 +11,16 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -49,12 +49,12 @@ namespace moho
     /**
      * Loads the `Broadcaster<EAiTransportEvent>` base.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the `Broadcaster<EAiTransportEvent>` base.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Initializes the transport interface vtable lane and resets broadcaster links to a self-linked sentinel state; the
@@ -170,7 +170,7 @@ namespace moho
     Unit* TransportGetTeleportBeaconForSync() const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   /**

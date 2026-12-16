@@ -9,12 +9,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
 #include "moho/collision/CGeomSolid3.h"
 #include "moho/resource/EResourceTypeTypeInfo.h"
 #include "moho/sim/STIMap.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -74,7 +74,7 @@ namespace
   [[maybe_unused]] ResourceDepositTypeInfoStartup gResourceDepositTypeInfoStartup;
 } // namespace
 
-gpg::RType* moho::ResourceDeposit::sType = nullptr;
+scfa::RType* moho::ResourceDeposit::sType = nullptr;
 
 namespace moho
 {
@@ -83,12 +83,12 @@ namespace moho
    * the footprint rectangle first, then the resource-type lane at +0x10.
    */
   void ResourceDeposit::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<gpg::Rect2i>(), this, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::EResourceType>(), &depositType, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<scfa::Rect2i>(), this, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EResourceType>(), &depositType, ownerRef);
   }
 
   /**
@@ -96,14 +96,14 @@ namespace moho
    * the resource-type lane at +0x10 second.
    */
   void ResourceDeposit::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    const gpg::RRef footprintOwnerRef{};
-    archive->Write(gpg::RTypeOf<gpg::Rect2i>(), this, footprintOwnerRef);
+    const scfa::RRef footprintOwnerRef{};
+    archive->Write(scfa::RTypeOf<scfa::Rect2i>(), this, footprintOwnerRef);
 
-    const gpg::RRef depositTypeOwnerRef{};
-    archive->Write(gpg::RTypeOf<moho::EResourceType>(), &depositType, depositTypeOwnerRef);
+    const scfa::RRef depositTypeOwnerRef{};
+    archive->Write(scfa::RTypeOf<moho::EResourceType>(), &depositType, depositTypeOwnerRef);
   }
 
   /**
@@ -128,9 +128,9 @@ namespace moho
   }
 
   ResourceDepositTypeInfo::ResourceDepositTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(ResourceDeposit), this);
+    scfa::PreRegisterRType(typeid(ResourceDeposit), this);
   }
 
   ResourceDepositTypeInfo::~ResourceDepositTypeInfo() = default;
@@ -143,7 +143,7 @@ namespace moho
   void ResourceDepositTypeInfo::Init()
   {
     size_ = sizeof(ResourceDeposit);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -154,15 +154,15 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ResourceDepositTypeInfo_91baf4,
   moho::register_ResourceDepositTypeInfo
 )
 
 namespace moho
 {
-  struct ResourceDepositSerializer : gpg::SerSaveLoadHelper<ResourceDeposit>
+  struct ResourceDepositSerializer : scfa::SerSaveLoadHelper<ResourceDeposit>
   {};
 } // namespace moho
 

@@ -11,11 +11,11 @@
 #include "moho/math/Simd.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho::math
 {
@@ -152,8 +152,8 @@ namespace moho::math
     }
 
     // Reflection (moho/collision/CColPrimitiveBox3f.cpp).
-    void MemberDeserialize(gpg::ReadArchive* archive);
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberDeserialize(scfa::ReadArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   using Box3f = Box3<float>;

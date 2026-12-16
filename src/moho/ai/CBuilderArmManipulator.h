@@ -24,7 +24,7 @@ namespace moho
   class CBuilderArmManipulator : public IAniManipulator
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one builder-arm manipulator lane with default heading/pitch
@@ -90,13 +90,13 @@ namespace moho
      * Loads serialized `CBuilderArmManipulator` member lanes from archive state: the `IAniManipulator` base, the goal
      * weak-pointer lane, and every builder-arm tracking parameter.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves serialized `CBuilderArmManipulator` member lanes into archive state: the `IAniManipulator` base, the goal
      * weak-pointer lane, and every builder-arm tracking parameter.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
     /// The angle one tracking step stores and the tracking-state bits it returns.

@@ -8,9 +8,9 @@
 #include <intrin.h>
 #endif
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/render/d3d/CD3DVertexFormat.h"
 #include "moho/render/d3d/CD3DVertexStream.h"
 
@@ -151,7 +151,7 @@ namespace moho
     const std::uint32_t streamCount = static_cast<std::uint32_t>(mStreams.size());
     for (std::uint32_t streamIndex = 0; streamIndex < streamCount; ++streamIndex) {
       if (!IsStreamOwned(streamIndex)) {
-        gpg::HandleAssertFailure(kOwnedStreamAssertMessage, kOwnedStreamAssertLine, kOwnedStreamAssertFile);
+        scfa::HandleAssertFailure(kOwnedStreamAssertMessage, kOwnedStreamAssertLine, kOwnedStreamAssertFile);
 #if defined(_MSC_VER)
         __debugbreak();
 #endif
@@ -206,7 +206,7 @@ namespace moho
    */
   void CD3DVertexSheet::Func9()
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     mVertexFormat->SetVertexDeclaration();
 
     const std::uint32_t streamCount = static_cast<std::uint32_t>(mStreams.size());

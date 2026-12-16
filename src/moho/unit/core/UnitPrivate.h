@@ -7,9 +7,9 @@
 #include "moho/math/AxisAlignedBounds.h"
 #include "platform/Interlocked.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 #include "legacy/math/X87Math.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiNavigatorImpl.h"
 
 #include <algorithm>
@@ -29,10 +29,10 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
@@ -107,7 +107,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/CUnitCommandQueue.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/ai/IFormationInstanceCountedPtrReflection.h"
 #include "moho/unit/core/EFireStateTypeInfo.h"
 #include "moho/unit/core/EJobTypeTypeInfo.h"
@@ -117,7 +117,7 @@
 #include "moho/unit/tasks/CUnitAssistMoveTask.h"
 #include "moho/unit/core/UserUnit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 namespace moho

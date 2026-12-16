@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "legacy/containers/String.h"
 
 namespace moho
@@ -36,7 +36,7 @@ namespace moho
      * Delivers chat payload bytes received from `sender`. The payload is taken
      * by reference: the default body is `ret 8`, two dwords.
      */
-    virtual void ReceiveChat(const CClientBase* sender, const gpg::MemBuffer<const char>& data);
+    virtual void ReceiveChat(const CClientBase* sender, const scfa::MemBuffer<const char>& data);
 
     /**
      * Notifies UI that game speed arbitration selected `gameSpeed`, requested by
@@ -80,7 +80,7 @@ namespace moho
      */
     void NoteEjectRequest(const CClientBase* target, const CClientBase* requester) override;
 
-    void ReceiveChat(const CClientBase* sender, const gpg::MemBuffer<const char>& data) override;
+    void ReceiveChat(const CClientBase* sender, const scfa::MemBuffer<const char>& data) override;
 
     void NoteGameSpeedChanged(const CClientBase* client, std::int32_t gameSpeed) override;
 

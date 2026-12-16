@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/time/Timer.h"
 #include "INetNATTraversalProvider.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -16,7 +16,7 @@
 #include "platform/Net.h"
 #include "platform/Platform.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
 }
@@ -50,7 +50,7 @@ namespace moho
   struct NetPacketTime
   {
     unsigned short mSource{0};
-    gpg::time::Timer mTime;
+    scfa::time::Timer mTime;
 
     /**
      * Initializes packet timing lane with zeroed source id and reset timer.
@@ -228,13 +228,13 @@ namespace moho
    * Shared launcher link socket decode lane:
    * Reads one uint32 length followed by exact payload bytes.
    */
-  [[nodiscard]] fa::string NET_ReadLengthPrefixedArgPayload(gpg::BinaryReader& reader);
+  [[nodiscard]] fa::string NET_ReadLengthPrefixedArgPayload(scfa::BinaryReader& reader);
 
   /**
    * Shared launcher link socket decode lane:
    * Decodes one wire argument (num/string/data) from stream payload.
    */
-  [[nodiscard]] SNetCommandArg NET_DecodeSocketArg(gpg::BinaryReader& reader);
+  [[nodiscard]] SNetCommandArg NET_DecodeSocketArg(scfa::BinaryReader& reader);
 
   bool NET_Init();
 

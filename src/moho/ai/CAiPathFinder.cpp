@@ -19,11 +19,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/misc/Listener.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -33,19 +33,19 @@
 #include "moho/sim/SimStartupRegistrations.h"
 #include "moho/sim/STIMap.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
 namespace moho
 {
-  class RBroadcasterRType_NavPath final : public gpg::RType
+  class RBroadcasterRType_NavPath final : public scfa::RType
   {
   public:
     /**
      * Tears down one broadcaster-navpath type-info descriptor and releases
-     * inherited `gpg::RType` reflection storage lanes.
+     * inherited `scfa::RType` reflection storage lanes.
      */
     ~RBroadcasterRType_NavPath() override;
 
@@ -58,12 +58,12 @@ namespace moho
     void Init() override;
   };
 
-  class RListenerRType_NavPath final : public gpg::RType
+  class RListenerRType_NavPath final : public scfa::RType
   {
   public:
     /**
      * Tears down one listener-navpath type-info descriptor and releases
-     * inherited `gpg::RType` reflection storage lanes.
+     * inherited `scfa::RType` reflection storage lanes.
      */
     ~RListenerRType_NavPath() override;
 
@@ -152,56 +152,56 @@ namespace
     return pathFinder;
   }
 
-  gpg::RType* gBroadcasterNavPathType = nullptr;
-  gpg::RType* gSimType = nullptr;
-  gpg::RType* gPathQueueType = nullptr;
-  gpg::RType* gRect2iListType = nullptr;
+  scfa::RType* gBroadcasterNavPathType = nullptr;
+  scfa::RType* gSimType = nullptr;
+  scfa::RType* gPathQueueType = nullptr;
+  scfa::RType* gRect2iListType = nullptr;
 
-  [[nodiscard]] gpg::RType* CachedBroadcasterNavPathType()
+  [[nodiscard]] scfa::RType* CachedBroadcasterNavPathType()
   {
     if (!gBroadcasterNavPathType) {
-      gBroadcasterNavPathType = gpg::REF_FindFirstTypeNamed(
+      gBroadcasterNavPathType = scfa::REF_FindFirstTypeNamed(
         {"Broadcaster<Moho::NavPath const &>", "Moho::Broadcaster<Moho::NavPath const &>", "Broadcaster"}
       );
       if (!gBroadcasterNavPathType) {
-        gBroadcasterNavPathType = gpg::LookupRType(typeid(Broadcaster<const SNavPath&>));
+        gBroadcasterNavPathType = scfa::LookupRType(typeid(Broadcaster<const SNavPath&>));
       }
     }
     return gBroadcasterNavPathType;
   }
 
-  [[nodiscard]] gpg::RType* CachedSimType()
+  [[nodiscard]] scfa::RType* CachedSimType()
   {
     if (!Sim::sType) {
-      Sim::sType = gpg::CachedLookup<Sim>(gSimType);
+      Sim::sType = scfa::CachedLookup<Sim>(gSimType);
     }
     return Sim::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedPathQueueType()
+  [[nodiscard]] scfa::RType* CachedPathQueueType()
   {
     if (!gPathQueueType) {
-      gPathQueueType = gpg::REF_FindFirstTypeNamed({"PathQueue", "Moho::PathQueue", "class Moho::PathQueue"});
+      gPathQueueType = scfa::REF_FindFirstTypeNamed({"PathQueue", "Moho::PathQueue", "class Moho::PathQueue"});
     }
     return gPathQueueType;
   }
 
-  [[nodiscard]] gpg::RType* CachedRect2iListType()
+  [[nodiscard]] scfa::RType* CachedRect2iListType()
   {
     if (!gRect2iListType) {
-      gRect2iListType = gpg::RTypeOf<fa::list<gpg::Rect2i>>();
+      gRect2iListType = scfa::RTypeOf<fa::list<scfa::Rect2i>>();
     }
     return gRect2iListType;
   }
 
   template <typename TObject>
   [[nodiscard]] TObject* ReadPointerWithType(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& owner,
-    gpg::RType* expectedType
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& owner,
+    scfa::RType* expectedType
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, owner);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, owner);
     if (!tracked.object) {
       return nullptr;
     }
@@ -210,20 +210,20 @@ namespace
       return static_cast<TObject*>(tracked.object);
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     return static_cast<TObject*>(upcast.mObj);
   }
 
   [[nodiscard]] void* ReadPointerUnchecked(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& owner,
-    gpg::RType* expectedType
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& owner,
+    scfa::RType* expectedType
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, owner);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, owner);
     if (!tracked.object) {
       return nullptr;
     }
@@ -232,19 +232,19 @@ namespace
       return tracked.object;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    return gpg::REF_UpcastPtr(source, expectedType).mObj;
+    return scfa::REF_UpcastPtr(source, expectedType).mObj;
   }
 
   template <typename TObject>
-  [[nodiscard]] gpg::RRef MakeTypedRefOrRaw(
+  [[nodiscard]] scfa::RRef MakeTypedRefOrRaw(
     TObject* object,
-    gpg::RType* staticType
+    scfa::RType* staticType
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = staticType;
     if (!object || !staticType) {
@@ -252,9 +252,9 @@ namespace
       return out;
     }
 
-    gpg::RType* dynamicType = staticType;
+    scfa::RType* dynamicType = staticType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*object));
+      dynamicType = scfa::LookupRType(typeid(*object));
     } catch (...) {
       dynamicType = staticType;
     }
@@ -267,18 +267,18 @@ namespace
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(object, baseOffset);
+    out.mObj = scfa::CompleteObject(object, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
   template <typename TObject>
   void WritePointerWithType(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& owner
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& owner
   )
   {
     if (!archive) {
@@ -286,32 +286,32 @@ namespace
     }
 
     if (object != nullptr && staticType == nullptr) {
-      gpg::WriteRawPointer(archive, gpg::RRef{}, state, owner);
+      scfa::WriteRawPointer(archive, scfa::RRef{}, state, owner);
       return;
     }
 
-    const gpg::RRef objectRef = MakeTypedRefOrRaw(object, staticType);
-    gpg::WriteRawPointer(archive, objectRef, state, owner);
+    const scfa::RRef objectRef = MakeTypedRefOrRaw(object, staticType);
+    scfa::WriteRawPointer(archive, objectRef, state, owner);
   }
 
   void WritePointerUnchecked(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& owner
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& owner
   )
   {
     if (!archive) {
       return;
     }
 
-    gpg::RRef objectRef{};
+    scfa::RRef objectRef{};
     if (object != nullptr && staticType != nullptr) {
       objectRef.mObj = object;
       objectRef.mType = staticType;
     }
-    gpg::WriteRawPointer(archive, objectRef, state, owner);
+    scfa::WriteRawPointer(archive, objectRef, state, owner);
   }
 
 } // namespace
@@ -323,10 +323,10 @@ namespace
    * pointers: walk from the front of the ring back to the head.
    */
   void WriteNavPathListeners(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     auto* const listHead = static_cast<moho::Broadcaster<const moho::SNavPath&>*>(objectPtr);
@@ -334,12 +334,12 @@ namespace
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (moho::Listener<const moho::SNavPath&>* const listener : listHead->mListeners.owners()) {
-      archive->WritePointer<moho::Listener<const moho::SNavPath&>>(listener, gpg::TrackedPointerState::Unowned, owner);
+      archive->WritePointer<moho::Listener<const moho::SNavPath&>>(listener, scfa::TrackedPointerState::Unowned, owner);
     }
 
-    archive->WritePointer<moho::Listener<const moho::SNavPath&>>(nullptr, gpg::TrackedPointerState::Unowned, owner);
+    archive->WritePointer<moho::Listener<const moho::SNavPath&>>(nullptr, scfa::TrackedPointerState::Unowned, owner);
   }
 } // namespace
 
@@ -349,7 +349,7 @@ namespace
  */
 const char* moho::RBroadcasterRType_NavPath::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Broadcaster<%s>", gpg::RTypeOf<moho::SNavPath>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Broadcaster<%s>", scfa::RTypeOf<moho::SNavPath>()->GetName());
   return sName.c_str();
 }
 
@@ -364,23 +364,23 @@ void moho::RBroadcasterRType_NavPath::Init()
   );
   size_ = sizeof(moho::Broadcaster<const moho::SNavPath&>);
   version_ = 1;
-  serLoadFunc_ = &gpg::ReadAndLinkNavPathListeners;
+  serLoadFunc_ = &scfa::ReadAndLinkNavPathListeners;
   serSaveFunc_ = &WriteNavPathListeners;
 }
 
 /**
  * Tears down one broadcaster-navpath type-info descriptor and releases
- * inherited `gpg::RType` reflection storage lanes.
+ * inherited `scfa::RType` reflection storage lanes.
  */
 moho::RBroadcasterRType_NavPath::~RBroadcasterRType_NavPath() = default;
 
 /**
  * Constructs/preregisters RTTI metadata for `Broadcaster<NavPath const&>`.
  */
-[[nodiscard]] gpg::RType* preregister_RBroadcasterRType_NavPath()
+[[nodiscard]] scfa::RType* preregister_RBroadcasterRType_NavPath()
 {
   static RBroadcasterRType_NavPath typeInfo;
-  gpg::PreRegisterRType(typeid(Broadcaster<const SNavPath&>), &typeInfo);
+  scfa::PreRegisterRType(typeid(Broadcaster<const SNavPath&>), &typeInfo);
   return &typeInfo;
 }
 
@@ -390,7 +390,7 @@ moho::RBroadcasterRType_NavPath::~RBroadcasterRType_NavPath() = default;
  */
 const char* moho::RListenerRType_NavPath::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Listener<%s>", gpg::RTypeOf<moho::SNavPath>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Listener<%s>", scfa::RTypeOf<moho::SNavPath>()->GetName());
   return sName.c_str();
 }
 
@@ -408,7 +408,7 @@ void moho::RListenerRType_NavPath::Init()
 
 /**
  * Tears down one listener-navpath type-info descriptor and releases
- * inherited `gpg::RType` reflection storage lanes.
+ * inherited `scfa::RType` reflection storage lanes.
  */
 moho::RListenerRType_NavPath::~RListenerRType_NavPath() = default;
 
@@ -416,16 +416,16 @@ moho::RListenerRType_NavPath::~RListenerRType_NavPath() = default;
  * Constructs/preregisters RTTI metadata for
  * `moho::Listener<const moho::SNavPath&>`.
  */
-[[nodiscard]] gpg::RType* preregister_RListenerRType_NavPath()
+[[nodiscard]] scfa::RType* preregister_RListenerRType_NavPath()
 {
   using NavPathListener = Listener<const SNavPath&>;
 
   static RListenerRType_NavPath typeInfo;
-  gpg::PreRegisterRType(typeid(NavPathListener), &typeInfo);
+  scfa::PreRegisterRType(typeid(NavPathListener), &typeInfo);
   return &typeInfo;
 }
 
-gpg::RType* CAiPathFinder::sType = nullptr;
+scfa::RType* CAiPathFinder::sType = nullptr;
 
 CAiPathFinder::CAiPathFinder()
   : IPathTraveler()
@@ -625,7 +625,7 @@ void CAiPathFinder::QueueSearch()
   const CHeightField* const field = mSim->mMapData->mHeightField.get();
   const int cellX = static_cast<int>(anchorCell.x);
   const int cellZ = static_cast<int>(anchorCell.z);
-  gpg::Rect2i searchWindow{};
+  scfa::Rect2i searchWindow{};
   searchWindow.x0 = std::max(0, cellX - 8);
   searchWindow.x1 = std::min(field->width - 2, cellX + 8);
   searchWindow.z0 = std::max(0, cellZ - 8);
@@ -735,7 +735,7 @@ void CAiPathFinder::OnPathAccepted(
 }
 
 bool CAiPathFinder::ShouldSearchRect(
-  const gpg::Rect2i& rect
+  const scfa::Rect2i& rect
 ) const
 {
   return SearchWantsRect(rect);
@@ -792,13 +792,13 @@ bool CAiPathFinder::CanTraverseCellStatic(
  * finely only around the goal, whoever's search started it.
  */
 bool CAiPathFinder::ShouldSearchGoalRect(
-  const gpg::Rect2i& rect
+  const scfa::Rect2i& rect
 ) const
 {
   if (!IsStrictRect(rect)) {
     return false;
   }
-  const gpg::Rect2i goalOuter = GoalOuterRect(mGoal);
+  const scfa::Rect2i goalOuter = GoalOuterRect(mGoal);
   if (!RectsOverlapStrict(rect, goalOuter) || !IsStrictRect(goalOuter)) {
     return false;
   }
@@ -856,7 +856,7 @@ void CAiPathFinder::GetResultCell(
 }
 
 void CAiPathFinder::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int
 )
 {
@@ -864,9 +864,9 @@ void CAiPathFinder::MemberDeserialize(
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
 
-  if (gpg::RType* const broadcasterType = CachedBroadcasterNavPathType()) {
+  if (scfa::RType* const broadcasterType = CachedBroadcasterNavPathType()) {
     archive->Read(broadcasterType, static_cast<Broadcaster<const SNavPath&>*>(this), owner);
   }
 
@@ -886,21 +886,21 @@ void CAiPathFinder::MemberDeserialize(
   archive->ReadInt(&footprintSpan);
   mMaxFootprintSpan = footprintSpan < 0 ? 0u : static_cast<std::uint32_t>(footprintSpan);
 
-  mUnit = ReadPointerWithType<Unit>(archive, owner, gpg::RTypeOf<Unit>());
+  mUnit = ReadPointerWithType<Unit>(archive, owner, scfa::RTypeOf<Unit>());
   mSim = ReadPointerWithType<Sim>(archive, owner, CachedSimType());
   mPathQueueProxy = ReadPointerUnchecked(archive, owner, CachedPathQueueType());
-  mOGrid = ReadPointerWithType<COGrid>(archive, owner, gpg::RTypeOf<COGrid>());
+  mOGrid = ReadPointerWithType<COGrid>(archive, owner, scfa::RTypeOf<COGrid>());
 
-  if (gpg::RType* const pathCellType = gpg::RTypeOf<HPathCell>()) {
+  if (scfa::RType* const pathCellType = scfa::RTypeOf<HPathCell>()) {
     archive->Read(pathCellType, &mAnchorCell, owner);
     archive->Read(pathCellType, &mResultCell, owner);
   }
 
-  if (gpg::RType* const goalType = gpg::RTypeOf<SAiNavigatorGoal>()) {
+  if (scfa::RType* const goalType = scfa::RTypeOf<SAiNavigatorGoal>()) {
     archive->Read(goalType, &mGoal, owner);
   }
 
-  if (gpg::RType* const searchType = gpg::RTypeOf<ESearchType>()) {
+  if (scfa::RType* const searchType = scfa::RTypeOf<ESearchType>()) {
     ESearchType search = static_cast<ESearchType>(AIPATHSEARCH_None);
     archive->Read(searchType, &search, owner);
     (void)SetPathFinderSearchModeRaw(this, std::to_underlying(search));
@@ -911,11 +911,11 @@ void CAiPathFinder::MemberDeserialize(
   archive->ReadBool(&boolValue);
   mHasPathResult = boolValue ? 1u : 0u;
 
-  if (gpg::RType* const rectListType = CachedRect2iListType()) {
+  if (scfa::RType* const rectListType = CachedRect2iListType()) {
     archive->Read(rectListType, &mRecentSearchRects, owner);
   }
 
-  if (gpg::RType* const motionType = gpg::RTypeOf<ERuleBPUnitMovementType>()) {
+  if (scfa::RType* const motionType = scfa::RTypeOf<ERuleBPUnitMovementType>()) {
     ERuleBPUnitMovementType movementType = RULEUMT_None;
     archive->Read(motionType, &movementType, owner);
     mPathLayerSelector = std::to_underlying(movementType);
@@ -932,7 +932,7 @@ void CAiPathFinder::MemberDeserialize(
 }
 
 void CAiPathFinder::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int
 )
 {
@@ -940,9 +940,9 @@ void CAiPathFinder::MemberSerialize(
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
 
-  if (gpg::RType* const broadcasterType = CachedBroadcasterNavPathType()) {
+  if (scfa::RType* const broadcasterType = CachedBroadcasterNavPathType()) {
     archive->Write(broadcasterType, static_cast<const Broadcaster<const SNavPath&>*>(this), owner);
   }
 
@@ -953,21 +953,21 @@ void CAiPathFinder::MemberSerialize(
   archive->WriteBool(mInsidePlayableRect != 0u);
   archive->WriteInt(static_cast<int>(mMaxFootprintSpan));
 
-  WritePointerWithType(archive, mUnit, gpg::RTypeOf<Unit>(), gpg::TrackedPointerState::Unowned, owner);
-  WritePointerWithType(archive, mSim, CachedSimType(), gpg::TrackedPointerState::Unowned, owner);
-  WritePointerUnchecked(archive, mPathQueueProxy, CachedPathQueueType(), gpg::TrackedPointerState::Unowned, owner);
-  WritePointerWithType(archive, mOGrid, gpg::RTypeOf<COGrid>(), gpg::TrackedPointerState::Unowned, owner);
+  WritePointerWithType(archive, mUnit, scfa::RTypeOf<Unit>(), scfa::TrackedPointerState::Unowned, owner);
+  WritePointerWithType(archive, mSim, CachedSimType(), scfa::TrackedPointerState::Unowned, owner);
+  WritePointerUnchecked(archive, mPathQueueProxy, CachedPathQueueType(), scfa::TrackedPointerState::Unowned, owner);
+  WritePointerWithType(archive, mOGrid, scfa::RTypeOf<COGrid>(), scfa::TrackedPointerState::Unowned, owner);
 
-  if (gpg::RType* const pathCellType = gpg::RTypeOf<HPathCell>()) {
+  if (scfa::RType* const pathCellType = scfa::RTypeOf<HPathCell>()) {
     archive->Write(pathCellType, &mAnchorCell, owner);
     archive->Write(pathCellType, &mResultCell, owner);
   }
 
-  if (gpg::RType* const goalType = gpg::RTypeOf<SAiNavigatorGoal>()) {
+  if (scfa::RType* const goalType = scfa::RTypeOf<SAiNavigatorGoal>()) {
     archive->Write(goalType, &mGoal, owner);
   }
 
-  if (gpg::RType* const searchType = gpg::RTypeOf<ESearchType>()) {
+  if (scfa::RType* const searchType = scfa::RTypeOf<ESearchType>()) {
     const ESearchType search = static_cast<ESearchType>(mSearchType);
     archive->Write(searchType, &search, owner);
   }
@@ -975,11 +975,11 @@ void CAiPathFinder::MemberSerialize(
   archive->WriteBool(mHasOccupancyMask != 0u);
   archive->WriteBool(mHasPathResult != 0u);
 
-  if (gpg::RType* const rectListType = CachedRect2iListType()) {
+  if (scfa::RType* const rectListType = CachedRect2iListType()) {
     archive->Write(rectListType, &mRecentSearchRects, owner);
   }
 
-  if (gpg::RType* const motionType = gpg::RTypeOf<ERuleBPUnitMovementType>()) {
+  if (scfa::RType* const motionType = scfa::RTypeOf<ERuleBPUnitMovementType>()) {
     const ERuleBPUnitMovementType movementType = static_cast<ERuleBPUnitMovementType>(mPathLayerSelector);
     archive->Write(motionType, &movementType, owner);
   }
@@ -995,7 +995,7 @@ void CAiPathFinder::ClearRectHistory()
 }
 
 void CAiPathFinder::PushRectHistory(
-  const gpg::Rect2i& rect
+  const scfa::Rect2i& rect
 )
 {
   PATH_AheadFinderWrite(*this, true); // Added in our engine implementation (sim_ParallelPath)
@@ -1016,7 +1016,7 @@ void CAiPathFinder::UpdatePlayableRectGate()
     return;
   }
 
-  const gpg::Rect2i& bounds = mSim->mMapData->mPlayableRect;
+  const scfa::Rect2i& bounds = mSim->mMapData->mPlayableRect;
   const moho::math::Vector3f& pos = mUnit->GetPosition();
   const float span = static_cast<float>(mMaxFootprintSpan);
   mInsidePlayableRect =
@@ -1042,19 +1042,19 @@ HPathCell CAiPathFinder::LastPathCell(
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RBroadcasterRType_NavPath_d4632f,
   preregister_RBroadcasterRType_NavPath
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_RListenerRType_NavPath_d4632f,
   preregister_RListenerRType_NavPath
 )
 
 namespace moho
 {
-  struct CAiPathFinderSerializer : gpg::SerSaveLoadHelper<CAiPathFinder>
+  struct CAiPathFinderSerializer : scfa::SerSaveLoadHelper<CAiPathFinder>
   {};
 } // namespace moho
 

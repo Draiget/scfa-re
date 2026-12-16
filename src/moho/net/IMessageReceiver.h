@@ -5,7 +5,7 @@
 #include <cstddef>
 
 #include "CMessage.h"
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 
 namespace moho
 {
@@ -17,7 +17,7 @@ namespace moho
    *
    * Not polymorphic and with no bases: `CNetTCPConnection`'s RTTI lists
    * `CMessageDispatcher` at mdisp 4 and nothing under it, so the linkage ring
-   * at +0x00 is a member. It is a `gpg::DList`: the connection's own
+   * at +0x00 is a member. It is a `scfa::DList`: the connection's own
    * `DListItem` base lands at +0x410 rather than +0x40C, which only an empty
    * `noncopyable` inside this ring produces.
    */
@@ -59,7 +59,7 @@ namespace moho
 
   public:
     /// Every linkage pushed onto this dispatcher, oldest first.
-    gpg::DList<SMsgReceiverLinkage, CMessageDispatcher> mLinkages; // +0x00
+    scfa::DList<SMsgReceiverLinkage, CMessageDispatcher> mLinkages; // +0x00
     /// The receiver currently answering each message type.
     IMessageReceiver* mReceivers[256]; // +0x08
   };
@@ -95,7 +95,7 @@ namespace moho
     void RemoveAllLinkages();
 
   public:
-    gpg::DList<SMsgReceiverLinkage, IMessageReceiver> mLinkages; // +0x04
+    scfa::DList<SMsgReceiverLinkage, IMessageReceiver> mLinkages; // +0x04
   };
   SCFA_LAYOUT_ASSERT(offsetof(IMessageReceiver, mLinkages) == 0x04, "IMessageReceiver::mLinkages offset must be 0x04");
   SCFA_LAYOUT_ASSERT(sizeof(IMessageReceiver) == 0x0C, "IMessageReceiver size should be 0x0C");
@@ -107,14 +107,14 @@ namespace moho
    *
    * No vtable: neither the out-of-line ctor nor the one inlined in
    * `PushReceiver` stores a vptr. The second base sits at +0x0C, not +0x08,
-   * because both bases are `gpg::DListItem`s and each carries a `noncopyable`.
+   * because both bases are `scfa::DListItem`s and each carries a `noncopyable`.
    */
   struct SMsgReceiverLinkage :
-    gpg::DListItem<SMsgReceiverLinkage, CMessageDispatcher>,
-    gpg::DListItem<SMsgReceiverLinkage, IMessageReceiver>
+    scfa::DListItem<SMsgReceiverLinkage, CMessageDispatcher>,
+    scfa::DListItem<SMsgReceiverLinkage, IMessageReceiver>
   {
-    using DispatcherLink = gpg::DListItem<SMsgReceiverLinkage, CMessageDispatcher>;
-    using ReceiverLink = gpg::DListItem<SMsgReceiverLinkage, IMessageReceiver>;
+    using DispatcherLink = scfa::DListItem<SMsgReceiverLinkage, CMessageDispatcher>;
+    using ReceiverLink = scfa::DListItem<SMsgReceiverLinkage, IMessageReceiver>;
 
     /**
      * @param lower

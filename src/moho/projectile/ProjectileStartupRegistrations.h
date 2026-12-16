@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/projectile/CProjectileAttributes.h"
 #include "moho/projectile/EProjectileImpactEvent.h"
 
@@ -16,7 +16,7 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace gpg
+namespace scfa
 {
   struct SerHelperBase;
 }
@@ -32,7 +32,7 @@ namespace moho
   // `moho/misc/ManyToOneBroadcaster.h`, aliased in
   // `moho/projectile/EProjectileImpactEvent.h`, which this header includes.
 
-  class EProjectileImpactEventTypeInfo final : public gpg::REnumType
+  class EProjectileImpactEventTypeInfo final : public scfa::REnumType
   {
   public:
     EProjectileImpactEventTypeInfo();
@@ -52,7 +52,7 @@ namespace moho
   /**
    * Unlinks primitive serializer helper links for `EProjectileImpactEvent`.
    */
-  gpg::SerHelperBase* cleanup_EProjectileImpactEventPrimitiveSerializer();
+  scfa::SerHelperBase* cleanup_EProjectileImpactEventPrimitiveSerializer();
 
   /**
    * Initializes primitive enum serializer callback lanes for

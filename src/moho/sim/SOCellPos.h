@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/HashMap.h"
 
 namespace moho
@@ -15,19 +15,19 @@ namespace moho
 
   struct SOCellPos
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Reads `x`, `z` as shorts. Inlined into
-     * `gpg::SerSaveLoadHelper<SOCellPos>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SOCellPos>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes `x`, `z` as shorts. Inlined into
-     * `gpg::SerSaveLoadHelper<SOCellPos>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SOCellPos>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     int16_t x;
     int16_t z;
@@ -64,7 +64,7 @@ namespace moho
   /**
    * Owns reflected metadata for `SOCellPos`.
    */
-  class SOCellPosTypeInfo final : public gpg::RType
+  class SOCellPosTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -73,7 +73,7 @@ namespace moho
     SOCellPosTypeInfo();
 
     /**
-     * Releases the reflected field and base vector storage. The vtable-slot body is identical to `gpg::RType`'s
+     * Releases the reflected field and base vector storage. The vtable-slot body is identical to `scfa::RType`'s
      * teardown and is cited there (Reflection.h).
      */
     ~SOCellPosTypeInfo() override;

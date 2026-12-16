@@ -5,9 +5,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/IFormationInstanceCountedPtrReflection.h"
@@ -27,7 +27,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitFormAndMoveTask::sType = nullptr;
+  scfa::RType* CUnitFormAndMoveTask::sType = nullptr;
 
   /**
    * Initializes one detached form-move task with self-linked listener lanes.
@@ -168,15 +168,15 @@ namespace moho
    * the arrival-satisfied flag for one form-move task.
    */
   void CUnitFormAndMoveTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), owner);
 
     IFormationInstance* formationBase = static_cast<IFormationInstance*>(mFormation);
     archive->ReadPointer(&formationBase, &owner);
@@ -192,21 +192,21 @@ namespace moho
    * arrival-satisfied flag for one form-move task.
    */
   void CUnitFormAndMoveTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(
-      gpg::RTypeOf<moho::CCommandTask>(), const_cast<CCommandTask*>(static_cast<const CCommandTask*>(this)), owner
+      scfa::RTypeOf<moho::CCommandTask>(), const_cast<CCommandTask*>(static_cast<const CCommandTask*>(this)), owner
     );
 
-    gpg::RRef formationRef{};
-    gpg::RRef_IFormationInstance(&formationRef, mFormation);
-    gpg::WriteRawPointer(archive, formationRef, gpg::TrackedPointerState::Unowned, owner);
+    scfa::RRef formationRef{};
+    scfa::RRef_IFormationInstance(&formationRef, mFormation);
+    scfa::WriteRawPointer(archive, formationRef, scfa::TrackedPointerState::Unowned, owner);
 
     archive->WriteBool(mFormationArrivalSatisfied != 0u);
   }
@@ -321,7 +321,7 @@ namespace moho
    * - (Same correction as above, formerly
    *   `CUnitFormAndMoveTaskMemberSerializeThunk`.)
    */
-  class CUnitFormAndMoveTaskSerializer : public gpg::SerSaveLoadHelper<CUnitFormAndMoveTask>
+  class CUnitFormAndMoveTaskSerializer : public scfa::SerSaveLoadHelper<CUnitFormAndMoveTask>
   {};
   SCFA_LAYOUT_ASSERT(
     sizeof(CUnitFormAndMoveTaskSerializer) == 0x14,
@@ -335,7 +335,7 @@ namespace
   moho::CUnitFormAndMoveTaskSerializer gCUnitFormAndMoveTaskSerializer;
 } // namespace
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

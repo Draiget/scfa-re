@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/unit/core/Unit.h"
 
 namespace
@@ -17,7 +17,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SPickUpInfo::sType = nullptr;
+  scfa::RType* SPickUpInfo::sType = nullptr;
 
   /**
    * Links `mUnit` at the head of `unit`'s weak chain and stores the squared
@@ -40,18 +40,18 @@ namespace moho
    * Deserializes one pickup entry by reading weak-unit lane then distance.
    */
   void SPickUpInfo::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RType* const weakUnitType = gpg::RTypeOf<moho::WeakPtr<moho::Unit>>();
-    GPG_ASSERT(weakUnitType != nullptr);
+    scfa::RType* const weakUnitType = scfa::RTypeOf<moho::WeakPtr<moho::Unit>>();
+    SCFA_ASSERT(weakUnitType != nullptr);
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     if (weakUnitType) {
       archive->Read(weakUnitType, &mUnit, ownerRef);
     }
@@ -62,18 +62,18 @@ namespace moho
    * Serializes one pickup entry by writing weak-unit lane then distance.
    */
   void SPickUpInfo::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RType* const weakUnitType = gpg::RTypeOf<moho::WeakPtr<moho::Unit>>();
-    GPG_ASSERT(weakUnitType != nullptr);
+    scfa::RType* const weakUnitType = scfa::RTypeOf<moho::WeakPtr<moho::Unit>>();
+    SCFA_ASSERT(weakUnitType != nullptr);
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     if (weakUnitType) {
       archive->Write(weakUnitType, &mUnit, ownerRef);
     }
@@ -82,13 +82,13 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct SPickUpInfoSerializer : gpg::SerSaveLoadHelper<SPickUpInfo>
+  struct SPickUpInfoSerializer : scfa::SerSaveLoadHelper<SPickUpInfo>
   {};
 } // namespace moho
 

@@ -8,7 +8,7 @@
 
 #include "moho/script/CScriptObject.h"
 #include "moho/sim/CPlatoon.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 // CPlatoon registration runs from the earliest C++ initializer segment (binary
 // __xc_a) so the descriptor is preregistered before default-segment bootstrap
@@ -29,9 +29,9 @@ namespace moho
    * Preregisters `CPlatoon` RTTI so lookup resolves to this type helper.
    */
   CPlatoonTypeInfo::CPlatoonTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CPlatoon), this);
+    scfa::PreRegisterRType(typeid(CPlatoon), this);
   }
 
   CPlatoonTypeInfo::~CPlatoonTypeInfo() = default;
@@ -51,11 +51,11 @@ namespace moho
   void CPlatoonTypeInfo::AddBaseCScriptObject()
   {
     if (CScriptObject::sType == nullptr) {
-      CScriptObject::sType = gpg::LookupRType(typeid(CScriptObject));
+      CScriptObject::sType = scfa::LookupRType(typeid(CScriptObject));
     }
 
-    gpg::RType* const baseType = CScriptObject::sType;
-    const gpg::RField base(baseType->GetName(), baseType, 0);
+    scfa::RType* const baseType = CScriptObject::sType;
+    const scfa::RField base(baseType->GetName(), baseType, 0);
     AddBase(base);
   }
 
@@ -66,7 +66,7 @@ namespace moho
   void CPlatoonTypeInfo::Init()
   {
     size_ = sizeof(CPlatoon);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBaseCScriptObject();
     Finish();
   }
@@ -94,8 +94,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CPlatoonTypeInfo_007b24,
   moho::register_CPlatoonTypeInfo
 )

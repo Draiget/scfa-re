@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/exceptions/StdExcept.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -52,7 +52,7 @@ namespace moho
       LuaPlus::LuaFunction onUserPauseFn(SCR_Import(luaState, "/lua/ui/game/gamemain.lua")["OnUserPause"]);
       onUserPauseFn.Call_Bool(event.mPaused);
     } catch (const fa::runtime_error& error) {
-      gpg::Warnf("Error running '/lua/ui/game/gamemain.lua:OnUserPause': %s", error.what());
+      scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnUserPause': %s", error.what());
     }
   }
 

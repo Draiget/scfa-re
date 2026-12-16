@@ -18,7 +18,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* IResources::sType = nullptr;
+  scfa::RType* IResources::sType = nullptr;
 
   /**
    * Initializes the IResources base-subobject vtable slot.

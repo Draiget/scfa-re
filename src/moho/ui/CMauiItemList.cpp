@@ -95,7 +95,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiItemList::sType = nullptr;
+scfa::RType* moho::CMauiItemList::sType = nullptr;
 
 /**
  * Constructs one item-list control from Lua object + parent lanes and
@@ -925,7 +925,7 @@ void moho::CMauiItemList::ModifyItem(
 
   if (itemBase == nullptr || index >= itemCount) {
     throw std::runtime_error(
-      gpg::STR_Printf("ModifyItem: index %u out of range; must be < %u", index, itemCount).c_str()
+      scfa::STR_Printf("ModifyItem: index %u out of range; must be < %u", index, itemCount).c_str()
     );
   }
 
@@ -994,8 +994,8 @@ void moho::CMauiItemList::Dump()
 {
   CMauiControl::Dump();
 
-  gpg::Logf("CMauiItemList");
-  gpg::Logf(
+  scfa::Logf("CMauiItemList");
+  scfa::Logf(
     "FG Color = %#08X BG Color = %#08X HLFG Color = %#08X HLBG Color = %#08X MOFG Color = %#08X MOBG Color = %#08X",
     mForegroundColor,
     mBackgroundColor,
@@ -1007,13 +1007,13 @@ void moho::CMauiItemList::Dump()
 
   const std::int32_t curSelection = mCurSelection;
   if (curSelection == -1) {
-    gpg::Logf("Current Selection = %d Text = %s", curSelection, "");
+    scfa::Logf("Current Selection = %d Text = %s", curSelection, "");
     return;
   }
 
   const fa::string* const itemStorage = mItems.data();
   const fa::string& selectedItem = itemStorage[curSelection];
-  gpg::Logf("Current Selection = %d Text = %s", curSelection, selectedItem.c_str());
+  scfa::Logf("Current Selection = %d Text = %s", curSelection, selectedItem.c_str());
 }
 
 /**
@@ -1629,10 +1629,10 @@ int moho::cfunc_CMauiItemListGetStringAdvanceL(
  * Returns the cached reflection descriptor for `CMauiItemList`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiItemList::GetClass() const
+scfa::RType* moho::CMauiItemList::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiItemList));
+    sType = scfa::LookupRType(typeid(CMauiItemList));
   }
   return sType;
 }
@@ -1640,7 +1640,7 @@ gpg::RType* moho::CMauiItemList::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiItemList::GetDerivedObjectRef()
+scfa::RRef moho::CMauiItemList::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

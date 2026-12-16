@@ -5,10 +5,10 @@
 #include <cstdint>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/BitArray2D.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/BitArray2D.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/sim/CollisionShape.h"
@@ -176,8 +176,8 @@ namespace moho
      * Added in our engine implementation (replay keyframes): every entity's rect and each bucket's list, as entity ids.
      * A bucket is a list in the order its entities last entered it, and area queries report them in that order.
      */
-    void SaveBucketOrder(gpg::WriteArchive* archive, const class EntityDB& entities) const;
-    void LoadBucketOrder(gpg::ReadArchive* archive, const class EntityDB& entities);
+    void SaveBucketOrder(scfa::WriteArchive* archive, const class EntityDB& entities) const;
+    void LoadBucketOrder(scfa::ReadArchive* archive, const class EntityDB& entities);
 
     /**
      * Finds `shape`'s node in bucket `bucketIndex`, unlinks it and returns it
@@ -190,7 +190,7 @@ namespace moho
      * clears marks before returning. Takes the inline-backed head so callers may size the inline window.
      */
     int GatherUnmarkedUnitsInRect(
-      gpg::core::FastVectorInline<CollisionShapeBase*>& outSpans,
+      scfa::core::FastVectorInline<CollisionShapeBase*>& outSpans,
       const CollisionDBRect& rect,
       EEntityType flags,
       std::uint64_t skipArmies = 0u
@@ -201,7 +201,7 @@ namespace moho
      * `Entity` (`CollisionShape<Entity>::OwnerOf`).
      */
     int GatherUnmarkedEntities(
-      gpg::core::FastVectorInline<Entity*>& outEntities,
+      scfa::core::FastVectorInline<Entity*>& outEntities,
       const CollisionDBRect& rect,
       EEntityType flags,
       std::uint64_t skipArmies = 0u
@@ -235,17 +235,17 @@ namespace moho
   public:
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<COGrid>::Serialize`.
+     * `scfa::SerSaveLoadHelper<COGrid>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<COGrid>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<COGrid>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Binds owner sim and initializes occupation managers/bitmaps from map
@@ -255,9 +255,9 @@ namespace moho
 
     Sim* sim;
     EntityOccupationManager mEntityOccupationManager;
-    gpg::BitArray2D terrainOccupation;
-    gpg::BitArray2D waterOccupation;
-    gpg::BitArray2D mOccupation;
+    scfa::BitArray2D terrainOccupation;
+    scfa::BitArray2D waterOccupation;
+    scfa::BitArray2D mOccupation;
 
     /**
      * Releases the three occupancy bit-arrays and the embedded occupation
@@ -268,30 +268,30 @@ namespace moho
     /**
      * Marks `mOccupation` bits set for the provided grid-space rectangle.
      */
-    void OccupyRect(const gpg::Rect2i& rect);
+    void OccupyRect(const scfa::Rect2i& rect);
 
     /**
      * Clears `mOccupation` bits over `rect`; `OccupyRect`'s counterpart.
      */
-    void VacateRect(const gpg::Rect2i& rect);
+    void VacateRect(const scfa::Rect2i& rect);
 
     /**
      * True when any `mOccupation` bit inside `rect` is set (`GetRectOr` with out-of-range cells counted as occupied).
      * Inlined into `Unit::CanReserveOgridRect`.
      */
-    [[nodiscard]] bool IsRectOccupied(const gpg::Rect2i& rect) const;
+    [[nodiscard]] bool IsRectOccupied(const scfa::Rect2i& rect) const;
 
     /**
      * Marks the requested bits set in the terrain and/or water occupancy bitmaps over `rect`, then dirties the owning
      * sim's path cluster cache.
      */
-    void ExecuteOccupy(EOccupancyCaps caps, const gpg::Rect2i& rect);
+    void ExecuteOccupy(EOccupancyCaps caps, const scfa::Rect2i& rect);
 
     /**
      * Mirror of `ExecuteOccupy`: clears the same occupancy bits and dirties the sim path cluster cache so the
      * newly-freed cells re-enter pathing consideration.
      */
-    void ReleaseOccupy(EOccupancyCaps caps, const gpg::Rect2i& rect);
+    void ReleaseOccupy(EOccupancyCaps caps, const scfa::Rect2i& rect);
 
     /**
      * `ExecuteOccupy` over the footprint's cells at `origin`, with the footprint's own occupancy caps: rect (origin.x,
@@ -310,7 +310,7 @@ namespace moho
      * and appends per-entity line-hit payloads for primitives whose `CollideLine` test succeeds.
      */
     void GetEntityCollisionsInLine(
-      gpg::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
+      scfa::core::FastVectorN<EntityLineCollision, 10>& outCollisions,
       const moho::math::Vector3f& lineStart,
       const moho::math::Vector3f& lineEnd
     );
@@ -319,7 +319,7 @@ namespace moho
     int GatherUnmarkedEntities(
       const moho::math::AxisAlignedBox3f& bounds,
       EEntityType flags,
-      gpg::core::FastVectorInline<Entity*>& outEntities
+      scfa::core::FastVectorInline<Entity*>& outEntities
     );
 
     /**
@@ -327,7 +327,7 @@ namespace moho
      * box-collision hits into `outCollisions`.
      */
     void CollectEntitiesInBox(
-      gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
+      scfa::core::FastVectorN<CollisionResult, 10>& outCollisions,
       EEntityType flags,
       const moho::math::Box3f& box
     );
@@ -335,7 +335,7 @@ namespace moho
 #if SCFA_ARCH_64BIT
     /** Added in our engine implementation. */
     void CollectPatrolCandidates(
-      gpg::core::FastVectorN<CollisionResult, 10>& outCollisions,
+      scfa::core::FastVectorN<CollisionResult, 10>& outCollisions,
       const moho::math::Box3f& box,
       const void* owner
     );
@@ -347,7 +347,7 @@ namespace moho
      * spheres, first applies a cheap containment pre-check against each entity cached collision bounds.
      */
     void ForAllEntitiesIterator(
-      gpg::core::FastVectorInline<CollisionResult>& outCollisions,
+      scfa::core::FastVectorInline<CollisionResult>& outCollisions,
       EEntityType flags,
       const moho::math::Sphere3f& sphere
     );
@@ -369,10 +369,10 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(COGrid) == 0x68, "COGrid size must be 0x68");
 
   /**
-   * Quantizes a world-space `gpg::Rect2f` into a 16-bit-per-axis `CollisionDBRect` (one collision cell = 4 world
+   * Quantizes a world-space `scfa::Rect2f` into a 16-bit-per-axis `CollisionDBRect` (one collision cell = 4 world
    * units), clamping the start corner into `[0, 0xFFFF]` and clamping width/height to at least 1.
    */
-  CollisionDBRect* func_Rect2fToInt16(CollisionDBRect* out, const gpg::Rect2f& rect);
+  CollisionDBRect* func_Rect2fToInt16(CollisionDBRect* out, const scfa::Rect2f& rect);
 
   /**
    * Quantizes a world-space axis-aligned box's X/Z footprint into a 16-bit cell-space `CollisionDBRect` (one collision
@@ -384,14 +384,14 @@ namespace moho
    * Returns `true` when `rect` overlaps any live non-mobile unit's skirt
    * rectangle.
    */
-  [[nodiscard]] bool COGrid_RectHasBlockingUnit(const gpg::Rect2f& rect, COGrid& grid);
+  [[nodiscard]] bool COGrid_RectHasBlockingUnit(const scfa::Rect2f& rect, COGrid& grid);
 
   /**
    * Gathers every entity of the requested `type` whose horizontal (XZ) distance from `center` is within `radius`,
    * appending one `CollisionResult` (`sourceEntity` set) per hit into `outResults`.
    */
   void EntitiesAroundPoint(
-    gpg::core::FastVectorN<CollisionResult, 10>& outResults,
+    scfa::core::FastVectorN<CollisionResult, 10>& outResults,
     float radius,
     COGrid& grid,
     EEntityType type,
@@ -407,7 +407,7 @@ namespace moho
   void GatherUnmarkedUnitsInBox(
     COGrid& grid,
     const moho::math::AxisAlignedBox3f& box,
-    gpg::core::FastVectorInline<CollisionResult>& into
+    scfa::core::FastVectorInline<CollisionResult>& into
   );
 
   /**
@@ -429,7 +429,7 @@ namespace moho
   [[nodiscard]] bool
   PathTransitionBlocked(const SOCellPos& toCell, const SOCellPos& fromCell, COGrid& grid, Unit* unit, int mode);
 
-  class COGridTypeInfo final : public gpg::RType
+  class COGridTypeInfo final : public scfa::RType
   {
   public:
     /**

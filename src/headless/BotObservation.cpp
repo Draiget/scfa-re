@@ -311,7 +311,7 @@ namespace scfa::headless
 
     void SetCommandCells(
       const moho::CmdId id,
-      const gpg::core::FastVector<moho::SOCellPos>&,
+      const scfa::core::FastVector<moho::SOCellPos>&,
       const moho::math::Vector3<float>& target
     ) override
     {
@@ -359,8 +359,8 @@ namespace scfa::headless
 
     void ProcessInfoPair(
       const moho::EntId entityId,
-      const gpg::StrArg key,
-      const gpg::StrArg value
+      const scfa::StrArg key,
+      const scfa::StrArg value
     ) override
     {
       if (!Own(static_cast<std::uint32_t>(entityId))) {
@@ -378,7 +378,7 @@ namespace scfa::headless
     // Not a player's decision (the client manager's own, cheats, or the end of the stream).
     void OnCommandSourceTerminated() override {}
     void VerifyChecksum(
-      const gpg::MD5Digest&,
+      const scfa::MD5Digest&,
       moho::CSeqNo
     ) override
     {}
@@ -774,7 +774,7 @@ namespace scfa::headless
     }
 
     if (!packet.mPlayableRectUpdates.empty()) {
-      const gpg::Rect2i& rect = packet.mPlayableRectUpdates.back();
+      const scfa::Rect2i& rect = packet.mPlayableRectUpdates.back();
       mPlayableRect = "[" + std::to_string(rect.x0) + ',' + std::to_string(rect.z0) + ',' + std::to_string(rect.x1) +
         ',' + std::to_string(rect.z1) + ']';
     }

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * has CUIMapPreview standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CUIMapPreviewTypeInfo::CUIMapPreviewTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CUIMapPreview), this);
+  scfa::PreRegisterRType(typeid(CUIMapPreview), this);
 }
 
 CUIMapPreviewTypeInfo::~CUIMapPreviewTypeInfo() = default;
@@ -62,7 +62,7 @@ void CUIMapPreviewTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CUIMapPreview) == 0x124, "moho::CUIMapPreview is 0x124 bytes on x86");
   size_ = sizeof(moho::CUIMapPreview);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CUIMapPreviewTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUIMapPreviewTypeInfoStartup_850620,
   moho::register_CUIMapPreviewTypeInfoStartup
 )

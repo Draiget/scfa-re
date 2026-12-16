@@ -8,8 +8,8 @@
 
 #include "moho/entity/Entity.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -25,9 +25,9 @@ namespace
 namespace moho
 {
   UnitSetTypeInfo::UnitSetTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(EntitySetTemplate<Unit>), this);
+    scfa::PreRegisterRType(typeid(EntitySetTemplate<Unit>), this);
   }
 
   /**
@@ -38,7 +38,7 @@ namespace moho
     UnitSetTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   UnitSetTypeInfo::~UnitSetTypeInfo()
@@ -55,28 +55,28 @@ namespace moho
    * Resolves `EntitySetBase` RTTI and appends it as base type with zero offset.
    */
   void UnitSetTypeInfo::AddBase_EntitySetBaseVariant2(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* baseType = EntitySetBase::sType;
+    scfa::RType* baseType = EntitySetBase::sType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(EntitySetBase));
+      baseType = scfa::LookupRType(typeid(EntitySetBase));
       EntitySetBase::sType = baseType;
     }
 
-    GPG_ASSERT(typeInfo != nullptr);
-    GPG_ASSERT(baseType != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(baseType != nullptr);
     if (!typeInfo || !baseType) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   void UnitSetTypeInfo::Init()
   {
     size_ = sizeof(EntitySetTemplate<Unit>);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_EntitySetBaseVariant2(this);
     Finish();
   }
@@ -101,8 +101,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_UnitSetTypeInfo_a8678e,
   moho::register_UnitSetTypeInfo
 )
@@ -110,9 +110,9 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<EntitySetTemplate<Unit>>`.
+   * `scfa::SerSaveLoadHelper<EntitySetTemplate<Unit>>`.
    */
-  struct UnitSetSerializer : gpg::SerSaveLoadHelper<EntitySetTemplate<Unit>>
+  struct UnitSetSerializer : scfa::SerSaveLoadHelper<EntitySetTemplate<Unit>>
   {};
 } // namespace moho
 

@@ -6,8 +6,8 @@
 #include <cstring>
 #include <string_view>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaRuntimeTypes.h"
 
@@ -147,7 +147,7 @@ namespace moho
   }
 
   /**
-   * Emits Lua binding docs grouped by group/doc/name with nested gpg log contexts.
+   * Emits Lua binding docs grouped by group/doc/name with nested scfa log contexts.
    */
   void CScrLuaInitFormSet::DumpDocs()
   {
@@ -170,17 +170,17 @@ namespace moho
     std::sort(entries.begin(), entries.end(), LessEntry);
 
     const char* const setName = mSetName ? mSetName : "";
-    gpg::ScopedLogContext setScope(setName);
+    scfa::ScopedLogContext setScope(setName);
 
     std::size_t index = 0;
     while (index < entries.size()) {
       const fa::string groupName = entries[index].mGroupName;
-      const fa::string groupScopeName = gpg::STR_Printf("%s.%s", setName, groupName.c_str());
-      gpg::ScopedLogContext groupScope(groupScopeName);
+      const fa::string groupScopeName = scfa::STR_Printf("%s.%s", setName, groupName.c_str());
+      scfa::ScopedLogContext groupScope(groupScopeName);
 
       while (index < entries.size() && entries[index].mGroupName == groupName) {
-        gpg::ScopedLogContext docScope(entries[index].mDocString);
-        gpg::Logf("%s", entries[index].mName.c_str());
+        scfa::ScopedLogContext docScope(entries[index].mDocString);
+        scfa::Logf("%s", entries[index].mName.c_str());
         ++index;
       }
     }

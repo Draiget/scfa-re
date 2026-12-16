@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IEffectTypeInfo : public gpg::RType
+  class IEffectTypeInfo : public scfa::RType
   {
   public:
     ~IEffectTypeInfo() override;
@@ -21,7 +21,7 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IEffectTypeInfo) == 0x64, "IEffectTypeInfo size must be 0x64");

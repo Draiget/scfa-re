@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CMauiTextTypeInfo final : public gpg::RType
+  class CMauiTextTypeInfo final : public scfa::RType
   {
   public:
     /**

@@ -29,9 +29,9 @@ LuaPlus::LuaObject moho::SCR_ToLua<moho::SPointVector>(
  * Builds a 4-key Lua hash table (`x0`,`y0`,`x1`,`y1`) from one `Rect2f`.
  */
 template <>
-LuaPlus::LuaObject moho::SCR_ToLua<gpg::Rect2<float>>(
+LuaPlus::LuaObject moho::SCR_ToLua<scfa::Rect2<float>>(
   LuaPlus::LuaState* const state,
-  const gpg::Rect2<float>& value
+  const scfa::Rect2<float>& value
 )
 {
   LuaPlus::LuaObject result;
@@ -47,9 +47,9 @@ LuaPlus::LuaObject moho::SCR_ToLua<gpg::Rect2<float>>(
  * Builds a 4-key Lua hash table (`x0`,`y0`,`x1`,`y1`) from one `Rect2i`.
  */
 template <>
-LuaPlus::LuaObject moho::SCR_ToLua<gpg::Rect2<int>>(
+LuaPlus::LuaObject moho::SCR_ToLua<scfa::Rect2<int>>(
   LuaPlus::LuaState* const state,
-  const gpg::Rect2<int>& value
+  const scfa::Rect2<int>& value
 )
 {
   LuaPlus::LuaObject result;

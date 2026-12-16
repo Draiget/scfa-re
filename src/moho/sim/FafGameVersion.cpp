@@ -10,7 +10,7 @@
 #include <string>
 #include <system_error>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/SCR_String.h"
 #include "moho/misc/LaunchInfoBase.h"
@@ -209,7 +209,7 @@ namespace moho
       (void)vfs->FindFile(&diskPath, "/lua/version.lua", nullptr);
     }
     if (!diskPath.empty()) {
-      const gpg::MemBuffer<const char> text = DISK_MemoryMapFile(diskPath.c_str());
+      const scfa::MemBuffer<const char> text = DISK_MemoryMapFile(diskPath.c_str());
       if (text.mBegin != nullptr) {
         const int gameVersion =
           SCFA_ParseLuaVersionFile(std::string_view(text.mBegin, static_cast<std::size_t>(text.mEnd - text.mBegin)));
@@ -282,7 +282,7 @@ namespace moho
     }
     sSessionGameVersion = gameVersion;
     if (gameVersion > kFafGameVersionLatest) {
-      gpg::Warnf(
+      scfa::Warnf(
         "FAF game version %d is newer than this engine's patches (up to %d); engine patches released after %d "
         "are missing, so a game with the FAF exe of %d may desync.",
         gameVersion,
@@ -296,7 +296,7 @@ namespace moho
     std::string forced;
     const bool launchFlowField = SCFA_LaunchHasFlowField(scenarioInfoText);
     if (launchFlowField && !SCFA_FlowFieldBuilt()) {
-      gpg::Warnf("This game plays with flow-field pathing, which this build doesn't have: it will desync.");
+      scfa::Warnf("This game plays with flow-field pathing, which this build doesn't have: it will desync.");
     }
     for (std::size_t index = 0; index < kScfaSimFixes.size(); ++index) {
       const SScfaSimFixInfo& fix = kScfaSimFixes[index];
@@ -322,7 +322,7 @@ namespace moho
     // belong to one game.
     NAV_ResetSession();
 
-    gpg::Logf(
+    scfa::Logf(
       "FAF game version %d (%s), sim fixes 0x%02X%s%s",
       gameVersion,
       source,

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
@@ -42,7 +42,7 @@ namespace
     std::uint32_t pitchBytes = 0;
     void* mappedBits = nullptr;
     if (!sheet->Lock(&pitchBytes, &mappedBits)) {
-      gpg::HandleAssertFailure(kUnreachableAssertText, assertLine, kUnreachableAssertSourcePath);
+      scfa::HandleAssertFailure(kUnreachableAssertText, assertLine, kUnreachableAssertSourcePath);
       // Binary path traps immediately after assert; keep this lane non-returning.
       for (;;) {}
     }

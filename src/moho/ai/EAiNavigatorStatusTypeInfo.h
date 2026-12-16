@@ -4,15 +4,15 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class EAiNavigatorStatusTypeInfo : public gpg::REnumType
+  class EAiNavigatorStatusTypeInfo : public scfa::REnumType
   {
   public:
     /**
-     * Runs the `gpg::REnumType` base constructor. The class previously declared no constructor at all, so the implicit
+     * Runs the `scfa::REnumType` base constructor. The class previously declared no constructor at all, so the implicit
      * one built the base and stopped.
      */
     EAiNavigatorStatusTypeInfo();

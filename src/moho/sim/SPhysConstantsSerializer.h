@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SPhysConstants.h"
 
 namespace moho
 {
-  struct SPhysConstantsSerializer : gpg::SerSaveLoadHelper<SPhysConstants>
+  struct SPhysConstantsSerializer : scfa::SerSaveLoadHelper<SPhysConstants>
   {};
 } // namespace moho

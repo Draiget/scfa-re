@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/Vector.h"
 
@@ -34,7 +34,7 @@ namespace moho
     struct TextureAtlasEntry
     {
       std::shared_ptr<CD3DBatchTexture> mTexture;   // +0x00
-      gpg::Rect2f mUvRect;                          // +0x08
+      scfa::Rect2f mUvRect;                         // +0x08
     };
 
     struct TextureAtlasEntryLess
@@ -45,7 +45,7 @@ namespace moho
       [[nodiscard]] bool operator()(const TextureAtlasEntry& lhs, const TextureAtlasEntry& rhs) const noexcept;
     };
 
-    using AvailableRectVector = fa::vector<gpg::Rect2i>;
+    using AvailableRectVector = fa::vector<scfa::Rect2i>;
     using DynamicTextureSheetHandle = std::shared_ptr<CD3DDynamicTextureSheet>;
     using TextureAtlasSet = fa::set<TextureAtlasEntry, TextureAtlasEntryLess>;
     using PixelByteVector = fa::vector<std::uint8_t>;
@@ -71,7 +71,7 @@ namespace moho
      * Returns cached UVs for one batch texture or allocates new atlas space,
      * uploads the texture payload, and stores one new UV mapping.
      */
-    [[nodiscard]] const gpg::Rect2f* AddTexture(const std::shared_ptr<CD3DBatchTexture>& texture);
+    [[nodiscard]] const scfa::Rect2f* AddTexture(const std::shared_ptr<CD3DBatchTexture>& texture);
 
     /**
      * Clears atlas mappings/free-rect lanes, restores one full free rectangle,
@@ -90,19 +90,19 @@ namespace moho
      * Selects the best-fit free rectangle (top-most, then left-most) that can
      * fit the requested dimensions.
      */
-    [[nodiscard]] bool FindRect(gpg::Rect2i& outRect, int width, int height) const;
+    [[nodiscard]] bool FindRect(scfa::Rect2i& outRect, int width, int height) const;
 
     /**
      * Removes one allocated rectangle from the free list and re-inserts
      * remaining split fragments.
      */
-    void AllocateRect(const gpg::Rect2i& allocatedRect);
+    void AllocateRect(const scfa::Rect2i& allocatedRect);
 
     /**
      * Inserts one free rectangle while removing dominated fragments and skipping
      * insertion when fully covered by an existing entry.
      */
-    void AddAvailableRect(const gpg::Rect2i& rect);
+    void AddAvailableRect(const scfa::Rect2i& rect);
 
   public:
     std::int32_t mWidth;                    // +0x00

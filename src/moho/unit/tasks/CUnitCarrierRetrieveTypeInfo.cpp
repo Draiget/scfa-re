@@ -11,8 +11,8 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitCarrierRetrieve.h"
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,12 +24,12 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitCarrierRetrieveRef(
+  [[nodiscard]] scfa::RRef MakeCUnitCarrierRetrieveRef(
     moho::CUnitCarrierRetrieve* const object
   )
   {
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitCarrierRetrieve>(object);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitCarrierRetrieve>(object);
     return ref;
   }
 } // namespace
@@ -37,9 +37,9 @@ namespace
 namespace moho
 {
   CUnitCarrierRetrieveTypeInfo::CUnitCarrierRetrieveTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::CUnitCarrierRetrieve), this);
+    scfa::PreRegisterRType(typeid(moho::CUnitCarrierRetrieve), this);
   }
 
   CUnitCarrierRetrieveTypeInfo::~CUnitCarrierRetrieveTypeInfo() = default;
@@ -52,26 +52,26 @@ namespace moho
   void CUnitCarrierRetrieveTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitCarrierRetrieve);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitCarrierRetrieveTypeInfo::NewRef,
       &CUnitCarrierRetrieveTypeInfo::CtrRef,
       &CUnitCarrierRetrieveTypeInfo::Delete,
       &CUnitCarrierRetrieveTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitCarrierRetrieveTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitCarrierRetrieveTypeInfo::NewRef()
+  scfa::RRef CUnitCarrierRetrieveTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitCarrierRetrieve();
     return MakeCUnitCarrierRetrieveRef(object);
@@ -81,11 +81,11 @@ namespace moho
    * Placement-constructs one carrier-retrieve task runtime lane in caller
    * storage and returns typed reflection reference.
    */
-  gpg::RRef CUnitCarrierRetrieveTypeInfo::CtrRef(
+  scfa::RRef CUnitCarrierRetrieveTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<moho::CUnitCarrierRetrieve>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<moho::CUnitCarrierRetrieve>(objectStorage);
     return MakeCUnitCarrierRetrieveRef(object);
   }
 
@@ -115,8 +115,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitCarrierRetrieveTypeInfo_a01e2d,
   moho::register_CUnitCarrierRetrieveTypeInfo
 )

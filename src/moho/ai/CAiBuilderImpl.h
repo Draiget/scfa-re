@@ -10,18 +10,18 @@
 #include "legacy/containers/Map.h"
 #include "moho/ai/IAiBuilder.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -49,18 +49,22 @@ namespace moho
      * Builds a new `CAiBuilderImpl` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Reads serialized builder state lanes and marks the factory queue dirty.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes serialized builder state lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     [[nodiscard]]
     bool BuilderIsFactory() const override;
@@ -120,7 +124,7 @@ namespace moho
     const RUnitBlueprint* BuilderGetNextRebuildStructure(SOCellPos& outCellPos) override;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(std::uint8_t mIsFactory);         // +0x08
     SCFA_PACKED_PLACE(std::uint8_t mIsOnTarget);        // +0x09

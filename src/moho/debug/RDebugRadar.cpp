@@ -3,7 +3,7 @@
 #include "moho/debug/RDebugRadar.h"
 
 #include "moho/debug/RDebugOverlayReflectionHelpers.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/ai/IAiReconDB.h"
 #include "moho/collision/CGeomSolid3.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -236,7 +236,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugRadar::sType = nullptr;
+  scfa::RType* RDebugRadar::sType = nullptr;
 
   /**
    * Initializes the radar-overlay vtable lane and inherited intrusive
@@ -244,12 +244,12 @@ namespace moho
    */
   RDebugRadar::RDebugRadar() = default;
 
-  gpg::RType* RDebugRadar::GetClass() const
+  scfa::RType* RDebugRadar::GetClass() const
   {
-    return gpg::CachedLookup<moho::RDebugRadar>(moho::RDebugRadar::sType);
+    return scfa::CachedLookup<moho::RDebugRadar>(moho::RDebugRadar::sType);
   }
 
-  gpg::RRef RDebugRadar::GetDerivedObjectRef()
+  scfa::RRef RDebugRadar::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }

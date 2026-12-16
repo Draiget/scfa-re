@@ -6,7 +6,7 @@
 
 #include "lua/LuaObject.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace LuaPlus;
 
@@ -14,16 +14,16 @@ using namespace LuaPlus;
  * Builds the static descriptor on the first call - construction is what
  * preregisters `LuaState` - and returns it.
  */
-gpg::RType* LuaPlus::register_LuaStateTypeInfo()
+scfa::RType* LuaPlus::register_LuaStateTypeInfo()
 {
   static LuaStateTypeInfo sInstance;
   return &sInstance;
 }
 
 LuaStateTypeInfo::LuaStateTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(LuaState), this);
+  scfa::PreRegisterRType(typeid(LuaState), this);
 }
 
 LuaStateTypeInfo::~LuaStateTypeInfo() = default;
@@ -36,13 +36,13 @@ const char* LuaStateTypeInfo::GetName() const
 void LuaStateTypeInfo::Init()
 {
   size_ = sizeof(LuaState);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
 // Phase-1 pre-registration: publish the descriptor before any consumer calls
-// gpg::LookupRType(typeid(LuaState)). See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// scfa::LookupRType(typeid(LuaState)). See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_LuaStateTypeInfo_bea040,
   LuaPlus::register_LuaStateTypeInfo
 )

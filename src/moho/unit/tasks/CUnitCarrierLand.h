@@ -10,11 +10,11 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -58,13 +58,13 @@ namespace moho
      * Deserializes base command-task state, target transport weak pointer, and
      * carrier-landing reservation payload lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base command-task state, target transport weak pointer, and
      * carrier-landing reservation payload lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     WeakPtr<Unit> mTargetCarrier;      // +0x30

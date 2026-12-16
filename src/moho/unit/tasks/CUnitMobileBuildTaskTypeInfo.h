@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitMobileBuildTask;
 
-  class CUnitMobileBuildTaskTypeInfo final : public gpg::RType
+  class CUnitMobileBuildTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -34,13 +34,13 @@ namespace moho
      * Allocates one `CUnitMobileBuildTask` and returns its typed reflection
      * reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `CUnitMobileBuildTask` in caller-provided storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CUnitMobileBuildTask`.
@@ -56,13 +56,13 @@ namespace moho
     /**
      * Registers `CCommandTask` as the primary reflection base.
      */
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<ECommandEvent>` as the secondary reflection base at
      * offset `0x34`.
      */
-    static void __stdcall AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void __stdcall AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
   };
 
   /**

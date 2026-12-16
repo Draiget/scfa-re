@@ -4,10 +4,10 @@
 
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/collision/ECollisionShape.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -26,7 +26,7 @@ namespace moho
   void CColPrimitiveBaseTypeInfo::Init()
   {
     size_ = sizeof(CColPrimitiveBase);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -34,10 +34,10 @@ namespace moho
    * Constructs/preregisters the startup-owned `CColPrimitiveBaseTypeInfo`
    * instance for `typeid(CColPrimitiveBase)`.
    */
-  [[nodiscard]] gpg::RType* preregister_CColPrimitiveBaseTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CColPrimitiveBaseTypeInfo()
   {
     static CColPrimitiveBaseTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CColPrimitiveBase), &sInstance);
+    scfa::PreRegisterRType(typeid(CColPrimitiveBase), &sInstance);
     return &sInstance;
   }
 
@@ -59,7 +59,7 @@ namespace moho
   void ECollisionShapeTypeInfo::Init()
   {
     size_ = sizeof(ECollisionShape);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -72,11 +72,11 @@ namespace moho
     AddEnum(StripPrefix("COLSHAPE_Sphere"), static_cast<int>(COLSHAPE_Sphere));
   }
 
-  gpg::REnumType* preregister_ECollisionShapeTypeInfo()
+  scfa::REnumType* preregister_ECollisionShapeTypeInfo()
   {
     static ECollisionShapeTypeInfo sInstance;
     if (!gECollisionShapeTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(ECollisionShape), &sInstance);
+      scfa::PreRegisterRType(typeid(ECollisionShape), &sInstance);
       gECollisionShapeTypeInfoPreregistered = true;
     }
 
@@ -104,21 +104,21 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CColPrimitiveBaseTypeInfo_58cbdc,
   moho::register_CColPrimitiveBaseTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ECollisionShapeTypeInfo_58cbdc,
   moho::register_ECollisionShapeTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CColPrimitiveBaseTypeInfo_58cbdc,
   moho::preregister_CColPrimitiveBaseTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_ECollisionShapeTypeInfo_58cbdc,
   moho::preregister_ECollisionShapeTypeInfo
 )

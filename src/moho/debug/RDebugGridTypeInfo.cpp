@@ -30,7 +30,7 @@ namespace moho
   void RDebugGridTypeInfo::Init()
   {
     size_ = sizeof(RDebugGrid);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &RDebugGridTypeInfo::NewRef,
       &RDebugGridTypeInfo::CtrRef,
@@ -38,17 +38,17 @@ namespace moho
       &RDebugGridTypeInfo::Destruct
     );
     AddBase_RDebugOverlay(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterRDebugGridOverlayClass(this);
     Finish();
   }
 
-  gpg::RRef RDebugGridTypeInfo::NewRef()
+  scfa::RRef RDebugGridTypeInfo::NewRef()
   {
     return debug_reflection::NewRef<RDebugGrid>(RDebugGrid::sType);
   }
 
-  gpg::RRef RDebugGridTypeInfo::CtrRef(
+  scfa::RRef RDebugGridTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -70,7 +70,7 @@ namespace moho
   }
 
   void RDebugGridTypeInfo::AddBase_RDebugOverlay(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     debug_reflection::AddBaseRDebugOverlay(typeInfo);

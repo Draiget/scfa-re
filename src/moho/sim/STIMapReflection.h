@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -11,27 +11,27 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `STIMap`.
    */
-  [[nodiscard]] gpg::RType* preregister_STIMapTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_STIMapTypeInfo();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for a `STIMap*` pointer.
    */
-  gpg::RRef* RRef_STIMap(gpg::RRef* outRef, moho::STIMap* value);
+  scfa::RRef* RRef_STIMap(scfa::RRef* outRef, moho::STIMap* value);
 
   /**
    * Reads one tracked-pointer lane, upcasts it to `STIMap`, and raises
    * `SerializationError` on mismatched pointee type.
    */
-  [[nodiscard]] moho::STIMap* ReadPointerSTIMap(gpg::ReadArchive* archive, const gpg::RRef& ownerRef);
+  [[nodiscard]] moho::STIMap* ReadPointerSTIMap(scfa::ReadArchive* archive, const scfa::RRef& ownerRef);
 
   /**
    * Writes one `STIMap*` as an unowned tracked-pointer lane owned by
    * `ownerRef`.
    */
-  gpg::WriteArchive*
-  WriteUnownedPointerSTIMap(moho::STIMap* value, gpg::WriteArchive* archive, const gpg::RRef& ownerRef);
+  scfa::WriteArchive*
+  WriteUnownedPointerSTIMap(moho::STIMap* value, scfa::WriteArchive* archive, const scfa::RRef& ownerRef);
 
-} // namespace gpg
+} // namespace scfa

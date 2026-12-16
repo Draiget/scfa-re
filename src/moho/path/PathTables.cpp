@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "PathTables.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 #include <algorithm>
 #include <array>
@@ -21,21 +21,21 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/algorithms/AStarSearch.h"
+#include "scfa/core/algorithms/AStarSearch.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/DList.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/DList.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/containers/TDatList.h"
 #include "moho/path/ClusterMap.h"
 #include "moho/path/FlowField.h"
 #include "moho/sim/FafGameVersion.h"
 #include <chrono>
 #include <unordered_set>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/FlatGenerationMap.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/FlatGenerationMap.h"
 #include "moho/ai/CAiPathFinder.h"
 #include "moho/unit/core/Unit.h"
 #include <atomic>
@@ -63,7 +63,7 @@
 #if SCFA_PLATFORM_WINDOWS
 #include <Windows.h>
 #endif
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -116,7 +116,7 @@ namespace
     /// 4096 slots: room for 2048 cells before the first growth; the map keeps what it grew to.
     static constexpr unsigned kCapacityLog2 = 12;
 
-    gpg::core::FlatGenerationMap<bool> answers{kCapacityLog2};
+    scfa::core::FlatGenerationMap<bool> answers{kCapacityLog2};
     int mPassDepth = 0; // > 0 while a WorkOnce pass runs
 
     /**
@@ -141,7 +141,7 @@ namespace
     {
       tTraverseCache.answers.Clear();
       ++tTraverseCache.mPassDepth;
-      tTraverseCache.mFinder = gpg::gAStarFastSearch ? dynamic_cast<const moho::CAiPathFinder*>(traveler) : nullptr;
+      tTraverseCache.mFinder = scfa::gAStarFastSearch ? dynamic_cast<const moho::CAiPathFinder*>(traveler) : nullptr;
     }
 
     ~TraversePassScope()
@@ -203,7 +203,7 @@ namespace moho
     "sim_PathFastSearch",
     "Unit pathfinding calls the unit's edge tests directly and moves open-list entries once instead of swapping them "
     "(same paths). 0 runs the search the original way.",
-    &gpg::gAStarFastSearch
+    &scfa::gAStarFastSearch
   );
 
   bool sim_PathTraverseCache = true;
@@ -220,10 +220,10 @@ namespace moho
    * The first 0x4C bytes are the generic A* search state (node table + open
    * heap); everything from +0x4C onward is this class's own per-query state.
    *
-   * Layout: +0x00: gpg::AStarSearch base   (node hash_map 0x28 + open heap 0x24)
+   * Layout: +0x00: scfa::AStarSearch base   (node hash_map 0x28 + open heap 0x24)
    * +0x4C: mTraveler       in-flight traveler (a list; at most one entry).
    */
-  struct PathQueue::ImplBase : gpg::AStarSearch<SOCellPos, PathQueue::ImplBase, PathQueueCellTraits, true>
+  struct PathQueue::ImplBase : scfa::AStarSearch<SOCellPos, PathQueue::ImplBase, PathQueueCellTraits, true>
   {
     /** How one expansion ends: `ExpandNode`'s answer, which `WorkOnce` returns. */
     enum class Step : std::int32_t
@@ -290,13 +290,13 @@ namespace moho
      * Added in our engine implementation (replay keyframes): the search as it stands. A saved game restarts the
      * in-flight query, which changes when its path arrives; a keyframe continues it.
      */
-    void SaveExact(gpg::WriteArchive* archive, const PathTables& owner);
-    void LoadExact(gpg::ReadArchive* archive, const PathTables& owner);
+    void SaveExact(scfa::WriteArchive* archive, const PathTables& owner);
+    void LoadExact(scfa::ReadArchive* archive, const PathTables& owner);
 
-    gpg::DList<IPathTraveler> mTraveler;  // +0x4C
+    scfa::DList<IPathTraveler> mTraveler; // +0x4C
     SOCellPos mClosestCell;               // +0x54
     float mClosestDistance;               // +0x58
-    gpg::HaStar::ClusterMap* mClusterMap; // +0x5C
+    scfa::HaStar::ClusterMap* mClusterMap; // +0x5C
     std::int32_t mBudget;                 // +0x60
     fa::vector<SOCellPos> mResultCells;   // +0x64
     std::int32_t mExpandCount;            // +0x74
@@ -466,7 +466,7 @@ namespace moho
       const int candidateX = static_cast<std::uint16_t>(cell.x) + kStepOffsetX[step];
       const int candidateZ = static_cast<std::uint16_t>(cell.z) + kStepOffsetZ[step];
 
-      const gpg::Rect2i candidateRect = mClusterMap->ClusterRect(candidateX, candidateZ, 1u);
+      const scfa::Rect2i candidateRect = mClusterMap->ClusterRect(candidateX, candidateZ, 1u);
       if (!(finder != nullptr ? finder->SearchWantsRect(candidateRect) : traveler->ShouldSearchRect(candidateRect))) {
         continue;
       }
@@ -506,13 +506,13 @@ namespace moho
     const CAiPathFinder* const finder = PassFinder();
     const CAiPathFinder::SSearchBounds bounds =
       finder != nullptr ? finder->SearchBounds() : CAiPathFinder::SSearchBounds{};
-    gpg::HaStar::ClusterMap& clusterMap = *mClusterMap;
+    scfa::HaStar::ClusterMap& clusterMap = *mClusterMap;
     const std::uint32_t topLevel = clusterMap.mNumLevels;
-    const int originShift = gpg::HaStar::sClusterSizeLog2[level];
+    const int originShift = scfa::HaStar::sClusterSizeLog2[level];
     const int cellX = static_cast<std::uint16_t>(cell.x);
     const int cellZ = static_cast<std::uint16_t>(cell.z);
 
-    const gpg::Rect2i clusterBounds = clusterMap.ClusterIndexRect(cellX, cellZ, static_cast<std::uint8_t>(level));
+    const scfa::Rect2i clusterBounds = clusterMap.ClusterIndexRect(cellX, cellZ, static_cast<std::uint8_t>(level));
 
     for (int clusterX = clusterBounds.x0; clusterX < clusterBounds.x1; ++clusterX) {
       const int originX = clusterX << originShift;
@@ -524,7 +524,7 @@ namespace moho
           return false;
         }
 
-        const gpg::HaStar::Subcluster& subcluster = clusterMap.mLevels[level];
+        const scfa::HaStar::Subcluster& subcluster = clusterMap.mLevels[level];
 #if SCFA_ARCH_64BIT
         if (tReplayClusters != nullptr) [[unlikely]] { // sim_PathReplay: a cluster this search read
           const std::uint32_t read = (static_cast<std::uint32_t>(level) << 24) |
@@ -544,13 +544,13 @@ namespace moho
         // That call only comes on the next turn of this loop, and nothing in the walk below builds, fetches or
         // releases a cluster, so the slot's own reference keeps it alive until then; the handle's add and release
         // leave the count as it was before every WorkOnCluster either way.
-        const gpg::HaStar::Cluster& slot = subcluster.mArray[clusterX + clusterZ * subcluster.mWidth];
-        const std::optional<gpg::HaStar::Cluster> heldHandle =
-          gpg::gAStarFastSearch ? std::nullopt : std::optional<gpg::HaStar::Cluster>(slot);
-        gpg::HaStar::Cluster::Data* const data = heldHandle.has_value() ? heldHandle->mData : slot.mData;
+        const scfa::HaStar::Cluster& slot = subcluster.mArray[clusterX + clusterZ * subcluster.mWidth];
+        const std::optional<scfa::HaStar::Cluster> heldHandle =
+          scfa::gAStarFastSearch ? std::nullopt : std::optional<scfa::HaStar::Cluster>(slot);
+        scfa::HaStar::Cluster::Data* const data = heldHandle.has_value() ? heldHandle->mData : slot.mData;
 
         const std::uint32_t nodeCount = (data != nullptr) ? data->mNodeCount : 0u;
-        const gpg::HaStar::Cluster::Node* const nodes = (data != nullptr) ? data->mNodes : nullptr;
+        const scfa::HaStar::Cluster::Node* const nodes = (data != nullptr) ? data->mNodes : nullptr;
         const auto* const edges = (data != nullptr) ? reinterpret_cast<const std::int8_t*>(nodes + nodeCount) : nullptr;
 
         std::uint32_t fromIndex = 0u;
@@ -580,7 +580,7 @@ namespace moho
 
             // At the coarsest level there is no parent cluster left to consult.
             if (static_cast<std::uint32_t>(level) != topLevel) {
-              const gpg::Rect2i parentRect =
+              const scfa::Rect2i parentRect =
                 clusterMap.ClusterRect(candidate.x, candidate.z, static_cast<std::uint8_t>(level + 1));
               if (!(finder != nullptr ? finder->SearchWantsRect(parentRect) : traveler->ShouldSearchRect(parentRect))) {
                 continue;
@@ -593,15 +593,15 @@ namespace moho
               if (!bounds.Admits(candidate)) {
                 continue;
               }
-              const float cost = gpg::HaStar::Cluster::DequantizeEdgeCost(
-                edges[edgeIndex], gpg::HaStar::Cluster::NodeOctileDistance(*data, fromIndex, toIndex)
+              const float cost = scfa::HaStar::Cluster::DequantizeEdgeCost(
+                edges[edgeIndex], scfa::HaStar::Cluster::NodeOctileDistance(*data, fromIndex, toIndex)
               );
               outNeighbours.emplace_back(candidate, cost);
               continue;
             }
 
-            float cost = gpg::HaStar::Cluster::DequantizeEdgeCost(
-              edges[edgeIndex], gpg::HaStar::Cluster::NodeOctileDistance(*data, fromIndex, toIndex)
+            float cost = scfa::HaStar::Cluster::DequantizeEdgeCost(
+              edges[edgeIndex], scfa::HaStar::Cluster::NodeOctileDistance(*data, fromIndex, toIndex)
             );
 
             if (!traveler->IsInBounds(cell, candidate, &cost)) {
@@ -644,17 +644,17 @@ namespace moho
     }
 
     const CAiPathFinder* const finder = PassFinder();
-    const auto wantsRect = [finder, traveler](const gpg::Rect2i& rect) {
+    const auto wantsRect = [finder, traveler](const scfa::Rect2i& rect) {
       return finder != nullptr ? finder->SearchWantsRect(rect) : traveler->ShouldSearchRect(rect);
     };
-    gpg::HaStar::ClusterMap& clusterMap = *mClusterMap;
+    scfa::HaStar::ClusterMap& clusterMap = *mClusterMap;
     const int cellX = static_cast<std::uint16_t>(cell.x);
     const int cellZ = static_cast<std::uint16_t>(cell.z);
 
     int level = wantsRect(clusterMap.ClusterRect(cellX, cellZ, 0u)) ? 0 : static_cast<int>(clusterMap.mNumLevels);
 
     for (; level >= 0; --level) {
-      const int clusterMask = gpg::HaStar::sClusterSize[level] - 1;
+      const int clusterMask = scfa::HaStar::sClusterSize[level] - 1;
       if ((cellX & clusterMask) != 0 && (cellZ & clusterMask) != 0) {
         continue;
       }
@@ -733,17 +733,17 @@ namespace moho
      * Loads the owner, the pending travelers and the in-flight one, then puts
      * the in-flight traveler back at the front of the pending list.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the owner as an unowned pointer, then both traveler lists.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     // The `PathTables` this queue searches: `BeginQuery` picks each
     // traveler's cluster map out of it (`[[owner] + 0x1C][footprintIndex]`).
     PathTables* mOwner;                          // +0x00
-    gpg::DList<IPathTraveler> mPendingTravelers; // +0x04
+    scfa::DList<IPathTraveler> mPendingTravelers; // +0x04
     ImplBase mBase;                              // +0x0C
   };
 
@@ -757,10 +757,10 @@ namespace moho
      * Reflection load callback: `PathQueue::MemberDeserialize`.
      */
     void PathQueueSerializerDeserialize(
-      gpg::ReadArchive* const archive,
+      scfa::ReadArchive* const archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const
+      scfa::RRef* const
     )
     {
       static_cast<PathQueue*>(objectPtr)->MemberDeserialize(archive);
@@ -770,17 +770,17 @@ namespace moho
      * Reflection save callback: `PathQueue::MemberSerialize`, inlined.
      */
     void PathQueueSerializerSerialize(
-      gpg::WriteArchive* const archive,
+      scfa::WriteArchive* const archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const
+      scfa::RRef* const
     )
     {
       static_cast<const PathQueue*>(objectPtr)->MemberSerialize(archive);
     }
 
     /**
-     * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+     * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
      * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
      * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
      * sibling `SerHelperBase`-derived serializer in this codebase
@@ -789,15 +789,15 @@ namespace moho
      * Investigation note (2026-08-25): this class replaces a prior hand-rolled
      * `PathQueueSerializerHelper` POD whose `register_PathQueueSerializer`
      * manually self-linked an intrusive node instead of deriving
-     * `gpg::SerHelperBase` (so it never spliced into the real `sNewHelpers`
+     * `scfa::SerHelperBase` (so it never spliced into the real `sNewHelpers`
      * pending list), and which bound `serLoadFunc_`/ `serSaveFunc_` at
      * *construction* time.
      */
-    class PathQueueSerializerHelper : public gpg::SerHelperBase
+    class PathQueueSerializerHelper : public scfa::SerHelperBase
     {
     public:
       /**
-       * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+       * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
        * `sNewHelpers` pending list).
        */
       PathQueueSerializerHelper();
@@ -815,8 +815,8 @@ namespace moho
       void Init() override;
 
     public:
-      gpg::RType::load_func_t mLoadCallback;
-      gpg::RType::save_func_t mSaveCallback;
+      scfa::RType::load_func_t mLoadCallback;
+      scfa::RType::save_func_t mSaveCallback;
     };
     SCFA_LAYOUT_ASSERT(
       offsetof(PathQueueSerializerHelper, mLoadCallback) == 0x0C,
@@ -837,19 +837,19 @@ namespace moho
 
     /**
      * Resolves `PathQueue` RTTI (via the cached `PathQueue::sType`, falling back to
-     * `gpg::LookupRType(typeid(PathQueue))` on a cache miss) and binds this helper's load/save callbacks into the.
+     * `scfa::LookupRType(typeid(PathQueue))` on a cache miss) and binds this helper's load/save callbacks into the.
      */
     void PathQueueSerializerHelper::Init()
     {
-      gpg::RType* type = moho::PathQueue::sType;
+      scfa::RType* type = moho::PathQueue::sType;
       if (type == nullptr) {
-        type = gpg::LookupRType(typeid(moho::PathQueue));
+        type = scfa::LookupRType(typeid(moho::PathQueue));
         moho::PathQueue::sType = type;
       }
 
-      GPG_ASSERT(type->serLoadFunc_ == nullptr);
+      SCFA_ASSERT(type->serLoadFunc_ == nullptr);
       type->serLoadFunc_ = mLoadCallback;
-      GPG_ASSERT(type->serSaveFunc_ == nullptr);
+      SCFA_ASSERT(type->serSaveFunc_ == nullptr);
       type->serSaveFunc_ = mSaveCallback;
     }
 
@@ -877,10 +877,10 @@ namespace moho
     /**
      * `new PathQueue` - empty, no `Impl` - as a reflected reference.
      */
-    [[nodiscard]] gpg::RRef NewPathQueueRefCallback()
+    [[nodiscard]] scfa::RRef NewPathQueueRefCallback()
     {
-      gpg::RRef objectRef{};
-      objectRef = gpg::MakeRRef<moho::PathQueue>(new PathQueue());
+      scfa::RRef objectRef{};
+      objectRef = scfa::MakeRRef<moho::PathQueue>(new PathQueue());
       return objectRef;
     }
 
@@ -888,12 +888,12 @@ namespace moho
      * Constructs an empty `PathQueue` in caller storage, as a reflected
      * reference.
      */
-    [[nodiscard]] gpg::RRef ConstructPathQueueRefCallback(
+    [[nodiscard]] scfa::RRef ConstructPathQueueRefCallback(
       void* const objectStorage
     )
     {
-      gpg::RRef objectRef{};
-      objectRef = gpg::MakeRRef<moho::PathQueue>(::new (objectStorage) PathQueue());
+      scfa::RRef objectRef{};
+      objectRef = scfa::MakeRRef<moho::PathQueue>(::new (objectStorage) PathQueue());
       return objectRef;
     }
 
@@ -920,31 +920,31 @@ namespace moho
     /**
      * `new PathQueue::Impl` as a reflected reference.
      */
-    [[nodiscard]] gpg::RRef NewPathQueueImplRefCallback()
+    [[nodiscard]] scfa::RRef NewPathQueueImplRefCallback()
     {
-      return gpg::MakeRRef(new PathQueue::Impl());
+      return scfa::MakeRRef(new PathQueue::Impl());
     }
 
     /**
      * Constructs a `PathQueue::Impl` in caller storage, as a reflected
      * reference.
      */
-    [[nodiscard]] gpg::RRef ConstructPathQueueImplRefCallback(
+    [[nodiscard]] scfa::RRef ConstructPathQueueImplRefCallback(
       void* const objectStorage
     )
     {
-      return gpg::MakeRRef(::new (objectStorage) PathQueue::Impl());
+      return scfa::MakeRRef(::new (objectStorage) PathQueue::Impl());
     }
 
     /**
      * Binds `PathQueue` reflection lifecycle callbacks (`new/ctor/delete/dtr`)
-     * into one destination `gpg::RType` lane.
+     * into one destination `scfa::RType` lane.
      */
-    [[nodiscard]] gpg::RType* BindPathQueueTypeInfoLifecycleCallbacks(
-      gpg::RType* const typeInfo
+    [[nodiscard]] scfa::RType* BindPathQueueTypeInfoLifecycleCallbacks(
+      scfa::RType* const typeInfo
     ) noexcept
     {
-      return gpg::BindRTypeLifecycleCallbacks(
+      return scfa::BindRTypeLifecycleCallbacks(
         typeInfo,
         &NewPathQueueRefCallback,
         &ConstructPathQueueRefCallback,
@@ -955,13 +955,13 @@ namespace moho
 
     /**
      * Binds `PathQueue::Impl` reflection lifecycle callbacks
-     * (`new/ctor/delete/dtr`) into one destination `gpg::RType` lane.
+     * (`new/ctor/delete/dtr`) into one destination `scfa::RType` lane.
      */
-    [[nodiscard]] gpg::RType* BindPathQueueImplTypeInfoLifecycleCallbacks(
-      gpg::RType* const typeInfo
+    [[nodiscard]] scfa::RType* BindPathQueueImplTypeInfoLifecycleCallbacks(
+      scfa::RType* const typeInfo
     ) noexcept
     {
-      return gpg::BindRTypeLifecycleCallbacks(
+      return scfa::BindRTypeLifecycleCallbacks(
         typeInfo,
         &NewPathQueueImplRefCallback,
         &ConstructPathQueueImplRefCallback,
@@ -974,10 +974,10 @@ namespace moho
      * Reflection load callback: `PathQueue::Impl::MemberDeserialize`.
      */
     void PathQueueImplSerializerDeserialize(
-      gpg::ReadArchive* const archive,
+      scfa::ReadArchive* const archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const
+      scfa::RRef* const
     )
     {
       static_cast<PathQueue::Impl*>(objectPtr)->MemberDeserialize(archive);
@@ -987,17 +987,17 @@ namespace moho
      * Reflection save callback: `PathQueue::Impl::MemberSerialize`.
      */
     void PathQueueImplSerializerSerialize(
-      gpg::WriteArchive* const archive,
+      scfa::WriteArchive* const archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const
+      scfa::RRef* const
     )
     {
       static_cast<const PathQueue::Impl*>(objectPtr)->MemberSerialize(archive);
     }
 
     /**
-     * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+     * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
      * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
      * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
      * sibling `SerHelperBase`-derived serializer in this codebase.
@@ -1008,18 +1008,18 @@ namespace moho
      *
      * Investigation note (2026-08-25): this class replaces a prior
      * `InstallPathQueueImplSerializerCallbacks` free function operating on a
-     * raw a deleted overlay POD (never a real `gpg::SerHelperBase`, so never
+     * raw a deleted overlay POD (never a real `scfa::SerHelperBase`, so never
      * spliced into `sNewHelpers`, so never actually dispatched -- the free
      * function that would have invoked it directly,
      * `InstallPathQueueImplSerializerLifecycleCallbacks`, was itself
      * `[[maybe_unused]]` and uncalled). The `Init()` body below is unchanged
      * from that free function's logic -- only the wiring mechanism was wrong.
      */
-    class PathQueueImplSerializerHelper : public gpg::SerHelperBase
+    class PathQueueImplSerializerHelper : public scfa::SerHelperBase
     {
     public:
       /**
-       * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+       * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
        * `sNewHelpers` pending list).
        */
       PathQueueImplSerializerHelper();
@@ -1037,8 +1037,8 @@ namespace moho
       void Init() override;
 
     public:
-      gpg::RType::load_func_t mLoadCallback;
-      gpg::RType::save_func_t mSaveCallback;
+      scfa::RType::load_func_t mLoadCallback;
+      scfa::RType::save_func_t mSaveCallback;
     };
     SCFA_LAYOUT_ASSERT(
       offsetof(PathQueueImplSerializerHelper, mLoadCallback) == 0x0C,
@@ -1062,30 +1062,30 @@ namespace moho
 
     /**
      * Resolves reflected type metadata for `PathQueue::Impl` (via a cached `sType` singleton, lazy
-     * `gpg::LookupRType(typeid(PathQueue::Impl))`) and installs this helper's load/save callbacks into it.
+     * `scfa::LookupRType(typeid(PathQueue::Impl))`) and installs this helper's load/save callbacks into it.
      */
     void PathQueueImplSerializerHelper::Init()
     {
-      static gpg::RType* type = nullptr;
+      static scfa::RType* type = nullptr;
       if (type == nullptr) {
-        type = gpg::LookupRType(typeid(PathQueue::Impl));
+        type = scfa::LookupRType(typeid(PathQueue::Impl));
       }
 
       if (type->serLoadFunc_ != nullptr) {
-        gpg::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
       }
 
       const bool saveWasNull = type->serSaveFunc_ == nullptr;
       type->serLoadFunc_ = mLoadCallback;
 
       if (!saveWasNull) {
-        gpg::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
       }
 
       type->serSaveFunc_ = mSaveCallback;
     }
 
-    class PathQueueTypeInfo final : public gpg::RType
+    class PathQueueTypeInfo final : public scfa::RType
     {
     public:
       [[nodiscard]] const char* GetName() const override
@@ -1097,12 +1097,12 @@ namespace moho
       {
         size_ = sizeof(PathQueue);
         (void)BindPathQueueTypeInfoLifecycleCallbacks(this);
-        gpg::RType::Init();
+        scfa::RType::Init();
         Finish();
       }
     };
 
-    class PathQueueImplTypeInfo final : public gpg::RType
+    class PathQueueImplTypeInfo final : public scfa::RType
     {
     public:
       [[nodiscard]] const char* GetName() const override
@@ -1114,7 +1114,7 @@ namespace moho
       {
         size_ = sizeof(PathQueue::Impl);
         (void)BindPathQueueImplTypeInfoLifecycleCallbacks(this);
-        gpg::RType::Init();
+        scfa::RType::Init();
         Finish();
       }
     };
@@ -1122,28 +1122,28 @@ namespace moho
 
   /**
    * The inverse of `MemberSerialize`: 1) the tracked `PathTables*` owner (+0x00); 2) the pending travelers
-   * (`mPendingTravelers`, +0x04) as a `gpg::DList<moho::IPathTraveler,void>`.
+   * (`mPendingTravelers`, +0x04) as a `scfa::DList<moho::IPathTraveler,void>`.
    */
   void PathQueue::Impl::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     archive->ReadPointer(&mOwner, &ownerRef);
 
-    static gpg::RType* dlistType = nullptr;
+    static scfa::RType* dlistType = nullptr;
     if (dlistType == nullptr) {
-      dlistType = gpg::LookupRType(typeid(gpg::DList<IPathTraveler, void>));
+      dlistType = scfa::LookupRType(typeid(scfa::DList<IPathTraveler, void>));
     }
 
-    gpg::RRef pendingOwner{};
+    scfa::RRef pendingOwner{};
     archive->Read(dlistType, &mPendingTravelers, pendingOwner);
 
     if (dlistType == nullptr) {
-      dlistType = gpg::LookupRType(typeid(gpg::DList<IPathTraveler, void>));
+      dlistType = scfa::LookupRType(typeid(scfa::DList<IPathTraveler, void>));
     }
 
-    gpg::RRef travelerOwner{};
+    scfa::RRef travelerOwner{};
     archive->Read(dlistType, &mBase.mTraveler, travelerOwner);
 
     if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
@@ -1158,28 +1158,28 @@ namespace moho
 
   /**
    * Saves the owning `PathTables*` as an unowned tracked pointer, then the pending travelers (+0x04) and the in-flight
-   * traveler (`mBase.mTraveler`, +0x58) as `gpg::DList<moho::IPathTraveler,void>` values.
+   * traveler (`mBase.mTraveler`, +0x58) as `scfa::DList<moho::IPathTraveler,void>` values.
    */
   void PathQueue::Impl::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    gpg::RRef ownerRef{};
-    archive->WritePointer<moho::PathTables>(mOwner, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef ownerRef{};
+    archive->WritePointer<moho::PathTables>(mOwner, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    static gpg::RType* dlistType = nullptr;
+    static scfa::RType* dlistType = nullptr;
     if (dlistType == nullptr) {
-      dlistType = gpg::LookupRType(typeid(gpg::DList<IPathTraveler, void>));
+      dlistType = scfa::LookupRType(typeid(scfa::DList<IPathTraveler, void>));
     }
 
-    gpg::RRef pendingOwner{};
+    scfa::RRef pendingOwner{};
     archive->Write(dlistType, &mPendingTravelers, pendingOwner);
 
     if (dlistType == nullptr) {
-      dlistType = gpg::LookupRType(typeid(gpg::DList<IPathTraveler, void>));
+      dlistType = scfa::LookupRType(typeid(scfa::DList<IPathTraveler, void>));
     }
 
-    gpg::RRef travelerOwner{};
+    scfa::RRef travelerOwner{};
     archive->Write(dlistType, &mBase.mTraveler, travelerOwner);
 
     if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
@@ -1188,7 +1188,7 @@ namespace moho
   }
 
   void PathQueue::ImplBase::SaveExact(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const PathTables& owner
   )
   {
@@ -1244,7 +1244,7 @@ namespace moho
   }
 
   void PathQueue::ImplBase::LoadExact(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const PathTables& owner
   )
   {
@@ -1281,7 +1281,7 @@ namespace moho
       node_type& node = FindOrCreateNode(cell);
       std::int32_t state = 0;
       archive->ReadInt(&state);
-      node.mState = static_cast<gpg::AStarNodeState>(state);
+      node.mState = static_cast<scfa::AStarNodeState>(state);
 
       bool hasParent = false;
       archive->ReadBool(&hasParent);
@@ -1328,10 +1328,10 @@ namespace moho
    * Constructs and preregisters the reflected type-info object for
    * `moho::PathQueue`.
    */
-  [[nodiscard]] gpg::RType* RegisterPathQueueTypeInfo()
+  [[nodiscard]] scfa::RType* RegisterPathQueueTypeInfo()
   {
     static PathQueueTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(PathQueue), &typeInfo);
+    scfa::PreRegisterRType(typeid(PathQueue), &typeInfo);
     return &typeInfo;
   }
 
@@ -1339,10 +1339,10 @@ namespace moho
    * Constructs and preregisters the reflected type-info object for
    * `moho::PathQueue::Impl`.
    */
-  [[nodiscard]] gpg::RType* RegisterPathQueueImplTypeInfo()
+  [[nodiscard]] scfa::RType* RegisterPathQueueImplTypeInfo()
   {
     static PathQueueImplTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(PathQueue::Impl), &typeInfo);
+    scfa::PreRegisterRType(typeid(PathQueue::Impl), &typeInfo);
     return &typeInfo;
   }
 
@@ -1360,7 +1360,7 @@ namespace moho
     [[maybe_unused]] PathQueueTypeInfoBootstrap gPathQueueTypeInfoBootstrap;
   } // namespace
 
-  struct OccupySourceBinding final : public gpg::HaStar::IOccupationSource
+  struct OccupySourceBinding final : public scfa::HaStar::IOccupationSource
   {
     COGrid* mGrid;               // +0x04
     SNamedFootprint* mFootprint; // +0x08
@@ -1387,7 +1387,7 @@ namespace moho
      * Builds one 9-lane HaStar occupation mask neighborhood for the supplied
      * world cell using footprint occupancy filtering.
      */
-    void GetOccupationData(int worldX, int worldY, gpg::HaStar::OccupationData& outData) override;
+    void GetOccupationData(int worldX, int worldY, scfa::HaStar::OccupationData& outData) override;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(OccupySourceBinding) == 0x0C, "OccupySourceBinding size must be 0x0C");
@@ -1417,7 +1417,7 @@ namespace moho
     std::int32_t mHeight;                     // +0x04
     fa::vector<OccupySourceBinding> mSources; // +0x08
     fa::vector<ClusterMap*> mMaps;            // +0x18
-    gpg::HaStar::ClusterCache mClusterCache;  // +0x28
+    scfa::HaStar::ClusterCache mClusterCache; // +0x28
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(PathTables::Impl) == 0x30, "PathTables::Impl size must be 0x30");
@@ -1486,11 +1486,11 @@ namespace moho
    * after the store, which is `scoped_ptr::reset`.
    */
   void PathQueue::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     Impl* loaded = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     (void)archive->ReadPointerOwned(&loaded, &owner);
 #if SCFA_ARCH_64BIT
     PATH_ReplayForgetQueue(mImpl.get()); // Added in our engine implementation (sim_PathReplay)
@@ -1503,14 +1503,14 @@ namespace moho
 
   /**
    * Writes the `Impl` as an owned tracked pointer. Inlined into `PathQueueSerializer::Serialize`, which builds the
-   * reference through `gpg::MakeRRef<Impl>`.
+   * reference through `scfa::MakeRRef<Impl>`.
    */
   void PathQueue::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef owner{};
-    archive->WritePointer(mImpl.get(), gpg::TrackedPointerState::Owned, owner);
+    const scfa::RRef owner{};
+    archive->WritePointer(mImpl.get(), scfa::TrackedPointerState::Owned, owner);
   }
 
   /**
@@ -1568,9 +1568,9 @@ namespace moho
     // cap: it may be near in a straight line and far by path (across a cliff or a wall).
     if (SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) && !tShadowSearch) {
       const auto* const finder = dynamic_cast<const CAiPathFinder*>(&traveler);
-      const gpg::Rect2i goalRect = finder != nullptr
-        ? gpg::Rect2i{finder->mGoal.minX, finder->mGoal.minZ, finder->mGoal.maxX, finder->mGoal.maxZ}
-        : gpg::Rect2i{};
+      const scfa::Rect2i goalRect = finder != nullptr
+        ? scfa::Rect2i{finder->mGoal.minX, finder->mGoal.minZ, finder->mGoal.maxX, finder->mGoal.maxZ}
+        : scfa::Rect2i{};
       const auto goalTaken = [finder, &goalRect]() {
         constexpr int kMaxGoalCells = 16;
         if ((goalRect.x1 - goalRect.x0) * (goalRect.z1 - goalRect.z0) > kMaxGoalCells) {
@@ -1592,7 +1592,7 @@ namespace moho
         return anyGoalCell;
       };
       if (finder != nullptr && goalTaken()) {
-        const gpg::Rect2i goal = goalRect;
+        const scfa::Rect2i goal = goalRect;
         const int dx = std::max({goal.x0 - anchor.x, anchor.x - (goal.x1 - 1), 0});
         const int dz = std::max({goal.z0 - anchor.z, anchor.z - (goal.z1 - 1), 0});
         const int distance = std::min(std::max(dx, dz), 64);
@@ -1688,7 +1688,7 @@ namespace moho
     }
   }
 
-  gpg::HaStar::ClusterMap* PathTables::ClusterMapForFootprint(
+  scfa::HaStar::ClusterMap* PathTables::ClusterMapForFootprint(
     const std::int32_t footprintIndex
   ) const
   {
@@ -1696,7 +1696,7 @@ namespace moho
   }
 
   std::int32_t PathTables::FootprintOfClusterMap(
-    const gpg::HaStar::ClusterMap* const map
+    const scfa::HaStar::ClusterMap* const map
   ) const
   {
     for (std::size_t index = 0; index < mImpl->mMaps.size(); ++index) {
@@ -1708,7 +1708,7 @@ namespace moho
   }
 
   void PathTables::SaveExact(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     for (const ClusterMap* const map : mImpl->mMaps) {
@@ -1719,10 +1719,10 @@ namespace moho
   }
 
   void PathTables::LoadExact(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    std::unordered_map<std::string, gpg::HaStar::Cluster> shared;
+    std::unordered_map<std::string, scfa::HaStar::Cluster> shared;
     for (ClusterMap* const map : mImpl->mMaps) {
       if (map != nullptr) {
         map->LoadExact(archive, shared);
@@ -1749,7 +1749,7 @@ namespace moho
     void BeginFlowQuery(
       CFlowFieldCache& cache,
       IPathTraveler& traveler,
-      const gpg::DList<IPathTraveler>& pending,
+      const scfa::DList<IPathTraveler>& pending,
       const PathTables& owner
     )
     {
@@ -1964,8 +1964,8 @@ namespace moho
       SNavGoal mGoal;
       HPathCell mAnchor;
       HPathCell mTravelerAnchor;
-      gpg::Rect2i mPlayable;
-      gpg::Rect2i mRects[kReplayMaxRects];
+      scfa::Rect2i mPlayable;
+      scfa::Rect2i mRects[kReplayMaxRects];
       std::int32_t mSearchType;
       std::int32_t mPathLayerSelector;
       std::int32_t mPathCap;
@@ -1996,7 +1996,7 @@ namespace moho
         return false;
       }
       std::size_t rects = 0;
-      for (const gpg::Rect2i& rect : finder.mRecentSearchRects) {
+      for (const scfa::Rect2i& rect : finder.mRecentSearchRects) {
         if (rects == kReplayMaxRects) {
           return false;
         }
@@ -2025,7 +2025,7 @@ namespace moho
       out.mHasOccupancyMask = finder.mHasOccupancyMask;
       out.mUseWholeMap = finder.mUseWholeMap;
       out.mInsidePlayableRect = finder.mInsidePlayableRect;
-      out.mFastSearch = gpg::gAStarFastSearch ? 1u : 0u;
+      out.mFastSearch = scfa::gAStarFastSearch ? 1u : 0u;
       out.mTraverseCache = sim_PathTraverseCache ? 1u : 0u;
       return out.mClusterMap != nullptr;
     }
@@ -2077,7 +2077,7 @@ namespace moho
       // The data of each read cluster, held (one handle each, in mClusters' order) so it can't be freed: a cluster
       // dirtied since and rebuilt to the very same data (the cluster cache hands out the one it holds) still verifies.
       // Empty when a cluster was dirtied while the search ran.
-      std::vector<gpg::HaStar::Cluster> mHeld;
+      std::vector<scfa::HaStar::Cluster> mHeld;
     };
 
     /// The search in flight on one queue, while it is recorded.
@@ -2145,11 +2145,11 @@ namespace moho
     {
       static SReplayTable table = [] {
         // A cluster map goes: the kept cluster handles go first (their cache may go with the map's owner).
-        gpg::HaStar::gClusterMapGoneHook = [] {
+        scfa::HaStar::gClusterMapGoneHook = [] {
           SReplayTable& replay = ReplayTable();
           for (SReplayRecord& record : replay.mSlots) {
-            replay.mBytes -= record.mHeld.capacity() * sizeof(gpg::HaStar::Cluster);
-            std::vector<gpg::HaStar::Cluster>().swap(record.mHeld);
+            replay.mBytes -= record.mHeld.capacity() * sizeof(scfa::HaStar::Cluster);
+            std::vector<scfa::HaStar::Cluster>().swap(record.mHeld);
           }
         };
         return SReplayTable{};
@@ -2181,12 +2181,12 @@ namespace moho
       SReplayStats& stats
     )
     {
-      if (record.mEpoch != gpg::HaStar::gClusterMapEpoch) {
+      if (record.mEpoch != scfa::HaStar::gClusterMapEpoch) {
         ++stats.mRefusedEpoch;
         return false;
       }
-      const auto& map = *static_cast<const gpg::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
-      const gpg::HaStar::ClusterDirtyStamps& stamps = gpg::HaStar::ClusterDirtyStampsFor(map);
+      const auto& map = *static_cast<const scfa::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
+      const scfa::HaStar::ClusterDirtyStamps& stamps = scfa::HaStar::ClusterDirtyStampsFor(map);
       for (std::size_t at = 0; at < record.mClusters.size(); ++at) {
         const std::uint32_t read = record.mClusters[at];
         const int level = static_cast<int>(read >> 24);
@@ -2200,7 +2200,7 @@ namespace moho
         }
         const int x = static_cast<int>(index % static_cast<std::uint32_t>(width));
         const int z = static_cast<int>(index / static_cast<std::uint32_t>(width));
-        if (!gpg::HaStar::ClusterIsClean(map, level, x, z)) {
+        if (!scfa::HaStar::ClusterIsClean(map, level, x, z)) {
           ++stats.mRefusedCluster;
           stats.mRefusedClusterExp += static_cast<std::uint64_t>(record.mExpansions);
           return false;
@@ -2234,7 +2234,7 @@ namespace moho
     )
     {
       const SReplayStats& s = ReplayTable().mStats;
-      gpg::Logf(
+      scfa::Logf(
         "PATHREPLAY %s finished=%llu finishedExp=%llu recorded=%llu notRecorded=%llu lookups=%llu hits=%llu "
         "taken=%llu takenExp=%llu refusedEpoch=%llu refusedCluster=%llu refusedProbe=%llu refusedBudget=%llu "
         "probesAsked=%llu checked=%llu checkedExp=%llu mismatches=%llu refusedBudgetExp=%llu refusedClusterExp=%llu "
@@ -2285,7 +2285,7 @@ namespace moho
         table.mStats.mNotRecordedCapCutExp += static_cast<std::uint64_t>(base.mExpandCount);
         return;
       }
-      if (!recorder.mValid || recorder.mEpoch != gpg::HaStar::gClusterMapEpoch) {
+      if (!recorder.mValid || recorder.mEpoch != scfa::HaStar::gClusterMapEpoch) {
         ++table.mStats.mNotRecorded;
         table.mStats.mNotRecordedOtherExp += static_cast<std::uint64_t>(base.mExpandCount);
         return;
@@ -2326,7 +2326,7 @@ namespace moho
       SReplayRecord& record = table.mSlots[slot];
       const auto listBytes = [](const SReplayRecord& r) {
         return r.mProbes.capacity() * sizeof(std::uint64_t) + r.mClusters.capacity() * sizeof(std::uint32_t) +
-          r.mCells.capacity() * sizeof(SOCellPos) + r.mHeld.capacity() * sizeof(gpg::HaStar::Cluster);
+          r.mCells.capacity() * sizeof(SOCellPos) + r.mHeld.capacity() * sizeof(scfa::HaStar::Cluster);
       };
       table.mBytes -= listBytes(record);
       record.mInputs = recorder.mInputs;
@@ -2346,8 +2346,8 @@ namespace moho
       // search never read).
       record.mHeld.clear();
       {
-        const auto& map = *static_cast<const gpg::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
-        const gpg::HaStar::ClusterDirtyStamps& stamps = gpg::HaStar::ClusterDirtyStampsFor(map);
+        const auto& map = *static_cast<const scfa::HaStar::ClusterMap*>(record.mInputs.mClusterMap);
+        const scfa::HaStar::ClusterDirtyStamps& stamps = scfa::HaStar::ClusterDirtyStampsFor(map);
         bool unchanged = true;
         for (const std::uint32_t read : record.mClusters) {
           const std::vector<std::uint32_t>& row = stamps.mLevels[read >> 24];
@@ -2358,7 +2358,7 @@ namespace moho
           }
         }
         if (unchanged) {
-          std::vector<gpg::HaStar::Cluster> held;
+          std::vector<scfa::HaStar::Cluster> held;
           held.reserve(record.mClusters.size());
           for (const std::uint32_t read : record.mClusters) {
             held.push_back(map.mLevels[read >> 24].mArray[read & 0x00FFFFFFu]);
@@ -2493,14 +2493,14 @@ namespace moho
       if (!recordIt || finder == nullptr || !CaptureReplayInputs(*finder, *impl.mOwner, recorder.mInputs)) {
         return;
       }
-      (void)gpg::HaStar::ClusterDirtyStampsFor(
-        *static_cast<const gpg::HaStar::ClusterMap*>(recorder.mInputs.mClusterMap)
+      (void)scfa::HaStar::ClusterDirtyStampsFor(
+        *static_cast<const scfa::HaStar::ClusterMap*>(recorder.mInputs.mClusterMap)
       );
       recorder.mActive = true;
       recorder.mValid = true;
       recorder.mFinder = finder;
-      recorder.mEpoch = gpg::HaStar::gClusterMapEpoch;
-      recorder.mStartSerial = gpg::HaStar::gClusterDirtySerial;
+      recorder.mEpoch = scfa::HaStar::gClusterMapEpoch;
+      recorder.mStartSerial = scfa::HaStar::gClusterDirtySerial;
       if (expected != nullptr) {
         recorder.mExpect = true;
         recorder.mExpected = *expected;
@@ -2559,7 +2559,7 @@ namespace moho
         // A record held, so this search should have ended within this pass.
         recorder->mExpect = false;
         ++ReplayTable().mStats.mMismatches;
-        gpg::Logf("PATHREPLAY mismatch: the search ran out of budget, the record ended within it");
+        scfa::Logf("PATHREPLAY mismatch: the search ran out of budget, the record ended within it");
       }
     }
 
@@ -2611,7 +2611,7 @@ namespace moho
             (cells.empty() || std::memcmp(expected.mCells.data(), cells.data(), cells.size() * sizeof(SOCellPos)) == 0);
           if (!same) {
             ++table.mStats.mMismatches;
-            gpg::Logf(
+            scfa::Logf(
               "PATHREPLAY mismatch: expansions %d/%d reached %d/%d closest (%d,%d)/(%d,%d) cells %zu/%zu",
               static_cast<int>(expected.mExpansions),
               static_cast<int>(base.mExpandCount),
@@ -2744,8 +2744,8 @@ namespace moho
       std::array<std::uint8_t, sizeof(HPathCell)> mAnchor{};
       std::array<std::uint8_t, sizeof(HPathCell)> mTravelerAnchor{};
       std::array<std::uint8_t, sizeof(SNavGoal)> mGoal{};
-      gpg::Rect2i mPlayable{};
-      std::vector<gpg::Rect2i> mRecentRects;
+      scfa::Rect2i mPlayable{};
+      std::vector<scfa::Rect2i> mRecentRects;
 
       [[nodiscard]] static SFinderInputs Capture(
         const CAiPathFinder& finder
@@ -2775,7 +2775,7 @@ namespace moho
         if (finder.mSim != nullptr && finder.mSim->mMapData != nullptr) {
           out.mPlayable = finder.mSim->mMapData->mPlayableRect;
         }
-        for (const gpg::Rect2i& rect : finder.mRecentSearchRects) {
+        for (const scfa::Rect2i& rect : finder.mRecentSearchRects) {
           out.mRecentRects.push_back(rect);
         }
         return out;
@@ -2785,7 +2785,7 @@ namespace moho
         const SFinderInputs& other
       ) const
       {
-        const auto sameRect = [](const gpg::Rect2i& a, const gpg::Rect2i& b) {
+        const auto sameRect = [](const scfa::Rect2i& a, const scfa::Rect2i& b) {
           return a.x0 == b.x0 && a.z0 == b.z0 && a.x1 == b.x1 && a.z1 == b.z1;
         };
         if (
@@ -2821,7 +2821,7 @@ namespace moho
       float mClosestDistance = 0.0f;
       std::int32_t mExpandCount = 0; // the budget it spends: one per ExpandNode call
       std::int32_t mPathCap = 0;
-      gpg::HaStar::ClusterMap* mClusterMap = nullptr;
+      scfa::HaStar::ClusterMap* mClusterMap = nullptr;
       bool mReachedGoal = false;
     };
 
@@ -2907,8 +2907,8 @@ namespace moho
         tAheadTraveler = job.mFinder;
         tAheadProbes = &query.mProbes;
         tAheadCancel = IsSimWorkerThread() ? &job.mCancel : nullptr;
-        gpg::HaStar::tClusterAhead = true;
-        gpg::HaStar::tClusterAheadStopped = false;
+        scfa::HaStar::tClusterAhead = true;
+        scfa::HaStar::tClusterAheadStopped = false;
         PathQueue::ImplBase::Step step = PathQueue::ImplBase::Step::Continue;
         search.BeginQueryAhead(*job.mFinder, *job.mOwner);
         search.mBudget = std::numeric_limits<std::int32_t>::max() / 2;
@@ -2916,9 +2916,9 @@ namespace moho
           const TraversePassScope traversePass(job.mFinder);
           step = search.WorkOnce(search);
         }
-        const bool stopped = gpg::HaStar::tClusterAheadStopped;
-        gpg::HaStar::tClusterAhead = false;
-        gpg::HaStar::tClusterAheadStopped = false;
+        const bool stopped = scfa::HaStar::tClusterAheadStopped;
+        scfa::HaStar::tClusterAhead = false;
+        scfa::HaStar::tClusterAheadStopped = false;
         tAheadProbes = nullptr;
         if (stopped || step == PathQueue::ImplBase::Step::BudgetExhausted) {
           job.mStopped = true;
@@ -2939,8 +2939,8 @@ namespace moho
         tAheadTraveler = nullptr;
         tAheadProbes = nullptr;
         tAheadCancel = nullptr;
-        gpg::HaStar::tClusterAhead = false;
-        gpg::HaStar::tClusterAheadStopped = false;
+        scfa::HaStar::tClusterAhead = false;
+        scfa::HaStar::tClusterAheadStopped = false;
         job.mStopped = true;
       }
       search.ResetSearch();
@@ -2971,11 +2971,11 @@ namespace moho
       if (
         !sim_ParallelPath || !CSimWorkerPool::ParallelEnabled() || IsSimWorkerThread() ||
         SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing) || FLOW_PathStatsWanted() || FLOW_ShadowAStar() ||
-        !gpg::gAStarFastSearch || sim.mArmiesList.size() < 2u
+        !scfa::gAStarFastSearch || sim.mArmiesList.size() < 2u
       ) {
         return;
       }
-      gpg::HaStar::gClusterWriteHook = &ClusterWriteHook;
+      scfa::HaStar::gClusterWriteHook = &ClusterWriteHook;
       gPathAheadActive.store(true, std::memory_order_relaxed);
       LUA_SetCallGate(&LuaGate);
       phase.mActive = true;
@@ -3022,8 +3022,8 @@ namespace moho
       job.mOwner = queue->mImpl->mOwner;
       job.mQuery = SQuery{};
       job.mQuery.mFinder = &finder;
-      job.mDirtyVersion = gpg::HaStar::gClusterDirtyVersion.load(std::memory_order_relaxed);
-      job.mFastSearch = gpg::gAStarFastSearch;
+      job.mDirtyVersion = scfa::HaStar::gClusterDirtyVersion.load(std::memory_order_relaxed);
+      job.mFastSearch = scfa::gAStarFastSearch;
       job.mTraverseCache = sim_PathTraverseCache;
       job.mStopped = false;
       job.mStale = false;
@@ -3132,10 +3132,10 @@ namespace moho
       phase.mUsed = 0;
       phase.mActive = false;
       gPathAheadActive.store(false, std::memory_order_relaxed);
-      gpg::HaStar::gClusterWriteHook = nullptr;
+      scfa::HaStar::gClusterWriteHook = nullptr;
       LUA_SetCallGate(nullptr);
       if ((phase.mPhases % 500u) == 0u) {
-        gpg::Logf(
+        scfa::Logf(
           "sim_ParallelPath: %llu phases, %llu searches run ahead, %llu left to a record (%llu stopped at a dirty "
           "cluster, %llu finders "
           "written "
@@ -3171,11 +3171,11 @@ namespace moho
       const SJob& job
     )
     {
-      if (gpg::HaStar::gClusterDirtyVersion.load(std::memory_order_relaxed) != job.mDirtyVersion) {
+      if (scfa::HaStar::gClusterDirtyVersion.load(std::memory_order_relaxed) != job.mDirtyVersion) {
         ++phase.mRefusedDirty;
         return false;
       }
-      if (gpg::gAStarFastSearch != job.mFastSearch || sim_PathTraverseCache != job.mTraverseCache) {
+      if (scfa::gAStarFastSearch != job.mFastSearch || sim_PathTraverseCache != job.mTraverseCache) {
         ++phase.mRefusedInputs;
         return false;
       }
@@ -3265,7 +3265,7 @@ namespace moho
             (cells.empty() || std::memcmp(&cells[0], query.mCells.data(), cells.size() * sizeof(SOCellPos)) == 0);
           ++phase.mChecked;
           if (!same && ++phase.mMismatches <= 50u) {
-            gpg::Warnf(
+            scfa::Warnf(
               "PATHAHEAD mismatch: step %d reached %d/%d expansions %d/%d cells %zu/%zu",
               static_cast<int>(step),
               reached ? 1 : 0,
@@ -3477,7 +3477,7 @@ namespace moho
           const auto* const finder = dynamic_cast<const CAiPathFinder*>(impl.mBase.CurrentTraveler());
           if (finder != nullptr && finder->mUnit != nullptr) {
             const moho::math::Vector3f& pos = finder->mUnit->GetPosition();
-            gpg::Logf(
+            scfa::Logf(
               "LONGPATH unit %d at (%.0f,%.0f) goal [%d,%d,%d,%d] inner [%d,%d,%d,%d] fits %u expansions %d reached %d "
               "closest (%d,%d) field %d",
               static_cast<int>(finder->mUnit->GetEntityId()),
@@ -3634,7 +3634,7 @@ namespace moho
   void OccupySourceBinding::GetOccupationData(
     const int worldX,
     const int worldY,
-    gpg::HaStar::OccupationData& outData
+    scfa::HaStar::OccupationData& outData
   )
   {
     constexpr std::size_t kOccupationResultColumnCount = 9u;
@@ -3688,7 +3688,7 @@ namespace moho
    */
   PathTables::Impl::Impl()
   {
-    gpg::HaStar::InitializeClusterCache(mClusterCache);
+    scfa::HaStar::InitializeClusterCache(mClusterCache);
   }
 
   /**
@@ -3720,14 +3720,14 @@ namespace moho
     for (const SNamedFootprint& entry : footprints.mFootprints) {
       SNamedFootprint& footprint = const_cast<SNamedFootprint&>(entry);
       if (index != footprint.mIndex) {
-        gpg::HandleAssertFailure("i == fp.mIndex", 113, "c:\\work\\rts\\main\\code\\src\\sim\\PathTables.cpp");
+        scfa::HandleAssertFailure("i == fp.mIndex", 113, "c:\\work\\rts\\main\\code\\src\\sim\\PathTables.cpp");
       }
 
       OccupySourceBinding& source = mImpl->mSources[index];
       source.mGrid = grid;
       source.mFootprint = &footprint;
 
-      gpg::Rect2i area{};
+      scfa::Rect2i area{};
       area.x0 = -1;
       area.z0 = -1;
       area.x1 = static_cast<int>(footprint.mSizeX) + 1;
@@ -3860,7 +3860,7 @@ namespace moho
   }
 
   void PathTables::DirtyClusters(
-    const gpg::Rect2i& dirtyRect
+    const scfa::Rect2i& dirtyRect
   )
   {
     if (!mImpl) {
@@ -3895,17 +3895,17 @@ namespace moho
   }
 
   // Static cached RType slot for the placeholder `PathQueue` type;
-  // populated lazily by `gpg::RRef_PathQueue` via cached lookup.
-  gpg::RType* PathQueue::sType = nullptr;
+  // populated lazily by `scfa::RRef_PathQueue` via cached lookup.
+  scfa::RType* PathQueue::sType = nullptr;
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   RegisterPathQueueTypeInfo_96e1d0,
   moho::RegisterPathQueueTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   RegisterPathQueueImplTypeInfo_96e1d0,
   moho::RegisterPathQueueImplTypeInfo
 )

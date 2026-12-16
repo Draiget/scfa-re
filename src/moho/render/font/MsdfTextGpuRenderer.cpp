@@ -3,17 +3,17 @@
 // Added in our engine implementation (see MsdfTextGpuRenderer.h).
 
 #include "moho/render/font/MsdfTextGpuRenderer.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 #include <algorithm>
 #include <cstring>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/GpuDriven.h"
-#include "gpg/gal/Texture.hpp"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/Texture.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -135,7 +135,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     };
     static_assert(sizeof(DrawConstants) % 16 == 0, "constant blocks are whole float4s");
 
-    gpg::gal::Device* sDeviceOfResources = nullptr;
+    scfa::gal::Device* sDeviceOfResources = nullptr;
   } // namespace
 
   MsdfTextGpuRenderer& MsdfTextGpuRenderer::Get()
@@ -146,10 +146,10 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
   bool MsdfTextGpuRenderer::IsActive()
   {
-    if (!GpuPathEnabled(ren_GpuText, gpg::gal::kGpuPathMsdfText, gpg::gal::kGpuFeatureVertexPulling)) {
+    if (!GpuPathEnabled(ren_GpuText, scfa::gal::kGpuPathMsdfText, scfa::gal::kGpuFeatureVertexPulling)) {
       return false;
     }
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return false;
     }
@@ -161,22 +161,22 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!mInitialized) {
       mInitialized = true;
       sDeviceOfResources = device;
-      if ((device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureVertexPulling) != 0u) {
-        gpg::gal::GpuProgramDesc desc{};
+      if ((device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureVertexPulling) != 0u) {
+        scfa::gal::GpuProgramDesc desc{};
         desc.name = "MsdfText";
         desc.source = kMsdfTextShaderSource;
         desc.sourceBytes = sizeof(kMsdfTextShaderSource) - 1u;
         desc.vertexEntry = "MsdfTextVS";
         desc.pixelEntry = "MsdfTextPS";
-        desc.blend = gpg::gal::GpuBlend::AlphaBlend;
+        desc.blend = scfa::gal::GpuBlend::AlphaBlend;
         desc.colorWriteMask = 0x07u;
         desc.depthTest = false;
         desc.depthWrite = false;
         desc.cullBackFaces = false;
-        desc.sampler = gpg::gal::GpuSampler::LinearClamp;
+        desc.sampler = scfa::gal::GpuSampler::LinearClamp;
         mProgram = device->CreateGpuProgram(desc);
 
-        gpg::gal::GpuBufferDesc bufferDesc{};
+        scfa::gal::GpuBufferDesc bufferDesc{};
         bufferDesc.name = "MsdfUiQuads";
         bufferDesc.stride = sizeof(MsdfUiQuad);
         bufferDesc.capacity = kBufferQuads;
@@ -184,7 +184,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       }
       mSupported = mProgram != nullptr && mBuffer != nullptr;
       if (mSupported) {
-        gpg::Logf("MSDF text: GPU-instanced path (ren_GpuText)");
+        scfa::Logf("MSDF text: GPU-instanced path (ren_GpuText)");
       }
     }
     return mSupported;
@@ -304,12 +304,12 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     }
     const auto count = static_cast<std::uint32_t>(mPending.size());
     // SCFA_GPU_PROFILE: one instanced draw and its quads.
-    gpg::gal::CpuProfileScope profileFlush("MsdfFlush");
+    scfa::gal::CpuProfileScope profileFlush("MsdfFlush");
     SCFA_PROFILE_COUNT("msdf.quads", count);
     if (mNextQuad + count > kBufferQuads) {
       mNextQuad = 0u;
     }
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     device->UpdateGpuBuffer(*mBuffer, mNextQuad, count, mPending.data());
 
     // The prim batcher's atlas, with what was added to it since its last upload.
@@ -326,7 +326,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     constants.alphaMultiplier = mAlphaMultiplier;
     constants.firstInstance = mNextQuad;
 
-    gpg::gal::GpuDrawCall call{};
+    scfa::gal::GpuDrawCall call{};
     call.program = mProgram.get();
     call.bindings.constants = &constants;
     call.bindings.constantBytes = sizeof(constants);

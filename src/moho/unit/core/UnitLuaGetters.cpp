@@ -156,10 +156,10 @@ namespace
    * Upcasts one reflected object lane to `Unit*` using cached `Unit` RTTI.
    */
   [[nodiscard]] Unit* UpcastUnitFromRef(
-    const gpg::RRef& sourceRef
+    const scfa::RRef& sourceRef
   )
   {
-    const gpg::RRef unitRef = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<Unit>());
+    const scfa::RRef unitRef = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<Unit>());
     return static_cast<Unit*>(unitRef.mObj);
   }
 
@@ -182,7 +182,7 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
     return UpcastUnitFromRef(sourceRef);
   }
 } // namespace
@@ -1610,7 +1610,7 @@ int moho::cfunc_UnitIsUnitStateL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   EUnitState unitState = UNITSTATE_Immobile;
-  gpg::RRef enumRef = MakeUnitStateRef(&unitState);
+  scfa::RRef enumRef = MakeUnitStateRef(&unitState);
   const LuaPlus::LuaStackObject stateArg(state, 2);
   const char* const stateName = lua_tostring(rawState, 2);
   if (stateName == nullptr) {
@@ -2326,7 +2326,7 @@ int moho::cfunc_UnitGetScriptBitL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitToggleCaps toggleCap = static_cast<ERuleBPUnitToggleCaps>(0);
-  gpg::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
+  scfa::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
   const LuaPlus::LuaStackObject toggleCapArg(state, 2);
   const char* const toggleCapName = lua_tostring(rawState, 2);
   if (toggleCapName == nullptr) {
@@ -2552,7 +2552,7 @@ int moho::cfunc_UnitCanBuildL(
   }
 
   RResId blueprintId{};
-  gpg::STR_InitFilename(&blueprintId.name, blueprintText);
+  scfa::STR_InitFilename(&blueprintId.name, blueprintText);
 
   RUnitBlueprint* blueprint = nullptr;
   if (unit && unit->SimulationRef && unit->SimulationRef->mRules) {

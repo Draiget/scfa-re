@@ -5,13 +5,13 @@
 #include <typeinfo>
 
 #include "moho/sim/CArmyStats.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
 
-  gpg::RType* gStatItemType = nullptr;
-  gpg::RType* gBlueprintStatsType = nullptr;
+  scfa::RType* gStatItemType = nullptr;
+  scfa::RType* gBlueprintStatsType = nullptr;
 
 } // namespace
 
@@ -30,16 +30,16 @@ namespace moho
    * the blueprint-weight map payload.
    */
   void CArmyStatItem::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
-    archive->Read(gpg::CachedLookup<moho::StatItem>(gStatItemType), static_cast<moho::StatItem*>(this), owner);
-    archive->Read(gpg::CachedLookup<moho::ArmyBlueprintStatTree>(gBlueprintStatsType), &mBlueprintStats, owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::CachedLookup<moho::StatItem>(gStatItemType), static_cast<moho::StatItem*>(this), owner);
+    archive->Read(scfa::CachedLookup<moho::ArmyBlueprintStatTree>(gBlueprintStatsType), &mBlueprintStats, owner);
   }
 
   /**
@@ -47,26 +47,26 @@ namespace moho
    * the blueprint-weight map payload.
    */
   void CArmyStatItem::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(
-      gpg::CachedLookup<moho::StatItem>(gStatItemType),
+      scfa::CachedLookup<moho::StatItem>(gStatItemType),
       const_cast<moho::StatItem*>(static_cast<const moho::StatItem*>(this)),
       owner
     );
-    archive->Write(gpg::CachedLookup<moho::ArmyBlueprintStatTree>(gBlueprintStatsType), &mBlueprintStats, owner);
+    archive->Write(scfa::CachedLookup<moho::ArmyBlueprintStatTree>(gBlueprintStatsType), &mBlueprintStats, owner);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CArmyStatItemSerializer : gpg::SerSaveLoadHelper<CArmyStatItem>
+  struct CArmyStatItemSerializer : scfa::SerSaveLoadHelper<CArmyStatItem>
   {};
 } // namespace moho
 

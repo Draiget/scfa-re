@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * has CMauiScrollbar standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CMauiScrollbarTypeInfo::CMauiScrollbarTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiScrollbar), this);
+  scfa::PreRegisterRType(typeid(CMauiScrollbar), this);
 }
 
 CMauiScrollbarTypeInfo::~CMauiScrollbarTypeInfo() = default;
@@ -62,7 +62,7 @@ void CMauiScrollbarTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiScrollbar) == 0x158, "moho::CMauiScrollbar is 0x158 bytes on x86");
   size_ = sizeof(moho::CMauiScrollbar);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CMauiScrollbarTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiScrollbarTypeInfoStartup_7a0360,
   moho::register_CMauiScrollbarTypeInfoStartup
 )

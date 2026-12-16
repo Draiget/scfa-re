@@ -4,7 +4,7 @@
 
 using namespace moho;
 
-gpg::RType* IAiReconDB::sType = nullptr;
+scfa::RType* IAiReconDB::sType = nullptr;
 
 IAiReconDB::IAiReconDB() = default;
 

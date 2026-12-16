@@ -6,7 +6,7 @@
 #include <deque>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/sim/Sim.h"
@@ -41,7 +41,7 @@ namespace moho
       const CUnitMotion* mMotion = nullptr;
       moho::math::Box3f mBox{};
       EEntityType mFlags = ENTITYTYPE_Unit;
-      gpg::core::FastVectorN<CollisionResult, 10> mHits;
+      scfa::core::FastVectorN<CollisionResult, 10> mHits;
     };
 
     std::deque<SSlot> sSlots;            // slot i: the unit of sPrepare[i]
@@ -86,8 +86,8 @@ namespace moho
     }
 
     [[nodiscard]] bool SameHits(
-      const gpg::core::FastVectorN<CollisionResult, 10>& a,
-      const gpg::core::FastVectorN<CollisionResult, 10>& b
+      const scfa::core::FastVectorN<CollisionResult, 10>& a,
+      const scfa::core::FastVectorN<CollisionResult, 10>& b
     ) noexcept
     {
       const std::size_t count = static_cast<std::size_t>(a.end() - a.begin());
@@ -128,7 +128,7 @@ namespace moho
     });
     sCount = count;
     if (sim.mCurTick % 5000u == 0u && sTaken + sStale + sMissed != 0u) {
-      gpg::Logf(
+      scfa::Logf(
         "sim_MotionPrepass: %llu gathers taken, %llu out of date, %llu not prepared, %llu mismatched",
         static_cast<unsigned long long>(sTaken),
         static_cast<unsigned long long>(sStale),
@@ -156,7 +156,7 @@ namespace moho
     const CUnitMotion& motion,
     const EEntityType flags,
     const moho::math::Box3f& box,
-    gpg::core::FastVectorN<CollisionResult, 10>& out
+    scfa::core::FastVectorN<CollisionResult, 10>& out
   )
   {
     if (sCount == 0u) {
@@ -183,7 +183,7 @@ namespace moho
       sGrid->CollectEntitiesInBox(out, flags, box);
       if (!SameHits(out, slot.mHits)) {
         ++sMismatch;
-        gpg::Logf(
+        scfa::Logf(
           "MOTIONPREP mismatch tick %u unit %d: %d prepared, %d now",
           sTick,
           motion.mUnit->GetEntityId(),
@@ -216,7 +216,7 @@ namespace moho
     const CUnitMotion&,
     const EEntityType,
     const moho::math::Box3f&,
-    gpg::core::FastVectorN<CollisionResult, 10>&
+    scfa::core::FastVectorN<CollisionResult, 10>&
   )
   {
     return false;

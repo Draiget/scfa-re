@@ -4,7 +4,7 @@
 
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/ai/EAirCombatState.h"
 #include "moho/ai/EAirCombatStateTypeInfo.h"
 #include "moho/unit/CUnitMotion.h"
@@ -13,17 +13,17 @@ namespace
 {
 
   /**
-   * Per-instantiation `gpg::PrimitiveSerHelper<T,int>` dynamic-initializer
+   * Per-instantiation `scfa::PrimitiveSerHelper<T,int>` dynamic-initializer
    * addresses (no dead low-address duplicate found for any of the six):
    * All six Init() bodies were previously mis-homed in ArchiveSerialization.cpp
    * as a generic InstallSerSaveLoadHelperCallbacksByTypeName dispatch (same
    * mis-citation family already caught this session for several other classes);
    * the real bodies cache on this template's own `sCachedType` static, matching
-   * `gpg::PrimitiveSerHelper<T,int>::Init()` exactly. Real destructors are now
+   * `scfa::PrimitiveSerHelper<T,int>::Init()` exactly. Real destructors are now
    * implicit via the template's declared destructor -- no explicit
    * register_/cleanup_ pair is needed.
    *
-   * `gpg::PrimitiveSerHelper<T,int>` aliases for the five `EUnitMotion*`
+   * `scfa::PrimitiveSerHelper<T,int>` aliases for the five `EUnitMotion*`
    * enums. Kept file-local (not exposed in UnitMotionEnumTypeInfo.h) since
    * `EUnitMotionVertEvent` is declared in CUnitMotion.h rather than the
    * shared EUnitMotionEnums.h, and this .cpp already includes CUnitMotion.h
@@ -34,12 +34,12 @@ namespace
    * EnumPrimitiveSerializer<TEnum> template mimic was likewise anonymous-
    * namespace-local, never declared in the header.
    */
-  gpg::PrimitiveSerHelper<moho::EUnitMotionState, int> gEUnitMotionStatePrimitiveSerializer;
-  gpg::PrimitiveSerHelper<moho::EUnitMotionCarrierEvent, int> gEUnitMotionCarrierEventPrimitiveSerializer;
-  gpg::PrimitiveSerHelper<moho::EUnitMotionHorzEvent, int> gEUnitMotionHorzEventPrimitiveSerializer;
-  gpg::PrimitiveSerHelper<moho::EUnitMotionVertEvent, int> gEUnitMotionVertEventPrimitiveSerializer;
-  gpg::PrimitiveSerHelper<moho::EUnitMotionTurnEvent, int> gEUnitMotionTurnEventPrimitiveSerializer;
-  gpg::PrimitiveSerHelper<moho::EAirCombatState, int> gEAirCombatStatePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitMotionState, int> gEUnitMotionStatePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitMotionCarrierEvent, int> gEUnitMotionCarrierEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitMotionHorzEvent, int> gEUnitMotionHorzEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitMotionVertEvent, int> gEUnitMotionVertEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitMotionTurnEvent, int> gEUnitMotionTurnEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EAirCombatState, int> gEAirCombatStatePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -54,7 +54,7 @@ namespace moho
   void EUnitMotionStateTypeInfo::Init()
   {
     size_ = sizeof(EUnitMotionState);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -68,7 +68,7 @@ namespace moho
   void EUnitMotionCarrierEventTypeInfo::Init()
   {
     size_ = sizeof(EUnitMotionCarrierEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -82,7 +82,7 @@ namespace moho
   void EUnitMotionHorzEventTypeInfo::Init()
   {
     size_ = sizeof(EUnitMotionHorzEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -96,7 +96,7 @@ namespace moho
   void EUnitMotionVertEventTypeInfo::Init()
   {
     size_ = sizeof(EUnitMotionVertEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -110,17 +110,17 @@ namespace moho
   void EUnitMotionTurnEventTypeInfo::Init()
   {
     size_ = sizeof(EUnitMotionTurnEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   /**
    * Constructs the `EUnitMotionState` enum descriptor and pre-registers it.
    */
-  gpg::REnumType* construct_EUnitMotionStateTypeInfo()
+  scfa::REnumType* construct_EUnitMotionStateTypeInfo()
   {
     static EUnitMotionStateTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(EUnitMotionState), &sInstance);
+    scfa::PreRegisterRType(typeid(EUnitMotionState), &sInstance);
     return &sInstance;
   }
 
@@ -128,10 +128,10 @@ namespace moho
    * Constructs the `EUnitMotionCarrierEvent` enum descriptor and
    * pre-registers it.
    */
-  gpg::REnumType* construct_EUnitMotionCarrierEventTypeInfo()
+  scfa::REnumType* construct_EUnitMotionCarrierEventTypeInfo()
   {
     static EUnitMotionCarrierEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(EUnitMotionCarrierEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(EUnitMotionCarrierEvent), &sInstance);
     return &sInstance;
   }
 
@@ -139,10 +139,10 @@ namespace moho
    * Constructs the `EUnitMotionHorzEvent` enum descriptor and pre-registers
    * it.
    */
-  gpg::REnumType* construct_EUnitMotionHorzEventTypeInfo()
+  scfa::REnumType* construct_EUnitMotionHorzEventTypeInfo()
   {
     static EUnitMotionHorzEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(EUnitMotionHorzEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(EUnitMotionHorzEvent), &sInstance);
     return &sInstance;
   }
 
@@ -150,10 +150,10 @@ namespace moho
    * Constructs the `EUnitMotionVertEvent` enum descriptor and pre-registers
    * it.
    */
-  gpg::REnumType* construct_EUnitMotionVertEventTypeInfo()
+  scfa::REnumType* construct_EUnitMotionVertEventTypeInfo()
   {
     static EUnitMotionVertEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(EUnitMotionVertEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(EUnitMotionVertEvent), &sInstance);
     return &sInstance;
   }
 
@@ -161,20 +161,20 @@ namespace moho
    * Constructs the `EUnitMotionTurnEvent` enum descriptor and pre-registers
    * it.
    */
-  gpg::REnumType* construct_EUnitMotionTurnEventTypeInfo()
+  scfa::REnumType* construct_EUnitMotionTurnEventTypeInfo()
   {
     static EUnitMotionTurnEventTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(EUnitMotionTurnEvent), &sInstance);
+    scfa::PreRegisterRType(typeid(EUnitMotionTurnEvent), &sInstance);
     return &sInstance;
   }
 
   /**
    * Constructs the `EAirCombatState` enum descriptor and pre-registers it.
    */
-  gpg::REnumType* construct_EAirCombatStateTypeInfo()
+  scfa::REnumType* construct_EAirCombatStateTypeInfo()
   {
     static EAirCombatStateTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(EAirCombatState), &sInstance);
+    scfa::PreRegisterRType(typeid(EAirCombatState), &sInstance);
     return &sInstance;
   }
 
@@ -210,28 +210,28 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EUnitMotionStateTypeInfo_ddfe48,
   moho::register_EUnitMotionStateTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EUnitMotionCarrierEventTypeInfo_ddfe48,
   moho::register_EUnitMotionCarrierEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EUnitMotionHorzEventTypeInfo_ddfe48,
   moho::register_EUnitMotionHorzEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EUnitMotionVertEventTypeInfo_ddfe48,
   moho::register_EUnitMotionVertEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EUnitMotionTurnEventTypeInfo_ddfe48,
   moho::register_EUnitMotionTurnEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EAirCombatStateTypeInfo_ddfe48,
   moho::register_EAirCombatStateTypeInfo
 )

@@ -8,7 +8,7 @@
 
 #include "moho/render/EBeamParam.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -22,7 +22,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EBeamParamTypeInfo()
+  scfa::REnumType* preregister_EBeamParamTypeInfo()
   {
     static moho::EBeamParamTypeInfo sInstance;
     return &sInstance;
@@ -34,7 +34,7 @@ namespace moho
  */
 EBeamParamTypeInfo::EBeamParamTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(EBeamParam), this);
+  scfa::PreRegisterRType(typeid(EBeamParam), this);
 }
 
 EBeamParamTypeInfo::~EBeamParamTypeInfo() = default;
@@ -87,15 +87,15 @@ void EBeamParamTypeInfo::AddEnums()
 void EBeamParamTypeInfo::Init()
 {
   size_ = sizeof(EBeamParam);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
 
 // Phase-1 pre-registration: the beam Lua bindings resolve EBeamParam through
-// gpg::LookupRType (ResolveEBeamParamType) to translate parameter names, so
+// scfa::LookupRType (ResolveEBeamParamType) to translate parameter names, so
 // the descriptor must exist before that consumer runs. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EBeamParamTypeInfo_770ac0,
   moho::preregister_EBeamParamTypeInfo
 )

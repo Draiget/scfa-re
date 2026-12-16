@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 
 namespace moho
@@ -19,19 +19,19 @@ namespace moho
   {
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SSavedGameArmyInfo>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SSavedGameArmyInfo>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SSavedGameArmyInfo>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SSavedGameArmyInfo>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     fa::string mPlayerName; // +0x00
   };
@@ -42,7 +42,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(SSavedGameArmyInfo) == 0x1C, "SSavedGameArmyInfo size must be 0x1C");
 
-  class SSavedGameArmyInfoTypeInfo final : public gpg::RType
+  class SSavedGameArmyInfoTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;

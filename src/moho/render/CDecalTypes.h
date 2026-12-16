@@ -10,12 +10,12 @@
 #include "moho/containers/TDatList.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,7 +31,7 @@ namespace moho
 
   struct SDecalInfo
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one default decal payload with empty textures/type and
@@ -67,13 +67,13 @@ namespace moho
      * Loads decal position/size/rotation vectors plus texture/type lanes and
      * runtime metadata fields from archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves decal position/size/rotation vectors, texture/type lanes, and
      * runtime metadata fields to archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     SCFA_PACKED_PLACE(moho::math::Vector3f mPos);  // +0x00
     SCFA_PACKED_PLACE(moho::math::Vector3f mSize); // +0x0C

@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitAssistMoveTask;
 
-  class CUnitAssistMoveTaskTypeInfo final : public gpg::RType
+  class CUnitAssistMoveTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -33,19 +33,19 @@ namespace moho
     /**
      * Registers `CCommandTask` as the reflected base lane.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CUnitAssistMoveTask` and returns typed reflection
      * reference for it.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CUnitAssistMoveTask` in caller-provided
      * storage and returns typed reflection reference for it.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CUnitAssistMoveTask`.

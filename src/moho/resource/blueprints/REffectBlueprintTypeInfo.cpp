@@ -9,7 +9,7 @@
 #include "moho/resource/blueprints/REffectBlueprint.h"
 #include "moho/resource/RResId.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -35,9 +35,9 @@ namespace
 namespace moho
 {
   REffectBlueprintTypeInfo::REffectBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(REffectBlueprint), this);
+    scfa::PreRegisterRType(typeid(REffectBlueprint), this);
   }
 
   REffectBlueprintTypeInfo::~REffectBlueprintTypeInfo() = default;
@@ -48,15 +48,15 @@ namespace moho
   }
 
   /**
-   * Registers `gpg::RObject` as this type's reflected base at offset 0 - single
+   * Registers `scfa::RObject` as this type's reflected base at offset 0 - single
    * inheritance, so the sub-object starts where the object does.
    */
   void REffectBlueprintTypeInfo::AddBase_RObject(
-    gpg::RType* typeInfo
+    scfa::RType* typeInfo
   )
   {
-    gpg::RType* const rObjectType = gpg::RTypeOf<gpg::RObject>();
-    gpg::RField baseField(rObjectType->GetName(), rObjectType, 0);
+    scfa::RType* const rObjectType = scfa::RTypeOf<scfa::RObject>();
+    scfa::RField baseField(rObjectType->GetName(), rObjectType, 0);
     typeInfo->AddBase(baseField);
   }
 
@@ -68,7 +68,7 @@ namespace moho
   {
     size_ = sizeof(REffectBlueprint);
     AddBase_RObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields();
     Finish();
   }
@@ -91,8 +91,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_REffectBlueprintTypeInfo_ccecba,
   moho::register_REffectBlueprintTypeInfo
 )

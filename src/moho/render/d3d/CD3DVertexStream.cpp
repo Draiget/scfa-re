@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DVertexStream.h"
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/D3D9Utils.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/Error.hpp"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/D3D9Utils.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/Error.hpp"
 #include <utility>
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
 
 namespace moho
@@ -50,7 +50,7 @@ namespace moho
   }
 
   /**
-   * boost::shared_ptr<gpg::gal::VertexBuffer> &
+   * boost::shared_ptr<scfa::gal::VertexBuffer> &
    *
    * Copies retained vertex-buffer ownership into caller storage.
    */
@@ -77,10 +77,10 @@ namespace moho
 
     std::uint32_t lockFlags = 0;
     if (readOnly) {
-      lockFlags = std::to_underlying(gpg::gal::MohoD3DLockFlags::NoOverwrite);
+      lockFlags = std::to_underlying(scfa::gal::MohoD3DLockFlags::NoOverwrite);
     }
     if (discard) {
-      lockFlags |= std::to_underlying(gpg::gal::MohoD3DLockFlags::Discard);
+      lockFlags |= std::to_underlying(scfa::gal::MohoD3DLockFlags::Discard);
     }
 
     const int byteOffset = startVertex * static_cast<int>(strideBytes);
@@ -90,10 +90,10 @@ namespace moho
       return mBuffer.get()->Lock(
         static_cast<std::uint32_t>(byteOffset),
         static_cast<std::uint32_t>(byteSize),
-        static_cast<gpg::gal::MohoD3DLockFlags>(lockFlags)
+        static_cast<scfa::gal::MohoD3DLockFlags>(lockFlags)
       );
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
   }
 
@@ -102,14 +102,14 @@ namespace moho
    */
   void CD3DVertexStream::Unlock()
   {
-    if (gpg::gal::VertexBuffer* const vertexBuffer = mBuffer.get(); vertexBuffer != nullptr) {
+    if (scfa::gal::VertexBuffer* const vertexBuffer = mBuffer.get(); vertexBuffer != nullptr) {
       vertexBuffer->Unlock();
     }
   }
 
   /**
    * Releases retained vertex-buffer ownership and clears handle lanes. `BufferHandle` is
-   * `boost::shared_ptr<gpg::gal::VertexBuffer>` (`ID3DVertexStream::BufferHandle`).
+   * `boost::shared_ptr<scfa::gal::VertexBuffer>` (`ID3DVertexStream::BufferHandle`).
    */
   void CD3DVertexStream::ReleaseBufferHandle()
   {
@@ -118,7 +118,7 @@ namespace moho
 
   /**
    * Creates one gal vertex-buffer wrapper from retained context metadata. A gal error is fatal: the handler (try over
-   * states 0..1) hands the error's file, line and text to `gpg::Die`.
+   * states 0..1) hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DVertexStream::CreateBuffer()
   {
@@ -128,9 +128,9 @@ namespace moho
       }
 
       try {
-        mBuffer = gpg::gal::VertexBuffer::Create(mContext);
-      } catch (const gpg::gal::Error& error) {
-        gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+        mBuffer = scfa::gal::VertexBuffer::Create(mContext);
+      } catch (const scfa::gal::Error& error) {
+        scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
       }
     }
 

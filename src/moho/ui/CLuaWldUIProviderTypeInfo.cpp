@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * graph has CLuaWldUIProvider standing alone.
    */
   void AddCScriptObjectBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CScriptObject>(&typeInfo);
+    scfa::AddReflectedBase<moho::CScriptObject>(&typeInfo);
   }
 } // namespace
 
 CLuaWldUIProviderTypeInfo::CLuaWldUIProviderTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CLuaWldUIProvider), this);
+  scfa::PreRegisterRType(typeid(CLuaWldUIProvider), this);
 }
 
 CLuaWldUIProviderTypeInfo::~CLuaWldUIProviderTypeInfo() = default;
@@ -62,7 +62,7 @@ void CLuaWldUIProviderTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CLuaWldUIProvider) == 0x48, "moho::CLuaWldUIProvider is 0x48 bytes on x86");
   size_ = sizeof(moho::CLuaWldUIProvider);
   AddCScriptObjectBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CLuaWldUIProviderTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CLuaWldUIProviderTypeInfoStartup_86a3e0,
   moho::register_CLuaWldUIProviderTypeInfoStartup
 )

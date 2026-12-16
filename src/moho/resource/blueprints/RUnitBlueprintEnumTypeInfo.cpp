@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,14 +24,14 @@ namespace
    * second time from this file's own `RUnitBlueprintEnumTypeInfoBootstrap`
    * constructor; removed.
    */
-  gpg::PrimitiveSerHelper<moho::ERuleBPUnitMovementType, int> gERuleBPUnitMovementTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ERuleBPUnitMovementType, int> gERuleBPUnitMovementTypePrimitiveSerializer;
 
-  gpg::PrimitiveSerHelper<moho::ERuleBPUnitCommandCaps, int> gERuleBPUnitCommandCapsPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ERuleBPUnitCommandCaps, int> gERuleBPUnitCommandCapsPrimitiveSerializer;
 
-  gpg::PrimitiveSerHelper<moho::ERuleBPUnitToggleCaps, int> gERuleBPUnitToggleCapsPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ERuleBPUnitToggleCaps, int> gERuleBPUnitToggleCapsPrimitiveSerializer;
 
   void AddEnumEntry(
-    gpg::REnumType* const typeInfo,
+    scfa::REnumType* const typeInfo,
     const char* const token,
     const int value
   )
@@ -90,7 +90,7 @@ namespace moho
    */
   ERuleBPUnitBuildRestrictionTypeInfo::ERuleBPUnitBuildRestrictionTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ERuleBPUnitBuildRestriction), this);
+    scfa::PreRegisterRType(typeid(ERuleBPUnitBuildRestriction), this);
   }
 
   ERuleBPUnitBuildRestrictionTypeInfo::~ERuleBPUnitBuildRestrictionTypeInfo() = default;
@@ -103,7 +103,7 @@ namespace moho
   void ERuleBPUnitBuildRestrictionTypeInfo::Init()
   {
     size_ = sizeof(ERuleBPUnitBuildRestriction);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -112,7 +112,7 @@ namespace moho
    * Registers the reflected `ERuleBPUnitBuildRestriction` token/value table.
    */
   void ERuleBPUnitBuildRestrictionTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "RULEUBR_None", 0);
@@ -127,7 +127,7 @@ namespace moho
    */
   ERuleBPUnitWeaponBallisticArcTypeInfo::ERuleBPUnitWeaponBallisticArcTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ERuleBPUnitWeaponBallisticArc), this);
+    scfa::PreRegisterRType(typeid(ERuleBPUnitWeaponBallisticArc), this);
   }
 
   ERuleBPUnitWeaponBallisticArcTypeInfo::~ERuleBPUnitWeaponBallisticArcTypeInfo() = default;
@@ -140,7 +140,7 @@ namespace moho
   void ERuleBPUnitWeaponBallisticArcTypeInfo::Init()
   {
     size_ = sizeof(ERuleBPUnitWeaponBallisticArc);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -150,7 +150,7 @@ namespace moho
    * table.
    */
   void ERuleBPUnitWeaponBallisticArcTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "RULEUBA_None", 0);
@@ -164,7 +164,7 @@ namespace moho
    */
   ERuleBPUnitWeaponTargetTypeTypeInfo::ERuleBPUnitWeaponTargetTypeTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ERuleBPUnitWeaponTargetType), this);
+    scfa::PreRegisterRType(typeid(ERuleBPUnitWeaponTargetType), this);
   }
 
   ERuleBPUnitWeaponTargetTypeTypeInfo::~ERuleBPUnitWeaponTargetTypeTypeInfo() = default;
@@ -177,7 +177,7 @@ namespace moho
   void ERuleBPUnitWeaponTargetTypeTypeInfo::Init()
   {
     size_ = sizeof(ERuleBPUnitWeaponTargetType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -186,7 +186,7 @@ namespace moho
    * Registers the reflected `ERuleBPUnitWeaponTargetType` token/value table.
    */
   void ERuleBPUnitWeaponTargetTypeTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "RULEWTT_Unit", 0);
@@ -200,7 +200,7 @@ namespace moho
    */
   ERuleBPUnitMovementTypeTypeInfo::ERuleBPUnitMovementTypeTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ERuleBPUnitMovementType), this);
+    scfa::PreRegisterRType(typeid(ERuleBPUnitMovementType), this);
   }
 
   ERuleBPUnitMovementTypeTypeInfo::~ERuleBPUnitMovementTypeTypeInfo() = default;
@@ -213,7 +213,7 @@ namespace moho
   void ERuleBPUnitMovementTypeTypeInfo::Init()
   {
     size_ = sizeof(ERuleBPUnitMovementType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -222,7 +222,7 @@ namespace moho
    * Registers the reflected `ERuleBPUnitMovementType` token/value table.
    */
   void ERuleBPUnitMovementTypeTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "RULEUMT_None", 0);
@@ -243,7 +243,7 @@ namespace moho
    */
   ERuleBPUnitCommandCapsTypeInfo::ERuleBPUnitCommandCapsTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ERuleBPUnitCommandCaps), this);
+    scfa::PreRegisterRType(typeid(ERuleBPUnitCommandCaps), this);
   }
 
   ERuleBPUnitCommandCapsTypeInfo::~ERuleBPUnitCommandCapsTypeInfo() = default;
@@ -256,7 +256,7 @@ namespace moho
   void ERuleBPUnitCommandCapsTypeInfo::Init()
   {
     size_ = sizeof(ERuleBPUnitCommandCaps);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -265,7 +265,7 @@ namespace moho
    * Registers the reflected `ERuleBPUnitCommandCaps` token/value table.
    */
   void ERuleBPUnitCommandCapsTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "RULEUCC_Move", 1);
@@ -301,7 +301,7 @@ namespace moho
    */
   ERuleBPUnitToggleCapsTypeInfo::ERuleBPUnitToggleCapsTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(ERuleBPUnitToggleCaps), this);
+    scfa::PreRegisterRType(typeid(ERuleBPUnitToggleCaps), this);
   }
 
   ERuleBPUnitToggleCapsTypeInfo::~ERuleBPUnitToggleCapsTypeInfo() = default;
@@ -314,7 +314,7 @@ namespace moho
   void ERuleBPUnitToggleCapsTypeInfo::Init()
   {
     size_ = sizeof(ERuleBPUnitToggleCaps);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -323,7 +323,7 @@ namespace moho
    * Registers the reflected `ERuleBPUnitToggleCaps` token/value table.
    */
   void ERuleBPUnitToggleCapsTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "RULEUTC_ShieldToggle", 1);
@@ -343,7 +343,7 @@ namespace moho
    */
   UnitWeaponRangeCategoryTypeInfo::UnitWeaponRangeCategoryTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(UnitWeaponRangeCategory), this);
+    scfa::PreRegisterRType(typeid(UnitWeaponRangeCategory), this);
   }
 
   UnitWeaponRangeCategoryTypeInfo::~UnitWeaponRangeCategoryTypeInfo() = default;
@@ -356,7 +356,7 @@ namespace moho
   void UnitWeaponRangeCategoryTypeInfo::Init()
   {
     size_ = sizeof(UnitWeaponRangeCategory);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
@@ -365,7 +365,7 @@ namespace moho
    * Registers the reflected `UnitWeaponRangeCategory` token/value table.
    */
   void UnitWeaponRangeCategoryTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     AddEnumEntry(typeInfo, "UWRC_Undefined", 0);
@@ -432,32 +432,32 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ERuleBPUnitBuildRestrictionTypeInfo_8d2279,
   moho::register_ERuleBPUnitBuildRestrictionTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ERuleBPUnitWeaponBallisticArcTypeInfo_8d2279,
   moho::register_ERuleBPUnitWeaponBallisticArcTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ERuleBPUnitWeaponTargetTypeTypeInfo_8d2279,
   moho::register_ERuleBPUnitWeaponTargetTypeTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ERuleBPUnitMovementTypeTypeInfo_8d2279,
   moho::register_ERuleBPUnitMovementTypeTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ERuleBPUnitCommandCapsTypeInfo_8d2279,
   moho::register_ERuleBPUnitCommandCapsTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ERuleBPUnitToggleCapsTypeInfo_8d2279,
   moho::register_ERuleBPUnitToggleCapsTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_UnitWeaponRangeCategoryTypeInfo_8d2279,
   moho::register_UnitWeaponRangeCategoryTypeInfo
 )

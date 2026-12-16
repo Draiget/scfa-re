@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/serialization/SSavedGameArmyInfo.h"
@@ -26,16 +26,16 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes header defaults (`mVersion = 0x14`) and clears payload fields.
@@ -75,7 +75,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(SSavedGameHeader) == 0x58, "SSavedGameHeader size must be 0x58");
 
-  class SSavedGameHeaderTypeInfo final : public gpg::RType
+  class SSavedGameHeaderTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;

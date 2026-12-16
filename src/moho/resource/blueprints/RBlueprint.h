@@ -6,15 +6,15 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/misc/InstanceCounter.h"
 
-namespace gpg
+namespace scfa
 {
   class RField;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -30,11 +30,11 @@ namespace moho
   /**
    * Reflection type init for the common blueprint base (`sizeof = 0x60`).
    */
-  struct RBlueprint : public gpg::RObject, public InstanceCounter<RBlueprint>
+  struct RBlueprint : public scfa::RObject, public InstanceCounter<RBlueprint>
   {
-    static gpg::RType* sPointerType;
+    static scfa::RType* sPointerType;
 
-    // +0x00 is gpg::RObject's vptr.
+    // +0x00 is scfa::RObject's vptr.
     SCFA_PACKED_PLACE(fa::string mBlueprintId);        // +0x08
     SCFA_PACKED_PLACE(std::int32_t mBlueprintOrdinal); // +0x5C
     RRuleGameRules* mOwner;         // +0x04
@@ -64,14 +64,14 @@ namespace moho
 
     /**
      * Base blueprint post-load hook; default implementation is empty. Virtual, which is where a first derived virtual
-     * lands above gpg::RObject's three.
+     * lands above scfa::RObject's three.
      */
     virtual void OnInitBlueprint();
 
     /**
      * Lazily resolves and caches the reflection descriptor for `RBlueprint*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Returns `__blueprints[BlueprintOrdinal]` from the active Lua globals.
@@ -82,7 +82,7 @@ namespace moho
   /**
    * Materializes the runtime reflection descriptor for `RBlueprint`.
    */
-  class RBlueprintTypeInfo final : public gpg::RType
+  class RBlueprintTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -92,7 +92,7 @@ namespace moho
 
     /**
      * Releases the startup-owned reflection descriptor and restores the base
-     * `gpg::RObject` vtable.
+     * `scfa::RObject` vtable.
      */
     ~RBlueprintTypeInfo() override;
 
@@ -102,20 +102,20 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Sets the reflected size, registers the `gpg::RObject` base lane, and
+     * Sets the reflected size, registers the `scfa::RObject` base lane, and
      * publishes the `RBlueprint` field metadata.
      */
     void Init() override;
 
     /**
-     * Registers `gpg::RObject` as this type's reflected base at offset 0.
+     * Registers `scfa::RObject` as this type's reflected base at offset 0.
      */
-    static void AddBase_RObject(gpg::RType* typeInfo);
+    static void AddBase_RObject(scfa::RType* typeInfo);
 
     /**
      * Registers reflected field lanes for the base `RBlueprint` layout.
      */
-    static gpg::RField* AddFields(gpg::RType* typeInfo);
+    static scfa::RField* AddFields(scfa::RType* typeInfo);
   };
 
   /**

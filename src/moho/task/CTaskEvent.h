@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/WeakPtr.h"
 
@@ -21,15 +21,15 @@ namespace moho
 
     /**
      * Loads the weak thread reference. Inlined into
-     * `gpg::SerSaveLoadHelper<STaskEventLinkage>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<STaskEventLinkage>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the weak thread reference. Inlined into
-     * `gpg::SerSaveLoadHelper<STaskEventLinkage>::Serialize`.
+     * `scfa::SerSaveLoadHelper<STaskEventLinkage>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     STaskEventLinkage()
       : WeakObject()
@@ -57,25 +57,25 @@ namespace moho
     /**
      * Caches reflected RTTI metadata for `WeakPtr<STaskEventLinkage>`.
      */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Resolves/caches the reflected type metadata for
      * `WeakPtr<STaskEventLinkage>`.
      */
-    static gpg::RType* ResolveType();
+    static scfa::RType* ResolveType();
 
     /**
      * Loads one `WeakPtr<STaskEventLinkage>` lane through reflected type
      * metadata.
      */
-    static void Read(gpg::ReadArchive* archive, void* object, const gpg::RRef& ownerRef);
+    static void Read(scfa::ReadArchive* archive, void* object, const scfa::RRef& ownerRef);
 
     /**
      * Saves one `WeakPtr<STaskEventLinkage>` lane through reflected type
      * metadata.
      */
-    static void Write(gpg::WriteArchive* archive, const void* object, const gpg::RRef& ownerRef);
+    static void Write(scfa::WriteArchive* archive, const void* object, const scfa::RRef& ownerRef);
 
     /**
      * Atomically rebinds an intrusive `WeakPtr<STaskEventLinkage>` slot to a new linkage, unlinking from the prior
@@ -84,7 +84,7 @@ namespace moho
     static WeakPtr<STaskEventLinkage>* SetObject(WeakPtr<STaskEventLinkage>* slot, STaskEventLinkage* linkage) noexcept;
   };
 
-  class STaskEventLinkageTypeInfo : public gpg::RType
+  class STaskEventLinkageTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -103,9 +103,9 @@ namespace moho
     void Init() override;
 
   private:
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 
@@ -118,12 +118,12 @@ namespace moho
   class CTaskEvent;
 
   template <>
-  class RWeakPtrType<STaskEventLinkage> final : public gpg::RType, public gpg::RIndexed
+  class RWeakPtrType<STaskEventLinkage> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
      * Pre-registers this instance as the reflected type for `WeakPtr<STaskEventLinkage>`. Without it the global
-     * `gRWeakPtrTypeSTaskEventLinkage` is default-constructed and never reaches `gpg::PreRegisterRType`.
+     * `gRWeakPtrTypeSTaskEventLinkage` is default-constructed and never reaches `scfa::PreRegisterRType`.
      */
     RWeakPtrType();
 
@@ -139,13 +139,13 @@ namespace moho
      * Returns `"NULL"` for empty weak pointers, otherwise wraps pointee lexical with brackets.
      */
     [[nodiscard]]
-    fa::string GetLexical(const gpg::RRef& ref) const override;
+    fa::string GetLexical(const scfa::RRef& ref) const override;
 
     [[nodiscard]]
-    const gpg::RIndexed* IsIndexed() const override;
+    const scfa::RIndexed* IsIndexed() const override;
 
     [[nodiscard]]
-    const gpg::RIndexed* IsPointer() const override;
+    const scfa::RIndexed* IsPointer() const override;
 
     /**
      * Sets weak-pointer size/version metadata and serializer callback lanes.
@@ -153,7 +153,7 @@ namespace moho
     void Init() override;
 
     [[nodiscard]]
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     [[nodiscard]]
     size_t GetCount(void* obj) const override;
@@ -164,15 +164,15 @@ namespace moho
   public:
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CTaskEvent>::Serialize`.
+     * `scfa::SerSaveLoadHelper<CTaskEvent>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CTaskEvent>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<CTaskEvent>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Initializes default trigger state and self-linked wait-list sentinel.
@@ -197,16 +197,16 @@ namespace moho
      * Rebuilds event wait-link intrusive list by reading owned link pointers
      * terminated by null.
      */
-    void DeserializeWaitLinks(gpg::ReadArchive* archive);
+    void DeserializeWaitLinks(scfa::ReadArchive* archive);
 
     /**
      * Writes event wait-link intrusive list as owned link pointers and appends
      * null terminator pointer.
      */
-    void SerializeWaitLinks(gpg::WriteArchive* archive) const;
+    void SerializeWaitLinks(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     bool mTriggered{false}; // 0x04
     // 0x05..0x07: layout alignment bytes.
@@ -218,7 +218,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CTaskEvent, mTriggered) == 0x04, "CTaskEvent::mTriggered offset must be 0x04");
   SCFA_LAYOUT_ASSERT(offsetof(CTaskEvent, mWaitLinks) == 0x08, "CTaskEvent::mWaitLinks offset must be 0x08");
 
-  class CTaskEventTypeInfo : public gpg::RType
+  class CTaskEventTypeInfo : public scfa::RType
   {
   public:
     /**

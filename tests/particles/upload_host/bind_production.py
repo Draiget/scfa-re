@@ -105,7 +105,7 @@ args.output.write_text(''.join(chunks), encoding='utf-8')
 header_paths = ['src/moho/misc/CountedObject.h', 'src/legacy/containers/String.h',
                 'src/legacy/containers/String.cpp',
                 'src/legacy/containers/Vector.h', 'src/legacy/containers/Layout.h',
-                'src/gpg/gal/GpuDriven.h', 'src/platform/LayoutAsserts.h']
+                'src/scfa/gal/GpuDriven.h', 'src/platform/LayoutAsserts.h']
 # Hash the vector header closure the particle payload uses, with repository-relative identities.
 header_paths += ['src/moho/math/Vector3.h', 'src/moho/math/Scalar.h', 'src/moho/math/Simd.h',
                  'src/platform/PlatformDefines.h']

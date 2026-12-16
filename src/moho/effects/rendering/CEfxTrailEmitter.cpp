@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/effects/rendering/CEfxEmitter.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
@@ -91,15 +91,15 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CEfxTrailEmitter::sType = nullptr;
+  scfa::RType* CEfxTrailEmitter::sType = nullptr;
 
   /**
    * Lazily resolves the concrete trail-emitter RTTI descriptor.
    */
-  gpg::RType* CEfxTrailEmitter::GetClass() const
+  scfa::RType* CEfxTrailEmitter::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CEfxTrailEmitter));
+      sType = scfa::LookupRType(typeid(CEfxTrailEmitter));
     }
     return sType;
   }
@@ -260,14 +260,14 @@ namespace moho
    * lane, and live flags, in the same field order `MemberSerialize` writes them.
    */
   void CEfxTrailEmitter::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->Read(CEffectImpl::StaticGetClass(), static_cast<CEffectImpl*>(this), nullOwner);
     (void)archive->ReadPointer(&mTrailBlueprint, &nullOwner);
 
@@ -275,7 +275,7 @@ namespace moho
     archive->ReadFloat(&mTotalTicks);
     archive->ReadFloat(&mLife);
     archive->ReadFloat(&mLength);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mSerializedTrailPosition, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mSerializedTrailPosition, nullOwner);
     archive->ReadBool(&mCreated);
     archive->ReadBool(&mVisible);
     archive->ReadUInt(&mLastUpdate);
@@ -286,23 +286,23 @@ namespace moho
    * blueprint pointer, timing lanes, one Vector3 lane, and live flags.
    */
   void CEfxTrailEmitter::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->Write(CEffectImpl::StaticGetClass(), static_cast<const CEffectImpl*>(this), nullOwner);
 
-    archive->WritePointer<moho::RTrailBlueprint>(mTrailBlueprint, gpg::TrackedPointerState::Unowned, nullOwner);
+    archive->WritePointer<moho::RTrailBlueprint>(mTrailBlueprint, scfa::TrackedPointerState::Unowned, nullOwner);
 
     archive->WriteInt(mTrailLength);
     archive->WriteFloat(mTotalTicks);
     archive->WriteFloat(mLife);
     archive->WriteFloat(mLength);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mSerializedTrailPosition, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mSerializedTrailPosition, nullOwner);
     archive->WriteBool(mCreated);
     archive->WriteBool(mVisible);
     archive->WriteUInt(mLastUpdate);
@@ -520,7 +520,7 @@ namespace moho
    *   from `SerSaveLoadHelper<T>::~SerSaveLoadHelper()` -- so no destructor is
    *   declared here.
    */
-  class CEfxTrailEmitterSerializer : public gpg::SerSaveLoadHelper<CEfxTrailEmitter>
+  class CEfxTrailEmitterSerializer : public scfa::SerSaveLoadHelper<CEfxTrailEmitter>
   {};
   SCFA_LAYOUT_ASSERT(sizeof(CEfxTrailEmitterSerializer) == 0x14, "CEfxTrailEmitterSerializer size must be 0x14");
 } // namespace moho

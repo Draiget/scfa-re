@@ -8,16 +8,16 @@
 
 #include "moho/math/Quaternion.h"
 #include "moho/math/Vector3.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include <cmath>
 #include <limits>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiBuilder.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
@@ -60,16 +60,16 @@ namespace
   constexpr std::uint64_t kUnitStateNoReclaimMask = (1ull << moho::UNITSTATE_NoReclaim);
 
   // Reflection-type caches used by the archive load/save lanes. Where the type
-  // owns a class-static `sType` (CCommandTask, WeakPtr<T>, gpg::Rect2<T>) we
+  // owns a class-static `sType` (CCommandTask, WeakPtr<T>, scfa::Rect2<T>) we
   // mirror that lane, exactly as the sibling CUnitPatrolTask does for
   // `moho::math::Box3f`.
 
-  [[nodiscard]] gpg::RType* CachedRect2iType()
+  [[nodiscard]] scfa::RType* CachedRect2iType()
   {
-    gpg::RType* type = gpg::Rect2i::sType;
+    scfa::RType* type = scfa::Rect2i::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(gpg::Rect2<int>));
-      gpg::Rect2i::sType = type;
+      type = scfa::LookupRType(typeid(scfa::Rect2<int>));
+      scfa::Rect2i::sType = type;
     }
     return type;
   }
@@ -117,12 +117,12 @@ namespace
     return moho::COORDS_ToWorldPos(sim->mMapData, buildCell, blueprint->mFootprint);
   }
 
-  [[nodiscard]] gpg::Rect2i BuildRectFromPlacementPosition(
+  [[nodiscard]] scfa::Rect2i BuildRectFromPlacementPosition(
     const moho::math::Vector3f& placementPosition,
     const moho::RUnitBlueprint* const blueprint
   )
   {
-    gpg::Rect2i buildRect{};
+    scfa::Rect2i buildRect{};
     if (blueprint == nullptr) {
       return buildRect;
     }
@@ -136,7 +136,7 @@ namespace
     return buildRect;
   }
 
-  [[nodiscard]] gpg::Rect2f BuildSkirtFromPlacementPosition(
+  [[nodiscard]] scfa::Rect2f BuildSkirtFromPlacementPosition(
     const moho::math::Vector3f& placementPosition,
     const moho::RUnitBlueprint* const blueprint
   )
@@ -151,7 +151,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitMobileBuildTask::sType = nullptr;
+  scfa::RType* CUnitMobileBuildTask::sType = nullptr;
 
   /**
    * Initializes detached mobile-build-task storage for reflection lanes: command/listener subobjects, build-helper
@@ -219,7 +219,7 @@ namespace moho
     const float queryRadius = static_cast<float>(sizeX > sizeZ ? sizeX : sizeZ);
 
     const moho::math::Sphere3f querySphere{mBuildPosition, queryRadius};
-    gpg::core::FastVectorN<CollisionResult, 10> collisions{};
+    scfa::core::FastVectorN<CollisionResult, 10> collisions{};
     mSim->mOGrid->ForAllEntitiesIterator(collisions, ENTITYTYPE_Unit, querySphere);
 
     for (const CollisionResult& hit : collisions) {
@@ -281,11 +281,11 @@ namespace moho
     const VAxes3 boxAxes{moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)};
     const moho::math::Box3f queryBox{boxCenter, &boxAxes.vX, &boxExtents.x};
 
-    gpg::core::FastVectorN<CollisionResult, 10> collisions{};
+    scfa::core::FastVectorN<CollisionResult, 10> collisions{};
     mSim->mOGrid->CollectEntitiesInBox(collisions, ENTITYTYPE_Prop, queryBox);
 
     Entity* nearest = nullptr;
-    float nearestDistSq = gpg::pInf;
+    float nearestDistSq = scfa::pInf;
     const moho::math::Vector3f& builderPos = mUnit->GetPosition();
     for (const CollisionResult& hit : collisions) {
       Entity* const entity = hit.sourceEntity;
@@ -329,7 +329,7 @@ namespace moho
         break;
       }
 
-      gpg::core::FastVector<LuaPlus::LuaObject> results{};
+      scfa::core::FastVector<LuaPlus::LuaObject> results{};
       const LuaPlus::LuaObject bpLua = mBlueprint->GetLuaBlueprint(mSim->mLuaState);
       const LuaPlus::LuaObject e1{};
       const LuaPlus::LuaObject e2{};
@@ -344,7 +344,7 @@ namespace moho
         // After the warning the failure path falls into the common exit, which
         // returns the nearest prop, so a builder without GetRebuildBonus (a
         // build drone's DummyUnit class) reclaims the wreck.
-        gpg::Warnf("Failed to get valid rebuild bonus from the script");
+        scfa::Warnf("Failed to get valid rebuild bonus from the script");
         return nearest;
       }
       const float fractionComplete = nearest->mVarDat.mFractionComplete;
@@ -389,11 +389,11 @@ namespace moho
         const float maxSkirt = skZ > skX ? skZ : skX;
         const float range = (std::sqrt(ddx * ddx + ddz * ddz) - static_cast<float>(maxFp)) - maxSkirt;
 
-        const gpg::Rect2f builderSkirt = mUnit->GetSkirtRect();
+        const scfa::Rect2f builderSkirt = mUnit->GetSkirtRect();
         const bool outOfRange = range > mUnit->GetBlueprint()->Economy.MaxBuildDistance;
         const bool overlaps = mBuildSkirt.OverlapsInclusive(builderSkirt);
         if (!fits || outOfRange || overlaps) {
-          gpg::Rect2f moveSkirt = mBuildSkirt;
+          scfa::Rect2f moveSkirt = mBuildSkirt;
           moveSkirt.x0 = moveSkirt.x0 - 1.0f;
           moveSkirt.z0 = moveSkirt.z0 - 1.0f;
           moveSkirt.x1 = moveSkirt.x1 + 1.0f;
@@ -403,7 +403,7 @@ namespace moho
           (void)mUnit->PrepareMove(1, &moveTarget, &moveSkirt, useWholeMap);
           const SCoordsVec2 moveCoords{moveTarget.x, moveTarget.z};
           const SFootprint& moveFp = mUnit->GetFootprint();
-          gpg::Rect2i reserveRect{};
+          scfa::Rect2i reserveRect{};
           COORDS_ToGridRect(&reserveRect, moveCoords, moveFp.mSizeX, moveFp.mSizeZ);
           mUnit->ReserveOgridRect(reserveRect);
           const SOCellPos goalCell = mUnit->GetFootprint().ToCellPos(moveTarget);
@@ -505,7 +505,7 @@ namespace moho
         // its third line and wrote `x0` again. The evacuation rect is
         // consequently lopsided in the shipped game, and a unit sitting just
         // off the -X or +Z edge is not asked to move.
-        gpg::Rect2i footprintRect = mBlueprint->GetFootprintRect(buildCoords);
+        scfa::Rect2i footprintRect = mBlueprint->GetFootprintRect(buildCoords);
         footprintRect.z0 -= 1;
         footprintRect.x1 += 1;
         SIM_TryToBuild(mSim, mUnit->ArmyRef, &footprintRect, 0);
@@ -524,7 +524,7 @@ namespace moho
         // Copying the raw blueprint string skipped that, so a seed id that is
         // not already filename-normalised missed in the rules table.
         RResId seedBlueprintId{};
-        (void)gpg::STR_SetFilename(&seedBlueprintId.name, gpg::StrArg(mBlueprint->General.SeedUnit.name.c_str()));
+        (void)scfa::STR_SetFilename(&seedBlueprintId.name, scfa::StrArg(mBlueprint->General.SeedUnit.name.c_str()));
         spawnBlueprint = mSim->mRules->GetUnitBlueprint(seedBlueprintId);
       }
 
@@ -601,7 +601,7 @@ namespace moho
     }
 
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 856, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
       );
       return -1;
@@ -762,20 +762,20 @@ namespace moho
    * weak-link / helper lanes flow through the reflected `Read`.
    */
   void CUnitMobileBuildTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     // 1. base CCommandTask sub-object (offset 0x00).
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
     // 2. embedded build helper (offset 0x40).
-    archive->Read(gpg::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
 
     // 3. command pointer lane (offset 0x84).
     archive->ReadPointer(&mCommand, &ownerRef);
@@ -787,20 +787,20 @@ namespace moho
     mBlueprint = blueprint;
 
     // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
-    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
 
     // 8. placement-retry counter (offset 0xB4) via the virtual ReadInt slot.
     archive->ReadInt(&mPlacementRetryCount);
 
     // 9-10. runtime weak links (offsets 0xB8 / 0xC0).
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
 
     // 11-12. build area / skirt rects (offsets 0xC8 / 0xD8).
     archive->Read(CachedRect2iType(), &mBuildRect, ownerRef);
-    archive->Read(gpg::CachedLookup<gpg::Rect2<float>>(gpg::Rect2f::sType), &mBuildSkirt, ownerRef);
+    archive->Read(scfa::CachedLookup<scfa::Rect2<float>>(scfa::Rect2f::sType), &mBuildSkirt, ownerRef);
   }
 
   /**
@@ -808,51 +808,51 @@ namespace moho
    * `Write` lanes carry an empty owner ref.
    */
   void CUnitMobileBuildTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     // 1. base CCommandTask sub-object (offset 0x00).
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
     // 2. embedded build helper (offset 0x40).
-    archive->Write(gpg::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
 
     // 3. command pointer lane (offset 0x84): typed RRef then unowned raw pointer.
-    gpg::RRef pointerRef{};
-    pointerRef = gpg::MakeRRef<moho::CUnitCommand>(mCommand);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef pointerRef{};
+    pointerRef = scfa::MakeRRef<moho::CUnitCommand>(mCommand);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
     // 4. blueprint pointer lane (offset 0x88).
-    pointerRef = gpg::MakeRRef<moho::RUnitBlueprint>(const_cast<RUnitBlueprint*>(mBlueprint));
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    pointerRef = scfa::MakeRRef<moho::RUnitBlueprint>(const_cast<RUnitBlueprint*>(mBlueprint));
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
     // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
-    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
 
     // 8. placement-retry counter (offset 0xB4) via the virtual WriteInt slot.
     archive->WriteInt(mPlacementRetryCount);
 
     // 9-10. runtime weak links (offsets 0xB8 / 0xC0).
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
 
     // 11-12. build area / skirt rects (offsets 0xC8 / 0xD8).
     archive->Write(CachedRect2iType(), &mBuildRect, ownerRef);
-    archive->Write(gpg::CachedLookup<gpg::Rect2<float>>(gpg::Rect2f::sType), &mBuildSkirt, ownerRef);
+    archive->Write(scfa::CachedLookup<scfa::Rect2<float>>(scfa::Rect2f::sType), &mBuildSkirt, ownerRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CUnitMobileBuildTaskSerializer : gpg::SerSaveLoadHelper<CUnitMobileBuildTask>
+  struct CUnitMobileBuildTaskSerializer : scfa::SerSaveLoadHelper<CUnitMobileBuildTask>
   {};
 } // namespace moho
 

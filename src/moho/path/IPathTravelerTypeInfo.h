@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IPathTravelerTypeInfo : public gpg::RType
+  class IPathTravelerTypeInfo : public scfa::RType
   {
   public:
     /**

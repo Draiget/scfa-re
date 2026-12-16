@@ -10,11 +10,11 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/ECommandEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,13 +31,13 @@ namespace moho
      * Deserializes sacrifice-task runtime state (base command-task lane, current
      * command pointer lane, and weak target unit lane).
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes sacrifice-task runtime state (base command-task lane, current
      * command pointer lane, and weak target unit lane).
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Initializes one detached sacrifice-task lane with default listener-link,

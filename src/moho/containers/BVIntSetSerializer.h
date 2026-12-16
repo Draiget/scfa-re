@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/containers/BVIntSet.h"
 
 namespace moho
 {
-  struct BVIntSetSerializer : gpg::SerSaveLoadHelper<BVIntSet>
+  struct BVIntSetSerializer : scfa::SerSaveLoadHelper<BVIntSet>
   {};
 
   /**

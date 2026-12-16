@@ -25,7 +25,7 @@
 #include <print>
 #include <string>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/app/IWinApp.h"
 #include "moho/app/WinApp.h"
 #include "moho/console/CConCommand.h"
@@ -353,7 +353,7 @@ int HEADLESS_Main(
     }
   }
 #endif
-  gpg::SetDieHandler(&ReplayDieHandler);
+  scfa::SetDieHandler(&ReplayDieHandler);
 
   scfa::headless::SReplayOptions options{};
   bool bad = false;

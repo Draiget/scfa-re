@@ -45,8 +45,8 @@
 #include "moho/terrain/StratumMaterial.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "editor/tools/EdSymmetryCheck.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/resource/RResId.h"
 #include "moho/resource/blueprints/RPropBlueprint.h"
@@ -67,7 +67,7 @@ namespace moho
 {
   extern bool ren_Ui; // the game's interface drawn (console `ren_Ui`; RuntimeTuningGlobals.cpp)
 }
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
@@ -1047,7 +1047,7 @@ namespace scfa::editor
           mSlopeCellsX = cellsX;
           mSlopeCellsZ = cellsZ;
           mSlopeQuadsFor = 0; // the drawing is rebuilt below
-          gpg::Logf(
+          scfa::Logf(
             "editor: slope view (%s, %d x %d, up to %.2f) rated in %.2f s: %.1f %% of the cells beyond the limit",
             rule.Kind() == 0     ? "units"
               : rule.Kind() == 2 ? "levelled skirt"
@@ -1182,7 +1182,7 @@ namespace scfa::editor
       // What the view costs: once, after 300 frames, its average time a frame and what it drew.
       mSlopeSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - slopeStarted).count();
       if (++mSlopeDrawn == 300) {
-        gpg::Logf(
+        scfa::Logf(
           "editor: slope view drawing: %.2f ms a frame (300 frames), %zu quads, blocks of %d cells, %zu runs",
           mSlopeSeconds / 300.0 * 1000.0,
           mSlopeQuads.size() / 4,
@@ -1610,7 +1610,7 @@ namespace scfa::editor
           for (std::size_t i = 0; i < n; ++i) {
             mSelection.push_back(byDistance[i].second);
           }
-          gpg::Logf("editor: /selectprops: %zu props selected around prop %d", n, mTestHoverProp);
+          scfa::Logf("editor: /selectprops: %zu props selected around prop %d", n, mTestHoverProp);
         }
         mTargetX = at.x;
         mTargetZ = at.z;
@@ -1660,7 +1660,7 @@ namespace scfa::editor
         const PickHit hit = PickAnything(mCursor);
         const std::vector<SaveEntry>& markers = mDocument.SaveData().Markers();
         const char* const kinds[] = {"nothing", "prop", "marker", "unit", "decal"};
-        gpg::Logf(
+        scfa::Logf(
           "editor: /hovermarker: a click would pick %s%s%s",
           kinds[std::to_underlying(hit.kind)],
           hit.kind == PickKind::Marker ? " " : "",
@@ -1738,7 +1738,7 @@ namespace scfa::editor
       }
     }
     if (hoverMarker != mHoverMarker && !hoverMarker.empty() && !mTestHover.empty()) {
-      gpg::Logf("editor: /hovermarker: the cursor is over marker %s", hoverMarker.c_str());
+      scfa::Logf("editor: /hovermarker: the cursor is over marker %s", hoverMarker.c_str());
     }
     mHoverMarker = std::move(hoverMarker);
     mHoverPropWanted = hoverProp;
@@ -1921,7 +1921,7 @@ namespace scfa::editor
     // (user ask 2026-11-11); another map starts framed whole.
     if (mCameraKept && mCameraKeptFor == mDocument.Path()) {
       ApplyCamera();
-      gpg::Logf(
+      scfa::Logf(
         "editor: the editor's camera as it was left: at %.1f,%.1f, %.1f away",
         static_cast<double>(mTargetX),
         static_cast<double>(mTargetZ),
@@ -1936,7 +1936,7 @@ namespace scfa::editor
       mRingHook = std::make_unique<RingHook>(*this);
     }
     moho::ED_SetHook(mRingHook.get());
-    gpg::Logf("editor: the viewport shows %s", mDocument.Path().c_str());
+    scfa::Logf("editor: the viewport shows %s", mDocument.Path().c_str());
     // The symmetry the map was made with, from its heights, for the brushes and the object tools.
     if (mTools != nullptr) {
       const DetectedSymmetry& found = mDocument.Facts().symmetry;
@@ -1944,7 +1944,7 @@ namespace scfa::editor
       const float middleX = field != nullptr ? 0.5f * static_cast<float>(field->width - 1) : found.centreX;
       const float middleZ = field != nullptr ? 0.5f * static_cast<float>(field->height - 1) : found.centreZ;
       mTools->SetDetectedSymmetry(found, found.centreX - middleX, found.centreZ - middleZ);
-      gpg::Logf(
+      scfa::Logf(
         "editor: symmetry found: mode %d (%d turns), %.1f%% of points, %d starts and %d resource markers fit, centre "
         "%.1f,%.1f (middle %.1f,%.1f)",
         std::to_underlying(found.symmetry),
@@ -1989,7 +1989,7 @@ namespace scfa::editor
       if (mTools != nullptr) {
         mTools->SetLiveSelection({});
       }
-      gpg::Logf("editor: the game's view again");
+      scfa::Logf("editor: the game's view again");
     }
     DropMiniMap();
     if (moho::ren_Viewport != nullptr && mWorldView != nullptr) {
@@ -2163,7 +2163,7 @@ namespace scfa::editor
       mDocument.SaveDataEdited(std::move(before));
       ReloadUnits();
       mUnitSelection = std::move(given);
-      gpg::Logf("editor: %d units given to %s", moved, army.c_str());
+      scfa::Logf("editor: %d units given to %s", moved, army.c_str());
     }
     return moved;
   }
@@ -2375,7 +2375,7 @@ namespace scfa::editor
         made += changed;
       }
     }
-    gpg::Logf("editor: the selection mirrored: %d copies", made);
+    scfa::Logf("editor: the selection mirrored: %d copies", made);
     return made;
   }
 
@@ -2468,7 +2468,7 @@ namespace scfa::editor
       change.removed,
       change.added
     );
-    gpg::Logf("editor: %s", text);
+    scfa::Logf("editor: %s", text);
     return text;
   }
 
@@ -2543,7 +2543,7 @@ namespace scfa::editor
         const float now = mMap->mTerrainRes->GetHeightAt(
           static_cast<std::int32_t>(std::lround(groundX)), static_cast<std::int32_t>(std::lround(groundZ))
         );
-        gpg::Logf(
+        scfa::Logf(
           "editor: height stroke%s: %.2f to %.2f under the cursor",
           mPaintInverted ? " (right button, inverted)" : "",
           static_cast<double>(mStrokeStartHeight),
@@ -2557,7 +2557,7 @@ namespace scfa::editor
         mDocument.Heights().EndStroke(field->data);
         if (mDocument.Heights().UndoCount() > before) {
           mDocument.EditEnded(EdDocument::EditKind::Heights);
-          gpg::Logf("editor: height stroke changed %zu samples", mDocument.Heights().NewestChangedSamples());
+          scfa::Logf("editor: height stroke changed %zu samples", mDocument.Heights().NewestChangedSamples());
           // What the stroke did to the ground (the erosion brushes move it; the panel shows how much).
           HeightChange change;
           mDocument.Heights().ForEachNewest([&change](const std::uint16_t was, const std::uint16_t now) {
@@ -2576,7 +2576,7 @@ namespace scfa::editor
             static_cast<double>(change.deepest),
             static_cast<double>(change.highest)
           );
-          gpg::Logf("editor: %s", stats);
+          scfa::Logf("editor: %s", stats);
           if (mTools != nullptr) {
             mTools->SetStrokeStats(stats);
           }
@@ -2824,7 +2824,7 @@ namespace scfa::editor
     }
     mLayerDragJoin = value.albedo == before.albedo && value.normals == before.normals;
     SetLayerSlot(slot, value.albedo, value.normals, value.albedoSize, value.normalsSize);
-    gpg::Logf(
+    scfa::Logf(
       "editor: layer %d is %s at size %.2f",
       slot,
       value.albedo.empty() ? "(empty)" : value.albedo.c_str(),
@@ -2924,7 +2924,7 @@ namespace scfa::editor
     }
     report.push_back(std::to_string(changed) + " mask texels changed. One undo step.");
     for (const std::string& line : report) {
-      gpg::Logf("editor: convert layers %s -> %s: %s", plan.from.c_str(), plan.to.c_str(), line.c_str());
+      scfa::Logf("editor: convert layers %s -> %s: %s", plan.from.c_str(), plan.to.c_str(), line.c_str());
     }
     return true;
   }
@@ -2978,7 +2978,7 @@ namespace scfa::editor
     mDocument.ConversionRedo().clear();
     mDocument.EditEnded(EdDocument::EditKind::LayerConversion);
     mDocument.SetModified(true);
-    gpg::Logf("editor: layer %d moved to %d: %zu mask texels changed, one undo step", from + 1, to + 1, changed);
+    scfa::Logf("editor: layer %d moved to %d: %zu mask texels changed, one undo step", from + 1, to + 1, changed);
     return true;
   }
 
@@ -3009,7 +3009,7 @@ namespace scfa::editor
     UploadMasks({SampleRect{0, 0, masks.width - 1, masks.height - 1}}, 0xFFu);
     UpdateCoverage();
     to.push_back(std::move(edit));
-    gpg::Logf("editor: %s the layer conversion", redo ? "redid" : "undid");
+    scfa::Logf("editor: %s the layer conversion", redo ? "redid" : "undid");
     return true;
   }
 
@@ -3040,7 +3040,7 @@ namespace scfa::editor
     } while (batch != 0 && !from.empty() && from.back().batch == batch);
     mLayerDragJoin = false;
     if (count > 1) {
-      gpg::Logf("editor: %s %d layer changes made together", redo ? "redid" : "undid", count);
+      scfa::Logf("editor: %s %d layer changes made together", redo ? "redid" : "undid", count);
     }
     return true;
   }
@@ -3068,7 +3068,7 @@ namespace scfa::editor
     std::vector<EdDocument::LayerEdit>& undo = mDocument.LayerUndo();
     if (!shader.empty() && shader != TerrainShader()) {
       if (!mShaders.empty() && std::find(mShaders.begin(), mShaders.end(), shader) == mShaders.end()) {
-        gpg::Warnf("editor: the terrain shader %s isn't one this game has; set anyway", shader.c_str());
+        scfa::Warnf("editor: the terrain shader %s isn't one this game has; set anyway", shader.c_str());
       }
       EdDocument::LayerEdit edit;
       edit.slot = -1;
@@ -3194,7 +3194,7 @@ namespace scfa::editor
           strata += (strata.empty() ? "" : ", ") + std::to_string(layer + 1);
         }
       }
-      gpg::Warnf(
+      scfa::Warnf(
         "editor: masks: %d painted texels of layer%s %s show nothing under %s (all bytes 1-127, which its "
         "saturate(2m-1) hides: painted for a shader that reads masks as they are)",
         range.Total(),
@@ -3221,7 +3221,7 @@ namespace scfa::editor
       );
       cover += part;
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: stratum masks %d x %d read for painting (shader %s, strata read as 2m-1 0x%02X; cover %s)",
       masks.width,
       masks.height,
@@ -3253,7 +3253,7 @@ namespace scfa::editor
         live = mSessionMap->mTerrainRes;
       } else if (!mLiveMaskSizeWarned) {
         mLiveMaskSizeWarned = true;
-        gpg::Warnf(
+        scfa::Warnf(
           "editor: the play's masks are %ux%u, the map's %dx%d: mask edits stay in the editor",
           strata.mStratumMaskWidth,
           strata.mStratumMaskHeight,
@@ -3579,7 +3579,7 @@ namespace scfa::editor
     for (const std::string& shader : mShaders) {
       list += (list.empty() ? "" : ", ") + shader;
     }
-    gpg::Logf("editor: %zu terrain shaders: %s", mShaders.size(), list.c_str());
+    scfa::Logf("editor: %zu terrain shaders: %s", mShaders.size(), list.c_str());
     return mShaders;
   }
 
@@ -3595,7 +3595,7 @@ namespace scfa::editor
       const std::uint8_t before = RemappedStrata(strata.mShaderName.c_str()), after = RemappedStrata(shader);
       !converted && before != after && !mDocument.Masks().texels.empty()
     ) {
-      gpg::Warnf(
+      scfa::Warnf(
         "editor: terrain shader %s reads masks differently from %s (strata as 2m-1: 0x%02X, was 0x%02X): the "
         "paint so far shows differently",
         shader.c_str(),
@@ -3610,7 +3610,7 @@ namespace scfa::editor
     strata.byte0 = 0;
     strata.byte1 = 1;
     mDocument.SetModified(true);
-    gpg::Logf("editor: terrain shader %s", shader.c_str());
+    scfa::Logf("editor: terrain shader %s", shader.c_str());
     if (!mDocument.Masks().texels.empty()) {
       UpdateCoverage(); // the share each layer shows under the new shader
     }
@@ -3786,7 +3786,7 @@ namespace scfa::editor
     mMaskStroke = MaskStroke{};
     mMaskStamped = false;
     UploadMasks(all, 0xFFu);
-    gpg::Logf(
+    scfa::Logf(
       "editor: mask stamp test: layer %d, %d dabs from (%.0f, %.0f) to (%.0f, %.0f), %zu texels changed",
       brush.layer + 1,
       mMaskStampDabs,
@@ -3848,7 +3848,7 @@ namespace scfa::editor
       UploadMasks(all, 0xFFu);
     }
     EndMaskStroke();
-    gpg::Logf(
+    scfa::Logf(
       "editor: mask test: layer %d at %.0f,%.0f for %.1f s (target %.2f, scatter %.2f, %s): %zu texels changed, the "
       "strongest weight %d of 255",
       brush.layer + 1,
@@ -3901,7 +3901,7 @@ namespace scfa::editor
       mTools->Rules()
     );
     WholeMaskChanged(whole);
-    gpg::Logf("editor: %zu texture rules applied to the whole map", mTools->Rules().size());
+    scfa::Logf("editor: %zu texture rules applied to the whole map", mTools->Rules().size());
   }
 
   int EdMapScene::WriteWaterLinkedMask(
@@ -4189,7 +4189,7 @@ namespace scfa::editor
       }
       mCheckDone = true;
       mTools->SetCheckResult(report.checked, report.differing, report.largest, mCheckedWith, true);
-      gpg::Logf(
+      scfa::Logf(
         "editor: mask symmetry check (mode %d): %d of %d texels differ, by up to %d of 255",
         std::to_underlying(mCheckedWith.symmetry),
         report.differing,
@@ -4203,7 +4203,7 @@ namespace scfa::editor
     mDifferences = std::move(report.blocks);
     mCheckDone = true;
     mTools->SetCheckResult(report.checked, report.differing, report.largest, mCheckedWith);
-    gpg::Logf(
+    scfa::Logf(
       "editor: symmetry check (mode %d, %d turns): %d of %d vertices differ, by up to %d words; %zu blocks marked",
       std::to_underlying(mCheckedWith.symmetry),
       mCheckedWith.turns,
@@ -4248,13 +4248,13 @@ namespace scfa::editor
     const auto made = SymmetrizeHeights(field->data, field->width, field->height, options);
     mDocument.Heights().EndStroke(field->data);
     if (!made) {
-      gpg::Warnf("editor: make symmetric: %s", made.error().c_str());
+      scfa::Warnf("editor: make symmetric: %s", made.error().c_str());
       return;
     }
     mDocument.EditEnded(EdDocument::EditKind::Heights);
     RefreshHeights({whole});
     mDocument.SetModified(true);
-    gpg::Logf(
+    scfa::Logf(
       "editor: made the heights symmetric (mode %d, part %d, combine %d, seam %.0f, centre %.1f,%.1f)",
       std::to_underlying(options.symmetry),
       options.part + 1,
@@ -4276,9 +4276,9 @@ namespace scfa::editor
         ) {
           mDocument.TerrainTypesEdited(std::move(before));
           mDocument.TerrainTypesChanged();
-          gpg::Logf("editor: made the terrain types symmetric (%d x %d cells)", typesWidth, typesHeight);
+          scfa::Logf("editor: made the terrain types symmetric (%d x %d cells)", typesWidth, typesHeight);
         } else {
-          gpg::Warnf("editor: make symmetric, terrain types: %s", cellsMade.error().c_str());
+          scfa::Warnf("editor: make symmetric, terrain types: %s", cellsMade.error().c_str());
         }
       }
     }
@@ -4302,10 +4302,10 @@ namespace scfa::editor
       SymmetrizeMasks(masks.texels.data(), masks.width, masks.height, field->width, field->height, options);
     WholeMaskChanged(whole);
     if (!made) {
-      gpg::Warnf("editor: make symmetric, masks: %s", made.error().c_str());
+      scfa::Warnf("editor: make symmetric, masks: %s", made.error().c_str());
       return false;
     }
-    gpg::Logf("editor: made the texture masks symmetric (%d x %d texels)", masks.width, masks.height);
+    scfa::Logf("editor: made the texture masks symmetric (%d x %d texels)", masks.width, masks.height);
     return true;
   }
 
@@ -4366,7 +4366,7 @@ namespace scfa::editor
     }
     char text[96];
     (void)std::snprintf(text, sizeof(text), "Flattened the map to height %.2f", static_cast<float>(word) / 128.0f);
-    gpg::Logf("editor: %s", text);
+    scfa::Logf("editor: %s", text);
     return text;
   }
 
@@ -4630,7 +4630,7 @@ namespace scfa::editor
       }
       mStamped = false;
       mDabbed = false;
-      gpg::Logf("editor: brush test: stamp stroke of %d steps put down %zu rectangles", dabSteps, rects.size());
+      scfa::Logf("editor: brush test: stamp stroke of %d steps put down %zu rectangles", dabSteps, rects.size());
     }
     for (float left = mode == HeightBrushMode::Stamp ? 0.0f : seconds; left > 0.0f; left -= stepSeconds) {
       if (!raise) {
@@ -4674,7 +4674,7 @@ namespace scfa::editor
           }
         }
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: brush test: mode %d at %.0f,%.0f, radius %.0f, symmetry %d: %zu samples changed, ground %+.1f units, "
         "farthest change %.1f from a centre",
         std::to_underlying(mode),
@@ -4709,7 +4709,7 @@ namespace scfa::editor
       LoadMasks();
     }
     if (masks.texels.empty()) {
-      gpg::Warnf("editor: mask test: the map has no masks");
+      scfa::Warnf("editor: mask test: the map has no masks");
       return;
     }
     const float perSample = static_cast<float>(masks.width) / static_cast<float>(field->width - 1);
@@ -4740,7 +4740,7 @@ namespace scfa::editor
     }
     mDocument.SetModified(true);
     UploadMasks({rect}, 1u << kLayer);
-    gpg::Logf(
+    scfa::Logf(
       "editor: mask test: stratum 4 at texel %d,%d: the editor's %d, the play's %d -> %d",
       cx,
       cz,
@@ -4761,16 +4761,16 @@ namespace scfa::editor
     // The samples are written in place; the field's own setter, given them back, refreshes its tiers of
     // min/max heights and its revision (the shadow and vision passes watch it). Then the terrain redraws
     // those rectangles: tiles and normal map, one sample wider for the normals at their edge.
-    std::vector<gpg::Rect2i> changed;
+    std::vector<scfa::Rect2i> changed;
     changed.reserve(rects.size());
     for (const SampleRect& rect : rects) {
       field->SetElevationRectRaw(
-        gpg::Rect2i{rect.x0, rect.z0, rect.x1, rect.z1},
+        scfa::Rect2i{rect.x0, rect.z0, rect.x1, rect.z1},
         field->data + rect.x0 + static_cast<std::ptrdiff_t>(rect.z0) * field->width,
         field->width
       );
       changed.push_back(
-        gpg::Rect2i{
+        scfa::Rect2i{
           std::max(0, rect.x0 - 1),
           std::max(0, rect.z0 - 1),
           std::min(field->width - 1, rect.x1 + 1),
@@ -4814,7 +4814,7 @@ namespace scfa::editor
       (playIdle || editorViewInPlay) && mDocument.GetState() == EdDocument::State::Open ? mDocument.Map() : nullptr;
     if (mMap != nullptr && mMap != wanted) {
       if (mOverPlay && !playIdle) {
-        gpg::Logf(
+        scfa::Logf(
           "editor: leaving the play's front: %s",
           !editorViewInPlay ? "the game's view asked for" : "the document isn't open"
         );
@@ -4834,7 +4834,7 @@ namespace scfa::editor
         mUiWas = moho::ren_Ui;
         moho::ren_Ui = false;
         moho::gViewportOnlyView = mWorldView.get();
-        gpg::Logf("editor: the editor's view in front of the play (the game runs on behind it)");
+        scfa::Logf("editor: the editor's view in front of the play (the game runs on behind it)");
       }
     }
     if (mMap == nullptr) {
@@ -4848,7 +4848,7 @@ namespace scfa::editor
       moho::gViewportOnlyView = nullptr;
       moho::ren_Ui = mUiWas;
       moho::REN_SetWldMap(mMap);
-      gpg::Logf("editor: the play ended behind the editor's view");
+      scfa::Logf("editor: the play ended behind the editor's view");
     }
     // The play's own units, while its game runs behind this view: picked, selected, moved (EdLiveUnits).
     if (mOverPlay) {
@@ -4939,7 +4939,7 @@ namespace scfa::editor
           } else {
             mRuling = false;
             ::ReleaseCapture();
-            gpg::Logf(
+            scfa::Logf(
               "editor: ruler from %.1f, %.1f to %.1f, %.1f: %s",
               static_cast<double>(mRulerFrom[0]),
               static_cast<double>(mRulerFrom[1]),
@@ -5157,7 +5157,7 @@ namespace scfa::editor
           }
         }
         if (previewed != mPreviewCulledCount) {
-          gpg::Logf("editor: the lobby preview hides %zu of the %zu units drawn", previewed, mUnits.size());
+          scfa::Logf("editor: the lobby preview hides %zu of the %zu units drawn", previewed, mUnits.size());
           mPreviewCulledCount = previewed;
         }
         mUnitsCulled = hideUnits;
@@ -5184,7 +5184,7 @@ namespace scfa::editor
           std::string status;
           if (ask == EdTools::ErosionAsk::Revert) {
             status = RevertErosionPreview() ? "Reverted." : "Nothing to revert (other edits came after the preview).";
-            gpg::Logf("editor: erosion: %s", status.c_str());
+            scfa::Logf("editor: erosion: %s", status.c_str());
           } else {
             status = RunErosion(solver, values, ask == EdTools::ErosionAsk::Preview);
           }
@@ -5206,7 +5206,7 @@ namespace scfa::editor
         mDocument.ApplyWaves(after);
         mDocument.WavesEdited(std::move(before));
         mWaveSelection.clear();
-        gpg::Logf("editor: %zu wave generators deleted, %zu now", removed, after.size());
+        scfa::Logf("editor: %zu wave generators deleted, %zu now", removed, after.size());
       }
       if (mTools->TakePathApply()) {
         mTools->SetStrokeStats(ApplyPathNow(mTools->PathPoints(), mTools->CurrentPathOptions()));
@@ -5229,7 +5229,7 @@ namespace scfa::editor
       float step = 1.0f;
       if (mTools->TakeArrangeRequest(arrange, step)) {
         std::string message = ArrangeSelection(arrange, step);
-        gpg::Logf("editor: %s: %s", ArrangeTitle(arrange), message.empty() ? "done" : message.c_str());
+        scfa::Logf("editor: %s: %s", ArrangeTitle(arrange), message.empty() ? "done" : message.c_str());
         mTools->SetArrangeMessage(std::move(message));
       }
     }
@@ -5264,7 +5264,7 @@ namespace scfa::editor
       missing += instance == nullptr ? 1 : 0;
       mProps.push_back(instance);
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: %zu props drawn, %d without a blueprint or mesh",
       mProps.size() - static_cast<std::size_t>(missing),
       missing
@@ -5286,7 +5286,7 @@ namespace scfa::editor
       UnitGroup group;
       if (const auto read = ParseUnitGroup(army.Get("Units"), group); !read) {
         ++unreadable;
-        gpg::Warnf("editor: %s's units unreadable: %s", army.name.c_str(), read.error().c_str());
+        scfa::Warnf("editor: %s's units unreadable: %s", army.name.c_str(), read.error().c_str());
         continue;
       }
       std::vector<const SaveUnit*> units;
@@ -5350,7 +5350,7 @@ namespace scfa::editor
         ++drawn;
       }
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: %d units drawn (%d as wrecks), %d without a blueprint or mesh, %d armies unreadable",
       drawn,
       wrecks,
@@ -5370,7 +5370,7 @@ namespace scfa::editor
     }
     // The blueprint as a prop's entity finds it: the file name normalized into a resource id.
     moho::RResId id{};
-    gpg::STR_CopyFilename(&id.name, &entry.mBlueprintPath);
+    scfa::STR_CopyFilename(&id.name, &entry.mBlueprintPath);
     moho::RPropBlueprint* const blueprint = rules->GetPropBlueprint(id);
     moho::RMeshBlueprint* const mesh =
       blueprint != nullptr ? rules->GetMeshBlueprint(blueprint->Display.MeshBlueprint) : nullptr;
@@ -5436,7 +5436,7 @@ namespace scfa::editor
     from.pop_back();
     mDocument.ApplyTerrainTypes(redo ? step.second : step.first);
     to.push_back(std::move(step));
-    gpg::Logf("editor: %s a terrain type stroke", redo ? "redid" : "undid");
+    scfa::Logf("editor: %s a terrain type stroke", redo ? "redid" : "undid");
     return true;
   }
 
@@ -5455,7 +5455,7 @@ namespace scfa::editor
       return;
     }
     mDocument.SaveDataEdited(std::move(before));
-    gpg::Logf(
+    scfa::Logf(
       "editor: army %s: mass %.0f, energy %.0f, faction %d, colour %d, %zu alliances",
       army.c_str(),
       settings.mass,
@@ -5489,7 +5489,7 @@ namespace scfa::editor
             mUnitSelection.emplace_back(army, unit);
           }
         }
-        gpg::Logf("editor: group %s of %s: %zu units selected", where.c_str(), army.c_str(), mUnitSelection.size());
+        scfa::Logf("editor: group %s of %s: %zu units selected", where.c_str(), army.c_str(), mUnitSelection.size());
       }
       return;
     }
@@ -5526,13 +5526,13 @@ namespace scfa::editor
       }
     });
     if (!done) {
-      gpg::Warnf("editor: group %s of %s not %s (a name taken, or nothing to do)", where.c_str(), army.c_str(), what);
+      scfa::Warnf("editor: group %s of %s not %s (a name taken, or nothing to do)", where.c_str(), army.c_str(), what);
       mDocument.RestoreSaveData(before);
       return;
     }
     mDocument.SaveDataEdited(std::move(before));
     ReloadUnits();
-    gpg::Logf(
+    scfa::Logf(
       "editor: group %s of %s %s%s%s", where.c_str(), army.c_str(), what, name.empty() ? "" : ": ", name.c_str()
     );
   }
@@ -5544,7 +5544,7 @@ namespace scfa::editor
   )
   {
     if (MoveUnitsToGroup(army, names, {wreck ? "WRECKAGE" : "INITIAL"})) {
-      gpg::Logf("editor: (%s from the start)", wreck ? "wrecks" : "units");
+      scfa::Logf("editor: (%s from the start)", wreck ? "wrecks" : "units");
     }
   }
 
@@ -5578,12 +5578,12 @@ namespace scfa::editor
     });
     if (moved == 0 && !made) {
       mDocument.RestoreSaveData(before);
-      gpg::Warnf("editor: %s: nothing moved to %s", army.c_str(), where.c_str());
+      scfa::Warnf("editor: %s: nothing moved to %s", army.c_str(), where.c_str());
       return false;
     }
     mDocument.SaveDataEdited(std::move(before));
     ReloadUnits();
-    gpg::Logf("editor: %d units of %s moved to %s%s", moved, army.c_str(), where.c_str(), made ? " (made)" : "");
+    scfa::Logf("editor: %d units of %s moved to %s%s", moved, army.c_str(), where.c_str(), made ? " (made)" : "");
     return true;
   }
 
@@ -5607,7 +5607,7 @@ namespace scfa::editor
       mNoFollow = true;
       DeleteSelected();
       mNoFollow = false;
-      gpg::Logf("editor: %zu cut", held);
+      scfa::Logf("editor: %zu cut", held);
       return;
     }
     if (key == 'D') {
@@ -5712,7 +5712,7 @@ namespace scfa::editor
     copied.centre[0] = sumX / static_cast<float>(count);
     copied.centre[1] = sumZ / static_cast<float>(count);
     mClipboard = std::move(copied);
-    gpg::Logf("editor: %zu copied", count);
+    scfa::Logf("editor: %zu copied", count);
     return count;
   }
 
@@ -5733,7 +5733,7 @@ namespace scfa::editor
     PasteAt(mClipboard.centre[0], mClipboard.centre[1]);
     mClipboard = kept;
     mDragIsCopy = true; // a copy in place would take the original's mirrored copies as its own
-    gpg::Logf("editor: Shift+drag: %zu copied in place, the copies move", copied);
+    scfa::Logf("editor: Shift+drag: %zu copied in place, the copies move", copied);
     return true;
   }
 
@@ -5927,7 +5927,7 @@ namespace scfa::editor
         break;
       }
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: %zu pasted at %.1f, %.1f (one undo step)", pasted, static_cast<double>(x), static_cast<double>(z)
     );
   }
@@ -6047,7 +6047,7 @@ namespace scfa::editor
         ++count;
       }
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: box select (%.0f, %.0f to %.0f, %.0f): %zu %s%s",
       static_cast<double>(x0),
       static_cast<double>(y0),
@@ -6103,7 +6103,7 @@ namespace scfa::editor
       for (const std::size_t i : SelectByMode(keys, selectable, selected, mode)) {
         mMarkerSelection.push_back(markers[i].name);
       }
-      gpg::Logf("editor: select %s: %zu %s", SelectModeName(mode), mMarkerSelection.size(), kind.c_str());
+      scfa::Logf("editor: select %s: %zu %s", SelectModeName(mode), mMarkerSelection.size(), kind.c_str());
       return static_cast<int>(mMarkerSelection.size());
     }
     if (kind == "units") {
@@ -6118,7 +6118,7 @@ namespace scfa::editor
       for (const std::size_t i : SelectByMode(keys, selectable, selected, mode)) {
         mUnitSelection.emplace_back(mUnitRefs[i].army, mUnitRefs[i].name);
       }
-      gpg::Logf("editor: select %s: %zu %s", SelectModeName(mode), mUnitSelection.size(), kind.c_str());
+      scfa::Logf("editor: select %s: %zu %s", SelectModeName(mode), mUnitSelection.size(), kind.c_str());
       return static_cast<int>(mUnitSelection.size());
     }
     if (kind == "decals") {
@@ -6140,7 +6140,7 @@ namespace scfa::editor
       for (const std::size_t i : SelectByMode(keys, selectable, selected, mode)) {
         mDecalSelection.push_back(indices[i]);
       }
-      gpg::Logf("editor: select %s: %zu %s", SelectModeName(mode), mDecalSelection.size(), kind.c_str());
+      scfa::Logf("editor: select %s: %zu %s", SelectModeName(mode), mDecalSelection.size(), kind.c_str());
       return static_cast<int>(mDecalSelection.size());
     }
     const auto& entries = mMap->mProps->mEntries;
@@ -6154,7 +6154,7 @@ namespace scfa::editor
     for (const std::size_t i : SelectByMode(keys, selectable, selected, mode)) {
       mSelection.push_back(static_cast<int>(i));
     }
-    gpg::Logf("editor: select %s: %zu %s", SelectModeName(mode), mSelection.size(), kind.c_str());
+    scfa::Logf("editor: select %s: %zu %s", SelectModeName(mode), mSelection.size(), kind.c_str());
     return static_cast<int>(mSelection.size());
   }
 
@@ -6218,7 +6218,7 @@ namespace scfa::editor
     }
     const float extent = std::max(x1 - x0, z1 - z0);
     FramePoint(0.5f * (x0 + x1), 0.5f * (z0 + z1), std::max(60.0f, extent * 1.4f));
-    gpg::Logf(
+    scfa::Logf(
       "editor: focus selection: %d objects around %.0f, %.0f (%.0f across)",
       count,
       static_cast<double>(0.5f * (x0 + x1)),
@@ -6307,7 +6307,7 @@ namespace scfa::editor
     mRulerTo[1] = z;
     if (mTools != nullptr) {
       mTools->SetRulerText(RulerText());
-      gpg::Logf(
+      scfa::Logf(
         "editor: ruler on to %.1f, %.1f: %s",
         static_cast<double>(x),
         static_cast<double>(z),
@@ -6332,7 +6332,7 @@ namespace scfa::editor
     mRulerTo[1] = z1;
     if (mTools != nullptr) {
       mTools->SetRulerText(RulerText());
-      gpg::Logf(
+      scfa::Logf(
         "editor: ruler from %.1f, %.1f to %.1f, %.1f: %s",
         static_cast<double>(x0),
         static_cast<double>(z0),
@@ -6380,7 +6380,7 @@ namespace scfa::editor
         changed += mTypesBefore[i] != cells[i] ? 1U : 0U;
       }
       mDocument.TerrainTypesEdited(std::move(mTypesBefore));
-      gpg::Logf(
+      scfa::Logf(
         "editor: terrain type %d painted on %zu cells",
         static_cast<int>(mTools != nullptr ? mTools->TerrainTypeCode() : 0),
         changed
@@ -6403,7 +6403,7 @@ namespace scfa::editor
     from.pop_back();
     mDocument.ApplyWaves(redo ? step.second : step.first);
     to.push_back(std::move(step));
-    gpg::Logf("editor: %s a wave edit: %d wave generators", redo ? "redid" : "undid", mDocument.WaveCount());
+    scfa::Logf("editor: %s a wave edit: %d wave generators", redo ? "redid" : "undid", mDocument.WaveCount());
     return true;
   }
 
@@ -6420,7 +6420,7 @@ namespace scfa::editor
     from.pop_back();
     mDocument.ApplySkybox(redo ? step.second : step.first);
     to.push_back(std::move(step));
-    gpg::Logf("editor: %s a sky edit: %zu planets", redo ? "redid" : "undid", mDocument.SkyboxNow().planets.size());
+    scfa::Logf("editor: %s a sky edit: %zu planets", redo ? "redid" : "undid", mDocument.SkyboxNow().planets.size());
     return true;
   }
 
@@ -6437,7 +6437,7 @@ namespace scfa::editor
     from.pop_back();
     mDocument.ApplyLighting(redo ? step.second : step.first);
     to.push_back(std::move(step));
-    gpg::Logf(
+    scfa::Logf(
       "editor: %s a lighting edit: multiplier %.2f",
       redo ? "redid" : "undid",
       static_cast<double>(mDocument.LightingNow().multiplier)
@@ -6531,7 +6531,7 @@ namespace scfa::editor
         groups,
         changed
       );
-      gpg::Logf("editor: sc tools: %s", text);
+      scfa::Logf("editor: sc tools: %s", text);
       return text;
     }
     case EdTools::ScAsk::PadsRemove: {
@@ -6543,7 +6543,7 @@ namespace scfa::editor
       });
       mPadResult = PadResult{};
       (void)std::snprintf(text, sizeof(text), "Pads removed: %d samples changed, one undo step.", changed);
-      gpg::Logf("editor: sc tools: %s", text);
+      scfa::Logf("editor: sc tools: %s", text);
       return text;
     }
     case EdTools::ScAsk::SlopeReport:
@@ -6587,7 +6587,7 @@ namespace scfa::editor
         }
       }
       mTools->SetSlopeReport(report);
-      gpg::Logf("editor: sc tools: %s", report.c_str());
+      scfa::Logf("editor: sc tools: %s", report.c_str());
       return {};
     }
     case EdTools::ScAsk::Ramp: {
@@ -6634,7 +6634,7 @@ namespace scfa::editor
         report += text;
       }
       mTools->SetRampReport(report);
-      gpg::Logf("editor: sc tools: ramp: %s", report.c_str());
+      scfa::Logf("editor: sc tools: ramp: %s", report.c_str());
       return {};
     }
     default:
@@ -7032,7 +7032,7 @@ namespace scfa::editor
       paintText += " Left out: " + note + ".";
     }
     std::string text = (message.empty() ? std::string("Built.") : message) + paintText + " One undo step.";
-    gpg::Logf("editor: generate: %s", text.c_str());
+    scfa::Logf("editor: generate: %s", text.c_str());
     return text;
   }
 
@@ -7200,7 +7200,7 @@ namespace scfa::editor
       result.w == width ? "" : " (a coarse run, upsampled)",
       how
     );
-    gpg::Logf("editor: generate: %s", text);
+    scfa::Logf("editor: generate: %s", text);
     return text;
   }
 
@@ -7212,7 +7212,7 @@ namespace scfa::editor
     }
     mGraphPreviewDepth = 0;
     const bool undone = Undo();
-    gpg::Logf("editor: generate: the preview %s", undone ? "was taken off" : "couldn't be taken off");
+    scfa::Logf("editor: generate: the preview %s", undone ? "was taken off" : "couldn't be taken off");
     return undone;
   }
 
@@ -7327,7 +7327,7 @@ namespace scfa::editor
         : replace  ? ", in place of the last link import"
                    : ", one undo step"
     );
-    gpg::Logf("editor: interop: %s", text);
+    scfa::Logf("editor: interop: %s", text);
     // How it compares with the reference maps of this size (FAF Studio's Advice): relief and mean slope.
     std::string advice;
     {
@@ -7348,7 +7348,7 @@ namespace scfa::editor
       }
       if (slopes > 0) {
         advice = ReferenceAdvice(field->width - 1, high - low, static_cast<float>(slopeSum / slopes));
-        gpg::Logf("editor: interop: %s", advice.c_str());
+        scfa::Logf("editor: interop: %s", advice.c_str());
       }
     }
     return advice.empty() ? std::string(text) : std::string(text) + " " + advice;
@@ -7402,7 +7402,7 @@ namespace scfa::editor
         static_cast<double>(mapHigh) / 128.0
       );
       mTools->SetInteropProbe(text);
-      gpg::Logf("editor: interop: probe: %s", text);
+      scfa::Logf("editor: interop: probe: %s", text);
       return {};
     }
     case EdTools::InteropAsk::Import:
@@ -7413,7 +7413,7 @@ namespace scfa::editor
       }
       const bool undone = Undo();
       mImportDepth = 0;
-      gpg::Logf("editor: interop: reverted the last import");
+      scfa::Logf("editor: interop: reverted the last import");
       return undone ? "Reverted the last import." : "Couldn't revert now (a stroke is under way).";
     }
     case EdTools::InteropAsk::Export:
@@ -7470,7 +7470,7 @@ namespace scfa::editor
           message += " and " + sheet.filename().string();
         }
       }
-      gpg::Logf("editor: interop: %s", message.c_str());
+      scfa::Logf("editor: interop: %s", message.c_str());
       if (ask == EdTools::InteropAsk::SendAndWatch) {
         // The same file back as heights, exactly: its words divided by the export's scale, nothing turned or blended.
         ImportSettings& s = mTools->InteropSettings();
@@ -7595,7 +7595,7 @@ namespace scfa::editor
     );
     mDocument.Heights().EndStroke(field->data);
     if (!made) {
-      gpg::Warnf("editor: erosion: %s", made.error().c_str());
+      scfa::Warnf("editor: erosion: %s", made.error().c_str());
       return "The solver stopped: " + made.error();
     }
     // The chosen masks into their layers, in the same undo step as the heights.
@@ -7654,7 +7654,7 @@ namespace scfa::editor
       mErosionPreviewShown = true;
       mErosionPreviewDepth = mDocument.UndoOrder().size();
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: erosion %s (%s, every %d%s sample): %zu samples changed in %.2f s, %d masks painted",
       preview ? "preview" : "applied",
       solver->label,
@@ -7690,7 +7690,7 @@ namespace scfa::editor
     from.pop_back();
     mDocument.ApplyWaterMasks(redo ? step.second : step.first);
     to.push_back(std::move(step));
-    gpg::Logf("editor: %s a water mask stroke", redo ? "redid" : "undid");
+    scfa::Logf("editor: %s a water mask stroke", redo ? "redid" : "undid");
     return true;
   }
 
@@ -7753,7 +7753,7 @@ namespace scfa::editor
       for (const std::uint8_t cell : cells) {
         changed += cell != WaterMaskDefault(mask) ? 1u : 0u;
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: water mask test %s: %s %dx%d, %zu cells off its default %d; undo: %s",
         when,
         WaterMaskName(mask),
@@ -7793,7 +7793,7 @@ namespace scfa::editor
     from.pop_back();
     mDocument.ApplyLookEnvironment(redo ? step.second : step.first);
     to.push_back(std::move(step));
-    gpg::Logf("editor: %s a look", redo ? "redid" : "undid");
+    scfa::Logf("editor: %s a look", redo ? "redid" : "undid");
     return true;
   }
 
@@ -7811,7 +7811,7 @@ namespace scfa::editor
     mDocument.ApplyWater(redo ? step.second : step.first);
     to.push_back(std::move(step));
     const WaterState now = mDocument.WaterNow();
-    gpg::Logf("editor: %s a water edit: level %.2f", redo ? "redid" : "undid", static_cast<double>(now.elevation));
+    scfa::Logf("editor: %s a water edit: level %.2f", redo ? "redid" : "undid", static_cast<double>(now.elevation));
     return true;
   }
 
@@ -7840,7 +7840,7 @@ namespace scfa::editor
         ),
         mDecalSelection.end()
       );
-      gpg::Logf("editor: %s a decal edit: %d decals", redo ? "redid" : "undid", decals->GetDecalCount());
+      scfa::Logf("editor: %s a decal edit: %d decals", redo ? "redid" : "undid", decals->GetDecalCount());
     }
     return true;
   }
@@ -7860,7 +7860,7 @@ namespace scfa::editor
     to.push_back(std::move(step));
     mOutsideStale = true;
     ReloadUnits();
-    gpg::Logf(
+    scfa::Logf(
       "editor: %s a save edit (markers, areas, armies, units): %zu markers, %zu units",
       redo ? "redid" : "undid",
       mDocument.SaveData().Markers().size(),
@@ -7881,9 +7881,9 @@ namespace scfa::editor
     mDocument.SaveDataEdited(std::move(before));
     mOutsideStale = true;
     if (area) {
-      gpg::Logf("editor: playable area %d, %d to %d, %d", area->x0, area->z0, area->x1, area->z1);
+      scfa::Logf("editor: playable area %d, %d to %d, %d", area->x0, area->z0, area->x1, area->z1);
     } else {
-      gpg::Logf("editor: no playable area");
+      scfa::Logf("editor: no playable area");
     }
   }
 
@@ -8257,7 +8257,7 @@ namespace scfa::editor
       mGizmoGroundX = mGizmoStart.x;
       mGizmoGroundZ = mGizmoStart.z;
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: move gizmo %s drag from %.2f, %.2f, %.2f",
       part == GizmoPart::X      ? "X"
         : part == GizmoPart::Y  ? "Y"
@@ -8882,7 +8882,7 @@ namespace scfa::editor
       if (changed && !(before.armies == mDocument.SaveData().Armies())) {
         mDocument.SaveDataEdited(std::move(before));
         ReloadUnits();
-        gpg::Logf(
+        scfa::Logf(
           "editor: unit %s: %s", now.name.c_str(), edit.what == PropertyEdit::What::Position ? "moved" : "turned"
         );
       }
@@ -8895,7 +8895,7 @@ namespace scfa::editor
             mDocument.SetPropScale(static_cast<std::size_t>(index), {v[0], v[1], v[2]});
           }
         }
-        gpg::Logf(
+        scfa::Logf(
           "editor: %zu props: scale in the file %.2f %.2f %.2f",
           mSelection.size(),
           static_cast<double>(v[0]),
@@ -8932,7 +8932,7 @@ namespace scfa::editor
           mDocument.SetModified(true);
         }
         EndObjectStroke();
-        gpg::Logf("editor: %d props now %s", changed, edit.value.c_str());
+        scfa::Logf("editor: %d props now %s", changed, edit.value.c_str());
         break;
       }
       if (edit.what != PropertyEdit::What::Position && edit.what != PropertyEdit::What::Heading) {
@@ -8956,7 +8956,7 @@ namespace scfa::editor
         mDocument.SetModified(true);
       }
       EndObjectStroke();
-      gpg::Logf("editor: prop %d: %s", index, edit.what == PropertyEdit::What::Position ? "moved" : "turned");
+      scfa::Logf("editor: prop %d: %s", index, edit.what == PropertyEdit::What::Position ? "moved" : "turned");
       break;
     }
     case SelectionProperties::Kind::Decal: {
@@ -9001,7 +9001,7 @@ namespace scfa::editor
       RestoreDecals(*decals, states);
       if (!(mDocument.DecalsNow() == before)) {
         mDocument.DecalsEdited(std::move(before));
-        gpg::Logf("editor: decal %d edited", mDecalSelection.front());
+        scfa::Logf("editor: decal %d edited", mDecalSelection.front());
       }
       break;
     }
@@ -9563,7 +9563,7 @@ namespace scfa::editor
     }
     if (mAreaBefore.areas != areas) {
       mDocument.SaveDataEdited(std::move(mAreaBefore));
-      gpg::Logf(
+      scfa::Logf(
         "editor: areas: %s %s",
         kind == 32     ? "drew"
           : kind == 16 ? "moved"
@@ -9688,7 +9688,7 @@ namespace scfa::editor
     picked.clear();
     if (areas.size() != was) {
       mDocument.SaveDataEdited(std::move(before));
-      gpg::Logf("editor: areas: %zu deleted", was - areas.size());
+      scfa::Logf("editor: areas: %zu deleted", was - areas.size());
     }
     return true;
   }
@@ -9809,15 +9809,15 @@ namespace scfa::editor
         // Cut: the areas go now; the markers' own cut follows when there are markers.
         const std::size_t cut = mAreaClipboard.size();
         (void)DeleteSelectedAreas();
-        gpg::Logf("editor: areas: %zu cut", cut);
+        scfa::Logf("editor: areas: %zu cut", cut);
         return !withMarkers;
       }
       if (key == 'D') {
         PasteAreas(8.0f, 8.0f); // as the markers' duplicate: 8 units down and right
-        gpg::Logf("editor: areas: %zu duplicated", picked.size());
+        scfa::Logf("editor: areas: %zu duplicated", picked.size());
         return !withMarkers;
       }
-      gpg::Logf("editor: areas: %zu copied", mAreaClipboard.size());
+      scfa::Logf("editor: areas: %zu copied", mAreaClipboard.size());
       return !withMarkers;
     }
     if (key != 'V' || mAreaClipboard.empty()) {
@@ -9846,7 +9846,7 @@ namespace scfa::editor
       cz /= static_cast<float>(mAreaClipboard.size());
     }
     PasteAreas(std::round(gx - cx), std::round(gz - cz));
-    gpg::Logf("editor: areas: %zu pasted", picked.size());
+    scfa::Logf("editor: areas: %zu pasted", picked.size());
     return !markersToo;
   }
 
@@ -9999,7 +9999,7 @@ namespace scfa::editor
         mDistance = std::min(mDistance, distance);
         ApplyCamera();
         mMarkerSelection = {name}; // and selected, so Properties shows it
-        gpg::Logf(
+        scfa::Logf(
           "editor: the view goes to %s at %.0f, %.0f", name.c_str(), static_cast<double>(x), static_cast<double>(z)
         );
         return;
@@ -10031,11 +10031,11 @@ namespace scfa::editor
         mTargetZ = unit.position.z;
         mDistance = std::min(mDistance, 80.0f);
         ApplyCamera();
-        gpg::Logf("editor: %s of %s selected", name.c_str(), army.c_str());
+        scfa::Logf("editor: %s of %s selected", name.c_str(), army.c_str());
         return;
       }
     }
-    gpg::Warnf("editor: /selectunit: no unit %s in %s", name.c_str(), army.c_str());
+    scfa::Warnf("editor: /selectunit: no unit %s in %s", name.c_str(), army.c_str());
   }
 
   std::expected<MarkerImport, std::string> EdMapScene::ImportMarkerFile(
@@ -10114,7 +10114,7 @@ namespace scfa::editor
         pose.distance = static_cast<float>(zoom[0]);
       }
       SetCameraPose(pose);
-      gpg::Logf(
+      scfa::Logf(
         "editor: view through camera %s: focus %.1f, %.1f, heading %.2f, pitch %.2f, zoom %.1f",
         name.c_str(),
         static_cast<double>(pose.targetX),
@@ -10143,7 +10143,7 @@ namespace scfa::editor
       marker.Set("orientation", Vector3Value(pose.heading, pose.pitch, 0.0));
       marker.Set("zoom", FloatValue(pose.distance));
       mDocument.SaveDataEdited(std::move(before));
-      gpg::Logf(
+      scfa::Logf(
         "editor: camera %s set from the view: focus %.1f, %.1f, heading %.2f, pitch %.2f, zoom %.1f",
         name.c_str(),
         static_cast<double>(pose.targetX),
@@ -10177,14 +10177,14 @@ namespace scfa::editor
         }
         marker = WithMarkerType(marker, *type);
         mDocument.SaveDataEdited(std::move(before));
-        gpg::Logf("editor: marker %s is a %s now", name.c_str(), value.c_str());
+        scfa::Logf("editor: marker %s is a %s now", name.c_str(), value.c_str());
         return;
       }
       if (key == "name") {
         // A free name only; links naming the marker follow it.
         for (const SaveEntry& other : markers) {
           if (other.name == value) {
-            gpg::Warnf("editor: a marker named %s already exists", value.c_str());
+            scfa::Warnf("editor: a marker named %s already exists", value.c_str());
             return;
           }
         }
@@ -10193,7 +10193,7 @@ namespace scfa::editor
           const std::vector<std::string> armies = mDocument.ArmyNamesInUse();
           MarkerTypeOf(marker) == "Blank Marker" && std::find(armies.begin(), armies.end(), value) != armies.end()
         ) {
-          gpg::Warnf("editor: an army named %s already exists", value.c_str());
+          scfa::Warnf("editor: an army named %s already exists", value.c_str());
           return;
         }
         for (SaveEntry& other : markers) {
@@ -10312,9 +10312,9 @@ namespace scfa::editor
     mMarkerSelection = {target};
     if (made + removed > 0) {
       mDocument.SaveDataEdited(std::move(before));
-      gpg::Logf("editor: path links to %s: %d made, %d removed", target.c_str(), made, removed);
+      scfa::Logf("editor: path links to %s: %d made, %d removed", target.c_str(), made, removed);
     } else {
-      gpg::Logf("editor: %s selected (no path links changed from %zu selected)", target.c_str(), sources);
+      scfa::Logf("editor: %s selected (no path links changed from %zu selected)", target.c_str(), sources);
     }
   }
 
@@ -10332,7 +10332,7 @@ namespace scfa::editor
     for (const std::string& army : mDocument.Armies()) {
       order += (order.empty() ? "" : " ") + army;
     }
-    gpg::Logf("editor: teams: %zu, slots %s", teams.size(), order.c_str());
+    scfa::Logf("editor: teams: %zu, slots %s", teams.size(), order.c_str());
   }
 
   void EdMapScene::ChangeExtraArmies(
@@ -10355,7 +10355,7 @@ namespace scfa::editor
     EdDocument::SaveSnapshot before = mDocument.SaveDataNow();
     mDocument.SetExtraArmies(names);
     mDocument.SaveDataEdited(std::move(before));
-    gpg::Logf("editor: extra armies %s", armies.c_str());
+    scfa::Logf("editor: extra armies %s", armies.c_str());
   }
 
   void EdMapScene::PlaceMarkers(
@@ -10444,7 +10444,7 @@ namespace scfa::editor
       }
     }
     if (linked > 0) {
-      gpg::Logf("editor: %d path links made", linked);
+      scfa::Logf("editor: %d path links made", linked);
     }
     // Draw chain: the new marker joins the chain's end; each symmetric copy its own chain (<name>_m<copy>).
     if (mTools->DrawingChain() && !mMarkerSelection.empty() && !mTools->ChainName().empty()) {
@@ -10460,7 +10460,7 @@ namespace scfa::editor
         }
         chain->markers.push_back(mMarkerSelection[c]);
       }
-      gpg::Logf("editor: chain %s has %zu markers", mTools->ChainName().c_str(), [&] {
+      scfa::Logf("editor: chain %s has %zu markers", mTools->ChainName().c_str(), [&] {
         for (const MarkerChain& chain : chains) {
           if (chain.name == mTools->ChainName()) {
             return chain.markers.size();
@@ -10477,7 +10477,7 @@ namespace scfa::editor
           (void)ShownMarkerPosition(marker, fx, fy, fz);
         }
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: %zu %s markers placed (the first at %.2f, %.2f), %zu markers now",
         mMarkerSelection.size(),
         type.type,
@@ -10564,7 +10564,7 @@ namespace scfa::editor
     SaveEntry marker = NewMarker(*type, NextMarkerName(markers, *type), x, y, z);
     marker.Set("effect", StringValue(effect));
     mMarkerSelection = {marker.name};
-    gpg::Logf(
+    scfa::Logf(
       "editor: effect decoration %s placed at %.1f, %.1f: %s",
       marker.name.c_str(),
       static_cast<double>(x),
@@ -10651,7 +10651,7 @@ namespace scfa::editor
       markers.push_back(std::move(node));
     }
     mDocument.SaveDataEdited(std::move(before));
-    gpg::Logf(
+    scfa::Logf(
       "editor: %s graph: %zu nodes of a %d x %d grid stand on its ground (%zu removed first), %zu markers now",
       typeName,
       mMarkerSelection.size(),
@@ -10774,7 +10774,7 @@ namespace scfa::editor
       markers.push_back(std::move(node));
     }
     mDocument.SaveDataEdited(std::move(before));
-    gpg::Logf(
+    scfa::Logf(
       "editor: air node grid %d x %d over %.0f, %.0f to %.0f, %.0f (%zu air nodes removed), %zu markers now",
       count,
       count,
@@ -10836,7 +10836,7 @@ namespace scfa::editor
     mMarkerSelection.clear();
     if (markers.size() != count) {
       mDocument.SaveDataEdited(std::move(before));
-      gpg::Logf("editor: %zu markers deleted, %zu now", count - markers.size(), markers.size());
+      scfa::Logf("editor: %zu markers deleted, %zu now", count - markers.size(), markers.size());
     }
   }
 
@@ -11056,12 +11056,12 @@ namespace scfa::editor
             std::pair<const char*, Deposit*>{"/env/common/props/hydrocarbonDeposit01_prop.bp", &hydro}}) {
         moho::RResId id{};
         const fa::string file(path);
-        gpg::STR_CopyFilename(&id.name, &file);
+        scfa::STR_CopyFilename(&id.name, &file);
         if (moho::RPropBlueprint* const blueprint = rules->GetPropBlueprint(id); blueprint != nullptr) {
           deposit->mesh = rules->GetMeshBlueprint(blueprint->Display.MeshBlueprint);
           deposit->scale = blueprint->Display.UniformScale;
         }
-        gpg::Logf("editor: deposit prop %s: %s", path, deposit->mesh != nullptr ? "found" : "missing");
+        scfa::Logf("editor: deposit prop %s: %s", path, deposit->mesh != nullptr ? "found" : "missing");
       }
     }
     // The markers that have one now: a resource marker with `resource` on, shown (the game places it on the ground).
@@ -11161,7 +11161,7 @@ namespace scfa::editor
         if (found == meshes.end()) {
           moho::RResId id{};
           const fa::string file(place.first.c_str());
-          gpg::STR_CopyFilename(&id.name, &file);
+          scfa::STR_CopyFilename(&id.name, &file);
           moho::RPropBlueprint* const blueprint = rules->GetPropBlueprint(id);
           moho::RMeshBlueprint* mesh =
             blueprint != nullptr ? rules->GetMeshBlueprint(blueprint->Display.MeshBlueprint) : nullptr;
@@ -11179,7 +11179,7 @@ namespace scfa::editor
                       }
                     )
                     .first;
-          gpg::Logf(
+          scfa::Logf(
             "editor: marker model %s: %s",
             place.first.c_str(),
             found->second.first != nullptr ? "found" : (noModel ? "no model file (drawn as its marker)" : "missing")
@@ -11231,7 +11231,7 @@ namespace scfa::editor
       mSplatsLoaded = true;
       mMassSplat = moho::CD3DBatchTexture::FromFile("/env/common/splats/mass_marker.dds", 0);
       mHydroSplat = moho::CD3DBatchTexture::FromFile("/env/common/splats/hydrocarbon_marker.dds", 0);
-      gpg::Logf(
+      scfa::Logf(
         "editor: resource splats %s, %s",
         mMassSplat ? "mass loaded" : "mass missing",
         mHydroSplat ? "hydrocarbon loaded" : "hydrocarbon missing"
@@ -11626,7 +11626,7 @@ namespace scfa::editor
       }
       made += areasMade;
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: mirror half from part %d (%s, units %s): removed %d props, %d decals, %d markers, %d units, %d areas; "
       "%d copies made (%d areas)",
       options.source,
@@ -11654,7 +11654,7 @@ namespace scfa::editor
     }
     const std::string& texture = mTools->DecalTexturePath();
     if (texture.empty()) {
-      gpg::Warnf("editor: pick a decal texture first");
+      scfa::Warnf("editor: pick a decal texture first");
       return;
     }
     float yaw = mTools->DecalTurnDegrees() * kPi / 180.0f;
@@ -11668,7 +11668,7 @@ namespace scfa::editor
     (void)PlaceDecalCopies(x, z, yaw, factor);
     if (!mDecalSelection.empty()) {
       mDocument.DecalsEdited(std::move(before));
-      gpg::Logf(
+      scfa::Logf(
         "editor: %zu decals placed (%s, %.1f x %.1f), %d decals now",
         mDecalSelection.size(),
         texture.c_str(),
@@ -11766,7 +11766,7 @@ namespace scfa::editor
     }
     const std::string& texture = mTools->DecalTexturePath();
     if (texture.empty()) {
-      gpg::Warnf("editor: pick a decal texture first");
+      scfa::Warnf("editor: pick a decal texture first");
       return;
     }
     const std::string pair = mTools->DecalPairPath();
@@ -11802,7 +11802,7 @@ namespace scfa::editor
     }
     if (!mDecalSelection.empty()) {
       mDocument.DecalsEdited(std::move(before));
-      gpg::Logf(
+      scfa::Logf(
         "editor: path of %zu points: %zu decals placed (%s, %.1f x %.1f, overlap %.2f), %d decals now",
         mDecalPath.size(),
         mDecalSelection.size(),
@@ -11845,7 +11845,7 @@ namespace scfa::editor
     mDecalSelection.clear();
     if (deleted > 0) {
       mDocument.DecalsEdited(std::move(before));
-      gpg::Logf("editor: %d decals deleted, %d now", deleted, decals->GetDecalCount());
+      scfa::Logf("editor: %d decals deleted, %d now", deleted, decals->GetDecalCount());
     }
   }
 
@@ -12012,7 +12012,7 @@ namespace scfa::editor
     if (kept) {
       const std::size_t before = mObjectBefore.entries.size();
       mDocument.PropsEdited(std::move(mObjectBefore), ownStep);
-      gpg::Logf(
+      scfa::Logf(
         "editor: prop edit: %zu props before, %zu now",
         before,
         mMap != nullptr && mMap->mProps != nullptr ? mMap->mProps->mEntries.size() : 0U
@@ -12023,7 +12023,7 @@ namespace scfa::editor
           painted +=
             (painted.empty() ? "" : ", ") + std::to_string(count) + " " + path.substr(path.find_last_of('/') + 1);
         }
-        gpg::Logf("editor: painted from the list (before symmetry copies): %s", painted.c_str());
+        scfa::Logf("editor: painted from the list (before symmetry copies): %s", painted.c_str());
       }
     }
     mPaintCounts.clear();
@@ -12672,7 +12672,7 @@ namespace scfa::editor
       from = comma + 1;
     }
     if (parts.size() < 4) {
-      gpg::Logf("editor: find test: want kind,type,scope,action");
+      scfa::Logf("editor: find test: want kind,type,scope,action");
       return;
     }
     FindKind kind = FindKind::Count;
@@ -12719,7 +12719,7 @@ namespace scfa::editor
     };
     const int before = count(type);
     const int otherBefore = replacement.empty() ? 0 : count(replacement);
-    gpg::Logf(
+    scfa::Logf(
       "editor: find test: %d %s types; %s: %d on the map, %zu in scope %s",
       total,
       FindKindName(kind),
@@ -12729,7 +12729,7 @@ namespace scfa::editor
       parts[2].c_str()
     );
     const std::string message = FindApply(kind, type, scope, action, replacement);
-    gpg::Logf(
+    scfa::Logf(
       "editor: find test: %s; %s now %d%s",
       message.c_str(),
       type.c_str(),
@@ -12740,7 +12740,7 @@ namespace scfa::editor
     );
     if (action != FindAction::Select) {
       const bool undone = Undo();
-      gpg::Logf(
+      scfa::Logf(
         "editor: find test: undo %s; %s back to %d", undone ? "took it back" : "had nothing", type.c_str(), count(type)
       );
     }
@@ -12761,7 +12761,7 @@ namespace scfa::editor
     }
     const ArrangeOp op = ArrangeFromId(rest);
     if (op == ArrangeOp::Count) {
-      gpg::Logf("editor: arrange test: no op %s", rest.c_str());
+      scfa::Logf("editor: arrange test: no op %s", rest.c_str());
       return;
     }
     ClearAllSelections();
@@ -12784,12 +12784,12 @@ namespace scfa::editor
         }
       }
     } else {
-      gpg::Logf("editor: arrange test: kind %s isn't props or markers", kind.c_str());
+      scfa::Logf("editor: arrange test: kind %s isn't props or markers", kind.c_str());
       return;
     }
     const std::string message = ArrangeSelection(op, step);
     if (!message.empty()) {
-      gpg::Logf("editor: arrange test: %s", message.c_str());
+      scfa::Logf("editor: arrange test: %s", message.c_str());
       return;
     }
     if (kind == "props") {
@@ -12807,9 +12807,9 @@ namespace scfa::editor
         }
       }
     }
-    gpg::Logf("editor: arrange test: %s %s: %s", kind.c_str(), ArrangeTitle(op), listed.c_str());
+    scfa::Logf("editor: arrange test: %s %s: %s", kind.c_str(), ArrangeTitle(op), listed.c_str());
     const bool undone = Undo();
-    gpg::Logf("editor: arrange test: undo %s", undone ? "took it back" : "had nothing");
+    scfa::Logf("editor: arrange test: undo %s", undone ? "took it back" : "had nothing");
   }
 
   bool EdMapScene::BeginModal(
@@ -12919,7 +12919,7 @@ namespace scfa::editor
     m.on = true;
     mModal = std::move(m);
     UpdateModal();
-    gpg::Logf(
+    scfa::Logf(
       "editor: %s %zu: X or Z locks an axis, a number types it, a click or Enter keeps it, Escape puts it back",
       rotate ? "turning" : "moving",
       mModal.start.x.size()
@@ -13101,7 +13101,7 @@ namespace scfa::editor
     mDecalFollow.clear();
     // Escape: the edit was kept as one step; undoing it puts back everything it touched, copies too.
     const bool undone = !keep && moved && Undo();
-    gpg::Logf(
+    scfa::Logf(
       "editor: %s %zu %s",
       mModal.input.rotate ? "turn of" : "move of",
       mModal.start.x.size(),
@@ -13125,7 +13125,7 @@ namespace scfa::editor
       from = comma + 1;
     }
     if (parts.size() < 3) {
-      gpg::Logf("editor: modal test: want kind,g|r,keys[,cancel]");
+      scfa::Logf("editor: modal test: want kind,g|r,keys[,cancel]");
       return;
     }
     ClearAllSelections();
@@ -13153,7 +13153,7 @@ namespace scfa::editor
     mCursor = POINT{400, 300};
     mCursorInView = true;
     if (!BeginModal(parts[1] == "r")) {
-      gpg::Logf("editor: modal test: G/R didn't begin (no ground under the cursor?)");
+      scfa::Logf("editor: modal test: G/R didn't begin (no ground under the cursor?)");
       return;
     }
     const auto place = [this](const std::size_t k) {
@@ -13181,7 +13181,7 @@ namespace scfa::editor
     const std::string hud = ModalHudText(mModal.input, ModalDeltaFor(mModal.input));
     if (parts.size() > 3 && parts[3] == "hold") {
       // Left running, for a picture of the ghosts, the axis and the HUD.
-      gpg::Logf(
+      scfa::Logf(
         "editor: modal test: %s held: HUD \"%s\"; first %s -> %s",
         parts[0].c_str(),
         hud.c_str(),
@@ -13216,7 +13216,7 @@ namespace scfa::editor
       z = mUnitRefs[static_cast<std::size_t>(index)].position.z;
       heading = mUnitRefs[static_cast<std::size_t>(index)].orientation[1];
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: modal test: %s %s keys \"%s\": HUD \"%s\"; first %s -> %s; after %s: (%.2f, %.2f, heading %.1f)",
       parts[0].c_str(),
       parts[1].c_str(),
@@ -13386,7 +13386,7 @@ namespace scfa::editor
   )
   {
     if (!FollowOn()) {
-      gpg::Logf("editor: follow test: no symmetry chosen (or Follow symmetry off)");
+      scfa::Logf("editor: follow test: no symmetry chosen (or Follow symmetry off)");
       return;
     }
     const moho::CHeightField* const field = mMap->mTerrainRes->GetHeightField();
@@ -13411,7 +13411,7 @@ namespace scfa::editor
         float cx[kMaxSymmetryCopies], cz[kMaxSymmetryCopies];
         (void)HeightBrushCentres(field->width, field->height, to.x, to.z, brush.symmetry, brush.turns, cx, cz);
         const moho::math::Vector3f moved = mMap->mProps->mEntries[static_cast<std::size_t>(partner)].mTransform.pos_;
-        gpg::Logf(
+        scfa::Logf(
           "editor: follow test: prop %d moved by (6, 4); its copy %d is at %.2f, %.2f (the image: %.2f, %.2f)",
           index,
           partner,
@@ -13421,12 +13421,12 @@ namespace scfa::editor
           static_cast<double>(cz[1])
         );
         DeleteSelection();
-        gpg::Logf(
+        scfa::Logf(
           "editor: follow test: deleted with its copy: %zu props -> %zu", before, mMap->mProps->mEntries.size()
         );
         return;
       }
-      gpg::Logf("editor: follow test: no prop with a mirrored copy");
+      scfa::Logf("editor: follow test: no prop with a mirrored copy");
       return;
     }
     if (kind == "markers") {
@@ -13458,7 +13458,7 @@ namespace scfa::editor
         for (const SaveEntry& m : markers) {
           if (m.name == partner) {
             const std::vector<double> p = ValueNumbers(m.Get("position"));
-            gpg::Logf(
+            scfa::Logf(
               "editor: follow test: %s moved by (6, 4); its copy %s is at %.2f, %.2f (the image: %.2f, %.2f)",
               leader.c_str(),
               partner.c_str(),
@@ -13470,14 +13470,14 @@ namespace scfa::editor
           }
         }
         DeleteSelectedMarkers();
-        gpg::Logf(
+        scfa::Logf(
           "editor: follow test: deleted with its copy: %zu markers -> %zu",
           before,
           mDocument.SaveData().Markers().size()
         );
         return;
       }
-      gpg::Logf("editor: follow test: no mass marker with a mirrored copy");
+      scfa::Logf("editor: follow test: no mass marker with a mirrored copy");
       return;
     }
     if (kind == "units") {
@@ -13507,7 +13507,7 @@ namespace scfa::editor
             }
           });
           ReloadUnits();
-          gpg::Logf(
+          scfa::Logf(
             "editor: follow test: %s/%s given a copy at its image %.2f, %.2f",
             first.army.c_str(),
             first.name.c_str(),
@@ -13534,7 +13534,7 @@ namespace scfa::editor
         (void)HeightBrushCentres(field->width, field->height, to.x, to.z, brush.symmetry, brush.turns, cx, cz);
         const moho::math::Vector3f moved =
           mUnitRefs[static_cast<std::size_t>(UnitRefIndex(partner.first, partner.second))].position;
-        gpg::Logf(
+        scfa::Logf(
           "editor: follow test: unit %s/%s moved by (6, 4); its copy %s/%s is at %.2f, %.2f (the image: %.2f, %.2f)",
           leader.first.c_str(),
           leader.second.c_str(),
@@ -13546,10 +13546,10 @@ namespace scfa::editor
           static_cast<double>(cz[1])
         );
         DeleteSelectedUnits();
-        gpg::Logf("editor: follow test: deleted with its copy: %zu units -> %zu", before, mUnitRefs.size());
+        scfa::Logf("editor: follow test: deleted with its copy: %zu units -> %zu", before, mUnitRefs.size());
         return;
       }
-      gpg::Logf("editor: follow test: no unit with a mirrored copy (%zu units)", before);
+      scfa::Logf("editor: follow test: no unit with a mirrored copy (%zu units)", before);
       return;
     }
     if (kind == "decals") {
@@ -13580,7 +13580,7 @@ namespace scfa::editor
         DecalCentre(FootprintOf(*FindDecal(*decals, partner)), px, pz);
         float cx[kMaxSymmetryCopies], cz[kMaxSymmetryCopies];
         (void)HeightBrushCentres(field->width, field->height, lx, lz, brush.symmetry, brush.turns, cx, cz);
-        gpg::Logf(
+        scfa::Logf(
           "editor: follow test: decal %d moved by (6, 4); its copy %d's middle is at %.2f, %.2f (the image: %.2f, "
           "%.2f)",
           mDecalSelection[0],
@@ -13591,10 +13591,10 @@ namespace scfa::editor
           static_cast<double>(cz[1])
         );
         DeleteSelectedDecals();
-        gpg::Logf("editor: follow test: deleted with its copy: %d decals -> %d", before, decals->GetDecalCount());
+        scfa::Logf("editor: follow test: deleted with its copy: %d decals -> %d", before, decals->GetDecalCount());
         return;
       }
-      gpg::Logf("editor: follow test: no decal with a mirrored copy (%d decals)", before);
+      scfa::Logf("editor: follow test: no decal with a mirrored copy (%d decals)", before);
     }
   }
 
@@ -13627,7 +13627,7 @@ namespace scfa::editor
     mSelection.clear();
     mObjectsChanged = true;
     mDocument.SetModified(true);
-    gpg::Logf("editor: %zu props deleted", doomed.size());
+    scfa::Logf("editor: %zu props deleted", doomed.size());
     EndObjectStroke();
   }
 
@@ -13969,7 +13969,7 @@ namespace scfa::editor
         }
       }
     }
-    gpg::Logf("editor: generate: %d decals scattered (%zu textures)", placed, list.size());
+    scfa::Logf("editor: generate: %d decals scattered (%zu textures)", placed, list.size());
     return placed;
   }
 
@@ -14134,7 +14134,7 @@ namespace scfa::editor
       nearby,
       crowded
     );
-    gpg::Logf("editor: fill the map: %s", text);
+    scfa::Logf("editor: fill the map: %s", text);
     return text;
   }
 
@@ -14157,7 +14157,7 @@ namespace scfa::editor
       }
     }
     if (blueprint.empty() || mMap == nullptr || mMap->mProps == nullptr) {
-      gpg::Logf("editor: fill test: no prop on the map");
+      scfa::Logf("editor: fill test: no prop on the map");
       return;
     }
     mTools->SetPropTool(blueprint, 1);
@@ -14185,7 +14185,7 @@ namespace scfa::editor
       }
       whole += all ? 1 : 0;
     }
-    gpg::Logf(
+    scfa::Logf(
       "editor: fill test: %s with %.0f per 100 x 100, %.1f apart: %s; %d of the %d in the first part have every copy",
       blueprint.c_str(),
       static_cast<double>(fill.density),
@@ -14196,7 +14196,7 @@ namespace scfa::editor
     );
     if (!keep) {
       const bool undone = Undo();
-      gpg::Logf(
+      scfa::Logf(
         "editor: fill test: undo %s; %zu props (%zu before)",
         undone ? "took it back" : "had nothing",
         mMap->mProps->mEntries.size(),
@@ -14344,7 +14344,7 @@ namespace scfa::editor
     }
     const fa::string file(path.c_str());
     moho::RResId id{};
-    gpg::STR_CopyFilename(&id.name, &file);
+    scfa::STR_CopyFilename(&id.name, &file);
     const moho::RPropBlueprint* const blueprint = rules->GetPropBlueprint(id);
     if (blueprint == nullptr) {
       return mDetails;
@@ -14453,14 +14453,14 @@ namespace scfa::editor
       }
       UnitGroup group;
       if (const auto read = ParseUnitGroup(entry.Get("Units"), group); !read) {
-        gpg::Warnf("editor: %s's units unreadable, not changed: %s", army.c_str(), read.error().c_str());
+        scfa::Warnf("editor: %s's units unreadable, not changed: %s", army.c_str(), read.error().c_str());
         return false;
       }
       change(group);
       entry.Set("Units", FormatUnitGroup(group, 12));
       return true;
     }
-    gpg::Warnf("editor: _save.lua has no army %s", army.c_str());
+    scfa::Warnf("editor: _save.lua has no army %s", army.c_str());
     return false;
   }
 
@@ -14493,7 +14493,7 @@ namespace scfa::editor
     const std::string type = mTools->UnitType();
     const std::string army = mTools->UnitArmy();
     if (type.empty() || army.empty()) {
-      gpg::Warnf("editor: pick a unit type and an army first");
+      scfa::Warnf("editor: pick a unit type and an army first");
       return;
     }
     // The next free UNIT_n over every army.
@@ -14578,7 +14578,7 @@ namespace scfa::editor
         unit.position[2] = SnapFootprint(centreZ[c], fitZ);
       }
       if (!fit.empty()) {
-        gpg::Warnf("editor: %s placed where it doesn't fit: %s", type.c_str(), fit.c_str());
+        scfa::Warnf("editor: %s placed where it doesn't fit: %s", type.c_str(), fit.c_str());
       }
       unit.position[1] = UnitRestHeight(unit.position[0], unit.position[2]);
       // The saves keep a unit's turn in Orientation's second value.
@@ -14602,7 +14602,7 @@ namespace scfa::editor
       for (const auto& [owner, name] : placed) {
         where += (where.empty() ? "" : ", ") + name + " in " + owner;
       }
-      gpg::Logf(
+      scfa::Logf(
         "editor: %zu %s units placed (%s), %zu units now", placed.size(), type.c_str(), where.c_str(), mUnitRefs.size()
       );
     }
@@ -14726,7 +14726,7 @@ namespace scfa::editor
     if (deleted > 0) {
       mDocument.SaveDataEdited(std::move(before));
       ReloadUnits();
-      gpg::Logf("editor: %d units deleted, %zu now", deleted, mUnitRefs.size());
+      scfa::Logf("editor: %d units deleted, %zu now", deleted, mUnitRefs.size());
     }
   }
 
@@ -14737,7 +14737,7 @@ namespace scfa::editor
         static_cast<std::size_t>(mTestHoverProp) < mMap->mProps->mEntries.size()
       ? mMap->mProps->mEntries[static_cast<std::size_t>(mTestHoverProp)].mBlueprintPath.c_str()
       : "";
-    gpg::Logf(
+    scfa::Logf(
       "editor: /propswapundo: %s; prop %d is %s", undone ? "undone" : "nothing to undo", mTestHoverProp, path.c_str()
     );
   }
@@ -14820,7 +14820,7 @@ namespace scfa::editor
       for (const bool u : used) {
         shown += u ? 1 : 0;
       }
-      gpg::Logf("editor: %zu props outlined (%zu selected, hover %d)", shown, mSelection.size(), mHoverPropWanted);
+      scfa::Logf("editor: %zu props outlined (%zu selected, hover %d)", shown, mSelection.size(), mHoverPropWanted);
     }
   }
 
@@ -14837,7 +14837,7 @@ namespace scfa::editor
         return false;
       }
       moho::RResId id{};
-      gpg::STR_CopyFilename(&id.name, &entry.mBlueprintPath);
+      scfa::STR_CopyFilename(&id.name, &entry.mBlueprintPath);
       moho::RPropBlueprint* const blueprint = rules->GetPropBlueprint(id);
       moho::RMeshBlueprint* const mesh =
         blueprint != nullptr ? rules->GetMeshBlueprint(blueprint->Display.MeshBlueprint) : nullptr;
@@ -14885,7 +14885,7 @@ namespace scfa::editor
       out.over = renderer->CreateMeshInstance(0, -1, mesh, moho::math::Vector3f{scale, scale, scale}, false, over);
       out.prop = prop;
       out.blueprint = entry.mBlueprintPath.c_str();
-      gpg::Logf(
+      scfa::Logf(
         "editor: prop %d outlined (%s, shader %s: %s)",
         prop,
         entry.mBlueprintPath.c_str(),
@@ -14946,7 +14946,7 @@ namespace scfa::editor
       // After the main view (depth 0), so it draws over its corner.
       moho::ren_Viewport->AddWorldView(mMiniView.get(), 0, 1);
       mMiniRect[2] = 0.0f;
-      gpg::Logf("editor: the minimap draws the map from above");
+      scfa::Logf("editor: the minimap draws the map from above");
     }
     // Drawn again every 20 frames, when its rectangle changes, or every frame while the panels can't keep a copy: the
     // map changes slowly, and a second world view costs as much as the first.
@@ -15242,7 +15242,7 @@ namespace scfa::editor
             mDocument.ApplyWaves(after);
             mDocument.WavesEdited(std::move(before));
             mWaveSelection.clear();
-            gpg::Logf("editor: wave generator %d removed, %zu now", hit, after.size());
+            scfa::Logf("editor: wave generator %d removed, %zu now", hit, after.size());
           }
           return true;
         }
@@ -15761,7 +15761,7 @@ namespace scfa::editor
                                      : ""
           );
           mTools->SetPaintNote(why);
-          gpg::Warnf("editor: %s", why);
+          scfa::Warnf("editor: %s", why);
           return true;
         }
         mTools->SetPaintNote({});
@@ -15836,7 +15836,7 @@ namespace scfa::editor
           }
           mDocument.ApplyWaves(after);
           mDocument.WavesEdited(std::move(before));
-          gpg::Logf("editor: %zu wave generators moved", mWaveSelection.size());
+          scfa::Logf("editor: %zu wave generators moved", mWaveSelection.size());
         }
         return true;
       }
@@ -15850,7 +15850,7 @@ namespace scfa::editor
         if (!(mDocument.DecalsNow() == mDecalBrushBefore)) {
           const std::size_t was = mDecalBrushBefore.size();
           mDocument.DecalsEdited(std::move(mDecalBrushBefore));
-          gpg::Logf(
+          scfa::Logf(
             "editor: decal %s stroke: %zu decals before, %zu now",
             mTools != nullptr && mTools->DecalScatterMode() ? "scatter" : "eraser",
             was,
@@ -15884,7 +15884,7 @@ namespace scfa::editor
         ::ReleaseCapture();
         if (!(mWaterMaskBefore == mDocument.WaterMasksNow())) {
           mDocument.WaterMasksEdited(std::move(mWaterMaskBefore));
-          gpg::Logf("editor: water mask stroke: %s", WaterMaskName(mTools->WaterMaskKind()));
+          scfa::Logf("editor: water mask stroke: %s", WaterMaskName(mTools->WaterMaskKind()));
         }
         mWaterMaskBefore = {};
         return true;
@@ -15941,7 +15941,7 @@ namespace scfa::editor
             const int index = UnitRefIndex(mUnitSelection.front().first, mUnitSelection.front().second);
             if (index >= 0) {
               const moho::math::Vector3f& p = mUnitRefs[static_cast<std::size_t>(index)].position;
-              gpg::Logf(
+              scfa::Logf(
                 "editor: %zu units moved, %s to %.2f, %.2f, %.2f",
                 mUnitSelection.size(),
                 mUnitSelection.front().second.c_str(),
@@ -15960,7 +15960,7 @@ namespace scfa::editor
         ::ReleaseCapture();
         if (mDecalsMoved) {
           mDocument.DecalsEdited(std::move(mDecalBefore));
-          gpg::Logf("editor: %zu decals moved", mDecalSelection.size());
+          scfa::Logf("editor: %zu decals moved", mDecalSelection.size());
         }
         mDecalBefore = {};
         return true;
@@ -15976,7 +15976,7 @@ namespace scfa::editor
               !mMarkerSelection.empty() && marker.name == mMarkerSelection.front() &&
               ShownMarkerPosition(marker, x, y, z)
             ) {
-              gpg::Logf(
+              scfa::Logf(
                 "editor: %zu markers moved, %s to %.2f, %.2f (height %.2f)",
                 mMarkerSelection.size(),
                 marker.name.c_str(),
@@ -15996,7 +15996,7 @@ namespace scfa::editor
         if (mBorderBefore.script != mDocument.Script() || mBorderBefore.areas != mDocument.SaveData().Areas()) {
           mDocument.SaveDataEdited(std::move(mBorderBefore));
           if (const std::optional<EdDocument::PlayableRect> area = mDocument.PlayableArea()) {
-            gpg::Logf("editor: playable area %d, %d to %d, %d", area->x0, area->z0, area->x1, area->z1);
+            scfa::Logf("editor: playable area %d, %d to %d, %d", area->x0, area->z0, area->x1, area->z1);
           }
         }
         mBorderBefore = {};
@@ -16039,7 +16039,7 @@ namespace scfa::editor
               PlaceProps(mPropLineFromX + dx * t, mPropLineFromZ + dz * t, yaw);
               RollPropYaw();
             }
-            gpg::Logf("editor: %d props along a line of %.1f", count, static_cast<double>(length));
+            scfa::Logf("editor: %d props along a line of %.1f", count, static_cast<double>(length));
           }
         }
         EndObjectStroke();

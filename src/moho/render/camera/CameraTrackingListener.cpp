@@ -5,8 +5,8 @@
 #include <exception>
 #include <string>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/render/camera/CameraImpl.h"
@@ -42,12 +42,12 @@ namespace moho
     try {
       onTrackUnitFn.Call_StringBool(cameraNameStd, transitionFlagBool);
     } catch (const std::exception& exception) {
-      gpg::Warnf(
+      scfa::Warnf(
         "Error running '/lua/ui/game/tracking.lua:OnTrackUnit': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      gpg::Warnf("Error running '/lua/ui/game/tracking.lua:OnTrackUnit': %s", "<unknown>");
+      scfa::Warnf("Error running '/lua/ui/game/tracking.lua:OnTrackUnit': %s", "<unknown>");
     }
   }
 

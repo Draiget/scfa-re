@@ -11,8 +11,8 @@
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CUnitSacrificeTask.h"
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -32,9 +32,9 @@ namespace moho
    * Preregisters `CUnitSacrificeTask` RTTI into the reflection lookup table.
    */
   CUnitSacrificeTaskTypeInfo::CUnitSacrificeTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitSacrificeTask), this);
+    scfa::PreRegisterRType(typeid(CUnitSacrificeTask), this);
   }
 
   CUnitSacrificeTaskTypeInfo::~CUnitSacrificeTaskTypeInfo() = default;
@@ -51,14 +51,14 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitSacrificeTask) == 0x4C, "moho::CUnitSacrificeTask is 0x4C bytes on x86");
     size_ = sizeof(moho::CUnitSacrificeTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitSacrificeTaskTypeInfo::NewRef,
       &CUnitSacrificeTaskTypeInfo::CtrRef,
       &CUnitSacrificeTaskTypeInfo::Delete,
       &CUnitSacrificeTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     AddBase_Listener_ECommandEvent(this);
     Finish();
@@ -69,10 +69,10 @@ namespace moho
    * `CUnitSacrificeTask`.
    */
   void __stdcall CUnitSacrificeTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
@@ -80,11 +80,11 @@ namespace moho
    * `CUnitSacrificeTask`.
    */
   void __stdcall CUnitSacrificeTaskTypeInfo::AddBase_Listener_ECommandEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitSacrificeTask, Listener<ECommandEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitSacrificeTask, Listener<ECommandEvent>>()
     );
   }
 
@@ -92,12 +92,12 @@ namespace moho
    * Allocates and initializes one `CUnitSacrificeTask` for reflection use,
    * then returns its typed reflection reference.
    */
-  gpg::RRef CUnitSacrificeTaskTypeInfo::NewRef()
+  scfa::RRef CUnitSacrificeTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitSacrificeTask(nullptr, nullptr);
 
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitSacrificeTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitSacrificeTask>(task);
     return ref;
   }
 
@@ -105,7 +105,7 @@ namespace moho
    * Constructs one `CUnitSacrificeTask` in caller-provided storage and
    * returns its typed reflection reference.
    */
-  gpg::RRef CUnitSacrificeTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitSacrificeTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -114,8 +114,8 @@ namespace moho
       new (task) CUnitSacrificeTask(nullptr, nullptr);
     }
 
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitSacrificeTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitSacrificeTask>(task);
     return ref;
   }
 
@@ -154,8 +154,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitSacrificeTaskTypeInfo_c94ae0,
   moho::register_CUnitSacrificeTaskTypeInfo
 )

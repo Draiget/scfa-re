@@ -5,21 +5,21 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+   * Default-constructs the `scfa::SerHelperBase` base and binds the load/save
    * callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
+   * `scfa::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
    * static initializer, separate from `EUnitCommandTypeTypeInfo`'s own
    * initializer above.
    *
-   * See the per-instantiation address list on `gpg::PrimitiveSerHelper` in
+   * See the per-instantiation address list on `scfa::PrimitiveSerHelper` in
    * Reflection.h.
    */
-  gpg::PrimitiveSerHelper<moho::EUnitCommandType, int> gEUnitCommandTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitCommandType, int> gEUnitCommandTypePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -28,9 +28,9 @@ namespace moho
    * Preregisters the enum type descriptor for `EUnitCommandType` with the reflection registry.
    */
   EUnitCommandTypeTypeInfo::EUnitCommandTypeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EUnitCommandType), this);
+    scfa::PreRegisterRType(typeid(EUnitCommandType), this);
   }
 
   EUnitCommandTypeTypeInfo::~EUnitCommandTypeTypeInfo() = default;
@@ -43,7 +43,7 @@ namespace moho
   void EUnitCommandTypeTypeInfo::Init()
   {
     size_ = sizeof(EUnitCommandType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -103,8 +103,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EUnitCommandTypeTypeInfo_14a04b,
   moho::register_EUnitCommandTypeTypeInfo
 )

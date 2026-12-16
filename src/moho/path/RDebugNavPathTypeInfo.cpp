@@ -10,13 +10,14 @@
 
 namespace
 {
-  [[nodiscard]] gpg::RRef MakeTypedRef(
+  [[nodiscard]] scfa::RRef MakeTypedRef(
     moho::RDebugNavPath* const object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
-    out.mType = moho::RDebugNavPath::sType ? moho::RDebugNavPath::sType : gpg::LookupRType(typeid(moho::RDebugNavPath));
+    out.mType =
+      moho::RDebugNavPath::sType ? moho::RDebugNavPath::sType : scfa::LookupRType(typeid(moho::RDebugNavPath));
     if (moho::RDebugNavPath::sType == nullptr) {
       moho::RDebugNavPath::sType = out.mType;
     }
@@ -46,7 +47,7 @@ namespace moho
   void RDebugNavPathTypeInfo::Init()
   {
     size_ = sizeof(RDebugNavPath);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &RDebugNavPathTypeInfo::NewRef,
       &RDebugNavPathTypeInfo::CtrRef,
@@ -54,22 +55,22 @@ namespace moho
       &RDebugNavPathTypeInfo::Destruct
     );
     AddBase_RDebugOverlay(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterRDebugNavPathOverlayClass(this);
     Finish();
   }
 
-  gpg::RRef RDebugNavPathTypeInfo::NewRef()
+  scfa::RRef RDebugNavPathTypeInfo::NewRef()
   {
     RDebugNavPath* const object = new (std::nothrow) RDebugNavPath();
     return MakeTypedRef(object);
   }
 
-  gpg::RRef RDebugNavPathTypeInfo::CtrRef(
+  scfa::RRef RDebugNavPathTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<RDebugNavPath>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<RDebugNavPath>(objectStorage);
     return MakeTypedRef(object);
   }
 
@@ -85,13 +86,13 @@ namespace moho
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<RDebugNavPath>(objectStorage);
+    scfa::DestructInStorage<RDebugNavPath>(objectStorage);
   }
 
   void RDebugNavPathTypeInfo::AddBase_RDebugOverlay(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::RDebugOverlay>(typeInfo);
+    scfa::AddReflectedBase<moho::RDebugOverlay>(typeInfo);
   }
 } // namespace moho

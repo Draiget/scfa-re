@@ -3,7 +3,7 @@
 #include "moho/app/AppPrivate.h"
 
 #if SCFA_PLATFORM_POSIX
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/time/Timer.h"
 #include "moho/app/WinApp.h"
 #endif
 
@@ -17,7 +17,7 @@ namespace
   constexpr int kResizeRetries = 10;
   bool sResizePending = false;
   int sResizeFailures = 0;
-  gpg::time::Timer sResizeTimer;
+  scfa::time::Timer sResizeTimer;
 #endif
 
   // The system-menu items CScApp's AppendLuaDebuggerSystemMenu adds.
@@ -63,19 +63,19 @@ namespace
       moho::ren_Viewport->SetSize(-1, -1, width, height, SHELL_SIZE_USE_EXISTING);
     }
 
-    gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
     if (galDevice == nullptr) {
       return false;
     }
 
-    gpg::gal::DeviceContext* const activeContext = galDevice->GetDeviceContext();
+    scfa::gal::DeviceContext* const activeContext = galDevice->GetDeviceContext();
     if (activeContext == nullptr) {
       return false;
     }
 
-    gpg::gal::DeviceContext context(*activeContext);
+    scfa::gal::DeviceContext context(*activeContext);
     if (context.GetHeadCount() > 0) {
-      gpg::gal::Head& head = context.GetHead(0);
+      scfa::gal::Head& head = context.GetHead(0);
       head.mWidth = width;
       head.mHeight = height;
     }
@@ -95,22 +95,22 @@ namespace
    */
   void UpdateSupComCursorClipForActivation()
   {
-    gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
     if (galDevice == nullptr) {
       return;
     }
 
-    gpg::gal::DeviceContext* const activeContext = galDevice->GetDeviceContext();
+    scfa::gal::DeviceContext* const activeContext = galDevice->GetDeviceContext();
     if (activeContext == nullptr) {
       return;
     }
 
-    gpg::gal::DeviceContext context(*activeContext);
+    scfa::gal::DeviceContext context(*activeContext);
     if (context.GetHeadCount() <= 0) {
       return;
     }
 
-    const gpg::gal::Head& head = context.GetHead(0);
+    const scfa::gal::Head& head = context.GetHead(0);
     RECT clipRect{};
     RECT* clipRectPtr = nullptr;
     if (
@@ -131,11 +131,11 @@ namespace
   // full-screen flag (CScApp::CreateAppFrame picks the full-screen frame style when it is set).
   [[nodiscard]] bool DeviceFollowsFrame()
   {
-    if (moho::sDeviceLock || moho::ren_Viewport == nullptr || !gpg::gal::Device::IsReady()) {
+    if (moho::sDeviceLock || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
       return false;
     }
-    gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
-    gpg::gal::DeviceContext* const activeContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
+    scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
+    scfa::gal::DeviceContext* const activeContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
     return activeContext != nullptr && activeContext->GetHeadCount() > 0 && !activeContext->GetHead(0).mWindowed;
   }
 
@@ -147,8 +147,8 @@ namespace
   {
     width = -1;
     height = -1;
-    gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
-    gpg::gal::DeviceContext* const activeContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
+    scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
+    scfa::gal::DeviceContext* const activeContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
     if (activeContext != nullptr && activeContext->GetHeadCount() > 0) {
       width = activeContext->GetHead(0).mWidth;
       height = activeContext->GetHead(0).mHeight;
@@ -166,7 +166,7 @@ WSupComFrame::WSupComFrame(
   const ShellSize& size,
   const long style
 )
-  : ShellFrame(nullptr, -1, gpg::STR_Utf8ToWide(title).c_str(), position, size, style)
+  : ShellFrame(nullptr, -1, scfa::STR_Utf8ToWide(title).c_str(), position, size, style)
 {
   mPendingMaximizeSync = 0;
   mPersistedMaximizeSync = 0;

@@ -18,9 +18,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/LocalCache.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/LocalCache.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaCrashDump.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaParser.h"
@@ -312,7 +312,7 @@ namespace
   private:
     [[nodiscard]] std::string Path() const
     {
-      const std::string& directory = gpg::LocalCacheDirectory();
+      const std::string& directory = scfa::LocalCacheDirectory();
       return directory.empty() ? std::string() : directory + mFileName;
     }
 
@@ -340,7 +340,7 @@ namespace
       }
       ::CloseHandle(file);
 
-      const std::uint64_t identity = gpg::ExecutableIdentity();
+      const std::uint64_t identity = scfa::ExecutableIdentity();
       if (
         !ok || std::memcmp(mFile.data(), kMagic, sizeof(kMagic)) != 0 ||
         std::memcmp(mFile.data() + sizeof(kMagic), &identity, sizeof(identity)) != 0
@@ -399,7 +399,7 @@ namespace
         return;
       }
       std::string out(kMagic, sizeof(kMagic));
-      const std::uint64_t identity = gpg::ExecutableIdentity();
+      const std::uint64_t identity = scfa::ExecutableIdentity();
       out.append(reinterpret_cast<const char*>(&identity), sizeof(identity));
       out.append(sizeof(SChunkKey), '\0');
       for (const SKeptChunk& chunk : kept) {
@@ -580,7 +580,7 @@ namespace
   private:
     void Run()
     {
-      gpg::SetThreadName(0xFFFFFFFFu, "Script precompile");
+      scfa::SetThreadName(0xFFFFFFFFu, "Script precompile");
       platform::SetX87PrecisionControl(_PC_24); // as the loader thread, so number literals read alike
       const moho::CZipFileReadScope archiveReads;
       LuaPlus::LuaState compiler(LuaPlus::LuaState::LIB_BASE);
@@ -620,7 +620,7 @@ namespace
       if (diskPath.empty()) {
         return;
       }
-      const gpg::MemBuffer<const char> file = moho::DISK_MemoryMapFile(diskPath.c_str());
+      const scfa::MemBuffer<const char> file = moho::DISK_MemoryMapFile(diskPath.c_str());
       if (file.mBegin == nullptr || file.mEnd == file.mBegin) {
         return;
       }

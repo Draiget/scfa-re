@@ -21,7 +21,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UserUnit.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/time/Timer.h"
 #include "lua/LuaObject.h"
 #include "moho/math/Quaternion.h"
 #include "moho/math/Vector3.h"
@@ -138,7 +138,7 @@ namespace moho
       return;
     }
 
-    const float currentTime = gpg::time::GetSystemTimer().ElapsedSeconds();
+    const float currentTime = scfa::time::GetSystemTimer().ElapsedSeconds();
     const float deltaSeconds = currentTime - formation->mLastUpdate;
     formation->mLastUpdate = currentTime;
 
@@ -274,7 +274,7 @@ namespace moho
 
     // Every live participant that is not dead, not being built and not
     // attached.
-    gpg::fastvector_n<WeakPtr<IUnit>, 4> collectedUnits{};
+    scfa::fastvector_n<WeakPtr<IUnit>, 4> collectedUnits{};
     for (UserUnit* const unit : mParticipants) {
       IUnit* const iunitBridge = GetIUnitBridge(unit);
       if (!iunitBridge->IsDead() && !unit->IsBeingBuilt() && unit->GetAttachmentParent() == nullptr) {
@@ -293,7 +293,7 @@ namespace moho
     mCurInstance = newInstance;
     delete staleInstance;
 
-    mLastUpdate = gpg::time::GetSystemTimer().ElapsedSeconds();
+    mLastUpdate = scfa::time::GetSystemTimer().ElapsedSeconds();
   }
 
   /**

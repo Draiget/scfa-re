@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ai/CAiSteeringImplTypeInfo.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #include <cstdlib>
 #include <cstdint>
@@ -10,7 +10,7 @@
 
 #include "moho/ai/CAiSteeringImpl.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -26,9 +26,9 @@ namespace
    * Allocates one `CAiSteeringImpl`, runs constructor initialization, and
    * returns a typed reflection reference.
    */
-  [[nodiscard]] gpg::RRef CreateAiSteeringImplRefOwned()
+  [[nodiscard]] scfa::RRef CreateAiSteeringImplRefOwned()
   {
-    return gpg::MakeTypedRef(new CAiSteeringImpl(), gpg::CachedLookup<CAiSteeringImpl>(CAiSteeringImpl::sType));
+    return scfa::MakeTypedRef(new CAiSteeringImpl(), scfa::CachedLookup<CAiSteeringImpl>(CAiSteeringImpl::sType));
   }
 
   void DeleteAiSteeringImplOwned(
@@ -80,9 +80,9 @@ CAiSteeringImplTypeInfo::~CAiSteeringImplTypeInfo() = default;
  * Preregisters `CAiSteeringImpl` RTTI so lookup resolves to this type helper.
  */
 CAiSteeringImplTypeInfo::CAiSteeringImplTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CAiSteeringImpl), this);
+  scfa::PreRegisterRType(typeid(CAiSteeringImpl), this);
 }
 
 const char* CAiSteeringImplTypeInfo::GetName() const
@@ -91,27 +91,27 @@ const char* CAiSteeringImplTypeInfo::GetName() const
 }
 
 void CAiSteeringImplTypeInfo::AddBase_IAiSteering(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddBaseIfPresent(typeInfo, gpg::RTypeOf<IAiSteering>(), 0);
+  scfa::AddBaseIfPresent(typeInfo, scfa::RTypeOf<IAiSteering>(), 0);
 }
 
 /**
  * Offset 4: CTask is the second base, after IAiSteering at 0.
  */
 void CAiSteeringImplTypeInfo::AddBase_CTask(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::AddBaseIfPresent(typeInfo, gpg::RTypeOf<CTask>(), gpg::BaseSubobjectOffset<CAiSteeringImpl, CTask>());
+  scfa::AddBaseIfPresent(typeInfo, scfa::RTypeOf<CTask>(), scfa::BaseSubobjectOffset<CAiSteeringImpl, CTask>());
 }
 
 void CAiSteeringImplTypeInfo::Init()
 {
   size_ = sizeof(CAiSteeringImpl);
   (void)AssignCAiSteeringImplLifecycleCallbacks(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_IAiSteering(this);
   AddBase_CTask(this);
   Finish();
@@ -121,12 +121,12 @@ void CAiSteeringImplTypeInfo::Init()
  * Placement-constructs one `CAiSteeringImpl` in caller storage and returns a
  * typed reflection reference.
  */
-gpg::RRef CAiSteeringImplTypeInfo::CtrRef(
+scfa::RRef CAiSteeringImplTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
-  auto* const steering = gpg::ConstructInStorage<CAiSteeringImpl>(objectStorage);
-  return gpg::MakeTypedRef(steering, gpg::CachedLookup<CAiSteeringImpl>(CAiSteeringImpl::sType));
+  auto* const steering = scfa::ConstructInStorage<CAiSteeringImpl>(objectStorage);
+  return scfa::MakeTypedRef(steering, scfa::CachedLookup<CAiSteeringImpl>(CAiSteeringImpl::sType));
 }
 
 /**
@@ -140,8 +140,8 @@ void moho::register_CAiSteeringImplTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiSteeringImplTypeInfo_8b6b3f,
   moho::register_CAiSteeringImplTypeInfo
 )

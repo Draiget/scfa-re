@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/gal/Matrix.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/gal/Matrix.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/collision/CGeomSolid3.h"
 #include "moho/math/VMatrix4.h"
 #include "VTransform.h"
@@ -20,12 +20,12 @@ namespace moho
   struct GeomCamera3
   {
     VTransform tranform;                    // +0x000
-    gpg::gal::Matrix projection;            // +0x01C
-    gpg::gal::Matrix view;                  // +0x05C
-    gpg::gal::Matrix viewProjection;        // +0x09C
-    gpg::gal::Matrix inverseProjection;     // +0x0DC
-    gpg::gal::Matrix inverseView;           // +0x11C
-    gpg::gal::Matrix inverseViewProjection; // +0x15C
+    scfa::gal::Matrix projection;           // +0x01C
+    scfa::gal::Matrix view;                 // +0x05C
+    scfa::gal::Matrix viewProjection;       // +0x09C
+    scfa::gal::Matrix inverseProjection;    // +0x0DC
+    scfa::gal::Matrix inverseView;          // +0x11C
+    scfa::gal::Matrix inverseViewProjection; // +0x15C
     CGeomSolid3 solid1;                     // +0x1A0, 8-aligned (+0x19C is padding)
     CGeomSolid3 solid2;                     // +0x210
     float lodScale;                         // +0x280
@@ -53,7 +53,7 @@ namespace moho
      * Initializes camera state and immediately derives view/projection frusta
      * from caller-provided transform and projection.
      */
-    GeomCamera3(const VTransform& viewTransform, const gpg::gal::Matrix& projectionMatrix);
+    GeomCamera3(const VTransform& viewTransform, const scfa::gal::Matrix& projectionMatrix);
 
     /**
      * The implicit assignment: every member in order, the two solids through
@@ -65,7 +65,7 @@ namespace moho
      * Recomputes all derived camera matrices, clipping solids, and viewport
      * scaling coefficients.
      */
-    void Init(const VTransform& viewTransform, const gpg::gal::Matrix& projectionMatrix);
+    void Init(const VTransform& viewTransform, const scfa::gal::Matrix& projectionMatrix);
 
     /** float Updates LOD scale and rebuilds viewport rows used for distance/LOD conversions. */
     void SetLODScale(float value);
@@ -78,7 +78,7 @@ namespace moho
     /**
      * Applies a new projection while preserving current camera transform.
      */
-    void SetProjection(const gpg::gal::Matrix& projectionMatrix);
+    void SetProjection(const scfa::gal::Matrix& projectionMatrix);
 
     /**
      * Converts one point in the caller-supplied screen rectangle into a world-space ray through the inverse
@@ -120,7 +120,7 @@ namespace moho
      * Converts one screen-space rectangle to a six-plane world-space frustum
      * solid used for culling/selection tests.
      */
-    [[nodiscard]] CGeomSolid3 Unproject(const gpg::Rect2f& screenRect) const;
+    [[nodiscard]] CGeomSolid3 Unproject(const scfa::Rect2f& screenRect) const;
 
     /**
      * Reorients camera transform to look from `eye` toward `target` using

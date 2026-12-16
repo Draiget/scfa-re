@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/task/CTaskThread.h"
 
 struct _EXCEPTION_POINTERS;
@@ -175,7 +175,7 @@ namespace moho
    * Displays a UTF-8 message box using the active engine main window as owner
    * when available.
    */
-  void WIN_OkBox(gpg::StrArg caption, gpg::StrArg text);
+  void WIN_OkBox(scfa::StrArg caption, scfa::StrArg text);
 
   /**
    * Added in our engine implementation (dedicated-server plan WPL.4, WPR.12):
@@ -183,7 +183,7 @@ namespace moho
    * client (headless, the game server) has no window to show it in: WIN_OkBox
    * then writes the text to stderr.
    */
-  using OkBoxPresenterHook = void (*)(gpg::StrArg caption, gpg::StrArg text);
+  using OkBoxPresenterHook = void (*)(scfa::StrArg caption, scfa::StrArg text);
   extern OkBoxPresenterHook sOkBoxPresenter;
 
   /**
@@ -238,7 +238,7 @@ namespace moho
   /**
    * Loads splash image content and replaces the active splash-screen runtime.
    */
-  void WINX_InitSplash(gpg::StrArg filename);
+  void WINX_InitSplash(scfa::StrArg filename);
 
   /**
    * Ensures the log dialog window object exists before first use.

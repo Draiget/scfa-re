@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CSimSoundManagerTypeInfo : public gpg::RType
+  class CSimSoundManagerTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -31,7 +31,7 @@ namespace moho
     /**
      * Registers `ISoundManager` as reflection base at subobject offset `0`.
      */
-    static void AddBase_ISoundManager(gpg::RType* typeInfo);
+    static void AddBase_ISoundManager(scfa::RType* typeInfo);
   };
 
   /**

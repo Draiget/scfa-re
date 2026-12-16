@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/effects/rendering/CEffectImpl.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -41,24 +41,24 @@ namespace moho
   {
     size_ = sizeof(CEffectImpl);
     AddBase_IEffect(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void CEffectImplTypeInfo::AddBase_IEffect(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, IEffect::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, IEffect::StaticGetClass());
   }
 
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::CEffectImpl`.
    */
-  gpg::RType* register_CEffectImplTypeInfo_00()
+  scfa::RType* register_CEffectImplTypeInfo_00()
   {
     CEffectImplTypeInfo* const typeInfo = AcquireCEffectImplTypeInfo();
-    gpg::PreRegisterRType(typeid(CEffectImpl), typeInfo);
+    scfa::PreRegisterRType(typeid(CEffectImpl), typeInfo);
     return typeInfo;
   }
 
@@ -72,8 +72,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CEffectImplTypeInfo_00_261522,
   moho::register_CEffectImplTypeInfo_00
 )

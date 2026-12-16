@@ -7,9 +7,9 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/lua/SCR_Color.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -27,10 +27,10 @@ namespace moho
     /**
      * Returns the lazily cached reflection descriptor for `CUIWorldMesh`.
      */
-    [[nodiscard]] gpg::RType* CachedCUIWorldMeshTypeBridge()
+    [[nodiscard]] scfa::RType* CachedCUIWorldMeshTypeBridge()
     {
       if (CUIWorldMesh::sType == nullptr) {
-        CUIWorldMesh::sType = gpg::LookupRType(typeid(CUIWorldMesh));
+        CUIWorldMesh::sType = scfa::LookupRType(typeid(CUIWorldMesh));
       }
       return CUIWorldMesh::sType;
     }
@@ -44,12 +44,12 @@ namespace moho
     }
   } // namespace
 
-  gpg::RType* CUIWorldMesh::sType = nullptr;
+  scfa::RType* CUIWorldMesh::sType = nullptr;
 
   /**
    * Returns cached reflection descriptor for `CUIWorldMesh`.
    */
-  gpg::RType* CUIWorldMesh::GetClass() const
+  scfa::RType* CUIWorldMesh::GetClass() const
   {
     return CachedCUIWorldMeshTypeBridge();
   }
@@ -57,9 +57,9 @@ namespace moho
   /**
    * Packs `{this, GetClass()}` as a reflection reference handle.
    */
-  gpg::RRef CUIWorldMesh::GetDerivedObjectRef()
+  scfa::RRef CUIWorldMesh::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -151,7 +151,7 @@ namespace moho
       const LuaPlus::LuaObject shaderNameObject = meshDescriptor["ShaderName"];
       const LuaPlus::LuaObject textureNameObject = meshDescriptor["TextureName"];
       if (shaderNameObject.IsNil() || textureNameObject.IsNil()) {
-        gpg::Warnf("WorldMesh:SetMesh - MeshName specified, but ShaderName or TextureName were not specified");
+        scfa::Warnf("WorldMesh:SetMesh - MeshName specified, but ShaderName or TextureName were not specified");
         return;
       }
 
@@ -173,7 +173,7 @@ namespace moho
     } else {
       const LuaPlus::LuaObject blueprintIdObject = meshDescriptor["BlueprintID"];
       if (blueprintIdObject.IsNil()) {
-        gpg::Warnf("WorldMesh:SetMesh - no mesh specified");
+        scfa::Warnf("WorldMesh:SetMesh - no mesh specified");
         return;
       }
 
@@ -184,7 +184,7 @@ namespace moho
       if (worldSession != nullptr && worldSession->mRules != nullptr) {
         fa::string blueprintId(LuaStringOrEmpty(blueprintIdObject));
         RResId normalizedBlueprintId{};
-        gpg::STR_CopyFilename(&normalizedBlueprintId.name, &blueprintId);
+        scfa::STR_CopyFilename(&normalizedBlueprintId.name, &blueprintId);
 
         if (
           RUnitBlueprint* const unitBlueprint = worldSession->mRules->GetUnitBlueprint(normalizedBlueprintId);
@@ -227,7 +227,7 @@ namespace moho
     if (mMeshInstance != nullptr) {
       mMeshInstance->isHidden = 1;
     } else {
-      gpg::Warnf("WorldMesh:SetMesh - unable to create MeshInsance");
+      scfa::Warnf("WorldMesh:SetMesh - unable to create MeshInsance");
     }
   }
 

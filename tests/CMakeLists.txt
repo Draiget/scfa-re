@@ -131,7 +131,7 @@ set_target_properties(scfa_postprocess_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME post_process_shaders COMMAND scfa_postprocess_tests)
 set_tests_properties(post_process_shaders PROPERTIES LABELS "Render")
 
-# Render scale (src/gpg/gal/backends/common/RenderScale.h): the arithmetic, and the upscale / sharpen shaders run on a software
+# Render scale (src/scfa/gal/backends/common/RenderScale.h): the arithmetic, and the upscale / sharpen shaders run on a software
 # Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_renderscale_tests
@@ -147,7 +147,7 @@ add_test(NAME render_scale COMMAND scfa_renderscale_tests)
 set_tests_properties(render_scale PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (issue #566): which graphics card a renderer draws on
-# (src/gpg/gal/backends/common/AdapterPick.h).
+# (src/scfa/gal/backends/common/AdapterPick.h).
 add_executable(scfa_adapter_pick_tests EXCLUDE_FROM_ALL gal/AdapterPickTests.cpp)
 target_include_directories(scfa_adapter_pick_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_adapter_pick_tests PRIVATE gtest_main)
@@ -684,7 +684,7 @@ target_compile_features(scfa_shadow_tests PRIVATE cxx_std_20)
 
 add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 
-# Ambient occlusion (src/gpg/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
+# Ambient occlusion (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic, and the shaders run on a software Direct3D 11 device (WARP).
 #
 #   cmake --build --preset clang-x64-release --target scfa_ao_tests
 add_executable(scfa_ao_tests EXCLUDE_FROM_ALL ao/AmbientOcclusionTests.cpp)
@@ -966,7 +966,7 @@ set_target_properties(scfa_slab_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME slab_tests COMMAND scfa_slab_tests)
 set_tests_properties(slab_tests PROPERTIES LABELS "Sim")
 
-# Swap-chain decisions (src/gpg/gal/backends/dxgi/DxgiSwapChainPolicy.h): header-only, no device.
+# Swap-chain decisions (src/scfa/gal/backends/dxgi/DxgiSwapChainPolicy.h): header-only, no device.
 # Windows only: the header uses DXGI's own headers, which the Linux builds of scfa_tests don't have.
 if(SCFA_PLATFORM_WINDOWS)
   add_executable(scfa_dxgi_tests EXCLUDE_FROM_ALL dxgi/SwapChainPolicyTests.cpp)

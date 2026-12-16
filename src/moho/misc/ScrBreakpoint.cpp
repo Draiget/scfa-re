@@ -8,7 +8,7 @@
 #include <new>
 #include <sstream>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 
 namespace
 {
@@ -88,7 +88,7 @@ void moho::ScrBreakpoint::FromString(
   fa::string token2;
   std::uint32_t tokenCount = 0;
 
-  while (gpg::STR_GetToken(cursor, ":", token)) {
+  while (scfa::STR_GetToken(cursor, ":", token)) {
     if (tokenCount == 0U) {
       token0.assign(token, 0U, fa::string::npos);
     } else if (tokenCount == 1U) {

@@ -5,9 +5,9 @@
 #include <cstddef>
 
 #include "moho/math/Vector3.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RVectorType;
@@ -15,7 +15,7 @@ namespace gpg
   class WriteArchive;
   struct SerHelperBase;
   class RRef;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -23,17 +23,17 @@ namespace moho
 
   struct SPointVector
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Reads both `Vector3<float>` lanes for `SPointVector` from the archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes both `Vector3<float>` lanes for `SPointVector` into the archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     moho::math::Vector3<float> point;  // +0x00
     moho::math::Vector3<float> vector; // +0x0C
@@ -46,7 +46,7 @@ namespace moho
   /**
    * Owns reflected metadata for `SPointVector`.
    */
-  class SPointVectorTypeInfo final : public gpg::RType
+  class SPointVectorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -81,7 +81,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `fa::vector<moho::SPointVector>`.
    */
-  [[nodiscard]] gpg::RType* register_SPointVectorVectorType();
+  [[nodiscard]] scfa::RType* register_SPointVectorVectorType();
 
   /**
    * Registers `vector<SPointVector>` reflection.
@@ -89,13 +89,13 @@ namespace moho
   void register_SPointVectorVectorTypeStartup();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Reflection/indexing adapter for `fa::vector<moho::SPointVector>`.
    */
   template <>
-  class RVectorType<moho::SPointVector> final : public gpg::RType, public gpg::RIndexed
+  class RVectorType<moho::SPointVector> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -114,12 +114,12 @@ namespace gpg
      * Returns the base lexical text plus `size=<count>` for one reflected
      * `vector<SPointVector>` payload.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
      * Exposes the `RIndexed` subobject for `vector<SPointVector>`.
      */
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Initializes `vector<SPointVector>` reflection metadata and serializer
@@ -131,17 +131,17 @@ namespace gpg
      * Loads one `vector<SPointVector>` payload from archive and replaces the
      * destination storage.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Saves one `vector<SPointVector>` payload to archive element-by-element.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Returns one reflected element reference at index `ind`.
      */
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     /**
      * Returns element count for one reflected `vector<SPointVector>` payload.
@@ -156,4 +156,4 @@ namespace gpg
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RVectorType<moho::SPointVector>) == 0x68, "RVectorType<SPointVector> size must be 0x68");
-} // namespace gpg
+} // namespace scfa

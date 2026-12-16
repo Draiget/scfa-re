@@ -3,7 +3,7 @@
 #pragma once
 
 #include <memory>
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "moho/resource/ResourceFactory.h"
 
 namespace moho
@@ -14,7 +14,7 @@ namespace moho
    * Loads textures. Its prefetch step only maps the file; `LoadFromImpl` makes
    * the texture from those bytes on the loading thread.
    */
-  class CD3DTextureResourceFactory : public ResourceFactoryPreload<RD3DTextureResource, gpg::MemBuffer<const char>>
+  class CD3DTextureResourceFactory : public ResourceFactoryPreload<RD3DTextureResource, scfa::MemBuffer<const char>>
   {
   public:
     CD3DTextureResourceFactory() = default;
@@ -25,18 +25,18 @@ namespace moho
      * Maps the file and builds an `RD3DTextureResource` from it; nothing when
      * the path is empty, the file cannot be mapped, or the texture rejects it.
      */
-    std::shared_ptr<RD3DTextureResource> LoadImpl(gpg::StrArg path) override;
+    std::shared_ptr<RD3DTextureResource> LoadImpl(scfa::StrArg path) override;
 
     /**
      * Maps the file and hands back a shared copy of the mapping.
      */
-    std::shared_ptr<gpg::MemBuffer<const char>> PreloadImpl(gpg::StrArg path) override;
+    std::shared_ptr<scfa::MemBuffer<const char>> PreloadImpl(scfa::StrArg path) override;
 
     /**
      * Builds an `RD3DTextureResource` from bytes the prefetch step mapped.
      */
     std::shared_ptr<RD3DTextureResource>
-    LoadFromImpl(gpg::StrArg path, std::shared_ptr<gpg::MemBuffer<const char>> prefetchData) override;
+    LoadFromImpl(scfa::StrArg path, std::shared_ptr<scfa::MemBuffer<const char>> prefetchData) override;
   };
 
   /**

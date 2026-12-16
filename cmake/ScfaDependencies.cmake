@@ -300,7 +300,7 @@ set(_scfa_download_googletest
     "googletest-1.15.2.tar.gz")
 
 # DirectXTex may2026 (MIT): decodes textures when d3dx11_43.dll is missing
-# (gpg/gal/backends/common/ImageCodecDirectXTex.cpp, issue #318). The tag's source archive;
+# (scfa/gal/backends/common/ImageCodecDirectXTex.cpp, issue #318). The tag's source archive;
 # cmake/deps/directxtex builds its CPU code.
 set(_scfa_download_DirectXTex
     "https://github.com/microsoft/DirectXTex/archive/refs/tags/may2026.tar.gz"
@@ -351,7 +351,7 @@ set(_scfa_download_DirectXMath
     "DirectXMath-jun2026"
     "DirectXMath-jun2026.tar.gz")
 # stb at 003501f6 (public domain or MIT): stb_image and stb_image_write read and write the PNG, BMP
-# and JPG files WIC handles on Windows, for the Linux client (gpg/gal/backends/common/
+# and JPG files WIC handles on Windows, for the Linux client (scfa/gal/backends/common/
 # ImageCodecDirectXTex.cpp). stb has no releases; a commit's archive. Linux only.
 set(_scfa_download_stb
     "https://github.com/nothings/stb/archive/003501f6d7a8668ce8b6d875e34dd97ad0d5d5b5.tar.gz"
@@ -369,7 +369,7 @@ set(_scfa_download_imgui
 
 # MoltenVK 1.4.2 (Apache-2.0): Vulkan over Metal for the macOS client (issue #263), the release's
 # prebuilt macOS dylib (MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib), copied next to
-# scfa_client and loaded directly, with no Vulkan loader (gpg/gal/backends/vulkan/VulkanLoader.cpp).
+# scfa_client and loaded directly, with no Vulkan loader (scfa/gal/backends/vulkan/VulkanLoader.cpp).
 # macOS only.
 set(_scfa_download_MoltenVK
     "https://github.com/KhronosGroup/MoltenVK/releases/download/v1.4.2/MoltenVK-macos.tar"

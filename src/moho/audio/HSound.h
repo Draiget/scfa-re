@@ -10,7 +10,7 @@
 #include "moho/containers/TDatList.h"
 #include "moho/script/CScriptEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -35,7 +35,7 @@ namespace moho
   class HSound : public CScriptEvent
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Builds one script-backed loop-handle object and binds its owner

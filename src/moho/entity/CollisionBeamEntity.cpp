@@ -7,7 +7,7 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/effects/rendering/IEffect.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
@@ -29,7 +29,7 @@
 #include "moho/unit/core/UnitWeapon.h"
 #include "moho/unit/tasks/CAcquireTargetTask.h"
 #include "moho/math/Box3.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -38,17 +38,17 @@ namespace
   constexpr std::uint32_t kEntityIdFamilySourceShift = 20u;
   constexpr std::uint32_t kCollisionBeamDebugColorDisabled = 0xFF00FF00u;
   constexpr std::uint32_t kCollisionBeamDebugColorEnabled = 0xFFFF0000u;
-  gpg::RType* gCollisionBeamEntityBaseTypeCache = nullptr;
+  scfa::RType* gCollisionBeamEntityBaseTypeCache = nullptr;
 
   template <typename T>
-  [[nodiscard]] gpg::RType* ResolveSerializerType(
-    gpg::RType*& cache
+  [[nodiscard]] scfa::RType* ResolveSerializerType(
+    scfa::RType*& cache
   )
   {
     if (cache == nullptr) {
-      cache = gpg::LookupRType(typeid(T));
+      cache = scfa::LookupRType(typeid(T));
     }
-    GPG_ASSERT(cache != nullptr);
+    SCFA_ASSERT(cache != nullptr);
     return cache;
   }
 
@@ -106,17 +106,17 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CollisionBeamEntity::sType = nullptr;
+  scfa::RType* CollisionBeamEntity::sType = nullptr;
 
   /**
    * Returns cached reflected type metadata for `CollisionBeamEntity`,
    * resolving it through RTTI lookup on first use.
    */
-  gpg::RType* CollisionBeamEntity::StaticGetClass()
+  scfa::RType* CollisionBeamEntity::StaticGetClass()
   {
-    gpg::RType* type = sType;
+    scfa::RType* type = sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(CollisionBeamEntity));
+      type = scfa::LookupRType(typeid(CollisionBeamEntity));
       sType = type;
     }
 
@@ -184,9 +184,9 @@ namespace moho
     // source.
   }
 
-  gpg::RRef CollisionBeamEntity::GetDerivedObjectRef()
+  scfa::RRef CollisionBeamEntity::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   CollisionBeamEntity* CollisionBeamEntity::IsCollisionBeam()
@@ -408,28 +408,28 @@ namespace moho
   }
 
   void CollisionBeamEntity::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new CollisionBeamEntity(sim)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CollisionBeamEntity(sim)), 0u);
   }
 
   void CollisionBeamEntity::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    gpg::RType* const entityType = ResolveSerializerType<moho::Entity>(gCollisionBeamEntityBaseTypeCache);
+    scfa::RType* const entityType = ResolveSerializerType<moho::Entity>(gCollisionBeamEntityBaseTypeCache);
     archive->Read(entityType, this, ownerRef);
 
-    gpg::RType* const listenerType =
+    scfa::RType* const listenerType =
       ResolveSerializerType<ManyToOneBroadcaster_ECollisionBeamEvent>(ManyToOneBroadcaster_ECollisionBeamEvent::sType);
     archive->Read(listenerType, &mListener, ownerRef);
 
@@ -437,10 +437,10 @@ namespace moho
     archive->ReadInt(&mCollisionCheckInterval);
     archive->ReadFloat(&mLastBeamLength);
 
-    gpg::RType* const effectWeakType = ResolveSerializerType<WeakPtr<IEffect>>(WeakPtr<IEffect>::sType);
+    scfa::RType* const effectWeakType = ResolveSerializerType<WeakPtr<IEffect>>(WeakPtr<IEffect>::sType);
     archive->Read(effectWeakType, &mEffect, ownerRef);
 
-    gpg::RType* const launcherWeakType = ResolveSerializerType<WeakPtr<UnitWeapon>>(WeakPtr<UnitWeapon>::sType);
+    scfa::RType* const launcherWeakType = ResolveSerializerType<WeakPtr<UnitWeapon>>(WeakPtr<UnitWeapon>::sType);
     archive->Read(launcherWeakType, &mLauncher, ownerRef);
 
     bool enabled = false;
@@ -455,15 +455,15 @@ namespace moho
   }
 
   void CollisionBeamEntity::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    gpg::RType* const entityType = ResolveSerializerType<moho::Entity>(gCollisionBeamEntityBaseTypeCache);
+    scfa::RType* const entityType = ResolveSerializerType<moho::Entity>(gCollisionBeamEntityBaseTypeCache);
     archive->Write(entityType, this, ownerRef);
 
-    gpg::RType* const listenerType =
+    scfa::RType* const listenerType =
       ResolveSerializerType<ManyToOneBroadcaster_ECollisionBeamEvent>(ManyToOneBroadcaster_ECollisionBeamEvent::sType);
     archive->Write(listenerType, &mListener, ownerRef);
 
@@ -471,10 +471,10 @@ namespace moho
     archive->WriteInt(mCollisionCheckInterval);
     archive->WriteFloat(mLastBeamLength);
 
-    gpg::RType* const effectWeakType = ResolveSerializerType<WeakPtr<IEffect>>(WeakPtr<IEffect>::sType);
+    scfa::RType* const effectWeakType = ResolveSerializerType<WeakPtr<IEffect>>(WeakPtr<IEffect>::sType);
     archive->Write(effectWeakType, &mEffect, ownerRef);
 
-    gpg::RType* const launcherWeakType = ResolveSerializerType<WeakPtr<UnitWeapon>>(WeakPtr<UnitWeapon>::sType);
+    scfa::RType* const launcherWeakType = ResolveSerializerType<WeakPtr<UnitWeapon>>(WeakPtr<UnitWeapon>::sType);
     archive->Write(launcherWeakType, &mLauncher, ownerRef);
 
     archive->WriteBool(mEnabled != 0u);
@@ -485,10 +485,10 @@ namespace moho
 
 namespace moho
 {
-  struct CollisionBeamEntityConstruct : gpg::SerConstructHelper<CollisionBeamEntity>
+  struct CollisionBeamEntityConstruct : scfa::SerConstructHelper<CollisionBeamEntity>
   {};
 
-  struct CollisionBeamEntitySaveConstruct : gpg::SerSaveConstructHelper<CollisionBeamEntity>
+  struct CollisionBeamEntitySaveConstruct : scfa::SerSaveConstructHelper<CollisionBeamEntity>
   {};
 } // namespace moho
 
@@ -501,7 +501,7 @@ namespace
 
 namespace moho
 {
-  struct CollisionBeamEntitySerializer : gpg::SerSaveLoadHelper<CollisionBeamEntity>
+  struct CollisionBeamEntitySerializer : scfa::SerSaveLoadHelper<CollisionBeamEntity>
   {};
 } // namespace moho
 

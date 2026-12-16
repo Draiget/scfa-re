@@ -8,7 +8,7 @@
 
 #include "moho/effects/rendering/CEfxEmitter.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -35,9 +35,9 @@ namespace moho
    * Constructs base `RType` and preregisters the `CEfxEmitter` RTTI descriptor.
    */
   CEfxEmitterTypeInfo::CEfxEmitterTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CEfxEmitter), this);
+    scfa::PreRegisterRType(typeid(CEfxEmitter), this);
   }
 
   /**
@@ -57,14 +57,14 @@ namespace moho
   void CEfxEmitterTypeInfo::Init()
   {
     size_ = sizeof(CEfxEmitter);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CEfxEmitterTypeInfo::NewRef,
       &CEfxEmitterTypeInfo::CtrRef,
       &CEfxEmitterTypeInfo::Delete,
       &CEfxEmitterTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CEffectImpl(this);
     Finish();
   }
@@ -73,11 +73,11 @@ namespace moho
    * Allocates one `CEfxEmitter` instance via the heap, default-constructs it, and returns a typed reflection reference
    * wrapping the new object.
    */
-  gpg::RRef CEfxEmitterTypeInfo::NewRef()
+  scfa::RRef CEfxEmitterTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) CEfxEmitter();
-    gpg::RRef ref{};
-    gpg::RRef_CEfxEmitter(&ref, object);
+    scfa::RRef ref{};
+    scfa::RRef_CEfxEmitter(&ref, object);
     return ref;
   }
 
@@ -85,13 +85,13 @@ namespace moho
    * Placement-constructs one `CEfxEmitter` instance in caller-provided storage and returns a typed reflection
    * reference.
    */
-  gpg::RRef CEfxEmitterTypeInfo::CtrRef(
+  scfa::RRef CEfxEmitterTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
     auto* const object = (objectStorage != nullptr) ? new (objectStorage) CEfxEmitter() : nullptr;
-    gpg::RRef ref{};
-    gpg::RRef_CEfxEmitter(&ref, object);
+    scfa::RRef ref{};
+    scfa::RRef_CEfxEmitter(&ref, object);
     return ref;
   }
 
@@ -126,19 +126,19 @@ namespace moho
    * at offset 0 for this type.
    */
   void CEfxEmitterTypeInfo::AddBase_CEffectImpl(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, CEffectImpl::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, CEffectImpl::StaticGetClass());
   }
 
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::CEfxEmitter`.
    */
-  gpg::RType* register_CEfxEmitterTypeInfo_00()
+  scfa::RType* register_CEfxEmitterTypeInfo_00()
   {
     CEfxEmitterTypeInfo* const typeInfo = AcquireCEfxEmitterTypeInfo();
-    gpg::PreRegisterRType(typeid(CEfxEmitter), typeInfo);
+    scfa::PreRegisterRType(typeid(CEfxEmitter), typeInfo);
     return typeInfo;
   }
 
@@ -152,8 +152,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CEfxEmitterTypeInfo_00_e6e4eb,
   moho::register_CEfxEmitterTypeInfo_00
 )

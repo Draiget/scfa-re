@@ -78,7 +78,7 @@ namespace moho
         helper.mConstantData.mFormationScriptIndex != -1 && ResolveCommandIssueCursorEntities(helper)->Size() > 1;
       const bool pendingEdit = HasPendingPayloadEdit(helper);
       if (!CanCopyOrderType(type) || pendingEdit || inFormation) {
-        gpg::Logf(
+        scfa::Logf(
           "[QueueReorder] cmd=0x%08x stays: type %d, formation %d, pending edit %d",
           static_cast<std::uint32_t>(helper.mConstantData.cmd),
           static_cast<int>(type),
@@ -208,7 +208,7 @@ namespace moho
           continue;
         }
 
-        gpg::fastvector<UserUnit*> units{};
+        scfa::fastvector<UserUnit*> units{};
         for (const std::int32_t unitId : step.mUnitIds) {
           if (UserUnit* const unit = FindUnit(session, unitId); unit != nullptr) {
             units.push_back(unit);
@@ -306,7 +306,7 @@ namespace moho
       return false;
     }
 
-    gpg::Logf(
+    scfa::Logf(
       "[QueueReorder] take first cmd=0x%08x (%s): %zu removal(s), %zu insert(s)",
       static_cast<std::uint32_t>(chosenId),
       earlier == queue_reorder::EEarlierOrders::Keep ? "keep rest" : "drop earlier",
@@ -343,7 +343,7 @@ namespace moho
       return false;
     }
 
-    gpg::Logf(
+    scfa::Logf(
       "[QueueReorder] move cmd=0x%08x to cmd=0x%08x: %zu removal(s), %zu insert(s)",
       static_cast<std::uint32_t>(movedId),
       static_cast<std::uint32_t>(targetId),

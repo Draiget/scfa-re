@@ -13,11 +13,11 @@
 #include <new>
 #include <type_traits>
 
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/BackgroundLogFile.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/BackgroundLogFile.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/core/Thread.h"
 #include "moho/misc/StartupHelpers.h"
@@ -40,8 +40,8 @@ namespace
  * Initializes app identity strings used by startup/logging flows.
  */
 IWinApp::IWinApp(
-  const gpg::StrArg shortNameArg,
-  const gpg::StrArg longNameArg
+  const scfa::StrArg shortNameArg,
+  const scfa::StrArg longNameArg
 )
 {
   const char* const shortNameText = shortNameArg ? shortNameArg : "";
@@ -83,20 +83,20 @@ bool IWinApp::AppGetHelpText(
  */
 namespace
 {
-  /// Added in our engine implementation: `log_Background` (gpg/core/utils/BackgroundLogFile.h). With the file
+  /// Added in our engine implementation: `log_Background` (scfa/core/utils/BackgroundLogFile.h). With the file
   /// opened by `/logsync`, the writes stay in the logging thread whatever this says.
   moho::TConVar<bool> gTConVar_log_Background(
     "log_Background",
     "The /log file is written on a thread of its own (1), or in the thread that logs at every message (0, as the "
     "original; /logsync at startup). The same file either way.",
-    &gpg::log_Background
+    &scfa::log_Background
   );
 } // namespace
 
 bool IWinApp::AppInitCommonServices()
 {
   THREAD_InitInvoke();
-  gpg::EnableLogHistory(100);
+  scfa::EnableLogHistory(100);
 
   fa::vector<fa::string> logArgs;
   if (CFG_GetArgOption("/log", 1, &logArgs) && !logArgs.empty()) {
@@ -107,11 +107,11 @@ bool IWinApp::AppInitCommonServices()
     //   locale's codecvt facet.
     //   basic_filebuf::open.
     if (CFG_GetArgOption("/logsync", 0, nullptr)) {
-      gpg::log_Background = false;
+      scfa::log_Background = false;
     }
     std::ostream* logStream = nullptr;
-    if (gpg::log_Background) {
-      logStream = gpg::OpenBackgroundLogFile(logFileName.c_str());
+    if (scfa::log_Background) {
+      logStream = scfa::OpenBackgroundLogFile(logFileName.c_str());
     } else {
       auto* const fileStream = new std::ofstream(logFileName.c_str(), std::ios::out | std::ios::trunc);
       if ((fileStream->rdstate() & (std::ios::failbit | std::ios::badbit)) != 0) {
@@ -121,30 +121,30 @@ bool IWinApp::AppInitCommonServices()
       }
     }
     if (logStream != nullptr) {
-      static gpg::StreamLogTarget sStartupLogTarget(*logStream, 3U);
+      static scfa::StreamLogTarget sStartupLogTarget(*logStream, 3U);
     }
   }
 
   // Added in our engine implementation (issue #215): the commit this exe was built
   // from, as the log's first line, after the `/log` target exists so the line
   // lands in the .sclog.
-  gpg::Logf("Engine build: %s", gpg::diag::BuildIdentity());
-  gpg::Logf("Engine replay-tested on FAF game versions: %s", gpg::diag::BuildTestedGameVersions());
+  scfa::Logf("Engine build: %s", scfa::diag::BuildIdentity());
+  scfa::Logf("Engine replay-tested on FAF game versions: %s", scfa::diag::BuildTestedGameVersions());
 
 #if SCFA_ARCH_64BIT
-  // x64 port test mode; see gpg::LogHighMemoryReservation. After the `/log`
+  // x64 port test mode; see scfa::LogHighMemoryReservation. After the `/log`
   // target exists so the line lands in the .sclog.
-  gpg::LogHighMemoryReservation();
+  scfa::LogHighMemoryReservation();
 #endif
 
-  gpg::REF_RegisterAllTypes();
+  scfa::REF_RegisterAllTypes();
   RES_EnsureResourceManager();
   RES_ActivatePendingFactories();
 
   const std::filesystem::path launchDirectory = ResolveLaunchDirectory();
   const fa::string dataPathScriptName("SupComDataPath.lua");
   if (!DISK_SetupDataAndSearchPaths(dataPathScriptName, launchDirectory)) {
-    gpg::Die("Failed to setup initial search path.");
+    scfa::Die("Failed to setup initial search path.");
   }
 
   return true;

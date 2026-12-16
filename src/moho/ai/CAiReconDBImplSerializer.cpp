@@ -7,8 +7,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/ai/CAiReconDBImplTypeInfo.h"
 #include "moho/command/SSTITarget.h"
@@ -19,8 +19,8 @@
 #include "moho/sim/CIntelGrid.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/STIMap.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -30,10 +30,10 @@ namespace
   /**
    * Constructs the startup `SReconKeyTypeInfo` object and preregisters RTTI.
    */
-  [[nodiscard]] gpg::RType* PreregisterSReconKeyTypeInfo()
+  [[nodiscard]] scfa::RType* PreregisterSReconKeyTypeInfo()
   {
     static SReconKeyTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(SReconKey), &sInstance);
+    scfa::PreRegisterRType(typeid(SReconKey), &sInstance);
     return &sInstance;
   }
 
@@ -66,26 +66,26 @@ const char* SReconKeyTypeInfo::GetName() const
 void SReconKeyTypeInfo::Init()
 {
   size_ = sizeof(SReconKey);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
 void SReconKey::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  const gpg::RRef ownerRef{};
-  archive->Read(gpg::RTypeOf<WeakPtr<Entity>>(), &sourceEntity, ownerRef);
-  archive->Read(gpg::RTypeOf<EntIdValue>(), &sourceEntityId, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Read(scfa::RTypeOf<WeakPtr<Entity>>(), &sourceEntity, ownerRef);
+  archive->Read(scfa::RTypeOf<EntIdValue>(), &sourceEntityId, ownerRef);
 }
 
 void SReconKey::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
-  const gpg::RRef ownerRef{};
-  archive->Write(gpg::RTypeOf<WeakPtr<Entity>>(), &sourceEntity, ownerRef);
-  archive->Write(gpg::RTypeOf<EntIdValue>(), &sourceEntityId, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Write(scfa::RTypeOf<WeakPtr<Entity>>(), &sourceEntity, ownerRef);
+  archive->Write(scfa::RTypeOf<EntIdValue>(), &sourceEntityId, ownerRef);
 }
 
 void moho::register_SReconKeyTypeInfo()
@@ -94,20 +94,20 @@ void moho::register_SReconKeyTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SReconKeyTypeInfo_e639f8,
   moho::register_SReconKeyTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   PreregisterSReconKeyTypeInfo_e639f8,
   PreregisterSReconKeyTypeInfo
 )
 
 namespace moho
 {
-  struct SReconKeySerializer : gpg::SerSaveLoadHelper<SReconKey>
+  struct SReconKeySerializer : scfa::SerSaveLoadHelper<SReconKey>
   {};
 } // namespace moho
 
@@ -122,14 +122,14 @@ namespace moho
    * Deserializes CAiReconDBImpl reflected member lanes in binary order.
    */
   void CAiReconDBImpl::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<ReconBlipMap>(), &mBlipMap, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<ReconBlipMap>(), &mBlipMap, ownerRef);
     RECON_DropBlipIndex(this); // Added in our engine implementation, sim_ReconBlipIndex
-    archive->Read(gpg::RTypeOf<fa::vector<ReconBlip*>>(), &mBblips, ownerRef);
-    archive->Read(gpg::RTypeOf<fa::vector<ReconBlip*>>(), &mTempBlips, ownerRef);
+    archive->Read(scfa::RTypeOf<fa::vector<ReconBlip*>>(), &mBblips, ownerRef);
+    archive->Read(scfa::RTypeOf<fa::vector<ReconBlip*>>(), &mTempBlips, ownerRef);
     archive->ReadPointer(&mArmy, &ownerRef);
     archive->ReadPointer(&mMapData, &ownerRef);
     archive->ReadPointer(&mSim, &ownerRef);
@@ -147,40 +147,40 @@ namespace moho
       archive->ReadBool(&value);
       mFogOfWar = static_cast<decltype(mFogOfWar)>(value);
     }
-    archive->Read(gpg::RTypeOf<EntityCategorySet>(), &mVisibleToReconCategory, ownerRef);
+    archive->Read(scfa::RTypeOf<EntityCategorySet>(), &mVisibleToReconCategory, ownerRef);
   }
 
   /**
    * Serializes CAiReconDBImpl reflected member lanes in binary order.
    */
   void CAiReconDBImpl::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<ReconBlipMap>(), &mBlipMap, ownerRef);
-    archive->Write(gpg::RTypeOf<fa::vector<ReconBlip*>>(), &mBblips, ownerRef);
-    archive->Write(gpg::RTypeOf<fa::vector<ReconBlip*>>(), &mTempBlips, ownerRef);
-    archive->WritePointer(mArmy, gpg::TrackedPointerState::Unowned, ownerRef);
-    archive->WritePointer(mMapData, gpg::TrackedPointerState::Unowned, ownerRef);
-    archive->WritePointer(mSim, gpg::TrackedPointerState::Unowned, ownerRef);
-    archive->WritePointer(mIMap, gpg::TrackedPointerState::Unowned, ownerRef);
-    archive->WritePointer(mVisionGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mWaterGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mRadarGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mSonarGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mOmniGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mRCIGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mSCIGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
-    archive->WritePointer(mVCIGrid.get(), gpg::TrackedPointerState::Shared, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<ReconBlipMap>(), &mBlipMap, ownerRef);
+    archive->Write(scfa::RTypeOf<fa::vector<ReconBlip*>>(), &mBblips, ownerRef);
+    archive->Write(scfa::RTypeOf<fa::vector<ReconBlip*>>(), &mTempBlips, ownerRef);
+    archive->WritePointer(mArmy, scfa::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer(mMapData, scfa::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer(mSim, scfa::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer(mIMap, scfa::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer(mVisionGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mWaterGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mRadarGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mSonarGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mOmniGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mRCIGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mSCIGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
+    archive->WritePointer(mVCIGrid.get(), scfa::TrackedPointerState::Shared, ownerRef);
     archive->WriteBool(mFogOfWar != 0u);
-    archive->Write(gpg::RTypeOf<EntityCategorySet>(), &mVisibleToReconCategory, ownerRef);
+    archive->Write(scfa::RTypeOf<EntityCategorySet>(), &mVisibleToReconCategory, ownerRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CAiReconDBImplSerializer : gpg::SerSaveLoadHelper<CAiReconDBImpl>
+  struct CAiReconDBImplSerializer : scfa::SerSaveLoadHelper<CAiReconDBImpl>
   {};
 } // namespace moho
 

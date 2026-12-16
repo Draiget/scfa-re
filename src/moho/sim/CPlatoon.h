@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
@@ -21,14 +21,14 @@ namespace LuaPlus
 } // namespace LuaPlus
 struct lua_State;
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -57,7 +57,7 @@ namespace moho
   class CPlatoon : public CScriptObject, public InstanceCounter<CPlatoon>
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Allocates one 0x110-byte platoon and runs the scripted constructor with
@@ -81,8 +81,12 @@ namespace moho
      * Allocates one default platoon and hands it to the serializer as an
      * unowned reference.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Deletes every squad and returns the squad list to its inline storage;
@@ -90,9 +94,9 @@ namespace moho
      */
     ~CPlatoon() override;
 
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Returns whether the selected squad class (or, for the all-classes
@@ -357,16 +361,16 @@ namespace moho
      * Loads the `CScriptObject` base, sim and army pointers, owned squads, the four names, the disband flag and the
      * lifetime stats, in archive order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the fields `MemberDeserialize` loads, in the same order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(SimArmy* mArmy);                           // +0x38
-    SCFA_PACKED_PLACE(gpg::fastvector_n<CSquad*, 8> mSquadList); // +0x40
+    SCFA_PACKED_PLACE(scfa::fastvector_n<CSquad*, 8> mSquadList); // +0x40
     SCFA_PACKED_PLACE(fa::string mUniqueName);                   // +0xA8
     SCFA_PACKED_PLACE(bool mDisbandOnIdle);                      // +0xE0
     SCFA_PACKED_PLACE(std::uint8_t mPad_0x0E1[3]);               // +0xE1
@@ -374,7 +378,7 @@ namespace moho
     Sim* mSim;                                // +0x34
     SCFA_RETAIL_PLACE(SimArmy* mArmy);        // +0x38
     std::uint32_t mUnknown_0x03C;             // +0x3C
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<CSquad*, 8> mSquadList); // +0x40
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<CSquad*, 8> mSquadList); // +0x40
     fa::string mName;                         // +0x70
     fa::string mPlan;                         // +0x8C
     SCFA_RETAIL_PLACE(fa::string mUniqueName); // +0xA8

@@ -7,11 +7,11 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiPathFinder.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -21,10 +21,10 @@ namespace moho
 {
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<HPathCell>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<HPathCell>::Deserialize`.
    */
   void HPathCell::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     static_assert(
@@ -37,10 +37,10 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<HPathCell>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<HPathCell>::Serialize`.
    */
   void HPathCell::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteUInt(std::bit_cast<unsigned int>(*this));
@@ -49,7 +49,7 @@ namespace moho
 
 namespace moho
 {
-  struct HPathCellSerializer : gpg::SerSaveLoadHelper<HPathCell>
+  struct HPathCellSerializer : scfa::SerSaveLoadHelper<HPathCell>
   {};
 } // namespace moho
 

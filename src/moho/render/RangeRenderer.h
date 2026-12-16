@@ -8,8 +8,8 @@
 #include <vector>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/gal/VertexBuffer.hpp"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/gal/VertexBuffer.hpp"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -143,7 +143,7 @@ namespace moho
     std::uint32_t mVertexCount;                                     // +0x24
     RenderGeometryBuffers mGeometry;                                // +0x28
     std::uint32_t mDynamicRingVertexCount;                          // +0x40
-    std::shared_ptr<gpg::gal::VertexBuffer> mDynamicVertexBuffer;   // +0x44
+    std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;  // +0x44
     CRenFrame mFrame;                                               // +0x4C
   };
 
@@ -185,7 +185,7 @@ namespace moho
    * iterates over a pre-collected pool of candidate selection weak-refs to user entities.
    */
   void func_ExtractRanges(
-    const gpg::fastvector<WeakPtr<UserEntity>>& candidatePool,
+    const scfa::fastvector<WeakPtr<UserEntity>>& candidatePool,
     float interpolationAlpha,
     const SRangeRenderProfile& profile,
     SRangeExtractionPayloadVector& outRingPayloadVector,

@@ -3,12 +3,12 @@
 #pragma once
 
 #include <cstddef>
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include <cstdint>
 #include <memory>
 
 #include <memory>
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/Vector.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "lua/LuaObject.h"
@@ -176,13 +176,13 @@ namespace moho
      * Rebuilds terrain error tiers for a changed rectangle with no progress
      * callback handle.
      */
-    void UpdateError(gpg::Rect2i rect);
+    void UpdateError(scfa::Rect2i rect);
 
     /**
      * Rebuilds terrain error tiers for a changed rectangle while pumping the
      * background-load progress control path.
      */
-    void UpdateError(CBackgroundTaskControl& loadControl, gpg::Rect2i rect);
+    void UpdateError(CBackgroundTaskControl& loadControl, scfa::Rect2i rect);
 
     /** float scale Scales all 16-bit terrain height samples by `scale` and clamps each result to `[0, 65535]`. */
     void Rescale(float scale);
@@ -191,19 +191,19 @@ namespace moho
      * Recomputes tiered min/max bounds for all hierarchy levels touched by the
      * changed base-height rectangle.
      */
-    void UpdateBounds(gpg::Rect2i rect);
+    void UpdateBounds(scfa::Rect2i rect);
 
     /**
      * Writes clamped 16-bit heights into the requested rectangle and refreshes
      * impacted tier bounds.
      */
-    void SetElevationRect(const gpg::Rect2i& rect, const float* source);
+    void SetElevationRect(const scfa::Rect2i& rect, const float* source);
 
     /**
      * Copies raw 16-bit source heights into the requested rectangle and refreshes
      * impacted tier bounds.
      */
-    void SetElevationRectRaw(const gpg::Rect2i& rect, const std::uint16_t* source, std::int32_t sourceRowStride);
+    void SetElevationRectRaw(const scfa::Rect2i& rect, const std::uint16_t* source, std::int32_t sourceRowStride);
 
     /**
      * int x, int z, int tier
@@ -341,7 +341,7 @@ namespace moho
    */
   struct TerrainTypes
   {
-    gpg::fastvector_n<LuaPlus::LuaObject, 0x100> ttvec; // +0x0000
+    scfa::fastvector_n<LuaPlus::LuaObject, 0x100> ttvec; // +0x0000
   };
 
   struct TerrainTypeGrid
@@ -376,7 +376,7 @@ namespace moho
     /**
      * Clamps the input playable rect to height-field bounds and stores it if non-empty.
      */
-    bool SetPlayableMapRect(const gpg::Rect2i& rect);
+    bool SetPlayableMapRect(const scfa::Rect2i& rect);
 
     /**
      * unsigned int x, unsigned int z, unsigned char type
@@ -565,7 +565,7 @@ namespace moho
 
   public:
     std::shared_ptr<CHeightField> mHeightField;   // +0x0000
-    gpg::Rect2i mPlayableRect;                    // +0x0008
+    scfa::Rect2i mPlayableRect;                   // +0x0008
     TerrainTypes mTerrainTypes;                   // +0x0018
     TerrainTypeGrid mTerrainType;                 // +0x1428
     std::uint8_t mBlocking[0x100];                // +0x1434
@@ -583,7 +583,7 @@ namespace moho
      *   the allocation is of this exact type, not a derived one
      * - the highest offset either constructor or the destructor touches is
      *   +0x1540, so the members account for everything up to 0x1544;
-     *  - a corpus-wide scan for `+1544h]` finds only `gpg::RRef_SPickUpInfo`'s
+     *  - a corpus-wide scan for `+1544h]` finds only `scfa::RRef_SPickUpInfo`'s
      *    magic-static guard, at an unrelated base -- nothing reads this field.
      *
      * Trailing padding cannot explain it: the class's widest alignment is 4
@@ -657,7 +657,7 @@ namespace moho
    */
   [[nodiscard]]
   bool OCCUPY_CheckAreaFlatness(
-    const gpg::Rect2f& rect,
+    const scfa::Rect2f& rect,
     const RUnitBlueprint& blueprint,
     const STIMap& map,
     float* outMinHeight,
@@ -670,7 +670,7 @@ namespace moho
    */
   [[nodiscard]]
   bool OCCUPY_CheckEdgeFlatness(
-    const gpg::Rect2f& rect,
+    const scfa::Rect2f& rect,
     const RUnitBlueprint& blueprint,
     const STIMap& map,
     float* outMinHeight,

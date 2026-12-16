@@ -12,7 +12,7 @@
 #include <map>
 #include <mutex>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -238,7 +238,7 @@ namespace moho
         grownBody.data(),
         grownLevel.data()
       );
-      gpg::Logf("Water banks: %zu vertices beside the bodies join their water (reach %d)", grown, water::BankReach());
+      scfa::Logf("Water banks: %zu vertices beside the bodies join their water (reach %d)", grown, water::BankReach());
       if (grown == 0u) {
         return banks;
       }
@@ -470,7 +470,7 @@ namespace moho
         }
         levels.push_back(std::move(level));
       }
-      gpg::Logf("Water bodies: drawing %zu waters in %zu quads", levels.size(), quads);
+      scfa::Logf("Water bodies: drawing %zu waters in %zu quads", levels.size(), quads);
     }
   } // namespace
 
@@ -626,7 +626,7 @@ namespace moho
     std::uint32_t pitch = 0U;
     void* bits = nullptr;
     if (!sheet || !sheet->Lock(&pitch, &bits) || bits == nullptr) {
-      gpg::Warnf("Water bodies: the owner texture could not be made; the projected grid draws no lakes");
+      scfa::Warnf("Water bodies: the owner texture could not be made; the projected grid draws no lakes");
       return {};
     }
     auto* const row0 = static_cast<std::uint8_t*>(bits);
@@ -669,7 +669,7 @@ namespace moho
     std::uint32_t pitch = 0U;
     void* bits = nullptr;
     if (!sheet || !sheet->Lock(&pitch, &bits) || bits == nullptr) {
-      gpg::Warnf("Water bodies: the level map of the terrain could not be made; the terrain keeps the baked depth");
+      scfa::Warnf("Water bodies: the level map of the terrain could not be made; the terrain keeps the baked depth");
       return {};
     }
     auto* const row0 = static_cast<std::uint8_t*>(bits);

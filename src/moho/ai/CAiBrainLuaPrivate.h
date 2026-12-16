@@ -21,11 +21,11 @@ namespace
   // has:
   //
   //   +0x10/+0x14  `CSquad::mUnits.mVec`'s `start_`/`end_` -- `mUnits` is a
-  //                `EntitySetTemplate<Unit>` at +0x08 whose `gpg::fastvector_n<
+  //                `EntitySetTemplate<Unit>` at +0x08 whose `scfa::fastvector_n<
   //                Entity*, 4> mVec` sits at +0x08 inside it.
   //   +0x20        `CScriptObject::mLuaObj`, inherited.
   //   +0x40/+0x44  `CPlatoon::mSquadList`'s `start_`/`end_`
-  //                (`gpg::fastvector_n<CSquad*, 8>`).
+  //                (`scfa::fastvector_n<CSquad*, 8>`).
   //   +0xA8        `CPlatoon::mUniqueName` -- and the view said 0xAC, which was
   //                wrong and is the reason it is gone. See
   //                `cfunc_CAiBrainGetPlatoonsListL` below for the asm.
@@ -33,18 +33,18 @@ namespace
   // The two counting helpers are `CPlatoon::CountUnits()`, the same loop with
   // the same per-squad `end_ - start_`.
 
-  [[nodiscard]] gpg::RRef MakeEconResourceRef(
+  [[nodiscard]] scfa::RRef MakeEconResourceRef(
     moho::EEconResource* const resource
   )
   {
-    gpg::RRef enumRef{};
+    scfa::RRef enumRef{};
     if (resource == nullptr) {
       return enumRef;
     }
 
-    static gpg::RType* sEconResourceType = nullptr;
+    static scfa::RType* sEconResourceType = nullptr;
     if (sEconResourceType == nullptr) {
-      sEconResourceType = gpg::LookupRType(typeid(moho::EEconResource));
+      sEconResourceType = scfa::LookupRType(typeid(moho::EEconResource));
     }
 
     enumRef.mObj = resource;

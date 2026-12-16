@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "platform/FieldOrder.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/Entity.h"
@@ -17,14 +17,14 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class WriteArchive;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -87,14 +87,14 @@ namespace moho
     /**
      * Deserializes one per-army recon snapshot lane.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Serializes one per-army recon snapshot lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SPerArmyReconInfo) == 0x34, "SPerArmyReconInfo size must be 0x34");
@@ -309,22 +309,22 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Lazily resolves and caches the reflection descriptor for `ReconBlip*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Constructs serializer-load baseline state for `ReconBlip`.
@@ -347,8 +347,12 @@ namespace moho
      * Reads serializer construct args (`Sim*`), allocates one `ReconBlip`, and
      * returns it as an unowned construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Copies constant-data from this blip (mUnitConstDat) into a `SCreateUnitParams` packet and appends it to
@@ -383,7 +387,7 @@ namespace moho
     /**
      * Returns one typed reflection reference for this recon blip instance.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Runtime identity virtual for entity recon blips.

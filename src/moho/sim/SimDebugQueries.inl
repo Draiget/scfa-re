@@ -358,7 +358,7 @@ int Sim::efx_AttachEmitter(
   const std::string& primaryEmitterBlueprint = commandArgs->at(2);
 
   RResId emitterId{};
-  gpg::STR_InitFilename(&emitterId.name, primaryEmitterBlueprint.c_str());
+  scfa::STR_InitFilename(&emitterId.name, primaryEmitterBlueprint.c_str());
   if (sim->mRules->GetEmitterBlueprint(emitterId) == nullptr) {
     return 0;
   }
@@ -428,7 +428,7 @@ int Sim::AddLightParticle(
 
 /**
  * Joins command args #1..N with spaces and logs the resulting text via
- * `gpg::Logf("%s", ...)`.
+ * `scfa::Logf("%s", ...)`.
  */
 int Sim::Log(
   Sim* const sim,
@@ -452,12 +452,12 @@ int Sim::Log(
     }
   }
 
-  gpg::Logf("%s", joined.c_str());
+  scfa::Logf("%s", joined.c_str());
   return 0;
 }
 
 /**
- * Joins command args #1..N with spaces and warns using `gpg::Warnf("%s", ...)`.
+ * Joins command args #1..N with spaces and warns using `scfa::Warnf("%s", ...)`.
  */
 int Sim::SimWarn(
   Sim* const sim,
@@ -481,13 +481,13 @@ int Sim::SimWarn(
     }
   }
 
-  gpg::Warnf("%s", joined.c_str());
+  scfa::Warnf("%s", joined.c_str());
   return 0;
 }
 
 /**
- * Joins command args #1..N with spaces and terminates with `gpg::Die("%s", ...)`. Returns `int` because it's invoked as
- * a Lua C function (which require an `int` return slot for the result count).
+ * Joins command args #1..N with spaces and terminates with `scfa::Die("%s", ...)`. Returns `int` because it's invoked
+ * as a Lua C function (which require an `int` return slot for the result count).
  */
 int Sim::SimError(
   Sim* const sim,
@@ -511,7 +511,7 @@ int Sim::SimError(
     }
   }
 
-  gpg::Die("%s", joined.c_str());
+  scfa::Die("%s", joined.c_str());
   std::abort();
 }
 
@@ -683,7 +683,7 @@ int Sim::ScenarioMethod(
     LuaPlus::LuaFunction scenarioMethodFunction(scenarioMethodObject);
     scenarioMethodFunction.Call();
   } else {
-    gpg::Warnf("ScenarioMethod '%s' not defined", methodName.c_str());
+    scfa::Warnf("ScenarioMethod '%s' not defined", methodName.c_str());
   }
 
   return 0;
@@ -744,7 +744,7 @@ int Sim::SimLua(
 }
 
 /**
- * `DebugSetPlayableRect x0 y0 x1 y1`. Parses the four bounds with `atoi` into a `gpg::Rect2i` laid out
+ * `DebugSetPlayableRect x0 y0 x1 y1`. Parses the four bounds with `atoi` into a `scfa::Rect2i` laid out
  * `{x0, z0, x1, z1}` (arg2 -> z0, arg3 -> x1, arg4 -> z1), asks the sim's `STIMap` to clamp and adopt it.
  */
 int Sim::DebugSetPlayableRect(
@@ -764,7 +764,7 @@ int Sim::DebugSetPlayableRect(
     return 0;
   }
 
-  const gpg::Rect2i playableRect{
+  const scfa::Rect2i playableRect{
     std::atoi(commandArgs->at(1u).c_str()),
     std::atoi(commandArgs->at(2u).c_str()),
     std::atoi(commandArgs->at(3u).c_str()),
@@ -776,7 +776,7 @@ int Sim::DebugSetPlayableRect(
     return 0;
   }
 
-  const fa::string syncCommand = gpg::STR_Printf(
+  const fa::string syncCommand = scfa::STR_Printf(
     kDebugSetPlayableRectSyncFormat,
     commandArgs->at(1u).c_str(),
     commandArgs->at(3u).c_str(),
@@ -812,7 +812,7 @@ int Sim::DebugMoveCamera(
     return 0;
   }
 
-  const fa::string commandText = gpg::STR_Printf(
+  const fa::string commandText = scfa::STR_Printf(
     "DebugMoveCamera(%s,%s,%s,%s)",
     commandArgs->at(1).c_str(),
     commandArgs->at(2).c_str(),

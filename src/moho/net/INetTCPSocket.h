@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 #include "platform/Net.h"
 #include "platform/Platform.h"
 
 namespace moho
 {
-  class INetTCPSocket : public gpg::Stream
+  class INetTCPSocket : public scfa::Stream
   {
   public:
     /**

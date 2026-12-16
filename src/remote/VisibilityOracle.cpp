@@ -400,7 +400,7 @@ namespace scfa::remote
       if (clientUnit) {
         return true;
       }
-      const gpg::Rect2i& rect = sim.mMapData->mPlayableRect;
+      const scfa::Rect2i& rect = sim.mMapData->mPlayableRect;
       const auto cellX = static_cast<std::int32_t>(entity.mVarDat.mCurTransform.pos_.x);
       const auto cellZ = static_cast<std::int32_t>(entity.mVarDat.mCurTransform.pos_.z);
       return cellX >= rect.x0 && cellX < rect.x1 && cellZ >= rect.z0 && cellZ < rect.z1;

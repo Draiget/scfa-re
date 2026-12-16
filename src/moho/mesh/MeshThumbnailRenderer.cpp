@@ -9,13 +9,13 @@
 #include <stdexcept>
 
 #include "moho/mesh/Mesh.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/misc/ID3DDeviceResources.h"
-#include "gpg/gal/TextureContext.h"
-#include "gpg/gal/Device.hpp"
+#include "scfa/gal/TextureContext.h"
+#include "scfa/gal/Device.hpp"
 #include "moho/render/WRenViewport.h"
 
 namespace
@@ -200,7 +200,7 @@ namespace moho
     const std::uint32_t color,
     const moho::math::Vector3f& viewOffsetHint,
     std::shared_ptr<ID3DTextureSheet> outputSheet,
-    const gpg::Rect2f& outputRect
+    const scfa::Rect2f& outputRect
   )
   {
     std::shared_ptr<ID3DTextureSheet> retainedOutputSheet(outputSheet);
@@ -272,7 +272,7 @@ namespace moho
       return;
     }
     ID3DDeviceResources* const resources = device->GetResources();
-    gpg::gal::TextureContext context;
+    scfa::gal::TextureContext context;
     context.source_ = 2;
     context.usage_ = 3;
     context.format_ = 2;
@@ -309,7 +309,7 @@ namespace moho
     const GeomCamera3& camera,
     const moho::math::Quaternionf& orientation,
     const std::uint32_t color,
-    const gpg::Rect2f& outputRect,
+    const scfa::Rect2f& outputRect,
     const std::shared_ptr<ID3DTextureSheet>& outputSheet
   )
   {
@@ -329,7 +329,7 @@ namespace moho
     const std::uint32_t color,
     const moho::math::Vector3f& viewOffsetHint,
     const std::shared_ptr<ID3DTextureSheet>& outputSheet,
-    const gpg::Rect2f& outputRect
+    const scfa::Rect2f& outputRect
   )
   {
     MeshInstance* meshInstance = nullptr;
@@ -405,7 +405,7 @@ namespace moho
     // copied into the output sheet's rectangle (+0x4C, UpdateSurface, no source rect): the rectangle is the
     // request's 0..1 rect times the sheet's dimensions (sheet vtable +0x04).
     const std::shared_ptr<ID3DTextureSheet> sheet = request.outputSheet;
-    gpg::gal::Device* const gal = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const gal = scfa::gal::Device::GetInstance();
     if (sheet && mColorTarget && mThumbnailTexture && gal != nullptr) {
       moho::math::Vector3f dimensions{};
       (void)sheet->GetDimensions(&dimensions);

@@ -179,7 +179,7 @@ void Unit::InitializeArmor()
   for (const fa::string& armorDefinition : armorDefinitions) {
     const char* definitionCursor = armorDefinition.c_str();
     fa::string damageTypeName{};
-    if (!gpg::STR_GetToken(definitionCursor, " ", damageTypeName)) {
+    if (!scfa::STR_GetToken(definitionCursor, " ", damageTypeName)) {
       continue;
     }
 

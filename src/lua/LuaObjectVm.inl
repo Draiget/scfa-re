@@ -544,7 +544,7 @@ void luaD_callhook(
       char text[128] = {};
       const std::size_t bytes = (request->len < sizeof(text) - 1) ? request->len : sizeof(text) - 1;
       std::memcpy(text, request->str, bytes);
-      (void)gpg::diag::ParseFadepProbeRequest(text);
+      (void)scfa::diag::ParseFadepProbeRequest(text);
     }
   }
 
@@ -2252,7 +2252,7 @@ StkId luaD_precall(
 
 #if defined(TRACY_ENABLE)
   // Profile builds: one zone per engine function Lua calls, named by its binder.
-  SCFA_PROFILE_ZONE_TRANSIENT(gpg::profiling::LuaCFunctionName(reinterpret_cast<const void*>(closure->c.f)));
+  SCFA_PROFILE_ZONE_TRANSIENT(scfa::profiling::LuaCFunctionName(reinterpret_cast<const void*>(closure->c.f)));
 #endif
   RunLuaCallGate(closure->c.f); // Added in our engine implementation, LuaCallGate.h
   if (const LuaCFunctionCallHook hook = gLuaCFunctionCallHook; hook != nullptr) {
@@ -2323,7 +2323,7 @@ int luaD_call(
     throw;
   } catch (const std::exception& error) {
     // Still needed while the rest of the tree sits on the modern
-    // hierarchy - CRT bad_alloc, gpg's own exception types.
+    // hierarchy - CRT bad_alloc, scfa's own exception types.
     unwindFrameForError(error.what());
     throw;
   }
@@ -2576,7 +2576,7 @@ static size_t mark(
   if (verify) {
     gc_verify::CompareReference(weakSets.tables, noWeakBefore);
     if (gc_verify::sCollection.load() % 100 == 1) {
-      gpg::Logf(
+      scfa::Logf(
         "[GCVERIFY-OK] collection %ld verified, %zu objects",
         gc_verify::sCollection.load(),
         gc_verify::sReference.objects.size()

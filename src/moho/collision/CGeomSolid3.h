@@ -3,7 +3,7 @@
 #pragma once
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/math/AxisAlignedBox3.h"
 #include "moho/math/Box3.h"
 #include "moho/math/Plane3.h"
@@ -42,7 +42,7 @@ namespace moho
      */
     void ResizePlanes(std::uint32_t planeCount, const moho::math::Plane3f& fillPlane);
 
-    gpg::core::FastVectorN<moho::math::Plane3f, 6> planes_;
+    scfa::core::FastVectorN<moho::math::Plane3f, 6> planes_;
 
     /**
      * Returns true when the AABB is not wholly outside any clipping plane.

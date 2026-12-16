@@ -23,19 +23,19 @@ namespace LuaPlus
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg::core
+namespace scfa::core
 {
   template <class T, std::size_t N>
   class FastVectorN;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -118,7 +118,7 @@ namespace moho
 
     Entity* FindBestEnemy(
       UnitWeapon* weapon,
-      gpg::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange,
+      scfa::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange,
       float maxRange,
       bool use3DDistance
     ) override;
@@ -153,9 +153,9 @@ namespace moho
 
     void PushStack(LuaPlus::LuaState* luaState) override;
 
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
   public:
     /**
@@ -180,30 +180,34 @@ namespace moho
      * Loads the serialized attacker state lanes and repopulates owned pointer
      * vectors.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves attacker base, pointer-vector, stage/thread, desired-target, and
      * reporting-state lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads owned `UnitWeapon*` and `CAcquireTargetTask*` pointer vectors.
      */
-    static void DeserializePointerVectors(gpg::ReadArchive* archive, CAiAttackerImpl* object);
+    static void DeserializePointerVectors(scfa::ReadArchive* archive, CAiAttackerImpl* object);
 
     /**
      * Saves owned `UnitWeapon*` and `CAcquireTargetTask*` pointer vectors.
      */
-    static void SerializePointerVectors(gpg::WriteArchive* archive, const CAiAttackerImpl* object);
+    static void SerializePointerVectors(scfa::WriteArchive* archive, const CAiAttackerImpl* object);
 
     /**
      * Builds a default attacker for an archive load and hands it back
      * unowned; its members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     // `WeaponExtraData` / `TryGetWeaponExtraData` / `ReadExtraDataValue` used to
     // sit here, reading a weapon through a `WeaponEmitterEntryView` reach-in
@@ -214,7 +218,7 @@ namespace moho
     // caller, now reads those two typed fields directly.
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(Unit* mUnit = nullptr);            // +0x40
     SCFA_PACKED_PLACE(CTaskStage mStage);                // +0x44

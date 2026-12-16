@@ -8,12 +8,12 @@
 #include "legacy/containers/Vector.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -24,7 +24,7 @@ namespace moho
    */
   struct SAiReservedTransportBone
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SAiReservedTransportBone() = default;
 
@@ -38,13 +38,13 @@ namespace moho
      * Loads transport/attach indices, reserved unit weak link, and reserved
      * attach-bone list from one archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves transport/attach indices, reserved unit weak link, and reserved
      * attach-bone list into one archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Copies the transport/attach bone indices directly, relinks the `reservedUnit` weak-pointer node onto the source's

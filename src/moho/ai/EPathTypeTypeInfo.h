@@ -4,22 +4,22 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   struct SerHelperBase;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  class EPathTypeTypeInfo : public gpg::REnumType
+  class EPathTypeTypeInfo : public scfa::REnumType
   {
   public:
     /**
-     * Runs the `gpg::REnumType` base constructor. Byte-identical shape to
+     * Runs the `scfa::REnumType` base constructor. Byte-identical shape to
      * `EAiNavigatorStatusTypeInfo::EAiNavigatorStatusTypeInfo`: the class declared no constructor.
      */
     EPathTypeTypeInfo();

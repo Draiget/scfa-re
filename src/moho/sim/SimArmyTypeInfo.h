@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SimArmyTypeInfo : public gpg::RType
+  class SimArmyTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -37,7 +37,7 @@ namespace moho
     /**
      * Registers IArmy as a reflected base at subobject offset +0x08.
      */
-    static void AddBase_IArmy(gpg::RType* typeInfo);
+    static void AddBase_IArmy(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SimArmyTypeInfo) == 0x64, "SimArmyTypeInfo size must be 0x64");

@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct REntityBlueprint;
 
-  class REntityBlueprintTypeInfo : public gpg::RType
+  class REntityBlueprintTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -31,12 +31,12 @@ namespace moho
     /**
      * Adds `RBlueprint` as the reflected base class lane.
      */
-    static void AddBaseRBlueprint(gpg::RType* typeInfo);
+    static void AddBaseRBlueprint(scfa::RType* typeInfo);
 
     /**
      * Registers `REntityBlueprint` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**
@@ -59,7 +59,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(REntityBlueprintTypeInfo) == 0x64, "REntityBlueprintTypeInfo size must be 0x64");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

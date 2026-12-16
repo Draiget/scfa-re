@@ -10,12 +10,12 @@
 #include <typeinfo>
 
 #include "CTaskThread.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/StatItem.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -27,11 +27,11 @@ namespace
    * Constructs the process-wide CTaskTypeInfo and pre-registers it as the
    * reflected type for CTask.
    */
-  [[nodiscard]] gpg::RType* InitializeCTaskTypeInfoStorage()
+  [[nodiscard]] scfa::RType* InitializeCTaskTypeInfoStorage()
   {
     static moho::CTaskTypeInfo sInstance;
     if (!gCTaskTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(moho::CTask), &sInstance);
+      scfa::PreRegisterRType(typeid(moho::CTask), &sInstance);
       gCTaskTypeInfoPreregistered = true;
     }
 
@@ -42,34 +42,34 @@ namespace
    * Packs one `CTask` pointer into `RRef` lanes using reflected dynamic type
    * ownership when available.
    */
-  gpg::RRef MakeCTaskRef(
+  scfa::RRef MakeCTaskRef(
     CTask* task
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::CachedLookup<CTask>(CTask::sType);
+    out.mType = scfa::CachedLookup<CTask>(CTask::sType);
     if (!task) {
       return out;
     }
 
-    gpg::RType* dynamicType = gpg::CachedLookup<CTask>(CTask::sType);
+    scfa::RType* dynamicType = scfa::CachedLookup<CTask>(CTask::sType);
     try {
-      dynamicType = gpg::LookupRType(typeid(*task));
+      dynamicType = scfa::LookupRType(typeid(*task));
     } catch (...) {
-      dynamicType = gpg::CachedLookup<CTask>(CTask::sType);
+      dynamicType = scfa::CachedLookup<CTask>(CTask::sType);
     }
 
     std::int32_t baseOffset = 0;
-    const bool derived = dynamicType->IsDerivedFrom(gpg::CachedLookup<CTask>(CTask::sType), &baseOffset);
-    GPG_ASSERT(derived);
+    const bool derived = dynamicType->IsDerivedFrom(scfa::CachedLookup<CTask>(CTask::sType), &baseOffset);
+    SCFA_ASSERT(derived);
     if (!derived) {
       out.mObj = task;
       out.mType = dynamicType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(task, baseOffset);
+    out.mObj = scfa::CompleteObject(task, baseOffset);
     out.mType = dynamicType;
     return out;
   }
@@ -79,24 +79,24 @@ namespace
    * object pointer (or null on mismatch).
    */
   [[nodiscard]] CTask* UpcastCTaskRef(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::CachedLookup<CTask>(CTask::sType));
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::CachedLookup<CTask>(CTask::sType));
     return static_cast<CTask*>(upcast.mObj);
   }
 
   CTask* ReadCTaskPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
     CTask* const task = UpcastCTaskRef(source);
@@ -104,9 +104,9 @@ namespace
       return task;
     }
 
-    const char* const expected = gpg::CachedLookup<CTask>(CTask::sType)->GetName();
+    const char* const expected = scfa::CachedLookup<CTask>(CTask::sType)->GetName();
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "CTask",
@@ -138,25 +138,25 @@ namespace moho
   }
 } // namespace moho
 
-gpg::RType* CTask::sType = nullptr;
+scfa::RType* CTask::sType = nullptr;
 
-gpg::RType* CTask::StaticGetClass()
+scfa::RType* CTask::StaticGetClass()
 {
-  return gpg::CachedLookup<CTask>(CTask::sType);
+  return scfa::CachedLookup<CTask>(CTask::sType);
 }
 
 /**
  * Loads one `CTask` base lane through reflected type metadata.
  */
 void moho::ReadCTaskBase(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   void* const object,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
-  gpg::RType* taskType = CTask::sType;
+  scfa::RType* taskType = CTask::sType;
   if (!taskType) {
-    taskType = gpg::LookupRType(typeid(CTask));
+    taskType = scfa::LookupRType(typeid(CTask));
     CTask::sType = taskType;
   }
 
@@ -167,14 +167,14 @@ void moho::ReadCTaskBase(
  * Saves one `CTask` base lane through reflected type metadata.
  */
 void moho::WriteCTaskBase(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const void* const object,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
-  gpg::RType* taskType = CTask::sType;
+  scfa::RType* taskType = CTask::sType;
   if (!taskType) {
-    taskType = gpg::LookupRType(typeid(CTask));
+    taskType = scfa::LookupRType(typeid(CTask));
     CTask::sType = taskType;
   }
 
@@ -314,18 +314,18 @@ const char* CTaskTypeInfo::GetName() const
 void CTaskTypeInfo::Init()
 {
   size_ = sizeof(CTask);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CTaskTypeInfo_e70b77,
   moho::register_CTaskTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   InitializeCTaskTypeInfoStorage_e70b77,
   InitializeCTaskTypeInfoStorage
 )
@@ -333,32 +333,32 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTask>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CTask>::Deserialize`.
    */
   void CTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     CTask* subtask = mSubtask;
-    subtask = ReadCTaskPointer(archive, gpg::RRef{});
+    subtask = ReadCTaskPointer(archive, scfa::RRef{});
     (void)subtask;
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<CTask>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CTask>::Serialize`.
    */
   void CTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef subtaskRef = MakeCTaskRef(mSubtask);
-    gpg::WriteRawPointer(archive, subtaskRef, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    const scfa::RRef subtaskRef = MakeCTaskRef(mSubtask);
+    scfa::WriteRawPointer(archive, subtaskRef, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CTaskSerializer : gpg::SerSaveLoadHelper<CTask>
+  struct CTaskSerializer : scfa::SerSaveLoadHelper<CTask>
   {};
 } // namespace moho
 

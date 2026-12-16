@@ -186,7 +186,7 @@ namespace moho
    */
   moho::math::Quaternionf ConjugateQuat(const moho::math::Quaternionf& q) noexcept;
   /**
-   * Header-scope yaw rotations about +Y. Like the float limits in gpg core, these are `static const` objects in a
+   * Header-scope yaw rotations about +Y. Like the float limits in scfa core, these are `static const` objects in a
    * header, so lanes x and z come out as `0 * sin` and lane y as `sin` (the `1 *` folds). The exe has 40 copies of
    * each (39 of the +45 one).
    */

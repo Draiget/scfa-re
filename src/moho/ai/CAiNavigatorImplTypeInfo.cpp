@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiNavigatorImpl.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -24,20 +24,20 @@ namespace
    * node.
    */
   void AddIAiNavigatorBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<IAiNavigator>(&typeInfo);
+    scfa::AddReflectedBase<IAiNavigator>(&typeInfo);
   }
 
   /**
    * Adds the reflected `CTask` base entry to the navigator impl RTTI node.
    */
   void AddCTaskBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<CTask>(&typeInfo, gpg::BaseSubobjectOffset<CAiNavigatorImpl, CTask>());
+    scfa::AddReflectedBase<CTask>(&typeInfo, scfa::BaseSubobjectOffset<CAiNavigatorImpl, CTask>());
   }
 
   /**
@@ -45,10 +45,10 @@ namespace
    * node.
    */
   void AddCScriptObjectBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<CScriptObject>(&typeInfo, gpg::BaseSubobjectOffset<CAiNavigatorImpl, CScriptObject>());
+    scfa::AddReflectedBase<CScriptObject>(&typeInfo, scfa::BaseSubobjectOffset<CAiNavigatorImpl, CScriptObject>());
   }
 
 } // namespace
@@ -58,7 +58,7 @@ namespace
  */
 CAiNavigatorImplTypeInfo::CAiNavigatorImplTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(CAiNavigatorImpl), this);
+  scfa::PreRegisterRType(typeid(CAiNavigatorImpl), this);
 }
 
 CAiNavigatorImplTypeInfo::~CAiNavigatorImplTypeInfo() = default;
@@ -72,7 +72,7 @@ void CAiNavigatorImplTypeInfo::Init()
 {
   size_ = sizeof(CAiNavigatorImpl);
   Version(1);
-  gpg::RType::Init();
+  scfa::RType::Init();
 
   AddIAiNavigatorBase(*this);
   AddCTaskBase(*this);
@@ -104,8 +104,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiNavigatorImplTypeInfo_015f1a,
   moho::register_CAiNavigatorImplTypeInfo
 )

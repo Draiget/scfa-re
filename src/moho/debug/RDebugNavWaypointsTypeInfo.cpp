@@ -31,7 +31,7 @@ namespace moho
   void RDebugNavWaypointsTypeInfo::Init()
   {
     size_ = sizeof(RDebugNavWaypoints);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &RDebugNavWaypointsTypeInfo::NewRef,
       &RDebugNavWaypointsTypeInfo::CtrRef,
@@ -39,17 +39,17 @@ namespace moho
       &RDebugNavWaypointsTypeInfo::Destruct
     );
     AddBase_RDebugOverlay(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterRDebugNavWaypointsOverlayClass(this);
     Finish();
   }
 
-  gpg::RRef RDebugNavWaypointsTypeInfo::NewRef()
+  scfa::RRef RDebugNavWaypointsTypeInfo::NewRef()
   {
     return debug_reflection::NewRef<RDebugNavWaypoints>(RDebugNavWaypoints::sType);
   }
 
-  gpg::RRef RDebugNavWaypointsTypeInfo::CtrRef(
+  scfa::RRef RDebugNavWaypointsTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -71,7 +71,7 @@ namespace moho
   }
 
   void RDebugNavWaypointsTypeInfo::AddBase_RDebugOverlay(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     debug_reflection::AddBaseRDebugOverlay(typeInfo);

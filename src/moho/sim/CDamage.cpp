@@ -12,9 +12,9 @@
 #include <typeinfo>
 
 #include "legacy/containers/Vector.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/entity/Shield.h"
 #include "moho/sim/COGrid.h"
@@ -36,7 +36,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/ui/SDebugLine.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -73,7 +73,7 @@ namespace
       }
     }
 
-    gpg::Logf("invalid shield or missing collision primitive!");
+    scfa::Logf("invalid shield or missing collision primitive!");
     return false;
   }
 
@@ -105,7 +105,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CDamage::sType = nullptr;
+  scfa::RType* CDamage::sType = nullptr;
 
   /**
    * Copy-constructs one detached damage payload and re-links copied
@@ -162,17 +162,17 @@ namespace moho
     mInstigator.ResetFromObject(nullptr);
   }
 
-  gpg::RType* CDamage::GetClass() const
+  scfa::RType* CDamage::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CDamage));
+      sType = scfa::LookupRType(typeid(CDamage));
     }
     return sType;
   }
 
-  gpg::RRef CDamage::GetDerivedObjectRef()
+  scfa::RRef CDamage::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   CDamageTypeInfo::~CDamageTypeInfo() = default;
@@ -186,17 +186,17 @@ namespace moho
    * Adds reflected `CScriptObject` base lane at zero offset.
    */
   void CDamageTypeInfo::AddBaseScriptObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CScriptObject>(typeInfo);
+    scfa::AddReflectedBase<moho::CScriptObject>(typeInfo);
   }
 
   /**
    * Publishes `CDamage` reflected lanes in binary call order.
    */
   void CDamageTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     (void)typeInfo->AddField<moho::CDamageMethod>("Method", offsetof(CDamage, mMethod));
@@ -214,16 +214,16 @@ namespace moho
   {
     size_ = sizeof(CDamage);
     AddBaseScriptObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
-  gpg::RType* preregister_CDamageTypeInfo()
+  scfa::RType* preregister_CDamageTypeInfo()
   {
-    gpg::RType* const typeInfo = AcquireCDamageTypeInfo();
+    scfa::RType* const typeInfo = AcquireCDamageTypeInfo();
     if (!gCDamageTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(CDamage), typeInfo);
+      scfa::PreRegisterRType(typeid(CDamage), typeInfo);
       gCDamageTypeInfoPreregistered = true;
     }
     return typeInfo;
@@ -542,7 +542,7 @@ namespace moho
           amount -= entry.absorption;
         }
       } else {
-        gpg::Logf("invalid shield or missing collision primitive!");
+        scfa::Logf("invalid shield or missing collision primitive!");
       }
     }
     return amount;
@@ -555,7 +555,7 @@ namespace moho
   void GatherEntitiesInDamageRing(
     const CDamage& damage,
     COGrid* const oGrid,
-    gpg::core::FastVectorN<CollisionResult, 10>& outResults
+    scfa::core::FastVectorN<CollisionResult, 10>& outResults
   )
   {
     moho::math::Sphere3f innerSphere{};
@@ -580,7 +580,7 @@ namespace moho
       },
     };
 
-    gpg::core::FastVectorN<Entity*, 20> gatheredEntities{};
+    scfa::core::FastVectorN<Entity*, 20> gatheredEntities{};
     (void)oGrid->GatherUnmarkedEntities(
       outerBounds,
       static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop | ENTITYTYPE_Projectile | ENTITYTYPE_Entity),
@@ -615,7 +615,7 @@ namespace moho
     fa::list<SShieldDamageEntry> absorbingShields;
     SIM_DoDamage(sim, absorbingShields, damage);
 
-    gpg::core::FastVectorN<CollisionResult, 10> ringResults{};
+    scfa::core::FastVectorN<CollisionResult, 10> ringResults{};
     GatherEntitiesInDamageRing(damage, sim->mOGrid, ringResults);
 
     Entity* const instigator = damage.mInstigator.GetObjectPtr();
@@ -676,7 +676,7 @@ namespace moho
     querySphere.Center = damage.mOrigin;
     querySphere.Radius = damage.mRadius;
 
-    gpg::core::FastVectorN<CollisionResult, 10> areaResults{};
+    scfa::core::FastVectorN<CollisionResult, 10> areaResults{};
     sim->mOGrid->ForAllEntitiesIterator(
       areaResults,
       static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop | ENTITYTYPE_Projectile | ENTITYTYPE_Entity),
@@ -774,7 +774,7 @@ namespace moho
     querySphere.Center = damage.mOrigin;
     querySphere.Radius = damage.mRadius;
 
-    gpg::core::FastVectorN<CollisionResult, 10> impactResults{};
+    scfa::core::FastVectorN<CollisionResult, 10> impactResults{};
     sim->mOGrid->ForAllEntitiesIterator(impactResults, ENTITYTYPE_Unit, querySphere);
 
     Entity* const instigator = damage.mInstigator.GetObjectPtr();
@@ -867,13 +867,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CDamageTypeInfo_13c59b,
   moho::register_CDamageTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CDamageTypeInfo_13c59b,
   moho::preregister_CDamageTypeInfo
 )

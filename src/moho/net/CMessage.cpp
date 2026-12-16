@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 using namespace moho;
 
 namespace
@@ -168,7 +168,7 @@ void CMessage::Clear() noexcept
  * Reads a complete wire message (header first, then payload).
  */
 bool CMessage::ReadMessage(
-  gpg::Stream* stream
+  scfa::Stream* stream
 )
 {
   constexpr char fill = 0;
@@ -192,7 +192,7 @@ bool CMessage::ReadMessage(
  * this return false for good; callers that read remote streams check `HasInvalidLength()` for it.
  */
 bool CMessage::Read(
-  gpg::Stream* stream
+  scfa::Stream* stream
 )
 {
   if (!HasReadLength()) {

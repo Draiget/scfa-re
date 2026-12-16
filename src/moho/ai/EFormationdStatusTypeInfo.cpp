@@ -8,7 +8,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -34,9 +34,9 @@ namespace moho
    * Preregisters the enum type descriptor for `EFormationdStatus` with the reflection registry.
    */
   EFormationdStatusTypeInfo::EFormationdStatusTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EFormationdStatus), this);
+    scfa::PreRegisterRType(typeid(EFormationdStatus), this);
   }
 
   EFormationdStatusTypeInfo::~EFormationdStatusTypeInfo() = default;
@@ -49,7 +49,7 @@ namespace moho
   void EFormationdStatusTypeInfo::Init()
   {
     size_ = sizeof(EFormationdStatus);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -64,8 +64,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EFormationdStatusTypeInfo,
   moho::register_EFormationdStatusTypeInfo
 )

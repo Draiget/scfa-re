@@ -9,13 +9,13 @@
 
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -64,8 +64,8 @@ namespace moho
      * Returns cached reflected type metadata for `CIntel`, resolving it
      * through RTTI lookup on first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
-    static gpg::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
+    static scfa::RType* sType;
 
     /**
      * Initializes all intel handle slots to null and clears all
@@ -97,13 +97,13 @@ namespace moho
      * Reads all 9 intel-handle pointers and 5 toggle-state pairs from archive,
      * replacing any existing handle instances.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes all 9 intel-handle pointers as owned tracked pointers and then
      * serializes 5 toggle-state `{present,enabled}` pairs.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Initializes or replaces one intel lane (vision/radar/sonar/omni/counter

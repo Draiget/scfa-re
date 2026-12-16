@@ -173,7 +173,7 @@ namespace moho
      * Builds the D3D window, default-constructs every renderer, and sets the
      * head count from `hasSecondHead`.
      */
-    WRenViewport(ShellWindow* parent, gpg::StrArg title, const ShellSize& size, bool hasSecondHead);
+    WRenViewport(ShellWindow* parent, scfa::StrArg title, const ShellSize& size, bool hasSecondHead);
 
     /**
      * Nothing beyond the member destructors and ~WD3DViewport.
@@ -448,7 +448,7 @@ namespace moho
    * `new WRenViewport(parent, title, wxSize(size.x, size.y), hasSecondHead)`.
    */
   [[nodiscard]] WD3DViewport*
-  REN_CreateGameViewport(ShellWindow* parent, gpg::StrArg title, const moho::math::Vector2i& size, bool hasSecondHead);
+  REN_CreateGameViewport(ShellWindow* parent, scfa::StrArg title, const moho::math::Vector2i& size, bool hasSecondHead);
 
   /**
    * Toggles skeleton display and forwards the new value to the sim driver's

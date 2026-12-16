@@ -582,7 +582,7 @@ int moho::cfunc_UnitPrintCommandQueueL(
 
   const RUnitBlueprint* const unitBlueprint = unit->GetBlueprint();
   const char* const unitName = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "";
-  gpg::Logf(kUnitPrintCommandQueueHeaderLogFormat, unitName);
+  scfa::Logf(kUnitPrintCommandQueueHeaderLogFormat, unitName);
 
   for (const WeakPtr<CUnitCommand>& commandWeakPtr : commandSnapshot) {
     CUnitCommand* const command = commandWeakPtr.GetObjectPtr();
@@ -591,7 +591,7 @@ int moho::cfunc_UnitPrintCommandQueueL(
     }
 
     const std::string commandLabel = BuildPrintCommandQueueLabel(*command);
-    gpg::Logf(kUnitPrintCommandQueueEntryLogFormat, commandLabel.c_str());
+    scfa::Logf(kUnitPrintCommandQueueEntryLogFormat, commandLabel.c_str());
   }
 
   return 1;
@@ -1020,7 +1020,7 @@ int moho::cfunc_UnitTestCommandCapsL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitCommandCaps commandCap = RULEUCC_None;
-  gpg::RRef enumRef = MakeRuleUnitCommandCapsRef(&commandCap);
+  scfa::RRef enumRef = MakeRuleUnitCommandCapsRef(&commandCap);
   const LuaPlus::LuaStackObject commandCapArg(state, 2);
   const char* const commandCapName = lua_tostring(rawState, 2);
   if (commandCapName == nullptr) {
@@ -1078,7 +1078,7 @@ int moho::cfunc_UnitTestToggleCapsL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitToggleCaps toggleCap = static_cast<ERuleBPUnitToggleCaps>(0);
-  gpg::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
+  scfa::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
   const LuaPlus::LuaStackObject toggleCapArg(state, 2);
   const char* const toggleCapName = lua_tostring(rawState, 2);
   if (toggleCapName == nullptr) {
@@ -1557,7 +1557,7 @@ namespace moho
       blueprintText = "";
     }
     RResId blueprintId{};
-    gpg::STR_InitFilename(&blueprintId.name, blueprintText);
+    scfa::STR_InitFilename(&blueprintId.name, blueprintText);
     const RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     if (!blueprint) {
       LuaPlus::LuaState::Error(state, "Unknown unit blueprint id: %s", blueprintText);
@@ -1677,7 +1677,7 @@ namespace moho
       blueprintText = "";
     }
     RResId blueprintId{};
-    gpg::STR_InitFilename(&blueprintId.name, blueprintText);
+    scfa::STR_InitFilename(&blueprintId.name, blueprintText);
     const RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     if (!blueprint) {
       LuaPlus::LuaState::Error(state, "Unknown unit kind: %s", blueprintText);
@@ -1739,7 +1739,7 @@ namespace moho
     // rejection is bit-exact.
     static const moho::math::Quaternionf kZeroQuat(0.0f, 0.0f, 0.0f, 0.0f);
     if (std::memcmp(&orient, &kZeroQuat, sizeof(moho::math::Quaternionf)) == 0) {
-      gpg::Warnf("Passed in an invalid quaternion when creating unit %s", blueprintText);
+      scfa::Warnf("Passed in an invalid quaternion when creating unit %s", blueprintText);
       orient = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
     }
 
@@ -1857,7 +1857,7 @@ namespace moho
 
     // Blueprint lookup happens after all numeric args.
     RResId blueprintId{};
-    gpg::STR_CopyFilename(&blueprintId.name, &blueprintName);
+    scfa::STR_CopyFilename(&blueprintId.name, &blueprintName);
     const RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     if (!blueprint) {
       LuaPlus::LuaState::Error(state, "Unknown unit type: %s", blueprintName.c_str());

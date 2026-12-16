@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/entity/EntityDb.h"

@@ -181,7 +181,7 @@ int luaB_tostring(
     std::snprintf(rendered, sizeof(rendered), "thread: %p", static_cast<void*>(lua_tothread(state, 1)));
     break;
   case LUA_TUSERDATA: {
-    gpg::RRef reference{};
+    scfa::RRef reference{};
     GetRRefFromUserdata(&reference, state, 1);
     const fa::string lexical = reference.GetLexical();
     std::snprintf(

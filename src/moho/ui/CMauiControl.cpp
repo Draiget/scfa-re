@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 namespace
 {
@@ -234,8 +234,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<moho::CMauiControl>());
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<moho::CMauiControl>());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -277,7 +277,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiControl::sType = nullptr;
+scfa::RType* moho::CMauiControl::sType = nullptr;
 
 /**
  * Rebinds global focus owner and notifies previous focus owner through
@@ -1411,11 +1411,11 @@ int moho::cfunc_CMauiControlSetAlphaL(
   float alpha = static_cast<float>(lua_tonumber(state->m_state, 2));
   if (alpha < 0.0f) {
     const fa::string debugName = control->GetDebugName();
-    gpg::Warnf(kCMauiControlNegativeAlphaWarning, static_cast<int>(alpha), debugName.c_str());
+    scfa::Warnf(kCMauiControlNegativeAlphaWarning, static_cast<int>(alpha), debugName.c_str());
     alpha = 0.0f;
   } else if (alpha > 1.0f) {
     const fa::string debugName = control->GetDebugName();
-    gpg::Warnf(kCMauiControlAboveOneAlphaWarning, static_cast<int>(alpha), debugName.c_str());
+    scfa::Warnf(kCMauiControlAboveOneAlphaWarning, static_cast<int>(alpha), debugName.c_str());
   }
 
   const float scaledAlpha = 255.0f * alpha;
@@ -1634,10 +1634,10 @@ int moho::cfunc_GetFrontEndDataL(
  * Returns cached reflection type for `CMauiControl`, resolving via RTTI on
  * first use.
  */
-gpg::RType* moho::CMauiControl::StaticGetClass()
+scfa::RType* moho::CMauiControl::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiControl));
+    sType = scfa::LookupRType(typeid(CMauiControl));
   }
   return sType;
 }
@@ -2054,8 +2054,8 @@ bool moho::CMauiControl::IsScrollable(
 )
 {
   EMauiScrollAxis axisCopy = axis;
-  gpg::RRef axisRef{};
-  axisRef = gpg::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
+  scfa::RRef axisRef{};
+  axisRef = scfa::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
   const fa::string axisLexical = axisRef.GetLexical();
   return GetIsScrollable(axisLexical.c_str());
 }
@@ -2165,8 +2165,8 @@ void moho::CMauiControl::ScrollLines(
 )
 {
   EMauiScrollAxis axisCopy = axis;
-  gpg::RRef axisRef{};
-  axisRef = gpg::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
+  scfa::RRef axisRef{};
+  axisRef = scfa::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
   const fa::string axisLexical = axisRef.GetLexical();
   RunScriptStringNum("ScrollLines", axisLexical.c_str(), amount);
 }
@@ -2181,8 +2181,8 @@ void moho::CMauiControl::ScrollPages(
 )
 {
   EMauiScrollAxis axisCopy = axis;
-  gpg::RRef axisRef{};
-  axisRef = gpg::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
+  scfa::RRef axisRef{};
+  axisRef = scfa::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
   const fa::string axisLexical = axisRef.GetLexical();
   RunScriptStringNum("ScrollLines", axisLexical.c_str(), amount);
 }
@@ -2196,8 +2196,8 @@ void moho::CMauiControl::ScrollSetTop(
 )
 {
   EMauiScrollAxis axisCopy = axis;
-  gpg::RRef axisRef{};
-  axisRef = gpg::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
+  scfa::RRef axisRef{};
+  axisRef = scfa::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
   const fa::string axisLexical = axisRef.GetLexical();
   RunScriptStringNum("ScrollSetTop", axisLexical.c_str(), amount);
 }
@@ -2224,10 +2224,10 @@ moho::CMauiControl* moho::CMauiControl::GetTopmostControl(
   const float y
 )
 {
-  const gpg::gal::CpuProfileScope profileHitTest("UiHitTest"); // FAF instrumentation
+  const scfa::gal::CpuProfileScope profileHitTest("UiHitTest"); // FAF instrumentation
   std::uint32_t visited = 0U;
   CMauiControl* topmostControl = nullptr;
-  float topmostDepth = gpg::nInf;
+  float topmostDepth = scfa::nInf;
   for (CMauiControl* controlCursor = root; controlCursor != nullptr;
        controlCursor = controlCursor->DepthFirstSuccessor(root)) {
     ++visited;
@@ -2348,8 +2348,8 @@ moho::SMauiScrollValues moho::CMauiControl::GetScrollValues(
   }
 
   EMauiScrollAxis axisCopy = axis;
-  gpg::RRef axisRef{};
-  axisRef = gpg::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
+  scfa::RRef axisRef{};
+  axisRef = scfa::MakeRRef<moho::EMauiScrollAxis>(&axisCopy);
   const auto axisLexical = axisRef.GetLexical();
 
   LuaPlus::LuaObject axisArg{};
@@ -2359,7 +2359,7 @@ moho::SMauiScrollValues moho::CMauiControl::GetScrollValues(
   LuaPlus::LuaObject arg3{};
   LuaPlus::LuaObject arg4{};
   LuaPlus::LuaObject arg5{};
-  gpg::core::FastVector<LuaPlus::LuaObject> results{};
+  scfa::core::FastVector<LuaPlus::LuaObject> results{};
   scriptObject->RunScriptMultiRet("GetScrollValues", results, axisArg, arg2, arg3, arg4, arg5);
 
   const auto resultCount = results.size();
@@ -2369,7 +2369,7 @@ moho::SMauiScrollValues moho::CMauiControl::GetScrollValues(
     values.mMinVisible = static_cast<float>(results[2].ToNumber());
     values.mMaxVisible = static_cast<float>(results[3].ToNumber());
   } else {
-    gpg::Warnf(kGetScrollValuesResultWarning);
+    scfa::Warnf(kGetScrollValuesResultWarning);
   }
 
   return values;
@@ -2417,7 +2417,7 @@ void moho::CMauiControl::SetDebugName(
  */
 void moho::CMauiControl::Dump()
 {
-  gpg::Logf("--");
+  scfa::Logf("--");
 
   const char* parentName = "no parent";
   fa::string parentNameStorage{};
@@ -2426,12 +2426,12 @@ void moho::CMauiControl::Dump()
     parentName = parentNameStorage.c_str();
   }
 
-  gpg::Logf("CMauiControl name = %s, parent = %s", mDebugName.c_str(), parentName);
+  scfa::Logf("CMauiControl name = %s, parent = %s", mDebugName.c_str(), parentName);
 
   const char* const frameUpdateLabel = mNeedsFrameUpdate ? "true" : "false";
   const char* const hiddenLabel = mIsHidden ? "true" : "false";
   const char* const disabledHitTestLabel = mDisableHitTest ? "true" : "false";
-  gpg::Logf(
+  scfa::Logf(
     "Disabled hit test = %s Hidden = %s Frame Update = %s Render Pass = %d Alpha = %.3f",
     disabledHitTestLabel,
     hiddenLabel,
@@ -2448,7 +2448,7 @@ void moho::CMauiControl::Dump()
     const float top = CScriptLazyVar_float::GetValue(&mTopLV);
     const float right = CScriptLazyVar_float::GetValue(&mRightLV);
     const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
-    gpg::Logf(
+    scfa::Logf(
       "Left = %f Right = %.3f Top = %.3f Bottom = %.3f Width = %.3f Height = %.3f Depth = %.3f",
       left,
       right,

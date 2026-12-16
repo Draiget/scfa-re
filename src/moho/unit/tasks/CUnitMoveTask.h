@@ -14,13 +14,13 @@
 #include "moho/unit/Broadcaster.h"
 #include "moho/unit/ECommandEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -41,19 +41,19 @@ namespace moho
       CUnitMoveTask
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Deserializes move-task runtime state (base command-task lane, dispatch
      * command pointer, move goal, command weak-link lane, and state flags).
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes move-task runtime state (base command-task lane, dispatch
      * command pointer, move goal, command weak-link lane, and state flags).
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Initializes one detached move-task with self-linked listener nodes and
@@ -169,7 +169,7 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

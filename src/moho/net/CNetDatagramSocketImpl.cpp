@@ -7,7 +7,7 @@
 
 #include "CMessage.h"
 #include "Common.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetDatagramHandler.h"
 using namespace moho;
 
@@ -53,10 +53,10 @@ void CNetDatagramSocketImpl::Send(
   const int sent = platform::net::SendTo(mSocket, payloadStart, payloadSize, to);
   if (sent >= 0) {
     if (sent < payloadSize) {
-      gpg::Logf("CNetDatagramSocketImpl::Send: msg truncated, only %d of %d bytes sent.", sent, payloadSize);
+      scfa::Logf("CNetDatagramSocketImpl::Send: msg truncated, only %d of %d bytes sent.", sent, payloadSize);
     }
   } else {
-    gpg::Logf("CNetDatagramSocketImpl::Send: send() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetDatagramSocketImpl::Send: send() failed: %s", NET_GetWinsockErrorString());
   }
 }
 
@@ -104,7 +104,7 @@ void CNetDatagramSocketImpl::Pull()
           static int sMalformedLogged = 0;
           if (sMalformedLogged < 16) {
             ++sMalformedLogged;
-            gpg::Logf(
+            scfa::Logf(
               "CNetDatagramSocketImpl::Pull: dropping malformed datagram from %s:%d: %s",
               NET_GetDottedOctetFromUInt32(peerAddress).c_str(),
               static_cast<int>(peerPort),
@@ -126,7 +126,7 @@ void CNetDatagramSocketImpl::Pull()
   }
 
   if (platform::net::LastError() != platform::net::error::kWouldBlock) {
-    gpg::Logf("CNetBroadcastSocketImpl::Pull: recv() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetBroadcastSocketImpl::Pull: recv() failed: %s", NET_GetWinsockErrorString());
   }
 }
 

@@ -1,37 +1,37 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "RDebugCollision.h"
 
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/sim/Sim.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
 
   template <typename TObject>
-  [[nodiscard]] gpg::RRef MakeStaticRef(
+  [[nodiscard]] scfa::RRef MakeStaticRef(
     TObject* object,
-    gpg::RType* staticType
+    scfa::RType* staticType
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = staticType;
     return out;
   }
 
-  [[nodiscard]] gpg::RRef CreateRDebugCollisionRefOwned()
+  [[nodiscard]] scfa::RRef CreateRDebugCollisionRefOwned()
   {
-    return MakeStaticRef(new moho::RDebugCollision(), gpg::RTypeOf<moho::RDebugCollision>());
+    return MakeStaticRef(new moho::RDebugCollision(), scfa::RTypeOf<moho::RDebugCollision>());
   }
 
   void DeleteRDebugCollisionOwned(
@@ -41,7 +41,7 @@ namespace
     delete static_cast<moho::RDebugCollision*>(object);
   }
 
-  [[nodiscard]] gpg::RRef ConstructRDebugCollisionRefInPlace(
+  [[nodiscard]] scfa::RRef ConstructRDebugCollisionRefInPlace(
     void* objectStorage
   )
   {
@@ -49,7 +49,7 @@ namespace
     if (object) {
       new (object) moho::RDebugCollision();
     }
-    return MakeStaticRef(object, gpg::RTypeOf<moho::RDebugCollision>());
+    return MakeStaticRef(object, scfa::RTypeOf<moho::RDebugCollision>());
   }
 
   void DestroyRDebugCollisionInPlace(
@@ -81,7 +81,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugCollision::sType = nullptr;
+  scfa::RType* RDebugCollision::sType = nullptr;
 
   /**
    * Initializes the collision-overlay vtable lane and inherited intrusive
@@ -89,12 +89,12 @@ namespace moho
    */
   RDebugCollision::RDebugCollision() = default;
 
-  gpg::RType* RDebugCollision::GetClass() const
+  scfa::RType* RDebugCollision::GetClass() const
   {
-    return gpg::RTypeOf<moho::RDebugCollision>();
+    return scfa::RTypeOf<moho::RDebugCollision>();
   }
 
-  gpg::RRef RDebugCollision::GetDerivedObjectRef()
+  scfa::RRef RDebugCollision::GetDerivedObjectRef()
   {
     return MakeStaticRef(this, GetClass());
   }
@@ -135,7 +135,7 @@ namespace moho
   RDebugCollisionTypeInfo::RDebugCollisionTypeInfo()
     : RDebugOverlayClass()
   {
-    gpg::PreRegisterRType(typeid(RDebugCollision), this);
+    scfa::PreRegisterRType(typeid(RDebugCollision), this);
   }
 
   RDebugCollisionTypeInfo::~RDebugCollisionTypeInfo() = default;
@@ -149,10 +149,10 @@ namespace moho
    * Registers `RDebugOverlay` as this type's reflected base at offset 0.
    */
   void RDebugCollisionTypeInfo::AddBase_RDebugOverlay(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddBaseIfPresent(typeInfo, gpg::RTypeOf<moho::RDebugOverlay>(), 0);
+    scfa::AddBaseIfPresent(typeInfo, scfa::RTypeOf<moho::RDebugOverlay>(), 0);
   }
 
   void RDebugCollisionTypeInfo::Init()
@@ -163,7 +163,7 @@ namespace moho
     ctorRefFunc_ = &ConstructRDebugCollisionRefInPlace;
     dtrFunc_ = &DestroyRDebugCollisionInPlace;
     AddBase_RDebugOverlay(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     RegisterRDebugCollisionOverlayClass(this);
     Finish();
   }
@@ -191,8 +191,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RDebugCollisionTypeInfo_bd3f9a,
   moho::register_RDebugCollisionTypeInfo
 )

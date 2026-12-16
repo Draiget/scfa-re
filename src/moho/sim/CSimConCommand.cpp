@@ -7,13 +7,13 @@
 #include <map>
 #include <string>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 
 namespace
 {
   /**
    * Command names compare case-insensitively: every descent in `sSimConList`
-   * ends in `gpg::STR_CompareNoCase` on the two `c_str()`s.
+   * ends in `scfa::STR_CompareNoCase` on the two `c_str()`s.
    */
   struct SimConCommandNameLess
   {
@@ -23,7 +23,7 @@ namespace
       const fa::string& rhs
     ) noexcept
     {
-      return gpg::STR_CompareNoCase(lhs.c_str(), rhs.c_str()) < 0;
+      return scfa::STR_CompareNoCase(lhs.c_str(), rhs.c_str()) < 0;
     }
   };
 
@@ -66,7 +66,7 @@ namespace
       return registry.end();
     }
 
-    return gpg::STR_CompareNoCase(commandName.c_str(), candidate->first.c_str()) < 0 ? registry.end() : candidate;
+    return scfa::STR_CompareNoCase(commandName.c_str(), candidate->first.c_str()) < 0 ? registry.end() : candidate;
   }
 
   /** moho::CSimConCommand*. */

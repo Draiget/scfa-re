@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/audio/CSndVar.h"
 #include "moho/misc/WeakObject.h"
@@ -19,23 +19,23 @@ namespace LuaPlus
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -89,23 +89,27 @@ namespace moho
      * Reads the `SParamKey` and hands back the shared descriptor for it, owned by the
      * descriptor cache. Inlined into `SerConstructHelper<CSndParams>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves this descriptor's `SParamKey`, so both ends of a stream share one
      * descriptor per key.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
-    inline static gpg::RType* sType = nullptr;
-    inline static gpg::RType* sType2 = nullptr;
-    static gpg::RType* sPointerType;
+    inline static scfa::RType* sType = nullptr;
+    inline static scfa::RType* sType2 = nullptr;
+    static scfa::RType* sPointerType;
 
     /**
      * fa::string const&, fa::string const&, moho::CSndVar*, moho::CSndVar*, boost::weak_ptr<moho::AudioEngine> const&
@@ -128,7 +132,7 @@ namespace moho
     /**
      * Lazily resolves and caches the reflection descriptor for `CSndParams*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * boost::shared_ptr<moho::AudioEngine>* outEngine

@@ -7,9 +7,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -17,10 +17,10 @@ namespace
    * Constructs one static `ESquadClassTypeInfo` object and pre-registers RTTI
    * ownership for `ESquadClass`.
    */
-  gpg::REnumType* ConstructESquadClassTypeInfo()
+  scfa::REnumType* ConstructESquadClassTypeInfo()
   {
     static moho::ESquadClassTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::ESquadClass), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::ESquadClass), &sInstance);
     return &sInstance;
   }
 
@@ -35,7 +35,7 @@ namespace
    * The real ctor's tail pushes plain -- modeled by the template's own real destructor, no
    * explicit `atexit` call needed.
    */
-  gpg::PrimitiveSerHelper<moho::ESquadClass, int> gESquadClassSerializer;
+  scfa::PrimitiveSerHelper<moho::ESquadClass, int> gESquadClassSerializer;
 } // namespace
 
 namespace moho
@@ -50,7 +50,7 @@ namespace moho
   void ESquadClassTypeInfo::Init()
   {
     size_ = sizeof(ESquadClass);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -68,8 +68,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   ConstructESquadClassTypeInfo_542e07,
   ConstructESquadClassTypeInfo
 )

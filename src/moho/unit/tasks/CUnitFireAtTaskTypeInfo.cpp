@@ -11,7 +11,7 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitFireAtTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,20 +23,20 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitFireAtTaskRef(
+  [[nodiscard]] scfa::RRef MakeCUnitFireAtTaskRef(
     moho::CUnitFireAtTask* const object
   )
   {
-    return gpg::RRef{object, gpg::RTypeOf<moho::CUnitFireAtTask>()};
+    return scfa::RRef{object, scfa::RTypeOf<moho::CUnitFireAtTask>()};
   }
 } // namespace
 
 namespace moho
 {
   CUnitFireAtTaskTypeInfo::CUnitFireAtTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::CUnitFireAtTask), this);
+    scfa::PreRegisterRType(typeid(moho::CUnitFireAtTask), this);
   }
 
   CUnitFireAtTaskTypeInfo::~CUnitFireAtTaskTypeInfo() = default;
@@ -49,26 +49,26 @@ namespace moho
   void CUnitFireAtTaskTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitFireAtTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitFireAtTaskTypeInfo::NewRef,
       &CUnitFireAtTaskTypeInfo::CtrRef,
       &CUnitFireAtTaskTypeInfo::Delete,
       &CUnitFireAtTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitFireAtTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitFireAtTaskTypeInfo::NewRef()
+  scfa::RRef CUnitFireAtTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitFireAtTask();
     return MakeCUnitFireAtTaskRef(object);
@@ -78,11 +78,11 @@ namespace moho
    * Placement-constructs one fire-at-task runtime lane in caller storage and
    * returns typed reflection reference.
    */
-  gpg::RRef CUnitFireAtTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitFireAtTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<moho::CUnitFireAtTask>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<moho::CUnitFireAtTask>(objectStorage);
     return MakeCUnitFireAtTaskRef(object);
   }
 
@@ -112,8 +112,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitFireAtTaskTypeInfo_3917a7,
   moho::register_CUnitFireAtTaskTypeInfo
 )

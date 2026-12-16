@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -18,17 +18,17 @@ namespace moho
   public:
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CPrefetchSet>::Serialize`.
+     * `scfa::SerSaveLoadHelper<CPrefetchSet>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CPrefetchSet>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<CPrefetchSet>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Rebuilds the prefetch-handle vector from one Lua table grouped by
@@ -41,7 +41,7 @@ namespace moho
      */
     void Reset();
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
   public:
     fa::vector<PrefetchHandleBase> mHandles; // +0x00

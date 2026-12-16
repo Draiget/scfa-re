@@ -5,13 +5,13 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/Head.hpp"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/Head.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
 #include "legacy/containers/String.h"
 #include "moho/render/VisionRenderer.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -60,17 +60,17 @@ namespace
     const fa::string& techniqueName
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
     static_cast<void>(device->GetDeviceContext()->GetHead(headIndex));
 
-    const std::shared_ptr<gpg::gal::Effect> effect = moho::AcquireVisionBaseEffect();
+    const std::shared_ptr<scfa::gal::Effect> effect = moho::AcquireVisionBaseEffect();
 
-    const std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique(techniqueName.c_str());
-    const std::shared_ptr<gpg::gal::EffectVariable> viewMatrix = effect->GetVariable("viewMatrix");
-    const std::shared_ptr<gpg::gal::EffectVariable> projMatrix = effect->GetVariable("projMatrix");
-    const std::shared_ptr<gpg::gal::EffectVariable> boxCenter = effect->GetVariable("boxCenter");
-    const std::shared_ptr<gpg::gal::EffectVariable> boxExtent = effect->GetVariable("boxExtent");
+    const std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique(techniqueName.c_str());
+    const std::shared_ptr<scfa::gal::EffectVariable> viewMatrix = effect->GetVariable("viewMatrix");
+    const std::shared_ptr<scfa::gal::EffectVariable> projMatrix = effect->GetVariable("projMatrix");
+    const std::shared_ptr<scfa::gal::EffectVariable> boxCenter = effect->GetVariable("boxCenter");
+    const std::shared_ptr<scfa::gal::EffectVariable> boxExtent = effect->GetVariable("boxExtent");
 
     const float center[3] = {
       (volume.Min.x + volume.Max.x) * 0.5f, (volume.Min.y + volume.Max.y) * 0.5f, (volume.Min.z + volume.Max.z) * 0.5f
@@ -92,8 +92,8 @@ namespace
     for (int pass = 0; pass < passCount; ++pass) {
       technique->BeginPass(pass);
 
-      const gpg::gal::DrawIndexedContext draw{
-        gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kBoundaryBoxVertexCount, kBoundaryBoxIndexCount, 0, 0
+      const scfa::gal::DrawIndexedContext draw{
+        scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, kBoundaryBoxVertexCount, kBoundaryBoxIndexCount, 0, 0
       };
       static_cast<void>(device->DrawIndexedPrimitive(&draw));
 
@@ -139,11 +139,11 @@ namespace moho
     const GeomCamera3& camera
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
-    const gpg::gal::Head& head = device->GetDeviceContext()->GetHead(headIndex);
+    auto* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::Head& head = device->GetDeviceContext()->GetHead(headIndex);
 
     const STIMap* const map = session.GetSTIMap();
-    const gpg::Rect2i& playableRect = map->mPlayableRect;
+    const scfa::Rect2i& playableRect = map->mPlayableRect;
 
     const float playableMinX = static_cast<float>(playableRect.x0);
     const float playableMinZ = static_cast<float>(playableRect.z0);

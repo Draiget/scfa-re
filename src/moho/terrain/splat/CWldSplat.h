@@ -11,11 +11,11 @@
 #include "moho/mesh/SpatialDb.h"
 #include "moho/render/CWldTerrainDecal.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -163,10 +163,10 @@ namespace moho
     [[nodiscard]] virtual float GetLodThreshold(std::int32_t lodIndex) const = 0;
 
     /// Slot 2.
-    virtual void Load(gpg::BinaryReader& reader, unsigned int version) = 0;
+    virtual void Load(scfa::BinaryReader& reader, unsigned int version) = 0;
 
     /// Slot 3.
-    virtual void Save(gpg::BinaryWriter& writer) = 0;
+    virtual void Save(scfa::BinaryWriter& writer) = 0;
 
     /// Slot 4.
     [[nodiscard]] virtual std::int32_t GetDecalCount() const = 0;
@@ -234,11 +234,11 @@ namespace moho
 
     /// Slot 25.
     virtual std::int32_t
-    EntitiesInView(GeomCamera3* camera, gpg::fastvector<CWldTerrainDecal*>& entities, bool ignoreDecalLod) = 0;
+    EntitiesInView(GeomCamera3* camera, scfa::fastvector<CWldTerrainDecal*>& entities, bool ignoreDecalLod) = 0;
 
     /// Slot 26.
     virtual std::int32_t
-    PropsInView(GeomCamera3* camera, gpg::fastvector<CWldTerrainDecal*>& props, bool ignoreDecalLod) = 0;
+    PropsInView(GeomCamera3* camera, scfa::fastvector<CWldTerrainDecal*>& props, bool ignoreDecalLod) = 0;
 
     /// Slot 27.
     virtual void MarkPendingChanges() = 0;
@@ -288,12 +288,12 @@ namespace moho
      * Inverse of Save: reads decal counts, deserializes each decal (new CWldTerrainDecal + DecalLoad + LoadDecal), then
      * each decal group (new CDecalGroup + ReadFromStream + LoadDecalGroup), reindexes the decal vector.
      */
-    void Load(gpg::BinaryReader& reader, unsigned int version) override;
+    void Load(scfa::BinaryReader& reader, unsigned int version) override;
 
     /**
      * Writes manager decal counts, serializes active decals.
      */
-    void Save(gpg::BinaryWriter& writer) override;
+    void Save(scfa::BinaryWriter& writer) override;
 
     /**
      * `mDecals.size()`, open-coded as `(last - first) >> 2` over the vector's word pair at +0x10/+0x14, with a
@@ -419,14 +419,14 @@ namespace moho
      * registration and sorts the collected pointer range.
      */
     std::int32_t
-    EntitiesInView(GeomCamera3* camera, gpg::fastvector<CWldTerrainDecal*>& entities, bool ignoreDecalLod) override;
+    EntitiesInView(GeomCamera3* camera, scfa::fastvector<CWldTerrainDecal*>& entities, bool ignoreDecalLod) override;
 
     /**
      * Collects one camera-visible prop lane from the manager spatial-db
      * registration and sorts the collected pointer range.
      */
     std::int32_t
-    PropsInView(GeomCamera3* camera, gpg::fastvector<CWldTerrainDecal*>& props, bool ignoreDecalLod) override;
+    PropsInView(GeomCamera3* camera, scfa::fastvector<CWldTerrainDecal*>& props, bool ignoreDecalLod) override;
 
     void MarkPendingChanges() override;
 

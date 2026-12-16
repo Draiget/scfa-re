@@ -7,13 +7,13 @@
 
 #include <memory>
 #include "../../legacy/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -24,7 +24,7 @@ namespace moho
    */
   struct SSTIArmyConstantData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes fixed army identity lanes, zeroes civilian state, and clears
@@ -48,13 +48,13 @@ namespace moho
      * Serializes fixed army identity lanes and all eight tracked shared
      * `CIntelGrid` pointer lanes to a write archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Reads `mArmyIndex` (uint), `mArmyName`, `mPlayerName`, `mIsCivilian`, then eight tracked-shared `CIntelGrid`
      * pointers from a read archive in field-declaration order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     std::int32_t mArmyIndex;                        // +0x00
     fa::string mArmyName;                           // +0x04
@@ -103,11 +103,11 @@ namespace moho
   /**
    * Reflection serializer for the distinct `EntId` descriptor.
    */
-  class EntIdSerializer : public gpg::SerHelperBase
+  class EntIdSerializer : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base and binds the
+     * Default-constructs the `scfa::SerHelperBase` base and binds the
      * load/save callback fields.
      */
     EntIdSerializer();
@@ -121,12 +121,12 @@ namespace moho
     /**
      * Reads the raw `EntId` value directly through the archive.
      */
-    static void Deserialize(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Deserialize(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Writes the raw `EntId` value directly through the archive.
      */
-    static void Serialize(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Serialize(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Binds load/save serializer callbacks into the original distinct class RTTI, represented by EntIdValue while
@@ -135,8 +135,8 @@ namespace moho
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mLoadCallback; // +0x0C
-    gpg::RType::save_func_t mSaveCallback; // +0x10
+    scfa::RType::load_func_t mLoadCallback; // +0x0C
+    scfa::RType::save_func_t mSaveCallback; // +0x10
   };
 
   SCFA_LAYOUT_ASSERT(

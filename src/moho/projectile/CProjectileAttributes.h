@@ -5,14 +5,14 @@
 #include "platform/FieldOrder.h"
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   struct SerHelperBase;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -28,12 +28,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Initializes projectile zig-zag/detonation override lanes to unset
@@ -56,7 +56,7 @@ namespace moho
     SCFA_RETAIL_PLACE(float mDetonateAboveHeight); // +0x0C
     SCFA_RETAIL_PLACE(float mDetonateBelowHeight); // +0x10
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -81,7 +81,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(CProjectileAttributes) == 0x14, "CProjectileAttributes size must be 0x14");
 
-  class CProjectileAttributesTypeInfo final : public gpg::RType
+  class CProjectileAttributesTypeInfo final : public scfa::RType
   {
   public:
     /**

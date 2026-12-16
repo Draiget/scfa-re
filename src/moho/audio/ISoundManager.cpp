@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "ISoundManager.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -12,7 +12,7 @@ namespace moho
 
 namespace moho
 {
-  struct ISoundManagerSerializer : gpg::SerSaveLoadHelper<ISoundManager>
+  struct ISoundManagerSerializer : scfa::SerSaveLoadHelper<ISoundManager>
   {};
 } // namespace moho
 

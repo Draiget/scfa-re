@@ -15,12 +15,12 @@ namespace LuaPlus
   class LuaObject;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,13 +31,13 @@ namespace moho
   class CollisionBeamEntity : public Entity, public InstanceCounter<CollisionBeamEntity>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflected type metadata for `CollisionBeamEntity`,
      * resolving it through RTTI lookup on first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Constructs one collision-beam entity from Lua creation spec and launcher weapon.
@@ -53,7 +53,7 @@ namespace moho
     /**
      * Returns a typed reflection reference pair for this collision-beam entity.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Returns `this` to identify the runtime entity as a collision-beam owner.
@@ -103,20 +103,24 @@ namespace moho
      * Reads construct payload (`Sim*`), allocates one `CollisionBeamEntity`,
      * and publishes it as an unowned construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads base/entity listener state, weak links, and collision-check runtime
      * lanes from archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves base/entity listener state, weak links, and collision-check runtime
      * lanes to archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   protected:
     /**
@@ -181,7 +185,7 @@ namespace moho
     "CollisionBeamEntity::mCollisionCheckTickCounter offset must be 0x298"
   );
 
-  class CollisionBeamEntityTypeInfo final : public gpg::RType
+  class CollisionBeamEntityTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -199,7 +203,7 @@ namespace moho
     /**
      * Adds `Entity` as reflected base metadata at offset `0`.
      */
-    static void AddBase_Entity(gpg::RType* typeInfo);
+    static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
   /**

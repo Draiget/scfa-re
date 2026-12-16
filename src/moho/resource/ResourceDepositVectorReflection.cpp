@@ -8,19 +8,19 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/CSimResources.h"
 #include "moho/resource/ResourceDeposit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using ResourceDepositVector = fa::vector<moho::ResourceDeposit>;
 
-  [[nodiscard]] gpg::RVectorType_ResourceDeposit& AcquireResourceDepositVectorType()
+  [[nodiscard]] scfa::RVectorType_ResourceDeposit& AcquireResourceDepositVectorType()
   {
-    static gpg::RVectorType_ResourceDeposit sInstance;
+    static scfa::RVectorType_ResourceDeposit sInstance;
     return sInstance;
   }
 
@@ -35,15 +35,15 @@ namespace
   ResourceDepositVectorReflectionBootstrap gResourceDepositVectorReflectionBootstrap;
 } // namespace
 
-gpg::RVectorType_ResourceDeposit::~RVectorType_ResourceDeposit() = default;
+scfa::RVectorType_ResourceDeposit::~RVectorType_ResourceDeposit() = default;
 
 /**
  * Builds and caches lexical reflection name `vector<element>` for
  * `fa::vector<moho::ResourceDeposit>`.
  */
-const char* gpg::RVectorType_ResourceDeposit::GetName() const
+const char* scfa::RVectorType_ResourceDeposit::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<moho::ResourceDeposit>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<moho::ResourceDeposit>()->GetName());
   return sName.c_str();
 }
 
@@ -51,15 +51,15 @@ const char* gpg::RVectorType_ResourceDeposit::GetName() const
  * Returns base lexical text plus reflected vector size for one
  * `fa::vector<moho::ResourceDeposit>` instance.
  */
-fa::string gpg::RVectorType_ResourceDeposit::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_ResourceDeposit::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-const gpg::RIndexed* gpg::RVectorType_ResourceDeposit::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_ResourceDeposit::IsIndexed() const
 {
   return this;
 }
@@ -67,7 +67,7 @@ const gpg::RIndexed* gpg::RVectorType_ResourceDeposit::IsIndexed() const
 /**
  * Sets vector metadata and installs reflected archive callbacks.
  */
-void gpg::RVectorType_ResourceDeposit::Init()
+void scfa::RVectorType_ResourceDeposit::Init()
 {
   size_ = sizeof(ResourceDepositVector);
   version_ = 1;
@@ -79,11 +79,11 @@ void gpg::RVectorType_ResourceDeposit::Init()
  * Reads element count, deserializes each `ResourceDeposit`, and replaces
  * destination storage in one assignment.
  */
-void gpg::RVectorType_ResourceDeposit::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_ResourceDeposit::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   if (!archive || objectPtr == 0) {
@@ -97,7 +97,7 @@ void gpg::RVectorType_ResourceDeposit::SerLoad(
   ResourceDepositVector loaded{};
   loaded.reserve(static_cast<std::size_t>(count));
 
-  gpg::RType* const elementType = gpg::RTypeOf<moho::ResourceDeposit>();
+  scfa::RType* const elementType = scfa::RTypeOf<moho::ResourceDeposit>();
   if (!elementType) {
     *storage = loaded;
     return;
@@ -105,7 +105,7 @@ void gpg::RVectorType_ResourceDeposit::SerLoad(
 
   for (unsigned int i = 0u; i < count; ++i) {
     moho::ResourceDeposit element{};
-    gpg::RRef owner{};
+    scfa::RRef owner{};
     archive->Read(elementType, &element, owner);
     loaded.push_back(element);
   }
@@ -117,11 +117,11 @@ void gpg::RVectorType_ResourceDeposit::SerLoad(
  * Writes vector element count and serializes each `ResourceDeposit` payload
  * lane with reflected `WriteArchive::Write`.
  */
-void gpg::RVectorType_ResourceDeposit::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_ResourceDeposit::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   if (!archive) {
@@ -136,25 +136,25 @@ void gpg::RVectorType_ResourceDeposit::SerSave(
     return;
   }
 
-  gpg::RType* const elementType = gpg::RTypeOf<moho::ResourceDeposit>();
+  scfa::RType* const elementType = scfa::RTypeOf<moho::ResourceDeposit>();
   if (!elementType) {
     return;
   }
 
-  const gpg::RRef emptyOwner{};
-  const gpg::RRef& effectiveOwner = ownerRef ? *ownerRef : emptyOwner;
+  const scfa::RRef emptyOwner{};
+  const scfa::RRef& effectiveOwner = ownerRef ? *ownerRef : emptyOwner;
   for (const moho::ResourceDeposit& element : *storage) {
     archive->Write(elementType, &element, effectiveOwner);
   }
 }
 
-gpg::RRef gpg::RVectorType_ResourceDeposit::SubscriptIndex(
+scfa::RRef scfa::RVectorType_ResourceDeposit::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
-  gpg::RRef out{};
-  out.mType = gpg::RTypeOf<moho::ResourceDeposit>();
+  scfa::RRef out{};
+  out.mType = scfa::RTypeOf<moho::ResourceDeposit>();
   out.mObj = nullptr;
 
   auto* const storage = static_cast<ResourceDepositVector*>(obj);
@@ -162,11 +162,11 @@ gpg::RRef gpg::RVectorType_ResourceDeposit::SubscriptIndex(
     return out;
   }
 
-  out = gpg::MakeRRef<moho::ResourceDeposit>(&(*storage)[static_cast<std::size_t>(ind)]);
+  out = scfa::MakeRRef<moho::ResourceDeposit>(&(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
-size_t gpg::RVectorType_ResourceDeposit::GetCount(
+size_t scfa::RVectorType_ResourceDeposit::GetCount(
   void* const obj
 ) const
 {
@@ -174,7 +174,7 @@ size_t gpg::RVectorType_ResourceDeposit::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_ResourceDeposit::SetCount(
+void scfa::RVectorType_ResourceDeposit::SetCount(
   void* const obj,
   const int count
 ) const
@@ -191,10 +191,10 @@ void gpg::RVectorType_ResourceDeposit::SetCount(
  * Constructs/preregisters RTTI metadata for
  * `fa::vector<moho::ResourceDeposit>`.
  */
-gpg::RType* moho::preregister_VectorResourceDepositType()
+scfa::RType* moho::preregister_VectorResourceDepositType()
 {
   auto* const typeInfo = &AcquireResourceDepositVectorType();
-  gpg::PreRegisterRType(typeid(ResourceDepositVector), typeInfo);
+  scfa::PreRegisterRType(typeid(ResourceDepositVector), typeInfo);
   return typeInfo;
 }
 
@@ -204,12 +204,12 @@ void moho::register_VectorResourceDepositType()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_VectorResourceDepositType_c50930,
   moho::preregister_VectorResourceDepositType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VectorResourceDepositType_c50930,
   moho::register_VectorResourceDepositType
 )

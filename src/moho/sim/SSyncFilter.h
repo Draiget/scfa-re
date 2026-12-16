@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/render/camera/GeomCamera3.h"

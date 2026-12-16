@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SSessionSaveDataTypeInfo final : public gpg::RType
+  class SSessionSaveDataTypeInfo final : public scfa::RType
   {
   public:
     SSessionSaveDataTypeInfo();
@@ -19,9 +19,9 @@ namespace moho
 
     void Init() override;
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 

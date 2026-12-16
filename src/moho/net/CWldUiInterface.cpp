@@ -12,8 +12,8 @@
 #include <memory>
 #include <string>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/client/Localization.h"
@@ -63,7 +63,7 @@ namespace
         callback.Call_String(std::string(text.c_str()));
       }
     } catch (const std::exception& error) {
-      gpg::Warnf("Could not show the order-check notice in chat: %s", error.what());
+      scfa::Warnf("Could not show the order-check notice in chat: %s", error.what());
     }
   }
 } // namespace
@@ -104,7 +104,7 @@ namespace moho
    */
   void CWldUiInterface::ReceiveChat(
     const CClientBase* const sender,
-    const gpg::MemBuffer<const char>& data
+    const scfa::MemBuffer<const char>& data
   )
   {
     const fa::string nickname = sender->GetNickname();
@@ -170,18 +170,18 @@ namespace moho
   )
   {
     fa::string text = selfReport
-      ? gpg::STR_Printf(
+      ? scfa::STR_Printf(
           "%s's orders reached you differently from what %s says it sent. Its desync reports are only logged.",
           sender.c_str(),
           sender.c_str()
         )
-      : gpg::STR_Printf(
+      : scfa::STR_Printf(
           "%s's orders reached players differently (seen in %s's acknowledgement). The game log has the details.",
           sender.c_str(),
           reporter.c_str()
         );
     if (stopped) {
-      text = gpg::STR_Printf("%s The game has stopped to avoid a desync.", text.c_str());
+      text = scfa::STR_Printf("%s The game has stopped to avoid a desync.", text.c_str());
     }
     THREAD_InvokeAsync([text]() {
       ShowOrdersDifferNotice(text);

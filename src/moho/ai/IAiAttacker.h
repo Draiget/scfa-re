@@ -12,23 +12,23 @@ namespace LuaPlus
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   class RType;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg::core
+namespace scfa::core
 {
   template <class T, std::size_t N>
   class FastVectorN;
-} // namespace gpg::core
+} // namespace scfa::core
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -53,12 +53,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Installs the interface vtable; the `Broadcaster` base self-links the
@@ -88,7 +88,7 @@ namespace moho
     virtual bool PickTarget(Entity* targetEntity) = 0;                           // slot 12
     virtual Entity* FindBestEnemy(
       UnitWeapon* weapon,
-      gpg::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange,
+      scfa::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange,
       float maxRange,
       bool use3DDistance
     ) = 0;                                                                                                // slot 13
@@ -110,7 +110,7 @@ namespace moho
     virtual void PushStack(LuaPlus::LuaState* luaState) = 0;                                              // slot 28
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(IAiAttacker, mListeners) == 0x04, "IAiAttacker::mListeners offset must be 0x04");
@@ -119,7 +119,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `Broadcaster<EAiAttackerEvent>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RBroadcasterRType_EAiAttackerEvent();
+  [[nodiscard]] scfa::RType* preregister_RBroadcasterRType_EAiAttackerEvent();
 
   /**
    * Registers the broadcaster reflection lane for `EAiAttackerEvent` and
@@ -137,13 +137,13 @@ namespace moho
    * Constructs/preregisters RTTI metadata for
    * `fa::vector<moho::UnitWeapon*>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RVectorType_UnitWeaponPtr();
+  [[nodiscard]] scfa::RType* preregister_RVectorType_UnitWeaponPtr();
 
   /**
    * Constructs/preregisters RTTI metadata for
    * `fa::vector<moho::CAcquireTargetTask*>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RVectorType_CAcquireTargetTaskPtr();
+  [[nodiscard]] scfa::RType* preregister_RVectorType_CAcquireTargetTaskPtr();
 
   /**
    * Registers `fa::vector<UnitWeapon*>` reflection metadata and installs

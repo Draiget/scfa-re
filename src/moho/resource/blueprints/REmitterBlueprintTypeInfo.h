@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class REmitterBlueprintTypeInfo final : public gpg::RType
+  class REmitterBlueprintTypeInfo final : public scfa::RType
   {
   public:
     REmitterBlueprintTypeInfo();
@@ -20,15 +20,15 @@ namespace moho
     /**
      * Registers `REffectBlueprint` as this type's reflected base at offset 0.
      */
-    static void AddBase_REffectBlueprint(gpg::RType* typeInfo);
+    static void AddBase_REffectBlueprint(scfa::RType* typeInfo);
 
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
 
     /**
      * Placement-constructs one `REmitterBlueprint` in caller storage and
      * returns a typed reflection ref.
      */
-    static gpg::RRef CtrRef(void* objectMemory);
+    static scfa::RRef CtrRef(void* objectMemory);
   };
 
   void register_REmitterBlueprintTypeInfo();

@@ -13,14 +13,14 @@
 // and <Windows.h> RECT.
 #include <d3d9types.h>
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class RType;
   class Stream;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Texture;
 }
@@ -30,8 +30,8 @@ namespace moho
   class ID3DTextureSheet
   {
   public:
-    using TextureHandle = std::shared_ptr<gpg::gal::Texture>;
-    static gpg::RType* sType;
+    using TextureHandle = std::shared_ptr<scfa::gal::Texture>;
+    static scfa::RType* sType;
 
     virtual ~ID3DTextureSheet();
 
@@ -51,7 +51,7 @@ namespace moho
     virtual int GetTextureSizeInBytes() = 0;
 
     /**
-     * boost::shared_ptr<gpg::gal::Texture> &
+     * boost::shared_ptr<scfa::gal::Texture> &
      *
      * Copies retained texture ownership into caller storage.
      */
@@ -75,12 +75,12 @@ namespace moho
     /**
      * Loads texture bytes from archive stream and recreates retained texture.
      */
-    virtual bool ReadFromArchive(gpg::BinaryReader* reader) = 0;
+    virtual bool ReadFromArchive(scfa::BinaryReader* reader) = 0;
 
     /**
      * Serializes retained texture bytes to stream, with optional byte-count prefix.
      */
-    virtual bool SaveToArchive(gpg::Stream* stream, bool writeSizeHeader) = 0;
+    virtual bool SaveToArchive(scfa::Stream* stream, bool writeSizeHeader) = 0;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ID3DTextureSheet) == 0x04, "ID3DTextureSheet size must be 0x04");

@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <vector>
 
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/sim/CSimArmyEconomyInfo.h"
 #include "moho/sim/SSTIArmyVariableData.h"
@@ -387,7 +387,7 @@ namespace scfa::headless
         }
         bytes.insert(bytes.end(), buffer, buffer + read);
       }
-      (void)packet.mStream->VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginBegin, 0);
+      (void)packet.mStream->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginBegin, 0);
       digest.Add(DigestSyncValue(bytes));
     }
     return digest.Value();

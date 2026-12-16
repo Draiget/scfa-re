@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/List.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
@@ -217,22 +217,22 @@ namespace moho
      */
     [[nodiscard]] bool HasScriptBit(std::uint8_t bitIndex) const;
 
-    [[nodiscard]] StatItem* GetStat(gpg::StrArg statPath, const std::string& defaultValue) override;
+    [[nodiscard]] StatItem* GetStat(scfa::StrArg statPath, const std::string& defaultValue) override;
 
-    [[nodiscard]] StatItem* GetStat(gpg::StrArg statPath, const float& defaultValue) override;
+    [[nodiscard]] StatItem* GetStat(scfa::StrArg statPath, const float& defaultValue) override;
 
-    [[nodiscard]] StatItem* GetStat(gpg::StrArg statPath, const int& defaultValue) override;
+    [[nodiscard]] StatItem* GetStat(scfa::StrArg statPath, const int& defaultValue) override;
 
-    [[nodiscard]] StatItem* GetStat(gpg::StrArg statPath) override;
+    [[nodiscard]] StatItem* GetStat(scfa::StrArg statPath) override;
 
     // ---- CScriptObject sub-object ----
 
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /// Reflected type handle, cached on first use.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Aggregates min/max ranges across weapon runtime entries that match
@@ -298,7 +298,7 @@ namespace moho
      * Samples this unit's current world XZ position and writes the resolved
      * blueprint skirt rectangle into `outSkirtRect`.
      */
-    [[nodiscard]] gpg::Rect2f* GetSkirt(gpg::Rect2f* outSkirtRect) const;
+    [[nodiscard]] scfa::Rect2f* GetSkirt(scfa::Rect2f* outSkirtRect) const;
 
     /**
      * Invokes `/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus(unitObject, blueprintObject)`
@@ -366,7 +366,7 @@ namespace moho
      * Backed by a static registry indexed by mParams.mEntityId so sizeof(UserUnit) remains 0x3E8.
      */
     static void QueueTransportPreOrders(
-      const gpg::fastvector<UserUnit*>& units,
+      const scfa::fastvector<UserUnit*>& units,
       const SSTICommandIssueData& order,
       bool clearQueue
     );
@@ -613,7 +613,7 @@ namespace moho
    * Returns the queue's live link run: `primaryLinks` while no issue is pending, otherwise the `resolvedLinks` view,
    * rebuilt first when the pending-issue ring has dirtied it.
    */
-  [[nodiscard]] gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>*
+  [[nodiscard]] scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>*
   GetUserUnitManagerQueueLinks(UserCommandQueue* manager) noexcept;
 
   /**

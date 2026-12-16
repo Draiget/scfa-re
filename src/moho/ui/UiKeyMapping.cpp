@@ -65,7 +65,7 @@ namespace
   )
   {
     if (!keyMapTable.IsTable()) {
-      gpg::Warnf("CUIKeyHandler::AddKeyMapTable requires a table");
+      scfa::Warnf("CUIKeyHandler::AddKeyMapTable requires a table");
       return;
     }
 
@@ -94,7 +94,7 @@ namespace
   )
   {
     if (!keyMapTable.IsTable()) {
-      gpg::Warnf("CUIKeyHandler::RemoveKeyMapTable requires a table");
+      scfa::Warnf("CUIKeyHandler::RemoveKeyMapTable requires a table");
       return;
     }
 
@@ -150,9 +150,9 @@ int moho::cfunc_IsKeyDownL(
 {
   moho::SCR_ExpectExactArgs(state, 1, kIsKeyDownHelpText);
 
-  gpg::RRef enumRef{};
+  scfa::RRef enumRef{};
   EMauiKeyCode keyCode = static_cast<EMauiKeyCode>(0);
-  enumRef = gpg::MakeRRef<moho::EMauiKeyCode>(&keyCode);
+  enumRef = scfa::MakeRRef<moho::EMauiKeyCode>(&keyCode);
 
   LuaPlus::LuaStackObject keyCodeArg(state, 1);
   const char* keyCodeName = lua_tostring(state->m_state, 1);
@@ -485,7 +485,7 @@ void moho::CUIKeyHandlerSetKeyNameTable(
 )
 {
   if (!keyNamesTable.IsTable()) {
-    gpg::Warnf("CUIKeyHandler::SetKeyNameTable wasn't passed a table");
+    scfa::Warnf("CUIKeyHandler::SetKeyNameTable wasn't passed a table");
     return;
   }
 
@@ -495,9 +495,9 @@ void moho::CUIKeyHandlerSetKeyNameTable(
       continue;
     }
 
-    const unsigned int keyCode = gpg::STR_Xtoi(keyText);
+    const unsigned int keyCode = scfa::STR_Xtoi(keyText);
     if (keyCode > 0xFFu) {
-      gpg::Warnf("CUIKeyHandler::SetKeyNameTable found incorrect key code in key names: %s", keyText);
+      scfa::Warnf("CUIKeyHandler::SetKeyNameTable found incorrect key code in key names: %s", keyText);
       continue;
     }
 
@@ -518,13 +518,13 @@ void moho::CUIKeyHandlerLoadKeyMappings()
 {
   LuaPlus::LuaState* const state = USER_GetLuaState();
   if (state == nullptr) {
-    gpg::Warnf("CUIKeyHandler::LoadKeyMappings unable to resolve user lua state.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to resolve user lua state.");
     return;
   }
 
   const LuaPlus::LuaObject keyNamesModule = SCR_Import(state, "/lua/keymap/keyNames.lua");
   if (!keyNamesModule.IsTable()) {
-    gpg::Warnf("CUIKeyHandler::LoadKeyMappings unable to open default key names file.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to open default key names file.");
     return;
   }
 
@@ -538,7 +538,7 @@ void moho::CUIKeyHandlerLoadKeyMappings()
   if (keyMapTable.IsTable()) {
     AddUiKeyMapEntries(keyMapTable);
   } else {
-    gpg::Warnf("CUIKeyHandler::LoadKeyMappings unable to map keys, requires table.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to map keys, requires table.");
   }
 }
 
@@ -549,7 +549,7 @@ void moho::CUIKeyHandlerLoadKeyMappings()
 bool moho::IN_InitKeyHandler()
 {
   for (int code = 0; code < 256; ++code) {
-    const fa::string placeholder = gpg::STR_Printf("Unknown%02X", code);
+    const fa::string placeholder = scfa::STR_Printf("Unknown%02X", code);
     in_keyNames[code].assign(placeholder, 0u, fa::string::npos);
   }
 
@@ -595,13 +595,13 @@ int moho::IN_ParseKeyModifiers(
 
   // SBO scratch: 4 inline fa::string slots, teardown frees heap only when the
   // token count spilled past the inline window (start != inline origin).
-  gpg::fastvector_n<fa::scoped_string, 4> tokens{};
+  scfa::fastvector_n<fa::scoped_string, 4> tokens{};
   fa::scoped_string token{};
 
   // Tokenize the spec, inserting each token at begin() so the final slot 0 is
   // the last (key) token and the modifiers follow in reverse token order.
   const char* cursor = keyBindingSpec.c_str();
-  while (gpg::STR_GetToken(cursor, "-", token)) {
+  while (scfa::STR_GetToken(cursor, "-", token)) {
     tokens.InsertAt(tokens.begin(), &token, &token + 1);
   }
 
@@ -621,7 +621,7 @@ int moho::IN_ParseKeyModifiers(
     } else if (_stricmp(modifier.c_str(), altModifier.c_str()) == 0) {
       keyMask |= static_cast<int>(0x20000000u);
     } else {
-      gpg::Warnf("Key map contains unrecognized modifier string: %s\n", modifier.c_str());
+      scfa::Warnf("Key map contains unrecognized modifier string: %s\n", modifier.c_str());
     }
   }
 
@@ -669,7 +669,7 @@ void moho::IN_SetKeyName(
   }
 
   const fa::string* const keyCodeArg = ConCommandArg(args, 1u);
-  const unsigned int keyCode = gpg::STR_Xtoi(keyCodeArg->c_str());
+  const unsigned int keyCode = scfa::STR_Xtoi(keyCodeArg->c_str());
   if (keyCode > 0xFFu) {
     CON_Printf("Invalid key code %02X, must be between 0x00 and 0xFF", keyCode);
     return;

@@ -6,10 +6,10 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "legacy/containers/Vector.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -27,7 +27,7 @@ namespace moho
 
   struct SBatchTextureData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::uint32_t mWidth = 0;                  // +0x00
     std::uint32_t mHeight = 0;                 // +0x04
@@ -51,7 +51,7 @@ namespace moho
    * `SBatchTextureData` owned storage.
    */
   [[nodiscard]] bool
-  CopyBatchTextureDataFromMemBuffer(SBatchTextureData& outData, const gpg::MemBuffer<char>& sourceBuffer);
+  CopyBatchTextureDataFromMemBuffer(SBatchTextureData& outData, const scfa::MemBuffer<char>& sourceBuffer);
 
   SCFA_LAYOUT_ASSERT(offsetof(SBatchTextureData, mWidth) == 0x00, "SBatchTextureData::mWidth offset must be 0x00");
   SCFA_LAYOUT_ASSERT(offsetof(SBatchTextureData, mHeight) == 0x04, "SBatchTextureData::mHeight offset must be 0x04");

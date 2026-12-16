@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CIntelCounterHandleTypeInfo : public gpg::RType
+  class CIntelCounterHandleTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -32,7 +32,7 @@ namespace moho
     /**
      * Adds CIntelPosHandle base metadata to the CIntelCounterHandle type.
      */
-    static void AddBase_CIntelPosHandle(gpg::RType* typeInfo);
+    static void AddBase_CIntelPosHandle(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CIntelCounterHandleTypeInfo) == 0x64, "CIntelCounterHandleTypeInfo size must be 0x64");

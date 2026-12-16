@@ -8,7 +8,7 @@
 #include <deque>
 #include <vector>
 
-#include "gpg/core/algorithms/SHA256.h"
+#include "scfa/core/algorithms/SHA256.h"
 
 namespace moho
 {
@@ -125,7 +125,7 @@ namespace moho
 
     struct Stream
     {
-      gpg::SHA256 hash;
+      scfa::SHA256 hash;
       std::deque<Boundary> boundaries; // oldest first
       std::vector<Report> pending;     // reports about boundaries not reached yet
       bool forgotOldest{false};        // boundaries before the first kept were dropped

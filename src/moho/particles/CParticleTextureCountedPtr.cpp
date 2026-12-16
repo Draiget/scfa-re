@@ -6,22 +6,22 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/resource/CParticleTexture.h"
 #include "moho/resource/CParticleTextureReflection.h"
 #include "moho/resource/ResourceReflectionHelpers.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RFastVectorType;
 
   template <>
-  class RFastVectorType<moho::CountedPtr_CParticleTexture> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::CountedPtr_CParticleTexture> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RFastVectorType() override;
@@ -30,12 +30,12 @@ namespace gpg
      * Returns base lexical text plus reflected vector size for one
      * `fastvector<CountedPtr<CParticleTexture>>` instance.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
     /**
      * Returns this indexed-interface lane for
      * `fastvector<CountedPtr<CParticleTexture>>` reflection.
      */
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     /**
      * Configures reflected element size/version and binds counted-pointer
      * fastvector serializer callbacks.
@@ -45,7 +45,7 @@ namespace gpg
      * Builds one reflected element reference for
      * `fastvector<CountedPtr<CParticleTexture>>[ind]`.
      */
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     /**
      * Returns runtime element count for one reflected
      * `fastvector<CountedPtr<CParticleTexture>>`.
@@ -62,12 +62,12 @@ namespace gpg
     sizeof(RFastVectorType<moho::CountedPtr_CParticleTexture>) == 0x68,
     "RFastVectorType<CountedPtr<CParticleTexture>> size must be 0x68"
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
   using CountedPtrType = moho::RCountedPtrType<moho::CParticleTexture>;
-  using CountedPtrFastVectorType = gpg::RFastVectorType<moho::CountedPtr_CParticleTexture>;
+  using CountedPtrFastVectorType = scfa::RFastVectorType<moho::CountedPtr_CParticleTexture>;
 
   [[nodiscard]] CountedPtrType* AcquireCountedPtrCParticleTextureType()
   {
@@ -81,17 +81,17 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* CachedCParticleTextureType()
+  [[nodiscard]] scfa::RType* CachedCParticleTextureType()
   {
     return moho::resource_reflection::ResolveCParticleTextureType();
   }
 
-  [[nodiscard]] gpg::RRef MakeCParticleTextureRef(
+  [[nodiscard]] scfa::RRef MakeCParticleTextureRef(
     moho::CParticleTexture* const value
   )
   {
-    gpg::RRef out{};
-    gpg::RRef_CParticleTexture(&out, value);
+    scfa::RRef out{};
+    scfa::RRef_CParticleTexture(&out, value);
     if (out.mType == nullptr) {
       out.mType = CachedCParticleTextureType();
     }
@@ -99,10 +99,10 @@ namespace
   }
 
   void LoadCountedPtrCParticleTexture(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const counted = static_cast<moho::CountedPtr_CParticleTexture*>(objectPtr);
@@ -116,10 +116,10 @@ namespace
   }
 
   void SaveCountedPtrCParticleTexture(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const counted = static_cast<moho::CountedPtr_CParticleTexture*>(objectPtr);
@@ -127,9 +127,9 @@ namespace
       return;
     }
 
-    const gpg::RRef objectRef = MakeCParticleTextureRef(moho::GetCountedParticleTextureRawPointer(*counted));
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Shared, owner);
+    const scfa::RRef objectRef = MakeCParticleTextureRef(moho::GetCountedParticleTextureRawPointer(*counted));
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Shared, owner);
   }
 
   /**
@@ -137,17 +137,17 @@ namespace
    * from archive count + lanes.
    */
   void LoadFastVectorCountedPtrCParticleTexture(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(objectPtr);
 
     unsigned int count = 0;
     archive->ReadUInt(&count);
@@ -158,8 +158,8 @@ namespace
     const moho::CountedPtr_CParticleTexture fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::CountedPtr_CParticleTexture>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::CountedPtr_CParticleTexture>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(elementType, &vec[i], owner);
     }
@@ -170,22 +170,22 @@ namespace
    * archive count + lanes.
    */
   void SaveFastVectorCountedPtrCParticleTexture(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(objectPtr);
     const unsigned int count = static_cast<unsigned int>(vec.size());
     archive->WriteUInt(count);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::CountedPtr_CParticleTexture>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::CountedPtr_CParticleTexture>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &vec[i], owner);
     }
@@ -248,15 +248,15 @@ namespace moho
   }
 
   RCountedPtrType<moho::CParticleTexture>::RCountedPtrType()
-    : gpg::RType()
-    , gpg::RIndexed()
+    : scfa::RType()
+    , scfa::RIndexed()
   {
-    gpg::PreRegisterRType(typeid(moho::CountedPtr<moho::CParticleTexture>), this);
+    scfa::PreRegisterRType(typeid(moho::CountedPtr<moho::CParticleTexture>), this);
   }
 
   /**
    * Releases dynamic reflection field/base lanes and resets object vtable to
-   * `gpg::RObject` during teardown.
+   * `scfa::RObject` during teardown.
    */
   RCountedPtrType<moho::CParticleTexture>::~RCountedPtrType() = default;
 
@@ -266,7 +266,7 @@ namespace moho
    */
   const char* RCountedPtrType<moho::CParticleTexture>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("CountedPtr<%s>", CachedCParticleTextureType()->GetName());
+    static const fa::string sName = scfa::STR_Printf("CountedPtr<%s>", CachedCParticleTextureType()->GetName());
     return sName.c_str();
   }
 
@@ -275,7 +275,7 @@ namespace moho
    * pointee lexical text for the texture object.
    */
   fa::string RCountedPtrType<moho::CParticleTexture>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
     auto* const counted = static_cast<const moho::CountedPtr_CParticleTexture*>(ref.mObj);
@@ -283,25 +283,25 @@ namespace moho
       return fa::string("NULL");
     }
 
-    const gpg::RRef textureRef = MakeCParticleTextureRef(counted->tex);
+    const scfa::RRef textureRef = MakeCParticleTextureRef(counted->tex);
     const fa::string inner = textureRef.GetLexical();
-    return gpg::STR_Printf("[%s]", inner.c_str());
+    return scfa::STR_Printf("[%s]", inner.c_str());
   }
 
   /**
    * Returns this indexed-interface lane for counted-pointer reflection.
    */
-  const gpg::RIndexed* RCountedPtrType<moho::CParticleTexture>::IsIndexed() const
+  const scfa::RIndexed* RCountedPtrType<moho::CParticleTexture>::IsIndexed() const
   {
-    return static_cast<const gpg::RIndexed*>(this);
+    return static_cast<const scfa::RIndexed*>(this);
   }
 
   /**
    * Returns this pointer/indexed interface lane for counted-pointer reflection.
    */
-  const gpg::RIndexed* RCountedPtrType<moho::CParticleTexture>::IsPointer() const
+  const scfa::RIndexed* RCountedPtrType<moho::CParticleTexture>::IsPointer() const
   {
-    return static_cast<const gpg::RIndexed*>(this);
+    return static_cast<const scfa::RIndexed*>(this);
   }
 
   /**
@@ -319,7 +319,7 @@ namespace moho
   /**
    * Builds one reflected pointer reference to the counted texture lane.
    */
-  gpg::RRef RCountedPtrType<moho::CParticleTexture>::SubscriptIndex(
+  scfa::RRef RCountedPtrType<moho::CParticleTexture>::SubscriptIndex(
     void* obj,
     const int
   ) const
@@ -343,10 +343,10 @@ namespace moho
    * Loads one counted-pointer texture lane through shared-pointer archive path.
    */
   void RCountedPtrType<moho::CParticleTexture>::SerLoad(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     LoadCountedPtrCParticleTexture(archive, objectPtr, 0, ownerRef);
@@ -356,10 +356,10 @@ namespace moho
    * Saves one counted-pointer texture lane through shared-pointer archive path.
    */
   void RCountedPtrType<moho::CParticleTexture>::SerSave(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     SaveCountedPtrCParticleTexture(archive, objectPtr, 0, ownerRef);
@@ -368,11 +368,11 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `CountedPtr<CParticleTexture>`.
    */
-  gpg::RType* preregister_CountedPtrCParticleTextureType()
+  scfa::RType* preregister_CountedPtrCParticleTextureType()
   {
     CountedPtrType* const type = AcquireCountedPtrCParticleTextureType();
     moho::CountedPtr_CParticleTexture::sType = type;
-    gpg::PreRegisterRType(typeid(moho::CountedPtr<moho::CParticleTexture>), type);
+    scfa::PreRegisterRType(typeid(moho::CountedPtr<moho::CParticleTexture>), type);
     return type;
   }
 
@@ -387,10 +387,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `fastvector<CountedPtr<CParticleTexture>>`.
    */
-  gpg::RType* preregister_FastVectorCountedPtrCParticleTextureType()
+  scfa::RType* preregister_FastVectorCountedPtrCParticleTextureType()
   {
     CountedPtrFastVectorType* const type = AcquireCountedPtrFastVectorType();
-    gpg::PreRegisterRType(typeid(gpg::fastvector<moho::CountedPtr<moho::CParticleTexture>>), type);
+    scfa::PreRegisterRType(typeid(scfa::fastvector<moho::CountedPtr<moho::CParticleTexture>>), type);
     return type;
   }
 
@@ -403,7 +403,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Releases reflection field/base lanes for counted-pointer fastvector
@@ -418,7 +418,7 @@ namespace gpg
   const char* RFastVectorType<moho::CountedPtr_CParticleTexture>::GetName() const
   {
     static const fa::string sName =
-      gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<moho::CountedPtr_CParticleTexture>()->GetName());
+      scfa::STR_Printf("fastvector<%s>", scfa::RTypeOf<moho::CountedPtr_CParticleTexture>()->GetName());
     return sName.c_str();
   }
 
@@ -427,18 +427,18 @@ namespace gpg
    * `fastvector<CountedPtr<CParticleTexture>>` instance.
    */
   fa::string RFastVectorType<moho::CountedPtr_CParticleTexture>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
   /**
    * Returns this indexed-interface lane for
    * `fastvector<CountedPtr<CParticleTexture>>` reflection.
    */
-  const gpg::RIndexed* RFastVectorType<moho::CountedPtr_CParticleTexture>::IsIndexed() const
+  const scfa::RIndexed* RFastVectorType<moho::CountedPtr_CParticleTexture>::IsIndexed() const
   {
     return this;
   }
@@ -450,10 +450,10 @@ namespace gpg
   void RFastVectorType<moho::CountedPtr_CParticleTexture>::Init()
   {
     SCFA_LAYOUT_ASSERT(
-      sizeof(gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>) == 0x10,
-      "gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture> is 0x10 bytes on x86"
+      sizeof(scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>) == 0x10,
+      "scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture> is 0x10 bytes on x86"
     );
-    size_ = sizeof(gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>);
+    size_ = sizeof(scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorCountedPtrCParticleTexture;
     serSaveFunc_ = &SaveFastVectorCountedPtrCParticleTexture;
@@ -463,19 +463,19 @@ namespace gpg
    * Builds one reflected element reference for
    * `fastvector<CountedPtr<CParticleTexture>>[ind]`.
    */
-  gpg::RRef RFastVectorType<moho::CountedPtr_CParticleTexture>::SubscriptIndex(
+  scfa::RRef RFastVectorType<moho::CountedPtr_CParticleTexture>::SubscriptIndex(
     void* obj,
     const int ind
   ) const
   {
-    gpg::RRef out{};
-    out.mType = gpg::RTypeOf<moho::CountedPtr_CParticleTexture>();
+    scfa::RRef out{};
+    out.mType = scfa::RTypeOf<moho::CountedPtr_CParticleTexture>();
     out.mObj = nullptr;
     if (!obj || ind < 0) {
       return out;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
     if (vec.Data() == nullptr || static_cast<std::size_t>(ind) >= GetCount(obj)) {
       return out;
     }
@@ -496,7 +496,7 @@ namespace gpg
       return 0u;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
     if (vec.Data() == nullptr) {
       return 0u;
     }
@@ -517,12 +517,12 @@ namespace gpg
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>*>(obj);
     // `fastvector<CountedPtr<CParticleTexture>>::resize`.
     const moho::CountedPtr_CParticleTexture fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -539,20 +539,20 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CountedPtrCParticleTextureType_d01659,
   moho::preregister_CountedPtrCParticleTextureType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_CountedPtrCParticleTextureType_d01659,
   moho::register_CountedPtrCParticleTextureType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_FastVectorCountedPtrCParticleTextureType_d01659,
   moho::preregister_FastVectorCountedPtrCParticleTextureType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_FastVectorCountedPtrCParticleTextureType_d01659,
   moho::register_FastVectorCountedPtrCParticleTextureType
 )

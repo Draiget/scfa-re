@@ -7,7 +7,7 @@
 #include "NetConVars.h"
 #include "NetPeerTransport.h"
 #include "SNetPacket.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "remote/net/DatagramCipher.h"
 #include "remote/net/NetChannel.h"
 
@@ -133,7 +133,7 @@ namespace moho
       std::scoped_lock lock(t.lock);
       t.channels[this] = std::move(channel);
     }
-    gpg::Logf(
+    scfa::Logf(
       "NET: %s carries its stream on the game channel (%s)", ToString().c_str(), keyed ? "encrypted" : "not encrypted"
     );
     return true;
@@ -205,7 +205,7 @@ namespace moho
       // when the game stands still.
       const double wallMs =
         std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
-      gpg::Debugf(
+      scfa::Debugf(
         "CHANRTO %s backoff %u timeouts %llu rto %llu at %.3f",
         ToString().c_str(),
         stats.rtoBackoff,
@@ -218,7 +218,7 @@ namespace moho
     if (net_GameChannelStatsSec > 0 && now >= gc->nextStatsUs) {
       // Issue #529: how this connection finds its losses (the network model's channel rules against the lab).
       if (gc->nextStatsUs != 0) {
-        gpg::Logf(
+        scfa::Logf(
           "CHANSTATS %s sent %llu lost %llu spurious %llu timeouts %llu resets %llu threshold %u eighths %u rtt %.1f "
           "rto %.1f",
           ToString().c_str(),

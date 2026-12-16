@@ -5,14 +5,14 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/animation/IAniManipulator.h"
 #include "moho/containers/BitStorage32.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
 }
@@ -36,12 +36,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Builds IAniManipulator base state and initializes goal weak link,
@@ -59,15 +59,19 @@ namespace moho
      * Builds a new `CAnimationManipulator` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     ~CAnimationManipulator() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     bool ManipulatorUpdate() override;
 
@@ -129,7 +133,7 @@ namespace moho
 #endif
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     WeakPtr<Unit> mGoal;                           // +0x80 (intrusive weak link into goalMotionScaleUnit chain)
     SAniManipBitStorage mBoneMask;                 // +0x88
@@ -388,12 +392,12 @@ namespace moho
    */
   int cfunc_CAnimationManipulatorSetDirectionalAnimL(LuaPlus::LuaState* state);
 
-  class CAnimationManipulatorTypeInfo : public gpg::RType
+  class CAnimationManipulatorTypeInfo : public scfa::RType
   {
   public:
     /**
-     * Initializes the base `gpg::RType` lane and pre-registers this type
-     * against `typeid(CAnimationManipulator)` into the gpg pre-RType map.
+     * Initializes the base `scfa::RType` lane and pre-registers this type
+     * against `typeid(CAnimationManipulator)` into the scfa pre-RType map.
      */
     CAnimationManipulatorTypeInfo();
 

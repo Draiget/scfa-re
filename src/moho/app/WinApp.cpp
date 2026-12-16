@@ -36,9 +36,9 @@
 #include "legacy/thread/Mutex.h"
 #include "CWaitHandleSet.h"
 #include "CScApp.h"
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/time/Timer.h"
 #include "IWinApp.h"
 #include "legacy/containers/Vector.h"
 #include "AppRuntimeTypes.h"
@@ -51,7 +51,7 @@
 #include "moho/resource/ResourceManager.h"
 #include "moho/core/Thread.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/console/CConCommand.h"
 #include "platform/Window.h"
 #include "platform/sdl/TestInput.h"
@@ -91,7 +91,7 @@ namespace
 #if SCFA_PLATFORM_WINDOWS
   HHOOK sWindowHook = nullptr;
 #endif
-  gpg::time::Timer wakeupTimer;
+  scfa::time::Timer wakeupTimer;
   float wakeupTimerDur = kInfiniteWakeupMs;
 #if SCFA_PLATFORM_WINDOWS
   [[maybe_unused]] constexpr DWORD kPlatformSymbolHandlerOptions =
@@ -294,7 +294,7 @@ namespace
       (void)::CloseHandle(processInformation.hThread);
     }
 
-    const fa::string outputPathUtf8 = gpg::STR_WideToUtf8(outputPath.c_str());
+    const fa::string outputPathUtf8 = scfa::STR_WideToUtf8(outputPath.c_str());
     if (moho::FILE_GetFileInfo(outputPathUtf8.c_str(), nullptr, false)) {
       moho::PLAT_RegisterFileForErrorReport(outputPath.c_str());
     }
@@ -318,7 +318,7 @@ namespace
   float ProbeWakeTimerMs()
   {
     const LONGLONG elapsedCycles = wakeupTimer.ElapsedCyclesAndReset();
-    return gpg::time::CyclesToMilliseconds(elapsedCycles);
+    return scfa::time::CyclesToMilliseconds(elapsedCycles);
   }
 
   /**
@@ -384,8 +384,8 @@ namespace
   [[maybe_unused]] constexpr WORD kCrashDialogTemplateId = 0x7A;
   struct CrashDialogInitData
   {
-    gpg::StrArg caption;
-    gpg::StrArg body;
+    scfa::StrArg caption;
+    scfa::StrArg body;
   };
 
   /**
@@ -545,7 +545,7 @@ namespace
     const EXCEPTION_RECORD& record = *exceptionInfo->ExceptionRecord;
     const std::uintptr_t faultAddress = reinterpret_cast<std::uintptr_t>(record.ExceptionAddress);
 
-    gpg::Logf(
+    scfa::Logf(
       "CRASH: %s (0x%08X) at address %p",
       StructuredExceptionToString(record.ExceptionCode),
       static_cast<unsigned int>(record.ExceptionCode),
@@ -559,7 +559,7 @@ namespace
     );
 
     if (record.ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record.NumberParameters >= 2u) {
-      gpg::Logf(
+      scfa::Logf(
         "CRASH: attempted to %s memory at %p",
         record.ExceptionInformation[0] == 8u ? "execute" : (record.ExceptionInformation[0] != 0u ? "write" : "read"),
         reinterpret_cast<const void*>(record.ExceptionInformation[1])
@@ -587,7 +587,7 @@ namespace
       moduleName = moduleName != nullptr ? moduleName + 1 : faultModulePath;
       const std::uintptr_t moduleBase = reinterpret_cast<std::uintptr_t>(faultModule);
       const std::uintptr_t offset = faultAddress - moduleBase;
-      gpg::Logf("CRASH: fault is %s+0x%zX (module base %p)", moduleName, offset, static_cast<void*>(faultModule));
+      scfa::Logf("CRASH: fault is %s+0x%zX (module base %p)", moduleName, offset, static_cast<void*>(faultModule));
       WriteCrashRecordLine(
         "CRASH: fault is %s+0x%zX (module base %p)", moduleName, offset, static_cast<void*>(faultModule)
       );
@@ -602,17 +602,17 @@ namespace
       frameCount = moho::PLAT_GetCallStack(exceptionInfo->ContextRecord, 64, stackFrames);
     }
     if (frameCount == 0u) {
-      gpg::Logf("CRASH callstack: unavailable.");
+      scfa::Logf("CRASH callstack: unavailable.");
       WriteCrashRecordLine("CRASH callstack: unavailable.");
       return;
     }
 
     const fa::string callstackText = moho::PLAT_FormatCallstack(0, static_cast<std::int32_t>(frameCount), stackFrames);
 
-    // One Logf per frame. gpg::Logf formats through a bounded buffer, so a
+    // One Logf per frame. scfa::Logf formats through a bounded buffer, so a
     // single multi-line call silently loses everything past the first frame or
     // two -- which is precisely the part that names the faulting engine code.
-    gpg::Logf("CRASH callstack: %u frames", static_cast<unsigned int>(frameCount));
+    scfa::Logf("CRASH callstack: %u frames", static_cast<unsigned int>(frameCount));
     WriteCrashRecordLine("CRASH callstack: %u frames", static_cast<unsigned int>(frameCount));
     const char* const text = callstackText.c_str();
     std::size_t lineStart = 0u;
@@ -626,7 +626,7 @@ namespace
         lineLength = 400u; // keep each line well inside Logf's buffer
       }
       if (lineLength != 0u) {
-        gpg::Logf("CRASH   %.*s", static_cast<int>(lineLength), text + lineStart);
+        scfa::Logf("CRASH   %.*s", static_cast<int>(lineLength), text + lineStart);
         WriteCrashRecordLine("CRASH   %.*s", static_cast<int>(lineLength), text + lineStart);
       }
       if (ch == '\0') {
@@ -638,7 +638,7 @@ namespace
     // Raw return addresses as well: when symbolisation fails for a frame the
     // text above says nothing useful, but these still resolve against main.pdb.
     for (std::uint32_t frame = 0u; frame < frameCount; ++frame) {
-      gpg::Logf("CRASH   frame[%u] = %p", frame, reinterpret_cast<const void*>(stackFrames[frame]));
+      scfa::Logf("CRASH   frame[%u] = %p", frame, reinterpret_cast<const void*>(stackFrames[frame]));
       WriteCrashRecordLine("CRASH   frame[%u] = %p", frame, reinterpret_cast<const void*>(stackFrames[frame]));
     }
   }
@@ -658,10 +658,10 @@ namespace
     // The full report first, before anything that can block or fail: all
     // threads, registers, modules, log tail. Everything after this line is
     // best-effort.
-    gpg::diag::CrashReportContext reportContext{};
+    scfa::diag::CrashReportContext reportContext{};
     reportContext.exceptionInfo = exceptionInfo;
-    (void)gpg::diag::WriteCrashReport(reportContext);
-    (void)gpg::diag::WriteCrashMinidump(exceptionInfo);
+    (void)scfa::diag::WriteCrashReport(reportContext);
+    (void)scfa::diag::WriteCrashMinidump(exceptionInfo);
 
     // Same record into the engine log and the legacy per-crash file.
     LogCrashSummaryAndCallstack(exceptionInfo);
@@ -684,7 +684,7 @@ namespace
       return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    gpg::diag::ShowCrashReportDialog(gpg::diag::CrashLatestReportPath());
+    scfa::diag::ShowCrashReportDialog(scfa::diag::CrashLatestReportPath());
     return EXCEPTION_CONTINUE_SEARCH;
   }
 #endif // SCFA_PLATFORM_WINDOWS: the Windows-key hook, the crash dialog and the exception filter
@@ -701,7 +701,7 @@ bool moho::WIN_CopyToClipboard(
   if (text == nullptr) {
     return false;
   }
-  return platform::window::SetClipboardText(gpg::STR_WideToUtf8(text).c_str());
+  return platform::window::SetClipboardText(scfa::STR_WideToUtf8(text).c_str());
 }
 
 /**
@@ -709,7 +709,7 @@ bool moho::WIN_CopyToClipboard(
  */
 void moho::register_startTime()
 {
-  new (&wakeupTimer) gpg::time::Timer();
+  new (&wakeupTimer) scfa::time::Timer();
 }
 
 /**
@@ -759,7 +759,7 @@ void moho::WIN_SetWakeupTimer(
 {
   float resolvedWakeup = 0.0f;
   if (milliseconds >= 0.0f) {
-    const float absoluteWakeupMs = gpg::time::CyclesToMilliseconds(wakeupTimer.ElapsedCycles()) + milliseconds;
+    const float absoluteWakeupMs = scfa::time::CyclesToMilliseconds(wakeupTimer.ElapsedCycles()) + milliseconds;
     if (wakeupTimerDur <= absoluteWakeupMs) {
       return;
     }
@@ -794,15 +794,15 @@ namespace
   // Added in our engine implementation: `/testinput <file>`, a test run's scripted input
   // (platform/sdl/TestInput.h). Its console steps run through CON_Execute, and every logged line
   // reaches its waits.
-  class TestInputLogTarget final : public gpg::LogTarget
+  class TestInputLogTarget final : public scfa::LogTarget
   {
   public:
     TestInputLogTarget()
-      : gpg::LogTarget(true)
+      : scfa::LogTarget(true)
     {}
 
     void OnMessage(
-      const gpg::LogSeverity level,
+      const scfa::LogSeverity level,
       const fa::string& message,
       const fa::vector<fa::string>& context,
       const int previousDepth
@@ -1003,7 +1003,7 @@ void moho::PLAT_CatchStructuredExceptions()
 #if SCFA_PLATFORM_WINDOWS
   (void)::SetUnhandledExceptionFilter(&TopLevelExceptionFilter);
 #endif
-  // Elsewhere crashes are signals, which gpg/core/diagnostics/posix/DiagnosticsPosix.cpp reports.
+  // Elsewhere crashes are signals, which scfa/core/diagnostics/posix/DiagnosticsPosix.cpp reports.
 }
 
 /**
@@ -1015,7 +1015,7 @@ fa::string moho::LOG_GetRecentLines(
 )
 {
   (void)maxLines;
-  return gpg::GetRecentLogLines();
+  return scfa::GetRecentLogLines();
 }
 
 /**
@@ -1028,15 +1028,17 @@ void moho::PLAT_CreateGameLogForReport()
   const char* const appShortName =
     (sSupComApp != nullptr && !sSupComApp->shortName.empty()) ? sSupComApp->shortName.c_str() : "SupCom";
   const std::wstring logFilePrefix =
-    BuildWideStringPlusWideString(GetErrorReportOutputDirSnapshot(), gpg::STR_Utf8ToWide(appShortName));
+    BuildWideStringPlusWideString(GetErrorReportOutputDirSnapshot(), scfa::STR_Utf8ToWide(appShortName));
   const std::wstring logFilePath = BuildWideStringPlusWideLiteral(logFilePrefix, L".sclog");
 
   HANDLE logFileHandle =
     ::CreateFileW(logFilePath.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
   if (logFileHandle == INVALID_HANDLE_VALUE) {
     const fa::string errorText = WIN_GetLastError();
-    const fa::string utf8Path = gpg::STR_WideToUtf8(logFilePath.c_str());
-    gpg::Warnf("PLAT_CreateGameLogForReport(\"%s\") log file creation failed: %s", utf8Path.c_str(), errorText.c_str());
+    const fa::string utf8Path = scfa::STR_WideToUtf8(logFilePath.c_str());
+    scfa::Warnf(
+      "PLAT_CreateGameLogForReport(\"%s\") log file creation failed: %s", utf8Path.c_str(), errorText.c_str()
+    );
     return;
   }
 
@@ -1047,8 +1049,8 @@ void moho::PLAT_CreateGameLogForReport()
     ) == FALSE
   ) {
     const fa::string errorText = WIN_GetLastError();
-    const fa::string utf8Path = gpg::STR_WideToUtf8(logFilePath.c_str());
-    gpg::Warnf("PLAT_CreateGameLogForReport(\"%s\") log file writing failed: %s", utf8Path.c_str(), errorText.c_str());
+    const fa::string utf8Path = scfa::STR_WideToUtf8(logFilePath.c_str());
+    scfa::Warnf("PLAT_CreateGameLogForReport(\"%s\") log file writing failed: %s", utf8Path.c_str(), errorText.c_str());
     (void)::CloseHandle(logFileHandle);
     return;
   }
@@ -1074,7 +1076,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
 
 #if !SCFA_PLATFORM_WINDOWS
   // No registry: nothing to read, as for a key Windows doesn't have (the Linux client, issue #255).
-  gpg::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
+  scfa::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
   return 0;
 #else
   fa::vector<std::uint8_t, false> keyBuffer{};
@@ -1086,7 +1088,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
 
   HKEY openedKey = nullptr;
   if (::RegOpenKeyExA(parsedPath.rootKey, parsedPath.subKey, 0, 0x20019u, &openedKey) != ERROR_SUCCESS) {
-    gpg::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
+    scfa::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
     return 0;
   }
 
@@ -1096,7 +1098,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
     ERROR_SUCCESS
   ) {
     (void)::RegCloseKey(openedKey);
-    gpg::Logf("PLAT_GetRegistryValue: Unable to read registry key \"%s\"", keyPath);
+    scfa::Logf("PLAT_GetRegistryValue: Unable to read registry key \"%s\"", keyPath);
     return 0;
   }
 
@@ -1119,8 +1121,8 @@ namespace
   // Added in our engine implementation (dedicated-server plan WPL.4, WPR.12):
   // WIN_OkBox's box (moho/misc/WinPlatform.cpp), MB_SETFOREGROUND.
   void ShowOkBox(
-    const gpg::StrArg caption,
-    const gpg::StrArg text
+    const scfa::StrArg caption,
+    const scfa::StrArg text
   )
   {
     (void)platform::window::ShowMessageBox(
@@ -1207,7 +1209,7 @@ void moho::WINX_Exit()
  * then loads and creates a splash-screen runtime when the file is available.
  */
 void moho::WINX_InitSplash(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   platform::window::HideSplash();

@@ -7,9 +7,9 @@
 #include <new>
 
 #include "legacy/thread/Thread.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/CZipFile.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "lua/LuaObject.h"
@@ -21,13 +21,13 @@ namespace moho
 {
   namespace
   {
-    // gpg::SetThreadName's "the thread calling me" id.
+    // scfa::SetThreadName's "the thread calling me" id.
     constexpr unsigned int kCurrentThreadId = 0xFFFFFFFFu;
 
     struct ScopedLoadControlLock
     {
       explicit ScopedLoadControlLock(
-        gpg::core::Mutex& lock
+        scfa::core::Mutex& lock
       )
         : mLock(lock)
       {
@@ -43,7 +43,7 @@ namespace moho
       ScopedLoadControlLock& operator=(const ScopedLoadControlLock&) = delete;
 
     private:
-      gpg::core::Mutex& mLock;
+      scfa::core::Mutex& mLock;
     };
 
     void CloseHandleIfValid(
@@ -238,7 +238,7 @@ namespace moho
     if (mState == EWldScenarioLoadControlState::kNotStarted) {
       // The announcement is made before the state moves to running, so the log
       // reads start -> running -> finished for every task.
-      gpg::Logf("Starting background task \"%s\"", mThreadName.c_str());
+      scfa::Logf("Starting background task \"%s\"", mThreadName.c_str());
       mState = EWldScenarioLoadControlState::kRunning;
 
       fa::thread* worker = nullptr;
@@ -255,7 +255,7 @@ namespace moho
       }
     } else if (mState == EWldScenarioLoadControlState::kPaused) {
       // Same shape on the resume arm - log, then state, then wake.
-      gpg::Logf("Resuming background task \"%s\"", mThreadName.c_str());
+      scfa::Logf("Resuming background task \"%s\"", mThreadName.c_str());
       mState = EWldScenarioLoadControlState::kRunning;
       mWakeSet.SignalOne();
     }
@@ -269,8 +269,8 @@ namespace moho
   {
     {
       ScopedLoadControlLock lock(mMutex);
-      gpg::SetThreadName(kCurrentThreadId, mThreadName.c_str());
-      gpg::Logf("Background task \"%s\" running.", mThreadName.c_str());
+      scfa::SetThreadName(kCurrentThreadId, mThreadName.c_str());
+      scfa::Logf("Background task \"%s\" running.", mThreadName.c_str());
     }
 
     // The entry point receives a handle to this control, not an empty one: it
@@ -282,7 +282,7 @@ namespace moho
       const CZipFileReadScope archives;
       mCallback.Invoke(&loadControl);
     } catch (const std::exception& error) {
-      gpg::Warnf("Error in background task: %s", error.what());
+      scfa::Warnf("Error in background task: %s", error.what());
       finalState = EWldScenarioLoadControlState::kReadyForDestroy;
     } catch (...) {
       finalState = EWldScenarioLoadControlState::kReadyForDestroy;
@@ -293,7 +293,7 @@ namespace moho
       ScopedLoadControlLock lock(mMutex);
       disposeAfterExit = mDisposeAfterWorkerExit;
       mState = finalState;
-      gpg::Logf(
+      scfa::Logf(
         "Background task \"%s\" %s.",
         mThreadName.c_str(),
         finalState == EWldScenarioLoadControlState::kReadyForDestroy ? "aborted" : "finished"
@@ -321,7 +321,7 @@ namespace moho
 
     while (mPauseRequested) {
       if (mState != EWldScenarioLoadControlState::kPaused) {
-        gpg::Logf("Background task \"%s\" paused.", mThreadName.c_str());
+        scfa::Logf("Background task \"%s\" paused.", mThreadName.c_str());
         mState = EWldScenarioLoadControlState::kPaused;
       }
 
@@ -336,7 +336,7 @@ namespace moho
     }
 
     if (mState != EWldScenarioLoadControlState::kRunning) {
-      gpg::Logf("Background task \"%s\" resumed.", mThreadName.c_str());
+      scfa::Logf("Background task \"%s\" resumed.", mThreadName.c_str());
       mState = EWldScenarioLoadControlState::kRunning;
     }
 
@@ -417,7 +417,7 @@ namespace moho
     const fa::string& gameMods
   )
   {
-    mMapName = gpg::STR_ToLower(mapName ? mapName : "");
+    mMapName = scfa::STR_ToLower(mapName ? mapName : "");
     mGameMods = gameMods;
     mUnloadRequested = false;
     mLoaded = false;

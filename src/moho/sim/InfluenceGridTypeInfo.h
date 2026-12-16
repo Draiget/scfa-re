@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class InfluenceGridTypeInfo : public gpg::RType
+  class InfluenceGridTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -39,5 +39,5 @@ namespace moho
    * Constructs the static `InfluenceGridTypeInfo` descriptor in place and returns it; construction preregisters
    * `InfluenceGrid` with the reflection registry.
    */
-  [[nodiscard]] gpg::RType* preregister_InfluenceGridTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_InfluenceGridTypeInfo();
 } // namespace moho

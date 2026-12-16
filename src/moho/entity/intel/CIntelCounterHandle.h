@@ -7,18 +7,18 @@
 
 #include "CIntelPosHandle.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -40,9 +40,9 @@ namespace moho
   class CIntelCounterHandle : public CIntelPosHandle
   {
   public:
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes counter-intel handle state, owner pointers, and type selector.
@@ -59,20 +59,24 @@ namespace moho
      * Builds a new `CIntelCounterHandle` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads `mSim`, `mReconDB`, `mType`, then deserializes the
      * `CIntelPosHandle` base payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `mSim` and `mReconDB` as unowned pointers, writes `mType`,
      * then serializes the `CIntelPosHandle` base payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Applies this counter-intel radius to matching foreign-army recon grids.

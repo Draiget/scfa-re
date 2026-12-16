@@ -6,9 +6,9 @@
 #include <new>
 
 #include "CAniDefaultSkel.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
 #include "moho/animation/CAniPose.h"
@@ -143,7 +143,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CAniSkel::sType = nullptr;
+  scfa::RType* CAniSkel::sType = nullptr;
 
   /**
    * Retains the shared SScmFile, gathers the bone-name pointer table from the file's name string block, sizes the bone
@@ -405,13 +405,13 @@ namespace moho
       const SScmVertex& vertex = vertices[vertexIndex];
       const std::uint32_t boneIndex = vertex.mBoneIndex;
       if (boneIndex >= boneCount) {
-        gpg::Warnf("Encoutered bad SCM file. Dumping out data");
+        scfa::Warnf("Encoutered bad SCM file. Dumping out data");
         for (std::uint32_t dumpIndex = 0; dumpIndex < boneCount; ++dumpIndex) {
           const char* const boneName = boneStart[dumpIndex].mBoneName ? boneStart[dumpIndex].mBoneName : "";
-          gpg::Warnf(" dumping bone %d name = %s", dumpIndex, boneName);
+          scfa::Warnf(" dumping bone %d name = %s", dumpIndex, boneName);
         }
 
-        GPG_ASSERT(!"Invalid bone index in SCM vertex");
+        SCFA_ASSERT(!"Invalid bone index in SCM vertex");
         return;
       }
 

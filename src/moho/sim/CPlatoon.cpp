@@ -18,8 +18,8 @@ namespace
    * Reads the platoon's owned squad pointers from the archive and appends each squad into the platoon's squad storage
    * until the archive returns a null pointer.
    */
-  [[nodiscard]] gpg::ReadArchive* ReadPlatoonSquadsFromArchive(
-    gpg::ReadArchive* const archive,
+  [[nodiscard]] scfa::ReadArchive* ReadPlatoonSquadsFromArchive(
+    scfa::ReadArchive* const archive,
     moho::CPlatoon* const platoon
   )
   {
@@ -28,7 +28,7 @@ namespace
     }
 
     moho::CSquad* loadedSquad = nullptr;
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     archive->ReadPointerOwned(&loadedSquad, &ownerRef);
     while (loadedSquad != nullptr) {
       platoon->mSquadList.PushBack(loadedSquad);
@@ -46,23 +46,23 @@ namespace
    * that ends the list.
    */
   void WritePlatoonSquadPointersToArchive(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     moho::CPlatoon* const platoon
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     for (moho::CSquad** squadIt = platoon->mSquadList.begin(); squadIt != platoon->mSquadList.end(); ++squadIt) {
-      gpg::RRef squadRef{};
+      scfa::RRef squadRef{};
       squadRef.mObj = *squadIt;
-      squadRef.mType = gpg::RTypeOf<moho::CSquad>();
-      gpg::WriteRawPointer(archive, squadRef, gpg::TrackedPointerState::Owned, ownerRef);
+      squadRef.mType = scfa::RTypeOf<moho::CSquad>();
+      scfa::WriteRawPointer(archive, squadRef, scfa::TrackedPointerState::Owned, ownerRef);
     }
 
-    gpg::RRef terminatorRef{};
+    scfa::RRef terminatorRef{};
     terminatorRef.mObj = nullptr;
-    terminatorRef.mType = gpg::RTypeOf<moho::CSquad>();
-    gpg::WriteRawPointer(archive, terminatorRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    terminatorRef.mType = scfa::RTypeOf<moho::CSquad>();
+    scfa::WriteRawPointer(archive, terminatorRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 } // namespace
 
@@ -82,17 +82,17 @@ namespace moho
     return SCR_CreateSimpleMetatable(state);
   }
 
-  gpg::RType* CPlatoon::GetClass() const
+  scfa::RType* CPlatoon::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CPlatoon));
+      sType = scfa::LookupRType(typeid(CPlatoon));
     }
     return sType;
   }
 
-  gpg::RRef CPlatoon::GetDerivedObjectRef()
+  scfa::RRef CPlatoon::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   CPlatoon* CPlatoon::Create(
@@ -180,13 +180,13 @@ namespace moho
   }
 
   void CPlatoon::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CPlatoon()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CPlatoon()), 0u);
   }
 
   /**
@@ -194,19 +194,19 @@ namespace moho
    * archive order.
    */
   void CSquad::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     archive->ReadPointer(&mSim, &ownerRef);
-    archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mUnits, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mUnits, ownerRef);
 
     ownerRef = {};
-    archive->Read(gpg::RTypeOf<moho::ESquadClass>(), &mSquadClass, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::ESquadClass>(), &mSquadClass, ownerRef);
     archive->ReadString(&mName);
 
     ownerRef = {};
-    archive->Read(gpg::RTypeOf<fa::vector<moho::EntityCategorySet>>(), &mCats, ownerRef);
+    archive->Read(scfa::RTypeOf<fa::vector<moho::EntityCategorySet>>(), &mCats, ownerRef);
   }
 
   /**
@@ -214,26 +214,26 @@ namespace moho
    * archive order.
    */
   void CSquad::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    gpg::RRef ownerRef{};
-    gpg::RRef simRef{};
-    gpg::AssignSimRef(&simRef, mSim);
-    gpg::WriteRawPointer(archive, simRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef ownerRef{};
+    scfa::RRef simRef{};
+    scfa::AssignSimRef(&simRef, mSim);
+    scfa::WriteRawPointer(archive, simRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
     ownerRef = {};
     archive->Write(
-      gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), const_cast<EntitySetTemplate<Unit>*>(&mUnits), ownerRef
+      scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), const_cast<EntitySetTemplate<Unit>*>(&mUnits), ownerRef
     );
 
     ownerRef = {};
-    archive->Write(gpg::RTypeOf<moho::ESquadClass>(), const_cast<ESquadClass*>(&mSquadClass), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::ESquadClass>(), const_cast<ESquadClass*>(&mSquadClass), ownerRef);
     archive->WriteString(const_cast<fa::string*>(&mName));
 
     ownerRef = {};
     archive->Write(
-      gpg::RTypeOf<fa::vector<moho::EntityCategorySet>>(), const_cast<fa::vector<EntityCategorySet>*>(&mCats), ownerRef
+      scfa::RTypeOf<fa::vector<moho::EntityCategorySet>>(), const_cast<fa::vector<EntityCategorySet>*>(&mCats), ownerRef
     );
   }
 
@@ -242,11 +242,11 @@ namespace moho
    * strings, and lifetime stats, in archive order.
    */
   void CPlatoon::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CScriptObject>(), this, ownerRef);
+    scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CScriptObject>(), this, ownerRef);
 
     ownerRef = {};
     archive->ReadPointer(&mSim, &ownerRef);
@@ -277,7 +277,7 @@ namespace moho
       archive->ReadBool(&hasLuaList);
       if (hasLuaList) {
         ownerRef = {};
-        archive->Read(gpg::LookupRType(typeid(LuaPlus::LuaObject)), &mLuaUnitList, ownerRef);
+        archive->Read(scfa::LookupRType(typeid(LuaPlus::LuaObject)), &mLuaUnitList, ownerRef);
       }
       mHasLuaList = hasLuaList;
     }
@@ -288,19 +288,19 @@ namespace moho
    * strings, and lifetime stats, in archive order.
    */
   void CPlatoon::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CScriptObject>(), const_cast<CPlatoon*>(this), ownerRef);
+    scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CScriptObject>(), const_cast<CPlatoon*>(this), ownerRef);
 
     ownerRef = {};
-    gpg::RRef simRef{};
-    gpg::AssignSimRef(&simRef, mSim);
-    gpg::WriteRawPointer(archive, simRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef simRef{};
+    scfa::AssignSimRef(&simRef, mSim);
+    scfa::WriteRawPointer(archive, simRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
     ownerRef = {};
-    archive->WritePointer<moho::SimArmy>(mArmy, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::SimArmy>(mArmy, scfa::TrackedPointerState::Unowned, ownerRef);
 
     WritePlatoonSquadPointersToArchive(archive, const_cast<CPlatoon*>(this));
 
@@ -322,7 +322,7 @@ namespace moho
       if (mHasLuaList) {
         ownerRef = {};
         archive->Write(
-          gpg::LookupRType(typeid(LuaPlus::LuaObject)), &const_cast<CPlatoon*>(this)->mLuaUnitList, ownerRef
+          scfa::LookupRType(typeid(LuaPlus::LuaObject)), &const_cast<CPlatoon*>(this)->mLuaUnitList, ownerRef
         );
       }
     }
@@ -567,7 +567,7 @@ namespace moho
     }
 
     if (transportUnits.Empty() || unitsToLoad.Empty()) {
-      gpg::Logf(
+      scfa::Logf(
         "Cannot perform load operation. Attempted to load %d units onto %d transports",
         static_cast<int>(unitsToLoad.Size()),
         static_cast<int>(transportUnits.Size())
@@ -771,7 +771,7 @@ namespace moho
 
     Unit* bestUnit = nullptr;
     int bestRank = kBestRankUnset;
-    float bestDistSq = gpg::pInf;
+    float bestDistSq = scfa::pInf;
 
     for (Entity* const* entrySlot = gatheredUnits.mVec.begin(); entrySlot != gatheredUnits.mVec.end(); ++entrySlot) {
       Unit* const unit = (*entrySlot != nullptr) ? static_cast<Unit*>(*entrySlot) : nullptr;
@@ -1836,19 +1836,19 @@ namespace
 namespace moho
 {
   void CSquad::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CSquad()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CSquad()), 0u);
   }
 
-  struct CSquadConstruct : gpg::SerConstructHelper<CSquad>
+  struct CSquadConstruct : scfa::SerConstructHelper<CSquad>
   {};
 
-  struct CSquadSerializer : gpg::SerSaveLoadHelper<CSquad>
+  struct CSquadSerializer : scfa::SerSaveLoadHelper<CSquad>
   {};
 } // namespace moho
 
@@ -1861,10 +1861,10 @@ namespace
 
 namespace moho
 {
-  struct CPlatoonConstruct : gpg::SerConstructHelper<CPlatoon>
+  struct CPlatoonConstruct : scfa::SerConstructHelper<CPlatoon>
   {};
 
-  struct CPlatoonSerializer : gpg::SerSaveLoadHelper<CPlatoon>
+  struct CPlatoonSerializer : scfa::SerSaveLoadHelper<CPlatoon>
   {};
 } // namespace moho
 

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "ISessionListener.h"
 #include "SSelectionEvent.h"
 #include "moho/misc/Listener.h"

@@ -18,17 +18,17 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectContext.hpp"
-#include "gpg/gal/EffectMacro.hpp"
-#include "gpg/gal/effects/EffectRuntime.h"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/gal/GpuDriven.h"
-#include "gpg/gal/TextureContext.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectContext.hpp"
+#include "scfa/gal/EffectMacro.hpp"
+#include "scfa/gal/effects/EffectRuntime.h"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/TextureContext.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/lights/LightEffectPatch.h"
 #include "moho/render/lights/LightFeeds.h"
@@ -871,14 +871,14 @@ technique EditorMeshFill
 }
 )fx";
 
-    [[nodiscard]] gpg::MemBuffer<char> AppendSource(
-      const gpg::MemBuffer<char>& source,
+    [[nodiscard]] scfa::MemBuffer<char> AppendSource(
+      const scfa::MemBuffer<char>& source,
       const char* const tail,
       const std::size_t tailBytes
     )
     {
       const std::size_t sourceBytes = source.Size();
-      gpg::MemBuffer<char> merged = gpg::AllocMemBuffer(sourceBytes + 1u + tailBytes);
+      scfa::MemBuffer<char> merged = scfa::AllocMemBuffer(sourceBytes + 1u + tailBytes);
       std::memcpy(merged.data(), source.data(), sourceBytes);
       merged.data()[sourceBytes] = '\n'; // the source may end without one
       std::memcpy(merged.data() + sourceBytes + 1u, tail, tailBytes);
@@ -886,22 +886,22 @@ technique EditorMeshFill
     }
 
     /** Added in our engine implementation (ren_TerrainTessellation). */
-    [[nodiscard]] gpg::MemBuffer<const char> TerrainTessellationSource(
-      const gpg::gal::DeviceContext* const deviceContext,
+    [[nodiscard]] scfa::MemBuffer<const char> TerrainTessellationSource(
+      const scfa::gal::DeviceContext* const deviceContext,
       FWaitHandleSet* const waitHandleSet
     )
     {
       if (
         deviceContext == nullptr ||
-        (deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D12 &&
-         deviceContext->mDeviceType != gpg::gal::DeviceApi::Vulkan)
+        (deviceContext->mDeviceType != scfa::gal::DeviceApi::Direct3D12 &&
+         deviceContext->mDeviceType != scfa::gal::DeviceApi::Vulkan)
       ) {
         return {};
       }
       fa::string mountedPath{};
       (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/scfa/effects/terrain_tess.fx", nullptr);
       if (mountedPath.empty()) {
-        gpg::Logf("terrain: /scfa/effects/terrain_tess.fx not found; no terrain tessellation");
+        scfa::Logf("terrain: /scfa/effects/terrain_tess.fx not found; no terrain tessellation");
         return {};
       }
       return DISK_MemoryMapFile(mountedPath.c_str());
@@ -911,23 +911,23 @@ technique EditorMeshFill
      * The detailed water technique, `scfa/effects/water_hd.fx` next to the executable (data/scfa in the repository),
      * appended to FAF's `water2.fx` on Direct3D 9, 12 and Vulkan.
      */
-    [[nodiscard]] gpg::MemBuffer<const char> WaterDetailSource(
-      const gpg::gal::DeviceContext* const deviceContext,
+    [[nodiscard]] scfa::MemBuffer<const char> WaterDetailSource(
+      const scfa::gal::DeviceContext* const deviceContext,
       FWaitHandleSet* const waitHandleSet
     )
     {
       if (
         deviceContext == nullptr ||
-        (deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D9 &&
-         deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D12 &&
-         deviceContext->mDeviceType != gpg::gal::DeviceApi::Vulkan)
+        (deviceContext->mDeviceType != scfa::gal::DeviceApi::Direct3D9 &&
+         deviceContext->mDeviceType != scfa::gal::DeviceApi::Direct3D12 &&
+         deviceContext->mDeviceType != scfa::gal::DeviceApi::Vulkan)
       ) {
         return {};
       }
       fa::string mountedPath{};
       (void)waitHandleSet->mHandle->FindFile(&mountedPath, "/scfa/effects/water_hd.fx", nullptr);
       if (mountedPath.empty()) {
-        gpg::Logf("water: /scfa/effects/water_hd.fx not found; no detailed water");
+        scfa::Logf("water: /scfa/effects/water_hd.fx not found; no detailed water");
         return {};
       }
       return DISK_MemoryMapFile(mountedPath.c_str());
@@ -938,13 +938,13 @@ technique EditorMeshFill
      * from a vertex texture (see `HardwareMeshBatch::UsesBoneTexture`).
      */
     [[nodiscard]] bool WantsBoneTextureVariant(
-      const gpg::gal::DeviceContext* const deviceContext,
-      const gpg::MemBuffer<const char>& source
+      const scfa::gal::DeviceContext* const deviceContext,
+      const scfa::MemBuffer<const char>& source
     )
     {
       constexpr std::string_view kMacroName = "FAF_BONE_TEXTURE";
 
-      if (deviceContext == nullptr || gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType)) {
+      if (deviceContext == nullptr || scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType)) {
         return false;
       }
 
@@ -957,7 +957,7 @@ technique EditorMeshFill
         return false;
       }
 
-      return gpg::gal::SupportsVertexTextureFormat(gpg::gal::kTextureFormatFloat4);
+      return scfa::gal::SupportsVertexTextureFormat(scfa::gal::kTextureFormatFloat4);
     }
 
     /** A lane counts as defined once it has been given a non-empty name. Every lane is constructed up front. */
@@ -1011,9 +1011,9 @@ technique EditorMeshFill
     struct EffectTechniqueMemo
     {
       static constexpr std::size_t kTechniques = 24U;
-      const gpg::gal::Effect* galEffect = nullptr;
+      const scfa::gal::Effect* galEffect = nullptr;
       std::int32_t fidelity = 0;
-      std::vector<std::pair<std::string, std::shared_ptr<gpg::gal::EffectTechnique>>> techniques;
+      std::vector<std::pair<std::string, std::shared_ptr<scfa::gal::EffectTechnique>>> techniques;
     };
 
     struct TechniqueMemoTable
@@ -1246,10 +1246,10 @@ technique EditorMeshFill
     mEffect.reset();
 
     try {
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-      const gpg::gal::DeviceContext* const deviceContext = (device != nullptr) ? device->GetDeviceContext() : nullptr;
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      const scfa::gal::DeviceContext* const deviceContext = (device != nullptr) ? device->GetDeviceContext() : nullptr;
       const char* const compatResourcePath =
-        (deviceContext != nullptr && gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType))
+        (deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType))
         ? "/effects/d3d10states.compat"
         : "/effects/d3d9states.compat";
 
@@ -1261,7 +1261,7 @@ technique EditorMeshFill
 
       fa::string compatPath{};
       (void)waitHandleSet->mHandle->FindFile(&compatPath, compatResourcePath, nullptr);
-      const gpg::MemBuffer<const char> compatStateBuffer = DISK_MemoryMapFile(compatPath.c_str());
+      const scfa::MemBuffer<const char> compatStateBuffer = DISK_MemoryMapFile(compatPath.c_str());
       const fa::string cacheDirectory = USER_GetAppCacheDir();
       const fa::string effectBaseName = FILE_Base(effectFilePath, true);
 
@@ -1271,10 +1271,10 @@ technique EditorMeshFill
       SDiskFileInfo sourceInfo{};
       (void)waitHandleSet->GetFileInfo(mFile.c_str(), &sourceInfo, false);
 
-      gpg::MemBuffer<const char> effectSourceBuffer = DISK_MemoryMapFile(mFile.c_str());
+      scfa::MemBuffer<const char> effectSourceBuffer = DISK_MemoryMapFile(mFile.c_str());
       const std::size_t compatByteCount = compatStateBuffer.Size();
       std::size_t effectByteCount = effectSourceBuffer.Size();
-      gpg::MemBuffer<char> mergedBuffer = gpg::AllocMemBuffer(compatByteCount + effectByteCount);
+      scfa::MemBuffer<char> mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
       if (compatByteCount > 0U) {
         // Raw effect-code blob copy into the merged buffer.
         std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
@@ -1295,52 +1295,52 @@ technique EditorMeshFill
       // text); a tag of its own.
       if (std::strcmp(effectBaseName.c_str(), "mesh") == 0) {
         const bool propsWanted = deviceContext != nullptr &&
-          gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
+          scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) && effectByteCount > 0U &&
           lights::PropsGgxWanted();
         lights::SetPropsGgxBuilt(lights::PropsGgxWanted());
         if (propsWanted) {
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
           const lights::PropsPatchResult patch = lights::PatchPropsMaterial(text);
           if (patch.patched) {
-            effectSourceBuffer = gpg::CopyMemBuffer(text.data(), text.size());
+            effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
-            mergedBuffer = gpg::AllocMemBuffer(compatByteCount + effectByteCount);
+            mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
             if (compatByteCount > 0U) {
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
             terrainLevelVariant = ".propsggx1";
-            gpg::Logf("Props material: %s patched, NormalMappedPS takes the GGX lobe", effectBaseName.c_str());
+            scfa::Logf("Props material: %s patched, NormalMappedPS takes the GGX lobe", effectBaseName.c_str());
           } else {
-            gpg::Warnf("Props material: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+            scfa::Warnf("Props material: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
       }
       if (std::strcmp(effectBaseName.c_str(), "terrain") == 0) {
         water::SetTerrainWaterLevelsPatched(false);
         if (
-          deviceContext != nullptr && gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
+          deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
           effectByteCount > 0U && !water::TerrainWaterLevelsAdditionsDisabled() && water::TerrainWaterLevelsWanted()
         ) {
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
           const water::TerrainWaterLevelPatchResult patch = water::PatchTerrainWaterLevels(text);
           if (patch.patched) {
-            effectSourceBuffer = gpg::CopyMemBuffer(text.data(), text.size());
+            effectSourceBuffer = scfa::CopyMemBuffer(text.data(), text.size());
             effectByteCount = text.size();
-            mergedBuffer = gpg::AllocMemBuffer(compatByteCount + effectByteCount);
+            mergedBuffer = scfa::AllocMemBuffer(compatByteCount + effectByteCount);
             if (compatByteCount > 0U) {
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
             std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
             terrainLevelVariant = ".wlev1";
             water::SetTerrainWaterLevelsPatched(true);
-            gpg::Logf(
+            scfa::Logf(
               "Water: %s patched, the tint under water bodies is computed per pixel (%d reads)",
               effectBaseName.c_str(),
               patch.sites
             );
           } else {
-            gpg::Warnf("Water: %s not patched with the water levels: %s", effectBaseName.c_str(), patch.error.c_str());
+            scfa::Warnf("Water: %s not patched with the water levels: %s", effectBaseName.c_str(), patch.error.c_str());
           }
         }
       }
@@ -1366,19 +1366,21 @@ technique EditorMeshFill
         const shadowfilter::PatchResult patch =
           terrain ? shadowfilter::PatchTerrainEffect(text, tileAware) : shadowfilter::PatchMeshEffect(text, tileAware);
         if (!patch.patched) {
-          gpg::Warnf("ShadowFilter: %s not patched: %s", baseName.c_str(), patch.error.c_str());
+          scfa::Warnf("ShadowFilter: %s not patched: %s", baseName.c_str(), patch.error.c_str());
           return;
         }
-        gpg::Logf("ShadowFilter: %s patched, %d shadow lookups go through the filter", baseName.c_str(), patch.lookups);
+        scfa::Logf(
+          "ShadowFilter: %s patched, %d shadow lookups go through the filter", baseName.c_str(), patch.lookups
+        );
         shadowSource = std::move(text);
         shadowVariant = tileAware ? ".shadowf1t" : ".shadowf1";
-        mergedBuffer = gpg::AllocMemBuffer(compatByteCount + shadowSource.size());
+        mergedBuffer = scfa::AllocMemBuffer(compatByteCount + shadowSource.size());
         if (compatByteCount > 0U) {
           std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
         }
         std::copy_n(shadowSource.data(), shadowSource.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
       };
-      const gpg::MemBuffer<char> plainBuffer = mergedBuffer;
+      const scfa::MemBuffer<char> plainBuffer = mergedBuffer;
       assembleShadow();
 
       // Added in our engine implementation (Dynamic Lights, docs/DYNAMIC_LIGHTS.md): mesh.fx and terrain.fx get the
@@ -1391,13 +1393,13 @@ technique EditorMeshFill
       // the terrain's PBR shadow reads sample the light field; dropped when that does not compile (sampler limit).
       // Direct3D 11 has 16 samplers and never compiles them, so it does not try (the failed compile took 20 s at every
       // start with lights on, and when they are switched on).
-      bool lightsSunReads = deviceContext == nullptr || deviceContext->mDeviceType != gpg::gal::DeviceApi::Direct3D11;
-      gpg::MemBuffer<char> unlitBuffer = mergedBuffer; // with the shadow patch, without the light pass
+      bool lightsSunReads = deviceContext == nullptr || deviceContext->mDeviceType != scfa::gal::DeviceApi::Direct3D11;
+      scfa::MemBuffer<char> unlitBuffer = mergedBuffer; // with the shadow patch, without the light pass
       const auto assembleLit = [&]() {
         lightVariant.clear();
         mergedBuffer = unlitBuffer;
         if (
-          deviceContext == nullptr || !gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) ||
+          deviceContext == nullptr || !scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) ||
           effectByteCount == 0U
         ) {
           return;
@@ -1418,16 +1420,16 @@ technique EditorMeshFill
           ? lights::PatchMeshEffect(text, flood)
           : lights::PatchTerrainEffect(text, flood, lightsSunReads);
         if (!patch.patched) {
-          gpg::Warnf("DynLights: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+          scfa::Warnf("DynLights: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
           return;
         }
-        gpg::Logf(
+        scfa::Logf(
           "DynLights: %s patched, %d techniques have the light pass, terrain sun shadow: %d reads",
           effectBaseName.c_str(),
           patch.techniques,
           patch.sunShadowSites
         );
-        mergedBuffer = gpg::AllocMemBuffer(compatByteCount + text.size());
+        mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
         if (compatByteCount > 0U) {
           std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
         }
@@ -1443,28 +1445,28 @@ technique EditorMeshFill
       // /noparticlelowres or SCFA_NO_RENDER_ADDITIONS=1 the effect is the file's own; if the patched effect does not
       // build, the original does (below).
       bool patchedParticles = false;
-      const gpg::MemBuffer<char> unpatchedBuffer = mergedBuffer;
+      const scfa::MemBuffer<char> unpatchedBuffer = mergedBuffer;
       if (
-        deviceContext != nullptr && gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
+        deviceContext != nullptr && scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType) &&
         effectByteCount > 0U && std::strcmp(effectBaseName.c_str(), "particle") == 0 && particlelowres::PatchWanted()
       ) {
         std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
         const ParticleEffectPatchResult patch = PatchParticleEffect(text);
         if (patch.patched) {
-          mergedBuffer = gpg::AllocMemBuffer(compatByteCount + text.size());
+          mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
           if (compatByteCount > 0U) {
             std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
           }
           std::copy_n(text.data(), text.size(), mergedBuffer.GetPtr(compatByteCount, 0U));
           patchedParticles = true;
-          gpg::Logf(
+          scfa::Logf(
             "ParticleLowRes: %s patched, %d low-resolution techniques, %d soft",
             effectBaseName.c_str(),
             patch.techniques,
             patch.softened
           );
         } else {
-          gpg::Warnf("ParticleLowRes: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+          scfa::Warnf("ParticleLowRes: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
         }
       }
       if (std::strcmp(effectBaseName.c_str(), "particle") == 0) {
@@ -1477,12 +1479,12 @@ technique EditorMeshFill
       // into different shaders, so it is cached under a name of its own. So
       // does `msdfText`, the source with the MSDF technique appended, and
       // `terrainTess`, terrain.fx with the tessellated techniques appended.
-      gpg::MemBuffer<const char> terrainTess{};
-      gpg::MemBuffer<const char> waterDetail{};
-      const bool d3d9Water = deviceContext != nullptr && deviceContext->mDeviceType == gpg::gal::DeviceApi::Direct3D9 &&
-        std::strcmp(mName.c_str(), "water2") == 0;
+      scfa::MemBuffer<const char> terrainTess{};
+      scfa::MemBuffer<const char> waterDetail{};
+      const bool d3d9Water = deviceContext != nullptr &&
+        deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D9 && std::strcmp(mName.c_str(), "water2") == 0;
       std::string waterDetailText; // water_hd.fx as appended (patched with the wave simulation when water2.fx is)
-      gpg::MemBuffer<char> waterMerged{};
+      scfa::MemBuffer<char> waterMerged{};
       std::string waterVariant; // the patches water2.fx got (see below), part of its cache name
       const auto createEffectOnce = [&](
                                       const bool boneTexture,
@@ -1530,13 +1532,13 @@ technique EditorMeshFill
           useCachePayload = IsDiskFileInfoNotOlder(cacheInfo, sourceInfo);
         }
 
-        fa::vector<gpg::gal::EffectMacro> effectMacros{};
+        fa::vector<scfa::gal::EffectMacro> effectMacros{};
         if (boneTexture) {
-          effectMacros.push_back(gpg::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
+          effectMacros.push_back(scfa::gal::EffectMacro("FAF_BONE_TEXTURE", "1"));
         } else if (withWaterDetail && d3d9Water) {
-          effectMacros.push_back(gpg::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
+          effectMacros.push_back(scfa::gal::EffectMacro("SCFA_D3D9_WATER", "1"));
         }
-        const gpg::gal::EffectContext context(
+        const scfa::gal::EffectContext context(
           useCachePayload,
           mFile.c_str(),
           cachePath.c_str(),
@@ -1547,7 +1549,7 @@ technique EditorMeshFill
                               : mergedBuffer,
           effectMacros
         );
-        mEffect = gpg::gal::Effect::Create(context);
+        mEffect = scfa::gal::Effect::Create(context);
       };
 
       // Added in our engine implementation (Dynamic Lights): a lit effect the backend compiler rejects is built again
@@ -1573,7 +1575,7 @@ technique EditorMeshFill
         } catch (const std::exception& exception) {
           mEffect.reset();
           if (lightsSunReads && std::strcmp(mName.c_str(), "terrain") == 0) {
-            gpg::Warnf(
+            scfa::Warnf(
               "%s: %s; building it without the sun shadow reads of the PBR shaders", effectFilePath, exception.what()
             );
             lightsSunReads = false;
@@ -1587,10 +1589,10 @@ technique EditorMeshFill
               }
             }
           } else {
-            gpg::Warnf("%s: %s; building it without the light pass", effectFilePath, exception.what());
+            scfa::Warnf("%s: %s; building it without the light pass", effectFilePath, exception.what());
           }
         }
-        const gpg::MemBuffer<char> litBuffer = mergedBuffer;
+        const scfa::MemBuffer<char> litBuffer = mergedBuffer;
         const std::string litVariant = lightVariant;
         lightVariant.clear();
         mergedBuffer = unlitBuffer;
@@ -1621,10 +1623,10 @@ technique EditorMeshFill
           createEffectLit(boneTexture, msdfText, withTerrainTess, editorOutline, withWaterDetail);
         } catch (const std::exception& exception) {
           mEffect.reset();
-          gpg::Warnf("%s: %s; building it without the shadow filter", effectFilePath, exception.what());
+          scfa::Warnf("%s: %s; building it without the shadow filter", effectFilePath, exception.what());
           const std::string patchedVariant = shadowVariant;
           const std::string patchedSource = shadowSource;
-          const gpg::MemBuffer<char> patchedUnlit = unlitBuffer;
+          const scfa::MemBuffer<char> patchedUnlit = unlitBuffer;
           shadowVariant.clear();
           shadowSource.clear();
           unlitBuffer = plainBuffer;
@@ -1651,13 +1653,13 @@ technique EditorMeshFill
         try {
           createEffect(true);
         } catch (const std::exception& exception) {
-          gpg::Warnf("%s: %s; building it without FAF_BONE_TEXTURE", effectFilePath, exception.what());
+          scfa::Warnf("%s: %s; building it without FAF_BONE_TEXTURE", effectFilePath, exception.what());
           mEffect.reset();
         }
       }
       // Compile the optional passes with the same state preamble as the map. If the game data
       // or device cannot accept them, retry the original effect, including MSDF text as usual.
-      if (!mEffect && deviceContext != nullptr && deviceContext->mDeviceType == gpg::gal::DeviceApi::Direct3D9) {
+      if (!mEffect && deviceContext != nullptr && deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D9) {
         const bool batch = std::strcmp(mName.c_str(), "primbatcher") == 0;
         if (batch || std::strcmp(mName.c_str(), "terrain") == 0) {
           const auto original = mergedBuffer;
@@ -1676,7 +1678,7 @@ technique EditorMeshFill
               throw std::runtime_error("weather pass unavailable on this device");
             }
           } catch (const std::exception& exception) {
-            gpg::Warnf("%s: %s, retrying without weather", effectFilePath, exception.what());
+            scfa::Warnf("%s: %s, retrying without weather", effectFilePath, exception.what());
             mEffect.reset();
             mergedBuffer = original;
             weatherSource = {};
@@ -1690,7 +1692,7 @@ technique EditorMeshFill
         try {
           createEffect(false, true);
         } catch (const std::exception& exception) {
-          gpg::Warnf("%s: %s; building it without MSDF text", effectFilePath, exception.what());
+          scfa::Warnf("%s: %s; building it without MSDF text", effectFilePath, exception.what());
           mEffect.reset();
         }
       }
@@ -1699,9 +1701,9 @@ technique EditorMeshFill
       // loads and the device draws hull and domain shaders. Otherwise the terrain effect is the
       // checking it costs a moment of loading. If it doesn't compile, the terrain is drawn as
       // before.
-      gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
       const bool tessellationDrawn =
-        galDevice != nullptr && (galDevice->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureTessellation) != 0U;
+        galDevice != nullptr && (galDevice->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureTessellation) != 0U;
       if (!mEffect && ren_TerrainTessellation && tessellationDrawn && std::strcmp(mName.c_str(), "terrain") == 0) {
         terrainTess = TerrainTessellationSource(deviceContext, waitHandleSet);
         if (terrainTess.Size() > 0U) {
@@ -1711,7 +1713,7 @@ technique EditorMeshFill
             // mistake in terrain_tess.fx would take the whole terrain with it. Every technique
             // SetTechnique can redirect to compiles here, once (the shader cache keeps them): a
             // twin that failed later would draw nothing in place of its pass.
-            auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
+            auto* const program = dynamic_cast<scfa::gal::ProgramEffect*>(mEffect.get());
             for (const char* const name :
                  {"TTerrainTess",
                   "TTerrainXPTess",
@@ -1727,11 +1729,11 @@ technique EditorMeshFill
                 );
               }
             }
-            gpg::Logf(
+            scfa::Logf(
               "terrain: tessellated techniques loaded (ren_TerrainTessellation %d)", ren_TerrainTessellation ? 1 : 0
             );
           } catch (const std::exception& exception) {
-            gpg::Warnf("%s: %s; building it without terrain tessellation", effectFilePath, exception.what());
+            scfa::Warnf("%s: %s; building it without terrain tessellation", effectFilePath, exception.what());
             mEffect.reset();
           }
         }
@@ -1742,7 +1744,7 @@ technique EditorMeshFill
       if (!mEffect && ren_EditorMeshOutline && std::strcmp(mName.c_str(), "mesh") == 0) {
         try {
           createEffect(false, false, false, true);
-          auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
+          auto* const program = dynamic_cast<scfa::gal::ProgramEffect*>(mEffect.get());
           for (const char* const name :
                {"EditorOutline_HighFidelity",
                 "EditorOutline_MedFidelity",
@@ -1776,9 +1778,9 @@ technique EditorMeshFill
               );
             }
           }
-          gpg::Logf("mesh: the editor's outline techniques loaded");
+          scfa::Logf("mesh: the editor's outline techniques loaded");
         } catch (const std::exception& exception) {
-          gpg::Warnf("%s: %s; building it without the editor's outline", effectFilePath, exception.what());
+          scfa::Warnf("%s: %s; building it without the editor's outline", effectFilePath, exception.what());
           mEffect.reset();
         }
       }
@@ -1792,7 +1794,7 @@ technique EditorMeshFill
       // effect. The cache name carries a tag per patch applied, so every combination compiles to its own cached effect.
       if (
         !mEffect && deviceContext != nullptr && effectByteCount > 0U && std::strcmp(mName.c_str(), "water2") == 0 &&
-        gpg::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType)
+        scfa::gal::UsesD3D10EffectDialect(deviceContext->mDeviceType)
       ) {
         const bool wantsSim = water::SimWanted();
         const bool wantsFilter = water::EffectPatchWanted(deviceContext->mDeviceType);
@@ -1808,7 +1810,7 @@ technique EditorMeshFill
         // run time while no body's mask is drawn (a branch on a constant).
         const bool wantsBanks = water::BankPatchWanted();
         if (wantsSim || wantsFilter || wantsLit || wantsReflect || wantsRivers || wantsBanks) {
-          const gpg::MemBuffer<char> unpatchedBuffer = mergedBuffer;
+          const scfa::MemBuffer<char> unpatchedBuffer = mergedBuffer;
           std::string text(effectSourceBuffer.GetPtr(0U, 0U), effectByteCount);
           std::string tags;
           if (wantsLit) {
@@ -1817,9 +1819,9 @@ technique EditorMeshFill
             if (patch.patched) {
               text = std::move(lit);
               tags += ".waterl1";
-              gpg::Logf("DynLights: %s patched, the water is lit by the light field", effectBaseName.c_str());
+              scfa::Logf("DynLights: %s patched, the water is lit by the light field", effectBaseName.c_str());
             } else {
-              gpg::Warnf("DynLights: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+              scfa::Warnf("DynLights: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
             }
           }
           if (wantsSim) {
@@ -1828,9 +1830,9 @@ technique EditorMeshFill
             if (patch.patched) {
               text = std::move(simmed);
               tags += ".watersim1";
-              gpg::Logf("Water: %s patched, the water follows the wave simulation", effectBaseName.c_str());
+              scfa::Logf("Water: %s patched, the water follows the wave simulation", effectBaseName.c_str());
             } else {
-              gpg::Warnf(
+              scfa::Warnf(
                 "Water: %s not patched with the wave simulation: %s", effectBaseName.c_str(), patch.error.c_str()
               );
             }
@@ -1844,9 +1846,9 @@ technique EditorMeshFill
                 text = std::move(oceaned);
                 tags += ".ocean1";
                 oceanPatched = true;
-                gpg::Logf("Water: %s patched with the ocean", effectBaseName.c_str());
+                scfa::Logf("Water: %s patched with the ocean", effectBaseName.c_str());
               } else {
-                gpg::Warnf("Water: %s not patched with the ocean: %s", effectBaseName.c_str(), ocean.error.c_str());
+                scfa::Warnf("Water: %s not patched with the ocean: %s", effectBaseName.c_str(), ocean.error.c_str());
               }
             }
             water::SetOceanPatched(wantsOcean, oceanPatched);
@@ -1857,9 +1859,9 @@ technique EditorMeshFill
             if (patch.patched) {
               text = std::move(rivered);
               tags += ".waterriv2";
-              gpg::Logf("Water: %s patched, the rivers slope and flow", effectBaseName.c_str());
+              scfa::Logf("Water: %s patched, the rivers slope and flow", effectBaseName.c_str());
             } else {
-              gpg::Warnf("Water: %s not patched for rivers: %s", effectBaseName.c_str(), patch.error.c_str());
+              scfa::Warnf("Water: %s not patched for rivers: %s", effectBaseName.c_str(), patch.error.c_str());
             }
           }
           if (wantsBanks) {
@@ -1868,9 +1870,9 @@ technique EditorMeshFill
             if (patch.patched) {
               text = std::move(banked);
               tags += ".waterbank1";
-              gpg::Logf("Water: %s patched, the banks of lakes and rivers are cut per pixel", effectBaseName.c_str());
+              scfa::Logf("Water: %s patched, the banks of lakes and rivers are cut per pixel", effectBaseName.c_str());
             } else {
-              gpg::Warnf("Water: %s not patched for the banks: %s", effectBaseName.c_str(), patch.error.c_str());
+              scfa::Warnf("Water: %s not patched for the banks: %s", effectBaseName.c_str(), patch.error.c_str());
             }
           }
           if (wantsFilter) {
@@ -1879,11 +1881,11 @@ technique EditorMeshFill
             if (patch.patched) {
               text = std::move(filtered);
               tags += ".waterq1";
-              gpg::Logf(
+              scfa::Logf(
                 "Water: %s patched with the filtered reflection and refraction lookups", effectBaseName.c_str()
               );
             } else {
-              gpg::Warnf("Water: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
+              scfa::Warnf("Water: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
             }
           }
           if (wantsReflect) {
@@ -1892,15 +1894,17 @@ technique EditorMeshFill
             if (patch.patched) {
               text = std::move(reflected);
               tags += ".waterssr2";
-              gpg::Logf("Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str());
+              scfa::Logf(
+                "Water: %s patched, the water reflects and shades the scene around it", effectBaseName.c_str()
+              );
             } else {
-              gpg::Warnf(
+              scfa::Warnf(
                 "Water: %s not patched with the scene reflections: %s", effectBaseName.c_str(), patch.error.c_str()
               );
             }
           }
           if (!tags.empty()) {
-            mergedBuffer = gpg::AllocMemBuffer(compatByteCount + text.size());
+            mergedBuffer = scfa::AllocMemBuffer(compatByteCount + text.size());
             if (compatByteCount > 0U) {
               std::copy_n(compatStateBuffer.GetPtr(0U, 0U), compatByteCount, mergedBuffer.GetPtr(0U, 0U));
             }
@@ -1909,7 +1913,7 @@ technique EditorMeshFill
             try {
               createEffect(false);
             } catch (const std::exception& exception) {
-              gpg::Warnf("%s: %s; building it without the water patches", effectFilePath, exception.what());
+              scfa::Warnf("%s: %s; building it without the water patches", effectFilePath, exception.what());
               mEffect.reset();
               waterVariant.clear();
               mergedBuffer = unpatchedBuffer;
@@ -1933,9 +1937,9 @@ technique EditorMeshFill
             })) {
               throw std::runtime_error("TWaterDetail is unavailable on this device");
             }
-            gpg::Logf("water: Direct3D 9 detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
+            scfa::Logf("water: Direct3D 9 detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
           } catch (const std::exception& exception) {
-            gpg::Warnf("%s: %s; building it without detailed water", effectFilePath, exception.what());
+            scfa::Warnf("%s: %s; building it without detailed water", effectFilePath, exception.what());
             mEffect.reset();
           }
         }
@@ -1957,17 +1961,17 @@ technique EditorMeshFill
             if (waterVariant.find(".watersim1") != std::string::npos) {
               const water::SimPatchResult patch = water::PatchWaterDetail(waterDetailText);
               if (patch.patched) {
-                gpg::Logf("Water: water_hd.fx patched, the detailed water follows the wave simulation");
+                scfa::Logf("Water: water_hd.fx patched, the detailed water follows the wave simulation");
                 if (waterVariant.find(".ocean1") != std::string::npos) {
                   const water::SimPatchResult ocean = water::PatchWaterDetailOcean(waterDetailText);
                   if (ocean.patched) {
-                    gpg::Logf("Water: water_hd.fx patched with the ocean");
+                    scfa::Logf("Water: water_hd.fx patched with the ocean");
                   } else {
-                    gpg::Warnf("Water: water_hd.fx not patched with the ocean: %s", ocean.error.c_str());
+                    scfa::Warnf("Water: water_hd.fx not patched with the ocean: %s", ocean.error.c_str());
                   }
                 }
               } else {
-                gpg::Warnf("Water: water_hd.fx not patched with the wave simulation: %s", patch.error.c_str());
+                scfa::Warnf("Water: water_hd.fx not patched with the wave simulation: %s", patch.error.c_str());
               }
             }
             // Water Quality: where water2.fx got the filter functions, the detailed water takes its reflection,
@@ -1975,9 +1979,9 @@ technique EditorMeshFill
             if (waterVariant.find(".waterq1") != std::string::npos) {
               const water::EffectPatchResult patch = water::PatchWaterDetailQuality(waterDetailText);
               if (patch.patched) {
-                gpg::Logf("Water: water_hd.fx patched, the detailed water follows Water Quality");
+                scfa::Logf("Water: water_hd.fx patched, the detailed water follows Water Quality");
               } else {
-                gpg::Warnf("Water: water_hd.fx not patched for Water Quality: %s", patch.error.c_str());
+                scfa::Warnf("Water: water_hd.fx not patched for Water Quality: %s", patch.error.c_str());
               }
             }
             // The detailed water draws the edge of a lake or a river from the cut-out mask where the banks are cut per
@@ -1985,27 +1989,27 @@ technique EditorMeshFill
             if (waterVariant.contains(".waterbank1")) {
               const water::BankPatchResult patch = water::PatchWaterDetailBanks(waterDetailText);
               if (patch.patched) {
-                gpg::Logf("Water: water_hd.fx patched, the detailed water follows the banks");
+                scfa::Logf("Water: water_hd.fx patched, the detailed water follows the banks");
               } else {
-                gpg::Warnf("Water: water_hd.fx not patched for the banks: %s", patch.error.c_str());
+                scfa::Warnf("Water: water_hd.fx not patched for the banks: %s", patch.error.c_str());
               }
             }
             // What the water shows of the scene: the detailed water takes the reflections and the shade too.
             if (waterVariant.contains(".waterssr2")) {
               const water::ReflectionPatchResult patch = water::PatchWaterDetailReflections(waterDetailText);
               if (patch.patched) {
-                gpg::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
+                scfa::Logf("Water: water_hd.fx patched, the detailed water reflects the scene around it");
               } else {
-                gpg::Warnf("Water: water_hd.fx not patched with the scene reflections: %s", patch.error.c_str());
+                scfa::Warnf("Water: water_hd.fx not patched with the scene reflections: %s", patch.error.c_str());
               }
             }
             // Rivers: the detailed water flows along them too.
             if (waterVariant.contains(".waterriv2")) {
               const water::RiverPatchResult patch = water::PatchWaterDetailRivers(waterDetailText);
               if (patch.patched) {
-                gpg::Logf("Water: water_hd.fx patched, the detailed water flows along the rivers");
+                scfa::Logf("Water: water_hd.fx patched, the detailed water flows along the rivers");
               } else {
-                gpg::Warnf("Water: water_hd.fx not patched for rivers: %s", patch.error.c_str());
+                scfa::Warnf("Water: water_hd.fx not patched for rivers: %s", patch.error.c_str());
               }
             }
             std::string merged(mergedBuffer.GetPtr(0U, 0U), mergedBuffer.Size());
@@ -2016,12 +2020,12 @@ technique EditorMeshFill
               throw std::runtime_error("water2.fx has no single high-fidelity pass to route through water_hd.fx");
             }
             merged.replace(at, kFafPass.size(), kRoutedPass);
-            gpg::MemBuffer<char> routed = gpg::AllocMemBuffer(merged.size());
+            scfa::MemBuffer<char> routed = scfa::AllocMemBuffer(merged.size());
             std::memcpy(routed.data(), merged.data(), merged.size());
             const auto buildDetail = [&] {
               waterMerged = AppendSource(routed, waterDetailText.data(), waterDetailText.size());
               createEffect(false, false, false, false, true);
-              auto* const program = dynamic_cast<gpg::gal::ProgramEffect*>(mEffect.get());
+              auto* const program = dynamic_cast<scfa::gal::ProgramEffect*>(mEffect.get());
               if (program == nullptr || !program->TechniqueCompiles("Water_HighFidelity")) {
                 throw std::runtime_error(
                   "Water_HighFidelity with water_hd.fx did not compile (see the shader messages above)"
@@ -2035,14 +2039,14 @@ technique EditorMeshFill
               if (waterDetailText == plain) {
                 throw;
               }
-              gpg::Warnf("%s: %s; building it with water_hd.fx as it is", effectFilePath, exception.what());
+              scfa::Warnf("%s: %s; building it with water_hd.fx as it is", effectFilePath, exception.what());
               mEffect.reset();
               waterDetailText = plain;
               buildDetail();
             }
-            gpg::Logf("water: detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
+            scfa::Logf("water: detailed water loaded (ren_WaterDetail %d)", ren_WaterDetail ? 1 : 0);
           } catch (const std::exception& exception) {
-            gpg::Warnf("%s: %s; building it without detailed water", effectFilePath, exception.what());
+            scfa::Warnf("%s: %s; building it without detailed water", effectFilePath, exception.what());
             mEffect.reset();
           }
         }
@@ -2052,7 +2056,7 @@ technique EditorMeshFill
           try {
             createEffect(false);
           } catch (const std::exception& exception) {
-            gpg::Warnf(
+            scfa::Warnf(
               "%s: %s; building it without the low-resolution particle techniques", effectFilePath, exception.what()
             );
             mEffect.reset();
@@ -2092,7 +2096,7 @@ technique EditorMeshFill
         const TechniqueSet::iterator definition = mTechniques.emplace(abstractTechniqueName).first;
         Technique::Implementation* const lanes = MutableTechnique(definition).mImplementations;
         if (HasConstructedLaneName(lanes[0]) && HasConstructedLaneName(lanes[1]) && HasConstructedLaneName(lanes[2])) {
-          gpg::Warnf(
+          scfa::Warnf(
             "technique %s in effect %s has been finalized (attempt to define a redundant fidelity)",
             abstractTechniqueName.c_str(),
             mName.c_str()
@@ -2112,14 +2116,14 @@ technique EditorMeshFill
         const fa::string fidelityToken("fidelity", 8U);
         (void)GetImplAnnotation(&fidelityIndex, implementationName, fidelityToken);
         if (fidelityIndex < 0 || fidelityIndex > 2) {
-          gpg::Warnf(
+          scfa::Warnf(
             "technique %s in effect %s has incomplete definition", abstractTechniqueName.c_str(), mName.c_str()
           );
           continue;
         }
 
         if (HasConstructedLaneName(lanes[fidelityIndex])) {
-          gpg::Warnf(
+          scfa::Warnf(
             "redundant implementation for technique %s in effect %s", abstractTechniqueName.c_str(), mName.c_str()
           );
           continue;
@@ -2134,7 +2138,7 @@ technique EditorMeshFill
       }
       return true;
     } catch (const std::exception& exception) {
-      gpg::Warnf("%s: %s", effectFilePath, exception.what());
+      scfa::Warnf("%s: %s", effectFilePath, exception.what());
       return false;
     }
   }
@@ -2156,10 +2160,10 @@ technique EditorMeshFill
     fa::vector<fa::string>& outTechniqueNames
   )
   {
-    fa::vector<std::shared_ptr<gpg::gal::EffectTechnique>> techniques{};
+    fa::vector<std::shared_ptr<scfa::gal::EffectTechnique>> techniques{};
     mEffect->GetTechniques(techniques);
 
-    for (const std::shared_ptr<gpg::gal::EffectTechnique>& technique : techniques) {
+    for (const std::shared_ptr<scfa::gal::EffectTechnique>& technique : techniques) {
       outTechniqueNames.push_back(*technique->GetName());
     }
   }
@@ -2210,7 +2214,7 @@ technique EditorMeshFill
 
     auto selectAndWarnInvalid = [&]() {
       mCurrentTechnique = mEffect->GetTechnique(techniqueName);
-      gpg::Debugf("technique %s in effect %s has an invalid fidelity definition", techniqueName, mName.c_str());
+      scfa::Debugf("technique %s in effect %s has an invalid fidelity definition", techniqueName, mName.c_str());
     };
 
     if (definition == mTechniques.end()) {
@@ -2254,7 +2258,7 @@ technique EditorMeshFill
     const fa::string& annotationName
   )
   {
-    const std::shared_ptr<gpg::gal::EffectTechnique> technique = mEffect->GetTechnique(implementationName.c_str());
+    const std::shared_ptr<scfa::gal::EffectTechnique> technique = mEffect->GetTechnique(implementationName.c_str());
     if (!technique) {
       return false;
     }
@@ -2275,14 +2279,14 @@ technique EditorMeshFill
     std::int32_t resolvedValue = 0;
 
     if (!mEffect) {
-      gpg::Warnf("attempt to retrieve annotation from invalid effect");
+      scfa::Warnf("attempt to retrieve annotation from invalid effect");
       return resolvedValue;
     }
 
     const Technique lookupTechnique(techniqueName);
     const TechniqueSet::iterator definition = GetFidelityDefinitions(lookupTechnique);
     if (definition == mTechniques.end()) {
-      gpg::Warnf("attempt to retrieve annotation from unknown technique %s", techniqueName.c_str());
+      scfa::Warnf("attempt to retrieve annotation from unknown technique %s", techniqueName.c_str());
       return resolvedValue;
     }
 
@@ -2305,7 +2309,7 @@ technique EditorMeshFill
     const fa::string& annotationName
   )
   {
-    const std::shared_ptr<gpg::gal::EffectTechnique> technique = mEffect->GetTechnique(implementationName.c_str());
+    const std::shared_ptr<scfa::gal::EffectTechnique> technique = mEffect->GetTechnique(implementationName.c_str());
     if (!technique) {
       return false;
     }
@@ -2326,14 +2330,14 @@ technique EditorMeshFill
     resolvedValue.assign(defaultValue, 0U, fa::string::npos);
 
     if (!mEffect) {
-      gpg::Warnf("attempt to retrieve annotation from invalid effect");
+      scfa::Warnf("attempt to retrieve annotation from invalid effect");
       return resolvedValue;
     }
 
     const Technique lookupTechnique(techniqueName);
     const TechniqueSet::iterator definition = GetFidelityDefinitions(lookupTechnique);
     if (definition == mTechniques.end()) {
-      gpg::Warnf("attempt to retrieve annotation from unknown technique %s", techniqueName.c_str());
+      scfa::Warnf("attempt to retrieve annotation from unknown technique %s", techniqueName.c_str());
       return resolvedValue;
     }
 
@@ -2350,7 +2354,7 @@ technique EditorMeshFill
   /**
    * Returns a new reference to the gal effect.
    */
-  std::shared_ptr<gpg::gal::Effect> CD3DEffect::GetBaseEffect()
+  std::shared_ptr<scfa::gal::Effect> CD3DEffect::GetBaseEffect()
   {
     return mEffect;
   }
@@ -2364,7 +2368,7 @@ technique EditorMeshFill
     std::shared_ptr<ID3DTextureSheet> texture
   )
   {
-    const std::shared_ptr<gpg::gal::EffectVariable> variable = mEffect->GetVariable(variableName);
+    const std::shared_ptr<scfa::gal::EffectVariable> variable = mEffect->GetVariable(variableName);
 
     if (texture) {
       ID3DTextureSheet::TextureHandle textureHandle{};

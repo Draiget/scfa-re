@@ -10,10 +10,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiSiloBuild.h"
 #include "moho/entity/Entity.h"
 #include "moho/misc/CEconomyEvent.h"
@@ -73,7 +73,7 @@ namespace moho
    */
   bool CheckBuildRestriction(
     const RUnitBlueprint* const blueprint,
-    gpg::Rect2i* const buildArea,
+    scfa::Rect2i* const buildArea,
     CBuildTaskHelper* const buildTaskHelper
   )
   {
@@ -398,26 +398,26 @@ namespace moho
    * lanes from one archive payload.
    */
   void CBuildTaskHelper::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     archive->ReadPointer(&mUnit, &ownerRef);
 
-    ownerRef = gpg::RRef{};
+    ownerRef = scfa::RRef{};
     archive->ReadPointer(&mSim, &ownerRef);
 
-    gpg::RType* const weakUnitType = gpg::RTypeOf<moho::WeakPtr<moho::Unit>>();
-    GPG_ASSERT(weakUnitType != nullptr);
+    scfa::RType* const weakUnitType = scfa::RTypeOf<moho::WeakPtr<moho::Unit>>();
+    SCFA_ASSERT(weakUnitType != nullptr);
     if (!weakUnitType) {
       return;
     }
 
-    ownerRef = gpg::RRef{};
+    ownerRef = scfa::RRef{};
     archive->Read(weakUnitType, &mFocus, ownerRef);
 
     archive->ReadBool(&mBeingBuilt);
@@ -434,24 +434,24 @@ namespace moho
    * into one archive payload.
    */
   void CBuildTaskHelper::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->WritePointer<moho::Unit>(mUnit, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::Unit>(mUnit, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    gpg::RRef simRef{};
+    scfa::RRef simRef{};
     simRef.mObj = mSim;
-    simRef.mType = mSim ? gpg::RTypeOf<moho::Sim>() : nullptr;
-    gpg::WriteRawPointer(archive, simRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    simRef.mType = mSim ? scfa::RTypeOf<moho::Sim>() : nullptr;
+    scfa::WriteRawPointer(archive, simRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    gpg::RType* const weakUnitType = gpg::RTypeOf<moho::WeakPtr<moho::Unit>>();
-    GPG_ASSERT(weakUnitType != nullptr);
+    scfa::RType* const weakUnitType = scfa::RTypeOf<moho::WeakPtr<moho::Unit>>();
+    SCFA_ASSERT(weakUnitType != nullptr);
     if (!weakUnitType) {
       return;
     }
@@ -469,11 +469,11 @@ namespace moho
 
 namespace
 {
-  struct CBuildTaskHelperSerializerHelperNode : public gpg::SerHelperBase
+  struct CBuildTaskHelperSerializerHelperNode : public scfa::SerHelperBase
   {
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the pending `sNewHelpers`
-     * list), binds the load/save callbacks and installs this helper's vtable.
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the pending
+     * `sNewHelpers` list), binds the load/save callbacks and installs this helper's vtable.
      */
     CBuildTaskHelperSerializerHelperNode();
 
@@ -489,16 +489,16 @@ namespace
      */
     void Init() override
     {
-      gpg::RType* const type = gpg::RTypeOf<moho::CBuildTaskHelper>();
-      GPG_ASSERT(type != nullptr);
-      GPG_ASSERT(type->serLoadFunc_ == nullptr);
+      scfa::RType* const type = scfa::RTypeOf<moho::CBuildTaskHelper>();
+      SCFA_ASSERT(type != nullptr);
+      SCFA_ASSERT(type->serLoadFunc_ == nullptr);
       type->serLoadFunc_ = mSerLoadFunc;
-      GPG_ASSERT(type->serSaveFunc_ == nullptr);
+      SCFA_ASSERT(type->serSaveFunc_ == nullptr);
       type->serSaveFunc_ = mSerSaveFunc;
     }
 
-    gpg::RType::load_func_t mSerLoadFunc = nullptr;
-    gpg::RType::save_func_t mSerSaveFunc = nullptr;
+    scfa::RType::load_func_t mSerLoadFunc = nullptr;
+    scfa::RType::save_func_t mSerSaveFunc = nullptr;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CBuildTaskHelperSerializerHelperNode, mSerLoadFunc) == 0x0C,
@@ -520,10 +520,10 @@ namespace
    * `CBuildTaskHelper::MemberDeserialize`; `version` and the owner-ref lane are unused by the member.
    */
   void DeserializeCBuildTaskHelperSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const helper = static_cast<moho::CBuildTaskHelper*>(objectPtr);
@@ -538,10 +538,10 @@ namespace
    * `CBuildTaskHelper::MemberSerialize`; `version` and the owner-ref lane are unused by the member.
    */
   void SerializeCBuildTaskHelperSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const helper = static_cast<const moho::CBuildTaskHelper*>(objectPtr);

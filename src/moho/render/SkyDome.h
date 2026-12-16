@@ -11,13 +11,13 @@
 #include "moho/resource/CResourceWatcher.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Effect;
   class EffectTechnique;
@@ -25,7 +25,7 @@ namespace gpg::gal
   class Texture;
   class IndexBuffer;
   class VertexBuffer;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -84,7 +84,7 @@ namespace moho
      * The destructor is slot 1. Releases all D3D resource handles and resets rendering state, so the next render
      * reloads the textures.
      */
-    void OnResourceChanged(gpg::StrArg resourcePath) override;
+    void OnResourceChanged(scfa::StrArg resourcePath) override;
 
     /**
      * Vtable slot 1; the shipped slot holds the scalar-deleting thunk, which
@@ -95,12 +95,12 @@ namespace moho
     /**
      * Loads sky dome configuration from binary archive.
      */
-    void Load(unsigned int version, gpg::BinaryReader& reader);
+    void Load(unsigned int version, scfa::BinaryReader& reader);
 
     /**
      * Saves sky dome configuration to binary archive.
      */
-    void Save(gpg::BinaryWriter& writer);
+    void Save(scfa::BinaryWriter& writer);
 
     /**
      * Recreates all D3D resources from current configuration state.
@@ -127,7 +127,7 @@ namespace moho
     /**
      * Looks up the sky dome shader effect from the active D3D device.
      */
-    std::shared_ptr<gpg::gal::Effect> GetEffect();
+    std::shared_ptr<scfa::gal::Effect> GetEffect();
 
     /**
      * Loads all dome textures from D3D device resources.
@@ -232,7 +232,7 @@ namespace moho
      * Binds the dome vertex format/vertex buffer/index buffer, then iterates the technique passes issuing one indexed
      * dome draw per pass.
      */
-    void RenderDomeUsing(std::shared_ptr<gpg::gal::EffectTechnique> technique);
+    void RenderDomeUsing(std::shared_ptr<scfa::gal::EffectTechnique> technique);
 
   public:
     // --- Layout from constructor ASM evidence ---
@@ -261,25 +261,25 @@ namespace moho
     std::int32_t mDomeVertexCount = 0;                        // +0x190
     std::int32_t mDomeIndexCount = 0;                         // +0x194
     std::shared_ptr<CD3DVertexFormat> mDomeFormat;            // +0x198
-    std::shared_ptr<gpg::gal::VertexBuffer> mDomeVertBuf;     // +0x1A0
-    std::shared_ptr<gpg::gal::IndexBuffer> mDomeIndexBuf;     // +0x1A8
+    std::shared_ptr<scfa::gal::VertexBuffer> mDomeVertBuf;    // +0x1A0
+    std::shared_ptr<scfa::gal::IndexBuffer> mDomeIndexBuf;    // +0x1A8
     // They are GAL texture handles, not the owning resource wrappers.
-    std::shared_ptr<gpg::gal::Texture> mHorizonLookupTex;     // +0x1B0
-    std::shared_ptr<gpg::gal::VertexBuffer> mDecalVertBuf1;   // +0x1B8
-    std::shared_ptr<gpg::gal::IndexBuffer> mDecalIndexBuf;    // +0x1C0
+    std::shared_ptr<scfa::gal::Texture> mHorizonLookupTex;    // +0x1B0
+    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf1;  // +0x1B8
+    std::shared_ptr<scfa::gal::IndexBuffer> mDecalIndexBuf;   // +0x1C0
     bool mNeedsRebuild = true;                                // +0x1C8
     std::uint8_t mPad1C9[0x03];                               // +0x1C9
-    std::shared_ptr<gpg::gal::Texture> mAtmosphereTex;        // +0x1CC (decal albedo lane)
-    std::shared_ptr<gpg::gal::Texture> mAtmosphereTex2;       // +0x1D4 (decal glow lane)
+    std::shared_ptr<scfa::gal::Texture> mAtmosphereTex;       // +0x1CC (decal albedo lane)
+    std::shared_ptr<scfa::gal::Texture> mAtmosphereTex2;      // +0x1D4 (decal glow lane)
     std::shared_ptr<CD3DVertexFormat> mDecalFormat1;          // +0x1DC
-    std::shared_ptr<gpg::gal::VertexBuffer> mDecalVertBuf2;   // +0x1E4
-    std::shared_ptr<gpg::gal::Texture> mDecalTex1;            // +0x1EC (cumulus light ramp)
-    std::shared_ptr<gpg::gal::Texture> mDecalTex2;            // +0x1F4 (cumulus dispersion ramp)
-    std::shared_ptr<gpg::gal::Texture> mDecalTex3;            // +0x1FC (cumulus texture)
+    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf2;  // +0x1E4
+    std::shared_ptr<scfa::gal::Texture> mDecalTex1;           // +0x1EC (cumulus light ramp)
+    std::shared_ptr<scfa::gal::Texture> mDecalTex2;           // +0x1F4 (cumulus dispersion ramp)
+    std::shared_ptr<scfa::gal::Texture> mDecalTex3;           // +0x1FC (cumulus texture)
     std::shared_ptr<CD3DVertexFormat> mDecalFormat2;          // +0x204
-    std::shared_ptr<gpg::gal::VertexBuffer> mDecalVertBuf3;   // +0x20C
-    std::shared_ptr<gpg::gal::Texture> mCirrusTex;            // +0x214
-    std::shared_ptr<gpg::gal::Texture> mCloudsTexture;        // +0x21C
+    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf3;  // +0x20C
+    std::shared_ptr<scfa::gal::Texture> mCirrusTex;           // +0x214
+    std::shared_ptr<scfa::gal::Texture> mCloudsTexture;       // +0x21C
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mDomeOrigin) == 0x20, "SkyDome::mDomeOrigin offset must be 0x20");

@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/unit/tasks/CBuildTaskHelper.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -24,9 +24,9 @@ namespace moho
    * Preregisters `CBuildTaskHelper` RTTI into the reflection lookup table.
    */
   CBuildTaskHelperTypeInfo::CBuildTaskHelperTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CBuildTaskHelper), this);
+    scfa::PreRegisterRType(typeid(CBuildTaskHelper), this);
   }
 
   CBuildTaskHelperTypeInfo::~CBuildTaskHelperTypeInfo() = default;
@@ -44,7 +44,7 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CBuildTaskHelper) == 0x44, "moho::CBuildTaskHelper is 0x44 bytes on x86");
     size_ = sizeof(moho::CBuildTaskHelper);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -55,8 +55,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CBuildTaskHelperTypeInfo_c85ec8,
   moho::register_CBuildTaskHelperTypeInfo
 )

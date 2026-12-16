@@ -12,7 +12,7 @@
 
 #include <atomic>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "platform/Window.h"
 #include "platform/sdl/WindowSdlPlatform.h"
 
@@ -220,7 +220,7 @@ namespace platform::window::touch
   )
   {
     if (!gQueue.Push(task, argument, &Wake)) {
-      gpg::Warnf("Touch: a task was given before SDL's events, and is dropped");
+      scfa::Warnf("Touch: a task was given before SDL's events, and is dropped");
     }
   }
 
@@ -230,7 +230,7 @@ namespace platform::window::touch
   )
   {
     if (!gQueue.PushNewest(task, argument, &Wake)) {
-      gpg::Warnf("Touch: a task was given before SDL's events, and is dropped");
+      scfa::Warnf("Touch: a task was given before SDL's events, and is dropped");
     }
   }
 
@@ -240,7 +240,7 @@ namespace platform::window::touch
   )
   {
     if (!gQueue.PushIdle(task, argument, &Wake)) {
-      gpg::Warnf("Touch: an idle task was given before SDL's events, and is dropped");
+      scfa::Warnf("Touch: an idle task was given before SDL's events, and is dropped");
     }
   }
 

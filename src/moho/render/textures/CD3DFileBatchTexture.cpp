@@ -8,9 +8,9 @@
 #include <utility>
 
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/render/textures/BatchTextureStats.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/render/textures/SBatchTextureData.h"
@@ -242,9 +242,9 @@ namespace moho
             )
           : nullptr;
       }
-      gpg::RType* resourceType = SBatchTextureData::sType;
+      scfa::RType* resourceType = SBatchTextureData::sType;
       if (resourceType == nullptr) {
-        resourceType = gpg::LookupRType(typeid(SBatchTextureData));
+        resourceType = scfa::LookupRType(typeid(SBatchTextureData));
         SBatchTextureData::sType = resourceType;
       }
 
@@ -346,7 +346,7 @@ namespace moho
   }
 
   std::shared_ptr<CD3DBatchTexture> CD3DBatchTexture::FromFile(
-    const gpg::StrArg filename,
+    const scfa::StrArg filename,
     const std::uint32_t border
   )
   {
@@ -371,11 +371,11 @@ namespace moho
     }
 
     const bool keepStats = batch_texture_stats::Enabled();
-    const std::int64_t loadStart = keepStats ? gpg::gal::RenderProfiler::NowTicks() : 0;
+    const std::int64_t loadStart = keepStats ? scfa::gal::RenderProfiler::NowTicks() : 0;
     std::shared_ptr<SBatchTextureData> textureData = GetD3DTextureData(normalizedPath);
-    const std::int64_t loadTicks = keepStats ? gpg::gal::RenderProfiler::NowTicks() - loadStart : 0;
+    const std::int64_t loadTicks = keepStats ? scfa::gal::RenderProfiler::NowTicks() - loadStart : 0;
     if (!textureData) {
-      gpg::Logf("Unable to load texture from file: %s", normalizedPath);
+      scfa::Logf("Unable to load texture from file: %s", normalizedPath);
       return outTexture;
     }
 

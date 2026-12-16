@@ -8,11 +8,11 @@
 
 #include "moho/ai/CBuilderArmManipulator.h"
 #include "moho/animation/IAniManipulator.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
-  gpg::RType* CBuilderArmManipulator::sType = nullptr;
+  scfa::RType* CBuilderArmManipulator::sType = nullptr;
 }
 
 namespace
@@ -26,47 +26,47 @@ namespace
   [[nodiscard]] TypeInfo& AcquireTypeInfo()
   {
     static TypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::CBuilderArmManipulator), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::CBuilderArmManipulator), &sInstance);
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RType* CachedCBuilderArmManipulatorType()
+  [[nodiscard]] scfa::RType* CachedCBuilderArmManipulatorType()
   {
-    return gpg::CachedLookup<moho::CBuilderArmManipulator>(moho::CBuilderArmManipulator::sType);
+    return scfa::CachedLookup<moho::CBuilderArmManipulator>(moho::CBuilderArmManipulator::sType);
   }
 
   /**
    * Resolves `IAniManipulator`'s descriptor for the base registration.
    */
-  [[nodiscard]] gpg::RType* CachedIAniManipulatorType()
+  [[nodiscard]] scfa::RType* CachedIAniManipulatorType()
   {
-    return gpg::CachedLookup<moho::IAniManipulator>(moho::IAniManipulator::sType);
+    return scfa::CachedLookup<moho::IAniManipulator>(moho::IAniManipulator::sType);
   }
 
   /** Builds one reflected reference for `moho::CBuilderArmManipulator`. */
-  [[nodiscard]] gpg::RRef MakeBuilderArmManipulatorRef(
+  [[nodiscard]] scfa::RRef MakeBuilderArmManipulatorRef(
     moho::CBuilderArmManipulator* const object
   )
   {
-    gpg::RType* const staticType = CachedCBuilderArmManipulatorType();
+    scfa::RType* const staticType = CachedCBuilderArmManipulatorType();
 
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = staticType;
     if (object == nullptr) {
       return out;
     }
 
-    gpg::RType* runtimeType = staticType;
+    scfa::RType* runtimeType = staticType;
     try {
-      runtimeType = gpg::LookupRType(typeid(*object));
+      runtimeType = scfa::LookupRType(typeid(*object));
     } catch (...) {
       runtimeType = staticType;
     }
 
     int baseOffset = 0;
     if (runtimeType != nullptr && staticType != nullptr && runtimeType->IsDerivedFrom(staticType, &baseOffset)) {
-      out.mObj = gpg::CompleteObject(object, baseOffset);
+      out.mObj = scfa::CompleteObject(object, baseOffset);
       out.mType = runtimeType;
       return out;
     }
@@ -109,7 +109,7 @@ namespace moho
     size_ = sizeof(CBuilderArmManipulator);
     AssignAllLifecycleCallbacks(*this);
     AddBase_IAniManipulator(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -153,7 +153,7 @@ namespace moho
    * Allocates one `CBuilderArmManipulator` and returns a typed reflection
    * reference.
    */
-  gpg::RRef CBuilderArmManipulatorTypeInfo::NewRef()
+  scfa::RRef CBuilderArmManipulatorTypeInfo::NewRef()
   {
     auto* const manipulator = new (std::nothrow) CBuilderArmManipulator();
     return MakeBuilderArmManipulatorRef(manipulator);
@@ -163,11 +163,11 @@ namespace moho
    * Placement-constructs one `CBuilderArmManipulator` in caller storage and
    * returns a typed reflection reference.
    */
-  gpg::RRef CBuilderArmManipulatorTypeInfo::CtrRef(
+  scfa::RRef CBuilderArmManipulatorTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const manipulator = gpg::ConstructInStorage<CBuilderArmManipulator>(objectStorage);
+    auto* const manipulator = scfa::ConstructInStorage<CBuilderArmManipulator>(objectStorage);
 
     return MakeBuilderArmManipulatorRef(manipulator);
   }
@@ -192,11 +192,11 @@ namespace moho
   }
 
   void CBuilderArmManipulatorTypeInfo::AddBase_IAniManipulator(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = CachedIAniManipulatorType();
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::RType* const baseType = CachedIAniManipulatorType();
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
@@ -209,13 +209,13 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CBuilderArmManipulatorTypeInfo_9cf0c1,
   moho::register_CBuilderArmManipulatorTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   AcquireTypeInfo_9cf0c1,
   AcquireTypeInfo
 )

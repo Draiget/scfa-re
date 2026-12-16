@@ -4,9 +4,9 @@
 
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -15,21 +15,21 @@ namespace
   /**
    * Constructs/preregisters RTTI metadata for `moho::SSavedGameArmyInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSavedGameArmyInfoTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_SSavedGameArmyInfoTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(moho::SSavedGameArmyInfo), &gSavedGameArmyInfoTypeInfo);
+    scfa::PreRegisterRType(typeid(moho::SSavedGameArmyInfo), &gSavedGameArmyInfoTypeInfo);
     return &gSavedGameArmyInfoTypeInfo;
   }
 } // namespace
 
 namespace moho
 {
-  gpg::RType* SSavedGameArmyInfo::sType = nullptr;
+  scfa::RType* SSavedGameArmyInfo::sType = nullptr;
 
-  gpg::RType* SSavedGameArmyInfo::StaticGetClass()
+  scfa::RType* SSavedGameArmyInfo::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(SSavedGameArmyInfo));
+      sType = scfa::LookupRType(typeid(SSavedGameArmyInfo));
     }
     return sType;
   }
@@ -42,15 +42,15 @@ namespace moho
   void SSavedGameArmyInfoTypeInfo::Init()
   {
     size_ = sizeof(SSavedGameArmyInfo);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SSavedGameArmyInfoTypeInfo_ed43fe,
   preregister_SSavedGameArmyInfoTypeInfo
 )
@@ -58,20 +58,20 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SSavedGameArmyInfo>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<SSavedGameArmyInfo>::Deserialize`.
    */
   void SSavedGameArmyInfo::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadString(&mPlayerName);
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SSavedGameArmyInfo>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<SSavedGameArmyInfo>::Serialize`.
    */
   void SSavedGameArmyInfo::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     archive->WriteString(&mPlayerName);
@@ -80,7 +80,7 @@ namespace moho
 
 namespace moho
 {
-  struct SSavedGameArmyInfoSerializer : gpg::SerSaveLoadHelper<SSavedGameArmyInfo>
+  struct SSavedGameArmyInfoSerializer : scfa::SerSaveLoadHelper<SSavedGameArmyInfo>
   {};
 } // namespace moho
 

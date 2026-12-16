@@ -4,7 +4,7 @@
 
 #include "moho/net/NetPeerTransport.h"
 #include "remote/net/Datagram.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <atomic>
 #include <cstdio>
@@ -16,9 +16,9 @@
 
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetNATTraversalProvider.h"
 #include "moho/containers/TDatList.h"
 #include "moho/core/Thread.h"
@@ -247,7 +247,7 @@ CNetUDPConnection* CNetUDPConnector::Connect(
       break;
 
     default:
-      GPG_UNREACHABLE()
+      SCFA_ASSERT_UNREACHABLE()
       break;
     }
   }
@@ -393,9 +393,9 @@ void CNetUDPConnector::SelectEvent(
 void CNetUDPConnector::Debug()
 {
   fa::recursive_mutex::scoped_lock lock{lock_};
-  gpg::Logf("CNetUDPConnector %p:", static_cast<const void*>(this));
-  gpg::Logf("  local port=%d", GetLocalPort());
-  gpg::Logf("  packet pool size=%d", mPacketPoolSize);
+  scfa::Logf("CNetUDPConnector %p:", static_cast<const void*>(this));
+  scfa::Logf("  local port=%d", GetLocalPort());
+  scfa::Logf("  packet pool size=%d", mPacketPoolSize);
   for (auto* connection : mConnections.owners()) {
     connection->Debug();
   }
@@ -471,7 +471,7 @@ void CNetUDPConnector::ReceiveData()
       const int lastErr = platform::net::LastError();
       if (lastErr != platform::net::error::kWouldBlock && net_DebugLevel) {
         const char* es = NET_GetWinsockErrorString();
-        gpg::Logf("CNetUDPConnector<%hu>::ReceiveData(): recvfrom() failed: %s", GetLocalPort(), es);
+        scfa::Logf("CNetUDPConnector<%hu>::ReceiveData(): recvfrom() failed: %s", GetLocalPort(), es);
       }
       break;
     }
@@ -541,8 +541,8 @@ void CNetUDPConnector::HandleReceivedDatagram(
   if (net_DebugLevel >= 2) {
     const fa::string packetString = packet->ToString();
     const fa::string hostString = NET_GetHostName(addrHost);
-    const fa::string timeString = gpg::FileTimeToString(timeNow);
-    gpg::Debugf(
+    const fa::string timeString = scfa::FileTimeToString(timeNow);
+    scfa::Debugf(
       "%s:                     recv %s:%hu, %s", timeString.c_str(), hostString.c_str(), portHost, packetString.c_str()
     );
   }
@@ -563,7 +563,7 @@ void CNetUDPConnector::HandleReceivedDatagram(
   if (static_cast<unsigned>(n) < 15U) {
     if (net_DebugLevel) {
       const fa::string host = NET_GetHostName(addrHost);
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnector<%hu>::ReceiveData(): ignoring short (%d bytes) packet from %s:%hu",
         GetLocalPort(),
         n,
@@ -579,7 +579,7 @@ void CNetUDPConnector::HandleReceivedDatagram(
     if (n != expected) {
       if (net_DebugLevel) {
         const fa::string host = NET_GetHostName(addrHost);
-        gpg::Logf(
+        scfa::Logf(
           "CNetUDPConnector<%hu>::ReceiveData(): ignoring packet with payload length mismatch "
           "(got %d, header says %d) from %s:%hu",
           GetLocalPort(),
@@ -610,7 +610,7 @@ void CNetUDPConnector::HandleReceivedDatagram(
     if (!target) {
       if (net_DebugLevel) {
         const fa::string host = NET_GetHostName(addrHost);
-        gpg::Logf(
+        scfa::Logf(
           "CNetUDPConnector<%hu>::ReceiveData(): ignoring packet of type %d from unknown host %s:%hu",
           GetLocalPort(),
           packet->header.mType,
@@ -640,7 +640,7 @@ void CNetUDPConnector::HandleReceivedDatagram(
     default:
       if (net_DebugLevel) {
         const fa::string host = NET_GetHostName(addrHost);
-        gpg::Logf(
+        scfa::Logf(
           "CNetUDPConnector<%hu>::ReceiveData(): ignoring unimplemented packet of type %d from %s:%hu",
           GetLocalPort(),
           packet->header.mType,
@@ -653,7 +653,7 @@ void CNetUDPConnector::HandleReceivedDatagram(
   } else {
     if (net_DebugLevel) {
       const fa::string host = NET_GetHostName(addrHost);
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnector<%hu>::ReceiveData(): ignoring unknown packet type (%d) from %s:%hu",
         GetLocalPort(),
         packet->header.mType,
@@ -686,7 +686,7 @@ void CNetUDPConnector::ProcessConnect(
   if (packet->mSize != kNetPacketHeaderSize + sizeof(SPacketBodyConnect)) {
     if (net_DebugLevel) {
       const auto host = NET_GetHostName(address);
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnector<%hu>::ProcessConnect(): ignoring wrong length CONNECT (got %d bytes, required %d) from %s:%d",
         GetLocalPort(),
         packet->mSize,
@@ -703,7 +703,7 @@ void CNetUDPConnector::ProcessConnect(
   if (connectPacket.protocol != ENetProtocolType::kUdp) {
     if (net_DebugLevel) {
       const auto host = NET_GetHostName(address);
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnector<%hu>::ProcessConnect(): ignoring connect with wrong protocol (got %d, required %d) from "
         "%s:%d",
         GetLocalPort(),
@@ -739,7 +739,7 @@ void CNetUDPConnector::ProcessConnect(
   if (pendingConnections >= kMaxPendingUdpConnections) {
     if (net_DebugLevel) {
       const auto host = NET_GetHostName(address);
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnector<%hu>::ProcessConnect(): ignoring CONNECT from %s:%d, %d connections already pending",
         GetLocalPort(),
         host.c_str(),
@@ -785,7 +785,7 @@ void CNetUDPConnector::LogPacket(
     size_t tempLen = 0;
     if (_dupenv_s(&temp, &tempLen, "TEMP") != 0 || temp == nullptr) {
       net_LogPackets = 0;
-      gpg::Logf("NET: Can't find a place for the packet log -- %%TEMP%% not set!");
+      scfa::Logf("NET: Can't find a place for the packet log -- %%TEMP%% not set!");
       return;
     }
 #else
@@ -803,27 +803,27 @@ void CNetUDPConnector::LogPacket(
     if (gethostname(host, sizeof(host) - 1) == -1) {
       free(temp);
       net_LogPackets = 0;
-      gpg::Logf("NET: Can't figure out a name for the packet log -- gethostname failed.");
+      scfa::Logf("NET: Can't figure out a name for the packet log -- gethostname failed.");
       return;
     }
 
     const unsigned localPort = GetLocalPort();
 #if SCFA_PLATFORM_WINDOWS
-    const fa::string path = gpg::STR_Printf("%s\\%s-%u.pktlog", temp, host, localPort);
+    const fa::string path = scfa::STR_Printf("%s\\%s-%u.pktlog", temp, host, localPort);
 #else
-    const fa::string path = gpg::STR_Printf("%s/%s-%u.pktlog", temp, host, localPort);
+    const fa::string path = scfa::STR_Printf("%s/%s-%u.pktlog", temp, host, localPort);
 #endif
 
     const int openError = fopen_s(&mPacketLogFile, path.c_str(), "ab"); // errno_t
     if (openError != 0 || !mPacketLogFile) {
       free(temp);
       net_LogPackets = 0;
-      gpg::Logf("NET: can't open packet log \"%s\" for writing.", path.c_str());
+      scfa::Logf("NET: can't open packet log \"%s\" for writing.", path.c_str());
       return;
     }
     free(temp);
 
-    gpg::Logf("NET: Packet log \"%s\" opened.", path.c_str());
+    scfa::Logf("NET: Packet log \"%s\" opened.", path.c_str());
 
     // Write 16-byte "start" record: {timestamp_us, time64(0), 0, 0}
     PacketLogRecord start;
@@ -895,7 +895,7 @@ void CNetUDPConnector::ReceivePacket(
 {
   fa::recursive_mutex::scoped_lock lock{lock_};
   if (size > kPacketMaxSize) {
-    gpg::Logf("Truncating NAT traversal packet from %d to %d bytes", size, kPacketMaxSize);
+    scfa::Logf("Truncating NAT traversal packet from %d to %d bytes", size, kPacketMaxSize);
     size = kPacketMaxSize;
   }
 
@@ -930,8 +930,8 @@ SNetPacket* CNetUDPConnector::NewPacket()
  */
 void CNetUDPConnector::Entry()
 {
-  const fa::string name = gpg::STR_Printf("CNetUDPConnector for port %d", GetLocalPort());
-  gpg::SetThreadName(0xFFFFFFFF, name.c_str());
+  const fa::string name = scfa::STR_Printf("CNetUDPConnector for port %d", GetLocalPort());
+  scfa::SetThreadName(0xFFFFFFFF, name.c_str());
   THREAD_SetAffinity(false);
   ::SetThreadPriority(::GetCurrentThread(), 2);
   fa::recursive_mutex::scoped_lock lock{lock_};
@@ -963,15 +963,15 @@ void CNetUDPConnector::Entry()
     LONGLONG startTime = 0;
     if (net_DebugLevel >= 3) {
       startTime = GetTime();
-      const auto timeStr = gpg::FileTimeToString(startTime);
-      gpg::Debugf("%s: waiting, timeout=%dms", timeStr.c_str(), timeout);
+      const auto timeStr = scfa::FileTimeToString(startTime);
+      scfa::Debugf("%s: waiting, timeout=%dms", timeStr.c_str(), timeout);
     }
     platform::net::WaitSocketEvent(event_, static_cast<std::uint32_t>(timeout));
 
     if (startTime != 0) {
       const auto time = GetTime();
-      const auto timeStr = gpg::FileTimeToString(time);
-      gpg::Debugf("%s: wait finished, elapsed=%dms", timeStr.c_str(), (time - startTime) / 1000);
+      const auto timeStr = scfa::FileTimeToString(time);
+      scfa::Debugf("%s: wait finished, elapsed=%dms", timeStr.c_str(), (time - startTime) / 1000);
     }
     lock.lock();
     platform::net::ResetSocketEvent(event_);
@@ -1018,8 +1018,8 @@ int32_t CNetUDPConnector::SendData()
       fa::string packStr = packet.mPacket->ToString();
       fa::string hostStr = NET_GetHostName(packet.mAddr);
       curTime = GetTime();
-      fa::string timeStr = gpg::FileTimeToString(curTime);
-      gpg::Debugf("%s: send %s:%d, %s", timeStr.c_str(), hostStr.c_str(), packet.mPort, packStr.c_str());
+      fa::string timeStr = scfa::FileTimeToString(curTime);
+      scfa::Debugf("%s: send %s:%d, %s", timeStr.c_str(), hostStr.c_str(), packet.mPort, packStr.c_str());
     }
     DisposePacket(packet.mPacket);
   }

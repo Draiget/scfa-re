@@ -5,17 +5,17 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Vector2f.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -67,19 +67,19 @@ namespace moho
 
   struct CPathPoint
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Loads path-point position/direction vectors and state enum lanes from a
      * read archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves path-point position/direction vectors and state enum lanes into
      * a write archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     moho::math::Vector3f mPosition;  // +0x00
     moho::math::Vector3f mDirection; // +0x0C
@@ -203,12 +203,12 @@ namespace moho
     /**
      * Loads weak-unit link, collision position/type, and tick-gate state.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves weak-unit link, collision position/type, and tick-gate state.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SCollisionInfo) == 0x1C, "SCollisionInfo size must be 0x1C");
@@ -230,7 +230,7 @@ namespace moho
    */
   struct SContinueInfo
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     moho::math::Vector3f mOldPosition;  // +0x00
     moho::math::Vector3f mOldDirection; // +0x0C
@@ -240,12 +240,12 @@ namespace moho
     /**
      * Loads continuation vectors/state from archive lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves continuation vectors/state into archive lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   using SPathSplineContinuationInfo = SContinueInfo;
@@ -280,13 +280,13 @@ namespace moho
      * Loads path-spline node/state payload, tracks prebuilt node pointers, and
      * restores continuation lanes from archive data.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves path-spline node/state payload and pre-created node pointers into
      * the write archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Releases heap-backed node storage and restores inline buffer ownership.
@@ -303,10 +303,10 @@ namespace moho
     const CPathPoint* TryGetNode(std::uint32_t index) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     // 0x00..0x23F
-    gpg::core::FastVectorN<CPathPoint, 20> nodes;
+    scfa::core::FastVectorN<CPathPoint, 20> nodes;
     std::uint32_t mCurrentNodeIndex; // +0x240
     std::uint32_t mNodeCount;        // +0x244
     EPathType mPathType;             // +0x248
@@ -315,7 +315,7 @@ namespace moho
   };
 
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorN<CPathPoint, 20>) == 0x240,
+    sizeof(scfa::core::FastVectorN<CPathPoint, 20>) == 0x240,
     "FastVectorN<CPathPoint,20> size must be 0x240"
   );
   SCFA_LAYOUT_ASSERT(sizeof(CAiPathSpline) == 0x278, "CAiPathSpline size must be 0x278");
@@ -332,7 +332,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(offsetof(CAiPathSpline, mTailWord) == 0x274, "CAiPathSpline::mTailWord offset must be 0x274");
 
-  class SCollisionInfoTypeInfo : public gpg::RType
+  class SCollisionInfoTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -347,7 +347,7 @@ namespace moho
     void Init() override;
   };
 
-  class ECollisionTypeTypeInfo final : public gpg::REnumType
+  class ECollisionTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -362,7 +362,7 @@ namespace moho
     void Init() override;
   };
 
-  class CPathPointTypeInfo : public gpg::RType
+  class CPathPointTypeInfo : public scfa::RType
   {
   public:
     ~CPathPointTypeInfo() override;
@@ -374,7 +374,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `EPathPointState`.
    */
-  class EPathPointStateTypeInfo final : public gpg::REnumType
+  class EPathPointStateTypeInfo final : public scfa::REnumType
   {
   public:
     ~EPathPointStateTypeInfo() override;
@@ -382,7 +382,7 @@ namespace moho
     void Init() override;
   };
 
-  struct CPathPointSerializer : gpg::SerSaveLoadHelper<CPathPoint>
+  struct CPathPointSerializer : scfa::SerSaveLoadHelper<CPathPoint>
   {};
 
   /**
@@ -407,7 +407,7 @@ namespace moho
 
   /**
    * Constructs/preregisters startup RTTI metadata for
-   * `gpg::fastvector<CPathPoint>`.
+   * `scfa::fastvector<CPathPoint>`.
    */
   void register_FastVectorCPathPointType();
 

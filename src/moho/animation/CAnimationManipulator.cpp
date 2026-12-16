@@ -14,8 +14,8 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "legacy/math/X87Math.h"
 #include "moho/animation/CAniActor.h"
@@ -34,8 +34,8 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/console/CConCommand.h"
 
 #if SCFA_ARCH_X64
@@ -365,12 +365,12 @@ namespace
       }
 
       const moho::CAniActor* const ownerActor = manipulator.mOwnerActor;
-      GPG_ASSERT(ownerActor != nullptr);
+      SCFA_ASSERT(ownerActor != nullptr);
       const std::shared_ptr<const moho::CAniSkel> skeleton =
         ownerActor ? ownerActor->GetSkeleton() : std::shared_ptr<const moho::CAniSkel>{};
       const int boneIndex = skeleton ? skeleton->FindBoneIndex(boneName) : -1;
       if (boneIndex < 0) {
-        const fa::string msg = gpg::STR_Printf("Unknown bone %s", boneName);
+        const fa::string msg = scfa::STR_Printf("Unknown bone %s", boneName);
         RaiseLuaErrorWithMessage(rawState, msg.c_str());
       }
       return boneIndex;
@@ -382,13 +382,13 @@ namespace
 
     const int boneIndex = boneArg.GetInteger();
     const moho::CAniActor* const ownerActor = manipulator.mOwnerActor;
-    GPG_ASSERT(ownerActor != nullptr);
+    SCFA_ASSERT(ownerActor != nullptr);
     const std::shared_ptr<const moho::CAniSkel> skeleton =
       ownerActor ? ownerActor->GetSkeleton() : std::shared_ptr<const moho::CAniSkel>{};
     const moho::SAniSkelBone* const bone =
       (skeleton != nullptr && boneIndex >= 0) ? skeleton->GetBone(static_cast<std::uint32_t>(boneIndex)) : nullptr;
     if (bone == nullptr) {
-      const fa::string msg = gpg::STR_Printf("Unknown bone %i", boneIndex);
+      const fa::string msg = scfa::STR_Printf("Unknown bone %i", boneIndex);
       RaiseLuaErrorWithMessage(rawState, msg.c_str());
     }
 
@@ -400,10 +400,10 @@ namespace
    * `IAniManipulator::sType` on first lookup - that static is what the other manipulator reflection paths read.
    */
   void AddIAniManipulatorBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<moho::IAniManipulator>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<moho::IAniManipulator>(typeInfo);
   }
 
   using TypeInfo = moho::CAnimationManipulatorTypeInfo;
@@ -432,7 +432,7 @@ namespace moho
   int cfunc_CAnimationManipulatorPlayAnim(lua_State* luaContext);
   int cfunc_CAnimationManipulatorPlayAnimL(LuaPlus::LuaState* state);
 
-  gpg::RType* CAnimationManipulator::sType = nullptr;
+  scfa::RType* CAnimationManipulator::sType = nullptr;
   CScrLuaMetatableFactory<CAnimationManipulator> CScrLuaMetatableFactory<CAnimationManipulator>::sInstance{};
 
   /**
@@ -1189,14 +1189,16 @@ namespace moho
     mGoal.UnlinkFromOwnerChain();
   }
 
-  gpg::RType* CAnimationManipulator::GetClass() const
+  scfa::RType* CAnimationManipulator::GetClass() const
   {
-    return gpg::CachedLookup<moho::CAnimationManipulator>(moho::CAnimationManipulator::sType);
+    return scfa::CachedLookup<moho::CAnimationManipulator>(moho::CAnimationManipulator::sType);
   }
 
-  gpg::RRef CAnimationManipulator::GetDerivedObjectRef()
+  scfa::RRef CAnimationManipulator::GetDerivedObjectRef()
   {
-    return gpg::MakeTypedRef(this, gpg::CachedLookup<moho::CAnimationManipulator>(moho::CAnimationManipulator::sType));
+    return scfa::MakeTypedRef(
+      this, scfa::CachedLookup<moho::CAnimationManipulator>(moho::CAnimationManipulator::sType)
+    );
   }
 
   namespace
@@ -1457,7 +1459,7 @@ namespace moho
             if (std::memcmp(&fresh, cachedInverse, sizeof(VTransform)) != 0) {
               static std::uint32_t sMismatches = 0u;
               if (++sMismatches <= 50u) {
-                gpg::Warnf("ANIMRESTCACHE mismatch: bone %d", static_cast<int>(bone.mIdx));
+                scfa::Warnf("ANIMRESTCACHE mismatch: bone %d", static_cast<int>(bone.mIdx));
               }
               restInverse = fresh;
             }
@@ -1593,7 +1595,7 @@ namespace moho
               ) {
                 static std::uint32_t sMismatches = 0u;
                 if (++sMismatches <= 50u) {
-                  gpg::Warnf(
+                  scfa::Warnf(
                     "ANIMKERNEL mismatch: track %u bone %d", active[group + lane], static_cast<int>(bones[lane]->mIdx)
                   );
                 }
@@ -1825,9 +1827,9 @@ namespace moho
   }
 
   CAnimationManipulatorTypeInfo::CAnimationManipulatorTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CAnimationManipulator), this);
+    scfa::PreRegisterRType(typeid(CAnimationManipulator), this);
   }
 
   CAnimationManipulatorTypeInfo::~CAnimationManipulatorTypeInfo() = default;
@@ -1840,7 +1842,7 @@ namespace moho
   void CAnimationManipulatorTypeInfo::Init()
   {
     size_ = sizeof(CAnimationManipulator);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddIAniManipulatorBase(this);
     Finish();
   }
@@ -1868,13 +1870,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAnimationManipulatorTypeInfo_344280,
   moho::register_CAnimationManipulatorTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   GetCAnimationManipulatorTypeInfo_344280,
   GetCAnimationManipulatorTypeInfo
 )
@@ -1916,16 +1918,16 @@ namespace
 namespace moho
 {
   void CAnimationManipulator::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAnimationManipulator()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAnimationManipulator()), 0u);
   }
 
-  struct CAnimationManipulatorConstruct : gpg::SerConstructHelper<CAnimationManipulator>
+  struct CAnimationManipulatorConstruct : scfa::SerConstructHelper<CAnimationManipulator>
   {};
 } // namespace moho
 
@@ -1941,17 +1943,17 @@ namespace moho
    * IAniManipulator base payload.
    */
   void CAnimationManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mGoal, nullOwner);
-    archive->Read(gpg::RTypeOf<std::vector<bool>>(), &mBoneMask, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mGoal, nullOwner);
+    archive->Read(scfa::RTypeOf<std::vector<bool>>(), &mBoneMask, nullOwner);
     archive->ReadPointerShared(&mAnimationRef, &nullOwner);
     archive->ReadFloat(&mRate);
     archive->ReadFloat(&mAnimationTime);
@@ -1969,24 +1971,24 @@ namespace moho
    * IAniManipulator base payload.
    */
   void CAnimationManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->Write(
-      gpg::RTypeOf<moho::IAniManipulator>(),
+      scfa::RTypeOf<moho::IAniManipulator>(),
       const_cast<moho::IAniManipulator*>(static_cast<const moho::IAniManipulator*>(this)),
       nullOwner
     );
     archive->Write(
-      gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &const_cast<moho::CAnimationManipulator*>(this)->mGoal, nullOwner
+      scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &const_cast<moho::CAnimationManipulator*>(this)->mGoal, nullOwner
     );
-    archive->Write(gpg::RTypeOf<std::vector<bool>>(), const_cast<moho::SAniManipBitStorage*>(&mBoneMask), nullOwner);
-    archive->WritePointer(mAnimationRef.get(), gpg::TrackedPointerState::Shared, nullOwner);
+    archive->Write(scfa::RTypeOf<std::vector<bool>>(), const_cast<moho::SAniManipBitStorage*>(&mBoneMask), nullOwner);
+    archive->WritePointer(mAnimationRef.get(), scfa::TrackedPointerState::Shared, nullOwner);
     archive->WriteFloat(mRate);
     archive->WriteFloat(mAnimationTime);
     archive->WriteFloat(mLastFramePosition);
@@ -2001,7 +2003,7 @@ namespace moho
 
 namespace moho
 {
-  struct CAnimationManipulatorSerializer : gpg::SerSaveLoadHelper<CAnimationManipulator>
+  struct CAnimationManipulatorSerializer : scfa::SerSaveLoadHelper<CAnimationManipulator>
   {};
 } // namespace moho
 

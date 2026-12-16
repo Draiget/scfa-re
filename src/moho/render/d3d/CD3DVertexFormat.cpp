@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DVertexFormat.h"
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/Error.hpp"
-#include "gpg/gal/VertexFormat.hpp"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/Error.hpp"
+#include "scfa/gal/VertexFormat.hpp"
 
 namespace moho
 {
@@ -22,7 +22,7 @@ namespace moho
   )
     : CD3DVertexFormat()
   {
-    mFormat = gpg::gal::VertexFormat::Create(formatCode);
+    mFormat = scfa::gal::VertexFormat::Create(formatCode);
   }
 
   /**
@@ -64,15 +64,15 @@ namespace moho
 
   /**
    * Binds the retained vertex declaration on the active gal device (slot 40, `[vtbl+0xA0]`). A gal error is fatal: the
-   * handler hands the error's file, line and text to `gpg::Die`.
+   * handler hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DVertexFormat::SetVertexDeclaration()
   {
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
       device->SetVertexDeclaration(mFormat);
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
     return true;
   }

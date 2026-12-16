@@ -6,7 +6,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
 using namespace moho;
@@ -33,21 +33,21 @@ namespace
    * control reference down to this class.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBaseViaSlot<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 /**
- * Runs the `gpg::RType` base constructor over the static descriptor storage, installs the `CUIWorldViewTypeInfo`
+ * Runs the `scfa::RType` base constructor over the static descriptor storage, installs the `CUIWorldViewTypeInfo`
  * vtable, and pre-registers the descriptor against `CUIWorldView`'s RTTI type descriptor.
  */
 CUIWorldViewTypeInfo::CUIWorldViewTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CUIWorldView), this);
+  scfa::PreRegisterRType(typeid(CUIWorldView), this);
 }
 
 CUIWorldViewTypeInfo::~CUIWorldViewTypeInfo() = default;
@@ -66,7 +66,7 @@ void CUIWorldViewTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CUIWorldView) == 0x2A8, "moho::CUIWorldView is 0x2A8 bytes on x86");
   size_ = sizeof(moho::CUIWorldView);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -79,8 +79,8 @@ void moho::register_CUIWorldViewTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUIWorldViewTypeInfoStartup_086dca0,
   moho::register_CUIWorldViewTypeInfoStartup
 )

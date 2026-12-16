@@ -883,7 +883,7 @@ namespace moho
       if (!minimapPass && ren_Decals) {
         auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
 
-        gpg::fastvector<CWldTerrainDecal*> visibleDecals;
+        scfa::fastvector<CWldTerrainDecal*> visibleDecals;
         (void)decalManager->EntitiesInView(mCamera, visibleDecals, ren_IgnoreDecalLOD);
         const float lodAreaThreshold = decalManager->GetLodThreshold(ren_DecalFidelity);
 
@@ -995,7 +995,7 @@ namespace moho
     if (!minimapPass && ren_Splats) {
       auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
 
-      gpg::fastvector<CWldTerrainDecal*> visibleSplats;
+      scfa::fastvector<CWldTerrainDecal*> visibleSplats;
       (void)decalManager->PropsInView(mCamera, visibleSplats, ren_IgnoreDecalLOD);
 
       auto& splatVertexLane = mSplatVertices;

@@ -5,17 +5,17 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/sim/SSTICommandSource.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -46,18 +46,18 @@ namespace moho
   {
     /**
      * Nothing: the army's launch info is rebuilt at load, not archived.
-     * `gpg::SerSaveLoadHelper<ArmyLaunchInfo>::Deserialize` and `Serialize` are a bare `ret`.
+     * `scfa::SerSaveLoadHelper<ArmyLaunchInfo>::Deserialize` and `Serialize` are a bare `ret`.
      */
     void MemberDeserialize(
-      gpg::ReadArchive*
+      scfa::ReadArchive*
     )
     {}
     void MemberSerialize(
-      gpg::WriteArchive*
+      scfa::WriteArchive*
     ) const
     {}
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes the embedded unit-source bitset lane to the empty runtime
@@ -83,14 +83,14 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     LaunchInfoBase();
 
@@ -102,7 +102,7 @@ namespace moho
 
     virtual void Create(std::shared_ptr<void>& outCreated) = 0;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
   public:
     RRuleGameRules* mGameRules;                 // +0x04
@@ -141,7 +141,7 @@ namespace moho
   class LaunchInfoNew final : public LaunchInfoBase
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     LaunchInfoNew();
 
@@ -155,13 +155,13 @@ namespace moho
      * Loads `LaunchInfoNew` lanes by deserializing `LaunchInfoBase`, then
      * string-vector payload and initialization seed.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `LaunchInfoNew` lanes by serializing `LaunchInfoBase`, then
      * string-vector payload and initialization seed.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     // Borrowed from CWldMap; the session hands the loaded map's prop list
@@ -188,7 +188,7 @@ namespace moho
     void Create(std::shared_ptr<void>& outCreated) override;
 
   public:
-    gpg::ReadArchive* mReadArchive;                         // +0x8C
+    scfa::ReadArchive* mReadArchive;                        // +0x8C
     std::shared_ptr<SSessionSaveData> mLoadSessionData;     // +0x90
     std::shared_ptr<LaunchInfoBase> mSharedLaunchInfo;      // +0x98
   };
@@ -207,7 +207,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoLoad) == 0xA0, "LaunchInfoLoad size must be 0xA0");
 
-  class ArmyLaunchInfoTypeInfo final : public gpg::RType
+  class ArmyLaunchInfoTypeInfo final : public scfa::RType
   {
   public:
     ~ArmyLaunchInfoTypeInfo() override;
@@ -225,7 +225,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(ArmyLaunchInfoTypeInfo) == 0x64, "ArmyLaunchInfoTypeInfo size must be 0x64");
 
-  class LaunchInfoNewTypeInfo final : public gpg::RType
+  class LaunchInfoNewTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -245,11 +245,11 @@ namespace moho
      */
     void Init() override;
 
-    static void __stdcall AddBase_LaunchInfoBase(gpg::RType* typeInfo);
+    static void __stdcall AddBase_LaunchInfoBase(scfa::RType* typeInfo);
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 
@@ -263,17 +263,17 @@ namespace moho
    * `LaunchInfoNew::MemberDeserialize`/`MemberSerialize`, matching the template
    * exactly.
    */
-  struct LaunchInfoNewSerializer : gpg::SerSaveLoadHelper<LaunchInfoNew>
+  struct LaunchInfoNewSerializer : scfa::SerSaveLoadHelper<LaunchInfoNew>
   {};
 
   /**
    * Constructs/preregisters RTTI metadata for `vector<ArmyLaunchInfo>`.
    */
-  [[nodiscard]] gpg::RType* preregister_ArmyLaunchInfoVectorTypeStartup();
+  [[nodiscard]] scfa::RType* preregister_ArmyLaunchInfoVectorTypeStartup();
 
   void register_LaunchInfoNewTypeInfo();
 
-  class LaunchInfoBaseTypeInfo final : public gpg::RType
+  class LaunchInfoBaseTypeInfo final : public scfa::RType
   {
   public:
     ~LaunchInfoBaseTypeInfo() override;
@@ -293,7 +293,7 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   RRef* RRef_LaunchInfoBase(RRef* outRef, moho::LaunchInfoBase* value);
-} // namespace gpg
+} // namespace scfa

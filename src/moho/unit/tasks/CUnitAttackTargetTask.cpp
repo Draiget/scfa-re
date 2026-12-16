@@ -11,12 +11,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/CAiTarget.h"
@@ -48,7 +48,7 @@ namespace moho
 {
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 
 } // namespace moho
 
@@ -59,17 +59,17 @@ namespace
    * Resolves and caches the reflected runtime type for
    * `CUnitAttackTargetTask`.
    */
-  [[nodiscard, maybe_unused]] gpg::RType* CachedCUnitAttackTargetTaskType()
+  [[nodiscard, maybe_unused]] scfa::RType* CachedCUnitAttackTargetTaskType()
   {
-    gpg::RType* type = moho::CUnitAttackTargetTask::sType;
+    scfa::RType* type = moho::CUnitAttackTargetTask::sType;
     if (type == nullptr) {
-      type = gpg::LookupRType(typeid(moho::CUnitAttackTargetTask));
+      type = scfa::LookupRType(typeid(moho::CUnitAttackTargetTask));
       moho::CUnitAttackTargetTask::sType = type;
     }
     return type;
   }
 
-  struct CUnitAttackTargetTaskSerializer : gpg::SerSaveLoadHelper<moho::CUnitAttackTargetTask>
+  struct CUnitAttackTargetTaskSerializer : scfa::SerSaveLoadHelper<moho::CUnitAttackTargetTask>
   {};
 
   // -- MSVC's own compiler-generated dynamic initializer for this global runs
@@ -117,7 +117,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitAttackTargetTask::sType = nullptr;
+  scfa::RType* CUnitAttackTargetTask::sType = nullptr;
 
   /**
    * Chooses melee-vs-ranged attack task allocation from dispatch unit state,
@@ -392,7 +392,7 @@ namespace moho
     goal.mPos1.z0 = minZ;
     goal.mPos1.x1 = minX + maxRadius;
     goal.mPos1.z1 = minZ + maxRadius;
-    goal.mPos2 = gpg::Rect2i{};
+    goal.mPos2 = scfa::Rect2i{};
     goal.mLayer = static_cast<ELayer>(0);
     navigator->SetGoal(goal);
   }
@@ -415,7 +415,7 @@ namespace moho
     goal.mPos1.z0 = static_cast<int>(targetCell.z);
     goal.mPos1.x1 = goal.mPos1.x0 + 1;
     goal.mPos1.z1 = goal.mPos1.z0 + 1;
-    goal.mPos2 = gpg::Rect2i{};
+    goal.mPos2 = scfa::Rect2i{};
     goal.mLayer = static_cast<ELayer>(0);
     navigator->SetGoal(goal);
   }
@@ -589,8 +589,8 @@ namespace moho
         mFormation->SetCoords(formationCenter);
       } else {
         if (!mFormation->Contains(unit, true)) {
-          gpg::Warnf(" formation does not contain attackin unit! ");
-          gpg::Warnf(" -- Unit id = (%d) -- ", unit->id_);
+          scfa::Warnf(" formation does not contain attackin unit! ");
+          scfa::Warnf(" -- Unit id = (%d) -- ", unit->id_);
         }
 
         SOCellPos adjustedPosition{};
@@ -855,7 +855,7 @@ namespace moho
    * payload, and boolean state flags.
    */
   void CUnitAttackTargetTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -863,9 +863,9 @@ namespace moho
     }
 
     CCommandTask* const commandTask = static_cast<CCommandTask*>(this);
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
     archive->ReadPointer(&mDispatchTask, &ownerRef);
     archive->ReadPointer(&mCommand, &ownerRef);
 
@@ -874,8 +874,8 @@ namespace moho
     mFormation = static_cast<CAiFormationInstance*>(formationBase);
 
     archive->ReadPointer(&mWeapon, &ownerRef);
-    archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
 
     bool hasMobileTarget = (mHasMobileTarget != 0u);
     archive->ReadBool(&hasMobileTarget);
@@ -895,7 +895,7 @@ namespace moho
    * payload, and boolean state flags.
    */
   void CUnitAttackTargetTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
@@ -908,25 +908,25 @@ namespace moho
     // technical debt) CUnitAttackTargetTask/As
     // machinery just to add a const overload.
     CCommandTask* const commandTask = const_cast<CCommandTask*>(static_cast<const CCommandTask*>(this));
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), commandTask, ownerRef);
 
-    gpg::RRef pointerRef{};
-    (void)gpg::RRef_CCommandTask(&pointerRef, mDispatchTask);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef pointerRef{};
+    (void)scfa::RRef_CCommandTask(&pointerRef, mDispatchTask);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    pointerRef = gpg::MakeRRef<moho::CUnitCommand>(mCommand);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    pointerRef = scfa::MakeRRef<moho::CUnitCommand>(mCommand);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    (void)gpg::RRef_IFormationInstance(&pointerRef, static_cast<IFormationInstance*>(mFormation));
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    (void)scfa::RRef_IFormationInstance(&pointerRef, static_cast<IFormationInstance*>(mFormation));
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    pointerRef = gpg::MakeRRef<moho::UnitWeapon>(mWeapon);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    pointerRef = scfa::MakeRRef<moho::UnitWeapon>(mWeapon);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, ownerRef);
     archive->WriteBool(mHasMobileTarget != 0u);
     archive->WriteBool(mIgnoreFormationUpdates != 0u);
     archive->WriteBool(mIsGrounded != 0u);
@@ -1039,7 +1039,7 @@ namespace moho
         }
 
         moho::math::Vector3f movePosition = mTarget.GetTargetPosGun(false) + moveOffset;
-        gpg::Rect2f moveSkirt{};
+        scfa::Rect2f moveSkirt{};
         const bool useWholeMap = (unit->ArmyRef != nullptr) ? unit->ArmyRef->UseWholeMap() : false;
         (void)PrepareMove(0, unit, &movePosition, &moveSkirt, useWholeMap);
 
@@ -1219,12 +1219,12 @@ namespace moho
       return -1;
 
     default:
-      gpg::HandleAssertFailure(kAttackTaskAssertText, kAttackTaskAssertLine, kAttackTaskSourcePath);
+      scfa::HandleAssertFailure(kAttackTaskAssertText, kAttackTaskAssertLine, kAttackTaskSourcePath);
       return -1;
     }
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

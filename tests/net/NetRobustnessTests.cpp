@@ -24,9 +24,9 @@
 
 #include <gtest/gtest.h>
 
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaParser.h"
 #include "lua/LuaPrimitives.h"
@@ -46,7 +46,7 @@
 #include "moho/net/EClientMsg.h"
 #include "moho/net/ECmdStreamOp.h"
 #include "moho/net/MatchLobbyMsg.h"
-#include "gpg/core/algorithms/SHA256.h"
+#include "scfa/core/algorithms/SHA256.h"
 #include "moho/net/CommandStreamCheck.h"
 #include "moho/net/IClientMgrUIInterface.h"
 #include "moho/net/NetConVars.h"
@@ -193,9 +193,9 @@ namespace
     LuaPlus::LuaState& state = TestLuaState();
     const int top = lua_gettop(state.GetCState());
 
-    const gpg::MemBuffer<const char> buffer = gpg::CopyMemBuffer(bytes.data(), bytes.size());
-    gpg::MemBufferStream stream(buffer);
-    gpg::BinaryReader reader(&stream);
+    const scfa::MemBuffer<const char> buffer = scfa::CopyMemBuffer(bytes.data(), bytes.size());
+    scfa::MemBufferStream stream(buffer);
+    scfa::BinaryReader reader(&stream);
 
     bool decoded = true;
     try {
@@ -342,7 +342,7 @@ namespace
     bool& encoded
   )
   {
-    gpg::MemBufferStream stream(256u);
+    scfa::MemBufferStream stream(256u);
     encoded = value.ToByteStream(stream);
     return std::string(stream.mWriteStart, stream.BytesWritten());
   }
@@ -416,16 +416,16 @@ namespace
     {
       // A header whose size is below the 3-byte header itself never frames.
       const std::string wire = Bytes{}.U8(106).U8(2).U8(0).Raw("xyz").data;
-      const gpg::MemBuffer<const char> buffer = gpg::CopyMemBuffer(wire.data(), wire.size());
-      gpg::MemBufferStream stream(buffer);
+      const scfa::MemBuffer<const char> buffer = scfa::CopyMemBuffer(wire.data(), wire.size());
+      scfa::MemBufferStream stream(buffer);
       CMessage msg;
       EXPECT_FALSE(msg.Read(&stream));
       EXPECT_TRUE(msg.HasInvalidLength());
     }
     {
       const std::string wire = Bytes{}.U8(106).U8(5).U8(0).Raw("ab").data;
-      const gpg::MemBuffer<const char> buffer = gpg::CopyMemBuffer(wire.data(), wire.size());
-      gpg::MemBufferStream stream(buffer);
+      const scfa::MemBuffer<const char> buffer = scfa::CopyMemBuffer(wire.data(), wire.size());
+      scfa::MemBufferStream stream(buffer);
       CMessage msg;
       EXPECT_TRUE(msg.Read(&stream));
       EXPECT_FALSE(msg.HasInvalidLength());
@@ -461,7 +461,7 @@ namespace
       Note(ECmdStreamOp::CMDST_CommandSourceTerminated);
     }
     void VerifyChecksum(
-      gpg::MD5Digest const&,
+      scfa::MD5Digest const&,
       CSeqNo
     ) override
     {
@@ -511,8 +511,8 @@ namespace
     }
     void ProcessInfoPair(
       EntId,
-      gpg::StrArg,
-      gpg::StrArg
+      scfa::StrArg,
+      scfa::StrArg
     ) override
     {
       Note(ECmdStreamOp::CMDST_ProcessInfoPair);
@@ -563,7 +563,7 @@ namespace
     }
     void SetCommandCells(
       CmdId,
-      gpg::core::FastVector<SOCellPos> const&,
+      scfa::core::FastVector<SOCellPos> const&,
       moho::math::Vector3<float> const&
     ) override
     {
@@ -615,7 +615,7 @@ namespace
   struct DecoderFixture
   {
     CountingSink sink;
-    fa::auto_ptr<gpg::Stream> recording;
+    fa::auto_ptr<scfa::Stream> recording;
     CDecoder decoder{&sink, recording, nullptr, &TestLuaState()};
 
     void Feed(
@@ -765,7 +765,7 @@ namespace
     void Close() override {}
     fa::string ToString() override
     {
-      return gpg::STR_Printf("fake:%u", static_cast<unsigned>(port));
+      return scfa::STR_Printf("fake:%u", static_cast<unsigned>(port));
     }
     void ScheduleDestroy() override
     {
@@ -1143,7 +1143,7 @@ namespace
   // --- Order stream check ------------------------------------------------------------------
 
   std::string HexOf(
-    const gpg::SHA256::Digest& digest
+    const scfa::SHA256::Digest& digest
   )
   {
     static const char* const kHex = "0123456789abcdef";
@@ -1158,7 +1158,7 @@ namespace
   void TestSha256Vectors()
   {
     const auto hashOf = [](const std::string& text) {
-      gpg::SHA256 hash;
+      scfa::SHA256 hash;
       hash.Update(text.data(), text.size());
       return HexOf(hash.Snapshot());
     };
@@ -1168,7 +1168,7 @@ namespace
     EXPECT_EQ(hashOf(twoBlocks), "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
 
     // In pieces, and with a snapshot in between, it is the same hash.
-    gpg::SHA256 pieces;
+    scfa::SHA256 pieces;
     for (const char c : twoBlocks) {
       pieces.Update(&c, 1);
       (void)pieces.Snapshot();
@@ -1282,7 +1282,7 @@ namespace
       for (int m = 0; m < kPlayers; ++m) {
         managers[m] = CLIENT_CreateClientManager(kPlayers, nullptr, 0, false);
         managers[m]->mInterface = &ui;
-        managers[m]->CreateLocalClient(gpg::STR_Printf("p%d", m).c_str(), m, m + 1, static_cast<unsigned>(m));
+        managers[m]->CreateLocalClient(scfa::STR_Printf("p%d", m).c_str(), m, m + 1, static_cast<unsigned>(m));
         for (int p = 0; p < kPlayers; ++p) {
           if (p == m) {
             continue;
@@ -1292,7 +1292,7 @@ namespace
           connection.toManager = p;
           connection.fromIndex = m;
           managers[m]->CreateNetClient(
-            gpg::STR_Printf("p%d", p).c_str(), p, p + 1, static_cast<unsigned>(p), &connection
+            scfa::STR_Printf("p%d", p).c_str(), p, p + 1, static_cast<unsigned>(p), &connection
           );
         }
       }
@@ -1791,7 +1791,7 @@ namespace
     const auto refusal = [](const std::string& bytes, const char* name) {
       fa::string reason;
       const fa::auto_ptr<SWldSessionInfo> session = VCR_SetupReplaySessionFromStream(
-        std::make_unique<gpg::MemBufferStream>(gpg::CopyMemBuffer(bytes.data(), bytes.size())), name, &reason, nullptr
+        std::make_unique<scfa::MemBufferStream>(scfa::CopyMemBuffer(bytes.data(), bytes.size())), name, &reason, nullptr
       );
       return session.get() == nullptr ? std::string(reason.c_str()) : std::string{};
     };

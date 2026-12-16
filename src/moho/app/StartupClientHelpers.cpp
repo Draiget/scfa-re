@@ -44,22 +44,22 @@
 #include <shellapi.h>
 #include <ShlObj.h>
 #include <Shlwapi.h>
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #if SCFA_PLATFORM_WINDOWS // the Direct3D 10 backend: Windows only (issue #255)
-#include "gpg/gal/backends/d3d10/DeviceD3D10.hpp"
+#include "scfa/gal/backends/d3d10/DeviceD3D10.hpp"
 #endif
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SdlMovieSink.h" // movie sound on SDL3 (issue #255)
 #endif
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/Error.hpp"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/Error.hpp"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/app/WinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
@@ -164,7 +164,7 @@ namespace
   using AdapterModeDedup = fa::set<moho::Resolution, ResolutionLess>;
 
   [[nodiscard]] bool IsModeAboveWindowMinimum(
-    const gpg::gal::HeadAdapterMode& mode
+    const scfa::gal::HeadAdapterMode& mode
   )
   {
     return mode.width >= static_cast<std::uint32_t>(moho::wnd_DefaultCreateWidth) &&
@@ -208,17 +208,17 @@ namespace
     statesTable->SetObject(index, stateEntry);
   }
   [[nodiscard]] fa::string BuildModeKey(
-    const gpg::gal::HeadAdapterMode& mode
+    const scfa::gal::HeadAdapterMode& mode
   )
   {
-    return gpg::STR_Printf("%u,%u,%u", mode.width, mode.height, mode.refreshRate);
+    return scfa::STR_Printf("%u,%u,%u", mode.width, mode.height, mode.refreshRate);
   }
   /**
    * Formats one adapter mode label as `"<width>x<height>(<refresh>)"` for
    * startup option state text.
    */
   [[nodiscard]] fa::string BuildModeLabel(
-    const gpg::gal::HeadAdapterMode& mode
+    const scfa::gal::HeadAdapterMode& mode
   )
   {
     std::ostringstream stream;
@@ -242,22 +242,22 @@ namespace
    * The list both adapter option builders publish: the device's display modes for `adapterIndex` (gal::Device slot 5),
    * less the modes under the minimum window size and repeats.
    */
-  [[nodiscard]] fa::vector<gpg::gal::HeadAdapterMode> CollectAdapterModes(
+  [[nodiscard]] fa::vector<scfa::gal::HeadAdapterMode> CollectAdapterModes(
     const int adapterIndex
   )
   {
-    fa::vector<gpg::gal::HeadAdapterMode> adapterModes;
+    fa::vector<scfa::gal::HeadAdapterMode> adapterModes;
     // Changed in our engine implementation (issue #566): the first head's modes are the window system's for the
     // display the game goes full screen on (the Display option, else the one the window is on), on every renderer.
     // Vulkan lists no modes of its own, so its Primary Adapter list held only Windowed and full screen could not
     // be chosen again; DXGI's list joined every output of the card. The device's own list stays for the second
     // head, for Direct3D 9 and 10, whose exclusive full screen takes only a mode (refresh rate included) its
     // adapter lists, and for the first head when the window system knows no modes.
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-    const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
     const bool exclusiveFullscreen = context != nullptr &&
-      (context->mDeviceType == gpg::gal::DeviceApi::Direct3D9 ||
-       context->mDeviceType == gpg::gal::DeviceApi::Direct3D10);
+      (context->mDeviceType == scfa::gal::DeviceApi::Direct3D9 ||
+       context->mDeviceType == scfa::gal::DeviceApi::Direct3D10);
     if (adapterIndex == 0 && !exclusiveFullscreen) {
       int display = moho::APP_ChosenDisplay();
       if (display == 0 && moho::sMainWindow != nullptr) {
@@ -265,7 +265,7 @@ namespace
       }
       for (const platform::window::DisplayMode& mode : platform::window::ListDisplayModes(display)) {
         adapterModes.push_back(
-          gpg::gal::HeadAdapterMode{
+          scfa::gal::HeadAdapterMode{
             static_cast<std::uint32_t>(mode.width),
             static_cast<std::uint32_t>(mode.height),
             static_cast<std::uint32_t>(std::max(0, mode.refreshHz))
@@ -277,9 +277,9 @@ namespace
       device->GetModesForAdapter(adapterModes, adapterIndex);
     }
 
-    fa::vector<gpg::gal::HeadAdapterMode> modes;
+    fa::vector<scfa::gal::HeadAdapterMode> modes;
     AdapterModeDedup published;
-    for (const gpg::gal::HeadAdapterMode& adapterMode : adapterModes) {
+    for (const scfa::gal::HeadAdapterMode& adapterMode : adapterModes) {
       if (!IsModeAboveWindowMinimum(adapterMode)) {
         continue;
       }
@@ -298,14 +298,14 @@ namespace
     return modes;
   }
   /**
-   * Routes Sofdec middleware errors into gpg warning logs.
+   * Routes Sofdec middleware errors into scfa warning logs.
    */
-  int __cdecl GpgSofDecError(
+  int __cdecl ScfaSofDecError(
     std::uint32_t /*ignored*/,
     const char* const message
   )
   {
-    gpg::Warnf("SofDec error: %s", message);
+    scfa::Warnf("SofDec error: %s", message);
     return 0;
   }
 
@@ -326,7 +326,7 @@ namespace
       }
 
       const bool raised = enabled && ::timeBeginPeriod(1u) == TIMERR_NOERROR;
-      gpg::Logf("time: 1 ms timer resolution %s", raised ? "on" : (enabled ? "failed" : "off"));
+      scfa::Logf("time: 1 ms timer resolution %s", raised ? "on" : (enabled ? "failed" : "off"));
       return raised;
     }();
     (void)sRaised;
@@ -358,7 +358,7 @@ namespace
   constexpr char kWindowedModeKey[] = "windowed";
   constexpr char kBorderlessModeKey[] = "borderless";
   void RefreshFidelitySupportLanes(
-    const gpg::gal::DeviceContext* const context
+    const scfa::gal::DeviceContext* const context
   )
   {
     if (context == nullptr) {
@@ -428,7 +428,7 @@ int moho::cfunc_GetCommandLineArgL(
   const char* const optionText = optionArg.GetString();
   // The text is Lua's, a mod's among it: a '%' in it read arguments that were never passed. "%n" wrote through one
   // on POSIX; the Windows CRT refuses it (an empty line).
-  gpg::Logf("%s", optionText != nullptr ? optionText : "");
+  scfa::Logf("%s", optionText != nullptr ? optionText : "");
 
   LuaPlus::LuaStackObject requestedCountArg(state, 2);
   const int requestedArgCount = requestedCountArg.GetInteger();
@@ -440,7 +440,7 @@ int moho::cfunc_GetCommandLineArgL(
     static bool sNoted = false;
     if (!sNoted) {
       sNoted = true;
-      gpg::Logf("GetCommandLineArg: /telemetrytoken is not given to Lua");
+      scfa::Logf("GetCommandLineArg: /telemetrytoken is not given to Lua");
     }
     LuaPlus::LuaObject hidden(state);
     hidden.AssignBoolean(state, false);
@@ -785,17 +785,17 @@ int moho::cfunc_GetAntiAliasingOptionsL(
   optionsTable.AssignNewTable(state, 0, 0);
   optionsTable.SetInteger(1, 0);
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  gpg::gal::DeviceContext* const context = device ? device->GetDeviceContext() : nullptr;
-  const gpg::gal::Head* const head =
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  scfa::gal::DeviceContext* const context = device ? device->GetDeviceContext() : nullptr;
+  const scfa::gal::Head* const head =
     (context != nullptr && context->GetHeadCount() > 0) ? &context->GetHead(0) : nullptr;
 
   if (head != nullptr) {
-    const gpg::gal::HeadSampleOption* const begin = head->mStrs.begin();
-    const gpg::gal::HeadSampleOption* const end = head->mStrs.end();
+    const scfa::gal::HeadSampleOption* const begin = head->mStrs.begin();
+    const scfa::gal::HeadSampleOption* const end = head->mStrs.end();
     if (begin != nullptr && end != nullptr) {
       std::int32_t tableIndex = 2;
-      for (const gpg::gal::HeadSampleOption* it = begin; it != end; ++it) {
+      for (const scfa::gal::HeadSampleOption* it = begin; it != end; ++it) {
         // Sample count above the quality, the order CScApp unpacks.
         const std::uint32_t packedMode =
           (static_cast<std::uint32_t>(it->sampleType) << 5u) | static_cast<std::uint32_t>(it->sampleQuality);
@@ -1100,7 +1100,7 @@ moho::CMovieManager::CMovieManager()
   initParams.disp_latency = 1;
   initParams.dec_svr = MWSFD_DEC_SVR_MAIN;
 
-  ::ADXM_SetCbErr(&GpgSofDecError, 0);
+  ::ADXM_SetCbErr(&ScfaSofDecError, 0);
   ::mwPlyInitSfdFx(&initParams);
   mVolume = 0.0f;
 }
@@ -1121,13 +1121,13 @@ void moho::CMovieManager::CreateDirectSound()
   mDirectSound = platform::posix::MovieSoundDevice();
 #else
   if (FAILED(::DirectSoundCreate(nullptr, &mDirectSound, nullptr))) {
-    gpg::Logf("Failed to create DirectSound.");
+    scfa::Logf("Failed to create DirectSound.");
     return;
   }
 
   const HWND mainWindow = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(sMainWindow->GetHandle()));
   if (FAILED(mDirectSound->SetCooperativeLevel(mainWindow, DSSCL_PRIORITY))) {
-    gpg::Warnf("Failed to set cooperative level.");
+    scfa::Warnf("Failed to set cooperative level.");
     mDirectSound->Release();
     mDirectSound = nullptr;
     return;
@@ -1147,7 +1147,7 @@ void moho::CMovieManager::CreateDirectSound()
   bufferDesc.dwBufferBytes = 576000;
   bufferDesc.lpwfxFormat = &waveFormat;
   if (FAILED(mDirectSound->CreateSoundBuffer(&bufferDesc, &mPrimaryBuffer, nullptr))) {
-    gpg::Warnf("Failed to create primary sound buffer.");
+    scfa::Warnf("Failed to create primary sound buffer.");
     mDirectSound->Release();
     mDirectSound = nullptr;
   }
@@ -1211,7 +1211,7 @@ void moho::SetupPrimaryAdapterSettings()
     return;
   }
 
-  if (gpg::gal::Device* const device = gpg::gal::Device::GetInstance()) {
+  if (scfa::gal::Device* const device = scfa::gal::Device::GetInstance()) {
     RefreshFidelitySupportLanes(device->GetDeviceContext());
   }
 
@@ -1224,12 +1224,12 @@ void moho::SetupPrimaryAdapterSettings()
     // without a mode change.
     AddOptionStateString(state, &statesTable, 2, "Borderless window (desktop resolution)", kBorderlessModeKey);
 
-    fa::vector<gpg::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
+    fa::vector<scfa::gal::HeadAdapterMode> modes = CollectAdapterModes(0);
     std::int32_t nextStateIndex = 3;
-    const gpg::gal::HeadAdapterMode* const begin = modes.begin();
-    const gpg::gal::HeadAdapterMode* const end = modes.end();
+    const scfa::gal::HeadAdapterMode* const begin = modes.begin();
+    const scfa::gal::HeadAdapterMode* const end = modes.end();
     if (begin != nullptr && end != nullptr) {
-      for (const gpg::gal::HeadAdapterMode* it = begin; it != end; ++it) {
+      for (const scfa::gal::HeadAdapterMode* it = begin; it != end; ++it) {
         const fa::string label = BuildModeLabel(*it);
         const fa::string value = BuildModeKey(*it);
         AddOptionStateString(state, &statesTable, nextStateIndex, label.c_str(), value.c_str());
@@ -1272,7 +1272,7 @@ void moho::SetupDisplayAndCardSettings()
     for (std::size_t index = 0; index < displays.size(); ++index) {
       const platform::window::DisplayInfo& display = displays[index];
       // What a bug report needs: the displays the game sees, and how many full-screen modes each lists.
-      gpg::Logf(
+      scfa::Logf(
         "display %u: %s, %dx%d at %d Hz, %u full-screen modes%s",
         static_cast<unsigned>(index + 1U),
         display.name.c_str(),
@@ -1282,7 +1282,7 @@ void moho::SetupDisplayAndCardSettings()
         static_cast<unsigned>(platform::window::ListDisplayModes(static_cast<int>(index + 1U)).size()),
         display.primary ? ", primary" : ""
       );
-      const fa::string text = gpg::STR_Printf(
+      const fa::string text = scfa::STR_Printf(
         "%u: %s (%dx%d)%s",
         static_cast<unsigned>(index + 1U),
         display.name.empty() ? "Display" : display.name.c_str(),
@@ -1304,7 +1304,7 @@ void moho::SetupDisplayAndCardSettings()
     LuaPlus::LuaObject statesTable = optionRoot.GetByName("states");
     AddOptionStateString(state, &statesTable, 1, "Automatic (the fastest)", "auto");
     std::vector<std::string> cards;
-    if (gpg::gal::Device* const device = gpg::gal::Device::GetInstance()) {
+    if (scfa::gal::Device* const device = scfa::gal::Device::GetInstance()) {
       device->GetAdapterNames(cards);
     }
     std::vector<std::string> listed; // two cards of one model are one choice: the first of them
@@ -1352,11 +1352,11 @@ void moho::SetupSecondaryAdapterSettings(
   std::int32_t nextStateIndex = 2;
 
   if (!adapterNotCommandLineOverridden) {
-    fa::vector<gpg::gal::HeadAdapterMode> modes = CollectAdapterModes(1);
-    const gpg::gal::HeadAdapterMode* const begin = modes.begin();
-    const gpg::gal::HeadAdapterMode* const end = modes.end();
+    fa::vector<scfa::gal::HeadAdapterMode> modes = CollectAdapterModes(1);
+    const scfa::gal::HeadAdapterMode* const begin = modes.begin();
+    const scfa::gal::HeadAdapterMode* const end = modes.end();
     if (begin != nullptr && end != nullptr) {
-      for (const gpg::gal::HeadAdapterMode* it = begin; it != end; ++it) {
+      for (const scfa::gal::HeadAdapterMode* it = begin; it != end; ++it) {
         const fa::string label = BuildModeLabel(*it);
         const fa::string value = BuildModeKey(*it);
         AddOptionStateString(state, &statesTable, nextStateIndex, label.c_str(), value.c_str());
@@ -1380,8 +1380,8 @@ void moho::SetupFidelitySettings()
     return;
   }
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
   RefreshFidelitySupportLanes(context);
 
   LuaPlus::LuaObject optionRoot = BuildOptionRoot(state);
@@ -1409,8 +1409,8 @@ void moho::SetupShadowQualitySettings()
     return;
   }
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
   RefreshFidelitySupportLanes(context);
 
   LuaPlus::LuaObject optionRoot = BuildOptionRoot(state);
@@ -1443,15 +1443,15 @@ void moho::SetupAntiAliasingSettings()
   LuaPlus::LuaObject statesTable = optionRoot.GetByName("states");
   AddOptionStateInteger(state, &statesTable, 1, "<LOC OPTIONS_0029>Off", 0);
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
   if (context != nullptr && context->GetHeadCount() > 0) {
-    const gpg::gal::Head& head = context->GetHead(0);
-    const gpg::gal::HeadSampleOption* const begin = head.mStrs.begin();
-    const gpg::gal::HeadSampleOption* const end = head.mStrs.end();
+    const scfa::gal::Head& head = context->GetHead(0);
+    const scfa::gal::HeadSampleOption* const begin = head.mStrs.begin();
+    const scfa::gal::HeadSampleOption* const end = head.mStrs.end();
     if (begin != nullptr && end != nullptr) {
       std::int32_t nextStateIndex = 2;
-      for (const gpg::gal::HeadSampleOption* it = begin; it != end; ++it) {
+      for (const scfa::gal::HeadSampleOption* it = begin; it != end; ++it) {
         // Sample count above the quality: 2 samples are 64, as retail saved
         // them and as ApplyPackedAntiAliasing reads them back.
         const std::uint32_t packedMode = (it->sampleType << 5) | it->sampleQuality;
@@ -1668,7 +1668,7 @@ void moho::USER_SetCurrentProfile(
     LuaPlus::LuaObject profileRoot = rootPreferences[kProfileRootKey];
     profileRoot.SetInteger(kProfileCurrentIndexKey, selectedProfileIndex);
   } catch (const std::exception& exception) {
-    gpg::Warnf(kUserPrefsLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kUserPrefsLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
   }
 }
 
@@ -1680,32 +1680,32 @@ void moho::USER_EnsureDocumentDirectories()
 {
   wchar_t documentsPath[MAX_PATH]{};
   if (::SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, 0, documentsPath) < 0) {
-    gpg::Warnf("Unable to get My Documents root");
+    scfa::Warnf("Unable to get My Documents root");
     return;
   }
 
   std::wstring documentPath(documentsPath);
 
   const std::wstring myGamesName =
-    gpg::STR_Utf8ToWide(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").c_str());
+    scfa::STR_Utf8ToWide(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").c_str());
   documentPath.append(L"\\");
   documentPath.append(myGamesName);
   if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    gpg::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
+    scfa::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
   }
 
-  const std::wstring companyNameWide = gpg::STR_Utf8ToWide(APP_GetCompanyName().c_str());
+  const std::wstring companyNameWide = scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str());
   documentPath.append(L"\\");
   documentPath.append(companyNameWide);
   if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    gpg::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
+    scfa::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
   }
 
-  const std::wstring productNameWide = gpg::STR_Utf8ToWide(APP_GetProductName().c_str());
+  const std::wstring productNameWide = scfa::STR_Utf8ToWide(APP_GetProductName().c_str());
   documentPath.append(L"\\");
   documentPath.append(productNameWide);
   if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    gpg::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
+    scfa::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
   }
 }
 
@@ -1722,7 +1722,7 @@ fa::string moho::USER_GetAppDocDir()
     return outDir;
   }
 
-  outDir = gpg::STR_WideToUtf8(documentsPath);
+  outDir = scfa::STR_WideToUtf8(documentsPath);
   outDir.push_back('\\');
   (void)outDir.append(moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0020>My Games").view());
   outDir.push_back('\\');
@@ -1756,9 +1756,9 @@ fa::string moho::USER_GetReplayDir()
 fa::string moho::USER_GetScreenshotDir()
 {
   fa::string outDir = USER_GetAppDocDir() + ScreenshotDirName() + "\\";
-  const std::wstring widePath = gpg::STR_Utf8ToWide(outDir.c_str());
+  const std::wstring widePath = scfa::STR_Utf8ToWide(outDir.c_str());
   if (::CreateDirectoryW(widePath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    throw std::runtime_error(gpg::STR_Printf("Unable to create directory %s", outDir.c_str()).to_std());
+    throw std::runtime_error(scfa::STR_Printf("Unable to create directory %s", outDir.c_str()).to_std());
   }
   return outDir;
 }
@@ -1790,19 +1790,19 @@ void moho::USER_GetSpecialFiles(
   case ESpecialFileType::Screenshot:
   default: {
     ESpecialFileType reflectedType = specialFileType;
-    gpg::RRef enumRef{};
-    enumRef = gpg::MakeRRef<moho::ESpecialFileType>(&reflectedType);
+    scfa::RRef enumRef{};
+    enumRef = scfa::MakeRRef<moho::ESpecialFileType>(&reflectedType);
     const fa::string lexical = enumRef.GetLexical();
-    throw std::runtime_error(gpg::STR_Printf("Invalid special file type %s", lexical.c_str()).to_std());
+    throw std::runtime_error(scfa::STR_Printf("Invalid special file type %s", lexical.c_str()).to_std());
   }
   }
 
-  const std::wstring wideDirectory = gpg::STR_Utf8ToWide(outDirectory.c_str());
+  const std::wstring wideDirectory = scfa::STR_Utf8ToWide(outDirectory.c_str());
   if (::CreateDirectoryW(wideDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    throw std::runtime_error(gpg::STR_Printf("Unable to create directory %s", outDirectory.c_str()).to_std());
+    throw std::runtime_error(scfa::STR_Printf("Unable to create directory %s", outDirectory.c_str()).to_std());
   }
 
-  const std::wstring profilePattern = gpg::STR_Utf8ToWide((outDirectory + "*").c_str());
+  const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
   WIN32_FIND_DATAW profileFindData{};
   const HANDLE profileFindHandle = ::FindFirstFileW(profilePattern.c_str(), &profileFindData);
   if (profileFindHandle == INVALID_HANDLE_VALUE) {
@@ -1814,9 +1814,9 @@ void moho::USER_GetSpecialFiles(
       continue;
     }
 
-    const std::string profileName = gpg::STR_WideToUtf8(profileFindData.cFileName).to_std();
+    const std::string profileName = scfa::STR_WideToUtf8(profileFindData.cFileName).to_std();
     const std::string filePattern = outDirectory + profileName + "\\*." + outExtension;
-    const std::wstring wideFilePattern = gpg::STR_Utf8ToWide(filePattern.c_str());
+    const std::wstring wideFilePattern = scfa::STR_Utf8ToWide(filePattern.c_str());
 
     WIN32_FIND_DATAW fileFindData{};
     const HANDLE fileFindHandle = ::FindFirstFileW(wideFilePattern.c_str(), &fileFindData);
@@ -1825,7 +1825,7 @@ void moho::USER_GetSpecialFiles(
     }
 
     do {
-      const std::string fileName = gpg::STR_WideToUtf8(fileFindData.cFileName).to_std();
+      const std::string fileName = scfa::STR_WideToUtf8(fileFindData.cFileName).to_std();
       SubscriptStringToStringVectorMap(outFilesByProfile, profileName.c_str()).push_back(fileName.c_str());
     } while (::FindNextFileW(fileFindHandle, &fileFindData) != FALSE);
 
@@ -1850,7 +1850,7 @@ void moho::USER_GetSpecialFiles(
  * as an integer lane.
  */
 std::int32_t moho::OPTIONS_GetInt(
-  const gpg::StrArg key
+  const scfa::StrArg key
 )
 {
   // The option is resolved through the Lua helper, not read straight off the
@@ -1868,7 +1868,7 @@ std::int32_t moho::OPTIONS_GetInt(
     LuaPlus::LuaObject optionValue = getOptionFn(key);
     return optionValue.GetInteger();
   } catch (const std::exception& exception) {
-    gpg::Warnf(kUserPrefsGetOptionLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kUserPrefsGetOptionLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
     return 0;
   }
 }
@@ -1878,7 +1878,7 @@ std::int32_t moho::OPTIONS_GetInt(
  * as an owned `fa::string`.
  */
 fa::string moho::OPTIONS_GetString(
-  const gpg::StrArg key
+  const scfa::StrArg key
 )
 {
   // Same `/lua/user/prefs.lua:GetOption` bridge as OPTIONS_GetInt above.
@@ -1900,7 +1900,7 @@ fa::string moho::OPTIONS_GetString(
     result.assign_owned(optionText != nullptr ? optionText : "");
     return result;
   } catch (const std::exception& exception) {
-    gpg::Warnf(kUserPrefsGetOptionLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kUserPrefsGetOptionLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
     fa::string fallback;
     fallback.assign_owned("");
     return fallback;
@@ -1912,7 +1912,7 @@ fa::string moho::OPTIONS_GetString(
  * boolean lane; on Lua bridge failure logs a warning and returns `false`.
  */
 bool moho::OPTIONS_GetBool(
-  const gpg::StrArg key
+  const scfa::StrArg key
 )
 {
   try {
@@ -1923,7 +1923,7 @@ bool moho::OPTIONS_GetBool(
     LuaPlus::LuaObject optionValue = getOptionFn(key);
     return optionValue.GetBoolean();
   } catch (const std::exception& exception) {
-    gpg::Warnf(kUserPrefsGetOptionLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kUserPrefsGetOptionLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
     return false;
   }
 }
@@ -1955,7 +1955,7 @@ void moho::OPTIONS_Apply()
     LuaPlus::LuaObject callResult = applyFn(true);
     (void)callResult;
   } catch (const std::exception& exception) {
-    gpg::Warnf(kOptionsApplyLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kOptionsApplyLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
   }
 }
 
@@ -1964,7 +1964,7 @@ void moho::OPTIONS_Apply()
  * using `(customData, defaultValue)` Lua object lanes.
  */
 void moho::OPTIONS_SetCustomData(
-  const gpg::StrArg key,
+  const scfa::StrArg key,
   const LuaPlus::LuaObject& customData,
   const LuaPlus::LuaObject& defaultValue
 )
@@ -1977,7 +1977,7 @@ void moho::OPTIONS_SetCustomData(
     LuaPlus::LuaObject callResult = setCustomDataFn(key, customData, defaultValue);
     (void)callResult;
   } catch (const std::exception& exception) {
-    gpg::Warnf(kOptionsSetCustomDataLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kOptionsSetCustomDataLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
   }
 }
 
@@ -2001,7 +2001,7 @@ fa::string moho::OPTIONS_GetCurrentProfileName()
     const char* const profileNameText = profileNameObject.GetString();
     profileName.assign_owned(profileNameText != nullptr ? profileNameText : "");
   } catch (const std::exception& exception) {
-    gpg::Warnf(kUserPrefsLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
+    scfa::Warnf(kUserPrefsLuaRunErrorPrefix, exception.what() != nullptr ? exception.what() : "");
   }
 
   return profileName;
@@ -2012,7 +2012,7 @@ fa::string moho::OPTIONS_GetCurrentProfileName()
  * `StartCommandLineSession(mapName, isPerfTest)`.
  */
 bool moho::StartCommandLineSession(
-  const gpg::StrArg mapName,
+  const scfa::StrArg mapName,
   const bool isPerfTest
 )
 {
@@ -2038,13 +2038,13 @@ bool moho::StartCommandLineSession(
     startCommandLineSession(effectiveMapName, isPerfTest);
     return true;
   } catch (const std::exception& exception) {
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Unable to launch %s:\n%s", effectiveMapName, exception.what() != nullptr ? exception.what() : ""
     );
     WIN_OkBox("Ack!", message.c_str());
     return false;
   } catch (...) {
-    const fa::string message = gpg::STR_Printf("Unable to launch %s:\nunknown error", effectiveMapName);
+    const fa::string message = scfa::STR_Printf("Unable to launch %s:\nunknown error", effectiveMapName);
     WIN_OkBox("Ack!", message.c_str());
     return false;
   }

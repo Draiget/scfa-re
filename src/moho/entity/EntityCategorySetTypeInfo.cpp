@@ -4,7 +4,7 @@
 
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/resource/blueprints/RBlueprint.h"
 
 namespace
@@ -14,11 +14,11 @@ namespace
   // that installs the reference-lifecycle callbacks - so every category set
   // handed to Lua came back "not copy constructible".
 
-  [[nodiscard]] gpg::RType* CachedRBlueprintPointerType()
+  [[nodiscard]] scfa::RType* CachedRBlueprintPointerType()
   {
     if (!moho::RBlueprint::sPointerType) {
       try {
-        moho::RBlueprint::sPointerType = gpg::LookupRType(typeid(moho::RBlueprint*));
+        moho::RBlueprint::sPointerType = scfa::LookupRType(typeid(moho::RBlueprint*));
       } catch (...) {
         // RPointerType<RBlueprint> preregistration is still being
         // reconstructed; preserve runtime continuity for naming.
@@ -35,7 +35,7 @@ namespace moho
 
   const char* BVSetRType<const RBlueprint*, EntityCategoryHelper>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf(
+    static const fa::string sName = scfa::STR_Printf(
       "BVSet<%s,%s>", CachedRBlueprintPointerType()->GetName(), EntityCategoryHelper::StaticGetClass()->GetName()
     );
     return sName.c_str();

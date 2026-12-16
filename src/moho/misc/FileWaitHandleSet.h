@@ -9,9 +9,9 @@
 #include <cstdio>
 
 #include "legacy/thread/Condition.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/Stream.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Map.h"
 #include "moho/containers/TDatList.h"
@@ -216,19 +216,19 @@ namespace moho
      * Resolves metadata for one canonical path through zip-entry records and the
      * cached file-info map, then falls back to Win32 file attributes.
      */
-    bool GetFileInfo(gpg::StrArg sourcePath, SDiskFileInfo* outInfo, bool realOnly);
+    bool GetFileInfo(scfa::StrArg sourcePath, SDiskFileInfo* outInfo, bool realOnly);
 
     /**
      * Reads one canonicalized file path into an owned mutable memory buffer,
      * preferring mounted zip entries when present.
      */
-    [[nodiscard]] gpg::MemBuffer<char> ReadFile(gpg::StrArg sourcePath);
+    [[nodiscard]] scfa::MemBuffer<char> ReadFile(scfa::StrArg sourcePath);
 
     /**
      * Maps one canonicalized file path into an immutable shared memory view,
      * preferring mounted zip entries when present.
      */
-    [[nodiscard]] gpg::MemBuffer<const char> MemoryMapFile(gpg::StrArg sourcePath);
+    [[nodiscard]] scfa::MemBuffer<const char> MemoryMapFile(scfa::StrArg sourcePath);
 
     /**
      * Returns one thread-local error string storage lane for this wait-handle
@@ -245,7 +245,7 @@ namespace moho
      * Canonicalizes one source path, acquires the exclusive lock lane, and
      * removes cached file-info records for that key.
      */
-    void InvalidateFileInfoCache(gpg::StrArg sourcePath);
+    void InvalidateFileInfoCache(scfa::StrArg sourcePath);
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mLock) == 0x00, "FWaitHandleSet::mLock offset must be 0x00");
@@ -290,18 +290,18 @@ namespace moho
    * Opens one canonicalized file path for read, preferring mounted zip entries
    * from the wait-handle set before falling back to a regular file stream.
    */
-  [[nodiscard]] fa::auto_ptr<gpg::Stream> DISK_OpenFileRead(gpg::StrArg sourcePath);
+  [[nodiscard]] fa::auto_ptr<scfa::Stream> DISK_OpenFileRead(scfa::StrArg sourcePath);
 
   /**
    * Opens one file path for write using the legacy buffered file-stream mode.
    */
-  [[nodiscard]] fa::auto_ptr<gpg::Stream> DISK_OpenFileWrite(gpg::StrArg sourcePath);
+  [[nodiscard]] fa::auto_ptr<scfa::Stream> DISK_OpenFileWrite(scfa::StrArg sourcePath);
 
   /**
    * Mounts one zip archive into the process wait-handle runtime and returns
    * the intrusive mounted-handle reference.
    */
-  [[nodiscard]] SFileWaitHandle* DISK_MountZipFile(gpg::StrArg sourcePath);
+  [[nodiscard]] SFileWaitHandle* DISK_MountZipFile(scfa::StrArg sourcePath);
 
   /**
    * Added in our engine implementation: the mounted paths (the form the mounted-file index and FindFile use) of the
@@ -313,13 +313,13 @@ namespace moho
    * Reads one source path into an owned mutable memory buffer through the
    * process wait-handle runtime.
    */
-  [[nodiscard]] gpg::MemBuffer<char> DISK_ReadFile(gpg::StrArg sourcePath);
+  [[nodiscard]] scfa::MemBuffer<char> DISK_ReadFile(scfa::StrArg sourcePath);
 
   /**
    * Maps one source path into an immutable shared byte view through the process
    * wait-handle runtime.
    */
-  [[nodiscard]] gpg::MemBuffer<const char> DISK_MemoryMapFile(gpg::StrArg sourcePath);
+  [[nodiscard]] scfa::MemBuffer<const char> DISK_MemoryMapFile(scfa::StrArg sourcePath);
 
   /**
    * Returns a copy of the current thread-local disk error text.
@@ -335,7 +335,7 @@ namespace moho
    * Invalidates one canonical file-info cache entry in the process wait-handle
    * set.
    */
-  void DISK_InvalidateFileInfoCache(gpg::StrArg sourcePath);
+  void DISK_InvalidateFileInfoCache(scfa::StrArg sourcePath);
 
   /**
    * Added in our engine implementation (headless `--disk-trace`, docs/SWITCHES.md): from now on every file the engine
@@ -350,7 +350,7 @@ namespace moho
   [[nodiscard]] bool DISK_AccessTraceOn();
 
   /** Added in our engine implementation: writes `kind path` to the access trace when one is set. */
-  void DISK_TraceAccess(const char* kind, gpg::StrArg path);
+  void DISK_TraceAccess(const char* kind, scfa::StrArg path);
 
   /**
    * Lua callback thunk that unwraps `lua_State*` and forwards to
@@ -485,7 +485,7 @@ namespace moho
    * Resolves file metadata through the wait-handle/VFS runtime when available.
    * The `realOnly` gate is preserved for callsite parity.
    */
-  bool FILE_GetFileInfo(gpg::StrArg sourcePath, SDiskFileInfo* outInfo, bool realOnly);
+  bool FILE_GetFileInfo(scfa::StrArg sourcePath, SDiskFileInfo* outInfo, bool realOnly);
 
-  fa::string* FILE_ToMountedPath(fa::string* outPath, gpg::StrArg sourcePath);
+  fa::string* FILE_ToMountedPath(fa::string* outPath, scfa::StrArg sourcePath);
 } // namespace moho

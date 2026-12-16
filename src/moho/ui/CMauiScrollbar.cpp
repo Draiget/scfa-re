@@ -68,7 +68,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiScrollbar::sType = nullptr;
+scfa::RType* moho::CMauiScrollbar::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to
@@ -117,8 +117,8 @@ int moho::cfunc_InternalCreateScrollbarL(
   }
 
   EMauiScrollAxis axis = static_cast<EMauiScrollAxis>(0);
-  gpg::RRef axisRef{};
-  axisRef = gpg::MakeRRef<moho::EMauiScrollAxis>(&axis);
+  scfa::RRef axisRef{};
+  axisRef = scfa::MakeRRef<moho::EMauiScrollAxis>(&axis);
   (void)axisRef.SetLexical(axisLexical);
 
   LuaPlus::LuaObject luaObject(LuaPlus::LuaStackObject(state, 1));
@@ -505,7 +505,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     backgroundTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!backgroundTexture) {
-      gpg::Warnf("Scrollbar:SetTextures couldn't load background: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures couldn't load background: %s", texturePath);
       backgroundTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -521,7 +521,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     thumbMiddleTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!thumbMiddleTexture) {
-      gpg::Warnf("Scrollbar:SetTextures couldn't load thumbMiddle: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures couldn't load thumbMiddle: %s", texturePath);
       thumbMiddleTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -537,7 +537,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     thumbTopTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!thumbTopTexture) {
-      gpg::Warnf("Scrollbar:SetTextures couldn't load thumbTop: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures couldn't load thumbTop: %s", texturePath);
       thumbTopTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -553,7 +553,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     thumbBottomTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!thumbBottomTexture) {
-      gpg::Warnf("Scrollbar:SetTextures couldn't load thumbBottom: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures couldn't load thumbBottom: %s", texturePath);
       thumbBottomTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -675,10 +675,10 @@ int moho::cfunc_CMauiScrollbarDoScrollPagesL(
  * Returns the cached reflection descriptor for `CMauiScrollbar`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiScrollbar::GetClass() const
+scfa::RType* moho::CMauiScrollbar::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiScrollbar));
+    sType = scfa::LookupRType(typeid(CMauiScrollbar));
   }
   return sType;
 }
@@ -686,7 +686,7 @@ gpg::RType* moho::CMauiScrollbar::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiScrollbar::GetDerivedObjectRef()
+scfa::RRef moho::CMauiScrollbar::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

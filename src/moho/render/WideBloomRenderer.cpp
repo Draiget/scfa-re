@@ -4,10 +4,10 @@
 
 #include <algorithm>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/GpuDriven.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/GpuDriven.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/WideBloomShader.h"
@@ -54,40 +54,40 @@ namespace moho
     if (!(ren_BloomWide > 0.0f)) {
       return false;
     }
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return false;
     }
     if (device != mDevice) {
       *this = WideBloomRenderer();
       mDevice = device;
-      gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+      scfa::gal::DeviceContext* const context = device->GetDeviceContext();
       const bool modern = context != nullptr &&
-        (context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 ||
-         context->mDeviceType == gpg::gal::DeviceApi::Vulkan);
-      if (modern && (device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureVertexPulling) != 0U) {
-        gpg::gal::GpuProgramDesc desc{};
+        (context->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+         context->mDeviceType == scfa::gal::DeviceApi::Vulkan);
+      if (modern && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureVertexPulling) != 0U) {
+        scfa::gal::GpuProgramDesc desc{};
         desc.source = kWideBloomShaderSource;
         desc.sourceBytes = sizeof(kWideBloomShaderSource) - 1U;
         desc.vertexEntry = "WideVS";
         desc.depthTest = false;
         desc.depthWrite = false;
         desc.cullBackFaces = false;
-        desc.sampler = gpg::gal::GpuSampler::LinearClamp;
+        desc.sampler = scfa::gal::GpuSampler::LinearClamp;
         desc.name = "BloomWideDown";
         desc.pixelEntry = "DownPS";
-        desc.blend = gpg::gal::GpuBlend::Opaque;
+        desc.blend = scfa::gal::GpuBlend::Opaque;
         desc.colorWriteMask = 0x0FU;
         mDown = device->CreateGpuProgram(desc);
         desc.name = "BloomWideUp";
         desc.pixelEntry = "UpPS";
-        desc.blend = gpg::gal::GpuBlend::Additive; // src * weight + dst
+        desc.blend = scfa::gal::GpuBlend::Additive; // src * weight + dst
         desc.colorWriteMask = 0x07U;               // the head's alpha is the glow amount and the water mask
         mUp = device->CreateGpuProgram(desc);
       }
       mSupported = mDown != nullptr && mUp != nullptr;
       if (mSupported) {
-        gpg::Logf("Bloom: wide glow available on this renderer (ren_BloomWide %.2f)", ren_BloomWide);
+        scfa::Logf("Bloom: wide glow available on this renderer (ren_BloomWide %.2f)", ren_BloomWide);
       }
     }
     return mSupported;
@@ -116,7 +116,7 @@ namespace moho
       resources->CreateRenderTarget(created, width, height, kGlowTargetFormat);
       level.target = created;
       if (!level.target) {
-        gpg::Logf(
+        scfa::Logf(
           "Bloom: wide glow target %dx%d could not be created; ren_BloomWide off for this device", width, height
         );
         mSupported = false;
@@ -150,7 +150,7 @@ namespace moho
     // One full-target triangle from `source` (`sourceWidth` by `sourceHeight`) into the bound
     // target (`width` by `height`) with `program`.
     const auto pass = [&](
-                        gpg::gal::GpuProgram* const program,
+                        scfa::gal::GpuProgram* const program,
                         const std::shared_ptr<ID3DRenderTarget>& source,
                         const int sourceWidth,
                         const int sourceHeight,
@@ -181,7 +181,7 @@ namespace moho
         0.0f,
         0.0f,
       };
-      gpg::gal::GpuDrawCall draw{};
+      scfa::gal::GpuDrawCall draw{};
       draw.program = program;
       draw.bindings.constants = constants;
       draw.bindings.constantBytes = sizeof(constants);

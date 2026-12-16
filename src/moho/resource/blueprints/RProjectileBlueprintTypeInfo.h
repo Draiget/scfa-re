@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RProjectileBlueprintTypeInfo : public gpg::RType
+  class RProjectileBlueprintTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -29,12 +29,12 @@ namespace moho
     /**
      * Adds `REntityBlueprint` as the reflected base class lane.
      */
-    static void AddBaseREntityBlueprint(gpg::RType* typeInfo);
+    static void AddBaseREntityBlueprint(scfa::RType* typeInfo);
 
     /**
      * Registers projectile-blueprint field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/animation/CAniActor.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include <utility>
 #include "moho/collision/AxisAlignedProbe.h"
 #include "moho/lua/ScrLuaUserData.h"
@@ -20,9 +20,9 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/audio/CSimSoundManager.h"
 #include "moho/audio/CSndParams.h"
 #include "moho/ai/CAiAttackerImpl.h"
@@ -60,9 +60,9 @@
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CFireWeaponTask.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/sim/SimStartupRegistrations.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 #include "moho/sim/SimConVarAccess.h"
 
 namespace
@@ -306,7 +306,7 @@ namespace
     const moho::EntityCategorySet& categorySet
   ) noexcept
   {
-    GPG_ASSERT(blueprint != nullptr);
+    SCFA_ASSERT(blueprint != nullptr);
     return blueprint != nullptr && categorySet.Bits().Contains(blueprint->mBlueprintOrdinal);
   }
 
@@ -397,7 +397,7 @@ namespace
     }
 
     moho::RResId projectileId{};
-    gpg::STR_InitFilename(&projectileId.name, blueprintText);
+    scfa::STR_InitFilename(&projectileId.name, blueprintText);
     weapon->mProjectileBlueprint = (weapon->mSim != nullptr && weapon->mSim->mRules != nullptr)
       ? weapon->mSim->mRules->GetProjectileBlueprint(projectileId)
       : nullptr;
@@ -409,47 +409,47 @@ namespace
 
   template <class T>
   [[nodiscard]] T* ReadTrackedPointer(
-    gpg::ReadArchive& archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive& archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(&archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(&archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    const gpg::RRef source{tracked.object, tracked.type};
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<T>());
+    const scfa::RRef source{tracked.object, tracked.type};
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<T>());
     if (upcast.mObj) {
       return static_cast<T*>(upcast.mObj);
     }
 
-    const char* const expectedTypeName = gpg::RTypeOf<T>() ? gpg::RTypeOf<T>()->GetName() : "null";
+    const char* const expectedTypeName = scfa::RTypeOf<T>() ? scfa::RTypeOf<T>()->GetName() : "null";
     const char* const actualTypeName = source.GetTypeName();
-    const fa::string errorMessage = gpg::STR_Printf(
+    const fa::string errorMessage = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expectedTypeName ? expectedTypeName : "null",
       actualTypeName ? actualTypeName : "null"
     );
-    throw gpg::SerializationError(errorMessage.c_str());
+    throw scfa::SerializationError(errorMessage.c_str());
   }
 
   template <class T>
-  [[nodiscard]] gpg::RRef MakeTrackedRef(
+  [[nodiscard]] scfa::RRef MakeTrackedRef(
     T* object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::RTypeOf<T>();
+    out.mType = scfa::RTypeOf<T>();
     if (!object) {
       return out;
     }
 
-    gpg::RType* runtimeType = out.mType;
+    scfa::RType* runtimeType = out.mType;
     try {
-      runtimeType = gpg::LookupRType(typeid(*object));
+      runtimeType = scfa::LookupRType(typeid(*object));
     } catch (...) {
       runtimeType = out.mType;
     }
@@ -462,38 +462,38 @@ namespace
 
     std::int32_t baseOffset = 0;
     const bool derived = runtimeType->IsDerivedFrom(out.mType, &baseOffset);
-    GPG_ASSERT(derived);
+    SCFA_ASSERT(derived);
     if (!derived) {
       out.mObj = object;
       out.mType = runtimeType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(object, baseOffset);
+    out.mObj = scfa::CompleteObject(object, baseOffset);
     out.mType = runtimeType;
     return out;
   }
 
-  [[nodiscard]] gpg::RRef MakeLayerRef(
+  [[nodiscard]] scfa::RRef MakeLayerRef(
     moho::ELayer* const layerMask
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = layerMask;
-    out.mType = gpg::RTypeOf<moho::ELayer>();
+    out.mType = scfa::RTypeOf<moho::ELayer>();
     return out;
   }
 
   template <class T>
   void WriteTrackedPointer(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     T* pointer,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& ownerRef
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::RRef pointerRef = MakeTrackedRef(pointer);
-    gpg::WriteRawPointer(&archive, pointerRef, state, ownerRef);
+    const scfa::RRef pointerRef = MakeTrackedRef(pointer);
+    scfa::WriteRawPointer(&archive, pointerRef, state, ownerRef);
   }
 
   [[nodiscard]] const moho::math::Vector3f& GetRecoveredInvalidAimingVector() noexcept
@@ -517,8 +517,8 @@ namespace moho
   // ID3DDeviceResources.h.
   DeviceTextureLookupHook sDeviceTextureLookup = nullptr;
 
-  gpg::RType* UnitWeapon::sType = nullptr;
-  gpg::RType* UnitWeapon::sPointerType = nullptr;
+  scfa::RType* UnitWeapon::sType = nullptr;
+  scfa::RType* UnitWeapon::sPointerType = nullptr;
 
   /**
    * Public entry point onto the `CanWeaponAttackEntityTarget` body (file-static
@@ -2271,7 +2271,7 @@ namespace moho
     UnitWeapon* const weapon = SCR_FromLua_UnitWeapon(weaponObject, state);
 
     ELayer layerMask = LAYER_None;
-    gpg::RRef enumRef = MakeLayerRef(&layerMask);
+    scfa::RRef enumRef = MakeLayerRef(&layerMask);
 
     const LuaPlus::LuaStackObject layerArg(state, 2);
     const char* const layerName = lua_tostring(rawState, 2);
@@ -2526,11 +2526,11 @@ namespace moho
     LuaPlus::LuaObject scriptClass = mUnit->GetWeaponClass(weaponBlueprintClass);
     if (!scriptClass) {
       const fa::string classNameText = !mWeaponBlueprint->Label.empty()
-        ? gpg::STR_Printf("\"%s\"", mWeaponBlueprint->Label.c_str())
-        : gpg::STR_Printf("%d", mWeaponIndex);
+        ? scfa::STR_Printf("\"%s\"", mWeaponBlueprint->Label.c_str())
+        : scfa::STR_Printf("%d", mWeaponIndex);
 
       const RUnitBlueprint* const ownerBlueprint = mUnit->GetBlueprint();
-      gpg::Logf(
+      scfa::Logf(
         "%s:GetWeaponClass(%s) returned nil, falling back to Weapon",
         ownerBlueprint ? ownerBlueprint->mBlueprintId.c_str() : "<unknown>",
         classNameText.c_str()
@@ -2545,7 +2545,7 @@ namespace moho
       }
 
       if (scriptClass.IsNil()) {
-        gpg::Logf(" can't find Weapon, using UnitWeapon directly");
+        scfa::Logf(" can't find Weapon, using UnitWeapon directly");
         scriptClass = GetUnitWeaponFactory(state);
       }
     }
@@ -2935,12 +2935,12 @@ namespace moho
       const moho::math::Vector3f& targetPosition = targetEntity->GetCurrentPosition();
       const SCoordsVec2 targetFootprintCenter{targetPosition.x, targetPosition.z};
       const RUnitBlueprint* const targetBlueprint = targetUnit->GetBlueprint();
-      const gpg::Rect2i targetFootprintRect = targetBlueprint->GetFootprintRect(targetFootprintCenter);
+      const scfa::Rect2i targetFootprintRect = targetBlueprint->GetFootprintRect(targetFootprintCenter);
 
       const moho::math::Vector3f& ownerPosition = mUnit->GetPosition();
       const SCoordsVec2 ownerFootprintCenter{ownerPosition.x, ownerPosition.z};
       const RUnitBlueprint* const ownerBlueprint = mUnit->GetBlueprint();
-      const gpg::Rect2i ownerFootprintRect = ownerBlueprint->GetFootprintRect(ownerFootprintCenter);
+      const scfa::Rect2i ownerFootprintRect = ownerBlueprint->GetFootprintRect(ownerFootprintCenter);
 
       if (targetFootprintRect.Touches(ownerFootprintRect)) {
         return ESolutionStatus::TRS_Available;
@@ -3283,7 +3283,7 @@ namespace moho
    * the nearest surviving collision lane.
    */
   EntityLineCollision* UnitWeapon::GetClosestCollision(
-    gpg::fastvector_n<EntityLineCollision, 10>* const collisions,
+    scfa::fastvector_n<EntityLineCollision, 10>* const collisions,
     UnitWeapon* const weapon,
     Unit* const ownerUnit,
     const bool ignoreAlly
@@ -3298,7 +3298,7 @@ namespace moho
     }
 
     std::int32_t closestIndex = -1;
-    float closestDistance = gpg::pInf;
+    float closestDistance = scfa::pInf;
 
     // The shipped loop re-reads BOTH `start` and `end` from the container on
     // every iteration: its continuation test is `index < (a1->end - a1->start)`
@@ -3363,7 +3363,7 @@ namespace moho
       const char* targetEntityText = "NULL";
       fa::string targetEntityIdText{};
       if (targetEntity != nullptr) {
-        targetEntityIdText = gpg::STR_Printf("0x%08x", static_cast<std::uint32_t>(targetEntity->id_));
+        targetEntityIdText = scfa::STR_Printf("0x%08x", static_cast<std::uint32_t>(targetEntity->id_));
         targetEntityText = targetEntityIdText.c_str();
       }
 
@@ -3422,7 +3422,7 @@ namespace moho
         (mWeaponBlueprint != nullptr) ? mWeaponBlueprint->DisplayName.c_str() : "UnknownWeapon";
       const RUnitBlueprint* const unitBlueprint = (mUnit != nullptr) ? mUnit->GetBlueprint() : nullptr;
       const char* const unitName = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "UnknownUnit";
-      gpg::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing instahit instead.", unitName, weaponName);
+      scfa::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing instahit instead.", unitName, weaponName);
       // Width 0.1, lifetime 1, no texture, glow 1 / blue 0.25.
       DoInstaHit(moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.25f}, muzzleBoneIndex, 0.1f, 1.0f, {});
       return nullptr;
@@ -3595,7 +3595,7 @@ namespace moho
     outHelper->mLineScale = sweepLength * 0.5f;
 
     // Gather entity collisions along the segment and pick the nearest valid hit.
-    gpg::fastvector_n<EntityLineCollision, 10> collisions;
+    scfa::fastvector_n<EntityLineCollision, 10> collisions;
     mSim->mOGrid->GetEntityCollisionsInLine(collisions, beamStart, sweepEnd);
 
     if (collisions.begin() != collisions.end()) {
@@ -3676,10 +3676,10 @@ namespace moho
   /**
    * Lazily resolves and caches reflected RTTI for `UnitWeapon`.
    */
-  gpg::RType* UnitWeapon::StaticGetClass()
+  scfa::RType* UnitWeapon::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(UnitWeapon));
+      sType = scfa::LookupRType(typeid(UnitWeapon));
     }
 
     return sType;
@@ -3693,8 +3693,8 @@ namespace moho
      */
     void PreregisterUnitWeaponPointerType()
     {
-      static gpg::RPointerType<moho::UnitWeapon> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::UnitWeapon*), &sDescriptor);
+      static scfa::RPointerType<moho::UnitWeapon> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::UnitWeapon*), &sDescriptor);
     }
   } // namespace
 
@@ -3702,7 +3702,7 @@ namespace moho
    * On first call, constructs and pre-registers the static `RPointerType<UnitWeapon>` descriptor. After that, lazily
    * caches the `LookupRType(typeid(UnitWeapon*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* UnitWeapon::GetPointerType()
+  scfa::RType* UnitWeapon::GetPointerType()
   {
     static const bool sOnceInit = []() {
       PreregisterUnitWeaponPointerType();
@@ -3710,9 +3710,9 @@ namespace moho
     }();
     (void)sOnceInit;
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(UnitWeapon*));
+      cached = scfa::LookupRType(typeid(UnitWeapon*));
       sPointerType = cached;
     }
 
@@ -3739,17 +3739,17 @@ namespace moho
   }
 
   void UnitWeapon::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     archive->Read(CScriptEvent::StaticGetClass(), static_cast<CScriptEvent*>(this), ownerRef);
     mSim = ReadTrackedPointer<Sim>(*archive, ownerRef);
     mWeaponBlueprint = ReadTrackedPointer<RUnitBlueprintWeapon>(*archive, ownerRef);
     mProjectileBlueprint = ReadTrackedPointer<RProjectileBlueprint>(*archive, ownerRef);
     mAttacker = ReadTrackedPointer<IAiAttacker>(*archive, ownerRef);
-    archive->Read(gpg::RTypeOf<CWeaponAttributes>(), &mAttributes, ownerRef);
+    archive->Read(scfa::RTypeOf<CWeaponAttributes>(), &mAttributes, ownerRef);
     mUnit = ReadTrackedPointer<Unit>(*archive, ownerRef);
     archive->ReadInt(&mWeaponIndex);
     archive->ReadInt(&mBone);
@@ -3759,7 +3759,7 @@ namespace moho
     mEnabled = enabled ? 1u : 0u;
 
     archive->ReadString(&mLabel);
-    archive->Read(gpg::RTypeOf<CAiTarget>(), &mTarget, ownerRef);
+    archive->Read(scfa::RTypeOf<CAiTarget>(), &mTarget, ownerRef);
 
     CFireWeaponTask* loadedTask = nullptr;
     archive->ReadPointerOwned(&loadedTask, &ownerRef);
@@ -3773,58 +3773,58 @@ namespace moho
     archive->ReadBool(&canFire);
     mCanFire = canFire ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
-    archive->Read(gpg::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
-    archive->Read(gpg::RTypeOf<ELayer>(), &mFireTargetLayerCaps, ownerRef);
+    archive->Read(scfa::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
+    archive->Read(scfa::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
+    archive->Read(scfa::RTypeOf<ELayer>(), &mFireTargetLayerCaps, ownerRef);
     archive->ReadFloat(&mFiringRandomness);
-    archive->Read(gpg::RTypeOf<fa::vector<EntityCategorySet>>(), &mTargetPriorities, ownerRef);
-    archive->Read(gpg::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
+    archive->Read(scfa::RTypeOf<fa::vector<EntityCategorySet>>(), &mTargetPriorities, ownerRef);
+    archive->Read(scfa::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
     archive->ReadInt(&mUnknown170);
 
     bool unknown174 = (mUnknown174 != 0u);
     archive->ReadBool(&unknown174);
     mUnknown174 = unknown174 ? 1u : 0u;
 
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->ReadInt(&mShotsAtTarget);
   }
 
   void UnitWeapon::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     archive->Write(CScriptEvent::StaticGetClass(), static_cast<const CScriptEvent*>(this), ownerRef);
-    WriteTrackedPointer(*archive, mSim, gpg::TrackedPointerState::Unowned, ownerRef);
-    WriteTrackedPointer(*archive, mWeaponBlueprint, gpg::TrackedPointerState::Unowned, ownerRef);
-    WriteTrackedPointer(*archive, mProjectileBlueprint, gpg::TrackedPointerState::Unowned, ownerRef);
-    WriteTrackedPointer(*archive, mAttacker, gpg::TrackedPointerState::Unowned, ownerRef);
-    archive->Write(gpg::RTypeOf<CWeaponAttributes>(), &mAttributes, ownerRef);
-    WriteTrackedPointer(*archive, mUnit, gpg::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(*archive, mSim, scfa::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(*archive, mWeaponBlueprint, scfa::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(*archive, mProjectileBlueprint, scfa::TrackedPointerState::Unowned, ownerRef);
+    WriteTrackedPointer(*archive, mAttacker, scfa::TrackedPointerState::Unowned, ownerRef);
+    archive->Write(scfa::RTypeOf<CWeaponAttributes>(), &mAttributes, ownerRef);
+    WriteTrackedPointer(*archive, mUnit, scfa::TrackedPointerState::Unowned, ownerRef);
     archive->WriteInt(mWeaponIndex);
     archive->WriteInt(mBone);
     archive->WriteBool(mEnabled != 0u);
     archive->WriteString(const_cast<fa::string*>(&mLabel));
-    archive->Write(gpg::RTypeOf<CAiTarget>(), &mTarget, ownerRef);
-    WriteTrackedPointer(*archive, mFireWeaponTask, gpg::TrackedPointerState::Owned, ownerRef);
+    archive->Write(scfa::RTypeOf<CAiTarget>(), &mTarget, ownerRef);
+    WriteTrackedPointer(*archive, mFireWeaponTask, scfa::TrackedPointerState::Owned, ownerRef);
     archive->WriteBool(mCanFire != 0u);
-    archive->Write(gpg::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
-    archive->Write(gpg::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
-    archive->Write(gpg::RTypeOf<ELayer>(), &mFireTargetLayerCaps, ownerRef);
+    archive->Write(scfa::RTypeOf<EntityCategorySet>(), &mCat1, ownerRef);
+    archive->Write(scfa::RTypeOf<EntityCategorySet>(), &mCat2, ownerRef);
+    archive->Write(scfa::RTypeOf<ELayer>(), &mFireTargetLayerCaps, ownerRef);
     archive->WriteFloat(mFiringRandomness);
-    archive->Write(gpg::RTypeOf<fa::vector<EntityCategorySet>>(), &mTargetPriorities, ownerRef);
-    archive->Write(gpg::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
+    archive->Write(scfa::RTypeOf<fa::vector<EntityCategorySet>>(), &mTargetPriorities, ownerRef);
+    archive->Write(scfa::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
     archive->WriteInt(mUnknown170);
     archive->WriteBool(mUnknown174 != 0u);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->WriteInt(mShotsAtTarget);
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterUnitWeaponPointerType_2b5e7d,
   moho::PreregisterUnitWeaponPointerType
 )
@@ -3885,19 +3885,19 @@ namespace
 namespace moho
 {
   void UnitWeapon::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new UnitWeapon()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new UnitWeapon()), 0u);
   }
 
-  struct UnitWeaponConstruct : gpg::SerConstructHelper<UnitWeapon>
+  struct UnitWeaponConstruct : scfa::SerConstructHelper<UnitWeapon>
   {};
 
-  struct UnitWeaponSerializer : gpg::SerSaveLoadHelper<UnitWeapon>
+  struct UnitWeaponSerializer : scfa::SerSaveLoadHelper<UnitWeapon>
   {};
 } // namespace moho
 

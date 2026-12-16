@@ -4,12 +4,12 @@
 
 #include "moho/core/PartSlab.h"
 #include "platform/FieldOrder.h"
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include <cstddef>
 #include <cstdint>
 
 #include "moho/math/Vector3.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/script/CScriptEvent.h"
@@ -29,17 +29,17 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     std::int32_t mBoneIndex; // +0x00
     std::int32_t mFlags;     // +0x04
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -54,7 +54,7 @@ namespace moho
   // inline bindings at +0x10. `offsetof` cannot name the container's members,
   // so the size assert carries the layout.
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<SAniManipBinding, 2>) == 0x20,
+    sizeof(scfa::fastvector_n<SAniManipBinding, 2>) == 0x20,
     "watch-bone vector (2 inline bindings) size must be 0x20"
   );
 
@@ -81,12 +81,12 @@ namespace moho
     /**
      * Returns the cached reflection type for `IAniManipulator`, resolving it from RTTI on first use. Neither has a
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     virtual bool ManipulatorUpdate();
 
@@ -100,26 +100,26 @@ namespace moho
      * Loads `CScriptEvent` base state, the enabled flag, owner actor/sim
      * pointers, precedence, and the watch-bone fastvector.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `CScriptEvent` base state, the enabled flag, owner actor/sim
      * pointers, precedence, and the watch-bone fastvector.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   protected:
     void ResetWatchBoneStorage();
 
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Lazily resolves and caches the reflection descriptor for
      * `IAniManipulator*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind` of a manipulator whose bone
     /// writes are not known.
@@ -151,7 +151,7 @@ namespace moho
     std::uint32_t mPoseRunStamp = 0u;
 #endif
     SCFA_PACKED_PLACE(CAniActor* mOwnerActor);                              // +0x50
-    SCFA_PACKED_PLACE(gpg::fastvector_n<SAniManipBinding, 2> mWatchBones);  // +0x60
+    SCFA_PACKED_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones); // +0x60
     SCFA_RETAIL_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink); // +0x44
     SCFA_RETAIL_PLACE(bool mEnabled);                 // +0x4C
     SCFA_RETAIL_PLACE(std::uint8_t mEnabledPad[3]{}); // +0x4D
@@ -159,13 +159,13 @@ namespace moho
     Sim* mOwnerSim; // +0x54
     std::int32_t mPrecedence; // +0x58
     std::uint32_t mUnknown5C; // +0x5C
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<SAniManipBinding, 2> mWatchBones); // +0x60
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones); // +0x60
   };
 
   class CFootPlantManipulator : public IAniManipulator
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Builds `IAniManipulator` base lanes then initializes foot-plant weak-link
@@ -211,13 +211,13 @@ namespace moho
      * Loads `IAniManipulator` base state, goal-unit weak pointer, foot/knee/
      * hip bones, straight-leg flag, and foot-fall tuning floats.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `IAniManipulator` base state, goal-unit weak pointer, foot/knee/
      * hip bones, straight-leg flag, and foot-fall tuning floats.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     SCFA_PACKED_PLACE(WeakPtr<Unit> mGoalUnit);       // +0x80
     SCFA_PACKED_PLACE(std::int32_t mHipBoneIndex);    // +0x90
@@ -265,13 +265,13 @@ namespace moho
    * This template instantiation fixes both defects; sibling
    * `CBoneEntityManipulatorSerializer` below already used the correct shape.
    */
-  struct CFootPlantManipulatorSerializer : gpg::SerSaveLoadHelper<CFootPlantManipulator>
+  struct CFootPlantManipulatorSerializer : scfa::SerSaveLoadHelper<CFootPlantManipulator>
   {};
 
   class CBoneEntityManipulator : public IAniManipulator
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Builds `IAniManipulator` base lanes then clears goal/target weak links,
@@ -307,13 +307,13 @@ namespace moho
      * Loads `IAniManipulator` base state, goal/target weak-pointer lanes,
      * reference-bone index, and pivot vector.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `IAniManipulator` base state, goal/target weak-pointer lanes,
      * reference-bone index, and pivot vector.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     WeakPtr<Unit> mGoalUnit;          // +0x80
     WeakPtr<Entity> mTargetEntity;    // +0x88
@@ -350,13 +350,13 @@ namespace moho
    * and the global's own static initializer wires the callbacks
    * unconditionally.
    */
-  struct CBoneEntityManipulatorSerializer : gpg::SerSaveLoadHelper<CBoneEntityManipulator>
+  struct CBoneEntityManipulatorSerializer : scfa::SerSaveLoadHelper<CBoneEntityManipulator>
   {};
 
   /**
    * Owns reflected metadata for `CFootPlantManipulator`.
    */
-  class CFootPlantManipulatorTypeInfo final : public gpg::RType
+  class CFootPlantManipulatorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -386,7 +386,7 @@ namespace moho
   /**
    * Owns reflected metadata for `CBoneEntityManipulator`.
    */
-  class CBoneEntityManipulatorTypeInfo final : public gpg::RType
+  class CBoneEntityManipulatorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -491,10 +491,10 @@ namespace moho
    * `CBoneEntityManipulatorSerializer` in this same header already used the
    * correct shape.
    */
-  struct IAniManipulatorSerializer : gpg::SerSaveLoadHelper<IAniManipulator>
+  struct IAniManipulatorSerializer : scfa::SerSaveLoadHelper<IAniManipulator>
   {};
 
-  class IAniManipulatorTypeInfo : public gpg::RType
+  class IAniManipulatorTypeInfo : public scfa::RType
   {
   public:
     ~IAniManipulatorTypeInfo() override;
@@ -540,7 +540,7 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI storage for IAniManipulator.
    */
-  [[nodiscard]] gpg::RType* register_IAniManipulatorTypeInfo_00();
+  [[nodiscard]] scfa::RType* register_IAniManipulatorTypeInfo_00();
 
   /**
    * Registers IAniManipulator RTTI startup ownership.

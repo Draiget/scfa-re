@@ -8,8 +8,8 @@
 #endif
 
 #include "Common.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 
 using namespace moho;
 
@@ -111,7 +111,7 @@ bool moho::NET_GetAddrInfo(
     serviceName.assign(lastColon + 1, std::strlen(lastColon + 1));
   } else {
     nodeName = fa::string{str};
-    serviceName = gpg::STR_Printf("%d", defaultPort);
+    serviceName = scfa::STR_Printf("%d", defaultPort);
   }
 
   ADDRINFOA hints{};
@@ -129,7 +129,7 @@ bool moho::NET_GetAddrInfo(
       WideCharToMultiByte(CP_ACP, 0, wideError, -1, narrowError, sizeof(narrowError), nullptr, nullptr);
     }
 
-    gpg::Logf(
+    scfa::Logf(
       "getaddrinfo(%s,%s) failed: %s [ret=%d]",
       nodeName.c_str(),
       serviceName.c_str(),
@@ -272,7 +272,7 @@ fa::string CHostManager::ResolveHostName(
   );
 
   if (rc != 0) {
-    gpg::Logf("NET_GetHostName: getnameinfo() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_GetHostName: getnameinfo() failed: %s", NET_GetWinsockErrorString());
     return NET_GetDottedOctetFromUInt32(host);
   }
 

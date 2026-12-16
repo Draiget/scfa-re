@@ -46,7 +46,7 @@ namespace moho
   }
 
   bool IPathTraveler::ShouldSearchGoalRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   ) const
   {
     return ShouldSearchRect(rect);

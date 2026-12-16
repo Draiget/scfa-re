@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 
 namespace moho
@@ -17,18 +17,18 @@ namespace moho
    */
   struct SBuildReserveInfo
   {
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Loads weak `Unit` and weak `CUnitCommand` payload lanes from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves weak `Unit` and weak `CUnitCommand` payload lanes to archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     WeakPtr<Unit> mUnit;        // +0x00
     WeakPtr<CUnitCommand> mCom; // +0x08

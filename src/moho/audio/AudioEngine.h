@@ -11,9 +11,9 @@
 #include <mmsystem.h>
 #include <xact3.h>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/time/Timer.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
@@ -317,11 +317,11 @@ namespace moho
      */
     SoundConfiguration() noexcept;
 
-    gpg::time::Timer mTime;                     // +0x00
+    scfa::time::Timer mTime; // +0x00
     /// `fa::vector<boost::shared_ptr<AudioEngine>>` members; formerly hand-written over an `AudioEngineRef`
     /// `{engine, control block}` pair in AudioEngine.cpp.
     fa::vector<std::shared_ptr<AudioEngine>> mEngines; // +0x08
-    gpg::MemBuffer<char> mGlobalSettingsBuffer; // +0x18
+    scfa::MemBuffer<char> mGlobalSettingsBuffer;       // +0x18
     std::uint8_t mNoSound;                      // +0x28
     std::uint8_t mReserved29[0x03];             // +0x29
     std::uint32_t mSpeakerConfiguration;        // +0x2C
@@ -473,13 +473,13 @@ namespace moho
      * Allocates/binds `AudioEngineImpl`, initializes XACT runtime state, loads sound banks from the supplied voice
      * path, and applies startup listener / category settings.
      */
-    explicit AudioEngine(gpg::StrArg voicePath);
+    explicit AudioEngine(scfa::StrArg voicePath);
 
     /**
      * Ensures global sound-configuration ownership is available, creates an
      * `AudioEngine` instance, and registers it into the global engine lane.
      */
-    [[nodiscard]] static std::shared_ptr<AudioEngine> Create(gpg::StrArg voicePath);
+    [[nodiscard]] static std::shared_ptr<AudioEngine> Create(scfa::StrArg voicePath);
 
     /**
      * Releases the active implementation object when present.
@@ -502,37 +502,37 @@ namespace moho
     /**
      * Finds one loaded sound-bank index by case-insensitive bank name.
      */
-    bool GetBankIndex(gpg::StrArg bankName, std::uint16_t* outBankId);
+    bool GetBankIndex(scfa::StrArg bankName, std::uint16_t* outBankId);
 
     /**
-     * gpg::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId
+     * scfa::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId
      *
      * Resolves one cue index from one loaded sound bank.
      */
-    bool GetCueIndex(gpg::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId);
+    bool GetCueIndex(scfa::StrArg cueName, std::uint16_t bankId, std::uint16_t* outCueId);
 
     /**
-     * gpg::StrArg category, bool paused Pauses or unpauses one named sound category and updates the paused category
+     * scfa::StrArg category, bool paused Pauses or unpauses one named sound category and updates the paused category
      * tracking map on success.
      */
-    void SetPaused(gpg::StrArg category, bool paused);
+    void SetPaused(scfa::StrArg category, bool paused);
 
     /**
      * Stops all sounds in one named category when the category resolves in
      * the XACT engine.
      */
-    void StopAllSounds(gpg::StrArg category);
+    void StopAllSounds(scfa::StrArg category);
 
     /**
      * Sets volume scalar for the named sound category.
      */
-    void SetVolume(gpg::StrArg category, float value);
+    void SetVolume(scfa::StrArg category, float value);
 
     /**
      * Returns effective volume scalar for a category. Not a pure read: the real binary reaches the same find-or-insert
      * helper `SetVolume` uses.
      */
-    float GetVolume(gpg::StrArg category);
+    float GetVolume(scfa::StrArg category);
 
     /**
      * Updates listener transform for 3D cue calculations.
@@ -562,12 +562,12 @@ namespace moho
    * Finds one loaded `AudioEngine` that owns a bank matching the supplied
    * bank name.
    */
-  std::shared_ptr<AudioEngine> SND_FindEngine(gpg::StrArg bankName);
+  std::shared_ptr<AudioEngine> SND_FindEngine(scfa::StrArg bankName);
 
   /**
    * Resolves one global XACT variable index from the active primary engine.
    */
-  bool SND_GetGlobalVarIndex(gpg::StrArg variableName, std::uint16_t* outVarIndex);
+  bool SND_GetGlobalVarIndex(scfa::StrArg variableName, std::uint16_t* outVarIndex);
 
   /**
    * Reads one global XACT variable value from the active primary engine.

@@ -7,15 +7,15 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/CRandomStream.h"
 #include "moho/sim/CRandomStreamTypeInfo.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 // Make CRandomStream type-info registration run before default-segment
 // bootstrap objects that query RTTI during static initialization. This is
 // orthogonal to CRandomStreamSerializer below: CRandomStreamTypeInfo derives
-// from gpg::RType directly (not gpg::SerHelperBase) and its own real ctor is
+// from scfa::RType directly (not scfa::SerHelperBase) and its own real ctor is
 // independently __xc_a-reachable.
 namespace
 {
@@ -43,8 +43,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CRandomStreamTypeInfo_f08a86,
   moho::register_CRandomStreamTypeInfo
 )

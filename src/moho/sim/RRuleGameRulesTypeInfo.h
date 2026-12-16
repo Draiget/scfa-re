@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RRuleGameRulesTypeInfo : public gpg::RType
+  class RRuleGameRulesTypeInfo : public scfa::RType
   {
   public:
     /**

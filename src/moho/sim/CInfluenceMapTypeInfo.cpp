@@ -6,7 +6,7 @@
 #include <typeinfo>
 
 #include "moho/sim/CInfluenceMap.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -30,15 +30,15 @@ namespace
    * real address citation actually pointed at the dead duplicate ctor, not this real one. Removed
    * as fabricated/orphaned; this alias is the correct.
    */
-  gpg::PrimitiveSerHelper<moho::EThreatType, int> gEThreatTypeSerializer;
+  scfa::PrimitiveSerHelper<moho::EThreatType, int> gEThreatTypeSerializer;
 } // namespace
 
 namespace moho
 {
   CInfluenceMapTypeInfo::CInfluenceMapTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CInfluenceMap), this);
+    scfa::PreRegisterRType(typeid(CInfluenceMap), this);
   }
 
   /**
@@ -67,14 +67,14 @@ namespace moho
   void CInfluenceMapTypeInfo::Init()
   {
     size_ = sizeof(CInfluenceMap);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   EThreatTypeTypeInfo::EThreatTypeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EThreatType), this);
+    scfa::PreRegisterRType(typeid(EThreatType), this);
   }
 
   EThreatTypeTypeInfo::~EThreatTypeTypeInfo() = default;
@@ -87,7 +87,7 @@ namespace moho
   void EThreatTypeTypeInfo::Init()
   {
     size_ = sizeof(EThreatType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -128,12 +128,12 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CInfluenceMapTypeInfo_50df3b,
   moho::register_CInfluenceMapTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EThreatTypeTypeInfo_50df3b,
   moho::register_EThreatTypeTypeInfo
 )

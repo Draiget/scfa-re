@@ -37,9 +37,9 @@
 #include <ShlObj.h>
 #include <Shlwapi.h>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/client/Localization.h"
 #include "moho/console/CConCommand.h"
@@ -139,7 +139,7 @@ namespace
     if (::PathFileExistsW(destinationPath) != FALSE) {
       if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) == FALSE) {
         const DWORD errorCode = ::GetLastError();
-        gpg::Warnf(
+        scfa::Warnf(
           "unable to replace file %s with %s [error %x]",
           reinterpret_cast<const char*>(destinationPath),
           reinterpret_cast<const char*>(sourcePath),
@@ -151,7 +151,7 @@ namespace
 
     if (::MoveFileW(sourcePath, destinationPath) == FALSE) {
       const DWORD errorCode = ::GetLastError();
-      gpg::Warnf(
+      scfa::Warnf(
         "unable to move file to %s from %s [error %x]",
         reinterpret_cast<const char*>(destinationPath),
         reinterpret_cast<const char*>(sourcePath),
@@ -173,7 +173,7 @@ namespace
   {
     if (keyObject.Type() == LUA_TSTRING) {
       const char* const keyText = keyObject.GetString();
-      if (gpg::STR_IsIdent(keyText != nullptr ? keyText : "")) {
+      if (scfa::STR_IsIdent(keyText != nullptr ? keyText : "")) {
         output << (keyText != nullptr ? keyText : "");
       } else {
         const fa::string quotedKey = moho::SCR_QuoteLuaString(keyText != nullptr ? keyText : "");
@@ -230,7 +230,7 @@ namespace
       LuaPlus::LuaState* const activeState = valueObject.GetActiveState();
       lua_State* const rawState = activeState != nullptr ? activeState->m_state : nullptr;
       const char* const typeName = rawState != nullptr ? lua_typename(rawState, valueObject.Type()) : "<unknown>";
-      gpg::Warnf("Attempting to write unsupported type in prefs: %s", typeName != nullptr ? typeName : "<unknown>");
+      scfa::Warnf("Attempting to write unsupported type in prefs: %s", typeName != nullptr ? typeName : "<unknown>");
       break;
     }
     }
@@ -527,7 +527,7 @@ namespace
   {
     std::uintptr_t callstack[32]{};
     const std::uint32_t frameCount = moho::PLAT_GetCallStack(nullptr, 32u, callstack);
-    const fa::string errorText = gpg::STR_Printf(
+    const fa::string errorText = scfa::STR_Printf(
       "%s: %s", functionName != nullptr ? functionName : "Moho::File", message != nullptr ? message : "File error."
     );
     throw moho::XFileError(errorText.to_std(), callstack, frameCount);
@@ -538,7 +538,7 @@ namespace
   )
   {
     const fa::string errnoDescription = moho::FILE_GetErrorFromErrno(errno);
-    const fa::string detail = gpg::STR_Printf(
+    const fa::string detail = scfa::STR_Printf(
       "%s error: %s", crtFunctionName != nullptr ? crtFunctionName : "_getcwd", errnoDescription.c_str()
     );
     ThrowStartupFileError("Moho::FILE_Dir", detail.c_str());
@@ -613,7 +613,7 @@ namespace
     while (iter) {
       const char* const protocolName = iter.GetValue().GetString();
       if (protocolName != nullptr && protocolName[0] != '\0') {
-        protocols.push_back(gpg::STR_Utf8ToWide(protocolName));
+        protocols.push_back(scfa::STR_Utf8ToWide(protocolName));
       }
       iter.Next();
     }
@@ -736,11 +736,11 @@ namespace
     if (!std::filesystem::is_directory(folder, error)) {
       return;
     }
-    const fa::string folderUtf8 = gpg::STR_WideToUtf8(folder.wstring().c_str());
+    const fa::string folderUtf8 = scfa::STR_WideToUtf8(folder.wstring().c_str());
     mountPoints.push_back(moho::SVFSMountPoint(folderUtf8.c_str(), "/scfa"));
     if (registerHook) {
       moho::SCR_AddHookDirectory("/scfa");
-      gpg::Logf("engine hooks: %s mounted at /scfa", folderUtf8.c_str());
+      scfa::Logf("engine hooks: %s mounted at /scfa", folderUtf8.c_str());
     }
   }
 
@@ -845,7 +845,7 @@ namespace
     fa::vector<fa::string> tokens;
     fa::string token;
     const char* cursor = dottedKey.c_str();
-    while (gpg::STR_GetToken(cursor, ".", token)) {
+    while (scfa::STR_GetToken(cursor, ".", token)) {
       tokens.push_back(token);
     }
 
@@ -893,7 +893,7 @@ namespace
     fa::vector<fa::string> tokens;
     fa::string token;
     const char* cursor = dottedKey.c_str();
-    while (gpg::STR_GetToken(cursor, ".", token)) {
+    while (scfa::STR_GetToken(cursor, ".", token)) {
       tokens.push_back(token);
     }
 
@@ -941,7 +941,7 @@ namespace
     fa::vector<fa::string> tokens;
     fa::string token;
     const char* cursor = dottedKey.c_str();
-    while (gpg::STR_GetToken(cursor, ".", token)) {
+    while (scfa::STR_GetToken(cursor, ".", token)) {
       tokens.push_back(token);
     }
 
@@ -989,7 +989,7 @@ namespace
     fa::vector<fa::string> tokens;
     fa::string token;
     const char* cursor = dottedKey.c_str();
-    while (gpg::STR_GetToken(cursor, ".", token)) {
+    while (scfa::STR_GetToken(cursor, ".", token)) {
       tokens.push_back(token);
     }
 
@@ -1037,7 +1037,7 @@ namespace
     fa::vector<fa::string> tokens;
     fa::string token;
     const char* cursor = dottedKey.c_str();
-    while (gpg::STR_GetToken(cursor, ".", token)) {
+    while (scfa::STR_GetToken(cursor, ".", token)) {
       tokens.push_back(token);
     }
 
@@ -1085,7 +1085,7 @@ namespace
     fa::vector<fa::string> tokens;
     fa::string token;
     const char* cursor = dottedKey.c_str();
-    while (gpg::STR_GetToken(cursor, ".", token)) {
+    while (scfa::STR_GetToken(cursor, ".", token)) {
       tokens.push_back(token);
     }
 
@@ -1308,7 +1308,7 @@ namespace moho
         hexText += 2;
       }
 
-      return static_cast<std::uint32_t>(gpg::STR_Xtoi(hexText));
+      return static_cast<std::uint32_t>(scfa::STR_Xtoi(hexText));
     }
 
     /**
@@ -1404,7 +1404,7 @@ namespace moho
     ) override
     {
       const std::lock_guard<std::recursive_mutex> lock(USER_PreferencesLock());
-      const fa::string valueText = gpg::STR_Printf("0x%08x", static_cast<unsigned int>(value));
+      const fa::string valueText = scfa::STR_Printf("0x%08x", static_cast<unsigned int>(value));
       SetPreferenceStringRecursive(&mState, &mRoot, key, valueText);
     }
 
@@ -1765,7 +1765,7 @@ namespace
  * Parses `width,height,fps` CSV text into three integer lanes.
  */
 bool moho::CFG_ParseResolutionTriple(
-  const gpg::StrArg value,
+  const scfa::StrArg value,
   ResolutionTriple* const outResolution
 )
 {
@@ -1784,7 +1784,7 @@ bool moho::CFG_ParseResolutionTriple(
 
   fa::string token;
   fa::vector<fa::string> tokens;
-  while (gpg::STR_GetToken(cursor, ",", token)) {
+  while (scfa::STR_GetToken(cursor, ",", token)) {
     tokens.push_back(token);
   }
 
@@ -1802,7 +1802,7 @@ bool moho::CFG_ParseResolutionTriple(
  * Replaces the startup company-name lane.
  */
 void moho::USER_SetCompanyName(
-  const gpg::StrArg companyName
+  const scfa::StrArg companyName
 )
 {
   SetIdentityString(gAppIdentity.mCompanyName, companyName);
@@ -1812,7 +1812,7 @@ void moho::USER_SetCompanyName(
  * Replaces the startup app/product-name lane.
  */
 void moho::USER_SetAppName(
-  const gpg::StrArg appName
+  const scfa::StrArg appName
 )
 {
   SetIdentityString(gAppIdentity.mProductName, appName);
@@ -1822,7 +1822,7 @@ void moho::USER_SetAppName(
  * Replaces the startup app-extension/prefs-prefix lane.
  */
 void moho::USER_SetAppExtensionPrefix(
-  const gpg::StrArg extensionPrefix
+  const scfa::StrArg extensionPrefix
 )
 {
   SetIdentityString(gAppIdentity.mPreferencePrefix, extensionPrefix);
@@ -1925,23 +1925,23 @@ namespace
    * (online/LaunchArgs.cpp). The engine has no GPGNet, so the real command line's is never read.
    */
   bool IsGpgNetOption(
-    const gpg::StrArg option
+    const scfa::StrArg option
   )
   {
-    return gpg::STR_CompareNoCase(option, "/gpgnet") == 0;
+    return scfa::STR_CompareNoCase(option, "/gpgnet") == 0;
   }
 
   /** A launcher's handoff (online/LauncherHandoff.h): from the real command line only when the startup check allows. */
   bool IsLauncherLinkOption(
-    const gpg::StrArg option
+    const scfa::StrArg option
   )
   {
-    return gpg::STR_CompareNoCase(option, "/scfahandoff") == 0;
+    return scfa::STR_CompareNoCase(option, "/scfahandoff") == 0;
   }
 
   /** CFG_GetArgOption's search in the launcher match's switches: the same matching as on the command line. */
   bool FindLaunchArgOption(
-    const gpg::StrArg option,
+    const scfa::StrArg option,
     const std::uint32_t requiredArgCount,
     fa::vector<fa::string>* const outArgs
   )
@@ -1949,7 +1949,7 @@ namespace
     std::lock_guard<std::mutex> lock(LaunchArgsLock());
     const std::vector<std::string>& args = LaunchArgs();
     for (std::size_t index = 0; index < args.size(); ++index) {
-      if (gpg::STR_CompareNoCase(args[index].c_str(), option) != 0) {
+      if (scfa::STR_CompareNoCase(args[index].c_str(), option) != 0) {
         continue;
       }
       if (args.size() - index - 1 < requiredArgCount) {
@@ -2001,7 +2001,7 @@ void moho::CFG_SetExternalLaunchLinkAllowed(
 }
 
 bool moho::CFG_GetArgOption(
-  const gpg::StrArg option,
+  const scfa::StrArg option,
   const std::uint32_t requiredArgCount,
   fa::vector<fa::string>* const outArgs
 )
@@ -2028,7 +2028,7 @@ bool moho::CFG_GetArgOption(
 
   for (int index = 1; index < __argc; ++index) {
     const char* const argument = __argv[index];
-    if (argument == nullptr || gpg::STR_CompareNoCase(argument, option) != 0) {
+    if (argument == nullptr || scfa::STR_CompareNoCase(argument, option) != 0) {
       continue;
     }
 
@@ -2053,11 +2053,11 @@ bool moho::CFG_GetArgOption(
 }
 
 bool moho::CFG_HasProcessArg(
-  const gpg::StrArg option
+  const scfa::StrArg option
 )
 {
   for (int index = 1; index < __argc; ++index) {
-    if (__argv != nullptr && __argv[index] != nullptr && gpg::STR_CompareNoCase(__argv[index], option) == 0) {
+    if (__argv != nullptr && __argv[index] != nullptr && scfa::STR_CompareNoCase(__argv[index], option) == 0) {
       return true;
     }
   }
@@ -2114,7 +2114,7 @@ int moho::cfunc_SHGetFolderPathL(
   const UnsafePathEntry* const pathEntry = FindUnsafePathByKey(keyText);
   if (pathEntry == nullptr) {
     LuaPlus::LuaState::Error(state, kUnknownShGetFolderPathIdErrorText, keyText);
-    gpg::HandleAssertFailure(kUnreachableAssertText, kScrUnsafeUnknownPathLine, kScrUnsafeSourcePath);
+    scfa::HandleAssertFailure(kUnreachableAssertText, kScrUnsafeUnknownPathLine, kScrUnsafeSourcePath);
     return 0;
   }
 
@@ -2123,7 +2123,7 @@ int moho::cfunc_SHGetFolderPathL(
     LuaPlus::LuaState::Error(state, kShGetFolderPathFailedErrorText, status);
   }
 
-  fa::string utf8Path = gpg::STR_WideToUtf8(gShGetFolderPathBuffer);
+  fa::string utf8Path = scfa::STR_WideToUtf8(gShGetFolderPathBuffer);
   if (utf8Path.empty() || utf8Path[utf8Path.size() - 1u] != '\\') {
     utf8Path.push_back('\\');
   }
@@ -2777,8 +2777,8 @@ bool moho::PATH_ReverseComponentLess(
  * appends `suggestedExt` (with leading `.` normalization).
  */
 fa::string moho::FILE_SuggestedExt(
-  const gpg::StrArg inputPath,
-  const gpg::StrArg suggestedExt
+  const scfa::StrArg inputPath,
+  const scfa::StrArg suggestedExt
 )
 {
   fa::string output;
@@ -2812,7 +2812,7 @@ fa::string moho::FILE_SuggestedExt(
  * not UNC-like (`//`) and not slash-drive (`/:` form).
  */
 bool moho::FILE_IsLocal(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr) {
@@ -2831,8 +2831,8 @@ bool moho::FILE_IsLocal(
  * drive/UNC prefixes and validating incompatible base/target combinations.
  */
 fa::string moho::FILE_MakeAbsolute(
-  const gpg::StrArg dir,
-  const gpg::StrArg filename
+  const scfa::StrArg dir,
+  const scfa::StrArg filename
 )
 {
   if (dir == nullptr || dir[0] == '\0') {
@@ -2846,8 +2846,8 @@ fa::string moho::FILE_MakeAbsolute(
   dirStr.assign_owned(dir);
   fa::string fileStr;
   fileStr.assign_owned(filename);
-  gpg::STR_Replace(dirStr, "\\", "/", std::numeric_limits<unsigned int>::max());
-  gpg::STR_Replace(fileStr, "\\", "/", std::numeric_limits<unsigned int>::max());
+  scfa::STR_Replace(dirStr, "\\", "/", std::numeric_limits<unsigned int>::max());
+  scfa::STR_Replace(fileStr, "\\", "/", std::numeric_limits<unsigned int>::max());
 
   const bool fileUnc = FILE_HasUNC(fileStr.c_str());
   const bool fileDrive = FILE_HasDrive(fileStr.c_str());
@@ -2882,8 +2882,8 @@ fa::string moho::FILE_MakeAbsolute(
     }
   }
 
-  dirStr = gpg::STR_Chop(dirStr.c_str(), '/');
-  fileStr = gpg::STR_Chop(fileStr.c_str(), '/');
+  dirStr = scfa::STR_Chop(dirStr.c_str(), '/');
+  fileStr = scfa::STR_Chop(fileStr.c_str(), '/');
 
   if (dirUnc || dirDrive) {
     return dirStr;
@@ -2913,7 +2913,7 @@ fa::string moho::FILE_MakeAbsolute(
  * Returns true when `filename` starts with `<alpha>:` drive prefix.
  */
 bool moho::FILE_HasDrive(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
@@ -2929,7 +2929,7 @@ bool moho::FILE_HasDrive(
  * Returns true when `filename` starts with UNC prefix (`//` or `\\`).
  */
 bool moho::FILE_HasUNC(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr || filename[0] == '\0' || filename[1] == '\0') {
@@ -2945,7 +2945,7 @@ bool moho::FILE_HasUNC(
  * Returns true when `filename` is an absolute path.
  */
 bool moho::FILE_IsAbsolute(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
@@ -2965,7 +2965,7 @@ bool moho::FILE_IsAbsolute(
  * `XFileError` for null argument, missing drive prefix, or invalid drive char.
  */
 int moho::GetDrive(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
@@ -2991,7 +2991,7 @@ int moho::GetDrive(
  * segment) or null when no extension exists.
  */
 const char* moho::FILE_Ext(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
@@ -3016,8 +3016,8 @@ const char* moho::FILE_Ext(
  * last path segment, then appends `.` + `ext` when `ext` is non-empty.
  */
 fa::string moho::FILE_ForcedExt(
-  const gpg::StrArg filename,
-  const gpg::StrArg ext
+  const scfa::StrArg filename,
+  const scfa::StrArg ext
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
@@ -3041,7 +3041,7 @@ fa::string moho::FILE_ForcedExt(
  * Normalizes slash separators and returns path-directory prefix text.
  */
 fa::string moho::FILE_DirPrefix(
-  const gpg::StrArg filename,
+  const scfa::StrArg filename,
   const bool /*unusedFlag*/
 )
 {
@@ -3051,7 +3051,7 @@ fa::string moho::FILE_DirPrefix(
 
   fa::string normalized;
   normalized.assign_owned(filename);
-  gpg::STR_Replace(normalized, "\\", "/", std::numeric_limits<unsigned int>::max());
+  scfa::STR_Replace(normalized, "\\", "/", std::numeric_limits<unsigned int>::max());
 
   const std::string normalizedStd = normalized.to_std();
   const std::size_t slashPos = normalizedStd.find_last_of('/');
@@ -3081,7 +3081,7 @@ fa::string moho::FILE_DirPrefix(
  * Resolves a system-directory path prefix from a potentially relative filename.
  */
 fa::string moho::FILE_Dir(
-  const gpg::StrArg filename
+  const scfa::StrArg filename
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
@@ -3101,7 +3101,7 @@ fa::string moho::FILE_Dir(
 
   fa::string fileStr;
   fileStr.assign_owned(filename);
-  gpg::STR_Replace(fileStr, "\\", "/", std::numeric_limits<unsigned int>::max());
+  scfa::STR_Replace(fileStr, "\\", "/", std::numeric_limits<unsigned int>::max());
 
   const bool hasDrive = FILE_HasDrive(filename);
   const bool hasUnc = FILE_HasUNC(filename);
@@ -3139,7 +3139,7 @@ fa::string moho::FILE_Dir(
   }
 
   const char driveChar = static_cast<char>(_getdrive() + 0x60);
-  const fa::string absolutePath = gpg::STR_Printf("%c:%s", driveChar, fileStr.c_str());
+  const fa::string absolutePath = scfa::STR_Printf("%c:%s", driveChar, fileStr.c_str());
   return FILE_DirPrefix(absolutePath.c_str());
 }
 
@@ -3147,7 +3147,7 @@ fa::string moho::FILE_Dir(
  * Returns the final path segment and optionally strips extension text.
  */
 fa::string moho::FILE_Base(
-  const gpg::StrArg filename,
+  const scfa::StrArg filename,
   const bool stripExtension
 )
 {
@@ -3184,7 +3184,7 @@ fa::string moho::FILE_Base(
  * Canonicalizes separators and collapses `.` / `..` path components.
  */
 fa::string moho::FILE_CollapsePath(
-  const gpg::StrArg filename,
+  const scfa::StrArg filename,
   bool* const success
 )
 {
@@ -3194,7 +3194,7 @@ fa::string moho::FILE_CollapsePath(
 
   fa::string fileStr;
   fileStr.assign_owned(filename);
-  gpg::STR_Replace(fileStr, "\\", "/", std::numeric_limits<unsigned int>::max());
+  scfa::STR_Replace(fileStr, "\\", "/", std::numeric_limits<unsigned int>::max());
 
   const std::string normalized = fileStr.to_std();
   std::string mutablePath = normalized;
@@ -3376,7 +3376,7 @@ void moho::USER_PurgeAppCacheDir()
   operation.pFrom = deletePattern.c_str();
   operation.fFlags = FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI;
   if (::SHFileOperationA(&operation) != 0) {
-    gpg::Warnf("USER_PurgeAppCacheDir: cache purge failed for \"%s\".", deletePattern.c_str());
+    scfa::Warnf("USER_PurgeAppCacheDir: cache purge failed for \"%s\".", deletePattern.c_str());
   }
   DISK_InvalidateFileLookups(); // Added in our engine implementation (res_CacheFileLookups)
 }
@@ -3426,7 +3426,7 @@ bool moho::USER_DebugFacilitiesEnabled()
  * input unchanged when it is already a path-like scenario reference.
  */
 fa::string moho::FindMapScenario(
-  const gpg::StrArg mapName
+  const scfa::StrArg mapName
 )
 {
   fa::string scenarioPath;
@@ -3441,7 +3441,7 @@ fa::string moho::FindMapScenario(
     return scenarioPath;
   }
 
-  return gpg::STR_Printf("/maps/%s/%s_scenario.lua", rawMapName, rawMapName);
+  return scfa::STR_Printf("/maps/%s/%s_scenario.lua", rawMapName, rawMapName);
 }
 
 namespace
@@ -3466,7 +3466,7 @@ std::filesystem::path moho::DISK_GetLaunchDir()
   //
   // An earlier note here blamed a 15-character truncation in fa::string for
   // "G:\projects\faf-main\output\..." arriving as "gZ\projects\faf". The "gZ"
-  // half of that was really gpg::STR_ToLower mapping ':' to 'Z' through a
+  // half of that was really scfa::STR_ToLower mapping ':' to 'Z' through a
   // signed range test - see the comment on that function.
   return std::filesystem::path(executablePathBuffer.data()).parent_path();
 }
@@ -3475,14 +3475,14 @@ std::filesystem::path moho::DISK_GetLaunchDir()
  * Moves one file/folder path into shell recycle bin without UI prompts.
  */
 void moho::DISK_Recycle(
-  const gpg::StrArg sourcePath
+  const scfa::StrArg sourcePath
 )
 {
   SHFILEOPSTRUCTW fileOperation{};
   fileOperation.wFunc = FO_DELETE;
   fileOperation.fFlags = FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI;
 
-  const std::wstring widePath = gpg::STR_Utf8ToWide(sourcePath != nullptr ? sourcePath : "");
+  const std::wstring widePath = scfa::STR_Utf8ToWide(sourcePath != nullptr ? sourcePath : "");
   std::array<wchar_t, MAX_PATH + 2> recyclePath{};
   const std::size_t copyCount = (std::min)(widePath.size(), recyclePath.size() - 2);
   std::copy_n(widePath.c_str(), copyCount, recyclePath.data());
@@ -3542,7 +3542,7 @@ bool moho::DISK_SetupDataAndSearchPaths(
     }
     std::error_code fallbackEc;
     if (fallbackScriptPath.empty() || !std::filesystem::exists(fallbackScriptPath, fallbackEc) || fallbackEc) {
-      gpg::Warnf(
+      scfa::Warnf(
         "DISK_SetupDataAndSearchPaths: init script \"%s\" not found at \"%s\"%s%s%s",
         dataPathScriptName.c_str(),
         absoluteScriptPath.string().c_str(),
@@ -3552,7 +3552,7 @@ bool moho::DISK_SetupDataAndSearchPaths(
       );
       return false;
     }
-    gpg::Logf(
+    scfa::Logf(
       "init script \"%s\" is not next to the exe; using \"%s\"",
       dataPathScriptName.c_str(),
       fallbackScriptPath.string().c_str()
@@ -3566,7 +3566,7 @@ bool moho::DISK_SetupDataAndSearchPaths(
     const std::string applied = GAMEFILES_ApplyStaged(absoluteScriptPath, GameFilesApplyWait::GameBefore);
     !applied.empty()
   ) {
-    gpg::Logf("%s", applied.c_str());
+    scfa::Logf("%s", applied.c_str());
   }
 
   std::vector<std::wstring> allowedProtocols;
@@ -3645,7 +3645,7 @@ std::string moho::DISK_RemountGameData()
   // be renamed aside while this file system still reads it. A file another program holds refuses the whole update.
   const std::string applied = GAMEFILES_ApplyStaged(script, GameFilesApplyWait::None);
   if (!applied.empty()) {
-    gpg::Logf("%s", applied.c_str());
+    scfa::Logf("%s", applied.c_str());
   }
   const moho::GameFilesApply& result = GAMEFILES_LastApply();
   if (!result.ok) {
@@ -3670,7 +3670,7 @@ std::string moho::DISK_RemountGameData()
   }
   // A new file system over the same table: the replaced archives are opened anew, the rest kept.
   const std::size_t changed = InstallFileSystem(mountPoints, launchDirectory);
-  gpg::Logf("DISK: game data mounted again: %zu changed archive entries reloaded", changed);
+  scfa::Logf("DISK: game data mounted again: %zu changed archive entries reloaded", changed);
   return {};
 }
 
@@ -3795,32 +3795,32 @@ void moho::USER_LoadPreferences(
   // the engine ignore the player's existing preferences and start a second,
   // empty Game.prefs beside them - no profiles, no settings.
   if (::SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, appDataPath) < 0) {
-    gpg::Warnf("unable to find user's application data directory");
+    scfa::Warnf("unable to find user's application data directory");
   } else {
     std::wstring preferenceDirectory = appDataPath;
     preferenceDirectory.push_back(kPreferencePathSeparator);
-    preferenceDirectory.append(gpg::STR_Utf8ToWide(APP_GetCompanyName().c_str()));
+    preferenceDirectory.append(scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str()));
 
     if (::CreateDirectoryW(preferenceDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      gpg::Warnf("Unable to create preferences path: %s", preferenceFileName.c_str());
+      scfa::Warnf("Unable to create preferences path: %s", preferenceFileName.c_str());
     }
 
     preferenceDirectory.push_back(kPreferencePathSeparator);
-    preferenceDirectory.append(gpg::STR_Utf8ToWide(APP_GetProductName().c_str()));
+    preferenceDirectory.append(scfa::STR_Utf8ToWide(APP_GetProductName().c_str()));
 
     if (::CreateDirectoryW(preferenceDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      gpg::Warnf("Unable to create preferences path: %s", preferenceFileName.c_str());
+      scfa::Warnf("Unable to create preferences path: %s", preferenceFileName.c_str());
     }
 
     PLAT_InitErrorReportOutputDir(preferenceDirectory.c_str());
 
     std::wstring preferencePathWide = preferenceDirectory;
     preferencePathWide.push_back(kPreferencePathSeparator);
-    preferencePathWide.append(gpg::STR_Utf8ToWide(preferenceFileName.c_str()));
+    preferencePathWide.append(scfa::STR_Utf8ToWide(preferenceFileName.c_str()));
 
     preferences->GetStr1()->assign(preferenceFileName, 0, fa::string::npos);
 
-    const fa::string preferencePathUtf8 = gpg::STR_WideToUtf8(preferencePathWide.c_str());
+    const fa::string preferencePathUtf8 = scfa::STR_WideToUtf8(preferencePathWide.c_str());
     preferences->GetStr2()->assign(preferencePathUtf8, 0, fa::string::npos);
 
     PLAT_RegisterFileForErrorReport(preferencePathWide.c_str());
@@ -3839,7 +3839,7 @@ void moho::USER_LoadPreferences(
         preferences->ResetPreferenceTable();
 
         const std::wstring badPreferencePath = preferencePathWide + L".bad";
-        gpg::Warnf(
+        scfa::Warnf(
           "Unable to load your preferences (corrupt or out-of-date file.)  Current file will be renamed: [%S]",
           badPreferencePath.c_str()
         );
@@ -3855,7 +3855,7 @@ void moho::USER_LoadPreferences(
 
     LuaPlus::LuaObject* const preferenceRoot = preferences->GetPreferenceTableMutable();
     if (!SCR_LuaDoFile(preferences->GetStateMutable(), installedPrefsText.c_str(), preferenceRoot)) {
-      gpg::Warnf("unable to load Installed.Prefs; using empty initial prefs");
+      scfa::Warnf("unable to load Installed.Prefs; using empty initial prefs");
       preferences->ResetPreferenceTable();
     }
   }
@@ -3873,7 +3873,7 @@ void moho::USER_LoadPreferences(
 moho::IUserPrefs* moho::USER_GetPreferences()
 {
   if (sPreferences.get() == nullptr) {
-    gpg::Warnf("preferences not loaded prior to first use, creating defaults");
+    scfa::Warnf("preferences not loaded prior to first use, creating defaults");
     sPreferences.reset(new CUserPrefs());
   }
   return sPreferences.get();
@@ -3887,21 +3887,21 @@ void moho::USER_SavePreferences()
 {
   IUserPrefs* const preferences = sPreferences.get();
   if (preferences == nullptr) {
-    gpg::Warnf("preferences not loaded prior to first save, nothing persisted");
+    scfa::Warnf("preferences not loaded prior to first save, nothing persisted");
     return;
   }
 
   const fa::string* const preferencesPathUtf8 = preferences->GetStr2();
   const char* const preferencesPathText = preferencesPathUtf8 != nullptr ? preferencesPathUtf8->c_str() : "";
   const std::wstring preferencesPathWide =
-    gpg::STR_Utf8ToWide(preferencesPathText != nullptr ? preferencesPathText : "");
+    scfa::STR_Utf8ToWide(preferencesPathText != nullptr ? preferencesPathText : "");
   const std::wstring temporaryPathWide = preferencesPathWide + L".new";
 
   std::ofstream outputStream{std::filesystem::path(temporaryPathWide)};
   if (!outputStream.is_open()) {
     const std::wstring warningWide = std::wstring(L"Unable to open preference file: ") + temporaryPathWide;
-    const fa::string warningUtf8 = gpg::STR_WideToUtf8(warningWide.c_str());
-    gpg::Warnf("%s", warningUtf8.c_str());
+    const fa::string warningUtf8 = scfa::STR_WideToUtf8(warningWide.c_str());
+    scfa::Warnf("%s", warningUtf8.c_str());
     return;
   }
 
@@ -3924,14 +3924,14 @@ void moho::USER_SavePreferences()
  * metadata, and returns duration in seconds for valid SFD payloads.
  */
 float moho::MOV_GetDuration(
-  const gpg::StrArg sourcePath
+  const scfa::StrArg sourcePath
 )
 {
   // Added in our engine implementation (dedicated-server plan WPL.4):
   // `sMovieManager.get() == nullptr`, asked through the client's hook; without
   // a client there is no movie component.
   if (sMovieManagerPresent == nullptr || !sMovieManagerPresent()) {
-    gpg::Warnf("Movie component not initialized.");
+    scfa::Warnf("Movie component not initialized.");
     return 0.0f;
   }
 
@@ -3941,11 +3941,11 @@ float moho::MOV_GetDuration(
   fa::string resolvedPath{};
   (void)waitHandleSet->mHandle->FindFile(&resolvedPath, sourcePath, nullptr);
   if (resolvedPath.empty()) {
-    gpg::Warnf("Movie file \"%s\" doesn't exist.", sourcePath);
+    scfa::Warnf("Movie file \"%s\" doesn't exist.", sourcePath);
     return 0.0f;
   }
 
-  const gpg::MemBuffer<const char> mappedMovieData = DISK_MemoryMapFile(resolvedPath.c_str());
+  const scfa::MemBuffer<const char> mappedMovieData = DISK_MemoryMapFile(resolvedPath.c_str());
   if (mappedMovieData.mBegin == nullptr) {
     return 0.0f;
   }
@@ -3958,6 +3958,6 @@ float moho::MOV_GetDuration(
     return static_cast<float>(header.frameCount) / (static_cast<float>(header.fps) * 0.001f);
   }
 
-  gpg::Warnf("%s is not a valid SFD file.", sourcePath);
+  scfa::Warnf("%s is not a valid SFD file.", sourcePath);
   return 0.0f;
 }

@@ -4,16 +4,16 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -24,7 +24,7 @@ namespace moho
    */
   struct SPickUpInfo
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SPickUpInfo() noexcept = default;
 
@@ -43,12 +43,12 @@ namespace moho
     /**
      * Deserializes one pickup entry by reading weak-unit lane then distance.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes one pickup entry by writing weak-unit lane then distance.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     // Out of line: decoding the weak link is the cast from the unit's
     // `WeakObject`, which needs `Unit` complete.
@@ -64,6 +64,6 @@ namespace moho
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

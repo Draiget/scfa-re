@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -31,7 +31,7 @@ namespace moho
   /**
    * Owns reflected metadata for `CWldTerrainDecal::TYPE`.
    */
-  class CWldTerrainDecalTYPETypeInfo final : public gpg::REnumType
+  class CWldTerrainDecalTYPETypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -67,5 +67,5 @@ namespace moho
    * Constructs the static `CWldTerrainDecalTYPETypeInfo` descriptor in place and returns it; construction preregisters
    * `EWldTerrainDecalType` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_CWldTerrainDecalTYPETypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_CWldTerrainDecalTYPETypeInfo();
 } // namespace moho

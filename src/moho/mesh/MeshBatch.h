@@ -11,12 +11,12 @@
 #include <memory>
 #include "legacy/containers/Vector.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class IndexBuffer;
   class VertexBuffer;
   class VertexFormat;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -85,8 +85,8 @@ namespace moho
     std::uint8_t mUseSecondaryData;                   // +0x3C
     std::uint8_t pad_3D_3F[0x03]{};
     std::int32_t mParameterAnnotation;                       // +0x40
-    std::shared_ptr<gpg::gal::VertexFormat> mVertexFormat;   // +0x44 the batch's vertex declaration
-    std::shared_ptr<gpg::gal::IndexBuffer> mIndexBuffer;     // +0x4C the batch's static index buffer
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;  // +0x44 the batch's vertex declaration
+    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;    // +0x4C the batch's static index buffer
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mUseBoneRemap) == 0x04, "MeshBatch::mUseBoneRemap offset must be 0x04");
@@ -208,10 +208,10 @@ namespace moho
 
   public:
     // +0x54 static (all-instances) GPU vertex buffer built in Initialize.
-    std::shared_ptr<gpg::gal::VertexBuffer> mStaticVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> mStaticVertexBuffer;
     // +0x5C dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
     // FAF: stays empty; the records go to the shared instance ring buffer.
-    std::shared_ptr<gpg::gal::VertexBuffer> mDynamicVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
     // +0x64 CPU scratch buffer for per-instance vertex staging.
     void* mScratchVertexData = nullptr;
   };

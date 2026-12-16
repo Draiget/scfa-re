@@ -9,7 +9,7 @@
 #include "moho/ai/LAiAttackerImpl.h"
 #include "moho/task/CTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -43,7 +43,7 @@ namespace
  */
 LAiAttackerImplTypeInfo::LAiAttackerImplTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(LAiAttackerImpl), this);
+  scfa::PreRegisterRType(typeid(LAiAttackerImpl), this);
 }
 
 LAiAttackerImplTypeInfo::~LAiAttackerImplTypeInfo() = default;
@@ -57,29 +57,29 @@ void LAiAttackerImplTypeInfo::Init()
 {
   size_ = sizeof(LAiAttackerImpl);
   (void)AssignLAiAttackerImplLifecycleCallbacks(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_CTask(this);
   Finish();
 }
 
 void __stdcall LAiAttackerImplTypeInfo::AddBase_CTask(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::RType* const baseType = gpg::CachedLookup<CTask>(CTask::sType);
+  scfa::RType* const baseType = scfa::CachedLookup<CTask>(CTask::sType);
 
-  gpg::AddReflectedBaseType(typeInfo, baseType);
+  scfa::AddReflectedBaseType(typeInfo, baseType);
 }
 
 /**
  * Allocates one `LAiAttackerImpl` with null owner lane and returns a typed
  * reflection reference.
  */
-gpg::RRef LAiAttackerImplTypeInfo::NewRef()
+scfa::RRef LAiAttackerImplTypeInfo::NewRef()
 {
   auto* const task = new (std::nothrow) LAiAttackerImpl(nullptr);
-  gpg::RRef out{};
-  out = gpg::MakeRRef<moho::LAiAttackerImpl>(task);
+  scfa::RRef out{};
+  out = scfa::MakeRRef<moho::LAiAttackerImpl>(task);
   return out;
 }
 
@@ -87,7 +87,7 @@ gpg::RRef LAiAttackerImplTypeInfo::NewRef()
  * Constructs one `LAiAttackerImpl` with null owner lane in caller-provided
  * storage and returns a typed reflection reference.
  */
-gpg::RRef LAiAttackerImplTypeInfo::CtrRef(
+scfa::RRef LAiAttackerImplTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
@@ -96,8 +96,8 @@ gpg::RRef LAiAttackerImplTypeInfo::CtrRef(
     new (task) LAiAttackerImpl(nullptr);
   }
 
-  gpg::RRef out{};
-  out = gpg::MakeRRef<moho::LAiAttackerImpl>(task);
+  scfa::RRef out{};
+  out = scfa::MakeRRef<moho::LAiAttackerImpl>(task);
   return out;
 }
 
@@ -125,8 +125,8 @@ void moho::register_LAiAttackerImplTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_LAiAttackerImplTypeInfo_f0cee0,
   moho::register_LAiAttackerImplTypeInfo
 )

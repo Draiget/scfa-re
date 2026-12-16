@@ -11,11 +11,11 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CBuildTaskHelper.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -68,13 +68,13 @@ namespace moho
      * Deserializes the factory-build task lanes in binary order: command-task base, dispatch pointer, blueprint
      * pointer, helper, rally unit, counters, and command weak lane.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes the factory-build task lanes in binary order: command-task base, dispatch pointer, blueprint pointer,
      * helper, rally unit, counters, and command weak lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Allocates one `CFactoryBuildTask` and runs dispatch-bound construction.

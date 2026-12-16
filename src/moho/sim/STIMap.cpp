@@ -31,8 +31,8 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/sim/Sim.h"
 #include "moho/misc/StartupHelpers.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/console/CConCommand.h"
 
@@ -1581,7 +1581,7 @@ namespace moho
    * background progress callbacks.
    */
   void CHeightField::UpdateError(
-    gpg::Rect2i rect
+    scfa::Rect2i rect
   )
   {
     BumpHeightFieldRevision(this);  // Added in our engine implementation, see HeightFieldRevision
@@ -1615,7 +1615,7 @@ namespace moho
    */
   void CHeightField::UpdateError(
     CBackgroundTaskControl& loadControl,
-    gpg::Rect2i rect
+    scfa::Rect2i rect
   )
   {
     BumpHeightFieldRevision(this);  // Added in our engine implementation, see HeightFieldRevision
@@ -1663,7 +1663,7 @@ namespace moho
    * Recomputes tier min/max bounds over the affected base-sample rectangle.
    */
   void CHeightField::UpdateBounds(
-    gpg::Rect2i rect
+    scfa::Rect2i rect
   )
   {
     BumpHeightFieldRevision(this);  // Added in our engine implementation, see HeightFieldRevision
@@ -1773,7 +1773,7 @@ namespace moho
    * refreshes affected tier bounds.
    */
   void CHeightField::SetElevationRect(
-    const gpg::Rect2i& rect,
+    const scfa::Rect2i& rect,
     const float* const sourceHeights
   )
   {
@@ -1828,7 +1828,7 @@ namespace moho
    * tier bounds.
    */
   void CHeightField::SetElevationRectRaw(
-    const gpg::Rect2i& rect,
+    const scfa::Rect2i& rect,
     const std::uint16_t* sourceHeights,
     const std::int32_t sourceRowStride
   )
@@ -2289,8 +2289,8 @@ namespace moho
   ) const
   {
     CGeomHitResult temp{};
-    temp.distance = gpg::NaN;
-    temp.v1 = gpg::NaN;
+    temp.distance = scfa::NaN;
+    temp.v1 = scfa::NaN;
 
     CGeomHitResult* const hit = res ? res : &temp;
     if (!DoIntersection(line.pos, line.dir, line.closest, line.farthest, hit)) {
@@ -2426,7 +2426,7 @@ namespace moho
    * Clamps playable rect to valid sample bounds and stores it when non-empty.
    */
   bool STIMap::SetPlayableMapRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     CHeightField* const field = mHeightField.get();
@@ -2540,7 +2540,7 @@ namespace moho
 
     if (x < static_cast<std::uint32_t>(field->width - 1) && z < static_cast<std::uint32_t>(field->height - 1)) {
       if (x >= static_cast<std::uint32_t>(mTerrainType.width) || z >= static_cast<std::uint32_t>(mTerrainType.height)) {
-        gpg::HandleAssertFailure(
+        scfa::HandleAssertFailure(
           "x < mSizeX && y < mSizeY", 135, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/containers/Array2D.h"
         );
       }
@@ -2638,7 +2638,7 @@ namespace moho
   )
   {
     if (!state) {
-      gpg::Warnf("No terrain types found.");
+      scfa::Warnf("No terrain types found.");
       return;
     }
 
@@ -2649,7 +2649,7 @@ namespace moho
     // `TerrainTypes` is read back out of a table private to this load rather
     // than out of the shared module cache.
     if (!moho::SCR_LuaDoScript(state, "/lua/TerrainTypes.lua", &scriptEnv)) {
-      gpg::Warnf("No terrain types found.");
+      scfa::Warnf("No terrain types found.");
       return;
     }
 
@@ -3518,7 +3518,7 @@ namespace moho
    * writes them to `outMinHeight`/`outMaxHeight`.
    */
   bool OCCUPY_CheckAreaFlatness(
-    const gpg::Rect2f& rect,
+    const scfa::Rect2f& rect,
     const RUnitBlueprint& blueprint,
     const STIMap& map,
     float* const outMinHeight,
@@ -3556,7 +3556,7 @@ namespace moho
    * at `x0-1` and `x1+1`), finds min/max elevation along the edge.
    */
   bool OCCUPY_CheckEdgeFlatness(
-    const gpg::Rect2f& rect,
+    const scfa::Rect2f& rect,
     const RUnitBlueprint& blueprint,
     const STIMap& map,
     float* const outMinHeight,
@@ -3648,7 +3648,7 @@ namespace moho
       static_cast<int>(blueprint.mFootprint.mSizeZ)
     );
 
-    const gpg::Rect2f skirtWorldRect = blueprint.GetSkirtRect(worldPos);
+    const scfa::Rect2f skirtWorldRect = blueprint.GetSkirtRect(worldPos);
 
     // Integer skirt rect: floor the top-left and ceil the bottom-right for the
     // map-bounds check.
@@ -3706,17 +3706,17 @@ namespace moho
       if (CFG_GetArgOption("/nomass", 0u, nullptr)) {
         return true;
       }
-      gpg::Rect2i footprintRect{};
+      scfa::Rect2i footprintRect{};
       (void)COORDS_ToGridRect(&footprintRect, worldPos, blueprint.mFootprint);
       return resources.DepositIsInArea(kMass, &footprintRect);
     }
     case RULEUBR_OnHydrocarbonDeposit: {
-      gpg::Rect2i footprintRect{};
+      scfa::Rect2i footprintRect{};
       (void)COORDS_ToGridRect(&footprintRect, worldPos, blueprint.mFootprint);
       return resources.DepositIsInArea(kHydrocarbon, &footprintRect);
     }
     default: {
-      gpg::Rect2f skirtCheckRect = blueprint.GetSkirtRect(worldPos);
+      scfa::Rect2f skirtCheckRect = blueprint.GetSkirtRect(worldPos);
       if (resources.AreaHasDeposit(kMass, &skirtCheckRect)) {
         return false;
       }
@@ -3821,7 +3821,7 @@ namespace moho
       SPlaceMemoEntry& entry
     )
     {
-      const gpg::Rect2f skirt = blueprint.GetSkirtRect(worldPos);
+      const scfa::Rect2f skirt = blueprint.GetSkirtRect(worldPos);
       const float lowX = std::min(skirt.x0, worldPos.x) - 3.0f;
       const float lowZ = std::min(skirt.z0, worldPos.z) - 3.0f;
       const float highX = std::max(skirt.x1, worldPos.x) + 3.0f;
@@ -3916,7 +3916,7 @@ namespace moho
             againOk != slot.ok || again.layers != slot.result.layers ||
             std::memcmp(&again.pos, &slot.result.pos, sizeof(again.pos)) != 0
           ) {
-            gpg::Logf(
+            scfa::Logf(
               "PLACEMEMO mismatch: blueprint %p at (%f, %f)",
               static_cast<const void*>(&blueprint),
               worldPos.x,
@@ -3937,7 +3937,7 @@ namespace moho
       PlaceCheckBlocks(blueprint, worldPos, entry);
       slot = entry;
       if ((memo.calls % 200000u) == 0u) {
-        gpg::Logf(
+        scfa::Logf(
           "sim_PlaceCheckMemo: %llu of %llu structure checks reused",
           static_cast<unsigned long long>(memo.hits),
           static_cast<unsigned long long>(memo.calls)
@@ -4003,7 +4003,7 @@ namespace moho
         SOccupationResult again{};
         const bool againOk = OCCUPY_Check(*map, blueprint, pos, *resources, again);
         if (!againOk || again.layers != dest.layers || std::memcmp(&again.pos, &dest.pos, sizeof(dest.pos)) != 0) {
-          gpg::Logf(
+          scfa::Logf(
             "PLACECHECK mismatch: blueprint %p at (%f, %f)", static_cast<const void*>(&blueprint), pos.x, pos.z
           );
         }
@@ -4013,12 +4013,12 @@ namespace moho
     }
 
     const SCoordsVec2 scratchPosXZ{scratchResult.pos.x, scratchResult.pos.z};
-    const gpg::Rect2f skirtRect = blueprint.GetSkirtRect(scratchPosXZ);
+    const scfa::Rect2f skirtRect = blueprint.GetSkirtRect(scratchPosXZ);
     if (COGrid_RectHasBlockingUnit(skirtRect, grid)) {
       return false;
     }
 
-    const gpg::Rect2i footprintRect{
+    const scfa::Rect2i footprintRect{
       footprintX0, footprintZ0, footprintX0 + footprintWidth, footprintZ0 + footprintHeight
     };
     if ((dest.layers & (LAYER_Land | LAYER_Seabed)) != 0 && grid.terrainOccupation.GetRectNeg(footprintRect)) {

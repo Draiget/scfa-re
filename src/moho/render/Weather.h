@@ -15,12 +15,12 @@
 #include <random>
 #include <vector>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuBuffer;
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -68,21 +68,21 @@ namespace moho
     /** The map's heights packed two per element, uploaded when the heightfield changes; false when there is none. */
     void PrepareHeights();
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     bool mUseQuads = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mSurface;
-    std::shared_ptr<gpg::gal::GpuProgram> mWaterRain;
-    std::shared_ptr<gpg::gal::GpuProgram> mComposite;
-    std::shared_ptr<gpg::gal::GpuProgram> mSpecular; // the wet surface's reflected light, added
-    std::shared_ptr<gpg::gal::GpuProgram> mPrecipitation;
-    std::shared_ptr<gpg::gal::GpuBuffer> mSurfaceBuffer;
+    std::shared_ptr<scfa::gal::GpuProgram> mSurface;
+    std::shared_ptr<scfa::gal::GpuProgram> mWaterRain;
+    std::shared_ptr<scfa::gal::GpuProgram> mComposite;
+    std::shared_ptr<scfa::gal::GpuProgram> mSpecular; // the wet surface's reflected light, added
+    std::shared_ptr<scfa::gal::GpuProgram> mPrecipitation;
+    std::shared_ptr<scfa::gal::GpuBuffer> mSurfaceBuffer;
     std::uint32_t mSurfaceCapacity = 0U;
     alignas(16) std::uint8_t mLastSurface[288]{}; // this frame's surface constants, for RenderWaterRain
     bool mLastSurfaceValid = false;
-    std::shared_ptr<gpg::gal::GpuBuffer> mHeights;
-    std::shared_ptr<gpg::gal::GpuProgram> mFieldInfoProgram;
-    std::shared_ptr<gpg::gal::GpuBuffer> mFieldInfo; // slope and hollowness per 2 units (WeatherShader.h FieldInfoCS)
+    std::shared_ptr<scfa::gal::GpuBuffer> mHeights;
+    std::shared_ptr<scfa::gal::GpuProgram> mFieldInfoProgram;
+    std::shared_ptr<scfa::gal::GpuBuffer> mFieldInfo; // slope and hollowness per 2 units (WeatherShader.h FieldInfoCS)
     const void* mHeightsField = nullptr;
     std::uint64_t mHeightsRevision = ~0ULL;
     std::int32_t mFieldWidth = 1;

@@ -19,10 +19,10 @@
 #include "CNetUDPConnector.h"
 #include "EClientMsg.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/ZLibOutputFilterStream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/ZLibOutputFilterStream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "NetConVars.h"
 #include "NetMessageRanges.h"
 #include "NetGameChannel.h"
@@ -192,10 +192,10 @@ void CNetUDPConnection::Write(
   // Verbose debug (net_DebugLevel >= 3)
   if (net_DebugLevel >= 3) {
     const auto dig = mTotalBytesQueuedMD5.Digest();
-    const auto ts = gpg::FileTimeToString(mConnector->GetTime());
+    const auto ts = scfa::FileTimeToString(mConnector->GetTime());
 
     const unsigned msgType = len ? begin[0] : 0;
-    gpg::Debugf(
+    scfa::Debugf(
       "%s: %s: msg type %u queued [%zu bytes, total now %llu, md5 %s]",
       ts.c_str(),
       ToString().c_str(),
@@ -221,13 +221,13 @@ void CNetUDPConnection::Close()
   }
 
   if (mOutputFilterStream) {
-    mOutputFilterStream->VirtClose(gpg::Stream::ModeBoth);
+    mOutputFilterStream->VirtClose(scfa::Stream::ModeBoth);
     auto* const oldFilter = mOutputFilterStream;
     mOutputFilterStream = nullptr;
     delete oldFilter;
   }
 
-  mPendingOutputData.VirtClose(gpg::Stream::ModeBoth);
+  mPendingOutputData.VirtClose(scfa::Stream::ModeBoth);
   mOutputShutdown = true;
   mOutputFlushPending = false;
 
@@ -240,7 +240,7 @@ void CNetUDPConnection::Close()
 fa::string CNetUDPConnection::ToString()
 {
   const auto host = NET_GetHostName(mAddr);
-  return gpg::STR_Printf("%s:%d", host.c_str(), static_cast<int>(mPort));
+  return scfa::STR_Printf("%s:%d", host.c_str(), static_cast<int>(mPort));
 }
 
 /**
@@ -348,20 +348,20 @@ CNetUDPConnection::CNetUDPConnection(
   // thread with its lock held. Naming it by reverse DNS would let the sender's
   // address stall that thread, and the game thread waiting on the lock.
   const fa::string peerName = state == kNetStatePending
-    ? gpg::STR_Printf("%s:%d", NET_GetDottedOctetFromUInt32(address).c_str(), static_cast<int>(port))
+    ? scfa::STR_Printf("%s:%d", NET_GetDottedOctetFromUInt32(address).c_str(), static_cast<int>(port))
     : CNetUDPConnection::ToString();
 
   // Select SEND compression (controlled by moho::net_CompressionMethod)
   switch (mOurCompressionMethod) {
   case NETCOMP_None:
-    gpg::Logf("NET: using no compression for sends to %s.", peerName.c_str());
+    scfa::Logf("NET: using no compression for sends to %s.", peerName.c_str());
     break;
   case NETCOMP_Deflate: {
-    gpg::Logf("NET: using deflate compression for sends to %s.", peerName.c_str());
+    scfa::Logf("NET: using deflate compression for sends to %s.", peerName.c_str());
 
     // Allocate filter (operator new 0x460 seen in asm).
     // Construct zlib filter for deflate (send path).
-    const auto filterStream = new gpg::ZLibOutputFilterStream(&mPendingOutputData, gpg::FLOP_Deflate);
+    const auto filterStream = new scfa::ZLibOutputFilterStream(&mPendingOutputData, scfa::FLOP_Deflate);
     if (filterStream) {
       auto* const oldFilter = mOutputFilterStream;
       mOutputFilterStream = filterStream;
@@ -369,13 +369,13 @@ CNetUDPConnection::CNetUDPConnection(
         delete oldFilter;
       }
     } else {
-      gpg::Warnf("NET: failed to allocate ZLibOutputFilterStream, falling back to no compression");
+      scfa::Warnf("NET: failed to allocate ZLibOutputFilterStream, falling back to no compression");
       mOurCompressionMethod = NETCOMP_None;
     }
     break;
   }
   default:
-    gpg::Warnf("Unknown compression method %d, assuming none.", static_cast<int>(mOurCompressionMethod));
+    scfa::Warnf("Unknown compression method %d, assuming none.", static_cast<int>(mOurCompressionMethod));
     mOurCompressionMethod = NETCOMP_None;
     break;
   }
@@ -455,7 +455,7 @@ CNetUDPConnection::~CNetUDPConnection()
   }
 
   // The ctor links this node into CNetUDPConnector::mConnections; the
-  // `gpg::DListItem` base's destructor takes it out.
+  // `scfa::DListItem` base's destructor takes it out.
 }
 
 /**
@@ -473,18 +473,18 @@ void CNetUDPConnection::CreateFilterStream()
   (void)StartGameChannel();
 
   if (mReceivedCompressionMethod == NETCOMP_None) {
-    gpg::Logf("NET: using no compression for receives from %s", ToString().c_str());
+    scfa::Logf("NET: using no compression for receives from %s", ToString().c_str());
     return;
   }
 
   if (mReceivedCompressionMethod != NETCOMP_Deflate) {
-    GPG_UNREACHABLE()
+    SCFA_ASSERT_UNREACHABLE()
   }
 
-  gpg::Logf("NET: using deflate compression for receives from %s", ToString().c_str());
+  scfa::Logf("NET: using deflate compression for receives from %s", ToString().c_str());
 
   const auto* const old = mFilterStream;
-  mFilterStream = new gpg::ZLibOutputFilterStream(&mInputBuffer, gpg::FLOP_Inflate);
+  mFilterStream = new scfa::ZLibOutputFilterStream(&mInputBuffer, scfa::FLOP_Inflate);
   delete old;
 }
 
@@ -501,7 +501,7 @@ bool CNetUDPConnection::ProcessConnect(
   // Obsolete CONNECT: ignore
   if (pConnect.time <= mHandshakeTime) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessConnect(): ignoring obsolete CONNECT",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -526,7 +526,7 @@ bool CNetUDPConnection::ProcessConnect(
     std::memcmp(pConnect.senderNonce, mNonceB, sizeof(mNonceB)) == 0
   ) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessConnect(): ignoring late CONNECT of this session",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -541,7 +541,7 @@ bool CNetUDPConnection::ProcessConnect(
   // Unknown compression method
   if (pConnect.comp >= NETCOMP_Deflate + 1) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessConnect(): ignoring connect w/ unknown compression method (%u)",
         mConnector->GetLocalPort(),
         ToString().c_str(),
@@ -584,7 +584,7 @@ bool CNetUDPConnection::ProcessConnect(
     mReceivedEndOfInput = true;
 
     // Close input side (ModeBoth per binary)
-    mInputBuffer.Close(gpg::Stream::ModeBoth);
+    mInputBuffer.Close(scfa::Stream::ModeBoth);
 
     if (mConnector->mSelectedEvent) {
       SetEvent(mConnector->mSelectedEvent);
@@ -592,7 +592,7 @@ bool CNetUDPConnection::ProcessConnect(
     return false;
   }
   default:
-    GPG_UNREACHABLE()
+    SCFA_ASSERT_UNREACHABLE()
     return false;
   }
 }
@@ -609,7 +609,7 @@ void CNetUDPConnection::ProcessAnswer(
   // Strict size check: expected 92 bytes
   if (packet->mSize != 92) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAnswer(): ignoring wrong length ANSWER (got %d bytes, required %d)",
         mConnector->GetLocalPort(),
         ToString().c_str(),
@@ -623,7 +623,7 @@ void CNetUDPConnection::ProcessAnswer(
   // Obsolete ANSWER
   if (pAnswer.time <= mHandshakeTime) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAnswer(): ignoring obsolete ANSWER",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -635,7 +635,7 @@ void CNetUDPConnection::ProcessAnswer(
   // Receiver nonce must match what we sent earlier
   if (ReceiverNonceDiffers32(mNonceA, pAnswer.receiverNonce)) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAnswer(): ignoring ANSWER with wrong receiver nonce",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -647,7 +647,7 @@ void CNetUDPConnection::ProcessAnswer(
   // Unknown compression method
   if (pAnswer.comp >= 2u) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessConnect(): ignoring answer w/ unknown compression method (%u)",
         mConnector->GetLocalPort(),
         ToString().c_str(),
@@ -660,7 +660,7 @@ void CNetUDPConnection::ProcessAnswer(
   // Must be in Connecting (1) or Answering (2)
   if (mState == kNetStatePending) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAnswer(): ignoring ANSWER on pending connection",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -671,7 +671,7 @@ void CNetUDPConnection::ProcessAnswer(
 
   if (!(mState == kNetStateConnecting || mState == kNetStateAnswering)) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAnswer(): ignoring ANSWER on established connection",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -712,7 +712,7 @@ bool CNetUDPConnection::ProcessAckInternal(
   switch (mState) {
   case kNetStatePending: { // 0
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAck(): ignoring traffic on Pending connection.",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -722,7 +722,7 @@ bool CNetUDPConnection::ProcessAckInternal(
   }
   case kNetStateConnecting: { // 1
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAck(): ignoring traffic on Connecting connection.",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -741,7 +741,7 @@ bool CNetUDPConnection::ProcessAckInternal(
     break;
   case kNetStateErrored: { // 5
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessAck(): ignoring traffic on Errored connection.",
         mConnector->GetLocalPort(),
         ToString().c_str()
@@ -750,7 +750,7 @@ bool CNetUDPConnection::ProcessAckInternal(
     return false;
   }
   default:
-    GPG_UNREACHABLE()
+    SCFA_ASSERT_UNREACHABLE()
     return false;
   }
 
@@ -758,7 +758,7 @@ bool CNetUDPConnection::ProcessAckInternal(
   const uint16_t expected = packet->header.mExpectedSequenceNumber;
   if (static_cast<int16_t>(mNextSequenceNumber - expected) < 0) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessHeader(): ignoring acknowledgement of data we haven't sent (packet=%u, "
         "next=%u)",
         mConnector->GetLocalPort(),
@@ -869,7 +869,7 @@ void CNetUDPConnection::ProcessData(
   if (delta < 0) {
     // Repeat of old DATA
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessData(): ignoring repeat of old DATA (seqno=%d, expected=%d)",
         mConnector->GetLocalPort(),
         ToString().c_str(),
@@ -883,7 +883,7 @@ void CNetUDPConnection::ProcessData(
   if (delta > static_cast<int16_t>(mWindow)) {
     // Too far in the future
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessData(): ignoring DATA from too far in the future (seqno=%d, expected=%d, "
         "delta=%d)",
         mConnector->GetLocalPort(),
@@ -902,7 +902,7 @@ void CNetUDPConnection::ProcessData(
 
   if (!inserted) {
     if (net_DebugLevel) {
-      gpg::Logf(
+      scfa::Logf(
         "CNetUDPConnection<%u,%s>::ProcessData(): ignoring repeat of future DATA (seqno=%d, expected=%d)",
         mConnector->GetLocalPort(),
         ToString().c_str(),
@@ -926,7 +926,7 @@ void CNetUDPConnection::ProcessData(
     // End-of-stream guard
     if (mReceivedEndOfInput) {
       if (net_DebugLevel) {
-        gpg::Logf(
+        scfa::Logf(
           "CNetUDPConnection<%u,%s>::ProcessAnswer(): ignoring DATA after end-of-stream",
           mConnector->GetLocalPort(),
           ToString().c_str()
@@ -1012,9 +1012,9 @@ bool CNetUDPConnection::ProcessGoodbye(
 
     if (mFilterStream) {
       try {
-        mFilterStream->Close(gpg::Stream::ModeBoth); // VirtClose(2)
+        mFilterStream->Close(scfa::Stream::ModeBoth); // VirtClose(2)
       } catch (const std::exception& e) {
-        gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
+        scfa::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
         mState = kNetStateErrored;
       }
       const auto* z = mFilterStream;
@@ -1022,7 +1022,7 @@ bool CNetUDPConnection::ProcessGoodbye(
       delete z; // vtable dtr in asm
     }
 
-    mInputBuffer.Close(gpg::Stream::ModeBoth);
+    mInputBuffer.Close(scfa::Stream::ModeBoth);
     if (mConnector && mConnector->mSelectedEvent) {
       SetEvent(mConnector->mSelectedEvent);
     }
@@ -1176,7 +1176,7 @@ int CNetUDPConnection::SendData()
 
     if (curTime - mLastRecv > 10'000'000) {
       if (net_DebugLevel) {
-        gpg::Logf(
+        scfa::Logf(
           "CNetUDPConnection<%u,%s>::SendData(): connection timed out.", mConnector->GetLocalPort(), ToString().c_str()
         );
       }
@@ -1252,7 +1252,7 @@ int CNetUDPConnection::SendData()
   }
 
   default:
-    GPG_UNREACHABLE()
+    SCFA_ASSERT_UNREACHABLE()
     return -1;
   }
 }
@@ -1266,7 +1266,7 @@ bool CNetUDPConnection::HasPacketWaiting(
     return false;
   }
 
-  gpg::PipeStream* out = &mPendingOutputData;
+  scfa::PipeStream* out = &mPendingOutputData;
 
   // End-of-stream pending? (read head == read end && AtEnd && !mSentShutdown)
   if (mPendingOutputData.mReadHead == mPendingOutputData.mReadEnd && out->VirtAtEnd() && !mSentShutdown) {
@@ -1542,8 +1542,8 @@ void CNetUDPConnection::SendPacket(
   if (net_DebugLevel >= 2) {
     const auto pktStr = packet->ToString();
     const auto connStr = ToString();
-    const auto timeStr = gpg::FileTimeToString(nowUs);
-    gpg::Debugf("%s: send %s, %s", timeStr.c_str(), connStr.c_str(), pktStr.c_str());
+    const auto timeStr = scfa::FileTimeToString(nowUs);
+    scfa::Debugf("%s: send %s, %s", timeStr.c_str(), connStr.c_str(), pktStr.c_str());
   }
 
   ++mNextSerialNumber;
@@ -1655,8 +1655,8 @@ void CNetUDPConnection::FlushInput()
       try {
         mFilterStream->VirtFlush();
       } catch (const std::exception& e) {
-        gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
-        mInputBuffer.Close(gpg::Stream::ModeBoth);
+        scfa::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
+        mInputBuffer.Close(scfa::Stream::ModeBoth);
         mState = kNetStateErrored;
         mReceivedEndOfInput = true;
         return;
@@ -1716,8 +1716,8 @@ void CNetUDPConnection::DispatchFromInput()
     if (net_DebugLevel >= 3) {
       fa::string digStr = mTotalBytesDispatchedMD5.Digest().ToString();
       fa::string thisStr = ToString();
-      fa::string timeStr = gpg::FileTimeToString(mConnector->GetTime());
-      gpg::Debugf(
+      fa::string timeStr = scfa::FileTimeToString(mConnector->GetTime());
+      scfa::Debugf(
         "%s: %s: msg type %d dispatched [%d bytes, total now %lld, md5 %s]",
         timeStr.c_str(),
         thisStr.c_str(),
@@ -1734,11 +1734,11 @@ void CNetUDPConnection::DispatchFromInput()
       if (mUnroutedMessageCount < kMaxUnroutedMessageWarnings) {
         ++mUnroutedMessageCount;
         fa::string host = NET_GetHostName(mAddr);
-        gpg::Warnf(
+        scfa::Warnf(
           "No receiver for message type %d received from %s:%d.", static_cast<unsigned>(msgType), host.c_str(), mPort
         );
         if (mUnroutedMessageCount == kMaxUnroutedMessageWarnings) {
-          gpg::Warnf("Further messages without a receiver from %s:%d will not be reported.", host.c_str(), mPort);
+          scfa::Warnf("Further messages without a receiver from %s:%d will not be reported.", host.c_str(), mPort);
         }
       }
     } else {
@@ -1754,7 +1754,7 @@ void CNetUDPConnection::DispatchFromInput()
   // A header claiming under 3 bytes stops `Read` for good: nothing after it
   // can be framed, and the input would pile up behind it unread.
   if (mMessage.HasInvalidLength()) {
-    gpg::Logf(
+    scfa::Logf(
       "CNetUDPConnection<%u,%s>::DispatchFromInput(): corrupt message (type %u, size %u), dropping input.",
       mConnector->GetLocalPort(),
       ToString().c_str(),
@@ -1789,58 +1789,58 @@ void CNetUDPConnection::DispatchFromInput()
 void CNetUDPConnection::Debug()
 {
   const auto time = mConnector->GetTime();
-  gpg::Logf("  CNetUDPConnection %p:", static_cast<const void*>(this));
+  scfa::Logf("  CNetUDPConnection %p:", static_cast<const void*>(this));
   const fa::string address = NET_GetDottedOctetFromUInt32(mAddr);
   const fa::string hostname = NET_GetHostName(mAddr);
-  gpg::Logf("    remote addr: %s[%s]:%d", hostname.c_str(), address.c_str(), mPort);
+  scfa::Logf("    remote addr: %s[%s]:%d", hostname.c_str(), address.c_str(), mPort);
   const char* state;
   fa::string stateBuffer;
   if (mState > kNetStateErrored) {
-    stateBuffer = gpg::STR_Printf("??? (%d)", mState);
+    stateBuffer = scfa::STR_Printf("??? (%d)", mState);
     state = stateBuffer.c_str();
   } else {
     state = NetConnectionStateToStr(mState);
   }
-  gpg::Logf("    State: %s", state);
-  gpg::Logf("    Last Send: %7dusec ago", time - mLastSend.mTime);
-  gpg::Logf("    Last Recv: %7dusec ago", time - mLastRecv);
-  gpg::Logf("    Last KeepAlive: %7dusec ago", time - mLastKeepAlive);
-  gpg::Logf("    KeepAlive Freq: %d", mKeepAliveFreqUs);
-  gpg::Logf("    Next Serial Number: %d", mNextSerialNumber);
-  gpg::Logf("    In Response To: %d", mInResponseTo);
+  scfa::Logf("    State: %s", state);
+  scfa::Logf("    Last Send: %7dusec ago", time - mLastSend.mTime);
+  scfa::Logf("    Last Recv: %7dusec ago", time - mLastRecv);
+  scfa::Logf("    Last KeepAlive: %7dusec ago", time - mLastKeepAlive);
+  scfa::Logf("    KeepAlive Freq: %d", mKeepAliveFreqUs);
+  scfa::Logf("    Next Serial Number: %d", mNextSerialNumber);
+  scfa::Logf("    In Response To: %d", mInResponseTo);
   if (mSendBy.mTime != 0) {
-    gpg::Logf("    Send By: %7dusec from now", mSendBy.mTime - time);
+    scfa::Logf("    Send By: %7dusec from now", mSendBy.mTime - time);
   } else {
-    gpg::Logf("    Send By: NA");
+    scfa::Logf("    Send By: NA");
   }
   const LONGLONG sentTime = GetSentTime(time);
-  gpg::Logf("    Backlog: %d bytes", sentTime);
-  gpg::Logf("    Next Sequence Number: %d", mNextSequenceNumber);
-  gpg::Logf("    Remote Expected Sequence Number: %d", mRemoteExpectedSequenceNumber);
-  gpg::Logf("    Expected Sequence Number: %d", mExpectedSequenceNumber);
-  gpg::Logf("    Pending Output Data: %d", mPendingOutputData.GetLength());
-  gpg::Logf("    Flushed Output Data: %d", mFlushedOutputData);
-  gpg::Logf("    Output Shutdown: %s", mOutputShutdown ? "true" : "false");
-  gpg::Logf("    Sent Shutdown: %s", mSentShutdown ? "true" : "false");
-  gpg::Logf("    Unacked Payloads:");
+  scfa::Logf("    Backlog: %d bytes", sentTime);
+  scfa::Logf("    Next Sequence Number: %d", mNextSequenceNumber);
+  scfa::Logf("    Remote Expected Sequence Number: %d", mRemoteExpectedSequenceNumber);
+  scfa::Logf("    Expected Sequence Number: %d", mExpectedSequenceNumber);
+  scfa::Logf("    Pending Output Data: %d", mPendingOutputData.GetLength());
+  scfa::Logf("    Flushed Output Data: %d", mFlushedOutputData);
+  scfa::Logf("    Output Shutdown: %s", mOutputShutdown ? "true" : "false");
+  scfa::Logf("    Sent Shutdown: %s", mSentShutdown ? "true" : "false");
+  scfa::Logf("    Unacked Payloads:");
   for (const auto* packet : mUnAckedPayloads.owners()) {
     packet->LogPacket("Sent", time);
   }
-  gpg::Logf("    Ping Time=%f", mPingTime);
-  gpg::Logf("    Early Packets:");
+  scfa::Logf("    Ping Time=%f", mPingTime);
+  scfa::Logf("    Early Packets:");
   for (const auto* packet : mEarlyPackets.owners()) {
     packet->LogPacket("Received", time);
   }
-  gpg::Logf("    Buffered Input Data: %d bytes", mInputBuffer.GetLength());
-  gpg::Logf("    Received End of Input: %s", mReceivedEndOfInput ? "true" : "false");
-  gpg::Logf("    Dispatched End of Input: %s", mDispatchedEndOfInput ? "true" : "false");
-  gpg::Logf("    Closed: %s", mScheduleDestroy ? "true" : "false");
-  gpg::Logf("    Total bytes queued: %llu [%s]", mTotalBytesQueued, mTotalBytesQueuedMD5.Digest().ToString().c_str());
-  gpg::Logf("    Total bytes sent: %llu [%s]", mTotalBytesSent, mTotalBytesSentMD5.Digest().ToString().c_str());
-  gpg::Logf(
+  scfa::Logf("    Buffered Input Data: %d bytes", mInputBuffer.GetLength());
+  scfa::Logf("    Received End of Input: %s", mReceivedEndOfInput ? "true" : "false");
+  scfa::Logf("    Dispatched End of Input: %s", mDispatchedEndOfInput ? "true" : "false");
+  scfa::Logf("    Closed: %s", mScheduleDestroy ? "true" : "false");
+  scfa::Logf("    Total bytes queued: %llu [%s]", mTotalBytesQueued, mTotalBytesQueuedMD5.Digest().ToString().c_str());
+  scfa::Logf("    Total bytes sent: %llu [%s]", mTotalBytesSent, mTotalBytesSentMD5.Digest().ToString().c_str());
+  scfa::Logf(
     "    Total bytes received: %llu [%s]", mTotalBytesReceived, mTotalBytesReceivedMD5.Digest().ToString().c_str()
   );
-  gpg::Logf(
+  scfa::Logf(
     "    Total bytes dispatched: %llu [%s]", mTotalBytesDispatched, mTotalBytesDispatchedMD5.Digest().ToString().c_str()
   );
 }
@@ -1872,7 +1872,7 @@ void CNetUDPConnection::AbortInput()
     mFilterStream = nullptr;
     delete z;
   }
-  mInputBuffer.Close(gpg::Stream::ModeBoth);
+  mInputBuffer.Close(scfa::Stream::ModeBoth);
   mState = kNetStateErrored;
   mReceivedEndOfInput = true;
 }
@@ -1904,7 +1904,7 @@ void CNetUDPConnection::UpdatePingInfoFromPacket(
     const float jit = mPings.Jitter(filtered);
 
     if (net_DebugLevel) {
-      gpg::Logf("Ping time: raw=%7.3fms filtered=%7.3fms, jitter=%7.3f", rawMs, mPingTime, jit);
+      scfa::Logf("Ping time: raw=%7.3fms filtered=%7.3fms, jitter=%7.3f", rawMs, mPingTime, jit);
     }
 
     // Reset keep-alive cadence to 2s (microseconds)
@@ -2027,14 +2027,14 @@ void CNetUDPConnection::ConsumeInputBytes(
       mInputBuffer.Write(payload, size);
     }
   } catch (const std::exception& e) {
-    gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
+    scfa::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
     AbortInput();
   }
 
   // The game thread has fallen this far behind, or a small deflate stream
   // has expanded this far: either way the peer is not playing.
   if (!mReceivedEndOfInput && mInputBuffer.GetLength() > kMaxBufferedInputBytes) {
-    gpg::Logf(
+    scfa::Logf(
       "CNetUDPConnection<%u,%s>: over %u bytes received and not yet dispatched, dropping input.",
       mConnector->GetLocalPort(),
       ToString().c_str(),
@@ -2048,16 +2048,16 @@ void CNetUDPConnection::ConsumeEndOfInput()
 {
   if (mFilterStream) {
     try {
-      mFilterStream->Close(gpg::Stream::ModeBoth);
+      mFilterStream->Close(scfa::Stream::ModeBoth);
     } catch (const std::exception& e) {
-      gpg::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
+      scfa::Logf("Error decompressing data from %s: %s", ToString().c_str(), e.what());
       mState = kNetStateErrored;
     }
     const auto* z = mFilterStream;
     mFilterStream = nullptr;
     delete z;
   }
-  mInputBuffer.Close(gpg::Stream::ModeBoth);
+  mInputBuffer.Close(scfa::Stream::ModeBoth);
   mReceivedEndOfInput = true;
 }
 

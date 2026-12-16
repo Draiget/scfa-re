@@ -22,10 +22,10 @@
 #include "moho/render/GpuArrayStream.h"
 #include "moho/render/SelectionBracketShader.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -68,7 +68,7 @@ namespace moho
     bool mInitialized = false;
     bool mSupported = false;
     std::uint64_t mDraws = 0U;
-    std::shared_ptr<gpg::gal::GpuProgram> mProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::vector<ViewStream> mStreams;
   };
 } // namespace moho

@@ -18,16 +18,16 @@
 # and the Lua archive's packer is built for the host (cmake/ScfaLuaArchive.cmake).
 
 set(_scfa_client_windows_only
-  "^gpg/gal/backends/(d3d9|d3d10|d3d11|d3d12|dxgi)/"
+  "^scfa/gal/backends/(d3d9|d3d10|d3d11|d3d12|dxgi)/"
   "/FX11/"
-  "^gpg/gal/(DxgiAdapterInfo|D3DErrorToWideString)\\.cpp$"
+  "^scfa/gal/(DxgiAdapterInfo|D3DErrorToWideString)\\.cpp$"
   "^moho/movie/sfd/DirectSoundMovieSink\\.cpp$"
-  # The Win32 crash dialog; gpg/core/diagnostics/posix/DiagnosticsPosix.cpp has the POSIX one.
-  "^gpg/core/diagnostics/CrashReportDialog\\.cpp$"
+  # The Win32 crash dialog; scfa/core/diagnostics/posix/DiagnosticsPosix.cpp has the POSIX one.
+  "^scfa/core/diagnostics/CrashReportDialog\\.cpp$"
   # The Windows half of the SDL3 window layer; platform/posix/WindowSdlPosix.cpp is this one.
   "^platform/windows/"
   # scfa_sim compiles its own copy (cmake/ScfaPosix.cmake).
-  "^gpg/gal/MatrixPortable\\.cpp$"
+  "^scfa/gal/MatrixPortable\\.cpp$"
   # The Windows entry point (src/platform/posix/ClientMainPosix.cpp takes its place, issue #256).
   # WinApp (the main loop), the app windows, the main frame, the viewports, CScApp and the
   # developer windows build over the application shell (src/platform/shell) and the POSIX
@@ -39,15 +39,15 @@ set(_scfa_client_windows_only
 # the effect-source translator (FX to modern HLSL, plain text work), the abstract base classes'
 # out-of-line members, and the vertex formatters Direct3D 10 to 12 and Vulkan share.
 set(_scfa_client_shared_backend_files
-  "^gpg/gal/backends/dxgi/DxgiFormats\\.cpp$"
-  "^gpg/gal/backends/d3d11/(D3D11VertexLayouts|EffectSourceD3D11)\\.cpp$"
-  "^gpg/gal/backends/d3d9/D3D9BaseClasses\\.cpp$"
-  "^gpg/gal/backends/d3d10/(Float16)?HardwareVertexFormatterD3D10\\.cpp$")
+  "^scfa/gal/backends/dxgi/DxgiFormats\\.cpp$"
+  "^scfa/gal/backends/d3d11/(D3D11VertexLayouts|EffectSourceD3D11)\\.cpp$"
+  "^scfa/gal/backends/d3d9/D3D9BaseClasses\\.cpp$"
+  "^scfa/gal/backends/d3d10/(Float16)?HardwareVertexFormatterD3D10\\.cpp$")
 list(APPEND _scfa_client_windows_only
   # The Direct3D 9 state manager's caches.
-  "^gpg/gal/StateCache\\.cpp$"
+  "^scfa/gal/StateCache\\.cpp$"
   # Built in scfa_client_imaging below, with DirectX-Headers' Win32 adapter.
-  "^gpg/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
+  "^scfa/gal/backends/common/ImageCodecDirectXTex\\.cpp$")
 
 set(_scfa_client_files "")
 foreach(_src IN LISTS SCFA_ENGINE_SOURCES)
@@ -203,7 +203,7 @@ if(SCFA_PLATFORM_ANDROID AND SCFA_ANDROID_API_LEVEL LESS 28) # bionic declares a
 endif()
 
 add_library(scfa_client_imaging OBJECT
-  "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/ImageCodecDirectXTex.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/common/ImageCodecDirectXTex.cpp"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/imaging/StbImage.cpp")
 target_include_directories(scfa_client_imaging PRIVATE
   "${PROJECT_SOURCE_DIR}/src/platform/posix/winadapter"
@@ -217,7 +217,7 @@ target_compile_options(scfa_client_imaging PRIVATE -pthread -Wall "SHELL:-includ
 # BC1 to BC3 decoded on the CPU for a Vulkan device without BC textures (BlockCompression.cpp), as Windows
 # runs it in scfa_image_codec_tests: the decode alone, on the DXGI format numbers of DirectX-Headers.
 add_executable(scfa_block_compression_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/image_codec/BlockCompressionTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/gpg/gal/backends/common/BlockCompression.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp")
 target_include_directories(scfa_block_compression_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
@@ -320,7 +320,7 @@ add_test(NAME vulkan_frame_failure COMMAND scfa_vulkan_frame_failure_tests)
 
 add_library(scfa_client_objs OBJECT ${_scfa_client_files})
 if(SCFA_PLATFORM_MACOS) # APFS is case-insensitive: <windows.h> finds the stand-in Windows.h
-  # gpg/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
+  # scfa/gal/backends/common/ImageCodec.h spells <windows.h> for scfa_client_imaging, where DirectX-Headers'
   # adapter is that lowercase file; here it meets platform/posix/win32/Windows.h. Linux's case-sensitive
   # build still turns a wrong spelling into an error.
   target_compile_options(scfa_client_objs PRIVATE -Wno-nonportable-include-path)
@@ -340,7 +340,7 @@ target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings zlib123 scfa_mon
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
-if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (gpg/gal/backends/vulkan/VulkanSurface.cpp)
+if(SCFA_PLATFORM_ANDROID) # the activity's surface, an ANativeWindow (scfa/gal/backends/vulkan/VulkanSurface.cpp)
   target_link_libraries(scfa_client_objs PUBLIC android)
 endif()
 
@@ -482,7 +482,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for mac
     INSTALL_COMMAND ""
     BUILD_BYPRODUCTS "${_scfa_dxc_prefix}/build/lib/libdxcompiler.dylib")
   add_dependencies(scfa_client scfa_dxc_build)
-  # Vulkan on macOS: MoltenVK next to the executable (gpg/gal/backends/vulkan/VulkanLoader.cpp), and DXC.
+  # Vulkan on macOS: MoltenVK next to the executable (scfa/gal/backends/vulkan/VulkanLoader.cpp), and DXC.
   add_custom_command(TARGET scfa_client POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
       "${SCFA_DEPENDENCIES_DIR}/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib"

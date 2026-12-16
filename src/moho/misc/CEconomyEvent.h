@@ -6,21 +6,21 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 #include "moho/containers/TDatList.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/script/CScriptEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -34,20 +34,20 @@ namespace moho
   {
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SEconValue>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SEconValue>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<SEconValue>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SEconValue>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     float energy;
     float mass;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
   SCFA_LAYOUT_ASSERT(sizeof(SEconValue) == 0x08, "SEconValue size must be 0x08");
   SCFA_LAYOUT_ASSERT(offsetof(SEconValue, energy) == 0x00, "SEconValue::energy offset must be 0x00");
@@ -74,18 +74,22 @@ namespace moho
      * Allocates one `CEconRequest`, resets intrusive links/economy values, and
      * publishes the object as an unowned construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Deserializes requested and granted economy-value lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes requested and granted economy-value lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Computes limiting economy fulfillment ratio as min(granted/requested)
@@ -97,7 +101,7 @@ namespace moho
     SEconValue mRequested;          // +0x08
     SEconValue mGranted;            // +0x10
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
   SCFA_LAYOUT_ASSERT(sizeof(CEconRequest) == 0x18, "CEconRequest size must be 0x18");
   SCFA_LAYOUT_ASSERT(offsetof(CEconRequest, mNode) == 0x00, "CEconRequest::mNode offset must be 0x00");
@@ -109,7 +113,7 @@ namespace moho
    * `CScriptEvent`'s 0x44 because its `noncopyable` base may not share an
    * address with the one inside `CScriptObject`.
    */
-  class CEconomyEvent : public CScriptEvent, public gpg::DListItem<CEconomyEvent>
+  class CEconomyEvent : public CScriptEvent, public scfa::DListItem<CEconomyEvent>
   {
   public:
     SCFA_TYPE_POOLED(
@@ -136,9 +140,9 @@ namespace moho
     ~CEconomyEvent() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Processes one economy-event tick: mirrors request rates to owning unit, consumes granted resources, invokes
@@ -153,28 +157,32 @@ namespace moho
      * Builds a default economy event for an archive load and hands it back
      * unowned; its members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads the `CScriptEvent` base, the unit, the per-tick request, the owned `CEconRequest` (deleting the one it
      * replaces), the progress callback and the tick counters.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves what `MemberDeserialize` loads; the request is written owned.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Lazily resolves and caches the reflection descriptor for `CEconomyEvent*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     Unit* mUnit;                          // +0x50
     SEconValue mRequestedPerTick;         // +0x54
@@ -200,7 +208,7 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  class CEconomyEventTypeInfo : public gpg::RType
+  class CEconomyEventTypeInfo : public scfa::RType
   {
   public:
     ~CEconomyEventTypeInfo() override;
@@ -272,6 +280,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(CEconomyEventTypeInfo) == 0x64, "CEconomyEventTypeInfo size must be 0x64");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

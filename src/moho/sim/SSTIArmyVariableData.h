@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "moho/containers/BVIntSet.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/EntityCategoryLookupResolver.h"
@@ -45,7 +45,7 @@ namespace moho
    */
   struct SSTIArmyVariableData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(SEconTotals mEconomyTotals); // 0x000
     SCFA_PACKED_PLACE(BVIntSet mNeutrals);         // 0x040
@@ -122,12 +122,12 @@ namespace moho
     /**
      * Reads the serialized army-variable payload from `archive`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the serialized army-variable payload to `archive`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -200,7 +200,7 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(SSTIArmyVariableData) == 0x160, "SSTIArmyVariableData size must be 0x160");
 
-  class SSTIArmyVariableDataTypeInfo : public gpg::RType
+  class SSTIArmyVariableDataTypeInfo : public scfa::RType
   {
   public:
     /**

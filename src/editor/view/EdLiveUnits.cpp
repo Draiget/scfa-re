@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <sstream>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/REntityBlueprint.h"
@@ -217,7 +217,7 @@ end
     const std::string command =
       "SimLua local u = GetEntityById(" + std::to_string(id) + ") if u and not u:IsDead() then " + lua + "\nend";
     moho::CON_Execute(command.c_str());
-    gpg::Logf("editor: live unit %u: %s", id, lua.c_str());
+    scfa::Logf("editor: live unit %u: %s", id, lua.c_str());
   }
 
   void LiveUnitWarp(

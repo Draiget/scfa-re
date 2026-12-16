@@ -24,7 +24,7 @@ namespace
 namespace moho
 {
   CScrLuaMetatableFactory<CPathDebugger> CScrLuaMetatableFactory<CPathDebugger>::sInstance{};
-  gpg::RType* CPathDebugger::sType = nullptr;
+  scfa::RType* CPathDebugger::sType = nullptr;
 
   CScrLuaMetatableFactory<CPathDebugger>& CScrLuaMetatableFactory<CPathDebugger>::Instance()
   {
@@ -69,12 +69,12 @@ namespace moho
     SetLuaObject(luaObject);
   }
 
-  gpg::RType* CPathDebugger::GetClass() const
+  scfa::RType* CPathDebugger::GetClass() const
   {
     return debug_reflection::ResolveObjectType<CPathDebugger>(sType);
   }
 
-  gpg::RRef CPathDebugger::GetDerivedObjectRef()
+  scfa::RRef CPathDebugger::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }

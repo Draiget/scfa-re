@@ -16,9 +16,9 @@
 #include "EClientMsg.h"
 #include "ECmdStreamOp.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/utils/Logging.h"
 #include "IClientMgrUIInterface.h"
 #include "moho/misc/DiagnosticBudget.h"
 #include "moho/net/NetConVars.h"
@@ -35,7 +35,7 @@ namespace
    */
   void WriteSetCommandSourceMessage(
     const CommandSourceId sourceId,
-    gpg::PipeStream* const outPipe,
+    scfa::PipeStream* const outPipe,
     CommandSourceId* const lastEmittedSource
   )
   {
@@ -125,8 +125,8 @@ void CClientBase::Open() {}
 
 void CClientBase::Debug()
 {
-  gpg::Logf("      mNickname=\"%s\"", mNickname.c_str());
-  gpg::Logf("      mIndex=%d", mIndex);
+  scfa::Logf("      mNickname=\"%s\"", mNickname.c_str());
+  scfa::Logf("      mIndex=%d", mIndex);
 
   fa::string validSources;
   for (auto value = mValidCommandSources.GetNext(std::numeric_limits<unsigned>::max());
@@ -135,38 +135,38 @@ void CClientBase::Debug()
     if (!validSources.empty()) {
       validSources = validSources + ",";
     }
-    validSources += gpg::STR_Printf("%d", value);
+    validSources += scfa::STR_Printf("%d", value);
   }
-  gpg::Logf("      mValidCommandSources={%s}", validSources.c_str());
+  scfa::Logf("      mValidCommandSources={%s}", validSources.c_str());
 
-  gpg::Logf("      mCommandSource=%d", mCommandSourceId);
-  gpg::Logf("      mReady=%s", mReady ? "true" : "false");
-  gpg::Logf("      mPipe.GetLength()=%d", static_cast<int>(mPipe.GetLength()));
-  gpg::Logf("      mQueuedBeat=%d", mQueuedBeat);
-  gpg::Logf("      mDispatchedBeat=%d", mDispatchedBeat);
-  gpg::Logf("      mAvailableBeatRemote=%d", mAvailableBeatRemote);
+  scfa::Logf("      mCommandSource=%d", mCommandSourceId);
+  scfa::Logf("      mReady=%s", mReady ? "true" : "false");
+  scfa::Logf("      mPipe.GetLength()=%d", static_cast<int>(mPipe.GetLength()));
+  scfa::Logf("      mQueuedBeat=%d", mQueuedBeat);
+  scfa::Logf("      mDispatchedBeat=%d", mDispatchedBeat);
+  scfa::Logf("      mAvailableBeatRemote=%d", mAvailableBeatRemote);
 
   fa::string ackList;
   for (size_t i = 0; i < mLatestAckReceived.size(); ++i) {
     if (!ackList.empty()) {
       ackList = ackList + ",";
     }
-    ackList += gpg::STR_Printf("%d", mLatestAckReceived[i]);
+    ackList += scfa::STR_Printf("%d", mLatestAckReceived[i]);
   }
-  gpg::Logf("      mLatestAckReceived=[%s]", ackList.c_str());
-  gpg::Logf("      mLatestBeatDispatchedRemote=%d", mLatestBeatDispatchedRemote);
-  gpg::Logf("      mEjectPending=%s", mEjectPending ? "true" : "false");
-  gpg::Logf("      mEjected=%s", mEjected ? "true" : "false");
-  gpg::Logf("      mEjectRequests.size()=%d", static_cast<int>(mEjectRequests.size()));
+  scfa::Logf("      mLatestAckReceived=[%s]", ackList.c_str());
+  scfa::Logf("      mLatestBeatDispatchedRemote=%d", mLatestBeatDispatchedRemote);
+  scfa::Logf("      mEjectPending=%s", mEjectPending ? "true" : "false");
+  scfa::Logf("      mEjected=%s", mEjected ? "true" : "false");
+  scfa::Logf("      mEjectRequests.size()=%d", static_cast<int>(mEjectRequests.size()));
 
   for (size_t i = 0; i < mEjectRequests.size(); ++i) {
     const auto& req = mEjectRequests[i];
     const int requesterIdx = req.mRequester ? req.mRequester->mIndex : -1;
     const char* requesterName = req.mRequester ? req.mRequester->mNickname.c_str() : "<null>";
 
-    gpg::Logf("      mEjectRequests[%d]:", static_cast<int>(i));
-    gpg::Logf("        mRequester=%d [\"%s\"]", requesterIdx, requesterName);
-    gpg::Logf("        mAfterBeat=%d", req.mAfterBeat);
+    scfa::Logf("      mEjectRequests[%d]:", static_cast<int>(i));
+    scfa::Logf("        mRequester=%d [\"%s\"]", requesterIdx, requesterName);
+    scfa::Logf("        mAfterBeat=%d", req.mAfterBeat);
   }
 }
 
@@ -197,7 +197,7 @@ fa::string& moho::FormatBottleneckLabel(
 
   // " %u" of mVal. Binary passes the raw dword as unsigned; reproduce that
   // exactly.
-  out += gpg::STR_Printf(" %u", static_cast<unsigned int>(info.mVal));
+  out += scfa::STR_Printf(" %u", static_cast<unsigned int>(info.mVal));
 
   // Member set, comma-joined inside "( ... )", only when non-empty.
   if (info.mSubobj.Count() != 0) {
@@ -209,11 +209,11 @@ fa::string& moho::FormatBottleneckLabel(
     unsigned int value = info.mSubobj.GetNext(std::numeric_limits<unsigned int>::max());
     if (value != end) {
       // First member: "%d".
-      out += gpg::STR_Printf("%d", value);
+      out += scfa::STR_Printf("%d", value);
       value = info.mSubobj.GetNext(value);
       // Subsequent members: ",%d".
       while (value != end) {
-        out += gpg::STR_Printf(",%d", value);
+        out += scfa::STR_Printf(",%d", value);
         value = info.mSubobj.GetNext(value);
       }
     }
@@ -222,7 +222,7 @@ fa::string& moho::FormatBottleneckLabel(
 
   // " %.1fms" of mFloat, only when mType != Nothing.
   if (info.mType != SClientBottleneckInfo::Nothing) {
-    out += gpg::STR_Printf(" %.1fms", info.mFloat);
+    out += scfa::STR_Printf(" %.1fms", info.mFloat);
   }
 
   return out;
@@ -237,7 +237,7 @@ void CClientBase::Process(
 )
 {
   CMessageStream stream(msg, CMessageStream::Access::kReadOnly);
-  gpg::BinaryReader reader(&stream);
+  scfa::BinaryReader reader(&stream);
 
   const uint8_t msgType = msg.GetType().raw();
 
@@ -246,7 +246,7 @@ void CClientBase::Process(
   // receiver drops it alike.
   if (static_cast<std::size_t>(msg.GetMessageSize()) < MinimumPayloadBytes(msgType)) {
     if (sDroppedMessageWarnings.Take(kMaxDroppedMessageWarnings)) {
-      gpg::Warnf(
+      scfa::Warnf(
         "CClientBase::Process(): dropping truncated message type %d (%d bytes) from client %d:%s",
         static_cast<int>(msgType),
         msg.GetMessageSize(),
@@ -275,7 +275,7 @@ void CClientBase::Process(
         // one behind a stall.
         const double wallMs =
           std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
-        gpg::Debugf("BEATIN client %d beat %u at %.3f", mIndex, mQueuedBeat, wallMs);
+        scfa::Debugf("BEATIN client %d beat %u at %.3f", mIndex, mQueuedBeat, wallMs);
       }
 
       CMessage ackMessage(EClientMsg::CLIMSG_Ack);
@@ -331,12 +331,12 @@ void CClientBase::Process(
           // (IsReadyForBeat).
           const double wallMs =
             std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
-          gpg::Debugf(
+          scfa::Debugf(
             "ACKIN client %d acks client %d beat %d at %.3f", mIndex, static_cast<int>(ackClientIndex), ackBeat, wallMs
           );
         }
       } else {
-        gpg::Logf(
+        scfa::Logf(
           "CClientBase::Process(): ignoring out of sequence ACK from client %d for %d (beat=%d, prevack=%d)",
           mIndex,
           static_cast<int>(ackClientIndex),
@@ -345,7 +345,7 @@ void CClientBase::Process(
         );
       }
     } else {
-      gpg::Logf(
+      scfa::Logf(
         "CClientBase::Process(): ignoring ACK from client %d for invalid client %d.",
         mIndex,
         static_cast<int>(ackClientIndex)
@@ -385,7 +385,7 @@ void CClientBase::Process(
     if (remoteDispatchedBeat >= previousBeat) {
       mLatestBeatDispatchedRemote = remoteDispatchedBeat;
     } else {
-      gpg::Logf(
+      scfa::Logf(
         "CClientBase::Process(): ignoring out of sequence DISPATCHED message from client %d (beat=%d, prev=%d)",
         mIndex,
         remoteDispatchedBeat,
@@ -403,7 +403,7 @@ void CClientBase::Process(
     if (remoteAvailableBeat >= previousBeat) {
       mAvailableBeatRemote = static_cast<uint32_t>(remoteAvailableBeat);
     } else {
-      gpg::Logf(
+      scfa::Logf(
         "CClientBase::Process(): ignoring out of sequence AVAILABLE message from client %d (beat=%d, prev=%d)",
         mIndex,
         remoteAvailableBeat,
@@ -430,7 +430,7 @@ void CClientBase::Process(
 
   case std::to_underlying(EClientMsg::CLIMSG_ReceiveChat): {
     const auto payloadBytes = static_cast<size_t>(msg.GetMessageSize());
-    const auto payload = gpg::CopyMemBuffer(msg.mBuff.start_ + kMessageHeaderSize, payloadBytes);
+    const auto payload = scfa::CopyMemBuffer(msg.mBuff.start_ + kMessageHeaderSize, payloadBytes);
     mManager->mInterface->ReceiveChat(this, payload);
     return;
   }
@@ -462,7 +462,7 @@ void CClientBase::Process(
     // types at will (58, 59 and the 200..209 connection-event range are routed
     // here from the wire).
     if (sDroppedMessageWarnings.Take(kMaxDroppedMessageWarnings)) {
-      gpg::Logf("CClientBase::Queue(): Ignoring message type %d", static_cast<int>(msgType));
+      scfa::Logf("CClientBase::Queue(): Ignoring message type %d", static_cast<int>(msgType));
     }
     return;
   }
@@ -487,7 +487,7 @@ void CClientBase::HandleIncomingEjectRequest(
     return;
   }
 
-  gpg::Logf(
+  scfa::Logf(
     "Ignoring eject request from %s for invalid client index %u",
     mNickname.c_str(),
     static_cast<unsigned int>(targetClientIndex)
@@ -525,7 +525,7 @@ void CClientBase::ApplyIncomingGameSpeedRequest(
 void CClientBase::UpdateState(
   const int beat,
   CommandSourceId* const lastEmittedSource,
-  gpg::PipeStream* const outPipe
+  scfa::PipeStream* const outPipe
 )
 {
   static constexpr uint32_t kInvalidCommandSource = 0xFFu;
@@ -580,7 +580,7 @@ void CClientBase::UpdateState(
       const ECmdStreamOp op = static_cast<ECmdStreamOp>(message.GetType().raw());
 
       if (op == ECmdStreamOp::CMDST_Advance) {
-        gpg::BinaryReader reader(&stream);
+        scfa::BinaryReader reader(&stream);
         int32_t beatDelta = 0;
         reader.ReadExact(beatDelta);
         mDispatchedBeat += static_cast<uint32_t>(beatDelta);
@@ -588,12 +588,12 @@ void CClientBase::UpdateState(
       }
 
       if (op == ECmdStreamOp::CMDST_SetCommandSource) {
-        gpg::BinaryReader reader(&stream);
+        scfa::BinaryReader reader(&stream);
         uint8_t claimedSource = 0;
         reader.ReadExact(claimedSource);
 
         if (!mValidCommandSources.Contains(claimedSource)) {
-          gpg::Logf(
+          scfa::Logf(
             "Client %d:%s claiming command source %d, but not authorized for it.",
             mIndex,
             mNickname.c_str(),
@@ -724,7 +724,7 @@ void CClientBase::GetAvailableBeatRemote(
 }
 
 void CClientBase::ReceiveChat(
-  gpg::MemBuffer<const char> data
+  scfa::MemBuffer<const char> data
 )
 {
   CMessage msg(EClientMsg::CLIMSG_ReceiveChat);

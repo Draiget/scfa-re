@@ -9,7 +9,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiTransport.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -24,13 +24,13 @@ namespace
   // singleton (self-registering via `__xc_a`; see EAiTransportEventTypeInfo.h
   // for the real-ctor/atexit-target/dead-duplicate evidence).
   /**
-   * Confirmed via raw asm: default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EAiTransportEvent,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
    *
    * Unlike the other AI enum serializers in this cluster.
    */
-  gpg::PrimitiveSerHelper<moho::EAiTransportEvent, int> gEAiTransportEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EAiTransportEvent, int> gEAiTransportEventPrimitiveSerializer;
 
   // It is a real, distinct 117-byte SEH-wrapped function -- the only place in
   // src/** that ever cited this address was this file's own fabricated
@@ -40,7 +40,7 @@ namespace
 
 EAiTransportEventTypeInfo::EAiTransportEventTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(EAiTransportEvent), this);
+  scfa::PreRegisterRType(typeid(EAiTransportEvent), this);
 }
 
 EAiTransportEventTypeInfo::~EAiTransportEventTypeInfo() = default;
@@ -70,7 +70,7 @@ void EAiTransportEventTypeInfo::AddEnums()
 void EAiTransportEventTypeInfo::Init()
 {
   size_ = sizeof(EAiTransportEvent);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
@@ -84,8 +84,8 @@ void moho::register_EAiTransportEventTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EAiTransportEventTypeInfo_b34ccd,
   moho::register_EAiTransportEventTypeInfo
 )

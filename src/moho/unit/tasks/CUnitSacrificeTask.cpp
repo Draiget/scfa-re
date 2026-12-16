@@ -10,12 +10,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/IAiBuilder.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/entity/Entity.h"
@@ -50,7 +50,7 @@ namespace
   constexpr const char* kWorkItemBuildCostMassKey = "WorkItemBuildCostMass";
   constexpr const char* kWorkItemBuildCostEnergyKey = "WorkItemBuildCostEnergy";
 
-  // gpg assert lane taken when `mTaskState` is outside the three sacrifice
+  // scfa assert lane taken when `mTaskState` is outside the three sacrifice
   // phases.
   constexpr const char* kUnreachableStateText = "Reached the supposably unreachable.";
   constexpr int kUnreachableStateLine = 1896;
@@ -201,17 +201,17 @@ namespace moho
    * base, current command pointer lane, then target weak unit lane.
    */
   void CUnitSacrificeTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
     archive->ReadPointer(&mCommand, &ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
   }
 
   /**
@@ -219,19 +219,19 @@ namespace moho
    * base, current command raw pointer lane, then target weak unit lane.
    */
   void CUnitSacrificeTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    archive->WritePointer<moho::CUnitCommand>(mCommand, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::CUnitCommand>(mCommand, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
   }
 
   /**
@@ -276,13 +276,13 @@ namespace moho
       // occupy, keeping clear of the recipient's skirt.
       moho::math::Vector3f movePos = approachTarget->GetPosition();
       const bool useWholeMap = owner.ArmyRef->UseWholeMap();
-      gpg::Rect2f skirtRect = approachTarget->GetSkirtRect();
+      scfa::Rect2f skirtRect = approachTarget->GetSkirtRect();
       (void)owner.PrepareMove(1, &movePos, &skirtRect, useWholeMap);
 
       // Hold the destination cells so nothing else builds into them while the
       // owner is still walking over.
       const SCoordsVec2 moveCoords{movePos.x, movePos.z};
-      gpg::Rect2i reservedRect{};
+      scfa::Rect2i reservedRect{};
       (void)COORDS_ToGridRect(&reservedRect, moveCoords, owner.GetFootprint());
       owner.ReserveOgridRect(reservedRect);
 
@@ -328,7 +328,7 @@ namespace moho
     }
 
     default:
-      gpg::HandleAssertFailure(kUnreachableStateText, kUnreachableStateLine, kAiUnitBuildSourcePath);
+      scfa::HandleAssertFailure(kUnreachableStateText, kUnreachableStateLine, kAiUnitBuildSourcePath);
       [[fallthrough]];
 
     case TASKSTATE_Starting: {
@@ -373,7 +373,7 @@ namespace
 
 namespace moho
 {
-  struct CUnitSacrificeTaskSerializer : gpg::SerSaveLoadHelper<CUnitSacrificeTask>
+  struct CUnitSacrificeTaskSerializer : scfa::SerSaveLoadHelper<CUnitSacrificeTask>
   {};
 } // namespace moho
 

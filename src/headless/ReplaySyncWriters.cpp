@@ -11,7 +11,7 @@
 #include <set>
 #include <string>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/sim/Sim.h"
@@ -78,7 +78,7 @@ end
       case LUA_TSTRING:
         return lua_tostring(state, index);
       case LUA_TNUMBER:
-        return gpg::STR_Printf("[%g]", static_cast<double>(lua_tonumber(state, index))).c_str();
+        return scfa::STR_Printf("[%g]", static_cast<double>(lua_tonumber(state, index))).c_str();
       default:
         return std::string("<") + lua_typename(state, lua_type(state, index)) + ">";
       }
@@ -115,8 +115,8 @@ end
       std::string site = "C++ (no Lua caller)";
       lua_Debug frame{};
       if (lua_getstack(state, level, &frame) != 0 && lua_getinfo(state, "Sl", &frame) != 0) {
-        site = frame.currentline >= 0 ? gpg::STR_Printf("%s:%d", SourceName(frame).c_str(), frame.currentline).c_str()
-                                      : gpg::STR_Printf("%s (C function)", SourceName(frame).c_str()).c_str();
+        site = frame.currentline >= 0 ? scfa::STR_Printf("%s:%d", SourceName(frame).c_str(), frame.currentline).c_str()
+                                      : scfa::STR_Printf("%s (C function)", SourceName(frame).c_str()).c_str();
       }
       const std::string key = ValueText(state, 1);
       std::lock_guard<std::mutex> lock(gLock);
@@ -184,7 +184,7 @@ end
       }
     }
     std::fclose(file);
-    return gpg::STR_Printf(
+    return scfa::STR_Printf(
              "sync writers: %zu keys, %zu call sites, %llu writes%s%s",
              gWrites.size(),
              sites,

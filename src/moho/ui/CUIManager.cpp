@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/CUIManager.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <Windows.h>
 
@@ -10,9 +10,9 @@
 #include <new>
 #include <vector>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaMemAccounting.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaIncrementalGc.h"
@@ -203,7 +203,7 @@ namespace
     // Built before the globals lookup.
     LuaPlus::LuaObject engineStatsTable{};
     {
-      const gpg::gal::CpuProfileScope profileStats("UiStatsBuild"); // FAF instrumentation
+      const scfa::gal::CpuProfileScope profileStats("UiStatsBuild"); // FAF instrumentation
       moho::STAT_GetLuaTable(state, moho::GetEngineStats()->mItem.get(), engineStatsTable);
     }
 
@@ -249,7 +249,7 @@ namespace
       LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(L);
       LuaPlus::LuaObject engineStatsTable{};
       {
-        const gpg::gal::CpuProfileScope profileStats("UiStatsBuild"); // FAF instrumentation
+        const scfa::gal::CpuProfileScope profileStats("UiStatsBuild"); // FAF instrumentation
         moho::STAT_GetLuaTable(state, moho::GetEngineStats()->mItem.get(), engineStatsTable);
       }
       lua_pushstring(L, "__cache");
@@ -355,13 +355,13 @@ void moho::CUIManager::DeleteDtor()
 bool moho::CUIManager::Init()
 {
   if (!mFrames.Empty()) {
-    gpg::Warnf("CUIManager::Init - attempt to initialize before UI manager cleaned up.");
+    scfa::Warnf("CUIManager::Init - attempt to initialize before UI manager cleaned up.");
     return false;
   }
 
   SetFrameLuaState(USER_GetLuaState());
   if (!UI_InitKeyHandler()) {
-    gpg::Die("CUIManager::Init - unable to initialize key handler.");
+    scfa::Die("CUIManager::Init - unable to initialize key handler.");
   }
 
   return true;
@@ -429,7 +429,7 @@ bool moho::CUIManager::SetNewLuaState(
   SetFrameLuaState(state);
 
   // FAF instrumentation (SCFA_GPU_PROFILE): the profiler counts this state's Lua allocations.
-  if (gpg::gal::RenderProfiler::Enabled()) {
+  if (scfa::gal::RenderProfiler::Enabled()) {
     lua::gProfiledAllocations.state =
       mLuaState != nullptr && mLuaState->m_state != nullptr ? mLuaState->m_state->l_G : nullptr;
   }
@@ -449,7 +449,7 @@ bool moho::CUIManager::SetNewLuaState(
   for (std::size_t head = 0; head < mInputWindows.Size(); ++head) {
     std::shared_ptr<CMauiFrame> frame = CMauiFrame::Create(mLuaState);
     if (!frame) {
-      gpg::Die("CUIManager::Init - unable to create root frame for head %d.", static_cast<int>(head));
+      scfa::Die("CUIManager::Init - unable to create root frame for head %d.", static_cast<int>(head));
     }
 
     mFrames.PushBack(frame);
@@ -478,7 +478,7 @@ bool moho::CUIManager::SetNewLuaState(
   }
 
   if (!MAUI_StartMainScript()) {
-    gpg::Die("CUIManager::Init - unable to start main UI script.");
+    scfa::Die("CUIManager::Init - unable to start main UI script.");
   }
 
   return true;
@@ -530,12 +530,12 @@ void moho::CUIManager::UpdateFrameRate(
   SCFA_PROFILE_ZONE_NAMED("UI");
   // FAF instrumentation (SCFA_GPU_PROFILE): the tick's time, and the UI Lua state's
   // allocations and size, for the whole frame and for its OnFrame callbacks apart.
-  const gpg::gal::CpuProfileScope profileTick("UiTick");
+  const scfa::gal::CpuProfileScope profileTick("UiTick");
   ReleaseRetiredFrames();
 
   {
     SCFA_PROFILE_ZONE_NAMED("UI::FrameWindows");
-    const gpg::gal::CpuProfileScope profileOnFrame("UiOnFrame");
+    const scfa::gal::CpuProfileScope profileOnFrame("UiOnFrame");
     const lua::ProfiledAllocationsSince onFrameAllocations;
     for (std::size_t index = 0; index < mFrames.Size(); ++index) {
       if (mFrames[index]) {
@@ -586,7 +586,7 @@ void moho::CUIManager::UpdateFrameRate(
       } else if (ui_IdleGC) {
         sPendingUiGc = true;
       } else if (mLuaState->m_state != nullptr) {
-        const gpg::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+        const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
         lua_setgcthreshold(mLuaState->m_state, 0);
       }
     }
@@ -595,7 +595,7 @@ void moho::CUIManager::UpdateFrameRate(
   STAT_Frame();
   UI_UpdateCommandFeedbackBlips(deltaSeconds);
 
-  if (gpg::gal::RenderProfiler::Enabled()) {
+  if (scfa::gal::RenderProfiler::Enabled()) {
     // Everything the UI state allocated since the last tick: events, beats and selection changes included.
     static lua::ProfiledAllocationsSince sSinceLastTick;
     SCFA_PROFILE_COUNT("ui.lua.allocs", sSinceLastTick.Blocks());
@@ -613,7 +613,7 @@ void moho::UI_ProcessIdleGC()
     if (CUIManager* const uiMgr = static_cast<CUIManager*>(UI_GetManager())) {
       if (uiMgr->mLuaState != nullptr && uiMgr->mLuaState->m_state != nullptr) {
         SCFA_PROFILE_ZONE_NAMED("UI::LuaGCStep");
-        const gpg::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+        const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
         // Work units are 5.1 singlestep costs (bytes of mark traversal), not
         // milliseconds. The budget scales with the current heap size and the
         // allocation debt so that one cycle fits into the five-second window
@@ -639,7 +639,7 @@ void moho::UI_ProcessIdleGC()
   sPendingUiGc = false;
   if (CUIManager* const uiMgr = static_cast<CUIManager*>(UI_GetManager())) {
     if (uiMgr->mLuaState != nullptr && uiMgr->mLuaState->m_state != nullptr) {
-      const gpg::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
+      const scfa::gal::CpuProfileScope profileGc("UiGc"); // FAF instrumentation
       lua_setgcthreshold(uiMgr->mLuaState->m_state, 0);
     }
   }
@@ -648,7 +648,7 @@ void moho::UI_ProcessIdleGC()
 bool moho::CUIManager::DoBeat()
 {
   SCFA_PROFILE_ZONE_NAMED("UI::Beat");
-  const gpg::gal::CpuProfileScope profileBeat("UiBeat"); // FAF instrumentation
+  const scfa::gal::CpuProfileScope profileBeat("UiBeat"); // FAF instrumentation
   UI_FactoryCommandQueueHandlerBeat();
   return UI_LuaBeat();
 }
@@ -737,7 +737,7 @@ void moho::CUIManager::ValidateFrame(
 
   std::shared_ptr<CMauiFrame>& frame = mFrames[static_cast<std::size_t>(frameIdx)];
   if (frame) {
-    const gpg::gal::CpuProfileScope profileDepth("UiDepth"); // FAF instrumentation
+    const scfa::gal::CpuProfileScope profileDepth("UiDepth"); // FAF instrumentation
     frame->Render();
   }
 }
@@ -840,7 +840,7 @@ void moho::CUIManager::DumpControlsUnderMouse()
     int localY = mouse.y;
     mInputWindows[head]->ScreenToClient(&localX, &localY);
 
-    gpg::Logf(
+    scfa::Logf(
       "\n\n--- Dumping controls for head #%d at cursor position %d, %d", static_cast<int>(head), localX, localY
     );
 
@@ -849,7 +849,7 @@ void moho::CUIManager::DumpControlsUnderMouse()
     }
   }
 
-  gpg::Logf("\n**** Mouse input is going to:");
+  scfa::Logf("\n**** Mouse input is going to:");
   UI_DumpCurrentInputCapture();
 }
 

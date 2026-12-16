@@ -11,7 +11,7 @@
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CUnitMeleeAttackTargetTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -25,15 +25,15 @@ namespace moho
    * lookup table.
    */
   CUnitMeleeAttackTargetTaskTypeInfo::CUnitMeleeAttackTargetTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitMeleeAttackTargetTask), this);
+    scfa::PreRegisterRType(typeid(CUnitMeleeAttackTargetTask), this);
   }
 
   /**
    * Constructs the static descriptor in place on first call and returns it.
    */
-  gpg::RType* preregister_CUnitMeleeAttackTargetTaskTypeInfo()
+  scfa::RType* preregister_CUnitMeleeAttackTargetTaskTypeInfo()
   {
     static moho::CUnitMeleeAttackTargetTaskTypeInfo sInstance;
     return &sInstance;
@@ -60,14 +60,14 @@ namespace moho
       sizeof(moho::CUnitMeleeAttackTargetTask) == 0x90, "moho::CUnitMeleeAttackTargetTask is 0x90 bytes on x86"
     );
     size_ = sizeof(moho::CUnitMeleeAttackTargetTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitMeleeAttackTargetTaskTypeInfo::NewRef,
       &CUnitMeleeAttackTargetTaskTypeInfo::CtrRef,
       &CUnitMeleeAttackTargetTaskTypeInfo::Delete,
       &CUnitMeleeAttackTargetTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     AddBase_Listener_EAiAttackerEvent(this);
     AddBase_Listener_ECommandEvent(this);
@@ -78,10 +78,10 @@ namespace moho
    * Registers `CCommandTask` as the primary reflection base.
    */
   void CUnitMeleeAttackTargetTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
@@ -89,11 +89,11 @@ namespace moho
    * `0x34`.
    */
   void CUnitMeleeAttackTargetTaskTypeInfo::AddBase_Listener_EAiAttackerEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::EAiAttackerEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitMeleeAttackTargetTask, Listener<EAiAttackerEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::EAiAttackerEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitMeleeAttackTargetTask, Listener<EAiAttackerEvent>>()
     );
   }
 
@@ -102,11 +102,11 @@ namespace moho
    * `0x44`.
    */
   void CUnitMeleeAttackTargetTaskTypeInfo::AddBase_Listener_ECommandEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitMeleeAttackTargetTask, Listener<ECommandEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitMeleeAttackTargetTask, Listener<ECommandEvent>>()
     );
   }
 
@@ -114,22 +114,22 @@ namespace moho
    * Allocates one `CUnitMeleeAttackTargetTask` and returns a typed reflection
    * ref.
    */
-  gpg::RRef CUnitMeleeAttackTargetTaskTypeInfo::NewRef()
+  scfa::RRef CUnitMeleeAttackTargetTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitMeleeAttackTargetTask();
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitMeleeAttackTargetTask>()};
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitMeleeAttackTargetTask>()};
   }
 
   /**
    * Placement-constructs one `CUnitMeleeAttackTargetTask` in caller-provided
    * storage and returns typed reflection ref.
    */
-  gpg::RRef CUnitMeleeAttackTargetTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitMeleeAttackTargetTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CUnitMeleeAttackTargetTask>(objectStorage);
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitMeleeAttackTargetTask>()};
+    auto* const task = scfa::ConstructInStorage<CUnitMeleeAttackTargetTask>(objectStorage);
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitMeleeAttackTargetTask>()};
   }
 
   /**
@@ -156,8 +156,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CUnitMeleeAttackTargetTaskTypeInfo_615270,
   moho::preregister_CUnitMeleeAttackTargetTaskTypeInfo
 )

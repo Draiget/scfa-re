@@ -4,14 +4,14 @@
 
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/Box3.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -68,10 +68,13 @@ namespace moho
     [[nodiscard]]
     virtual EReconFlags ReconCanDetect(const moho::math::Vector3f& pos, int oldFlags) const = 0;
 
-    virtual void ReconGetBlips(const moho::math::Box3f& box, gpg::core::FastVector<Entity*>* outBlips) const = 0;
+    virtual void ReconGetBlips(const moho::math::Box3f& box, scfa::core::FastVector<Entity*>* outBlips) const = 0;
 
-    virtual void
-    ReconGetBlips(const moho::math::Vector3f& center, float radius, gpg::core::FastVector<Entity*>* outBlips) const = 0;
+    virtual void ReconGetBlips(
+      const moho::math::Vector3f& center,
+      float radius,
+      scfa::core::FastVector<Entity*>* outBlips
+    ) const = 0;
 
     [[nodiscard]]
     virtual const fa::vector<ReconBlip*>& ReconGetBlips() const = 0;
@@ -116,7 +119,7 @@ namespace moho
     virtual void ReconFlushBlipsInRect(const moho::Rect2<int>& rect) = 0;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IAiReconDB) == 0x04, "IAiReconDB size must be 0x04");

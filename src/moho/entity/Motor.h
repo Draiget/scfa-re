@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -20,7 +20,7 @@ namespace moho
   class Motor
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     Motor();
 
@@ -43,7 +43,7 @@ namespace moho
      * No-op load callback: the base motor has no serialized fields of its own.
      */
     void MemberDeserialize(
-      gpg::ReadArchive*
+      scfa::ReadArchive*
     ) noexcept
     {}
 
@@ -51,7 +51,7 @@ namespace moho
      * No-op save callback: the base motor has no serialized fields of its own.
      */
     void MemberSerialize(
-      gpg::WriteArchive*
+      scfa::WriteArchive*
     ) const noexcept
     {}
   };

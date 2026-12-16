@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/command/CCommandDb.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -22,9 +22,9 @@ namespace
 namespace moho
 {
   CCommandDBTypeInfo::CCommandDBTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CCommandDB), this);
+    scfa::PreRegisterRType(typeid(CCommandDB), this);
   }
 
   /**
@@ -35,7 +35,7 @@ namespace moho
     CCommandDBTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   CCommandDBTypeInfo::~CCommandDBTypeInfo()
@@ -51,7 +51,7 @@ namespace moho
   void CCommandDBTypeInfo::Init()
   {
     size_ = sizeof(CCommandDB);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -75,8 +75,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CCommandDBTypeInfo_4c172b,
   moho::register_CCommandDBTypeInfo
 )

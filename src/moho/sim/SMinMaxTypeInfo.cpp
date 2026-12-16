@@ -14,8 +14,8 @@ namespace
   /**
    * Appends `"Min"` / `"Max"` float lanes to one `SMinMax<float>` type.
    */
-  gpg::RField* AddSMinMaxFloatFields(
-    gpg::RType* const type
+  scfa::RField* AddSMinMaxFloatFields(
+    scfa::RType* const type
   )
   {
     type->AddField<float>("Min", 0);
@@ -61,9 +61,9 @@ namespace
 namespace moho
 {
   SMinMaxFloatTypeInfo::SMinMaxFloatTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SMinMax<float>), this);
+    scfa::PreRegisterRType(typeid(SMinMax<float>), this);
   }
 
   SMinMaxFloatTypeInfo::~SMinMaxFloatTypeInfo() = default;
@@ -76,15 +76,15 @@ namespace moho
   void SMinMaxFloatTypeInfo::Init()
   {
     size_ = sizeof(SMinMax<float>);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddSMinMaxFloatFields(this);
     Finish();
   }
 
   SMinMaxUint32TypeInfo::SMinMaxUint32TypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SMinMax<std::uint32_t>), this);
+    scfa::PreRegisterRType(typeid(SMinMax<std::uint32_t>), this);
   }
 
   SMinMaxUint32TypeInfo::~SMinMaxUint32TypeInfo() = default;
@@ -97,7 +97,7 @@ namespace moho
   void SMinMaxUint32TypeInfo::Init()
   {
     size_ = sizeof(SMinMax<std::uint32_t>);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<unsigned int>("Min", 0);
     AddField<unsigned int>("Max", 4);
     Finish();

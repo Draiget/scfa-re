@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/time/Timer.h"
 #include "legacy/containers/Vector.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/net/INetDatagramHandler.h"
@@ -64,9 +64,9 @@ namespace moho
      */
     ~CDiscoveryService() override;
 
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Vtable slot: slot 0 of `INetDatagramHandler`. */
     void OnDatagram(CMessage* msg, INetDatagramSocket* socket, u_long address, u_short port) override;
@@ -104,7 +104,7 @@ namespace moho
      */
     fa::vector<DiscoveredGameRecord, false> mGames; // +0x70 (0x70 begin, 0x74 end, 0x78 capacityEnd)
     std::uint8_t mUnknown7C[0x04]{};                // +0x7C
-    gpg::time::Timer mTimer;                        // +0x80
+    scfa::time::Timer mTimer;                       // +0x80
     float mNextDiscoveryBroadcastTimeSeconds{0.0f}; // +0x88
     INetDatagramSocket* mDatagramSocket{nullptr};   // +0x8C
   };

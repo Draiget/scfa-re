@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct RUnitBlueprintWeapon;
 }
 
-namespace gpg
+namespace scfa
 {
   class RVectorType_RUnitBlueprintWeapon final : public RType, public RIndexed
   {
@@ -39,11 +39,11 @@ namespace gpg
     sizeof(RVectorType_RUnitBlueprintWeapon) == 0x68,
     "RVectorType_RUnitBlueprintWeapon size must be 0x68"
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  [[nodiscard]] gpg::RType* preregister_VectorRUnitBlueprintWeaponType();
+  [[nodiscard]] scfa::RType* preregister_VectorRUnitBlueprintWeaponType();
 
   /**
    * Startup lane that preregisters `vector<RUnitBlueprintWeapon>` reflection

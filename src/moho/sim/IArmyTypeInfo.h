@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IArmyTypeInfo : public gpg::RType
+  class IArmyTypeInfo : public scfa::RType
   {
   public:
     ~IArmyTypeInfo() override;
@@ -23,7 +23,7 @@ namespace moho
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for `IArmy`.
    */
-  [[nodiscard]] gpg::RType* preregister_IArmyTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_IArmyTypeInfo();
 
   /**
    * Runs `IArmy` typeinfo preregistration.

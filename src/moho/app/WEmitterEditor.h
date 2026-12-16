@@ -20,7 +20,7 @@
 #include "moho/misc/WeakPtr.h"
 #include "platform/sdl/ToolWindow.h"
 
-namespace gpg
+namespace scfa
 {
   class TextWriter;
 }
@@ -172,7 +172,7 @@ namespace moho
      * Writes this curve's block of an emitter blueprint: the script key, the X range, then one
      * `{ x=, y=, z= }` line per key.
      */
-    void WriteCurveScript(gpg::TextWriter& writer) const;
+    void WriteCurveScript(scfa::TextWriter& writer) const;
 
     // Cursor into `mCurve.mKeys` naming the selected key; `mCurve.mKeys.end()` for none.
     moho::math::Vector3f* mSelectedKey = nullptr;

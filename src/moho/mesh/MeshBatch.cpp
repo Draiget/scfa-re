@@ -2,9 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "MeshBatch.h"
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/mesh/Mesh.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -93,9 +93,9 @@ namespace moho
     mUseBoneRemap = static_cast<std::uint8_t>(remapToReferenceResource ? 1u : 0u);
     mCurrentResource = currentResource;
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
-    const gpg::gal::DeviceContext* const deviceContext = device->GetDeviceContext();
+    const scfa::gal::DeviceContext* const deviceContext = device->GetDeviceContext();
 
     const SScmFile& mesh = *currentResource->mFile;
 
@@ -125,7 +125,7 @@ namespace moho
       constexpr auto kPaletteSlots = static_cast<std::int32_t>(MeshShaderPaletteBuffer::kPaletteCapacity);
       mMaxInstancesPerDraw = (mBoneCount > 0) ? kPaletteSlots / mBoneCount : 0;
       if (mMaxInstancesPerDraw == 0 && !HardwareMeshBatch::UsesBoneTexture()) {
-        gpg::Warnf(
+        scfa::Warnf(
           "Mesh \"%s\" has %d skinned bones but the GPU skinning palette holds %d; it will not be drawn.",
           currentResource->mName.c_str(),
           mBoneCount,

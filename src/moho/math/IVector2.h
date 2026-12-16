@@ -7,11 +7,11 @@
 #include <compare>
 #include <type_traits>
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho::math
 {
@@ -63,8 +63,8 @@ namespace moho::math
     [[nodiscard]] constexpr auto operator<=>(const IVector2&) const noexcept = default;
 
     // Reflection (moho/math/MathReflection.cpp).
-    void MemberDeserialize(gpg::ReadArchive* archive);
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberDeserialize(scfa::ReadArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   using Vector2i = IVector2<int>;

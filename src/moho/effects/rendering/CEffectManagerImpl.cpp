@@ -11,8 +11,8 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/core/WalkMemo.h"
 #include "moho/effects/rendering/CEffectImpl.h"
@@ -38,7 +38,7 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimWorkerPool.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 namespace moho
 {
@@ -70,12 +70,12 @@ namespace moho
     &sim_ParallelEffectsMin
   );
 
-  gpg::RType* CEffectManagerImpl::sType = nullptr;
+  scfa::RType* CEffectManagerImpl::sType = nullptr;
 
-  gpg::RType* CEffectManagerImpl::StaticGetClass()
+  scfa::RType* CEffectManagerImpl::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CEffectManagerImpl));
+      sType = scfa::LookupRType(typeid(CEffectManagerImpl));
     }
     return sType;
   }
@@ -296,7 +296,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      gpg::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
       return nullptr;
     }
 
@@ -337,7 +337,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      gpg::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
       return nullptr;
     }
 
@@ -379,7 +379,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      gpg::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
       return nullptr;
     }
 
@@ -420,7 +420,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      gpg::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
       return nullptr;
     }
 
@@ -457,7 +457,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      gpg::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
       return nullptr;
     }
 
@@ -495,7 +495,7 @@ namespace moho
     Sim* const sim = GetSim();
     RTrailBlueprint* const blueprint = LookupTrailBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      gpg::Warnf("Failed to create trail as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create trail as you passed in an invalid blueprint name %s.", blueprintName);
       return nullptr;
     }
 
@@ -727,7 +727,7 @@ namespace moho
     }
 
     if ((++sParallelEffectTicks % 5000u) == 0u) {
-      gpg::Logf(
+      scfa::Logf(
         "sim_ParallelEffects: %llu effect ticks on workers (this one: %zu effects)",
         static_cast<unsigned long long>(sParallelEffectTicks),
         count
@@ -1071,33 +1071,33 @@ namespace moho
 namespace moho
 {
   void CEffectManagerImpl::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new CEffectManagerImpl(sim)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CEffectManagerImpl(sim)), 0u);
   }
 
   void CEffectManagerImpl::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(GetSim(), gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(GetSim(), scfa::TrackedPointerState::Unowned, scfa::RRef{});
     result.SetUnowned(0u);
   }
 
-  struct CEffectManagerImplConstruct : gpg::SerConstructHelper<CEffectManagerImpl>
+  struct CEffectManagerImplConstruct : scfa::SerConstructHelper<CEffectManagerImpl>
   {};
 
-  struct CEffectManagerImplSaveConstruct : gpg::SerSaveConstructHelper<CEffectManagerImpl>
+  struct CEffectManagerImplSaveConstruct : scfa::SerSaveConstructHelper<CEffectManagerImpl>
   {};
 } // namespace moho
 

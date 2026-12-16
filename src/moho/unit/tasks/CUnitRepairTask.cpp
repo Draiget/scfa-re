@@ -7,12 +7,12 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/IAiBuilder.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/ai/IAiNavigator.h"
@@ -47,26 +47,26 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitRepairTask::sType = nullptr;
+  scfa::RType* CUnitRepairTask::sType = nullptr;
 
   /**
    * Deserializes repair-task runtime state in binary lane order: command-task
    * base, build-helper lane, command raw pointer, weak target lanes, then flags.
    */
   void CUnitRepairTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
-    archive->Read(gpg::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
     archive->ReadPointer(&mCommand, &ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildTargetUnit, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildTargetUnit, ownerRef);
     archive->ReadBool(&mInPosition);
     archive->ReadBool(&mIsSilo);
     archive->ReadBool(&mGuardAssistMode);
@@ -78,21 +78,21 @@ namespace moho
    * base, build-helper lane, command raw pointer, target weak lanes, then flags.
    */
   void CUnitRepairTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
-    archive->Write(gpg::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
 
-    archive->WritePointer<moho::CUnitCommand>(mCommand, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<moho::CUnitCommand>(mCommand, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildTargetUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildTargetUnit, ownerRef);
 
     archive->WriteBool(mInPosition);
     archive->WriteBool(mIsSilo);
@@ -375,7 +375,7 @@ namespace moho
           BuildRangeGap(mUnit->GetPosition(), target->GetPosition(), mUnit->GetFootprint(), *targetBlueprint);
 
         if (!fits || rangeGap > mUnit->GetBlueprint()->Economy.MaxBuildDistance) {
-          gpg::Rect2f skirt = target->GetSkirtRect();
+          scfa::Rect2f skirt = target->GetSkirtRect();
           skirt.x0 -= 1.0f;
           skirt.z0 -= 1.0f;
           skirt.x1 += 1.0f;
@@ -398,7 +398,7 @@ namespace moho
           }
 
           const SCoordsVec2 reserveCoords{moveTarget.x, moveTarget.z};
-          gpg::Rect2i reserveRect{};
+          scfa::Rect2i reserveRect{};
           COORDS_ToGridRect(&reserveRect, reserveCoords, mUnit->GetFootprint());
           mUnit->ReserveOgridRect(reserveRect);
 
@@ -540,7 +540,7 @@ namespace moho
     }
 
     default:
-      gpg::HandleAssertFailure("Reached the supposably unreachable.", kRepairTaskAssertLine, kAiUnitBuildSource);
+      scfa::HandleAssertFailure("Reached the supposably unreachable.", kRepairTaskAssertLine, kAiUnitBuildSource);
       return -1;
     }
   }
@@ -573,16 +573,16 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
    * other `SerHelperBase`-derived serializer in this codebase.
    */
-  class CUnitRepairTaskSerializerHelperNode : public gpg::SerHelperBase
+  class CUnitRepairTaskSerializerHelperNode : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitRepairTaskSerializerHelperNode();
@@ -600,8 +600,8 @@ namespace
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mSerLoadFunc;
-    gpg::RType::save_func_t mSerSaveFunc;
+    scfa::RType::load_func_t mSerLoadFunc;
+    scfa::RType::save_func_t mSerSaveFunc;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CUnitRepairTaskSerializerHelperNode, mSerLoadFunc) == 0x0C,
@@ -623,10 +623,10 @@ namespace
    * `CUnitRepairTask::MemberDeserialize`; `version` and the owner-ref lane are unused by the member.
    */
   void DeserializeCUnitRepairTaskSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const task = static_cast<moho::CUnitRepairTask*>(objectPtr);
@@ -641,10 +641,10 @@ namespace
    * `CUnitRepairTask::MemberSerialize`; `version` and the owner-ref lane are unused by the member.
    */
   void SerializeCUnitRepairTaskSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const task = static_cast<const moho::CUnitRepairTask*>(objectPtr);
@@ -661,10 +661,10 @@ namespace
 
   void CUnitRepairTaskSerializerHelperNode::Init()
   {
-    gpg::RType* const type = gpg::RTypeOf<moho::CUnitRepairTask>();
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    scfa::RType* const type = scfa::RTypeOf<moho::CUnitRepairTask>();
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mSerLoadFunc;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSerSaveFunc;
   }
 } // namespace

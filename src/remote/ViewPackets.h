@@ -8,8 +8,8 @@
 #include <memory>
 #include <vector>
 
-#include "gpg/core/containers/ChunkedVector.h"
-#include "gpg/core/containers/FlatGenerationMap.h"
+#include "scfa/core/containers/ChunkedVector.h"
+#include "scfa/core/containers/FlatGenerationMap.h"
 #include "remote/BeatChangeSet.h"
 #include "remote/FrameBuilder.h"
 #include "remote/VisibilityOracle.h"
@@ -444,10 +444,10 @@ namespace scfa::remote
     std::unique_ptr<SChangedView[]> mChanged;
     std::vector<std::uint32_t> mBlipIndices; // this beat's changed blips with shared updates, by `mChanged` index
     std::size_t mChangedCapacity = 0;
-    gpg::core::FlatGenerationMap<SEntityViews> mEntityViews; // entities a view has or had a vision range of
-    gpg::core::ChunkedVector<std::uint32_t> mVisions;        // a block of one per view for each blip with a creator
+    scfa::core::FlatGenerationMap<SEntityViews> mEntityViews; // entities a view has or had a vision range of
+    scfa::core::ChunkedVector<std::uint32_t> mVisions;        // a block of one per view for each blip with a creator
     std::vector<std::uint32_t> mFreeVisions;
-    gpg::core::ChunkedVector<std::uint64_t> mBlipHashes; // a block of one per view for each blip with shared updates
+    scfa::core::ChunkedVector<std::uint64_t> mBlipHashes; // a block of one per view for each blip with shared updates
     std::vector<std::uint32_t> mFreeBlipHashes;
   };
 } // namespace scfa::remote

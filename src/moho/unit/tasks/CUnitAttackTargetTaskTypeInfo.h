@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitAttackTargetTask;
 
-  class CUnitAttackTargetTaskTypeInfo final : public gpg::RType
+  class CUnitAttackTargetTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -33,31 +33,31 @@ namespace moho
     /**
      * Registers `CCommandTask` as the primary reflection base.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<EAiAttackerEvent>` as a secondary reflection base at
      * offset `0x34`.
      */
-    static void AddBase_Listener_EAiAttackerEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_EAiAttackerEvent(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<ECommandEvent>` as a secondary reflection base at
      * offset `0x44`.
      */
-    static void AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CUnitAttackTargetTask` and returns typed reflection
      * reference for it.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CUnitAttackTargetTask` in caller-provided
      * storage and returns typed reflection reference for it.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CUnitAttackTargetTask`.

@@ -9,7 +9,7 @@
 #include <cstring>
 #include <map>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/misc/XDataError.h"
@@ -189,7 +189,7 @@ namespace
     static const ColorNameMap sColorMap = [] {
       ColorNameMap colorMap{};
       for (const NamedColorEntry& entry : kNamedColors) {
-        colorMap[gpg::STR_ToLower(entry.name)] = entry.argb;
+        colorMap[scfa::STR_ToLower(entry.name)] = entry.argb;
       }
       return colorMap;
     }();
@@ -226,7 +226,7 @@ bool moho::SCR_ParseColor(
   std::uint32_t* const outColor
 )
 {
-  const fa::string loweredColor = gpg::STR_ToLower(colorText);
+  const fa::string loweredColor = scfa::STR_ToLower(colorText);
   const ColorNameMap& colorMap = GetColorNameMap();
   const auto foundIt = colorMap.find(loweredColor);
   if (foundIt != colorMap.end()) {
@@ -290,7 +290,7 @@ std::uint32_t moho::SCR_DecodeColor(
 {
   std::uint32_t decodedColor = 0;
   if (!SCR_ParseColor(colorText.c_str(), &decodedColor)) {
-    const fa::string errorMessage = gpg::STR_Printf(kUnknownColorFmt, colorText.c_str());
+    const fa::string errorMessage = scfa::STR_Printf(kUnknownColorFmt, colorText.c_str());
     throw XDataError(errorMessage.c_str());
   }
 

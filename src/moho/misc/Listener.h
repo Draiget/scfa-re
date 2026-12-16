@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 
 namespace moho
 {
@@ -15,13 +15,13 @@ namespace moho
    * One subscriber to a `Broadcaster<TEvent>`.
    *
    * RTTI (every instantiation): a one-slot vtable at +0x00 and a
-   * `gpg::DListItem<Listener<TEvent>>` base at +0x04, which carries the
+   * `scfa::DListItem<Listener<TEvent>>` base at +0x04, which carries the
    * `boost::noncopyable` at the same offset. The node is what links the
    * listener onto its broadcaster's ring, so a listener is found from a ring
    * node with `DListItem::Get()`.
    */
   template <class TEvent>
-  class Listener : public gpg::DListItem<Listener<TEvent>>
+  class Listener : public scfa::DListItem<Listener<TEvent>>
   {
   public:
     /**

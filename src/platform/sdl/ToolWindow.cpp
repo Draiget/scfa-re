@@ -14,7 +14,7 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "platform/Window.h"
 #include "platform/sdl/ToolWindowOwner.h"
 #include "platform/sdl/WindowSdlPlatform.h"
@@ -104,14 +104,14 @@ namespace platform::tools
     mWindow =
       SDL_CreateWindow(utf8Title != nullptr ? utf8Title : "", width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
     if (mWindow == nullptr) {
-      gpg::Warnf("Tool window \"%s\": %s", utf8Title != nullptr ? utf8Title : "", SDL_GetError());
+      scfa::Warnf("Tool window \"%s\": %s", utf8Title != nullptr ? utf8Title : "", SDL_GetError());
       return;
     }
     // SDL's software renderer, not its default GPU one: a GPU renderer opens a second graphics device
     // (Direct3D 11 on Windows) next to the game's, and an injected overlay can crash creating it (#418).
     mRenderer = SDL_CreateRenderer(mWindow, SDL_SOFTWARE_RENDERER);
     if (mRenderer == nullptr) {
-      gpg::Warnf("Tool window \"%s\": no renderer: %s", utf8Title != nullptr ? utf8Title : "", SDL_GetError());
+      scfa::Warnf("Tool window \"%s\": no renderer: %s", utf8Title != nullptr ? utf8Title : "", SDL_GetError());
       SDL_DestroyWindow(mWindow);
       mWindow = nullptr;
       return;
@@ -214,7 +214,7 @@ namespace platform::tools
     SDL_Window* const current = SDL_GetWindowParent(mWindow);
     SDL_Window* const owner = OwnerNow(shown, given, current);
     if (owner != current && !SDL_SetWindowParent(mWindow, owner)) {
-      gpg::Warnf("Tool window \"%s\": no owner: %s", SDL_GetWindowTitle(mWindow), SDL_GetError());
+      scfa::Warnf("Tool window \"%s\": no owner: %s", SDL_GetWindowTitle(mWindow), SDL_GetError());
     }
   }
 

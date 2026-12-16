@@ -13,13 +13,13 @@
 #include "legacy/containers/Map.h"
 #include <vector>
 
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/BadRefCast.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/BadRefCast.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/List.h"
 #include "lua/LuaObject.h"
 #include "moho/audio/HSound.h"
@@ -28,7 +28,7 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -154,7 +154,7 @@ namespace
   )
   {
     const std::string hashInput(value.c_str(), value.size());
-    return gpg::Hash(hashInput, salt);
+    return scfa::Hash(hashInput, salt);
   }
 
   [[nodiscard]] std::uint32_t HashSParamKey(
@@ -443,16 +443,16 @@ namespace
    * `BadRefCast` on mismatch.
    */
   [[nodiscard]] moho::CSndParams** TryUpcastCSndParamsSlotOrThrow(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    gpg::RType* const targetType = moho::CSndParams::GetPointerType();
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, targetType);
+    scfa::RType* const targetType = moho::CSndParams::GetPointerType();
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, targetType);
     auto* const paramsSlot = static_cast<moho::CSndParams**>(upcast.mObj);
     if (!paramsSlot) {
       const char* const sourceName = source.mType ? source.mType->GetName() : "null";
       const char* const targetName = targetType ? targetType->GetName() : "null";
-      throw gpg::BadRefCast(nullptr, sourceName, targetName);
+      throw scfa::BadRefCast(nullptr, sourceName, targetName);
     }
     return paramsSlot;
   }
@@ -461,7 +461,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CSndParams::sPointerType = nullptr;
+  scfa::RType* CSndParams::sPointerType = nullptr;
 
   /**
    * Wraps one `CSndParams*` slot in Lua userdata and attaches the
@@ -476,8 +476,8 @@ namespace moho
     LuaPlus::LuaObject metatable = CSndParamsPointerMetatableFactory::Instance().Get(state);
     *outObject = LuaPlus::LuaObject();
 
-    gpg::RRef paramsRef{};
-    paramsRef = gpg::MakeRRef<moho::CSndParams*>(paramsSlot);
+    scfa::RRef paramsRef{};
+    paramsRef = scfa::MakeRRef<moho::CSndParams*>(paramsSlot);
     outObject->AssignNewUserData(state, paramsRef);
     outObject->SetMetaTable(metatable);
     return outObject;
@@ -495,7 +495,7 @@ namespace moho
       object = object.GetByName("_c_object");
     }
 
-    const gpg::RRef userDataRef = moho::SCR_UserDataRef(object);
+    const scfa::RRef userDataRef = moho::SCR_UserDataRef(object);
     return TryUpcastCSndParamsSlotOrThrow(userDataRef);
   }
 
@@ -533,10 +533,10 @@ namespace moho
      * Constructs the `RPointerType<CSndParams>` descriptor once and
      * preregisters it under the `CSndParams*` type-info key.
      */
-    gpg::RType* PreregisterCSndParamsPointerType()
+    scfa::RType* PreregisterCSndParamsPointerType()
     {
-      static gpg::RPointerType<moho::CSndParams> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::CSndParams*), &sDescriptor);
+      static scfa::RPointerType<moho::CSndParams> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::CSndParams*), &sDescriptor);
       return &sDescriptor;
     }
   } // namespace
@@ -545,14 +545,14 @@ namespace moho
    * On first call, pre-registers the static `RPointerType<CSndParams>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(CSndParams*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* CSndParams::GetPointerType()
+  scfa::RType* CSndParams::GetPointerType()
   {
     static const bool sOnceInit = (PreregisterCSndParamsPointerType(), true);
     (void)sOnceInit;
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (cached == nullptr) {
-      cached = gpg::LookupRType(typeid(CSndParams*));
+      cached = scfa::LookupRType(typeid(CSndParams*));
       sPointerType = cached;
     }
 
@@ -700,8 +700,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterCSndParamsPointerType_ce959d,
   moho::PreregisterCSndParamsPointerType
 )
@@ -750,34 +750,34 @@ namespace
 namespace moho
 {
   void CSndParams::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     SParamKey key{};
-    const gpg::RRef owner{};
-    archive.Read(gpg::RTypeOf<moho::SParamKey>(), &key, owner);
-    result.SetOwned(gpg::MakeRRef(FindOrCreateSndParamsByKey(key)), 1u);
+    const scfa::RRef owner{};
+    archive.Read(scfa::RTypeOf<moho::SParamKey>(), &key, owner);
+    result.SetOwned(scfa::MakeRRef(FindOrCreateSndParamsByKey(key)), 1u);
   }
 
   void CSndParams::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     const SParamKey key = BuildSParamKeyFromParams(*this);
-    archive.Write(gpg::RTypeOf<moho::SParamKey>(), &key, gpg::RRef{});
+    archive.Write(scfa::RTypeOf<moho::SParamKey>(), &key, scfa::RRef{});
     result.SetOwned(1u);
   }
 
-  struct CSndParamsSaveConstruct : gpg::SerSaveConstructHelper<CSndParams>
+  struct CSndParamsSaveConstruct : scfa::SerSaveConstructHelper<CSndParams>
   {};
 
-  struct CSndParamsConstruct : gpg::SerConstructHelper<CSndParams>
+  struct CSndParamsConstruct : scfa::SerConstructHelper<CSndParams>
   {};
 
   // Added in our engine implementation, server mode: see the declaration.

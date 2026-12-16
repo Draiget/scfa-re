@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiSteering.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -23,10 +23,10 @@ namespace
    * Initializes the startup-owned `IAiSteeringTypeInfo` instance and
    * preregisters RTTI for `IAiSteering`.
    */
-  [[nodiscard]] gpg::RType* preregister_IAiSteeringTypeInfoStartup()
+  [[nodiscard]] scfa::RType* preregister_IAiSteeringTypeInfoStartup()
   {
     auto* const typeInfo = AcquireIAiSteeringTypeInfo();
-    gpg::PreRegisterRType(typeid(IAiSteering), typeInfo);
+    scfa::PreRegisterRType(typeid(IAiSteering), typeInfo);
     return typeInfo;
   }
 
@@ -51,7 +51,7 @@ const char* IAiSteeringTypeInfo::GetName() const
 void IAiSteeringTypeInfo::Init()
 {
   size_ = sizeof(IAiSteering);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -66,13 +66,13 @@ void moho::register_IAiSteeringTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiSteeringTypeInfo_5a1c4a,
   moho::register_IAiSteeringTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_IAiSteeringTypeInfoStartup_5a1c4a,
   preregister_IAiSteeringTypeInfoStartup
 )

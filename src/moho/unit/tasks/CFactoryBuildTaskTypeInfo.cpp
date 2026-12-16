@@ -7,8 +7,8 @@
 
 #include "moho/unit/tasks/CFactoryBuildTask.h"
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -29,7 +29,7 @@ namespace
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<moho::CFactoryBuildTask>(objectStorage);
+    scfa::DestructInStorage<moho::CFactoryBuildTask>(objectStorage);
   }
 
   /**
@@ -37,15 +37,15 @@ namespace
    * `CCommandTask::sType`. `Init` is its only caller.
    */
   void AddBaseCCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     if (moho::CCommandTask::sType == nullptr) {
-      moho::CCommandTask::sType = gpg::LookupRType(typeid(moho::CCommandTask));
+      moho::CCommandTask::sType = scfa::LookupRType(typeid(moho::CCommandTask));
     }
 
-    gpg::RType* const baseType = moho::CCommandTask::sType;
-    typeInfo->AddBase(gpg::RField{baseType->GetName(), baseType, 0, 0, nullptr});
+    scfa::RType* const baseType = moho::CCommandTask::sType;
+    typeInfo->AddBase(scfa::RField{baseType->GetName(), baseType, 0, 0, nullptr});
   }
 } // namespace
 
@@ -55,10 +55,10 @@ namespace moho
    * Constructs/preregisters the startup `CFactoryBuildTaskTypeInfo`
    * reflection lane.
    */
-  gpg::RType* preregister_CFactoryBuildTaskTypeInfo()
+  scfa::RType* preregister_CFactoryBuildTaskTypeInfo()
   {
     static CFactoryBuildTaskTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CFactoryBuildTask), &sInstance);
+    scfa::PreRegisterRType(typeid(CFactoryBuildTask), &sInstance);
     return &sInstance;
   }
 
@@ -74,14 +74,14 @@ namespace moho
   void CFactoryBuildTaskTypeInfo::Init()
   {
     size_ = sizeof(CFactoryBuildTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CFactoryBuildTaskTypeInfo::NewRef,
       &CFactoryBuildTaskTypeInfo::CtrRef,
       &DeleteCFactoryBuildTaskOwned,
       &DestroyCFactoryBuildTaskInPlace
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBaseCCommandTask(this);
     Finish();
   }
@@ -89,11 +89,11 @@ namespace moho
   /**
    * Allocates one `CFactoryBuildTask` and returns a typed reflection ref.
    */
-  gpg::RRef CFactoryBuildTaskTypeInfo::NewRef()
+  scfa::RRef CFactoryBuildTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CFactoryBuildTask();
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CFactoryBuildTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CFactoryBuildTask>(task);
     return ref;
   }
 
@@ -101,21 +101,21 @@ namespace moho
    * Placement-constructs one `CFactoryBuildTask` in caller storage and
    * returns a typed reflection ref.
    */
-  gpg::RRef CFactoryBuildTaskTypeInfo::CtrRef(
+  scfa::RRef CFactoryBuildTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CFactoryBuildTask>(objectStorage);
+    auto* const task = scfa::ConstructInStorage<CFactoryBuildTask>(objectStorage);
 
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CFactoryBuildTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CFactoryBuildTask>(task);
     return ref;
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CFactoryBuildTaskTypeInfo_c07ac7,
   moho::preregister_CFactoryBuildTaskTypeInfo
 )

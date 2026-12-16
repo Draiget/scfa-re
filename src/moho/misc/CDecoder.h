@@ -5,9 +5,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/Stream.h"
 #include "legacy/containers/AutoPtr.h"
 #include "moho/command/ICommandSink.h"
 #include "moho/net/IMessageReceiver.h"
@@ -37,7 +37,12 @@ namespace moho
      * Initializes receiver links, steals optional stream ownership, and stores
      * sink/rules/lua decode dependencies.
      */
-    CDecoder(ICommandSink* sink, fa::auto_ptr<gpg::Stream>& stream, RRuleGameRules* rules, LuaPlus::LuaState* luaState);
+    CDecoder(
+      ICommandSink* sink,
+      fa::auto_ptr<scfa::Stream>& stream,
+      RRuleGameRules* rules,
+      LuaPlus::LuaState* luaState
+    );
 
     /**
      * Destroys `mStream` (the recording stream, if any) as an ordinary member
@@ -70,50 +75,50 @@ namespace moho
      * Added in our engine implementation: the opcode switch of `DecodeMessage`,
      * which drops a command whose decode fails.
      */
-    void DecodeOpcode(ECmdStreamOp opcode, gpg::BinaryReader& reader);
+    void DecodeOpcode(ECmdStreamOp opcode, scfa::BinaryReader& reader);
 
-    void DecodeAdvance(gpg::BinaryReader& reader);
-    void DecodeSetCommandSource(gpg::BinaryReader& reader);
+    void DecodeAdvance(scfa::BinaryReader& reader);
+    void DecodeSetCommandSource(scfa::BinaryReader& reader);
     /**
      * Forwards `CMDST_CommandSourceTerminated` directly to the configured
      * command sink.
      */
-    void DecodeCommandSourceTerminated(gpg::BinaryReader& reader);
-    void DecodeVerifyChecksum(gpg::BinaryReader& reader);
+    void DecodeCommandSourceTerminated(scfa::BinaryReader& reader);
+    void DecodeVerifyChecksum(scfa::BinaryReader& reader);
     /**
      * Forwards `CMDST_RequestPause` directly to the configured command sink.
      */
-    void DecodeRequestPause(gpg::BinaryReader& reader);
+    void DecodeRequestPause(scfa::BinaryReader& reader);
     /**
      * Forwards `CMDST_Resume` directly to the configured command sink.
      */
-    void DecodeResume(gpg::BinaryReader& reader);
+    void DecodeResume(scfa::BinaryReader& reader);
     /**
      * Forwards `CMDST_SingleStep` directly to the configured command sink.
      */
-    void DecodeSingleStep(gpg::BinaryReader& reader);
-    void DecodeCreateUnit(gpg::BinaryReader& reader);
-    void DecodeCreateProp(gpg::BinaryReader& reader);
-    void DecodeDestroyEntity(gpg::BinaryReader& reader);
-    void DecodeWarpEntity(gpg::BinaryReader& reader);
-    void DecodeProcessInfoPair(gpg::BinaryReader& reader);
-    void DecodeIssueCommand(gpg::BinaryReader& reader);
-    void DecodeIssueFactoryCommand(gpg::BinaryReader& reader);
-    void DecodeIncreaseCommandCount(gpg::BinaryReader& reader);
-    void DecodeDecreaseCommandCount(gpg::BinaryReader& reader);
-    void DecodeSetCommandTarget(gpg::BinaryReader& reader);
-    void DecodeSetCommandType(gpg::BinaryReader& reader);
-    void DecodeSetCommandCells(gpg::BinaryReader& reader);
-    void DecodeRemoveCommandFromQueue(gpg::BinaryReader& reader);
-    void DecodeExecuteLuaInSim(gpg::BinaryReader& reader);
-    void DecodeLuaSimCallback(gpg::BinaryReader& reader);
-    void DecodeDebugCommand(gpg::BinaryReader& reader);
+    void DecodeSingleStep(scfa::BinaryReader& reader);
+    void DecodeCreateUnit(scfa::BinaryReader& reader);
+    void DecodeCreateProp(scfa::BinaryReader& reader);
+    void DecodeDestroyEntity(scfa::BinaryReader& reader);
+    void DecodeWarpEntity(scfa::BinaryReader& reader);
+    void DecodeProcessInfoPair(scfa::BinaryReader& reader);
+    void DecodeIssueCommand(scfa::BinaryReader& reader);
+    void DecodeIssueFactoryCommand(scfa::BinaryReader& reader);
+    void DecodeIncreaseCommandCount(scfa::BinaryReader& reader);
+    void DecodeDecreaseCommandCount(scfa::BinaryReader& reader);
+    void DecodeSetCommandTarget(scfa::BinaryReader& reader);
+    void DecodeSetCommandType(scfa::BinaryReader& reader);
+    void DecodeSetCommandCells(scfa::BinaryReader& reader);
+    void DecodeRemoveCommandFromQueue(scfa::BinaryReader& reader);
+    void DecodeExecuteLuaInSim(scfa::BinaryReader& reader);
+    void DecodeLuaSimCallback(scfa::BinaryReader& reader);
+    void DecodeDebugCommand(scfa::BinaryReader& reader);
     void DecodeEndGame();
 
-    BVSet<EntId, EntIdUniverse> DecodeEntIdSet(gpg::BinaryReader& reader);
-    void DecodeCommandData(gpg::BinaryReader& reader, const char* decodeContext, SSTICommandIssueData& outData);
-    SSTITarget DecodeTarget(gpg::BinaryReader& reader, const char* decodeContext);
-    void DecodeCells(gpg::BinaryReader& reader, gpg::core::FastVectorN<SOCellPos, 2>& cells);
+    BVSet<EntId, EntIdUniverse> DecodeEntIdSet(scfa::BinaryReader& reader);
+    void DecodeCommandData(scfa::BinaryReader& reader, const char* decodeContext, SSTICommandIssueData& outData);
+    SSTITarget DecodeTarget(scfa::BinaryReader& reader, const char* decodeContext);
+    void DecodeCells(scfa::BinaryReader& reader, scfa::core::FastVectorN<SOCellPos, 2>& cells);
 
     /**
      * Lowercases and slash-normalizes blueprint/resource identifiers.
@@ -123,14 +128,14 @@ namespace moho
     /**
      * Decodes one LuaObject payload from stream using decoder-owned Lua state.
      */
-    void DecodeLuaObject(gpg::BinaryReader& reader, LuaPlus::LuaObject& out);
+    void DecodeLuaObject(scfa::BinaryReader& reader, LuaPlus::LuaObject& out);
 
   public:
     ICommandSink* mSink = nullptr; // +0x0C  the sim
     // +0x10  the replay recording: every received message is appended to it,
     // flushed at each `CMDST_Advance` and closed at `CMDST_EndGame`. Null when
     // the session does not record.
-    fa::auto_ptr<gpg::Stream> mStream;
+    fa::auto_ptr<scfa::Stream> mStream;
     RRuleGameRules* mRules = nullptr;       // +0x14
     LuaPlus::LuaState* mLuaState = nullptr; // +0x18
   };

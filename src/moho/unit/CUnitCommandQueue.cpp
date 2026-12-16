@@ -9,10 +9,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/Sim.h"
@@ -23,37 +23,37 @@ using namespace moho;
 
 namespace
 {
-  gpg::RType* gQueueBaseType = nullptr;
-  gpg::RType* gQueueWeakCommandVectorType = nullptr;
-  gpg::RType* gQueueCommandTypeEnumType = nullptr;
+  scfa::RType* gQueueBaseType = nullptr;
+  scfa::RType* gQueueWeakCommandVectorType = nullptr;
+  scfa::RType* gQueueCommandTypeEnumType = nullptr;
 
   template <class TObject>
-  [[nodiscard]] gpg::RType* ResolveCachedType(
-    gpg::RType*& cache
+  [[nodiscard]] scfa::RType* ResolveCachedType(
+    scfa::RType*& cache
   )
   {
     if (cache == nullptr) {
-      cache = gpg::LookupRType(typeid(TObject));
+      cache = scfa::LookupRType(typeid(TObject));
     }
-    GPG_ASSERT(cache != nullptr);
+    SCFA_ASSERT(cache != nullptr);
     return cache;
   }
 
   template <class TObject>
   [[nodiscard]] TObject* ReadTrackedPointerAs(
-    gpg::ReadArchive& archive,
-    gpg::RType*& cache
+    scfa::ReadArchive& archive,
+    scfa::RType*& cache
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(&archive, gpg::RRef{});
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(&archive, scfa::RRef{});
     if (tracked.object == nullptr) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, ResolveCachedType<TObject>(cache));
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, ResolveCachedType<TObject>(cache));
     return static_cast<TObject*>(upcast.mObj);
   }
 
@@ -109,7 +109,7 @@ namespace
 
 } // namespace
 
-gpg::RType* CUnitCommandQueue::sType = nullptr;
+scfa::RType* CUnitCommandQueue::sType = nullptr;
 
 /**
  * Initializes queue owner pointer, command lanes, and queue-head state.
@@ -135,37 +135,37 @@ CUnitCommandQueue::~CUnitCommandQueue()
 }
 
 void CUnitCommandQueue::MemberSaveConstructArgs(
-  gpg::WriteArchive& archive,
+  scfa::WriteArchive& archive,
   const int,
-  const gpg::RRef&,
-  gpg::SerSaveConstructArgsResult& result
+  const scfa::RRef&,
+  scfa::SerSaveConstructArgsResult& result
 )
 {
-  archive.WritePointer(mUnit, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+  archive.WritePointer(mUnit, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   result.SetUnowned(0u);
 }
 
 void CUnitCommandQueue::MemberConstruct(
-  gpg::ReadArchive& archive,
+  scfa::ReadArchive& archive,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
   Unit* unit = nullptr;
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive.ReadPointer(&unit, &owner);
-  result.SetUnowned(gpg::MakeRRef(new CUnitCommandQueue(unit)), 0u);
+  result.SetUnowned(scfa::MakeRRef(new CUnitCommandQueue(unit)), 0u);
 }
 
 /**
  * Loads queue base/vector/type lanes and marks UI refresh state dirty.
  */
 void CUnitCommandQueue::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   archive->Read(
     ResolveCachedType<Broadcaster<EUnitCommandQueueStatus>>(gQueueBaseType),
     static_cast<Broadcaster<EUnitCommandQueueStatus>*>(this),
@@ -186,10 +186,10 @@ void CUnitCommandQueue::MemberDeserialize(
  * Saves queue base/vector/type lanes and queue local counter lane.
  */
 void CUnitCommandQueue::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   archive->Write(
     ResolveCachedType<Broadcaster<EUnitCommandQueueStatus>>(gQueueBaseType),
     static_cast<const Broadcaster<EUnitCommandQueueStatus>*>(this),
@@ -205,7 +205,7 @@ void CUnitCommandQueue::MemberSerialize(
 /**
  * Resolves/refetches reflection descriptor for CUnitCommandQueue.
  */
-gpg::RType* CUnitCommandQueue::StaticGetClass()
+scfa::RType* CUnitCommandQueue::StaticGetClass()
 {
   return ResolveCachedType<CUnitCommandQueue>(sType);
 }

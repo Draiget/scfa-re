@@ -8,7 +8,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiPathSpline.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -23,21 +23,21 @@ namespace
   // singleton (self-registering via `__xc_a`; see EPathTypeTypeInfo.h for the
   // real-ctor/atexit-target evidence).
   /**
-   * Confirmed via raw asm: default-constructs `gpg::SerHelperBase`, installs the
+   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EPathType,int>` vtable -- modeled by the template's own real destructor, no
    * explicit `atexit` call needed.
    */
-  gpg::PrimitiveSerHelper<moho::EPathType, int> gEPathTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EPathType, int> gEPathTypePrimitiveSerializer;
 } // namespace
 
 /**
  * Constructs the `EPathType` enum reflection descriptor and hands it to
- * `gpg::PreRegisterRType` so the enum resolves through `gpg::LookupRType`.
+ * `scfa::PreRegisterRType` so the enum resolves through `scfa::LookupRType`.
  */
 EPathTypeTypeInfo::EPathTypeTypeInfo()
-  : gpg::REnumType()
+  : scfa::REnumType()
 {
-  gpg::PreRegisterRType(typeid(EPathType), this);
+  scfa::PreRegisterRType(typeid(EPathType), this);
 }
 
 EPathTypeTypeInfo::~EPathTypeTypeInfo() = default;
@@ -50,7 +50,7 @@ const char* EPathTypeTypeInfo::GetName() const
 void EPathTypeTypeInfo::Init()
 {
   size_ = sizeof(EPathType);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -76,13 +76,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EPathTypeTypeInfo_22c3ce,
   moho::register_EPathTypeTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   AcquireEPathTypeTypeInfo_22c3ce,
   AcquireEPathTypeTypeInfo
 )

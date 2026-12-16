@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiAttacker.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -23,10 +23,10 @@ namespace
    * Initializes the startup-owned `IAiAttackerTypeInfo` instance and
    * preregisters RTTI for `IAiAttacker`.
    */
-  [[nodiscard]] gpg::RType* preregister_IAiAttackerTypeInfoStartup()
+  [[nodiscard]] scfa::RType* preregister_IAiAttackerTypeInfoStartup()
   {
     auto* const typeInfo = AcquireIAiAttackerTypeInfo();
-    gpg::PreRegisterRType(typeid(IAiAttacker), typeInfo);
+    scfa::PreRegisterRType(typeid(IAiAttacker), typeInfo);
     return typeInfo;
   }
 
@@ -42,7 +42,7 @@ const char* IAiAttackerTypeInfo::GetName() const
 void IAiAttackerTypeInfo::Init()
 {
   size_ = sizeof(IAiAttacker);
-  gpg::RType::Init();
+  scfa::RType::Init();
 
   AddBase_Broadcaster_EAiAttackerEvent(this);
 
@@ -54,12 +54,12 @@ void IAiAttackerTypeInfo::Init()
  * the subobject's offset. Unlike the offset-0 AddBase helpers this base lives at +4 inside `IAiAttacker`.
  */
 void IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::RType* baseType = Broadcaster<EAiAttackerEvent>::sType;
+  scfa::RType* baseType = Broadcaster<EAiAttackerEvent>::sType;
   if (!baseType) {
-    baseType = gpg::LookupRType(typeid(Broadcaster<EAiAttackerEvent>));
+    baseType = scfa::LookupRType(typeid(Broadcaster<EAiAttackerEvent>));
     Broadcaster<EAiAttackerEvent>::sType = baseType;
   }
 
@@ -67,7 +67,7 @@ void IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent(
     return;
   }
 
-  gpg::AddReflectedBaseType(typeInfo, baseType, offsetof(IAiAttacker, mListeners));
+  scfa::AddReflectedBaseType(typeInfo, baseType, offsetof(IAiAttacker, mListeners));
 }
 
 /**
@@ -80,13 +80,13 @@ void moho::register_IAiAttackerTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiAttackerTypeInfo_d7aa45,
   moho::register_IAiAttackerTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_IAiAttackerTypeInfoStartup_d7aa45,
   preregister_IAiAttackerTypeInfoStartup
 )

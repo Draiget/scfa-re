@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CColPrimitiveBaseTypeInfo : public gpg::RType
+  class CColPrimitiveBaseTypeInfo : public scfa::RType
   {
   public:
     ~CColPrimitiveBaseTypeInfo() override;

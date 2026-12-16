@@ -8,7 +8,7 @@
 
 #include "lua/LuaRuntimeTypes.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -171,10 +171,10 @@ struct LuaBlockSize
 
 /// lstring.h `sizeudata(l)` for this fork, whose userdata carries a reflected payload of `type` (null for `newproxy`'s
 /// empty userdata). The accounted payload is the type's x86 size: see `LuaX86PayloadSize`.
-[[nodiscard]] LuaBlockSize sizeudata(const gpg::RType* type) noexcept;
+[[nodiscard]] LuaBlockSize sizeudata(const scfa::RType* type) noexcept;
 
 /// The x86 byte size of a reflected userdata payload.
-[[nodiscard]] lu_mem LuaX86PayloadSize(const gpg::RType* type) noexcept;
+[[nodiscard]] lu_mem LuaX86PayloadSize(const scfa::RType* type) noexcept;
 
 extern "C" {
 /**

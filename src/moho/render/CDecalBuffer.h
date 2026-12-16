@@ -12,11 +12,11 @@
 #include "moho/sim/IdPool.h"
 #include "moho/math/Vector2.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -44,20 +44,20 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* ar) const;
+    void MemberSerialize(scfa::WriteArchive* ar) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* ar);
+    void MemberDeserialize(scfa::ReadArchive* ar);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflection descriptor for `CDecalBuffer`.
      */
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
   public:
     /**
@@ -91,7 +91,7 @@ namespace moho
      * Load counterpart of `WriteDecalHandles`: reads owned `CDecalHandle` pointers until the null sentinel, tail-links
      * each one into the intrusive handle list, and - gated on a non-zero start tick.
      */
-    void ReadDecalHandles(gpg::ReadArchive* ar);
+    void ReadDecalHandles(scfa::ReadArchive* ar);
 
     /**
      * Removes one handle from active tracking, queues object-id retirement, and deletes the handle.

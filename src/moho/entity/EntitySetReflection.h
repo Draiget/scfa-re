@@ -4,18 +4,18 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   struct SerHelperBase;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  class EntitySetBaseTypeInfo final : public gpg::RType
+  class EntitySetBaseTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -41,7 +41,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EntitySetBaseTypeInfo) == 0x64, "EntitySetBaseTypeInfo size must be 0x64");
 
-  class EntitySetTypeInfo final : public gpg::RType
+  class EntitySetTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -65,13 +65,13 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_EntitySetBaseVariant1(gpg::RType* typeInfo);
-    friend void add_EntitySetBaseBase(gpg::RType* typeInfo);
+    static void AddBase_EntitySetBaseVariant1(scfa::RType* typeInfo);
+    friend void add_EntitySetBaseBase(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(EntitySetTypeInfo) == 0x64, "EntitySetTypeInfo size must be 0x64");
 
-  class WeakEntitySetTypeInfo final : public gpg::RType
+  class WeakEntitySetTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -95,8 +95,8 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_EntitySet(gpg::RType* typeInfo);
-    friend void add_EntitySetBaseWeakBase(gpg::RType* typeInfo);
+    static void AddBase_EntitySet(scfa::RType* typeInfo);
+    friend void add_EntitySetBaseWeakBase(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(WeakEntitySetTypeInfo) == 0x64, "WeakEntitySetTypeInfo size must be 0x64");

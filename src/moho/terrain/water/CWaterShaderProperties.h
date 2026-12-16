@@ -5,14 +5,14 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -119,13 +119,13 @@ namespace moho
      * Persists one deterministic water-shader payload in the legacy terrain
      * archive order (float lanes + shader-name strings + ramp/cubemap paths).
      */
-    void Save(gpg::BinaryWriter& writer) const;
+    void Save(scfa::BinaryWriter& writer) const;
 
     /**
      * Restores one water-shader payload from the legacy terrain archive lane,
      * including the interleaved `(float,float,string)` wave entries.
      */
-    void Load(unsigned int version, gpg::BinaryReader& reader);
+    void Load(unsigned int version, scfa::BinaryReader& reader);
 
     /**
      * Clears all mTextures entries (sheet ptr + reference count) using the

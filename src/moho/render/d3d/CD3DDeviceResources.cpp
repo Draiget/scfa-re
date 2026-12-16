@@ -10,23 +10,23 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/RenderTarget.hpp"
-#include "gpg/gal/VertexFormat.hpp"
-#include "gpg/gal/Device.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/RenderTarget.hpp"
+#include "scfa/gal/VertexFormat.hpp"
+#include "scfa/gal/Device.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/TextureD3D9.hpp"
-#include "gpg/gal/backends/d3d9/VertexFormatD3D9.hpp"
+#include "scfa/gal/backends/d3d9/TextureD3D9.hpp"
+#include "scfa/gal/backends/d3d9/VertexFormatD3D9.hpp"
 #endif
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StartupHelpers.h"
@@ -90,7 +90,7 @@ namespace moho
       CResourceWatcher* const resourceWatcher
     )
     {
-      gpg::RType* const resourceType = resource_reflection::ResolveRD3DTextureResourceType();
+      scfa::RType* const resourceType = resource_reflection::ResolveRD3DTextureResourceType();
       outTexture = std::static_pointer_cast<RD3DTextureResource>(
         RES_GetResource(path != nullptr ? path : "", resourceWatcher, resourceType)
       );
@@ -124,7 +124,7 @@ namespace moho
 
       const PrefetchHandleBase handle = RES_PrefetchResource(path, RD3DTextureResource::sType);
       if (!handle.mPtr) {
-        const fa::string errorText = gpg::STR_Printf("Prefetch couldn't find file %s", path != nullptr ? path : "");
+        const fa::string errorText = scfa::STR_Printf("Prefetch couldn't find file %s", path != nullptr ? path : "");
         throw std::runtime_error(errorText.c_str());
       }
 
@@ -247,7 +247,7 @@ namespace moho
    */
   CD3DDeviceResources::RenderTargetHandle& CD3DDeviceResources::Func3(
     RenderTargetHandle& outTarget,
-    const gpg::gal::RenderTargetContext& context
+    const scfa::gal::RenderTargetContext& context
   )
   {
     return CreateRenderTarget(
@@ -367,7 +367,7 @@ namespace moho
   {
     CD3DIndexSheet* const indexSheet = new CD3DIndexSheet(mDevice, static_cast<std::uint32_t>(size), dynamicUsage);
     if (indexSheet == nullptr) {
-      gpg::Die("CD3DDeviceResource: Unable to create index sheet");
+      scfa::Die("CD3DDeviceResource: Unable to create index sheet");
     }
 
     LinkIndexSheet(indexSheet);
@@ -388,7 +388,7 @@ namespace moho
     GetD3DTextureResourceFromPath(outTexture, path, resourceWatcher);
 
     if (!outTexture && allowFallback) {
-      gpg::Logf("Can't find texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
+      scfa::Logf("Can't find texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
       GetD3DTextureResourceFromPath(outTexture, kFallbackTexturePath, nullptr);
     }
 
@@ -419,7 +419,7 @@ namespace moho
       LoadD3DTextureResourceFromFactory(outTexture, path, textureFactory);
 
       if (!outTexture) {
-        gpg::Logf("Can't find texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
+        scfa::Logf("Can't find texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
         GetD3DTextureResourceFromPath(outTexture, kFallbackTexturePath, nullptr);
       }
     } else {
@@ -547,7 +547,7 @@ namespace moho
     DynamicTextureSheetHandle currentSheet
   )
   {
-    gpg::gal::RenderTargetContext sourceContext{};
+    scfa::gal::RenderTargetContext sourceContext{};
     ID3DRenderTarget::SurfaceHandle sourceSurface{};
     sourceRenderTarget->GetSurface(sourceSurface);
     sourceContext = *sourceSurface->GetContext();
@@ -557,7 +557,7 @@ namespace moho
     if (!needsReplacement) {
       CD3DDynamicTextureSheet::TextureHandle texture{};
       sheet->GetTexture(texture);
-      const gpg::gal::TextureContext* const textureContext = texture->GetContext();
+      const scfa::gal::TextureContext* const textureContext = texture->GetContext();
       needsReplacement =
         textureContext->width_ != sourceContext.width_ || textureContext->height_ != sourceContext.height_;
     }
@@ -575,7 +575,7 @@ namespace moho
     }
 
     if (sheet != nullptr) {
-      gpg::gal::Device* const deviceD3D9 = mDevice->GetGalDevice();
+      scfa::gal::Device* const deviceD3D9 = mDevice->GetGalDevice();
       if (deviceD3D9 != nullptr) {
         CD3DDynamicTextureSheet::TextureHandle destinationTexture{};
         sheet->GetTexture(destinationTexture);
@@ -629,14 +629,14 @@ namespace moho
     const char* const eventPath = event.mPath.c_str();
     const char* const extension = FILE_Ext(eventPath);
     if (extension != nullptr && _stricmp(extension, "fx") == 0) {
-      gpg::Logf("Reloading shader: %s", eventPath);
+      scfa::Logf("Reloading shader: %s", eventPath);
       ReloadEffectFile(event.mPath);
       return;
     }
 
     for (auto* textureResource : mTextureList.owners_member<RD3DTextureResource, &RD3DTextureResource::mResources>()) {
       if (_stricmp(eventPath, textureResource->mContext.location_.c_str()) == 0) {
-        gpg::Logf("Reloading texture: %s", eventPath);
+        scfa::Logf("Reloading texture: %s", eventPath);
         textureResource->ReloadTexture();
       }
     }
@@ -705,13 +705,13 @@ namespace moho
     FILE_EnsureWaitHandleSet();
     FWaitHandleSet* const waitHandleSet = FILE_GetWaitHandleSet();
     if (waitHandleSet == nullptr || waitHandleSet->mHandle == nullptr) {
-      gpg::Die("Unable to load FX files at local store [/effects/*.fx]");
+      scfa::Die("Unable to load FX files at local store [/effects/*.fx]");
     }
 
     fa::vector<fa::string> effectPaths{};
     waitHandleSet->mHandle->EnumerateFiles(kEffectsDirectory, kEffectsPattern, true, &effectPaths);
     if (effectPaths.empty()) {
-      gpg::Die("Unable to load FX files at local store [/effects/*.fx]");
+      scfa::Die("Unable to load FX files at local store [/effects/*.fx]");
     }
 
     for (const fa::string& effectPath : effectPaths) {
@@ -721,21 +721,21 @@ namespace moho
       waitHandleSet->mHandle->FindFile(&mountedPath, effectPath.c_str(), nullptr);
       if (!effect->InitEffectFromFile(mountedPath.c_str())) {
         delete effect;
-        gpg::Die("CD3DDeviceResources::DevResInitResources: Unable to load effect file %s", effectPath.c_str());
+        scfa::Die("CD3DDeviceResources::DevResInitResources: Unable to load effect file %s", effectPath.c_str());
       }
 
-      gpg::Logf("Compiled shader: %s", effectPath.c_str());
+      scfa::Logf("Compiled shader: %s", effectPath.c_str());
       mEffects.push_back(effect);
     }
 
-    gpg::Logf("SHADERS COMPILED");
+    scfa::Logf("SHADERS COMPILED");
   }
 
   /**
    * Writes preloaded texture byte usage lines plus one total summary line.
    */
   void CD3DDeviceResources::DumpPreloadedTextures(
-    gpg::Stream* const stream
+    scfa::Stream* const stream
   )
   {
     if (stream == nullptr) {
@@ -750,12 +750,12 @@ namespace moho
         continue;
       }
 
-      const fa::string line = gpg::STR_Printf("%12i: %s\n", byteCount, textureResource->mContext.location_.c_str());
+      const fa::string line = scfa::STR_Printf("%12i: %s\n", byteCount, textureResource->mContext.location_.c_str());
       stream->Write(line.c_str(), line.size());
       totalBytes += byteCount;
     }
 
-    const fa::string summary = gpg::STR_Printf("\nTOTAL: %i\n", totalBytes);
+    const fa::string summary = scfa::STR_Printf("\nTOTAL: %i\n", totalBytes);
     stream->Write(summary.c_str(), summary.size());
   }
 
@@ -813,7 +813,7 @@ namespace moho
   void CD3DDeviceResources::ClearCachedVertexFormats()
   {
     for (CD3DVertexFormat* const vertexFormat : mVertexFormats) {
-      GPG_NONVIRTUAL_DESTROY(delete vertexFormat);
+      SCFA_NONVIRTUAL_DESTROY(delete vertexFormat);
     }
     mVertexFormats.clear();
   }

@@ -6,17 +6,17 @@
 #include <cstring>
 #include <type_traits>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Plane3.h"
 #include "moho/math/Quaternion.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -34,7 +34,7 @@ namespace moho
     // that Init() body reads/writes this static directly
     // (`Moho__VTransform__sType`), matching the same `T::sType` caching shape
     // used by `SPointVector::sType`/`ResourceDeposit::sType`.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     moho::math::Quaternionf orient_; // 0x00 (w,x,y,z)
     moho::math::Vector3f pos_;       // 0x10
@@ -124,17 +124,17 @@ namespace moho
      * Initializes an identity fallback transform, then reads one full
      * transform payload from a binary reader into caller storage.
      */
-    static VTransform* Load(gpg::BinaryReader* reader, VTransform* outTransform);
+    static VTransform* Load(scfa::BinaryReader* reader, VTransform* outTransform);
 
     /**
      * Loads translation then orientation lanes from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores translation then orientation lanes to archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   /**
@@ -156,7 +156,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(VTransform, pos_) == 0x10, "VTransform::pos_ offset must be 0x10");
   SCFA_LAYOUT_ASSERT(sizeof(VTransform) == 0x1C, "VTransform size must be 0x1C");
 
-  class VTransformTypeInfo final : public gpg::RType
+  class VTransformTypeInfo final : public scfa::RType
   {
   public:
     /**

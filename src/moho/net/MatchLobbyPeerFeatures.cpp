@@ -20,7 +20,7 @@
 #include "CMessage.h"
 #include "CMessageStream.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/StartupHelpers.h"
@@ -228,7 +228,7 @@ namespace
       static bool saidMissing = false;
       if (!saidMissing) {
         saidMissing = true;
-        gpg::Warnf("PEERS: the lobby script's GUI was not found, no style shown");
+        scfa::Warnf("PEERS: the lobby script's GUI was not found, no style shown");
       }
     }
     if (found && lua_type(state, -1) == LUA_TTABLE) {
@@ -243,7 +243,7 @@ namespace
             lua_pushvalue(state, -2);
             lua_pushstring(state, style.c_str());
             if (LuaCallProtected(state, 2, 0) != 0) {
-              gpg::Warnf("PEERS: could not show a style on slot %d", static_cast<int>(slot));
+              scfa::Warnf("PEERS: could not show a style on slot %d", static_cast<int>(slot));
             }
           }
         }
@@ -295,7 +295,7 @@ CMatchLobbyPeerFeatures::CMatchLobbyPeerFeatures(
   sSaveLobby = &lobby;
   gSessionSaveLobbySend = &SendSavePayload;
   if (mFlowField) {
-    gpg::Logf("PEERS: this lobby plays with flow-field pathing; players without it can't join");
+    scfa::Logf("PEERS: this lobby plays with flow-field pathing; players without it can't join");
   }
 }
 
@@ -373,14 +373,14 @@ void CMatchLobbyPeerFeatures::LoadKey()
   const bool parsed = ParseHex(seedText, seed) && ParseHex(colorText, color);
   seedText.assign(seedText.size(), '\0');
   if (!parsed) {
-    gpg::Warnf("PEERS: style key file is malformed, no style");
+    scfa::Warnf("PEERS: style key file is malformed, no style");
     return;
   }
 
   auto key = std::make_unique<StyleSigningKey>();
   MakeStyleSigningKey(seed, *key);
   if (key->publicKey != kStylePublicKey) {
-    gpg::Warnf("PEERS: style key is not the known key, no style");
+    scfa::Warnf("PEERS: style key is not the known key, no style");
     return;
   }
   mKey = std::move(key);
@@ -429,7 +429,7 @@ bool CMatchLobbyPeerFeatures::Receive(
       return false;
     }
     state.announced = true;
-    gpg::Logf(
+    scfa::Logf(
       "PEERS: lobby player %d:%s runs our engine, features %016llx, build %s",
       peer.uid,
       peer.playerName.c_str(),
@@ -489,12 +489,12 @@ bool CMatchLobbyPeerFeatures::Receive(
     std::memcpy(color.data(), payload + 1, color.size());
     std::memcpy(signature.data(), payload + 1 + color.size(), signature.size());
     if (!CheckStyle(kStylePublicKey, peer.uid, localUid, state.challenge, color, signature)) {
-      gpg::Logf("PEERS: lobby player %d:%s gave a style proof that does not check", peer.uid, peer.playerName.c_str());
+      scfa::Logf("PEERS: lobby player %d:%s gave a style proof that does not check", peer.uid, peer.playerName.c_str());
       return false;
     }
     state.hasStyle = true;
     state.style = color;
-    gpg::Logf("PEERS: lobby player %d:%s has style %s", peer.uid, peer.playerName.c_str(), FormatColor(color).c_str());
+    scfa::Logf("PEERS: lobby player %d:%s has style %s", peer.uid, peer.playerName.c_str(), FormatColor(color).c_str());
     return true;
   }
 

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiTransport.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -22,13 +22,13 @@ namespace moho
    * Loads the `Broadcaster<EAiTransportEvent>` base.
    */
   void IAiTransport::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->Read(
-      gpg::RTypeOf<moho::Broadcaster<moho::EAiTransportEvent>>(),
+      scfa::RTypeOf<moho::Broadcaster<moho::EAiTransportEvent>>(),
       static_cast<Broadcaster<EAiTransportEvent>*>(this),
-      gpg::RRef{}
+      scfa::RRef{}
     );
   }
 
@@ -36,20 +36,20 @@ namespace moho
    * Saves the `Broadcaster<EAiTransportEvent>` base.
    */
   void IAiTransport::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->Write(
-      gpg::RTypeOf<moho::Broadcaster<moho::EAiTransportEvent>>(),
+      scfa::RTypeOf<moho::Broadcaster<moho::EAiTransportEvent>>(),
       static_cast<const Broadcaster<EAiTransportEvent>*>(this),
-      gpg::RRef{}
+      scfa::RRef{}
     );
   }
 } // namespace moho
 
 namespace moho
 {
-  struct IAiTransportSerializer : gpg::SerSaveLoadHelper<IAiTransport>
+  struct IAiTransportSerializer : scfa::SerSaveLoadHelper<IAiTransport>
   {};
 } // namespace moho
 

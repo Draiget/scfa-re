@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiPersonalityTypeInfo : public gpg::RType
+  class CAiPersonalityTypeInfo : public scfa::RType
   {
   public:
     ~CAiPersonalityTypeInfo() override;

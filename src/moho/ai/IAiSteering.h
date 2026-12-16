@@ -6,7 +6,7 @@
 
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -85,7 +85,7 @@ namespace moho
     virtual void Stop() = 0;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IAiSteering) == 0x04, "IAiSteering size must be 0x04");

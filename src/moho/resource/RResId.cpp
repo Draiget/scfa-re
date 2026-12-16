@@ -36,19 +36,19 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RResId::sType = nullptr;
+  scfa::RType* RResId::sType = nullptr;
 
-  gpg::RType* RResId::StaticGetClass()
+  scfa::RType* RResId::StaticGetClass()
   {
     if (sType == nullptr) {
-      sType = gpg::LookupRType(typeid(RResId));
+      sType = scfa::LookupRType(typeid(RResId));
     }
     return sType;
   }
 
   fa::string RES_CompletePath(
-    const gpg::StrArg resourceName,
-    const gpg::StrArg sourceName
+    const scfa::StrArg resourceName,
+    const scfa::StrArg sourceName
   )
   {
     const fa::string sourceDir = FILE_DirPrefix(sourceName);
@@ -57,9 +57,9 @@ namespace moho
   }
 
   RResIdType::RResIdType()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RResId), this);
+    scfa::PreRegisterRType(typeid(RResId), this);
     RResId::sType = this;
   }
 
@@ -71,7 +71,7 @@ namespace moho
   }
 
   fa::string RResIdType::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
     const auto* const resourceId = static_cast<const RResId*>(ref.mObj);
@@ -82,7 +82,7 @@ namespace moho
   }
 
   bool RResIdType::SetLexical(
-    const gpg::RRef& ref,
+    const scfa::RRef& ref,
     const char* const lexical
   ) const
   {
@@ -92,14 +92,14 @@ namespace moho
     }
 
     resourceId->name.assign_owned(lexical != nullptr ? lexical : "");
-    gpg::STR_NormalizeFilenameLowerSlash(resourceId->name);
+    scfa::STR_NormalizeFilenameLowerSlash(resourceId->name);
     return true;
   }
 
   void RResIdType::Init()
   {
     size_ = sizeof(RResId);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho

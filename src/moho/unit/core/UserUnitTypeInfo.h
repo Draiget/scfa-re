@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflection type descriptor for the client-side unit view `moho::UserUnit`.
    */
-  class UserUnitTypeInfo final : public gpg::RType
+  class UserUnitTypeInfo final : public scfa::RType
   {
   public:
     /**

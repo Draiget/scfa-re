@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct SPhysConstants;
 
-  class SPhysConstantsTypeInfo final : public gpg::RType
+  class SPhysConstantsTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -35,12 +35,12 @@ namespace moho
     /**
      * Allocates and default-initializes a `SPhysConstants` reflection object.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs a `SPhysConstants` reflection object in caller-provided storage.
      */
-    static gpg::RRef CtrRef(void* objectPtr);
+    static scfa::RRef CtrRef(void* objectPtr);
 
     /**
      * Invokes deleting-dtor cleanup for `SPhysConstants`.

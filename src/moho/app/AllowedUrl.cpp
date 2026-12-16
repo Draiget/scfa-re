@@ -12,7 +12,7 @@
 #else
 #include <strings.h>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "platform/posix/Win32WindowPosix.h"
 #endif
 
@@ -68,7 +68,7 @@ namespace moho
 #if SCFA_PLATFORM_WINDOWS
         (void)::ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 #else
-        platform::posix::OpenUrl(gpg::STR_WideToUtf8(url.c_str()).c_str());
+        platform::posix::OpenUrl(scfa::STR_WideToUtf8(url.c_str()).c_str());
 #endif
         break;
       }

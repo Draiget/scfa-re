@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -19,7 +19,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EScrollType) == 0x4, "EScrollType size must be 0x4");
 
-  class EScrollTypeTypeInfo final : public gpg::REnumType
+  class EScrollTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -43,5 +43,5 @@ namespace moho
    * Constructs the static `EScrollTypeTypeInfo` descriptor in place and returns
    * it; construction preregisters `EScrollType` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EScrollTypeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EScrollTypeTypeInfo();
 } // namespace moho

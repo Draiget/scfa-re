@@ -5,10 +5,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/CEconomy.h"
 
 namespace
@@ -17,7 +17,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CEconStorage::sType = nullptr;
+  scfa::RType* CEconStorage::sType = nullptr;
 
   /**
    * Binds one economy owner pointer, copies amount lanes, and applies this
@@ -58,13 +58,13 @@ namespace moho
    * publishes the object as an unowned construct result.
    */
   void CEconStorage::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CEconStorage()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CEconStorage()), 0u);
   }
 
   /**
@@ -85,19 +85,19 @@ namespace moho
    * `SEconValue` payload lane.
    */
   void CEconStorage::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
     (void)archive->ReadPointer(&mEconomy, &nullOwner);
 
-    gpg::RType* const econValueType = gpg::RTypeOf<moho::SEconValue>();
-    GPG_ASSERT(econValueType != nullptr);
+    scfa::RType* const econValueType = scfa::RTypeOf<moho::SEconValue>();
+    SCFA_ASSERT(econValueType != nullptr);
     archive->Read(econValueType, &mAmt, nullOwner);
   }
 
@@ -106,19 +106,19 @@ namespace moho
    * one reflected `SEconValue` payload lane.
    */
   void CEconStorage::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
-    archive->WritePointer(mEconomy, gpg::TrackedPointerState::Unowned, nullOwner);
+    archive->WritePointer(mEconomy, scfa::TrackedPointerState::Unowned, nullOwner);
 
-    gpg::RType* const econValueType = gpg::RTypeOf<moho::SEconValue>();
-    GPG_ASSERT(econValueType != nullptr);
+    scfa::RType* const econValueType = scfa::RTypeOf<moho::SEconValue>();
+    SCFA_ASSERT(econValueType != nullptr);
     archive->Write(econValueType, &mAmt, nullOwner);
   }
 
@@ -126,10 +126,10 @@ namespace moho
 
 namespace moho
 {
-  struct CEconStorageConstruct : gpg::SerConstructHelper<CEconStorage>
+  struct CEconStorageConstruct : scfa::SerConstructHelper<CEconStorage>
   {};
 
-  struct CEconStorageSerializer : gpg::SerSaveLoadHelper<CEconStorage>
+  struct CEconStorageSerializer : scfa::SerSaveLoadHelper<CEconStorage>
   {};
 } // namespace moho
 

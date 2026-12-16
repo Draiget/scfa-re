@@ -6,8 +6,8 @@
 #include <functional>
 #include <type_traits>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
 #include "moho/audio/SAudioRequest.h"
 
 namespace moho
@@ -24,7 +24,7 @@ namespace moho
      */
     IUserSoundManager();
 
-    virtual void UpdateSoundRequests(const gpg::fastvector<SAudioRequest>& requests) = 0;
+    virtual void UpdateSoundRequests(const scfa::fastvector<SAudioRequest>& requests) = 0;
 
     virtual void Frame(float simDeltaSeconds, float frameSeconds) = 0;
 
@@ -38,9 +38,9 @@ namespace moho
 
     virtual void StopAllSounds() = 0;
 
-    virtual void SetVolume(gpg::StrArg category, float value) = 0;
+    virtual void SetVolume(scfa::StrArg category, float value) = 0;
 
-    virtual float GetVolume(gpg::StrArg category) = 0;
+    virtual float GetVolume(scfa::StrArg category) = 0;
   };
 
   /**

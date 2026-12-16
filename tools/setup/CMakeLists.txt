@@ -11,10 +11,10 @@ add_library(scfa_setup_core STATIC
   PlatformWindows.cpp
   Release.cpp
   Run.cpp
-  "${PROJECT_SOURCE_DIR}/src/gpg/core/diagnostics/BuildInfo.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/BuildInfo.cpp")
 target_include_directories(scfa_setup_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(scfa_setup_core PUBLIC scfa_update PRIVATE zlib123 scfa_codegen)
-# The release's version for --help and fa_path.lua's ClientVersion (gpg::diag::BuildVersion). Included here too: the
+# The release's version for --help and fa_path.lua's ClientVersion (scfa::diag::BuildVersion). Included here too: the
 # generated header's folder is a variable of the scope that includes it (src/ on Windows).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaBuildInfo.cmake")
 scfa_build_info(scfa_setup_core ${SCFA_TARGET_ARCH})

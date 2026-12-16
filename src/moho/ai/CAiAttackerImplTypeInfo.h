@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiAttackerImplTypeInfo final : public gpg::RType
+  class CAiAttackerImplTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -25,12 +25,12 @@ namespace moho
     /**
      * Registers `IAiAttacker` as the primary reflected base at offset 0.
      */
-    static void AddBase_IAiAttacker(gpg::RType* typeInfo);
+    static void AddBase_IAiAttacker(scfa::RType* typeInfo);
 
     /**
      * Registers the `CScriptObject` sub-object base at offset 0x0C.
      */
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CAiAttackerImplTypeInfo) == 0x64, "CAiAttackerImplTypeInfo size must be 0x64");

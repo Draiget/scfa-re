@@ -12,13 +12,13 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuBuffer;
   class GpuProgram;
   class RenderTarget;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -43,7 +43,7 @@ namespace moho
      */
     void Render(
       const GeomCamera3& camera,
-      gpg::gal::RenderTarget& frame,
+      scfa::gal::RenderTarget& frame,
       float waterLevel,
       int x,
       int y,
@@ -52,11 +52,11 @@ namespace moho
     );
 
   private:
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mCompute;
-    std::shared_ptr<gpg::gal::GpuProgram> mComposite;
-    std::shared_ptr<gpg::gal::GpuBuffer> mTerms;
+    std::shared_ptr<scfa::gal::GpuProgram> mCompute;
+    std::shared_ptr<scfa::gal::GpuProgram> mComposite;
+    std::shared_ptr<scfa::gal::GpuBuffer> mTerms;
     std::uint32_t mTermCapacity = 0U;
   };
 } // namespace moho

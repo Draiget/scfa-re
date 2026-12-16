@@ -3,7 +3,7 @@
 #include "moho/animation/AniPoseBones.h"
 #include "moho/core/PartSlab.h"
 #include "moho/animation/CSlaveManipulator.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
 #include <cmath>
@@ -14,7 +14,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/animation/CAniSkel.h"
@@ -27,7 +27,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -82,10 +82,10 @@ namespace
    * Constructs and preregisters startup reflection metadata for
    * `CSlaveManipulator`.
    */
-  [[nodiscard]] gpg::RType* preregister_CSlaveManipulatorTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CSlaveManipulatorTypeInfo()
   {
     moho::CSlaveManipulatorTypeInfo* const typeInfo = AcquireCSlaveManipulatorTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::CSlaveManipulator), typeInfo);
+    scfa::PreRegisterRType(typeid(moho::CSlaveManipulator), typeInfo);
     return typeInfo;
   }
 
@@ -121,7 +121,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CSlaveManipulator::sType = nullptr;
+  scfa::RType* CSlaveManipulator::sType = nullptr;
   CScrLuaMetatableFactory<CSlaveManipulator> CScrLuaMetatableFactory<CSlaveManipulator>::sInstance{};
 } // namespace moho
 
@@ -190,17 +190,17 @@ moho::CSlaveManipulator::CSlaveManipulator(
  * rotation quaternion, and max-rate fields.
  */
 void moho::CSlaveManipulator::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
+  const scfa::RRef owner{};
+  archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<IAniManipulator*>(this), owner);
   archive->ReadInt(&mSourceBoneIndex);
-  archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mCurrentRotation, owner);
+  archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &mCurrentRotation, owner);
   archive->ReadFloat(&mMaxRate);
 }
 
@@ -209,17 +209,17 @@ void moho::CSlaveManipulator::MemberDeserialize(
  * rotation quaternion, and max-rate fields.
  */
 void moho::CSlaveManipulator::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  archive->Write(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<const IAniManipulator*>(this), owner);
+  const scfa::RRef owner{};
+  archive->Write(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<const IAniManipulator*>(this), owner);
   archive->WriteInt(mSourceBoneIndex);
-  archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mCurrentRotation, owner);
+  archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &mCurrentRotation, owner);
   archive->WriteFloat(mMaxRate);
 }
 
@@ -431,7 +431,7 @@ int moho::cfunc_CSlaveManipulatorSetMaxRateL(
  * Allocates one `CSlaveManipulator`, runs detached default construction, and
  * returns the typed reflection reference.
  */
-gpg::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
+scfa::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
 {
   auto* const storage = static_cast<CSlaveManipulator*>(SCFA_PART_SLAB_RAW_NEW(CSlaveManipulator, std::nothrow));
   CSlaveManipulator* object = nullptr;
@@ -439,8 +439,8 @@ gpg::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
     object = new (storage) CSlaveManipulator();
   }
 
-  gpg::RRef out{};
-  gpg::RRef_CSlaveManipulator(&out, object);
+  scfa::RRef out{};
+  scfa::RRef_CSlaveManipulator(&out, object);
   return out;
 }
 
@@ -448,7 +448,7 @@ gpg::RRef moho::CSlaveManipulatorTypeInfo::NewRef()
  * Constructs one detached `CSlaveManipulator` in caller-owned storage and
  * returns its typed reflection reference.
  */
-gpg::RRef moho::CSlaveManipulatorTypeInfo::CtrRef(
+scfa::RRef moho::CSlaveManipulatorTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
@@ -457,8 +457,8 @@ gpg::RRef moho::CSlaveManipulatorTypeInfo::CtrRef(
     object = new (objectStorage) CSlaveManipulator();
   }
 
-  gpg::RRef out{};
-  gpg::RRef_CSlaveManipulator(&out, object);
+  scfa::RRef out{};
+  scfa::RRef_CSlaveManipulator(&out, object);
   return out;
 }
 
@@ -490,23 +490,23 @@ void moho::CSlaveManipulatorTypeInfo::Destruct(
  * Registers `IAniManipulator` as reflected base at offset `0`.
  */
 void moho::CSlaveManipulatorTypeInfo::AddBase_IAniManipulator(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
   if (!typeInfo) {
     return;
   }
 
-  gpg::RType* baseType = IAniManipulator::sType;
+  scfa::RType* baseType = IAniManipulator::sType;
   if (!baseType) {
-    baseType = gpg::LookupRType(typeid(IAniManipulator));
+    baseType = scfa::LookupRType(typeid(IAniManipulator));
     IAniManipulator::sType = baseType;
   }
   if (!baseType) {
     return;
   }
 
-  gpg::AddReflectedBaseType(typeInfo, baseType);
+  scfa::AddReflectedBaseType(typeInfo, baseType);
 }
 
 /**
@@ -562,33 +562,33 @@ void moho::CSlaveManipulatorTypeInfo::Init()
   size_ = sizeof(CSlaveManipulator);
   ConfigureLifecycleCallbacks(this);
   AddBase_IAniManipulator(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CSlaveManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CSlaveManipulator(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_CSlaveManipulator(
+    scfa::RRef* const outRef,
     moho::CSlaveManipulator* const value
   )
   {
-    return gpg::WriteDerivedRef(outRef, value);
+    return scfa::WriteDerivedRef(outRef, value);
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CSlaveManipulatorTypeInfoStartup_28b2e3,
   register_CSlaveManipulatorTypeInfoStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CSlaveManipulatorTypeInfo_28b2e3,
   preregister_CSlaveManipulatorTypeInfo
 )

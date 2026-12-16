@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/SPointVector.h"
 #include "moho/math/Quaternion.h"
@@ -33,14 +33,14 @@ namespace moho
    * (`y*` lanes map onto `z*` rectangle fields).
    */
   template <>
-  gpg::Rect2<float> SCR_FromLuaCopy<gpg::Rect2<float>>(const LuaPlus::LuaObject& object);
+  scfa::Rect2<float> SCR_FromLuaCopy<scfa::Rect2<float>>(const LuaPlus::LuaObject& object);
 
   /**
    * Reads Lua hash keys `x0`,`y0`,`x1`,`y1` and returns one copied `Rect2i`
    * (`y*` lanes map onto `z*` rectangle fields).
    */
   template <>
-  gpg::Rect2<int> SCR_FromLuaCopy<gpg::Rect2<int>>(const LuaPlus::LuaObject& object);
+  scfa::Rect2<int> SCR_FromLuaCopy<scfa::Rect2<int>>(const LuaPlus::LuaObject& object);
 
   /**
    * Reads Lua vector table entries `[1]`, `[2]`, `[3]`, `[4]` and returns one

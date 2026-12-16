@@ -21,11 +21,11 @@ namespace moho
   class IWldTerrainRes;
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -70,13 +70,13 @@ namespace moho
      */
     virtual ~CWldTerrainDecal();
 
-    void DecalSave(gpg::BinaryWriter& writer);
+    void DecalSave(scfa::BinaryWriter& writer);
 
     /**
      * Inverse of DecalSave: reads index/type, a per-slot name count with each name deserialized and applied via
      * SetName, then scale/position/orientation vectors, cutoff lanes, and the terminal runtime token.
      */
-    void DecalLoad(gpg::BinaryReader& reader);
+    void DecalLoad(scfa::BinaryReader& reader);
 
     /**
      * Updates the decal's named texture lanes and per-slot name metadata.

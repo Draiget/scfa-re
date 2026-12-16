@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/mesh/Mesh.h"
@@ -201,7 +201,7 @@ namespace moho::water
             }
           }
         }
-        gpg::Logf(
+        scfa::Logf(
           "WaterSim body foot: %d vertices, %u indices, grid %d x %d, %d cells, valid %d, model height %.2f .. %.2f, "
           "cell %.2f x %.2f",
           static_cast<int>(file->mVertexCount),
@@ -333,7 +333,7 @@ namespace moho::water
       if (water::SimDiagnostics()) {
         static int sCounter = 0;
         if ((++sCounter % 40) == 0) {
-          gpg::Logf(
+          scfa::Logf(
             "WaterSim body: radius %.2f, scale %.2f %.2f %.2f, foot %d x %d, bins %d, centre height above the water "
             "%.2f",
             radius,
@@ -386,7 +386,7 @@ namespace moho::water
           (verdict[0] == 's' ? 1 : 0);
         if (log && sBudget > 0 && std::isfinite(speed) && speed >= 0.4f && sSeen.insert(key).second) {
           --sBudget;
-          gpg::Logf(
+          scfa::Logf(
             "WaterSim wake mesh: radius %.2f, centre %.2f above the water, speed %.2f: %s",
             radius,
             cy - waterElevation,

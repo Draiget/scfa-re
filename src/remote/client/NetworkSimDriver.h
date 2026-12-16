@@ -107,7 +107,7 @@ namespace scfa::remote::client
     moho::CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     moho::CmdId DestroyEntity(moho::EntId entityId) override;
     moho::CmdId WarpEntity(moho::EntId entityId, const moho::VTransform& transform) override;
-    moho::CmdId ProcessInfoPair(moho::EntId entityId, gpg::StrArg key, gpg::StrArg val) override;
+    moho::CmdId ProcessInfoPair(moho::EntId entityId, scfa::StrArg key, scfa::StrArg val) override;
     moho::CmdId IssueCommand(
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities,
       const moho::SSTICommandIssueData& data,
@@ -124,7 +124,7 @@ namespace scfa::remote::client
     moho::CmdId SetCommandType(moho::CmdId id, moho::EUnitCommandType type) override;
     moho::CmdId SetCommandCells(
       moho::CmdId id,
-      const gpg::core::FastVector<moho::SOCellPos>& cells,
+      const scfa::core::FastVector<moho::SOCellPos>& cells,
       const moho::math::Vector3<float>& target
     ) override;
     moho::CmdId RemoveCommandFromUnitQueue(moho::CmdId id, moho::EntId unitId) override;
@@ -219,7 +219,7 @@ namespace scfa::remote::client
     void LogEffects(const char* when, const SEffectApplyCounts& counts) const;
     /** Plan WP11.4: chat for a roster client goes through the server; for this player's own client, straight to its UI.
      */
-    void SendChat(int clientIndex, const gpg::MemBuffer<const char>& data);
+    void SendChat(int clientIndex, const scfa::MemBuffer<const char>& data);
     /** A chat line the server relayed, from the client `senderIndex`, to the UI as a lockstep peer's would come. */
     void DeliverChat(int senderIndex, std::span<const std::uint8_t> payload);
 

@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 #include "moho/script/CScriptObject.h"
 #include "moho/task/CTaskEvent.h"
@@ -70,7 +70,7 @@ namespace moho
     /**
      * Resolves the event descriptor, including both reflected base subobjects.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Constructs task-event and script-object subobjects, then installs
@@ -87,36 +87,36 @@ namespace moho
     ~CScriptEvent() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Loads `CTaskEvent` and `CScriptObject` base subobjects from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `CTaskEvent` and `CScriptObject` base subobjects into archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
-  class CScriptEventTypeInfo : public gpg::RType
+  class CScriptEventTypeInfo : public scfa::RType
   {
   public:
     /**
      * Registers `CScriptObject` reflected base at subobject offset `0x10`.
      */
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
 
     /**
      * Registers `CTaskEvent` reflected base at subobject offset `0x00`.
      */
-    static void AddBase_CTaskEvent(gpg::RType* typeInfo);
+    static void AddBase_CTaskEvent(scfa::RType* typeInfo);
 
     ~CScriptEventTypeInfo() override;
 
@@ -584,17 +584,17 @@ namespace moho
   Prop* SCR_FromLua_Prop(const LuaPlus::LuaObject& object, LuaPlus::LuaState* state);
 
   /**
-   * Builds an RTTI-aware `gpg::RRef` for a CScriptObject pointer.
+   * Builds an RTTI-aware `scfa::RRef` for a CScriptObject pointer.
    */
   [[nodiscard]]
-  gpg::RRef SCR_MakeScriptObjectRef(CScriptObject* object);
+  scfa::RRef SCR_MakeScriptObjectRef(CScriptObject* object);
 
   /**
    * Upcasts an arbitrary object reference to CScriptEvent and returns null
    * when cast fails.
    */
   [[nodiscard]]
-  CScriptEvent* SCR_UpCastScriptEventUnsafe(const gpg::RRef& source);
+  CScriptEvent* SCR_UpCastScriptEventUnsafe(const scfa::RRef& source);
 
   /**
    * Converts Lua payload object to CScriptEvent by chaining script-object

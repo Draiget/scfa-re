@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// gpg::gal::Math (gpg/gal/MatrixPortable.cpp), the D3DX matrix helpers without D3DX. The expected
+// scfa::gal::Math (scfa/gal/MatrixPortable.cpp), the D3DX matrix helpers without D3DX. The expected
 // matrices are D3DX's documented layouts (D3DXMatrixRotationX/Y/Z, D3DXMatrixTranslation,
 // D3DXMatrixScaling, D3DXMatrixRotationAxis, D3DXMatrixRotationQuaternion, D3DXMatrixMultiply,
 // D3DXMatrixInverse): row vectors, `out = lhs * rhs`, translation in the fourth row. Where a
@@ -10,11 +10,11 @@
 
 #include <cmath>
 
-#include "gpg/gal/Matrix.h"
+#include "scfa/gal/Matrix.h"
 #include "moho/math/Vector3f.h"
 
-using gpg::gal::Matrix;
-namespace math = gpg::gal::Math;
+using scfa::gal::Matrix;
+namespace math = scfa::gal::Math;
 
 namespace
 {

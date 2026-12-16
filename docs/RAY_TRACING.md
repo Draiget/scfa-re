@@ -9,7 +9,7 @@ Filter and AO background: [SHADOW_FILTERING.md](SHADOW_FILTERING.md), [AMBIENT_O
 
 Each frame `RayScene::Submit` (`src/moho/render/RayScene.cpp`, called from the shadow pass) builds one top-level structure: the ground as height-field tiles of 64 x 64 cells (mask 1, rehashed 64 a
 frame after the heights change), and one bottom-level piece per skin bone of every mesh in the shadow pass's whole-view batch (mask 2; trees by alpha texture, at most 64 textures). The effect
-layer (`src/gpg/gal/effects/ModernHlsl.cpp`, `kRayShadowHelpers`) rewrites each shadow lookup of `mesh.fx` / `terrain.fx` to rebuild the point in world space and trace towards the sun, so the stock effects are unchanged. The
+layer (`src/scfa/gal/effects/ModernHlsl.cpp`, `kRayShadowHelpers`) rewrites each shadow lookup of `mesh.fx` / `terrain.fx` to rebuild the point in world space and trace towards the sun, so the stock effects are unchanged. The
 backends build the pieces (`backends/d3d12/RayTracingD3D12.cpp`, `backends/vulkan/RayTracingVulkan.cpp`) and bind the structure to every effect draw. Ray AO (`AmbientOcclusionShader.h`), bounce light
 (`BounceLightShader.h`) and water reflections (`kRayWaterHelpers`) trace the same scene.
 

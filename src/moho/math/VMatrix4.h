@@ -5,12 +5,12 @@
 #include "Vector3f.h"
 #include "Vector4f.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -20,7 +20,7 @@ namespace moho
    */
   struct VMatrix4
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
     static VMatrix4 NaN;
 
     Vector4f r[4]; // rows
@@ -50,12 +50,12 @@ namespace moho
     /**
      * Loads matrix lanes from archive in row-major order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores matrix lanes to archive in row-major order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Rebuilds the rotation rows from a quaternion payload and writes

@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/gal/CursorContext.hpp"
+#include "scfa/gal/CursorContext.hpp"
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/unit/Broadcaster.h"
 #include "moho/math/IVector2.h"
@@ -14,12 +14,12 @@
 struct tagRECT;
 using RECT = tagRECT;
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class DeviceContext;
   class TextureContext;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -80,7 +80,7 @@ namespace moho
      * Returns the active gal device, or null before one exists. It returned the D3D9 backend type, but the body is
      * `Device::GetInstance()` whichever backend is active, and every caller uses only gal::Device slots.
      */
-    virtual gpg::gal::Device* GetGalDevice();
+    virtual scfa::gal::Device* GetGalDevice();
 
     /**
      * Binds the active render viewport, rebuilds per-head writer locks and default output wrappers from backend output
@@ -348,10 +348,10 @@ namespace moho
     virtual void Init();
 
     /**
-     * Rebinds one GAL device-context payload and rebuilds head/render-target state. A `gpg::gal::Error` during the
+     * Rebinds one GAL device-context payload and rebuilds head/render-target state. A `scfa::gal::Error` during the
      * rebind (e.g. a failed device reset) is logged and reported as false.
      */
-    virtual bool InitContext(gpg::gal::DeviceContext* context);
+    virtual bool InitContext(scfa::gal::DeviceContext* context);
 
     /**
      * Tears down current device-bound resources and cursor/output state.
@@ -420,7 +420,7 @@ namespace moho
     virtual void Clear();
 
     /**
-     * Presents one frame and dispatches clear/render callback lanes for the active viewport path. A `gpg::gal::Error`
+     * Presents one frame and dispatches clear/render callback lanes for the active viewport path. A `scfa::gal::Error`
      * from the cooperative-level check, reset.
      */
     void Paint();
@@ -471,7 +471,7 @@ namespace moho
     /// Effect selected by `SetCurEffect`; null-checks gate technique passes. +0x254
     CD3DEffect* mCurEffect; // +0x254
     /// Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`). +0x258
-    gpg::gal::CursorContext mCursorContext; // +0x258
+    scfa::gal::CursorContext mCursorContext; // +0x258
   };
   SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mClearEnabled) == 0x0C, "CD3DDevice::mClearEnabled offset must be 0x0C");
   SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mInitialized) == 0x0D, "CD3DDevice::mInitialized offset must be 0x0D");

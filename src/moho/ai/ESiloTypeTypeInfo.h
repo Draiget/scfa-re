@@ -5,12 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiSiloBuild.h"
 
 namespace moho
 {
-  class ESiloTypeTypeInfo final : public gpg::REnumType
+  class ESiloTypeTypeInfo final : public scfa::REnumType
   {
   public:
     ~ESiloTypeTypeInfo() override;
@@ -26,7 +26,7 @@ namespace moho
    * Constructs/preregisters startup-owned RTTI descriptor storage for
    * `ESiloType`.
    */
-  [[nodiscard]] gpg::REnumType* preregister_ESiloTypeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_ESiloTypeTypeInfo();
 
   /**
    * Runs `ESiloType` typeinfo preregistration.

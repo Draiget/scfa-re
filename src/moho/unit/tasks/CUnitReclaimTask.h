@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/CEconomyEvent.h"
 #include "moho/misc/Listener.h"
@@ -31,7 +31,7 @@ namespace moho
       CUnitReclaimTask
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes reclaim-task command/listener base slices and resets task
@@ -72,13 +72,13 @@ namespace moho
      * Loads base command-task state and reclaim-task payload lanes, then
      * swaps owned economy request pointer ownership from archive state.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves base command-task state and reclaim-task payload lanes including
      * tracked pointer ownership for command and economy request references.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(WeakPtr<Entity> mTargetEntity); // +0x44
@@ -144,11 +144,11 @@ namespace moho
   void IssueReclaimTask(CCommandTask* parentTask, const CAiTarget& target);
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CUnitReclaimTask*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CUnitReclaimTask(gpg::RRef* outRef, moho::CUnitReclaimTask* value);
-} // namespace gpg
+  scfa::RRef* RRef_CUnitReclaimTask(scfa::RRef* outRef, moho::CUnitReclaimTask* value);
+} // namespace scfa

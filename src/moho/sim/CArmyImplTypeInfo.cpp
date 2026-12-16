@@ -9,15 +9,15 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/SimArmy.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  [[nodiscard]] gpg::RRef MakeCArmyImplRef(
+  [[nodiscard]] scfa::RRef MakeCArmyImplRef(
     moho::CArmyImpl* const object
   )
   {
-    return gpg::MakeRRef(object);
+    return scfa::MakeRRef(object);
   }
 
   moho::CArmyImplTypeInfo gCArmyImplTypeInfo;
@@ -26,9 +26,9 @@ namespace
 namespace moho
 {
   CArmyImplTypeInfo::CArmyImplTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CArmyImpl), this);
+    scfa::PreRegisterRType(typeid(CArmyImpl), this);
   }
 
   CArmyImplTypeInfo::~CArmyImplTypeInfo() = default;
@@ -42,7 +42,7 @@ namespace moho
   {
     size_ = sizeof(CArmyImpl);
     AssignFactoryCallbacks(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_SimArmy(this);
     Finish();
   }
@@ -61,7 +61,7 @@ namespace moho
   /**
    * Allocates and default-constructs a reflected army object.
    */
-  gpg::RRef CArmyImplTypeInfo::NewRef()
+  scfa::RRef CArmyImplTypeInfo::NewRef()
   {
     return MakeCArmyImplRef(new CArmyImpl());
   }
@@ -69,7 +69,7 @@ namespace moho
   /**
    * Default-constructs an army in caller-owned storage when present.
    */
-  gpg::RRef CArmyImplTypeInfo::CtrRef(
+  scfa::RRef CArmyImplTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -97,10 +97,10 @@ namespace moho
   }
 
   void CArmyImplTypeInfo::AddBase_SimArmy(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<SimArmy>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<SimArmy>(typeInfo);
   }
 
   /**
@@ -126,8 +126,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CArmyImplTypeInfo_02f242,
   moho::register_CArmyImplTypeInfo
 )

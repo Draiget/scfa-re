@@ -3,7 +3,7 @@
 #include "CD3DPrimBatcher.h"
 
 #include "moho/render/font/MsdfTextGpuRenderer.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 #include <algorithm>
 #include <array>
@@ -14,12 +14,12 @@
 #include <new>
 #include <stdexcept>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/gal/EffectVariable.hpp"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/ID3DIndexSheet.h"
 #include "moho/render/ID3DTextureSheet.h"
-#include "gpg/gal/Device.hpp"
+#include "scfa/gal/Device.hpp"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DIndexSheet.h"
@@ -106,7 +106,7 @@ namespace
   float sCircleBandHalfWidth = kOvalBandHalfWidth;
 
   static_assert(
-    sizeof(moho::VMatrix4) == sizeof(gpg::gal::Matrix),
+    sizeof(moho::VMatrix4) == sizeof(scfa::gal::Matrix),
     "CD3DPrimBatcher camera matrix lanes must match VMatrix4 storage"
   );
 
@@ -357,7 +357,7 @@ namespace moho
       Flush();
     }
 
-    const gpg::Rect2f* uvRect = runtime->mTextureBatcher->AddTexture(texture);
+    const scfa::Rect2f* uvRect = runtime->mTextureBatcher->AddTexture(texture);
     if (uvRect == nullptr) {
       // Added in our engine implementation: pending instanced quads use this atlas too, and it's
       // about to start over.
@@ -726,7 +726,7 @@ namespace moho
     // SCFA_GPU_PROFILE: this flush's time and what it uploads; flushes by reason are counted where they are requested.
     // The prim batcher draws the world's overlays as well as the interface, so these aren't UI-only. Vertices, not
     // quads: a line batch has 2 indices per primitive, a quad batch 6.
-    gpg::gal::CpuProfileScope profileFlush("PrimFlush");
+    scfa::gal::CpuProfileScope profileFlush("PrimFlush");
     SCFA_PROFILE_COUNT("prim.vertices", runtime->mVertices.size());
     SCFA_PROFILE_COUNT(
       "prim.uploadbytes",
@@ -764,7 +764,7 @@ namespace moho
     // vertices and indices.
     {
       ID3DVertexStream::BufferHandle vertexBuffer;
-      gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
       if (vertexStream->GetBuffer(vertexBuffer)) {
         galDevice->CopyLockedRangeOnly(*vertexBuffer);
       }
@@ -1073,9 +1073,9 @@ namespace moho
    */
   void DRAW_ClippedQuad(
     CD3DPrimBatcher* const primBatcher,
-    const gpg::Rect2f& quadRect,
-    const gpg::Rect2f& uvRect,
-    const gpg::Rect2f& clipRect,
+    const scfa::Rect2f& quadRect,
+    const scfa::Rect2f& uvRect,
+    const scfa::Rect2f& clipRect,
     const std::uint32_t color
   )
   {
@@ -1133,9 +1133,9 @@ namespace moho
    */
   void DRAW_TiledQuad(
     CD3DPrimBatcher* const primBatcher,
-    const gpg::Rect2f& clipRect,
-    const gpg::Rect2f& tileRect,
-    const gpg::Rect2f& outputRect,
+    const scfa::Rect2f& clipRect,
+    const scfa::Rect2f& tileRect,
+    const scfa::Rect2f& outputRect,
     const std::uint32_t color
   )
   {
@@ -1164,8 +1164,8 @@ namespace moho
     const float firstTileZ = static_cast<float>(std::floor(tileZ0));
     const float endTileZ = static_cast<float>(std::ceil(tileZ1));
 
-    constexpr gpg::Rect2f kUnitUv{0.0f, 0.0f, 1.0f, 1.0f};
-    const gpg::Rect2f clippedArea{clippedX0, clippedZ0, clippedX1, clippedZ1};
+    constexpr scfa::Rect2f kUnitUv{0.0f, 0.0f, 1.0f, 1.0f};
+    const scfa::Rect2f clippedArea{clippedX0, clippedZ0, clippedX1, clippedZ1};
 
     for (float tileX = firstTileX; tileX < endTileX; tileX += 1.0f) {
       for (float tileZ = firstTileZ; tileZ < endTileZ; tileZ += 1.0f) {
@@ -1178,7 +1178,7 @@ namespace moho
         const float mappedZ1 =
           outputRect.z0 + ((((tileZ + 1.0f) - tileZ0) / (tileZ1 - tileZ0)) * (outputRect.z1 - outputRect.z0));
 
-        const gpg::Rect2f tileOutput{mappedX0, mappedZ0, mappedX1, mappedZ1};
+        const scfa::Rect2f tileOutput{mappedX0, mappedZ0, mappedX1, mappedZ1};
         DRAW_ClippedQuad(primBatcher, tileOutput, kUnitUv, clippedArea, color);
       }
     }

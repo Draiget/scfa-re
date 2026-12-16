@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -28,7 +28,7 @@ namespace moho
   /**
    * Owns reflected metadata for the `EGenericIconType` enum.
    */
-  class EGenericIconTypeTypeInfo final : public gpg::REnumType
+  class EGenericIconTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -64,5 +64,5 @@ namespace moho
    * Constructs the static `EGenericIconTypeTypeInfo` descriptor in place and returns it; construction preregisters
    * `EGenericIconType` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EGenericIconTypeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EGenericIconTypeTypeInfo();
 } // namespace moho

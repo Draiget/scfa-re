@@ -12,7 +12,7 @@
 #include <cstdio>
 #include <mutex>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/sim/SimThreadRole.h"
 #include "moho/console/CConCommand.h"
 
@@ -87,7 +87,7 @@ void lua::GcEventLogRegisterState(
       return;
     }
   }
-  gpg::Warnf(
+  scfa::Warnf(
     "[LUAGC] more than %u live Lua VMs; state %u is not tracked",
     static_cast<unsigned>(kMaxTrackedStates),
     static_cast<unsigned>(index)
@@ -132,7 +132,7 @@ void lua::GcEventLogCollection(
   if (entry == nullptr) {
     return;
   }
-  gpg::Logf(
+  scfa::Logf(
     "[LUAGC] state=%u allocs=%llu nblocks=%llu threshold=%llu",
     static_cast<unsigned>(entry->index),
     static_cast<unsigned long long>(entry->reallocs.load(std::memory_order_relaxed)),
@@ -326,10 +326,10 @@ lua::GcTimer::~GcTimer()
         QpcToMs(mDetailTicks[slot])
       );
     }
-    gpg::Logf("[LUAGC-T]   detail:%s", text);
+    scfa::Logf("[LUAGC-T]   detail:%s", text);
   }
   if (mSweepNoted) {
-    gpg::Logf(
+    scfa::Logf(
       "[LUAGC-T] parallel sweep: classify=%.3f reset=%.3f replay=%.3f live=%llu dead=%llu",
       QpcToMs(mSweepTicks[0]),
       QpcToMs(mSweepTicks[1]),
@@ -343,7 +343,7 @@ lua::GcTimer::~GcTimer()
   for (int phase = 0; phase < kPhaseCount; ++phase) {
     totals.phaseTicks[phase] += mPhaseTicks[phase];
   }
-  gpg::Logf(
+  scfa::Logf(
     "[LUAGC-T] n=%u nblocks=%llu mark=%.3f sweep=%.3f final=%.3f total mark=%.1f sweep=%.1f final=%.1f ab=%d",
     totals.collections,
     static_cast<unsigned long long>(mBlocks),

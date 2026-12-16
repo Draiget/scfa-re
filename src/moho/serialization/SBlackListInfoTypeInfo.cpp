@@ -6,7 +6,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/serialization/SBlackListInfo.h"
 
 namespace
@@ -41,9 +41,9 @@ namespace
 namespace moho
 {
   SBlackListInfoTypeInfo::SBlackListInfoTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SBlackListInfo), this);
+    scfa::PreRegisterRType(typeid(SBlackListInfo), this);
   }
 
   SBlackListInfoTypeInfo::~SBlackListInfoTypeInfo() = default;
@@ -56,7 +56,7 @@ namespace moho
   void SBlackListInfoTypeInfo::Init()
   {
     size_ = sizeof(SBlackListInfo);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 

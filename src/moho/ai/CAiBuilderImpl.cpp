@@ -12,13 +12,13 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/containers/BVSet.h"
 #include "moho/entity/Entity.h"
@@ -40,13 +40,13 @@ namespace
   using RebuildMapStorage = std::map<unsigned int, const RUnitBlueprint*>;
   using FactoryCommandQueueStorage = fa::vector<WeakPtr<CUnitCommand>>;
 
-  [[nodiscard]] gpg::RType* CachedRebuildMapType()
+  [[nodiscard]] scfa::RType* CachedRebuildMapType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(RebuildMapStorage));
+      type = scfa::LookupRType(typeid(RebuildMapStorage));
       if (!type) {
-        type = gpg::REF_FindFirstTypeNamed(
+        type = scfa::REF_FindFirstTypeNamed(
           {"std::map<unsigned int,Moho::RUnitBlueprint const *>", "map<unsigned int,Moho::RUnitBlueprint const *>"}
         );
       }
@@ -54,13 +54,13 @@ namespace
     return type;
   }
 
-  [[nodiscard]] gpg::RType* CachedFactoryCommandQueueType()
+  [[nodiscard]] scfa::RType* CachedFactoryCommandQueueType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(FactoryCommandQueueStorage));
+      type = scfa::LookupRType(typeid(FactoryCommandQueueStorage));
       if (!type) {
-        type = gpg::REF_FindFirstTypeNamed(
+        type = scfa::REF_FindFirstTypeNamed(
           {"std::vector<Moho::WeakPtr<Moho::CUnitCommand>>", "vector<WeakPtr<CUnitCommand>>"}
         );
       }
@@ -68,12 +68,12 @@ namespace
     return type;
   }
 
-  [[nodiscard]] gpg::RRef MakeUnitRef(
+  [[nodiscard]] scfa::RRef MakeUnitRef(
     Unit* unit
   )
   {
-    gpg::RRef out{};
-    gpg::RType* const staticType = gpg::RTypeOf<Unit>();
+    scfa::RRef out{};
+    scfa::RType* const staticType = scfa::RTypeOf<Unit>();
     out.mObj = nullptr;
     out.mType = staticType;
     if (!unit || !staticType) {
@@ -81,9 +81,9 @@ namespace
       return out;
     }
 
-    gpg::RType* dynamicType = staticType;
+    scfa::RType* dynamicType = staticType;
     try {
-      dynamicType = gpg::LookupRType(typeid(*unit));
+      dynamicType = scfa::LookupRType(typeid(*unit));
     } catch (...) {
       dynamicType = staticType;
     }
@@ -96,62 +96,62 @@ namespace
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(unit, baseOffset);
+    out.mObj = scfa::CompleteObject(unit, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
   [[nodiscard]] Unit* ReadPointerUnit(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
     if (!archive) {
       return nullptr;
     }
 
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RType* const expectedType = gpg::RTypeOf<Unit>();
+    scfa::RType* const expectedType = scfa::RTypeOf<Unit>();
     if (!expectedType || !tracked.type) {
       return static_cast<Unit*>(tracked.object);
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (upcast.mObj) {
       return static_cast<Unit*>(upcast.mObj);
     }
 
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : "Unit",
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(message.c_str());
+    throw scfa::SerializationError(message.c_str());
   }
 
   void WritePointerUnit(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     Unit* const unit,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef objectRef = MakeUnitRef(unit);
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef objectRef = MakeUnitRef(unit);
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   [[nodiscard]] std::uint32_t EncodeRebuildKey(
@@ -196,7 +196,7 @@ namespace
 
 } // namespace
 
-gpg::RType* CAiBuilderImpl::sType = nullptr;
+scfa::RType* CAiBuilderImpl::sType = nullptr;
 
 CAiBuilderImpl::CAiBuilderImpl()
   : mOwnerUnit(nullptr)
@@ -233,14 +233,14 @@ CAiBuilderImpl::~CAiBuilderImpl()
  * dirty for post-load revalidation.
  */
 void CAiBuilderImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   mOwnerUnit = ReadPointerUnit(archive, owner);
 
   bool value = false;
@@ -249,15 +249,15 @@ void CAiBuilderImpl::MemberDeserialize(
   archive->ReadBool(&value);
   mIsOnTarget = value ? 1u : 0u;
 
-  if (gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>()) {
+  if (scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>()) {
     archive->Read(vector3Type, &mAimTarget, owner);
   }
 
-  if (gpg::RType* const rebuildMapType = CachedRebuildMapType()) {
+  if (scfa::RType* const rebuildMapType = CachedRebuildMapType()) {
     archive->Read(rebuildMapType, &mRebuildStructures, owner);
   }
 
-  if (gpg::RType* const commandQueueType = CachedFactoryCommandQueueType()) {
+  if (scfa::RType* const commandQueueType = CachedFactoryCommandQueueType()) {
     archive->Read(commandQueueType, &mFactoryCommands, owner);
   }
 
@@ -272,27 +272,27 @@ void CAiBuilderImpl::MemberDeserialize(
  * Writes builder runtime state to archive lanes.
  */
 void CAiBuilderImpl::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   WritePointerUnit(archive, mOwnerUnit, owner);
   archive->WriteBool(mIsFactory != 0u);
   archive->WriteBool(mIsOnTarget != 0u);
 
-  if (gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3f>()) {
+  if (scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3f>()) {
     archive->Write(vector3Type, &mAimTarget, owner);
   }
 
-  if (gpg::RType* const rebuildMapType = CachedRebuildMapType()) {
+  if (scfa::RType* const rebuildMapType = CachedRebuildMapType()) {
     archive->Write(rebuildMapType, &mRebuildStructures, owner);
   }
 
-  if (gpg::RType* const commandQueueType = CachedFactoryCommandQueueType()) {
+  if (scfa::RType* const commandQueueType = CachedFactoryCommandQueueType()) {
     archive->Write(commandQueueType, &mFactoryCommands, owner);
   }
 }
@@ -589,7 +589,7 @@ const RUnitBlueprint* CAiBuilderImpl::BuilderGetNextRebuildStructure(
 
   const RUnitBlueprint* bestBlueprint = nullptr;
   SOCellPos bestCell{0, 0};
-  float bestDist = gpg::pInf;
+  float bestDist = scfa::pInf;
 
   for (const auto& [encodedCell, blueprint] : mRebuildStructures) {
     if (!blueprint) {
@@ -645,16 +645,16 @@ const RUnitBlueprint* CAiBuilderImpl::BuilderGetNextRebuildStructure(
 namespace moho
 {
   void CAiBuilderImpl::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAiBuilderImpl()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAiBuilderImpl()), 0u);
   }
 
-  struct CAiBuilderImplConstruct : gpg::SerConstructHelper<CAiBuilderImpl>
+  struct CAiBuilderImplConstruct : scfa::SerConstructHelper<CAiBuilderImpl>
   {};
 } // namespace moho
 
@@ -665,7 +665,7 @@ namespace
 
 namespace moho
 {
-  struct CAiBuilderImplSerializer : gpg::SerSaveLoadHelper<CAiBuilderImpl>
+  struct CAiBuilderImplSerializer : scfa::SerSaveLoadHelper<CAiBuilderImpl>
   {};
 } // namespace moho
 

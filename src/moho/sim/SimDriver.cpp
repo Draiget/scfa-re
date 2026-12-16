@@ -3,7 +3,7 @@
 #include "SimDriver.h"
 
 #include "moho/sim/ReplayTimeline.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 #include "platform/Interlocked.h"
 #include "moho/core/ThreadPlacement.h"
 #include "legacy/math/X87Math.h"
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/app/WinApp.h"
 #include "moho/net/CClientBase.h"
@@ -196,7 +196,7 @@ namespace
   {
     if (tick - clock.mFirstTick > kSharedStartWaitTicks) {
       clock.mSharedStartPending = false;
-      gpg::Logf("SkewClock: no shared start by tick %d; counting from this client's first tick", tick);
+      scfa::Logf("SkewClock: no shared start by tick %d; counting from this client's first tick", tick);
       return;
     }
     const std::int64_t sharedStartUs = manager.EstimateSharedStartUs(wld_SkewLog > 0);
@@ -210,7 +210,7 @@ namespace
     clock.mLagMs = ClampLag(lagMs);
     clock.mDriftMs = lagMs;
     if (wld_SkewLog > 0) {
-      gpg::Logf(
+      scfa::Logf(
         "SkewClock: tick %d shown %+.3f s after the shared start, due at %+.3f s: lag %+.3f s",
         tick,
         static_cast<float>(shownUs - sharedStartUs) * 0.000001f,
@@ -228,7 +228,7 @@ namespace
     if (wld_SkewCorrection == 0) {
       return;
     }
-    gpg::Logf(
+    scfa::Logf(
       "SkewClock: tick %d correction %s",
       tick,
       correcting ? "on, every player runs it"
@@ -271,13 +271,13 @@ namespace
       if (clock.mSharedStartPending) {
         ApplySharedStart(clock, beat.mCurTick, simRate, *sharedStartFrom);
       } else if (wld_SkewLog > 0) {
-        gpg::Logf("SkewClock: counting from tick %d, this client's first tick on screen", beat.mCurTick);
+        scfa::Logf("SkewClock: counting from tick %d, this client's first tick on screen", beat.mCurTick);
       }
       return;
     }
 
     if (!clock.mPausedSinceTick) {
-      const float elapsedMs = gpg::time::CyclesToMilliseconds(now - clock.mLastTickCycles);
+      const float elapsedMs = scfa::time::CyclesToMilliseconds(now - clock.mLastTickCycles);
       const float errorMs = elapsedMs - static_cast<float>(beat.mCurTick - clock.mLastTick) * TickMs(simRate);
       clock.mLagMs = ClampLag(clock.mLagMs + errorMs);
       clock.mDriftMs += errorMs;
@@ -290,7 +290,7 @@ namespace
     }
 
     if (wld_SkewLog > 0 && now >= clock.mNextLogCycles) {
-      gpg::Logf(
+      scfa::Logf(
         "SkewClock: tick %d lag %+.3f s (unclamped %+.3f s), display speed x%.3f, sim rate %d, correction %s",
         beat.mCurTick,
         clock.mLagMs * 0.001f,
@@ -299,7 +299,7 @@ namespace
         simRate,
         clock.mCorrecting ? "on" : "off"
       );
-      clock.mNextLogCycles = now + gpg::time::MillisecondsToCycles(static_cast<float>(wld_SkewLog) * 1000.0f);
+      clock.mNextLogCycles = now + scfa::time::MillisecondsToCycles(static_cast<float>(wld_SkewLog) * 1000.0f);
     }
   }
 
@@ -392,8 +392,8 @@ namespace
    * NaN anywhere makes the matrices unequal even against itself.
    */
   [[nodiscard]] bool AreGalMatricesEqual(
-    const gpg::gal::Matrix& lhs,
-    const gpg::gal::Matrix& rhs
+    const scfa::gal::Matrix& lhs,
+    const scfa::gal::Matrix& rhs
   ) noexcept
   {
     for (int row = 0; row < 4; ++row) {
@@ -482,7 +482,7 @@ namespace
      */
     ~ScopedStatTimer()
     {
-      (void)mStat->AddPrimaryBits(gpg::time::CyclesToMicroseconds(mTimer.ElapsedCycles()));
+      (void)mStat->AddPrimaryBits(scfa::time::CyclesToMicroseconds(mTimer.ElapsedCycles()));
     }
 
     ScopedStatTimer(const ScopedStatTimer&) = delete;
@@ -490,12 +490,12 @@ namespace
 
   private:
     StatItem* mStat;         // +0x00
-    gpg::time::Timer mTimer; // +0x08
+    scfa::time::Timer mTimer; // +0x08
   };
   SCFA_LAYOUT_ASSERT(sizeof(ScopedStatTimer) == 0x10, "ScopedStatTimer size must be 0x10");
 
   bool IsZeroDigest(
-    const gpg::MD5Digest& digest
+    const scfa::MD5Digest& digest
   )
   {
     return digest.vals[0] == 0 && digest.vals[1] == 0 && digest.vals[2] == 0 && digest.vals[3] == 0;
@@ -719,7 +719,7 @@ void SSyncDataQueue::PushBack(
   SSyncData* data
 )
 {
-  gpg::EnsurePtrContainerPushBackInputNotNull(data);
+  scfa::EnsurePtrContainerPushBackInputNotNull(data);
   mSyncdat.push_back(data);
 }
 
@@ -750,7 +750,7 @@ SSyncData* moho::PopFrontSSyncDataPtrDeque(
 )
 {
   if (queue.Empty()) {
-    throw gpg::BadPtrContainerOperation("'pop_front()' on empty container");
+    throw scfa::BadPtrContainerOperation("'pop_front()' on empty container");
   }
 
   return queue.PopFront();
@@ -758,7 +758,7 @@ SSyncData* moho::PopFrontSSyncDataPtrDeque(
 
 /** `boost::scoped_ptr<CMarshaller>` as this constructor instantiates it. `mMarshaller.reset(...)` is inlined. */
 CSimDriver::CSimDriver(
-  fa::auto_ptr<gpg::Stream> stream,
+  fa::auto_ptr<scfa::Stream> stream,
   fa::auto_ptr<CClientManagerImpl> clientManager,
   const std::shared_ptr<LaunchInfoBase>& launchInfo,
   const uint32_t commandSourceId
@@ -927,7 +927,7 @@ void CSimDriver::PreparePendingSaveRequestLocked(
     if (refused && (sCinematicWaitFrom < 0 || mDispatchBeat - sCinematicWaitFrom < kMaxCinematicWaitBeats)) {
       if (sCinematicWaitFrom < 0) {
         sCinematicWaitFrom = mDispatchBeat;
-        gpg::Logf("SAVE: a cinematic is playing at beat %d; the save waits for it to end", mDispatchBeat);
+        scfa::Logf("SAVE: a cinematic is playing at beat %d; the save waits for it to end", mDispatchBeat);
       }
       if (sBeatSave.driver != this) {
         sBeatSave = {};
@@ -945,14 +945,14 @@ void CSimDriver::PreparePendingSaveRequestLocked(
       }
     }
     if (sCinematicWaitFrom >= 0 && !refused) {
-      gpg::Logf("SAVE: the cinematic ended; saving at beat %d", mDispatchBeat);
+      scfa::Logf("SAVE: the cinematic ended; saving at beat %d", mDispatchBeat);
     }
     sCinematicWaitFrom = -1;
   }
 
   lock.unlock();
   try {
-    gpg::WriteArchive* const archive = mSaveGameRequest->GetArchive();
+    scfa::WriteArchive* const archive = mSaveGameRequest->GetArchive();
     mSim->SaveState(archive);
     gSimExactArchive.store(false); // Added in our engine implementation (replay keyframes)
     mPendingSaveName.clear();
@@ -1020,7 +1020,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
   const int32_t oldestRetainedBeat = currentBeat - 128;
   if (syncBeat >= oldestRetainedBeat && syncBeat < currentBeat) {
     SCFA_PROFILE_ZONE_NAMED("SyncDispatch::VerifyChecksum");
-    const gpg::MD5Digest& expectedDigest = mSim->mSimHashes[syncBeat & 0x7F];
+    const scfa::MD5Digest& expectedDigest = mSim->mSimHashes[syncBeat & 0x7F];
     if (!IsZeroDigest(expectedDigest)) {
       mMarshaller->VerifyChecksum(expectedDigest, syncBeat);
     }
@@ -1054,7 +1054,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
   const int32_t beatToDispatch = mDispatchBeat;
   ++mDispatchBeat;
 
-  gpg::time::Timer dispatchTimer;
+  scfa::time::Timer dispatchTimer;
 
   lock.unlock();
   {
@@ -1267,7 +1267,7 @@ void CSimDriver::ThreadCreateSim()
   // The sim runs at reduced x87 precision so its arithmetic is bit-identical
   // on every machine in the game.
   platform::SetX87PrecisionControl(_PC_24);
-  gpg::SetThreadName(kCurrentThreadId, "Sim");
+  scfa::SetThreadName(kCurrentThreadId, "Sim");
   TIME_SetTimeBarColor(kSimThreadTimeBarColor);
 
   // A throwing Sim::Create is logged and leaves `mSim` empty, which parks the
@@ -1276,7 +1276,7 @@ void CSimDriver::ThreadCreateSim()
     const CZipFileReadScope archives;
     mSim.reset(Sim_Create_exxt(mLaunchInfo));
   } catch (const std::exception& error) {
-    gpg::Logf("Sim::Create() crashed: %s", error.what());
+    scfa::Logf("Sim::Create() crashed: %s", error.what());
   }
 
   // The launch info was only needed to build the sim; the sim owns whatever it
@@ -1332,7 +1332,7 @@ void CSimDriver::ThreadCreateSim()
     try {
       ExecuteDispatchStepLocked(lock);
     } catch (const std::exception& error) {
-      gpg::Logf("Sim crashed hard in DoSimBeat(): %s", error.what());
+      scfa::Logf("Sim crashed hard in DoSimBeat(): %s", error.what());
       if (!lock.owns_lock()) {
         lock.lock();
       }
@@ -1355,7 +1355,7 @@ void CSimDriver::ThreadCreateSim()
  */
 void CSimDriver::ThreadRun()
 {
-  gpg::SetThreadName(kCurrentThreadId, "Issue");
+  scfa::SetThreadName(kCurrentThreadId, "Issue");
   PlaceCurrentThread(EThreadRole::Issue);
   (void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
   TIME_SetTimeBarColor(kIssueThreadTimeBarColor);
@@ -1364,7 +1364,7 @@ void CSimDriver::ThreadRun()
   fa::mutex::scoped_lock lock(mLock);
 
   if (sim_IssueThreadDebugLevel >= 1) {
-    gpg::Debugf("ISSUE: thread running.");
+    scfa::Debugf("ISSUE: thread running.");
   }
 
   sAdaptiveLagExtraMs = 0.0f;
@@ -1400,9 +1400,9 @@ void CSimDriver::ThreadRun()
           // everyone else indefinitely.
           if (mFirstCommandCycleTime != 0 && mNextIssueBeat <= beatCeiling) {
             const std::int64_t deadline =
-              mFirstCommandCycleTime + gpg::time::MillisecondsToCycles(kBlockedIssueGraceMs);
+              mFirstCommandCycleTime + scfa::time::MillisecondsToCycles(kBlockedIssueGraceMs);
             if (deadline >= now) {
-              waitMilliseconds = static_cast<int>(gpg::time::CyclesToMilliseconds(deadline - now));
+              waitMilliseconds = static_cast<int>(scfa::time::CyclesToMilliseconds(deadline - now));
             } else {
               lastBeatToIssue = mNextIssueBeat;
             }
@@ -1461,15 +1461,15 @@ void CSimDriver::ThreadRun()
         const float lagMilliseconds = net_LagAuto != 0 ? NET_LagCurrentMs() : net_Lag + sAdaptiveLagExtraMs;
         const float leadMilliseconds =
           static_cast<float>(mNextIssueBeat - pacedBeat) * millisecondsPerBeat - lagMilliseconds;
-        const std::int64_t dueAt = mLastSyncCycleTime + gpg::time::MillisecondsToCycles(leadMilliseconds);
+        const std::int64_t dueAt = mLastSyncCycleTime + scfa::time::MillisecondsToCycles(leadMilliseconds);
 
         if (dueAt >= now) {
-          const float remaining = gpg::time::CyclesToMilliseconds(dueAt - now);
+          const float remaining = scfa::time::CyclesToMilliseconds(dueAt - now);
           waitMilliseconds = fa::CeilToIntX87(remaining);
         } else {
           // Behind schedule: issue however many whole beats have come due, but
           // never further ahead of the executed beat than two seconds' worth.
-          const float lateMilliseconds = gpg::time::CyclesToMilliseconds(now - dueAt);
+          const float lateMilliseconds = scfa::time::CyclesToMilliseconds(now - dueAt);
           const float lateBeats = (1.0f / millisecondsPerBeat) * lateMilliseconds;
           lastBeatToIssue = fa::FloorToIntX87(lateBeats) + mNextIssueBeat;
 
@@ -1500,7 +1500,7 @@ void CSimDriver::ThreadRun()
           // CClientBase BEATIN).
           const double wallMs =
             std::chrono::duration<double, std::milli>(std::chrono::system_clock::now().time_since_epoch()).count();
-          gpg::Debugf("BEATOUT beats %d..%d at %.3f", mNextIssueBeat, lastBeatToIssue, wallMs);
+          scfa::Debugf("BEATOUT beats %d..%d at %.3f", mNextIssueBeat, lastBeatToIssue, wallMs);
         }
         mMarshaller->AdvanceBeat(lastBeatToIssue - mNextIssueBeat + 1);
         mNextIssueBeat = lastBeatToIssue + 1;
@@ -1515,15 +1515,15 @@ void CSimDriver::ThreadRun()
     if (waitMilliseconds != 0) {
       lock.unlock();
       if (sim_IssueThreadDebugLevel >= 2) {
-        gpg::Debugf("ISSUE: thread waiting, timeout=%d.", waitMilliseconds);
+        scfa::Debugf("ISSUE: thread waiting, timeout=%d.", waitMilliseconds);
       }
       {
         CTimeBarSection waitingSection("IssueThread -- waiting");
         (void)WaitForSingleObject(mConnectionEvent, static_cast<DWORD>(waitMilliseconds));
       }
       if (sim_IssueThreadDebugLevel >= 2) {
-        const std::int64_t elapsedMicroseconds = gpg::time::CyclesToMicroseconds(mTimer.ElapsedCycles() - now);
-        gpg::Debugf(
+        const std::int64_t elapsedMicroseconds = scfa::time::CyclesToMicroseconds(mTimer.ElapsedCycles() - now);
+        scfa::Debugf(
           "ISSUE: thread awaking, elapsed=%d.%03dms.",
           static_cast<int>(elapsedMicroseconds / 1000),
           static_cast<int>(elapsedMicroseconds % 1000)
@@ -1534,7 +1534,7 @@ void CSimDriver::ThreadRun()
   }
 
   if (sim_IssueThreadDebugLevel >= 1) {
-    gpg::Debugf("ISSUE: thread exiting.");
+    scfa::Debugf("ISSUE: thread exiting.");
   }
 }
 
@@ -1656,10 +1656,10 @@ void CSimDriver::GetSyncData(
       if (sAdaptiveLastBeat >= 0 && mLastDequeuedBeat > sAdaptiveLastBeat) {
         const float simRateScale = fa::pow(10.0f, static_cast<float>(mClientManager->GetSimRate()) * 0.1f);
         const float millisecondsPerBeat = (0.1f / simRateScale) * 1000.0f;
-        const float gap = gpg::time::CyclesToMilliseconds(takenAt - sAdaptiveLastAt);
+        const float gap = scfa::time::CyclesToMilliseconds(takenAt - sAdaptiveLastAt);
         const float room = static_cast<float>(net_AdaptiveLagMax) - net_Lag;
         const float before = sAdaptiveLagExtraMs;
-        const float sinceChange = gpg::time::CyclesToMilliseconds(takenAt - sAdaptiveChangedAt);
+        const float sinceChange = scfa::time::CyclesToMilliseconds(takenAt - sAdaptiveChangedAt);
         const bool pause =
           mLastDequeuedBeat >= kAdaptiveLagFirstBeat && gap >= millisecondsPerBeat + kAdaptivePauseOverBeatMs;
         if (pause && sAdaptiveLagExtraMs > 0.0f && sinceChange < kAdaptiveLagRiseEveryMs) {
@@ -1669,10 +1669,11 @@ void CSimDriver::GetSyncData(
           sAdaptiveChangedAt = takenAt;
         } else if (sAdaptiveLagExtraMs > 0.0f && sinceChange >= kAdaptiveLagHoldMs) {
           sAdaptiveLagExtraMs = std::max(sAdaptiveLagExtraMs - kAdaptiveLagStepMs, 0.0f);
-          sAdaptiveChangedAt = takenAt - gpg::time::MillisecondsToCycles(kAdaptiveLagHoldMs - kAdaptiveLagDecayEveryMs);
+          sAdaptiveChangedAt =
+            takenAt - scfa::time::MillisecondsToCycles(kAdaptiveLagHoldMs - kAdaptiveLagDecayEveryMs);
         }
         if (sAdaptiveLagExtraMs != before) {
-          gpg::Logf("NET: beat %d, net_Lag follows pauses: %.0f ms", mLastDequeuedBeat, net_Lag + sAdaptiveLagExtraMs);
+          scfa::Logf("NET: beat %d, net_Lag follows pauses: %.0f ms", mLastDequeuedBeat, net_Lag + sAdaptiveLagExtraMs);
         }
       }
       sAdaptiveLastBeat = mLastDequeuedBeat;
@@ -1685,9 +1686,9 @@ void CSimDriver::GetSyncData(
       static std::int64_t sLastShownAt = 0;
       const std::int64_t shownAt = mTimer.ElapsedCycles();
       if (sLastShownBeat >= 0 && mLastDequeuedBeat > sLastShownBeat) {
-        const float shownAfter = gpg::time::CyclesToMilliseconds(shownAt - sLastShownAt);
+        const float shownAfter = scfa::time::CyclesToMilliseconds(shownAt - sLastShownAt);
         if (shownAfter >= static_cast<float>(net_LogShownBeatMs)) {
-          gpg::Logf("NET: beat %d shown %.0f ms after beat %d", mLastDequeuedBeat, shownAfter, sLastShownBeat);
+          scfa::Logf("NET: beat %d shown %.0f ms after beat %d", mLastDequeuedBeat, shownAfter, sLastShownBeat);
         }
       }
       sLastShownBeat = mLastDequeuedBeat;
@@ -1699,11 +1700,11 @@ void CSimDriver::GetSyncData(
       static int sIssueToShownBeats = 0;
       const std::int64_t issuedAt = mLastDequeuedBeat >= 0 ? sIssuedAt[mLastDequeuedBeat % kIssuedAtSlots] : 0;
       if (issuedAt != 0 && shownAt >= issuedAt) {
-        const float issueToShown = gpg::time::CyclesToMilliseconds(shownAt - issuedAt);
+        const float issueToShown = scfa::time::CyclesToMilliseconds(shownAt - issuedAt);
         sIssueToShownSum += issueToShown;
         sIssueToShownMax = std::max(sIssueToShownMax, issueToShown);
         if (++sIssueToShownBeats >= kIssueToShownLogBeats) {
-          gpg::Logf(
+          scfa::Logf(
             "NET: beats to beat %d shown %.0f ms after issue on average, %.0f at most",
             mLastDequeuedBeat,
             sIssueToShownSum / static_cast<float>(sIssueToShownBeats),
@@ -1891,8 +1892,8 @@ CmdId CSimDriver::WarpEntity(
  */
 CmdId CSimDriver::ProcessInfoPair(
   const EntId entityId,
-  const gpg::StrArg key,
-  const gpg::StrArg val
+  const scfa::StrArg key,
+  const scfa::StrArg val
 )
 {
   fa::mutex::scoped_lock lock(mLock);
@@ -1991,7 +1992,7 @@ CmdId CSimDriver::SetCommandType(
  */
 CmdId CSimDriver::SetCommandCells(
   const CmdId id,
-  const gpg::core::FastVector<SOCellPos>& cells,
+  const scfa::core::FastVector<SOCellPos>& cells,
   const moho::math::Vector3<float>& target
 )
 {
@@ -2220,13 +2221,13 @@ DWORD CSimDriver::PerformNextEvent()
  */
 ISTIDriver* moho::SIM_CreateDriver(
   CClientManagerImpl* clientManager,
-  gpg::Stream* stream,
+  scfa::Stream* stream,
   const std::shared_ptr<LaunchInfoBase>& launchInfo,
   const uint32_t commandSourceId
 )
 {
   fa::auto_ptr<CClientManagerImpl> clientOwner(clientManager);
-  fa::auto_ptr<gpg::Stream> streamOwner(stream);
+  fa::auto_ptr<scfa::Stream> streamOwner(stream);
   gSkewClock = SkewClock{};
   return new CSimDriver(streamOwner, clientOwner, launchInfo, commandSourceId);
 }

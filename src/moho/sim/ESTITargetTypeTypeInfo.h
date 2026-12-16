@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -21,14 +21,14 @@ namespace moho
 
   /**
    * Reflection type-info for the `ESTITargetType` enum. Registers itself in
-   * the gpg pre-RType map under `typeid(ESTITargetType)` and exposes named
+   * the scfa pre-RType map under `typeid(ESTITargetType)` and exposes named
    * enum values via `AddEnums`.
    */
-  class ESTITargetTypeTypeInfo final : public gpg::REnumType
+  class ESTITargetTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
-     * Calls `gpg::REnumType::REnumType()`, registers `this` under
+     * Calls `scfa::REnumType::REnumType()`, registers `this` under
      * `typeid(ESTITargetType)`, and installs the type-info vtable.
      */
     ESTITargetTypeTypeInfo();
@@ -48,7 +48,7 @@ namespace moho
      * Sets prefix `STITARGET_` and registers `None`, `Entity`, and
      * `Position` enum values.
      */
-    static void AddEnums(gpg::REnumType* enumType);
+    static void AddEnums(scfa::REnumType* enumType);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ESTITargetTypeTypeInfo) == 0x78, "ESTITargetTypeTypeInfo size must be 0x78");

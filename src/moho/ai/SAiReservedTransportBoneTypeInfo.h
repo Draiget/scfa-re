@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SAiReservedTransportBoneTypeInfo : public gpg::RType
+  class SAiReservedTransportBoneTypeInfo : public scfa::RType
   {
   public:
     ~SAiReservedTransportBoneTypeInfo() override;

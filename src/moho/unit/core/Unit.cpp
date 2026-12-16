@@ -13,7 +13,7 @@
 #include "moho/sim/SimWaterEvents.h"
 #include "moho/sim/SimSharedField.h"
 #include "moho/console/CConCommand.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 namespace moho
 {
@@ -29,7 +29,7 @@ namespace moho
   bool Unit::LineAligned() noexcept
   {
     static const bool active = [] {
-      gpg::Logf("sim_UnitLineAlign: %s (read at the first unit allocation)", sim_UnitLineAlign ? "on" : "off");
+      scfa::Logf("sim_UnitLineAlign: %s (read at the first unit allocation)", sim_UnitLineAlign ? "on" : "off");
       return sim_UnitLineAlign;
     }();
     return active;
@@ -83,7 +83,7 @@ namespace moho
     if (sim_SyncUnitDeltaCheck && CommandQueue != nullptr && !CommandQueue->mCommandVec.empty()) {
       static std::uint32_t sMismatches = 0u;
       if (++sMismatches <= 50u) {
-        gpg::Warnf(
+        scfa::Warnf(
           "QUEUEHINT mismatch: unit 0x%08x has %u commands, hint says empty",
           static_cast<unsigned>(id_),
           static_cast<unsigned>(CommandQueue->mCommandVec.size())
@@ -117,7 +117,7 @@ namespace moho
     if (sim_SyncUnitDeltaCheck && mPoseInBinaryLane != AniActor->mPoseInBinaryLane) {
       static std::uint32_t sMismatches = 0u;
       if (++sMismatches <= 50u) {
-        gpg::Warnf(
+        scfa::Warnf(
           "POSELANE mismatch: unit 0x%08x copy %d actor %d",
           static_cast<unsigned>(id_),
           mPoseInBinaryLane ? 1 : 0,
@@ -165,7 +165,7 @@ namespace moho
     box.Min.z = static_cast<float>(pos->z);
     box.Max.z = static_cast<float>(pos->z + maxFootprintSide);
 
-    gpg::core::FastVectorN<CollisionResult, 10> into{};
+    scfa::core::FastVectorN<CollisionResult, 10> into{};
     GatherUnmarkedUnitsInBox(*grid, box, into);
 
     for (const CollisionResult& hit : into) {
@@ -467,7 +467,7 @@ namespace
     }
 
     const moho::math::Vector3f& position = unit.GetPosition();
-    const gpg::Rect2i playableRect = mapData->mPlayableRect;
+    const scfa::Rect2i playableRect = mapData->mPlayableRect;
     return !(
       static_cast<float>(playableRect.x0) > position.x || static_cast<float>(playableRect.z0) > position.z ||
       position.x > static_cast<float>(playableRect.x1) || position.z > static_cast<float>(playableRect.z1)
@@ -607,7 +607,7 @@ namespace
       return;
     }
 
-    const gpg::Rect2i ogridRect = unit.mReservedOgridRect;
+    const scfa::Rect2i ogridRect = unit.mReservedOgridRect;
     if (occupied) {
       unit.SimulationRef->mOGrid->OccupyRect(ogridRect);
     } else {
@@ -671,9 +671,9 @@ moho::Unit* moho::SCR_GetUnitOptional(
   const LuaPlus::LuaObject& unitObject
 )
 {
-  static gpg::RType* sUnitType = nullptr;
+  static scfa::RType* sUnitType = nullptr;
   if (sUnitType == nullptr) {
-    sUnitType = gpg::LookupRType(typeid(Unit));
+    sUnitType = scfa::LookupRType(typeid(Unit));
   }
 
   CScriptObject* const scriptObject = SCR_GetScriptObjectFromLuaObject(unitObject);
@@ -681,8 +681,8 @@ moho::Unit* moho::SCR_GetUnitOptional(
     return nullptr;
   }
 
-  const gpg::RRef sourceRef = scriptObject->GetDerivedObjectRef();
-  const gpg::RRef unitRef = gpg::REF_UpcastPtr(sourceRef, sUnitType);
+  const scfa::RRef sourceRef = scriptObject->GetDerivedObjectRef();
+  const scfa::RRef unitRef = scfa::REF_UpcastPtr(sourceRef, sUnitType);
   return static_cast<Unit*>(unitRef.mObj);
 }
 
@@ -710,20 +710,20 @@ LuaPlus::LuaObject CScrLuaMetatableFactory<Unit>::Create(
  */
 fa::list<fa::string> moho::ARMOR_GetArmorDefinations(
   LuaPlus::LuaState* const state,
-  const gpg::StrArg armorTypeName
+  const scfa::StrArg armorTypeName
 )
 {
   fa::list<fa::string> definitions{};
 
   LuaPlus::LuaObject armorModule = SCR_Import(state, "/lua/armordefinition.lua");
   if (armorModule.IsNil()) {
-    gpg::Warnf("can't load the armordefinition module -- no armor for you.");
+    scfa::Warnf("can't load the armordefinition module -- no armor for you.");
     return definitions;
   }
 
   LuaPlus::LuaObject armorTable = armorModule.GetByName("armordefinition");
   if (!armorTable.IsTable()) {
-    gpg::Warnf("The armor module didn't define any armors.  Hmm Odd?");
+    scfa::Warnf("The armor module didn't define any armors.  Hmm Odd?");
     return definitions;
   }
 
@@ -816,7 +816,7 @@ namespace
    * Each source slot is resolved through its intrusive weak pointer; dead / cleared slots are skipped.
    */
   void AppendLiveCommandIdsToSnapshot(
-    gpg::fastvector_n<moho::CmdId, 8>& snapshot,
+    scfa::fastvector_n<moho::CmdId, 8>& snapshot,
     const fa::vector<moho::WeakPtr<moho::CUnitCommand>>& source
   )
   {
@@ -829,7 +829,7 @@ namespace
     }
   }
 
-  class UnitWeaponInfoTypeInfo final : public gpg::RType
+  class UnitWeaponInfoTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -840,12 +840,12 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::UnitWeaponInfo);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  class SSTIUnitVariableDataTypeInfo final : public gpg::RType
+  class SSTIUnitVariableDataTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -856,7 +856,7 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SSTIUnitVariableData);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -868,10 +868,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `UnitWeaponInfo`.
    */
-  gpg::RType* preregister_UnitWeaponInfoTypeInfo()
+  scfa::RType* preregister_UnitWeaponInfoTypeInfo()
   {
     static UnitWeaponInfoTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(UnitWeaponInfo), &typeInfo);
+    scfa::PreRegisterRType(typeid(UnitWeaponInfo), &typeInfo);
     return &typeInfo;
   }
 

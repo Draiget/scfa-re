@@ -6,19 +6,19 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/Listener.h"
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/EUnitCommandQueueStatus.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
-namespace gpg
+namespace scfa
 {
   void SaveBroadcasterListenerChainEUnitCommandQueueStatus(
     WriteArchive* archive,
@@ -26,7 +26,7 @@ namespace gpg
     int version,
     RRef* ownerRef
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -34,12 +34,12 @@ namespace
   /**
    * Resolves and caches the reflected runtime type for `ECommandEvent`.
    */
-  [[nodiscard]] gpg::RType* ResolveECommandEventTypeCachePrimary()
+  [[nodiscard]] scfa::RType* ResolveECommandEventTypeCachePrimary()
   {
-    return gpg::RTypeOf<moho::ECommandEvent>();
+    return scfa::RTypeOf<moho::ECommandEvent>();
   }
 
-  class RBroadcasterRType_ECommandEvent final : public gpg::RType
+  class RBroadcasterRType_ECommandEvent final : public scfa::RType
   {
   public:
     ~RBroadcasterRType_ECommandEvent() override;
@@ -48,13 +48,13 @@ namespace
      * Deserializes one intrusive `Broadcaster<ECommandEvent>` lane by reading listener pointers until a null sentinel
      * and relinking each listener node into the broadcaster ring.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one intrusive `Broadcaster<ECommandEvent>` lane by writing each linked listener pointer as `UNOWNED`
      * and terminating with one null pointer record.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Builds `Broadcaster<ECommandEvent>` once from the reflected
@@ -63,7 +63,7 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("Broadcaster<%s>", ResolveECommandEventTypeCachePrimary()->GetName());
+        scfa::STR_Printf("Broadcaster<%s>", ResolveECommandEventTypeCachePrimary()->GetName());
       return sName.c_str();
     }
 
@@ -77,18 +77,18 @@ namespace
     }
   };
 
-  class RBroadcasterRType_EUnitCommandQueueStatus final : public gpg::RType
+  class RBroadcasterRType_EUnitCommandQueueStatus final : public scfa::RType
   {
   public:
     /**
      * Deserializes one intrusive `Broadcaster<EUnitCommandQueueStatus>` lane by reading listener pointers until a null
      * sentinel and relinking each listener node into the broadcaster ring.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Tears down one broadcaster-status type-info descriptor and releases
-     * inherited `gpg::RType` reflection storage lanes.
+     * inherited `scfa::RType` reflection storage lanes.
      */
     ~RBroadcasterRType_EUnitCommandQueueStatus() override;
 
@@ -99,7 +99,7 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("Broadcaster<%s>", gpg::RTypeOf<moho::EUnitCommandQueueStatus>()->GetName());
+        scfa::STR_Printf("Broadcaster<%s>", scfa::RTypeOf<moho::EUnitCommandQueueStatus>()->GetName());
       return sName.c_str();
     }
 
@@ -112,11 +112,11 @@ namespace
       size_ = sizeof(moho::Broadcaster<moho::EUnitCommandQueueStatus>);
       version_ = 1;
       serLoadFunc_ = &RBroadcasterRType_EUnitCommandQueueStatus::SerLoad;
-      serSaveFunc_ = &gpg::SaveBroadcasterListenerChainEUnitCommandQueueStatus;
+      serSaveFunc_ = &scfa::SaveBroadcasterListenerChainEUnitCommandQueueStatus;
     }
   };
 
-  class RListenerRType_ECommandEvent final : public gpg::RType
+  class RListenerRType_ECommandEvent final : public scfa::RType
   {
   public:
     /**
@@ -132,12 +132,12 @@ namespace
     }
   };
 
-  class RListenerRType_EUnitCommandQueueStatus final : public gpg::RType
+  class RListenerRType_EUnitCommandQueueStatus final : public scfa::RType
   {
   public:
     /**
      * Tears down one listener-status type-info descriptor and releases
-     * inherited `gpg::RType` reflection storage lanes.
+     * inherited `scfa::RType` reflection storage lanes.
      */
     ~RListenerRType_EUnitCommandQueueStatus() override;
 
@@ -148,7 +148,7 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("Listener<%s>", gpg::RTypeOf<moho::EUnitCommandQueueStatus>()->GetName());
+        scfa::STR_Printf("Listener<%s>", scfa::RTypeOf<moho::EUnitCommandQueueStatus>()->GetName());
       return sName.c_str();
     }
 
@@ -167,7 +167,7 @@ namespace
     RBroadcasterRType_ECommandEvent* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   RBroadcasterRType_ECommandEvent::~RBroadcasterRType_ECommandEvent()
@@ -177,13 +177,13 @@ namespace
 
   /**
    * Tears down one broadcaster-status type-info descriptor and releases
-   * inherited `gpg::RType` reflection storage lanes.
+   * inherited `scfa::RType` reflection storage lanes.
    */
   RBroadcasterRType_EUnitCommandQueueStatus::~RBroadcasterRType_EUnitCommandQueueStatus() = default;
 
   /**
    * Tears down one listener-status type-info descriptor and releases
-   * inherited `gpg::RType` reflection storage lanes.
+   * inherited `scfa::RType` reflection storage lanes.
    */
   RListenerRType_EUnitCommandQueueStatus::~RListenerRType_EUnitCommandQueueStatus() = default;
 
@@ -216,15 +216,15 @@ namespace
    * intrusive broadcaster node before the destination broadcaster sentinel.
    */
   void RBroadcasterRType_ECommandEvent::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     auto* const broadcaster = static_cast<moho::Broadcaster<moho::ECommandEvent>*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(broadcaster != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(broadcaster != nullptr);
     if (!archive || !broadcaster) {
       return;
     }
@@ -242,28 +242,28 @@ namespace
    * listener pointer as `UNOWNED` and appending a null sentinel pointer.
    */
   void RBroadcasterRType_ECommandEvent::SerSave(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const broadcaster = static_cast<moho::Broadcaster<moho::ECommandEvent>*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(broadcaster != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(broadcaster != nullptr);
     if (!archive || !broadcaster) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
     for (moho::Listener<moho::ECommandEvent>* const listener : broadcaster->mListeners.owners()) {
       archive->WritePointer<moho::Listener<moho::ECommandEvent>>(
-        listener, gpg::TrackedPointerState::Unowned, nullOwner
+        listener, scfa::TrackedPointerState::Unowned, nullOwner
       );
     }
 
-    archive->WritePointer<moho::Listener<moho::ECommandEvent>>(nullptr, gpg::TrackedPointerState::Unowned, nullOwner);
+    archive->WritePointer<moho::Listener<moho::ECommandEvent>>(nullptr, scfa::TrackedPointerState::Unowned, nullOwner);
   }
 
   /**
@@ -271,15 +271,15 @@ namespace
    * destination broadcaster sentinel.
    */
   void RBroadcasterRType_EUnitCommandQueueStatus::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     auto* const broadcaster = static_cast<moho::Broadcaster<moho::EUnitCommandQueueStatus>*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(broadcaster != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(broadcaster != nullptr);
     if (!archive || !broadcaster) {
       return;
     }
@@ -298,7 +298,7 @@ namespace
    */
   const char* RListenerRType_ECommandEvent::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("Listener<%s>", ResolveECommandEventTypeCachePrimary()->GetName());
+    static const fa::string sName = scfa::STR_Printf("Listener<%s>", ResolveECommandEventTypeCachePrimary()->GetName());
     return sName.c_str();
   }
 } // namespace
@@ -309,10 +309,10 @@ namespace moho
    * Initializes/preregisters reflection type metadata for the
    * `Broadcaster< ECommandEvent >` event-link family.
    */
-  gpg::RType* register_Broadcaster_ECommandEvent_RType()
+  scfa::RType* register_Broadcaster_ECommandEvent_RType()
   {
     auto& type = BroadcasterCommandEventRType();
-    gpg::PreRegisterRType(typeid(moho::Broadcaster<moho::ECommandEvent>), &type);
+    scfa::PreRegisterRType(typeid(moho::Broadcaster<moho::ECommandEvent>), &type);
     return &type;
   }
 
@@ -320,10 +320,10 @@ namespace moho
    * Initializes/preregisters reflection type metadata for the
    * `Listener< ECommandEvent >` event-link family.
    */
-  gpg::RType* register_Listener_ECommandEvent_RType()
+  scfa::RType* register_Listener_ECommandEvent_RType()
   {
     auto& type = ListenerCommandEventRType();
-    gpg::PreRegisterRType(typeid(moho::Listener<moho::ECommandEvent>), &type);
+    scfa::PreRegisterRType(typeid(moho::Listener<moho::ECommandEvent>), &type);
     return &type;
   }
 
@@ -339,10 +339,10 @@ namespace moho
    * Initializes/preregisters reflection type metadata for the
    * `Broadcaster< EUnitCommandQueueStatus >` event-link family.
    */
-  gpg::RType* register_Broadcaster_EUnitCommandQueueStatus_RType()
+  scfa::RType* register_Broadcaster_EUnitCommandQueueStatus_RType()
   {
     auto& type = BroadcasterStatusRType();
-    gpg::PreRegisterRType(typeid(moho::Broadcaster<moho::EUnitCommandQueueStatus>), &type);
+    scfa::PreRegisterRType(typeid(moho::Broadcaster<moho::EUnitCommandQueueStatus>), &type);
     return &type;
   }
 
@@ -350,16 +350,16 @@ namespace moho
    * Initializes/preregisters reflection type metadata for the
    * `Listener< EUnitCommandQueueStatus >` event-link family.
    */
-  gpg::RType* register_Listener_EUnitCommandQueueStatus_RType()
+  scfa::RType* register_Listener_EUnitCommandQueueStatus_RType()
   {
     auto& type = ListenerStatusRType();
-    gpg::PreRegisterRType(typeid(moho::Listener<moho::EUnitCommandQueueStatus>), &type);
+    scfa::PreRegisterRType(typeid(moho::Listener<moho::EUnitCommandQueueStatus>), &type);
     return &type;
   }
 
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Serializes one intrusive `Broadcaster<EUnitCommandQueueStatus>` lane by writing each linked listener pointer as
@@ -373,41 +373,41 @@ namespace gpg
   )
   {
     auto* const broadcaster = static_cast<moho::Broadcaster<moho::EUnitCommandQueueStatus>*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(broadcaster != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(broadcaster != nullptr);
     if (!archive || !broadcaster) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
     for (moho::Listener<moho::EUnitCommandQueueStatus>* const listener : broadcaster->mListeners.owners()) {
       archive->WritePointer<moho::Listener<moho::EUnitCommandQueueStatus>>(
-        listener, gpg::TrackedPointerState::Unowned, nullOwner
+        listener, scfa::TrackedPointerState::Unowned, nullOwner
       );
     }
 
     archive->WritePointer<moho::Listener<moho::EUnitCommandQueueStatus>>(
-      nullptr, gpg::TrackedPointerState::Unowned, nullOwner
+      nullptr, scfa::TrackedPointerState::Unowned, nullOwner
     );
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_Broadcaster_ECommandEvent_RType_566e21,
   moho::register_Broadcaster_ECommandEvent_RType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Listener_ECommandEvent_RType_566e21,
   moho::register_Listener_ECommandEvent_RType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Broadcaster_EUnitCommandQueueStatus_RType_566e21,
   moho::register_Broadcaster_EUnitCommandQueueStatus_RType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_Listener_EUnitCommandQueueStatus_RType_566e21,
   moho::register_Listener_EUnitCommandQueueStatus_RType
 )

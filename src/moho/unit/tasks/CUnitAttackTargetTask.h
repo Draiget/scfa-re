@@ -5,7 +5,7 @@
 #include "platform/FieldOrder.h"
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Vector3.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/EAiAttackerEvent.h"
@@ -13,11 +13,11 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/ECommandEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -68,7 +68,7 @@ namespace moho
   class CUnitAttackTargetTask : public CAttackTargetTask
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one detached ranged attack-target task with self-linked
@@ -128,13 +128,13 @@ namespace moho
      * Deserializes base command-task state, attack-task pointer lanes, target
      * payload, and boolean state flags.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base command-task state, attack-task pointer lanes, target
      * payload, and boolean state flags.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
     /**
@@ -256,6 +256,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(CUnitAttackTargetTask) == 0x90, "CUnitAttackTargetTask size must be 0x90");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

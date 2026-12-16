@@ -3,7 +3,7 @@
 #include "moho/misc/CEconomyEvent.h"
 #include "moho/misc/EconomyRequestRelease.h"
 #include "moho/lua/CScrLuaInitForm.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -12,10 +12,10 @@
 #include <typeinfo>
 #include <type_traits>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/exceptions/StdExcept.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaClassBinder.h"
@@ -27,7 +27,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -52,11 +52,11 @@ namespace
     return luaContext ? luaContext->stateUserData : nullptr;
   }
 
-  [[nodiscard]] gpg::RType* CachedCScriptObjectPointerType()
+  [[nodiscard]] scfa::RType* CachedCScriptObjectPointerType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::CScriptObject*));
+      cached = scfa::LookupRType(typeid(moho::CScriptObject*));
     }
     return cached;
   }
@@ -64,7 +64,7 @@ namespace
   struct TypeInfoRTypePair
   {
     const std::type_info* typeInfo;
-    gpg::RType* rType;
+    scfa::RType* rType;
   };
 
   struct TypeInfoCache3
@@ -74,11 +74,11 @@ namespace
   };
 
   template <typename TObject>
-  [[nodiscard]] gpg::RRef* BuildTypedRefWithCache(
-    gpg::RRef* const outRef,
+  [[nodiscard]] scfa::RRef* BuildTypedRefWithCache(
+    scfa::RRef* const outRef,
     TObject* const value,
     const std::type_info& declaredType,
-    gpg::RType*& declaredTypeCache,
+    scfa::RType*& declaredTypeCache,
     TypeInfoCache3& cache
   )
   {
@@ -86,9 +86,9 @@ namespace
       return nullptr;
     }
 
-    gpg::RType* declaredRuntimeType = declaredTypeCache;
+    scfa::RType* declaredRuntimeType = declaredTypeCache;
     if (declaredRuntimeType == nullptr) {
-      declaredRuntimeType = gpg::LookupRType(declaredType);
+      declaredRuntimeType = scfa::LookupRType(declaredType);
       declaredTypeCache = declaredRuntimeType;
     }
 
@@ -122,9 +122,9 @@ namespace
       ++cacheSlot;
     }
 
-    gpg::RType* runtimeType = nullptr;
+    scfa::RType* runtimeType = nullptr;
     if (cacheSlot >= 3) {
-      runtimeType = gpg::LookupRType(*runtimeTypeInfo);
+      runtimeType = scfa::LookupRType(*runtimeTypeInfo);
       cacheSlot = 2;
     } else {
       runtimeType = cache.entries[cacheSlot].rType;
@@ -139,14 +139,14 @@ namespace
 
     std::int32_t baseOffset = 0;
     const bool isDerived = runtimeType->IsDerivedFrom(declaredRuntimeType, &baseOffset);
-    GPG_ASSERT(isDerived);
+    SCFA_ASSERT(isDerived);
     if (!isDerived) {
       outRef->mObj = value;
       outRef->mType = runtimeType;
       return outRef;
     }
 
-    outRef->mObj = gpg::CompleteObject(value, baseOffset);
+    outRef->mObj = scfa::CompleteObject(value, baseOffset);
     outRef->mType = runtimeType;
     return outRef;
   }
@@ -164,24 +164,24 @@ namespace
    * at offset `+0x00`.
    */
   void AddCScriptEventBaseToCEconomyEventType(
-    gpg::RType* typeInfo
+    scfa::RType* typeInfo
   )
   {
-    gpg::RType* const baseType = gpg::RTypeOf<moho::CScriptEvent>();
-    gpg::RField baseField(baseType->GetName(), baseType, 0, 0, nullptr);
+    scfa::RType* const baseType = scfa::RTypeOf<moho::CScriptEvent>();
+    scfa::RField baseField(baseType->GetName(), baseType, 0, 0, nullptr);
     typeInfo->AddBase(baseField);
   }
 
   /**
    * The reflected reference is assembled from the userdata HEADER, not read out of its payload. This fork carries the
-   * `gpg::RType*` in `Udata::len`, and the value itself starts one header past the allocation.
+   * `scfa::RType*` in `Udata::len`, and the value itself starts one header past the allocation.
    */
-  [[nodiscard]] gpg::RRef ExtractUserDataSlotRef(
+  [[nodiscard]] scfa::RRef ExtractUserDataSlotRef(
     const LuaPlus::LuaObject& userDataObject
   )
   {
     if (!userDataObject.IsUserData()) {
-      return gpg::RRef{};
+      return scfa::RRef{};
     }
 
     return userDataObject.GetUserData();
@@ -200,8 +200,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef userDataRef = ExtractUserDataSlotRef(payload);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(userDataRef, CachedCScriptObjectPointerType());
+    const scfa::RRef userDataRef = ExtractUserDataSlotRef(payload);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(userDataRef, CachedCScriptObjectPointerType());
     return static_cast<moho::CScriptObject**>(upcast.mObj);
   }
 
@@ -222,7 +222,7 @@ namespace
   [[nodiscard]] TObject* ResolveTypedGameObject(
     const LuaPlus::LuaObject& object,
     LuaPlus::LuaState* state,
-    gpg::RType* expectedType
+    scfa::RType* expectedType
   )
   {
     moho::CScriptObject** const slot = GetScriptObjectSlotFromLuaObject(object);
@@ -235,8 +235,8 @@ namespace
       RaiseLuaError(state, kDestroyedGameObjectError);
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, expectedType);
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, expectedType);
     if (!upcast.mObj) {
       RaiseLuaError(state, kIncorrectGameObjectTypeError);
     }
@@ -345,24 +345,24 @@ namespace
  * Materializes one temporary `RRef_CEconRequest` and copies `(mObj,mType)`
  * lanes into caller-owned output storage.
  */
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  gpg::RType* SEconValue::sType = nullptr;
-  gpg::RType* CEconRequest::sType = nullptr;
-  gpg::RType* CEconomyEvent::sType = nullptr;
-  gpg::RType* CEconomyEvent::sPointerType = nullptr;
+  scfa::RType* SEconValue::sType = nullptr;
+  scfa::RType* CEconRequest::sType = nullptr;
+  scfa::RType* CEconomyEvent::sType = nullptr;
+  scfa::RType* CEconomyEvent::sPointerType = nullptr;
   CScrLuaMetatableFactory<CEconomyEvent> CScrLuaMetatableFactory<CEconomyEvent>::sInstance{};
 
   namespace
   {
-    gpg::RType* PreregisterCEconomyEventPointerType()
+    scfa::RType* PreregisterCEconomyEventPointerType()
     {
-      static gpg::RPointerType<moho::CEconomyEvent> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::CEconomyEvent*), &sDescriptor);
+      static scfa::RPointerType<moho::CEconomyEvent> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::CEconomyEvent*), &sDescriptor);
       return &sDescriptor;
     }
   } // namespace
@@ -371,13 +371,13 @@ namespace moho
    * On first call, pre-registers the static `RPointerType<CEconomyEvent>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(CEconomyEvent*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* CEconomyEvent::GetPointerType()
+  scfa::RType* CEconomyEvent::GetPointerType()
   {
     static const bool sOnceInit = (PreregisterCEconomyEventPointerType(), true);
     (void)sOnceInit;
 
     if (!sPointerType) {
-      sPointerType = gpg::LookupRType(typeid(CEconomyEvent*));
+      sPointerType = scfa::LookupRType(typeid(CEconomyEvent*));
     }
     return sPointerType;
   }
@@ -385,10 +385,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `moho::CEconomyEvent`.
    */
-  [[nodiscard]] gpg::RType* preregister_CEconomyEventTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CEconomyEventTypeInfo()
   {
     static CEconomyEventTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(CEconomyEvent), &typeInfo);
+    scfa::PreRegisterRType(typeid(CEconomyEvent), &typeInfo);
     return &typeInfo;
   }
 
@@ -412,29 +412,29 @@ namespace moho
    * publishes the object as an unowned construct result.
    */
   void CEconRequest::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CEconRequest()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CEconRequest()), 0u);
   }
 
   /**
    * Deserializes requested and granted economy-value lanes.
    */
   void CEconRequest::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    gpg::RType* const econValueType = gpg::RTypeOf<moho::SEconValue>();
-    GPG_ASSERT(econValueType != nullptr);
+    const scfa::RRef nullOwner{};
+    scfa::RType* const econValueType = scfa::RTypeOf<moho::SEconValue>();
+    SCFA_ASSERT(econValueType != nullptr);
 
     archive->Read(econValueType, &mRequested, nullOwner);
     archive->Read(econValueType, &mGranted, nullOwner);
@@ -444,16 +444,16 @@ namespace moho
    * Serializes requested and granted economy-value lanes.
    */
   void CEconRequest::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    gpg::RType* const econValueType = gpg::RTypeOf<moho::SEconValue>();
-    GPG_ASSERT(econValueType != nullptr);
+    const scfa::RRef nullOwner{};
+    scfa::RType* const econValueType = scfa::RTypeOf<moho::SEconValue>();
+    SCFA_ASSERT(econValueType != nullptr);
 
     archive->Write(econValueType, &mRequested, nullOwner);
     archive->Write(econValueType, &mGranted, nullOwner);
@@ -544,14 +544,14 @@ moho::CEconomyEvent::~CEconomyEvent()
   DestroyEconomyRequestPointer(mRequest);
 }
 
-gpg::RType* moho::CEconomyEvent::GetClass() const
+scfa::RType* moho::CEconomyEvent::GetClass() const
 {
-  return gpg::CachedLookup<moho::CEconomyEvent>(moho::CEconomyEvent::sType);
+  return scfa::CachedLookup<moho::CEconomyEvent>(moho::CEconomyEvent::sType);
 }
 
-gpg::RRef moho::CEconomyEvent::GetDerivedObjectRef()
+scfa::RRef moho::CEconomyEvent::GetDerivedObjectRef()
 {
-  return gpg::MakeTypedRef(this, gpg::CachedLookup<moho::CEconomyEvent>(moho::CEconomyEvent::sType));
+  return scfa::MakeTypedRef(this, scfa::CachedLookup<moho::CEconomyEvent>(moho::CEconomyEvent::sType));
 }
 
 void moho::CEconomyEvent::ProcessTick()
@@ -576,7 +576,7 @@ void moho::CEconomyEvent::ProcessTick()
           const float progress = 1.0f - static_cast<float>(mRemainingTicks) / static_cast<float>(mTotalTicks);
           progressCallback.Call_ObjectNum(mUnit->GetLuaObject(), progress);
         } catch (const fa::runtime_error& error) {
-          gpg::Warnf("Error executing progress function: %s", error.what());
+          scfa::Warnf("Error executing progress function: %s", error.what());
         }
       }
 
@@ -628,7 +628,7 @@ void moho::CEconomyEventTypeInfo::Init()
 {
   size_ = sizeof(CEconomyEvent);
   AddCScriptEventBaseToCEconomyEventType(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -769,17 +769,17 @@ moho::CEconomyEvent* moho::func_GetCEconomyEvent(
 )
 {
   return ResolveTypedGameObject<CEconomyEvent>(
-    object, state, gpg::CachedLookup<moho::CEconomyEvent>(moho::CEconomyEvent::sType)
+    object, state, scfa::CachedLookup<moho::CEconomyEvent>(moho::CEconomyEvent::sType)
   );
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterCEconomyEventPointerType_bf228f,
   moho::PreregisterCEconomyEventPointerType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CEconomyEventTypeInfo_bf228f,
   moho::preregister_CEconomyEventTypeInfo
 )
@@ -819,23 +819,23 @@ namespace
 namespace moho
 {
   void CEconomyEvent::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CEconomyEvent()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CEconomyEvent()), 0u);
   }
 
   void CEconomyEvent::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef owner{};
-    archive->Read(gpg::RTypeOf<CScriptEvent>(), static_cast<CScriptEvent*>(this), owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::RTypeOf<CScriptEvent>(), static_cast<CScriptEvent*>(this), owner);
     archive->ReadPointer(&mUnit, &owner);
-    archive->Read(gpg::RTypeOf<SEconValue>(), &mRequestedPerTick, owner);
+    archive->Read(scfa::RTypeOf<SEconValue>(), &mRequestedPerTick, owner);
 
     CEconRequest* request = nullptr;
     archive->ReadPointerOwned(&request, &owner);
@@ -843,35 +843,35 @@ namespace moho
     mRequest = request;
     delete replaced;
 
-    archive->Read(gpg::RTypeOf<LuaPlus::LuaObject>(), &mProgressCallback, owner);
+    archive->Read(scfa::RTypeOf<LuaPlus::LuaObject>(), &mProgressCallback, owner);
     archive->ReadInt(&mRemainingTicks);
     archive->ReadInt(&mTotalTicks);
   }
 
   void CEconomyEvent::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef owner{};
-    archive->Write(gpg::RTypeOf<CScriptEvent>(), static_cast<const CScriptEvent*>(this), owner);
-    archive->WritePointer(mUnit, gpg::TrackedPointerState::Unowned, owner);
-    archive->Write(gpg::RTypeOf<SEconValue>(), &mRequestedPerTick, owner);
-    archive->WritePointer(mRequest, gpg::TrackedPointerState::Owned, owner);
-    archive->Write(gpg::RTypeOf<LuaPlus::LuaObject>(), &mProgressCallback, owner);
+    const scfa::RRef owner{};
+    archive->Write(scfa::RTypeOf<CScriptEvent>(), static_cast<const CScriptEvent*>(this), owner);
+    archive->WritePointer(mUnit, scfa::TrackedPointerState::Unowned, owner);
+    archive->Write(scfa::RTypeOf<SEconValue>(), &mRequestedPerTick, owner);
+    archive->WritePointer(mRequest, scfa::TrackedPointerState::Owned, owner);
+    archive->Write(scfa::RTypeOf<LuaPlus::LuaObject>(), &mProgressCallback, owner);
     archive->WriteInt(mRemainingTicks);
     archive->WriteInt(mTotalTicks);
   }
 
-  struct CEconRequestConstruct : gpg::SerConstructHelper<CEconRequest>
+  struct CEconRequestConstruct : scfa::SerConstructHelper<CEconRequest>
   {};
 
-  struct CEconRequestSerializer : gpg::SerSaveLoadHelper<CEconRequest>
+  struct CEconRequestSerializer : scfa::SerSaveLoadHelper<CEconRequest>
   {};
 
-  struct CEconomyEventConstruct : gpg::SerConstructHelper<CEconomyEvent>
+  struct CEconomyEventConstruct : scfa::SerConstructHelper<CEconomyEvent>
   {};
 
-  struct CEconomyEventSerializer : gpg::SerSaveLoadHelper<CEconomyEvent>
+  struct CEconomyEventSerializer : scfa::SerSaveLoadHelper<CEconomyEvent>
   {};
 } // namespace moho
 

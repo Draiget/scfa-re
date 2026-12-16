@@ -218,7 +218,7 @@ void LuaState::SetState(
   }
 
   if (lookupResult->tt != LUA_TSTRING) {
-    throw gpg::SerializationError("__serialize_name_for_object table must contain only string values");
+    throw scfa::SerializationError("__serialize_name_for_object table must contain only string values");
   }
 
   return static_cast<TString*>(lookupResult->value.p);
@@ -229,9 +229,9 @@ void LuaState::SetState(
  * and type-specific payload dispatch.
  */
 void TObject::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -263,7 +263,7 @@ void TObject::MemberSerialize(
     archive->WriteInt(value.b);
     return;
   case LUA_TLIGHTUSERDATA:
-    throw gpg::SerializationError("light userdata cannot be serialized");
+    throw scfa::SerializationError("light userdata cannot be serialized");
   case LUA_TNUMBER:
     archive->WriteValue(&value, 0);
     return;
@@ -295,9 +295,9 @@ void TObject::MemberSerialize(
  * type-specific payload dispatch.
  */
 void TObject::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -312,7 +312,7 @@ void TObject::MemberDeserialize(
 
     const TObject* const resolvedObject = ResolveSerializedObjectNameEntry(ownerState, serializedName);
     if (resolvedObject->tt == LUA_TNIL) {
-      throw gpg::SerializationError("Named script object not found");
+      throw scfa::SerializationError("Named script object not found");
     }
 
     *this = *resolvedObject;
@@ -334,7 +334,7 @@ void TObject::MemberDeserialize(
   }
 
   case LUA_TLIGHTUSERDATA:
-    throw gpg::SerializationError("light userdata cannot be serialized");
+    throw scfa::SerializationError("light userdata cannot be serialized");
 
   case LUA_TNUMBER: {
     float numberValue = 0.0f;
@@ -361,7 +361,7 @@ void TObject::MemberDeserialize(
   }
 
   case LUA_CFUNCTION:
-    throw gpg::SerializationError("C functions must be saved by name, not value");
+    throw scfa::SerializationError("C functions must be saved by name, not value");
 
   case LUA_TFUNCTION: {
     LClosure* functionValue = nullptr;
@@ -388,7 +388,7 @@ void TObject::MemberDeserialize(
   }
 
   default:
-    throw gpg::SerializationError("Unknown type code for lua value");
+    throw scfa::SerializationError("Unknown type code for lua value");
   }
 }
 
@@ -397,19 +397,19 @@ void TObject::MemberDeserialize(
  * pointer array lanes.
  */
 void LClosure::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
 
-  archive->WritePointer<Proto>(p, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<Proto>(p, scfa::TrackedPointerState::Unowned, ownerRef);
 
   archive->Write(CachedType<TObject>(gLuaTObjectType), &g, ownerRef);
 
   for (std::uint8_t upvalueIndex = 0; upvalueIndex < nupvalues; ++upvalueIndex) {
-    archive->WritePointer<UpVal>(upvals[upvalueIndex], gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<UpVal>(upvals[upvalueIndex], scfa::TrackedPointerState::Unowned, ownerRef);
   }
 }
 
@@ -418,9 +418,9 @@ void LClosure::MemberSerialize(
  * debug name/source pointer lanes.
  */
 void Proto::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -444,7 +444,7 @@ void Proto::MemberSerialize(
   archive->WriteBytes(code, sizeof(Instruction) * static_cast<std::size_t>(sizecode));
 
   for (int index = 0; index < sizep; ++index) {
-    archive->WritePointer<Proto>(p[index], gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<Proto>(p[index], scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   for (int index = 0; index < sizelineinfo; ++index) {
@@ -452,16 +452,16 @@ void Proto::MemberSerialize(
   }
 
   for (int index = 0; index < sizelocvars; ++index) {
-    archive->WritePointer<TString>(locvars[index].varname, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<TString>(locvars[index].varname, scfa::TrackedPointerState::Unowned, ownerRef);
     archive->WriteInt(locvars[index].startpc);
     archive->WriteInt(locvars[index].endpc);
   }
 
   for (int index = 0; index < nups; ++index) {
-    archive->WritePointer<TString>(upvalues[index], gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<TString>(upvalues[index], scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
-  archive->WritePointer<TString>(source, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<TString>(source, scfa::TrackedPointerState::Unowned, ownerRef);
 }
 
 /**
@@ -469,9 +469,9 @@ void Proto::MemberSerialize(
  * debug name/source pointer lanes, then validates bytecode consistency.
  */
 void Proto::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -491,8 +491,8 @@ void Proto::MemberDeserialize(
   archive->ReadUByte(&is_vararg);
   archive->ReadUByte(&maxstacksize);
 
-  const gpg::RRef& owner = ownerRef;
-  gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
+  const scfa::RRef& owner = ownerRef;
+  scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
 
   k = luaM_newvector<TObject>(ownerState, static_cast<lu_mem>(sizek));
   for (int index = 0; index < sizek; ++index) {
@@ -526,7 +526,7 @@ void Proto::MemberDeserialize(
 
   archive->ReadPointer(&source, &ownerRef);
   if (!luaG_checkcode(this)) {
-    throw gpg::SerializationError("Consistency check failed: luaG_checkcode(&value)");
+    throw scfa::SerializationError("Consistency check failed: luaG_checkcode(&value)");
   }
 }
 
@@ -535,14 +535,14 @@ void Proto::MemberDeserialize(
  * non-empty hash key/value lanes.
  */
 void Table::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
 
-  archive->WritePointer<Table>(metatable, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<Table>(metatable, scfa::TrackedPointerState::Unowned, ownerRef);
 
   const int hashNodeCount = 1 << lsizenode;
 
@@ -579,7 +579,7 @@ void Table::MemberSerialize(
     }
 
     if (!hashedByAddress) {
-      gpg::RType* const exactType = CachedType<TObject>(gLuaTObjectType);
+      scfa::RType* const exactType = CachedType<TObject>(gLuaTObjectType);
       archive->WriteInt(static_cast<int>(firstfree - node));
       for (int arrayIndex = 0; arrayIndex < sizearray; ++arrayIndex) {
         archive->Write(exactType, &array[arrayIndex], ownerRef);
@@ -616,7 +616,7 @@ void Table::MemberSerialize(
   }
   archive->WriteInt(nonEmptyHashCount);
 
-  gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
+  scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
   for (int arrayIndex = 0; arrayIndex < sizearray; ++arrayIndex) {
     archive->Write(tObjectType, &array[arrayIndex], ownerRef);
   }
@@ -638,9 +638,9 @@ void Table::MemberSerialize(
  * hashed key/value lanes under owner GC traversal lock.
  */
 void Table::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -672,7 +672,7 @@ void Table::MemberDeserialize(
     this
   ); // Added in our engine implementation (lua_GcCleanLists): the exact restore below bypasses luaH_set
 
-  gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
+  scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
 
   // Added in our engine implementation (replay keyframes): the slots as they were,
   // see MemberSerialize.
@@ -737,9 +737,9 @@ void Table::MemberDeserialize(
  * reference, then serializes userdata payload through the stored runtime `RType`.
  */
 void Udata::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -764,9 +764,9 @@ void Udata::MemberSerialize(
     }
   } lockGuard(ownerState->l_G);
 
-  archive->WritePointer<Table>(metatable, gpg::TrackedPointerState::Unowned, ownerRef);
+  archive->WritePointer<Table>(metatable, scfa::TrackedPointerState::Unowned, ownerRef);
 
-  gpg::RType* const payloadType = type;
+  scfa::RType* const payloadType = type;
   const void* const payload = Payload();
   archive->Write(payloadType, payload, ownerRef);
 }
@@ -776,9 +776,9 @@ void Udata::MemberSerialize(
  * one owning Lua thread traversal lock lane from `ownerRef`.
  */
 void Udata::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -804,7 +804,7 @@ void Udata::MemberDeserialize(
   } lockGuard(ownerState->l_G);
 
   (void)archive->ReadPointer(&metatable, &ownerRef);
-  gpg::RType* const payloadType = type;
+  scfa::RType* const payloadType = type;
   void* const payload = Payload();
   archive->Read(payloadType, payload, ownerRef);
 }
@@ -814,9 +814,9 @@ void Udata::MemberDeserialize(
  * closure object.
  */
 void LClosure::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -844,7 +844,7 @@ namespace
     GCObject** link = &state->l_G->rootgc;
     while (*link != upvalue) {
       if (*link == nullptr) {
-        throw gpg::SerializationError("Consistency check failed: u");
+        throw scfa::SerializationError("Consistency check failed: u");
       }
       link = &(*link)->gch.next;
     }
@@ -859,9 +859,9 @@ namespace
  * serialized archive payload.
  */
 void lua_State::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -874,12 +874,12 @@ void lua_State::MemberDeserialize(
   archive->ReadInt(&topIndex);
 
   if (baseIndex < 0 || baseIndex > topIndex || topIndex > stackSize) {
-    throw gpg::SerializationError("Consistency check failed: 0 <= ibase && ibase <= itop && itop <= stacksize");
+    throw scfa::SerializationError("Consistency check failed: 0 <= ibase && ibase <= itop && itop <= stacksize");
   }
 
   luaD_reallocstack(this, stackSize);
 
-  gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
+  scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
   for (int stackIndex = 0; stackIndex < topIndex; ++stackIndex) {
     archive->Read(tObjectType, &stack[stackIndex], ownerRef);
   }
@@ -895,7 +895,7 @@ void lua_State::MemberDeserialize(
   std::uint16_t currentCallInfoIndex = 0u;
   archive->ReadUShort(&currentCallInfoIndex);
   if (currentCallInfoIndex >= callInfoCapacity) {
-    throw gpg::SerializationError("Consistency check failed: ici < size_ci");
+    throw scfa::SerializationError("Consistency check failed: ici < size_ci");
   }
 
   ci = &base_ci[currentCallInfoIndex];
@@ -909,13 +909,13 @@ void lua_State::MemberDeserialize(
     archive->ReadInt(&ciTopByteOffset);
 
     if (ciBaseByteOffset < 0) {
-      throw gpg::SerializationError("Consistency check failed: 0 <= cibase");
+      throw scfa::SerializationError("Consistency check failed: 0 <= cibase");
     }
     if (ciBaseByteOffset > ciTopByteOffset) {
-      throw gpg::SerializationError("Consistency check failed: cibase <= citop");
+      throw scfa::SerializationError("Consistency check failed: cibase <= citop");
     }
     if (ciTopByteOffset > static_cast<int>(sizeof(TObject) * static_cast<std::size_t>(stacksize))) {
-      throw gpg::SerializationError("Consistency check failed: citop <= (int)(value.stacksize*sizeof(TObject))");
+      throw scfa::SerializationError("Consistency check failed: citop <= (int)(value.stacksize*sizeof(TObject))");
     }
 
     auto* const stackBytes = reinterpret_cast<std::uint8_t*>(stack);
@@ -947,16 +947,16 @@ void lua_State::MemberDeserialize(
   archive->ReadInt(&upvalueStackIndex);
   while (upvalueStackIndex != -1) {
     if (upvalueStackIndex < 0 || upvalueStackIndex >= upvalueLastStackIndex) {
-      throw gpg::SerializationError("Consistency check failed: 0 <= stackindex && stackindex < upval_last_stackindex");
+      throw scfa::SerializationError("Consistency check failed: 0 <= stackindex && stackindex < upval_last_stackindex");
     }
 
     UpVal* upvalue = nullptr;
     archive->ReadPointer(&upvalue, &ownerRef);
     if (upvalue == nullptr) {
-      throw gpg::SerializationError("Consistency check failed: u");
+      throw scfa::SerializationError("Consistency check failed: u");
     }
     if (upvalue->v != &upvalue->value) {
-      throw gpg::SerializationError("Consistency check failed: u->v == &u->value");
+      throw scfa::SerializationError("Consistency check failed: u->v == &u->value");
     }
 
     auto* const upvalueObject = valtogco(upvalue);
@@ -976,9 +976,9 @@ void lua_State::MemberDeserialize(
  * persistence.
  */
 void lua_State::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -991,7 +991,7 @@ void lua_State::MemberSerialize(
   archive->WriteInt(baseIndex);
   archive->WriteInt(topIndex);
 
-  gpg::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
+  scfa::RType* const tObjectType = CachedType<TObject>(gLuaTObjectType);
   for (int index = 0; index < topIndex; ++index) {
     archive->Write(tObjectType, &stackBase[index], ownerRef);
   }
@@ -1029,7 +1029,7 @@ void lua_State::MemberSerialize(
     UpVal* const upvalue = &openUpval->uv;
     archive->WriteInt(static_cast<int>(upvalue->v - stackBase));
 
-    archive->WritePointer<UpVal>(upvalue, gpg::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer<UpVal>(upvalue, scfa::TrackedPointerState::Unowned, ownerRef);
   }
 
   archive->WriteInt(-1);

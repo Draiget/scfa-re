@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -213,7 +213,7 @@ void moho::CUIWorldView::RenderWorldShapes(
     return;
   }
 
-  const gpg::gal::RenderProfileScope profileShapes("WorldShapes"); // FAF instrumentation
+  const scfa::gal::RenderProfileScope profileShapes("WorldShapes"); // FAF instrumentation
 
   // `CD3DPrimBatcher::Setup`, which the patch spells out as `SetupDevice` +
   // `ResetBatcher`.
@@ -230,13 +230,13 @@ void moho::CUIWorldView::RenderWorldShapes(
   lua_pushvalue(L, -2);
   lua_pushnumber(L, static_cast<lua_Number>(sRenderWorldFrameSeconds));
   if (LuaCallProtected(L, 2, 0) != 0) {
-    gpg::Warnf("%s", lua_tostring(L, -1));
+    scfa::Warnf("%s", lua_tostring(L, -1));
   }
   lua_settop(L, savedTop);
   sPass.mInRenderWorld = false;
 
   {
-    const gpg::gal::RenderProfileScope profileDraw("WorldShapesDraw"); // FAF instrumentation
+    const scfa::gal::RenderProfileScope profileDraw("WorldShapesDraw"); // FAF instrumentation
     if (sPass.mGpu && !WorldShapeGpuRenderer::Get().Draw(*batcher, this, sPass.mRecords)) {
       for (const WorldShapeRecord& record : sPass.mRecords) {
         DrawWorldShape(*batcher, record);

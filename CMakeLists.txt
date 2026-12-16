@@ -18,6 +18,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/cmake/ScfaLegacyNames.cmake")
 # ON keeps the binary's exact container sizes, to check the layout asserts against
 # them (src/legacy/containers/Layout.h). Preset clang-x86-retail-layout.
 option(SCFA_RETAIL_LAYOUT "Keep the 2007 binary's exact legacy container layout" OFF)
+# Temporary: branches written before the gpg -> scfa namespace rename still compile. Remove once they have moved over.
+add_compile_definitions(
+  gpg=scfa GPG_ASSERT=SCFA_ASSERT GPG_PREREGISTER_INIT=SCFA_PREREGISTER_INIT GPG_NONVIRTUAL_DESTROY=SCFA_NONVIRTUAL_DESTROY
+  GPG_UNREACHABLE=SCFA_ASSERT_UNREACHABLE
+)
 
 if(SCFA_RETAIL_LAYOUT)
   add_compile_definitions(SCFA_RETAIL_LAYOUT=1)

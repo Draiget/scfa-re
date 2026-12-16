@@ -8,11 +8,11 @@
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -84,10 +84,10 @@ namespace moho
     virtual void RemoveFromGroup(std::int32_t decalIndex) = 0;
 
     /// Slot 12. Reads group index, name and tracked decal indices.
-    virtual void ReadFromStream(gpg::BinaryReader& reader, int version) = 0;
+    virtual void ReadFromStream(scfa::BinaryReader& reader, int version) = 0;
 
     /// Slot 13. Writes group index, name and tracked decal indices.
-    virtual void WriteToStream(gpg::BinaryWriter& writer) = 0;
+    virtual void WriteToStream(scfa::BinaryWriter& writer) = 0;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IDecalGroup) == 0x04, "IDecalGroup size must be 0x04");

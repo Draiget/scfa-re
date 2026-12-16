@@ -164,21 +164,21 @@ namespace
       return false;
     }
 
-    static gpg::RType* sFireStateType = nullptr;
+    static scfa::RType* sFireStateType = nullptr;
     static bool sTypeLookupDone = false;
     if (!sTypeLookupDone) {
       sTypeLookupDone = true;
-      sFireStateType = gpg::REF_FindTypeNamed("EFireState");
+      sFireStateType = scfa::REF_FindTypeNamed("EFireState");
       if (sFireStateType == nullptr) {
-        sFireStateType = gpg::REF_FindTypeNamed("Moho::EFireState");
+        sFireStateType = scfa::REF_FindTypeNamed("Moho::EFireState");
       }
       if (sFireStateType == nullptr) {
-        sFireStateType = gpg::REF_FindTypeNamed("moho::EFireState");
+        sFireStateType = scfa::REF_FindTypeNamed("moho::EFireState");
       }
     }
 
     if (sFireStateType != nullptr) {
-      gpg::RRef fireStateRef{};
+      scfa::RRef fireStateRef{};
       fireStateRef.mObj = &outFireState;
       fireStateRef.mType = sFireStateType;
       if (fireStateRef.SetLexical(lexical)) {
@@ -448,7 +448,7 @@ int moho::cfunc_UnitSetStrategicUnderlayL(
   }
 
   RResId underlayId{};
-  gpg::STR_InitFilename(&underlayId.name, iconName);
+  scfa::STR_InitFilename(&underlayId.name, iconName);
   unit->SetStrategicUnderlay(underlayId);
   return 0;
 }
@@ -603,7 +603,7 @@ int moho::cfunc_ToggleFireStateL(
       // name is rebuilt into a temporary, and the entity id comes straight from
       // `mParams.mEntityId` (+0x44).
       ISTIDriver* const activeDriver = WLD_GetDriver();
-      const gpg::RRef nextFireStateRef = gpg::MakeRRef<moho::EFireState>(&nextFireState);
+      const scfa::RRef nextFireStateRef = scfa::MakeRRef<moho::EFireState>(&nextFireState);
       activeDriver->ProcessInfoPair(
         userUnit->mParams.mEntityId, kSetFireStateName, nextFireStateRef.GetLexical().c_str()
       );
@@ -634,7 +634,7 @@ int moho::cfunc_UnitAddUnitToStorageL(
         return 0;
       }
 
-      gpg::Warnf(kUnitAddUnitToStorageNoRoomWarning);
+      scfa::Warnf(kUnitAddUnitToStorageNoRoomWarning);
     }
   }
 
@@ -2045,7 +2045,7 @@ int moho::cfunc_UnitSetUnitStateL(
   }
 
   EUnitState unitState = UNITSTATE_Immobile;
-  gpg::RRef enumRef = MakeUnitStateRef(&unitState);
+  scfa::RRef enumRef = MakeUnitStateRef(&unitState);
   if (enumRef.SetLexical(stateName)) {
     const LuaPlus::LuaStackObject enabledArg(state, 3);
     const bool enabled = enabledArg.GetBoolean();
@@ -2109,7 +2109,7 @@ int moho::cfunc_UnitSetScriptBitL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitToggleCaps toggleCap = static_cast<ERuleBPUnitToggleCaps>(0);
-  gpg::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
+  scfa::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
   const LuaPlus::LuaStackObject toggleCapArg(state, 2);
   const char* const toggleCapName = lua_tostring(rawState, 2);
   if (toggleCapName == nullptr) {
@@ -2173,7 +2173,7 @@ int moho::cfunc_UnitToggleScriptBitL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitToggleCaps toggleCap = static_cast<ERuleBPUnitToggleCaps>(0);
-  gpg::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
+  scfa::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
   const LuaPlus::LuaStackObject toggleCapArg(state, 2);
   const char* const toggleCapName = lua_tostring(rawState, 2);
   if (toggleCapName == nullptr) {
@@ -2469,7 +2469,7 @@ int moho::cfunc_UnitAddCommandCapL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitCommandCaps commandCap = RULEUCC_None;
-  gpg::RRef enumRef = MakeRuleUnitCommandCapsRef(&commandCap);
+  scfa::RRef enumRef = MakeRuleUnitCommandCapsRef(&commandCap);
   const LuaPlus::LuaStackObject capArg(state, 2);
   const char* const capName = lua_tostring(rawState, 2);
   if (capName == nullptr) {
@@ -2523,7 +2523,7 @@ int moho::cfunc_UnitRemoveCommandCapL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitCommandCaps commandCap = RULEUCC_None;
-  gpg::RRef enumRef = MakeRuleUnitCommandCapsRef(&commandCap);
+  scfa::RRef enumRef = MakeRuleUnitCommandCapsRef(&commandCap);
   const LuaPlus::LuaStackObject capArg(state, 2);
   const char* const capName = lua_tostring(rawState, 2);
   if (capName == nullptr) {
@@ -2577,7 +2577,7 @@ int moho::cfunc_UnitAddToggleCapL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitToggleCaps toggleCap = static_cast<ERuleBPUnitToggleCaps>(0);
-  gpg::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
+  scfa::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
   const LuaPlus::LuaStackObject capArg(state, 2);
   const char* const capName = lua_tostring(rawState, 2);
   if (capName == nullptr) {
@@ -2630,7 +2630,7 @@ int moho::cfunc_UnitRemoveToggleCapL(
   Unit* const unit = SCR_FromLua_Unit(unitObject);
 
   ERuleBPUnitToggleCaps toggleCap = static_cast<ERuleBPUnitToggleCaps>(0);
-  gpg::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
+  scfa::RRef enumRef = MakeRuleUnitToggleCapsRef(&toggleCap);
   const LuaPlus::LuaStackObject capArg(state, 2);
   const char* const capName = lua_tostring(rawState, 2);
   if (capName == nullptr) {

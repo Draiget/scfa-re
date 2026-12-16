@@ -8,7 +8,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
 namespace moho
@@ -18,7 +18,7 @@ namespace moho
    */
   EMauiEventTypeTypeInfo::EMauiEventTypeTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EMauiEventType), this);
+    scfa::PreRegisterRType(typeid(EMauiEventType), this);
   }
 
   EMauiEventTypeTypeInfo::~EMauiEventTypeTypeInfo() = default;
@@ -31,7 +31,7 @@ namespace moho
   void EMauiEventTypeTypeInfo::Init()
   {
     size_ = sizeof(EMauiEventType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -60,7 +60,7 @@ namespace
    * Constructs the static `EMauiEventType` enum descriptor. The constructor pre-registers the RTTI mapping itself, so
    * constructing it here is the whole registration.
    */
-  gpg::REnumType* construct_EMauiEventTypeTypeInfo()
+  scfa::REnumType* construct_EMauiEventTypeTypeInfo()
   {
     static moho::EMauiEventTypeTypeInfo sInstance;
     return &sInstance;
@@ -86,8 +86,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: the descriptor has to exist before anything calls
-// gpg::LookupRType on it. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// scfa::LookupRType on it. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EMauiEventTypeTypeInfo_00795a,
   register_EMauiEventTypeTypeInfo
 )

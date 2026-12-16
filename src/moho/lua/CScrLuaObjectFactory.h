@@ -5,12 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
 }
@@ -28,7 +28,7 @@ namespace moho
    * Calls global `import(modulePath)` and returns the resulting Lua object
    * while restoring the caller's original Lua stack top.
    */
-  [[nodiscard]] LuaPlus::LuaObject SCR_Import(LuaPlus::LuaState* state, gpg::StrArg modulePath);
+  [[nodiscard]] LuaPlus::LuaObject SCR_Import(LuaPlus::LuaState* state, scfa::StrArg modulePath);
 
   /**
    * Imports a Lua module by calling global `import(modulePath)`.
@@ -93,26 +93,26 @@ namespace moho
    * Returns a Lua-quoted/escaped string literal choosing `'` or `"` based on
    * source contents and escaping control/non-printable bytes.
    */
-  [[nodiscard]] fa::string SCR_QuoteLuaString(gpg::StrArg text);
+  [[nodiscard]] fa::string SCR_QuoteLuaString(scfa::StrArg text);
 
   /**
    * Recursively merges one reflected source object/reference into an existing Lua object, handling primitive upcasts,
    * pointers, indexed ranges, and named reflected fields.
    */
-  void SCR_RObjectToLuaMerge(const gpg::RRef& source, LuaPlus::LuaObject& destination);
+  void SCR_RObjectToLuaMerge(const scfa::RRef& source, LuaPlus::LuaObject& destination);
 
   /**
    * Recursively applies one Lua value/table into a reflected destination reference,
    * handling lexical, indexed, enum-flag, and named-field paths with warning logs.
    */
   [[nodiscard]] bool
-  SCR_LuaBuildObject(LuaPlus::LuaObject valueObject, const gpg::RRef& destination, bool ignoreMissingFields);
+  SCR_LuaBuildObject(LuaPlus::LuaObject valueObject, const scfa::RRef& destination, bool ignoreMissingFields);
 
   /**
    * Writes one enum lexical value into a reflected destination and, on failure,
    * raises a Lua error listing all valid enum option names.
    */
-  void SCR_GetEnum(LuaPlus::LuaState* state, gpg::StrArg enumString, gpg::RRef& ref);
+  void SCR_GetEnum(LuaPlus::LuaState* state, scfa::StrArg enumString, scfa::RRef& ref);
 
   /**
    * Loads and executes one Lua chunk from `scriptText`, warns on compile/runtime
@@ -131,7 +131,7 @@ namespace moho
    * caller's Lua stack top, and reports exceptions with file-context warnings.
    */
   [[nodiscard]] bool
-  SCR_LuaDoScript(LuaPlus::LuaState* state, gpg::StrArg scriptPath, LuaPlus::LuaObject* outEnvironment);
+  SCR_LuaDoScript(LuaPlus::LuaState* state, scfa::StrArg scriptPath, LuaPlus::LuaObject* outEnvironment);
 
   /**
    * Concatenates and executes one ordered Lua file list as a single chunk,

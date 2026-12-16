@@ -5,18 +5,18 @@
 #include <cstddef>
 #include <typeinfo>
 
-#include "gpg/core/reflection/RListType.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/RListType.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/path/SNamedFootprint.h"
 
 namespace moho
 {
-  SCFA_LAYOUT_ASSERT(sizeof(gpg::RListType<SNamedFootprint>) == 0x64, "RListType<SNamedFootprint> size must be 0x64");
+  SCFA_LAYOUT_ASSERT(sizeof(scfa::RListType<SNamedFootprint>) == 0x64, "RListType<SNamedFootprint> size must be 0x64");
 
   SNamedFootprintTypeInfo::SNamedFootprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SNamedFootprint), this);
+    scfa::PreRegisterRType(typeid(SNamedFootprint), this);
   }
 
   /**
@@ -39,7 +39,7 @@ namespace moho
   void SNamedFootprintTypeInfo::Init()
   {
     size_ = sizeof(SNamedFootprint);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -49,22 +49,22 @@ namespace moho
    * its type up once into `SFootprint::sType`.
    */
   void SNamedFootprintTypeInfo::AddBase_SFootprint(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     if (SFootprint::sType == nullptr) {
-      SFootprint::sType = gpg::LookupRType(typeid(SFootprint));
+      SFootprint::sType = scfa::LookupRType(typeid(SFootprint));
     }
 
-    gpg::RType* const baseType = SFootprint::sType;
-    typeInfo->AddBase(gpg::RField{baseType->GetName(), baseType, 0, 0, nullptr});
+    scfa::RType* const baseType = SFootprint::sType;
+    typeInfo->AddBase(scfa::RField{baseType->GetName(), baseType, 0, 0, nullptr});
   }
 
   /**
    * The `SFootprint` base, then `Name` and `Index`.
    */
   void SNamedFootprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     AddBase_SFootprint(typeInfo);
@@ -76,7 +76,7 @@ namespace moho
    * Constructs the `SNamedFootprintTypeInfo` static, which preregisters it, and
    * returns it.
    */
-  gpg::RType* preregister_SNamedFootprintTypeInfo()
+  scfa::RType* preregister_SNamedFootprintTypeInfo()
   {
     static SNamedFootprintTypeInfo sInstance;
     return &sInstance;
@@ -91,12 +91,12 @@ namespace moho
   }
 
   /**
-   * Constructs the `gpg::RListType<SNamedFootprint>` static, which preregisters
+   * Constructs the `scfa::RListType<SNamedFootprint>` static, which preregisters
    * it for `typeid(fa::list<SNamedFootprint>)`, and returns it.
    */
-  gpg::RType* preregister_SNamedFootprintListTypeInfo()
+  scfa::RType* preregister_SNamedFootprintListTypeInfo()
   {
-    static gpg::RListType<SNamedFootprint> sInstance;
+    static scfa::RListType<SNamedFootprint> sInstance;
     return &sInstance;
   }
 
@@ -110,12 +110,12 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SNamedFootprintTypeInfoStartup_dd003b,
   moho::register_SNamedFootprintTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SNamedFootprintListTypeInfoStartup_dd003b,
   moho::register_SNamedFootprintListTypeInfoStartup
 )

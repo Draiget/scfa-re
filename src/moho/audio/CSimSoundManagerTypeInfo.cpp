@@ -9,7 +9,7 @@
 #include "moho/audio/AudioReflectionHelpers.h"
 #include "moho/audio/CSimSoundManager.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -25,9 +25,9 @@ namespace
 namespace moho
 {
   CSimSoundManagerTypeInfo::CSimSoundManagerTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CSimSoundManager), this);
+    scfa::PreRegisterRType(typeid(CSimSoundManager), this);
   }
 
   CSimSoundManagerTypeInfo::~CSimSoundManagerTypeInfo() = default;
@@ -40,13 +40,13 @@ namespace moho
   void CSimSoundManagerTypeInfo::Init()
   {
     size_ = sizeof(CSimSoundManager);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_ISoundManager(this);
     Finish();
   }
 
   void CSimSoundManagerTypeInfo::AddBase_ISoundManager(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     audio_reflection::AddBase(typeInfo, audio_reflection::ResolveISoundManagerType());
@@ -76,8 +76,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CSimSoundManagerTypeInfo_5f9bc5,
   moho::register_CSimSoundManagerTypeInfo
 )

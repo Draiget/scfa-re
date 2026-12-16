@@ -20,14 +20,14 @@
 #include <typeinfo>
 
 #include <memory>
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/client/Localization.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -93,9 +93,9 @@ namespace
 
 namespace
 {
-  [[nodiscard]] const gpg::RRef& NullOwnerRef()
+  [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -143,19 +143,19 @@ namespace
     const fa::string& directoryPath
   )
   {
-    const std::wstring widePath = gpg::STR_Utf8ToWide(directoryPath.c_str());
+    const std::wstring widePath = scfa::STR_Utf8ToWide(directoryPath.c_str());
     if (::CreateDirectoryW(widePath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      throw std::runtime_error(gpg::STR_Printf("Unable to create directory %s", directoryPath.c_str()).c_str());
+      throw std::runtime_error(scfa::STR_Printf("Unable to create directory %s", directoryPath.c_str()).c_str());
     }
   }
 
-  [[nodiscard]] gpg::RRef MakeSessionSaveDataRef(
+  [[nodiscard]] scfa::RRef MakeSessionSaveDataRef(
     moho::SSessionSaveData* const saveData
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = saveData;
-    out.mType = gpg::RTypeOf<moho::SSessionSaveData>();
+    out.mType = scfa::RTypeOf<moho::SSessionSaveData>();
     return out;
   }
 
@@ -163,17 +163,17 @@ namespace
    * Reads one reflected `SSavedGameHeader` payload from a read archive lane
    * using the provided owner ref (or null-owner fallback).
    */
-  [[nodiscard]] gpg::ReadArchive* ReadSavedGameHeaderPayload(
-    gpg::ReadArchive* const archive,
+  [[nodiscard]] scfa::ReadArchive* ReadSavedGameHeaderPayload(
+    scfa::ReadArchive* const archive,
     moho::SSavedGameHeader* const header,
-    const gpg::RRef* const ownerRef
+    const scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr || header == nullptr) {
       return archive;
     }
 
-    const gpg::RRef& effectiveOwner = ownerRef != nullptr ? *ownerRef : NullOwnerRef();
+    const scfa::RRef& effectiveOwner = ownerRef != nullptr ? *ownerRef : NullOwnerRef();
     archive->Read(moho::SSavedGameHeader::StaticGetClass(), header, effectiveOwner);
     return archive;
   }
@@ -182,9 +182,9 @@ namespace
    * Replaces one owned read-archive lane and destroys the previous instance
    * when the incoming pointer differs.
    */
-  [[nodiscard]] gpg::ReadArchive* ReplaceReadArchiveLane(
-    gpg::ReadArchive*& current,
-    gpg::ReadArchive* const replacement
+  [[nodiscard]] scfa::ReadArchive* ReplaceReadArchiveLane(
+    scfa::ReadArchive*& current,
+    scfa::ReadArchive* const replacement
   )
   {
     if (current != replacement && current != nullptr) {
@@ -212,15 +212,15 @@ namespace moho
    * Opens the replay sink for one session and writes the replay header, then hands the stream to the caller, which
    * passes it into `SIM_CreateDriver` so every dispatched command is mirrored into it.
    */
-  fa::auto_ptr<gpg::Stream> VCR_CreateReplay(
+  fa::auto_ptr<scfa::Stream> VCR_CreateReplay(
     const SWldSessionInfo* const sessionInfo,
-    const gpg::StrArg name
+    const scfa::StrArg name
   )
   {
     LaunchInfoBase* const launchInfoBase = sessionInfo != nullptr ? sessionInfo->mLaunchInfo.get() : nullptr;
     LaunchInfoNew* const launchInfo = launchInfoBase != nullptr ? launchInfoBase->GetNew() : nullptr;
     if (launchInfo == nullptr) {
-      return fa::auto_ptr<gpg::Stream>(nullptr);
+      return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
     fa::string replayPath{};
@@ -240,22 +240,23 @@ namespace moho
       replayPath = FILE_SuggestedExt((replayDirectory + name).c_str(), USER_GetReplayExt().c_str());
     }
 
-    std::unique_ptr<gpg::Stream> replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
+    std::unique_ptr<scfa::Stream> replayStream =
+      moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
     if (replayStream == nullptr) {
       // Two clients sharing one profile both target LastGame; the second open
       // fails and that client simply does not record.
-      gpg::Logf("Can't create replay file \"%s\"", replayPath.c_str());
-      return fa::auto_ptr<gpg::Stream>(nullptr);
+      scfa::Logf("Can't create replay file \"%s\"", replayPath.c_str());
+      return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
-    gpg::Logf("Saving replay to \"%s\"", replayPath.c_str());
+    scfa::Logf("Saving replay to \"%s\"", replayPath.c_str());
 
     // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
     // a game that can be saved or rejoined keeps a copy of its recording.
     replayStream = SESSIONSAVE_BeginRecording(
       std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
     );
-    return fa::auto_ptr<gpg::Stream>(replayStream.release());
+    return fa::auto_ptr<scfa::Stream>(replayStream.release());
   }
 
   /**
@@ -338,7 +339,7 @@ namespace moho
     {
       const LuaPlus::LuaObject randomSeed = launchData["RandomSeed"];
       if (randomSeed.IsNil()) {
-        launchInfo->mInitSeed = static_cast<std::int32_t>(gpg::time::GetSystemTimer().ElapsedCycles());
+        launchInfo->mInitSeed = static_cast<std::int32_t>(scfa::time::GetSystemTimer().ElapsedCycles());
       } else {
         launchInfo->mInitSeed = randomSeed.GetInteger();
       }
@@ -556,7 +557,7 @@ namespace moho
       }
     }
 
-    gpg::MemBufferStream messageStream(256u);
+    scfa::MemBufferStream messageStream(256u);
     const LuaPlus::LuaStackObject messageArg(state, lua_gettop(rawState));
     LuaPlus::LuaObject messageObject(messageArg);
     if (!const_cast<LuaPlus::LuaObject&>(messageObject).ToByteStream(messageStream)) {
@@ -568,7 +569,7 @@ namespace moho
       LuaPlus::LuaState::Error(state, kChatMessageTooLongMessage);
     }
 
-    const gpg::MemBuffer<const char> encodedMessage = gpg::CopyMemBuffer(messageStream.mWriteStart, encodedSize);
+    const scfa::MemBuffer<const char> encodedMessage = scfa::CopyMemBuffer(messageStream.mWriteStart, encodedSize);
     for (int clientIndex = 0; clientIndex < clientCount; ++clientIndex) {
       if ((selectedClientMask & (1 << clientIndex)) == 0) {
         continue;
@@ -677,12 +678,12 @@ namespace moho
       lua_pushboolean(rawState, 1);
       return 1;
     } catch (const SaveLoadError& error) {
-      gpg::Warnf("Loading save game \"%s\" failed: %s", filename, error.what());
+      scfa::Warnf("Loading save game \"%s\" failed: %s", filename, error.what());
       lua_pushboolean(rawState, 0);
       lua_pushstring(rawState, error.GetRawMessage().c_str());
       return 2;
     } catch (const std::exception& error) {
-      gpg::Warnf("Loading save game \"%s\" failed: %s", filename, error.what());
+      scfa::Warnf("Loading save game \"%s\" failed: %s", filename, error.what());
       lua_pushboolean(rawState, 0);
       lua_pushstring(rawState, "InternalError");
       lua_pushstring(rawState, error.what());
@@ -823,7 +824,7 @@ namespace moho
 
       clientEntry.SetInteger("maxSP", client->mSimRate);
       clientEntry.SetString("name", client->GetNickname().c_str());
-      clientEntry.SetString("uid", gpg::STR_Printf("%u", client->GetOwnerId()).c_str());
+      clientEntry.SetString("uid", scfa::STR_Printf("%u", client->GetOwnerId()).c_str());
       clientEntry.SetBoolean("connected", client->NoEjectionPending());
       clientEntry.SetNumber("ping", client->GetStatusMetricA());
       clientEntry.SetNumber("quiet", client->GetStatusMetricB());
@@ -968,9 +969,9 @@ namespace moho
     const std::shared_ptr<SSessionSaveData> saveData =
       session != nullptr ? session->GetSaveData() : std::shared_ptr<SSessionSaveData>{};
 
-    gpg::WriteArchive* const archive = request->GetArchive();
-    gpg::WriteRawPointer(
-      archive, MakeSessionSaveDataRef(saveData.get()), gpg::TrackedPointerState::Shared, NullOwnerRef()
+    scfa::WriteArchive* const archive = request->GetArchive();
+    scfa::WriteRawPointer(
+      archive, MakeSessionSaveDataRef(saveData.get()), scfa::TrackedPointerState::Shared, NullOwnerRef()
     );
     archive->EndSection(false);
 
@@ -982,13 +983,13 @@ namespace moho
    * Opens and validates one saved-game file and loads its header archive lane.
    */
   CSavedGame::CSavedGame(
-    const gpg::StrArg filename
+    const scfa::StrArg filename
   )
     : mFilename(filename != nullptr ? filename : "")
     , mReader(nullptr)
     , mHeader()
   {
-    const std::wstring widePath = gpg::STR_Utf8ToWide(mFilename.c_str());
+    const std::wstring widePath = scfa::STR_Utf8ToWide(mFilename.c_str());
     std::FILE* rawFile = nullptr;
     if (_wfopen_s(&rawFile, widePath.c_str(), L"rb") != 0) {
       rawFile = nullptr;
@@ -1007,7 +1008,7 @@ namespace moho
       throw SaveLoadError("InvalidFormat");
     }
 
-    (void)ReplaceReadArchiveLane(mReader, gpg::CreateBinaryReadArchive(file));
+    (void)ReplaceReadArchiveLane(mReader, scfa::CreateBinaryReadArchive(file));
     (void)ReadSavedGameHeaderPayload(mReader, &mHeader, nullptr);
     mReader->EndSection(false);
     if (mHeader.mVersion != 20) {
@@ -1060,7 +1061,7 @@ namespace moho
 
     launchInfo->mCommandSources.mOriginalSource = mHeader.mFocusArmy;
 
-    gpg::ReadArchive* const loadedArchive = mReader;
+    scfa::ReadArchive* const loadedArchive = mReader;
     mReader = nullptr;
     delete launchInfo->mReadArchive;
     launchInfo->mReadArchive = loadedArchive;
@@ -1217,8 +1218,8 @@ namespace moho
   } // namespace
 
   CSaveGameRequestImpl::CSaveGameRequestImpl(
-    const gpg::StrArg savePath,
-    const gpg::StrArg sessionName,
+    const scfa::StrArg savePath,
+    const scfa::StrArg sessionName,
     const LuaPlus::LuaObject& completionCallback
   )
     : mSavePath(savePath != nullptr ? savePath : "")
@@ -1229,7 +1230,7 @@ namespace moho
   {
     const SSavedGameHeader header = BuildSavedGameHeader(WLD_GetActiveSession());
     const fa::string tempPath = MakeTempSavePath(mSavePath);
-    const std::wstring wideTempPath = gpg::STR_Utf8ToWide(tempPath.c_str());
+    const std::wstring wideTempPath = scfa::STR_Utf8ToWide(tempPath.c_str());
     std::FILE* file = nullptr;
     if (_wfopen_s(&file, wideTempPath.c_str(), L"wb") != 0) {
       file = nullptr;
@@ -1237,17 +1238,17 @@ namespace moho
     mFile.reset(file, moho::SFileStarCloser{});
 
     if (!file) {
-      const fa::string message = gpg::STR_Printf("Error opening %s for write", tempPath.c_str());
-      throw gpg::SerializationError(message.c_str());
+      const fa::string message = scfa::STR_Printf("Error opening %s for write", tempPath.c_str());
+      throw scfa::SerializationError(message.c_str());
     }
 
     std::array<std::uint8_t, moho::kSaveGameFileHeaderSize> blankHeader{};
     if (!WriteExact(file, blankHeader.data(), blankHeader.size())) {
-      throw gpg::SerializationError("Error writing savegame header.");
+      throw scfa::SerializationError("Error writing savegame header.");
     }
 
-    std::unique_ptr<gpg::WriteArchive> archive(gpg::CreateBinaryWriteArchive(mFile));
-    const gpg::RRef ownerRef{nullptr, nullptr};
+    std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(mFile));
+    const scfa::RRef ownerRef{nullptr, nullptr};
     archive->Write(SSavedGameHeader::StaticGetClass(), &header, ownerRef);
     archive->EndSection(false);
     mArchive = archive.release();

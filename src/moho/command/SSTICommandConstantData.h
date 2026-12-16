@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/math/Quaternion.h"
 
@@ -15,7 +15,7 @@ namespace moho
 
   struct SSTICommandConstantData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     int32_t cmd;
     /**
@@ -34,12 +34,12 @@ namespace moho
     /**
      * Loads one command-constant payload lane from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores one command-constant payload lane to archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -70,7 +70,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTICommandConstantData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTICommandConstantDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTICommandConstantDataTypeInfo();
 
   /**
    * Initializes one published-command descriptor (`destination`) from issue-data lanes (command id, orientation/aux

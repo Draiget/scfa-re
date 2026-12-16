@@ -28,9 +28,9 @@
 #include <unordered_map>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/audio/CSimSoundManager.h"
 #include "moho/audio/CSndParams.h"
@@ -91,8 +91,8 @@
 #include "moho/sim/STIMap.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/console/CConCommand.h"
 
 namespace moho
@@ -133,16 +133,16 @@ namespace
    * the typed pointer when compatible.
    */
   [[maybe_unused]] [[nodiscard]] moho::RPropBlueprint* func_CastRPropBlueprint(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    gpg::RType* type = moho::RPropBlueprint::sType;
+    scfa::RType* type = moho::RPropBlueprint::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::RPropBlueprint));
+      type = scfa::LookupRType(typeid(moho::RPropBlueprint));
       moho::RPropBlueprint::sType = type;
     }
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, type);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, type);
     return static_cast<moho::RPropBlueprint*>(upcast.mObj);
   }
 } // namespace

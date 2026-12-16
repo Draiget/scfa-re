@@ -6,7 +6,7 @@
 
 #include "moho/misc/Stats.h"
 #include "moho/sim/CArmyStats.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -16,9 +16,9 @@ namespace
 namespace moho
 {
   CArmyStatsTypeInfo::CArmyStatsTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CArmyStats), this);
+    scfa::PreRegisterRType(typeid(CArmyStats), this);
   }
 
   /**
@@ -39,16 +39,16 @@ namespace moho
   void CArmyStatsTypeInfo::Init()
   {
     size_ = sizeof(CArmyStats);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_StatsCArmyStatItem(this);
     Finish();
   }
 
   void CArmyStatsTypeInfo::AddBase_StatsCArmyStatItem(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<Stats<CArmyStatItem>>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<Stats<CArmyStatItem>>(typeInfo);
   }
 } // namespace moho
 
@@ -66,8 +66,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CArmyStatsTypeInfo_a19502,
   moho::register_CArmyStatsTypeInfo
 )

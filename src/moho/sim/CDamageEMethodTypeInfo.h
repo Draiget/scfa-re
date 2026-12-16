@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/CDamage.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Owns reflected metadata for `CDamageMethod`.
    */
-  class CDamageEMethodTypeInfo final : public gpg::REnumType
+  class CDamageEMethodTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -33,7 +33,7 @@ namespace moho
     /**
      * Registers the `CDamage::` method enum lexical/value mapping.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CDamageEMethodTypeInfo) == 0x78, "CDamageEMethodTypeInfo size must be 0x78");
@@ -42,7 +42,7 @@ namespace moho
    * Constructs/preregisters the process-global `CDamageEMethodTypeInfo`
    * descriptor for `typeid(CDamageMethod)`.
    */
-  [[nodiscard]] gpg::REnumType* preregister_CDamageEMethodTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_CDamageEMethodTypeInfo();
 
   /**
    * Runs preregistration for `CDamageEMethodTypeInfo`.

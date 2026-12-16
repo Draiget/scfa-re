@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -28,9 +28,9 @@ namespace
 } // namespace
 
 EUIActionTypeTypeInfo::EUIActionTypeTypeInfo()
-  : gpg::REnumType()
+  : scfa::REnumType()
 {
-  gpg::PreRegisterRType(typeid(EUIActionType), this);
+  scfa::PreRegisterRType(typeid(EUIActionType), this);
 }
 
 EUIActionTypeTypeInfo::~EUIActionTypeTypeInfo() = default;
@@ -46,13 +46,13 @@ const char* EUIActionTypeTypeInfo::GetName() const
 void EUIActionTypeTypeInfo::Init()
 {
   size_ = sizeof(EUIActionType);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums(this);
   Finish();
 }
 
 void EUIActionTypeTypeInfo::AddEnums(
-  gpg::REnumType* const enumType
+  scfa::REnumType* const enumType
 )
 {
   enumType->mPrefix = "EUIAT";
@@ -74,8 +74,8 @@ void moho::register_EUIActionTypeTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EUIActionTypeTypeInfoStartup_4d556a,
   moho::register_EUIActionTypeTypeInfoStartup
 )

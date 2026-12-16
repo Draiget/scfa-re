@@ -8,14 +8,14 @@
 #include <memory>
 #include <memory>
 #include "legacy/containers/String.h"
-#include "gpg/gal/Matrix.h"
+#include "scfa/gal/Matrix.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class EffectVariable;
   class Texture;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -59,13 +59,13 @@ namespace moho
      * If the shader-var has a bound effect variable, writes one 4x4 matrix
      * pointer into it through the effect-variable virtual dispatch.
      */
-    ShaderVar* SetMatrix4x4(const gpg::gal::Matrix* matrix);
+    ShaderVar* SetMatrix4x4(const scfa::gal::Matrix* matrix);
 
   public:
     fa::string mVariableName{};                                    // +0x00
     fa::string mEffectFileName{};                                  // +0x1C
     WeakPtr<CD3DEffect> mEffectLink{};                             // +0x38
-    std::shared_ptr<gpg::gal::EffectVariable> mEffectVariable{};   // +0x40
+    std::shared_ptr<scfa::gal::EffectVariable> mEffectVariable{};  // +0x40
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(ShaderVar, mVariableName) == 0x00, "moho::ShaderVar::mVariableName offset must be 0x00");

@@ -4,8 +4,8 @@
 
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -21,16 +21,16 @@ namespace
 
 namespace moho
 {
-  gpg::RType* Motor::sType = nullptr;
+  scfa::RType* Motor::sType = nullptr;
 
   MotorTypeInfo::MotorTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(Motor), this);
+    scfa::PreRegisterRType(typeid(Motor), this);
   }
 
   /**
-   * Releases reflected base/field vectors through the `gpg::RType` base.
+   * Releases reflected base/field vectors through the `scfa::RType` base.
    */
   MotorTypeInfo::~MotorTypeInfo() = default;
 
@@ -42,7 +42,7 @@ namespace moho
   void MotorTypeInfo::Init()
   {
     size_ = sizeof(Motor);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -75,8 +75,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_MotorTypeInfo_5e60b9,
   moho::register_MotorTypeInfo
 )

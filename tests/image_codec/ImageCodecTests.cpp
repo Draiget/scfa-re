@@ -15,13 +15,13 @@
 #include <print>
 #include <vector>
 
-#include "gpg/gal/backends/common/ImageCodec.h"
-#include "gpg/gal/backends/dxgi/DxgiFormats.h"
+#include "scfa/gal/backends/common/ImageCodec.h"
+#include "scfa/gal/backends/dxgi/DxgiFormats.h"
 
-using gpg::gal::imaging::DecodeOptions;
-using gpg::gal::imaging::FileFormat;
-using gpg::gal::imaging::Image;
-using gpg::gal::imaging::ImageCodec;
+using scfa::gal::imaging::DecodeOptions;
+using scfa::gal::imaging::FileFormat;
+using scfa::gal::imaging::Image;
+using scfa::gal::imaging::ImageCodec;
 
 namespace
 {
@@ -161,7 +161,7 @@ namespace
       );
       return false;
     }
-    const bool blocks = gpg::gal::dxgi::IsBlockCompressed(a.format);
+    const bool blocks = scfa::gal::dxgi::IsBlockCompressed(a.format);
     // X8's fourth byte means nothing: Vulkan samples it as one, and D3DX11 zeroes it from some files.
     const std::uint32_t unusedByteStride = a.format == DXGI_FORMAT_B8G8R8X8_UNORM ? 4U : 0U;
     for (std::size_t index = 0U; index < a.subresources.size(); ++index) {
@@ -345,9 +345,9 @@ namespace
     ImageCodec& codec
   )
   {
-    const bool oldDirect = gpg::gal::imaging::gDdsDirectLoad;
+    const bool oldDirect = scfa::gal::imaging::gDdsDirectLoad;
     for (const bool direct : {false, true}) {
-      gpg::gal::imaging::gDdsDirectLoad = direct;
+      scfa::gal::imaging::gDdsDirectLoad = direct;
       for (const DXGI_FORMAT format : {DXGI_FORMAT_BC3_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM}) {
         for (const bool cube : {false, true}) {
           const Image source = MakeImage(format, 64U, 64U, 7U, cube);
@@ -398,7 +398,7 @@ namespace
         }
       }
     }
-    gpg::gal::imaging::gDdsDirectLoad = oldDirect;
+    scfa::gal::imaging::gDdsDirectLoad = oldDirect;
   }
 
   // A synthetic uncompressed DDS volume: WriteDds deliberately does not encode volumes.
@@ -462,9 +462,9 @@ namespace
     ImageCodec& codec
   )
   {
-    const bool oldDirect = gpg::gal::imaging::gDdsDirectLoad;
+    const bool oldDirect = scfa::gal::imaging::gDdsDirectLoad;
     for (const bool direct : {false, true}) {
-      gpg::gal::imaging::gDdsDirectLoad = direct;
+      scfa::gal::imaging::gDdsDirectLoad = direct;
       for (const DXGI_FORMAT format : {DXGI_FORMAT_BC3_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM}) {
         for (const std::uint32_t levels : {1U, 2U, 3U, 7U}) {
           std::vector<std::uint8_t> file;
@@ -509,7 +509,7 @@ namespace
         }
       }
     }
-    gpg::gal::imaging::gDdsDirectLoad = oldDirect;
+    scfa::gal::imaging::gDdsDirectLoad = oldDirect;
 
     std::vector<std::uint8_t> png;
     const Image source = MakeImage(DXGI_FORMAT_R8G8B8A8_UNORM, 64U, 64U, 1U);
@@ -582,8 +582,8 @@ protected:
     if (codec == nullptr) {
       GTEST_SKIP() << "no d3dx11_43.dll or no WARP device";
     }
-    gpg::gal::imaging::gDdsDirectLoad = false;
-    gpg::gal::imaging::gTextureDecodeCache = false;
+    scfa::gal::imaging::gDdsDirectLoad = false;
+    scfa::gal::imaging::gTextureDecodeCache = false;
   }
 
   ImageCodec* codec{nullptr};

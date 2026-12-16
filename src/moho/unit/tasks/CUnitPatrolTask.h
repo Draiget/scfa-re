@@ -14,18 +14,18 @@
 #include "moho/unit/Broadcaster.h"
 #include "moho/unit/ECommandEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -44,7 +44,7 @@ namespace moho
   class CUnitPatrolTask : public CCommandTask, public Listener<ECommandEvent>, public Listener<EFormationdStatus>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Default-constructs one patrol-task lane. Publishes the task/listener vtables, self-links the two listener
@@ -104,20 +104,24 @@ namespace moho
      * Builds a new `CUnitPatrolTask` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads patrol-task state from an archive in binary lane order: the base `CCommandTask` sub-object (by reflected
      * type), the dispatch / formation binding / formation instance pointer lanes, the navigator goal payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Line-for-line mirror of `MemberDeserialize`: saves the same field set in the same order using the reflection
      * write path, `RRef_*` + WriteRawPointer for the tracked pointer lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
     /**

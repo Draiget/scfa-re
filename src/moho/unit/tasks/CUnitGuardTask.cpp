@@ -9,11 +9,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/IAiBuilder.h"
 #include "moho/ai/IAiNavigator.h"
@@ -48,21 +48,21 @@ namespace moho
 {
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes.
    */
-  class CUnitGuardTaskSerializerHelper : public gpg::SerHelperBase
+  class CUnitGuardTaskSerializerHelper : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitGuardTaskSerializerHelper();
@@ -80,8 +80,8 @@ namespace
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mLoadCallback;
-    gpg::RType::save_func_t mSaveCallback;
+    scfa::RType::load_func_t mLoadCallback;
+    scfa::RType::save_func_t mSaveCallback;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CUnitGuardTaskSerializerHelper, mLoadCallback) == 0x0C,
@@ -99,20 +99,20 @@ namespace
   CUnitGuardTaskSerializerHelper gCUnitGuardTaskSerializer;
 
   void DeserializeCUnitGuardTaskSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<moho::CUnitGuardTask*>(objectPtr)->MemberDeserialize(archive);
   }
 
   void SerializeCUnitGuardTaskSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     static_cast<const moho::CUnitGuardTask*>(objectPtr)->MemberSerialize(archive);
@@ -125,15 +125,15 @@ namespace
 
   void CUnitGuardTaskSerializerHelper::Init()
   {
-    gpg::RType* type = moho::CUnitGuardTask::sType;
+    scfa::RType* type = moho::CUnitGuardTask::sType;
     if (type == nullptr) {
-      type = gpg::LookupRType(typeid(moho::CUnitGuardTask));
+      type = scfa::LookupRType(typeid(moho::CUnitGuardTask));
       moho::CUnitGuardTask::sType = type;
     }
 
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mLoadCallback;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSaveCallback;
   }
 } // namespace
@@ -195,34 +195,34 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitGuardTask::sType = nullptr;
+  scfa::RType* CUnitGuardTask::sType = nullptr;
 
   /**
    * Deserializes guard-task runtime state in binary read order: base command task payload, dispatch pointer, weak
    * links, target payload, guard-state flags, secondary weak-link/direction lanes, and guard navigation goal.
    */
   void CUnitGuardTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
-    gpg::RRef commandTaskRef{};
+    scfa::RRef commandTaskRef{};
     archive->ReadPointer(&mCommandTask, &commandTaskRef);
 
-    const gpg::RRef primaryCommandOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mPrimaryCommandRef, primaryCommandOwnerRef);
+    const scfa::RRef primaryCommandOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mPrimaryCommandRef, primaryCommandOwnerRef);
 
-    const gpg::RRef commandOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, commandOwnerRef);
+    const scfa::RRef commandOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, commandOwnerRef);
 
-    const gpg::RRef targetOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, targetOwnerRef);
+    const scfa::RRef targetOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, targetOwnerRef);
 
     archive->ReadBool(&mTrackGuardedUnit);
     archive->ReadBool(&mRefreshGuardedUnitFromNearby);
@@ -232,17 +232,17 @@ namespace moho
     archive->ReadBool(&mAllowFerryBeaconRedirect);
     archive->ReadBool(&mUnknown7A);
 
-    const gpg::RRef secondaryUnitOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, secondaryUnitOwnerRef);
+    const scfa::RRef secondaryUnitOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, secondaryUnitOwnerRef);
 
-    const gpg::RRef guardDirectionOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, guardDirectionOwnerRef);
+    const scfa::RRef guardDirectionOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, guardDirectionOwnerRef);
 
-    const gpg::RRef secondaryDirectionOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardMoveAnchorPosition, secondaryDirectionOwnerRef);
+    const scfa::RRef secondaryDirectionOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mGuardMoveAnchorPosition, secondaryDirectionOwnerRef);
 
-    const gpg::RRef guardGoalOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mGuardGoal, guardGoalOwnerRef);
+    const scfa::RRef guardGoalOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mGuardGoal, guardGoalOwnerRef);
   }
 
   /**
@@ -250,23 +250,23 @@ namespace moho
    * target payload, guard-state flags, secondary weak-link/direction lanes, and guard navigation goal.
    */
   void CUnitGuardTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    gpg::RRef commandTaskRef{};
-    (void)gpg::RRef_CCommandTask(&commandTaskRef, mCommandTask);
-    gpg::WriteRawPointer(archive, commandTaskRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef commandTaskRef{};
+    (void)scfa::RRef_CCommandTask(&commandTaskRef, mCommandTask);
+    scfa::WriteRawPointer(archive, commandTaskRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mPrimaryCommandRef, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mPrimaryCommandRef, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::CUnitCommand>>(), &mCommandRef, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
 
     archive->WriteBool(mTrackGuardedUnit);
     archive->WriteBool(mRefreshGuardedUnitFromNearby);
@@ -276,12 +276,12 @@ namespace moho
     archive->WriteBool(mAllowFerryBeaconRedirect);
     archive->WriteBool(mUnknown7A);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGuardMoveAnchorPosition, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mGuardMoveAnchorPosition, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mGuardGoal, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mGuardGoal, ownerRef);
   }
 
   // `SerializeCUnitGuardTaskSerializerCallback` above (wired into
@@ -652,7 +652,7 @@ namespace moho
         mGuardMoveAnchorPosition = guardedUnit->GetPosition();
 
         const SCoordsVec2 guardedPos2d{mGuardMoveAnchorPosition.x, mGuardMoveAnchorPosition.z};
-        gpg::Rect2f guardedSkirt = guardedUnit->GetBlueprint()->GetSkirtRect(guardedPos2d);
+        scfa::Rect2f guardedSkirt = guardedUnit->GetBlueprint()->GetSkirtRect(guardedPos2d);
         const bool useWholeMap =
           (mUnit != nullptr && mUnit->ArmyRef != nullptr) ? mUnit->ArmyRef->UseWholeMap() : false;
         if (mUnit != nullptr) {
@@ -665,7 +665,7 @@ namespace moho
         const float reserveX0f = mGuardMoveAnchorPosition.x - static_cast<float>(footprint.mSizeX) * 0.5f;
         const float reserveZ0f = mGuardMoveAnchorPosition.z - static_cast<float>(footprint.mSizeZ) * 0.5f;
 
-        gpg::Rect2i reserveRect{};
+        scfa::Rect2i reserveRect{};
         // X87 `fistp` (round-to-nearest), not truncation.
         reserveRect.x0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveX0f)));
         reserveRect.z0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveZ0f)));
@@ -692,7 +692,7 @@ namespace moho
 
       const moho::math::Vector3f ownerPosition = mUnit->GetPosition();
       moho::math::Vector3f nearestGuardTarget = zero;
-      float nearestDistance = gpg::pInf;
+      float nearestDistance = scfa::pInf;
 
       if (CUnitCommandQueue* const commandQueue = mUnit->CommandQueue; commandQueue != nullptr) {
         const std::size_t commandCount = commandQueue->mCommandVec.size();
@@ -716,14 +716,14 @@ namespace moho
       if (nearestGuardTarget != zero) {
         mGuardMoveAnchorPosition = nearestGuardTarget;
 
-        gpg::Rect2f guardSkirt{};
+        scfa::Rect2f guardSkirt{};
         const bool useWholeMap = (mUnit->ArmyRef != nullptr) ? mUnit->ArmyRef->UseWholeMap() : false;
         (void)PrepareMove(0, mUnit, &mGuardMoveAnchorPosition, &guardSkirt, useWholeMap);
 
         const SFootprint& footprint = mUnit->GetFootprint();
         const float reserveX0 = mGuardMoveAnchorPosition.x - static_cast<float>(footprint.mSizeX) * 0.5f;
         const float reserveZ0 = mGuardMoveAnchorPosition.z - static_cast<float>(footprint.mSizeZ) * 0.5f;
-        gpg::Rect2i reserveRect{};
+        scfa::Rect2i reserveRect{};
         // X87 `fistp` (round-to-nearest), not truncation.
         reserveRect.x0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveX0)));
         reserveRect.z0 = static_cast<std::int16_t>(static_cast<int>(std::lrintf(reserveZ0)));
@@ -905,7 +905,7 @@ namespace moho
 
     moho::math::Vector3f desiredPosition = ResolveGuardReferencePosition();
 
-    gpg::Rect2f guardedSkirt{};
+    scfa::Rect2f guardedSkirt{};
     if (guardedUnit != nullptr) {
       const moho::math::Vector3f guardedPosition = guardedUnit->GetPosition();
       const SCoordsVec2 guardedPos2d{guardedPosition.x, guardedPosition.z};
@@ -917,7 +917,7 @@ namespace moho
     const bool useWholeMap = (mUnit->ArmyRef != nullptr) ? mUnit->ArmyRef->UseWholeMap() : false;
     if (!skipPrepareMove && !PrepareMove(0, mUnit, &desiredPosition, &guardedSkirt, useWholeMap)) {
       if (mUnit->SimulationRef != nullptr && mUnit->SimulationRef->mMapData != nullptr) {
-        const gpg::Rect2i& playableRect = mUnit->SimulationRef->mMapData->mPlayableRect;
+        const scfa::Rect2i& playableRect = mUnit->SimulationRef->mMapData->mPlayableRect;
         // The low bound unless greater, then the high bound unless greater, so
         // NaN gives the low bound (std::clamp would keep the NaN).
         const auto clampToBounds = [](const float value, const float low, const float high) {
@@ -1306,11 +1306,11 @@ namespace moho
     // Sphere {mGuardDirection, GuardScanRadius}, unit mask 0x100, through
     // COGrid::ForAllEntitiesIterator.
     const moho::math::Sphere3f scanSphere{mGuardDirection, ownerBlueprint->AI.GuardScanRadius};
-    gpg::core::FastVectorN<CollisionResult, 10> scanHits{};
+    scfa::core::FastVectorN<CollisionResult, 10> scanHits{};
     mUnit->SimulationRef->mOGrid->ForAllEntitiesIterator(scanHits, ENTITYTYPE_Unit, scanSphere);
 
     Unit* bestCandidate = nullptr;
-    float bestDistanceSquared = gpg::pInf;
+    float bestDistanceSquared = scfa::pInf;
     for (const CollisionResult& hit : scanHits) {
       Unit* const candidate = (hit.sourceEntity != nullptr) ? hit.sourceEntity->IsUnit() : nullptr;
       if (candidate == nullptr || candidate->IsDead() || candidate == mUnit) {

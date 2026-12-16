@@ -6,14 +6,14 @@
 #include <cmath>
 #include <typeinfo>
 
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 
-gpg::RType* moho::CMersenneTwister::sType = nullptr;
-gpg::RType* moho::CRandomStream::sType = nullptr;
+scfa::RType* moho::CMersenneTwister::sType = nullptr;
+scfa::RType* moho::CRandomStream::sType = nullptr;
 
 namespace moho
 {
@@ -40,9 +40,9 @@ namespace moho
       return scaled - 1.0f;
     }
 
-    [[nodiscard]] const gpg::RRef& NullOwnerRef()
+    [[nodiscard]] const scfa::RRef& NullOwnerRef()
     {
-      static const gpg::RRef kNullOwner{nullptr, nullptr};
+      static const scfa::RRef kNullOwner{nullptr, nullptr};
       return kNullOwner;
     }
 
@@ -123,7 +123,7 @@ namespace moho
    * Appends MT state words to MD5 (excludes extraction position lane).
    */
   void CMersenneTwister::Checksum(
-    gpg::MD5Context& md5
+    scfa::MD5Context& md5
   ) const
   {
     md5.Update(state, sizeof(state));
@@ -133,10 +133,10 @@ namespace moho
    * Reads the full MT state vector and extraction position from archive.
    */
   void CMersenneTwister::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -154,10 +154,10 @@ namespace moho
    * Writes the full MT state vector and extraction position to archive.
    */
   void CMersenneTwister::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -206,7 +206,7 @@ namespace moho
    * Appends deterministic RNG state and gaussian-cache lanes into MD5.
    */
   void CRandomStream::Checksum(
-    gpg::MD5Context& md5
+    scfa::MD5Context& md5
   ) const
   {
     md5.Update(twister.state, sizeof(twister.state));
@@ -259,15 +259,15 @@ namespace moho
    * Deserializes the embedded MT state, cached gaussian sample, and cache flag.
    */
   void CRandomStream::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    archive->Read(gpg::RTypeOf<CMersenneTwister>(), &twister, NullOwnerRef());
+    archive->Read(scfa::RTypeOf<CMersenneTwister>(), &twister, NullOwnerRef());
     archive->ReadFloat(&marsagliaPair);
     archive->ReadBool(&hasMarsagliaPair);
   }
@@ -276,15 +276,15 @@ namespace moho
    * Serializes the embedded MT state, cached gaussian sample, and cache flag.
    */
   void CRandomStream::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    archive->Write(gpg::RTypeOf<CMersenneTwister>(), &twister, NullOwnerRef());
+    archive->Write(scfa::RTypeOf<CMersenneTwister>(), &twister, NullOwnerRef());
     archive->WriteFloat(marsagliaPair);
     archive->WriteBool(hasMarsagliaPair);
   }
@@ -292,7 +292,7 @@ namespace moho
 
 namespace moho
 {
-  struct CRandomStreamSerializer : gpg::SerSaveLoadHelper<CRandomStream>
+  struct CRandomStreamSerializer : scfa::SerSaveLoadHelper<CRandomStream>
   {};
 } // namespace moho
 
@@ -303,7 +303,7 @@ namespace
 
 namespace moho
 {
-  struct CMersenneTwisterSerializer : gpg::SerSaveLoadHelper<CMersenneTwister>
+  struct CMersenneTwisterSerializer : scfa::SerSaveLoadHelper<CMersenneTwister>
   {};
 } // namespace moho
 

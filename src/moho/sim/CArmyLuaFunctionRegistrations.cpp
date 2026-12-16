@@ -7,7 +7,7 @@
 #include <cstring>
 #include <new>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/console/CConAlias.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -399,7 +399,7 @@ namespace moho
     // error reports the raw, uncanonized name.
     const fa::string initialUnitBlueprintName(initialUnitName);
     RResId blueprintId{};
-    (void)gpg::STR_CopyFilename(&blueprintId.name, &initialUnitBlueprintName);
+    (void)scfa::STR_CopyFilename(&blueprintId.name, &initialUnitBlueprintName);
 
     RUnitBlueprint* blueprint = nullptr;
     if (sim && sim->mRules) {

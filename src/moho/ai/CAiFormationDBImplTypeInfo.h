@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiFormationDBImplTypeInfo : public gpg::RType
+  class CAiFormationDBImplTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -27,26 +27,26 @@ namespace moho
     /**
      * Registers `IAiFormationDB` as this type's reflected base at offset 0.
      */
-    static void AddBase_IAiFormationDB(gpg::RType* typeInfo);
+    static void AddBase_IAiFormationDB(scfa::RType* typeInfo);
 
   private:
     /**
      * Wires `newRef/ctorRef/delete/dtr` callback lanes for
      * `CAiFormationDBImpl` reflection ownership.
      */
-    static gpg::RType* InitializeAllocationCallbacks(gpg::RType* typeInfo);
+    static scfa::RType* InitializeAllocationCallbacks(scfa::RType* typeInfo);
 
     /**
      * Allocates a reflected `CAiFormationDBImpl`, clears its owned AI-sim lane,
-     * and returns the object as a typed `gpg::RRef`.
+     * and returns the object as a typed `scfa::RRef`.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CAiFormationDBImpl` in caller storage, resets
-     * its owned sim lane, and returns a typed `gpg::RRef`.
+     * its owned sim lane, and returns a typed `scfa::RRef`.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Runs deleting-dtor behavior for one reflected `CAiFormationDBImpl`

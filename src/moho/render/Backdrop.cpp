@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/TemporalAA.h"
@@ -55,7 +55,7 @@ namespace moho
       char* end = nullptr;
       const double number = std::strtod(args[0].c_str(), &end);
       if (end == args[0].c_str() || !std::isfinite(number) || number < 0.0) {
-        gpg::Warnf("%s %s is not a number; it stays at %g", name, args[0].c_str(), static_cast<double>(value));
+        scfa::Warnf("%s %s is not a number; it stays at %g", name, args[0].c_str(), static_cast<double>(value));
         return;
       }
       value = static_cast<float>(number * unit);

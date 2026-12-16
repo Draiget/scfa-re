@@ -4,8 +4,8 @@
 
 #include <new>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/terrain/HighFidelityTerrain.h"
 #include "moho/terrain/LowFidelityTerrain.h"
@@ -54,7 +54,7 @@ namespace moho
       return nullptr;
     }
 
-    gpg::Logf(selectedPath);
+    scfa::Logf(selectedPath);
     return result;
   }
 
@@ -75,4 +75,4 @@ namespace moho
   }
 } // namespace moho
 
-// Moved from gpg/core/utils/BoostWrappers.cpp (plan WPL.4): it deletes a render terrain.
+// Moved from scfa/core/utils/BoostWrappers.cpp (plan WPL.4): it deletes a render terrain.

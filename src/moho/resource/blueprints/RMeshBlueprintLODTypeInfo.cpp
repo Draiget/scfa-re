@@ -8,17 +8,17 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using TypeInfo = moho::RMeshBlueprintLODTypeInfo;
   using LODVector = fa::vector<moho::RMeshBlueprintLOD>;
 
-  class VectorTypeInfo final : public gpg::RType, public gpg::RIndexed
+  class VectorTypeInfo final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~VectorTypeInfo() override;
@@ -28,12 +28,12 @@ namespace
      * Returns base lexical text plus reflected vector size for one
      * `fa::vector<moho::RMeshBlueprintLOD>` instance.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     void Init() override;
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
@@ -41,21 +41,21 @@ namespace
   SCFA_LAYOUT_ASSERT(sizeof(VectorTypeInfo) == 0x68, "VectorTypeInfo size must be 0x68");
 
   /**
-   * Builds one `gpg::RRef` lane for an `RMeshBlueprintLOD*` and writes it
+   * Builds one `scfa::RRef` lane for an `RMeshBlueprintLOD*` and writes it
    * into caller-provided storage.
    */
-  [[nodiscard]] gpg::RRef* BuildMeshBlueprintLodRef(
-    gpg::RRef* const out,
+  [[nodiscard]] scfa::RRef* BuildMeshBlueprintLodRef(
+    scfa::RRef* const out,
     moho::RMeshBlueprintLOD* const object
   )
   {
-    GPG_ASSERT(out != nullptr);
+    SCFA_ASSERT(out != nullptr);
     if (!out) {
       return nullptr;
     }
 
-    gpg::RRef temp{};
-    temp = gpg::MakeRRef<moho::RMeshBlueprintLOD>(object);
+    scfa::RRef temp{};
+    temp = scfa::MakeRRef<moho::RMeshBlueprintLOD>(object);
     out->mObj = temp.mObj;
     out->mType = temp.mType;
     return out;
@@ -71,9 +71,9 @@ namespace
   {
     static fa::string cachedName{};
     if (cachedName.empty()) {
-      const gpg::RType* const elementType = gpg::RTypeOf<moho::RMeshBlueprintLOD>();
+      const scfa::RType* const elementType = scfa::RTypeOf<moho::RMeshBlueprintLOD>();
       const char* const elementName = elementType ? elementType->GetName() : "RMeshBlueprintLOD";
-      cachedName = gpg::STR_Printf("vector<%s>", elementName);
+      cachedName = scfa::STR_Printf("vector<%s>", elementName);
     }
     return cachedName.c_str();
   }
@@ -83,14 +83,14 @@ namespace
    * `fa::vector<moho::RMeshBlueprintLOD>` instance.
    */
   fa::string VectorTypeInfo::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
-  const gpg::RIndexed* VectorTypeInfo::IsIndexed() const
+  const scfa::RIndexed* VectorTypeInfo::IsIndexed() const
   {
     return this;
   }
@@ -131,15 +131,15 @@ namespace
    * storage in one assignment.
    */
   void VectorTypeInfo::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const storage = static_cast<LODVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -150,14 +150,14 @@ namespace
     LODVector loaded{};
     (void)EnsureMeshBlueprintLodVectorCapacity(loaded, count);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::RMeshBlueprintLOD>();
-    GPG_ASSERT(elementType != nullptr);
+    scfa::RType* const elementType = scfa::RTypeOf<moho::RMeshBlueprintLOD>();
+    SCFA_ASSERT(elementType != nullptr);
     if (!elementType) {
       *storage = loaded;
       return;
     }
 
-    const gpg::RRef emptyOwner{};
+    const scfa::RRef emptyOwner{};
     for (unsigned int i = 0; i < count; ++i) {
       moho::RMeshBlueprintLOD element{};
       archive->Read(elementType, &element, emptyOwner);
@@ -183,15 +183,15 @@ namespace
    * Serializes one `vector<RMeshBlueprintLOD>` payload element-by-element.
    */
   void VectorTypeInfo::SerSave(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     const auto* const storage = static_cast<const LODVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -202,25 +202,25 @@ namespace
       return;
     }
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::RMeshBlueprintLOD>();
-    GPG_ASSERT(elementType != nullptr);
+    scfa::RType* const elementType = scfa::RTypeOf<moho::RMeshBlueprintLOD>();
+    SCFA_ASSERT(elementType != nullptr);
     if (!elementType) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &(*storage)[static_cast<std::size_t>(i)], owner);
     }
   }
 
-  gpg::RRef VectorTypeInfo::SubscriptIndex(
+  scfa::RRef VectorTypeInfo::SubscriptIndex(
     void* const obj,
     const int ind
   ) const
   {
-    gpg::RRef out{};
-    out.mType = gpg::RTypeOf<moho::RMeshBlueprintLOD>();
+    scfa::RRef out{};
+    out.mType = scfa::RTypeOf<moho::RMeshBlueprintLOD>();
     out.mObj = nullptr;
 
     auto* const storage = static_cast<LODVector*>(obj);
@@ -283,9 +283,9 @@ namespace moho
    * `RMeshBlueprintLOD`.
    */
   RMeshBlueprintLODTypeInfo::RMeshBlueprintLODTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RMeshBlueprintLOD), this);
+    scfa::PreRegisterRType(typeid(RMeshBlueprintLOD), this);
   }
 
   RMeshBlueprintLODTypeInfo::~RMeshBlueprintLODTypeInfo() = default;
@@ -299,7 +299,7 @@ namespace moho
    * Publishes reflected LOD field metadata with version/descriptions.
    */
   void RMeshBlueprintLODTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<fa::string>(
@@ -350,7 +350,7 @@ namespace moho
   void RMeshBlueprintLODTypeInfo::Init()
   {
     size_ = sizeof(RMeshBlueprintLOD);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -367,10 +367,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `fa::vector<RMeshBlueprintLOD>`.
    */
-  gpg::RType* preregister_VectorRMeshBlueprintLODType()
+  scfa::RType* preregister_VectorRMeshBlueprintLODType()
   {
     auto* const typeInfo = &AcquireRMeshBlueprintLODVectorType();
-    gpg::PreRegisterRType(typeid(fa::vector<RMeshBlueprintLOD>), typeInfo);
+    scfa::PreRegisterRType(typeid(fa::vector<RMeshBlueprintLOD>), typeInfo);
     return typeInfo;
   }
 
@@ -385,17 +385,17 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RMeshBlueprintLODTypeInfo_8ee506,
   moho::register_RMeshBlueprintLODTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_VectorRMeshBlueprintLODType_8ee506,
   moho::preregister_VectorRMeshBlueprintLODType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VectorRMeshBlueprintLODType_8ee506,
   moho::register_VectorRMeshBlueprintLODType
 )

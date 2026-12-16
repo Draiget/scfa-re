@@ -12,12 +12,12 @@
 #include "moho/unit/Broadcaster.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -96,13 +96,13 @@ namespace moho
      * Loads IAiNavigator broadcaster listener payload through reflected
      * `Broadcaster<EAiNavigatorEvent>` metadata.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves IAiNavigator broadcaster listener payload through reflected
      * `Broadcaster<EAiNavigatorEvent>` metadata.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     virtual Unit* GetUnit() = 0;
 
@@ -157,7 +157,7 @@ namespace moho
     virtual bool NavigatorMakeIdle() = 0;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * +0x0C, never read or written by any `IAiNavigator` code: the interface

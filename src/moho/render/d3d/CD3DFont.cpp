@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DFont.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 #include <array>
 #include <algorithm>
@@ -20,13 +20,13 @@
 #include <unordered_map>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/LocalCache.h"
-#include "gpg/gal/effects/EffectRuntime.h"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/LocalCache.h"
+#include "scfa/gal/effects/EffectRuntime.h"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -76,7 +76,7 @@ namespace moho
       &ren_GlyphCache
     );
 
-    using gpg::gal::effects::Fnv1a64;
+    using scfa::gal::effects::Fnv1a64;
 
     template <class T>
     void AddValue(
@@ -92,7 +92,7 @@ namespace moho
     {
       static const std::uint64_t sEnvironment = [] {
         Fnv1a64 hash;
-        AddValue(hash, gpg::ExecutableIdentity());
+        AddValue(hash, scfa::ExecutableIdentity());
         using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOW*);
         OSVERSIONINFOW version{};
         version.dwOSVersionInfoSize = sizeof(version);
@@ -249,7 +249,7 @@ namespace moho
     private:
       [[nodiscard]] std::string PathLocked() const
       {
-        const std::string& directory = gpg::LocalCacheDirectory();
+        const std::string& directory = scfa::LocalCacheDirectory();
         return directory.empty() ? std::string{} : directory + "glyph-cache.bin";
       }
 
@@ -721,8 +721,8 @@ namespace moho
       sFound.clear();
       bool usesFallback = false;
       wchar_t codepoint = 0;
-      for (const char* encoded = gpg::STR_DecodeUtf8Char(text, codepoint); codepoint != 0;
-           encoded = gpg::STR_DecodeUtf8Char(encoded, codepoint)) {
+      for (const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint); codepoint != 0;
+           encoded = scfa::STR_DecodeUtf8Char(encoded, codepoint)) {
         const SMsdfGlyph* found = FindMsdfGlyph(atlas, static_cast<std::uint32_t>(codepoint));
         bool fromFallback = false;
         if (found == nullptr) {
@@ -753,7 +753,7 @@ namespace moho
       MsdfAtlasPage& page = binding.mIsMod ? sMsdfModPage : sMsdfGamePage;
       if (!AcquireMsdfPlacement(page, atlas, pageX, pageY, pageFull)) {
         if (pageFull && binding.mIsMod && !binding.mNoPage) {
-          gpg::Warnf(
+          scfa::Warnf(
             "MSDF: the atlas page is full; %s at %d px draws in the default font",
             binding.mFace.c_str(),
             binding.mPointSize
@@ -778,7 +778,7 @@ namespace moho
       MsdfTextGpuRenderer& instancedText = MsdfTextGpuRenderer::Get();
       const bool instanced = instancedText.IsActive() && instancedText.BeginString(primBatcher, sheet);
       CD3DPrimBatcher::TextureBinding previousTexture{};
-      std::shared_ptr<gpg::gal::EffectTechnique> previousTechnique;
+      std::shared_ptr<scfa::gal::EffectTechnique> previousTechnique;
       if (!instanced) {
         if (!shaderVarPrimBatcherMsdfPixelRange.Exists()) {
           return false;
@@ -854,8 +854,8 @@ namespace moho
           }
         }
       } else {
-        for (const char* encoded = gpg::STR_DecodeUtf8Char(text, codepoint); codepoint != 0;
-             encoded = gpg::STR_DecodeUtf8Char(encoded, codepoint)) {
+        for (const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint); codepoint != 0;
+             encoded = scfa::STR_DecodeUtf8Char(encoded, codepoint)) {
           const SMsdfGlyph* found = FindMsdfGlyph(atlas, static_cast<std::uint32_t>(codepoint));
           const bool fromFallback = found == nullptr;
           if (fromFallback) {
@@ -1343,7 +1343,7 @@ namespace moho
       const SMsdfFontAtlas& atlas = *binding.mAtlas;
       const float size = static_cast<float>(binding.mPointSize);
       binding.mStrike = FindMsdfStrike(atlas, binding.mPointSize);
-      gpg::Logf(
+      scfa::Logf(
         "MSDF: %s at %d px drawn from %s",
         binding.mFace.c_str(),
         binding.mPointSize,
@@ -1542,7 +1542,7 @@ namespace moho
    */
   CountedPtr<CD3DFont> CD3DFont::Create(
     const std::int32_t pointSize,
-    const gpg::StrArg faceName
+    const scfa::StrArg faceName
   )
   {
     RegisterFontCacheTeardown();
@@ -1747,7 +1747,7 @@ namespace moho
     }
 
     // SCFA_GPU_PROFILE: a glyph built now, from the persistent cache or rasterised through GDI.
-    gpg::gal::CpuProfileScope profileBuild("FontGlyphBuild");
+    scfa::gal::CpuProfileScope profileBuild("FontGlyphBuild");
     SCFA_PROFILE_COUNT("font.glyphbuilds", 1);
 
     // Added in our engine implementation (ren_GlyphCache): the glyph an earlier launch rasterized;
@@ -1796,11 +1796,11 @@ namespace moho
     const int baselineX = static_cast<int>(mAveCharWidth);
 
     if (glyphWidth > kGlyphScratchWidth) {
-      gpg::Warnf("Clamping character u+%04x to MAX_CHAR_WIDTH", static_cast<unsigned int>(chText));
+      scfa::Warnf("Clamping character u+%04x to MAX_CHAR_WIDTH", static_cast<unsigned int>(chText));
       glyphWidth = kGlyphScratchWidth;
     }
     if (glyphHeight > kGlyphScratchHeight) {
-      gpg::Warnf("Clamping character u+%04x to MAX_CHAR_HEIGHT", static_cast<unsigned int>(chText));
+      scfa::Warnf("Clamping character u+%04x to MAX_CHAR_HEIGHT", static_cast<unsigned int>(chText));
       glyphHeight = kGlyphScratchHeight;
     }
 
@@ -1842,7 +1842,9 @@ namespace moho
         std::array<COLORREF, static_cast<std::size_t>(kGlyphScratchWidth * kGlyphScratchHeight)> reference{};
         readWithGetPixel(reference);
         if (reference != pixels) {
-          gpg::Warnf("CD3DFont: the glyph bitmap read differs from GetPixel; reading glyphs with GetPixel from now on");
+          scfa::Warnf(
+            "CD3DFont: the glyph bitmap read differs from GetPixel; reading glyphs with GetPixel from now on"
+          );
           ren_GlyphBitmapRead = false;
           pixels = reference;
         }
@@ -1888,21 +1890,21 @@ namespace moho
     };
 
     if (!isRowBlack(0, 0, glyphWidth)) {
-      gpg::Warnf("Top edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+      scfa::Warnf("Top edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
     }
     if (!isColumnBlack(0, 0, glyphHeight)) {
-      gpg::Warnf("Left edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+      scfa::Warnf("Left edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
     }
     {
       const int rightEdgeX = (std::min)(glyphWidth + 1, kGlyphScratchWidth - 1);
       if (!isColumnBlack(rightEdgeX, 0, glyphHeight)) {
-        gpg::Warnf("Right edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+        scfa::Warnf("Right edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
       }
     }
     {
       const int bottomEdgeY = (std::min)(glyphHeight, kGlyphScratchHeight - 1);
       if (!isRowBlack(bottomEdgeY, 0, glyphWidth)) {
-        gpg::Warnf("Bottom edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+        scfa::Warnf("Bottom edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
       }
     }
 
@@ -2019,7 +2021,7 @@ namespace moho
         if (rasterized == cachedGlyph) {
           gGlyphCacheVerified = true;
         } else {
-          gpg::Warnf(
+          scfa::Warnf(
             "CD3DFont: a cached glyph (u+%04x) differs from its rasterization; glyphs are rasterized from now on",
             static_cast<unsigned int>(chText)
           );
@@ -2091,7 +2093,7 @@ namespace moho
       if (advance == cachedAdvance) {
         gGlyphAdvanceVerified = true;
       } else {
-        gpg::Warnf(
+        scfa::Warnf(
           "CD3DFont: a cached advance (u+%04x) differs from GDI's; glyphs are rasterized from now on",
           static_cast<unsigned int>(chText)
         );
@@ -2116,7 +2118,7 @@ namespace moho
    * final pen position.
    */
   Vector3f CD3DFont::Render(
-    const gpg::StrArg text,
+    const scfa::StrArg text,
     CD3DPrimBatcher* const primBatcher,
     const Vector3f& origin,
     const Vector3f& xAxis,
@@ -2126,7 +2128,7 @@ namespace moho
     const float maxAdvance
   )
   {
-    gpg::gal::CpuProfileScope profileText("FontRender");
+    scfa::gal::CpuProfileScope profileText("FontRender");
     PollModFont();
     Vector3f cursor = origin;
     if (
@@ -2139,7 +2141,7 @@ namespace moho
     float totalAdvance = 0.0f;
 
     wchar_t codepoint = 0;
-    const char* encoded = gpg::STR_DecodeUtf8Char(text, codepoint);
+    const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint);
     while (codepoint != 0) {
       const SCharInfo& charInfo = GetCharInfo(codepoint);
       totalAdvance += charInfo.mAdvance;
@@ -2153,7 +2155,7 @@ namespace moho
       cursor.y += xAxis.y * charInfo.mAdvance;
       cursor.z += xAxis.z * charInfo.mAdvance;
 
-      encoded = gpg::STR_DecodeUtf8Char(encoded, codepoint);
+      encoded = scfa::STR_DecodeUtf8Char(encoded, codepoint);
     }
 
     (void)glyphScale;
@@ -2165,7 +2167,7 @@ namespace moho
    * `Render(...)` with screen-space axes.
    */
   void CD3DFont::Render2D(
-    const gpg::StrArg text,
+    const scfa::StrArg text,
     CD3DPrimBatcher* const primBatcher,
     const moho::math::Vector2f& origin,
     const std::uint32_t color,
@@ -2176,25 +2178,25 @@ namespace moho
     const Vector3f origin3D{origin.x, origin.y, 0.0f};
     const Vector3f xAxis{1.0f, 0.0f, 0.0f};
     const Vector3f yAxis{0.0f, -1.0f, 0.0f};
-    (void)Render(text, primBatcher, origin3D, xAxis, yAxis, color, glyphScale, gpg::NaN);
+    (void)Render(text, primBatcher, origin3D, xAxis, yAxis, color, glyphScale, scfa::NaN);
   }
 
   /**
    * Returns cumulative glyph advance for one UTF-8 string.
    */
   float CD3DFont::GetAdvance(
-    const gpg::StrArg text,
+    const scfa::StrArg text,
     const std::int32_t /*flags*/
   )
   {
     PollModFont();
     float advance = 0.0f;
     wchar_t codepoint = 0;
-    const char* encoded = gpg::STR_DecodeUtf8Char(text, codepoint);
+    const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint);
     while (codepoint != 0) {
       advance +=
         GetCharAdvance(codepoint); // Changed in our engine implementation (ren_GlyphAdvanceOnly): was GetCharInfo's
-      encoded = gpg::STR_DecodeUtf8Char(encoded, codepoint);
+      encoded = scfa::STR_DecodeUtf8Char(encoded, codepoint);
     }
     return advance;
   }
@@ -2203,7 +2205,7 @@ namespace moho
    * Returns the UTF-8 character index closest to the caller-provided advance.
    */
   std::int32_t CD3DFont::GetNearestCharacterIndex(
-    const gpg::StrArg text,
+    const scfa::StrArg text,
     const float targetAdvance
   )
   {
@@ -2211,7 +2213,7 @@ namespace moho
     float cumulativeAdvance = 0.0f;
 
     wchar_t codepoint = 0;
-    const char* encoded = gpg::STR_DecodeUtf8Char(text, codepoint);
+    const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint);
     while (codepoint != 0) {
       cumulativeAdvance +=
         GetCharAdvance(codepoint); // Changed in our engine implementation (ren_GlyphAdvanceOnly): was GetCharInfo's
@@ -2220,7 +2222,7 @@ namespace moho
       }
 
       ++index;
-      encoded = gpg::STR_DecodeUtf8Char(encoded, codepoint);
+      encoded = scfa::STR_DecodeUtf8Char(encoded, codepoint);
     }
     return index;
   }

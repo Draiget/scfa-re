@@ -308,7 +308,7 @@ namespace mirror
     return static_cast<int>(whole - borrow);
   }
 
-  /// Mirrors src\gpg\core\algorithms\Cluster.cpp gpg::HaStar::Cluster::QuantizeEdgeCost (0x0092D8B0).
+  /// Mirrors src\scfa\core\algorithms\Cluster.cpp scfa::HaStar::Cluster::QuantizeEdgeCost (0x0092D8B0).
   float QuantizeEdgeCost(
     const float a,
     const float b

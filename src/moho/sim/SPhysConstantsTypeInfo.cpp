@@ -8,7 +8,7 @@
 
 #include "moho/sim/SPhysConstants.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -20,13 +20,13 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeSPhysConstantsRef(
+  [[nodiscard]] scfa::RRef MakeSPhysConstantsRef(
     moho::SPhysConstants* const object
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
-    ref.mType = gpg::RTypeOf<moho::SPhysConstants>();
+    ref.mType = scfa::RTypeOf<moho::SPhysConstants>();
     return ref;
   }
 
@@ -42,9 +42,9 @@ namespace moho
   {}
 
   SPhysConstantsTypeInfo::SPhysConstantsTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SPhysConstants), this);
+    scfa::PreRegisterRType(typeid(SPhysConstants), this);
   }
 
   /**
@@ -55,7 +55,7 @@ namespace moho
     SPhysConstantsTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   SPhysConstantsTypeInfo::~SPhysConstantsTypeInfo()
@@ -71,24 +71,24 @@ namespace moho
   void SPhysConstantsTypeInfo::Init()
   {
     size_ = sizeof(SPhysConstants);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &SPhysConstantsTypeInfo::NewRef,
       &SPhysConstantsTypeInfo::CtrRef,
       &SPhysConstantsTypeInfo::Delete,
       &SPhysConstantsTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
-  gpg::RRef SPhysConstantsTypeInfo::NewRef()
+  scfa::RRef SPhysConstantsTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) SPhysConstants();
     return MakeSPhysConstantsRef(object);
   }
 
-  gpg::RRef SPhysConstantsTypeInfo::CtrRef(
+  scfa::RRef SPhysConstantsTypeInfo::CtrRef(
     void* const objectPtr
   )
   {
@@ -132,8 +132,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SPhysConstantsTypeInfo_4a719c,
   moho::register_SPhysConstantsTypeInfo
 )

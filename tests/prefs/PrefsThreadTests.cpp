@@ -25,7 +25,7 @@
 #include <vector>
 #include <gtest/gtest.h>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/StartupHelpers.h"
 
@@ -39,7 +39,7 @@ namespace
     const int slot
   )
   {
-    return gpg::STR_Printf("prefs_thread_test.t%d.k%d", thread, slot);
+    return scfa::STR_Printf("prefs_thread_test.t%d.k%d", thread, slot);
   }
 } // namespace
 

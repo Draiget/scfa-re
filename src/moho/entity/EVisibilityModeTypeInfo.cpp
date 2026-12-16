@@ -4,7 +4,7 @@
 
 #include <cstdint>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -17,10 +17,10 @@ namespace
   }
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base (which self-links this
+   * Default-constructs the `scfa::SerHelperBase` base (which self-links this
    * helper onto the process-global pending-helper list) and binds the load/save
    * callback fields; `Init()` is dispatched later, from
-   * `gpg::SerHelperBase::InitNewHelpers`.
+   * `scfa::SerHelperBase::InitNewHelpers`.
    *
    * Previously modeled in this file as a hand-rolled
    * `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev; ... }` POD plus
@@ -32,7 +32,7 @@ namespace
    * A second -- a separate, still-unrecovered template family, not modeled
    * here.
    */
-  gpg::PrimitiveSerHelper<moho::EVisibilityMode, int> gEVisibilityModePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EVisibilityMode, int> gEVisibilityModePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -47,7 +47,7 @@ namespace moho
   void EVisibilityModeTypeInfo::Init()
   {
     size_ = sizeof(EVisibilityMode);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -60,11 +60,11 @@ namespace moho
     AddEnum(StripPrefix("VIZMODE_Intel"), VIZMODE_Intel);
   }
 
-  gpg::REnumType* preregister_EVisibilityModeTypeInfo()
+  scfa::REnumType* preregister_EVisibilityModeTypeInfo()
   {
     auto* const typeInfo = AcquireEVisibilityModeTypeInfo();
     if (!gEVisibilityModeTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(moho::EVisibilityMode), typeInfo);
+      scfa::PreRegisterRType(typeid(moho::EVisibilityMode), typeInfo);
       gEVisibilityModeTypeInfoPreregistered = true;
     }
 
@@ -91,13 +91,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EVisibilityModeTypeInfo_700154,
   moho::register_EVisibilityModeTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EVisibilityModeTypeInfo_700154,
   moho::preregister_EVisibilityModeTypeInfo
 )

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class REffectBlueprintTypeInfo : public gpg::RType
+  class REffectBlueprintTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -26,9 +26,9 @@ namespace moho
     void Init() override;
 
     /**
-     * Registers `gpg::RObject` as this type's reflected base at offset 0.
+     * Registers `scfa::RObject` as this type's reflected base at offset 0.
      */
-    static void AddBase_RObject(gpg::RType* typeInfo);
+    static void AddBase_RObject(scfa::RType* typeInfo);
 
     /**
      * Registers reflected `REffectBlueprint` field lanes and field metadata text.

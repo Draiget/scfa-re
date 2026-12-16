@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -19,12 +19,12 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EResourceType) == 0x4, "EResourceType size must be 0x4");
 
-  class EResourceTypeTypeInfo final : public gpg::REnumType
+  class EResourceTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
      * Preregisters this type descriptor under `typeid(EResourceType)` so
-     * `gpg::LookupRType` can find it later.
+     * `scfa::LookupRType` can find it later.
      */
     EResourceTypeTypeInfo();
 

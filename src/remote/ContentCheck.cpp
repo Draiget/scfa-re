@@ -6,7 +6,7 @@
 #include <exception>
 #include <memory>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/lua/SCR_String.h"

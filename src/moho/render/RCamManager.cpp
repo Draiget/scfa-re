@@ -92,7 +92,7 @@ namespace moho
    * out-of-line `push_back` for this element ends up with no callers at all.
    */
   CameraImpl* RCamManager::CreateCamera(
-    const gpg::StrArg name,
+    const scfa::StrArg name,
     const STIMap& map,
     LuaPlus::LuaState* const luaState
   )
@@ -129,7 +129,7 @@ namespace moho
   }
 
   CameraImpl* RCamManager::GetCamera(
-    const gpg::StrArg name
+    const scfa::StrArg name
   )
   {
     const std::size_t cameraCount = mCams.size();
@@ -200,7 +200,7 @@ namespace moho
    * Routes camera lookup by name to the process-global camera manager.
    */
   CameraImpl* CAM_GetCamera(
-    const gpg::StrArg name
+    const scfa::StrArg name
   )
   {
     RCamManager* const manager = CAM_GetManager();

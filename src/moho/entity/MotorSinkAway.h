@@ -4,27 +4,27 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/Motor.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/script/CScriptObject.h"
 
-namespace gpg
+namespace scfa
 {
   struct SerHelperBase;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -34,7 +34,7 @@ namespace moho
   class MotorSinkAway final : public Motor, public CScriptObject, public InstanceCounter<MotorSinkAway>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     MotorSinkAway();
 
@@ -42,9 +42,9 @@ namespace moho
 
     ~MotorSinkAway() override;
 
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     void Update(Entity* entity) override;
 
@@ -52,20 +52,24 @@ namespace moho
      * Builds a new `MotorSinkAway` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads `Motor` and `CScriptObject` base state, then the sink-speed
      * scalar.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `Motor` and `CScriptObject` base state, then the sink-speed
      * scalar.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     float mSinkDeltaY; // +0x38
@@ -93,7 +97,7 @@ namespace moho
     "CScrLuaMetatableFactory<MotorSinkAway> size must be 0x8"
   );
 
-  class MotorSinkAwayTypeInfo final : public gpg::RType
+  class MotorSinkAwayTypeInfo final : public scfa::RType
   {
   public:
     MotorSinkAwayTypeInfo();
@@ -105,14 +109,14 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
 
-    static void AddBase_Motor(gpg::RType* typeInfo);
+    static void AddBase_Motor(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(MotorSinkAwayTypeInfo) == 0x64, "MotorSinkAwayTypeInfo size must be 0x64");
 
-  struct MotorSinkAwaySerializer : gpg::SerSaveLoadHelper<MotorSinkAway>
+  struct MotorSinkAwaySerializer : scfa::SerSaveLoadHelper<MotorSinkAway>
   {};
 
   void register_MotorSinkAwayTypeInfo();

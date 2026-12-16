@@ -87,13 +87,13 @@ namespace
   constexpr const char* kScriptedDecalCreateDecalName = "_c_CreateDecal";
   constexpr const char* kScriptedDecalCreateDecalHelpText = "Create a decal in the user layer";
 
-  [[nodiscard]] gpg::RRef MakeScriptedDecalRef(
+  [[nodiscard]] scfa::RRef MakeScriptedDecalRef(
     ScriptedDecal* object
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
-    ref.mType = gpg::RTypeOf<ScriptedDecal>();
+    ref.mType = scfa::RTypeOf<ScriptedDecal>();
     return ref;
   }
 
@@ -117,7 +117,7 @@ LuaPlus::LuaObject CScrLuaMetatableFactory<ScriptedDecal>::Create(
   return SCR_CreateSimpleMetatable(state);
 }
 
-gpg::RType* ScriptedDecal::sType = nullptr;
+scfa::RType* ScriptedDecal::sType = nullptr;
 
 /**
  * Initializes one scripted decal from the active world session and the
@@ -154,12 +154,12 @@ ScriptedDecal::~ScriptedDecal()
   }
 }
 
-gpg::RType* ScriptedDecal::GetClass() const
+scfa::RType* ScriptedDecal::GetClass() const
 {
-  return gpg::RTypeOf<ScriptedDecal>();
+  return scfa::RTypeOf<ScriptedDecal>();
 }
 
-gpg::RRef ScriptedDecal::GetDerivedObjectRef()
+scfa::RRef ScriptedDecal::GetDerivedObjectRef()
 {
   return MakeScriptedDecalRef(this);
 }
@@ -680,8 +680,8 @@ ScriptedDecal* moho::SCR_FromLua_ScriptedDecal(
     return nullptr;
   }
 
-  const gpg::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
-  const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<ScriptedDecal>());
+  const scfa::RRef sourceRef = SCR_MakeScriptObjectRef(scriptObject);
+  const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<ScriptedDecal>());
   if (!upcast.mObj) {
     luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
     return nullptr;

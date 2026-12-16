@@ -7,8 +7,8 @@
 #include <cmath>
 #include <cstdint>
 
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/core/utils/Global.h"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -181,7 +181,7 @@ namespace moho
       std::uint32_t pitchBytes = 0U;
       void* lockBits = nullptr;
       if (!lookupTexture || !lookupTexture->Lock(&pitchBytes, &lockBits)) {
-        gpg::Die("Warning, Couldn't lock fresnel lookup texture.  Make sure your video drivers are up to date");
+        scfa::Die("Warning, Couldn't lock fresnel lookup texture.  Make sure your video drivers are up to date");
       }
 
       const std::uint32_t rowAdvanceBytes = 8U * (pitchBytes >> 3U);
@@ -300,7 +300,7 @@ namespace moho
 
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kHighFidelityWaterVertexFormatToken);
     if (vertexFormat == nullptr) {
-      gpg::Die("CRenWater::InitVerts: Unable to create vertex format");
+      scfa::Die("CRenWater::InitVerts: Unable to create vertex format");
     }
 
     CD3DVertexSheet* const nextVertexSheet =
@@ -310,7 +310,7 @@ namespace moho
       mVertexSheet = nextVertexSheet;
     }
     if (mVertexSheet == nullptr) {
-      gpg::Die("CRenWater::InitVerts: Unable to create vertex sheet");
+      scfa::Die("CRenWater::InitVerts: Unable to create vertex sheet");
     }
 
     const WaterExtents2D mapExtents = GetWaterMapExtents(*terrainResource);
@@ -331,7 +331,7 @@ namespace moho
       mIndexSheet = nextIndexSheet;
     }
     if (mIndexSheet == nullptr) {
-      gpg::Die("CRenWater::InitVerts: Unable to create index sheet");
+      scfa::Die("CRenWater::InitVerts: Unable to create index sheet");
     }
 
     const std::uint32_t indexCount = mIndexSheet->GetSize();

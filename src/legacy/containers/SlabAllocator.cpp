@@ -44,7 +44,7 @@ namespace
 bool fa::TreeSlabsEnabled() noexcept
 {
   // Global trees are built during static initialisation, before logging exists, so this only reads the
-  // switch; gpg::LogHighMemoryReservation reports it at startup.
+  // switch; scfa::LogHighMemoryReservation reports it at startup.
   static const bool enabled = !TurnedOff();
   return enabled;
 }

@@ -5,10 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 #include "moho/misc/Listener.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -29,7 +29,7 @@ namespace moho
    * RTTI names every instantiation (`Broadcaster<ECommandEvent>` at
    * `CUnitCommand`+0x34, `Broadcaster<SD3DDeviceEvent const&>` at
    * `ID3DDevice`+0x04, ...) but lists no base beneath any of them, so the
-   * ring head is a member, not a `gpg::DList` base: a base would appear in
+   * ring head is a member, not a `scfa::DList` base: a base would appear in
    * the owner's base-class array with its `boost::noncopyable`, as
    * `Listener<TEvent>`'s `DListItem` does.
    */
@@ -58,7 +58,7 @@ namespace moho
       TEvent event
     )
     {
-      gpg::DList<listener_type> pending;
+      scfa::DList<listener_type> pending;
       mListeners.move_nodes_to(pending);
 
       while (!pending.empty()) {
@@ -69,9 +69,9 @@ namespace moho
     }
 
     /// Cached reflection descriptor for this instantiation.
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
-    gpg::DList<listener_type> mListeners; // +0x00
+    scfa::DList<listener_type> mListeners; // +0x00
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(Broadcaster<std::int32_t>) == 0x08, "Broadcaster<T> size must be 0x08");
@@ -80,25 +80,25 @@ namespace moho
    * Initializes/preregisters reflection type metadata for the
    * `Broadcaster< EUnitCommandQueueStatus >` event-link family.
    */
-  gpg::RType* register_Broadcaster_EUnitCommandQueueStatus_RType();
+  scfa::RType* register_Broadcaster_EUnitCommandQueueStatus_RType();
 
   /**
    * Initializes/preregisters reflection type metadata for the
    * `Listener< EUnitCommandQueueStatus >` event-link family.
    */
-  gpg::RType* register_Listener_EUnitCommandQueueStatus_RType();
+  scfa::RType* register_Listener_EUnitCommandQueueStatus_RType();
 
   /**
    * Initializes/preregisters reflection type metadata for the
    * `Broadcaster< ECommandEvent >` event-link family.
    */
-  gpg::RType* register_Broadcaster_ECommandEvent_RType();
+  scfa::RType* register_Broadcaster_ECommandEvent_RType();
 
   /**
    * Initializes/preregisters reflection type metadata for the
    * `Listener< ECommandEvent >` event-link family.
    */
-  gpg::RType* register_Listener_ECommandEvent_RType();
+  scfa::RType* register_Listener_ECommandEvent_RType();
 
   /**
    * Runs broadcaster command-event type registration.

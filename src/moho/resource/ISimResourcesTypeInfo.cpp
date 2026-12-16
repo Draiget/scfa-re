@@ -9,7 +9,7 @@
 #include "moho/resource/ISimResources.h"
 #include "moho/resource/ResourceReflectionHelpers.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -33,9 +33,9 @@ namespace
 namespace moho
 {
   ISimResourcesTypeInfo::ISimResourcesTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(ISimResources), this);
+    scfa::PreRegisterRType(typeid(ISimResources), this);
   }
 
   ISimResourcesTypeInfo::~ISimResourcesTypeInfo() = default;
@@ -49,13 +49,13 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::ISimResources) == 0x04, "moho::ISimResources is 0x04 bytes on x86");
     size_ = sizeof(moho::ISimResources);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_IResources(this);
     Finish();
   }
 
   void ISimResourcesTypeInfo::AddBase_IResources(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     moho::resource_reflection::AddBase(typeInfo, moho::resource_reflection::ResolveIResourcesType());
@@ -68,8 +68,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ISimResourcesTypeInfo_415ee2,
   moho::register_ISimResourcesTypeInfo
 )

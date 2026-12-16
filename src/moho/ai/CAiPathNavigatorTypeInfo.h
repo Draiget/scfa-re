@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CAiPathNavigator;
 
-  class CAiPathNavigatorTypeInfo : public gpg::RType
+  class CAiPathNavigatorTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -25,19 +25,19 @@ namespace moho
 
     void Init() override;
 
-    static void __stdcall AddBase_Listener_NavPath(gpg::RType* typeInfo);
+    static void __stdcall AddBase_Listener_NavPath(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CAiPathNavigator` and returns a reflection reference to
      * the constructed object.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `CAiPathNavigator` in caller-provided storage and returns
      * a reflection reference to it.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 

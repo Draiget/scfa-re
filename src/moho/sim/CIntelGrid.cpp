@@ -12,15 +12,15 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/math/X87Math.h"
 #include "moho/math/GridPos.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/STIMapReflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -72,8 +72,8 @@ namespace
     TTypeInfo& typeInfo
   ) noexcept
   {
-    typeInfo.fields_ = fa::vector<gpg::RField>{};
-    typeInfo.bases_ = fa::vector<gpg::RField>{};
+    typeInfo.fields_ = fa::vector<scfa::RField>{};
+    typeInfo.bases_ = fa::vector<scfa::RField>{};
   }
 
   // Then the inlined floor or ceil.
@@ -97,13 +97,13 @@ namespace
    * Converts world-space rect bounds into grid-space bounds using floor for
    * min coordinates and ceil for max coordinates.
    */
-  [[nodiscard]] gpg::Rect2i RectToGridCellBounds(
-    const gpg::Rect2<int>& rect,
+  [[nodiscard]] scfa::Rect2i RectToGridCellBounds(
+    const scfa::Rect2<int>& rect,
     const std::int32_t gridSize
   ) noexcept
   {
     const float reciprocal = 1.0f / static_cast<float>(gridSize);
-    gpg::Rect2i out{};
+    scfa::Rect2i out{};
     out.x0 = FloorScaledToGridCell(rect.x0, reciprocal);
     out.z0 = FloorScaledToGridCell(rect.z0, reciprocal);
     out.x1 = CeilScaledToGridCell(rect.x1, reciprocal);
@@ -111,21 +111,21 @@ namespace
     return out;
   }
 
-  [[nodiscard]] gpg::RRef MakeCIntelGridRef(
+  [[nodiscard]] scfa::RRef MakeCIntelGridRef(
     moho::CIntelGrid* const object
   ) noexcept
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
-    out.mType = gpg::RTypeOf<moho::CIntelGrid>();
+    out.mType = scfa::RTypeOf<moho::CIntelGrid>();
     return out;
   }
 
   template <class TObject, class TBuildRef>
-  [[nodiscard]] gpg::WriteArchive* WriteUnownedPointerSlot_UsingRRefBuilder(
+  [[nodiscard]] scfa::WriteArchive* WriteUnownedPointerSlot_UsingRRefBuilder(
     TObject* const* const objectSlot,
-    gpg::WriteArchive* const archive,
-    const gpg::RRef& ownerRef,
+    scfa::WriteArchive* const archive,
+    const scfa::RRef& ownerRef,
     TBuildRef&& buildRef
   )
   {
@@ -133,42 +133,42 @@ namespace
       return archive;
     }
 
-    gpg::RRef pointerRef{};
+    scfa::RRef pointerRef{};
     buildRef(&pointerRef, *objectSlot);
-    gpg::WriteRawPointer(archive, pointerRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
     return archive;
   }
 
   [[nodiscard]] moho::STIMap* ReadUnownedSTIMapPointer(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
     if (!archive) {
       return nullptr;
     }
-    return gpg::ReadPointerSTIMap(archive, ownerRef);
+    return scfa::ReadPointerSTIMap(archive, ownerRef);
   }
 
-  [[nodiscard]] gpg::WriteArchive* WriteUnownedSTIMapPointerVariant1(
+  [[nodiscard]] scfa::WriteArchive* WriteUnownedSTIMapPointerVariant1(
     moho::STIMap* const* const mapSlot,
-    gpg::WriteArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::WriteArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
     return WriteUnownedPointerSlot_UsingRRefBuilder(
-      mapSlot, archive, ownerRef, [](gpg::RRef* const outRef, moho::STIMap* const value) {
+      mapSlot, archive, ownerRef, [](scfa::RRef* const outRef, moho::STIMap* const value) {
       if (!outRef) {
         return;
       }
-      (void)gpg::RRef_STIMap(outRef, value);
+      (void)scfa::RRef_STIMap(outRef, value);
     }
     );
   }
 
-  [[nodiscard]] gpg::ReadArchive* ReadUnownedSTIMapPointerVariant1(
-    const gpg::RRef& ownerRef,
-    gpg::ReadArchive* const archive,
+  [[nodiscard]] scfa::ReadArchive* ReadUnownedSTIMapPointerVariant1(
+    const scfa::RRef& ownerRef,
+    scfa::ReadArchive* const archive,
     moho::STIMap** const mapSlot
   )
   {
@@ -178,12 +178,12 @@ namespace
     return archive;
   }
 
-  [[nodiscard]] gpg::RRef* FillCIntelGridRef(
+  [[nodiscard]] scfa::RRef* FillCIntelGridRef(
     moho::CIntelGrid* const value,
-    gpg::RRef* const outRef
+    scfa::RRef* const outRef
   )
   {
-    return gpg::RRef_CIntelGrid(outRef, value);
+    return scfa::RRef_CIntelGrid(outRef, value);
   }
 
 } // namespace
@@ -201,7 +201,7 @@ namespace moho
   {
     mMapData = const_cast<STIMap*>(map);
     const CHeightField* const heightField = mMapData ? mMapData->mHeightField.get() : nullptr;
-    GPG_ASSERT(heightField != nullptr);
+    SCFA_ASSERT(heightField != nullptr);
 
     const std::int32_t cellSize = static_cast<std::int32_t>(size);
     const std::int32_t width = (heightField->width - 1) / cellSize;
@@ -260,20 +260,20 @@ namespace moho
    * Inlined into `SerConstructHelper<CIntelGrid>::Construct`.
    */
   void CIntelGrid::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     STIMap* map = nullptr;
     (void)ReadUnownedSTIMapPointerVariant1(owner, &archive, &map);
 
     unsigned int gridSize = 0u;
     archive.ReadUInt(&gridSize);
 
-    gpg::RRef gridRef{};
+    scfa::RRef gridRef{};
     (void)FillCIntelGridRef(new CIntelGrid(map, gridSize), &gridRef);
     result.SetUnowned(gridRef, 0u);
   }
@@ -314,7 +314,7 @@ namespace moho
    * covered cell in the intel grid is non-zero.
    */
   bool CIntelGrid::IsVisible(
-    const gpg::Rect2<int>& rect,
+    const scfa::Rect2<int>& rect,
     const bool /*unused*/
   ) const
   {
@@ -322,7 +322,7 @@ namespace moho
       return false;
     }
 
-    const gpg::Rect2i gridRect = RectToGridCellBounds(rect, static_cast<std::int32_t>(mGridSize));
+    const scfa::Rect2i gridRect = RectToGridCellBounds(rect, static_cast<std::int32_t>(mGridSize));
 
     const std::int32_t minX = std::max<std::int32_t>(0, gridRect.x0);
     const std::int32_t minZ = std::max<std::int32_t>(0, gridRect.z0);
@@ -395,17 +395,17 @@ namespace moho
   }
 
   void CIntelGrid::UpdateChecksum(
-    gpg::MD5Context& /*context*/
+    scfa::MD5Context& /*context*/
   )
   {
     // Binary implementation is an explicit no-op (`retn`).
   }
 
   void CIntelGrid::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int /*version*/,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     (void)WriteUnownedSTIMapPointerVariant1(&mMapData, &archive, ownerRef);
@@ -695,7 +695,7 @@ namespace moho
     const bool bitsSame = true;
 #endif
     if (!cellsSame || !bitsSame) {
-      gpg::Logf(
+      scfa::Logf(
         "INTELMOVE mismatch: grid %ux%u cell size %u radius %u from (%.3f, %.3f) to (%.3f, %.3f) cells %s bits %s",
         mWidth,
         mHeight,
@@ -795,9 +795,9 @@ namespace moho
   }
 
   CIntelGridTypeInfo::CIntelGridTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CIntelGrid), this);
+    scfa::PreRegisterRType(typeid(CIntelGrid), this);
   }
 
   CIntelGridTypeInfo::~CIntelGridTypeInfo() = default;
@@ -810,7 +810,7 @@ namespace moho
   void CIntelGridTypeInfo::Init()
   {
     size_ = sizeof(CIntelGrid);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -820,10 +820,10 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-  gpg::RRef* RRef_CIntelGrid(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_CIntelGrid(
+    scfa::RRef* const outRef,
     moho::CIntelGrid* const value
   )
   {
@@ -834,7 +834,7 @@ namespace gpg
     *outRef = MakeCIntelGridRef(value);
     return outRef;
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -850,18 +850,18 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CIntelGridTypeInfo_d0037a,
   moho::register_CIntelGridTypeInfo
 )
 
 namespace moho
 {
-  struct CIntelGridSaveConstruct : gpg::SerSaveConstructHelper<CIntelGrid>
+  struct CIntelGridSaveConstruct : scfa::SerSaveConstructHelper<CIntelGrid>
   {};
 
-  struct CIntelGridConstruct : gpg::SerConstructHelper<CIntelGrid>
+  struct CIntelGridConstruct : scfa::SerConstructHelper<CIntelGrid>
   {};
 } // namespace moho
 
@@ -874,7 +874,7 @@ namespace
 
 namespace moho
 {
-  struct CIntelGridSerializer : gpg::SerSaveLoadHelper<CIntelGrid>
+  struct CIntelGridSerializer : scfa::SerSaveLoadHelper<CIntelGrid>
   {};
 } // namespace moho
 

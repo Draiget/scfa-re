@@ -9,9 +9,9 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/entity/Entity.h"
@@ -33,7 +33,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitCarrierLaunch::sType = nullptr;
+  scfa::RType* CUnitCarrierLaunch::sType = nullptr;
 
   /**
    * Initializes one detached carrier-launch task with empty launch-goal state
@@ -242,22 +242,22 @@ namespace moho
    * carried-unit set.
    */
   void CUnitCarrierLaunch::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), this, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), this, ownerRef);
 
-    const gpg::RRef launchGoalOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mLaunchGoal, launchGoalOwnerRef);
+    const scfa::RRef launchGoalOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mLaunchGoal, launchGoalOwnerRef);
     archive->ReadBool(&mHasCarrierTransportedUnit);
 
-    const gpg::RRef carriedUnitsOwnerRef{};
-    archive->Read(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mCarriedUnits, carriedUnitsOwnerRef);
+    const scfa::RRef carriedUnitsOwnerRef{};
+    archive->Read(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mCarriedUnits, carriedUnitsOwnerRef);
   }
 
   /**
@@ -265,22 +265,22 @@ namespace moho
    * carried-unit set.
    */
   void CUnitCarrierLaunch::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), this, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), this, ownerRef);
 
-    const gpg::RRef launchGoalOwnerRef{};
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mLaunchGoal, launchGoalOwnerRef);
+    const scfa::RRef launchGoalOwnerRef{};
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mLaunchGoal, launchGoalOwnerRef);
     archive->WriteBool(mHasCarrierTransportedUnit);
 
-    const gpg::RRef carriedUnitsOwnerRef{};
-    archive->Write(gpg::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mCarriedUnits, carriedUnitsOwnerRef);
+    const scfa::RRef carriedUnitsOwnerRef{};
+    archive->Write(scfa::RTypeOf<moho::EntitySetTemplate<moho::Unit>>(), &mCarriedUnits, carriedUnitsOwnerRef);
   }
 
 } // namespace moho
@@ -288,16 +288,16 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`gpg::SerHelperBase`), intrusive link pair
+   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
    * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
    * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
    * other `SerHelperBase`-derived serializer in this codebase.
    */
-  class CUnitCarrierLaunchSerializerHelperNode : public gpg::SerHelperBase
+  class CUnitCarrierLaunchSerializerHelperNode : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base (self-links `this` and splices it into the process-global
+     * Default-constructs the `scfa::SerHelperBase` base (self-links `this` and splices it into the process-global
      * `sNewHelpers` pending list), then binds the load/save callback fields.
      */
     CUnitCarrierLaunchSerializerHelperNode();
@@ -315,8 +315,8 @@ namespace
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mSerLoadFunc;
-    gpg::RType::save_func_t mSerSaveFunc;
+    scfa::RType::load_func_t mSerLoadFunc;
+    scfa::RType::save_func_t mSerSaveFunc;
   };
   SCFA_LAYOUT_ASSERT(
     offsetof(CUnitCarrierLaunchSerializerHelperNode, mSerLoadFunc) == 0x0C,
@@ -338,10 +338,10 @@ namespace
    * `CUnitCarrierLaunch::MemberDeserialize`; `version` and the owner-ref lane are unused by the member.
    */
   void DeserializeCUnitCarrierLaunchSerializerCallback(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const task = static_cast<moho::CUnitCarrierLaunch*>(objectPtr);
@@ -356,10 +356,10 @@ namespace
    * `CUnitCarrierLaunch::MemberSerialize`; `version` and the owner-ref lane are unused by the member.
    */
   void SerializeCUnitCarrierLaunchSerializerCallback(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const
+    scfa::RRef* const
   )
   {
     auto* const task = static_cast<moho::CUnitCarrierLaunch*>(objectPtr);
@@ -376,10 +376,10 @@ namespace
 
   void CUnitCarrierLaunchSerializerHelperNode::Init()
   {
-    gpg::RType* const type = gpg::RTypeOf<moho::CUnitCarrierLaunch>();
-    GPG_ASSERT(type->serLoadFunc_ == nullptr);
+    scfa::RType* const type = scfa::RTypeOf<moho::CUnitCarrierLaunch>();
+    SCFA_ASSERT(type->serLoadFunc_ == nullptr);
     type->serLoadFunc_ = mSerLoadFunc;
-    GPG_ASSERT(type->serSaveFunc_ == nullptr);
+    SCFA_ASSERT(type->serSaveFunc_ == nullptr);
     type->serSaveFunc_ = mSerSaveFunc;
   }
 } // namespace

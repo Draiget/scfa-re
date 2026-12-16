@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiSiloBuildImplTypeInfo : public gpg::RType
+  class CAiSiloBuildImplTypeInfo : public scfa::RType
   {
   public:
     ~CAiSiloBuildImplTypeInfo() override;
@@ -21,7 +21,7 @@ namespace moho
     /**
      * Registers `IAiSiloBuild` as this type's reflected base at offset 0.
      */
-    static void AddBase_IAiSiloBuild(gpg::RType* typeInfo);
+    static void AddBase_IAiSiloBuild(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CAiSiloBuildImplTypeInfo) == 0x64, "CAiSiloBuildImplTypeInfo size must be 0x64");

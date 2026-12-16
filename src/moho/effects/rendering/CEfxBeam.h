@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/entity/SEntAttachInfo.h"
 #include "moho/particles/SWorldBeam.h"
@@ -25,7 +25,7 @@ namespace moho
       CEfxBeam
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes default effect, attachment, and beam payload state.
@@ -49,9 +49,9 @@ namespace moho
      */
     ~CEfxBeam() override;
 
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Per-frame beam tick: ages lifetime (destroying expired beams), refreshes endpoint transforms, queues the beam
@@ -92,7 +92,7 @@ namespace moho
      * Returns the cached reflection descriptor for `CEfxBeam`.
      */
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
   public:
     SCFA_PACKED_PLACE(SEntAttachInfo mEnd);        // +0x19C

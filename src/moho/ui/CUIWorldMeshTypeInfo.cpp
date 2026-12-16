@@ -8,7 +8,7 @@
 
 #include "moho/debug/RDebugOverlayReflectionHelpers.h"
 #include "moho/ui/CUIWorldMesh.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -31,9 +31,9 @@ namespace
 } // namespace
 
 CUIWorldMeshTypeInfo::CUIWorldMeshTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CUIWorldMesh), this);
+  scfa::PreRegisterRType(typeid(CUIWorldMesh), this);
 }
 
 CUIWorldMeshTypeInfo::~CUIWorldMeshTypeInfo() = default;
@@ -48,7 +48,7 @@ void CUIWorldMeshTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CUIWorldMesh) == 0x38, "moho::CUIWorldMesh is 0x38 bytes on x86");
   size_ = sizeof(moho::CUIWorldMesh);
   debug_reflection::AddBaseCScriptObject(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -61,8 +61,8 @@ void moho::register_CUIWorldMeshTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUIWorldMeshTypeInfoStartup_9897a7,
   moho::register_CUIWorldMeshTypeInfoStartup
 )

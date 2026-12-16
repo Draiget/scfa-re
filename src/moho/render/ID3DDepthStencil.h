@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class DepthStencilTarget;
 }
@@ -14,7 +14,7 @@ namespace moho
   class ID3DDepthStencil
   {
   public:
-    using SurfaceHandle = std::shared_ptr<gpg::gal::DepthStencilTarget>;
+    using SurfaceHandle = std::shared_ptr<scfa::gal::DepthStencilTarget>;
 
     ID3DDepthStencil();
 

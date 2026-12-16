@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/COGrid.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -24,33 +24,33 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<COGrid>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<COGrid>::Deserialize`.
    */
   void COGrid::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    gpg::RRef selfRef{};
-    selfRef = gpg::MakeRRef<moho::COGrid>(this);
+    scfa::RRef selfRef{};
+    selfRef = scfa::MakeRRef<moho::COGrid>(this);
     archive->TrackPointer(selfRef);
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<COGrid>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<COGrid>::Serialize`.
    */
   void COGrid::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    gpg::RRef selfRef{};
-    selfRef = gpg::MakeRRef<moho::COGrid>(this);
+    scfa::RRef selfRef{};
+    selfRef = scfa::MakeRRef<moho::COGrid>(this);
     archive->PreCreatedPtr(selfRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct COGridSerializer : gpg::SerSaveLoadHelper<COGrid>
+  struct COGridSerializer : scfa::SerSaveLoadHelper<COGrid>
   {};
 } // namespace moho
 

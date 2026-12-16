@@ -5,9 +5,9 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/serialization/PrefetchHandleBase.h"
@@ -15,14 +15,14 @@
 namespace moho
 {
   std::shared_ptr<SBatchTextureData> SBatchTextureDataFactory::LoadImpl(
-    const gpg::StrArg path
+    const scfa::StrArg path
   )
   {
-    if (path == nullptr || !gpg::gal::Device::IsReady()) {
+    if (path == nullptr || !scfa::gal::Device::IsReady()) {
       return {};
     }
 
-    const gpg::MemBuffer<const char> mappedFile = DISK_MemoryMapFile(path);
+    const scfa::MemBuffer<const char> mappedFile = DISK_MemoryMapFile(path);
     return FromImageBytes(mappedFile.mBegin, static_cast<std::uint32_t>(mappedFile.mEnd - mappedFile.mBegin));
   }
 
@@ -31,13 +31,13 @@ namespace moho
     const std::uint32_t size
   )
   {
-    if (!gpg::gal::Device::IsReady()) {
+    if (!scfa::gal::Device::IsReady()) {
       return {};
     }
     std::shared_ptr<SBatchTextureData> decodedData(new SBatchTextureData());
 
-    gpg::MemBuffer<char> decodedBlocks;
-    gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+    scfa::MemBuffer<char> decodedBlocks;
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     if (device == nullptr) {
       return {};
     }

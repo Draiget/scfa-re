@@ -90,15 +90,15 @@ namespace moho
      * Loads `IAniManipulator` base state, current/goal vectors, scalar
      * motion parameters, and the world-units flag.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `IAniManipulator` base state, current/goal vectors, scalar
      * motion parameters, and the world-units flag.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     moho::math::Vector3f mCurrentPosition{}; // +0x80
     moho::math::Vector3f mGoal{};            // +0x8C
@@ -134,10 +134,10 @@ namespace moho
   );
   SCFA_LAYOUT_ASSERT(sizeof(CSlideManipulator) == 0xB0, "CSlideManipulator size must be 0xB0");
 
-  struct CSlideManipulatorSerializer : gpg::SerSaveLoadHelper<CSlideManipulator>
+  struct CSlideManipulatorSerializer : scfa::SerSaveLoadHelper<CSlideManipulator>
   {};
 
-  class CSlideManipulatorTypeInfo : public gpg::RType
+  class CSlideManipulatorTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -155,13 +155,13 @@ namespace moho
      * Allocates one `CSlideManipulator`, runs detached default construction,
      * and returns its typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one detached `CSlideManipulator` in caller-owned storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CSlideManipulator`.
@@ -176,7 +176,7 @@ namespace moho
     /**
      * Registers `IAniManipulator` as reflected base at offset `0`.
      */
-    static void AddBase_IAniManipulator(gpg::RType* typeInfo);
+    static void AddBase_IAniManipulator(scfa::RType* typeInfo);
 
     /**
      * Installs all reflection lifecycle callbacks on one type-info instance.
@@ -343,11 +343,11 @@ namespace moho
   int cfunc_CSlideManipulatorBeenDestroyedL(LuaPlus::LuaState* state);
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CSlideManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CSlideManipulator(gpg::RRef* outRef, moho::CSlideManipulator* value);
-} // namespace gpg
+  scfa::RRef* RRef_CSlideManipulator(scfa::RRef* outRef, moho::CSlideManipulator* value);
+} // namespace scfa

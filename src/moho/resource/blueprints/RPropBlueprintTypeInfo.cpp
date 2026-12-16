@@ -11,7 +11,7 @@
 #include "moho/resource/blueprints/RPropBlueprintDefenseTypeInfo.h"
 #include "moho/resource/blueprints/RPropBlueprintEconomyTypeInfo.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -37,9 +37,9 @@ namespace
 namespace moho
 {
   RPropBlueprintTypeInfo::RPropBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RPropBlueprint), this);
+    scfa::PreRegisterRType(typeid(RPropBlueprint), this);
   }
 
   RPropBlueprintTypeInfo::~RPropBlueprintTypeInfo() = default;
@@ -50,29 +50,29 @@ namespace moho
   }
 
   void RPropBlueprintTypeInfo::AddBaseREntityBlueprint(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::REntityBlueprint>(typeInfo);
+    scfa::AddReflectedBase<moho::REntityBlueprint>(typeInfo);
   }
 
   void RPropBlueprintTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprint);
     AddBaseREntityBlueprint(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
 
-    gpg::RField* const displayField =
+    scfa::RField* const displayField =
       AddField<moho::RPropBlueprintDisplay>("Display", offsetof(RPropBlueprint, Display));
     displayField->mFlags = 3;
     displayField->mDesc = "Display information for the unit";
 
-    gpg::RField* const defenseField =
+    scfa::RField* const defenseField =
       AddField<moho::RPropBlueprintDefense>("Defense", offsetof(RPropBlueprint, Defense));
     defenseField->mFlags = 3;
     defenseField->mDesc = "Defense information for the unit";
 
-    gpg::RField* const economyField =
+    scfa::RField* const economyField =
       AddField<moho::RPropBlueprintEconomy>("Economy", offsetof(RPropBlueprint, Economy));
     economyField->mFlags = 3;
     economyField->mDesc = "Economy information for the unit";
@@ -89,8 +89,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RPropBlueprintTypeInfo_460a53,
   moho::register_RPropBlueprintTypeInfo
 )

@@ -55,7 +55,7 @@ namespace moho
     // `DestroyBuildTemplateRange` (the loop over it) are the compiler's per-element/range
     // release for `SBuildTemplateInfo`'s `fa::string mBlueprintId` member -- the same release
     // `SBuildTemplateInfo`'s implicit destructor already performs. Now that
-    // `gpg::fastvector_n<SBuildTemplateInfo, 16>` is `gpg::fastvector_n<SBuildTemplateInfo, 16>`
+    // `scfa::fastvector_n<SBuildTemplateInfo, 16>` is `scfa::fastvector_n<SBuildTemplateInfo, 16>`
     // (CWldSession.h), that release happens through the container's own element lifetime
     // (array-new/delete[] on the heap arm, implicit dtor on scope exit / overwrite-by-assignment
     // on the inline arm -- see `FastVectorN::ResetInline_`/`GrowInsertDeepCopy` in FastVector.h)
@@ -97,7 +97,7 @@ namespace moho
 
     [[nodiscard]] bool ApplyTerrainPlayableRect(
       IWldTerrainRes* const terrainRes,
-      const gpg::Rect2i& playableRect
+      const scfa::Rect2i& playableRect
     )
     {
       if (terrainRes == nullptr) {
@@ -144,7 +144,7 @@ namespace moho
     // area query see an empty database. That is `mEntitySpatialDb`'s own
     // constructor, run as a member in that order. , immediately after that ctor,
     // is `mExtraSelection`'s own constructor (self-linked, count zero).
-    // mBuildTemplates (gpg::fastvector_n<SBuildTemplateInfo, 16>) already rebound
+    // mBuildTemplates (scfa::fastvector_n<SBuildTemplateInfo, 16>) already rebound
     // itself to inline storage via its own default constructor, which runs
     // implicitly before this body. No manual lane wiring needed.
     mBuildTemplateArg1 = 0.0f;
@@ -424,7 +424,7 @@ namespace moho
       // Added in our engine implementation: world meshes the game UI's Lua never destroyed would
       // outlive the state.
       if (const int meshes = CUIWorldMesh::DestroyAllOf(mState); meshes > 0) {
-        gpg::Logf("Session: %d world meshes the UI left were deleted with its Lua state", meshes);
+        scfa::Logf("Session: %d world meshes the UI left were deleted with its Lua state", meshes);
       }
       delete mState;
       mState = nullptr;
@@ -442,7 +442,7 @@ namespace moho
   }
 
   bool CWldSession::TryGetPlayableMapRect(
-    gpg::Rect2i& outRect
+    scfa::Rect2i& outRect
   ) const
   {
     if (!mWldMap) {
@@ -544,7 +544,7 @@ namespace moho
       sTestHoveredEntity.ResetFromObject(first);
       sTestHoverActive = first != nullptr;
       CON_Printf("ui_TestHover: %s", first != nullptr ? "hovering a unit" : "no such unit");
-      gpg::Logf("ui_TestHover: %s", first != nullptr ? "hovering a unit" : "no such unit");
+      scfa::Logf("ui_TestHover: %s", first != nullptr ? "hovering a unit" : "no such unit");
     }
 
     CConFunc gCConFunc_ui_TestHover(
@@ -583,7 +583,7 @@ namespace moho
   {
     const int maxArmyIndex = static_cast<int>(userArmies.size()) - 1;
     if (index < -1 || index > maxArmyIndex) {
-      gpg::Logf(
+      scfa::Logf(
         "CWldSession::RequestFocusArmy(): invalid army index %d.  Must be between -1 and %d inclusive",
         index,
         maxArmyIndex
@@ -888,10 +888,10 @@ namespace moho
    * Copies the active build-template buffer into one caller-owned inline fastvector lane and returns the current
    * template X/Z extents.
    */
-  gpg::fastvector_n<SBuildTemplateInfo, 16>* CWldSession::GetActiveBuildTemplate(
+  scfa::fastvector_n<SBuildTemplateInfo, 16>* CWldSession::GetActiveBuildTemplate(
     float* const outTemplateSpanZ,
     float* const outTemplateSpanX,
-    gpg::fastvector_n<SBuildTemplateInfo, 16>* const result
+    scfa::fastvector_n<SBuildTemplateInfo, 16>* const result
   ) const
   {
     *outTemplateSpanX = mBuildTemplateArg1;
@@ -941,7 +941,7 @@ namespace moho
         const SCoordsVec2 unitCoords{
           selectedEntity->mVariableData.mCurTransform.pos_.x, selectedEntity->mVariableData.mCurTransform.pos_.z
         };
-        const gpg::Rect2f skirtRect = blueprint->GetSkirtRect(unitCoords);
+        const scfa::Rect2f skirtRect = blueprint->GetSkirtRect(unitCoords);
         minX = std::min(minX, skirtRect.x0);
         minY = std::min(minY, skirtRect.z0);
         maxX = std::max(maxX, skirtRect.x1);
@@ -976,10 +976,10 @@ namespace moho
 
   /**
    * Replaces the active build-template fastvector buffer with `templates` and records the placement preview anchor as
-   * (`templateSpanX`, `templateSpanZ`). The buffer copy is `gpg::fastvector_n<SBuildTemplateInfo, 16>::operator=`.
+   * (`templateSpanX`, `templateSpanZ`). The buffer copy is `scfa::fastvector_n<SBuildTemplateInfo, 16>::operator=`.
    */
   void CWldSession::SetActiveBuildTemplate(
-    const gpg::fastvector_n<SBuildTemplateInfo, 16>& templates,
+    const scfa::fastvector_n<SBuildTemplateInfo, 16>& templates,
     const float templateSpanX,
     const float templateSpanZ
   )
@@ -1056,7 +1056,7 @@ namespace moho
       LuaPlus::LuaFunction<> resetSelectionSets(selectionModule["ResetSelectionSets"]);
       resetSelectionSets.Call_Object(selectionSetsByName);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Unable to reset selection sets: %s", exception.what() != nullptr ? exception.what() : "");
+      scfa::Warnf("Unable to reset selection sets: %s", exception.what() != nullptr ? exception.what() : "");
     }
 
     mPendingSaveData.reset();
@@ -1434,7 +1434,7 @@ namespace moho
     IWldTerrainRes* const terrainRes = mWldMap->mTerrainRes;
     static_cast<CDecalManager*>(terrainRes->GetDecalManager())->RemoveAllDecals();
     const CHeightField* const field = mWldMap->mTerrainRes->mMap->mHeightField.get();
-    terrainRes->NotifyMapChange(gpg::Rect2i{0, 0, field->width - 1, field->height - 1});
+    terrainRes->NotifyMapChange(scfa::Rect2i{0, 0, field->width - 1, field->height - 1});
   }
 
   /**
@@ -1727,7 +1727,7 @@ namespace moho
     for (const SEntityPoseUpdateEntry& poseUpdate : beat.mPoseUpdates) {
       UserEntity* const entity = LookupEntityId(poseUpdate.mEntityId);
       if (entity == nullptr) {
-        gpg::Logf("CWldSession::DoBeat() unknown entity id (0x%08x) supplied in a pose update.", poseUpdate.mEntityId);
+        scfa::Logf("CWldSession::DoBeat() unknown entity id (0x%08x) supplied in a pose update.", poseUpdate.mEntityId);
         continue;
       }
       entity->SetPose(poseUpdate.mPose);
@@ -1771,7 +1771,7 @@ namespace moho
     // That tail was an unrecovered gap here, which left `mStream` null and
     // forced a guard that skipped the deserialize on every single beat - the
     // sim wrote the `Sync` table and the UI never saw any of it.
-    gpg::BinaryReader syncReader(beat.mStream);
+    scfa::BinaryReader syncReader(beat.mStream);
     LuaPlus::LuaObject currentSync;
     // Added in our engine implementation: decoded without the network decode's
     // nesting cap (see SCR_FromLocalByteStream).
@@ -1800,7 +1800,7 @@ namespace moho
       for (const SDesyncInfo& desync : beat.mDesyncs) {
         const fa::string& armyName = cmdSources[static_cast<std::size_t>(desync.army)].mName;
         if (clientManager != nullptr && clientManager->OrdersAlteredFrom(static_cast<CommandSourceId>(desync.army))) {
-          gpg::Warnf(
+          scfa::Warnf(
             "Desync with %s at beat %d not reported to FAF: %s's orders reached this client differently from "
             "what it acknowledged sending (see the NET warning).",
             armyName.c_str(),
@@ -1808,7 +1808,7 @@ namespace moho
             armyName.c_str()
           );
           CDesyncRecorder::AddNote(
-            gpg::STR_Printf(
+            scfa::STR_Printf(
               "beat %d, %s: orders reached this client differently from what %s acknowledged sending",
               desync.beat,
               armyName.c_str(),
@@ -1845,7 +1845,7 @@ namespace moho
     }
     if (sExitAtTick >= 0 && static_cast<int>(mGameTick) >= sExitAtTick) {
       sExitAtTick = -1;
-      gpg::Logf("exitattick: quitting at game tick %d", static_cast<int>(mGameTick));
+      scfa::Logf("exitattick: quitting at game tick %d", static_cast<int>(mGameTick));
       gShellApp->ExitMainLoop();
     }
   }
@@ -1857,13 +1857,13 @@ namespace moho
   )
   {
     // Heap-backed on purpose. `Collect` takes the vector by its
-    // `gpg::fastvector<T>` base, and the base's grow path frees `start_`
+    // `scfa::fastvector<T>` base, and the base's grow path frees `start_`
     // unconditionally - it has no `originalVec_` word to test against. Hand it
     // an inline `FastVectorN` and the first push past the inline capacity calls
     // `delete[]` on the inline buffer, which here would be a stack address.
     // Until that template is restored, the base-typed API must be handed a
     // vector that really does own its storage.
-    gpg::fastvector<UserEntity*> tickers;
+    scfa::fastvector<UserEntity*> tickers;
     auto* const spatialDb = GetEntitySpatialDbStorage();
     (void)spatialDb->Collect(tickers, ENTITYTYPE_Unit);
 
@@ -2158,7 +2158,7 @@ namespace moho
    * hidden flags to match whether each entity lies inside that rectangle.
    */
   void CWldSession::SyncPlayableRect(
-    const gpg::Rect2i& playableRect
+    const scfa::Rect2i& playableRect
   )
   {
     if (mWldMap != nullptr && mWldMap->mTerrainRes != nullptr) {

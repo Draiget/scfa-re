@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -26,9 +26,9 @@ namespace moho
    * RTTI lookup.
    */
   EUnitCommandQueueStatusTypeInfo::EUnitCommandQueueStatusTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EUnitCommandQueueStatus), this);
+    scfa::PreRegisterRType(typeid(EUnitCommandQueueStatus), this);
   }
 
   /**
@@ -45,7 +45,7 @@ namespace moho
   void EUnitCommandQueueStatusTypeInfo::Init()
   {
     size_ = sizeof(EUnitCommandQueueStatus);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -69,8 +69,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EUnitCommandQueueStatusTypeInfo_05b250,
   moho::register_EUnitCommandQueueStatusTypeInfo
 )

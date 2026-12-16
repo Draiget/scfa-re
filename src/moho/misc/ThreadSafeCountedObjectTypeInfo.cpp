@@ -6,7 +6,7 @@
 #include <typeinfo>
 
 #include "moho/misc/ThreadSafeCountedObject.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -47,9 +47,9 @@ namespace moho
    * RTTI lookup.
    */
   ThreadSafeCountedObjectTypeInfo::ThreadSafeCountedObjectTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(ThreadSafeCountedObject), this);
+    scfa::PreRegisterRType(typeid(ThreadSafeCountedObject), this);
   }
 
   ThreadSafeCountedObjectTypeInfo::~ThreadSafeCountedObjectTypeInfo() = default;
@@ -62,14 +62,14 @@ namespace moho
   void ThreadSafeCountedObjectTypeInfo::Init()
   {
     size_ = sizeof(ThreadSafeCountedObject);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ThreadSafeCountedObjectTypeInfo_c782a3,
   moho::register_ThreadSafeCountedObjectTypeInfo
 )

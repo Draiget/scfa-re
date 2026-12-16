@@ -31,7 +31,7 @@ namespace moho
     cellPos.z = pos->z;
 
     RResId lookupId{};
-    gpg::STR_InitFilename(&lookupId.name, bpName);
+    scfa::STR_InitFilename(&lookupId.name, bpName);
     RUnitBlueprint* const blueprint = brain->mSim->mRules->GetUnitBlueprint(lookupId);
     if (blueprint == nullptr) {
       return nullptr;
@@ -251,18 +251,18 @@ namespace
     }
   }
 
-  [[nodiscard]] gpg::RRef MakeTriggerOperatorRef(
+  [[nodiscard]] scfa::RRef MakeTriggerOperatorRef(
     moho::ETriggerOperator* const triggerOperator
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     if (triggerOperator == nullptr) {
       return out;
     }
 
-    static gpg::RType* sTriggerOperatorType = nullptr;
+    static scfa::RType* sTriggerOperatorType = nullptr;
     if (sTriggerOperatorType == nullptr) {
-      sTriggerOperatorType = gpg::LookupRType(typeid(moho::ETriggerOperator));
+      sTriggerOperatorType = scfa::LookupRType(typeid(moho::ETriggerOperator));
     }
 
     out.mObj = triggerOperator;
@@ -671,7 +671,7 @@ int moho::cfunc_CAiBrainSetArmyStatsTriggerL(
   }
 
   ETriggerOperator triggerOperator = TRIGGER_GreaterThan;
-  gpg::RRef enumRef = MakeTriggerOperatorRef(&triggerOperator);
+  scfa::RRef enumRef = MakeTriggerOperatorRef(&triggerOperator);
   SCR_GetEnum(state, triggerOperatorName, enumRef);
 
   LuaPlus::LuaStackObject thresholdArg(state, 5);
@@ -848,7 +848,7 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
   tryPos.z = posY;
 
   fa::string blueprintName;
-  gpg::STR_InitFilename(&blueprintName, unitName);
+  scfa::STR_InitFilename(&blueprintName, unitName);
   RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(RResId(blueprintName));
 
   COGrid* const grid = sim->mOGrid;
@@ -858,7 +858,7 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
   // Each corner converts the start coordinate with `fld; fistp` (current x87
   // rounding mode, round-to-nearest), not a truncating `_ftol`, so an `x.5`
   // army start rounds rather than truncates.
-  gpg::Rect2i occupyRect{};
+  scfa::Rect2i occupyRect{};
   occupyRect.x0 = fa::RoundToInt(startPosition.x) - 5;
   occupyRect.x1 = fa::RoundToInt(startPosition.x) + 5;
   occupyRect.z0 = fa::RoundToInt(startPosition.y) - 5;
@@ -960,7 +960,7 @@ int moho::cfunc_CAiBrainCreateResourceBuildingNearestL(
   RUnitBlueprint* structureBlueprint = nullptr;
   {
     fa::string blueprintName;
-    gpg::STR_InitFilename(&blueprintName, structureName);
+    scfa::STR_InitFilename(&blueprintName, structureName);
     structureBlueprint = sim->mRules->GetUnitBlueprint(RResId(blueprintName));
   }
 
@@ -1111,7 +1111,7 @@ int moho::cfunc_CAiBrainGiveResourceL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   EEconResource resource = ECON_ENERGY;
-  gpg::RRef enumRef = MakeEconResourceRef(&resource);
+  scfa::RRef enumRef = MakeEconResourceRef(&resource);
   const LuaPlus::LuaStackObject resourceTypeArg(state, 2);
   const char* const resourceTypeName = lua_tostring(rawState, 2);
   if (resourceTypeName == nullptr) {
@@ -1176,7 +1176,7 @@ int moho::cfunc_CAiBrainGiveStorageL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   EEconResource resource = ECON_ENERGY;
-  gpg::RRef enumRef = MakeEconResourceRef(&resource);
+  scfa::RRef enumRef = MakeEconResourceRef(&resource);
   const LuaPlus::LuaStackObject resourceTypeArg(state, 2);
   const char* const resourceTypeName = lua_tostring(rawState, 2);
   if (resourceTypeName == nullptr) {
@@ -1243,7 +1243,7 @@ int moho::cfunc_CAiBrainTakeResourceL(
   CAiBrain* const brain = SCR_FromLua_CAiBrain(brainObject, state);
 
   EEconResource resource = ECON_ENERGY;
-  gpg::RRef enumRef = MakeEconResourceRef(&resource);
+  scfa::RRef enumRef = MakeEconResourceRef(&resource);
   const LuaPlus::LuaStackObject resourceTypeArg(state, 2);
   const char* const resourceTypeName = lua_tostring(rawState, 2);
   if (resourceTypeName == nullptr) {
@@ -1451,8 +1451,8 @@ int moho::cfunc_CAiBrainPickBestAttackVectorL(
   CPlatoon* const platoon = SCR_FromLua_CPlatoon(platoonObject, state);
 
   ESquadClass squadClass{};
-  gpg::RRef squadClassRef{};
-  squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+  scfa::RRef squadClassRef{};
+  squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
   LuaPlus::LuaStackObject squadClassArg(state, 3);
   const char* const squadClassName = lua_tostring(rawState, 3);
   if (squadClassName == nullptr) {
@@ -1461,8 +1461,8 @@ int moho::cfunc_CAiBrainPickBestAttackVectorL(
   SCR_GetEnum(state, squadClassName, squadClassRef);
 
   EAlliance alliance{};
-  gpg::RRef allianceRef{};
-  allianceRef = gpg::MakeRRef<moho::EAlliance>(&alliance);
+  scfa::RRef allianceRef{};
+  allianceRef = scfa::MakeRRef<moho::EAlliance>(&alliance);
   LuaPlus::LuaStackObject allianceArg(state, 4);
   const char* const allianceName = lua_tostring(rawState, 4);
   if (allianceName == nullptr) {
@@ -1471,8 +1471,8 @@ int moho::cfunc_CAiBrainPickBestAttackVectorL(
   SCR_GetEnum(state, allianceName, allianceRef);
 
   ECompareType compareType{};
-  gpg::RRef compareTypeRef{};
-  compareTypeRef = gpg::MakeRRef<moho::ECompareType>(&compareType);
+  scfa::RRef compareTypeRef{};
+  compareTypeRef = scfa::MakeRRef<moho::ECompareType>(&compareType);
   LuaPlus::LuaStackObject compareTypeArg(state, 5);
   const char* const compareTypeName = lua_tostring(rawState, 5);
   if (compareTypeName == nullptr) {
@@ -1498,7 +1498,7 @@ int moho::cfunc_CAiBrainPickBestAttackVectorL(
     brain->PickBestAttackVector(&result, platoon, squadClass, alliance, compareType, category, scoreScript, scoreFunc);
   } else {
     if (lua_gettop(rawState) == 7) {
-      gpg::Warnf(kAiBrainPickBestAttackVectorArgCountWarning);
+      scfa::Warnf(kAiBrainPickBestAttackVectorArgCountWarning);
     }
     brain->PickBestAttackVector(&result, platoon, squadClass, alliance, compareType, category, nullptr, nullptr);
   }
@@ -1573,8 +1573,8 @@ int moho::cfunc_CAiBrainAssignThreatAtPositionL(
   }
 
   if (argumentCount > 4) {
-    gpg::RRef threatRef{};
-    threatRef = gpg::MakeRRef<moho::EThreatType>(&threatType);
+    scfa::RRef threatRef{};
+    threatRef = scfa::MakeRRef<moho::EThreatType>(&threatType);
     LuaPlus::LuaStackObject threatNameStackObject(state, 5);
     const char* const threatName = lua_tostring(rawState, 5);
     if (threatName == nullptr) {
@@ -2006,7 +2006,7 @@ int moho::cfunc_CAiBrainCheckBlockingTerrainL(
   startPosition.y += kAiBrainCheckBlockingTerrainStartYLift;
   endPosition.y += kAiBrainCheckBlockingTerrainEndYLift;
 
-  const float nanSentinel = gpg::NaN;
+  const float nanSentinel = scfa::NaN;
   CHeightField* const heightField = brain->mSim->mMapData->mHeightField.get();
 
   // Shared helper: cast one sub-segment and report whether a valid terrain hit
@@ -2212,8 +2212,8 @@ int moho::cfunc_CAiBrainAssignUnitsToPlatoonL(
   const LuaPlus::LuaObject unitTableObject(LuaPlus::LuaStackObject(state, 3));
 
   ESquadClass squadClass{};
-  gpg::RRef squadClassRef{};
-  squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+  scfa::RRef squadClassRef{};
+  squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
 
   const LuaPlus::LuaStackObject squadClassArg(state, 4);
   const char* const squadClassName = lua_tostring(rawState, 4);
@@ -2355,8 +2355,8 @@ int moho::cfunc_CAiBrainMakePlatoonL(
     const LuaPlus::LuaObject squadClassNameObject = squadConfigRow[4];
 
     ESquadClass squadClass{};
-    gpg::RRef squadClassRef{};
-    squadClassRef = gpg::MakeRRef<moho::ESquadClass>(&squadClass);
+    scfa::RRef squadClassRef{};
+    squadClassRef = scfa::MakeRRef<moho::ESquadClass>(&squadClass);
     SCR_GetEnum(state, squadClassNameObject.GetString(), squadClassRef);
 
     EntitySetTemplate<Unit> pulledUnits{};

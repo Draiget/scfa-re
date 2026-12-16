@@ -6,7 +6,7 @@
 
 namespace moho
 {
-  gpg::RType* SBatchTextureData::sType = nullptr;
+  scfa::RType* SBatchTextureData::sType = nullptr;
 
   bool BuildBatchTextureDataFromRows(
     SBatchTextureData& outData,
@@ -49,7 +49,7 @@ namespace moho
 
   bool CopyBatchTextureDataFromMemBuffer(
     SBatchTextureData& outData,
-    const gpg::MemBuffer<char>& sourceBuffer
+    const scfa::MemBuffer<char>& sourceBuffer
   )
   {
     if (sourceBuffer.mBegin == nullptr) {

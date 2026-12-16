@@ -275,7 +275,7 @@ namespace
       }
     }
 
-    gpg::Logf("Can't find AIBrain, using CAiBrain directly");
+    scfa::Logf("Can't find AIBrain, using CAiBrain directly");
     return CreateCAiBrainLuaObject(state);
   }
 
@@ -306,11 +306,11 @@ namespace
     map.erase(map.begin(), map.end());
   }
 
-  [[nodiscard]] gpg::RType* CachedAttackVectorType()
+  [[nodiscard]] scfa::RType* CachedAttackVectorType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::REF_FindFirstTypeNamed(
+      type = scfa::REF_FindFirstTypeNamed(
         {"std::vector<Moho::SPointVector>",
          "std::vector<Moho::SPointVector >",
          "vector<Moho::SPointVector>",
@@ -320,16 +320,16 @@ namespace
     return type;
   }
 
-  [[nodiscard]] gpg::RType* CachedBuildReserveMapType()
+  [[nodiscard]] scfa::RType* CachedBuildReserveMapType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(BuildReserveMapStorage));
+      type = scfa::LookupRType(typeid(BuildReserveMapStorage));
       if (!type) {
         type = preregister_BuildReserveMapTypeInfo();
       }
       if (!type) {
-        type = gpg::REF_FindFirstTypeNamed(
+        type = scfa::REF_FindFirstTypeNamed(
           {"std::map<Wm3::IVector2<int>,Moho::SBuildReserveInfo>",
            "std::map<Wm3::IVector2<int>, Moho::SBuildReserveInfo>",
            "map<Wm3::IVector2<int>,Moho::SBuildReserveInfo>"}
@@ -339,37 +339,37 @@ namespace
     return type;
   }
 
-  [[nodiscard]] gpg::RType* CachedSimType()
+  [[nodiscard]] scfa::RType* CachedSimType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(Sim));
+      type = scfa::LookupRType(typeid(Sim));
       if (!type) {
-        type = gpg::REF_FindFirstTypeNamed({"Moho::Sim", "Sim"});
+        type = scfa::REF_FindFirstTypeNamed({"Moho::Sim", "Sim"});
       }
     }
     return type;
   }
 
-  [[nodiscard]] gpg::RType* CachedTaskStageType()
+  [[nodiscard]] scfa::RType* CachedTaskStageType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(CTaskStage));
+      type = scfa::LookupRType(typeid(CTaskStage));
       if (!type) {
-        type = gpg::REF_FindFirstTypeNamed({"Moho::CTaskStage", "CTaskStage"});
+        type = scfa::REF_FindFirstTypeNamed({"Moho::CTaskStage", "CTaskStage"});
       }
     }
     return type;
   }
 
   template <class TObject>
-  [[nodiscard]] gpg::RRef MakePointerRef(
+  [[nodiscard]] scfa::RRef MakePointerRef(
     TObject* const object,
-    gpg::RType* const type
+    scfa::RType* const type
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = (object != nullptr) ? type : nullptr;
     return out;
@@ -437,7 +437,7 @@ namespace moho
 
     CAiReconDBImpl* const reconDb = brain->mArmy->GetReconDB();
 
-    gpg::core::FastVectorN<CollisionResult, 10> gatheredEntities{};
+    scfa::core::FastVectorN<CollisionResult, 10> gatheredEntities{};
     EntitiesAroundPoint(gatheredEntities, dist, *brain->mSim->mOGrid, ENTITYTYPE_Unit, position);
 
     for (const CollisionResult& hit : gatheredEntities) {
@@ -489,7 +489,7 @@ namespace moho
 
     CAiReconDBImpl* const reconDb = brain->mArmy->GetReconDB();
 
-    gpg::core::FastVectorN<CollisionResult, 10> gatheredEntities{};
+    scfa::core::FastVectorN<CollisionResult, 10> gatheredEntities{};
     EntitiesAroundPoint(gatheredEntities, dist, *brain->mSim->mOGrid, ENTITYTYPE_Unit, position);
 
     for (const CollisionResult& hit : gatheredEntities) {
@@ -756,7 +756,7 @@ namespace moho
         LuaPlus::LuaObject scoreModule = SCR_Import(luaState, scoreScript);
         scorerFunctionObject = scoreModule[scoreFunc];
       } catch (const fa::runtime_error& error) {
-        gpg::Warnf(kAiBrainPickBestAttackVectorLoadCallbackError, error.what());
+        scfa::Warnf(kAiBrainPickBestAttackVectorLoadCallbackError, error.what());
       }
     }
 
@@ -784,7 +784,7 @@ namespace moho
             continue;
           }
         } catch (const fa::runtime_error& error) {
-          gpg::Warnf(kAiBrainPickBestAttackVectorRunCallbackError, error.what());
+          scfa::Warnf(kAiBrainPickBestAttackVectorRunCallbackError, error.what());
         }
       }
 
@@ -797,7 +797,7 @@ namespace moho
           Entity* const bestEntity =
             CollectAttackCandidateEntities(this, COMPARE_Closest, alliance, category, squadCenter);
           score =
-            (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : gpg::pInf;
+            (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : scfa::pInf;
         }
         if (bestScore > score || bestScore < 0.0f) {
           // `SPointVector::operator=` (the compiler-generated copy).
@@ -814,7 +814,7 @@ namespace moho
           Entity* const bestEntity =
             CollectAttackCandidateEntities(this, COMPARE_Furthest, alliance, category, squadCenter);
           score =
-            (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : gpg::pInf;
+            (bestEntity != nullptr) ? DistanceSquared(candidatePoint, bestEntity->GetCurrentPosition()) : scfa::pInf;
         }
         if (score > bestScore || bestScore < 0.0f) {
           // `SPointVector::operator=` (the compiler-generated copy).
@@ -898,7 +898,7 @@ namespace moho
   }
 } // namespace moho
 
-gpg::RType* CAiBrain::sType = nullptr;
+scfa::RType* CAiBrain::sType = nullptr;
 
 CAiBrain::CAiBrain()
   : mArmy(nullptr)
@@ -966,14 +966,14 @@ void CAiBrain::Initialize()
   }
 }
 
-gpg::RType* CAiBrain::GetClass() const
+scfa::RType* CAiBrain::GetClass() const
 {
-  return gpg::CachedLookup<moho::CAiBrain>(moho::CAiBrain::sType);
+  return scfa::CachedLookup<moho::CAiBrain>(moho::CAiBrain::sType);
 }
 
-gpg::RRef CAiBrain::GetDerivedObjectRef()
+scfa::RRef CAiBrain::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -981,16 +981,16 @@ gpg::RRef CAiBrain::GetDerivedObjectRef()
  * personality/task-stage pointers with freshly deserialized instances.
  */
 void CAiBrain::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  gpg::RType* const scriptObjectType = gpg::RTypeOf<CScriptObject>();
-  GPG_ASSERT(scriptObjectType != nullptr);
+  const scfa::RRef owner{};
+  scfa::RType* const scriptObjectType = scfa::RTypeOf<CScriptObject>();
+  SCFA_ASSERT(scriptObjectType != nullptr);
   if (scriptObjectType != nullptr) {
     archive->Read(scriptObjectType, static_cast<CScriptObject*>(this), owner);
   }
@@ -1014,14 +1014,14 @@ void CAiBrain::MemberDeserialize(
 
   archive->ReadString(&mCurrentPlan);
 
-  gpg::RType* const attackVectorType = CachedAttackVectorType();
-  GPG_ASSERT(attackVectorType != nullptr);
+  scfa::RType* const attackVectorType = CachedAttackVectorType();
+  SCFA_ASSERT(attackVectorType != nullptr);
   if (attackVectorType != nullptr) {
     archive->Read(attackVectorType, &mAttackVectors, owner);
   }
 
-  gpg::RType* const buildReserveMapType = CachedBuildReserveMapType();
-  GPG_ASSERT(buildReserveMapType != nullptr);
+  scfa::RType* const buildReserveMapType = CachedBuildReserveMapType();
+  SCFA_ASSERT(buildReserveMapType != nullptr);
   if (buildReserveMapType != nullptr) {
     archive->Read(buildReserveMapType, &mBuildStructureMap, owner);
   }
@@ -1040,8 +1040,8 @@ void CAiBrain::MemberDeserialize(
   (void)archive->ReadPointerOwned(&loadedReservedThreadStage, &owner);
   ReplaceOwnedTaskStage(mReservedThreadStage, loadedReservedThreadStage);
 
-  gpg::RType* const categorySetType = gpg::RTypeOf<moho::EntityCategorySet>();
-  GPG_ASSERT(categorySetType != nullptr);
+  scfa::RType* const categorySetType = scfa::RTypeOf<moho::EntityCategorySet>();
+  SCFA_ASSERT(categorySetType != nullptr);
   if (categorySetType != nullptr) {
     archive->Read(categorySetType, &mBuildCategoryRange, owner);
   }
@@ -1052,62 +1052,62 @@ void CAiBrain::MemberDeserialize(
  * tracked-pointer ownership states for each pointer field.
  */
 void CAiBrain::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  gpg::RType* const scriptObjectType = gpg::RTypeOf<CScriptObject>();
-  GPG_ASSERT(scriptObjectType != nullptr);
+  const scfa::RRef owner{};
+  scfa::RType* const scriptObjectType = scfa::RTypeOf<CScriptObject>();
+  SCFA_ASSERT(scriptObjectType != nullptr);
   if (scriptObjectType != nullptr) {
     archive->Write(scriptObjectType, static_cast<const CScriptObject*>(this), owner);
   }
 
-  archive->WritePointer<moho::SimArmy>(mArmy, gpg::TrackedPointerState::Unowned, owner);
+  archive->WritePointer<moho::SimArmy>(mArmy, scfa::TrackedPointerState::Unowned, owner);
 
-  archive->WritePointer<moho::SimArmy>(mCurrentEnemy, gpg::TrackedPointerState::Unowned, owner);
+  archive->WritePointer<moho::SimArmy>(mCurrentEnemy, scfa::TrackedPointerState::Unowned, owner);
 
-  archive->WritePointer<moho::CAiPersonality>(mPersonality, gpg::TrackedPointerState::Owned, owner);
+  archive->WritePointer<moho::CAiPersonality>(mPersonality, scfa::TrackedPointerState::Owned, owner);
 
   archive->WriteString(const_cast<fa::string*>(&mCurrentPlan));
 
-  gpg::RType* const attackVectorType = CachedAttackVectorType();
-  GPG_ASSERT(attackVectorType != nullptr);
+  scfa::RType* const attackVectorType = CachedAttackVectorType();
+  SCFA_ASSERT(attackVectorType != nullptr);
   if (attackVectorType != nullptr) {
     archive->Write(attackVectorType, &mAttackVectors, owner);
   }
 
-  gpg::RType* const buildReserveMapType = CachedBuildReserveMapType();
-  GPG_ASSERT(buildReserveMapType != nullptr);
+  scfa::RType* const buildReserveMapType = CachedBuildReserveMapType();
+  SCFA_ASSERT(buildReserveMapType != nullptr);
   if (buildReserveMapType != nullptr) {
     archive->Write(buildReserveMapType, &mBuildStructureMap, owner);
   }
 
-  gpg::RType* const simType = CachedSimType();
-  GPG_ASSERT(simType != nullptr || mSim == nullptr);
-  gpg::RRef simRef = MakePointerRef(mSim, simType);
-  gpg::WriteRawPointer(archive, simRef, gpg::TrackedPointerState::Unowned, owner);
+  scfa::RType* const simType = CachedSimType();
+  SCFA_ASSERT(simType != nullptr || mSim == nullptr);
+  scfa::RRef simRef = MakePointerRef(mSim, simType);
+  scfa::WriteRawPointer(archive, simRef, scfa::TrackedPointerState::Unowned, owner);
 
-  gpg::RType* const taskStageType = CachedTaskStageType();
-  GPG_ASSERT(
+  scfa::RType* const taskStageType = CachedTaskStageType();
+  SCFA_ASSERT(
     taskStageType != nullptr ||
     (mAiThreadStage == nullptr && mAttackerThreadStage == nullptr && mReservedThreadStage == nullptr)
   );
 
-  gpg::RRef aiThreadStageRef = MakePointerRef(mAiThreadStage, taskStageType);
-  gpg::WriteRawPointer(archive, aiThreadStageRef, gpg::TrackedPointerState::Owned, owner);
+  scfa::RRef aiThreadStageRef = MakePointerRef(mAiThreadStage, taskStageType);
+  scfa::WriteRawPointer(archive, aiThreadStageRef, scfa::TrackedPointerState::Owned, owner);
 
-  gpg::RRef attackerThreadStageRef = MakePointerRef(mAttackerThreadStage, taskStageType);
-  gpg::WriteRawPointer(archive, attackerThreadStageRef, gpg::TrackedPointerState::Owned, owner);
+  scfa::RRef attackerThreadStageRef = MakePointerRef(mAttackerThreadStage, taskStageType);
+  scfa::WriteRawPointer(archive, attackerThreadStageRef, scfa::TrackedPointerState::Owned, owner);
 
-  gpg::RRef reservedThreadStageRef = MakePointerRef(mReservedThreadStage, taskStageType);
-  gpg::WriteRawPointer(archive, reservedThreadStageRef, gpg::TrackedPointerState::Owned, owner);
+  scfa::RRef reservedThreadStageRef = MakePointerRef(mReservedThreadStage, taskStageType);
+  scfa::WriteRawPointer(archive, reservedThreadStageRef, scfa::TrackedPointerState::Owned, owner);
 
-  gpg::RType* const categorySetType = gpg::RTypeOf<moho::EntityCategorySet>();
-  GPG_ASSERT(categorySetType != nullptr);
+  scfa::RType* const categorySetType = scfa::RTypeOf<moho::EntityCategorySet>();
+  SCFA_ASSERT(categorySetType != nullptr);
   if (categorySetType != nullptr) {
     archive->Write(categorySetType, &mBuildCategoryRange, owner);
   }
@@ -1149,7 +1149,7 @@ bool CAiBrain::CanBuildUnit(
 )
 {
   RResId lookupId{};
-  gpg::STR_InitFilename(&lookupId.name, blueprintId);
+  scfa::STR_InitFilename(&lookupId.name, blueprintId);
 
   const RUnitBlueprint* const blueprint = brain->mSim->mRules->GetUnitBlueprint(lookupId);
   return blueprint != nullptr && builder->CanBuild(blueprint);
@@ -1167,7 +1167,7 @@ bool CAiBrain::BuildUnit(
 )
 {
   RResId lookupId{};
-  gpg::STR_InitFilename(&lookupId.name, blueprintId);
+  scfa::STR_InitFilename(&lookupId.name, blueprintId);
 
   RUnitBlueprint* const blueprint = brain->mSim->mRules->GetUnitBlueprint(lookupId);
   if (blueprint == nullptr) {
@@ -1416,13 +1416,13 @@ moho::Unit* moho::FindAvailableFactory(
 
   // Resolve target blueprint once (by normalized filename).
   RResId blueprintResId{};
-  (void)gpg::STR_InitFilename(&blueprintResId.name, blueprintId);
+  (void)scfa::STR_InitFilename(&blueprintResId.name, blueprintId);
 
   RRuleGameRules* const rules = brain->mSim->mRules;
   const RUnitBlueprint* const targetBlueprint = rules->GetUnitBlueprint(blueprintResId);
   if (targetBlueprint == nullptr) {
     if (blueprintId != nullptr) {
-      gpg::Warnf("Passed in a bad unit blueprint name (%s) to FindAvailableFactory!", blueprintId);
+      scfa::Warnf("Passed in a bad unit blueprint name (%s) to FindAvailableFactory!", blueprintId);
     }
     return nullptr;
   }
@@ -1501,7 +1501,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
       return false;
     }
 
-    const gpg::Rect2f candidateSkirt = structureBp->GetSkirtRect(worldXZ);
+    const scfa::Rect2f candidateSkirt = structureBp->GetSkirtRect(worldXZ);
     const float extent = std::max(candidateSkirt.x1 - candidateSkirt.x0, candidateSkirt.z1 - candidateSkirt.z0);
 
     RRuleGameRules* const rules = mSim->mRules;
@@ -1536,7 +1536,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
   // Stage 2B (common): reject when the requested skirt overlaps a nearby live,
   // non-mobile enemy unit.
   if (structureBp != nullptr) {
-    const gpg::Rect2f requestedSkirt = structureBp->GetSkirtRect(worldXZ);
+    const scfa::Rect2f requestedSkirt = structureBp->GetSkirtRect(worldXZ);
 
     moho::math::AxisAlignedBox3f queryBox{};
     queryBox.Min.x = requestedSkirt.x0;
@@ -1546,7 +1546,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
     queryBox.Min.z = requestedSkirt.z0;
     queryBox.Max.z = requestedSkirt.z1;
 
-    gpg::core::FastVectorN<CollisionResult, 10> nearbyUnits{};
+    scfa::core::FastVectorN<CollisionResult, 10> nearbyUnits{};
     GatherUnmarkedUnitsInBox(*mSim->mOGrid, queryBox, nearbyUnits);
 
     for (const CollisionResult& hit : nearbyUnits) {
@@ -1585,7 +1585,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
   // reservation's reserved structure skirt overlaps the requested skirt. (The
   // reserved structure blueprint is the command's build blueprint,
   // mConstDat.blueprint)
-  const gpg::Rect2f requestedSkirt = (structureBp != nullptr) ? structureBp->GetSkirtRect(worldXZ) : gpg::Rect2f{};
+  const scfa::Rect2f requestedSkirt = (structureBp != nullptr) ? structureBp->GetSkirtRect(worldXZ) : scfa::Rect2f{};
 
   for (auto it = mBuildStructureMap.begin(); it != mBuildStructureMap.end();) {
     SBuildReserveInfo& reservation = it->second;
@@ -1609,7 +1609,7 @@ bool moho::CAiBrain::CanBuildStructureAt(
 
     const moho::math::Vector3f reservedPos = command->mTarget.GetTargetPosGun(false);
     const SCoordsVec2 reservedXZ{reservedPos.x, reservedPos.z};
-    const gpg::Rect2f reservedSkirt = reservedBlueprint->GetSkirtRect(reservedXZ);
+    const scfa::Rect2f reservedSkirt = reservedBlueprint->GetSkirtRect(reservedXZ);
 
     if (structureBp != nullptr && reservedSkirt.Overlaps(requestedSkirt)) {
       return false;
@@ -1675,8 +1675,8 @@ moho::math::Vector3f* moho::CAiBrain::CenterOfArmy(
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_BuildReserveMapTypeInfo_f3fc29,
   preregister_BuildReserveMapTypeInfo
 )
@@ -1769,16 +1769,16 @@ namespace
 namespace moho
 {
   void CAiBrain::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAiBrain()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAiBrain()), 0u);
   }
 
-  struct CAiBrainConstruct : gpg::SerConstructHelper<CAiBrain>
+  struct CAiBrainConstruct : scfa::SerConstructHelper<CAiBrain>
   {};
 } // namespace moho
 
@@ -1789,7 +1789,7 @@ namespace
 
 namespace moho
 {
-  struct CAiBrainSerializer : gpg::SerSaveLoadHelper<CAiBrain>
+  struct CAiBrainSerializer : scfa::SerSaveLoadHelper<CAiBrain>
   {};
 } // namespace moho
 

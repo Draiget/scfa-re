@@ -8,7 +8,7 @@
 
 #include "moho/resource/RResId.h"
 #include "moho/resource/blueprints/RPropBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -34,9 +34,9 @@ namespace
 namespace moho
 {
   RPropBlueprintDisplayTypeInfo::RPropBlueprintDisplayTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RPropBlueprintDisplay), this);
+    scfa::PreRegisterRType(typeid(RPropBlueprintDisplay), this);
   }
 
   RPropBlueprintDisplayTypeInfo::~RPropBlueprintDisplayTypeInfo() = default;
@@ -52,7 +52,7 @@ namespace moho
   void RPropBlueprintDisplayTypeInfo::Init()
   {
     size_ = sizeof(RPropBlueprintDisplay);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddField<moho::RResId>(
       "MeshBlueprint",
       offsetof(RPropBlueprintDisplay, MeshBlueprint),
@@ -70,8 +70,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RPropBlueprintDisplayTypeInfo_882cea,
   moho::register_RPropBlueprintDisplayTypeInfo
 )

@@ -48,7 +48,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugNavWaypoints::sType = nullptr;
+  scfa::RType* RDebugNavWaypoints::sType = nullptr;
 
   /**
    * Initializes the waypoint-overlay vtable lane and inherited intrusive
@@ -56,12 +56,12 @@ namespace moho
    */
   RDebugNavWaypoints::RDebugNavWaypoints() = default;
 
-  gpg::RType* RDebugNavWaypoints::GetClass() const
+  scfa::RType* RDebugNavWaypoints::GetClass() const
   {
     return debug_reflection::ResolveObjectType<RDebugNavWaypoints>(sType);
   }
 
-  gpg::RRef RDebugNavWaypoints::GetDerivedObjectRef()
+  scfa::RRef RDebugNavWaypoints::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }

@@ -35,9 +35,9 @@ namespace moho
     ~CCollisionManipulator() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Evaluates watched pose bones, raising `(boneName, x, y, z)` script
@@ -85,16 +85,16 @@ namespace moho
      * Loads `IAniManipulator` base state (via a freshly-zeroed owner `RRef`, not the caller's), then the owner-unit
      * pointer and the two collision mode booleans.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `IAniManipulator` base state (via a freshly-zeroed owner `RRef`, not the caller's), then the owner-unit
      * pointer and the two collision mode booleans.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     Unit* mOwnerUnit; // +0x80
     bool mCollisionCallbacksEnabled; // +0x84
@@ -140,10 +140,10 @@ namespace moho
   /**
    * This template instantiation fixes that.
    */
-  struct CCollisionManipulatorSerializer : gpg::SerSaveLoadHelper<CCollisionManipulator>
+  struct CCollisionManipulatorSerializer : scfa::SerSaveLoadHelper<CCollisionManipulator>
   {};
 
-  class CCollisionManipulatorTypeInfo : public gpg::RType
+  class CCollisionManipulatorTypeInfo : public scfa::RType
   {
   public:
     ~CCollisionManipulatorTypeInfo() override;
@@ -244,6 +244,6 @@ namespace moho
   CScrLuaInitForm* func_CCollisionManipulatorWatchBone_LuaFuncDef();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

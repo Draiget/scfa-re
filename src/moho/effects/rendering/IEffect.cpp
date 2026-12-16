@@ -5,25 +5,25 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
 #include "moho/sim/Sim.h"
 
 namespace moho
 {
-  gpg::RType* IEffect::sType = nullptr;
-  gpg::RType* IEffect::sPointerType = nullptr;
+  scfa::RType* IEffect::sType = nullptr;
+  scfa::RType* IEffect::sPointerType = nullptr;
 
   /**
    * Constructs `sDescriptor` on the first call, `atexit` -- and resolves `typeid(IEffect*)` into `sPointerType`. The
    * descriptor is never read by name: its constructor pre-registers it, and that is what the lookup finds.
    */
-  gpg::RType* IEffect::GetPointerType()
+  scfa::RType* IEffect::GetPointerType()
   {
-    static gpg::RPointerType<IEffect> sDescriptor;
+    static scfa::RPointerType<IEffect> sDescriptor;
 
     if (!sPointerType) {
-      sPointerType = gpg::LookupRType(typeid(IEffect*));
+      sPointerType = scfa::LookupRType(typeid(IEffect*));
     }
     return sPointerType;
   }
@@ -87,22 +87,22 @@ namespace moho
    * Returns the reflection descriptor for `IEffect`, resolving it into
    * `sType` on first use.
    */
-  gpg::RType* IEffect::StaticGetClass()
+  scfa::RType* IEffect::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(IEffect));
+      sType = scfa::LookupRType(typeid(IEffect));
     }
     return sType;
   }
 
-  gpg::RType* IEffect::GetClass() const
+  scfa::RType* IEffect::GetClass() const
   {
     return StaticGetClass();
   }
 
-  gpg::RRef IEffect::GetDerivedObjectRef()
+  scfa::RRef IEffect::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   IEffectManager* IEffect::GetManager() const noexcept

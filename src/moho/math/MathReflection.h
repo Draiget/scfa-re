@@ -5,8 +5,8 @@
 #include <cstddef>
 
 #include <mutex>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/math/Vector2f.h"
 #include "moho/math/Vector3f.h"
@@ -51,15 +51,15 @@ namespace moho
   {
     /**
      * Reads `r`, `p`, `y`. Inlined into
-     * `gpg::SerSaveLoadHelper<VEulers3>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<VEulers3>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes `r`, `p`, `y`. Inlined into
-     * `gpg::SerSaveLoadHelper<VEulers3>::Serialize`.
+     * `scfa::SerSaveLoadHelper<VEulers3>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     float r; // +0x00
     float p; // +0x04
@@ -76,12 +76,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     VAxes3() = default;
 
@@ -123,7 +123,7 @@ namespace moho
    */
   [[nodiscard]] fa::string ToString(const VAxes3& value);
 
-  class AxisAlignedBox3fTypeInfo final : public gpg::RType
+  class AxisAlignedBox3fTypeInfo final : public scfa::RType
   {
   public:
     AxisAlignedBox3fTypeInfo();
@@ -135,7 +135,7 @@ namespace moho
     void Init() override;
   };
 
-  class Vector2iTypeInfo final : public gpg::RType
+  class Vector2iTypeInfo final : public scfa::RType
   {
   public:
     Vector2iTypeInfo();
@@ -147,7 +147,7 @@ namespace moho
     void Init() override;
   };
 
-  class Vector3iTypeInfo final : public gpg::RType
+  class Vector3iTypeInfo final : public scfa::RType
   {
   public:
     Vector3iTypeInfo();
@@ -159,7 +159,7 @@ namespace moho
     void Init() override;
   };
 
-  class Vector2fTypeInfo final : public gpg::RType
+  class Vector2fTypeInfo final : public scfa::RType
   {
   public:
     Vector2fTypeInfo();
@@ -171,7 +171,7 @@ namespace moho
     void Init() override;
   };
 
-  class Vector3fTypeInfo final : public gpg::RType
+  class Vector3fTypeInfo final : public scfa::RType
   {
   public:
     Vector3fTypeInfo();
@@ -183,7 +183,7 @@ namespace moho
     void Init() override;
   };
 
-  class Vector4fTypeInfo final : public gpg::RType
+  class Vector4fTypeInfo final : public scfa::RType
   {
   public:
     Vector4fTypeInfo();
@@ -195,7 +195,7 @@ namespace moho
     void Init() override;
   };
 
-  class QuaternionfTypeInfo final : public gpg::RType
+  class QuaternionfTypeInfo final : public scfa::RType
   {
   public:
     QuaternionfTypeInfo();
@@ -207,7 +207,7 @@ namespace moho
     void Init() override;
   };
 
-  class VEulers3TypeInfo final : public gpg::RType
+  class VEulers3TypeInfo final : public scfa::RType
   {
   public:
     VEulers3TypeInfo();
@@ -219,7 +219,7 @@ namespace moho
     void Init() override;
   };
 
-  class VAxes3TypeInfo final : public gpg::RType
+  class VAxes3TypeInfo final : public scfa::RType
   {
   public:
     VAxes3TypeInfo();
@@ -237,7 +237,7 @@ namespace moho
    */
   void VEC_LookAt(const moho::math::Vector3f& up, const moho::math::Vector3f& forward, VAxes3* axes);
 
-  class VMatrix4TypeInfo final : public gpg::RType
+  class VMatrix4TypeInfo final : public scfa::RType
   {
   public:
     VMatrix4TypeInfo();

@@ -6,10 +6,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -27,9 +27,9 @@ namespace
     destination.push_back(value);
   }
 
-  [[nodiscard]] gpg::RVectorType_RUnitBlueprintWeapon& AcquireRUnitBlueprintWeaponVectorType()
+  [[nodiscard]] scfa::RVectorType_RUnitBlueprintWeapon& AcquireRUnitBlueprintWeaponVectorType()
   {
-    static gpg::RVectorType_RUnitBlueprintWeapon sInstance;
+    static scfa::RVectorType_RUnitBlueprintWeapon sInstance;
     return sInstance;
   }
 
@@ -142,15 +142,16 @@ namespace
 
 } // namespace
 
-gpg::RVectorType_RUnitBlueprintWeapon::~RVectorType_RUnitBlueprintWeapon() = default;
+scfa::RVectorType_RUnitBlueprintWeapon::~RVectorType_RUnitBlueprintWeapon() = default;
 
 /**
  * Builds and caches lexical reflection name `vector<element>` for
  * `fa::vector<moho::RUnitBlueprintWeapon>`.
  */
-const char* gpg::RVectorType_RUnitBlueprintWeapon::GetName() const
+const char* scfa::RVectorType_RUnitBlueprintWeapon::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<moho::RUnitBlueprintWeapon>()->GetName());
+  static const fa::string sName =
+    scfa::STR_Printf("vector<%s>", scfa::RTypeOf<moho::RUnitBlueprintWeapon>()->GetName());
   return sName.c_str();
 }
 
@@ -158,15 +159,15 @@ const char* gpg::RVectorType_RUnitBlueprintWeapon::GetName() const
  * Returns base lexical text plus reflected vector size for one
  * `fa::vector<moho::RUnitBlueprintWeapon>` instance.
  */
-fa::string gpg::RVectorType_RUnitBlueprintWeapon::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_RUnitBlueprintWeapon::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-const gpg::RIndexed* gpg::RVectorType_RUnitBlueprintWeapon::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_RUnitBlueprintWeapon::IsIndexed() const
 {
   return this;
 }
@@ -174,7 +175,7 @@ const gpg::RIndexed* gpg::RVectorType_RUnitBlueprintWeapon::IsIndexed() const
 /**
  * Sets vector metadata and installs reflected archive callbacks.
  */
-void gpg::RVectorType_RUnitBlueprintWeapon::Init()
+void scfa::RVectorType_RUnitBlueprintWeapon::Init()
 {
   size_ = sizeof(WeaponVector);
   version_ = 1;
@@ -186,11 +187,11 @@ void gpg::RVectorType_RUnitBlueprintWeapon::Init()
  * Reads element count, deserializes each `RUnitBlueprintWeapon`, and replaces
  * destination storage with the loaded sequence.
  */
-void gpg::RVectorType_RUnitBlueprintWeapon::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_RUnitBlueprintWeapon::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   if (!archive || objectPtr == 0) {
@@ -204,7 +205,7 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerLoad(
   WeaponVector loaded{};
   EnsureWeaponVectorCapacity(loaded, static_cast<std::size_t>(count));
 
-  gpg::RType* const elementType = gpg::RTypeOf<moho::RUnitBlueprintWeapon>();
+  scfa::RType* const elementType = scfa::RTypeOf<moho::RUnitBlueprintWeapon>();
   if (!elementType) {
     *storage = loaded;
     return;
@@ -212,7 +213,7 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerLoad(
 
   for (unsigned int i = 0u; i < count; ++i) {
     moho::RUnitBlueprintWeapon element{};
-    gpg::RRef owner{};
+    scfa::RRef owner{};
     archive->Read(elementType, &element, owner);
     PushBackRUnitBlueprintWeaponVector(loaded, element);
   }
@@ -224,11 +225,11 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerLoad(
  * Writes vector element count and serializes each
  * `RUnitBlueprintWeapon` payload lane with reflected write callbacks.
  */
-void gpg::RVectorType_RUnitBlueprintWeapon::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_RUnitBlueprintWeapon::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   if (!archive) {
@@ -243,25 +244,25 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SerSave(
     return;
   }
 
-  gpg::RType* const elementType = gpg::RTypeOf<moho::RUnitBlueprintWeapon>();
+  scfa::RType* const elementType = scfa::RTypeOf<moho::RUnitBlueprintWeapon>();
   if (!elementType) {
     return;
   }
 
-  const gpg::RRef emptyOwner{};
-  const gpg::RRef& effectiveOwner = ownerRef ? *ownerRef : emptyOwner;
+  const scfa::RRef emptyOwner{};
+  const scfa::RRef& effectiveOwner = ownerRef ? *ownerRef : emptyOwner;
   for (const moho::RUnitBlueprintWeapon& element : *storage) {
     archive->Write(elementType, &element, effectiveOwner);
   }
 }
 
-gpg::RRef gpg::RVectorType_RUnitBlueprintWeapon::SubscriptIndex(
+scfa::RRef scfa::RVectorType_RUnitBlueprintWeapon::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
-  gpg::RRef out{};
-  out.mType = gpg::RTypeOf<moho::RUnitBlueprintWeapon>();
+  scfa::RRef out{};
+  out.mType = scfa::RTypeOf<moho::RUnitBlueprintWeapon>();
   out.mObj = nullptr;
 
   auto* const storage = static_cast<WeaponVector*>(obj);
@@ -269,11 +270,11 @@ gpg::RRef gpg::RVectorType_RUnitBlueprintWeapon::SubscriptIndex(
     return out;
   }
 
-  out = gpg::MakeRRef<moho::RUnitBlueprintWeapon>(&(*storage)[static_cast<std::size_t>(ind)]);
+  out = scfa::MakeRRef<moho::RUnitBlueprintWeapon>(&(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
-size_t gpg::RVectorType_RUnitBlueprintWeapon::GetCount(
+size_t scfa::RVectorType_RUnitBlueprintWeapon::GetCount(
   void* const obj
 ) const
 {
@@ -281,7 +282,7 @@ size_t gpg::RVectorType_RUnitBlueprintWeapon::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_RUnitBlueprintWeapon::SetCount(
+void scfa::RVectorType_RUnitBlueprintWeapon::SetCount(
   void* const obj,
   const int count
 ) const
@@ -295,10 +296,10 @@ void gpg::RVectorType_RUnitBlueprintWeapon::SetCount(
   (void)ResizeUnitBlueprintWeaponVectorWithFill(*storage, static_cast<std::size_t>(count), fillValue);
 }
 
-gpg::RType* moho::preregister_VectorRUnitBlueprintWeaponType()
+scfa::RType* moho::preregister_VectorRUnitBlueprintWeaponType()
 {
   auto* const typeInfo = &AcquireRUnitBlueprintWeaponVectorType();
-  gpg::PreRegisterRType(typeid(WeaponVector), typeInfo);
+  scfa::PreRegisterRType(typeid(WeaponVector), typeInfo);
   return typeInfo;
 }
 
@@ -312,12 +313,12 @@ void moho::register_VectorRUnitBlueprintWeaponType()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_VectorRUnitBlueprintWeaponType_8f3a7d,
   moho::preregister_VectorRUnitBlueprintWeaponType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VectorRUnitBlueprintWeaponType_8f3a7d,
   moho::register_VectorRUnitBlueprintWeaponType
 )

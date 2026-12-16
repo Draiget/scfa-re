@@ -9,9 +9,9 @@
 
 #include <memory>
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -40,14 +40,14 @@ namespace LuaPlus
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   class BitArray2D;
   class RType;
   class RRef;
   template <class T>
   class MemBuffer;
-} // namespace gpg
+} // namespace scfa
 
 #ifndef SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
 #define SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS 0
@@ -139,7 +139,7 @@ namespace moho
   class CLuaWldUIProvider final : public IWldUIProvider, public CScriptObject
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Constructs one world-UI provider, binds the embedded script object, and
@@ -156,12 +156,12 @@ namespace moho
     /**
      * Returns the cached RTTI descriptor for this provider class.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Builds one reflected reference for this provider instance.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Dispatches the `StartLoadingDialog` Lua callback on the embedded script object.
@@ -496,7 +496,7 @@ namespace moho
   class CMauiLuaDragger final : public CScriptObject, public IMauiDragger
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Runs the `CScriptObject` base constructor, clears the dragger list-head
@@ -509,15 +509,15 @@ namespace moho
      */
     ~CMauiLuaDragger() override;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle, which is
      * what lets `SCR_FromLua_CMauiLuaDragger` recognise the object.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Invokes the script callback `OnMove(self, x, y)`.
@@ -1050,15 +1050,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiCursor`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Loads one cursor texture and assigns it to the active cursor texture lane.
@@ -1125,13 +1125,13 @@ namespace moho
   class CMauiControl : public CScriptObject, public TDatListItem<CMauiControl, void>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflection type for `CMauiControl`, resolving via RTTI on
      * first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Constructs one control from Lua object + parent lanes and stores one
@@ -1460,15 +1460,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiEdit`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Dispatches script `OnFrame(delta)` and updates the caret blink-phase
@@ -1691,15 +1691,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiFrame`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Purges pending deleted controls, releases one frame-owned wx event mapper, unlinks the deleted-control sentinel,
@@ -1785,15 +1785,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiBitmap`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Dispatches the bitmap `OnFrame` script callback and advances the active animation timer, wrapping to
@@ -1899,7 +1899,7 @@ namespace moho
     float mV1 = 0.0f;                                                // +0x160
     /// Per-pixel hit mask, owned: the destructor deletes it before anything
     /// else and `HitTest` reads it as a bit grid.
-    gpg::BitArray2D* mHitMask = nullptr;   // +0x164
+    scfa::BitArray2D* mHitMask = nullptr;  // +0x164
     bool mUseAlphaHitTest = false;         // +0x168
     bool mIsTiled = false;                 // +0x169
     float mFrameDurationSeconds = 0.0f;    // +0x16C
@@ -1943,15 +1943,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiGroup`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * `CMauiGroup` adds no data members of its own, so the vtable-slot-2 scalar deleting destructor just tail-calls
@@ -1993,15 +1993,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiHistogram`, resolved
      * via RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Releases each histogram column's owned value buffer and the column array
@@ -2053,15 +2053,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiItemList`, resolved
      * via RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Rebinds item-list font lane, falling back to default face/size when nil
@@ -2234,15 +2234,15 @@ namespace moho
      * Returns the cached reflection descriptor for the CMauiMesh type, looked up by RTTI on first use (overrides the
      * base CMauiControl accessor with the mesh-specific type cache).
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs {this, GetClass()} into a reflection reference handle.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Releases the mesh preview texture shared-pointer lane and continues
@@ -2292,15 +2292,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiMovie`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Loads/attaches one movie resource and reports success.
@@ -2401,15 +2401,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiScrollbar`, resolved
      * via RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Replaces any non-null scrollbar texture lanes (background, thumb-middle,
@@ -2498,15 +2498,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CMauiText`, resolved via
      * RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Rebinds text font lane and refreshes cached text/font metric lazy-vars.
@@ -2562,7 +2562,7 @@ namespace moho
   class CMauiBorder : public CMauiControl
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Constructs one border control from Lua object + parent lanes and
@@ -2579,17 +2579,17 @@ namespace moho
     /**
      * Returns cached reflection descriptor for `CMauiBorder`.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Returns cached reflection descriptor for this `CMauiBorder` instance.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Replaces any non-null border texture lanes and updates border width/height
@@ -2651,15 +2651,15 @@ namespace moho
      * Returns the cached reflection descriptor for `CUIMapPreview`, resolved
      * via RTTI on first use.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /** Per-type cached reflection descriptor (lazy-initialized by GetClass). */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Releases the preview texture lane before the inherited control teardown
@@ -2757,13 +2757,13 @@ namespace moho
   class CUIWorldView : public CMauiControl, public IRenderWorldView
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns the cached reflection type for `CUIWorldView`, resolving it via
      * RTTI on first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Constructs a world-view control in place: `CMauiControl` base, the render and command-mode lanes, the camera
@@ -2784,9 +2784,9 @@ namespace moho
      */
     ~CUIWorldView() override;
 
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Refreshes the world-view viewport bounds from the layout lazy-vars when
@@ -6327,7 +6327,7 @@ namespace moho
    * Decodes one serialized Lua payload from network chat bytes and invokes
    * `/lua/ui/game/gamemain.lua:ReceiveChat(senderName, payloadObject)`.
    */
-  void func_ReceiveChat(const fa::string& senderName, const gpg::MemBuffer<const char>& data);
+  void func_ReceiveChat(const fa::string& senderName, const scfa::MemBuffer<const char>& data);
 
   /**
    * Invokes `/lua/ui/uimain.lua:StopCursorText()` through the active UI Lua

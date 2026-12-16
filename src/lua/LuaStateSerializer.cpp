@@ -4,68 +4,68 @@
 #include <cstddef>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "lua/LuaObject.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace LuaPlus;
 
 namespace LuaPlus
 {
   void LuaState::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
     LuaState* rootState = nullptr;
     archive->ReadPointer(&rootState, &ownerRef);
 
-    const gpg::RRef rootThreadRef = gpg::MakeRRef(rootState->m_state);
+    const scfa::RRef rootThreadRef = scfa::MakeRRef(rootState->m_state);
     lua_State* thread = nullptr;
     archive->ReadPointer(&thread, &rootThreadRef);
     SetState(thread);
   }
 
   void LuaState::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    archive->WritePointer(m_rootState, gpg::TrackedPointerState::Unowned, ownerRef);
-    archive->WritePointer(m_state, gpg::TrackedPointerState::Unowned, gpg::MakeRRef(m_rootState->m_state));
+    archive->WritePointer(m_rootState, scfa::TrackedPointerState::Unowned, ownerRef);
+    archive->WritePointer(m_state, scfa::TrackedPointerState::Unowned, scfa::MakeRRef(m_rootState->m_state));
   }
 
   void LuaState::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new LuaState(UNBOUND)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new LuaState(UNBOUND)), 0u);
   }
 
   void LuaState::MemberSaveConstructArgs(
-    gpg::WriteArchive&,
+    scfa::WriteArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     if (m_rootState == this) {
-      throw gpg::SerializationError("Consistency check failed: !isMainThread");
+      throw scfa::SerializationError("Consistency check failed: !isMainThread");
     }
     result.SetUnowned(0u);
   }
 
-  struct LuaStateSaveConstruct : gpg::SerSaveConstructHelper<LuaState>
+  struct LuaStateSaveConstruct : scfa::SerSaveConstructHelper<LuaState>
   {};
 
-  struct LuaStateConstruct : gpg::SerConstructHelper<LuaState>
+  struct LuaStateConstruct : scfa::SerConstructHelper<LuaState>
   {};
 } // namespace LuaPlus
 
@@ -79,7 +79,7 @@ namespace
 
 namespace LuaPlus
 {
-  struct LuaStateSerializer : gpg::SerSaveLoadHelper<LuaState>
+  struct LuaStateSerializer : scfa::SerSaveLoadHelper<LuaState>
   {};
 } // namespace LuaPlus
 

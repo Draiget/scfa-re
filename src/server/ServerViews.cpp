@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/audio/HSound.h"
 #include "moho/audio/SAudioRequest.h"
 #include "moho/render/CDecalBuffer.h"
@@ -599,7 +599,7 @@ namespace scfa::server
       if (view < router.ViewCount()) {
         router.RequestResync(view);
         if (const auto player = mPlayers.find(view); player != mPlayers.end()) {
-          gpg::Logf("views: uid %d is back; the UI's state goes to them again (army index %zu)", player->second, view);
+          scfa::Logf("views: uid %d is back; the UI's state goes to them again (army index %zu)", player->second, view);
         }
       }
     }
@@ -618,7 +618,7 @@ namespace scfa::server
       for (const auto& [view, player] : mPlayers) {
         if (player == uid && view < router.ViewCount()) {
           router.SendScoreHistory(view);
-          gpg::Logf("views: uid %d gets the game's score history (army index %zu)", uid, view);
+          scfa::Logf("views: uid %d gets the game's score history (army index %zu)", uid, view);
         }
       }
     }
@@ -655,7 +655,7 @@ namespace scfa::server
         if (WatchEverything(view)) {
           router.MoveView(view, -1); // its `Sync` as focus -1's, with `NoteFocusArmyChanged`
           if (const auto player = mPlayers.find(view); player != mPlayers.end()) {
-            gpg::Logf(
+            scfa::Logf(
               "views: the player of army index %zu (uid %d) has left every army; they watch everything from now on",
               view,
               player->second
@@ -680,7 +680,7 @@ namespace scfa::server
           if (granted && *granted >= 0) {
             mPauseShown = std::max(*granted - seen, 0);
           }
-          gpg::Logf(
+          scfa::Logf(
             "server views: beat %d paused by source %d: granted %d, seen %d, shown %d",
             static_cast<int>(sim.mCurBeat),
             static_cast<int>(pausedBy),

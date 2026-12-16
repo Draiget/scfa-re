@@ -50,10 +50,10 @@ bool Sim::CheatsEnabled()
 {
   if (mCheatsEnabled) {
     if (IsSimReportCheatsEnabled()) {
-      gpg::Warnf("%s is cheating!", GetCurrentCommandSourceName());
+      scfa::Warnf("%s is cheating!", GetCurrentCommandSourceName());
     }
   } else {
-    gpg::Warnf("%s is trying to cheat!", GetCurrentCommandSourceName());
+    scfa::Warnf("%s is trying to cheat!", GetCurrentCommandSourceName());
   }
 
   if (IsSimDebugCheatsEnabled()) {
@@ -157,8 +157,8 @@ bool Sim::OkayToMessWith(
 SDesyncInfo::SDesyncInfo(
   const std::int32_t beatValue,
   const std::int32_t armyValue,
-  const gpg::MD5Digest& expectedHash,
-  const gpg::MD5Digest& remoteHash
+  const scfa::MD5Digest& expectedHash,
+  const scfa::MD5Digest& remoteHash
 )
   : beat(beatValue)
   , army(armyValue)
@@ -171,7 +171,7 @@ SDesyncInfo::SDesyncInfo(
  * records a desync entry on mismatch, and clears the cached desync log list.
  */
 void Sim::VerifyChecksum(
-  const gpg::MD5Digest& checksum,
+  const scfa::MD5Digest& checksum,
   const CSeqNo beat
 )
 {
@@ -195,7 +195,7 @@ void Sim::VerifyChecksum(
     return;
   }
 
-  gpg::MD5Digest* expected = &mSimHashes[beat & 0x7F];
+  scfa::MD5Digest* expected = &mSimHashes[beat & 0x7F];
 
   // Added in our engine implementation (issue #216): every compared report, matching or not,
   // so a dump shows who agrees with whom.
@@ -203,7 +203,7 @@ void Sim::VerifyChecksum(
     recorder->NoteChecksum(*this, beat, mCurCommandSource, checksum, *expected);
   }
 
-  if (std::memcmp(expected, &checksum, sizeof(gpg::MD5Digest)) == 0) {
+  if (std::memcmp(expected, &checksum, sizeof(scfa::MD5Digest)) == 0) {
     return;
   }
 
@@ -213,7 +213,7 @@ void Sim::VerifyChecksum(
   const fa::string incomingHash = checksum.ToString();
   const fa::string simHash = expected->ToString();
 
-  gpg::Warnf(
+  scfa::Warnf(
     "Checksum for beat %d mismatched: %s (sim) != %s (%s).",
     beat,
     simHash.c_str(),

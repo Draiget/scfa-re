@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class RenderTarget;
 }
@@ -14,7 +14,7 @@ namespace moho
   class ID3DRenderTarget
   {
   public:
-    using SurfaceHandle = std::shared_ptr<gpg::gal::RenderTarget>;
+    using SurfaceHandle = std::shared_ptr<scfa::gal::RenderTarget>;
 
     ID3DRenderTarget();
 

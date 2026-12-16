@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/sim/IArmy.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -33,18 +33,18 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::IArmy) == 0x1E0, "moho::IArmy is 0x1E0 bytes on x86");
     size_ = sizeof(moho::IArmy);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for `IArmy`.
    */
-  gpg::RType* preregister_IArmyTypeInfo()
+  scfa::RType* preregister_IArmyTypeInfo()
   {
     auto* const typeInfo = AcquireIArmyTypeInfo();
     if (!gIArmyTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(IArmy), typeInfo);
+      scfa::PreRegisterRType(typeid(IArmy), typeInfo);
       gIArmyTypeInfoPreregistered = true;
     }
 
@@ -75,13 +75,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IArmyTypeInfo_0717a0,
   moho::register_IArmyTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_IArmyTypeInfo_0717a0,
   moho::preregister_IArmyTypeInfo
 )

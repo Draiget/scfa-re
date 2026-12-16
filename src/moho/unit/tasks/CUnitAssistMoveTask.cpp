@@ -9,10 +9,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/entity/Entity.h"
@@ -64,7 +64,7 @@ namespace
   }
 
   void ReadBoolIntoByteLane(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     std::uint8_t& lane
   ) noexcept
   {
@@ -77,7 +77,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitAssistMoveTask::sType = nullptr;
+  scfa::RType* CUnitAssistMoveTask::sType = nullptr;
 
   /**
    * Builds one default assist-move task lane with zeroed dispatch/goal state.
@@ -452,23 +452,23 @@ namespace moho
    * goal world-position vector, and pathfinding-candidate flag.
    */
   void CUnitAssistMoveTask::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
     if (archive == nullptr || static_cast<const void*>(this) == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
-    gpg::RRef dispatchTaskRef{};
+    scfa::RRef dispatchTaskRef{};
     archive->ReadPointer(&mDispatchTask, &dispatchTaskRef);
 
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
     ReadBoolIntoByteLane(archive, mHasPathFindingPickupCandidate);
   }
 
@@ -477,24 +477,24 @@ namespace moho
    * goal world-position vector, and pathfinding-candidate flag.
    */
   void CUnitAssistMoveTask::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
     if (archive == nullptr || static_cast<const void*>(this) == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    gpg::RRef dispatchTaskRef{};
-    (void)gpg::RRef_CCommandTask(&dispatchTaskRef, mDispatchTask);
-    gpg::WriteRawPointer(archive, dispatchTaskRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef dispatchTaskRef{};
+    (void)scfa::RRef_CCommandTask(&dispatchTaskRef, mDispatchTask);
+    scfa::WriteRawPointer(archive, dispatchTaskRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mMoveGoalWorldPosition, ownerRef);
     archive->WriteBool(mHasPathFindingPickupCandidate != 0u);
   }
 
@@ -508,14 +508,14 @@ namespace
 {
 } // namespace
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitAssistMoveTaskSerializer : gpg::SerSaveLoadHelper<CUnitAssistMoveTask>
+  struct CUnitAssistMoveTaskSerializer : scfa::SerSaveLoadHelper<CUnitAssistMoveTask>
   {};
 } // namespace moho
 

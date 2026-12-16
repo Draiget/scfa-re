@@ -4,9 +4,9 @@
 
 #include <cstdlib>
 #include "moho/resource/RScaResource.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/serialization/PrefetchHandleBase.h"
@@ -15,17 +15,17 @@
 #include <cstring>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
 
-  gpg::RType* RScaResource::sType = nullptr;
+  scfa::RType* RScaResource::sType = nullptr;
 
   namespace
   {
 
-    class RScaResourceTypeInfo final : public gpg::RType
+    class RScaResourceTypeInfo final : public scfa::RType
     {
     public:
       [[nodiscard]] const char* GetName() const override
@@ -36,7 +36,7 @@ namespace moho
       void Init() override
       {
         size_ = sizeof(RScaResource);
-        gpg::RType::Init();
+        scfa::RType::Init();
         Finish();
       }
     };
@@ -46,10 +46,10 @@ namespace moho
   /**
    * Constructs/preregisters reflection metadata for `RScaResource`.
    */
-  [[nodiscard]] gpg::RType* preregister_RScaResourceTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_RScaResourceTypeInfo()
   {
     static RScaResourceTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(RScaResource), &typeInfo);
+    scfa::PreRegisterRType(typeid(RScaResource), &typeInfo);
     return &typeInfo;
   }
 
@@ -61,7 +61,7 @@ namespace moho
     const char* filename
   )
   {
-    gpg::MemBuffer<char> fileData = DISK_ReadFile(filename);
+    scfa::MemBuffer<char> fileData = DISK_ReadFile(filename);
 
     if (!fileData.mBegin) {
       return false;
@@ -122,7 +122,7 @@ namespace moho
    * the SCA file via `LoadScaFile`, and empties the handle when parsing fails.
    */
   std::shared_ptr<RScaResource> CScaResourceFactory::LoadImpl(
-    const gpg::StrArg path
+    const scfa::StrArg path
   )
   {
     std::shared_ptr<RScaResource> resource(new RScaResource());
@@ -137,12 +137,12 @@ namespace moho
    * `shared_ptr<void>` is converted in place and the temporary released.
    */
   std::shared_ptr<RScaResource> GetScaResource(
-    const gpg::StrArg path
+    const scfa::StrArg path
   )
   {
-    gpg::RType* resourceType = RScaResource::sType;
+    scfa::RType* resourceType = RScaResource::sType;
     if (resourceType == nullptr) {
-      resourceType = gpg::LookupRType(typeid(RScaResource));
+      resourceType = scfa::LookupRType(typeid(RScaResource));
       RScaResource::sType = resourceType;
     }
 
@@ -190,8 +190,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RScaResourceTypeInfo_ed4da3,
   moho::preregister_RScaResourceTypeInfo
 )
@@ -199,10 +199,10 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void RScaResource::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     fa::string path;
@@ -211,10 +211,10 @@ namespace moho
   }
 
   void RScaResource::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     fa::string mountedPath;
@@ -223,10 +223,10 @@ namespace moho
     result.SetShared(1u);
   }
 
-  struct RScaResourceSaveConstruct : gpg::SerSaveConstructHelper<RScaResource>
+  struct RScaResourceSaveConstruct : scfa::SerSaveConstructHelper<RScaResource>
   {};
 
-  struct RScaResourceConstruct : gpg::SerConstructHelper<RScaResource>
+  struct RScaResourceConstruct : scfa::SerConstructHelper<RScaResource>
   {};
 } // namespace moho
 

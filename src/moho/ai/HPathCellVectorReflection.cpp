@@ -7,16 +7,16 @@
 #include <typeinfo>
 #include <utility>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   using HPathCellVector = fa::vector<moho::HPathCell>;
-  using HPathCellVectorType = gpg::RVectorType<moho::HPathCell>;
+  using HPathCellVectorType = scfa::RVectorType<moho::HPathCell>;
 
   /**
    * Owns the startup reflection descriptor, constructed on the registrar's
@@ -33,15 +33,15 @@ namespace
    * owner reference) into a fresh temporary vector and moves it into the destination `vector<HPathCell>`.
    */
   void LoadHPathCellVector(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef*
+    scfa::RRef*
   )
   {
     auto* const storage = static_cast<HPathCellVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -52,8 +52,8 @@ namespace
     HPathCellVector loaded{};
     loaded.reserve(static_cast<std::size_t>(count));
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::HPathCell>();
-    const gpg::RRef emptyOwner{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::HPathCell>();
+    const scfa::RRef emptyOwner{};
     for (unsigned int i = 0; i < count; ++i) {
       moho::HPathCell element{};
       archive->Read(elementType, &element, emptyOwner);
@@ -68,15 +68,15 @@ namespace
    * the caller's owner reference). Bound as `serSaveFunc_`.
    */
   void SaveHPathCellVector(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const storage = static_cast<const HPathCellVector*>(objectPtr);
-    GPG_ASSERT(archive != nullptr);
-    GPG_ASSERT(storage != nullptr);
+    SCFA_ASSERT(archive != nullptr);
+    SCFA_ASSERT(storage != nullptr);
     if (!archive || !storage) {
       return;
     }
@@ -84,8 +84,8 @@ namespace
     const unsigned int count = static_cast<unsigned int>(storage->size());
     archive->WriteUInt(count);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::HPathCell>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::HPathCell>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, &(*storage)[static_cast<std::size_t>(i)], owner);
     }
@@ -104,34 +104,34 @@ namespace
 
 namespace moho
 {
-  gpg::RType* HPathCell::sType = nullptr;
+  scfa::RType* HPathCell::sType = nullptr;
 } // namespace moho
 
 /**
  * Builds `"vector<HPathCell>"` once from the element type name and returns it.
  */
-const char* gpg::RVectorType<moho::HPathCell>::GetName() const
+const char* scfa::RVectorType<moho::HPathCell>::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<moho::HPathCell>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<moho::HPathCell>()->GetName());
   return sName.c_str();
 }
 
 /**
  * Renders `"<base RType lexical>, size=<count>"`.
  */
-fa::string gpg::RVectorType<moho::HPathCell>::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType<moho::HPathCell>::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
 /**
  * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`). A vector is
  * indexed but not a pointer, so only slot 6 is overridden.
  */
-const gpg::RIndexed* gpg::RVectorType<moho::HPathCell>::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType<moho::HPathCell>::IsIndexed() const
 {
   return this;
 }
@@ -140,7 +140,7 @@ const gpg::RIndexed* gpg::RVectorType<moho::HPathCell>::IsIndexed() const
  * Records the container byte-size (0x10 = `sizeof(fa::vector<HPathCell>)`),
  * version 1, and installs the element (de)serialize callbacks.
  */
-void gpg::RVectorType<moho::HPathCell>::Init()
+void scfa::RVectorType<moho::HPathCell>::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(fa::vector<moho::HPathCell>) == 0x10, "fa::vector<moho::HPathCell> is 0x10 bytes on x86");
   size_ = sizeof(fa::vector<moho::HPathCell>);
@@ -151,31 +151,31 @@ void gpg::RVectorType<moho::HPathCell>::Init()
 
 /**
  * Wraps `&vec[ind]` (a `moho::HPathCell*` slot inside the vector storage) as one
- * `gpg::RRef_HPathCell` reference.
+ * `scfa::RRef_HPathCell` reference.
  */
-gpg::RRef gpg::RVectorType<moho::HPathCell>::SubscriptIndex(
+scfa::RRef scfa::RVectorType<moho::HPathCell>::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<HPathCellVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(ind >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(ind >= 0);
 
-  gpg::RRef out{};
-  out = gpg::MakeRRef<moho::HPathCell>(nullptr);
+  scfa::RRef out{};
+  out = scfa::MakeRRef<moho::HPathCell>(nullptr);
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
     return out;
   }
 
-  out = gpg::MakeRRef<moho::HPathCell>(&(*storage)[static_cast<std::size_t>(ind)]);
+  out = scfa::MakeRRef<moho::HPathCell>(&(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
 /**
  * Returns the element count (`(_Mylast - _Myfirst) / 4`), or 0 when unallocated.
  */
-size_t gpg::RVectorType<moho::HPathCell>::GetCount(
+size_t scfa::RVectorType<moho::HPathCell>::GetCount(
   void* const obj
 ) const
 {
@@ -190,14 +190,14 @@ size_t gpg::RVectorType<moho::HPathCell>::GetCount(
  * Resizes the underlying `vector<HPathCell>` storage to `count`, zero-filling
  * any growth.
  */
-void gpg::RVectorType<moho::HPathCell>::SetCount(
+void scfa::RVectorType<moho::HPathCell>::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<HPathCellVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -207,13 +207,13 @@ void gpg::RVectorType<moho::HPathCell>::SetCount(
 }
 
 /**
- * Constructs (base `gpg::RType` ctor + specialization vtable install, produced here by the descriptor's construction)
+ * Constructs (base `scfa::RType` ctor + specialization vtable install, produced here by the descriptor's construction)
  * and preregisters the startup-owned `std::vector<moho::HPathCell>` reflection descriptor.
  */
-gpg::RType* moho::register_HPathCellVectorType_00()
+scfa::RType* moho::register_HPathCellVectorType_00()
 {
   HPathCellVectorType* const type = AcquireHPathCellVectorType();
-  gpg::PreRegisterRType(typeid(fa::vector<moho::HPathCell>), type);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::HPathCell>), type);
   return type;
 }
 
@@ -226,8 +226,8 @@ void moho::register_HPathCellVectorType()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_HPathCellVectorType_00_63aed0,
   moho::register_HPathCellVectorType_00
 )

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #define MOHO_EMAUI_KEYCODE_LIST(X)                                                                                     \
   X(MKEY_BACK, 8)                                                                                                      \
@@ -130,7 +130,7 @@ namespace moho
   /**
    * Owns reflected metadata for the `EMauiKeyCode` enum.
    */
-  class EMauiKeyCodeTypeInfo final : public gpg::REnumType
+  class EMauiKeyCodeTypeInfo final : public scfa::REnumType
   {
   public:
     /**

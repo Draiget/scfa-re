@@ -8,7 +8,7 @@
 
 #include "moho/unit/core/CWeaponAttributes.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -20,7 +20,7 @@ namespace
     return sInstance;
   }
 
-  // The `CWeaponAttributesSerializer` consumer (a `gpg::LookupRType` caller,
+  // The `CWeaponAttributesSerializer` consumer (a `scfa::LookupRType` caller,
   // so it must run in phase 2) now registers itself through its own plain
   // global's dynamic initializer in CWeaponAttributesSerializer.cpp; the
   // descriptor it resolves is still published from phase 1 by
@@ -35,9 +35,9 @@ namespace moho
   }
 
   CWeaponAttributesTypeInfo::CWeaponAttributesTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CWeaponAttributes), this);
+    scfa::PreRegisterRType(typeid(CWeaponAttributes), this);
   }
 
   /**
@@ -48,7 +48,7 @@ namespace moho
     CWeaponAttributesTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   CWeaponAttributesTypeInfo::~CWeaponAttributesTypeInfo()
@@ -64,7 +64,7 @@ namespace moho
   void CWeaponAttributesTypeInfo::Init()
   {
     size_ = sizeof(CWeaponAttributes);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -73,9 +73,9 @@ namespace moho
 // Phase-1 pre-registration: this descriptor was previously built by an
 // ordinary namespace-scope bootstrap object, which the CRT runs in .CRT$XCU
 // alongside moho::CWeaponAttributesSerializer's own dynamic initializer (see
-// CWeaponAttributesSerializer.cpp) - the gpg::LookupRType consumer that
+// CWeaponAttributesSerializer.cpp) - the scfa::LookupRType consumer that
 // depends on it. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CWeaponAttributesTypeInfo_bd87b0,
   moho::preregister_CWeaponAttributesTypeInfo
 )

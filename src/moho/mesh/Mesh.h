@@ -8,8 +8,8 @@
 #include <vector>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -235,7 +235,7 @@ namespace moho
 
     virtual ~Mesh();
 
-    virtual void OnResourceChanged(gpg::StrArg resourcePath);
+    virtual void OnResourceChanged(scfa::StrArg resourcePath);
 
     void Load(const RMeshBlueprint* blueprint, std::shared_ptr<MeshMaterial> material);
 
@@ -918,7 +918,7 @@ namespace moho
      */
     static void SetDistanceFog(
       bool enabled,
-      const gpg::gal::Matrix* projection,
+      const scfa::gal::Matrix* projection,
       float fogStart,
       float fogEnd,
       std::uint32_t fogColor

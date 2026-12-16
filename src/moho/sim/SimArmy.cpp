@@ -6,19 +6,19 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SSTIArmyConstantData.h"
 
 namespace moho
 {
-  gpg::RType* IArmy::sType = nullptr;
-  gpg::RType* SimArmy::sType = nullptr;
-  gpg::RType* SimArmy::sPointerType = nullptr;
+  scfa::RType* IArmy::sType = nullptr;
+  scfa::RType* SimArmy::sType = nullptr;
+  scfa::RType* SimArmy::sPointerType = nullptr;
 
-  gpg::RType* IArmy::StaticGetClass()
+  scfa::RType* IArmy::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(IArmy));
+      sType = scfa::LookupRType(typeid(IArmy));
     }
     return sType;
   }
@@ -32,10 +32,10 @@ namespace moho
     , mVarDat()
   {}
 
-  gpg::RType* SimArmy::StaticGetClass()
+  scfa::RType* SimArmy::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(SimArmy));
+      sType = scfa::LookupRType(typeid(SimArmy));
     }
     return sType;
   }
@@ -50,15 +50,15 @@ namespace moho
    * Lazily resolves and caches the reflected pointer type for `SimArmy*` by driving the startup registrar
    * `preregister_SimArmyPointerTypeStartup`.
    */
-  gpg::RType* SimArmy::GetPointerType()
+  scfa::RType* SimArmy::GetPointerType()
   {
     (void)StaticGetClass();
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::preregister_SimArmyPointerTypeStartup();
+      cached = scfa::preregister_SimArmyPointerTypeStartup();
       if (!cached) {
-        cached = gpg::LookupRType(typeid(SimArmy*));
+        cached = scfa::LookupRType(typeid(SimArmy*));
       }
       sPointerType = cached;
     }
@@ -67,32 +67,32 @@ namespace moho
   }
 
   void SimArmy::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     IArmy* const base = static_cast<IArmy*>(this);
-    gpg::RType* type = IArmy::sType;
+    scfa::RType* type = IArmy::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(IArmy));
+      type = scfa::LookupRType(typeid(IArmy));
       IArmy::sType = type;
     }
 
-    gpg::RRef owner{};
+    scfa::RRef owner{};
     archive->Read(type, base, owner);
   }
 
   void SimArmy::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     const IArmy* const base = static_cast<const IArmy*>(this);
-    gpg::RType* type = IArmy::sType;
+    scfa::RType* type = IArmy::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(IArmy));
+      type = scfa::LookupRType(typeid(IArmy));
       IArmy::sType = type;
     }
 
-    gpg::RRef owner{};
+    scfa::RRef owner{};
     archive->Write(type, base, owner);
   }
 
@@ -103,7 +103,7 @@ namespace moho
 
 namespace moho
 {
-  struct SimArmySerializer : gpg::SerSaveLoadHelper<SimArmy>
+  struct SimArmySerializer : scfa::SerSaveLoadHelper<SimArmy>
   {};
 } // namespace moho
 

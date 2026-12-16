@@ -241,7 +241,7 @@ bool Unit::IsHigherPriorityThan(
   int moveFlags,
   Unit* unit,
   moho::math::Vector3f* inOutPos,
-  gpg::Rect2f* outSkirtRect,
+  scfa::Rect2f* outSkirtRect,
   bool useWholeMap
 )
 {
@@ -256,7 +256,7 @@ namespace moho
     int moveFlags,
     Unit* unit,
     moho::math::Vector3f* inOutPos,
-    gpg::Rect2f* outSkirtRect,
+    scfa::Rect2f* outSkirtRect,
     bool useWholeMap
   )
   {
@@ -303,7 +303,7 @@ bool Unit::HasMeleeSpaceAroundSmallTarget(
   const float moverHalfSizeZ = static_cast<float>(moverFootprint.mSizeZ) * 0.5f;
 
   bool found = false;
-  float bestDistanceSq = gpg::pInf;
+  float bestDistanceSq = scfa::pInf;
   SOCellPos bestCell = *inOutCell;
 
   for (int z = minZ; z <= maxZ; ++z) {
@@ -406,7 +406,7 @@ bool Unit::HasMeleeSpaceAroundLargeTarget(
   const float moverHalfSizeZ = static_cast<float>(moverFootprint.mSizeZ) * 0.5f;
 
   bool found = false;
-  float bestDistanceSq = gpg::pInf;
+  float bestDistanceSq = scfa::pInf;
   SOCellPos bestCell = *inOutCell;
 
   for (int z = minZ; z <= maxZ; ++z) {
@@ -487,7 +487,7 @@ void Unit::ExecuteOccupyGround()
 
   const moho::math::Vector3f& unitPos = GetPosition();
   for (const RUnitBlueprintOccupyRect& occupyRect : occupyRects) {
-    gpg::Rect2i rect{};
+    scfa::Rect2i rect{};
     // Min edges are `(center + pos) - half`, max edges `(pos + half) + center`
     // -- the add order differs between the two.
     rect.x0 = RoundOccupyRectEdge((occupyRect.CenterOffsetX + unitPos.x) - occupyRect.HalfSizeX);
@@ -525,7 +525,7 @@ void Unit::ReleaseOccupyGround()
 }
 
 void Unit::ReserveOgridRect(
-  const gpg::Rect2i& ogridRect
+  const scfa::Rect2i& ogridRect
 )
 {
   FreeOgridRect();
@@ -540,21 +540,21 @@ void Unit::FreeOgridRect()
   // `je` past both the vacate and the zeroing when the reserved rect quantises
   // to the zero collision rect -- the stored bounds are left untouched in that
   // case.
-  const gpg::Rect2i reservedRect = mReservedOgridRect;
+  const scfa::Rect2i reservedRect = mReservedOgridRect;
   if (IsCollisionRectEquivalentToZero(reservedRect)) {
     return;
   }
 
   FillReservedOgridRect(*this, false);
 
-  mReservedOgridRect = gpg::Rect2i{0, 0, 0, 0};
+  mReservedOgridRect = scfa::Rect2i{0, 0, 0, 0};
 }
 
 bool Unit::CanReserveOgridRect(
-  const gpg::Rect2i& ogridRect
+  const scfa::Rect2i& ogridRect
 )
 {
-  const gpg::Rect2i reservedRect = mReservedOgridRect;
+  const scfa::Rect2i reservedRect = mReservedOgridRect;
   const bool hadReservation = !IsCollisionRectEquivalentToZero(reservedRect);
   if (hadReservation) {
     FillReservedOgridRect(*this, false);

@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/resource/CParticleTexture.h"
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  gpg::RType* CParticleTexture::sType = nullptr;
+  scfa::RType* CParticleTexture::sType = nullptr;
 
   CParticleTexture::CParticleTexture(
     const char* const texturePath
@@ -32,32 +32,32 @@ namespace moho
 namespace moho
 {
   void CParticleTexture::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     fa::string path;
     archive.ReadString(&path);
-    result.SetUnowned(gpg::MakeRRef(new CParticleTexture(path.c_str())), 1u);
+    result.SetUnowned(scfa::MakeRRef(new CParticleTexture(path.c_str())), 1u);
   }
 
   void CParticleTexture::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     archive.WriteString(&mTexturePath);
     result.SetUnowned(1u);
   }
 
-  struct CParticleTextureSaveConstruct : gpg::SerSaveConstructHelper<CParticleTexture>
+  struct CParticleTextureSaveConstruct : scfa::SerSaveConstructHelper<CParticleTexture>
   {};
 
-  struct CParticleTextureConstruct : gpg::SerConstructHelper<CParticleTexture>
+  struct CParticleTextureConstruct : scfa::SerConstructHelper<CParticleTexture>
   {};
 } // namespace moho
 

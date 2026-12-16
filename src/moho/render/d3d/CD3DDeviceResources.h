@@ -55,7 +55,7 @@ namespace moho
     /**
      * Compatibility lane that forwards context payload into `CreateRenderTarget`.
      */
-    RenderTargetHandle& Func3(RenderTargetHandle& outTarget, const gpg::gal::RenderTargetContext& context) override;
+    RenderTargetHandle& Func3(RenderTargetHandle& outTarget, const scfa::gal::RenderTargetContext& context) override;
 
     /**
      * Creates one depth-stencil wrapper and links it into depth-stencil lane.
@@ -171,7 +171,7 @@ namespace moho
     /**
      * Emits one per-texture byte-usage report and total to the output stream.
      */
-    void DumpPreloadedTextures(gpg::Stream* stream) override;
+    void DumpPreloadedTextures(scfa::Stream* stream) override;
 
     /**
      * Reacts to watched file changes by hot-reloading effect/texture resources.

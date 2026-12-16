@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// gpg/gal/effects/ModernHlsl.h: the rewrite of an effect into plain HLSL for DXC, and the $Globals
+// scfa/gal/effects/ModernHlsl.h: the rewrite of an effect into plain HLSL for DXC, and the $Globals
 // layout the parameter store writes. The layouts follow the HLSL constant-buffer packing rules
 // ("Packing rules for constant variables", Direct3D HLSL documentation): a scalar or vector packs
 // into the current 16-byte register when it fits, arrays, structs and multi-register matrices
@@ -16,12 +16,12 @@
 #include <vector>
 
 #include "GalTestSupport.h"
-#include "gpg/gal/effects/EffectDescription.h"
-#include "gpg/gal/effects/ModernHlsl.h"
-#include "gpg/gal/effects/ShadowCascades.h"
-#include "gpg/gal/effects/TextureFiltering.h"
+#include "scfa/gal/effects/EffectDescription.h"
+#include "scfa/gal/effects/ModernHlsl.h"
+#include "scfa/gal/effects/ShadowCascades.h"
+#include "scfa/gal/effects/TextureFiltering.h"
 
-using namespace gpg::gal::effects;
+using namespace scfa::gal::effects;
 using scfa_gal_tests::Count;
 
 namespace

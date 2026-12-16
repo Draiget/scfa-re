@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/CInfluenceMap.h"
 
 namespace moho
 {
-  struct SThreatSerializer : gpg::SerSaveLoadHelper<SThreat>
+  struct SThreatSerializer : scfa::SerSaveLoadHelper<SThreat>
   {};
 } // namespace moho

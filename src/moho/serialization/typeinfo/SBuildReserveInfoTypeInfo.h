@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/serialization/SBuildReserveInfo.h"
 
 namespace moho
 {
-  class SBuildReserveInfoTypeInfo final : public gpg::RType
+  class SBuildReserveInfoTypeInfo final : public scfa::RType
   {
   public:
     ~SBuildReserveInfoTypeInfo() override;
@@ -22,7 +22,7 @@ namespace moho
   /**
    * Constructs startup-owned `SBuildReserveInfoTypeInfo` storage and preregisters RTTI.
    */
-  [[nodiscard]] gpg::RType* preregister_SBuildReserveInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SBuildReserveInfoTypeInfo();
 
   /**
    * Runs preregistration for `SBuildReserveInfoTypeInfo`.

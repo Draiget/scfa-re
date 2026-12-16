@@ -6,18 +6,18 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/resource/RResId.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -117,18 +117,22 @@ namespace moho
      * Reads the owning rules and the blueprint id and hands back the rules' own `RProjectileBlueprint` (owned by the
      * rules, so the archive may not delete it). Inlined into `SerConstructHelper<RProjectileBlueprint>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     SCFA_PACKED_PLACE(RProjectileBlueprintPhysics Physics); // +0x01DC
@@ -136,7 +140,7 @@ namespace moho
     RProjectileBlueprintDisplay Display; // +0x0198
     RProjectileBlueprintEconomy Economy; // +0x01D0
     SCFA_RETAIL_PLACE(RProjectileBlueprintPhysics Physics); // +0x01DC
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Runs base entity-blueprint construction and seeds projectile-specific
@@ -153,12 +157,12 @@ namespace moho
     /**
      * Returns cached reflection descriptor for `RProjectileBlueprint`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const;
+    [[nodiscard]] scfa::RType* GetClass() const;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef();
+    scfa::RRef GetDerivedObjectRef();
 
     /**
      * Runs base entity-blueprint init and canonicalizes `Display.MeshBlueprint`

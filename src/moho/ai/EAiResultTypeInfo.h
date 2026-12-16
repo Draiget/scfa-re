@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/EAiResult.h"
 
 namespace moho
 {
-  class EAiResultTypeInfo : public gpg::REnumType
+  class EAiResultTypeInfo : public scfa::REnumType
   {
   public:
     ~EAiResultTypeInfo() override;

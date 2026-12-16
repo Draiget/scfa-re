@@ -5,10 +5,10 @@
 #include <cstddef>
 
 #include "EnumByte.h"
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "platform/Platform.h"
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -30,7 +30,7 @@ namespace moho
    */
   struct CMessage
   {
-    gpg::core::FastVectorN<char, 64> mBuff; // +0x00, full wire buffer (type + size + payload)
+    scfa::core::FastVectorN<char, 64> mBuff; // +0x00, full wire buffer (type + size + payload)
     int mPos{0};                            // +0x50, incremental read cursor used by Read()
 
     /**
@@ -167,12 +167,12 @@ namespace moho
     /**
      * Reads a full message from stream in one blocking call path.
      */
-    bool ReadMessage(gpg::Stream* stream);
+    bool ReadMessage(scfa::Stream* stream);
 
     /**
      * Incrementally reads header and payload using non-blocking reads.
      */
-    bool Read(gpg::Stream* stream);
+    bool Read(scfa::Stream* stream);
 
     /**
      * Appends payload bytes, updates header length, and returns high-byte of wire-size.

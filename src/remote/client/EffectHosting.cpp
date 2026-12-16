@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/CEfxEmitter.h"
@@ -469,7 +469,7 @@ namespace scfa::remote::client
       }
       // As the beam bindings look a beam up (EffectBlueprint.cpp).
       moho::RResId resId{};
-      gpg::STR_InitFilename(&resId.name, blueprint->c_str());
+      scfa::STR_InitFilename(&resId.name, blueprint->c_str());
       return mRules.GetBeamBlueprint(resId);
     };
 

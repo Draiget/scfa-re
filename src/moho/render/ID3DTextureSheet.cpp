@@ -4,7 +4,7 @@
 
 namespace moho
 {
-  gpg::RType* ID3DTextureSheet::sType = nullptr;
+  scfa::RType* ID3DTextureSheet::sType = nullptr;
 
   /**
    * Defaulted destructor body — compiler emits a 2-insn vtable-set + retn and a

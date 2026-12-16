@@ -27,7 +27,7 @@
 
 #include <gtest/gtest.h>
 
-#include "gpg/core/containers/FlatGenerationMap.h"
+#include "scfa/core/containers/FlatGenerationMap.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/command/SSTITarget.h"
 #include "lua/LuaObject.h"
@@ -2521,7 +2521,7 @@ namespace
   {
     std::mt19937 rng(20261103u);
     for (int round = 0; round < 40; ++round) {
-      gpg::core::FlatGenerationMap<std::uint32_t> flat(1u + rng() % 6u);
+      scfa::core::FlatGenerationMap<std::uint32_t> flat(1u + rng() % 6u);
       std::map<std::uint32_t, std::uint32_t> reference;
       const std::uint32_t keySpace = 8u + rng() % 400u;
       for (int step = 0; step < 4000; ++step) {
@@ -2769,7 +2769,7 @@ namespace
     {}
     void OnCommandSourceTerminated() override {}
     void VerifyChecksum(
-      const gpg::MD5Digest&,
+      const scfa::MD5Digest&,
       moho::CSeqNo
     ) override
     {}
@@ -2801,8 +2801,8 @@ namespace
     {}
     void ProcessInfoPair(
       moho::EntId,
-      gpg::StrArg,
-      gpg::StrArg
+      scfa::StrArg,
+      scfa::StrArg
     ) override
     {}
     void IssueCommand(
@@ -2848,7 +2848,7 @@ namespace
     {}
     void SetCommandCells(
       moho::CmdId,
-      const gpg::core::FastVector<moho::SOCellPos>&,
+      const scfa::core::FastVector<moho::SOCellPos>&,
       const moho::math::Vector3<float>&
     ) override
     {}

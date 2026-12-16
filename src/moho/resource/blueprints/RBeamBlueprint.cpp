@@ -4,17 +4,17 @@
 
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/resource/RResId.h"
 #include "moho/sim/RRuleGameRules.h"
 
 namespace moho
 {
-  gpg::RType* RBeamBlueprint::sType = nullptr;
+  scfa::RType* RBeamBlueprint::sType = nullptr;
 
   /**
    * Initializes base effect-blueprint ownership lanes and beam defaults:
@@ -56,10 +56,10 @@ namespace moho
   /**
    * Returns cached reflection descriptor for `RBeamBlueprint`.
    */
-  gpg::RType* RBeamBlueprint::GetClass() const
+  scfa::RType* RBeamBlueprint::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(RBeamBlueprint));
+      sType = scfa::LookupRType(typeid(RBeamBlueprint));
     }
     return sType;
   }
@@ -67,9 +67,9 @@ namespace moho
   /**
    * Packs `{this, GetClass()}` as a reflection reference handle.
    */
-  gpg::RRef RBeamBlueprint::GetDerivedObjectRef()
+  scfa::RRef RBeamBlueprint::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -84,38 +84,38 @@ namespace moho
 namespace moho
 {
   void RBeamBlueprint::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     RRuleGameRules* rules = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&rules, &owner);
     fa::string id;
     archive.ReadString(&id);
     RResId resId{};
-    gpg::STR_CopyFilename(&resId.name, &id);
-    result.SetOwned(gpg::MakeRRef(rules->GetBeamBlueprint(resId)), 1u);
+    scfa::STR_CopyFilename(&resId.name, &id);
+    result.SetOwned(scfa::MakeRRef(rules->GetBeamBlueprint(resId)), 1u);
   }
 
   void RBeamBlueprint::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mOwnerRules, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mOwnerRules, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     archive.WriteString(&BlueprintId.name);
     result.SetOwned(1u);
   }
 
-  struct RBeamBlueprintSaveConstruct : gpg::SerSaveConstructHelper<RBeamBlueprint>
+  struct RBeamBlueprintSaveConstruct : scfa::SerSaveConstructHelper<RBeamBlueprint>
   {};
 
-  struct RBeamBlueprintConstruct : gpg::SerConstructHelper<RBeamBlueprint>
+  struct RBeamBlueprintConstruct : scfa::SerConstructHelper<RBeamBlueprint>
   {};
 } // namespace moho
 

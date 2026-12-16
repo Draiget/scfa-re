@@ -46,7 +46,7 @@ namespace
     const char* const text
   ) noexcept
   {
-    return token != nullptr && text != nullptr && gpg::STR_EqualsNoCase(token->c_str(), text);
+    return token != nullptr && text != nullptr && scfa::STR_EqualsNoCase(token->c_str(), text);
   }
 
   [[nodiscard]] int ParseIntArg(
@@ -377,16 +377,16 @@ void* moho::TSimConVarInstance<int>::GetValueStorage()
  * `outRef`.
  */
 template <>
-gpg::RRef* moho::TSimConVarInstance<int>::GetValueRef(
-  gpg::RRef* const outRef
+scfa::RRef* moho::TSimConVarInstance<int>::GetValueRef(
+  scfa::RRef* const outRef
 )
 {
   if (outRef == nullptr) {
     return nullptr;
   }
 
-  gpg::RRef intValueRef{};
-  intValueRef = gpg::MakeRRef<int>(&mValue);
+  scfa::RRef intValueRef{};
+  intValueRef = scfa::MakeRRef<int>(&mValue);
   outRef->mObj = intValueRef.mObj;
   outRef->mType = intValueRef.mType;
   return outRef;
@@ -397,16 +397,16 @@ gpg::RRef* moho::TSimConVarInstance<int>::GetValueRef(
  * into `outRef`.
  */
 template <>
-gpg::RRef* moho::TSimConVarInstance<bool>::GetValueRef(
-  gpg::RRef* const outRef
+scfa::RRef* moho::TSimConVarInstance<bool>::GetValueRef(
+  scfa::RRef* const outRef
 )
 {
   if (outRef == nullptr) {
     return nullptr;
   }
 
-  gpg::RRef boolValueRef{};
-  boolValueRef = gpg::MakeRRef<bool>(&mValue);
+  scfa::RRef boolValueRef{};
+  boolValueRef = scfa::MakeRRef<bool>(&mValue);
   outRef->mObj = boolValueRef.mObj;
   outRef->mType = boolValueRef.mType;
   return outRef;
@@ -417,16 +417,16 @@ gpg::RRef* moho::TSimConVarInstance<bool>::GetValueRef(
  * into `outRef`.
  */
 template <>
-gpg::RRef* moho::TSimConVarInstance<std::uint8_t>::GetValueRef(
-  gpg::RRef* const outRef
+scfa::RRef* moho::TSimConVarInstance<std::uint8_t>::GetValueRef(
+  scfa::RRef* const outRef
 )
 {
   if (outRef == nullptr) {
     return nullptr;
   }
 
-  gpg::RRef uint8ValueRef{};
-  uint8ValueRef = gpg::MakeRRef<unsigned char>(&mValue);
+  scfa::RRef uint8ValueRef{};
+  uint8ValueRef = scfa::MakeRRef<unsigned char>(&mValue);
   outRef->mObj = uint8ValueRef.mObj;
   outRef->mType = uint8ValueRef.mType;
   return outRef;
@@ -437,16 +437,16 @@ gpg::RRef* moho::TSimConVarInstance<std::uint8_t>::GetValueRef(
  * into `outRef`.
  */
 template <>
-gpg::RRef* moho::TSimConVarInstance<fa::string>::GetValueRef(
-  gpg::RRef* const outRef
+scfa::RRef* moho::TSimConVarInstance<fa::string>::GetValueRef(
+  scfa::RRef* const outRef
 )
 {
   if (outRef == nullptr) {
     return nullptr;
   }
 
-  gpg::RRef stringValueRef{};
-  stringValueRef = gpg::MakeRRef<fa::string>(&mValue);
+  scfa::RRef stringValueRef{};
+  stringValueRef = scfa::MakeRRef<fa::string>(&mValue);
   outRef->mObj = stringValueRef.mObj;
   outRef->mType = stringValueRef.mType;
   return outRef;
@@ -471,16 +471,16 @@ int moho::TSimConVarInstance<fa::string>::HandleConsoleCommand(
  * into `outRef`.
  */
 template <>
-gpg::RRef* moho::TSimConVarInstance<float>::GetValueRef(
-  gpg::RRef* const outRef
+scfa::RRef* moho::TSimConVarInstance<float>::GetValueRef(
+  scfa::RRef* const outRef
 )
 {
   if (outRef == nullptr) {
     return nullptr;
   }
 
-  gpg::RRef floatValueRef{};
-  floatValueRef = gpg::MakeRRef<float>(&mValue);
+  scfa::RRef floatValueRef{};
+  floatValueRef = scfa::MakeRRef<float>(&mValue);
   outRef->mObj = floatValueRef.mObj;
   outRef->mType = floatValueRef.mType;
   return outRef;

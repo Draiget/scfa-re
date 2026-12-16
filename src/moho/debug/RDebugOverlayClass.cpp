@@ -19,7 +19,7 @@
 #include "moho/path/RDebugNavPathTypeInfo.h"
 #include "moho/unit/core/RDebugWeapons.h"
 #include "moho/unit/core/RDebugWeaponsTypeInfo.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -76,21 +76,21 @@ namespace
 namespace moho
 {
   RDebugOverlayClass::RDebugOverlayClass()
-    : gpg::RType()
+    : scfa::RType()
     , mOverlayClassPad0064(0)
     , mOverlayClassLink()
     , mOverlayToken()
     , mOverlayDescription()
   {}
 
-  gpg::RType* RDebugOverlayClass::GetClass() const
+  scfa::RType* RDebugOverlayClass::GetClass() const
   {
-    return gpg::RTypeOf<moho::RDebugOverlayClass>();
+    return scfa::RTypeOf<moho::RDebugOverlayClass>();
   }
 
-  gpg::RRef RDebugOverlayClass::GetDerivedObjectRef()
+  scfa::RRef RDebugOverlayClass::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   RDebugOverlayClass::~RDebugOverlayClass()
@@ -126,80 +126,80 @@ namespace moho
   /**
    * Constructs and registers the `RDebugGridTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugGridTypeInfo()
+  scfa::RType* register_RDebugGridTypeInfo()
   {
     auto& typeInfo = GetRDebugGridTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugGrid), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugGrid), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugRadarTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugRadarTypeInfo()
+  scfa::RType* register_RDebugRadarTypeInfo()
   {
     auto& typeInfo = GetRDebugRadarTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugRadar), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugRadar), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugNavPathTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugNavPathTypeInfo()
+  scfa::RType* register_RDebugNavPathTypeInfo()
   {
     auto& typeInfo = GetRDebugNavPathTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugNavPath), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugNavPath), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugNavWaypointsTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugNavWaypointsTypeInfo()
+  scfa::RType* register_RDebugNavWaypointsTypeInfo()
   {
     auto& typeInfo = GetRDebugNavWaypointsTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugNavWaypoints), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugNavWaypoints), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugNavSteeringTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugNavSteeringTypeInfo()
+  scfa::RType* register_RDebugNavSteeringTypeInfo()
   {
     auto& typeInfo = GetRDebugNavSteeringTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugNavSteering), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugNavSteering), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugOverlayClassTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugOverlayClassTypeInfo()
+  scfa::RType* register_RDebugOverlayClassTypeInfo()
   {
     auto& typeInfo = GetRDebugOverlayClassTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugOverlayClass), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugOverlayClass), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugOverlayTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugOverlayTypeInfo()
+  scfa::RType* register_RDebugOverlayTypeInfo()
   {
     auto& typeInfo = GetRDebugOverlayTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugOverlay), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugOverlay), &typeInfo);
     return &typeInfo;
   }
 
   /**
    * Constructs and registers the `RDebugWeaponsTypeInfo` reflection object.
    */
-  gpg::RType* register_RDebugWeaponsTypeInfo()
+  scfa::RType* register_RDebugWeaponsTypeInfo()
   {
     auto& typeInfo = GetRDebugWeaponsTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::RDebugWeapons), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::RDebugWeapons), &typeInfo);
     return &typeInfo;
   }
 
@@ -289,69 +289,69 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RDebugGridTypeInfoStartup_e193c2,
   moho::register_RDebugGridTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugRadarTypeInfoStartup_e193c2,
   moho::register_RDebugRadarTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugNavPathTypeInfoStartup_e193c2,
   moho::register_RDebugNavPathTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugNavWaypointsTypeInfoStartup_e193c2,
   moho::register_RDebugNavWaypointsTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugNavSteeringTypeInfoStartup_e193c2,
   moho::register_RDebugNavSteeringTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugOverlayClassTypeInfoStartup_e193c2,
   moho::register_RDebugOverlayClassTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugOverlayTypeInfoStartup_e193c2,
   moho::register_RDebugOverlayTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugWeaponsTypeInfoStartup_e193c2,
   moho::register_RDebugWeaponsTypeInfoStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugGridTypeInfo_e193c2,
   moho::register_RDebugGridTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugRadarTypeInfo_e193c2,
   moho::register_RDebugRadarTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugNavPathTypeInfo_e193c2,
   moho::register_RDebugNavPathTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugNavWaypointsTypeInfo_e193c2,
   moho::register_RDebugNavWaypointsTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugNavSteeringTypeInfo_e193c2,
   moho::register_RDebugNavSteeringTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugOverlayClassTypeInfo_e193c2,
   moho::register_RDebugOverlayClassTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugOverlayTypeInfo_e193c2,
   moho::register_RDebugOverlayTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RDebugWeaponsTypeInfo_e193c2,
   moho::register_RDebugWeaponsTypeInfo
 )

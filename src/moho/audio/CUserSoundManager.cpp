@@ -19,9 +19,9 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/audio/AudioEngine.h"
 #include "moho/console/CConCommand.h"
@@ -220,7 +220,7 @@ namespace
       return (cueState & kCueStateStoppedBit) == 0;
     }
 
-    gpg::Warnf(kCueStateQueryFailedWarning);
+    scfa::Warnf(kCueStateQueryFailedWarning);
     return false;
   }
 
@@ -390,7 +390,7 @@ namespace
     }
 
     const char* const xactMessage = moho::func_SoundErrorCodeToMsg(xactResult);
-    gpg::Warnf("SND: Error playing cue %i on bank %i [%s]\nXACT: %s", cueId, bankId, bankName.c_str(), xactMessage);
+    scfa::Warnf("SND: Error playing cue %i on bank %i [%s]\nXACT: %s", cueId, bankId, bankName.c_str(), xactMessage);
   }
 
   void EnsureSoundCounterStat(
@@ -559,7 +559,7 @@ namespace
       std::int32_t cueState = 0;
       const int stateResult = cue->GetState(&cueState);
       if (stateResult < 0) {
-        gpg::Warnf("SND: %s", moho::func_SoundErrorCodeToMsg(stateResult));
+        scfa::Warnf("SND: %s", moho::func_SoundErrorCodeToMsg(stateResult));
       }
 
       if (cueState == kCueStateStopped) {
@@ -680,7 +680,7 @@ namespace moho
     early.accepting = true;
     gEarlySoundPending = true;
     early.builder = std::thread([&early] {
-      gpg::SetThreadName(0xFFFFFFFFu, "Sound init");
+      scfa::SetThreadName(0xFFFFFFFFu, "Sound init");
       // The XACT engine is a free-threaded ("Both") COM object, made here in the process's
       // multithreaded apartment. The thread ends without CoUninitialize, so its hold keeps the
       // apartment up after it, for as long as the engines are used.
@@ -690,9 +690,9 @@ namespace moho
       try {
         manager = USER_GetSound();
       } catch (const std::exception& error) {
-        gpg::Warnf("SND: building the sound manager failed: %s", error.what());
+        scfa::Warnf("SND: building the sound manager failed: %s", error.what());
       } catch (...) {
-        gpg::Warnf("SND: building the sound manager failed");
+        scfa::Warnf("SND: building the sound manager failed");
       }
       for (;;) {
         std::vector<std::function<void(IUserSoundManager*)>> work;
@@ -708,9 +708,9 @@ namespace moho
           try {
             item(manager);
           } catch (const std::exception& error) {
-            gpg::Warnf("SND: %s", error.what());
+            scfa::Warnf("SND: %s", error.what());
           } catch (...) {
-            gpg::Warnf("SND: queued sound work failed");
+            scfa::Warnf("SND: queued sound work failed");
           }
         }
       }
@@ -792,7 +792,7 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      gpg::Debugf(
+      scfa::Debugf(
         "SND: StopEntityLoop[Cue: %s] [Bank: %s]", record->mParams->mCue.c_str(), record->mParams->mBank.c_str()
       );
     }
@@ -813,7 +813,7 @@ namespace moho
     }
 
     if (snd_SpewSound && record->mParams != nullptr) {
-      gpg::Debugf(
+      scfa::Debugf(
         "SND: DestroyEntityLoop    [Cue: %s] [Bank: %s] %i",
         record->mParams->mCue.c_str(),
         record->mParams->mBank.c_str(),
@@ -889,7 +889,7 @@ namespace moho
    * cues for deferred destroy.
    */
   void CUserSoundManager::UpdateSoundRequests(
-    const gpg::fastvector<SAudioRequest>& requests
+    const scfa::fastvector<SAudioRequest>& requests
   )
   {
     EnsureSoundCounterStat(gEngineStatSoundLimitedLoop, "Sound_LimitedLoop");
@@ -962,7 +962,7 @@ namespace moho
         HSound* const sound = request.sound;
         IXACTCue* const cue = sound != nullptr ? ReadSoundLoopCue(*sound) : nullptr;
         if (cue == nullptr) {
-          gpg::Warnf("SND: No cue for stop loop request.");
+          scfa::Warnf("SND: No cue for stop loop request.");
           break;
         }
 
@@ -1000,7 +1000,7 @@ namespace moho
         mRecentOneShotKeys.PushBack(cueKey);
 
         if (snd_SpewSound) {
-          gpg::Debugf("SND: 1shot   [Cue: %s] [Bank: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index);
+          scfa::Debugf("SND: 1shot   [Cue: %s] [Bank: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index);
         }
 
         IXACTCue* cue = nullptr;
@@ -1212,12 +1212,12 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      gpg::Debugf("SND: Loop    [Cue: %s] [Bank: %s]", params->mCue.c_str(), params->mBank.c_str());
+      scfa::Debugf("SND: Loop    [Cue: %s] [Bank: %s]", params->mCue.c_str(), params->mBank.c_str());
     }
 
     std::uint32_t handleIndex = AcquireSoundHandleIndex(&mLoopHandleIdPool);
     if (handleIndex >= mSoundHandles.Size()) {
-      gpg::Warnf("SND: Handles exceeded MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
+      scfa::Warnf("SND: Handles exceeded MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
       std::uint32_t expandedCount = static_cast<std::uint32_t>(mSoundHandles.Size()) + 128u;
       if (expandedCount <= handleIndex) {
         expandedCount = handleIndex + 1u;
@@ -1260,12 +1260,12 @@ namespace moho
       }
 
       if (snd_SpewSound) {
-        gpg::Debugf("SND: LoopRPC [Cue: %s] [Bank: %s]", params->mCue.c_str(), params->mBank.c_str());
+        scfa::Debugf("SND: LoopRPC [Cue: %s] [Bank: %s]", params->mCue.c_str(), params->mBank.c_str());
       }
 
       std::uint32_t handleIndex = AcquireSoundHandleIndex(&mLoopHandleIdPool);
       if (handleIndex >= mSoundHandles.Size()) {
-        gpg::Warnf("SND: Handles exceeded MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
+        scfa::Warnf("SND: Handles exceeded MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
         std::uint32_t expandedCount = static_cast<std::uint32_t>(mSoundHandles.Size()) + 128u;
         if (expandedCount <= handleIndex) {
           expandedCount = handleIndex + 1u;
@@ -1298,23 +1298,23 @@ namespace moho
     for (std::size_t handleIndex = 0; handleIndex < handleCount; ++handleIndex) {
       const SoundHandleRecord& record = mSoundHandles.start_[handleIndex];
       if (record.mLoopIndex == -1) {
-        gpg::Logf("%4i: <empty>", static_cast<int>(handleIndex));
+        scfa::Logf("%4i: <empty>", static_cast<int>(handleIndex));
         continue;
       }
 
-      const fa::string baseLine = gpg::STR_Printf(
+      const fa::string baseLine = scfa::STR_Printf(
         "%4i: %s.%s", static_cast<int>(handleIndex), record.mParams->mBank.c_str(), record.mParams->mCue.c_str()
       );
 
       if (record.mPlayingSeconds > 0.0f) {
         const fa::string stoppingLine =
-          gpg::STR_Printf("%s (stopping %2.2f)", baseLine.c_str(), record.mPlayingSeconds);
-        gpg::Logf("%s", stoppingLine.c_str());
+          scfa::STR_Printf("%s (stopping %2.2f)", baseLine.c_str(), record.mPlayingSeconds);
+        scfa::Logf("%s", stoppingLine.c_str());
         continue;
       }
 
       // The bank and cue names are data (mods name them), not a format.
-      gpg::Logf("%s", baseLine.c_str());
+      scfa::Logf("%s", baseLine.c_str());
     }
   }
 
@@ -1385,7 +1385,7 @@ namespace moho
       std::int32_t cueState = 0;
       const int firstStateResult = record.mCue->GetState(&cueState);
       if (firstStateResult < 0) {
-        gpg::Warnf("SND: %s", func_SoundErrorCodeToMsg(firstStateResult));
+        scfa::Warnf("SND: %s", func_SoundErrorCodeToMsg(firstStateResult));
       }
 
       if (cueState == kCueStateStopped) {
@@ -1416,7 +1416,7 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      gpg::Debugf("SND: Play    [Cue: %s] [Bank: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index);
+      scfa::Debugf("SND: Play    [Cue: %s] [Bank: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index);
     }
 
     const std::uint16_t bankId = ReadSndParamsBankId(params);
@@ -1437,7 +1437,7 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      gpg::Debugf("SND: Play2D  [Cue: %s] [Bank: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index);
+      scfa::Debugf("SND: Play2D  [Cue: %s] [Bank: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index);
     }
 
     const std::uint16_t bankId = ReadSndParamsBankId(params);
@@ -1542,7 +1542,7 @@ namespace moho
 
     IXACTCue* cue = nullptr;
     if (snd_SpewSound) {
-      gpg::Debugf("SND: Play2D  [Cue: %s] [Bank: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index);
+      scfa::Debugf("SND: Play2D  [Cue: %s] [Bank: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index);
     }
 
     if (
@@ -1705,7 +1705,7 @@ namespace moho
       if (IXACTEngine* const xactEngine = engine->mImpl->mInstance; xactEngine != nullptr) {
         const std::uint16_t categoryId = xactEngine->GetCategory("Global");
         if (categoryId == 0xFFFFu) {
-          gpg::Warnf("SND: StopAllSounds - Invalid Category [%s]", "Global");
+          scfa::Warnf("SND: StopAllSounds - Invalid Category [%s]", "Global");
         } else {
           xactEngine->Stop(categoryId, 0);
         }
@@ -1725,7 +1725,7 @@ namespace moho
    * volume to active engines.
    */
   void CUserSoundManager::SetVolume(
-    const gpg::StrArg category,
+    const scfa::StrArg category,
     const float value
   )
   {
@@ -1752,7 +1752,7 @@ namespace moho
    * Returns category volume from the primary voice engine.
    */
   float CUserSoundManager::GetVolume(
-    const gpg::StrArg category
+    const scfa::StrArg category
   )
   {
     if (AudioEngine* const voiceEngine = mVoiceEngine.get(); voiceEngine != nullptr) {
@@ -1792,7 +1792,7 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      gpg::Debugf("duck time %f", duckValue);
+      scfa::Debugf("duck time %f", duckValue);
     }
 
     SND_SetGlobalFloat(mDuckVar.mState, duckValue);
@@ -1949,7 +1949,7 @@ namespace moho
     auto* const userSound = static_cast<CUserSoundManager*>(USER_GetSound());
     if (userSound != nullptr) {
       if (AudioEngine* const voiceEngine = userSound->mVoiceEngine.get(); voiceEngine != nullptr) {
-        voiceEngine->SetPaused(gpg::StrArg{category.c_str()}, paused);
+        voiceEngine->SetPaused(scfa::StrArg{category.c_str()}, paused);
       }
     }
 
@@ -2005,7 +2005,7 @@ namespace moho
     auto* const userSound = static_cast<CUserSoundManager*>(USER_GetSound());
     if (userSound != nullptr) {
       if (AudioEngine* const tutorialEngine = userSound->mTutorialEngine.get(); tutorialEngine != nullptr) {
-        tutorialEngine->SetPaused(gpg::StrArg{category.c_str()}, paused);
+        tutorialEngine->SetPaused(scfa::StrArg{category.c_str()}, paused);
       }
     }
 

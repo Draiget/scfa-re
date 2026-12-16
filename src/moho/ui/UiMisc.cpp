@@ -3,7 +3,7 @@
 #include "moho/ui/UiPrivate.h"
 #include "platform/sdl/TestInput.h"
 
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaIncrementalGc.h"
 #include <utility>
 
@@ -109,7 +109,7 @@ namespace
   }
 } // namespace
 
-// `moho::sUIState` is defined in gpg/core/reflection/Reflection.cpp (sim side).
+// `moho::sUIState` is defined in scfa/core/reflection/Reflection.cpp (sim side).
 bool moho::cam_Free = false;
 float moho::ren_BgLowerBound = 125.0f;
 bool moho::ui_DisableCursorFixing = false;
@@ -155,7 +155,7 @@ bool moho::MAUI_KeyIsDown(
   // Changed in our engine implementation: the same answer with the costly check last.
   // GetForegroundWindow enters the kernel, the world view asks for Shift each frame, and the key is
   // rarely down.
-  return ::GetKeyState(virtualKey) < 0 && gpg::gal::WindowIsForeground();
+  return ::GetKeyState(virtualKey) < 0 && scfa::gal::WindowIsForeground();
 }
 
 moho::CScrLuaMetatableFactory<moho::CUIWorldView> moho::CScrLuaMetatableFactory<moho::CUIWorldView>::sInstance{};
@@ -796,8 +796,8 @@ int moho::cfunc_GetUIControlsAlphaL(
 namespace moho
 {
   /**
-   * For every window in `g_UIManager->mInputWindows` (a `gpg::fastvector_n<wxWindow*, 2>`, per CUIManager.h), pops that
-   * window's two topmost pushed event handlers - the frame's CMauiWxEventMapper and the CUIKeyHandler behind it.
+   * For every window in `g_UIManager->mInputWindows` (a `scfa::fastvector_n<wxWindow*, 2>`, per CUIManager.h), pops
+   * that window's two topmost pushed event handlers - the frame's CMauiWxEventMapper and the CUIKeyHandler behind it.
    */
   void SuspendInputWindowEventHandlersAndFlushQueue()
   {
@@ -1008,8 +1008,8 @@ LuaPlus::LuaObject* moho::CreateLuaEventObject(
   new (outEvent) LuaPlus::LuaObject();
   outEvent->AssignNewTable(state, 0, 8u);
 
-  gpg::RRef eventTypeRef{};
-  eventTypeRef = gpg::MakeRRef<moho::EMauiEventType>(&eventData->mEventType);
+  scfa::RRef eventTypeRef{};
+  eventTypeRef = scfa::MakeRRef<moho::EMauiEventType>(&eventData->mEventType);
   const auto eventTypeLexical = eventTypeRef.GetLexical();
   outEvent->SetString("Type", eventTypeLexical.c_str());
 
@@ -2268,7 +2268,7 @@ namespace moho
   )
   {
     const SCoordsVec2 groundPosition{position.x, position.z};
-    const gpg::Rect2f skirt = blueprint->GetSkirtRect(groundPosition);
+    const scfa::Rect2f skirt = blueprint->GetSkirtRect(groundPosition);
 
     const STIMap* const map = session->GetSTIMap();
     // Added in our engine implementation (water bodies): the level of the water
@@ -2334,12 +2334,12 @@ namespace moho
         continue;
       }
 
-      gpg::RRef blueprintRef{};
-      blueprintRef = gpg::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
+      scfa::RRef blueprintRef{};
+      blueprintRef = scfa::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
 
       const moho::math::Vector3f position = ResolveCommandIssueHelperAnchorPosition(*helper);
 
-      const gpg::RRef unitBlueprintRef = gpg::REF_UpcastPtr(blueprintRef, RUnitBlueprint::StaticGetClass());
+      const scfa::RRef unitBlueprintRef = scfa::REF_UpcastPtr(blueprintRef, RUnitBlueprint::StaticGetClass());
       DrawUnitSkirt(
         nullptr,
         static_cast<const RUnitBlueprint*>(unitBlueprintRef.mObj),

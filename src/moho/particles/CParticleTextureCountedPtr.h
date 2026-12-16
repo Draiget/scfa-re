@@ -4,14 +4,14 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/CountedObject.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -32,22 +32,22 @@ namespace moho
   );
 
   template <>
-  class RCountedPtrType<moho::CParticleTexture> final : public gpg::RType, public gpg::RIndexed
+  class RCountedPtrType<moho::CParticleTexture> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     RCountedPtrType();
     ~RCountedPtrType() override;
 
     [[nodiscard]] const char* GetName() const override;
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
-    [[nodiscard]] const gpg::RIndexed* IsPointer() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsPointer() const override;
     void Init() override;
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
 
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -74,11 +74,11 @@ namespace moho
   CountedPtr_CParticleTexture*
   AssignCountedParticleTexturePtr(CountedPtr_CParticleTexture* target, CParticleTexture* texture) noexcept;
 
-  gpg::RType* preregister_CountedPtrCParticleTextureType();
+  scfa::RType* preregister_CountedPtrCParticleTextureType();
 
   void register_CountedPtrCParticleTextureType();
 
-  gpg::RType* preregister_FastVectorCountedPtrCParticleTextureType();
+  scfa::RType* preregister_FastVectorCountedPtrCParticleTextureType();
 
   void register_FastVectorCountedPtrCParticleTextureType();
 } // namespace moho

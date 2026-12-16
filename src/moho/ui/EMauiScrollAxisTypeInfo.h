@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -17,7 +17,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EMauiScrollAxis) == 0x4, "EMauiScrollAxis size must be 0x4");
 
-  class EMauiScrollAxisTypeInfo final : public gpg::REnumType
+  class EMauiScrollAxisTypeInfo final : public scfa::REnumType
   {
   public:
     /**

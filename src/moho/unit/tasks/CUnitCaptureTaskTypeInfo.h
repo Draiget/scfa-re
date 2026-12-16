@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Type-info owner for `CUnitCaptureTask`.
    */
-  class CUnitCaptureTaskTypeInfo final : public gpg::RType
+  class CUnitCaptureTaskTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;
@@ -27,13 +27,13 @@ namespace moho
     /**
      * Allocates one `CUnitCaptureTask` and returns a typed reflection ref.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `CUnitCaptureTask` in caller-provided storage and returns
      * a typed reflection ref.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CUnitCaptureTask`.
@@ -48,20 +48,20 @@ namespace moho
     /**
      * Registers `CCommandTask` as the primary reflection base.
      */
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<ECommandEvent>` as the secondary reflection base at
      * offset `0x34`.
      */
-    static void __stdcall AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void __stdcall AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
   };
 
   /**
    * Constructs/preregisters the startup `CUnitCaptureTaskTypeInfo`
    * reflection lane.
    */
-  [[nodiscard]] gpg::RType* preregister_CUnitCaptureTaskTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CUnitCaptureTaskTypeInfo();
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitCaptureTaskTypeInfo) == 0x64, "CUnitCaptureTaskTypeInfo size must be 0x64");
 } // namespace moho

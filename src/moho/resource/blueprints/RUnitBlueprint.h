@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/entity/REntityBlueprint.h"
@@ -14,19 +14,19 @@
 #include "moho/resource/RResId.h"
 #include "moho/sim/SMinMax.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -468,17 +468,21 @@ namespace moho
      * Reads the owning unit blueprint and the weapon index and hands back that weapon, owned by the blueprint. Inlined
      * into `SerConstructHelper<RUnitBlueprintWeapon>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning unit blueprint (unowned) and this weapon's index.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     RUnitBlueprint* OwnerBlueprint;                 // +0x00
@@ -644,21 +648,25 @@ namespace moho
      * Reads the owning rules and the blueprint id and hands back the rules' own `RUnitBlueprint` (owned by the rules,
      * so the archive may not delete it). Inlined into `SerConstructHelper<RUnitBlueprint>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
-    static gpg::RType* sPointerType;
+    static scfa::RType* sPointerType;
 
     /**
      * The reflection descriptor cache for `RUnitBlueprint` itself. It has to be
@@ -673,7 +681,7 @@ namespace moho
      * the entity-blueprint one that `CachedREntityBlueprintType` and
      * `REntityBlueprintTypeInfo`'s registration read back.
      */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(RUnitBlueprintGeneral General); // +0x17C
     SCFA_PACKED_PLACE(RUnitBlueprintPhysics Physics); // +0x278
@@ -719,24 +727,24 @@ namespace moho
      * Lazily resolves and caches the reflection descriptor for
      * `RUnitBlueprint*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Lazily resolves and caches the reflection descriptor for
      * `RUnitBlueprint`.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Returns the reflected runtime type descriptor for this
      * `RUnitBlueprint` instance.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflected object reference handle.
      */
-    [[nodiscard]] gpg::RRef GetDerivedObjectRef() override;
+    [[nodiscard]] scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Returns true when unit physics motion type is not `RULEUMT_None`.
@@ -752,13 +760,13 @@ namespace moho
      * Builds the grid-aligned footprint occupancy rectangle centered around
      * `position` using `mFootprint.{mSizeX,mSizeZ}` extents.
      */
-    [[nodiscard]] gpg::Rect2i GetFootprintRect(const SCoordsVec2& position) const;
+    [[nodiscard]] scfa::Rect2i GetFootprintRect(const SCoordsVec2& position) const;
 
     /**
      * Builds world-space XZ skirt occupancy bounds around `position`, using explicit skirt offsets/sizes when present
      * and falling back to footprint extents otherwise.
      */
-    [[nodiscard]] gpg::Rect2f GetSkirtRect(const SCoordsVec2& position) const;
+    [[nodiscard]] scfa::Rect2f GetSkirtRect(const SCoordsVec2& position) const;
   };
 
   SCFA_LAYOUT_ASSERT(

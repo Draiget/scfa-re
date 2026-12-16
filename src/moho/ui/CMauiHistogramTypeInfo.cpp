@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * has CMauiHistogram standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CMauiHistogramTypeInfo::CMauiHistogramTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiHistogram), this);
+  scfa::PreRegisterRType(typeid(CMauiHistogram), this);
 }
 
 CMauiHistogramTypeInfo::~CMauiHistogramTypeInfo() = default;
@@ -62,7 +62,7 @@ void CMauiHistogramTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiHistogram) == 0x134, "moho::CMauiHistogram is 0x134 bytes on x86");
   size_ = sizeof(moho::CMauiHistogram);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CMauiHistogramTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiHistogramTypeInfoStartup_797650,
   moho::register_CMauiHistogramTypeInfoStartup
 )

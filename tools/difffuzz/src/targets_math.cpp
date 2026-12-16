@@ -35,8 +35,8 @@
 #include "moho/math/Vector2f.h"
 
 #if defined(DIFFFUZZ_ENGINE_LINKED)
-#include "gpg/core/algorithms/Cluster.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/algorithms/Cluster.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/math/MathReflection.h"
 #include "moho/render/camera/VTransform.h"
@@ -44,7 +44,7 @@
 #include "moho/sim/STIMap.h"
 namespace moho
 {
-  gpg::Rect2i* COORDS_ToGridRect(gpg::Rect2i* result, const SCoordsVec2& centerXZ, int sizeX, int sizeZ); // Entity.h
+  scfa::Rect2i* COORDS_ToGridRect(scfa::Rect2i* result, const SCoordsVec2& centerXZ, int sizeX, int sizeZ); // Entity.h
 } // namespace moho
 #define ENGINE_OR_MIRROR(engine, mirrored) engine
 #else
@@ -2159,7 +2159,7 @@ namespace difffuzz
     )
     {
       Put(
-        out, 0, ENGINE_OR_MIRROR(gpg::HaStar::Cluster::QuantizeEdgeCost, mirror::QuantizeEdgeCost)(F(in, 0), F(in, 1))
+        out, 0, ENGINE_OR_MIRROR(scfa::HaStar::Cluster::QuantizeEdgeCost, mirror::QuantizeEdgeCost)(F(in, 0), F(in, 1))
       );
     }
 
@@ -2221,7 +2221,7 @@ namespace difffuzz
     )
     {
 #if defined(DIFFFUZZ_ENGINE_LINKED)
-      gpg::Rect2i rect;
+      scfa::Rect2i rect;
       Canary(rect);
       moho::SCoordsVec2 center;
       center.x = F(in, 0);
@@ -4437,7 +4437,7 @@ namespace difffuzz
        true},
       {"QuantizeEdgeCost",
        0x0092D8B0,
-       "gpg/core/algorithms/Cluster.cpp Cluster::QuantizeEdgeCost (ScaledLnQuotient)",
+       "scfa/core/algorithms/Cluster.cpp Cluster::QuantizeEdgeCost (ScaledLnQuotient)",
        2,
        1,
        "a b",

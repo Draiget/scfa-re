@@ -6,7 +6,7 @@
 
 #include "CNetTCPBuf.h"
 #include "Common.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 using namespace moho;
 
@@ -35,7 +35,7 @@ INetTCPSocket* moho::NET_TCPConnect(
   const platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (sock == platform::net::kInvalidSocket) {
     const fa::string hostName = NET_GetHostName(address);
-    gpg::Logf(
+    scfa::Logf(
       "NET_TCPConnect(%s:%d): socket() failed: %s",
       hostName.c_str(),
       static_cast<int>(port),
@@ -51,7 +51,7 @@ INetTCPSocket* moho::NET_TCPConnect(
 
   if (platform::net::Connect(sock, name) == platform::net::kSocketError) {
     const fa::string hostName = NET_GetHostName(address);
-    gpg::Logf(
+    scfa::Logf(
       "NET_TCPConnect(%s:%d): connect() failed: %s",
       hostName.c_str(),
       static_cast<int>(port),

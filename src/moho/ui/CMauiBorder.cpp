@@ -11,7 +11,7 @@ namespace
   constexpr const char* kCMauiBorderSetSolidColorHelpText = "SetSolidColor(color)";
 } // namespace
 
-gpg::RType* moho::CMauiBorder::sType = nullptr;
+scfa::RType* moho::CMauiBorder::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to
@@ -209,10 +209,10 @@ moho::CMauiBorder::CMauiBorder(
 /**
  * Returns cached reflection descriptor for `CMauiBorder`.
  */
-gpg::RType* moho::CMauiBorder::StaticGetClass()
+scfa::RType* moho::CMauiBorder::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiBorder));
+    sType = scfa::LookupRType(typeid(CMauiBorder));
   }
   return sType;
 }
@@ -220,7 +220,7 @@ gpg::RType* moho::CMauiBorder::StaticGetClass()
 /**
  * Returns cached reflection descriptor for this `CMauiBorder` instance.
  */
-gpg::RType* moho::CMauiBorder::GetClass() const
+scfa::RType* moho::CMauiBorder::GetClass() const
 {
   return StaticGetClass();
 }
@@ -228,9 +228,9 @@ gpg::RType* moho::CMauiBorder::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiBorder::GetDerivedObjectRef()
+scfa::RRef moho::CMauiBorder::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -279,11 +279,11 @@ void moho::CMauiBorder::SetTextures(
 void moho::CMauiBorder::Dump()
 {
   CMauiControl::Dump();
-  gpg::Logf("CMauiBorder");
+  scfa::Logf("CMauiBorder");
 
   const double borderHeight = static_cast<double>(CScriptLazyVar_float::GetValue(&mBorderHeightLV));
   const double borderWidth = static_cast<double>(CScriptLazyVar_float::GetValue(&mBorderWidthLV));
-  gpg::Logf("BorderWidth = %.3f BorderHeight = %.3f", borderWidth, borderHeight);
+  scfa::Logf("BorderWidth = %.3f BorderHeight = %.3f", borderWidth, borderHeight);
 }
 
 /**

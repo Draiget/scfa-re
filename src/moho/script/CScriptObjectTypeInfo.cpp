@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/script/CScriptObject.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -16,18 +16,18 @@ namespace
   }
 
   /**
-   * Adds gpg::RObject as a reflected base with zero subobject offset.
+   * Adds scfa::RObject as a reflected base with zero subobject offset.
    */
   void AddBase_RObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* rObjectType = nullptr;
+    static scfa::RType* rObjectType = nullptr;
     if (rObjectType == nullptr) {
-      rObjectType = gpg::LookupRType(typeid(gpg::RObject));
+      rObjectType = scfa::LookupRType(typeid(scfa::RObject));
     }
 
-    gpg::AddReflectedBaseType(typeInfo, rObjectType);
+    scfa::AddReflectedBaseType(typeInfo, rObjectType);
   }
 
   struct CScriptObjectTypeInfoBootstrap
@@ -44,9 +44,9 @@ namespace
 namespace moho
 {
   CScriptObjectTypeInfo::CScriptObjectTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CScriptObject), this);
+    scfa::PreRegisterRType(typeid(CScriptObject), this);
   }
 
   CScriptObjectTypeInfo::~CScriptObjectTypeInfo() = default;
@@ -60,7 +60,7 @@ namespace moho
   {
     size_ = sizeof(CScriptObject);
     AddBase_RObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -71,8 +71,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CScriptObjectTypeInfo_f1a664,
   moho::register_CScriptObjectTypeInfo
 )

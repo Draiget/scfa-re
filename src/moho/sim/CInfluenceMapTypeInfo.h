@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/CInfluenceMap.h"
 
 namespace moho
 {
-  class CInfluenceMapTypeInfo : public gpg::RType
+  class CInfluenceMapTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -39,7 +39,7 @@ namespace moho
   /**
    * Owns reflected metadata for the `EThreatType` enum.
    */
-  class EThreatTypeTypeInfo final : public gpg::REnumType
+  class EThreatTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**

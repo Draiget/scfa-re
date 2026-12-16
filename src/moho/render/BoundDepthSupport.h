@@ -8,18 +8,19 @@
 // ren_RayBounce) read it through `GpuBindings::readBoundDepth`, which only Direct3D 12 and Vulkan provide (their
 // head depth targets are created readable; anywhere else t6 reads 0).
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 
 namespace moho
 {
   /** The device's backend gives dispatches the bound depth target to read (Direct3D 12 and Vulkan). */
   [[nodiscard]] inline bool BackendReadsBoundDepth(
-    gpg::gal::Device& device
+    scfa::gal::Device& device
   )
   {
-    const gpg::gal::DeviceContext* const context = device.GetDeviceContext();
+    const scfa::gal::DeviceContext* const context = device.GetDeviceContext();
     return context != nullptr &&
-      (context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 || context->mDeviceType == gpg::gal::DeviceApi::Vulkan);
+      (context->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+       context->mDeviceType == scfa::gal::DeviceApi::Vulkan);
   }
 } // namespace moho

@@ -12,11 +12,11 @@
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CBuildTaskHelper.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,19 +31,19 @@ namespace moho
   class CUnitRepairTask : public CCommandTask, public Listener<ECommandEvent>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Deserializes repair-task runtime state in binary lane order: command-task
      * base, helper lane, command pointer lane, weak target lanes, then flags.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes repair-task runtime state (base command-task lane, build
      * helper, bound command pointer, weak target lanes, and state flags).
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Builds the repair-task command/listener subobjects, initializes the shared build helper, binds the target weak

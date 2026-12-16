@@ -4,9 +4,9 @@
 
 #include <cstddef>
 
-#include "gpg/core/utils/NonCopyable.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/utils/NonCopyable.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
 
 namespace moho
 {
@@ -18,7 +18,7 @@ namespace moho
    * `ResourceWatch`; the manager calls `OnResourceChanged` when the file
    * changes.
    */
-  class CResourceWatcher : private gpg::NonCopyable
+  class CResourceWatcher : private scfa::NonCopyable
   {
   public:
     /**
@@ -29,7 +29,7 @@ namespace moho
     /**
      * Called by `ResourceManager::OnDiskWatchEvent` with the watched path.
      */
-    virtual void OnResourceChanged(gpg::StrArg resourcePath) = 0;
+    virtual void OnResourceChanged(scfa::StrArg resourcePath) = 0;
 
     /**
      * Hands any remaining watches to `ResourceManager::DetachWatcher`, then
@@ -37,7 +37,7 @@ namespace moho
      */
     ~CResourceWatcher();
 
-    gpg::fastvector_n<ResourceWatch*, 2> mWatches; // +0x08
+    scfa::fastvector_n<ResourceWatch*, 2> mWatches; // +0x08
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(CResourceWatcher, mWatches) == 0x08, "CResourceWatcher::mWatches offset must be 0x08");

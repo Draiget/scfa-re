@@ -11,7 +11,7 @@
 #include "moho/core/Thread.h"
 #include "moho/misc/IConOutputHandler.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 #include <gtest/gtest.h>
 
@@ -52,15 +52,15 @@ namespace
   }
 
   /** Keeps every log line, to read what a variable printed. */
-  class LogLines final : public gpg::LogTarget
+  class LogLines final : public scfa::LogTarget
   {
   public:
     LogLines()
-      : gpg::LogTarget(true)
+      : scfa::LogTarget(true)
     {}
 
     void OnMessage(
-      gpg::LogSeverity,
+      scfa::LogSeverity,
       const fa::string& message,
       const fa::vector<fa::string>&,
       int

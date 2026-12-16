@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include <memory>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/resource/RScmResource.h"
 
 namespace moho
@@ -16,7 +16,7 @@ namespace moho
    * below; the typed templates underneath forward each one into a typed
    * `*Impl` that a concrete factory fills in.
    */
-  class ResourceFactoryBase : private gpg::NonCopyable
+  class ResourceFactoryBase : private scfa::NonCopyable
   {
   public:
     /**
@@ -29,28 +29,28 @@ namespace moho
      * Slot 1. `ResourceManager::LoadRequest` calls it with the request's type
      * when nothing was prefetched.
      */
-    virtual std::shared_ptr<void> Load(gpg::StrArg path, const gpg::RType* type) = 0;
+    virtual std::shared_ptr<void> Load(scfa::StrArg path, const scfa::RType* type) = 0;
 
     /**
      * Slot 2. The prefetch thread calls it with `mPrefetchType`.
      */
-    virtual std::shared_ptr<void> Preload(gpg::StrArg path, const gpg::RType* type) = 0;
+    virtual std::shared_ptr<void> Preload(scfa::StrArg path, const scfa::RType* type) = 0;
 
     /**
      * Slot 3. `ResourceManager::LoadRequest` calls it when the prefetch thread
      * already produced `prefetchData`.
      */
     virtual std::shared_ptr<void> LoadFrom(
-      gpg::StrArg path,
-      const gpg::RType* type,
+      scfa::StrArg path,
+      const scfa::RType* type,
       std::shared_ptr<void> prefetchData,
-      const gpg::RType* prefetchType
+      const scfa::RType* prefetchType
     ) = 0;
 
     /** What `Load` produces; the manager's registration key (factory +0x04). */
-    const gpg::RType* mResourceType = nullptr; // +0x04
+    const scfa::RType* mResourceType = nullptr; // +0x04
     /** What `Preload` produces and `LoadFrom` consumes (factory +0x08). */
-    const gpg::RType* mPrefetchType = nullptr; // +0x08
+    const scfa::RType* mPrefetchType = nullptr; // +0x08
 
   protected:
     /**
@@ -85,48 +85,48 @@ namespace moho
      */
     void Init() override
     {
-      mPrefetchType = gpg::RTypeOf<T>();
-      mResourceType = gpg::RTypeOf<T>();
+      mPrefetchType = scfa::RTypeOf<T>();
+      mResourceType = scfa::RTypeOf<T>();
     }
 
     std::shared_ptr<void> Load(
-      const gpg::StrArg path,
-      const gpg::RType*
+      const scfa::StrArg path,
+      const scfa::RType*
     ) override
     {
       return LoadImpl(path);
     }
 
     std::shared_ptr<void> Preload(
-      const gpg::StrArg path,
-      const gpg::RType*
+      const scfa::StrArg path,
+      const scfa::RType*
     ) override
     {
       return PreloadImpl(path);
     }
 
     std::shared_ptr<void> LoadFrom(
-      const gpg::StrArg path,
-      const gpg::RType*,
+      const scfa::StrArg path,
+      const scfa::RType*,
       const std::shared_ptr<void> prefetchData,
-      const gpg::RType*
+      const scfa::RType*
     ) override
     {
       return LoadFromImpl(path, std::static_pointer_cast<T>(prefetchData));
     }
 
     /** Slot 4, pure here; the concrete factory's loader. */
-    virtual std::shared_ptr<T> LoadImpl(gpg::StrArg path) = 0;
+    virtual std::shared_ptr<T> LoadImpl(scfa::StrArg path) = 0;
 
     virtual std::shared_ptr<T> PreloadImpl(
-      const gpg::StrArg path
+      const scfa::StrArg path
     )
     {
       return LoadImpl(path);
     }
 
     virtual std::shared_ptr<T> LoadFromImpl(
-      gpg::StrArg,
+      scfa::StrArg,
       const std::shared_ptr<T> prefetchData
     )
     {
@@ -147,39 +147,39 @@ namespace moho
 
     void Init() override
     {
-      mPrefetchType = gpg::RTypeOf<P>();
-      mResourceType = gpg::RTypeOf<T>();
+      mPrefetchType = scfa::RTypeOf<P>();
+      mResourceType = scfa::RTypeOf<T>();
     }
 
     std::shared_ptr<void> Load(
-      const gpg::StrArg path,
-      const gpg::RType*
+      const scfa::StrArg path,
+      const scfa::RType*
     ) override
     {
       return LoadImpl(path);
     }
 
     std::shared_ptr<void> Preload(
-      const gpg::StrArg path,
-      const gpg::RType*
+      const scfa::StrArg path,
+      const scfa::RType*
     ) override
     {
       return PreloadImpl(path);
     }
 
     std::shared_ptr<void> LoadFrom(
-      const gpg::StrArg path,
-      const gpg::RType*,
+      const scfa::StrArg path,
+      const scfa::RType*,
       const std::shared_ptr<void> prefetchData,
-      const gpg::RType*
+      const scfa::RType*
     ) override
     {
       return LoadFromImpl(path, std::static_pointer_cast<P>(prefetchData));
     }
 
-    virtual std::shared_ptr<T> LoadImpl(gpg::StrArg path) = 0;
-    virtual std::shared_ptr<P> PreloadImpl(gpg::StrArg path) = 0;
-    virtual std::shared_ptr<T> LoadFromImpl(gpg::StrArg path, std::shared_ptr<P> prefetchData) = 0;
+    virtual std::shared_ptr<T> LoadImpl(scfa::StrArg path) = 0;
+    virtual std::shared_ptr<P> PreloadImpl(scfa::StrArg path) = 0;
+    virtual std::shared_ptr<T> LoadFromImpl(scfa::StrArg path, std::shared_ptr<P> prefetchData) = 0;
   };
 
   class CScmResourceFactory final : public ResourceFactory<RScmResource>
@@ -193,7 +193,7 @@ namespace moho
      * Reads one SCM file and wraps it in an `RScmResource`; files shorter than
      * the 0x30-byte header load as nothing.
      */
-    std::shared_ptr<RScmResource> LoadImpl(gpg::StrArg path) override;
+    std::shared_ptr<RScmResource> LoadImpl(scfa::StrArg path) override;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CScmResourceFactory) == 0x0C, "CScmResourceFactory size must be 0x0C");

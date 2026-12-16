@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/gal/TextureContext.h"
+#include "scfa/gal/TextureContext.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/math/Vector2.h"
@@ -55,7 +55,7 @@ namespace moho
     int GetTextureSizeInBytes() override;
 
     /**
-     * boost::shared_ptr<gpg::gal::TextureD3D9> &
+     * boost::shared_ptr<scfa::gal::TextureD3D9> &
      *
      * Copies retained texture ownership into caller storage.
      */
@@ -79,16 +79,16 @@ namespace moho
     /**
      * Reads raw texture bytes from archive and recreates the wrapped texture.
      */
-    bool ReadFromArchive(gpg::BinaryReader* reader) override;
+    bool ReadFromArchive(scfa::BinaryReader* reader) override;
 
     /**
      * Saves retained texture bytes to stream, with optional byte-count prefix.
      */
-    bool SaveToArchive(gpg::Stream* stream, bool writeSizeHeader) override;
+    bool SaveToArchive(scfa::Stream* stream, bool writeSizeHeader) override;
 
     /**
      * Recreates retained texture ownership from the current texture context;
-     * a gal error is fatal (`gpg::Die`). Always returns true.
+     * a gal error is fatal (`scfa::Die`). Always returns true.
      */
     bool CreateTexture();
 
@@ -96,7 +96,7 @@ namespace moho
     TDatListItem<CD3DDynamicTextureSheet, void> mLink; // +0x04
     CD3DDevice* mDevice;                               // +0x0C
     TextureHandle mTexture;                            // +0x10
-    gpg::gal::TextureContext mContext;                 // +0x18
+    scfa::gal::TextureContext mContext;                // +0x18
     bool mArchiveTextureMode;                          // +0x6C
     std::uint8_t mPad6D[0x03];                         // +0x6D
   };

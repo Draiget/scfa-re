@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include <type_traits>
 
 #include "IResources.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -20,7 +20,7 @@ namespace moho
   class ISimResources : public IResources
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
   protected:
     /**

@@ -7,9 +7,9 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/profiling/Profiler.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/profiling/Profiler.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaCallGate.h"
 #include "moho/ai/CAimManipulator.h"
 #include "moho/ai/CBuilderArmManipulator.h"
@@ -378,7 +378,7 @@ namespace moho
       }
     }
     // CanQueue copied every enabled aim manipulator; only Lua enables one, and the gate keeps it out.
-    gpg::Die("sim_ParallelPose: aim manipulator updated in a pose job it was not queued with");
+    scfa::Die("sim_ParallelPose: aim manipulator updated in a pose job it was not queued with");
   }
 
   bool POSE_JobsLikely() noexcept
@@ -421,7 +421,7 @@ namespace moho
         }
         static int sReported = 0;
         if (++sReported <= 30) {
-          gpg::Warnf(
+          scfa::Warnf(
             "POSESLEEP-CHECK: unit 0x%08x asleep but its pose update would run (%s)",
             static_cast<unsigned>(unit.GetEntityId()),
             actor->WhyNotSteady(unit.mPendingTransform)
@@ -574,7 +574,7 @@ namespace moho
         if (slow != fast) {
           static std::uint32_t sMismatches = 0u;
           if (++sMismatches <= 50u) {
-            gpg::Warnf(
+            scfa::Warnf(
               "POSEKINDFAST mismatch: %s kind %u, predicted %u",
               type->name(),
               static_cast<unsigned>(fast),
@@ -648,7 +648,7 @@ namespace moho
     CloseStream();
     if ((++sPoseJobs.mStages % 1000u) == 0u) {
       const CSimJobStream::SStats& stats = CSimJobStream::Get().Stats();
-      gpg::Logf(
+      scfa::Logf(
         "sim_ParallelPose: %llu pose updates queued, %llu on the sim thread while jobs were pending; "
         "of the queued, sim thread ran %llu and waited for %llu (%.1f ms); taken for readers %llu, "
         "engine calls from Lua %llu, closes %llu; %llu worker wake calls, %llu stream opens",

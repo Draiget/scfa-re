@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -43,7 +43,7 @@ namespace moho
   template <class T>
   struct CountedPtr
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
     T* tex = nullptr;
 
     CountedPtr() noexcept = default;

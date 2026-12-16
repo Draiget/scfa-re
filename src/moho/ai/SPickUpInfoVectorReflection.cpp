@@ -8,17 +8,17 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/SPickUpInfo.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
 
-  [[nodiscard]] gpg::RVectorType_SPickUpInfo& AcquireSPickUpInfoVectorType()
+  [[nodiscard]] scfa::RVectorType_SPickUpInfo& AcquireSPickUpInfoVectorType()
   {
-    static gpg::RVectorType_SPickUpInfo sInstance;
+    static scfa::RVectorType_SPickUpInfo sInstance;
     return sInstance;
   }
 
@@ -37,9 +37,9 @@ namespace
  * Builds and caches lexical reflection name `vector<element>` for
  * `vector<moho::SPickUpInfo>`.
  */
-const char* gpg::RVectorType_SPickUpInfo::GetName() const
+const char* scfa::RVectorType_SPickUpInfo::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<moho::SPickUpInfo>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<moho::SPickUpInfo>()->GetName());
   return sName.c_str();
 }
 
@@ -47,15 +47,15 @@ const char* gpg::RVectorType_SPickUpInfo::GetName() const
  * Returns base lexical text plus reflected vector size for one
  * `vector<moho::SPickUpInfo>` instance.
  */
-fa::string gpg::RVectorType_SPickUpInfo::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_SPickUpInfo::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-const gpg::RIndexed* gpg::RVectorType_SPickUpInfo::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_SPickUpInfo::IsIndexed() const
 {
   return this;
 }
@@ -64,7 +64,7 @@ const gpg::RIndexed* gpg::RVectorType_SPickUpInfo::IsIndexed() const
  * Records the element byte-size (16 = sizeof(vector<SPickUpInfo>)), version 1, and installs the reflected element
  * (de)serialize callbacks (`serLoadFunc_ = &SerLoad`, `serSaveFunc_ = &SerSave`).
  */
-void gpg::RVectorType_SPickUpInfo::Init()
+void scfa::RVectorType_SPickUpInfo::Init()
 {
   size_ = sizeof(fa::vector<moho::SPickUpInfo>);
   version_ = 1;
@@ -76,11 +76,11 @@ void gpg::RVectorType_SPickUpInfo::Init()
  * Reads the count, `reserve`s a staging vector, then per element reads one `SPickUpInfo` into a temporary under an
  * empty owner and `push_back`s it; the temporary's `WeakPtr<Unit>` unlinks itself.
  */
-void gpg::RVectorType_SPickUpInfo::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_SPickUpInfo::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto& storage = *static_cast<fa::vector<moho::SPickUpInfo>*>(objectPtr);
@@ -92,7 +92,7 @@ void gpg::RVectorType_SPickUpInfo::SerLoad(
   loaded.reserve(count);
   for (unsigned int i = 0u; i < count; ++i) {
     moho::SPickUpInfo element;
-    archive->Read(gpg::RTypeOf<moho::SPickUpInfo>(), &element, gpg::RRef{});
+    archive->Read(scfa::RTypeOf<moho::SPickUpInfo>(), &element, scfa::RRef{});
     loaded.push_back(element);
   }
 
@@ -103,45 +103,45 @@ void gpg::RVectorType_SPickUpInfo::SerLoad(
  * Writes the count, then each element through the reflected `SPickUpInfo` type with the caller's owner, re-reading
  * `begin()` per element. Nothing is null-tested.
  */
-void gpg::RVectorType_SPickUpInfo::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_SPickUpInfo::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   const auto& storage = *static_cast<const fa::vector<moho::SPickUpInfo>*>(objectPtr);
   const unsigned int count = static_cast<unsigned int>(storage.size());
   archive->WriteUInt(count);
   for (unsigned int i = 0u; i < count; ++i) {
-    archive->Write(gpg::RTypeOf<moho::SPickUpInfo>(), &storage[i], *ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SPickUpInfo>(), &storage[i], *ownerRef);
   }
 }
 
 /**
  * Wraps `&vec[ind]` (a `moho::SPickUpInfo*` slot at stride 12) as one
- * `gpg::RRef_SPickUpInfo` reference.
+ * `scfa::RRef_SPickUpInfo` reference.
  */
-gpg::RRef gpg::RVectorType_SPickUpInfo::SubscriptIndex(
+scfa::RRef scfa::RVectorType_SPickUpInfo::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
-  gpg::RRef out{};
+  scfa::RRef out{};
 
   auto* const storage = static_cast<fa::vector<moho::SPickUpInfo>*>(obj);
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
     return out;
   }
 
-  gpg::RRef_SPickUpInfo(&out, &(*storage)[static_cast<std::size_t>(ind)]);
+  scfa::RRef_SPickUpInfo(&out, &(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
 /**
  * Returns the vector element count `(last_ - first_) / sizeof(SPickUpInfo)`.
  */
-size_t gpg::RVectorType_SPickUpInfo::GetCount(
+size_t scfa::RVectorType_SPickUpInfo::GetCount(
   void* const obj
 ) const
 {
@@ -153,7 +153,7 @@ size_t gpg::RVectorType_SPickUpInfo::GetCount(
  * `resize(count, SPickUpInfo())`: the default entry is built on the stack as
  * the by-value fill argument. Nothing is null-tested.
  */
-void gpg::RVectorType_SPickUpInfo::SetCount(
+void scfa::RVectorType_SPickUpInfo::SetCount(
   void* const obj,
   const int count
 ) const
@@ -165,10 +165,10 @@ void gpg::RVectorType_SPickUpInfo::SetCount(
  * Constructs/preregisters RTTI metadata for the intrusive-weak `vector<moho::SPickUpInfo>` reflected descriptor global
  * and preregisters it under `typeid(vector<moho::SPickUpInfo>)`.
  */
-gpg::RType* moho::preregister_VectorSPickUpInfoType()
+scfa::RType* moho::preregister_VectorSPickUpInfoType()
 {
   auto* const typeInfo = &AcquireSPickUpInfoVectorType();
-  gpg::PreRegisterRType(typeid(fa::vector<moho::SPickUpInfo>), typeInfo);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::SPickUpInfo>), typeInfo);
   return typeInfo;
 }
 
@@ -182,12 +182,12 @@ void moho::register_VectorSPickUpInfoType()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_VectorSPickUpInfoType_37b846,
   moho::preregister_VectorSPickUpInfoType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_VectorSPickUpInfoType_37b846,
   moho::register_VectorSPickUpInfoType
 )

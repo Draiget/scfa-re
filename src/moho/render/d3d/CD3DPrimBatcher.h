@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Vector.h"
 #include <memory>
 #include "moho/math/VMatrix4.h"
@@ -397,9 +397,9 @@ namespace moho
    */
   void DRAW_ClippedQuad(
     CD3DPrimBatcher* primBatcher,
-    const gpg::Rect2f& quadRect,
-    const gpg::Rect2f& uvRect,
-    const gpg::Rect2f& clipRect,
+    const scfa::Rect2f& quadRect,
+    const scfa::Rect2f& uvRect,
+    const scfa::Rect2f& clipRect,
     std::uint32_t color
   );
 
@@ -408,9 +408,9 @@ namespace moho
    */
   void DRAW_TiledQuad(
     CD3DPrimBatcher* primBatcher,
-    const gpg::Rect2f& clipRect,
-    const gpg::Rect2f& tileRect,
-    const gpg::Rect2f& outputRect,
+    const scfa::Rect2f& clipRect,
+    const scfa::Rect2f& tileRect,
+    const scfa::Rect2f& outputRect,
     std::uint32_t color
   );
 } // namespace moho

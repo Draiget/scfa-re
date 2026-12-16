@@ -10,10 +10,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaError.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/Entity.h"
@@ -27,12 +27,12 @@
 #include "moho/sim/SimThreadRole.h"
 #include "moho/entity/Prop.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
-gpg::RType* CScriptObject::sType = nullptr;
-gpg::RType* CScriptObject::sPointerType = nullptr;
+scfa::RType* CScriptObject::sType = nullptr;
+scfa::RType* CScriptObject::sPointerType = nullptr;
 
 namespace
 {
@@ -81,8 +81,8 @@ namespace
     }
 
     LuaPlus::LuaObject metatable = GetScriptObjectMetatable(state);
-    gpg::RRef objectRef{};
-    objectRef = gpg::MakeRRef<moho::CScriptObject*>(objectSlot);
+    scfa::RRef objectRef{};
+    objectRef = scfa::MakeRRef<moho::CScriptObject*>(objectSlot);
     out.AssignNewUserData(state, objectRef);
     out.SetMetaTable(metatable);
     return out;
@@ -346,7 +346,7 @@ namespace
   )
   {
     (void)state;
-    gpg::Logf("%s", line ? line : "");
+    scfa::Logf("%s", line ? line : "");
   }
 
   /**
@@ -358,7 +358,7 @@ namespace
   )
   {
     (void)state;
-    gpg::Warnf("%s", line ? line : "");
+    scfa::Warnf("%s", line ? line : "");
   }
 
   /**
@@ -370,7 +370,7 @@ namespace
   )
   {
     (void)state;
-    gpg::Debugf("%s", line ? line : "");
+    scfa::Debugf("%s", line ? line : "");
   }
 
   /**
@@ -426,45 +426,45 @@ CScriptObject::~CScriptObject()
   }
 }
 
-gpg::RType* CScriptObject::StaticGetClass()
+scfa::RType* CScriptObject::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CScriptObject));
+    sType = scfa::LookupRType(typeid(CScriptObject));
   }
   return sType;
 }
 
-gpg::RType* CScriptObject::GetPointerType()
+scfa::RType* CScriptObject::GetPointerType()
 {
-  gpg::RType* cached = sPointerType;
+  scfa::RType* cached = sPointerType;
   if (!cached) {
-    cached = gpg::LookupRType(typeid(CScriptObject*));
+    cached = scfa::LookupRType(typeid(CScriptObject*));
     sPointerType = cached;
   }
   return cached;
 }
 
 void CScriptObject::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  gpg::RRef ownerRef{};
-  gpg::RType* luaObjectType = gpg::RTypeOf<LuaPlus::LuaObject>();
+  scfa::RRef ownerRef{};
+  scfa::RType* luaObjectType = scfa::RTypeOf<LuaPlus::LuaObject>();
   archive->Read(luaObjectType, &cObject, ownerRef);
 
-  luaObjectType = gpg::RTypeOf<LuaPlus::LuaObject>();
+  luaObjectType = scfa::RTypeOf<LuaPlus::LuaObject>();
   archive->Read(luaObjectType, &mLuaObj, ownerRef);
 }
 
 void CScriptObject::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 )
 {
-  gpg::RRef ownerRef{};
-  gpg::RType* luaObjectType = gpg::RTypeOf<LuaPlus::LuaObject>();
+  scfa::RRef ownerRef{};
+  scfa::RType* luaObjectType = scfa::RTypeOf<LuaPlus::LuaObject>();
   archive->Write(luaObjectType, &cObject, ownerRef);
 
-  luaObjectType = gpg::RTypeOf<LuaPlus::LuaObject>();
+  luaObjectType = scfa::RTypeOf<LuaPlus::LuaObject>();
   archive->Write(luaObjectType, &mLuaObj, ownerRef);
 }
 
@@ -474,7 +474,7 @@ void CScriptObject::MemberSerialize(
  */
 fa::string CScriptObject::GetErrorDescription()
 {
-  return gpg::STR_Printf("CScriptObject at %p", static_cast<const void*>(this));
+  return scfa::STR_Printf("CScriptObject at %p", static_cast<const void*>(this));
 }
 
 void CScriptObject::CreateLuaObject(
@@ -501,7 +501,7 @@ void CScriptObject::CreateLuaObject(
   // VM shares one heap, so nothing else could continue either. The base description, because
   // an entity under construction has no blueprint yet.
   const auto dieOutOfMemory = [this] {
-    gpg::Die("Out of Lua memory while creating the script object of %s", CScriptObject::GetErrorDescription().c_str());
+    scfa::Die("Out of Lua memory while creating the script object of %s", CScriptObject::GetErrorDescription().c_str());
   };
 
   try {
@@ -540,7 +540,7 @@ void CScriptObject::CreateLuaObject(
       }
       if (status != 0) {
         const LuaPlus::LuaStackObject err(state, -1);
-        gpg::Warnf("Error in lua: %s", err.GetString());
+        scfa::Warnf("Error in lua: %s", err.GetString());
         lua_settop(lstate, stackTop);
         return;
       }
@@ -591,9 +591,11 @@ void CScriptObject::LogScriptWarning(
     where = description.c_str();
   }
 
-  gpg::Warnf("Error running %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
+  scfa::Warnf("Error running %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
   if (IsSimThread()) {
-    gpg::diag::NoteSimLuaError(message); // Added in our engine implementation: SCFA_DUMP_ON_SIM_LUA_ERROR (default off)
+    scfa::diag::NoteSimLuaError(
+      message
+    ); // Added in our engine implementation: SCFA_DUMP_ON_SIM_LUA_ERROR (default off)
   }
 }
 
@@ -657,7 +659,7 @@ LuaPlus::LuaObject CScriptObject::FindScript(
 
 bool CScriptObject::RunScriptMultiRet(
   const char* funcName,
-  gpg::core::FastVector<LuaPlus::LuaObject>& out,
+  scfa::core::FastVector<LuaPlus::LuaObject>& out,
   LuaPlus::LuaObject arg1,
   LuaPlus::LuaObject arg2,
   LuaPlus::LuaObject arg3,
@@ -864,7 +866,7 @@ moho::CScrLuaInitForm* moho::func_printUser_LuaFuncDef()
 }
 
 /**
- * Unwraps raw Lua callback context and emits concatenated args to `gpg::Logf`.
+ * Unwraps raw Lua callback context and emits concatenated args to `scfa::Logf`.
  */
 int moho::cfunc_LOG(
   lua_State* const luaContext
@@ -886,7 +888,7 @@ moho::CScrLuaInitForm* moho::func_LOG_LuaFuncDef()
 }
 
 /**
- * Unwraps raw Lua callback context and emits concatenated args to `gpg::Warnf`.
+ * Unwraps raw Lua callback context and emits concatenated args to `scfa::Warnf`.
  */
 int moho::cfunc_WARN(
   lua_State* const luaContext
@@ -908,7 +910,7 @@ moho::CScrLuaInitForm* moho::func_WARN_LuaFuncDef()
 }
 
 /**
- * Unwraps raw Lua callback context and emits concatenated args to `gpg::Debugf`.
+ * Unwraps raw Lua callback context and emits concatenated args to `scfa::Debugf`.
  */
 int moho::cfunc_SPEW(
   lua_State* const luaContext
@@ -2379,7 +2381,7 @@ void CScriptObject::RunScriptObj(
 {
   out = LuaPlus::LuaObject{};
 
-  gpg::core::FastVector<LuaPlus::LuaObject> returns;
+  scfa::core::FastVector<LuaPlus::LuaObject> returns;
   if (!RunScriptMultiRet(
         name,
         returns,
@@ -2399,7 +2401,7 @@ void CScriptObject::RunScriptObj(
 
 namespace moho
 {
-  struct CScriptObjectSerializer : gpg::SerSaveLoadHelper<CScriptObject>
+  struct CScriptObjectSerializer : scfa::SerSaveLoadHelper<CScriptObject>
   {};
 } // namespace moho
 
@@ -2428,7 +2430,7 @@ namespace moho
   {
     LuaFastBindingsUpcastLink() noexcept
     {
-      gpg::REF_UpcastCacheEnabled = &lua_FastBindings;
+      scfa::REF_UpcastCacheEnabled = &lua_FastBindings;
     }
   };
   const LuaFastBindingsUpcastLink gLuaFastBindingsUpcastLink;
@@ -2454,13 +2456,13 @@ moho::CScriptObject** moho::SCR_ScriptObjectSlot(
     // An unbound object's own userdata takes the steps below too (GetUserData checks the state).
     if (payloadValue->tt == LUA_TUSERDATA && (payloadValue != &object.m_object || object.m_state != nullptr)) {
       auto* const userdata = static_cast<Udata*>(payloadValue->value.p);
-      gpg::RRef userDataRef{};
+      scfa::RRef userDataRef{};
       userDataRef.mObj = userdata->Payload();
       userDataRef.mType = userdata->type;
       if (!userDataRef.mObj) {
         return nullptr;
       }
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(userDataRef, CScriptObject::GetPointerType());
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(userDataRef, CScriptObject::GetPointerType());
       return static_cast<CScriptObject**>(upcast.mObj);
     }
     if (payloadValue->tt != LUA_TLIGHTUSERDATA && payloadValue->tt != LUA_TUSERDATA) {
@@ -2477,11 +2479,11 @@ moho::CScriptObject** moho::SCR_ScriptObjectSlot(
     return nullptr;
   }
 
-  const gpg::RRef userDataRef = moho::SCR_UserDataRef(payload);
+  const scfa::RRef userDataRef = moho::SCR_UserDataRef(payload);
   if (!userDataRef.mObj) {
     return nullptr;
   }
 
-  const gpg::RRef upcast = gpg::REF_UpcastPtr(userDataRef, CScriptObject::GetPointerType());
+  const scfa::RRef upcast = scfa::REF_UpcastPtr(userDataRef, CScriptObject::GetPointerType());
   return static_cast<CScriptObject**>(upcast.mObj);
 }

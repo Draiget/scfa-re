@@ -9,19 +9,19 @@
 #include <stdexcept>
 
 #include "legacy/containers/Vector.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
-#include "gpg/gal/DrawContext.hpp"
-#include "gpg/gal/DrawIndexedContext.hpp"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectTechnique.hpp"
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/gal/DrawContext.hpp"
+#include "scfa/gal/DrawIndexedContext.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectTechnique.hpp"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -245,7 +245,7 @@ namespace moho
    */
   void SkyDome::Load(
     unsigned int,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     Reset();
@@ -310,7 +310,7 @@ namespace moho
    * and shape, the horizon and sky gradient, the two atmosphere texture paths, the decal-upload run.
    */
   void SkyDome::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     writer.Write(&mDomeOrigin, sizeof(mDomeOrigin));
@@ -356,7 +356,7 @@ namespace moho
    * Releases sky texture resource handles used by runtime sky layers.
    */
   void SkyDome::OnResourceChanged(
-    const gpg::StrArg
+    const scfa::StrArg
   )
   {
     mDecalUploads.clear();
@@ -372,7 +372,7 @@ namespace moho
   /**
    * Looks up the "sky" shader effect from the active D3D device resources.
    */
-  std::shared_ptr<gpg::gal::Effect> SkyDome::GetEffect()
+  std::shared_ptr<scfa::gal::Effect> SkyDome::GetEffect()
   {
     (void)D3D_GetDevice()->GetResources()->FindEffect("sky");
     return {};
@@ -400,7 +400,7 @@ namespace moho
 
     // Each texture: resolve the resource by path (with fallback), then extract
     // its base GAL texture into the destination lane.
-    const auto loadTexture = [&](const fa::string& path, std::shared_ptr<gpg::gal::Texture>& lane) {
+    const auto loadTexture = [&](const fa::string& path, std::shared_ptr<scfa::gal::Texture>& lane) {
       ID3DDeviceResources::TextureResourceHandle textureResource;
       // Changed in our engine implementation: a map whose sky names no texture gets the fallback texture straight away.
       if (path.empty()) {
@@ -464,11 +464,11 @@ namespace moho
     const float radiusDivCos = domeRadius / std::cos(startAngleRadians);
     const float baseHeight = radiusDivCos * std::sin(startAngleRadians);
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     const int widthPlusOne = widthSegments + 1;
     mDomeVertexCount = (heightSegments * widthPlusOne) + 1;
 
-    gpg::gal::VertexBufferContext context{};
+    scfa::gal::VertexBufferContext context{};
     context.vertexCount_ = static_cast<std::uint32_t>(mDomeVertexCount);
     context.stride_ = sizeof(SkyDomeVertex);
     context.type_ = 1u;
@@ -476,7 +476,7 @@ namespace moho
     mDomeVertBuf = device->CreateVertexBuffer(&context);
 
     auto* const vertices =
-      static_cast<SkyDomeVertex*>(mDomeVertBuf->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0)));
+      static_cast<SkyDomeVertex*>(mDomeVertBuf->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0)));
 
     int vertexWriteIndex = 0;
     for (int row = 0; row < heightSegments; ++row) {
@@ -517,16 +517,16 @@ namespace moho
       return;
     }
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     mDomeIndexCount = widthSegments * ((6 * (heightSegments - 1)) + 3);
 
-    gpg::gal::IndexBufferContext context{};
+    scfa::gal::IndexBufferContext context{};
     context.size_ = static_cast<std::uint32_t>(mDomeIndexCount);
     context.format_ = 1u;
     context.type_ = 1u;
     mDomeIndexBuf = device->CreateIndexBuffer(&context);
 
-    std::int16_t* const indices = mDomeIndexBuf->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+    std::int16_t* const indices = mDomeIndexBuf->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
     int writeIndex = 0;
 
     for (int ring = 0; ring < heightSegments - 1; ++ring) {
@@ -569,30 +569,30 @@ namespace moho
       return;
     }
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
-    gpg::gal::VertexBufferContext quadContext{};
+    scfa::gal::VertexBufferContext quadContext{};
     quadContext.vertexCount_ = 4u;
     quadContext.stride_ = 8u;
     quadContext.type_ = 2u;
     quadContext.usage_ = 1u;
     mDecalVertBuf1 = device->CreateVertexBuffer(&quadContext);
 
-    void* const quadVertices = mDecalVertBuf1->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+    void* const quadVertices = mDecalVertBuf1->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
     // Raw GPU upload: static billboard quad vertex blob into the locked buffer.
     std::copy(
       kDecalBillboardQuadVertices.begin(), kDecalBillboardQuadVertices.end(), static_cast<float*>(quadVertices)
     );
     mDecalVertBuf1->Unlock();
 
-    gpg::gal::VertexBufferContext cumulusContext{};
+    scfa::gal::VertexBufferContext cumulusContext{};
     cumulusContext.vertexCount_ = 1024u;
     cumulusContext.stride_ = 40u;
     cumulusContext.type_ = 3u;
     cumulusContext.usage_ = 2u;
     mDecalVertBuf2 = device->CreateVertexBuffer(&cumulusContext);
 
-    gpg::gal::VertexBufferContext cirrusContext{};
+    scfa::gal::VertexBufferContext cirrusContext{};
     cirrusContext.vertexCount_ = 10000u;
     cirrusContext.stride_ = 60u;
     cirrusContext.type_ = 3u;
@@ -609,15 +609,15 @@ namespace moho
       return;
     }
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
 
-    gpg::gal::IndexBufferContext context{};
+    scfa::gal::IndexBufferContext context{};
     context.size_ = 6u;
     context.format_ = 1u;
     context.type_ = 1u;
     mDecalIndexBuf = device->CreateIndexBuffer(&context);
 
-    std::int16_t* const indices = mDecalIndexBuf->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+    std::int16_t* const indices = mDecalIndexBuf->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
     // Raw GPU upload: static quad index blob into the locked buffer.
     std::copy(kDecalQuadIndices.begin(), kDecalQuadIndices.end(), indices);
     mDecalIndexBuf->Unlock();
@@ -634,7 +634,7 @@ namespace moho
     }
 
     std::uint8_t* writeCursor =
-      static_cast<std::uint8_t*>(mDecalVertBuf2->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0)));
+      static_cast<std::uint8_t*>(mDecalVertBuf2->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0)));
 
     for (const SkyDomeDecalVertices& vertices : mDecalUploads) {
       // Raw GPU upload: per-decal vertex blob into the locked dynamic buffer.
@@ -652,7 +652,7 @@ namespace moho
      * Resolves the concrete D3D9 "sky" effect the render passes drive. This is the body of `SkyDome::GetEffect`:
      * `D3D_GetDevice()->GetResources()->FindEffect("sky")->GetBaseEffect()`.
      */
-    [[nodiscard]] std::shared_ptr<gpg::gal::Effect> ResolveSkyEffect()
+    [[nodiscard]] std::shared_ptr<scfa::gal::Effect> ResolveSkyEffect()
     {
       moho::CD3DEffect* const skyEffect = moho::D3D_GetDevice()->GetResources()->FindEffect("sky");
       return skyEffect->GetBaseEffect();
@@ -664,11 +664,11 @@ namespace moho
    * supplied technique issuing one indexed dome draw per pass.
    */
   void SkyDome::RenderDomeUsing(
-    std::shared_ptr<gpg::gal::EffectTechnique> technique
+    std::shared_ptr<scfa::gal::EffectTechnique> technique
   )
   {
-    auto* const device = gpg::gal::Device::GetInstance();
-    gpg::gal::EffectTechnique* const techniqueImpl = technique.get();
+    auto* const device = scfa::gal::Device::GetInstance();
+    scfa::gal::EffectTechnique* const techniqueImpl = technique.get();
 
     device->SetVertexDeclaration(mDomeFormat->mFormat);
     device->SetVertexBuffer(0u, mDomeVertBuf, 1, 0);
@@ -677,8 +677,8 @@ namespace moho
     const unsigned int passCount = static_cast<unsigned int>(techniqueImpl->BeginTechnique());
     for (unsigned int pass = 0; pass < passCount; ++pass) {
       techniqueImpl->BeginPass(static_cast<int>(pass));
-      gpg::gal::DrawIndexedContext drawContext(
-        gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, mDomeVertexCount, mDomeIndexCount, 0, 0
+      scfa::gal::DrawIndexedContext drawContext(
+        scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, mDomeVertexCount, mDomeIndexCount, 0, 0
       );
       device->DrawIndexedPrimitive(&drawContext);
       techniqueImpl->EndPass();
@@ -694,8 +694,8 @@ namespace moho
     const GeomCamera3& cam
   )
   {
-    std::shared_ptr<gpg::gal::Effect> effect = ResolveSkyEffect();
-    std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique("Atmosphere");
+    std::shared_ptr<scfa::gal::Effect> effect = ResolveSkyEffect();
+    std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique("Atmosphere");
 
     const Vector4f& cameraPosition = cam.inverseView.r[3];
     const float viewPosition[3] = {cameraPosition.x, cameraPosition.y, cameraPosition.z};
@@ -720,8 +720,8 @@ namespace moho
     const GeomCamera3& cam
   )
   {
-    std::shared_ptr<gpg::gal::Effect> effect = ResolveSkyEffect();
-    std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique("Cirrus");
+    std::shared_ptr<scfa::gal::Effect> effect = ResolveSkyEffect();
+    std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique("Cirrus");
 
     effect->GetVariable("tick")->SetInt(tick);
     effect->GetVariable("interpolant")->SetFloat(interpolant);
@@ -757,12 +757,12 @@ namespace moho
       return;
     }
 
-    auto* const device = gpg::gal::Device::GetInstance();
-    std::shared_ptr<gpg::gal::Effect> effect = ResolveSkyEffect();
-    std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique("Cumulus");
+    auto* const device = scfa::gal::Device::GetInstance();
+    std::shared_ptr<scfa::gal::Effect> effect = ResolveSkyEffect();
+    std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique("Cumulus");
 
     // Upload the per-cloud instance records into the instanced cumulus stream.
-    void* const instanceData = mDecalVertBuf3->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+    void* const instanceData = mDecalVertBuf3->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
     // Raw GPU upload: instance vertex blob into the locked stream.
     std::copy_n(cumulusVertices.data(), cloudCount, static_cast<CumulusVertex*>(instanceData));
     mDecalVertBuf3->Unlock();
@@ -790,7 +790,7 @@ namespace moho
     const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int pass = 0; pass < passCount; ++pass) {
       technique->BeginPass(static_cast<int>(pass));
-      gpg::gal::DrawIndexedContext drawContext(gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, 4, 6, 0, 0);
+      scfa::gal::DrawIndexedContext drawContext(scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, 4, 6, 0, 0);
       device->DrawIndexedPrimitive(&drawContext);
       technique->EndPass();
     }
@@ -811,9 +811,9 @@ namespace moho
 
     UpdateDecalBuffer();
 
-    auto* const device = gpg::gal::Device::GetInstance();
-    std::shared_ptr<gpg::gal::Effect> effect = ResolveSkyEffect();
-    std::shared_ptr<gpg::gal::EffectTechnique> technique = effect->GetTechnique("Decal");
+    auto* const device = scfa::gal::Device::GetInstance();
+    std::shared_ptr<scfa::gal::Effect> effect = ResolveSkyEffect();
+    std::shared_ptr<scfa::gal::EffectTechnique> technique = effect->GetTechnique("Decal");
 
     device->SetVertexDeclaration(mDecalFormat1->mFormat);
     device->SetVertexBuffer(0u, mDecalVertBuf1, static_cast<int>(mDecalUploads.size()), 0);
@@ -837,7 +837,7 @@ namespace moho
     const unsigned int passCount = static_cast<unsigned int>(technique->BeginTechnique());
     for (unsigned int pass = 0; pass < passCount; ++pass) {
       technique->BeginPass(static_cast<int>(pass));
-      gpg::gal::DrawIndexedContext drawContext(gpg::gal::DrawContext::TOPOLOGY_TRIANGLELIST, 4, 6, 0, 0);
+      scfa::gal::DrawIndexedContext drawContext(scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST, 4, 6, 0, 0);
       device->DrawIndexedPrimitive(&drawContext);
       technique->EndPass();
     }

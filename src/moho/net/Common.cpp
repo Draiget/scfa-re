@@ -19,10 +19,10 @@
 #include "CNetNullConnector.h"
 #include "CNetTCPConnector.h"
 #include "CNetUDPConnector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "NetConVars.h"
 using namespace moho;
 
@@ -152,7 +152,7 @@ void moho::ENetworkPlayerStateToStr(
 )
 {
   if (state >= ENetworkPlayerState::_Last) {
-    out = gpg::STR_Printf("%d", std::to_underlying(state));
+    out = scfa::STR_Printf("%d", std::to_underlying(state));
     return;
   }
 
@@ -215,7 +215,7 @@ void moho::NetPacketTypeToStr(
     out = "NATTRAVERSAL";
     return;
   default:
-    out = gpg::STR_Printf("%02x", std::to_underlying(state));
+    out = scfa::STR_Printf("%02x", std::to_underlying(state));
   }
 }
 
@@ -571,7 +571,7 @@ namespace
     int totals[2]
   )
   {
-    GPG_ASSERT(stamp.direction < 2u);
+    SCFA_ASSERT(stamp.direction < 2u);
     if (stamp.direction < 2u) {
       totals[stamp.direction] += static_cast<int>(stamp.payloadSizeBytes);
     }
@@ -582,7 +582,7 @@ namespace
     int totals[2]
   )
   {
-    GPG_ASSERT(stamp.direction < 2u);
+    SCFA_ASSERT(stamp.direction < 2u);
     if (stamp.direction < 2u) {
       totals[stamp.direction] -= static_cast<int>(stamp.payloadSizeBytes);
     }
@@ -662,7 +662,7 @@ void moho::NET_BuildBandwidthUsageSeries(
 }
 
 fa::string moho::NET_ReadLengthPrefixedArgPayload(
-  gpg::BinaryReader& reader
+  scfa::BinaryReader& reader
 )
 {
   uint32_t payloadLen = 0;
@@ -679,7 +679,7 @@ fa::string moho::NET_ReadLengthPrefixedArgPayload(
 }
 
 SNetCommandArg moho::NET_DecodeSocketArg(
-  gpg::BinaryReader& reader
+  scfa::BinaryReader& reader
 )
 {
   uint8_t typeCode = 0;
@@ -712,7 +712,7 @@ bool moho::NET_Init()
   static bool sWinsockInitialized = false;
   if (!sWinsockInitialized) {
     if (platform::net::Startup()) {
-      gpg::Logf("Net_Init(): WSAStartup failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("Net_Init(): WSAStartup failed: %s", NET_GetWinsockErrorString());
     } else {
       sWinsockInitialized = true;
     }
@@ -738,11 +738,11 @@ INetConnector* moho::NET_MakeUDPConnector(
   // nothing said why the lobby never opened.
   platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (sock == platform::net::kInvalidSocket) {
-    gpg::Logf("NET_MakeUDPConnector: socket() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeUDPConnector: socket() failed: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
   if (platform::net::SetNonBlocking(sock) == platform::net::kSocketError) {
-    gpg::Logf("NET_MakeUDPConnector: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeUDPConnector: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -751,7 +751,7 @@ INetConnector* moho::NET_MakeUDPConnector(
   name.sin_port = htons(port);
   name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
-    gpg::Logf("NET_MakeUDPConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeUDPConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -764,9 +764,9 @@ INetConnector* moho::NET_MakeUDPConnector(
     if (bytes > 0) {
       const int value = bytes;
       if (platform::net::SetOption(sock, SOL_SOCKET, option, &value, sizeof(value)) == platform::net::kSocketError) {
-        gpg::Logf("NET_MakeUDPConnector: setsockopt(%s, %d) failed: %s", label, value, NET_GetWinsockErrorString());
+        scfa::Logf("NET_MakeUDPConnector: setsockopt(%s, %d) failed: %s", label, value, NET_GetWinsockErrorString());
       } else {
-        gpg::Logf("NET_MakeUDPConnector: %s %d", label, value);
+        scfa::Logf("NET_MakeUDPConnector: %s %d", label, value);
       }
     }
   }
@@ -786,12 +786,12 @@ INetConnector* moho::NET_MakeTCPConnector(
 
   const platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (sock == platform::net::kInvalidSocket) {
-    gpg::Logf("NET_MakeConnector: socket() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: socket() failed: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
 
   if (platform::net::SetNonBlocking(sock) == platform::net::kSocketError) {
-    gpg::Logf("NET_MakeConnector: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -801,13 +801,13 @@ INetConnector* moho::NET_MakeTCPConnector(
   name.sin_port = htons(port);
   name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
-    gpg::Logf("NET_MakeConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
 
   if (platform::net::Listen(sock, SOMAXCONN) == platform::net::kSocketError) {
-    gpg::Logf("NET_MakeConnector: listen() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: listen() failed: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -976,7 +976,7 @@ fa::string moho::NET_GetDottedOctetFromUInt32(
   const uint32_t number
 )
 {
-  return gpg::STR_Printf(
+  return scfa::STR_Printf(
     "%d.%d.%d.%d", (number >> 24) & 0xFF, (number >> 16) & 0xFF, (number >> 8) & 0xFF, number & 0xFF
   );
 }
@@ -992,7 +992,7 @@ uint32_t moho::NET_GetUInt32FromDottedOcted(
   const char* cursor = host.c_str();
   fa::string token;
 
-  while (gpg::STR_GetToken(cursor, ".", token)) {
+  while (scfa::STR_GetToken(cursor, ".", token)) {
     value = (value << 8) | static_cast<uint32_t>(std::atoi(token.c_str()));
   }
 
@@ -1018,7 +1018,7 @@ fa::string moho::NET_GetProtocolName(
     break;
   }
 
-  const fa::string msg = gpg::STR_Printf("invalid protocol (%d)", std::to_underlying(protocol));
+  const fa::string msg = scfa::STR_Printf("invalid protocol (%d)", std::to_underlying(protocol));
   throw std::domain_error(msg.c_str());
 }
 
@@ -1040,7 +1040,7 @@ ENetProtocolType moho::NET_ProtocolFromString(
     return ENetProtocolType::kUdp;
   }
 
-  const fa::string msg = gpg::STR_Printf("invalid protocol (\"%s\")", str);
+  const fa::string msg = scfa::STR_Printf("invalid protocol (\"%s\")", str);
   throw std::domain_error(msg.c_str());
 }
 
@@ -1057,7 +1057,7 @@ std::uint32_t moho::NET_TestLocalAddress()
     for (int part = 0; part < 4; ++part) {
       if (part > 0) {
         if (at == end || *at != '.') {
-          gpg::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
+          scfa::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
           return std::uint32_t{0};
         }
         ++at;
@@ -1065,17 +1065,17 @@ std::uint32_t moho::NET_TestLocalAddress()
       unsigned octet = 0;
       const auto read = std::from_chars(at, end, octet);
       if (read.ec != std::errc{} || octet > 255u) {
-        gpg::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
+        scfa::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
         return std::uint32_t{0};
       }
       value = (value << 8u) | octet;
       at = read.ptr;
     }
     if (at != end) {
-      gpg::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
+      scfa::Warnf("SCFA_NET_LOCAL_ADDRESS isn't an IPv4 address: %s", text);
       return std::uint32_t{0};
     }
-    gpg::Logf("NET: lobby and discovery sockets on %s (SCFA_NET_LOCAL_ADDRESS, a test hook)", text);
+    scfa::Logf("NET: lobby and discovery sockets on %s (SCFA_NET_LOCAL_ADDRESS, a test hook)", text);
     return static_cast<std::uint32_t>(htonl(value));
   }();
   return address;

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CPathDebuggerTypeInfo : public gpg::RType
+  class CPathDebuggerTypeInfo : public scfa::RType
   {
   public:
     ~CPathDebuggerTypeInfo() override;
@@ -27,7 +27,7 @@ namespace moho
     /**
      * Registers `CScriptObject` as base metadata at subobject offset `0`.
      */
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CPathDebuggerTypeInfo) == 0x64, "CPathDebuggerTypeInfo size must be 0x64");

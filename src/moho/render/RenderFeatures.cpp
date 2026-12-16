@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/GpuDriven.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/GpuDriven.h"
 #include "lua/LuaObject.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -95,14 +95,14 @@ namespace moho::render
           if (value == "0" || value == "1" || value == "-1") {
             ren_LowPowerGpu = std::stoi(value);
           } else {
-            gpg::Warnf(
+            scfa::Warnf(
               "/lowpowergpu %s is not 0, 1 or -1; the graphics card is classed from the device", value.c_str()
             );
           }
         }
       }
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-      gpg::gal::DeviceRuntimeInfo info;
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      scfa::gal::DeviceRuntimeInfo info;
       const bool known = ActiveApiKnown() && device != nullptr && device->GetRuntimeInfo(info);
       if (!known) {
         // Asked again once the device answers; until then only a forced answer (ren_LowPowerGpu 0 or 1) counts.
@@ -117,7 +117,7 @@ namespace moho::render
       gpu.facts.battery = platform::power::HasBattery();
       gpu.adapter = info.adapter.c_str();
       gpu.verdict = ClassifyGpu(gpu.facts, ren_LowPowerGpu);
-      gpg::Logf(
+      scfa::Logf(
         "render features: graphics card '%s' (%s, %llu MiB of its own memory%s): %s%s%s%s",
         gpu.adapter.c_str(),
         gpu.facts.integrated ? "integrated" : "discrete",
@@ -213,8 +213,8 @@ namespace moho::render
           continue;
         }
         if (feature.needsRayTracing) {
-          gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-          if (device == nullptr || (device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureRayQuery) == 0U) {
+          scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+          if (device == nullptr || (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureRayQuery) == 0U) {
             continue;
           }
         }
@@ -263,9 +263,9 @@ namespace moho::render
       result.SetString("api", ActiveApiKnown() ? ApiName(api) : "");
       // Whether the device traces rays (inline ray queries): the options of the ray-traced shadows and occlusion are
       // shown only where it does.
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       const bool rayTracing =
-        device != nullptr && (device->GetGpuDrivenFeatures() & gpg::gal::kGpuFeatureRayQuery) != 0U;
+        device != nullptr && (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureRayQuery) != 0U;
       result.SetBoolean("rayTracing", rayTracing);
       // The graphics card and the engine's verdict on it: a weak one (integrated, or little memory of its own) or a
       // laptop starts new profiles on the Balanced preset.
@@ -367,19 +367,19 @@ namespace moho::render
   } // namespace detail
 
   Api ApiFromDevice(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   ) noexcept
   {
     switch (api) {
-    case gpg::gal::DeviceApi::Direct3D9:
+    case scfa::gal::DeviceApi::Direct3D9:
       return Api::D3D9;
-    case gpg::gal::DeviceApi::Direct3D10:
+    case scfa::gal::DeviceApi::Direct3D10:
       return Api::D3D10;
-    case gpg::gal::DeviceApi::Direct3D11:
+    case scfa::gal::DeviceApi::Direct3D11:
       return Api::D3D11;
-    case gpg::gal::DeviceApi::Direct3D12:
+    case scfa::gal::DeviceApi::Direct3D12:
       return Api::D3D12;
-    case gpg::gal::DeviceApi::Vulkan:
+    case scfa::gal::DeviceApi::Vulkan:
       return Api::Vulkan;
     default:
       return Api::D3D11;
@@ -441,7 +441,7 @@ namespace moho::render
   }
 
   void SetActiveApi(
-    const gpg::gal::DeviceApi api
+    const scfa::gal::DeviceApi api
   ) noexcept
   {
     gActive = ApiFromDevice(api);
@@ -513,7 +513,7 @@ namespace moho::render
     const Api api = ActiveApi();
     for (const Feature& feature : Registry()) {
       if (!Supported(feature, api)) {
-        gpg::Logf(
+        scfa::Logf(
           "render feature %s: not supported on %s (%s)",
           feature.key.c_str(),
           ApiName(api),
@@ -522,7 +522,7 @@ namespace moho::render
         continue;
       }
       const int level = FeatureLevel(feature.key, api);
-      gpg::Logf(
+      scfa::Logf(
         "render feature %s on %s: level %d (%s)",
         feature.key.c_str(),
         ApiName(api),

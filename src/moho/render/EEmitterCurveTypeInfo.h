@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class EEmitterCurveTypeInfo : public gpg::REnumType
+  class EEmitterCurveTypeInfo : public scfa::REnumType
   {
   public:
     /**
@@ -40,5 +40,5 @@ namespace moho
    * Constructs the static `EEmitterCurveTypeInfo` descriptor in place and returns it; construction preregisters
    * `EEmitterCurve` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EEmitterCurveTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EEmitterCurveTypeInfo();
 } // namespace moho

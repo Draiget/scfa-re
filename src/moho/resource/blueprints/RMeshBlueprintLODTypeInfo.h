@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 
 namespace moho
 {
   struct RMeshBlueprintLOD;
 
-  class RMeshBlueprintLODTypeInfo : public gpg::RType
+  class RMeshBlueprintLODTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -32,7 +32,7 @@ namespace moho
     /**
      * Publishes reflected LOD field metadata with version/descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**
@@ -44,7 +44,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `fa::vector<RMeshBlueprintLOD>`.
    */
-  [[nodiscard]] gpg::RType* preregister_VectorRMeshBlueprintLODType();
+  [[nodiscard]] scfa::RType* preregister_VectorRMeshBlueprintLODType();
 
   /**
    * Registers `vector<RMeshBlueprintLOD>` reflection and installs process-exit

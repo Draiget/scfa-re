@@ -9,14 +9,14 @@
 #include "moho/misc/CEconomyEvent.h"
 #include "moho/sim/CSimArmyEconomyInfo.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class SerConstructResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -63,35 +63,39 @@ namespace moho
      * Builds an empty economy for an archive load and hands it back unowned;
      * its members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Serializes Sim owner, index/value lanes, totals, storage pointer ownership,
      * sharing flag, then emits the intrusive CEconRequest chain terminator.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Deserializes Sim owner, index/value lanes, totals, owned extra-storage
      * pointer, sharing flag, and request list lanes from archive input.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes economy-request intrusive-list pointers in reverse link order and
      * appends one null pointer terminator.
      */
-    void SerializeRequests(gpg::WriteArchive* archive) const;
+    void SerializeRequests(scfa::WriteArchive* archive) const;
 
     /**
      * Reads CEconRequest intrusive nodes from archive and relinks each request
      * into `mConsumptionData` until a null pointer terminator is read.
      */
-    void DeserializeRequests(gpg::ReadArchive* archive);
+    void DeserializeRequests(scfa::ReadArchive* archive);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     Sim* mSim;                                     // +0x00
     std::int32_t mIndex;                           // +0x04
@@ -116,11 +120,11 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SEconValue`.
    */
-  [[nodiscard]] gpg::RType* preregister_SEconValueTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SEconValueTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for `SEconTotals`.
    */
-  [[nodiscard]] gpg::RType* preregister_SEconTotalsTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SEconTotalsTypeInfo();
 
 } // namespace moho

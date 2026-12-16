@@ -8,19 +8,19 @@
 #include <typeinfo>
 #include <new>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CArmyStats.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/CEconStorage.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -30,7 +30,7 @@ namespace
     "Bypasses string map lookups for per-tick army economy statistics updates.",
     &sim_FastEconStats
   );
-  class SEconValueTypeInfo final : public gpg::RType
+  class SEconValueTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -41,12 +41,12 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SEconValue);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  class SEconTotalsTypeInfo final : public gpg::RType
+  class SEconTotalsTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -57,7 +57,7 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SEconTotals);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -74,21 +74,21 @@ namespace
   [[maybe_unused]] constexpr int kSerializationConstructLine = 231;
 
   template <class TObject>
-  [[nodiscard]] gpg::RRef MakeStaticRef(
+  [[nodiscard]] scfa::RRef MakeStaticRef(
     TObject* const object,
-    gpg::RType* const staticType
+    scfa::RType* const staticType
   ) noexcept
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = staticType;
     return out;
   }
 
-  [[nodiscard]] gpg::RType* CachedSEconValueType()
+  [[nodiscard]] scfa::RType* CachedSEconValueType()
   {
     if (!moho::SEconValue::sType) {
-      moho::SEconValue::sType = gpg::LookupRType(typeid(moho::SEconValue));
+      moho::SEconValue::sType = scfa::LookupRType(typeid(moho::SEconValue));
       if (!moho::SEconValue::sType) {
         moho::SEconValue::sType = moho::preregister_SEconValueTypeInfo();
       }
@@ -96,11 +96,11 @@ namespace
     return moho::SEconValue::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedSEconTotalsType()
+  [[nodiscard]] scfa::RType* CachedSEconTotalsType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::SEconTotals));
+      cached = scfa::LookupRType(typeid(moho::SEconTotals));
       if (!cached) {
         cached = moho::preregister_SEconTotalsTypeInfo();
       }
@@ -127,10 +127,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SEconValue`.
    */
-  gpg::RType* preregister_SEconValueTypeInfo()
+  scfa::RType* preregister_SEconValueTypeInfo()
   {
     static SEconValueTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(SEconValue), &typeInfo);
+    scfa::PreRegisterRType(typeid(SEconValue), &typeInfo);
     SEconValue::sType = &typeInfo;
     return &typeInfo;
   }
@@ -138,14 +138,14 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SEconTotals`.
    */
-  gpg::RType* preregister_SEconTotalsTypeInfo()
+  scfa::RType* preregister_SEconTotalsTypeInfo()
   {
     static SEconTotalsTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(SEconTotals), &typeInfo);
+    scfa::PreRegisterRType(typeid(SEconTotals), &typeInfo);
     return &typeInfo;
   }
 
-  gpg::RType* CEconomy::sType = nullptr;
+  scfa::RType* CEconomy::sType = nullptr;
 
   /**
    * Initializes one army economy state, creates its max-storage lane, and
@@ -161,13 +161,13 @@ namespace moho
   {}
 
   void CEconomy::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CEconomy()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CEconomy()), 0u);
   }
 
   CEconomy::CEconomy(
@@ -528,7 +528,7 @@ namespace moho
     // of the function.
     fa::vector<CArmyImpl*> allies;
     army->GetAlliedArmies(&allies);
-    gpg::fastvector_n<CEconomy*, 2> recipients;
+    scfa::fastvector_n<CEconomy*, 2> recipients;
 
     // Overflow: whatever the grants left above max storage.
     SEconValue shared{0.0f, 0.0f};
@@ -682,20 +682,20 @@ namespace moho
    * appends one null pointer terminator.
    */
   void CEconomy::SerializeRequests(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
     for (TDatListItem<void, void>* node = mConsumptionData.mPrev; node != &mConsumptionData; node = node->mPrev) {
-      archive->WritePointer<moho::CEconRequest>(RequestFromNode(node), gpg::TrackedPointerState::Unowned, nullOwner);
+      archive->WritePointer<moho::CEconRequest>(RequestFromNode(node), scfa::TrackedPointerState::Unowned, nullOwner);
     }
 
-    archive->WritePointer<moho::CEconRequest>(nullptr, gpg::TrackedPointerState::Unowned, nullOwner);
+    archive->WritePointer<moho::CEconRequest>(nullptr, scfa::TrackedPointerState::Unowned, nullOwner);
   }
 
   /**
@@ -703,19 +703,19 @@ namespace moho
    * `mConsumptionData` until one null terminator is encountered.
    */
   void CEconomy::DeserializeRequests(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     CEconRequest* request = nullptr;
     (void)archive->ReadPointer(&request, &ownerRef);
     while (request != nullptr) {
       request->mNode.ListLinkAfter(&mConsumptionData);
-      ownerRef = gpg::RRef{};
+      ownerRef = scfa::RRef{};
       (void)archive->ReadPointer(&request, &ownerRef);
     }
   }
@@ -725,14 +725,14 @@ namespace moho
    * pointer, sharing flag, and request list lanes from archive input.
    */
   void CEconomy::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
     (void)archive->ReadPointer(&mSim, &nullOwner);
     archive->ReadInt(&mIndex);
@@ -759,17 +759,17 @@ namespace moho
    * sharing flag, then emits the intrusive CEconRequest chain terminator.
    */
   void CEconomy::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
-    gpg::WriteRawPointer(
-      archive, MakeStaticRef(mSim, gpg::RTypeOf<moho::Sim>()), gpg::TrackedPointerState::Unowned, nullOwner
+    scfa::WriteRawPointer(
+      archive, MakeStaticRef(mSim, scfa::RTypeOf<moho::Sim>()), scfa::TrackedPointerState::Unowned, nullOwner
     );
 
     archive->WriteInt(mIndex);
@@ -777,7 +777,7 @@ namespace moho
     archive->Write(CachedSEconValueType(), &mPendingResources, nullOwner);
     archive->Write(CachedSEconTotalsType(), &mTotals, nullOwner);
 
-    gpg::WriteRawPointer(archive, gpg::MakeRRef(mExtraStorage.get()), gpg::TrackedPointerState::Owned, nullOwner);
+    scfa::WriteRawPointer(archive, scfa::MakeRRef(mExtraStorage.get()), scfa::TrackedPointerState::Owned, nullOwner);
 
     archive->WriteBool(mResourceSharing != 0u);
     SerializeRequests(archive);
@@ -788,11 +788,11 @@ namespace moho
    * then reads `mMaxStorage` as two u64 lanes (`ENERGY`, `MASS`).
    */
   void SEconTotals::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef nullOwner{};
-    gpg::RType* const econValueType = CachedSEconValueType();
+    const scfa::RRef nullOwner{};
+    scfa::RType* const econValueType = CachedSEconValueType();
     archive->Read(econValueType, &mStored, nullOwner);
     archive->Read(econValueType, &mIncome, nullOwner);
     archive->Read(econValueType, &mReclaimed, nullOwner);
@@ -807,12 +807,12 @@ namespace moho
    * RType, then emits the u64 max-storage energy/mass fields through the archive's WriteUInt64 virtual slot.
    */
   void SEconTotals::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
 
-    gpg::RType* const econValueType = CachedSEconValueType();
+    scfa::RType* const econValueType = CachedSEconValueType();
     archive->Write(econValueType, &mStored, nullOwner);
     archive->Write(econValueType, &mIncome, nullOwner);
     archive->Write(econValueType, &mReclaimed, nullOwner);
@@ -836,22 +836,22 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SEconValueTypeInfo_e739f5,
   moho::preregister_SEconValueTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SEconTotalsTypeInfo_e739f5,
   moho::preregister_SEconTotalsTypeInfo
 )
 
 namespace moho
 {
-  struct CEconomyConstruct : gpg::SerConstructHelper<CEconomy>
+  struct CEconomyConstruct : scfa::SerConstructHelper<CEconomy>
   {};
 
-  struct CEconomySerializer : gpg::SerSaveLoadHelper<CEconomy>
+  struct CEconomySerializer : scfa::SerSaveLoadHelper<CEconomy>
   {};
 } // namespace moho
 
@@ -864,7 +864,7 @@ namespace
 
 namespace moho
 {
-  struct SEconTotalsSerializer : gpg::SerSaveLoadHelper<SEconTotals>
+  struct SEconTotalsSerializer : scfa::SerSaveLoadHelper<SEconTotals>
   {};
 } // namespace moho
 
@@ -876,10 +876,10 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SEconValue>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<SEconValue>::Deserialize`.
    */
   void SEconValue::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -890,10 +890,10 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<SEconValue>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<SEconValue>::Serialize`.
    */
   void SEconValue::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
@@ -906,7 +906,7 @@ namespace moho
 
 namespace moho
 {
-  struct SEconValueSerializer : gpg::SerSaveLoadHelper<SEconValue>
+  struct SEconValueSerializer : scfa::SerSaveLoadHelper<SEconValue>
   {};
 } // namespace moho
 

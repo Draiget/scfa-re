@@ -12,9 +12,9 @@
 #include <iterator>
 #include <vector>
 
-#include "gpg/core/algorithms/SHA256.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/algorithms/SHA256.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/app/LauncherPaths.h"
 #include "update/ReleaseSigning.h"
 #include "update/UpdateRules.h"
@@ -33,7 +33,7 @@ namespace
   )
   {
     for (const std::string& arg : args) {
-      if (gpg::STR_CompareNoCase(arg.c_str(), option) == 0) {
+      if (scfa::STR_CompareNoCase(arg.c_str(), option) == 0) {
         return true;
       }
     }
@@ -61,7 +61,7 @@ namespace
     if (!in) {
       return {};
     }
-    gpg::SHA256 sha;
+    scfa::SHA256 sha;
     std::vector<char> buffer(1 << 20);
     while (in) {
       in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
@@ -127,10 +127,10 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
   const std::optional<std::string> refusal = OutsideLaunchRefusal(facts);
   CFG_SetExternalLaunchLinkAllowed(facts.handoff && !refusal.has_value());
   if (refusal) {
-    gpg::Warnf("Startup: refused: %s", refusal->c_str());
+    scfa::Warnf("Startup: refused: %s", refusal->c_str());
   } else if (facts.handoff) {
     const std::string how = facts.testBuild ? std::string("test build") : "release " + *facts.release;
-    gpg::Logf("Startup: a launcher hands the game its sign-in and game (%s)", how.c_str());
+    scfa::Logf("Startup: a launcher hands the game its sign-in and game (%s)", how.c_str());
   }
   return refusal;
 }

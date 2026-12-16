@@ -10,7 +10,7 @@
 #include <cstdlib>
 
 #include "editor/view/EdMapScene.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/WaterBodies.h"
@@ -106,10 +106,10 @@ namespace scfa::editor
       map->mWaterBodies = std::move(filled);
     }
     for (std::size_t i = 0; i < perBody.size(); ++i) {
-      gpg::Logf("editor: water body %zu: %s", i + 1, perBody[i].c_str());
+      scfa::Logf("editor: water body %zu: %s", i + 1, perBody[i].c_str());
     }
     for (const std::string& line : other) {
-      gpg::Logf("editor: water bodies: %s", line.c_str());
+      scfa::Logf("editor: water bodies: %s", line.c_str());
     }
     if (mTools != nullptr) {
       mTools->SetWaterBodyReport(std::move(perBody), std::move(other));
@@ -323,7 +323,7 @@ namespace scfa::editor
         }
         mTools->WaterBodyPick() = EdTools::WaterPick::None;
         mTools->WaterBodiesChanged(true);
-        gpg::Logf(
+        scfa::Logf(
           "editor: water body %d seed at %.0f, %.0f",
           selected + 1,
           static_cast<double>(body.seedX),

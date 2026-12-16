@@ -28,16 +28,16 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/BitArray2D.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/Error.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/containers/BitArray2D.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/Error.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "lua/LuaObject.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
@@ -120,7 +120,7 @@ namespace
   }
   [[nodiscard]] bool IntelRectVisibleOrGridMissing(
     const moho::CIntelGrid* const grid,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     return grid == nullptr || grid->IsVisible(rect, false);
@@ -143,7 +143,7 @@ namespace
    * streams the resulting sheet with `ID3DTextureSheet::SaveToArchive`.
    */
   void SaveTerrainSheetToArchive(
-    gpg::BinaryWriter& writer,
+    scfa::BinaryWriter& writer,
     const std::shared_ptr<moho::ID3DTextureSheet>& sourceSheet,
     const int formatToken
   )
@@ -237,7 +237,7 @@ namespace
     std::uint32_t pitchBytes = 0;
     void* mappedBits = nullptr;
     if (!sheet->Lock(&pitchBytes, &mappedBits) || mappedBits == nullptr) {
-      gpg::Logf("Terrain: the stratum mask test pattern cannot be written (the sheet is not lockable)");
+      scfa::Logf("Terrain: the stratum mask test pattern cannot be written (the sheet is not lockable)");
       return;
     }
     for (std::int32_t y = 0; y < height; ++y) {
@@ -267,7 +267,7 @@ namespace
       }
     }
     (void)sheet->Unlock();
-    gpg::Logf("Terrain: stratum mask test pattern written into a %dx%d mask", width, height);
+    scfa::Logf("Terrain: stratum mask test pattern written into a %dx%d mask", width, height);
   }
   /**
    * Builds one terrain tier AABB directly from heightfield min/max words and
@@ -421,7 +421,7 @@ namespace
     bool dirtyAll = true;
     /// Dirty cells, inclusive, apart: a stroke and its mirrored copies are far from each other, and one box around
     /// them would rebuild half the map. Past 16 the nearest two merge.
-    std::vector<gpg::Rect2i> dirty;
+    std::vector<scfa::Rect2i> dirty;
     /// When it was last refreshed: an edit's refreshes come at most every 100 ms (the hand-over to the GPU is the
     /// whole texture each time); the last change always lands.
     std::chrono::steady_clock::time_point refreshed{};
@@ -449,13 +449,13 @@ namespace
     WaterHiRes& st = found->second;
     // UpdateWaterMap() marks the whole map with x1 = z1 = 0x7FFFFFFF: kept in range, so a cell's margin can't wrap.
     constexpr std::int32_t kMost = 1 << 20;
-    gpg::Rect2i rect{};
+    scfa::Rect2i rect{};
     rect.x0 = std::clamp(x0, 0, kMost);
     rect.z0 = std::clamp(z0, 0, kMost);
     rect.x1 = std::clamp(x1, 0, kMost);
     rect.z1 = std::clamp(z1, 0, kMost);
     // One that overlaps (or touches) a kept rect grows it; else it is kept apart.
-    for (gpg::Rect2i& kept : st.dirty) {
+    for (scfa::Rect2i& kept : st.dirty) {
       if (rect.x0 <= kept.x1 + 1 && kept.x0 <= rect.x1 + 1 && rect.z0 <= kept.z1 + 1 && kept.z0 <= rect.z1 + 1) {
         kept.x0 = std::min(kept.x0, rect.x0);
         kept.z0 = std::min(kept.z0, rect.z0);
@@ -466,8 +466,8 @@ namespace
     }
     st.dirty.push_back(rect);
     if (st.dirty.size() > 16u) {
-      gpg::Rect2i& a = st.dirty[st.dirty.size() - 2];
-      const gpg::Rect2i& b = st.dirty.back();
+      scfa::Rect2i& a = st.dirty[st.dirty.size() - 2];
+      const scfa::Rect2i& b = st.dirty.back();
       a.x0 = std::min(a.x0, b.x0);
       a.z0 = std::min(a.z0, b.z0);
       a.x1 = std::max(a.x1, b.x1);
@@ -496,7 +496,7 @@ namespace
   WaterHiResTimes FillWaterHiRes(
     const moho::CWldTerrainRes& res,
     WaterHiRes& st,
-    const std::vector<gpg::Rect2i>& rects
+    const std::vector<scfa::Rect2i>& rects
   )
   {
     WaterHiResTimes times;
@@ -519,7 +519,7 @@ namespace
     }
     auto* const bits = static_cast<std::uint8_t*>(mappedBits);
     const float inv = 1.0f / static_cast<float>(k);
-    for (const gpg::Rect2i& rect : rects) {
+    for (const scfa::Rect2i& rect : rects) {
       const std::int32_t cx0 = std::max(0, rect.x0 - 1);
       const std::int32_t cz0 = std::max(0, rect.z0 - 1);
       const std::int32_t cx1 = std::min(cellsX - 1, rect.x1 + 1);
@@ -630,7 +630,7 @@ namespace
       st.dirtyAll = true;
     }
     if (st.dirtyAll) {
-      gpg::Rect2i all{};
+      scfa::Rect2i all{};
       all.x0 = 0;
       all.z0 = 0;
       all.x1 = cellsX - 1;
@@ -638,7 +638,7 @@ namespace
       const WaterHiResTimes times = FillWaterHiRes(res, st, {all});
       st.dirtyAll = false;
       st.dirty.clear();
-      gpg::Logf(
+      scfa::Logf(
         "Water map for rendering: %d x %d (%d texels a cell), built in %.0f ms and handed over in %.0f ms",
         cellsX * k,
         cellsZ * k,
@@ -652,12 +652,12 @@ namespace
       // An edit's refresh is a frame's work: one that takes long is worth knowing about.
       if (times.fillMs + times.uploadMs >= 4.0) {
         std::int64_t cells = 0;
-        for (const gpg::Rect2i& rect : st.dirty) {
+        for (const scfa::Rect2i& rect : st.dirty) {
           const std::int64_t w = std::min(rect.x1, cellsX - 1) - rect.x0 + 1;
           const std::int64_t h = std::min(rect.z1, cellsZ - 1) - rect.z0 + 1;
           cells += std::max<std::int64_t>(0, w) * std::max<std::int64_t>(0, h);
         }
-        gpg::Logf(
+        scfa::Logf(
           "Water map for rendering: %zu rects, %lld cells refreshed in %.1f ms and handed over in %.1f ms",
           st.dirty.size(),
           static_cast<long long>(cells),
@@ -672,7 +672,7 @@ namespace
 
   void RebuildWaterMapRectWithBodies(
     moho::CWldTerrainRes& terrainRes,
-    const gpg::Rect2i& updateRect
+    const scfa::Rect2i& updateRect
   )
   {
     const moho::STIMap& map = *terrainRes.mMap;
@@ -690,7 +690,7 @@ namespace
       terrainRes.mWaterFlatness == nullptr ||
       static_cast<std::size_t>(terrainRes.mEditWordBuffer.capacityEnd - terrainRes.mEditWordBuffer.begin) < texelCount
     ) {
-      gpg::Warnf("Water bodies: the water map has no pixel buffer to rebuild");
+      scfa::Warnf("Water bodies: the water map has no pixel buffer to rebuild");
       return;
     }
 
@@ -732,7 +732,7 @@ namespace
 
   void RebuildWaterMapRect(
     moho::CWldTerrainRes& terrainRes,
-    const gpg::Rect2i& updateRect
+    const scfa::Rect2i& updateRect
   )
   {
     // The finer water map (ren_WaterHiRes) follows, rebuilt there when a renderer next asks for it.
@@ -845,7 +845,7 @@ namespace
     const bool notComposite = usage.compare(0U, usage.size(), "composite", 9U) != 0;
 
     if (notComposite) {
-      gpg::Warnf(
+      scfa::Warnf(
         "terrain shader '%s' is not specified as 'composite,' defaulting to TTerrain", strata.mShaderName.c_str()
       );
       strata.byte1 = 0;
@@ -856,7 +856,7 @@ namespace
     strata.byte0 = 1;
   }
   void SaveStratumLayer(
-    gpg::BinaryWriter& writer,
+    scfa::BinaryWriter& writer,
     const moho::CStratumMaterial& layer
   )
   {
@@ -864,8 +864,8 @@ namespace
     writer.Write(layer.mSize);
   }
   [[nodiscard]] bool ShouldSyncDirtyRectInCameraBounds(
-    const gpg::Rect2i& dirtyRect,
-    const gpg::Rect2i& cameraRect
+    const scfa::Rect2i& dirtyRect,
+    const scfa::Rect2i& cameraRect
   ) noexcept
   {
     const bool fullyContained = dirtyRect.x0 >= cameraRect.x0 && dirtyRect.x1 <= cameraRect.x1 &&
@@ -886,7 +886,7 @@ namespace
    * `focusArmy`'s ally mask).
    */
   [[nodiscard]] bool TerrainRectVisibleForFocusArmy(
-    const gpg::Rect2i& rect,
+    const scfa::Rect2i& rect,
     const moho::UserArmy* const focusArmy
   )
   {
@@ -938,7 +938,7 @@ namespace
    * Reads one length-prefixed payload (u32 size, then that many bytes) from the map stream.
    */
   [[nodiscard]] std::vector<char> ReadSizedPayload(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     std::uint32_t payloadSize = 0;
@@ -953,7 +953,7 @@ namespace
   // Legacy skip-list: two discarded dwords + a finite skip countdown, each
   // seeking one record forward (asm 0x8A2164 `sub;jnz` proves finite).
   void SkipLegacyRecordList(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     std::uint32_t discardedA = 0;
@@ -965,7 +965,7 @@ namespace
     for (; skipCount > 0; --skipCount) {
       std::int32_t recordSize = 0;
       reader.ReadExact(recordSize);
-      reader.stream()->VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginCurr, recordSize);
+      reader.stream()->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginCurr, recordSize);
     }
   }
 
@@ -1179,7 +1179,7 @@ namespace
     PrebuiltNormalMap built = EncodeNormalMapInParallel(field, loadControl);
     const std::uint32_t threadCount = std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 4u);
 
-    gpg::Logf(
+    scfa::Logf(
       "Terrain: normal map encoded on the loader in %.2f s, %u threads",
       std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(),
       threadCount
@@ -1292,7 +1292,7 @@ namespace moho
    * width/height, the preview name as UTF-16 including its terminator, and an empty metadata table.
    */
   bool RWldMapPreviewChunk::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     constexpr std::uint32_t kPreviewHeaderMagic = 0xBEEFFEEDU;
@@ -1308,7 +1308,7 @@ namespace moho
 
     // The name goes out as UTF-16 with its NUL, sized `2 * length + 2` straight
     // from the converted wide string.
-    const std::wstring previewNameWide = gpg::STR_Utf8ToWide(mPreviewName.c_str());
+    const std::wstring previewNameWide = scfa::STR_Utf8ToWide(mPreviewName.c_str());
     writer.Write(previewNameWide.c_str(), (previewNameWide.size() + 1U) * sizeof(wchar_t));
 
     writer.Write(kPreviewMetadataEntryCount);
@@ -1324,14 +1324,14 @@ namespace moho
       return false;
     }
 
-    gpg::MemBuffer<char> encodedTexture{};
+    scfa::MemBuffer<char> encodedTexture{};
     fa::string imageFormatName{"", 0uz};
 
     // The return value is discarded - the call only forces the D3D device
     // online before the GAL singleton is queried.
     (void)D3D_GetDevice();
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     if (device != nullptr) {
       ID3DTextureSheet::TextureHandle texture{};
       mPreviewTexture->GetTexture(texture);
@@ -1348,8 +1348,8 @@ namespace moho
    * Copies playable map bounds from terrain-res internal storage into `outRect`
    * and returns `&outRect`.
    */
-  const gpg::Rect2i* CWldTerrainRes::GetPlayableMapRect(
-    gpg::Rect2i& outRect
+  const scfa::Rect2i* CWldTerrainRes::GetPlayableMapRect(
+    scfa::Rect2i& outRect
   ) const
   {
     outRect = mMap->mPlayableRect;
@@ -1361,7 +1361,7 @@ namespace moho
    * warning text when bounds are invalid.
    */
   bool CWldTerrainRes::SetPlayableMapRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     STIMap* const map = mMap;
@@ -1371,7 +1371,7 @@ namespace moho
 
     const bool setOk = map->SetPlayableMapRect(rect);
     if (!setOk) {
-      gpg::Warnf("Attempting to set an invalid playable rect");
+      scfa::Warnf("Attempting to set an invalid playable rect");
       return false;
     }
 
@@ -1386,7 +1386,7 @@ namespace moho
   )
   {
     const STIMap* const map = mMap;
-    const gpg::Rect2i& playableRect = map->mPlayableRect;
+    const scfa::Rect2i& playableRect = map->mPlayableRect;
 
     return static_cast<float>(playableRect.x0) <= worldPos.x && static_cast<float>(playableRect.z0) <= worldPos.z &&
       worldPos.x <= static_cast<float>(playableRect.x1) && worldPos.z <= static_cast<float>(playableRect.z1);
@@ -1685,7 +1685,7 @@ namespace moho
   /**
    * Returns debug dirty-region bitmask storage.
    */
-  gpg::BitArray2D* CWldTerrainRes::GetDebugDirtyTerrain()
+  scfa::BitArray2D* CWldTerrainRes::GetDebugDirtyTerrain()
   {
     return mDebugDirtyTerrain;
   }
@@ -1743,7 +1743,7 @@ namespace moho
 
     // Refresh the full bound/error hierarchy. Both calls re-chase
     // `mMap->mHeightField` and pass an unbounded rectangle.
-    gpg::Rect2i wholeField{};
+    scfa::Rect2i wholeField{};
     wholeField.x0 = 0;
     wholeField.z0 = 0;
     wholeField.x1 = 0x7FFFFFFF;
@@ -1755,8 +1755,8 @@ namespace moho
     const std::int32_t halfWidth = chartSize.mWidth / 2;
     const std::int32_t halfHeight = chartSize.mHeight / 2;
     auto* const newDirtyTerrain =
-      new gpg::BitArray2D(static_cast<unsigned int>(halfWidth), static_cast<unsigned int>(halfHeight));
-    gpg::BitArray2D* const previousDirtyTerrain = mDebugDirtyTerrain;
+      new scfa::BitArray2D(static_cast<unsigned int>(halfWidth), static_cast<unsigned int>(halfHeight));
+    scfa::BitArray2D* const previousDirtyTerrain = mDebugDirtyTerrain;
     mDebugDirtyTerrain = newDirtyTerrain;
     delete previousDirtyTerrain;
 
@@ -2176,7 +2176,7 @@ namespace moho
     CloneStratumMaskForEdit(mStrata.mStratumMask1, false);
     CloneTerrainDynamicTextureForEdit(mWaterMapTexture, false);
 
-    gpg::Rect2i fullRect{
+    scfa::Rect2i fullRect{
       static_cast<std::int32_t>(0x80000000u), static_cast<std::int32_t>(0x80000000u), 0x7FFFFFFF, 0x7FFFFFFF
     };
     UpdateWaterMap(fullRect);
@@ -2245,7 +2245,7 @@ namespace moho
    */
   void CWldTerrainRes::UpdateWaterMap()
   {
-    gpg::Rect2i fullRect{};
+    scfa::Rect2i fullRect{};
     fullRect.x0 = static_cast<std::int32_t>(0x80000000u);
     fullRect.z0 = static_cast<std::int32_t>(0x80000000u);
     fullRect.x1 = 0x7FFFFFFF;
@@ -2257,7 +2257,7 @@ namespace moho
    * Rebuilds one caller-provided rectangle of the water-map texture.
    */
   void CWldTerrainRes::UpdateWaterMap(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     RebuildWaterMapRect(*this, rect);
@@ -2269,7 +2269,7 @@ namespace moho
    */
   void CWldTerrainRes::UpdateWaterMap(
     CBackgroundTaskControl& loadControl,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     (void)loadControl;
@@ -2317,11 +2317,11 @@ namespace moho
 
       mNormalMap[i] = texture;
       if (mNormalMap[i].get() == nullptr) {
-        throw gpg::gal::Error{};
+        throw scfa::gal::Error{};
       }
     }
 
-    gpg::Rect2i fullRect{};
+    scfa::Rect2i fullRect{};
     fullRect.x0 = 0;
     fullRect.z0 = 0;
     fullRect.x1 = widthMinusOne;
@@ -2346,7 +2346,7 @@ namespace moho
     CHeightField* const field = mMap->mHeightField.get();
     const moho::math::AxisAlignedBox3f cameraAabb = field->ConvexIntersection(camera->CameraGetView().solid2);
 
-    gpg::Rect2i cameraRect{};
+    scfa::Rect2i cameraRect{};
     cameraRect.x0 = static_cast<std::int32_t>(std::floor(cameraAabb.Min.x));
     cameraRect.z0 = static_cast<std::int32_t>(std::floor(cameraAabb.Min.z));
     cameraRect.x1 = static_cast<std::int32_t>(std::ceil(cameraAabb.Max.x));
@@ -2360,10 +2360,10 @@ namespace moho
                                    // one step at the end
 
     bool syncedAnyRect = false;
-    gpg::Rect2i syncedBounds{};
+    scfa::Rect2i syncedBounds{};
 
     while (current != dirtyList.end()) {
-      const gpg::Rect2i dirtyRect = *current;
+      const scfa::Rect2i dirtyRect = *current;
 
       if (
         ShouldSyncDirtyRectInCameraBounds(dirtyRect, cameraRect) && TerrainRectVisibleForFocusArmy(dirtyRect, focusArmy)
@@ -2419,7 +2419,7 @@ namespace moho
    * Rebuilds one caller-provided normal-map rectangle with a null progress lane.
    */
   void CWldTerrainRes::UpdateNormalMap(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     CBackgroundTaskControl loadControl{};
@@ -2433,7 +2433,7 @@ namespace moho
    */
   void CWldTerrainRes::UpdateNormalMap(
     CBackgroundTaskControl& loadControl,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     const std::int32_t tileWidth = mNormalMapWidth;
@@ -2463,7 +2463,7 @@ namespace moho
       if (prebuilt.words.empty() && NormalMapOnLoaderOn()) {
         const auto start = std::chrono::steady_clock::now();
         prebuilt = EncodeNormalMapInParallel(*field, loadControl);
-        gpg::Logf(
+        scfa::Logf(
           "Terrain: normal map encoded in %.2f s (whole map, in parallel)",
           std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count()
         );
@@ -2510,7 +2510,7 @@ namespace moho
           continue;
         }
 
-        gpg::Rect2i lockRect{};
+        scfa::Rect2i lockRect{};
         lockRect.x0 = AlignDownTo4(clippedX0 - tileXBase);
         lockRect.z0 = AlignDownTo4(clippedZ0 - tileZBase);
         lockRect.x1 = AlignUpTo4(clippedX1 - tileXBase);
@@ -2556,7 +2556,7 @@ namespace moho
    * and marks the half-resolution dirty area in the debug terrain bit-array.
    */
   void CWldTerrainRes::NotifyMapChange(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
     if (!GetBool()) {
@@ -2580,7 +2580,7 @@ namespace moho
   }
 
   void CWldTerrainRes::NotifyMapChanges(
-    const gpg::Rect2i* const rects,
+    const scfa::Rect2i* const rects,
     const std::size_t count
   )
   {
@@ -2599,10 +2599,10 @@ namespace moho
 
     // A whole-map rectangle keeps UpdateNormalMap's own path, which can take the loader's encoding.
     const CHeightField* const field = mMap->mHeightField.get();
-    std::vector<gpg::Rect2i> batch;
+    std::vector<scfa::Rect2i> batch;
     batch.reserve(count - next);
     for (std::size_t i = next; i < count; ++i) {
-      const gpg::Rect2i& rect = rects[i];
+      const scfa::Rect2i& rect = rects[i];
       if (
         field != nullptr && rect.x0 <= 0 && rect.z0 <= 0 && rect.x1 >= field->width - 1 && rect.z1 >= field->height - 1
       ) {
@@ -2614,7 +2614,7 @@ namespace moho
     UpdateNormalMapRects(batch.data(), batch.size());
 
     for (std::size_t i = next; i < count; ++i) {
-      const gpg::Rect2i& rect = rects[i];
+      const scfa::Rect2i& rect = rects[i];
       mDebugDirtyRects.push_back(rect);
       const std::int32_t halfX0 = FloorHalfCoordinate(rect.x0);
       const std::int32_t halfX1 = CeilHalfCoordinate(rect.x1);
@@ -2625,7 +2625,7 @@ namespace moho
   }
 
   void CWldTerrainRes::UpdateNormalMapRects(
-    const gpg::Rect2i* const rects,
+    const scfa::Rect2i* const rects,
     const std::size_t count
   )
   {
@@ -2639,7 +2639,7 @@ namespace moho
     }
 
     // As UpdateNormalMap: the same tiles, clips and 4x4 alignment, per rectangle.
-    std::vector<gpg::Rect2i> local; // a tile's rectangles, in its own block-aligned coordinates
+    std::vector<scfa::Rect2i> local; // a tile's rectangles, in its own block-aligned coordinates
     const std::size_t tileCount = mNormalMap.size();
     std::size_t tileIndex = 0u;
     for (std::int32_t tileZBase = 0; tileZBase < field->height - 1; tileZBase += tileHeight) {
@@ -2651,9 +2651,9 @@ namespace moho
         const std::int32_t tileXEnd = tileXBase + tileWidth;
 
         local.clear();
-        gpg::Rect2i lockRect{};
+        scfa::Rect2i lockRect{};
         for (std::size_t i = 0; i < count; ++i) {
-          const gpg::Rect2i& rect = rects[i];
+          const scfa::Rect2i& rect = rects[i];
           const std::int32_t clippedX0 = std::max(tileXBase, rect.x0);
           const std::int32_t clippedX1 = std::min(tileXEnd, rect.x1);
           const std::int32_t clippedZ0 = std::max(tileZBase, rect.z0);
@@ -2661,7 +2661,7 @@ namespace moho
           if (clippedX0 >= clippedX1 || clippedZ0 >= clippedZ1) {
             continue;
           }
-          gpg::Rect2i blocks{};
+          scfa::Rect2i blocks{};
           blocks.x0 = AlignDownTo4(clippedX0 - tileXBase);
           blocks.z0 = AlignDownTo4(clippedZ0 - tileZBase);
           blocks.x1 = AlignUpTo4(clippedX1 - tileXBase);
@@ -2691,7 +2691,7 @@ namespace moho
           continue;
         }
         auto* const lockBase = static_cast<std::uint8_t*>(mappedBits);
-        for (const gpg::Rect2i& blocks : local) {
+        for (const scfa::Rect2i& blocks : local) {
           for (std::int32_t localZ = blocks.z0; localZ < blocks.z1; localZ += 4) {
             auto* blockOutput = reinterpret_cast<std::uint64_t*>(
                                   lockBase + static_cast<std::size_t>((localZ - lockRect.z0) / 4) * pitchBytes
@@ -3021,7 +3021,7 @@ namespace moho
    * heightfield extents/scale/samples, the resolved composite-shader flag plus shader/background/skycube names.
    */
   bool CWldTerrainRes::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     STIMap& map = *mMap;
@@ -3149,7 +3149,7 @@ namespace moho
    * delegates decal-manager persistence.
    */
   void CWldTerrainRes::SaveTexturing(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     const StratumMaterial& strata = mStrata;
@@ -3183,7 +3183,7 @@ namespace moho
    */
   void CWldTerrainRes::LoadLayer(
     CStratumMaterial& outLayer,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     // Binary reads the string into a temporary, then assign()s the full range
@@ -3201,7 +3201,7 @@ namespace moho
    * each of the twenty stratum layers (albedo-first / normal-second).
    */
   void CWldTerrainRes::LoadTexturing(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -3299,7 +3299,7 @@ namespace moho
    * builds the STIMap + heightfield samples, a fresh decal manager, optional rescale, terrain types, bounds/error.
    */
   bool CWldTerrainRes::Load(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     LuaPlus::LuaState* const state,
     CBackgroundTaskControl& loadControl
   )
@@ -3360,7 +3360,7 @@ namespace moho
 
     // Full-rect bounds + error refresh (asm passes 0..0x7FFFFFFF, which the
     // error pass clamps to the valid heightfield extent).
-    gpg::Rect2i fullRect{};
+    scfa::Rect2i fullRect{};
     fullRect.x0 = 0;
     fullRect.z0 = 0;
     fullRect.x1 = 0x7FFFFFFF;
@@ -3372,9 +3372,9 @@ namespace moho
 
     // Debug dirty-terrain bitmap sized to half resolution.
     {
-      gpg::BitArray2D* const oldDirty = mDebugDirtyTerrain;
+      scfa::BitArray2D* const oldDirty = mDebugDirtyTerrain;
       mDebugDirtyTerrain =
-        new gpg::BitArray2D(static_cast<std::int32_t>(mapWidth) / 2, static_cast<std::int32_t>(mapHeight) / 2);
+        new scfa::BitArray2D(static_cast<std::int32_t>(mapWidth) / 2, static_cast<std::int32_t>(mapHeight) / 2);
       if (oldDirty != nullptr) {
         oldDirty->~BitArray2D();
         ::operator delete(oldDirty);
@@ -3478,7 +3478,7 @@ namespace moho
   // Part of Load.
   // Environment lookups: single <default> pair before 0x37, else counted loop.
   void CWldTerrainRes::LoadEnvironmentLookups(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -3523,7 +3523,7 @@ namespace moho
           const fa::string location = path + "#prefiltered";
           resources->GetTextureSheet(texture, location.c_str(), dds.data(), dds.size());
         } else {
-          gpg::Logf("EnvPrefilter: %s kept as shipped (not a readable cube) (ren_EnvPrefilter)", path.c_str());
+          scfa::Logf("EnvPrefilter: %s kept as shipped (not a readable cube) (ren_EnvPrefilter)", path.c_str());
         }
         built[path] = texture;
       }
@@ -3537,7 +3537,7 @@ namespace moho
   // Part of Load. 24 streamed
   // lighting/sun/ambience/color/shadow/specular/bloom/fog floats.
   void CWldTerrainRes::LoadLightingAndFog(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     reader.ReadExact(mLightingMultiplier);
@@ -3567,7 +3567,7 @@ namespace moho
 
   // Part of Load. Topographic samples + hypsometric palette + imager offset.
   void CWldTerrainRes::LoadMapPalette(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -3594,7 +3594,7 @@ namespace moho
   // Part of Load. Stratum mask sheets. Since 0x36 the two utility masks are named sheets; legacy maps carry a per-index
   // mask loop (only index 0 is adopted).
   void CWldTerrainRes::LoadStratumMasks(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version,
     ID3DDeviceResources* const maskResources,
     CBackgroundTaskControl& loadControl
@@ -3642,7 +3642,7 @@ namespace moho
   // Part of Load. Water-map utility sheets, indexed `_utilityc%d.dds`. Index 0 becomes the live water-map texture
   // (resolved through the D3D_GetDevice() singleton).
   void CWldTerrainRes::LoadWaterMapSheets(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     CBackgroundTaskControl& loadControl
   )
   {
@@ -3651,7 +3651,7 @@ namespace moho
     for (std::int32_t waterMapIndex = 0; waterMapIndex < waterMapCount; ++waterMapIndex) {
       std::vector<char> payload = ReadSizedPayload(reader);
 
-      const fa::string sheetLocation = gpg::STR_Printf("_utilityc%d.dds", waterMapIndex);
+      const fa::string sheetLocation = scfa::STR_Printf("_utilityc%d.dds", waterMapIndex);
       if (waterMapIndex == 0) {
         CD3DDevice* const device = D3D_GetDevice();
         ID3DDeviceResources* const resources = device != nullptr ? device->GetResources() : nullptr;
@@ -3668,7 +3668,7 @@ namespace moho
   // Part of Load.
   // Skydome: loaded directly from 0x3A onward, else derived from world bounds.
   void CWldTerrainRes::LoadOrDeriveSkyDome(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -3755,7 +3755,7 @@ namespace moho
       StratumMaskExtent(std::max(saved0Width, saved1Width), maskTileX, mapCellsX, ren_StratumMaskMax);
     const std::int32_t maskHeight =
       StratumMaskExtent(std::max(saved0Height, saved1Height), maskTileY, mapCellsY, ren_StratumMaskMax);
-    gpg::Logf(
+    scfa::Logf(
       "Terrain: stratum masks %dx%d (saved in the map as %dx%d and %dx%d; half the map is %dx%d, the most %dx%d)",
       maskWidth,
       maskHeight,
@@ -3777,7 +3777,7 @@ namespace moho
     std::shared_ptr<CD3DDynamicTextureSheet> newSheet;
     resources->NewDynamicTextureSheet(newSheet, maskWidth, maskHeight, 2);
     if (newSheet.get() == nullptr) {
-      throw gpg::gal::Error{};
+      throw scfa::gal::Error{};
     }
     D3D_GetDevice()->UpdateSurface(AsDynamicSheet(mStrata.mStratumMask0), newSheet.get(), nullptr, nullptr);
     AdoptDynamicSheetAsStratumMask(mStrata.mStratumMask0, newSheet);
@@ -3788,7 +3788,7 @@ namespace moho
     newSheet = spareSheet;
     spareSheet.reset();
     if (newSheet.get() == nullptr) {
-      throw gpg::gal::Error{};
+      throw scfa::gal::Error{};
     }
     D3D_GetDevice()->UpdateSurface(AsDynamicSheet(mStrata.mStratumMask1), newSheet.get(), nullptr, nullptr);
     AdoptDynamicSheetAsStratumMask(mStrata.mStratumMask1, newSheet);
@@ -3798,7 +3798,7 @@ namespace moho
     // water surface into it, then adopt it.
     resources->NewDynamicTextureSheet(spareSheet, maskTileX, maskTileY, 12);
     if (spareSheet.get() == nullptr) {
-      throw gpg::gal::Error{};
+      throw scfa::gal::Error{};
     }
     D3D_GetDevice()->UpdateSurface(mWaterMapTexture.get(), spareSheet.get(), nullptr, nullptr);
     mWaterMapTexture = spareSheet;

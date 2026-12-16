@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Vector3.h"
 
 namespace moho
@@ -34,7 +34,7 @@ namespace moho
 
   struct SFootprint
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::uint8_t mSizeX;           // +0x00
     std::uint8_t mSizeZ;           // +0x01
@@ -58,12 +58,12 @@ namespace moho
     /**
      * Loads the serialized footprint lanes in the exact binary field order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores the serialized footprint lanes in the exact binary field order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   /**

@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/unit/Broadcaster.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiNavigatorTypeInfo.h"
 
 #include <cstdlib>
@@ -9,7 +9,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiNavigator.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -28,7 +28,7 @@ namespace
  */
 IAiNavigatorTypeInfo::IAiNavigatorTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(IAiNavigator), this);
+  scfa::PreRegisterRType(typeid(IAiNavigator), this);
 }
 
 IAiNavigatorTypeInfo::~IAiNavigatorTypeInfo() = default;
@@ -42,15 +42,15 @@ const char* IAiNavigatorTypeInfo::GetName() const
  * Registers the navigator-event broadcaster as a reflected base at offset 4.
  */
 void IAiNavigatorTypeInfo::AddBase_Broadcaster_EAiNavigatorEvent(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  static gpg::RType* sBroadcasterType = nullptr;
+  static scfa::RType* sBroadcasterType = nullptr;
   if (!sBroadcasterType) {
-    sBroadcasterType = gpg::LookupRType(typeid(Broadcaster<EAiNavigatorEvent>));
+    sBroadcasterType = scfa::LookupRType(typeid(Broadcaster<EAiNavigatorEvent>));
   }
-  gpg::AddBaseIfPresent(
-    typeInfo, sBroadcasterType, gpg::BaseSubobjectOffset<IAiNavigator, Broadcaster<EAiNavigatorEvent>>()
+  scfa::AddBaseIfPresent(
+    typeInfo, sBroadcasterType, scfa::BaseSubobjectOffset<IAiNavigator, Broadcaster<EAiNavigatorEvent>>()
   );
 }
 
@@ -58,7 +58,7 @@ void IAiNavigatorTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(offsetof(moho::IAiNavigator, mPad0C) == 0x0C, "IAiNavigator registers 0x0C bytes on x86");
   size_ = offsetof(moho::IAiNavigator, mPad0C);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_Broadcaster_EAiNavigatorEvent(this);
   Finish();
 }
@@ -86,8 +86,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiNavigatorTypeInfo_2d060b,
   moho::register_IAiNavigatorTypeInfo
 )

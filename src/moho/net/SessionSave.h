@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -198,8 +198,8 @@ namespace moho
   [[nodiscard]] bool SESSIONSAVE_TryPrepareRestore(SWldSessionInfo& sessionInfo, std::string& why);
 
   /** The stream this game records its replay to, made from `sink` (issue #608). A new game gets the replay header. */
-  [[nodiscard]] std::unique_ptr<gpg::Stream>
-  SESSIONSAVE_BeginRecording(std::unique_ptr<gpg::Stream> sink, const SWldSessionInfo& sessionInfo, bool canBeSaved);
+  [[nodiscard]] std::unique_ptr<scfa::Stream>
+  SESSIONSAVE_BeginRecording(std::unique_ptr<scfa::Stream> sink, const SWldSessionInfo& sessionInfo, bool canBeSaved);
 
   /**
    * The saved command-source number for each command source of a restore's lobby launch, in launch order (issue #580).

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * CMauiBitmap standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CMauiBitmapTypeInfo::CMauiBitmapTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiBitmap), this);
+  scfa::PreRegisterRType(typeid(CMauiBitmap), this);
 }
 
 CMauiBitmapTypeInfo::~CMauiBitmapTypeInfo() = default;
@@ -62,7 +62,7 @@ void CMauiBitmapTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiBitmap) == 0x18C, "moho::CMauiBitmap is 0x18C bytes on x86");
   size_ = sizeof(moho::CMauiBitmap);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CMauiBitmapTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   CMauiBitmapTypeInfoStartupPreregister,
   moho::register_CMauiBitmapTypeInfoStartup
 )

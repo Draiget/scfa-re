@@ -29,18 +29,18 @@ namespace
   constexpr const char* kSetTerrainTypeRectHelpText = "SetTerrainTypeRect( rect, terrainTypeTable )";
   constexpr const char* kSetPlayableRectHelpText = "SetPlayableRect( minX, minZ, maxX, maxZ )";
 
-  [[nodiscard]] gpg::RRef MakeEAllianceRef(
+  [[nodiscard]] scfa::RRef MakeEAllianceRef(
     moho::EAlliance* const allianceType
   )
   {
-    gpg::RRef enumRef{};
+    scfa::RRef enumRef{};
     if (allianceType == nullptr) {
       return enumRef;
     }
 
-    static gpg::RType* sEAllianceType = nullptr;
+    static scfa::RType* sEAllianceType = nullptr;
     if (sEAllianceType == nullptr) {
-      sEAllianceType = gpg::LookupRType(typeid(moho::EAlliance));
+      sEAllianceType = scfa::LookupRType(typeid(moho::EAlliance));
     }
 
     enumRef.mObj = allianceType;
@@ -264,9 +264,9 @@ int moho::cfunc_SetTerrainTypeRectL(
     return 0;
   }
 
-  // Arg#1 converts through SCR_FromLuaCopy<gpg::Rect2<int>>.
+  // Arg#1 converts through SCR_FromLuaCopy<scfa::Rect2<int>>.
   const LuaPlus::LuaObject rectObject(LuaPlus::LuaStackObject(state, 1));
-  const gpg::Rect2i rect = SCR_FromLuaCopy<gpg::Rect2<int>>(rectObject);
+  const scfa::Rect2i rect = SCR_FromLuaCopy<scfa::Rect2<int>>(rectObject);
 
   lua_pushstring(rawState, "TypeCode");
   lua_gettable(rawState, 2);
@@ -342,7 +342,7 @@ int moho::cfunc_SetPlayableRectL(
     return 0;
   }
 
-  gpg::Rect2i playableRect{};
+  scfa::Rect2i playableRect{};
   playableRect.x0 = minX;
   playableRect.z0 = minZ;
   playableRect.x1 = maxX;
@@ -797,7 +797,7 @@ int moho::cfunc_SetAllianceL(
   CArmyImpl* const secondArmy = ARMY_FromLuaState(state, secondArmyObject);
 
   EAlliance alliance = ALLIANCE_Neutral;
-  gpg::RRef enumRef = MakeEAllianceRef(&alliance);
+  scfa::RRef enumRef = MakeEAllianceRef(&alliance);
   const LuaPlus::LuaStackObject allianceArg(state, 3);
   const char* allianceText = lua_tostring(rawState, 3);
   if (allianceText == nullptr) {
@@ -862,7 +862,7 @@ int moho::cfunc_SetAllianceOneWayL(
   CArmyImpl* const secondArmy = ARMY_FromLuaState(state, secondArmyObject);
 
   EAlliance alliance = ALLIANCE_Neutral;
-  gpg::RRef enumRef = MakeEAllianceRef(&alliance);
+  scfa::RRef enumRef = MakeEAllianceRef(&alliance);
   const LuaPlus::LuaStackObject allianceArg(state, 3);
   const char* allianceText = lua_tostring(rawState, 3);
   if (allianceText == nullptr) {

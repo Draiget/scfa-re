@@ -8,14 +8,14 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/StatItem.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -26,34 +26,34 @@ namespace
    * Packs one `ScrDiskWatcherTask*` into reflection lanes, preserving dynamic
    * owner type when the pointer references a derived runtime type.
    */
-  [[nodiscard]] gpg::RRef MakeScrDiskWatcherTaskRefImpl(
+  [[nodiscard]] scfa::RRef MakeScrDiskWatcherTaskRefImpl(
     ScrDiskWatcherTask* task
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
-    out.mType = gpg::RTypeOf<ScrDiskWatcherTask>();
+    out.mType = scfa::RTypeOf<ScrDiskWatcherTask>();
     if (!task) {
       return out;
     }
 
-    gpg::RType* dynamicType = gpg::RTypeOf<ScrDiskWatcherTask>();
+    scfa::RType* dynamicType = scfa::RTypeOf<ScrDiskWatcherTask>();
     try {
-      dynamicType = gpg::LookupRType(typeid(*task));
+      dynamicType = scfa::LookupRType(typeid(*task));
     } catch (...) {
-      dynamicType = gpg::RTypeOf<ScrDiskWatcherTask>();
+      dynamicType = scfa::RTypeOf<ScrDiskWatcherTask>();
     }
 
     std::int32_t baseOffset = 0;
-    const bool derived = dynamicType->IsDerivedFrom(gpg::RTypeOf<ScrDiskWatcherTask>(), &baseOffset);
-    GPG_ASSERT(derived);
+    const bool derived = dynamicType->IsDerivedFrom(scfa::RTypeOf<ScrDiskWatcherTask>(), &baseOffset);
+    SCFA_ASSERT(derived);
     if (!derived) {
       out.mObj = task;
       out.mType = dynamicType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(task, baseOffset);
+    out.mObj = scfa::CompleteObject(task, baseOffset);
     out.mType = dynamicType;
     return out;
   }
@@ -62,9 +62,9 @@ namespace
    * Stores one reflected `ScrDiskWatcherTask` reference into caller-provided
    * output storage.
    */
-  gpg::RRef* StoreScrDiskWatcherTaskRef(
+  scfa::RRef* StoreScrDiskWatcherTaskRef(
     ScrDiskWatcherTask* task,
-    gpg::RRef* outRef
+    scfa::RRef* outRef
   )
   {
     if (outRef == nullptr) {
@@ -79,10 +79,10 @@ namespace
    * Constructs and pre-registers the `ScrDiskWatcherTask` runtime type
    * descriptor.
    */
-  gpg::RType* RegisterScrDiskWatcherTaskTypeInfo()
+  scfa::RType* RegisterScrDiskWatcherTaskTypeInfo()
   {
     static moho::ScrDiskWatcherTaskTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(ScrDiskWatcherTask), &sInstance);
+    scfa::PreRegisterRType(typeid(ScrDiskWatcherTask), &sInstance);
     return &sInstance;
   }
 
@@ -136,7 +136,7 @@ void moho::register_ScrDiskWatcherTaskTypeInfo()
   (void)RegisterScrDiskWatcherTaskTypeInfo();
 }
 
-gpg::RType* ScrDiskWatcherTask::sType = nullptr;
+scfa::RType* ScrDiskWatcherTask::sType = nullptr;
 
 ScrDiskWatcherTask::ScrDiskWatcherTask(
   LuaPlus::LuaState* const luaState
@@ -191,9 +191,9 @@ int ScrDiskWatcherTask::Execute()
 
         LuaCallStrInt(callback, normalizedPath, event.mActionCode);
       } catch (const std::exception& ex) {
-        gpg::Warnf("Error handling disk changes: %s", ex.what());
+        scfa::Warnf("Error handling disk changes: %s", ex.what());
       } catch (...) {
-        gpg::Warnf("Error handling disk changes: %s", "unknown exception");
+        scfa::Warnf("Error handling disk changes: %s", "unknown exception");
       }
 
       iter.Next();
@@ -204,28 +204,28 @@ int ScrDiskWatcherTask::Execute()
 }
 
 void ScrDiskWatcherTask::MemberSaveConstructArgs(
-  gpg::WriteArchive& archive,
+  scfa::WriteArchive& archive,
   const int,
-  const gpg::RRef&,
-  gpg::SerSaveConstructArgsResult& result
+  const scfa::RRef&,
+  scfa::SerSaveConstructArgsResult& result
 )
 {
-  archive.WritePointer(mLuaState, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+  archive.WritePointer(mLuaState, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   result.SetUnowned(1u);
 }
 
 void ScrDiskWatcherTask::MemberConstruct(
-  gpg::ReadArchive& archive,
+  scfa::ReadArchive& archive,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
   LuaPlus::LuaState* luaState = nullptr;
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive.ReadPointer(&luaState, &owner);
 
-  gpg::RRef taskRef{};
+  scfa::RRef taskRef{};
   (void)StoreScrDiskWatcherTaskRef(new ScrDiskWatcherTask(luaState), &taskRef);
   result.SetUnowned(taskRef, 1u);
 }
@@ -238,44 +238,44 @@ const char* ScrDiskWatcherTaskTypeInfo::GetName() const
 }
 
 void ScrDiskWatcherTaskTypeInfo::AddBase_CTask(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::RType* taskType = CTask::sType;
+  scfa::RType* taskType = CTask::sType;
   if (!taskType) {
-    taskType = gpg::RTypeOf<CTask>();
+    taskType = scfa::RTypeOf<CTask>();
     CTask::sType = taskType;
   }
 
-  gpg::AddReflectedBaseType(typeInfo, taskType);
+  scfa::AddReflectedBaseType(typeInfo, taskType);
 }
 
 void ScrDiskWatcherTaskTypeInfo::Init()
 {
   size_ = sizeof(ScrDiskWatcherTask);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_CTask(this);
   Finish();
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ScrDiskWatcherTaskTypeInfo_1d07fe,
   moho::register_ScrDiskWatcherTaskTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   RegisterScrDiskWatcherTaskTypeInfo_1d07fe,
   RegisterScrDiskWatcherTaskTypeInfo
 )
 
 namespace moho
 {
-  struct ScrDiskWatcherTaskSaveConstruct : gpg::SerSaveConstructHelper<ScrDiskWatcherTask>
+  struct ScrDiskWatcherTaskSaveConstruct : scfa::SerSaveConstructHelper<ScrDiskWatcherTask>
   {};
 
-  struct ScrDiskWatcherTaskConstruct : gpg::SerConstructHelper<ScrDiskWatcherTask>
+  struct ScrDiskWatcherTaskConstruct : scfa::SerConstructHelper<ScrDiskWatcherTask>
   {};
 } // namespace moho
 

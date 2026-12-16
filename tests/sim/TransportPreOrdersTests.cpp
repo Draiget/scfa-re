@@ -414,7 +414,7 @@ namespace
     UserUnit* unit1 = scope1.GetUnit(701);
     UserUnit* unit2 = scope2.GetUnit(702);
 
-    gpg::fastvector<UserUnit*> group;
+    scfa::fastvector<UserUnit*> group;
     group.push_back(unit1);
     group.push_back(unit2);
 
@@ -457,7 +457,7 @@ namespace
     UserUnit* unit1 = scope1.GetUnit(801);
     UserUnit* unit2 = scope2.GetUnit(802);
 
-    gpg::fastvector<UserUnit*> group;
+    scfa::fastvector<UserUnit*> group;
     group.push_back(unit1);
     group.push_back(unit2);
 
@@ -710,7 +710,7 @@ namespace
     UserUnit* unitB = scopeB.GetUnit(302);
     UserUnit* unitC = scopeC.GetUnit(303);
 
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(unitA);
     squad.push_back(unitB);
     squad.push_back(unitC);
@@ -776,7 +776,7 @@ namespace
     UserUnit* unitA = scopeA.GetUnit(501);
     UserUnit* unitB = scopeB.GetUnit(502);
 
-    gpg::fastvector<UserUnit*> group;
+    scfa::fastvector<UserUnit*> group;
     group.push_back(unitA);
     const SSTICommandIssueData groupMove(EUnitCommandType::UNITCOMMAND_Move);
     UserUnit::QueueTransportPreOrders(group, groupMove, false);
@@ -802,7 +802,7 @@ namespace
     UserUnit* unitB = scopeB.GetUnit(602);
     UserUnit* unitC = scopeC.GetUnit(603);
 
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(unitA);
     squad.push_back(unitB);
     squad.push_back(unitC);
@@ -813,7 +813,7 @@ namespace
     EXPECT_TRUE(UserUnit::HaveSameTransportPreOrders(601u, 602u));
 
     // Only A gets a second, shift-queued order; B and C still share their one order.
-    gpg::fastvector<UserUnit*> onlyA;
+    scfa::fastvector<UserUnit*> onlyA;
     onlyA.push_back(unitA);
     SSTICommandIssueData attackMove(EUnitCommandType::UNITCOMMAND_AggressiveMove);
     attackMove.mTarget.mType = EAiTargetType::AITARGET_Ground;
@@ -929,7 +929,7 @@ namespace
   )
   {
     FakeUserUnitScope a, b, c;
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(a.GetUnit(901));
     squad.push_back(b.GetUnit(902));
     squad.push_back(c.GetUnit(903));
@@ -959,12 +959,12 @@ namespace
   {
     FakeUserUnitScope a, b, c;
     UserUnit* unitA = a.GetUnit(911);
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(unitA);
     squad.push_back(b.GetUnit(912));
     squad.push_back(c.GetUnit(913));
     UserUnit::QueueTransportPreOrders(squad, GroundOrder(EUnitCommandType::UNITCOMMAND_Move, 100.0f, 100.0f), false);
-    gpg::fastvector<UserUnit*> onlyA;
+    scfa::fastvector<UserUnit*> onlyA;
     onlyA.push_back(unitA);
     UserUnit::QueueTransportPreOrders(
       onlyA, GroundOrder(EUnitCommandType::UNITCOMMAND_AggressiveMove, 200.0f, 200.0f), false
@@ -998,7 +998,7 @@ namespace
   {
     FakeUserUnitScope a, b;
     UserUnit* unitB = b.GetUnit(922);
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(a.GetUnit(921));
     squad.push_back(unitB);
     UserUnit::QueueTransportPreOrders(squad, GroundOrder(EUnitCommandType::UNITCOMMAND_Move, 50.0f, 50.0f), false);
@@ -1050,7 +1050,7 @@ namespace
   {
     FakeUserUnitScope a, b, c;
     UserUnit* unitC = c.GetUnit(943);
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(a.GetUnit(941));
     squad.push_back(b.GetUnit(942));
     squad.push_back(unitC);
@@ -1079,7 +1079,7 @@ namespace
   )
   {
     FakeUserUnitScope a, b, c;
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(a.GetUnit(951));
     squad.push_back(b.GetUnit(952));
     squad.push_back(c.GetUnit(953));
@@ -1115,7 +1115,7 @@ namespace
   )
   {
     FakeUserUnitScope a, b;
-    gpg::fastvector<UserUnit*> squad;
+    scfa::fastvector<UserUnit*> squad;
     squad.push_back(a.GetUnit(961));
     squad.push_back(b.GetUnit(962));
     SSTICommandIssueData build(EUnitCommandType::UNITCOMMAND_BuildMobile);

@@ -13,19 +13,19 @@
 
 #include "CTaskThread.h"
 #include "CWaitForTask.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/profiling/Profiler.h"
 #include "lua/LuaObject.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/misc/StatItem.h"
 #include "moho/script/CScriptEvent.h"
 #include "moho/sim/SimThreadRole.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 extern "C" {
 int lua_traceback(lua_State* L, const char* message, int level);
@@ -65,10 +65,10 @@ namespace
    * Materializes the startup `CLuaTaskTypeInfo` object and pre-registers the
    * type descriptor for `typeid(CLuaTask)`.
    */
-  [[nodiscard]] gpg::RType* PreRegisterCLuaTaskTypeInfo()
+  [[nodiscard]] scfa::RType* PreRegisterCLuaTaskTypeInfo()
   {
     static moho::CLuaTaskTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CLuaTask), &sInstance);
+    scfa::PreRegisterRType(typeid(CLuaTask), &sInstance);
     return &sInstance;
   }
 
@@ -78,13 +78,13 @@ namespace
   /**
    * Saves one owned `LuaState*` tracked-pointer lane.
    */
-  gpg::WriteArchive* WriteOwnedLuaStatePointer(
-    gpg::WriteArchive* const archive,
+  scfa::WriteArchive* WriteOwnedLuaStatePointer(
+    scfa::WriteArchive* const archive,
     LuaPlus::LuaState* const state,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    archive->WritePointer<LuaPlus::LuaState>(state, gpg::TrackedPointerState::Owned, ownerRef);
+    archive->WritePointer<LuaPlus::LuaState>(state, scfa::TrackedPointerState::Owned, ownerRef);
     return archive;
   }
 
@@ -146,7 +146,7 @@ namespace
  */
 fa::string moho::SCR_Traceback(
   LuaPlus::LuaState* const state,
-  const gpg::StrArg message
+  const scfa::StrArg message
 )
 {
   if (!state || !state->m_state) {
@@ -276,9 +276,9 @@ int CLuaTask::Execute()
 
   if (destroyedByDtor) {
     if (resumeResult != 0) {
-      gpg::Warnf("Error running lua script from destroyed thread: %s", LuaPlus::LuaStackObject(state, -1).GetString());
+      scfa::Warnf("Error running lua script from destroyed thread: %s", LuaPlus::LuaStackObject(state, -1).GetString());
       if (IsSimThread()) {
-        gpg::diag::NoteSimLuaError(
+        scfa::diag::NoteSimLuaError(
           LuaPlus::LuaStackObject(state, -1).GetString()
         ); // Added in our engine implementation (default off)
       }
@@ -291,9 +291,9 @@ int CLuaTask::Execute()
   mExecuteDestroyedFlag = nullptr;
 
   if (resumeResult != 0) {
-    gpg::Warnf("Error running lua script: %s", LuaPlus::LuaStackObject(state, -1).GetString());
+    scfa::Warnf("Error running lua script: %s", LuaPlus::LuaStackObject(state, -1).GetString());
     if (IsSimThread()) {
-      gpg::diag::NoteSimLuaError(
+      scfa::diag::NoteSimLuaError(
         LuaPlus::LuaStackObject(state, -1).GetString()
       ); // Added in our engine implementation (default off)
     }
@@ -313,12 +313,12 @@ int CLuaTask::Execute()
     }
 
     const fa::string traceback = SCR_Traceback(state, "Invalid args to yield(); tick count must be >=0");
-    gpg::Warnf("%s", traceback.c_str());
+    scfa::Warnf("%s", traceback.c_str());
     return -1;
   }
 
   const fa::string traceback = SCR_Traceback(state, "Invalid args to yield(); expected tick count");
-  gpg::Warnf("%s", traceback.c_str());
+  scfa::Warnf("%s", traceback.c_str());
   return -1;
 }
 
@@ -622,7 +622,7 @@ int moho::cfunc_ResumeThreadL(
   if (!threadState || isCoroutine) {
     const fa::string traceback = SCR_Traceback(state, kResumeThreadKilledTraceback);
     // Logged as data: a traceback quotes script text, '%' included.
-    gpg::Warnf("%s", traceback.c_str());
+    scfa::Warnf("%s", traceback.c_str());
     return 0;
   }
 
@@ -743,10 +743,10 @@ namespace
 } // namespace
 
 void CLuaTask::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   moho::ReadCTaskBase(archive, this, ownerRef);
   (void)archive->ReadPointerOwned(&mLuaState, &ownerRef);
   archive->ReadInt(&mResumeArgCount);
@@ -757,10 +757,10 @@ void CLuaTask::MemberDeserialize(
 }
 
 void CLuaTask::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 )
 {
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   moho::WriteCTaskBase(archive, this, ownerRef);
   (void)WriteOwnedLuaStatePointer(archive, mLuaState, ownerRef);
   archive->WriteInt(mResumeArgCount);
@@ -790,30 +790,30 @@ const char* CLuaTaskTypeInfo::GetName() const
  * derives from it singly, so the sub-object starts where the object does.
  */
 void CLuaTaskTypeInfo::AddBase_CTask(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
-  gpg::RType* const taskType = gpg::RTypeOf<CTask>();
+  scfa::RType* const taskType = scfa::RTypeOf<CTask>();
 
-  gpg::AddReflectedBaseType(typeInfo, taskType);
+  scfa::AddReflectedBaseType(typeInfo, taskType);
 }
 
 void CLuaTaskTypeInfo::Init()
 {
   size_ = sizeof(CLuaTask);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddBase_CTask(this);
   Finish();
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CLuaTaskTypeInfo_2cbdf6,
   moho::register_CLuaTaskTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   PreRegisterCLuaTaskTypeInfo_2cbdf6,
   PreRegisterCLuaTaskTypeInfo
 )
@@ -821,16 +821,16 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void CLuaTask::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CLuaTask()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CLuaTask()), 0u);
   }
 
-  struct CLuaTaskConstruct : gpg::SerConstructHelper<CLuaTask>
+  struct CLuaTaskConstruct : scfa::SerConstructHelper<CLuaTask>
   {};
 } // namespace moho
 
@@ -841,7 +841,7 @@ namespace
 
 namespace moho
 {
-  struct CLuaTaskSerializer : gpg::SerSaveLoadHelper<CLuaTask>
+  struct CLuaTaskSerializer : scfa::SerSaveLoadHelper<CLuaTask>
   {};
 } // namespace moho
 

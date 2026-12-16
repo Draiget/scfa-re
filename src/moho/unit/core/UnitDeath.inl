@@ -8,7 +8,7 @@
  */
 void Unit::Kill(
   Entity* const instigator,
-  const gpg::StrArg reason,
+  const scfa::StrArg reason,
   float excessDamageRatio
 )
 {
@@ -68,7 +68,7 @@ void Unit::Kill(
       RunScriptUnit("OnNotAdjacentTo", adjacent);
       adjacent->RunScriptUnit("OnNotAdjacentTo", this);
       adjacent->ReserveOgridRect(
-        gpg::Rect2i{adjacent->mReservedOgridRect}
+        scfa::Rect2i{adjacent->mReservedOgridRect}
       ); // a copy: ReserveOgridRect frees (zeroes) the field before reading its argument
     }
   }
@@ -178,7 +178,7 @@ void Unit::OnDestroy()
         RunScriptUnit("OnNotAdjacentTo", adjacent);
         adjacent->RunScriptUnit("OnNotAdjacentTo", this);
         adjacent->ReserveOgridRect(
-          gpg::Rect2i{adjacent->mReservedOgridRect}
+          scfa::Rect2i{adjacent->mReservedOgridRect}
         ); // a copy: ReserveOgridRect frees (zeroes) the field before reading its argument
       }
     }

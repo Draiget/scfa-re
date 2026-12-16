@@ -5,18 +5,18 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
+   * Default-constructs the `scfa::SerHelperBase` base and binds the
    * load/save callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
+   * `scfa::SerHelperBase::InitNewHelpers`). This is an independent `__xc_a`
    * static initializer, separate from `EUnitStateTypeInfo`'s own
    * initializer below.
    */
-  gpg::PrimitiveSerHelper<moho::EUnitState, int> gEUnitStatePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EUnitState, int> gEUnitStatePrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -25,7 +25,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EUnitStateTypeInfo()
+  scfa::REnumType* preregister_EUnitStateTypeInfo()
   {
     static moho::EUnitStateTypeInfo sInstance;
     return &sInstance;
@@ -35,9 +35,9 @@ namespace moho
    * Preregisters the enum type descriptor for `EUnitState` with the reflection registry.
    */
   EUnitStateTypeInfo::EUnitStateTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EUnitState), this);
+    scfa::PreRegisterRType(typeid(EUnitState), this);
   }
 
   EUnitStateTypeInfo::~EUnitStateTypeInfo() = default;
@@ -50,7 +50,7 @@ namespace moho
   void EUnitStateTypeInfo::Init()
   {
     size_ = sizeof(EUnitState);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -107,8 +107,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_EUnitStateTypeInfo_4b6147,
   moho::preregister_EUnitStateTypeInfo
 )

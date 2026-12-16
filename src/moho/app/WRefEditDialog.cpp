@@ -14,8 +14,8 @@
 
 #include "imgui.h"
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -42,7 +42,7 @@ namespace moho
   /**
    * Opens a modeless reflection editor on `ref`, titled `name`.
    */
-  void REF_CreateEditDialog(const gpg::RRef& ref, const char* name);
+  void REF_CreateEditDialog(const scfa::RRef& ref, const char* name);
 
   /**
    * One row of the reflection editor: the value it shows, whether its value may be edited, its
@@ -54,9 +54,9 @@ namespace moho
     /**
      * Copies the row's reference, edit flag and label; its children are not listed yet.
      */
-    CRefTreeItemData(const gpg::RRef& ref, bool editable, const fa::string& name);
+    CRefTreeItemData(const scfa::RRef& ref, bool editable, const fa::string& name);
 
-    gpg::RRef mRef;
+    scfa::RRef mRef;
     bool mEditable;
     fa::string mName;
     bool mPopulated;
@@ -79,19 +79,19 @@ namespace moho
      * A resizable 640x480 window titled `name`, filled by a Property/Value/Description tree
      * whose hidden root is `ref`.
      */
-    WRefEditDialog(const gpg::RRef& ref, const char* name);
+    WRefEditDialog(const scfa::RRef& ref, const char* name);
 
     /**
      * Adds a row for `ref` labelled `name` under `parent`, or as the root when there is no
      * parent. The row can be expanded when the value has fields or elements.
      */
-    CRefTreeItemData* AddItem(CRefTreeItemData* parent, const fa::string& name, const gpg::RRef& ref, bool editable);
+    CRefTreeItemData* AddItem(CRefTreeItemData* parent, const fa::string& name, const scfa::RRef& ref, bool editable);
 
     /**
      * Lists `ref`'s fields under `parent`, each with its value and description, then its elements as "[i] = " rows. A
      * field is editable when both of its low flag bits are set; an element when `parent` is.
      */
-    void AddChildren(CRefTreeItemData* parent, const gpg::RRef& ref);
+    void AddChildren(CRefTreeItemData* parent, const scfa::RRef& ref);
 
     /**
      * Writes the edited text into the row's reference unless the edit was cancelled, then
@@ -120,7 +120,7 @@ namespace moho
 } // namespace moho
 
 moho::CRefTreeItemData::CRefTreeItemData(
-  const gpg::RRef& ref,
+  const scfa::RRef& ref,
   const bool editable,
   const fa::string& name
 )
@@ -131,7 +131,7 @@ moho::CRefTreeItemData::CRefTreeItemData(
 {}
 
 moho::WRefEditDialog::WRefEditDialog(
-  const gpg::RRef& ref,
+  const scfa::RRef& ref,
   const char* const name
 )
   : platform::tools::ToolWindow(name, 640, 480)
@@ -144,12 +144,12 @@ moho::WRefEditDialog::WRefEditDialog(
 moho::CRefTreeItemData* moho::WRefEditDialog::AddItem(
   CRefTreeItemData* const parent,
   const fa::string& name,
-  const gpg::RRef& ref,
+  const scfa::RRef& ref,
   const bool editable
 )
 {
   auto item = std::make_unique<CRefTreeItemData>(ref, editable, name);
-  const gpg::RIndexed* const indexed = ref.IsIndexed();
+  const scfa::RIndexed* const indexed = ref.IsIndexed();
   item->mHasChildren = ref.GetNumFields() != 0 || (indexed != nullptr && indexed->GetCount(ref.mObj) != 0);
   CRefTreeItemData* const added = item.get();
   if (parent != nullptr) {
@@ -162,13 +162,13 @@ moho::CRefTreeItemData* moho::WRefEditDialog::AddItem(
 
 void moho::WRefEditDialog::AddChildren(
   CRefTreeItemData* const parent,
-  const gpg::RRef& ref
+  const scfa::RRef& ref
 )
 {
   const int fieldCount = ref.GetNumFields();
   for (int i = 0; i < fieldCount; ++i) {
-    const gpg::RField& field = ref.mType->fields_[i];
-    const gpg::RRef value = ref.GetField(i);
+    const scfa::RField& field = ref.mType->fields_[i];
+    const scfa::RRef value = ref.GetField(i);
     CRefTreeItemData* const item = AddItem(parent, field.mName, value, (field.mFlags & 3) == 3);
     item->mValue = value.GetLexical().c_str();
     item->mDescription = field.mDesc != nullptr ? field.mDesc : "";
@@ -177,7 +177,7 @@ void moho::WRefEditDialog::AddChildren(
   if (ref.IsIndexed() != nullptr) {
     const int count = static_cast<int>(ref.GetCount());
     for (int i = 0; i < count; ++i) {
-      AddItem(parent, gpg::STR_Printf("[%d] = ", i), ref[i], parent->mEditable);
+      AddItem(parent, scfa::STR_Printf("[%d] = ", i), ref[i], parent->mEditable);
     }
   }
 }
@@ -291,7 +291,7 @@ void moho::WRefEditDialog::Draw()
 }
 
 void moho::REF_CreateEditDialog(
-  const gpg::RRef& ref,
+  const scfa::RRef& ref,
   const char* const name
 )
 {
@@ -356,6 +356,6 @@ void moho::func_SC_CreateEntityDialog_chunk()
     return;
   }
 
-  gpg::RRef blueprintRef(const_cast<RUnitBlueprint*>(blueprint), gpg::LookupRType(typeid(RUnitBlueprint)));
+  scfa::RRef blueprintRef(const_cast<RUnitBlueprint*>(blueprint), scfa::LookupRType(typeid(RUnitBlueprint)));
   REF_CreateEditDialog(blueprintRef, blueprint->mBlueprintId.c_str());
 }

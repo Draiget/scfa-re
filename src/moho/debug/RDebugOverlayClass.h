@@ -5,13 +5,13 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
 
 namespace moho
 {
-  class RDebugOverlayClass : public gpg::RType
+  class RDebugOverlayClass : public scfa::RType
   {
   public:
     /**
@@ -24,12 +24,12 @@ namespace moho
      * Returns cached reflection descriptor for `RDebugOverlayClass`.
      */
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     ~RDebugOverlayClass() override;
 
@@ -40,7 +40,7 @@ namespace moho
     void RegisterOverlayClass(const char* overlayDescription, const char* overlayToken);
 
   public:
-    // RTTI has `gpg::DListItem<RDebugOverlayClass>` as a base at +0x68. RType
+    // RTTI has `scfa::DListItem<RDebugOverlayClass>` as a base at +0x68. RType
     // holds no noncopyable, so the rule that moves CNetTCPConnection's and
     // CEconomyEvent's nodes does not apply; MSVC8 left these four bytes anyway.
     // VS2022 puts such a base at +0x64, so the node stays a member behind this

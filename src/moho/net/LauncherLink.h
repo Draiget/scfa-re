@@ -8,7 +8,7 @@
 #include "legacy/thread/Thread.h"
 #include <memory>
 #include <memory>
-#include "gpg/core/utils/Sync.h"
+#include "scfa/core/utils/Sync.h"
 #include "INetNATTraversalProvider.h"
 #include "legacy/containers/Deque.h"
 #include "legacy/containers/String.h"

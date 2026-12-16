@@ -439,7 +439,7 @@ namespace gc_reference
     if (queued != reference.separated) {
       ++mismatches;
       if (++snapshot.reported <= 200) {
-        gpg::Warnf(
+        scfa::Warnf(
           "[GCCHECK] collection %ld: %zu userdata set aside for finalizing, the reference sets aside %zu",
           snapshot.collection,
           queued.size(),
@@ -464,7 +464,7 @@ namespace gc_reference
       }
       ++objectMismatches;
       if (++snapshot.reported <= 200) {
-        gpg::Warnf(
+        scfa::Warnf(
           "[GCCHECK] collection %ld: %s %p before=%02X now=%02X reference %s, sweep %s",
           snapshot.collection,
           gc_verify::TypeName(object->gch.tt),
@@ -478,7 +478,7 @@ namespace gc_reference
     }
     mismatches += objectMismatches;
     if (mismatches != 0u && snapshot.reported <= 200) {
-      gpg::Warnf(
+      scfa::Warnf(
         "[GCCHECK] collection %ld: %zu mismatches (%zu objects, %zu unknown edges)",
         snapshot.collection,
         mismatches,
@@ -487,7 +487,7 @@ namespace gc_reference
       );
     }
     if (snapshot.collection % 50 == 1) {
-      gpg::Logf(
+      scfa::Logf(
         "[GCCHECK-OK] collection %ld: %zu objects, %zu kept, %zu set aside, %zu mismatches so far in this collection",
         snapshot.collection,
         snapshot.objects.size(),

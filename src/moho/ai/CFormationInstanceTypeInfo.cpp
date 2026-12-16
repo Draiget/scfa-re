@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/IFormationInstance.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -19,14 +19,14 @@ namespace
    * `CFormationInstance` at offset `+0x00`.
    */
   void AddIFormationInstanceBaseToCFormationInstanceType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     if (!IFormationInstance::sType) {
-      IFormationInstance::sType = gpg::LookupRType(typeid(IFormationInstance));
+      IFormationInstance::sType = scfa::LookupRType(typeid(IFormationInstance));
     }
 
-    typeInfo->AddBase(gpg::RField{IFormationInstance::sType->GetName(), IFormationInstance::sType, 0});
+    typeInfo->AddBase(scfa::RField{IFormationInstance::sType->GetName(), IFormationInstance::sType, 0});
   }
 
   [[nodiscard]] CFormationInstanceTypeInfo& CFormationInstanceTypeInfoSingleton()
@@ -38,7 +38,7 @@ namespace
 
 CFormationInstanceTypeInfo::CFormationInstanceTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(CFormationInstance), this);
+  scfa::PreRegisterRType(typeid(CFormationInstance), this);
 }
 
 const char* CFormationInstanceTypeInfo::GetName() const
@@ -49,7 +49,7 @@ const char* CFormationInstanceTypeInfo::GetName() const
 void CFormationInstanceTypeInfo::Init()
 {
   size_ = sizeof(CFormationInstance);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddIFormationInstanceBaseToCFormationInstanceType(this);
   Finish();
 }
@@ -60,8 +60,8 @@ void moho::register_CFormationInstanceTypeInfo()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CFormationInstanceTypeInfo_4a1f9d,
   moho::register_CFormationInstanceTypeInfo
 )

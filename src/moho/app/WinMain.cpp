@@ -29,13 +29,13 @@
 
 #include "headless/HeadlessMain.h"
 #include "CScApp.h"
-#include "gpg/core/diagnostics/CrashHooks.h"
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/diagnostics/ProbeWatch.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Error.hpp"
+#include "scfa/core/diagnostics/CrashHooks.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/diagnostics/ProbeWatch.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Error.hpp"
 #include "legacy/containers/HashMap.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "WinApp.h"
@@ -96,7 +96,7 @@ namespace
    */
   void func_CleanupAllocLoc()
   {
-    gpg::SetMemHook(nullptr);
+    scfa::SetMemHook(nullptr);
     std::fclose(sAllocLogFile);
     sAllocLogFile = nullptr;
     ::DeleteCriticalSection(&sAllocLogLock);
@@ -169,7 +169,7 @@ namespace
     ::InitializeCriticalSection(&sAllocLogLock);
     sAllocLogFile = file;
     (void)std::atexit(&func_CleanupAllocLoc);
-    gpg::SetMemHook(&func_MemHook);
+    scfa::SetMemHook(&func_MemHook);
   }
 
   /**
@@ -263,9 +263,9 @@ namespace
     const char* const message
   )
   {
-    gpg::diag::CrashReportContext reportContext{};
+    scfa::diag::CrashReportContext reportContext{};
     reportContext.reason = (message != nullptr) ? message : "engine Die()";
-    gpg::diag::HandleFatalPath(reportContext);
+    scfa::diag::HandleFatalPath(reportContext);
   }
 
   /**
@@ -277,7 +277,7 @@ namespace
     const char* const kind
   )
   {
-    gpg::diag::DiagLine("[CRASHTEST] kind=%s", (kind != nullptr) ? kind : "(none)");
+    scfa::diag::DiagLine("[CRASHTEST] kind=%s", (kind != nullptr) ? kind : "(none)");
 
     if (kind != nullptr && std::strcmp(kind, "nullwrite") == 0) {
       *static_cast<volatile int*>(nullptr) = 1;
@@ -291,8 +291,8 @@ namespace
       ::_purecall();
     } else if (kind != nullptr && std::strcmp(kind, "watch") == 0) {
       // End-to-end hardware-watchpoint verification.
-      gpg::diag::InstallProbeWatchHandler();
-      gpg::diag::ProbeWatchSelfTest();
+      scfa::diag::InstallProbeWatchHandler();
+      scfa::diag::ProbeWatchSelfTest();
       std::abort(); // the self-test log is in scfa_diag.log and the report
     } else if (kind != nullptr && std::strcmp(kind, "terminate") == 0) {
       throw std::runtime_error("crashtest: uncaught exception");
@@ -410,13 +410,13 @@ int WINAPI WinMain(
     return gGameReplayPlayerMain(0, nullptr);
   }
 
-  gpg::SetThreadName(0xFFFFFFFFu, "Main");
+  scfa::SetThreadName(0xFFFFFFFFu, "Main");
 
-  gpg::time::Timer runTimer{};
+  scfa::time::Timer runTimer{};
 
-  gpg::diag::CrtDiagOptions diagOptions{};
+  scfa::diag::CrtDiagOptions diagOptions{};
   diagOptions.enableHeapCheck = moho::CFG_GetArgOption("/heapcheck", 0, nullptr);
-  gpg::diag::InstallCrtDiagnosticHooks(diagOptions);
+  scfa::diag::InstallCrtDiagnosticHooks(diagOptions);
 
   // `/crashtest <kind>`: verify one crash path's report before anything
   // else can interfere. The SEH filter is normally installed inside
@@ -455,11 +455,11 @@ int WINAPI WinMain(
   // probes. The handler stays dormant (one atomic load per debug exception)
   // until something is armed.
   {
-    gpg::diag::InstallProbeWatchHandler();
+    scfa::diag::InstallProbeWatchHandler();
 
     fa::vector<fa::string> watchArgs;
     if (moho::CFG_GetArgOption("/w", 1, &watchArgs) && !watchArgs.empty()) {
-      (void)gpg::diag::ParseWatchSpec(watchArgs[0].c_str());
+      (void)scfa::diag::ParseWatchSpec(watchArgs[0].c_str());
     }
 
     fa::vector<fa::string> probeArgs;
@@ -474,7 +474,7 @@ int WINAPI WinMain(
           break;
         }
         (void)::strncpy_s(one, sizeof(one), p, length);
-        (void)gpg::diag::ParseProbeSpec(one);
+        (void)scfa::diag::ParseProbeSpec(one);
         if (comma == nullptr) {
           break;
         }
@@ -496,7 +496,7 @@ int WINAPI WinMain(
     InitializeAllocationLog(allocLogArgs[0].c_str());
   }
 
-  gpg::SetDieHandler(&FatalErrorDieHandler);
+  scfa::SetDieHandler(&FatalErrorDieHandler);
 
   // Added in our engine implementation: how the game was started (moho/app/OutsideLaunch.h). A launcher this
   // engine refuses, or another program running the lobby of a copy that isn't an official release on the game's
@@ -544,14 +544,14 @@ int WINAPI WinMain(
     }
 
     const int totalSeconds = static_cast<int>(runTimer.ElapsedSeconds());
-    gpg::Logf("Run time: %dh%02dm%02ds", totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60);
-  } catch (const gpg::gal::Error& galError) {
+    scfa::Logf("Run time: %dh%02dm%02ds", totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60);
+  } catch (const scfa::gal::Error& galError) {
     std::ostringstream formatted;
     formatted << "file : " << galError.GetFile() << "(" << galError.GetLine() << ")\n";
     formatted << "error: " << galError.what();
-    gpg::Die("GAL Exception: %s", formatted.str().c_str());
+    scfa::Die("GAL Exception: %s", formatted.str().c_str());
   } catch (const std::exception& ex) {
-    gpg::Die("Unhandled exception:\n\n%s", ex.what());
+    scfa::Die("Unhandled exception:\n\n%s", ex.what());
   }
 
   ConfigureAccessibilitySystemParameters(true);

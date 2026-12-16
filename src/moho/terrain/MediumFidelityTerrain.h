@@ -7,14 +7,14 @@
 
 #include <memory>
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/gal/Matrix.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/gal/Matrix.h"
 #include "legacy/containers/String.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/terrain/TerrainCommon.h"
 #include "moho/terrain/splat/CWldSplat.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Texture;
 }
@@ -250,12 +250,12 @@ namespace moho
     std::uint32_t mSkirtEndIndex = 0u;                                       // +0x34
     std::int32_t mSkirtEndVertex = 0;                                        // +0x38
     std::int32_t mSkirtBaseVertex = 0;                                       // +0x3C
-    gpg::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x40
+    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x40
     CTesselator* mTesselator;                                                // +0x2F30
     CD3DVertexSheet* mTerrainVertexSheet;                                    // +0x2F34
     CD3DIndexSheet* mTerrainIndexSheet;                                      // +0x2F38
     std::uint32_t mPad2F3C = 0u;                                             // +0x2F3C
-    gpg::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;    // +0x2F40
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;   // +0x2F40
     CD3DVertexSheet* mOverlayVertexSheet;                                    // +0x47510
     CD3DIndexSheet* mOverlayIndexSheet;                                      // +0x47514
     VTransform mOverlayTransform;                                            // +0x47518

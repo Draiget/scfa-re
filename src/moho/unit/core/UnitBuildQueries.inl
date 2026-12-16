@@ -43,7 +43,7 @@ RUnitBlueprint const* Unit::GetBlueprint() const
  * Projects this unit position to XZ and resolves world-space skirt bounds
  * through the owning unit blueprint.
  */
-gpg::Rect2f Unit::GetSkirtRect() const
+scfa::Rect2f Unit::GetSkirtRect() const
 {
   const moho::math::Vector3f& unitPosition = GetPosition();
   const SCoordsVec2 unitPos2d{unitPosition.x, unitPosition.z};

@@ -25,15 +25,15 @@ END_EVENT_TABLE()
 
 /**
  * Creates the native window over `parent` - the name is the title widened from
- * UTF-8 (gpg::STR_Utf8ToWide) - and starts without a background image.
+ * UTF-8 (scfa::STR_Utf8ToWide) - and starts without a background image.
  */
 moho::WD3DViewport::WD3DViewport(
   ShellWindow* const parent,
-  const gpg::StrArg title,
+  const scfa::StrArg title,
   const ShellPoint& position,
   const ShellSize& size
 )
-  : ShellWindow(parent, -1, kShellDefaultPosition, size, 0, gpg::STR_Utf8ToWide(title).c_str())
+  : ShellWindow(parent, -1, kShellDefaultPosition, size, 0, scfa::STR_Utf8ToWide(title).c_str())
   , mBackgroundImage(nullptr)
 {
   (void)position;
@@ -124,7 +124,7 @@ void moho::WD3DViewport::OnPaint(
   ShellPaintDC dc(this);
 
   CD3DDevice* const device = D3D_GetDevice();
-  if (gpg::gal::Device::IsReady() && device != nullptr) {
+  if (scfa::gal::Device::IsReady() && device != nullptr) {
     ShellBitmap* const image = mBackgroundImage;
     mBackgroundImage = nullptr;
     delete image;

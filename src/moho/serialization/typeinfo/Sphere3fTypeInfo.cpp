@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -19,9 +19,9 @@ namespace
 namespace moho
 {
   Sphere3fTypeInfo::Sphere3fTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::math::Sphere3<float>), this);
+    scfa::PreRegisterRType(typeid(moho::math::Sphere3<float>), this);
   }
 
   Sphere3fTypeInfo::~Sphere3fTypeInfo()
@@ -38,7 +38,7 @@ namespace moho
   void Sphere3fTypeInfo::Init()
   {
     size_ = sizeof(moho::math::Sphere3<float>);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -62,8 +62,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_Sphere3fTypeInfo_96ea18,
   moho::register_Sphere3fTypeInfo
 )

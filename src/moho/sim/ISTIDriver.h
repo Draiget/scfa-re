@@ -105,7 +105,7 @@ namespace moho
     virtual CmdId WarpEntity(EntId entityId, const VTransform& transform) = 0;
 
     // Slot 24.
-    virtual CmdId ProcessInfoPair(EntId entityId, gpg::StrArg key, gpg::StrArg val) = 0;
+    virtual CmdId ProcessInfoPair(EntId entityId, scfa::StrArg key, scfa::StrArg val) = 0;
 
     // Slot 25.
     virtual CmdId
@@ -130,7 +130,7 @@ namespace moho
     // Slot 31.
     virtual CmdId SetCommandCells(
       CmdId id,
-      const gpg::core::FastVector<SOCellPos>& cells,
+      const scfa::core::FastVector<SOCellPos>& cells,
       const moho::math::Vector3<float>& target
     ) = 0;
 

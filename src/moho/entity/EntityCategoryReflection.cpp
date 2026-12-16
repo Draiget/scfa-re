@@ -10,8 +10,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/BadRefCast.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/reflection/BadRefCast.h"
+#include "scfa/core/utils/Global.h"
 #include "lua/LuaObject.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -22,7 +22,7 @@
 #include "moho/resource/blueprints/RBlueprint.h"
 #include "moho/sim/RRuleGameRules.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -36,9 +36,9 @@ namespace
   constexpr const char* kSecondsPerTickHelpText = "SecondsPerTick() - Return how many seconds in a tick";
   constexpr const char* kEntityCategoryGetUnitListHelpText = "Get a list of units blueprint names from a category";
 
-  [[nodiscard]] const gpg::RRef& NullOwnerRef()
+  [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -119,16 +119,16 @@ namespace
    * `BadRefCast` with source/target type names on mismatch.
    */
   [[nodiscard]] moho::EntityCategorySet* TryUpcastEntityCategoryOrThrow(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    gpg::RType* const entityCategoryType = gpg::RTypeOf<moho::EntityCategorySet>();
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, entityCategoryType);
+    scfa::RType* const entityCategoryType = scfa::RTypeOf<moho::EntityCategorySet>();
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, entityCategoryType);
     auto* const categorySet = static_cast<moho::EntityCategorySet*>(upcast.mObj);
     if (!categorySet) {
       const char* const sourceName = source.mType ? source.mType->GetName() : "null";
       const char* const targetName = entityCategoryType->GetName();
-      throw gpg::BadRefCast(nullptr, sourceName, targetName);
+      throw scfa::BadRefCast(nullptr, sourceName, targetName);
     }
 
     return categorySet;
@@ -156,15 +156,15 @@ namespace
 
 namespace moho
 {
-  gpg::RType* EntityCategoryHelper::sType = nullptr;
+  scfa::RType* EntityCategoryHelper::sType = nullptr;
 
   /**
    * Lazily resolves and caches RTTI metadata for `EntityCategoryHelper`.
    */
-  gpg::RType* EntityCategoryHelper::StaticGetClass()
+  scfa::RType* EntityCategoryHelper::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(EntityCategoryHelper));
+      sType = scfa::LookupRType(typeid(EntityCategoryHelper));
     }
     return sType;
   }
@@ -178,7 +178,7 @@ namespace moho
       payload = moho::SCR_GetLuaTableField(payload.GetActiveState(), payload, "_c_object");
     }
 
-    const gpg::RRef userDataRef = moho::SCR_UserDataRef(payload);
+    const scfa::RRef userDataRef = moho::SCR_UserDataRef(payload);
     return TryUpcastEntityCategoryOrThrow(userDataRef);
   }
 
@@ -189,8 +189,8 @@ namespace moho
   )
   {
     LuaPlus::LuaObject metatable = EntityCategoryLuaMetatableFactory::Instance().Get(state);
-    gpg::RRef categoryRef{};
-    categoryRef = gpg::MakeRRef<moho::EntityCategorySet>(value);
+    scfa::RRef categoryRef{};
+    categoryRef = scfa::MakeRRef<moho::EntityCategorySet>(value);
     out->AssignNewUserData(state, categoryRef);
     out->SetMetaTable(metatable);
     return out;
@@ -586,49 +586,49 @@ namespace moho
   }
 
   void EntityCategory::SerSave(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const set = static_cast<EntityCategorySet*>(objectPtr);
-    GPG_ASSERT(set != nullptr);
+    SCFA_ASSERT(set != nullptr);
     if (!set) {
       return;
     }
 
     auto* const helper = &set->mUniverse;
-    const gpg::RRef owner = ownerRef ? *ownerRef : NullOwnerRef();
+    const scfa::RRef owner = ownerRef ? *ownerRef : NullOwnerRef();
 
     archive->Write(EntityCategoryHelper::StaticGetClass(), helper, owner);
-    archive->Write(gpg::RTypeOf<moho::BVIntSet>(), &set->mBits, NullOwnerRef());
+    archive->Write(scfa::RTypeOf<moho::BVIntSet>(), &set->mBits, NullOwnerRef());
   }
 
   void EntityCategory::SerLoad(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const set = static_cast<EntityCategorySet*>(objectPtr);
-    GPG_ASSERT(set != nullptr);
+    SCFA_ASSERT(set != nullptr);
     if (!set) {
       return;
     }
 
     auto* const helper = &set->mUniverse;
-    const gpg::RRef owner = ownerRef ? *ownerRef : NullOwnerRef();
+    const scfa::RRef owner = ownerRef ? *ownerRef : NullOwnerRef();
 
     archive->Read(EntityCategoryHelper::StaticGetClass(), helper, owner);
-    archive->Read(gpg::RTypeOf<moho::BVIntSet>(), &set->mBits, NullOwnerRef());
+    archive->Read(scfa::RTypeOf<moho::BVIntSet>(), &set->mBits, NullOwnerRef());
   }
 
   EntityCategoryHelperTypeInfo::EntityCategoryHelperTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(EntityCategoryHelper), this);
+    scfa::PreRegisterRType(typeid(EntityCategoryHelper), this);
   }
 
   EntityCategoryHelperTypeInfo::~EntityCategoryHelperTypeInfo() = default;
@@ -641,23 +641,23 @@ namespace moho
   void EntityCategoryHelperTypeInfo::Init()
   {
     size_ = sizeof(EntityCategoryHelper);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void EntityCategoryHelper::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     archive->ReadPointer(&mRules, &ownerRef);
   }
 
   void EntityCategoryHelper::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    archive->WritePointer(mRules, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive->WritePointer(mRules, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   }
 
   void register_EntityCategoryHelperTypeInfoStartup()
@@ -668,8 +668,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EntityCategoryHelperTypeInfoStartup_887a87,
   moho::register_EntityCategoryHelperTypeInfoStartup
 )

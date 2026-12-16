@@ -10,8 +10,8 @@
 
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitCallTeleport.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,12 +23,12 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitTeleportTaskRef(
+  [[nodiscard]] scfa::RRef MakeCUnitTeleportTaskRef(
     moho::CUnitTeleportTask* const object
   )
   {
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitTeleportTask>(object);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitTeleportTask>(object);
     return ref;
   }
 } // namespace
@@ -36,9 +36,9 @@ namespace
 namespace moho
 {
   CUnitTeleportTaskTypeInfo::CUnitTeleportTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(moho::CUnitTeleportTask), this);
+    scfa::PreRegisterRType(typeid(moho::CUnitTeleportTask), this);
   }
 
   CUnitTeleportTaskTypeInfo::~CUnitTeleportTaskTypeInfo() = default;
@@ -51,26 +51,26 @@ namespace moho
   void CUnitTeleportTaskTypeInfo::Init()
   {
     size_ = sizeof(moho::CUnitTeleportTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitTeleportTaskTypeInfo::NewRef,
       &CUnitTeleportTaskTypeInfo::CtrRef,
       &CUnitTeleportTaskTypeInfo::Delete,
       &CUnitTeleportTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitTeleportTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitTeleportTaskTypeInfo::NewRef()
+  scfa::RRef CUnitTeleportTaskTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitTeleportTask();
     return MakeCUnitTeleportTaskRef(object);
@@ -80,11 +80,11 @@ namespace moho
    * Placement-constructs one teleport-task runtime lane in caller storage and
    * returns typed reflection reference.
    */
-  gpg::RRef CUnitTeleportTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitTeleportTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<moho::CUnitTeleportTask>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<moho::CUnitTeleportTask>(objectStorage);
     return MakeCUnitTeleportTaskRef(object);
   }
 
@@ -114,8 +114,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitTeleportTaskTypeInfo_1b405b,
   moho::register_CUnitTeleportTaskTypeInfo
 )

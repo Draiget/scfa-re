@@ -9,7 +9,7 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -25,8 +25,8 @@
 #include "moho/sim/SimStartupRegistrations.h"
 #include "moho/sim/STIMap.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 namespace
 {
@@ -41,33 +41,33 @@ namespace
   /**
    * Resolves and caches RTTI for one `MotorFallDown` lane.
    */
-  [[nodiscard]] gpg::RType* CachedMotorFallDownType()
+  [[nodiscard]] scfa::RType* CachedMotorFallDownType()
   {
     if (!moho::MotorFallDown::sType) {
-      moho::MotorFallDown::sType = gpg::LookupRType(typeid(moho::MotorFallDown));
+      moho::MotorFallDown::sType = scfa::LookupRType(typeid(moho::MotorFallDown));
     }
 
-    GPG_ASSERT(moho::MotorFallDown::sType != nullptr);
+    SCFA_ASSERT(moho::MotorFallDown::sType != nullptr);
     return moho::MotorFallDown::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedMotorType()
+  [[nodiscard]] scfa::RType* CachedMotorType()
   {
     if (!moho::Motor::sType) {
-      moho::Motor::sType = gpg::LookupRType(typeid(moho::Motor));
+      moho::Motor::sType = scfa::LookupRType(typeid(moho::Motor));
     }
 
-    GPG_ASSERT(moho::Motor::sType != nullptr);
+    SCFA_ASSERT(moho::Motor::sType != nullptr);
     return moho::Motor::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedCScriptObjectType()
+  [[nodiscard]] scfa::RType* CachedCScriptObjectType()
   {
     if (!moho::CScriptObject::sType) {
-      moho::CScriptObject::sType = gpg::LookupRType(typeid(moho::CScriptObject));
+      moho::CScriptObject::sType = scfa::LookupRType(typeid(moho::CScriptObject));
     }
 
-    GPG_ASSERT(moho::CScriptObject::sType != nullptr);
+    SCFA_ASSERT(moho::CScriptObject::sType != nullptr);
     return moho::CScriptObject::sType;
   }
 
@@ -127,7 +127,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* MotorFallDown::sType = nullptr;
+  scfa::RType* MotorFallDown::sType = nullptr;
   CScrLuaMetatableFactory<MotorFallDown> CScrLuaMetatableFactory<MotorFallDown>::sInstance{};
 
   CScrLuaMetatableFactory<MotorFallDown>& CScrLuaMetatableFactory<MotorFallDown>::Instance()
@@ -169,14 +169,14 @@ namespace moho
 
   MotorFallDown::~MotorFallDown() {}
 
-  gpg::RType* MotorFallDown::GetClass() const
+  scfa::RType* MotorFallDown::GetClass() const
   {
     return CachedMotorFallDownType();
   }
 
-  gpg::RRef MotorFallDown::GetDerivedObjectRef()
+  scfa::RRef MotorFallDown::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -261,9 +261,9 @@ namespace moho
   }
 
   MotorFallDownTypeInfo::MotorFallDownTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(MotorFallDown), this);
+    scfa::PreRegisterRType(typeid(MotorFallDown), this);
   }
 
   /**
@@ -274,7 +274,7 @@ namespace moho
     MotorFallDownTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   MotorFallDownTypeInfo::~MotorFallDownTypeInfo()
@@ -288,26 +288,26 @@ namespace moho
   }
 
   void MotorFallDownTypeInfo::AddBase_CScriptObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = CachedCScriptObjectType();
-    gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<MotorFallDown, CScriptObject>());
+    scfa::RType* const baseType = CachedCScriptObjectType();
+    scfa::AddReflectedBaseType(typeInfo, baseType, scfa::BaseSubobjectOffset<MotorFallDown, CScriptObject>());
   }
 
   void MotorFallDownTypeInfo::AddBase_Motor(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = CachedMotorType();
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::RType* const baseType = CachedMotorType();
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   void MotorFallDownTypeInfo::Init()
   {
     size_ = sizeof(MotorFallDown);
     AddBase_CScriptObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_Motor(this);
     Finish();
   }
@@ -452,8 +452,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_MotorFallDownTypeInfo_920782,
   moho::register_MotorFallDownTypeInfo
 )
@@ -483,10 +483,10 @@ namespace
 namespace moho
 {
   void MotorFallDown::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Read(CachedMotorType(), static_cast<Motor*>(this), owner);
     archive->Read(CachedCScriptObjectType(), static_cast<CScriptObject*>(this), owner);
     archive->ReadFloat(&mFallDirectionRadians);
@@ -496,10 +496,10 @@ namespace moho
   }
 
   void MotorFallDown::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(CachedMotorType(), static_cast<const Motor*>(this), owner);
     archive->Write(CachedCScriptObjectType(), static_cast<const CScriptObject*>(this), owner);
     archive->WriteFloat(mFallDirectionRadians);
@@ -512,19 +512,19 @@ namespace moho
 namespace moho
 {
   void MotorFallDown::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new MotorFallDown()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new MotorFallDown()), 0u);
   }
 
-  struct MotorFallDownConstruct : gpg::SerConstructHelper<MotorFallDown>
+  struct MotorFallDownConstruct : scfa::SerConstructHelper<MotorFallDown>
   {};
 
-  struct MotorFallDownSerializer : gpg::SerSaveLoadHelper<MotorFallDown>
+  struct MotorFallDownSerializer : scfa::SerSaveLoadHelper<MotorFallDown>
   {};
 } // namespace moho
 

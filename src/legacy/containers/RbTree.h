@@ -109,7 +109,7 @@ namespace fa
     /**
      */
     /**
-     * descent for the tree at `gpg::WriteArchive+0x10` (`WriteArchive.h`'s
+     * descent for the tree at `scfa::WriteArchive+0x10` (`WriteArchive.h`'s
      * `mObjRefs`). Walks `_Left` (node+0x00) while `!_Isnil` (node+0x25),
      * matching this member exactly (no other fields touched). Sole caller is
      * this instantiation's `erase_node` via `rb_min(fix)` when the erased node
@@ -118,7 +118,7 @@ namespace fa
      * NOTE (found this pass, not yet corrected): `WriteArchive.h` currently
      * declares `mObjRefs` as `std::map<const void*, TrackedPointerRecord>`
      * (0x0C/12-byte value_type)
-     * `gpg::WriteRawPointer` (`ArchiveSerialization.cpp`) both call
+     * `scfa::WriteRawPointer` (`ArchiveSerialization.cpp`) both call
      * `std::map_RRef_TrackedPointer::find`/`::insert` on this same `this+0x10`
      * field, ordering by the *whole* `RRef` (`mType` then `mObj`), not a bare
      * pointer. The currently `PreCreatedPtr`/`WriteRawPointer` and a third
@@ -171,7 +171,7 @@ namespace fa
      */
     template <class V>
     /**
-     * descent for the tree at `gpg::WriteArchive+0x10` (`WriteArchive.h`'s
+     * descent for the tree at `scfa::WriteArchive+0x10` (`WriteArchive.h`'s
      * `mObjRefs`). Walks `_Right` (node+0x08) while `!_Isnil` (node+0x25),
      * matching this member exactly. Sole caller is this instantiation's
      * `erase_node` via `rb_max(fix)` when the erased node was `mObjRefs`'s
@@ -274,7 +274,7 @@ namespace fa
      * sites for this map.
      */
     /**
-     * lookup for the tree at `gpg::WriteArchive+0x10` (`WriteArchive.h`'s
+     * lookup for the tree at `scfa::WriteArchive+0x10` (`WriteArchive.h`'s
      * `mObjRefs`).
      */
     /**
@@ -492,10 +492,10 @@ namespace fa
        * Owning field not pinned to a named
        * `StateCache<d3d9::RenderState, unsigned int>` instance.
        * pair, one `StateCache` specialisation over:
-       * `gpg::gal:: StateCache<_D3DSAMPLERSTATETYPE, unsigned int>::tree_`'s
+       * `scfa::gal:: StateCache<_D3DSAMPLERSTATETYPE, unsigned int>::tree_`'s
        * `operator++()`. Same zero-caller status.
        * pair for the third specialisation:
-       * `gpg::gal::StateCache< _D3DTEXTURESTAGESTATETYPE, unsigned int>::tree_`'s
+       * `scfa::gal::StateCache< _D3DTEXTURESTAGESTATETYPE, unsigned int>::tree_`'s
        * `operator++()`.
        */
       /**
@@ -509,7 +509,7 @@ namespace fa
       }
       /**
        * Owning field not pinned to a named `StateCache<_D3DSAMPLERSTATETYPE, unsigned int>` instance. shape one
-       * `StateCache` specialisation over: `gpg::gal:: StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int>::tree_`'s.
+       * `StateCache` specialisation over: `scfa::gal:: StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int>::tree_`'s.
        */
       rb_iterator operator++(
         int
@@ -1015,8 +1015,8 @@ namespace fa
        * `CommandManager::mCommands` in `CommandManager.h`.
        */
       /**
-       * `find` for the three `gpg::gal::StateCache<K, unsigned int>` maps
-       * (`gpg/gal/StateCache.h`, 8-byte value_type), the first statement of
+       * `find` for the three `scfa::gal::StateCache<K, unsigned int>` maps
+       * (`scfa/gal/StateCache.h`, 8-byte value_type), the first statement of
        * `StateCache::Update`.
        */
       /**
@@ -1585,7 +1585,7 @@ namespace fa
        * displacement into its bytes -- byte-identical algorithm shapes across
        * sibling node families still occupy separate addresses.
        *
-       * - -- `gpg::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int>`'s
+       * - -- `scfa::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int>`'s
        *   non-deleting destructor lane
        *   (`RuntimeDestroySamplerStateCacheTreeOnlyLaneA`, `StateCache.cpp`)
        * - -- the same class's real destructor
@@ -1679,12 +1679,12 @@ namespace fa
        * zero size -- exactly this member's shape.
        */
       /**
-       * `gpg::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int>`'s tree shape
+       * `scfa::gal::StateCache<_D3DSAMPLERSTATETYPE, unsigned int>`'s tree shape
        * (8-byte value_type). Not reached from any of
        * `StateCache<SamplerState>`'s own methods -- those all go through
        * `erase_range` (above)
        * shape for
-       * `gpg::gal::StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int>`'s tree
+       * `scfa::gal::StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int>`'s tree
        * family.
        */
       /**
@@ -1931,7 +1931,7 @@ namespace fa
        */
       /**
        * sibling in this address range:
-       * `gpg::gal::StateCache< d3d9::RenderState, unsigned int>::tree_`'s
+       * `scfa::gal::StateCache< d3d9::RenderState, unsigned int>::tree_`'s
        * `destroy_subtree`.
        */
       /**
@@ -2059,7 +2059,7 @@ namespace fa
        * `insert_at`'s fixup loop for this same instantiation.
        * Reached from `insert_at`'s fixup loop for this instantiation.
        *
-       * `std::map<const gpg::RType*, int>::tree_`'s right rotate
+       * `std::map<const scfa::RType*, int>::tree_`'s right rotate
        * (`WriteArchive::mRefCounts`, `WriteArchive.h`) -- a sibling
        * instantiation, not the same map: node allocation is cited (24 bytes,
        * `WriteArchive.cpp`'s ctor comment) matching this offset exactly.

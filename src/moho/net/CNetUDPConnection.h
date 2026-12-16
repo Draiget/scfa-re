@@ -4,12 +4,12 @@
 #include <cstddef>
 
 #include <memory>
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/containers/DList.h"
-#include "gpg/core/streams/PipeStream.h"
-#include "gpg/core/streams/ZLibOutputFilterStream.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/containers/DList.h"
+#include "scfa/core/streams/PipeStream.h"
+#include "scfa/core/streams/ZLibOutputFilterStream.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "INetConnection.h"
 #include "INetConnector.h"
 #include "legacy/containers/String.h"
@@ -24,7 +24,7 @@ namespace moho
   /**
    * `noncopyable` base at the same offset -- the connector's ring node.
    */
-  class CNetUDPConnection : public INetConnection, public gpg::DListItem<CNetUDPConnection>
+  class CNetUDPConnection : public INetConnection, public scfa::DListItem<CNetUDPConnection>
   {
   public:
     u_long GetAddr() override;
@@ -237,7 +237,7 @@ namespace moho
     ENetCompressionMethod mOurCompressionMethod{NETCOMP_None};
     ENetCompressionMethod mReceivedCompressionMethod{NETCOMP_None};
     ENetConnectionState mState{kNetStatePending};
-    gpg::time::Timer mLastSend;
+    scfa::time::Timer mLastSend;
     int64_t mSendTime{0};
     int64_t mLastRecv{0};
     int64_t mLastKeepAlive{0};
@@ -248,13 +248,13 @@ namespace moho
     int64_t mHandshakeTime{0};
     uint16_t mNextSerialNumber{0};
     uint16_t mInResponseTo{0};
-    gpg::time::Timer mSendBy;
+    scfa::time::Timer mSendBy;
     uint16_t mNextSequenceNumber{0};
     uint16_t mRemoteExpectedSequenceNumber{0};
     uint16_t mExpectedSequenceNumber{0};
     uint16_t mWindow{32};
-    gpg::PipeStream mPendingOutputData;
-    gpg::ZLibOutputFilterStream* mOutputFilterStream{nullptr};
+    scfa::PipeStream mPendingOutputData;
+    scfa::ZLibOutputFilterStream* mOutputFilterStream{nullptr};
     bool mOutputFlushPending{false};
     DWORD mFlushedOutputData{0};
     bool mOutputShutdown{false};
@@ -266,8 +266,8 @@ namespace moho
     float mPingTime{0.0f};
     TDatList<SNetPacket, void> mEarlyPackets;
     uint32_t mMask{0};
-    gpg::PipeStream mInputBuffer;
-    gpg::ZLibOutputFilterStream* mFilterStream{nullptr};
+    scfa::PipeStream mInputBuffer;
+    scfa::ZLibOutputFilterStream* mFilterStream{nullptr};
     bool mReceivedEndOfInput{false};
     bool mDispatchedEndOfInput{false};
     CMessage mMessage;
@@ -283,10 +283,10 @@ namespace moho
     int64_t mTotalBytesSent{0};
     int64_t mTotalBytesReceived{0};
     int64_t mTotalBytesDispatched{0};
-    gpg::MD5Context mTotalBytesQueuedMD5;
-    gpg::MD5Context mTotalBytesSentMD5;
-    gpg::MD5Context mTotalBytesReceivedMD5;
-    gpg::MD5Context mTotalBytesDispatchedMD5;
+    scfa::MD5Context mTotalBytesQueuedMD5;
+    scfa::MD5Context mTotalBytesSentMD5;
+    scfa::MD5Context mTotalBytesReceivedMD5;
+    scfa::MD5Context mTotalBytesDispatchedMD5;
   };
   SCFA_LAYOUT_ASSERT(sizeof(CNetUDPConnection) == 0xFE8, "CNetUDPConnection size must be 0xFE8");
 

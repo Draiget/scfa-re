@@ -24,15 +24,15 @@ namespace moho
 
     /**
      * Loads the `CCommandTask` base. Inlined into
-     * `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<CUnitGetBuiltTask>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves the `CCommandTask` base. Inlined into
-     * `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Serialize`.
+     * `scfa::SerSaveLoadHelper<CUnitGetBuiltTask>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Tracks build completion for the owner unit and completes when the unit is

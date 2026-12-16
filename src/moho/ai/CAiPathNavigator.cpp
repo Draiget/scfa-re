@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/path/PathAhead.h"
 #include "moho/sim/SimSharedField.h"
@@ -15,7 +15,7 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 #include "moho/ai/CAiPathFinder.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/ai/IFormationInstance.h"
@@ -34,7 +34,7 @@
 #include "moho/unit/CUnitCommandQueue.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaPrimitives.h"
 
 using namespace moho;
@@ -50,36 +50,36 @@ namespace
   constexpr std::uint64_t kUnitPathingBusyFlag = 0x800000ull;
   constexpr std::uint64_t kUnitPatrolStallFlag = 0x2000000ull;
 
-  gpg::RType* gPathFinderType = nullptr;
-  gpg::RType* gSimType = nullptr;
+  scfa::RType* gPathFinderType = nullptr;
+  scfa::RType* gSimType = nullptr;
 
-  [[nodiscard]] gpg::RType* CachedCAiPathFinderType()
+  [[nodiscard]] scfa::RType* CachedCAiPathFinderType()
   {
     if (!CAiPathFinder::sType) {
-      CAiPathFinder::sType = gpg::CachedLookup<CAiPathFinder>(gPathFinderType);
+      CAiPathFinder::sType = scfa::CachedLookup<CAiPathFinder>(gPathFinderType);
     }
     return CAiPathFinder::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedSimType()
+  [[nodiscard]] scfa::RType* CachedSimType()
   {
     if (!Sim::sType) {
-      Sim::sType = gpg::CachedLookup<Sim>(gSimType);
+      Sim::sType = scfa::CachedLookup<Sim>(gSimType);
     }
     return Sim::sType;
   }
 
   template <typename TObject>
   void WritePointerWithType(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& owner
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& owner
   )
   {
-    const gpg::RRef objectRef = gpg::MakeDerivedRef(object, staticType);
-    gpg::WriteRawPointer(archive, objectRef, state, owner);
+    const scfa::RRef objectRef = scfa::MakeDerivedRef(object, staticType);
+    scfa::WriteRawPointer(archive, objectRef, state, owner);
   }
 
   /**
@@ -772,7 +772,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* CAiPathNavigator::sType = nullptr;
+scfa::RType* CAiPathNavigator::sType = nullptr;
 
 /**
  * Initializes one detached navigator object for reflection construction paths.
@@ -864,7 +864,7 @@ CAiPathNavigator::~CAiPathNavigator()
   mPath.FreeStorage();
 
   if (mPathFinder) {
-    GPG_NONVIRTUAL_DESTROY(delete mPathFinder);
+    SCFA_NONVIRTUAL_DESTROY(delete mPathFinder);
     mPathFinder = nullptr;
   }
 
@@ -929,7 +929,7 @@ void CAiPathNavigator::OnEvent(
 
     // The state-3 tail never resets PSFC (+0x60).
     mPathRetryDelayFrames = 0;
-    mRepathDistanceThreshold = gpg::pInf;
+    mRepathDistanceThreshold = scfa::pInf;
     mState = AIPATHNAVSTATE_HasPath;
     if (mPathFinder) {
       PATH_AheadFinderWrite(*mPathFinder); // Added in our engine implementation (sim_ParallelPath)
@@ -939,7 +939,7 @@ void CAiPathNavigator::OnEvent(
   }
 
   if (mState != AIPATHNAVSTATE_PathEvent4) {
-    GPG_ASSERT(false);
+    SCFA_ASSERT(false);
     return;
   }
 
@@ -1007,7 +1007,7 @@ void CAiPathNavigator::OnEvent(
 
   // NFDS (+0x68) survives; only ResetPathState clears it.
   mPathRetryDelayFrames = 0;
-  mRepathDistanceThreshold = gpg::pInf;
+  mRepathDistanceThreshold = scfa::pInf;
   if (mPathFinder) {
     PATH_AheadFinderWrite(*mPathFinder); // Added in our engine implementation (sim_ParallelPath)
     mPathFinder->mSearchType = AIPATHSEARCH_None;
@@ -1279,7 +1279,7 @@ void CAiPathNavigator::SetTargetPoint(
     mSim->Logf("  mPath.size()=%d\n", mPath.CountInt());
     mSim->mContext.Update(&mTargetPos, sizeof(mTargetPos));
     if (mSim->IsSyncLogOn()) {
-      const gpg::MD5Digest digest = mSim->mContext.Digest();
+      const scfa::MD5Digest digest = mSim->mContext.Digest();
       mSim->Logf("checksum=%s\n", digest.ToString().c_str());
     }
   }
@@ -1748,7 +1748,7 @@ bool CAiPathNavigator::CanPathTo(
 }
 
 void CAiPathNavigator::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int version
 )
 {
@@ -1756,10 +1756,10 @@ void CAiPathNavigator::MemberDeserialize(
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
 
   if (version >= 1) {
-    archive->Read(gpg::RTypeOf<EAiPathNavigatorState>(), &mState, owner);
+    archive->Read(scfa::RTypeOf<EAiPathNavigatorState>(), &mState, owner);
   }
 
   CAiPathFinder* loadedPathFinder = nullptr;
@@ -1767,21 +1767,21 @@ void CAiPathNavigator::MemberDeserialize(
   CAiPathFinder* const oldPathFinder = mPathFinder;
   mPathFinder = loadedPathFinder;
   if (oldPathFinder) {
-    GPG_NONVIRTUAL_DESTROY(delete oldPathFinder);
+    SCFA_NONVIRTUAL_DESTROY(delete oldPathFinder);
   }
 
-  archive->Read(gpg::RTypeOf<SNavPath>(), &mPath, owner);
-  archive->Read(gpg::RTypeOf<HPathCell>(), &mCurrentPos, owner);
-  archive->Read(gpg::RTypeOf<HPathCell>(), &mTargetPos, owner);
+  archive->Read(scfa::RTypeOf<SNavPath>(), &mPath, owner);
+  archive->Read(scfa::RTypeOf<HPathCell>(), &mCurrentPos, owner);
+  archive->Read(scfa::RTypeOf<HPathCell>(), &mTargetPos, owner);
 
   HPathCell blockedCell{};
-  archive->Read(gpg::RTypeOf<HPathCell>(), &blockedCell, owner);
+  archive->Read(scfa::RTypeOf<HPathCell>(), &blockedCell, owner);
   // Raw cell-word pun: the 4-byte HPathCell image is stored in the u32 lane.
   std::memcpy(&mLastBlockedCell, &blockedCell, sizeof(mLastBlockedCell));
 
-  archive->Read(gpg::RTypeOf<SAiNavigatorGoal>(), &mGoal, owner);
-  archive->Read(gpg::RTypeOf<ELayer>(), &mLastPathLayerToken, owner);
-  mSim = gpg::ReadPointerAs<Sim>(archive, owner, CachedSimType());
+  archive->Read(scfa::RTypeOf<SAiNavigatorGoal>(), &mGoal, owner);
+  archive->Read(scfa::RTypeOf<ELayer>(), &mLastPathLayerToken, owner);
+  mSim = scfa::ReadPointerAs<Sim>(archive, owner, CachedSimType());
 
   archive->ReadInt(&mLastPathNodeIndex);
   archive->ReadInt(&mPathSearchFailCount);
@@ -1799,8 +1799,8 @@ void CAiPathNavigator::MemberDeserialize(
   archive->ReadUInt(&lastFormationSyncTickRaw);
   mLastFormationSyncTick = static_cast<std::int32_t>(lastFormationSyncTickRaw);
 
-  archive->Read(gpg::RTypeOf<WeakPtr<Unit>>(), &mLeaderLink, owner);
-  archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mLeaderTargetPos, owner);
+  archive->Read(scfa::RTypeOf<WeakPtr<Unit>>(), &mLeaderLink, owner);
+  archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mLeaderTargetPos, owner);
 
   bool boolValue = false;
   archive->ReadBool(&boolValue);
@@ -1818,7 +1818,7 @@ void CAiPathNavigator::MemberDeserialize(
   archive->ReadBool(&boolValue);
   mTargetWithinOneCell = boolValue ? 1u : 0u;
   ESearchType searchType{};
-  archive->Read(gpg::RTypeOf<ESearchType>(), &searchType, owner);
+  archive->Read(scfa::RTypeOf<ESearchType>(), &searchType, owner);
   mPathRequestMode = std::to_underlying(searchType);
   archive->ReadInt(&mPathRequestCountdown);
   archive->ReadInt(&mTickBucket7);
@@ -1826,7 +1826,7 @@ void CAiPathNavigator::MemberDeserialize(
 }
 
 void CAiPathNavigator::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int version
 )
 {
@@ -1834,25 +1834,25 @@ void CAiPathNavigator::MemberSerialize(
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
 
   if (version >= 1) {
-    archive->Write(gpg::RTypeOf<EAiPathNavigatorState>(), &mState, owner);
+    archive->Write(scfa::RTypeOf<EAiPathNavigatorState>(), &mState, owner);
   }
 
-  WritePointerWithType(archive, mPathFinder, CachedCAiPathFinderType(), gpg::TrackedPointerState::Owned, owner);
-  archive->Write(gpg::RTypeOf<SNavPath>(), &mPath, owner);
-  archive->Write(gpg::RTypeOf<HPathCell>(), &mCurrentPos, owner);
-  archive->Write(gpg::RTypeOf<HPathCell>(), &mTargetPos, owner);
+  WritePointerWithType(archive, mPathFinder, CachedCAiPathFinderType(), scfa::TrackedPointerState::Owned, owner);
+  archive->Write(scfa::RTypeOf<SNavPath>(), &mPath, owner);
+  archive->Write(scfa::RTypeOf<HPathCell>(), &mCurrentPos, owner);
+  archive->Write(scfa::RTypeOf<HPathCell>(), &mTargetPos, owner);
 
   HPathCell blockedCell{};
   // Raw cell-word pun: rebuild the 4-byte HPathCell image from the u32 lane.
   std::memcpy(&blockedCell, &mLastBlockedCell, sizeof(blockedCell));
-  archive->Write(gpg::RTypeOf<HPathCell>(), &blockedCell, owner);
+  archive->Write(scfa::RTypeOf<HPathCell>(), &blockedCell, owner);
 
-  archive->Write(gpg::RTypeOf<SAiNavigatorGoal>(), &mGoal, owner);
-  archive->Write(gpg::RTypeOf<ELayer>(), &mLastPathLayerToken, owner);
-  WritePointerWithType(archive, mSim, CachedSimType(), gpg::TrackedPointerState::Unowned, owner);
+  archive->Write(scfa::RTypeOf<SAiNavigatorGoal>(), &mGoal, owner);
+  archive->Write(scfa::RTypeOf<ELayer>(), &mLastPathLayerToken, owner);
+  WritePointerWithType(archive, mSim, CachedSimType(), scfa::TrackedPointerState::Unowned, owner);
 
   archive->WriteInt(mLastPathNodeIndex);
   archive->WriteInt(mPathSearchFailCount);
@@ -1862,8 +1862,8 @@ void CAiPathNavigator::MemberSerialize(
   archive->WriteUInt(static_cast<unsigned int>(mLastRepathTick));
   archive->WriteInt(mNoProgressTickCount);
   archive->WriteUInt(static_cast<unsigned int>(mLastFormationSyncTick));
-  archive->Write(gpg::RTypeOf<WeakPtr<Unit>>(), &mLeaderLink, owner);
-  archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mLeaderTargetPos, owner);
+  archive->Write(scfa::RTypeOf<WeakPtr<Unit>>(), &mLeaderLink, owner);
+  archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mLeaderTargetPos, owner);
   archive->WriteBool(mIsInFormation != 0u);
   archive->WriteBool(mLeaderBusy != 0u);
   archive->WriteBool(mHasLeaderTargetPos != 0u);
@@ -1872,7 +1872,7 @@ void CAiPathNavigator::MemberSerialize(
   archive->WriteBool(mUseExtendedPathProbe != 0u);
   archive->WriteBool(mTargetWithinOneCell != 0u);
   const ESearchType searchType = static_cast<ESearchType>(mPathRequestMode);
-  archive->Write(gpg::RTypeOf<ESearchType>(), &searchType, owner);
+  archive->Write(scfa::RTypeOf<ESearchType>(), &searchType, owner);
   archive->WriteInt(mPathRequestCountdown);
   archive->WriteInt(mTickBucket7);
   archive->WriteInt(mTickBucket13);
@@ -1880,7 +1880,7 @@ void CAiPathNavigator::MemberSerialize(
 
 namespace moho
 {
-  struct CAiPathNavigatorSerializer : gpg::SerSaveLoadHelper<CAiPathNavigator>
+  struct CAiPathNavigatorSerializer : scfa::SerSaveLoadHelper<CAiPathNavigator>
   {};
 } // namespace moho
 

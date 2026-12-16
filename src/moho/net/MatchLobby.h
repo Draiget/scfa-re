@@ -8,7 +8,7 @@
 #include <memory>
 
 #include "Common.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "IMessageReceiver.h"
 #include "INetDatagramHandler.h"
 #include "legacy/containers/AutoPtr.h"
@@ -41,12 +41,12 @@ namespace moho
     /**
      * Returns cached reflection type for `CMatchLobby`.
      */
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` into an `RRef`.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Binds Lua lobby object state, initializes connector/session fields, and
@@ -57,7 +57,7 @@ namespace moho
       INetConnector* connector,
       int32_t maxConnections,
       bool hasNAT,
-      gpg::StrArg playerName,
+      scfa::StrArg playerName,
       int32_t localUid
     );
 
@@ -133,7 +133,7 @@ namespace moho
      */
     fa::string MakeValidPlayerName(fa::string joiningName, int32_t uid);
 
-    void Msg(gpg::StrArg msg);
+    void Msg(scfa::StrArg msg);
 
     void Msgf(const char* fmt, ...);
 

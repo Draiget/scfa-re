@@ -7,11 +7,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -21,22 +21,22 @@ namespace moho::math
 {
   template <>
   void Sphere3<float>::MemberDeserialize(
-    gpg::ReadArchive* archive
+    scfa::ReadArchive* archive
   )
   {
-    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3<float>>();
-    gpg::RRef ownerRef{};
+    scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3<float>>();
+    scfa::RRef ownerRef{};
     archive->Read(vector3Type, &Center, ownerRef);
     archive->ReadFloat(&Radius);
   }
 
   template <>
   void Sphere3<float>::MemberSerialize(
-    gpg::WriteArchive* archive
+    scfa::WriteArchive* archive
   ) const
   {
-    gpg::RType* const vector3Type = gpg::RTypeOf<moho::math::Vector3<float>>();
-    gpg::RRef ownerRef{};
+    scfa::RType* const vector3Type = scfa::RTypeOf<moho::math::Vector3<float>>();
+    scfa::RRef ownerRef{};
     archive->Write(vector3Type, &Center, ownerRef);
     archive->WriteFloat(Radius);
   }
@@ -51,7 +51,7 @@ namespace moho
     static moho::math::Sphere3f invalid{};
 
     if (!initialized) {
-      const float nanValue = gpg::NaN;
+      const float nanValue = scfa::NaN;
       invalid.Center = moho::math::Vector3<float>{nanValue, nanValue, nanValue};
       invalid.Radius = nanValue;
       initialized = true;
@@ -63,13 +63,13 @@ namespace moho
 
 namespace
 {
-  [[nodiscard]] gpg::RRef MakeDColPrimSphereRef(
+  [[nodiscard]] scfa::RRef MakeDColPrimSphereRef(
     moho::CColPrimitive<moho::math::Sphere3f>* object
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
-    ref.mType = gpg::RTypeOf<moho::CColPrimitive<moho::math::Sphere3f>>();
+    ref.mType = scfa::RTypeOf<moho::CColPrimitive<moho::math::Sphere3f>>();
     return ref;
   }
 
@@ -89,19 +89,19 @@ namespace moho
    * the primitive derives from it singly.
    */
   void DColPrimSphereTypeInfo::AddBase_CColPrimitiveBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    GPG_ASSERT(typeInfo != nullptr);
-    GPG_ASSERT(!typeInfo->initFinished_);
+    SCFA_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(!typeInfo->initFinished_);
 
-    gpg::AddReflectedBaseType(typeInfo, gpg::RTypeOf<moho::CColPrimitiveBase>());
+    scfa::AddReflectedBaseType(typeInfo, scfa::RTypeOf<moho::CColPrimitiveBase>());
   }
 
   void DColPrimSphereTypeInfo::Init()
   {
     size_ = sizeof(CColPrimitive<moho::math::Sphere3f>);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CColPrimitiveBase(this);
     Finish();
   }
@@ -110,10 +110,10 @@ namespace moho
    * Constructs/preregisters the startup-owned `DColPrimSphereTypeInfo`
    * instance for `typeid(CColPrimitive<moho::math::Sphere3f>)`.
    */
-  [[nodiscard]] gpg::RType* preregister_DColPrimSphereTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_DColPrimSphereTypeInfo()
   {
     static DColPrimSphereTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CColPrimitive<moho::math::Sphere3f>), &sInstance);
+    scfa::PreRegisterRType(typeid(CColPrimitive<moho::math::Sphere3f>), &sInstance);
     return &sInstance;
   }
 
@@ -141,12 +141,12 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_DColPrimSphereTypeInfo_2459d0,
   moho::register_DColPrimSphereTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_DColPrimSphereTypeInfo_2459d0,
   moho::preregister_DColPrimSphereTypeInfo
 )
@@ -154,18 +154,18 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void CColPrimitive<moho::math::Sphere3f>::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     moho::math::Sphere3f shape{};
     moho::math::Vector3f localCenter{};
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive.Read(gpg::RTypeOf<moho::math::Sphere3f>(), &shape, ownerRef);
-    archive.Read(gpg::RTypeOf<moho::math::Vector3f>(), &localCenter, ownerRef);
+    archive.Read(scfa::RTypeOf<moho::math::Sphere3f>(), &shape, ownerRef);
+    archive.Read(scfa::RTypeOf<moho::math::Vector3f>(), &localCenter, ownerRef);
 
     auto* object = new CColPrimitive<moho::math::Sphere3f>(localCenter, shape.Radius);
     if (object != nullptr) {
@@ -178,31 +178,31 @@ namespace moho
   }
 
   void CColPrimitive<moho::math::Sphere3f>::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     moho::math::Vector3f center{};
-    gpg::RRef shapeOwnerRef{};
-    archive.Write(gpg::RTypeOf<moho::math::Sphere3f>(), GetSphere(), shapeOwnerRef);
+    scfa::RRef shapeOwnerRef{};
+    archive.Write(scfa::RTypeOf<moho::math::Sphere3f>(), GetSphere(), shapeOwnerRef);
 
-    gpg::RRef centerOwnerRef{};
-    archive.Write(gpg::RTypeOf<moho::math::Vector3f>(), GetCenter(&center), centerOwnerRef);
+    scfa::RRef centerOwnerRef{};
+    archive.Write(scfa::RTypeOf<moho::math::Vector3f>(), GetCenter(&center), centerOwnerRef);
     result.SetUnowned(0u);
   }
 
   /**
-   * `gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>`.
+   * `scfa::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>`.
    */
-  struct DColPrimSphereSaveConstruct : gpg::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>
+  struct DColPrimSphereSaveConstruct : scfa::SerSaveConstructHelper<CColPrimitive<moho::math::Sphere3f>>
   {};
 
   /**
-   * `gpg::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>`.
+   * `scfa::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>`.
    */
-  struct DColPrimSphereConstruct : gpg::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>
+  struct DColPrimSphereConstruct : scfa::SerConstructHelper<CColPrimitive<moho::math::Sphere3f>>
   {};
 } // namespace moho
 
@@ -216,9 +216,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<moho::math::Sphere3f>`.
+   * `scfa::SerSaveLoadHelper<moho::math::Sphere3f>`.
    */
-  struct Sphere3fSerializer : gpg::SerSaveLoadHelper<moho::math::Sphere3f>
+  struct Sphere3fSerializer : scfa::SerSaveLoadHelper<moho::math::Sphere3f>
   {};
 } // namespace moho
 
@@ -230,9 +230,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>`.
+   * `scfa::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>`.
    */
-  struct DColPrimSphereSerializer : gpg::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>
+  struct DColPrimSphereSerializer : scfa::SerSaveLoadHelper<CColPrimitive<moho::math::Sphere3f>>
   {};
 } // namespace moho
 

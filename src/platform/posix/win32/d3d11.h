@@ -4,7 +4,7 @@
 
 // Added in our engine implementation (issue #255): the part of <d3d11.h> the Linux client uses.
 // The Vulkan backend shares the Direct3D 11 vertex layouts
-// (gpg/gal/backends/d3d11/D3D11VertexLayouts.cpp), which are tables of D3D11_INPUT_ELEMENT_DESC;
+// (scfa/gal/backends/d3d11/D3D11VertexLayouts.cpp), which are tables of D3D11_INPUT_ELEMENT_DESC;
 // Linux has no Direct3D 11 itself. Fields have the Windows types and order; the formats are DXGI's
 // (DirectX-Headers' <dxgiformat.h>).
 

@@ -7,8 +7,8 @@
 
 #include <memory>
 #include "platform/FieldOrder.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/EntityAttributes.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/math/Vector2.h"
@@ -38,14 +38,14 @@ namespace moho
 
   /**
    * Attachment entity-id record for `moho::SSTIEntityAttachInfo`, used by
-   * `gpg::RRef_SSTIEntityAttachInfo` and the
-   * `gpg::fastvector<SSTIEntityAttachInfo>` lane embedded in
+   * `scfa::RRef_SSTIEntityAttachInfo` and the
+   * `scfa::fastvector<SSTIEntityAttachInfo>` lane embedded in
    * `SSTIEntityVariableData`. The serializer passes the record address to EntId
    * serialization; the indexed vector uses a four-byte element stride.
    *
    * Resolved: `SSTIEntityAttachInfoSerializer::Deserialize`/`::Serialize` pass
    * this struct's address directly as the object pointer to
-   * `gpg::ReadArchive::Read`/`gpg::WriteArchive::Write` against `moho::EntId`'s
+   * `scfa::ReadArchive::Read`/`scfa::WriteArchive::Write` against `moho::EntId`'s
    * reflected type -- the whole 4-byte struct IS an `EntId` (the entity this
    * info is attached to). Stored as the raw `std::int32_t` underlying type
    * rather than `moho::EntId` itself to avoid including `Entity.h` here, which
@@ -53,7 +53,7 @@ namespace moho
    */
   struct SSTIEntityAttachInfo
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
     std::int32_t mAttachedEntityId{};
   };
 
@@ -78,7 +78,7 @@ namespace moho
    */
   struct SSTIEntityVariableData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Seeds default replicated variable state for new entities.
@@ -117,13 +117,13 @@ namespace moho
      * Deserializes replicated variable payload lanes using reflection RTTI.
      * Rejects serializer versions older than 2.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Serializes replicated variable payload lanes using reflection RTTI.
      * Rejects serializer versions older than 2.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
@@ -155,7 +155,7 @@ namespace moho
     SCFA_PACKED_PLACE(moho::math::Vector2f mScrollBeatStart);
     SCFA_PACKED_PLACE(moho::math::Vector2f mScrollBeatEnd);
     SCFA_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
-    SCFA_PACKED_PLACE(gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector);
+    SCFA_PACKED_PLACE(scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector);
     SCFA_PACKED_PLACE(CSndParams* mAmbientSound);
     SCFA_PACKED_PLACE(CSndParams* mRumbleSound);
     SCFA_RETAIL_PLACE(std::shared_ptr<RScmResource> mScmResource); // 0x00
@@ -173,7 +173,7 @@ namespace moho
     SCFA_RETAIL_PLACE(float mCurImpactValue);                                      // 0x5C
     SCFA_RETAIL_PLACE(float mFractionComplete);                                    // 0x60
     SCFA_RETAIL_PLACE(std::uint32_t mAttachmentParentRef);                         // 0x64
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector); // 0x68, one inline attachment id
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector); // 0x68, one inline attachment id
     /**
      * Texture-scroll UV at the start and at the end of the beat.
      * `UserEntity::GetInterpolatedScroll` renders
@@ -235,7 +235,7 @@ namespace moho
   };
 #endif
 
-  class SSTIEntityVariableDataTypeInfo : public gpg::RType
+  class SSTIEntityVariableDataTypeInfo : public scfa::RType
   {
   public:
     ~SSTIEntityVariableDataTypeInfo() override;
@@ -248,17 +248,17 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTIEntityAttachInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTIEntityAttachInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTIEntityAttachInfoTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for `EntityAttributes`.
    */
-  [[nodiscard]] gpg::RType* preregister_EntityAttributesTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_EntityAttributesTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for `SSTIEntityVariableData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTIEntityVariableDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTIEntityVariableDataTypeInfo();
 
   SCFA_LAYOUT_ASSERT(sizeof(SSTIIntelAttributes) == 0x20, "SSTIIntelAttributes size must be 0x20");
   SCFA_LAYOUT_ASSERT(sizeof(EUserEntityVisibilityMode) == 0x04, "EUserEntityVisibilityMode size must be 0x04");

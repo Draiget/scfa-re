@@ -5,17 +5,17 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/audio/ISoundManager.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -44,12 +44,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Initializes one `CSimSoundManager` runtime object with owner-sim pointer,
@@ -66,7 +66,7 @@ namespace moho
      * Copies pending requests into caller storage, then resets local queue back to inline storage. The destination is
      * the sync packet's own eight-slot inline lane (`SSyncData::mAudioRequests`).
      */
-    void DrainRequests(gpg::fastvector_n<SAudioRequest, 8>& outRequests) override;
+    void DrainRequests(scfa::fastvector_n<SAudioRequest, 8>& outRequests) override;
 
     /**
      * Queues opcode-1 loop-start request and links handle into active list.
@@ -90,18 +90,22 @@ namespace moho
      * Reads the owning `Sim` and builds a new `CSimSoundManager` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards. Inlined into `SerConstructHelper<CSimSoundManager>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves `mOwnerSim` unowned for `MemberConstruct` to read back. Inlined
      * into `SerSaveConstructHelper<CSimSoundManager>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
@@ -110,7 +114,7 @@ namespace moho
     ~CSimSoundManager() override;
 
     Sim* mOwnerSim;                                 // +0x04
-    gpg::fastvector_n<SAudioRequest, 64> mRequests; // +0x08
+    scfa::fastvector_n<SAudioRequest, 64> mRequests; // +0x08
     TDatList<HSound, void> mActiveLoops;            // +0x718
   };
 

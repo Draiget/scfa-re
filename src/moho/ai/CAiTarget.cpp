@@ -22,7 +22,7 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -83,7 +83,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* CAiTarget::sType = nullptr;
+scfa::RType* CAiTarget::sType = nullptr;
 
 /**
  * Copy-constructs target payload/link state from another target object.
@@ -620,18 +620,18 @@ namespace moho
    * Deserializes reflected CAiTarget payload fields in fixed binary order.
    */
   void CAiTarget::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<EAiTargetType>(), &targetType, nullOwner);
-    archive->Read(gpg::RTypeOf<WeakPtr<Entity>>(), &targetEntity, nullOwner);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &position, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<EAiTargetType>(), &targetType, nullOwner);
+    archive->Read(scfa::RTypeOf<WeakPtr<Entity>>(), &targetEntity, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &position, nullOwner);
     archive->ReadInt(&targetPoint);
     archive->ReadBool(&targetIsMobile);
   }
@@ -640,18 +640,18 @@ namespace moho
    * Serializes reflected CAiTarget payload fields in fixed binary order.
    */
   void CAiTarget::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<EAiTargetType>(), &targetType, nullOwner);
-    archive->Write(gpg::RTypeOf<WeakPtr<Entity>>(), &targetEntity, nullOwner);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &position, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<EAiTargetType>(), &targetType, nullOwner);
+    archive->Write(scfa::RTypeOf<WeakPtr<Entity>>(), &targetEntity, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &position, nullOwner);
     archive->WriteInt(targetPoint);
     archive->WriteBool(targetIsMobile);
   }
@@ -659,7 +659,7 @@ namespace moho
 
 namespace moho
 {
-  struct CAiTargetSerializer : gpg::SerSaveLoadHelper<CAiTarget>
+  struct CAiTargetSerializer : scfa::SerSaveLoadHelper<CAiTarget>
   {};
 } // namespace moho
 

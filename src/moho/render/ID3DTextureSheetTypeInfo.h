@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class ID3DTextureSheetTypeInfo : public gpg::RType
+  class ID3DTextureSheetTypeInfo : public scfa::RType
   {
   public:
     /**

@@ -7,7 +7,7 @@
 #include <exception>
 
 #include <memory>
-#include "gpg/core/utils/Sync.h"
+#include "scfa/core/utils/Sync.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
 #include "legacy/thread/Thread.h"
@@ -203,7 +203,7 @@ namespace moho
    */
   struct SWldScenarioLoadControl
   {
-    gpg::core::Mutex mMutex;                   // 0x00
+    scfa::core::Mutex mMutex;                  // 0x00
     fa::string mThreadName;                    // 0x08
     SWldScenarioLoadCallbackStorage mCallback; // 0x24
     EWldScenarioLoadControlState mState;       // 0x48

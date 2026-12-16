@@ -11,9 +11,9 @@
 #include <stdexcept>
 #include <string>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/EffectVariable.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/math/QuaternionMath.h"
@@ -211,7 +211,7 @@ namespace
       break;
     }
 
-    gpg::HandleAssertFailure(kUnreachableAssertText, unreachableLine, kParticleRendererSourcePath);
+    scfa::HandleAssertFailure(kUnreachableAssertText, unreachableLine, kParticleRendererSourcePath);
     return "_ALPHABLEND";
   }
 

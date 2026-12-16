@@ -48,7 +48,7 @@ namespace
 
 } // namespace
 
-gpg::RType* moho::CMauiText::sType = nullptr;
+scfa::RType* moho::CMauiText::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to `cfunc_InternalCreateTextL`.
@@ -184,9 +184,9 @@ void moho::CMauiText::Dump()
 {
   CMauiControl::Dump();
 
-  gpg::Logf("CMauiText");
-  gpg::Logf("Color = %#08X", mColor);
-  gpg::Logf("Text = %s", mText.c_str());
+  scfa::Logf("CMauiText");
+  scfa::Logf("Color = %#08X", mColor);
+  scfa::Logf("Text = %s", mText.c_str());
 }
 
 /**
@@ -267,13 +267,13 @@ void moho::CMauiText::DoRender(
   // Optional drop shadow, offset by (+1, +1).
   if (mDropShadow) {
     const std::uint32_t shadowColor = this->AdjustARGBAlpha(mColor & 0xFF000000u);
-    const float shadowMaxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : gpg::NaN;
+    const float shadowMaxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : scfa::NaN;
     const moho::math::Vector3f shadowOrigin{originX + textScale, baselineY + textScale, 0.0f};
     (void)font->Render(text, primBatcher, shadowOrigin, xAxis, yAxis, shadowColor, 1.0f, shadowMaxAdvance);
   }
 
   // Main text run.
-  const float maxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : gpg::NaN;
+  const float maxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : scfa::NaN;
 
   const float alphaScaled = mAlpha * -255.0f;
   const std::uint32_t alphaMagnitude = static_cast<std::uint32_t>(static_cast<std::int64_t>(alphaScaled));
@@ -843,9 +843,9 @@ int moho::cfunc_LoadFontL(
 
   std::string family;
   if (!ren_ModFonts) {
-    gpg::Warnf("MSDF: mod font %s refused: ren_ModFonts is off", path);
+    scfa::Warnf("MSDF: mod font %s refused: ren_ModFonts is off", path);
   } else if (auto allowed = MSDF_IsAllowedModFontPath(path); !allowed) {
-    gpg::Warnf("MSDF: mod font %s refused: %s", path, allowed.error().c_str());
+    scfa::Warnf("MSDF: mod font %s refused: %s", path, allowed.error().c_str());
   } else {
     FILE_EnsureWaitHandleSet();
     FWaitHandleSet* const waitHandleSet = FILE_GetWaitHandleSet();
@@ -855,13 +855,13 @@ int moho::cfunc_LoadFontL(
       (void)waitHandleSet->mHandle->FindFile(&mountedPath, path, &info);
     }
     if (mountedPath.empty()) {
-      gpg::Warnf("MSDF: mod font %s refused: no such file", path);
+      scfa::Warnf("MSDF: mod font %s refused: no such file", path);
     } else if (info.mFileSize > kMsdfMaxFontBytes) {
-      gpg::Warnf("MSDF: mod font %s refused: the file is over the size limit", path);
+      scfa::Warnf("MSDF: mod font %s refused: the file is over the size limit", path);
     } else {
-      gpg::MemBuffer<char> fontBytes = DISK_ReadFile(mountedPath.c_str());
+      scfa::MemBuffer<char> fontBytes = DISK_ReadFile(mountedPath.c_str());
       if (fontBytes.mBegin == nullptr) {
-        gpg::Warnf("MSDF: mod font %s refused: it can't be read", path);
+        scfa::Warnf("MSDF: mod font %s refused: it can't be read", path);
       } else {
         family =
           MSDF_RegisterModFont(path, fontBytes.mBegin, static_cast<std::size_t>(fontBytes.mEnd - fontBytes.mBegin));
@@ -881,10 +881,10 @@ int moho::cfunc_LoadFontL(
  * Returns the cached reflection descriptor for `CMauiText`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiText::GetClass() const
+scfa::RType* moho::CMauiText::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiText));
+    sType = scfa::LookupRType(typeid(CMauiText));
   }
   return sType;
 }
@@ -892,7 +892,7 @@ gpg::RType* moho::CMauiText::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiText::GetDerivedObjectRef()
+scfa::RRef moho::CMauiText::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

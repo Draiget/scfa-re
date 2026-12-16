@@ -12,7 +12,7 @@ namespace moho
   class RDebugCollision : public RDebugOverlay
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes the collision-overlay vtable lane and inherited intrusive
@@ -24,12 +24,12 @@ namespace moho
      * Returns cached reflection descriptor for `RDebugCollision`.
      */
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     ~RDebugCollision() override;
 
@@ -66,7 +66,7 @@ namespace moho
      * Registers `RDebugOverlay` as this type's reflected base at offset 0. Its sole caller is
      * RDebugCollisionTypeInfo::Init, and the base it adds is RDebugOverlay, so it belongs here.
      */
-    static void AddBase_RDebugOverlay(gpg::RType* typeInfo);
+    static void AddBase_RDebugOverlay(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RDebugCollision) == 0x0C, "RDebugCollision size must be 0x0C");

@@ -177,12 +177,12 @@ int LoadMountedFile(
     return LUA_ERRFILE;
   }
 
-  const gpg::MemBuffer<const char> contents = moho::DISK_MemoryMapFile(diskPath.c_str());
+  const scfa::MemBuffer<const char> contents = moho::DISK_MemoryMapFile(diskPath.c_str());
   if (contents.mBegin == nullptr) {
     lua_pushfstring(state, "cannot read %s", path);
     return LUA_ERRFILE;
   }
-  const fa::string chunkName = gpg::STR_Printf("@%s", path);
+  const fa::string chunkName = scfa::STR_Printf("@%s", path);
   return ::luaL_loadbuffer(
     state, contents.mBegin, static_cast<size_t>(contents.mEnd - contents.mBegin), chunkName.c_str()
   );
@@ -669,7 +669,7 @@ int luaB_newproxy(
 {
   lua_settop(state, 1);
 
-  gpg::RRef proxyRef{};
+  scfa::RRef proxyRef{};
   (void)lua_newuserdata_ref(&proxyRef, state, nullptr);
 
   if (lua_toboolean(state, 1) == 0) {
@@ -703,7 +703,7 @@ int luaB_newproxy(
 
 /**
  * Implements Lua `LOG`/`_ALERT` by applying `tostring` to each argument,
- * joining with tab separators, and forwarding the final text to gpg logging.
+ * joining with tab separators, and forwarding the final text to scfa logging.
  */
 int LS_LOG(
   lua_State* const state
@@ -737,7 +737,7 @@ int LS_LOG(
 
   fa::string message{};
   message.assign_owned(messageBuilder.str());
-  gpg::LogMessage(gpg::LogSeverity::Info, message);
+  scfa::LogMessage(scfa::LogSeverity::Info, message);
   return 0;
 }
 
@@ -1681,7 +1681,7 @@ void LuaLeanCheckFrame(
     const std::uint64_t mismatches = sMismatches.fetch_add(1, std::memory_order_relaxed) + 1;
     if (mismatches <= 50) {
       const int expected = ci->reserved3 - 1;
-      gpg::Logf(
+      scfa::Logf(
         "LEANPC mismatch: %s %s:%d instruction %d (op %d) savedpc %d",
         where,
         (proto->source != nullptr) ? proto->source->str : "?",
@@ -1694,7 +1694,7 @@ void LuaLeanCheckFrame(
     }
   }
   if ((checks & ((1u << 20) - 1u)) == 0u) {
-    gpg::Logf(
+    scfa::Logf(
       "LEANPC checks=%llu mismatches=%llu",
       static_cast<unsigned long long>(checks),
       static_cast<unsigned long long>(sMismatches.load(std::memory_order_relaxed))

@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CUnitMotionTypeInfo : public gpg::RType
+  class CUnitMotionTypeInfo : public scfa::RType
   {
   public:
     /**

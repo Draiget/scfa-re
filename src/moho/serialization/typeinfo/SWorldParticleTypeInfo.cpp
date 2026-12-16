@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -35,9 +35,9 @@ namespace
 namespace moho
 {
   SWorldParticle_BlendModeTypeInfo::SWorldParticle_BlendModeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(SWorldParticle::BlendMode), this);
+    scfa::PreRegisterRType(typeid(SWorldParticle::BlendMode), this);
   }
 
   SWorldParticle_BlendModeTypeInfo::~SWorldParticle_BlendModeTypeInfo() = default;
@@ -50,7 +50,7 @@ namespace moho
   void SWorldParticle_BlendModeTypeInfo::Init()
   {
     size_ = sizeof(SWorldParticle::BlendMode);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -60,9 +60,9 @@ namespace moho
   }
 
   SWorldParticle_ZModeTypeInfo::SWorldParticle_ZModeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(SWorldParticle::ZMode), this);
+    scfa::PreRegisterRType(typeid(SWorldParticle::ZMode), this);
   }
 
   SWorldParticle_ZModeTypeInfo::~SWorldParticle_ZModeTypeInfo() = default;
@@ -75,7 +75,7 @@ namespace moho
   void SWorldParticle_ZModeTypeInfo::Init()
   {
     size_ = sizeof(SWorldParticle::ZMode);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -85,9 +85,9 @@ namespace moho
   }
 
   SWorldParticleTypeInfo::SWorldParticleTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SWorldParticle), this);
+    scfa::PreRegisterRType(typeid(SWorldParticle), this);
   }
 
   SWorldParticleTypeInfo::~SWorldParticleTypeInfo()
@@ -104,7 +104,7 @@ namespace moho
   void SWorldParticleTypeInfo::Init()
   {
     size_ = sizeof(SWorldParticle);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -130,16 +130,16 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SWorldParticle_BlendModeTypeInfo_eb7e20,
   moho::register_SWorldParticle_BlendModeTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SWorldParticle_ZModeTypeInfo_eb7e20,
   moho::register_SWorldParticle_ZModeTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SWorldParticleTypeInfo_eb7e20,
   moho::register_SWorldParticleTypeInfo
 )

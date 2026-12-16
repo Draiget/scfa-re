@@ -7,11 +7,11 @@
 
 #include "moho/containers/TDatList.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -45,13 +45,13 @@ namespace moho
      * Reads the five `SEconPair` lanes via reflected `SEconValue` type data,
      * then reads max-storage `ENERGY`/`MASS` u64 lanes through `ReadUInt64`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the five SEconPair resource lanes via the reflected SEconValue serializer, then emits the u64 energy/mass
      * max-storage fields through the archive's WriteUInt64 virtual slot.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Returns the max-storage lane (`ENERGY`/`MASS`) selected by one

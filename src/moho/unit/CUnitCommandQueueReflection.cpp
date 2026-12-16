@@ -6,7 +6,7 @@
 
 #include "moho/unit/Broadcaster.h"
 #include "moho/unit/CUnitCommandQueue.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -21,9 +21,9 @@ namespace
 namespace moho
 {
   CUnitCommandQueueTypeInfo::CUnitCommandQueueTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitCommandQueue), this);
+    scfa::PreRegisterRType(typeid(CUnitCommandQueue), this);
   }
 
   CUnitCommandQueueTypeInfo::~CUnitCommandQueueTypeInfo() = default;
@@ -36,21 +36,21 @@ namespace moho
   void CUnitCommandQueueTypeInfo::Init()
   {
     size_ = sizeof(CUnitCommandQueue);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_Broadcaster_EUnitCommandQueueStatus(this);
     Finish();
   }
 
   void CUnitCommandQueueTypeInfo::AddBase_Broadcaster_EUnitCommandQueueStatus(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* baseType = register_Broadcaster_EUnitCommandQueueStatus_RType();
+    scfa::RType* baseType = register_Broadcaster_EUnitCommandQueueStatus_RType();
     if (baseType == nullptr) {
-      baseType = gpg::LookupRType(typeid(Broadcaster<EUnitCommandQueueStatus>));
+      baseType = scfa::LookupRType(typeid(Broadcaster<EUnitCommandQueueStatus>));
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   void register_CUnitCommandQueueTypeInfo()
@@ -60,21 +60,21 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitCommandQueueTypeInfo_856820,
   moho::register_CUnitCommandQueueTypeInfo
 )
 
 namespace moho
 {
-  struct CUnitCommandQueueConstruct : gpg::SerConstructHelper<CUnitCommandQueue>
+  struct CUnitCommandQueueConstruct : scfa::SerConstructHelper<CUnitCommandQueue>
   {};
 
-  struct CUnitCommandQueueSaveConstruct : gpg::SerSaveConstructHelper<CUnitCommandQueue>
+  struct CUnitCommandQueueSaveConstruct : scfa::SerSaveConstructHelper<CUnitCommandQueue>
   {};
 
-  struct CUnitCommandQueueSerializer : gpg::SerSaveLoadHelper<CUnitCommandQueue>
+  struct CUnitCommandQueueSerializer : scfa::SerSaveLoadHelper<CUnitCommandQueue>
   {};
 } // namespace moho
 

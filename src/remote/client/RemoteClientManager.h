@@ -34,7 +34,7 @@ namespace scfa::remote::client
   class CRosterClient final : public moho::CClientBase
   {
   public:
-    using ChatRelay = std::function<void(int clientIndex, gpg::MemBuffer<const char> data)>;
+    using ChatRelay = std::function<void(int clientIndex, scfa::MemBuffer<const char> data)>;
 
     CRosterClient(CRemoteClientManager& manager, const wire::SRosterEntry& entry, ChatRelay relay);
 
@@ -59,7 +59,7 @@ namespace scfa::remote::client
     int32_t GetSimRate() override;
     /** A remote client exchanges no peer messages: everything comes through the server. */
     void Process(moho::CMessage& msg) override;
-    void ReceiveChat(gpg::MemBuffer<const char> data) override;
+    void ReceiveChat(scfa::MemBuffer<const char> data) override;
 
   private:
     CRemoteClientManager& mOwner;
@@ -139,7 +139,7 @@ namespace scfa::remote::client
       unsigned int sourceId,
       moho::INetConnection* connection
     ) override;
-    moho::IClient* CreateReplayClient(gpg::Stream** stream, moho::BVIntSet* sources) override;
+    moho::IClient* CreateReplayClient(scfa::Stream** stream, moho::BVIntSet* sources) override;
     moho::IClient* CreateNullClient(const char* name, int idx, int32_t ownerId, unsigned int sourceId) override;
     moho::INetConnector* GetConnector() override;
     size_t NumberOfClients() override;

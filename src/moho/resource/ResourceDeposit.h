@@ -4,8 +4,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -27,9 +27,9 @@ namespace moho
     // directly (`Moho__ResourceDeposit__sType`), matching the same
     // `T::sType` caching shape used by `SPointVector::sType`/`CAniPose::
     // sType`/`BVIntSet::sType`.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
-    gpg::Rect2i footprintRect; // +0x00
+    scfa::Rect2i footprintRect; // +0x00
 
     EDepositType depositType; // +0x10
 
@@ -37,13 +37,13 @@ namespace moho
      * Loads the footprint rectangle and deposit resource type from a reflected
      * archive stream into one `ResourceDeposit` payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes one reflected `ResourceDeposit` payload into an archive by serializing the footprint rectangle first and
      * the resource-type lane second.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Builds a terrain-aligned AABB for the deposit corners and tests it against
@@ -64,7 +64,7 @@ namespace moho
     float centerDistance;    // +0x14
   };
 
-  class ResourceDepositTypeInfo : public gpg::RType
+  class ResourceDepositTypeInfo : public scfa::RType
   {
   public:
     /**

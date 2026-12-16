@@ -15,8 +15,8 @@
  * The driver's recursion picks the smaller partition to recurse into and loops
  * on the larger, which is what keeps stack depth logarithmic.
  *
- * A third instantiation, `gpg::RField` (20 bytes, `{const char* mName; ...}`,
- * sorted by `mName` via `strcmp`), is what `gpg::RType::Finish()` (Reflection.cpp)
+ * A third instantiation, `scfa::RField` (20 bytes, `{const char* mName; ...}`,
+ * sorted by `mName` via `strcmp`), is what `scfa::RType::Finish()` (Reflection.cpp)
  * uses to index reflected fields, and is the one that actually exercises the
  * `_Median` ninther upgrade the `SBuildTemplateInfo` instantiation's own citation
  * already flagged but this file didn't yet model (see `select_ninther` below):

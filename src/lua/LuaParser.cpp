@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "LuaRuntimeTypes.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaError.h"
 #include "lua/LuaParser.h"
 #include "lua/LuaMemAccounting.h"
@@ -3121,7 +3121,7 @@ namespace
         luaG_runerror(state, "compiled Lua chunks are not loaded (source only; see lua_AllowPrecompiledChunks)");
       }
       const char* const chunkName = parser->z->chunkName;
-      gpg::Warnf(
+      scfa::Warnf(
         "Lua: loaded compiled chunk %s; compiled chunks will be refused in a later version, ship source instead",
         (chunkName != nullptr && chunkName[0] == '@') ? chunkName + 1 : "(string)"
       );

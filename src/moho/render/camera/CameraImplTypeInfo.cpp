@@ -6,7 +6,7 @@
 
 #include "moho/render/camera/CameraImpl.h"
 #include "moho/script/CScriptEvent.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -18,10 +18,10 @@ namespace
    * offset `+0x0C`.
    */
   void AddCScriptEventBaseToCameraImplType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<CScriptEvent>(typeInfo, gpg::BaseSubobjectOffset<CameraImpl, CScriptEvent>());
+    scfa::AddReflectedBase<CScriptEvent>(typeInfo, scfa::BaseSubobjectOffset<CameraImpl, CScriptEvent>());
   }
 
   [[nodiscard]] CameraImplTypeInfo& AcquireCameraImplTypeInfo()
@@ -41,9 +41,9 @@ namespace
 } // namespace
 
 CameraImplTypeInfo::CameraImplTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CameraImpl), this);
+  scfa::PreRegisterRType(typeid(CameraImpl), this);
 }
 
 CameraImplTypeInfo::~CameraImplTypeInfo() = default;
@@ -58,7 +58,7 @@ void CameraImplTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CameraImpl) == 0x858, "moho::CameraImpl is 0x858 bytes on x86");
   size_ = sizeof(moho::CameraImpl);
   AddCScriptEventBaseToCameraImplType(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -68,8 +68,8 @@ void moho::register_CameraImplTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CameraImplTypeInfoStartup_035071,
   moho::register_CameraImplTypeInfoStartup
 )

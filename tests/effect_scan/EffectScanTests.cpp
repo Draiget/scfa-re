@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Added in our engine implementation: gpg/gal/backends/d3d11/EffectScan.h finds what the std::regex
+// Added in our engine implementation: scfa/gal/backends/d3d11/EffectScan.h finds what the std::regex
 // patterns it replaced find, on generated text made of the tokens those patterns care about.
 
 #include <cstdio>
@@ -11,9 +11,9 @@
 #include <string>
 #include <vector>
 
-#include "gpg/gal/backends/d3d11/EffectScan.h"
+#include "scfa/gal/backends/d3d11/EffectScan.h"
 
-namespace scan = gpg::gal::d3d11::scan;
+namespace scan = scfa::gal::d3d11::scan;
 
 namespace
 {

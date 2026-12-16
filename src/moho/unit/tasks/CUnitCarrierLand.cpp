@@ -200,7 +200,7 @@ namespace moho
       // On the deck: release the height hold and hand the unit over. The task
       // ends here, and `mHasLoadedIntoCarrier` tells the destructor the landing
       // succeeded so it must not undo the reservation.
-      motion->mHeight = gpg::pInf;
+      motion->mHeight = scfa::pInf;
       if (transport != nullptr) {
         transport->TransportAddToStorage(unit);
       }

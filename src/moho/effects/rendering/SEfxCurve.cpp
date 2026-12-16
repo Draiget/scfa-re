@@ -8,34 +8,34 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/MathReflection.h"
 #include "moho/resource/blueprints/REmitterBlueprint.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RFastVectorType;
 
   template <>
-  class RFastVectorType<moho::SEfxCurve> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::SEfxCurve> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -44,17 +44,17 @@ namespace gpg
     ~RFastVectorType() override;
 
   private:
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RFastVectorType<moho::SEfxCurve>) == 0x68, "RFastVectorType<SEfxCurve> size must be 0x68");
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
-  using FastVectorSEfxCurveType = gpg::RFastVectorType<moho::SEfxCurve>;
+  using FastVectorSEfxCurveType = scfa::RFastVectorType<moho::SEfxCurve>;
 
   [[nodiscard]] FastVectorSEfxCurveType* AcquireFastVectorSEfxCurveType()
   {
@@ -62,26 +62,26 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* CachedSEfxCurveType()
+  [[nodiscard]] scfa::RType* CachedSEfxCurveType()
   {
     return moho::SEfxCurve::StaticGetClass();
   }
 } // namespace
 
-namespace gpg
+namespace scfa
 {
   /**
    * Reads vector length, resizes payload storage with default `SEfxCurve`
    * fill, then deserializes each element with the archived owner reference.
    */
   void RFastVectorType<moho::SEfxCurve>::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int /*version*/,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SEfxCurve>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SEfxCurve>*>(objectPtr);
 
     unsigned int count = 0;
     archive->ReadUInt(&count);
@@ -90,7 +90,7 @@ namespace gpg
     vec.resize(count, fill);
 
     for (unsigned int i = 0; i < count; ++i) {
-      gpg::RType* elementType = CachedSEfxCurveType();
+      scfa::RType* elementType = CachedSEfxCurveType();
       archive->Read(elementType, &vec[i], *ownerRef);
     }
   }
@@ -99,18 +99,18 @@ namespace gpg
    * Writes current vector length, then serializes each `SEfxCurve` element.
    */
   void RFastVectorType<moho::SEfxCurve>::SerSave(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int /*version*/,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SEfxCurve>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SEfxCurve>*>(objectPtr);
     const unsigned int count = static_cast<unsigned int>(vec.size());
     archive->WriteUInt(count);
 
     for (unsigned int i = 0; i < count; ++i) {
-      gpg::RType* elementType = CachedSEfxCurveType();
+      scfa::RType* elementType = CachedSEfxCurveType();
       archive->Write(elementType, &vec[i], *ownerRef);
     }
   }
@@ -120,7 +120,7 @@ namespace gpg
    */
   const char* RFastVectorType<moho::SEfxCurve>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("fastvector<%s>", CachedSEfxCurveType()->GetName());
+    static const fa::string sName = scfa::STR_Printf("fastvector<%s>", CachedSEfxCurveType()->GetName());
     return sName.c_str();
   }
 
@@ -128,17 +128,17 @@ namespace gpg
    * Appends `size=<count>` to the base reflection lexical dump string.
    */
   fa::string RFastVectorType<moho::SEfxCurve>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
-    const fa::string base = gpg::RType::GetLexical(ref);
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+    const fa::string base = scfa::RType::GetLexical(ref);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
   }
 
   /**
    * Exposes indexed reflection interface for fastvector element lookup.
    */
-  const gpg::RIndexed* RFastVectorType<moho::SEfxCurve>::IsIndexed() const
+  const scfa::RIndexed* RFastVectorType<moho::SEfxCurve>::IsIndexed() const
   {
     return this;
   }
@@ -149,10 +149,10 @@ namespace gpg
   void RFastVectorType<moho::SEfxCurve>::Init()
   {
     SCFA_LAYOUT_ASSERT(
-      sizeof(gpg::core::FastVectorInline<moho::SEfxCurve>) == 0x10,
-      "gpg::core::FastVectorInline<moho::SEfxCurve> is 0x10 bytes on x86"
+      sizeof(scfa::core::FastVectorInline<moho::SEfxCurve>) == 0x10,
+      "scfa::core::FastVectorInline<moho::SEfxCurve> is 0x10 bytes on x86"
     );
-    size_ = sizeof(gpg::core::FastVectorInline<moho::SEfxCurve>);
+    size_ = sizeof(scfa::core::FastVectorInline<moho::SEfxCurve>);
     version_ = 1;
     serLoadFunc_ = &RFastVectorType<moho::SEfxCurve>::SerLoad;
     serSaveFunc_ = &RFastVectorType<moho::SEfxCurve>::SerSave;
@@ -161,14 +161,14 @@ namespace gpg
   /**
    * Returns reflected element reference for index `ind` in raw vector storage.
    */
-  gpg::RRef RFastVectorType<moho::SEfxCurve>::SubscriptIndex(
+  scfa::RRef RFastVectorType<moho::SEfxCurve>::SubscriptIndex(
     void* obj,
     const int ind
   ) const
   {
-    gpg::RRef out{};
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SEfxCurve>*>(obj);
-    out = gpg::MakeRRef<moho::SEfxCurve>(vec.Data() + ind);
+    scfa::RRef out{};
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SEfxCurve>*>(obj);
+    out = scfa::MakeRRef<moho::SEfxCurve>(vec.Data() + ind);
     return out;
   }
 
@@ -179,7 +179,7 @@ namespace gpg
     void* obj
   ) const
   {
-    return static_cast<const gpg::fastvector<moho::SEfxCurve>*>(obj)->size();
+    return static_cast<const scfa::fastvector<moho::SEfxCurve>*>(obj)->size();
   }
 
   /**
@@ -190,7 +190,7 @@ namespace gpg
     const int count
   ) const
   {
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::SEfxCurve>*>(obj);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::SEfxCurve>*>(obj);
     const moho::SEfxCurve fill{};
     vec.resize(static_cast<std::size_t>(count), fill);
   }
@@ -199,7 +199,7 @@ namespace gpg
    * Destroys vector/reflection owned buffers through `RType` base teardown.
    */
   RFastVectorType<moho::SEfxCurve>::~RFastVectorType() = default;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -214,7 +214,7 @@ namespace moho
   {
     moho::math::Vector3f* const keysEnd = curve.mKeys.end();
     moho::math::Vector3f* nearest = keysEnd;
-    float nearestDistance = gpg::pInf;
+    float nearestDistance = scfa::pInf;
 
     for (moho::math::Vector3f* key = curve.mKeys.begin(); key != keysEnd; ++key) {
       const float deltaTime = point.x - key->x;
@@ -253,8 +253,8 @@ namespace moho
     SEfxCurve& curve
   )
   {
-    curve.mBoundsMin.y = gpg::pInf;
-    curve.mBoundsMax.y = -gpg::pInf;
+    curve.mBoundsMin.y = scfa::pInf;
+    curve.mBoundsMax.y = -scfa::pInf;
 
     for (moho::math::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {
       if (curve.mBoundsMin.y > key->y) {
@@ -402,28 +402,28 @@ namespace moho
     InsertEmitterCurveKey(destination, moho::math::Vector3f(5.0f, 0.0f, 0.0f));
   }
 
-  gpg::RType* SEfxCurve::sType = nullptr;
+  scfa::RType* SEfxCurve::sType = nullptr;
 
-  gpg::RType* SEfxCurve::StaticGetClass()
+  scfa::RType* SEfxCurve::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(SEfxCurve));
+      sType = scfa::LookupRType(typeid(SEfxCurve));
     }
     return sType;
   }
 
   void SEfxCurve::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    gpg::RType* const vector2Type = gpg::LookupRType(typeid(moho::math::Vector2f));
-    gpg::RType* const keyVectorType = gpg::LookupRType(typeid(gpg::fastvector<moho::math::Vector3f>));
+    const scfa::RRef nullOwner{};
+    scfa::RType* const vector2Type = scfa::LookupRType(typeid(moho::math::Vector2f));
+    scfa::RType* const keyVectorType = scfa::LookupRType(typeid(scfa::fastvector<moho::math::Vector3f>));
 
     archive->Read(vector2Type, &mBoundsMin, nullOwner);
     archive->Read(vector2Type, &mBoundsMax, nullOwner);
@@ -431,17 +431,17 @@ namespace moho
   }
 
   void SEfxCurve::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    gpg::RType* const vector2Type = gpg::LookupRType(typeid(moho::math::Vector2f));
-    gpg::RType* const keyVectorType = gpg::LookupRType(typeid(gpg::fastvector<moho::math::Vector3f>));
+    const scfa::RRef nullOwner{};
+    scfa::RType* const vector2Type = scfa::LookupRType(typeid(moho::math::Vector2f));
+    scfa::RType* const keyVectorType = scfa::LookupRType(typeid(scfa::fastvector<moho::math::Vector3f>));
 
     archive->Write(vector2Type, &mBoundsMin, nullOwner);
     archive->Write(vector2Type, &mBoundsMax, nullOwner);
@@ -449,12 +449,12 @@ namespace moho
   }
 
   /**
-   * Constructs/preregisters RTTI metadata for `gpg::fastvector<SEfxCurve>`.
+   * Constructs/preregisters RTTI metadata for `scfa::fastvector<SEfxCurve>`.
    */
-  gpg::RType* preregister_FastVectorSEfxCurveType()
+  scfa::RType* preregister_FastVectorSEfxCurveType()
   {
     FastVectorSEfxCurveType* const type = AcquireFastVectorSEfxCurveType();
-    gpg::PreRegisterRType(typeid(gpg::fastvector<SEfxCurve>), type);
+    scfa::PreRegisterRType(typeid(scfa::fastvector<SEfxCurve>), type);
     return type;
   }
 
@@ -481,19 +481,19 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_FastVectorSEfxCurveType_a4fe50,
   moho::preregister_FastVectorSEfxCurveType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_FastVectorSEfxCurveType_a4fe50,
   moho::register_FastVectorSEfxCurveType
 )
 
 namespace moho
 {
-  struct SEfxCurveSerializer : gpg::SerSaveLoadHelper<SEfxCurve>
+  struct SEfxCurveSerializer : scfa::SerSaveLoadHelper<SEfxCurve>
   {};
 } // namespace moho
 

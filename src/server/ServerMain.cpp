@@ -54,18 +54,18 @@
 
 #include <memory>
 #include <ranges>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/core/algorithms/MD5.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/core/algorithms/MD5.h"
 #include "headless/ReplayLuaState.h"
 #include "headless/SessionLoad.h"
 #include "headless/StateDigest.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "moho/audio/CSimSoundManager.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/NetConVars.h"
@@ -109,7 +109,7 @@
 #include "server/RoomSignaller.h"
 #include "server/Nftables.h"
 #include "server/ServerNet.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "moho/sim/SimKeyframe.h"
 #include "server/RecoveryFeed.h"
 #include "server/ServerRecovery.h"
@@ -175,7 +175,7 @@ namespace
 
   /** Plan WP16.1: a beat the sim wrote no checksum digest for (`--digests` skips it, as headless does). */
   [[nodiscard]] bool IsZeroDigest(
-    const gpg::MD5Digest& digest
+    const scfa::MD5Digest& digest
   ) noexcept
   {
     return (digest.vals[0] | digest.vals[1] | digest.vals[2] | digest.vals[3]) == 0u;
@@ -230,7 +230,7 @@ namespace
     (void)std::strftime(stamp, sizeof(stamp), "%Y-%m-%d %H:%M:%S", &local);
     // As C strings: std::format prints a char array whole, its NULs and the bytes past the text included.
     std::println("[{}] {}", static_cast<const char*>(stamp), static_cast<const char*>(text));
-    gpg::Logf("server: %s", text);
+    scfa::Logf("server: %s", text);
     if (gControl != nullptr) {
       gControl->Event("log", "\"text\":" + scfa::server::JsonString(text));
     }
@@ -316,21 +316,21 @@ namespace
   }
 
   /** Counts the engine's warnings, as the console shows a number and leaves the text to the log. */
-  class CLogWarningCounter final : public gpg::LogTarget
+  class CLogWarningCounter final : public scfa::LogTarget
   {
   public:
     CLogWarningCounter()
-      : gpg::LogTarget(true)
+      : scfa::LogTarget(true)
     {}
 
     void OnMessage(
-      const gpg::LogSeverity level,
+      const scfa::LogSeverity level,
       const fa::string&,
       const fa::vector<fa::string>&,
       int
     ) override
     {
-      if (level == gpg::LogSeverity::Warn) {
+      if (level == scfa::LogSeverity::Warn) {
         mWarnings.fetch_add(1, std::memory_order_relaxed);
       }
     }
@@ -566,7 +566,7 @@ namespace
       moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       (void)message.Append(reinterpret_cast<const char*>(bytes.data()), bytes.size());
       moho::CMessageStream stream(&message, moho::CMessageStream::Access::kReadOnly);
-      const gpg::BinaryReader reader{&stream};
+      const scfa::BinaryReader reader{&stream};
       codec.SCR_FromByteStream(out, state, &reader);
     } catch (const std::exception&) {
       return false;
@@ -2698,7 +2698,8 @@ namespace
     // Issue #608: a restored game is recorded too; its replay starts with the saved game's (SESSIONSAVE_BeginRecording
     // below), so it plays from the start of the game.
     const std::string replayPath = outDir + "/game.scfareplay";
-    std::unique_ptr<gpg::Stream> replay = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), moho::ELinkStreamMode::Write);
+    std::unique_ptr<scfa::Stream> replay =
+      moho::VCR_OpenLinkStreamURI(replayPath.c_str(), moho::ELinkStreamMode::Write);
     if (replay == nullptr) {
       end.error = "cannot write " + replayPath;
       Say("Can't host: %s", end.error.c_str());
@@ -2787,10 +2788,10 @@ namespace
       // The game's replay goes on in this one: its header has to be the one this match writes (the same match and
       // build), and it keeps the old replay up to the save's beat; the beats after are played again below and
       // recorded as they go.
-      gpg::MemBufferStream header{4096u};
+      scfa::MemBufferStream header{4096u};
       moho::VCR_WriteReplayHeader(header, *sessionInfo);
       const std::size_t headerBytes = header.GetLength();
-      const gpg::MemBuffer<const char> written = header.GetConstBuffer();
+      const scfa::MemBuffer<const char> written = header.GetConstBuffer();
       if (
         recoverReplay.size() < headerBytes ||
         !std::equal(written.data(), written.data() + headerBytes, reinterpret_cast<const char*>(recoverReplay.data()))
@@ -3727,7 +3728,7 @@ namespace
         // Plan WP16.1: as headless writes them (ReplayRunner), line for line.
         if ((digestFile || checksumEvents) && packet->mCurBeat >= 0) {
           if (const moho::Sim* const sim = simDriver->GetSimForReplayCheck(); sim != nullptr) {
-            const gpg::MD5Digest& digest = sim->mSimHashes[static_cast<std::uint32_t>(packet->mCurBeat) & 0x7Fu];
+            const scfa::MD5Digest& digest = sim->mSimHashes[static_cast<std::uint32_t>(packet->mCurBeat) & 0x7Fu];
             if (!IsZeroDigest(digest)) {
               if (digestFile) {
                 std::println(digestFile.get(), "{} {}", packet->mCurBeat, digest.ToString().c_str());
@@ -4168,11 +4169,11 @@ int main(
   if (!ReadOption("/log", logOption)) {
     static std::ofstream logFile(outDir + "/server.log", std::ios::out | std::ios::trunc);
     if (logFile) {
-      static gpg::StreamLogTarget logTarget(logFile, 3U);
+      static scfa::StreamLogTarget logTarget(logFile, 3U);
     }
   }
 
-  Say("scfa-re dedicated server, build %s", gpg::diag::BuildIdentity());
+  Say("scfa-re dedicated server, build %s", scfa::diag::BuildIdentity());
   CServerApp app;
   if (!app.Init()) {
     Say("ERROR: the engine's services didn't start");

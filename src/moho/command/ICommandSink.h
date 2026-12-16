@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include "CmdDefs.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/containers/BVSet.h"
 #include "moho/containers/SCoordsVec2.h"
@@ -12,7 +12,7 @@
 #include "moho/resource/RResId.h"
 #include "SSTICommandIssueData.h"
 
-namespace gpg
+namespace scfa
 {
   struct MD5Digest;
 }
@@ -78,7 +78,7 @@ namespace moho
      * Slot 2 - `CMDST_VerifyChecksum` (3): `MD5Digest` + `CSeqNo` beat. One player's hash of its sim state at a past
      * beat. `CSimDriver` publishes it from the sync path for beats its own sim has hashed.
      */
-    virtual void VerifyChecksum(gpg::MD5Digest const&, CSeqNo) = 0;
+    virtual void VerifyChecksum(scfa::MD5Digest const&, CSeqNo) = 0;
 
     /**
      * Slot 3 - `CMDST_RequestPause` (4): no payload. Issued via `ISTIDriver::RequestPause` by
@@ -126,7 +126,7 @@ namespace moho
      * Slot 10 - `CMDST_ProcessInfoPair` (11): entity id + key + value. A named per-unit setting. The keys `Sim`
      * understands are `SetFireState`, `SetAutoMode`, `SetAutoSurfaceMode`, `SetRepeatQueue`, `SetPaused`, `CustomName`.
      */
-    virtual void ProcessInfoPair(EntId entityId, gpg::StrArg key, gpg::StrArg value) = 0;
+    virtual void ProcessInfoPair(EntId entityId, scfa::StrArg key, scfa::StrArg value) = 0;
 
     /**
      * Slot 11 - `CMDST_IssueCommand` (12): unit id set + command data + clear-queue flag. The ordinary order: move,
@@ -170,7 +170,8 @@ namespace moho
      * Slot 17 - `CMDST_SetCommandCells` (18): command id + cell list + target position. The footprint of a formation or
      * area order. The only issuing path is `ISSUE_SetCommandCells` (driver slot +0x7C), so it is only ever decoded.
      */
-    virtual void SetCommandCells(CmdId, gpg::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) = 0;
+    virtual void
+    SetCommandCells(CmdId, scfa::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) = 0;
 
     /**
      * Slot 18 - `CMDST_RemoveCommandFromQueue` (19): command id + unit id. Takes one unit out of a shared order. Issued

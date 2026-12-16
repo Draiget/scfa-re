@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/command/SSTITarget.h"
 #include "moho/sim/SOCellPos.h"
@@ -30,7 +30,7 @@ namespace moho
   using EntId = std::int32_t;
 
   /**
-   * Both element lists are `gpg::fastvector_n`, not `fa::vector`. The
+   * Both element lists are `scfa::fastvector_n`, not `fa::vector`. The
    * constructor binds four pointer lanes per list to an inline window that sits
    * inside the payload:
    *
@@ -41,7 +41,7 @@ namespace moho
    * and two inline elements at +0x10, with the same shape repeated at +0x48 for
    * the cell list (inline window at +0x58). `MemberDeserialize` confirms the
    * element type from the other side: it looks up
-   * `gpg::fastvector<moho::EntId>` and `gpg::fastvector<moho::SOCellPos>`.
+   * `scfa::fastvector<moho::EntId>` and `scfa::fastvector<moho::SOCellPos>`.
    *
    * Modelling these as `fa::vector` kept the struct the right SIZE while
    * shifting every lane one word: the debug-proxy word landed on `start_` --
@@ -51,16 +51,16 @@ namespace moho
    */
   struct SSTICommandVariableData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(EUnitCommandType mCmdType); // +0x18
     SCFA_PACKED_PLACE(SSTITarget mTarget1);       // +0x1C
-    gpg::fastvector_n<EntId, 2> mEntIds;    // +0x00
+    scfa::fastvector_n<EntId, 2> mEntIds;         // +0x00
     SCFA_RETAIL_PLACE(EUnitCommandType mCmdType); // +0x18
     SCFA_RETAIL_PLACE(SSTITarget mTarget1);       // +0x1C
     SSTITarget mTarget2;                    // +0x30
     std::int32_t v14;                       // +0x44 (ctor leaves this lane unwritten)
-    gpg::fastvector_n<SOCellPos, 2> mCells; // +0x48
+    scfa::fastvector_n<SOCellPos, 2> mCells; // +0x48
     std::int32_t mMaxCount;                 // +0x60
     std::int32_t mCount;                    // +0x64
     std::uint32_t v23;                      // +0x68
@@ -92,12 +92,12 @@ namespace moho
     /**
      * Loads one command-variable payload lane from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores one command-variable payload lane to archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   /**
@@ -110,7 +110,10 @@ namespace moho
     offsetof(SSTICommandVariableData, mEntIds) == 0x00,
     "SSTICommandVariableData::mEntIds offset must be 0x00"
   );
-  SCFA_LAYOUT_ASSERT(sizeof(gpg::fastvector_n<EntId, 2>) == 0x18, "SSTICommandVariableData::mEntIds size must be 0x18");
+  SCFA_LAYOUT_ASSERT(
+    sizeof(scfa::fastvector_n<EntId, 2>) == 0x18,
+    "SSTICommandVariableData::mEntIds size must be 0x18"
+  );
   SCFA_LAYOUT_ASSERT(
     offsetof(SSTICommandVariableData, mCmdType) == 0x18,
     "SSTICommandVariableData::mCmdType offset must be 0x18"
@@ -132,7 +135,7 @@ namespace moho
     "SSTICommandVariableData::mCells offset must be 0x48"
   );
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<SOCellPos, 2>) == 0x18,
+    sizeof(scfa::fastvector_n<SOCellPos, 2>) == 0x18,
     "SSTICommandVariableData::mCells size must be 0x18"
   );
   SCFA_LAYOUT_ASSERT(
@@ -166,5 +169,5 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SSTICommandVariableData`.
    */
-  [[nodiscard]] gpg::RType* preregister_SSTICommandVariableDataTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SSTICommandVariableDataTypeInfo();
 } // namespace moho

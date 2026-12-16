@@ -10,12 +10,12 @@
 #include <unordered_map>
 #include <vector>
 
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 
@@ -56,7 +56,7 @@ namespace
   )
   {
     const std::string hashInput(name.c_str(), name.size());
-    return gpg::Hash(hashInput, kSndVarHashSalt);
+    return scfa::Hash(hashInput, kSndVarHashSalt);
   }
 
   [[nodiscard]] moho::CSndVar* FindCachedSndVarByNameLocked(
@@ -207,32 +207,32 @@ namespace moho
 namespace moho
 {
   void CSndVar::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     fa::string name;
     archive.ReadString(&name);
-    result.SetOwned(gpg::MakeRRef(SND_FindOrCreateVariable(name)), 1u);
+    result.SetOwned(scfa::MakeRRef(SND_FindOrCreateVariable(name)), 1u);
   }
 
   void CSndVar::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     archive.WriteString(&mName);
     result.SetOwned(1u);
   }
 
-  struct CSndVarSaveConstruct : gpg::SerSaveConstructHelper<CSndVar>
+  struct CSndVarSaveConstruct : scfa::SerSaveConstructHelper<CSndVar>
   {};
 
-  struct CSndVarConstruct : gpg::SerConstructHelper<CSndVar>
+  struct CSndVarConstruct : scfa::SerConstructHelper<CSndVar>
   {};
 } // namespace moho
 

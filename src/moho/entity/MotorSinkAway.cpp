@@ -1,21 +1,21 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/entity/MotorSinkAway.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #include <cstdint>
 #include <new>
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 namespace
 {
@@ -25,33 +25,33 @@ namespace
   /**
    * Resolves and caches RTTI for one `MotorSinkAway` lane.
    */
-  [[nodiscard]] gpg::RType* CachedMotorSinkAwayType()
+  [[nodiscard]] scfa::RType* CachedMotorSinkAwayType()
   {
     if (!moho::MotorSinkAway::sType) {
-      moho::MotorSinkAway::sType = gpg::LookupRType(typeid(moho::MotorSinkAway));
+      moho::MotorSinkAway::sType = scfa::LookupRType(typeid(moho::MotorSinkAway));
     }
 
-    GPG_ASSERT(moho::MotorSinkAway::sType != nullptr);
+    SCFA_ASSERT(moho::MotorSinkAway::sType != nullptr);
     return moho::MotorSinkAway::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedMotorType()
+  [[nodiscard]] scfa::RType* CachedMotorType()
   {
     if (!moho::Motor::sType) {
-      moho::Motor::sType = gpg::LookupRType(typeid(moho::Motor));
+      moho::Motor::sType = scfa::LookupRType(typeid(moho::Motor));
     }
 
-    GPG_ASSERT(moho::Motor::sType != nullptr);
+    SCFA_ASSERT(moho::Motor::sType != nullptr);
     return moho::Motor::sType;
   }
 
-  [[nodiscard]] gpg::RType* CachedCScriptObjectType()
+  [[nodiscard]] scfa::RType* CachedCScriptObjectType()
   {
     if (!moho::CScriptObject::sType) {
-      moho::CScriptObject::sType = gpg::LookupRType(typeid(moho::CScriptObject));
+      moho::CScriptObject::sType = scfa::LookupRType(typeid(moho::CScriptObject));
     }
 
-    GPG_ASSERT(moho::CScriptObject::sType != nullptr);
+    SCFA_ASSERT(moho::CScriptObject::sType != nullptr);
     return moho::CScriptObject::sType;
   }
 
@@ -66,7 +66,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* MotorSinkAway::sType = nullptr;
+  scfa::RType* MotorSinkAway::sType = nullptr;
   CScrLuaMetatableFactory<MotorSinkAway> CScrLuaMetatableFactory<MotorSinkAway>::sInstance{};
 
   CScrLuaMetatableFactory<MotorSinkAway>& CScrLuaMetatableFactory<MotorSinkAway>::Instance()
@@ -103,14 +103,14 @@ namespace moho
 
   MotorSinkAway::~MotorSinkAway() {}
 
-  gpg::RType* MotorSinkAway::GetClass() const
+  scfa::RType* MotorSinkAway::GetClass() const
   {
     return CachedMotorSinkAwayType();
   }
 
-  gpg::RRef MotorSinkAway::GetDerivedObjectRef()
+  scfa::RRef MotorSinkAway::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -127,9 +127,9 @@ namespace moho
   }
 
   MotorSinkAwayTypeInfo::MotorSinkAwayTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(MotorSinkAway), this);
+    scfa::PreRegisterRType(typeid(MotorSinkAway), this);
   }
 
   /**
@@ -140,7 +140,7 @@ namespace moho
     MotorSinkAwayTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   MotorSinkAwayTypeInfo::~MotorSinkAwayTypeInfo()
@@ -154,53 +154,53 @@ namespace moho
   }
 
   void MotorSinkAwayTypeInfo::AddBase_CScriptObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = CachedCScriptObjectType();
-    gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<MotorSinkAway, CScriptObject>());
+    scfa::RType* const baseType = CachedCScriptObjectType();
+    scfa::AddReflectedBaseType(typeInfo, baseType, scfa::BaseSubobjectOffset<MotorSinkAway, CScriptObject>());
   }
 
   void MotorSinkAwayTypeInfo::AddBase_Motor(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = CachedMotorType();
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::RType* const baseType = CachedMotorType();
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   void MotorSinkAwayTypeInfo::Init()
   {
     size_ = sizeof(MotorSinkAway);
     AddBase_CScriptObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_Motor(this);
     Finish();
   }
 
   void MotorSinkAway::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->Read(CachedMotorType(), static_cast<moho::Motor*>(this), nullOwner);
     archive->Read(CachedCScriptObjectType(), static_cast<moho::CScriptObject*>(this), nullOwner);
     archive->ReadFloat(&mSinkDeltaY);
   }
 
   void MotorSinkAway::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->Write(CachedMotorType(), static_cast<const moho::Motor*>(this), nullOwner);
     archive->Write(CachedCScriptObjectType(), static_cast<const moho::CScriptObject*>(this), nullOwner);
     archive->WriteFloat(mSinkDeltaY);
@@ -231,20 +231,20 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::MotorSinkAway*`. On the exact-type fast path returns
    * `{value, sType}`; for a derived object it resolves the most-derived RType, asserts derivation.
    */
-  gpg::RRef* RRef_MotorSinkAway(
-    gpg::RRef* const out,
+  scfa::RRef* RRef_MotorSinkAway(
+    scfa::RRef* const out,
     moho::MotorSinkAway* const value
   )
   {
-    return gpg::WriteDerivedRef(out, value, &CachedMotorSinkAwayType);
+    return scfa::WriteDerivedRef(out, value, &CachedMotorSinkAwayType);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -262,8 +262,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_MotorSinkAwayTypeInfo_905beb,
   moho::register_MotorSinkAwayTypeInfo
 )
@@ -271,16 +271,16 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void MotorSinkAway::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new MotorSinkAway()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new MotorSinkAway()), 0u);
   }
 
-  struct MotorSinkAwayConstruct : gpg::SerConstructHelper<MotorSinkAway>
+  struct MotorSinkAwayConstruct : scfa::SerConstructHelper<MotorSinkAway>
   {};
 } // namespace moho
 

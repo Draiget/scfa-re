@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitUnloadUnitsTypeInfo.h"
 
@@ -9,7 +9,7 @@
 
 #include "moho/unit/tasks/CUnitUnloadUnits.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -31,7 +31,7 @@ namespace
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<moho::CUnitUnloadUnits>(objectStorage);
+    scfa::DestructInStorage<moho::CUnitUnloadUnits>(objectStorage);
   }
 } // namespace
 
@@ -41,24 +41,24 @@ namespace moho
    * Registers `CCommandTask` as this type's reflected base at offset 0.
    */
   void CUnitUnloadUnitsTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* sType = nullptr;
+    static scfa::RType* sType = nullptr;
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CCommandTask));
+      sType = scfa::LookupRType(typeid(CCommandTask));
     }
-    gpg::AddBaseIfPresent(typeInfo, sType, 0);
+    scfa::AddBaseIfPresent(typeInfo, sType, 0);
   }
 
   /**
    * Constructs/preregisters the startup `CUnitUnloadUnitsTypeInfo`
    * reflection lane.
    */
-  gpg::RType* preregister_CUnitUnloadUnitsTypeInfo()
+  scfa::RType* preregister_CUnitUnloadUnitsTypeInfo()
   {
     static CUnitUnloadUnitsTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CUnitUnloadUnits), &sInstance);
+    scfa::PreRegisterRType(typeid(CUnitUnloadUnits), &sInstance);
     return &sInstance;
   }
 
@@ -70,14 +70,14 @@ namespace moho
   void CUnitUnloadUnitsTypeInfo::Init()
   {
     size_ = sizeof(CUnitUnloadUnits);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitUnloadUnitsTypeInfo::NewRef,
       &CUnitUnloadUnitsTypeInfo::CtrRef,
       &DeleteCUnitUnloadUnitsOwned,
       &DestroyCUnitUnloadUnitsInPlace
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
@@ -85,11 +85,11 @@ namespace moho
   /**
    * Allocates one `CUnitUnloadUnits` and returns a typed reflection ref.
    */
-  gpg::RRef CUnitUnloadUnitsTypeInfo::NewRef()
+  scfa::RRef CUnitUnloadUnitsTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitUnloadUnits();
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitUnloadUnits>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitUnloadUnits>(task);
     return ref;
   }
 
@@ -97,7 +97,7 @@ namespace moho
    * Constructs one `CUnitUnloadUnits` in caller-provided storage and returns a
    * typed reflection ref.
    */
-  gpg::RRef CUnitUnloadUnitsTypeInfo::CtrRef(
+  scfa::RRef CUnitUnloadUnitsTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -106,15 +106,15 @@ namespace moho
       task = new (objectStorage) CUnitUnloadUnits();
     }
 
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitUnloadUnits>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitUnloadUnits>(task);
     return ref;
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CUnitUnloadUnitsTypeInfo_b5308d,
   moho::preregister_CUnitUnloadUnitsTypeInfo
 )

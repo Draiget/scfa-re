@@ -53,7 +53,7 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -128,7 +128,7 @@ namespace scfa::headless
 
     std::unique_ptr<CBotCommandRecorder> mRecorder;
     std::unique_ptr<LuaPlus::LuaState> mLuaState; // the decoder's own, apart from the sim's
-    fa::auto_ptr<gpg::Stream> mNoRecording;
+    fa::auto_ptr<scfa::Stream> mNoRecording;
     std::unique_ptr<moho::CDecoder> mDecoder;
     bool mInside = false;
     bool mInstalled = false;

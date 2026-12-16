@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -32,15 +32,15 @@ namespace
    * CMauiFrame -> CMauiControl -> CScriptObject.
    */
   void AddCScriptObjectBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::CScriptObject));
+      cached = scfa::LookupRType(typeid(moho::CScriptObject));
     }
 
-    gpg::RField baseField{};
+    scfa::RField baseField{};
     baseField.mName = cached->GetName();
     baseField.mType = cached;
     baseField.mOffset = 0;
@@ -51,9 +51,9 @@ namespace
 } // namespace
 
 CMauiControlTypeInfo::CMauiControlTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiControl), this);
+  scfa::PreRegisterRType(typeid(CMauiControl), this);
 }
 
 CMauiControlTypeInfo::~CMauiControlTypeInfo() = default;
@@ -68,7 +68,7 @@ void CMauiControlTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiControl) == 0x11C, "moho::CMauiControl is 0x11C bytes on x86");
   size_ = sizeof(moho::CMauiControl);
   AddCScriptObjectBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -81,8 +81,8 @@ void moho::register_CMauiControlTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiControlTypeInfoStartup_6e4932,
   moho::register_CMauiControlTypeInfoStartup
 )

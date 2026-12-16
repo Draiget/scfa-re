@@ -5,15 +5,15 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ui/EScrollTypeTypeInfo.h"
 #include "moho/math/Vector2.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -27,14 +27,14 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Seeds one scroller payload with mode `None`, zero timing/scroll lanes, and unit scale factors for both UV
@@ -56,13 +56,13 @@ namespace moho
   class CTextureScroller
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflected type metadata for `CTextureScroller`,
      * resolving it through RTTI lookup on first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Binds one owning entity pointer and seeds one default "none" scroller
@@ -86,13 +86,13 @@ namespace moho
      * Deserializes owner entity pointer, scroller configuration payload, then
      * reads direction/speed lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes owner entity pointer, scroller configuration payload, then
      * emits direction/speed lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     Entity* mEntity;      // +0x00
@@ -123,7 +123,7 @@ namespace moho
    * Owns reflected metadata for `CTextureScroller`. Standalone data payload
    * (no reflected base -- `Init` never calls `AddBase`).
    */
-  class CTextureScrollerTypeInfo final : public gpg::RType
+  class CTextureScrollerTypeInfo final : public scfa::RType
   {
   public:
     /**

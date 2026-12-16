@@ -7,7 +7,7 @@
 
 #include "moho/unit/tasks/CUnitGetBuiltTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -27,9 +27,9 @@ namespace moho
    * Preregisters `CUnitGetBuiltTask` RTTI into the reflection lookup table.
    */
   CUnitGetBuiltTaskTypeInfo::CUnitGetBuiltTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitGetBuiltTask), this);
+    scfa::PreRegisterRType(typeid(CUnitGetBuiltTask), this);
   }
 
   CUnitGetBuiltTaskTypeInfo::~CUnitGetBuiltTaskTypeInfo() = default;
@@ -45,14 +45,14 @@ namespace moho
   void CUnitGetBuiltTaskTypeInfo::Init()
   {
     size_ = sizeof(CUnitGetBuiltTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitGetBuiltTaskTypeInfo::NewRef,
       &CUnitGetBuiltTaskTypeInfo::CtrRef,
       &CUnitGetBuiltTaskTypeInfo::Delete,
       &CUnitGetBuiltTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
@@ -61,32 +61,32 @@ namespace moho
    * Registers `CCommandTask` as reflection base for `CUnitGetBuiltTask`.
    */
   void __stdcall CUnitGetBuiltTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
    * Allocates one `CUnitGetBuiltTask` and tags it with the reflected runtime
    * type descriptor.
    */
-  gpg::RRef CUnitGetBuiltTaskTypeInfo::NewRef()
+  scfa::RRef CUnitGetBuiltTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitGetBuiltTask();
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitGetBuiltTask>()};
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitGetBuiltTask>()};
   }
 
   /**
    * Constructs one `CUnitGetBuiltTask` in caller-provided storage and tags it
    * with the reflected runtime type descriptor.
    */
-  gpg::RRef CUnitGetBuiltTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitGetBuiltTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CUnitGetBuiltTask>(objectStorage);
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitGetBuiltTask>()};
+    auto* const task = scfa::ConstructInStorage<CUnitGetBuiltTask>(objectStorage);
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitGetBuiltTask>()};
   }
 
   /**
@@ -117,8 +117,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitGetBuiltTaskTypeInfo_9f28d3,
   moho::register_CUnitGetBuiltTaskTypeInfo
 )

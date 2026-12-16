@@ -43,7 +43,7 @@ namespace moho
     ) noexcept
     {
       if (gWldFrameAction == EWldFrameAction::Exit) {
-        gpg::Logf("World session: the interface ended the session while it was built; leaving it");
+        scfa::Logf("World session: the interface ended the session while it was built; leaving it");
         return;
       }
       gWldFrameAction = next;
@@ -82,7 +82,7 @@ namespace moho
     // already desynced.
     void WriteSimCrashSectionAdapter(
       std::FILE* const sink,
-      const gpg::diag::CrashSectionInfo& info
+      const scfa::diag::CrashSectionInfo& info
     )
     {
       (void)info;
@@ -135,7 +135,7 @@ namespace moho
     }
 
     const bool sSimCrashSectionRegistered =
-      (gpg::diag::AddCrashSection("Sim", &WriteSimCrashSectionAdapter, /*priority=*/100), true);
+      (scfa::diag::AddCrashSection("Sim", &WriteSimCrashSectionAdapter, /*priority=*/100), true);
 
     /**
      * The next session's launch description, a `std::auto_ptr`.
@@ -328,7 +328,7 @@ namespace moho
       sEarlySim.language = language;
 
       SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
-      fa::auto_ptr<gpg::Stream> replayStream(nullptr);
+      fa::auto_ptr<scfa::Stream> replayStream(nullptr);
       if (sessionInfo->mIsBeingRecorded) {
         const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
         replayStream = VCR_CreateReplay(sessionInfo, defaultReplayName.c_str());
@@ -445,7 +445,7 @@ namespace moho
 
       if (gameData.mGameRules == nullptr) {
         DropEarlySim();
-        gpg::Warnf("map %s failed.  aborting session.", sessionInfo->mMapName.c_str());
+        scfa::Warnf("map %s failed.  aborting session.", sessionInfo->mMapName.c_str());
         if (gWldFrameAction != EWldFrameAction::Inactive) {
           gWldFrameAction = EWldFrameAction::Exit;
         }
@@ -474,7 +474,7 @@ namespace moho
 
       // The replay sink, when this session records one. A sink that cannot be
       // opened is not fatal - the session simply stops being a recorded one.
-      fa::auto_ptr<gpg::Stream> replayStream(nullptr);
+      fa::auto_ptr<scfa::Stream> replayStream(nullptr);
       if (sessionInfo->mIsBeingRecorded && !simStartedEarly) {
         const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
         replayStream = VCR_CreateReplay(sessionInfo, defaultReplayName.c_str());
@@ -497,7 +497,7 @@ namespace moho
       if (simStartedEarly) {
         const char* const sessionLanguage = wldSession->mState->GetGlobal("__language").ToString();
         if (sessionLanguage == nullptr || sEarlySim.language != sessionLanguage) {
-          gpg::Warnf(
+          scfa::Warnf(
             "wld_StartSimEarly: the sim started with language '%s', the session's is '%s'",
             sEarlySim.language.c_str(),
             sessionLanguage != nullptr ? sessionLanguage : ""
@@ -670,7 +670,7 @@ namespace moho
       );
 #endif
       sSimDriver.reset(driver);
-      gpg::Logf(
+      scfa::Logf(
         "Replay timeline: the old sim went in %.2f s",
         std::chrono::duration<double>(std::chrono::steady_clock::now() - sReplaySwapStart).count()
       );
@@ -708,7 +708,7 @@ namespace moho
         if (!simDriver->HasSyncData()) {
           const std::chrono::duration<double> waited = std::chrono::steady_clock::now() - sReplaySwapStart;
           if (waited.count() > kNewSimLimitSeconds) {
-            gpg::Warnf("Replay timeline: the new sim gave nothing in %.0f s, leaving the replay", waited.count());
+            scfa::Warnf("Replay timeline: the new sim gave nothing in %.0f s, leaving the replay", waited.count());
             gWldFrameAction = EWldFrameAction::Exit;
           }
           return true;
@@ -720,7 +720,7 @@ namespace moho
         syncData->mFocusArmy = sReplaySwapFocus;
         sReplayHeldBeats.push_back(syncData);
         REPLAY_NoteHeldTick(syncData->mCurTick);
-        gpg::Logf(
+        scfa::Logf(
           "Replay timeline: the new sim's first sync after %.2f s",
           std::chrono::duration<double>(std::chrono::steady_clock::now() - sReplaySwapStart).count()
         );
@@ -760,7 +760,7 @@ namespace moho
       for (SSyncData* const held : sReplayHeldBeats) {
         session.DoBeat(fa::auto_ptr<SSyncData>(held));
       }
-      gpg::Logf(
+      scfa::Logf(
         "Replay timeline: %d held beats applied in %.2f s",
         static_cast<int>(sReplayHeldBeats.size()),
         std::chrono::duration<double>(std::chrono::steady_clock::now() - applyStart).count()
@@ -807,7 +807,7 @@ namespace moho
         LuaPlus::LuaFunction<bool> holdFn(hold);
         return holdFn();
       } catch (const std::exception& error) {
-        gpg::Warnf("ScfaHoldLoadEnd: %s", error.what());
+        scfa::Warnf("ScfaHoldLoadEnd: %s", error.what());
       } catch (...) {}
       return false;
     }
@@ -842,7 +842,7 @@ namespace moho
         if (IWldTerrainRes* const terrainRes = REN_GetTerrainRes(); terrainRes != nullptr) {
           terrainRes->GetSkyDome().CreateRenderAbility();
         }
-        gpg::Logf(
+        scfa::Logf(
           "Render: %d GPU-driven paths and the sky dome prepared during loading in %.1f ms",
           paths,
           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - prepareStart).count()

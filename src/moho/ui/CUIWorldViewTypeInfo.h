@@ -4,19 +4,19 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflected descriptor for `moho::CUIWorldView`.
    *
-   * Without it `gpg::LookupRType` cannot name the class, so every
+   * Without it `scfa::LookupRType` cannot name the class, so every
    * `SCR_FromLua_CUIWorldView` in the world-view binder family fails to resolve
    * the control Lua hands it and raises out of the binding - the same failure
    * that kept `CMauiLuaDragger` from ever running a button's `OnClick`.
    */
-  class CUIWorldViewTypeInfo final : public gpg::RType
+  class CUIWorldViewTypeInfo final : public scfa::RType
   {
   public:
     /**

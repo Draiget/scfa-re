@@ -8,12 +8,12 @@
 
 #include "moho/entity/EntityCategoryReflection.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -69,7 +69,7 @@ namespace moho
     SCFA_RETAIL_PLACE(std::uint8_t unknown_006B);             // +0x6B
     SCFA_RETAIL_PLACE(std::uint32_t unknown_006C);            // +0x6C
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
     UnitAttributes() = default;
 
     /**
@@ -81,19 +81,19 @@ namespace moho
     /**
      * Returns the cached reflection descriptor for `UnitAttributes`.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Deserializes pointer/category/float/caps/bool lanes into one
      * `UnitAttributes` object.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes pointer/category/float/caps/bool lanes from one
      * `UnitAttributes` object.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(UnitAttributes, blueprint) == 0x00, "UnitAttributes::blueprint offset must be 0x00");
@@ -174,5 +174,5 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `UnitAttributes`.
    */
-  [[nodiscard]] gpg::RType* preregister_UnitAttributesTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_UnitAttributesTypeInfo();
 } // namespace moho

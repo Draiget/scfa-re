@@ -9,9 +9,9 @@
 namespace moho
 {
   CMersenneTwisterTypeInfo::CMersenneTwisterTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CMersenneTwister), this);
+    scfa::PreRegisterRType(typeid(CMersenneTwister), this);
   }
 
   CMersenneTwisterTypeInfo::~CMersenneTwisterTypeInfo() = default;
@@ -24,7 +24,7 @@ namespace moho
   void CMersenneTwisterTypeInfo::Init()
   {
     size_ = sizeof(CMersenneTwister);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho

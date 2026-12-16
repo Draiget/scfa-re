@@ -11,7 +11,7 @@
 #include "moho/resource/blueprints/REffectBlueprint.h"
 #include "moho/resource/blueprints/REmitterBlueprint.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,13 +23,13 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeEmitterBlueprintRef(
+  [[nodiscard]] scfa::RRef MakeEmitterBlueprintRef(
     moho::REmitterBlueprint* object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
-    out.mType = gpg::RTypeOf<moho::REmitterBlueprint>();
+    out.mType = scfa::RTypeOf<moho::REmitterBlueprint>();
     return out;
   }
 
@@ -37,7 +37,7 @@ namespace
    * Allocates one `REmitterBlueprint`, runs constructor initialization, and
    * returns a typed reflection reference.
    */
-  [[nodiscard]] gpg::RRef NewEmitterBlueprintRef()
+  [[nodiscard]] scfa::RRef NewEmitterBlueprintRef()
   {
     return MakeEmitterBlueprintRef(new moho::REmitterBlueprint());
   }
@@ -89,9 +89,9 @@ namespace
 namespace moho
 {
   REmitterBlueprintTypeInfo::REmitterBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(REmitterBlueprint), this);
+    scfa::PreRegisterRType(typeid(REmitterBlueprint), this);
   }
 
   REmitterBlueprintTypeInfo::~REmitterBlueprintTypeInfo() = default;
@@ -106,10 +106,10 @@ namespace moho
    * inheritance, so the sub-object starts where the object does.
    */
   void REmitterBlueprintTypeInfo::AddBase_REffectBlueprint(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::REffectBlueprint>(typeInfo);
+    scfa::AddReflectedBase<moho::REffectBlueprint>(typeInfo);
   }
 
   void REmitterBlueprintTypeInfo::Init()
@@ -117,13 +117,13 @@ namespace moho
     size_ = sizeof(REmitterBlueprint);
     (void)BindEmitterBlueprintTypeInfoHookLanes(this);
     AddBase_REffectBlueprint(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   void REmitterBlueprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<moho::RResId>("BlueprintId", offsetof(REmitterBlueprint, BlueprintId), 3, "Blueprint ID");
@@ -267,12 +267,12 @@ namespace moho
       "Blendmode", offsetof(REmitterBlueprint, BlendMode), 3, "Blendmode for this emitter."
     );
 
-    gpg::RField* const textureNameField = typeInfo->AddField<fa::string>(
+    scfa::RField* const textureNameField = typeInfo->AddField<fa::string>(
       "TextureName", offsetof(REmitterBlueprint, TextureName), 3, "Name of texture we are using for this particle"
     );
     textureNameField->mName = "Texture";
 
-    gpg::RField* const rampTextureNameField = typeInfo->AddField<fa::string>(
+    scfa::RField* const rampTextureNameField = typeInfo->AddField<fa::string>(
       "RampTextureName",
       offsetof(REmitterBlueprint, RampTextureName),
       3,
@@ -285,7 +285,7 @@ namespace moho
    * Placement-constructs one `REmitterBlueprint` in caller storage and
    * returns a typed reflection ref.
    */
-  gpg::RRef REmitterBlueprintTypeInfo::CtrRef(
+  scfa::RRef REmitterBlueprintTypeInfo::CtrRef(
     void* const objectMemory
   )
   {
@@ -304,8 +304,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_REmitterBlueprintTypeInfo_df6130,
   moho::register_REmitterBlueprintTypeInfo
 )

@@ -93,7 +93,7 @@ void Sim::SetCommandSource(
     return;
   }
 
-  gpg::Warnf("Sim::SetCommandSource(%d): invalid source -- ignoring following commands.", sourceId);
+  scfa::Warnf("Sim::SetCommandSource(%d): invalid source -- ignoring following commands.", sourceId);
   mCurCommandSource = static_cast<int32_t>(kInvalidCommandSource);
 }
 
@@ -133,14 +133,14 @@ bool Sim::ValidateNewCommandId(
   const char* callsite = callsiteName ? callsiteName : "Sim";
 
   if (mCurCommandSource == kInvalidCommandSource) {
-    gpg::Warnf("%s: ignoring issue of cmd id 0x%08x because there is no command source active.", callsite, cmdId);
+    scfa::Warnf("%s: ignoring issue of cmd id 0x%08x because there is no command source active.", callsite, cmdId);
     return false;
   }
 
   const uint32_t sourceByte = static_cast<uint32_t>(static_cast<uint8_t>(cmdId >> 24));
   const uint32_t currentSource = static_cast<uint32_t>(mCurCommandSource);
   if (sourceByte != currentSource) {
-    gpg::Warnf(
+    scfa::Warnf(
       "%s: ignoring issue of cmd id 0x%08x from %s because the id's source (%u) is wrong (should be %u)",
       callsite,
       cmdId,
@@ -156,7 +156,7 @@ bool Sim::ValidateNewCommandId(
     return true;
   }
 
-  gpg::Warnf(
+  scfa::Warnf(
     "%s: ignoring issue of cmd id 0x%08x from %s because it is already in use.",
     callsite,
     cmdId,
@@ -319,7 +319,7 @@ void Sim::SetCommandType(
 
 void Sim::SetCommandCells(
   const CmdId cmdId,
-  const gpg::core::FastVector<SOCellPos>& cells,
+  const scfa::core::FastVector<SOCellPos>& cells,
   const moho::math::Vector3<float>& targetPosition
 )
 {
@@ -431,7 +431,7 @@ void Sim::TryParseSimCommand(
           (void)simCommand->Run(this, &parsedCommand, mutableWorldPos, focusArmy, &selectedUnits);
         } catch (const std::exception& ex) {
           const char* const errorText = ex.what() ? ex.what() : "<unknown>";
-          gpg::Warnf("error running sim console command %s: %s", rawCommandText, errorText);
+          scfa::Warnf("error running sim console command %s: %s", rawCommandText, errorText);
 
           if (requiresCheat) {
             Printf("error running sim console command %s: %s", rawCommandText, errorText);

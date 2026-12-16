@@ -7,8 +7,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/entity/Entity.h"
 #include "moho/task/CCommandTask.h"
@@ -19,8 +19,8 @@
 
 #include <limits>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace
@@ -33,12 +33,12 @@ namespace
     return sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCUnitCarrierLandRef(
+  [[nodiscard]] scfa::RRef MakeCUnitCarrierLandRef(
     moho::CUnitCarrierLand* const object
   )
   {
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitCarrierLand>(object);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitCarrierLand>(object);
     return ref;
   }
 } // namespace
@@ -46,9 +46,9 @@ namespace
 namespace moho
 {
   CUnitCarrierLandTypeInfo::CUnitCarrierLandTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitCarrierLand), this);
+    scfa::PreRegisterRType(typeid(CUnitCarrierLand), this);
   }
 
   CUnitCarrierLandTypeInfo::~CUnitCarrierLandTypeInfo() = default;
@@ -61,26 +61,26 @@ namespace moho
   void CUnitCarrierLandTypeInfo::Init()
   {
     size_ = sizeof(CUnitCarrierLand);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitCarrierLandTypeInfo::NewRef,
       &CUnitCarrierLandTypeInfo::CtrRef,
       &CUnitCarrierLandTypeInfo::Delete,
       &CUnitCarrierLandTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitCarrierLandTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitCarrierLandTypeInfo::NewRef()
+  scfa::RRef CUnitCarrierLandTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) moho::CUnitCarrierLand();
     return MakeCUnitCarrierLandRef(object);
@@ -90,11 +90,11 @@ namespace moho
    * Placement-constructs one carrier-land task runtime lane in caller storage
    * and returns typed reflection reference.
    */
-  gpg::RRef CUnitCarrierLandTypeInfo::CtrRef(
+  scfa::RRef CUnitCarrierLandTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<moho::CUnitCarrierLand>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<moho::CUnitCarrierLand>(objectStorage);
     return MakeCUnitCarrierLandRef(object);
   }
 
@@ -122,22 +122,22 @@ namespace moho
    * carrier-landing reservation payload lanes.
    */
   void CUnitCarrierLand::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetCarrier, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetCarrier, ownerRef);
     archive->ReadBool(&mHasLoadedIntoCarrier);
     archive->ReadInt(&mReservationResult);
     archive->ReadFloat(&mCarrierHeight);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachPos, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachDir, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierApproachPos, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachPos, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachDir, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCarrierApproachPos, ownerRef);
   }
 
   /**
@@ -145,22 +145,22 @@ namespace moho
    * carrier-landing reservation payload lanes.
    */
   void CUnitCarrierLand::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetCarrier, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetCarrier, ownerRef);
     archive->WriteBool(mHasLoadedIntoCarrier);
     archive->WriteInt(mReservationResult);
     archive->WriteFloat(mCarrierHeight);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachPos, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachDir, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCarrierApproachPos, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachPos, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCarrierAttachDir, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCarrierApproachPos, ownerRef);
   }
 
   /**
@@ -182,7 +182,7 @@ namespace moho
 
     if (!mHasLoadedIntoCarrier) {
       if (CUnitMotion* const motion = unit->UnitMotion) {
-        motion->mHeight = gpg::pInf;
+        motion->mHeight = scfa::pInf;
         motion->mLayer = LAYER_Air;
       }
       if (Unit* const targetCarrier = mTargetCarrier.GetObjectPtr()) {
@@ -209,15 +209,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitCarrierLandTypeInfo_f5d39f,
   moho::register_CUnitCarrierLandTypeInfo
 )
 
 namespace moho
 {
-  struct CUnitCarrierLandSerializer : gpg::SerSaveLoadHelper<CUnitCarrierLand>
+  struct CUnitCarrierLandSerializer : scfa::SerSaveLoadHelper<CUnitCarrierLand>
   {};
 } // namespace moho
 

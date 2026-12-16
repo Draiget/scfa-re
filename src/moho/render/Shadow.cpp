@@ -8,10 +8,10 @@
 #include <cstring>
 #include <new>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/effects/ShadowCascades.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/effects/ShadowCascades.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DVertexSheet.h"
@@ -31,15 +31,15 @@
 #include "moho/terrain/TerrainCommon.h"
 #include "moho/terrain/TerrainShaderVars.h"
 #include "moho/mesh/Mesh.h"
-#include "gpg/gal/RenderTargetContext.hpp"
+#include "scfa/gal/RenderTargetContext.hpp"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   long DebugSaveSurfaceToFileA(const char* filePath, unsigned int fileFormat, void* sourceSurface);
 }
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/RenderTargetD3D9.hpp"
+#include "scfa/gal/backends/d3d9/RenderTargetD3D9.hpp"
 #endif
 
 #include <algorithm>
@@ -103,9 +103,9 @@ namespace moho
 
     [[nodiscard]] bool RenderingOnD3D9()
     {
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-      const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
-      return context == nullptr || context->mDeviceType == gpg::gal::DeviceApi::Direct3D9;
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+      return context == nullptr || context->mDeviceType == scfa::gal::DeviceApi::Direct3D9;
     }
 
     [[nodiscard]] bool ShadowStableFitEnabled()
@@ -117,7 +117,7 @@ namespace moho
      * Added in our engine implementation: `ren_ShadowCascades`. On Direct3D 12 and Vulkan the shadow
      * textures become a 2x2 atlas of `ren_ShadowSize` tiles: one holds the map the original fits over
      * the whole shadowed view, and up to this many hold the same light space over the near part of the
-     * view at more texels per world unit (gpg/gal/effects/ShadowCascades.h). 0 keeps the single map. A
+     * view at more texels per world unit (scfa/gal/effects/ShadowCascades.h). 0 keeps the single map. A
      * tile that would cover nearly as much as the whole-view map both ways is skipped, so a top-down
      * view draws only that one.
      */
@@ -183,7 +183,7 @@ namespace moho
     /** The whole-view tile's buckets this frame, while finer tiles follow. */
     std::vector<MeshRenderer::SavedBucket> sWholeTileBatch;
 
-    constexpr int kCascadeTiles = static_cast<int>(gpg::gal::effects::kShadowCascadeCount);
+    constexpr int kCascadeTiles = static_cast<int>(scfa::gal::effects::kShadowCascadeCount);
     constexpr int kCascadeFiner = kCascadeTiles - 1;
     /** Texels around each tile's viewport the blur may smear into; nothing is drawn there. */
     constexpr int kCascadeGutter = 4;
@@ -203,16 +203,16 @@ namespace moho
 
     [[nodiscard]] bool RenderingOnModern()
     {
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-      const gpg::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
       return context != nullptr &&
-        (context->mDeviceType == gpg::gal::DeviceApi::Direct3D12 ||
-         context->mDeviceType == gpg::gal::DeviceApi::Vulkan);
+        (context->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+         context->mDeviceType == scfa::gal::DeviceApi::Vulkan);
     }
 
     [[nodiscard]] bool CascadeAtlasWanted()
     {
-      return ren_ShadowCascades > 0 && RenderingOnModern() && !gpg::gal::effects::gShadowCascadesBlocked.load();
+      return ren_ShadowCascades > 0 && RenderingOnModern() && !scfa::gal::effects::gShadowCascadesBlocked.load();
     }
 
     /** The shadow map edge (the tile edge of the atlas) wanted now: ren_ShadowSize, or more while the shadow filter's
@@ -285,10 +285,10 @@ namespace moho
 
     /** Publishes what the effects' shadow lookups read (ShadowCascades.h); `count` 0 is the plain map. */
     void PublishCascades(
-      const float (&vectors)[gpg::gal::effects::kShadowCascadeVectors][4]
+      const float (&vectors)[scfa::gal::effects::kShadowCascadeVectors][4]
     )
     {
-      gpg::gal::effects::ShadowCascadeConstants& constants = gpg::gal::effects::gShadowCascades;
+      scfa::gal::effects::ShadowCascadeConstants& constants = scfa::gal::effects::gShadowCascades;
       if (std::memcmp(constants.vectors, vectors, sizeof(constants.vectors)) != 0) {
         std::memcpy(constants.vectors, vectors, sizeof(constants.vectors));
         ++constants.version;
@@ -297,7 +297,7 @@ namespace moho
 
     void PublishNoCascades()
     {
-      const float none[gpg::gal::effects::kShadowCascadeVectors][4]{};
+      const float none[scfa::gal::effects::kShadowCascadeVectors][4]{};
       PublishCascades(none);
     }
 
@@ -366,8 +366,8 @@ namespace moho
    * Builds a right-handed look-at matrix. Changed in our engine implementation (issue #317): computed here with D3DX's
    * formula, so the client needs D3DX9 only for the Direct3D 9 renderer.
    */
-  gpg::gal::Matrix* MatrixLookAtRH(
-    gpg::gal::Matrix* const outMatrix,
+  scfa::gal::Matrix* MatrixLookAtRH(
+    scfa::gal::Matrix* const outMatrix,
     const moho::math::Vector3f* const eye,
     const moho::math::Vector3f* const target,
     const moho::math::Vector3f* const up
@@ -512,7 +512,7 @@ namespace moho
     // wider one.
     const int targetFormat = (fidelity != 1) ? 7 : 2;
 
-    (void)gpg::gal::Device::GetInstance();
+    (void)scfa::gal::Device::GetInstance();
 
     ID3DDeviceResources* const resources = D3D_GetDevice()->GetResources();
 
@@ -529,7 +529,7 @@ namespace moho
 
     resources->CreateDepthStencil(mDepthStencil, textureSize, textureSize, kShadowDepthStencilFormat);
     if (!mDepthStencil) {
-      gpg::Warnf("unable to create depth sheet used by the shadow map");
+      scfa::Warnf("unable to create depth sheet used by the shadow map");
       (void)ReleaseRenderResources();
       return 0;
     }
@@ -537,7 +537,7 @@ namespace moho
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kScreenQuadVertexFormatToken);
     mQuadVertexSheet.reset(resources->NewVertexSheet(kScreenQuadStreamUsage, kScreenQuadVertexCount, vertexFormat));
     if (!mQuadVertexSheet) {
-      gpg::Warnf("unable to create the main vertex sheet used by the shadow map");
+      scfa::Warnf("unable to create the main vertex sheet used by the shadow map");
       (void)ReleaseRenderResources();
       return 0;
     }
@@ -609,14 +609,14 @@ namespace moho
   {
     /** The light camera for a light-space box: PrepareLightCamera's projection, also each cascade tile's. */
     void BuildShadowLightCamera(
-      const gpg::gal::Matrix& lightView,
+      const scfa::gal::Matrix& lightView,
       const float nearDepth,
       const float farDepth,
       const ShadowStableBox& box,
       GeomCamera3& camera
     )
     {
-      gpg::gal::Matrix lightProjection{};
+      scfa::gal::Matrix lightProjection{};
       lightProjection.r[0].x = 2.0f / (box.maxX - box.minX);
       lightProjection.r[1].y = 2.0f / (box.maxY - box.minY);
       lightProjection.r[2].z = 1.0f / (nearDepth - farDepth);
@@ -625,8 +625,8 @@ namespace moho
       lightProjection.r[3].z = lightProjection.r[2].z * nearDepth;
       lightProjection.r[3].w = 1.0f;
 
-      gpg::gal::Matrix lightViewProjection{};
-      (void)gpg::gal::Math::mul(&lightViewProjection, &lightView, &lightProjection);
+      scfa::gal::Matrix lightViewProjection{};
+      (void)scfa::gal::Math::mul(&lightViewProjection, &lightView, &lightProjection);
 
       const VTransform identityTransform{VMatrix4::Identity()};
       camera.Init(identityTransform, lightViewProjection);
@@ -637,7 +637,7 @@ namespace moho
       const moho::math::Vector3f& cameraForward,
       const CGeomSolid3& shadowFrustum,
       const moho::math::AxisAlignedBox3f& volume,
-      const gpg::gal::Matrix& lightView,
+      const scfa::gal::Matrix& lightView,
       float nearDepth,
       float farDepth,
       const ShadowStableBox& base,
@@ -754,7 +754,7 @@ namespace moho
       center.Z() - (lightDirection.Z() * eyeDistance)
     );
 
-    gpg::gal::Matrix lightView{};
+    scfa::gal::Matrix lightView{};
     (void)MatrixLookAtRH(&lightView, &eye, &center, &lightUp);
 
     moho::math::AxisAlignedBox3f lightSpaceVolume{};
@@ -838,7 +838,7 @@ namespace moho
       const moho::math::Vector3f& cameraForward,
       const CGeomSolid3& shadowFrustum,
       const moho::math::AxisAlignedBox3f& volume,
-      const gpg::gal::Matrix& lightView,
+      const scfa::gal::Matrix& lightView,
       const float nearDepth,
       const float farDepth,
       const ShadowStableBox& base,
@@ -934,13 +934,13 @@ namespace moho
       static int sLoggedTiles = -1;
       if (sLogTiles && sCascadeFrame.finer != sLoggedTiles) {
         sLoggedTiles = sCascadeFrame.finer;
-        gpg::Logf("shadow cascades: %d finer tiles (depth %.0f to %.0f)", sCascadeFrame.finer, nearest, farthest);
+        scfa::Logf("shadow cascades: %d finer tiles (depth %.0f to %.0f)", sCascadeFrame.finer, nearest, farthest);
       }
 
       // What the effects read: the finer tiles finest first, then the whole-view map. Tile 0 of the atlas
       // is the whole-view map and tile 1 + k the k-th finer one.
       const float atlasSize = static_cast<float>(2 * shadowSize);
-      float vectors[gpg::gal::effects::kShadowCascadeVectors][4]{};
+      float vectors[scfa::gal::effects::kShadowCascadeVectors][4]{};
       const int tiles = sCascadeFrame.finer + 1;
       vectors[0][0] = static_cast<float>(tiles);
       vectors[0][2] = 0.5f / atlasSize; // texel (0, 0): outside every viewport and the blur's, so cleared
@@ -995,7 +995,7 @@ namespace moho
       return;
     }
 
-    gpg::gal::RenderTargetContext targetContext{};
+    scfa::gal::RenderTargetContext targetContext{};
 
     moho::math::Vector2i savedPos{};
     moho::math::Vector2i savedSize{};
@@ -1009,7 +1009,7 @@ namespace moho
       // The target's real extent, via its surface's context.
       ID3DRenderTarget::SurfaceHandle surface{};
       (void)target->GetSurface(surface);
-      const gpg::gal::RenderTargetContext* const context = (surface != nullptr) ? surface->GetContext() : nullptr;
+      const scfa::gal::RenderTargetContext* const context = (surface != nullptr) ? surface->GetContext() : nullptr;
       if (context == nullptr) {
         return;
       }
@@ -1141,10 +1141,10 @@ namespace moho
           return;
         }
         (void)std::snprintf(path, sizeof(path), "%s\\%s.bmp", dir, name);
-        const long hr = gpg::gal::DebugSaveSurfaceToFileA(
-          path, 0U, static_cast<gpg::gal::RenderTargetD3D9*>(surface.get())->GetSurface()
+        const long hr = scfa::gal::DebugSaveSurfaceToFileA(
+          path, 0U, static_cast<scfa::gal::RenderTargetD3D9*>(surface.get())->GetSurface()
         );
-        gpg::Warnf(
+        scfa::Warnf(
           "[SHADOWDUMP] %s -> %s hr=0x%08lX size=%d blur=%d valid=%d",
           name,
           path,

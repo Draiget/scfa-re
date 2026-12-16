@@ -7,8 +7,8 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/misc/InstanceCounter.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
@@ -19,8 +19,8 @@ namespace moho
   {
   } // namespace
 
-  gpg::RType* CDecalHandle::sType = nullptr;
-  gpg::RType* CDecalHandle::sPointerType = nullptr;
+  scfa::RType* CDecalHandle::sType = nullptr;
+  scfa::RType* CDecalHandle::sPointerType = nullptr;
   CScrLuaMetatableFactory<CDecalHandle> CScrLuaMetatableFactory<CDecalHandle>::sInstance{};
 
   CScrLuaMetatableFactory<CDecalHandle>::CScrLuaMetatableFactory()
@@ -39,10 +39,10 @@ namespace moho
     return SCR_CreateSimpleMetatable(state);
   }
 
-  gpg::RType* CDecalHandle::StaticGetClass()
+  scfa::RType* CDecalHandle::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CDecalHandle));
+      sType = scfa::LookupRType(typeid(CDecalHandle));
     }
     return sType;
   }
@@ -51,15 +51,15 @@ namespace moho
    * Lazily resolves and caches the reflected pointer type for `CDecalHandle*` by driving the startup registrar
    * `preregister_CDecalHandlePointerTypeStartup`.
    */
-  gpg::RType* CDecalHandle::GetPointerType()
+  scfa::RType* CDecalHandle::GetPointerType()
   {
     (void)StaticGetClass();
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::preregister_CDecalHandlePointerTypeStartup();
+      cached = scfa::preregister_CDecalHandlePointerTypeStartup();
       if (!cached) {
-        cached = gpg::LookupRType(typeid(CDecalHandle*));
+        cached = scfa::LookupRType(typeid(CDecalHandle*));
       }
       sPointerType = cached;
     }
@@ -105,14 +105,14 @@ namespace moho
    * tick fields from one archive stream.
    */
   void CDecalHandle::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef baseOwnerRef{};
-    archive->Read(gpg::RTypeOf<CScriptObject>(), static_cast<CScriptObject*>(this), baseOwnerRef);
+    const scfa::RRef baseOwnerRef{};
+    archive->Read(scfa::RTypeOf<CScriptObject>(), static_cast<CScriptObject*>(this), baseOwnerRef);
 
-    const gpg::RRef decalOwnerRef{};
-    archive->Read(gpg::RTypeOf<SDecalInfo>(), &mInfo, decalOwnerRef);
+    const scfa::RRef decalOwnerRef{};
+    archive->Read(scfa::RTypeOf<SDecalInfo>(), &mInfo, decalOwnerRef);
 
     archive->ReadUInt(&mArmyVisibilityFlags);
 
@@ -126,27 +126,27 @@ namespace moho
    * visibility/tick fields into one archive stream.
    */
   void CDecalHandle::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef baseOwnerRef{};
-    archive->Write(gpg::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), baseOwnerRef);
+    const scfa::RRef baseOwnerRef{};
+    archive->Write(scfa::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), baseOwnerRef);
 
-    const gpg::RRef decalOwnerRef{};
-    archive->Write(gpg::RTypeOf<SDecalInfo>(), &mInfo, decalOwnerRef);
+    const scfa::RRef decalOwnerRef{};
+    archive->Write(scfa::RTypeOf<SDecalInfo>(), &mInfo, decalOwnerRef);
 
     archive->WriteUInt(mArmyVisibilityFlags);
     archive->WriteInt(static_cast<int>(mCreatedAtTick));
   }
 
-  gpg::RType* CDecalHandle::GetClass() const
+  scfa::RType* CDecalHandle::GetClass() const
   {
     return StaticGetClass();
   }
 
-  gpg::RRef CDecalHandle::GetDerivedObjectRef()
+  scfa::RRef CDecalHandle::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   CDecalHandle::~CDecalHandle() = default;

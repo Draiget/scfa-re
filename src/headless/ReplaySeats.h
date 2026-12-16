@@ -19,7 +19,7 @@
 // client issues the beats. If the recorded checksums still hold, a seat gives the sim what a
 // lockstep client gave it.
 
-namespace gpg
+namespace scfa
 {
   class Stream;
 }
@@ -38,7 +38,7 @@ namespace scfa::headless
     /** Reads the whole recording and makes `manager`: one seat per command source, then the server's client. */
     CReplaySeatFeed(
       const moho::LaunchInfoBase& launchInfo,
-      std::unique_ptr<gpg::Stream> recording,
+      std::unique_ptr<scfa::Stream> recording,
       moho::CClientManagerImpl*& manager
     );
 

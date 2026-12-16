@@ -6,7 +6,7 @@
 #include <exception>
 #include <stdexcept>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 using namespace moho;
 
@@ -22,12 +22,12 @@ namespace
 } // namespace
 
 /**
- * LuaPlus::LuaState *, gpg::StrArg Calls Lua global `LOC` with `key` and returns copied string result. On exception,
+ * LuaPlus::LuaState *, scfa::StrArg Calls Lua global `LOC` with `key` and returns copied string result. On exception,
  * logs warning and returns the original `key`.
  */
 fa::string moho::Loc(
   LuaPlus::LuaState* const state,
-  const gpg::StrArg key
+  const scfa::StrArg key
 )
 {
   const char* const input = key ? key : "";
@@ -48,9 +48,9 @@ fa::string moho::Loc(
     const fa::string result(out, std::strlen(out));
     return result;
   } catch (const std::exception& ex) {
-    gpg::Warnf("Error localizing \"%s\": %s", input, ex.what() ? ex.what() : "<unknown>");
+    scfa::Warnf("Error localizing \"%s\": %s", input, ex.what() ? ex.what() : "<unknown>");
   } catch (...) {
-    gpg::Warnf("Error localizing \"%s\": %s", input, "<unknown>");
+    scfa::Warnf("Error localizing \"%s\": %s", input, "<unknown>");
   }
 
   return fa::string(input);

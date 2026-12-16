@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include "CTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/CDiskWatch.h"
 
 namespace LuaPlus
@@ -14,12 +14,12 @@ namespace LuaPlus
   class LuaState;
 }
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
   class RRef;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -43,18 +43,22 @@ namespace moho
      * Reads the Lua state and builds a watcher task on it for an archive load, handed back unowned. Inlined into
      * `SerConstructHelper<ScrDiskWatcherTask>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the Lua state unowned. Inlined into
      * `SerSaveConstructHelper<ScrDiskWatcherTask>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
@@ -64,7 +68,7 @@ namespace moho
     int Execute() override;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
   public:
     std::uint32_t mReserved18;    // +0x18
@@ -72,7 +76,7 @@ namespace moho
     CDiskWatchListener mListener; // +0x20
   };
 
-  class ScrDiskWatcherTaskTypeInfo : public gpg::RType
+  class ScrDiskWatcherTaskTypeInfo : public scfa::RType
   {
   public:
     ~ScrDiskWatcherTaskTypeInfo() override;
@@ -86,7 +90,7 @@ namespace moho
     /**
      * Adds reflected `CTask` base lane to `ScrDiskWatcherTask` type metadata.
      */
-    static void AddBase_CTask(gpg::RType* typeInfo);
+    static void AddBase_CTask(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ScrDiskWatcherTask) == 0x50, "ScrDiskWatcherTask size must be 0x50");

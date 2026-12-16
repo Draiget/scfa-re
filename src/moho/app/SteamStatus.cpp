@@ -4,7 +4,7 @@
 
 #include "moho/app/SteamStatus.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/StartupHelpers.h"
 #include "online/SteamLink.h"
@@ -94,7 +94,7 @@ namespace moho
       const char* const line
     )
     {
-      gpg::Logf("%s", line);
+      scfa::Logf("%s", line);
     }
 
     SteamLink& Link(
@@ -190,18 +190,18 @@ namespace moho
     const bool standIn = !Setting(SCFA_ENV("STEAM_CLIENT_LIBRARY")).empty();
     if (CFG_GetArgOption("/nosteam", 0, nullptr) || (testRun && !standIn)) {
       s.disabled = true;
-      gpg::Logf("steam: left alone for this run");
+      scfa::Logf("steam: left alone for this run");
       return;
     }
     if (!OptionOn("scfa_steam_status", true)) {
-      gpg::Logf("steam: turned off in the options");
+      scfa::Logf("steam: turned off in the options");
       return;
     }
     const bool overlay = OptionOn("scfa_steam_overlay", true);
     Link(s).PrepareEnvironment(overlay);
     TryConnect(s, overlay);
     if (s.link->GetState() != SteamLink::State::Connected) {
-      gpg::Logf(
+      scfa::Logf(
         "steam: not connected (%s); tried again every %d s",
         scfa::online::SteamStateName(s.link->GetState()),
         static_cast<int>(kRetry.count())
@@ -226,7 +226,7 @@ namespace moho
 
     if (!OptionOn("scfa_steam_status", true)) {
       if (s.link && s.link->GetState() == SteamLink::State::Connected) {
-        gpg::Logf("steam: turned off in the options");
+        scfa::Logf("steam: turned off in the options");
         s.link->Disconnect();
       }
       return;

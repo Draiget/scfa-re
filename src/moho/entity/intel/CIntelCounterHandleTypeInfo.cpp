@@ -6,7 +6,7 @@
 
 #include "moho/entity/intel/CIntelCounterHandle.h"
 #include "moho/entity/intel/CIntelPosHandle.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -20,7 +20,7 @@ namespace moho
   void CIntelCounterHandleTypeInfo::Init()
   {
     size_ = sizeof(CIntelCounterHandle);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CIntelPosHandle(this);
     Finish();
   }
@@ -28,24 +28,24 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `moho::CIntelCounterHandle`.
    */
-  [[nodiscard]] gpg::RType* preregister_CIntelCounterHandleTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CIntelCounterHandleTypeInfo()
   {
     static CIntelCounterHandleTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(CIntelCounterHandle), &typeInfo);
+    scfa::PreRegisterRType(typeid(CIntelCounterHandle), &typeInfo);
     return &typeInfo;
   }
 
   void CIntelCounterHandleTypeInfo::AddBase_CIntelPosHandle(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, CIntelPosHandle::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, CIntelPosHandle::StaticGetClass());
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CIntelCounterHandleTypeInfo_03281c,
   moho::preregister_CIntelCounterHandleTypeInfo
 )

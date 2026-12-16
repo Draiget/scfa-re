@@ -11,7 +11,7 @@
 #include "moho/resource/blueprints/RTrailBlueprint.h"
 #include "moho/resource/RResId.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -23,22 +23,22 @@ namespace
     return sInstance;
   }
 
-  gpg::RRef MakeTrailBlueprintRef(
+  scfa::RRef MakeTrailBlueprintRef(
     moho::RTrailBlueprint* object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
-    out.mType = gpg::RTypeOf<moho::RTrailBlueprint>();
+    out.mType = scfa::RTypeOf<moho::RTrailBlueprint>();
     return out;
   }
 
-  gpg::RRef NewTrailBlueprintRef()
+  scfa::RRef NewTrailBlueprintRef()
   {
     return MakeTrailBlueprintRef(new moho::RTrailBlueprint());
   }
 
-  gpg::RRef ConstructTrailBlueprintRef(
+  scfa::RRef ConstructTrailBlueprintRef(
     void* objectMemory
   )
   {
@@ -97,9 +97,9 @@ namespace
 namespace moho
 {
   RTrailBlueprintTypeInfo::RTrailBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RTrailBlueprint), this);
+    scfa::PreRegisterRType(typeid(RTrailBlueprint), this);
   }
 
   RTrailBlueprintTypeInfo::~RTrailBlueprintTypeInfo() = default;
@@ -114,10 +114,10 @@ namespace moho
    * inheritance, so the sub-object starts where the object does.
    */
   void RTrailBlueprintTypeInfo::AddBase_REffectBlueprint(
-    gpg::RType* typeInfo
+    scfa::RType* typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::REffectBlueprint>(typeInfo);
+    scfa::AddReflectedBase<moho::REffectBlueprint>(typeInfo);
   }
 
   /**
@@ -129,13 +129,13 @@ namespace moho
     size_ = sizeof(RTrailBlueprint);
     (void)BindTrailBlueprintTypeInfoHookLanes(this);
     AddBase_REffectBlueprint(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   void RTrailBlueprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<moho::RResId>("BlueprintId", offsetof(RTrailBlueprint, BlueprintId), 3, "Blueprint ID");
@@ -170,8 +170,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RTrailBlueprintTypeInfo_19d3be,
   moho::register_RTrailBlueprintTypeInfo
 )

@@ -951,7 +951,7 @@ namespace scfa::remote
   void CSessionEditCollector::Collect(
     moho::CSimResources* const resources,
     const moho::CHeightField* const field,
-    const std::span<const gpg::Rect2i> rects,
+    const std::span<const scfa::Rect2i> rects,
     wire::CSessionTableWriters& session
   )
   {
@@ -984,7 +984,7 @@ namespace scfa::remote
         mSentTerrain->data
       );
     }
-    for (const gpg::Rect2i& rect : rects) {
+    for (const scfa::Rect2i& rect : rects) {
       wire::STerrainEdit edit{};
       edit.dirty = {rect.x0, rect.z0, rect.x1, rect.z1};
       edit.cells = {0, 0, -1, -1};
@@ -1176,7 +1176,7 @@ namespace scfa::remote
       mEdits.Collect(
         packet.mSimResources.get(),
         packet.mTerrainUpdate.get(),
-        std::span<const gpg::Rect2i>(packet.mPlayableRectUpdates.data(), packet.mPlayableRectUpdates.size()),
+        std::span<const scfa::Rect2i>(packet.mPlayableRectUpdates.data(), packet.mPlayableRectUpdates.size()),
         *mSession
       );
     }

@@ -6,13 +6,13 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/terrain/TerrainCommon.h"
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/terrain/water/WaterSurface.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Texture;
 }
@@ -195,8 +195,8 @@ namespace moho
      * this confirmed single typed field.
      */
     VTransform mCachedCameraTransform;                                       // +0x34
-    gpg::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x50
-    gpg::core::FastVectorN<CWldSplat::SplatVertex, 1000> mSplatVertices;     // +0x2F40
+    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x50
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 1000> mSplatVertices;     // +0x2F40
     CD3DVertexSheet* mDynamicVertexSheet = nullptr;                          // +0x9CB0
     CD3DIndexSheet* mDynamicIndexSheet = nullptr;                            // +0x9CB4
 

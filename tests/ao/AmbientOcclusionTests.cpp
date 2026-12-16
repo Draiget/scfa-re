@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Host test of the ambient occlusion pass (src/gpg/gal/backends/common/AmbientOcclusion.h): the arithmetic around the
+// Host test of the ambient occlusion pass (src/scfa/gal/backends/common/AmbientOcclusion.h): the arithmetic around the
 // shaders, and the shaders themselves, run on a software Direct3D 11 device (WARP) over synthetic depth buffers whose
 // answer is known: open ground stays unoccluded, the foot of a box and a groove are darkened, the box's roof is not,
 // the sky is untouched, and half resolution agrees with full resolution.
@@ -17,10 +17,10 @@
 #include <cstring>
 #include <vector>
 
-#include "gpg/gal/backends/common/AmbientOcclusion.h"
+#include "scfa/gal/backends/common/AmbientOcclusion.h"
 
 using Microsoft::WRL::ComPtr;
-using namespace gpg::gal;
+using namespace scfa::gal;
 
 namespace
 {

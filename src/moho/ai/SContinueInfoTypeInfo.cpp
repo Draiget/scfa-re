@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiPathSpline.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -28,9 +28,9 @@ SContinueInfoTypeInfo::~SContinueInfoTypeInfo() = default;
  * Preregisters `SContinueInfo` RTTI so lookup resolves to this type helper.
  */
 SContinueInfoTypeInfo::SContinueInfoTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(SContinueInfo), this);
+  scfa::PreRegisterRType(typeid(SContinueInfo), this);
 }
 
 const char* SContinueInfoTypeInfo::GetName() const
@@ -41,7 +41,7 @@ const char* SContinueInfoTypeInfo::GetName() const
 void SContinueInfoTypeInfo::Init()
 {
   size_ = sizeof(SContinueInfo);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -68,8 +68,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SContinueInfoTypeInfo_3ad5d7,
   moho::register_SContinueInfoTypeInfo
 )

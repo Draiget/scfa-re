@@ -12,7 +12,7 @@
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
@@ -20,7 +20,7 @@ namespace gpg
   class RType;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -46,32 +46,36 @@ namespace moho
      * Saves the owning unit as an unowned pointer.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
      * Reads the owning unit and builds a queue on it for an archive load.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads queue base/vector/type lanes and marks UI refresh state dirty.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves queue base/vector/type lanes and queue local counter lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Resolves/refetches reflection descriptor for CUnitCommandQueue.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     int FindCommandIndex(CmdId cmdId) const;
 
@@ -174,7 +178,7 @@ namespace moho
     bool NeedsUIRefresh();
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     Unit* mUnit;
     fa::vector<WeakPtr<CUnitCommand>> mCommandVec;

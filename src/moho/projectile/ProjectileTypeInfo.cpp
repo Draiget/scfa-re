@@ -7,7 +7,7 @@
 #include "moho/entity/Entity.h"
 #include "moho/projectile/Projectile.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -15,15 +15,15 @@ namespace
    * Publishes `Damage` and `DamageRadius` float reflection lanes for one
    * projectile type descriptor.
    */
-  gpg::RField* AddProjectileDamageFloatFields(
-    gpg::RType* const typeInfo
+  scfa::RField* AddProjectileDamageFloatFields(
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RField* const damageField = typeInfo->AddField<float>("Damage", offsetof(moho::Projectile, mDamage));
+    scfa::RField* const damageField = typeInfo->AddField<float>("Damage", offsetof(moho::Projectile, mDamage));
     damageField->mFlags = 1;
     damageField->mDesc = "Damage per hit (configured by weapon)";
 
-    gpg::RField* const damageRadiusField =
+    scfa::RField* const damageRadiusField =
       typeInfo->AddField<float>("DamageRadius", offsetof(moho::Projectile, mDamageRadius));
     damageRadiusField->mFlags = 1;
     damageRadiusField->mDesc = "Radius to inflict damage within (configured by weapon)";
@@ -34,9 +34,9 @@ namespace
 namespace moho
 {
   ProjectileTypeInfo::ProjectileTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(Projectile), this);
+    scfa::PreRegisterRType(typeid(Projectile), this);
   }
 
   /**
@@ -47,7 +47,7 @@ namespace moho
     ProjectileTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   ProjectileTypeInfo::~ProjectileTypeInfo()
@@ -64,23 +64,23 @@ namespace moho
   {
     size_ = sizeof(Projectile);
     AddBase_Entity(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     (void)AddProjectileDamageFloatFields(this);
 
     Finish();
   }
 
   void ProjectileTypeInfo::AddBase_Entity(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    static gpg::RType* sEntityType = nullptr;
+    static scfa::RType* sEntityType = nullptr;
     if (!sEntityType) {
-      sEntityType = gpg::LookupRType(typeid(::moho::Entity));
+      sEntityType = scfa::LookupRType(typeid(::moho::Entity));
     }
-    gpg::RType* const baseType = sEntityType;
+    scfa::RType* const baseType = sEntityType;
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   void register_ProjectileTypeInfo()
@@ -104,8 +104,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ProjectileTypeInfo_71e28d,
   moho::register_ProjectileTypeInfo
 )

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/containers/TDatList.h"
 #include "moho/math/Box2.h"
 #include "moho/math/Circle2.h"
@@ -199,7 +199,7 @@ namespace moho
      * against `box`.
      */
     void TryAdd(
-      gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+      scfa::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
       Entry* entry,
       const moho::math::Box2f& box,
       float interpolant
@@ -210,7 +210,7 @@ namespace moho
      * CUserWorkerPool when `ren_ParallelCull` is on.
      */
     void CollectVisibleCircles(
-      gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+      scfa::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
       const moho::math::Box2f& box,
       float interpolant
     ) const;

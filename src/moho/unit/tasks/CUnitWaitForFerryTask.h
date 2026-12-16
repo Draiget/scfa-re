@@ -9,13 +9,13 @@
 #include "moho/path/SNavGoal.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -33,7 +33,7 @@ namespace moho
      * goal cleared to zero. Default-constructs one task for the reflection factory.
      */
     CUnitWaitForFerryTask();
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one wait-for-ferry task lane from dispatch context, stores ferry weak-link ownership, copies
@@ -64,13 +64,13 @@ namespace moho
      * Writes wait-for-ferry task state to an archive in binary lane order: 1. base `CCommandTask` subobject (by
      * reflected type). 2. raw `CCommandTask* mDispatch` as `unowned` tracked-pointer. 3.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads wait-for-ferry task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by
      * reflected type). 2. raw `CCommandTask* mDispatch` as `unowned` tracked-pointer via 3.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
     IAiCommandDispatchImpl* mDispatch; // 0x30
@@ -93,7 +93,7 @@ namespace moho
   );
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

@@ -6,17 +6,17 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
 #include "moho/math/Quaternion.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -30,7 +30,7 @@ namespace moho
       CUnitCallTeleport
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     CUnitCallTeleport() = default;
 
@@ -50,13 +50,13 @@ namespace moho
      * Loads base command-task state plus teleport-task weak-unit and status
      * flags from archive data.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves base command-task state plus teleport-task weak-unit and status
      * flags into archive data.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Runs teleport-call state transitions between pickup staging, attach
@@ -95,7 +95,7 @@ namespace moho
   class CUnitTeleportTask : public CCommandTask
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * `CUnitTeleportTaskTypeInfo::NewRef` and its `CtrRef` sibling: the default construction the reflection factory
@@ -137,13 +137,13 @@ namespace moho
      * Loads base `CCommandTask` state plus teleport target, beacon weak-link,
      * and source-orientation lanes from archive data.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes base `CCommandTask` state plus teleport target, beacon weak-link,
      * and source-orientation lanes to archive data.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     CAiTarget mTarget;                 // 0x30
@@ -164,10 +164,10 @@ namespace moho
 
   /**
    * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,
-   * single-inheritance derived class of `gpg::SerSaveLoadHelper<CUnitTeleportTask>`
+   * single-inheritance derived class of `scfa::SerSaveLoadHelper<CUnitTeleportTask>`
    * (`HierarchyAttribs: 0x0`, `mdisp=0`) -- not a bare template instantiation.
    */
-  class CUnitTeleportTaskSerializer final : public gpg::SerSaveLoadHelper<CUnitTeleportTask>
+  class CUnitTeleportTaskSerializer final : public scfa::SerSaveLoadHelper<CUnitTeleportTask>
   {};
 
   /**
@@ -177,6 +177,6 @@ namespace moho
   void register_CUnitTeleportTaskSerializer();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

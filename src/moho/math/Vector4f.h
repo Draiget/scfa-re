@@ -22,11 +22,11 @@
 #endif
 #endif
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -83,15 +83,15 @@ namespace moho
 
     /**
      * Reads `x`, `y`, `z`, `w`. Inlined into
-     * `gpg::SerSaveLoadHelper<Vector4f>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<Vector4f>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes `x`, `y`, `z`, `w`. Inlined into
-     * `gpg::SerSaveLoadHelper<Vector4f>::Serialize`.
+     * `scfa::SerSaveLoadHelper<Vector4f>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
 #if MOHO_USE_SSE2
     // Unaligned load/store keeps ABI alignment at 4 bytes.

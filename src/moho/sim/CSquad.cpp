@@ -35,7 +35,7 @@
 
 namespace moho
 {
-  gpg::RType* CSquad::sType = nullptr;
+  scfa::RType* CSquad::sType = nullptr;
 
   namespace
   {

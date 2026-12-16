@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <memory>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -13,11 +13,11 @@
 
 struct lua_State;
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class Stream;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -41,7 +41,7 @@ namespace moho
     /**
      * Opens and validates one saved-game file and loads its header archive lane.
      */
-    explicit CSavedGame(gpg::StrArg filename);
+    explicit CSavedGame(scfa::StrArg filename);
 
     /**
      * Releases the loaded read-archive lane and header-owned fields.
@@ -55,7 +55,7 @@ namespace moho
 
   private:
     fa::string mFilename;      // +0x00
-    gpg::ReadArchive* mReader; // +0x1C
+    scfa::ReadArchive* mReader; // +0x1C
     SSavedGameHeader mHeader;  // +0x20
   };
 
@@ -75,24 +75,24 @@ namespace moho
    * Added in our engine implementation: the header of a replay, for what records one (`VCR_CreateReplay`, the
    * dedicated server).
    */
-  void VCR_WriteReplayHeader(gpg::Stream& stream, const SWldSessionInfo& sessionInfo);
+  void VCR_WriteReplayHeader(scfa::Stream& stream, const SWldSessionInfo& sessionInfo);
 
-  [[nodiscard]] std::unique_ptr<gpg::Stream> VCR_OpenLinkStreamURI(gpg::StrArg uri, ELinkStreamMode mode);
+  [[nodiscard]] std::unique_ptr<scfa::Stream> VCR_OpenLinkStreamURI(scfa::StrArg uri, ELinkStreamMode mode);
 
   /**
    * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
    * to record into.
    */
-  [[nodiscard]] fa::auto_ptr<gpg::Stream> VCR_CreateReplay(const SWldSessionInfo* sessionInfo, gpg::StrArg name);
+  [[nodiscard]] fa::auto_ptr<scfa::Stream> VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name);
 
   /**
    * Loads replay file payload, reconstructs `LaunchInfoNew`, and creates one replay `SWldSessionInfo` bootstrap object.
    * Added in our engine implementation: when the replay is refused.
    */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> VCR_SetupReplaySession(
-    gpg::StrArg filename,
+    scfa::StrArg filename,
     fa::string* failureReason = nullptr,
-    std::unique_ptr<gpg::Stream>* commandStream = nullptr,
+    std::unique_ptr<scfa::Stream>* commandStream = nullptr,
     int skipBeats = 0
   );
 
@@ -101,10 +101,10 @@ namespace moho
    * already open. `filename` only names it in messages.
    */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> VCR_SetupReplaySessionFromStream(
-    std::unique_ptr<gpg::Stream> replayStream,
-    gpg::StrArg filename,
+    std::unique_ptr<scfa::Stream> replayStream,
+    scfa::StrArg filename,
     fa::string* failureReason,
-    std::unique_ptr<gpg::Stream>* commandStream,
+    std::unique_ptr<scfa::Stream>* commandStream,
     int skipBeats = 0
   );
 
@@ -118,7 +118,7 @@ namespace moho
    * Added in our engine implementation (replay timeline): sums the stream's beats from here to its end,
    * and comes back here.
    */
-  [[nodiscard]] std::int32_t VCR_ScanReplayBeats(gpg::Stream& stream);
+  [[nodiscard]] std::int32_t VCR_ScanReplayBeats(scfa::Stream& stream);
 
   /**
    * Added in our engine implementation (dedicated-server plan WPL.4): the name

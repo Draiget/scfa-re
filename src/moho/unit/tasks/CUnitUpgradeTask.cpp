@@ -9,11 +9,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/entity/EntityId.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -55,30 +55,30 @@ namespace moho
    * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
    */
   void CUnitUpgradeTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    if (gpg::RType* const commandTaskType = gpg::RTypeOf<CCommandTask>()) {
+    const scfa::RRef ownerRef{};
+    if (scfa::RType* const commandTaskType = scfa::RTypeOf<CCommandTask>()) {
       archive->Read(commandTaskType, this, ownerRef);
     }
 
-    gpg::RRef blueprintRef{};
+    scfa::RRef blueprintRef{};
     RUnitBlueprint* toBlueprint = const_cast<RUnitBlueprint*>(mToBlueprint);
     archive->ReadPointer(&toBlueprint, &blueprintRef);
     mToBlueprint = toBlueprint;
 
-    if (gpg::RType* const buildHelperType = gpg::RTypeOf<CBuildTaskHelper>()) {
-      const gpg::RRef buildHelperRef{};
+    if (scfa::RType* const buildHelperType = scfa::RTypeOf<CBuildTaskHelper>()) {
+      const scfa::RRef buildHelperRef{};
       archive->Read(buildHelperType, &mBuildHelper, buildHelperRef);
     }
 
-    if (gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>()) {
-      const gpg::RRef upgradedUnitRef{};
+    if (scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>()) {
+      const scfa::RRef upgradedUnitRef{};
       archive->Read(weakUnitType, &mUpgradedUnit, upgradedUnitRef);
     }
   }
@@ -88,28 +88,28 @@ namespace moho
    * blueprint pointer, build-helper lane, and upgraded-unit weak pointer).
    */
   void CUnitUpgradeTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    if (gpg::RType* const commandTaskType = gpg::RTypeOf<CCommandTask>()) {
+    if (scfa::RType* const commandTaskType = scfa::RTypeOf<CCommandTask>()) {
       archive->Write(commandTaskType, this, ownerRef);
     }
 
     archive->WritePointer<moho::RUnitBlueprint>(
-      const_cast<RUnitBlueprint*>(mToBlueprint), gpg::TrackedPointerState::Unowned, ownerRef
+      const_cast<RUnitBlueprint*>(mToBlueprint), scfa::TrackedPointerState::Unowned, ownerRef
     );
 
-    if (gpg::RType* const buildHelperType = gpg::RTypeOf<CBuildTaskHelper>()) {
+    if (scfa::RType* const buildHelperType = scfa::RTypeOf<CBuildTaskHelper>()) {
       archive->Write(buildHelperType, &mBuildHelper, ownerRef);
     }
 
-    if (gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>()) {
+    if (scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>()) {
       archive->Write(weakUnitType, &mUpgradedUnit, ownerRef);
     }
   }
@@ -239,7 +239,7 @@ namespace moho
       return finishOrContinueBuild();
 
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 1032, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
       );
       return finishOrContinueBuild();
@@ -321,7 +321,7 @@ namespace moho
 
 namespace moho
 {
-  struct CUnitUpgradeTaskSerializer : gpg::SerSaveLoadHelper<CUnitUpgradeTask>
+  struct CUnitUpgradeTaskSerializer : scfa::SerSaveLoadHelper<CUnitUpgradeTask>
   {};
 } // namespace moho
 

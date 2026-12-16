@@ -16,7 +16,7 @@ namespace moho
   {}
 
   /**
-   * CD3DDevice *,boost::shared_ptr<gpg::gal::DepthStencilTarget> Initializes intrusive-list links, stores owner lane,
+   * CD3DDevice *,boost::shared_ptr<scfa::gal::DepthStencilTarget> Initializes intrusive-list links, stores owner lane,
    * and captures one incoming depth-stencil surface ownership handle.
    */
   CD3DDepthStencil::CD3DDepthStencil(
@@ -47,7 +47,7 @@ namespace moho
   }
 
   /**
-   * boost::shared_ptr<gpg::gal::DepthStencilTarget> &
+   * boost::shared_ptr<scfa::gal::DepthStencilTarget> &
    *
    * Copies retained depth-stencil surface ownership into caller storage.
    */
@@ -69,11 +69,11 @@ namespace moho
 
   /**
    * Recreates the surface from the retained context through
-   * `gpg::gal::DepthStencilTarget::Create`.
+   * `scfa::gal::DepthStencilTarget::Create`.
    */
   bool CD3DDepthStencil::RecreateFromContext()
   {
-    mSurface = gpg::gal::DepthStencilTarget::Create(mDepthContext);
+    mSurface = scfa::gal::DepthStencilTarget::Create(mDepthContext);
     return true;
   }
 

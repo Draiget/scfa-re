@@ -4,7 +4,7 @@
 
 #include <locale>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/Vector.h"
 
@@ -22,11 +22,11 @@ namespace moho
   fa::string Join(const fa::vector<fa::string>& items, const char* sep);
 
   /**
-   * gpg::StrArg,std::basic_string<char,std::char_traits<char>,std::allocator<char>> &,... Splits one URI into `scheme`,
-   * `authority`, `path`, `query`, and `fragment` lanes using the original URI parser rules.
+   * scfa::StrArg,std::basic_string<char,std::char_traits<char>,std::allocator<char>> &,... Splits one URI into
+   * `scheme`, `authority`, `path`, `query`, and `fragment` lanes using the original URI parser rules.
    */
   bool URI_Split(
-    gpg::StrArg uri,
+    scfa::StrArg uri,
     fa::string* scheme,
     fa::string* authority,
     fa::string* path,

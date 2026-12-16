@@ -20,10 +20,10 @@
 #endif
 
 #include "Common.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Logging.h"
 #include "IClient.h"
 #include "CClientManagerImpl.h"
 #include "INetTCPServer.h"
@@ -41,7 +41,7 @@
 #include "moho/net/INetNATTraversalProviderWeakPtrReflection.h"
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/PeerFeatures.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 #if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
 #include "remote/client/ServerConnect.h"
@@ -73,9 +73,9 @@ namespace
    * Forces the `boost::weak_ptr<INetNATTraversalProvider>` reflection lane to
    * materialize during startup.
    */
-  [[nodiscard]] gpg::RType* RegisterWeakPtrINetNATTraversalProviderType()
+  [[nodiscard]] scfa::RType* RegisterWeakPtrINetNATTraversalProviderType()
   {
-    return gpg::ResolveWeakPtrINetNATTraversalProviderType();
+    return scfa::ResolveWeakPtrINetNATTraversalProviderType();
   }
 
   namespace
@@ -118,14 +118,14 @@ namespace
   }
 
   /**
-   * Emits a `gpg::Warnf` warning naming the unrecognized GPGNET command and
+   * Emits a `scfa::Warnf` warning naming the unrecognized GPGNET command and
    * returns.
    */
   void LogUnknownCommand(
     const fa::string& commandName
   )
   {
-    gpg::Warnf("GPGNET: Ignoring unknown gpg.net command \"%s\".", commandName.c_str());
+    scfa::Warnf("GPGNET: Ignoring unknown gpg.net command \"%s\".", commandName.c_str());
   }
 
   /**
@@ -248,21 +248,21 @@ void moho::LAUNCHLINK_ReportBottleneck(
   unsigned int ownerIndex = info.mSubobj.GetNext(std::numeric_limits<unsigned int>::max());
   if (ownerIndex != endValue) {
     if (IClient* const first = clientManager->GetClient(static_cast<int>(ownerIndex)); first != nullptr) {
-      impactedOwners = gpg::STR_Printf("%u", static_cast<unsigned int>(first->GetOwnerId()));
+      impactedOwners = scfa::STR_Printf("%u", static_cast<unsigned int>(first->GetOwnerId()));
     }
 
     for (ownerIndex = info.mSubobj.GetNext(ownerIndex); ownerIndex != endValue;
          ownerIndex = info.mSubobj.GetNext(ownerIndex)) {
       if (IClient* const next = clientManager->GetClient(static_cast<int>(ownerIndex)); next != nullptr) {
-        impactedOwners += gpg::STR_Printf(",%u", static_cast<unsigned int>(next->GetOwnerId()));
+        impactedOwners += scfa::STR_Printf(",%u", static_cast<unsigned int>(next->GetOwnerId()));
       }
     }
   }
 
   fa::string bottleneckTypeText{};
   bottleneckTypeText.assign_owned(bottleneckType);
-  const fa::string beatText = gpg::STR_Printf("%u", static_cast<unsigned int>(info.mVal));
-  const fa::string millisText = gpg::STR_Printf("%.1f", static_cast<double>(info.mFloat));
+  const fa::string beatText = scfa::STR_Printf("%u", static_cast<unsigned int>(info.mVal));
+  const fa::string millisText = scfa::STR_Printf("%.1f", static_cast<double>(info.mFloat));
 
   const SNetCommandArg typeArg(bottleneckTypeText);
   const SNetCommandArg beatArg(beatText);
@@ -628,7 +628,7 @@ void CLauncherLink::SetTraversalHandler(
 {
   (void)port;
   fa::mutex::scoped_lock lock(mLock);
-  gpg::Logf("GPGNET: setting nat handler to %p", static_cast<const void*>(handler->get()));
+  scfa::Logf("GPGNET: setting nat handler to %p", static_cast<const void*>(handler->get()));
   mNATHandler = *handler;
 }
 
@@ -645,10 +645,10 @@ void CLauncherLink::ReceivePacket(
 {
   const auto ip = NET_GetDottedOctetFromUInt32(address);
   if (ConsumeNatPacketLogBudget()) {
-    gpg::Logf("GPGNET: received nat packet from %s:%d", ip.c_str(), port);
+    scfa::Logf("GPGNET: received nat packet from %s:%d", ip.c_str(), port);
   }
 
-  const fa::string connStr = gpg::STR_Printf("%s:%d", ip.c_str(), static_cast<int>(port));
+  const fa::string connStr = scfa::STR_Printf("%s:%d", ip.c_str(), static_cast<int>(port));
   SNetCommandArg argFrom(connStr);
 
   const SNetCommandArg argData(data, size);
@@ -923,7 +923,7 @@ void CLauncherLink::PullTask()
         LogUnknownCommand(command.mName);
       }
     } catch (const std::exception& ex) {
-      gpg::Logf("GPGNET: command processing failed: %s", ex.what());
+      scfa::Logf("GPGNET: command processing failed: %s", ex.what());
     }
 
     pending.pop_front();
@@ -938,16 +938,16 @@ void CLauncherLink::Test(
 )
 {
   const std::size_t argCount = GetCommandArgCount(args);
-  gpg::Logf("GPGNET: test message, %d args", static_cast<int>(argCount));
+  scfa::Logf("GPGNET: test message, %d args", static_cast<int>(argCount));
 
   for (std::size_t i = 0; i < argCount; ++i) {
     const SNetCommandArg& arg = args[i];
     switch (arg.mType) {
     case SNetCommandArg::NETARG_Num:
-      gpg::Logf(" arg[%d]=%d [int]", static_cast<int>(i), arg.mNum);
+      scfa::Logf(" arg[%d]=%d [int]", static_cast<int>(i), arg.mNum);
       break;
     case SNetCommandArg::NETARG_String:
-      gpg::Logf(" arg[%d]=\"%s\" [str]", static_cast<int>(i), arg.mStr.c_str());
+      scfa::Logf(" arg[%d]=\"%s\" [str]", static_cast<int>(i), arg.mStr.c_str());
       break;
     case SNetCommandArg::NETARG_Data: {
       fa::string hexDump;
@@ -955,14 +955,14 @@ void CLauncherLink::Test(
         if (b != 0) {
           hexDump.append(1, ' ');
         }
-        const auto chunk = gpg::STR_Printf("%02x", static_cast<unsigned char>(arg.mStr[b]));
+        const auto chunk = scfa::STR_Printf("%02x", static_cast<unsigned char>(arg.mStr[b]));
         hexDump.append(chunk.data(), chunk.size());
       }
-      gpg::Logf(" arg[%d]={%s}", static_cast<int>(i), hexDump.c_str());
+      scfa::Logf(" arg[%d]={%s}", static_cast<int>(i), hexDump.c_str());
       break;
     }
     default:
-      gpg::Logf(" arg[%d]=? [unknown type %d]", static_cast<int>(i), static_cast<int>(arg.mType));
+      scfa::Logf(" arg[%d]=? [unknown type %d]", static_cast<int>(i), static_cast<int>(arg.mType));
       break;
     }
   }
@@ -983,11 +983,11 @@ void CLauncherLink::Connected(
   // this build's peer announcement (docs/PEER_FEATURES.md) before the game's first state, so it knows at `Idle`
   // whether it may send `JoinServer` in place of `CreateLobby`. The mask goes as decimal text: launcher link's
   // numbers are 32-bit.
-  if (moho::CFG_GetArgOption(gpg::StrArg{"/gpgnetfeatures"}, 0u, nullptr)) {
-    const SNetCommandArg maskArg(gpg::STR_Printf("%llu", static_cast<unsigned long long>(PeerBuildMask())));
-    const SNetCommandArg buildArg{fa::string{gpg::diag::BuildCommitShort()}};
+  if (moho::CFG_GetArgOption(scfa::StrArg{"/gpgnetfeatures"}, 0u, nullptr)) {
+    const SNetCommandArg maskArg(scfa::STR_Printf("%llu", static_cast<unsigned long long>(PeerBuildMask())));
+    const SNetCommandArg buildArg{fa::string{scfa::diag::BuildCommitShort()}};
     WriteCommandWith2Args("PeerFeatures", &maskArg, &buildArg);
-    gpg::Logf("GPGNET: told the launcher this build's features (%s).", maskArg.mStr.c_str());
+    scfa::Logf("GPGNET: told the launcher this build's features (%s).", maskArg.mStr.c_str());
   }
 
 #if SCFA_SERVER_MODE
@@ -995,7 +995,7 @@ void CLauncherLink::Connected(
   // server already: the launcher hears the usual first state and nothing starts peer links (the server is the
   // only link).
   if (scfa::remote::ServerSessionStarted()) {
-    gpg::Logf("GPGNET: entering idle state; this game plays on a game server, so no lobby or peer links from here.");
+    scfa::Logf("GPGNET: entering idle state; this game plays on a game server, so no lobby or peer links from here.");
     SNetCommandArg idleArg(fa::string("Idle"));
     WriteCommandWith1Arg("GameState", &idleArg);
     return;
@@ -1005,14 +1005,14 @@ void CLauncherLink::Connected(
   // Added in our engine implementation (issue #275): the lobby server takes Idle from a host as
   // "this game is a lobby again" (FAF server, gameconnection.py), and the game is running. Results
   // still go as usual.
-  if (moho::CFG_GetArgOption(gpg::StrArg{"/rejoin"}, 0u, nullptr)) {
-    gpg::Logf("GPGNET: coming back to a running game, so no lobby states.");
+  if (moho::CFG_GetArgOption(scfa::StrArg{"/rejoin"}, 0u, nullptr)) {
+    scfa::Logf("GPGNET: coming back to a running game, so no lobby states.");
     // In native mode its links died with it. The launcher sends what it needs for new ones.
     NATIVENET_Start();
     return;
   }
 
-  gpg::Logf("GPGNET: entering idle state.");
+  scfa::Logf("GPGNET: entering idle state.");
   SNetCommandArg stateArg(fa::string("Idle"));
   WriteCommandWith1Arg("GameState", &stateArg);
   // Added in our engine implementation (issue #274): with net_NativeNet 1 there
@@ -1034,8 +1034,8 @@ LuaPlus::LuaObject* moho::NET_MakeNATTraversal(
 
   ::new (static_cast<void*>(out)) LuaPlus::LuaObject();
 
-  gpg::RRef providerRef{};
-  gpg::RRef_weak_ptr_INetNATTraversalProvider(&providerRef, provider);
+  scfa::RRef providerRef{};
+  scfa::RRef_weak_ptr_INetNATTraversalProvider(&providerRef, provider);
   out->AssignNewUserData(state, providerRef);
   out->SetMetaTable(metatable);
   return out;
@@ -1067,9 +1067,9 @@ void CLauncherLink::CreateLobby(
   }
 
   constexpr const char* kOnlineProviderModule = "/lua/multiplayer/onlineprovider.lua";
-  const LuaPlus::LuaObject providerModule = SCR_Import(state, gpg::StrArg(kOnlineProviderModule));
+  const LuaPlus::LuaObject providerModule = SCR_Import(state, scfa::StrArg(kOnlineProviderModule));
   if (!providerModule.IsTable()) {
-    throw std::runtime_error(gpg::STR_Printf("Failed to load \"%s\".", kOnlineProviderModule).c_str());
+    throw std::runtime_error(scfa::STR_Printf("Failed to load \"%s\".", kOnlineProviderModule).c_str());
   }
 
   // The entry point is looked up on the module.
@@ -1080,7 +1080,7 @@ void CLauncherLink::CreateLobby(
   const fa::string& playerName = ExpectedString(&args[2]);
   const int playerUid = ExpectIntArg(*this, &args[3]);
   const int natPort = ExpectIntArg(*this, &args[4]);
-  const fa::string playerUidText = gpg::STR_Printf("%d", playerUid);
+  const fa::string playerUidText = scfa::STR_Printf("%d", playerUid);
 
   // Build the NAT-traversal userdata bound to this launcher link interface
   // (NET_MakeNATTraversal is the public binder; the `sLauncherLink` shared_ptr
@@ -1093,7 +1093,7 @@ void CLauncherLink::CreateLobby(
   LuaPlus::LuaFunction<LuaPlus::LuaObject> createLobbyFn(createLobby);
   mLobbyObject = createLobbyFn.Call_UDP(useUdp, localPort, playerName, playerUidText.c_str(), &natTraversal, natPort);
 
-  gpg::Logf("GPGNET: entering lobby state.");
+  scfa::Logf("GPGNET: entering lobby state.");
   SNetCommandArg stateArg(fa::string("Lobby"));
   WriteCommandWith1Arg("GameState", &stateArg);
 }
@@ -1116,7 +1116,7 @@ void CLauncherLink::HostGame(
   fa::string scenarioPath;
   if (!args.empty()) {
     const fa::string& mapName = ExpectedString(&args[0]);
-    scenarioPath = gpg::STR_Printf("/maps/%s/%s_scenario.lua", mapName.c_str(), mapName.c_str());
+    scenarioPath = scfa::STR_Printf("/maps/%s/%s_scenario.lua", mapName.c_str(), mapName.c_str());
   }
 
   // The call passes a fixed game name first, then the scenario; the Lua side is
@@ -1142,7 +1142,7 @@ void CLauncherLink::JoinGame(
   const fa::string& hostAddress = ExpectedString(&args[0]);
   const fa::string& playerName = ExpectedString(&args[1]);
   const int playerUid = ExpectIntArg(*this, &args[2]);
-  const fa::string playerUidText = gpg::STR_Printf("%d", playerUid);
+  const fa::string playerUidText = scfa::STR_Printf("%d", playerUid);
 
   joinGame(hostAddress.c_str(), false, playerName.c_str(), playerUidText.c_str());
 }
@@ -1166,7 +1166,7 @@ void CLauncherLink::ConnectToPeer(
   const fa::string& endpoint = ExpectedString(&args[0]);
   const fa::string& playerName = ExpectedString(&args[1]);
   const int peerUid = ExpectIntArg(*this, &args[2]);
-  const fa::string peerUidText = gpg::STR_Printf("%d", peerUid);
+  const fa::string peerUidText = scfa::STR_Printf("%d", peerUid);
 
   connectToPeer(endpoint.c_str(), playerName.c_str(), peerUidText.c_str());
 }
@@ -1188,7 +1188,7 @@ void CLauncherLink::DisconnectFromPeer(
   LuaPlus::LuaFunction<void> disconnectFromPeer(disconnectObj);
 
   const int peerUid = ExpectIntArg(*this, &args[0]);
-  const fa::string peerUidText = gpg::STR_Printf("%d", peerUid);
+  const fa::string peerUidText = scfa::STR_Printf("%d", peerUid);
   disconnectFromPeer(peerUidText.c_str());
 }
 
@@ -1258,7 +1258,7 @@ void CLauncherLink::SendNatPacket(
   }
 
   const auto remoteHost = NET_GetDottedOctetFromUInt32(remoteAddress);
-  gpg::Logf("GPGNET: sending nat packet to %s:%d", remoteHost.c_str(), static_cast<int>(remotePort));
+  scfa::Logf("GPGNET: sending nat packet to %s:%d", remoteHost.c_str(), static_cast<int>(remotePort));
 
   natHandler->ReceivePacket(remoteAddress, remotePort, payloadArg.mStr.data(), payloadArg.mStr.size());
 }
@@ -1284,7 +1284,7 @@ void CLauncherLink::EjectPlayer(
   CClientManagerImpl* const clientManager = activeDriver->GetClientManager();
   IClient* const targetClient = clientManager->GetClientWithData(playerUid);
   if (targetClient == nullptr) {
-    throw std::runtime_error(gpg::STR_Printf("No client with uid %d", playerUid).c_str());
+    throw std::runtime_error(scfa::STR_Printf("No client with uid %d", playerUid).c_str());
   }
 
   if (targetClient == clientManager->GetLocalClient()) {
@@ -1373,7 +1373,7 @@ int moho::cfunc_LaunchLegacyClientL(
   moho::SCR_ExpectExactArgs(state, 0, kLaunchLegacyClientHelpText);
 
 #if !SCFA_PLATFORM_WINDOWS
-  gpg::Warnf("LaunchGPGNet: GPGNet is not available in the Linux client");
+  scfa::Warnf("LaunchGPGNet: GPGNet is not available in the Linux client");
   lua_pushboolean(rawState, 0);
   (void)lua_gettop(rawState);
   return 1;
@@ -1391,7 +1391,7 @@ int moho::cfunc_LaunchLegacyClientL(
   execInfo.nShow = SW_SHOWDEFAULT;
 
   std::wstring resolvedPath;
-  if (moho::CFG_GetArgOption(gpg::StrArg{"/gpgnetdev"}, 0u, nullptr)) {
+  if (moho::CFG_GetArgOption(scfa::StrArg{"/gpgnetdev"}, 0u, nullptr)) {
     execInfo.lpFile = kLegacyClientDevExePath;
     execInfo.lpParameters = kLegacyClientDevParams;
     execInfo.lpDirectory = kLegacyClientDevWorkingDir;

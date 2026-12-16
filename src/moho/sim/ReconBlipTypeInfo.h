@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class ReconBlipTypeInfo : public gpg::RType
+  class ReconBlipTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -37,7 +37,7 @@ namespace moho
     /**
      * Adds Entity base metadata to the ReconBlip type.
      */
-    static void AddBase_Entity(gpg::RType* typeInfo);
+    static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ReconBlipTypeInfo) == 0x64, "ReconBlipTypeInfo size must be 0x64");
@@ -51,7 +51,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `SPerArmyReconInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_SPerArmyReconInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SPerArmyReconInfoTypeInfo();
 
   /**
    * Registers `SPerArmyReconInfo` RTTI and installs process-exit cleanup.
@@ -62,7 +62,7 @@ namespace moho
    * Constructs/preregisters reflection metadata for
    * `fa::vector<SPerArmyReconInfo>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RVectorType_SPerArmyReconInfo();
+  [[nodiscard]] scfa::RType* preregister_RVectorType_SPerArmyReconInfo();
 
   /**
    * Registers `vector<SPerArmyReconInfo>` reflection metadata and installs

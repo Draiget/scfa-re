@@ -9,7 +9,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/resource/CParticleTexture.h"
 
@@ -74,7 +74,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CEffectImpl::sType = nullptr;
+  scfa::RType* CEffectImpl::sType = nullptr;
 
   /**
    * Initializes effect parameter inline vectors, detached entity attachment
@@ -287,10 +287,10 @@ namespace moho
 
   void CEffectImpl::Interpolate() {}
 
-  gpg::RType* CEffectImpl::StaticGetClass()
+  scfa::RType* CEffectImpl::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CEffectImpl));
+      sType = scfa::LookupRType(typeid(CEffectImpl));
     }
     return sType;
   }

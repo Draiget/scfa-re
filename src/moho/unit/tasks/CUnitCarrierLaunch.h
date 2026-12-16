@@ -9,11 +9,11 @@
 #include "moho/entity/Entity.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -26,7 +26,7 @@ namespace moho
   class CUnitCarrierLaunch : public CCommandTask
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes one detached carrier-launch task with empty launch-goal state
@@ -66,13 +66,13 @@ namespace moho
      * Serializes the `CCommandTask` base, launch goal, launch-state bool, and
      * carried-unit set.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Deserializes the `CCommandTask` base, launch goal, launch-state bool, and
      * carried-unit set.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
     SNavGoal mLaunchGoal;                  // 0x30

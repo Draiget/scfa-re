@@ -11,11 +11,11 @@
 #include "moho/ai/IAiSteering.h"
 #include "moho/task/CTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -79,12 +79,12 @@ namespace moho
     /**
      * Loads steering runtime fields from one archive lane in serializer order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves steering runtime fields to one archive lane in serializer order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     [[nodiscard]]
     static moho::math::Vector3f TrySnapPosToWaypoint(
@@ -95,7 +95,7 @@ namespace moho
     );
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
 #if !defined(MOHO_ABI_MSVC8_COMPAT)
     // Preserve the legacy `InstanceCounter<CAiSteeringImpl>` base-subobject slot at +0x1C.

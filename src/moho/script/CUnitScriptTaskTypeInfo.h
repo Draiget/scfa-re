@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CUnitScriptTaskTypeInfo : public gpg::RType
+  class CUnitScriptTaskTypeInfo : public scfa::RType
   {
   public:
     ~CUnitScriptTaskTypeInfo() override;
@@ -19,17 +19,17 @@ namespace moho
     /**
      * Registers `CCommandTask` as the primary base at offset 0.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers the `CScriptObject` sub-object base at +0x30.
      */
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
 
     /**
      * Registers the `Listener<ECommandEvent>` sub-object base at +0x64.
      */
-    static void AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     void Init() override;
   };
@@ -39,7 +39,7 @@ namespace moho
   /**
    * Constructs/preregisters the static CUnitScriptTask type descriptor.
    */
-  [[nodiscard]] gpg::RType* register_CUnitScriptTaskTypeInfo();
+  [[nodiscard]] scfa::RType* register_CUnitScriptTaskTypeInfo();
 
   /**
    * Registers CUnitScriptTask typeinfo at startup.

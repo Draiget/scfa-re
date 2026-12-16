@@ -4,7 +4,7 @@
 
 #include <unordered_map>
 
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 namespace
 {
@@ -62,11 +62,11 @@ namespace
     constexpr std::size_t kLogged = 15U;
     for (std::size_t index = 0; index < sorted.size() && index < kLogged; ++index) {
       const OnFrameSite& site = *sorted[index];
-      gpg::Logf(
+      scfa::Logf(
         "  onframe %-72s %7.2f calls %8.4f ms per frame",
         site.name.c_str(),
         static_cast<double>(site.calls) / frames,
-        gpg::gal::RenderProfiler::TicksToMilliseconds(site.ticks) / frames
+        scfa::gal::RenderProfiler::TicksToMilliseconds(site.ticks) / frames
       );
     }
     for (OnFrameSite* const site : sorted) {
@@ -128,7 +128,7 @@ namespace
     }
     site.name += " " + className;
     if (sites.empty()) {
-      gpg::gal::RenderProfiler::Get().AddReportHook(&LogOnFrameSites);
+      scfa::gal::RenderProfiler::Get().AddReportHook(&LogOnFrameSites);
     }
     return sites.emplace(key, std::move(site)).first->second;
   }
@@ -139,9 +139,9 @@ namespace
   )
   {
     OnFrameSite& site = FindOnFrameSite(control);
-    const std::int64_t start = gpg::gal::RenderProfiler::NowTicks();
+    const std::int64_t start = scfa::gal::RenderProfiler::NowTicks();
     control->Frame(deltaSeconds);
-    site.ticks += gpg::gal::RenderProfiler::NowTicks() - start;
+    site.ticks += scfa::gal::RenderProfiler::NowTicks() - start;
     ++site.calls;
   }
 
@@ -173,8 +173,8 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, gpg::RTypeOf<moho::CMauiFrame>());
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, scfa::RTypeOf<moho::CMauiFrame>());
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -200,7 +200,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiFrame::sType = nullptr;
+scfa::RType* moho::CMauiFrame::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to
@@ -496,7 +496,7 @@ void moho::CMauiFrame::PurgeDeleted()
  */
 float moho::CMauiFrame::GetTopmostDepth()
 {
-  float topmostDepth = gpg::nInf;
+  float topmostDepth = scfa::nInf;
   for (CMauiControl* controlCursor = DepthFirstSuccessor(this); controlCursor != nullptr;
        controlCursor = controlCursor->DepthFirstSuccessor(this)) {
     const float controlDepth = CScriptLazyVar_float::GetValue(&controlCursor->mDepthLV);
@@ -513,7 +513,7 @@ float moho::CMauiFrame::GetTopmostDepth()
 void moho::CMauiFrame::Dump()
 {
   CMauiControl::Dump();
-  gpg::Logf("Root Frame, head=%p\n", static_cast<const void*>(mEventHandler));
+  scfa::Logf("Root Frame, head=%p\n", static_cast<const void*>(mEventHandler));
 }
 
 /**
@@ -545,7 +545,7 @@ void moho::CMauiFrame::Frame(
   std::shared_ptr<CMauiFrame> selfLock(mSelfWeak);
 
   // FAF instrumentation (SCFA_GPU_PROFILE).
-  const bool profiling = gpg::gal::RenderProfiler::Enabled();
+  const bool profiling = scfa::gal::RenderProfiler::Enabled();
   std::uint32_t visited = 0U;
   std::uint32_t invisible = 0U;
   std::uint32_t ticked = 0U;
@@ -608,7 +608,7 @@ std::shared_ptr<moho::CMauiFrame> moho::CMauiFrame::Create(
       errorObject.TypeError("string");
       errorText = "<non-string>";
     }
-    gpg::Warnf("Error in CMauiFrame::Create(): %s", errorText);
+    scfa::Warnf("Error in CMauiFrame::Create(): %s", errorText);
     lua_settop(rawState, savedTop);
     return outFrame;
   }
@@ -645,10 +645,10 @@ void moho::CMauiFrame::DumpControlsUnder(
  * Returns the cached reflection descriptor for `CMauiFrame`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiFrame::GetClass() const
+scfa::RType* moho::CMauiFrame::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiFrame));
+    sType = scfa::LookupRType(typeid(CMauiFrame));
   }
   return sType;
 }
@@ -656,7 +656,7 @@ gpg::RType* moho::CMauiFrame::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiFrame::GetDerivedObjectRef()
+scfa::RRef moho::CMauiFrame::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

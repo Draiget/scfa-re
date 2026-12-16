@@ -5,10 +5,10 @@
 #include <cstdint>
 
 #include "CMessage.h"
-#include "gpg/core/streams/PipeStream.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/streams/PipeStream.h"
+#include "scfa/core/time/Timer.h"
 #include "INetConnection.h"
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 #include "NetConstants.h"
 #include "NetTransportEnums.h"
 #include "platform/Net.h"
@@ -21,7 +21,7 @@ namespace moho
   /**
    * `noncopyable` base at the same offset -- the connector's ring node.
    */
-  class CNetTCPConnection : public INetConnection, public gpg::DListItem<CNetTCPConnection>
+  class CNetTCPConnection : public INetConnection, public scfa::DListItem<CNetTCPConnection>
   {
   public:
     /**
@@ -108,9 +108,9 @@ namespace moho
     std::uint16_t mPad0x426{0};                                   // +0x426
     ENetConnectionState mState{kNetStatePending};                 // +0x428
     std::uint32_t mPad0x42C{0};                                   // +0x42C
-    gpg::time::Timer mTimer;                                      // +0x430
-    gpg::PipeStream mInputStream;                                 // +0x438
-    gpg::PipeStream mOutputStream;                                // +0x480
+    scfa::time::Timer mTimer;                                     // +0x430
+    scfa::PipeStream mInputStream;                                // +0x438
+    scfa::PipeStream mOutputStream;                               // +0x480
     char mSendBuffer[kNetIoBufferSize]{};                         // +0x4C8
     std::uint32_t mSendBufferSize{0};                             // +0xCC8
     std::uint8_t mHasShutdownOutput{0};                           // +0xCCC

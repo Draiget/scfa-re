@@ -25,10 +25,10 @@ void SSyncData::ReserveSizes(
 }
 
 void moho::SimSerializerLoadThunk(
-  gpg::ReadArchive* archive,
+  scfa::ReadArchive* archive,
   void* objectPtr,
   int,
-  gpg::RRef*
+  scfa::RRef*
 )
 {
   if (objectPtr == 0) {
@@ -39,10 +39,10 @@ void moho::SimSerializerLoadThunk(
 }
 
 void moho::SimSerializerSaveThunk(
-  gpg::WriteArchive* archive,
+  scfa::WriteArchive* archive,
   void* objectPtr,
   int,
-  gpg::RRef*
+  scfa::RRef*
 )
 {
   if (objectPtr == 0) {
@@ -144,7 +144,7 @@ CSyncObserver* Sim::SyncObserver() noexcept
   const int beat
 )
 {
-  return gpg::STR_Printf("%sbeat%05d.log", logFilePrefix.c_str(), beat);
+  return scfa::STR_Printf("%sbeat%05d.log", logFilePrefix.c_str(), beat);
 }
 
 /**
@@ -177,7 +177,7 @@ void Sim::FlushLog()
     mDesyncLogLines.erase(mDesyncLogLines.begin());
 
     if (!DeleteFileA(staleLogPath.c_str())) {
-      gpg::Warnf("Error deleting sim log file: %s", staleLogPath.c_str());
+      scfa::Warnf("Error deleting sim log file: %s", staleLogPath.c_str());
     }
   }
 
@@ -246,13 +246,13 @@ namespace moho
   TConVar<bool> gTConVar_sim_MD5Unrolled(
     "sim_MD5Unrolled",
     "Run MD5 blocks unrolled instead of as the table-driven loop (same digests).",
-    &gpg::md5_UnrolledBlocks
+    &scfa::md5_UnrolledBlocks
   );
 
   TConVar<bool> gTConVar_mem_SmallBlockIndexTable(
     "mem_SmallBlockIndexTable",
     "x86 allocator: find a block's size class by table instead of a binary search (same class).",
-    &gpg::mem_SmallBlockIndexTable
+    &scfa::mem_SmallBlockIndexTable
   );
 } // namespace moho
 
@@ -509,7 +509,7 @@ void moho::SIM_ApplyDesyncTestNudge(
   sNudged = &sim;
   const float before = target->mVarDat.mHealth;
   target->mVarDat.mHealth = std::nextafter(before, std::numeric_limits<float>::infinity());
-  gpg::Warnf(
+  scfa::Warnf(
     "sim_DesyncTestNudgeBeat: unit 0x%08x health %.9g -> %.9g at beat %u (this client only)",
     static_cast<std::uint32_t>(target->id_),
     before,
@@ -608,12 +608,12 @@ void Sim::Printf(
   const char* format = fmt;
 #if SCFA_SERVER_MODE
   if (sSyncRouting != nullptr && sSyncRouting->FocusForLua() >= 0) {
-    (void)sSyncRouting->Print(gpg::STR_Va(format, args));
+    (void)sSyncRouting->Print(scfa::STR_Va(format, args));
     va_end(args);
     return;
   }
 #endif
-  mPrintField.push_back(gpg::STR_Va(format, args));
+  mPrintField.push_back(scfa::STR_Va(format, args));
 
   va_end(args);
 }
@@ -646,7 +646,7 @@ namespace
       simSet->RunInits(state);
     }
 
-    gpg::LogScopeEntry luaBpScope(fa::string("MEM: %i bytes LUABP"));
+    scfa::LogScopeEntry luaBpScope(fa::string("MEM: %i bytes LUABP"));
     rules->ExportToLuaState(state);
     luaBpScope.Emit();
     return state;
@@ -726,11 +726,11 @@ void moho::SIM_PrepareLuaState(
   prepared.builder = std::thread([rules, &prepared] {
     // The precision the sim thread builds it under.
     platform::SetX87PrecisionControl(_PC_24);
-    gpg::SetThreadName(0xFFFFFFFFu, "Sim Lua prep");
+    scfa::SetThreadName(0xFFFFFFFFu, "Sim Lua prep");
     try {
       prepared.state = BuildSimLuaState(rules);
     } catch (const std::exception& error) {
-      gpg::Warnf("Preparing the sim's Lua state failed, the sim builds its own: %s", error.what());
+      scfa::Warnf("Preparing the sim's Lua state failed, the sim builds its own: %s", error.what());
     }
   });
 }
@@ -872,7 +872,7 @@ Sim::Sim(
 
   // Allocate the occupation grid.
   {
-    gpg::LogScopeEntry ogridScope(fa::string("MEM: %i bytes OGRID"));
+    scfa::LogScopeEntry ogridScope(fa::string("MEM: %i bytes OGRID"));
     auto* const newGrid = new COGrid(this);
     COGrid* const previousGrid = mOGrid;
     mOGrid = newGrid;
@@ -908,7 +908,7 @@ Sim::Sim(
     // only would drop the text, so it gets none and the checksum is taken as without a recorder.
     std::FILE* const trace = std::tmpfile();
     if (trace == nullptr) {
-      gpg::Warnf("Desync recorder: no temporary file for the rules trace; beat 0 is recorded without it");
+      scfa::Warnf("Desync recorder: no temporary file for the rules trace; beat 0 is recorded without it");
     }
     mRules->UpdateChecksum(&mContext, trace);
     if (trace != nullptr) {
@@ -926,6 +926,6 @@ Sim::Sim(
   } else {
     mRules->UpdateChecksum(&mContext, mLog);
   }
-  const gpg::MD5Digest digest = mContext.Digest();
+  const scfa::MD5Digest digest = mContext.Digest();
   Logf("SimChecksum after rules: %s\n", digest.ToString().c_str());
 }

@@ -8,7 +8,7 @@
 
 #include "moho/render/EEmitterParam.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -22,7 +22,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EEmitterParamTypeInfo()
+  scfa::REnumType* preregister_EEmitterParamTypeInfo()
   {
     static moho::EEmitterParamTypeInfo sInstance;
     return &sInstance;
@@ -34,7 +34,7 @@ namespace moho
  */
 EEmitterParamTypeInfo::EEmitterParamTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(EEmitterParam), this);
+  scfa::PreRegisterRType(typeid(EEmitterParam), this);
 }
 
 EEmitterParamTypeInfo::~EEmitterParamTypeInfo() = default;
@@ -89,16 +89,16 @@ void EEmitterParamTypeInfo::AddEnums()
 void EEmitterParamTypeInfo::Init()
 {
   size_ = sizeof(EEmitterParam);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
 
 // Phase-1 pre-registration: the emitter Lua bindings resolve EEmitterParam
-// through gpg::LookupRType (ResolveEEmitterParamType) to translate parameter
+// through scfa::LookupRType (ResolveEEmitterParamType) to translate parameter
 // names, so the descriptor must exist before that consumer runs. See
 // StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EEmitterParamTypeInfo_770790,
   moho::preregister_EEmitterParamTypeInfo
 )

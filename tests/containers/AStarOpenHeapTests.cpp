@@ -10,12 +10,12 @@
 #include <random>
 #include <vector>
 
-#include "gpg/core/algorithms/AStarSearch.h"
+#include "scfa/core/algorithms/AStarSearch.h"
 #include "moho/sim/SOCellPos.h"
 
 namespace
 {
-  using Heap = gpg::AStarOpenHeap<moho::SOCellPos>;
+  using Heap = scfa::AStarOpenHeap<moho::SOCellPos>;
   using Node = Heap::node_type;
 
   struct ReferenceHeap
@@ -174,7 +174,7 @@ namespace
     for (int step = 0; step < steps; ++step) {
       if (flipSwitch) {
         // sim_PathFastSearch typed in the console between two heap operations of one search.
-        gpg::gAStarFastSearch = (rng() % 2u) == 0u;
+        scfa::gAStarFastSearch = (rng() % 2u) == 0u;
       }
       const int choice = op(rng);
       if (choice < 5 || live.empty()) {
@@ -261,11 +261,11 @@ TEST(
   SwitchedOffRunsTheSwapHeap
 )
 {
-  gpg::gAStarFastSearch = false;
+  scfa::gAStarFastSearch = false;
   for (unsigned seed = 300; seed <= 310; ++seed) {
     RunSeeded(seed, 4, 3000);
   }
-  gpg::gAStarFastSearch = true;
+  scfa::gAStarFastSearch = true;
 }
 
 TEST(
@@ -277,5 +277,5 @@ TEST(
   for (unsigned seed = 400; seed <= 420; ++seed) {
     RunSeeded(seed, 4, 3000, true);
   }
-  gpg::gAStarFastSearch = true;
+  scfa::gAStarFastSearch = true;
 }

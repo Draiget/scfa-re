@@ -7,22 +7,22 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 
 using namespace moho;
 
-gpg::RType* IdPool::sType = nullptr;
+scfa::RType* IdPool::sType = nullptr;
 
 namespace
 {
   constexpr int kHistoryCapacity = 100;
 
-  [[nodiscard]] const gpg::RRef& NullOwnerRef()
+  [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -168,14 +168,14 @@ void IdPool::Update()
  * Reads the next low-id cursor and released-id set from archive.
  */
 void IdPool::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   std::uint32_t nextLowId = 0;
   archive->ReadUInt(&nextLowId);
   mNextLowId = static_cast<std::int32_t>(nextLowId);
 
-  archive->Read(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &mReleasedLows, NullOwnerRef());
+  archive->Read(scfa::CachedLookup<BVIntSet>(BVIntSet::sType), &mReleasedLows, NullOwnerRef());
 
   // Added in our engine implementation (replay keyframes): the recycle ring as it was,
   // see MemberSerialize.
@@ -185,7 +185,7 @@ void IdPool::MemberDeserialize(
     mSubRes2.Reset();
     for (std::uint32_t slot = 0; slot < slots; ++slot) {
       BVIntSet snapshot{};
-      archive->Read(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &snapshot, NullOwnerRef());
+      archive->Read(scfa::CachedLookup<BVIntSet>(BVIntSet::sType), &snapshot, NullOwnerRef());
       mSubRes2.PushSnapshot(snapshot);
     }
   }
@@ -195,7 +195,7 @@ void IdPool::MemberDeserialize(
  * Compacts the released-id set with the recycle ring and writes it to archive.
  */
 void IdPool::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   // Added in our engine implementation (replay keyframes): a retail save hands every id the ring
@@ -203,7 +203,7 @@ void IdPool::MemberSerialize(
   // in the game that saved. A keyframe keeps the cursor, the free set and the ring exactly.
   if (gSimExactArchive.load(std::memory_order_relaxed)) {
     archive->WriteInt(mNextLowId);
-    archive->Write(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &mReleasedLows, NullOwnerRef());
+    archive->Write(scfa::CachedLookup<BVIntSet>(BVIntSet::sType), &mReleasedLows, NullOwnerRef());
 
     std::uint32_t slots = 0;
     for (int index = mSubRes2.mStart; index != mSubRes2.mEnd; index = (index + 1) % kHistoryCapacity) {
@@ -212,7 +212,7 @@ void IdPool::MemberSerialize(
     archive->WriteUInt(slots);
     for (int index = mSubRes2.mStart; index != mSubRes2.mEnd; index = (index + 1) % kHistoryCapacity) {
       BVIntSet snapshot = mSubRes2.mData[index];
-      archive->Write(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &snapshot, NullOwnerRef());
+      archive->Write(scfa::CachedLookup<BVIntSet>(BVIntSet::sType), &snapshot, NullOwnerRef());
     }
     return;
   }
@@ -241,12 +241,12 @@ void IdPool::MemberSerialize(
   compactedReleased.ClearRange(lower, upper);
 
   archive->WriteInt(static_cast<int>(nextLowId));
-  archive->Write(gpg::CachedLookup<BVIntSet>(BVIntSet::sType), &compactedReleased, NullOwnerRef());
+  archive->Write(scfa::CachedLookup<BVIntSet>(BVIntSet::sType), &compactedReleased, NullOwnerRef());
 }
 
 namespace moho
 {
-  struct IdPoolSerializer : gpg::SerSaveLoadHelper<IdPool>
+  struct IdPoolSerializer : scfa::SerSaveLoadHelper<IdPool>
   {};
 } // namespace moho
 

@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/sim/Sim.h"
@@ -40,7 +40,7 @@ namespace moho
       float mRadius = 0.0f;
       moho::math::Vector3f mCenter{};
       std::uint64_t mSkipArmies = 0u; // sim_TargetSkipAllyCells: the ally mask the gather skipped with
-      gpg::core::FastVectorN<CollisionResult, 10> mHits;
+      scfa::core::FastVectorN<CollisionResult, 10> mHits;
     };
 
     /// The mask the unit's own gather would skip with now (0: none), as Unit::UpdateBlipsInRange computes it.
@@ -114,7 +114,7 @@ namespace moho
       }
     });
     if (sim.mCurTick % 5000u == 0u && sTaken + sStale + sMissed != 0u) {
-      gpg::Logf(
+      scfa::Logf(
         "sim_ParallelTargetGather: %llu gathers taken, %llu out of date, %llu not prepared",
         static_cast<unsigned long long>(sTaken),
         static_cast<unsigned long long>(sStale),
@@ -123,7 +123,7 @@ namespace moho
     }
   }
 
-  const gpg::core::FastVectorN<CollisionResult, 10>* GATHER_TakeTargets(
+  const scfa::core::FastVectorN<CollisionResult, 10>* GATHER_TakeTargets(
     const Unit& unit,
     const float radius,
     const moho::math::Vector3f& center

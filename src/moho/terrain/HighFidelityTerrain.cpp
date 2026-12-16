@@ -16,9 +16,9 @@
 #include <cstdint>
 #include <limits>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/Stats.h"
@@ -178,11 +178,11 @@ namespace
 
   /**
    * Dirty-rectangle visibility predicate for the debug overlay: strict interior overlap with the camera footprint first
-   * (which is `gpg::Rect2i::Overlaps` inlined verbatim, both positive-area guards included).
+   * (which is `scfa::Rect2i::Overlaps` inlined verbatim, both positive-area guards included).
    */
   [[nodiscard]] bool DirtyRectVisibleInCameraFootprint(
-    const gpg::Rect2i& cameraFootprint,
-    const gpg::Rect2i& dirtyRect
+    const scfa::Rect2i& cameraFootprint,
+    const scfa::Rect2i& dirtyRect
   ) noexcept
   {
     if (cameraFootprint.Overlaps(dirtyRect)) {
@@ -345,16 +345,16 @@ namespace moho
     // Changed in our engine implementation (ren_TerrainGpuBuffers): upload memory is recycled, so a
     // dynamic sheet is copied again each frame though the mesh rarely changes. In GPU memory it uploads
     // only after a rebuild.
-    const gpg::gal::DeviceApi deviceApi = gpg::gal::Device::GetInstance()->GetDeviceContext()->mDeviceType;
+    const scfa::gal::DeviceApi deviceApi = scfa::gal::Device::GetInstance()->GetDeviceContext()->mDeviceType;
     const bool gpuSheets = ren_TerrainGpuBuffers &&
-      (deviceApi == gpg::gal::DeviceApi::Direct3D12 || deviceApi == gpg::gal::DeviceApi::Vulkan);
+      (deviceApi == scfa::gal::DeviceApi::Direct3D12 || deviceApi == scfa::gal::DeviceApi::Vulkan);
     mTerrainSheetState = gpuSheets ? 3u : 0u;
     ReplaceOwned(mTerrainVertexSheet, resources->NewVertexSheet(gpuSheets ? 0U : 1U, 0xFFFF, terrainVertexFormat));
     ReplaceOwned(mTerrainIndexSheet, resources->CreateIndexSheet(!gpuSheets, 199998));
     // Added in our engine implementation: this frame's draws read only what
     // UpdateRenderContext locks and writes.
     {
-      gpg::gal::Device* const galDevice = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
       ID3DVertexStream::BufferHandle vertexBuffer;
       if (mTerrainVertexSheet->GetVertStream(0U)->GetBuffer(vertexBuffer) && vertexBuffer) {
         galDevice->CopyLockedRangeOnly(*vertexBuffer);
@@ -690,7 +690,7 @@ namespace moho
         if (!minimapPass && ren_Decals) {
           auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
 
-          gpg::fastvector<CWldTerrainDecal*> visibleDecals;
+          scfa::fastvector<CWldTerrainDecal*> visibleDecals;
           (void)decalManager->EntitiesInView(mCamera, visibleDecals, ren_IgnoreDecalLOD);
           const float lodAreaThreshold = decalManager->GetLodThreshold(ren_DecalFidelity);
 
@@ -803,7 +803,7 @@ namespace moho
       if (!minimapPass && ren_Splats) {
         auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
 
-        gpg::fastvector<CWldTerrainDecal*> visibleSplats;
+        scfa::fastvector<CWldTerrainDecal*> visibleSplats;
         (void)decalManager->PropsInView(mCamera, visibleSplats, ren_IgnoreDecalLOD);
 
         auto& splatVertices = mSplatVertices;
@@ -1630,7 +1630,7 @@ namespace moho
 
     // Terrain footprint of the camera frustum, truncated to grid indices.
     const moho::math::AxisAlignedBox3f cameraBounds = heightField->ConvexIntersection(camera.solid2);
-    const gpg::Rect2i cameraFootprint{
+    const scfa::Rect2i cameraFootprint{
       static_cast<std::int32_t>(cameraBounds.Min.X()),
       static_cast<std::int32_t>(cameraBounds.Min.Z()),
       static_cast<std::int32_t>(cameraBounds.Max.X()),
@@ -1641,7 +1641,7 @@ namespace moho
 
     IWldTerrainRes* const dirtyRectSource = REN_GetTerrainRes();
 
-    for (const gpg::Rect2i& dirtyRect : dirtyRectSource->GetDebugDirtyRects()) {
+    for (const scfa::Rect2i& dirtyRect : dirtyRectSource->GetDebugDirtyRects()) {
       if (!DirtyRectVisibleInCameraFootprint(cameraFootprint, dirtyRect)) {
         continue;
       }

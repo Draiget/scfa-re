@@ -37,7 +37,7 @@ namespace scfa::remote::wire
     [[nodiscard]] bool operator==(const SDeposit&) const noexcept = default;
   };
 
-  /** An inclusive rectangle of height-field cells, as `gpg::Rect2i` holds one. */
+  /** An inclusive rectangle of height-field cells, as `scfa::Rect2i` holds one. */
   struct SCellRect
   {
     std::int32_t x0 = 0;

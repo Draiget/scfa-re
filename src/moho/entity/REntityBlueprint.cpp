@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/math/X87Math.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/StartupHelpers.h"
@@ -19,7 +19,7 @@ namespace moho
   // CD3DBatchTexture.h.
   BatchTextureFromFileHook sBatchTextureFromFile = nullptr;
 
-  gpg::RType* REntityBlueprint::sType = nullptr;
+  scfa::RType* REntityBlueprint::sType = nullptr;
 
   REntityBlueprint::REntityBlueprint()
     : REntityBlueprint(nullptr, RResId{})
@@ -116,7 +116,7 @@ namespace moho
       }
       std::shared_ptr<moho::CD3DBatchTexture> icon = moho::sBatchTextureFromFile(iconPath.c_str(), 0u);
       if (!icon) {
-        gpg::Logf("Failed to load %s icon %s", variantLabel.c_str(), iconPath.c_str());
+        scfa::Logf("Failed to load %s icon %s", variantLabel.c_str(), iconPath.c_str());
       }
 
       return icon;

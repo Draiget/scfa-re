@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/sim/SimWorkerPool.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/profiling/Profiler.h"
 
 #include <algorithm>
 #include <atomic>
@@ -18,8 +18,8 @@
 #include "platform/FpControl.h"
 #include "platform/SpinPause.h"
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/core/CpuBudget.h"
 #include "moho/core/ThreadPlacement.h"
@@ -207,7 +207,7 @@ namespace moho
       tIsSimWorkerThread = true;
       char name[32];
       std::snprintf(name, sizeof(name), "SimWorker %u", index);
-      gpg::SetThreadName(0xFFFFFFFFu, name);
+      scfa::SetThreadName(0xFFFFFFFFu, name);
       PlaceCurrentThread(EThreadRole::SimWorker, index);
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
@@ -230,7 +230,9 @@ namespace moho
         jobFpu.Apply();
 #if MOHO_SIM_AFFINITY_CHECKS
         if (!(SFpuControlState::Capture() == jobFpu)) {
-          gpg::HandleAssertFailure("sim worker failed to adopt the dispatcher's FPU control state", __LINE__, __FILE__);
+          scfa::HandleAssertFailure(
+            "sim worker failed to adopt the dispatcher's FPU control state", __LINE__, __FILE__
+          );
         }
 #endif
         RunChunks();
@@ -255,7 +257,7 @@ namespace moho
           WorkerMain(index, startGeneration);
         });
       }
-      gpg::Logf("SimWorkerPool: started %u worker threads", workerCount);
+      scfa::Logf("SimWorkerPool: started %u worker threads", workerCount);
     }
 
     void Stop()

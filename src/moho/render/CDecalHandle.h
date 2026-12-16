@@ -21,19 +21,19 @@ namespace moho
       CDecalHandle
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Returns cached reflection descriptor for `CDecalHandle`.
      */
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
     /**
      * Lazily resolves and caches reflected RTTI for `CDecalHandle*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Initializes CScriptObject base state, resets intrusive-list links, and
@@ -51,18 +51,18 @@ namespace moho
      * Deserializes base script-object lanes, decal payload, army visibility,
      * and creation tick from the archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base script-object lanes, decal payload, army visibility, and
      * creation tick into the archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     ~CDecalHandle() override;
 

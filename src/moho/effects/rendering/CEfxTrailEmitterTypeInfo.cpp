@@ -8,7 +8,7 @@
 
 #include "moho/effects/rendering/CEfxTrailEmitter.h"
 #include "moho/effects/rendering/CEffectImpl.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -43,33 +43,33 @@ namespace moho
   void CEfxTrailEmitterTypeInfo::Init()
   {
     size_ = sizeof(CEfxTrailEmitter);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CEfxTrailEmitterTypeInfo::NewRef,
       &CEfxTrailEmitterTypeInfo::CtrRef,
       &CEfxTrailEmitterTypeInfo::Delete,
       &CEfxTrailEmitterTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CEffectImpl(this);
     Finish();
   }
 
-  gpg::RRef CEfxTrailEmitterTypeInfo::NewRef()
+  scfa::RRef CEfxTrailEmitterTypeInfo::NewRef()
   {
     auto* const object = new (std::nothrow) CEfxTrailEmitter();
-    gpg::RRef out{};
-    gpg::RRef_CEfxTrailEmitter(&out, object);
+    scfa::RRef out{};
+    scfa::RRef_CEfxTrailEmitter(&out, object);
     return out;
   }
 
-  gpg::RRef CEfxTrailEmitterTypeInfo::CtrRef(
+  scfa::RRef CEfxTrailEmitterTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<CEfxTrailEmitter>(objectStorage);
-    gpg::RRef out{};
-    gpg::RRef_CEfxTrailEmitter(&out, object);
+    auto* const object = scfa::ConstructInStorage<CEfxTrailEmitter>(objectStorage);
+    scfa::RRef out{};
+    scfa::RRef_CEfxTrailEmitter(&out, object);
     return out;
   }
 
@@ -84,25 +84,25 @@ namespace moho
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<CEfxTrailEmitter>(objectStorage);
+    scfa::DestructInStorage<CEfxTrailEmitter>(objectStorage);
   }
 
   void CEfxTrailEmitterTypeInfo::AddBase_CEffectImpl(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = CEffectImpl::StaticGetClass();
+    scfa::RType* const baseType = CEffectImpl::StaticGetClass();
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::CEfxTrailEmitter`.
    */
-  gpg::RType* register_CEfxTrailEmitterTypeInfo_00()
+  scfa::RType* register_CEfxTrailEmitterTypeInfo_00()
   {
     CEfxTrailEmitterTypeInfo* const typeInfo = AcquireCEfxTrailEmitterTypeInfo();
-    gpg::PreRegisterRType(typeid(CEfxTrailEmitter), typeInfo);
+    scfa::PreRegisterRType(typeid(CEfxTrailEmitter), typeInfo);
     return typeInfo;
   }
 
@@ -122,8 +122,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CEfxTrailEmitterTypeInfo_00_a17c2d,
   moho::register_CEfxTrailEmitterTypeInfo_00
 )

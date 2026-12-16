@@ -4,20 +4,20 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflected descriptor for `moho::CMauiLuaDragger`.
    *
-   * Without it `gpg::LookupRType`/`gpg::REF_FindTypeNamed` cannot name the
+   * Without it `scfa::LookupRType`/`scfa::REF_FindTypeNamed` cannot name the
    * class, so `SCR_FromLua_CMauiLuaDragger` fails to resolve the dragger Lua
    * hands to `PostDragger` and raises out of the binder. That kills the
    * `ButtonPress` handler in `lua/maui/button.lua` on its last statement, which
    * is why a front-end button lit up and depressed but its `OnClick` never ran.
    */
-  class CMauiLuaDraggerTypeInfo final : public gpg::RType
+  class CMauiLuaDraggerTypeInfo final : public scfa::RType
   {
   public:
     /**

@@ -24,13 +24,13 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/streams/FileStream.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/streams/FileStream.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/WinApp.h"
 #include "moho/console/CConCommand.h"
@@ -38,7 +38,7 @@
 #include "moho/lua/CScrLuaBinder.h"
 #include "platform/Platform.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "legacy/thread/Mutex.h"
 
 namespace
@@ -56,10 +56,10 @@ namespace
   moho::EPulseModeTypeInfo gEPulseModeTypeInfo;
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base (which self-links this
+   * Default-constructs the `scfa::SerHelperBase` base (which self-links this
    * helper onto the process-global pending-helper list) and binds the load/save
    * callback fields; `Init()` is dispatched later, from
-   * `gpg::SerHelperBase::InitNewHelpers`.
+   * `scfa::SerHelperBase::InitNewHelpers`.
    *
    * Previously modeled in this file as a hand-rolled
    * `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev; ... }` POD that
@@ -69,7 +69,7 @@ namespace
    * were never installed under any code path. `SerHelperBase`'s own ctor now
    * performs the real self-registration.
    */
-  gpg::PrimitiveSerHelper<moho::EStatType, int> gEStatTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EStatType, int> gEStatTypePrimitiveSerializer;
 
   /**
    * Same shape/defect as `gEStatTypePrimitiveSerializer` above, for
@@ -78,7 +78,7 @@ namespace
    * Same "never actually constructed" defect as `EStatTypePrimitiveSerializer`
    * above.
    */
-  gpg::PrimitiveSerHelper<moho::EPulseMode, int> gEPulseModePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EPulseMode, int> gEPulseModePrimitiveSerializer;
   moho::StatItemTypeInfo gStatItemTypeInfo;
   moho::StatItemSerializer gStatItemSerializer;
   moho::StatsRType<moho::StatItem> gStatsRTypeStatItem;
@@ -94,31 +94,31 @@ namespace
   /**
    * Builds a typed reflected reference for `StatItem*`.
    */
-  [[nodiscard]] gpg::RRef MakeStatItemRef(
+  [[nodiscard]] scfa::RRef MakeStatItemRef(
     moho::StatItem* object
   )
   {
-    return gpg::MakeTypedRef(object, gpg::RTypeOf<moho::StatItem>());
+    return scfa::MakeTypedRef(object, scfa::RTypeOf<moho::StatItem>());
   }
 
   /**
    * Builds a typed reflected reference for `Stats<StatItem>*`.
    */
-  [[nodiscard]] gpg::RRef MakeStatsStatItemRef(
+  [[nodiscard]] scfa::RRef MakeStatsStatItemRef(
     moho::Stats<moho::StatItem>* object
   )
   {
-    return gpg::MakeTypedRef(object, gpg::RTypeOf<moho::Stats<moho::StatItem>>());
+    return scfa::MakeTypedRef(object, scfa::RTypeOf<moho::Stats<moho::StatItem>>());
   }
 
   /**
    * Upcasts one reflected reference lane to `StatItem*`.
    */
   [[nodiscard]] moho::StatItem* CastStatItemFromRef(
-    const gpg::RRef& source
+    const scfa::RRef& source
   )
   {
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<moho::StatItem>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<moho::StatItem>());
     return static_cast<moho::StatItem*>(upcast.mObj);
   }
 
@@ -127,52 +127,52 @@ namespace
    * upcasts to `StatItem`.
    */
   [[nodiscard]] moho::StatItem* ReadOwnedArchiveStatItemPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    if (tracked.state != gpg::TrackedPointerState::Unowned) {
-      throw gpg::SerializationError("Ownership conflict while loading archive");
+    if (tracked.state != scfa::TrackedPointerState::Unowned) {
+      throw scfa::SerializationError("Ownership conflict while loading archive");
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
     moho::StatItem* const item = CastStatItemFromRef(source);
     if (!item) {
-      const char* const expectedName = gpg::RTypeOf<moho::StatItem>()->GetName();
+      const char* const expectedName = scfa::RTypeOf<moho::StatItem>()->GetName();
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
-      const fa::string msg = gpg::STR_Printf(
+      const fa::string msg = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : "StatItem",
         actualName ? actualName : "null"
       );
-      throw gpg::SerializationError(msg.c_str());
+      throw scfa::SerializationError(msg.c_str());
     }
 
-    tracked.state = gpg::TrackedPointerState::Owned;
+    tracked.state = scfa::TrackedPointerState::Owned;
     return item;
   }
 
   void DeserializeStatsStatItem(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* /*ownerRef*/
+    scfa::RRef* /*ownerRef*/
   )
   {
     auto* const stats = static_cast<moho::Stats<moho::StatItem>*>(objectPtr);
-    GPG_ASSERT(stats != nullptr);
+    SCFA_ASSERT(stats != nullptr);
 
     fa::mutex::scoped_lock lock(stats->mLock);
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     moho::StatItem* loadedRoot = nullptr;
     archive->ReadPointerOwned(&loadedRoot, &owner);
 
@@ -180,19 +180,19 @@ namespace
   }
 
   void SerializeStatsStatItem(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const stats = static_cast<moho::Stats<moho::StatItem>*>(objectPtr);
-    GPG_ASSERT(stats != nullptr);
+    SCFA_ASSERT(stats != nullptr);
 
     fa::mutex::scoped_lock lock(stats->mLock);
-    const gpg::RRef rootRef = MakeStatItemRef(stats->mItem.get());
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    gpg::WriteRawPointer(archive, rootRef, gpg::TrackedPointerState::Owned, owner);
+    const scfa::RRef rootRef = MakeStatItemRef(stats->mItem.get());
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    scfa::WriteRawPointer(archive, rootRef, scfa::TrackedPointerState::Owned, owner);
   }
 
   /**
@@ -200,10 +200,10 @@ namespace
    * the archive as an unowned construct result, leaving the member payload to the loader.
    */
   void ConstructStatsStatItem(
-    gpg::ReadArchive* const,
+    scfa::ReadArchive* const,
     const int,
-    gpg::RRef* const,
-    gpg::SerConstructResult* const result
+    scfa::RRef* const,
+    scfa::SerConstructResult* const result
   )
   {
     if (!result) {
@@ -218,10 +218,10 @@ namespace
     void* object
   )
   {
-    GPG_NONVIRTUAL_DESTROY(delete static_cast<moho::Stats<moho::StatItem>*>(object));
+    SCFA_NONVIRTUAL_DESTROY(delete static_cast<moho::Stats<moho::StatItem>*>(object));
   }
 
-  [[nodiscard]] gpg::RRef CreateStatItemRefOwned()
+  [[nodiscard]] scfa::RRef CreateStatItemRefOwned()
   {
     auto* const item = new moho::StatItem(kRootStatName);
     return MakeStatItemRef(item);
@@ -234,7 +234,7 @@ namespace
     delete static_cast<moho::StatItem*>(object);
   }
 
-  [[nodiscard]] gpg::RRef ConstructStatItemRefInPlace(
+  [[nodiscard]] scfa::RRef ConstructStatItemRefInPlace(
     void* objectStorage
   )
   {
@@ -259,7 +259,7 @@ namespace
    * Assigns `newRef` + `ctorRef` callback lanes for `StatItem` reflected type.
    */
   void AssignStatItemTypeCreateCallbacks(
-    gpg::RType* type
+    scfa::RType* type
   ) noexcept
   {
     if (!type) {
@@ -274,7 +274,7 @@ namespace
    * Assigns `delete` + `dtr` callback lanes for `StatItem` reflected type.
    */
   void AssignStatItemTypeDestroyCallbacks(
-    gpg::RType* type
+    scfa::RType* type
   ) noexcept
   {
     if (!type) {
@@ -289,7 +289,7 @@ namespace
    * Patches all `StatItem` lifecycle callback lanes in one reflected type view.
    */
   void AssignStatItemTypeLifecycleCallbacks(
-    gpg::RType* type
+    scfa::RType* type
   ) noexcept
   {
     if (!type) {
@@ -625,7 +625,7 @@ namespace
         report.append("\r\n");
       }
       report.append(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           "*COLDEPTH%d*%s $$: calls[%6d] min[%9.2f] max[%9.2f] avg[%10.3f]\r\n",
           depth,
           item->mName.c_str(),
@@ -655,7 +655,7 @@ namespace
         return false;
       }
 
-      report.insert(insertionOffset, gpg::STR_Printf("*COLDEPTH%d*%s\r\n", depth, item->mName.c_str()).to_std());
+      report.insert(insertionOffset, scfa::STR_Printf("*COLDEPTH%d*%s\r\n", depth, item->mName.c_str()).to_std());
       wroteAnyLine = true;
       if (depth == 1u) {
         report.insert(insertionOffset, "\r\n");
@@ -690,7 +690,7 @@ namespace
 
     int indent = 0;
     for (std::size_t depth = 0; depth < depthNameWidths.size(); ++depth) {
-      const std::string placeholder = gpg::STR_Printf("*COLDEPTH%d*", static_cast<int>(depth)).to_std();
+      const std::string placeholder = scfa::STR_Printf("*COLDEPTH%d*", static_cast<int>(depth)).to_std();
 
       std::size_t searchPos = 0u;
       for (;;) {
@@ -721,8 +721,8 @@ namespace
 
 namespace moho
 {
-  gpg::RType* StatItem::sType = nullptr;
-  gpg::RType* Stats<StatItem>::sType = nullptr;
+  scfa::RType* StatItem::sType = nullptr;
+  scfa::RType* Stats<StatItem>::sType = nullptr;
   static StatItem* sPrintStatsBoogers = nullptr;
   static StatItem* sPrintStatsBoogersFarts = nullptr;
   static StatItem* sPrintStatsInsert = nullptr;
@@ -921,14 +921,14 @@ namespace moho
   }
 
   StatItem* Stats<StatItem>::GetItem(
-    const gpg::StrArg statPath,
+    const scfa::StrArg statPath,
     const bool allowCreate
   )
   {
     fa::mutex::scoped_lock lock(mLock);
 
     fa::vector<fa::string> tokens;
-    gpg::STR_GetTokens(statPath, "_", tokens);
+    scfa::STR_GetTokens(statPath, "_", tokens);
 
     bool didCreate = false;
     StatItem* const item = WalkStatPath(mItem.get(), tokens, allowCreate, &didCreate);
@@ -939,13 +939,13 @@ namespace moho
   }
 
   StatItem* Stats<StatItem>::GetFloatItem(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     fa::mutex::scoped_lock lock(mLock);
 
     fa::vector<fa::string> tokens;
-    gpg::STR_GetTokens(statPath, "_", tokens);
+    scfa::STR_GetTokens(statPath, "_", tokens);
 
     bool didCreate = false;
     StatItem* const item = WalkStatPath(mItem.get(), tokens, true, &didCreate);
@@ -956,13 +956,13 @@ namespace moho
   }
 
   StatItem* Stats<StatItem>::GetStringItem(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     fa::mutex::scoped_lock lock(mLock);
 
     fa::vector<fa::string> tokens;
-    gpg::STR_GetTokens(statPath, "_", tokens);
+    scfa::STR_GetTokens(statPath, "_", tokens);
 
     bool didCreate = false;
     StatItem* const item = WalkStatPath(mItem.get(), tokens, true, &didCreate);
@@ -974,7 +974,7 @@ namespace moho
   }
 
   StatItem* Stats<StatItem>::GetIntItem(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     return GetItem(statPath, true);
@@ -992,14 +992,14 @@ namespace moho
   EngineStats::~EngineStats() = default;
 
   StatItem* EngineStats::GetItem3(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     return GetFloatItem(statPath);
   }
 
   StatItem* EngineStats::GetItem_0(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     return GetStringItem(statPath);
@@ -1013,7 +1013,7 @@ namespace moho
   }
 
   StatItem* EngineStats::GetItem2(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     return GetIntItem(statPath);
@@ -1042,7 +1042,7 @@ namespace moho
 
     CTimeStamp::SInfo timeInfo{};
     (void)timestamp.GetInfo(timeInfo, false);
-    return gpg::STR_Printf(
+    return scfa::STR_Printf(
       "%4d-%02d-%02d.%02d-%02d", timeInfo.year, timeInfo.month, timeInfo.day, timeInfo.hour, timeInfo.minute
     );
   }
@@ -1061,8 +1061,8 @@ namespace moho
     const fa::string prefix = LOG_GenerateFilenamePrefix();
     mResolvedLogFilePath = prefix + "-" + mLogFileName;
 
-    gpg::FileStream logFile(mResolvedLogFilePath.c_str(), gpg::Stream::ModeSend, 0u, 0x1000);
-    gpg::TextWriter writer(&logFile, 2);
+    scfa::FileStream logFile(mResolvedLogFilePath.c_str(), scfa::Stream::ModeSend, 0u, 0x1000);
+    scfa::TextWriter writer(&logFile, 2);
     writer.WriteCString("Stats Log Report \n\n");
     writer.Printf("Logged frames          : %d\n", mLogFrameCount);
 
@@ -1127,8 +1127,8 @@ namespace moho
     LuaPlus::LuaObject& outObject
   )
   {
-    GPG_ASSERT(state != nullptr);
-    GPG_ASSERT(item != nullptr);
+    SCFA_ASSERT(state != nullptr);
+    SCFA_ASSERT(item != nullptr);
     if (state == nullptr || item == nullptr) {
       return;
     }
@@ -1227,7 +1227,7 @@ namespace moho
       indent.assign(static_cast<std::size_t>(depth * 4), ' ');
 
       const fa::string line = indent + child->mName + ": " + valueText;
-      gpg::Logf("%s", line.c_str());
+      scfa::Logf("%s", line.c_str());
 
       DumpStatsTreeRecursive(child, depth + 1);
     }
@@ -1480,7 +1480,7 @@ namespace moho
 
     if (shouldExit) {
       const char* const logPath = GetEngineStats()->mResolvedLogFilePath.c_str();
-      const fa::string message = gpg::STR_Printf(
+      const fa::string message = scfa::STR_Printf(
         "Performance test run complete!\n"
         "\n"
         "Your 'SupComMark' composite score is: %7.0f   (higher is better)\n"
@@ -1636,15 +1636,15 @@ namespace moho
   }
 
   void StatItem::SerializeList(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     for (StatTreeLink* node = AsChildHead(const_cast<StatItem*>(this))->mNext;
          node != nullptr && node != AsChildHead(const_cast<StatItem*>(this));
          node = node->mNext) {
@@ -1652,24 +1652,24 @@ namespace moho
       if (!child) {
         break;
       }
-      const gpg::RRef childRef = MakeStatItemRef(child);
-      gpg::WriteRawPointer(archive, childRef, gpg::TrackedPointerState::Owned, nullOwner);
+      const scfa::RRef childRef = MakeStatItemRef(child);
+      scfa::WriteRawPointer(archive, childRef, scfa::TrackedPointerState::Owned, nullOwner);
     }
 
-    const gpg::RRef nullChild = MakeStatItemRef(nullptr);
-    gpg::WriteRawPointer(archive, nullChild, gpg::TrackedPointerState::Owned, nullOwner);
+    const scfa::RRef nullChild = MakeStatItemRef(nullptr);
+    scfa::WriteRawPointer(archive, nullChild, scfa::TrackedPointerState::Owned, nullOwner);
   }
 
   void StatItem::DeserializeList(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     for (;;) {
       StatItem* const child = ReadOwnedArchiveStatItemPointer(archive, nullOwner);
       if (!child) {
@@ -1680,26 +1680,26 @@ namespace moho
   }
 
   void StatItem::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
     fa::mutex::scoped_lock lock(mLock);
 
-    static gpg::RType* sEStatType = nullptr;
-    static gpg::RType* sEPulseMode = nullptr;
+    static scfa::RType* sEStatType = nullptr;
+    static scfa::RType* sEPulseMode = nullptr;
     if (!sEStatType) {
-      sEStatType = gpg::LookupRType(typeid(EStatType));
+      sEStatType = scfa::LookupRType(typeid(EStatType));
     }
     if (!sEPulseMode) {
-      sEPulseMode = gpg::LookupRType(typeid(EPulseMode));
+      sEPulseMode = scfa::LookupRType(typeid(EPulseMode));
     }
 
-    archive->Read(sEStatType, &mType, gpg::RRef{});
+    archive->Read(sEStatType, &mType, scfa::RRef{});
     switch (mType) {
     case EStatType::kNone:
       break;
@@ -1726,38 +1726,38 @@ namespace moho
       archive->ReadString(&mScratchValue);
       break;
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 360, "c:\\work\\rts\\main\\code\\src\\core\\Stats.cpp"
       );
       break;
     }
 
     archive->ReadString(&mName);
-    archive->Read(sEPulseMode, const_cast<std::int32_t*>(&mUseRealtimeSlot), gpg::RRef{});
+    archive->Read(sEPulseMode, const_cast<std::int32_t*>(&mUseRealtimeSlot), scfa::RRef{});
     DeserializeList(archive);
   }
 
   void StatItem::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
     fa::mutex::scoped_lock lock(mLock);
 
-    static gpg::RType* sEStatType = nullptr;
-    static gpg::RType* sEPulseMode = nullptr;
+    static scfa::RType* sEStatType = nullptr;
+    static scfa::RType* sEPulseMode = nullptr;
     if (!sEStatType) {
-      sEStatType = gpg::LookupRType(typeid(EStatType));
+      sEStatType = scfa::LookupRType(typeid(EStatType));
     }
     if (!sEPulseMode) {
-      sEPulseMode = gpg::LookupRType(typeid(EPulseMode));
+      sEPulseMode = scfa::LookupRType(typeid(EPulseMode));
     }
 
-    archive->Write(sEStatType, const_cast<EStatType*>(&mType), gpg::RRef{});
+    archive->Write(sEStatType, const_cast<EStatType*>(&mType), scfa::RRef{});
     switch (mType) {
     case EStatType::kNone:
       break;
@@ -1774,14 +1774,14 @@ namespace moho
       archive->WriteString(const_cast<fa::string*>(&mScratchValue));
       break;
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 360, "c:\\work\\rts\\main\\code\\src\\core\\Stats.cpp"
       );
       break;
     }
 
     archive->WriteString(const_cast<fa::string*>(&mName));
-    archive->Write(sEPulseMode, const_cast<std::int32_t*>(&mUseRealtimeSlot), gpg::RRef{});
+    archive->Write(sEPulseMode, const_cast<std::int32_t*>(&mUseRealtimeSlot), scfa::RRef{});
     SerializeList(archive);
   }
 
@@ -1791,12 +1791,12 @@ namespace moho
   )
   {
     if (mType == EStatType::kFloat) {
-      *outValue = gpg::STR_Printf("%.2f", AsFloatBits(ReadNumericSlot(this, useRealtimeValue)));
+      *outValue = scfa::STR_Printf("%.2f", AsFloatBits(ReadNumericSlot(this, useRealtimeValue)));
       return outValue;
     }
 
     if (mType == EStatType::kInt) {
-      *outValue = gpg::STR_Printf("%i", ReadNumericSlot(this, useRealtimeValue));
+      *outValue = scfa::STR_Printf("%i", ReadNumericSlot(this, useRealtimeValue));
       return outValue;
     }
 
@@ -1914,9 +1914,9 @@ namespace moho
   }
 
   StatItemTypeInfo::StatItemTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(StatItem), this);
+    scfa::PreRegisterRType(typeid(StatItem), this);
   }
 
   StatItemTypeInfo::~StatItemTypeInfo() = default;
@@ -1930,14 +1930,14 @@ namespace moho
   {
     size_ = sizeof(StatItem);
     AssignStatItemTypeLifecycleCallbacks(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   EStatTypeTypeInfo::EStatTypeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EStatType), this);
+    scfa::PreRegisterRType(typeid(EStatType), this);
   }
 
   EStatTypeTypeInfo::~EStatTypeTypeInfo() = default;
@@ -1959,15 +1959,15 @@ namespace moho
   void EStatTypeTypeInfo::Init()
   {
     size_ = sizeof(EStatType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
 
   EPulseModeTypeInfo::EPulseModeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(EPulseMode), this);
+    scfa::PreRegisterRType(typeid(EPulseMode), this);
   }
 
   EPulseModeTypeInfo::~EPulseModeTypeInfo() = default;
@@ -1988,22 +1988,22 @@ namespace moho
   void EPulseModeTypeInfo::Init()
   {
     size_ = sizeof(EPulseMode);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
 
   StatsRType<StatItem>::StatsRType()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(Stats<StatItem>), this);
+    scfa::PreRegisterRType(typeid(Stats<StatItem>), this);
   }
 
   StatsRType<StatItem>::~StatsRType() = default;
 
   const char* StatsRType<StatItem>::GetName() const
   {
-    static const fa::string sName = gpg::STR_Printf("Stats<%s>", gpg::RTypeOf<moho::StatItem>()->GetName());
+    static const fa::string sName = scfa::STR_Printf("Stats<%s>", scfa::RTypeOf<moho::StatItem>()->GetName());
     return sName.c_str();
   }
 
@@ -2073,7 +2073,7 @@ namespace moho
 
   StatItem* ResolveStatByMode(
     void* statsRoot,
-    const gpg::StrArg name,
+    const scfa::StrArg name,
     const int mode
   )
   {
@@ -2086,7 +2086,7 @@ namespace moho
 
   StatItem* ResolveStatFloat(
     void* statsRoot,
-    const gpg::StrArg name
+    const scfa::StrArg name
   )
   {
     auto* const stats = static_cast<Stats<StatItem>*>(statsRoot);
@@ -2098,7 +2098,7 @@ namespace moho
 
   StatItem* ResolveStatString(
     void* statsRoot,
-    const gpg::StrArg name
+    const scfa::StrArg name
   )
   {
     auto* const stats = static_cast<Stats<StatItem>*>(statsRoot);
@@ -2203,5 +2203,5 @@ namespace
 // phase-1 pre-registered here via register_PrimitiveSerHelper_EStatType()/
 // register_PrimitiveSerHelper_EPulseModeTypeInfo(). Both are gone now that
 // gEStatTypePrimitiveSerializer/gEPulseModePrimitiveSerializer are real
-// gpg::PrimitiveSerHelper<T,int> instances whose own constructors do the
+// scfa::PrimitiveSerHelper<T,int> instances whose own constructors do the
 // self-registration (see RegisterStatItemReflectionBootstrapBatch above).

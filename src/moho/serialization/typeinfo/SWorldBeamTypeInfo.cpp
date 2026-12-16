@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -28,9 +28,9 @@ namespace
 namespace moho
 {
   SWorldBeam_BlendModeTypeInfo::SWorldBeam_BlendModeTypeInfo()
-    : gpg::REnumType()
+    : scfa::REnumType()
   {
-    gpg::PreRegisterRType(typeid(SWorldBeam::BlendMode), this);
+    scfa::PreRegisterRType(typeid(SWorldBeam::BlendMode), this);
   }
 
   SWorldBeam_BlendModeTypeInfo::~SWorldBeam_BlendModeTypeInfo() = default;
@@ -43,7 +43,7 @@ namespace moho
   void SWorldBeam_BlendModeTypeInfo::Init()
   {
     size_ = sizeof(SWorldBeam::BlendMode);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -53,9 +53,9 @@ namespace moho
   }
 
   SWorldBeamTypeInfo::SWorldBeamTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SWorldBeam), this);
+    scfa::PreRegisterRType(typeid(SWorldBeam), this);
   }
 
   SWorldBeamTypeInfo::~SWorldBeamTypeInfo()
@@ -72,7 +72,7 @@ namespace moho
   void SWorldBeamTypeInfo::Init()
   {
     size_ = sizeof(SWorldBeam);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -97,12 +97,12 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SWorldBeam_BlendModeTypeInfo_3b975d,
   moho::register_SWorldBeam_BlendModeTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SWorldBeamTypeInfo_3b975d,
   moho::register_SWorldBeamTypeInfo
 )

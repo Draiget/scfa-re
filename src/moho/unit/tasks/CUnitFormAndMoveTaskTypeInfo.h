@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Type-info owner for `CUnitFormAndMoveTask`.
    */
-  class CUnitFormAndMoveTaskTypeInfo final : public gpg::RType
+  class CUnitFormAndMoveTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -38,36 +38,36 @@ namespace moho
     /**
      * Registers `CCommandTask` as the reflected primary base.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<EAiNavigatorEvent>` as reflected secondary base at
      * offset `0x34`.
      */
-    static void AddBase_Listener_EAiNavigatorEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_EAiNavigatorEvent(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<EFormationdStatus>` as reflected secondary base at
      * offset `0x44`.
      */
-    static void AddBase_Listener_EFormationdStatus(gpg::RType* typeInfo);
+    static void AddBase_Listener_EFormationdStatus(scfa::RType* typeInfo);
 
     /**
      * Registers `Listener<ECommandEvent>` as reflected secondary base at
      * offset `0x54`.
      */
-    static void AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CUnitFormAndMoveTask` and returns a typed reflection ref.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CUnitFormAndMoveTask` in caller storage and
      * returns a typed reflection ref.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CUnitFormAndMoveTask`.

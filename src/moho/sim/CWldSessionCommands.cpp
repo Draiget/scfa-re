@@ -591,12 +591,12 @@ namespace moho
     if (UserEntity* const cachedTargetEntity = ResolveCommandTargetEntity(*helper); cachedTargetEntity != nullptr) {
       // Cached-target reacquire: search nearby collected entities for the
       // closest live unit sharing the cached target's army.
-      gpg::fastvector<UserEntity*> candidates{};
+      scfa::fastvector<UserEntity*> candidates{};
       auto* const spatialDb = graph.mSession->GetEntitySpatialDbStorage();
       (void)spatialDb->Collect(candidates, ENTITYTYPE_Unit);
 
       UserEntity* closest = nullptr;
-      float closestDistanceSq = gpg::pInf;
+      float closestDistanceSq = scfa::pInf;
       for (UserEntity* const candidate : candidates) {
         if (candidate == nullptr || candidate->IsBeingBuilt()) {
           continue;
@@ -961,7 +961,7 @@ namespace moho
     // dirty), then every unit of the copy into a vector sized by its `Size()`.
     // The copy is destroyed on the way out.
     const WeakSet<UserUnit> cursorUnits(*ResolveCommandIssueCursorEntities(*helper));
-    gpg::fastvector<UserUnit*> selectedUnits{};
+    scfa::fastvector<UserUnit*> selectedUnits{};
     selectedUnits.reserve(cursorUnits.Size());
     for (UserUnit* const unit : cursorUnits) {
       selectedUnits.push_back(unit);
@@ -1003,14 +1003,14 @@ namespace moho
    * in Sim.cpp as a file-scope helper - same cross-TU gap as `AllocatePackedCommandIdFromManager` above. Declared here
    * to document the real call `ISSUE_FactoryCommand` makes: builds an entity-id set from a list of selected user units.
    */
-  void func_DecodeEntIdSet(BVSet<EntId, EntIdUniverse>& out, const gpg::fastvector<UserUnit*>& units);
+  void func_DecodeEntIdSet(BVSet<EntId, EntIdUniverse>& out, const scfa::fastvector<UserUnit*>& units);
 
   /**
-   * The structure below is cross-checked against the already-sibling `ISSUE_Command(const gpg::fastvector<UserUnit*>&,
+   * The structure below is cross-checked against the already-sibling `ISSUE_Command(const scfa::fastvector<UserUnit*>&,
    * SSTICommandIssueData, bool)` (Sim.cpp), which shares the same no-rush gate, id-allocation.
    */
   void ISSUE_FactoryCommand(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     SSTICommandIssueData commandIssueData,
     const bool clearQueue
   )
@@ -1020,8 +1020,8 @@ namespace moho
     // Added in our engine implementation (`ui_FactoryPreOrders`): a planned factory keeps its rally
     // order for the real factory; the rest of the selection gets the order without it.
     if (session != nullptr && PlannedFactoryManager::AnyPlannedProxyUnit(units)) {
-      gpg::fastvector<UserUnit*> proxyUnits{};
-      gpg::fastvector<UserUnit*> realUnits{};
+      scfa::fastvector<UserUnit*> proxyUnits{};
+      scfa::fastvector<UserUnit*> realUnits{};
       for (UserUnit* const unit : units) {
         (PlannedFactoryManager::IsPlannedProxyUnit(unit) ? proxyUnits : realUnits).push_back(unit);
       }
@@ -1140,7 +1140,7 @@ namespace moho
     const bool clearQueue
   )
   {
-    gpg::fastvector_n<UserUnit*, 2> selectedUnits{};
+    scfa::fastvector_n<UserUnit*, 2> selectedUnits{};
     const std::int32_t entityCount = static_cast<std::int32_t>(entities.Size());
     if (entityCount > 0) {
       selectedUnits.reserve(static_cast<std::size_t>(entityCount));
@@ -1161,7 +1161,7 @@ namespace moho
    * via `GetUserUnitManagerLastQueuedHelper`), skipping units with no queue or no queued helper at all.
    */
   void ISSUE_RemoveLastCommand(
-    const gpg::fastvector<UserUnit*>& units
+    const scfa::fastvector<UserUnit*>& units
   )
   {
     const std::int32_t unitCount = static_cast<std::int32_t>(units.Size());
@@ -1191,14 +1191,14 @@ namespace moho
   }
 
   /**
-   * Collects every live `UserUnit` in `entities` into a `gpg::fastvector<UserUnit*>` (reserving up front for the
-   * weak-set's live size) and forwards to the `gpg::fastvector<UserUnit*>` overload of `ISSUE_RemoveLastCommand`.
+   * Collects every live `UserUnit` in `entities` into a `scfa::fastvector<UserUnit*>` (reserving up front for the
+   * weak-set's live size) and forwards to the `scfa::fastvector<UserUnit*>` overload of `ISSUE_RemoveLastCommand`.
    */
   void ISSUE_RemoveLastCommand(
     WeakSet<UserEntity>& entities
   )
   {
-    gpg::fastvector<UserUnit*> units{};
+    scfa::fastvector<UserUnit*> units{};
     units.reserve(entities.Size());
 
     for (UserEntity* const entity : entities) {
@@ -1823,7 +1823,7 @@ namespace moho
       commandData.mObject = verifyResult;
       LuaPlus::LuaState* const state = verifyResult.m_state;
 
-      gpg::fastvector_n<UserUnit*, 1> authorizedUnits{};
+      scfa::fastvector_n<UserUnit*, 1> authorizedUnits{};
       {
         LuaPlus::LuaObject authorizedTable = verifyResult["AuthorizedUnits"];
         for (LuaPlus::LuaTableIterator entry(authorizedTable, 1); !entry.m_isDone; entry.Next()) {
@@ -2067,7 +2067,7 @@ namespace moho
   LuaPlus::LuaObject* BuildUserScriptCommandObject(
     LuaPlus::LuaObject* const outCommandObject,
     LuaPlus::LuaState* const state,
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     const SSTICommandIssueData& commandIssueData,
     const bool doClear
   )
@@ -2109,8 +2109,8 @@ namespace moho
     targetTable.AssignNewTable(state, 0, 0);
 
     ESTITargetType targetType = static_cast<ESTITargetType>(std::to_underlying(commandIssueData.mTarget.mType));
-    gpg::RRef targetTypeRef{};
-    targetTypeRef = gpg::MakeRRef<moho::ESTITargetType>(&targetType);
+    scfa::RRef targetTypeRef{};
+    targetTypeRef = scfa::MakeRRef<moho::ESTITargetType>(&targetType);
     const fa::string targetTypeLexical = targetTypeRef.GetLexical();
     targetTable.SetString("Type", targetTypeLexical.c_str());
 
@@ -2118,7 +2118,7 @@ namespace moho
       const EntId targetEntityId = static_cast<EntId>(commandIssueData.mTarget.mEntityId);
       if (CWldSession* const session = WLD_GetActiveSession(); session != nullptr) {
         if (UserEntity* const targetEntity = session->LookupEntityId(targetEntityId); targetEntity != nullptr) {
-          const fa::string entityIdLexical = gpg::STR_Printf("%d", static_cast<std::int32_t>(targetEntityId));
+          const fa::string entityIdLexical = scfa::STR_Printf("%d", static_cast<std::int32_t>(targetEntityId));
           targetTable.SetString("EntityId", entityIdLexical.c_str());
 
           const LuaPlus::LuaObject targetPositionObject =
@@ -2140,8 +2140,8 @@ namespace moho
     }
 
     EUnitCommandType commandType = commandIssueData.mCommandType;
-    gpg::RRef commandTypeRef{};
-    commandTypeRef = gpg::MakeRRef<moho::EUnitCommandType>(&commandType);
+    scfa::RRef commandTypeRef{};
+    commandTypeRef = scfa::MakeRRef<moho::EUnitCommandType>(&commandType);
     const fa::string commandTypeLexical = commandTypeRef.GetLexical();
     outCommandObject->SetString("CommandType", commandTypeLexical.c_str());
     outCommandObject->SetBoolean("Clear", doClear);
@@ -2153,7 +2153,7 @@ namespace moho
    * `/lua/user/UserScriptCommand.lua:VerifyScriptCommand`.
    */
   LuaPlus::LuaObject UI_VerifyScriptCommand(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     const SSTICommandIssueData& commandIssueData,
     const bool doClear
   )
@@ -2173,12 +2173,12 @@ namespace moho
     try {
       return verifyScriptCommandFn.Call_Object_Obj(commandObject);
     } catch (const std::exception& exception) {
-      gpg::Warnf(
+      scfa::Warnf(
         "Error running '/lua/user/UserScriptCommand.lua:VerifyScriptCommand': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      gpg::Warnf("Error running '/lua/user/UserScriptCommand.lua:VerifyScriptCommand': %s", "<unknown>");
+      scfa::Warnf("Error running '/lua/user/UserScriptCommand.lua:VerifyScriptCommand': %s", "<unknown>");
     }
 
     return commandObject;
@@ -2194,7 +2194,7 @@ namespace moho
     const bool doClear
   )
   {
-    gpg::fastvector_n<UserUnit*, 2> selectedUnits{};
+    scfa::fastvector_n<UserUnit*, 2> selectedUnits{};
     const std::int32_t entityCount = static_cast<std::int32_t>(entities.Size());
     if (entityCount > 0) {
       selectedUnits.reserve(static_cast<std::size_t>(entityCount));
@@ -2215,7 +2215,7 @@ namespace moho
    * invokes `/lua/ui/game/commandmode.lua:OnCommandIssued`.
    */
   void UI_OnCommandIssued(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     const SSTICommandIssueData& commandIssueData,
     const bool doClear
   )
@@ -2236,12 +2236,12 @@ namespace moho
     try {
       callback.Call_Object(commandObject);
     } catch (const std::exception& exception) {
-      gpg::Warnf(
+      scfa::Warnf(
         "Error running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      gpg::Warnf("Error running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s", "<unknown>");
+      scfa::Warnf("Error running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s", "<unknown>");
     }
   }
 
@@ -2255,7 +2255,7 @@ namespace moho
     const bool doClear
   )
   {
-    gpg::fastvector_n<UserUnit*, 2> selectedUnits{};
+    scfa::fastvector_n<UserUnit*, 2> selectedUnits{};
     const std::int32_t entityCount = static_cast<std::int32_t>(entities.Size());
     if (entityCount > 0) {
       selectedUnits.reserve(static_cast<std::size_t>(entityCount));
@@ -2281,7 +2281,7 @@ namespace moho
     const bool clearQueue
   )
   {
-    gpg::fastvector_n<UserUnit*, 2> selectedUnits{};
+    scfa::fastvector_n<UserUnit*, 2> selectedUnits{};
     const std::int32_t entityCount = static_cast<std::int32_t>(entities.Size());
     if (entityCount > 0) {
       selectedUnits.reserve(static_cast<std::size_t>(entityCount));
@@ -2520,8 +2520,8 @@ namespace moho
                   const char* const commandCapsName = commandName ? commandName.GetString() : nullptr;
                   commandCapsName != nullptr
                 ) {
-                  gpg::RRef capsRef{};
-                  capsRef = gpg::MakeRRef<moho::ERuleBPUnitCommandCaps>(&mode.mCommandCaps);
+                  scfa::RRef capsRef{};
+                  capsRef = scfa::MakeRRef<moho::ERuleBPUnitCommandCaps>(&mode.mCommandCaps);
                   if (capsRef.mType != nullptr) {
                     (void)capsRef.mType->SetLexical(capsRef, commandCapsName);
                   }
@@ -2546,7 +2546,7 @@ namespace moho
                 mode.mMode = COMMOD_Ping;
               } else if (!uiMode.mMode.empty()) {
                 resolvedByUi = true;
-                gpg::Warnf("CWldSession::GetLeftMouseButtonAction invalid command mode: %s", uiMode.mMode.c_str());
+                scfa::Warnf("CWldSession::GetLeftMouseButtonAction invalid command mode: %s", uiMode.mMode.c_str());
               }
             }
           }

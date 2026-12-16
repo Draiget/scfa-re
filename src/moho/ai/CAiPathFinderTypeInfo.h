@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiPathFinderTypeInfo : public gpg::RType
+  class CAiPathFinderTypeInfo : public scfa::RType
   {
   public:
     ~CAiPathFinderTypeInfo() override;
@@ -21,18 +21,18 @@ namespace moho
     /**
      * Registers `IPathTraveler` as a reflected base at offset 0.
      */
-    static void AddBase_IPathTraveler(gpg::RType* typeInfo);
+    static void AddBase_IPathTraveler(scfa::RType* typeInfo);
 
     /**
      * Registers the NavPath broadcaster as a reflected base at offset 0x0C.
      */
-    static void Addbase_Broadcaster_NavPath(gpg::RType* typeInfo);
+    static void Addbase_Broadcaster_NavPath(scfa::RType* typeInfo);
 
     /**
      * Allocates and constructs one `CAiPathFinder` object for reflection use,
      * then returns its typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Deletes one heap-owned `CAiPathFinder` object.
@@ -43,7 +43,7 @@ namespace moho
      * Placement-constructs one `CAiPathFinder` object in caller-provided
      * storage, then returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Runs in-place destructor for one `CAiPathFinder` object without freeing
@@ -60,7 +60,7 @@ namespace moho
   void register_CAiPathFinderTypeInfo();
 
   /**
-   * Constructs/preregisters reflected `std::list<gpg::Rect2<int>>` type-info.
+   * Constructs/preregisters reflected `std::list<scfa::Rect2<int>>` type-info.
    */
   void register_Rect2iListTypeInfo();
 

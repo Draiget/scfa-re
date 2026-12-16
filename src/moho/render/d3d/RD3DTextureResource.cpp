@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/render/d3d/RD3DTextureResource.h"
 
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
-#include "gpg/gal/backends/d3d9/TextureD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/TextureD3D9.hpp"
 #endif
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -16,7 +16,7 @@
 
 namespace moho
 {
-  gpg::RType* RD3DTextureResource::sType = nullptr;
+  scfa::RType* RD3DTextureResource::sType = nullptr;
 
   namespace
   {
@@ -51,7 +51,7 @@ namespace moho
   {
     mContext.source_ = kTextureSourceArchive;
     mContext.location_.assign_owned(location != nullptr ? location : "");
-    mContext.SetDataBuffer(gpg::CopyMemBuffer(data, size));
+    mContext.SetDataBuffer(scfa::CopyMemBuffer(data, size));
   }
 
   /**
@@ -67,7 +67,7 @@ namespace moho
    * Copies caller-provided texture-bytes payload into retained context data lane.
    */
   bool RD3DTextureResource::Init(
-    gpg::MemBuffer<const char> data
+    scfa::MemBuffer<const char> data
   )
   {
     mContext.SetDataBuffer(data);
@@ -76,7 +76,7 @@ namespace moho
 
   void RD3DTextureResource::ReloadTexture()
   {
-    const gpg::MemBuffer<const char> textureBytes = DISK_MemoryMapFile(mContext.location_.c_str());
+    const scfa::MemBuffer<const char> textureBytes = DISK_MemoryMapFile(mContext.location_.c_str());
     if (textureBytes.mBegin == nullptr) {
       return;
     }
@@ -105,7 +105,7 @@ namespace moho
 
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr) {
-      gpg::Warnf("Unable to load texture: %s", mContext.location_.c_str());
+      scfa::Warnf("Unable to load texture: %s", mContext.location_.c_str());
       return false;
     }
 
@@ -114,16 +114,16 @@ namespace moho
     }
 
     if (device->GetGalDevice() == nullptr) {
-      gpg::Warnf("Unable to load texture: %s", mContext.location_.c_str());
+      scfa::Warnf("Unable to load texture: %s", mContext.location_.c_str());
       return false;
     }
 
     try {
-      mBaseTex = gpg::gal::Texture::Create(mContext);
+      mBaseTex = scfa::gal::Texture::Create(mContext);
       mContext.ClearDataBuffer();
       return mBaseTex.get() != nullptr;
     } catch (...) {
-      gpg::Warnf("Unable to load texture: %s", mContext.location_.c_str());
+      scfa::Warnf("Unable to load texture: %s", mContext.location_.c_str());
       return false;
     }
   }
@@ -146,7 +146,7 @@ namespace moho
       return outDimensions;
     }
 
-    const gpg::gal::TextureContext* const context = mBaseTex->GetContext();
+    const scfa::gal::TextureContext* const context = mBaseTex->GetContext();
     outDimensions->x = static_cast<float>(context->width_);
     outDimensions->y = static_cast<float>(context->height_);
     outDimensions->z = 0.0f;
@@ -170,7 +170,7 @@ namespace moho
       return outDimensions;
     }
 
-    const gpg::gal::TextureContext* const context = mBaseTex->GetContext();
+    const scfa::gal::TextureContext* const context = mBaseTex->GetContext();
     outDimensions->x = static_cast<int>(context->width_);
     outDimensions->y = static_cast<int>(context->height_);
     return outDimensions;
@@ -189,7 +189,7 @@ namespace moho
   }
 
   /**
-   * boost::shared_ptr<gpg::gal::TextureD3D9> &
+   * boost::shared_ptr<scfa::gal::TextureD3D9> &
    *
    * Loads base texture on demand and copies retained texture ownership.
    */
@@ -211,7 +211,7 @@ namespace moho
   )
   {
     LoadTexture();
-    gpg::HandleAssertFailure(kUnreachableExpr, 189, kTextureSourcePath);
+    scfa::HandleAssertFailure(kUnreachableExpr, 189, kTextureSourcePath);
     return false;
   }
 
@@ -225,7 +225,7 @@ namespace moho
   )
   {
     LoadTexture();
-    gpg::HandleAssertFailure(kUnreachableExpr, 195, kTextureSourcePath);
+    scfa::HandleAssertFailure(kUnreachableExpr, 195, kTextureSourcePath);
     return false;
   }
 
@@ -235,7 +235,7 @@ namespace moho
   bool RD3DTextureResource::Unlock()
   {
     LoadTexture();
-    gpg::HandleAssertFailure(kUnreachableExpr, 202, kTextureSourcePath);
+    scfa::HandleAssertFailure(kUnreachableExpr, 202, kTextureSourcePath);
     return false;
   }
 
@@ -243,11 +243,11 @@ namespace moho
    * Preserves unreachable archive-load lane after forcing lazy texture load.
    */
   bool RD3DTextureResource::ReadFromArchive(
-    gpg::BinaryReader* const
+    scfa::BinaryReader* const
   )
   {
     LoadTexture();
-    gpg::HandleAssertFailure(kUnreachableExpr, 208, kTextureSourcePath);
+    scfa::HandleAssertFailure(kUnreachableExpr, 208, kTextureSourcePath);
     return false;
   }
 
@@ -255,12 +255,12 @@ namespace moho
    * Preserves unreachable archive-save lane after forcing lazy texture load.
    */
   bool RD3DTextureResource::SaveToArchive(
-    gpg::Stream* const,
+    scfa::Stream* const,
     const bool
   )
   {
     LoadTexture();
-    gpg::HandleAssertFailure(kUnreachableExpr, 214, kTextureSourcePath);
+    scfa::HandleAssertFailure(kUnreachableExpr, 214, kTextureSourcePath);
     return false;
   }
 } // namespace moho

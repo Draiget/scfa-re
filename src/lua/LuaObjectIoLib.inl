@@ -47,7 +47,7 @@ int LuaFileFlush(
   lua_State* const state
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, 1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 
@@ -93,7 +93,7 @@ int LuaIoDir(
     return name.c_str();
   });
   std::sort(names.begin(), names.end(), [](const std::string& lhs, const std::string& rhs) {
-    return gpg::STR_FileNameOrderLess(lhs.c_str(), rhs.c_str());
+    return scfa::STR_FileNameOrderLess(lhs.c_str(), rhs.c_str());
   });
 
   int index = 1;
@@ -108,7 +108,7 @@ int LuaIoDir(
 }
 
 bool ReadLine(std::FILE* const stream, lua_State* const state);
-gpg::RRef* BuildWrapFileRef(gpg::RRef* const out, WrapFile* const wrapFile);
+scfa::RRef* BuildWrapFileRef(scfa::RRef* const out, WrapFile* const wrapFile);
 
 /**
  * Reads one floating-point value from `FILE*` and pushes it as Lua number;
@@ -272,7 +272,7 @@ int LuaIoReadline(
   lua_State* const state
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, kLuaIoReadlineFileUpvalueIndex);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 
@@ -306,7 +306,7 @@ int LuaAuxLines(
   lua_State* const state
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, 1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
   if (wrapFile->stream == nullptr) {
@@ -330,7 +330,7 @@ WrapFile* NewFileUserdata(
   const bool closeEnabled
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   lua_newuserdata_ref(&reference, state, CachedType<WrapFile>(gWrapFileType));
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 
@@ -379,9 +379,9 @@ void FinalizeWrapFileStorage(
 
 /**
  * Allocates one heap WrapFile storage payload and returns it as reflected
- * `gpg::RRef` with close-enabled default state.
+ * `scfa::RRef` with close-enabled default state.
  */
-gpg::RRef NewWrapFileStorageRef()
+scfa::RRef NewWrapFileStorageRef()
 {
   auto* const wrapFile = static_cast<WrapFile*>(::operator new(sizeof(WrapFile), std::nothrow));
   if (wrapFile != nullptr) {
@@ -392,16 +392,16 @@ gpg::RRef NewWrapFileStorageRef()
   // Returned by value, as `RType::new_ref_func_t` declares it: each ABI then passes the
   // result as its callers expect (MSVC through a hidden pointer, System V x64 in
   // registers); a `RRef*(RRef*)` body cast to that type only matches the first.
-  gpg::RRef out{};
+  scfa::RRef out{};
   (void)BuildWrapFileRef(&out, wrapFile);
   return out;
 }
 
 /**
  * Initializes caller-owned WrapFile storage and returns the reflected
- * `gpg::RRef` view of that payload.
+ * `scfa::RRef` view of that payload.
  */
-gpg::RRef ConstructWrapFileStorageRef(
+scfa::RRef ConstructWrapFileStorageRef(
   void* const storage
 )
 {
@@ -412,7 +412,7 @@ gpg::RRef ConstructWrapFileStorageRef(
   }
 
   // By value, as `RType::ctor_ref_func_t` declares it (see NewWrapFileStorageRef).
-  gpg::RRef out{};
+  scfa::RRef out{};
   (void)BuildWrapFileRef(&out, wrapFile);
   return out;
 }
@@ -423,7 +423,7 @@ gpg::RRef ConstructWrapFileStorageRef(
  */
 WrapFileTypeInfo::WrapFileTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(WrapFile), this);
+  scfa::PreRegisterRType(typeid(WrapFile), this);
 }
 
 const char* WrapFileTypeInfo::GetName() const
@@ -438,7 +438,7 @@ const char* WrapFileTypeInfo::GetName() const
 void WrapFileTypeInfo::Init()
 {
   size_ = sizeof(WrapFile);
-  gpg::RType::Init();
+  scfa::RType::Init();
   newRefFunc_ = &NewWrapFileStorageRef;
   ctorRefFunc_ = &ConstructWrapFileStorageRef;
   deleteFunc_ = &DestroyWrapFileStorage;
@@ -452,7 +452,7 @@ void WrapFileTypeInfo::Init()
  */
 TObjectTypeInfo::TObjectTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(LuaPlus::TObject), this);
+  scfa::PreRegisterRType(typeid(LuaPlus::TObject), this);
 }
 
 const char* TObjectTypeInfo::GetName() const
@@ -466,7 +466,7 @@ const char* TObjectTypeInfo::GetName() const
 void TObjectTypeInfo::Init()
 {
   size_ = sizeof(LuaPlus::TObject);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -499,11 +499,11 @@ struct LuaObjectTypeInfoBootstrap
 LuaObjectTypeInfoBootstrap gLuaObjectTypeInfoBootstrap;
 
 /**
- * Pack entry: builds one temporary `gpg::RRef` by routing through `gpg::RRef_WrapFile` and copies the `(mObj, mType)`
+ * Pack entry: builds one temporary `scfa::RRef` by routing through `scfa::RRef_WrapFile` and copies the `(mObj, mType)`
  * pair into caller-provided storage.
  */
-gpg::RRef* BuildWrapFileRef(
-  gpg::RRef* const out,
+scfa::RRef* BuildWrapFileRef(
+  scfa::RRef* const out,
   WrapFile* const wrapFile
 )
 {
@@ -521,7 +521,7 @@ std::FILE* ToFile(
   const int index
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, index);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
   if (wrapFile->stream == nullptr) {
@@ -543,7 +543,7 @@ std::FILE* GetIoFileFromGlobal(
   lua_pushstring(state, globalKey);
   lua_rawget(state, LUA_GLOBALSINDEX);
 
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, -1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
   if (wrapFile->stream == nullptr) {
@@ -627,7 +627,7 @@ int LuaIoToString(
   lua_State* const state
 )
 {
-  gpg::RRef reference{};
+  scfa::RRef reference{};
   GetRRefFromUserdata(&reference, state, 1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 

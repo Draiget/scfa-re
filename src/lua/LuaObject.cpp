@@ -39,23 +39,23 @@
 #include "LuaIncrementalGc.h"
 #include "LuaMemAccounting.h"
 #include "LuaNumberText.h"
-#include "gpg/core/diagnostics/ProbeWatch.h"
-#include "gpg/core/profiling/ProfileNames.h"
-#include "gpg/core/profiling/Profiler.h"
+#include "scfa/core/diagnostics/ProbeWatch.h"
+#include "scfa/core/profiling/ProfileNames.h"
+#include "scfa/core/profiling/Profiler.h"
 #include "LuaParser.h"
 #include "LuaTableIterator.h"
 #include "LuaUndump.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/BadRefCast.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/BadRefCast.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/sim/CVFSImpl.h"
 #include "moho/sim/SimArchiveMode.h"
@@ -79,11 +79,11 @@ extern "C" int luaG_checkcode(const Proto* f);
 // `realloc_0` / `free_crt`. It was unreferenced, but it is exactly the pairing
 // Global.cpp warns about, so it is gone rather than dormant.
 
-gpg::RType* Table::sType = nullptr;
-gpg::RType* Proto::sType = nullptr;
-gpg::RType* Udata::sType = nullptr;
-gpg::RType* LClosure::sType = nullptr;
-gpg::RType* lua_State::sType = nullptr;
+scfa::RType* Table::sType = nullptr;
+scfa::RType* Proto::sType = nullptr;
+scfa::RType* Udata::sType = nullptr;
+scfa::RType* LClosure::sType = nullptr;
+scfa::RType* lua_State::sType = nullptr;
 
 namespace
 {
@@ -361,7 +361,7 @@ namespace
 }
 
 extern "C" {
-Udata* luaS_newudata(lua_State* L, gpg::RType* type);
+Udata* luaS_newudata(lua_State* L, scfa::RType* type);
 void luaC_collectgarbage(lua_State* L);
 void luaC_link(lua_State* L, GCObject* object, int typeTag);
 int luaC_sweep(lua_State* L, int all);

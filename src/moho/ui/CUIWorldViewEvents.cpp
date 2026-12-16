@@ -247,7 +247,7 @@ namespace moho
       }
       return top == nullptr || !IsWindowHandle(top);
     } catch (const std::exception& exception) {
-      gpg::Warnf("UI_TapTarget: %s", exception.what());
+      scfa::Warnf("UI_TapTarget: %s", exception.what());
       return true;
     }
   }
@@ -569,7 +569,7 @@ moho::CBuildDragPreview::CBuildDragPreview()
   , mUnitPlaceMaterial()
   , mDecal(nullptr)
   , mActiveCommandMode(moho::COMMOD_None)
-  , mStart(gpg::NaN, gpg::NaN, gpg::NaN)
+  , mStart(scfa::NaN, scfa::NaN, scfa::NaN)
   , mEnd(mStart)
   , mPreviewInvalid(false)
   , mQueuedGhostsHidden(false)
@@ -781,9 +781,9 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
       ghost->isHidden = 0;
       refreshed[orderId] = ghost;
     } else {
-      gpg::RRef blueprintRef{};
-      blueprintRef = gpg::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
-      const gpg::RRef unitBlueprintRef = gpg::REF_UpcastPtr(blueprintRef, moho::RUnitBlueprint::StaticGetClass());
+      scfa::RRef blueprintRef{};
+      blueprintRef = scfa::MakeRRef<moho::REntityBlueprint>(helper->mConstantData.blueprint);
+      const scfa::RRef unitBlueprintRef = scfa::REF_UpcastPtr(blueprintRef, moho::RUnitBlueprint::StaticGetClass());
       if (unitBlueprintRef.mObj == nullptr) {
         continue;
       }
@@ -966,7 +966,7 @@ static void IssueBuildDragOrders(
   // locals from being read uninitialised in the (impossible) failure path.
   float templateSpanZ = 0.0f;
   float templateSpanX = 0.0f;
-  gpg::fastvector_n<moho::SBuildTemplateInfo, 16> templates;
+  scfa::fastvector_n<moho::SBuildTemplateInfo, 16> templates;
   (void)session->GetActiveBuildTemplate(&templateSpanZ, &templateSpanX, &templates);
 
   SBuildDragStep dragStep{};
@@ -998,7 +998,7 @@ static void IssueBuildDragOrders(
         // The entry's blueprint id is filename-normalised into a scoped
         // temporary and resolved through the rules' vtable.
         moho::RResId entryBlueprintId{};
-        (void)gpg::STR_SetFilename(&entryBlueprintId.name, gpg::StrArg(templateEntry.mBlueprintId.c_str()));
+        (void)scfa::STR_SetFilename(&entryBlueprintId.name, scfa::StrArg(templateEntry.mBlueprintId.c_str()));
         moho::RUnitBlueprint* const entryBlueprint = session->mRules->GetUnitBlueprint(entryBlueprintId);
 
         // The payload is built before the placement test runs.
@@ -1080,7 +1080,7 @@ static void IssueBuildDragOrders(
 
   // Destroy every entry's blueprint-id string and drop any spilled heap
   // storage. `templates` is a local
-  // `gpg::fastvector_n< SBuildTemplateInfo, 16>`; its own destructor does this
+  // `scfa::fastvector_n< SBuildTemplateInfo, 16>`; its own destructor does this
   // at scope exit.
 }
 
@@ -1183,7 +1183,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
   mPreviewInvalid = false;
 
   const moho::STIMap* const map = mSession->GetSTIMap();
-  const gpg::Rect2i playable = map->mPlayableRect;
+  const scfa::Rect2i playable = map->mPlayableRect;
   const moho::SFootprint& footprint = buildBlueprint->mFootprint;
   const moho::SOCellPos startCell = footprint.ToCellPos(dragStart);
   const moho::SOCellPos endCell = footprint.ToCellPos(dragEnd);
@@ -1193,7 +1193,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
 
   float templateSpanZ = 0.0f;
   float templateSpanX = 0.0f;
-  gpg::fastvector_n<moho::SBuildTemplateInfo, 16> buildTemplate{};
+  scfa::fastvector_n<moho::SBuildTemplateInfo, 16> buildTemplate{};
   (void)mSession->GetActiveBuildTemplate(&templateSpanZ, &templateSpanX, &buildTemplate);
 
   // Whichever axis the drag runs along picks the stamp pitch.
@@ -1248,7 +1248,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
 
         // `RResId` is a bare `fa::string` wrapper.
         moho::RResId blueprintPath;
-        (void)gpg::STR_InitFilename(&blueprintPath.name, entry.mBlueprintId.c_str());
+        (void)scfa::STR_InitFilename(&blueprintPath.name, entry.mBlueprintId.c_str());
         auto* const entryBlueprint = mSession->mRules->GetUnitBlueprint(blueprintPath);
 
         const auto cellX = static_cast<std::int32_t>(entryPosition.x);
@@ -1333,7 +1333,7 @@ void moho::CBuildDragPreview::UpdateDragPreview()
     mMeshes.resize(static_cast<std::size_t>(placedCount));
     mBlueprints.resize(static_cast<std::size_t>(placedCount));
   }
-  // `buildTemplate` is a local `gpg::fastvector_n<SBuildTemplateInfo, 16>`;
+  // `buildTemplate` is a local `scfa::fastvector_n<SBuildTemplateInfo, 16>`;
   // its own destructor releases every entry and any spilled heap storage.
 }
 
@@ -1890,7 +1890,7 @@ moho::CUIWorldView::CUIWorldView(
   moho::STIMap* const map = mWldSession->mWldMap->mTerrainRes->mMap;
   LuaPlus::LuaState* const activeState = luaObj->GetActiveState();
   moho::RCamManager* const camManager = moho::CAM_GetManager();
-  mCamera.reset(camManager->CreateCamera(gpg::StrArg(name), *map, activeState));
+  mCamera.reset(camManager->CreateCamera(scfa::StrArg(name), *map, activeState));
 
   if (_stricmp(name, "WorldCamera") == 0) {
     moho::func_SetWorldCamera(mCamera.get());
@@ -1907,7 +1907,7 @@ moho::CUIWorldView::CUIWorldView(
   mNeedsFrameUpdate = true;
 
   LuaPlus::LuaObject module =
-    moho::SCR_Import(moho::g_UIManager->mLuaState, gpg::StrArg("/lua/ui/controls/worldview.lua"));
+    moho::SCR_Import(moho::g_UIManager->mLuaState, scfa::StrArg("/lua/ui/controls/worldview.lua"));
   if (!module.IsNil()) {
     LuaPlus::LuaObject params = module["WorldViewParams"];
     if (params.IsTable()) {
@@ -1924,21 +1924,21 @@ moho::CUIWorldView::CUIWorldView(
   }
 }
 
-gpg::RType* moho::CUIWorldView::sType = nullptr;
+scfa::RType* moho::CUIWorldView::sType = nullptr;
 
 /**
  * Returns the cached reflection type for `CUIWorldView`, resolving it through
  * RTTI on first use.
  */
-gpg::RType* moho::CUIWorldView::StaticGetClass()
+scfa::RType* moho::CUIWorldView::StaticGetClass()
 {
   if (sType == nullptr) {
-    sType = gpg::LookupRType(typeid(CUIWorldView));
+    sType = scfa::LookupRType(typeid(CUIWorldView));
   }
   return sType;
 }
 
-gpg::RType* moho::CUIWorldView::GetClass() const
+scfa::RType* moho::CUIWorldView::GetClass() const
 {
   return StaticGetClass();
 }
@@ -1947,9 +1947,9 @@ gpg::RType* moho::CUIWorldView::GetClass() const
  * Builds the reflected reference the Lua bridge upcasts from - this pointer
  * plus the type the slot above resolves.
  */
-gpg::RRef moho::CUIWorldView::GetDerivedObjectRef()
+scfa::RRef moho::CUIWorldView::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -2203,8 +2203,8 @@ int moho::cfunc_CUIWorldViewGetRightMouseButtonOrderL(
     (void)func_GetRightMouseButtonAction(&commandMode, &sessionCursor, 0, activeSession);
 
     if (commandMode.mMode == COMMOD_Order) {
-      gpg::RRef commandCapRef{};
-      commandCapRef = gpg::MakeRRef<moho::ERuleBPUnitCommandCaps>(&commandMode.mCommandCaps);
+      scfa::RRef commandCapRef{};
+      commandCapRef = scfa::MakeRRef<moho::ERuleBPUnitCommandCaps>(&commandMode.mCommandCaps);
       const fa::string commandLexical = commandCapRef.GetLexical();
       lua_pushstring(state->m_state, commandLexical.c_str());
       (void)lua_gettop(state->m_state);
@@ -2567,7 +2567,7 @@ void moho::CUIWorldView::UpdateSelection(
   if (raycastHitWorld) {
     const GeomCamera3& cameraView = mCamera->CameraGetView();
 
-    gpg::Rect2f selectionRect{};
+    scfa::Rect2f selectionRect{};
     selectionRect.x0 = mouseScreenPos.x - ui_SelectTolerance;
     selectionRect.x1 = mouseScreenPos.x + ui_SelectTolerance;
     selectionRect.z0 = mouseScreenPos.y - ui_SelectTolerance;
@@ -2576,7 +2576,7 @@ void moho::CUIWorldView::UpdateSelection(
 
     const float cameraZoom = mCamera->CameraGetTargetZoom();
 
-    gpg::fastvector<UserEntity*> collected;
+    scfa::fastvector<UserEntity*> collected;
     auto* const spatialDb = mWldSession->GetEntitySpatialDbStorage();
     const EEntityType volumeEntityMask =
       (cameraZoom <= 150.0f) ? static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop) : ENTITYTYPE_Unit;
@@ -2775,7 +2775,7 @@ void moho::CUIWorldView::UpdateSelection(
 
   float templateSpanZ = 0.0f;
   float templateSpanX = 0.0f;
-  gpg::fastvector_n<SBuildTemplateInfo, 16> activeTemplate{};
+  scfa::fastvector_n<SBuildTemplateInfo, 16> activeTemplate{};
   (void)mWldSession->GetActiveBuildTemplate(&templateSpanZ, &templateSpanX, &activeTemplate);
 
   // The mass-extractor snap now always runs; the hydrocarbon snap still needs an empty
@@ -3403,8 +3403,8 @@ void moho::CUIWorldView::Frame(
 
         // Captured camera motion must not also pan at a screen edge.
         if (ui_ScreenEdgeScrollView && (!SCFA_PLATFORM_POSIX || sMouseIsScrubbing == 0)) {
-          gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-          const gpg::gal::Head& head = device->GetDeviceContext()->GetHead(0u);
+          scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+          const scfa::gal::Head& head = device->GetDeviceContext()->GetHead(0u);
           // SDL's focus-checked cursor query works in both native window modes.
           if (SCFA_PLATFORM_POSIX || head.mWindowed) {
             POINT cursorPoint{-1, -1};
@@ -3646,7 +3646,7 @@ namespace
 
     fa::string blueprintId(LuaStringOrEmpty(meshDescriptor.GetByName("BlueprintID")));
     moho::RResId normalizedBlueprintId{};
-    gpg::STR_CopyFilename(&normalizedBlueprintId.name, &blueprintId);
+    scfa::STR_CopyFilename(&normalizedBlueprintId.name, &blueprintId);
 
     moho::RUnitBlueprint* const unitBlueprint = worldSession->mRules->GetUnitBlueprint(normalizedBlueprintId);
     if (unitBlueprint == nullptr) {
@@ -3686,12 +3686,12 @@ int moho::cfunc_AddCommandFeedbackBlipL(
 
   CWldSession* const worldSession = moho::WLD_GetSession();
   if (worldSession == nullptr) {
-    gpg::Warnf("AddCommandFeedbackBlip: No user session, unable to add blip");
+    scfa::Warnf("AddCommandFeedbackBlip: No user session, unable to add blip");
     return 0;
   }
 
   if (lua_type(state->m_state, 1) != LUA_TTABLE) {
-    gpg::Warnf("AddCommandFeedbackBlip: Expecting lua table as argument");
+    scfa::Warnf("AddCommandFeedbackBlip: Expecting lua table as argument");
     return 0;
   }
 

@@ -10,8 +10,8 @@
 #include "moho/unit/ECommandEvent.h"
 #include "moho/unit/tasks/CUnitMobileBuildTask.h"
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -31,9 +31,9 @@ namespace moho
    * Preregisters `CUnitMobileBuildTask` RTTI into the reflection lookup table.
    */
   CUnitMobileBuildTaskTypeInfo::CUnitMobileBuildTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitMobileBuildTask), this);
+    scfa::PreRegisterRType(typeid(CUnitMobileBuildTask), this);
   }
 
   CUnitMobileBuildTaskTypeInfo::~CUnitMobileBuildTaskTypeInfo() = default;
@@ -50,14 +50,14 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitMobileBuildTask) == 0xE8, "moho::CUnitMobileBuildTask is 0xE8 bytes on x86");
     size_ = sizeof(moho::CUnitMobileBuildTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitMobileBuildTaskTypeInfo::NewRef,
       &CUnitMobileBuildTaskTypeInfo::CtrRef,
       &CUnitMobileBuildTaskTypeInfo::Delete,
       &CUnitMobileBuildTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     AddBase_Listener_ECommandEvent(this);
     Finish();
@@ -67,10 +67,10 @@ namespace moho
    * Registers `CCommandTask` as the primary reflection base.
    */
   void __stdcall CUnitMobileBuildTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
@@ -78,11 +78,11 @@ namespace moho
    * offset `0x34`.
    */
   void __stdcall CUnitMobileBuildTaskTypeInfo::AddBase_Listener_ECommandEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitMobileBuildTask, Listener<ECommandEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitMobileBuildTask, Listener<ECommandEvent>>()
     );
   }
 
@@ -90,11 +90,11 @@ namespace moho
    * Allocates one `CUnitMobileBuildTask` and returns its typed reflection
    * reference.
    */
-  gpg::RRef CUnitMobileBuildTaskTypeInfo::NewRef()
+  scfa::RRef CUnitMobileBuildTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitMobileBuildTask();
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitMobileBuildTask>(task);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitMobileBuildTask>(task);
     return ref;
   }
 
@@ -102,13 +102,13 @@ namespace moho
    * Constructs one `CUnitMobileBuildTask` in caller-provided storage and
    * returns its typed reflection reference.
    */
-  gpg::RRef CUnitMobileBuildTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitMobileBuildTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CUnitMobileBuildTask>(objectStorage);
-    gpg::RRef ref{};
-    ref = gpg::MakeRRef<moho::CUnitMobileBuildTask>(task);
+    auto* const task = scfa::ConstructInStorage<CUnitMobileBuildTask>(objectStorage);
+    scfa::RRef ref{};
+    ref = scfa::MakeRRef<moho::CUnitMobileBuildTask>(task);
     return ref;
   }
 
@@ -140,8 +140,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitMobileBuildTaskTypeInfo_bffe0b,
   moho::register_CUnitMobileBuildTaskTypeInfo
 )

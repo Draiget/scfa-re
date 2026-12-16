@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 namespace
 {
@@ -122,7 +122,7 @@ namespace
       callback.Call_Object(payloadTable);
     } catch (const std::exception& exception) {
       const char* const message = exception.what() != nullptr ? exception.what() : "";
-      gpg::Warnf("Error running '/lua/ui/game/construction.lua:OnMouseButtonPress': %s", message);
+      scfa::Warnf("Error running '/lua/ui/game/construction.lua:OnMouseButtonPress': %s", message);
     }
   }
 } // namespace
@@ -138,7 +138,7 @@ void moho::CMauiEventMapper::OnMouseMove(
   // Script reached from this event may destroy controls it is still walking;
   // see MauiEventDispatchGuard.
   const MauiEventDispatchGuard dispatchGuard;
-  const gpg::gal::CpuProfileScope profileMouse("UiMouseEvent"); // FAF instrumentation
+  const scfa::gal::CpuProfileScope profileMouse("UiMouseEvent"); // FAF instrumentation
 
   // ---- Step 1: Build typed Maui event payload from window-library mouse event ----
   moho::SMauiEventData eventPayload = BuildMauiEventPayloadFromMouse(mouseEvent, mWindow);

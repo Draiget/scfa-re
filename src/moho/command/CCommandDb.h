@@ -11,25 +11,25 @@
 #include "moho/sim/IdPool.h"
 #include "moho/unit/CUnitCommand.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   class Sim;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -62,25 +62,29 @@ namespace moho
      * Reads the owning `Sim` and builds a new `CCommandDB` for an archive load and hands it back unowned; its members
      * are loaded over it afterwards. Inlined into `SerConstructHelper<CCommandDB>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves `sim` unowned for `MemberConstruct` to read back. Inlined into
      * `SerSaveConstructHelper<CCommandDB>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
      * Reads owned `CUnitCommand` pointer lanes from archive, assigns command ids
      * from the id-pool, and inserts each command into the command map.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Resolves a command id for `issueData`, constructs one `CUnitCommand`,
@@ -92,7 +96,7 @@ namespace moho
      * Serializes each command-db entry as an owned tracked `CUnitCommand`
      * pointer and emits the terminating null pointer lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Publishes per-command sync event deltas into `syncData`, swaps pending released command-id lanes into the

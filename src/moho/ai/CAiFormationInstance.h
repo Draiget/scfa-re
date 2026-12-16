@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <new>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "moho/ai/EFormationdStatusTypeInfo.h"
@@ -19,12 +19,12 @@
 #include "moho/math/Quaternion.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -69,19 +69,19 @@ namespace moho
    */
   struct SUnitOffsetInfo
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Loads the unit weak-link, leader priority, offset, target position and
      * the four trailing floats from archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the unit weak-link, leader priority, offset, target position and
      * the four trailing floats into archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /// The unit this slot belongs to.
     WeakPtr<IUnit> mUnit; // +0x00
@@ -143,7 +143,7 @@ namespace moho
    */
   struct SOffsetInfo
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Default state for a fresh group: empty unit map, zero position, centre and offsets, a 2x2 minimum extent, both
@@ -155,12 +155,12 @@ namespace moho
      * Writes one group: the whole unit map, position, the four coordinate pairs, both flags, both scalars and the
      * leader weak-link, each through its reflected RTTI serializer.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Read mirror of `MemberSerialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * True when this group's bounding box (`mCenter` +/- `mExtent`) overlaps
@@ -230,13 +230,13 @@ namespace moho
      * Reflection save-callback facade for `SOffsetInfo`. Forwards the reflected object pointer to
      * `SOffsetInfo::MemberSerialize`; `version` and the owner-ref are unused by the member.
      */
-    static void Serialize(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Serialize(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Reflection load-callback facade for `SOffsetInfo`. Forwards the reflected object pointer to
      * `SOffsetInfo::MemberDeserialize`; `version` and the owner-ref are unused by the member.
      */
-    static void Deserialize(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void Deserialize(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
   /**
@@ -251,11 +251,11 @@ namespace moho
     /// initialization, by `preregister_SAssignedLocInfoTypeInfo`
     /// (`.CRT$XCL`-phase) rather than lazily by
     /// `RFastVectorType<SAssignedLocInfo>::SerLoad`: that consumer calls
-    /// `gpg::LookupRType`, which throws if the type was not already
+    /// `scfa::LookupRType`, which throws if the type was not already
     /// preregistered, so the real binary always publishes this descriptor
     /// before any `SerLoad`/`SerSave` call can run. Static storage, so it does
     /// not affect the 0x10 layout below.
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     SCoordsVec2 mPos; // +0x00
     std::int32_t mSize; // +0x08
@@ -271,58 +271,58 @@ namespace moho
     /**
      * Loads one assigned slot: position, footprint size and layer.
      */
-    static void MemberDeserialize(SAssignedLocInfo* slot, gpg::ReadArchive* archive);
+    static void MemberDeserialize(SAssignedLocInfo* slot, scfa::ReadArchive* archive);
 
     /**
      * Stores one assigned slot: position, footprint size and layer.
      */
-    static void MemberSerialize(const SAssignedLocInfo* slot, gpg::WriteArchive* archive);
+    static void MemberSerialize(const SAssignedLocInfo* slot, scfa::WriteArchive* archive);
   };
   SCFA_LAYOUT_ASSERT(sizeof(SAssignedLocInfo) == 0x10, "SAssignedLocInfo size must be 0x10");
   SCFA_LAYOUT_ASSERT(offsetof(SAssignedLocInfo, mSize) == 0x08, "SAssignedLocInfo::mSize offset must be 0x08");
   SCFA_LAYOUT_ASSERT(offsetof(SAssignedLocInfo, mLayer) == 0x0C, "SAssignedLocInfo::mLayer offset must be 0x0C");
 
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<WeakPtr<IUnit>, 4>) == 0x30,
+    sizeof(scfa::fastvector_n<WeakPtr<IUnit>, 4>) == 0x30,
     "fastvector_n<WeakPtr<IUnit>,4> size must be 0x30"
   );
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<SOffsetInfo, 2>) == 0xA8,
+    sizeof(scfa::fastvector_n<SOffsetInfo, 2>) == 0xA8,
     "fastvector_n<SOffsetInfo,2> size must be 0xA8"
   );
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::fastvector_n<SAssignedLocInfo, 16>) == 0x110,
+    sizeof(scfa::fastvector_n<SAssignedLocInfo, 16>) == 0x110,
     "fastvector_n<SAssignedLocInfo,16> size must be 0x110"
   );
   SCFA_LAYOUT_ASSERT(sizeof(fa::map<EntId, SUnitOffsetInfo>) == 0x0C, "map<EntId,SUnitOffsetInfo> size must be 0x0C");
   SCFA_LAYOUT_ASSERT(sizeof(fa::map<EntId, SCoordsVec2>) == 0x0C, "map<EntId,SCoordsVec2> size must be 0x0C");
 
-  /** `RIndexed`-owning `SerLoad` callback body for `gpg::fastvector<SOffsetInfo>` reflection. */
-  void LoadFastVectorSOffsetInfo(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+  /** `RIndexed`-owning `SerLoad` callback body for `scfa::fastvector<SOffsetInfo>` reflection. */
+  void LoadFastVectorSOffsetInfo(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
   /**
-   * `RIndexed`-owning `SerSave` callback body for `gpg::fastvector<SOffsetInfo>`
+   * `RIndexed`-owning `SerSave` callback body for `scfa::fastvector<SOffsetInfo>`
    * reflection. Exposed for the same reason as `LoadFastVectorSOffsetInfo`.
    */
-  void SaveFastVectorSOffsetInfo(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+  void SaveFastVectorSOffsetInfo(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
   /**
-   * `RIndexed::SetCount` slot body for `gpg::fastvector<SOffsetInfo>`
+   * `RIndexed::SetCount` slot body for `scfa::fastvector<SOffsetInfo>`
    * reflection. Exposed for the same reason as `LoadFastVectorSOffsetInfo`.
    */
   void SetFastVectorSOffsetInfoCount(void* vector, int count);
 
-  /** `RIndexed`-owning `SerLoad` callback body for `gpg::fastvector<SAssignedLocInfo>` reflection. */
-  void LoadFastVectorSAssignedLocInfo(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+  /** `RIndexed`-owning `SerLoad` callback body for `scfa::fastvector<SAssignedLocInfo>` reflection. */
+  void LoadFastVectorSAssignedLocInfo(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
   /**
-   * `RIndexed`-owning `SerSave` callback body for `gpg::fastvector<SAssignedLocInfo>` reflection. Exposed for the same
+   * `RIndexed`-owning `SerSave` callback body for `scfa::fastvector<SAssignedLocInfo>` reflection. Exposed for the same
    * reason as `LoadFastVectorSAssignedLocInfo`.
    */
-  void SaveFastVectorSAssignedLocInfo(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+  void SaveFastVectorSAssignedLocInfo(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
   /**
-   * `RIndexed::SetCount` slot body for `gpg::fastvector<SAssignedLocInfo>`
+   * `RIndexed::SetCount` slot body for `scfa::fastvector<SAssignedLocInfo>`
    * reflection. Exposed for the same reason as `LoadFastVectorSAssignedLocInfo`.
    */
   void SetFastVectorSAssignedLocInfoCount(void* vector, int count);
@@ -348,7 +348,7 @@ namespace moho
   {
   public:
     /// The serializer helper and the base registration both read it.
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * The default state a reflection-constructed instance starts from: reference count zero, self-linked listener ring,
@@ -364,7 +364,7 @@ namespace moho
       RRuleGameRules* rules,
       EUnitCommandType commandType,
       LuaPlus::LuaState* state,
-      const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
+      const scfa::fastvector_n<WeakPtr<IUnit>, 4>& units,
       const char* name,
       const SCoordsVec2& coords,
       const moho::math::Quaternionf& orientation
@@ -377,7 +377,7 @@ namespace moho
     [[nodiscard]] static CFormationInstance* Create(
       RRuleGameRules* rules,
       LuaPlus::LuaState* state,
-      const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
+      const scfa::fastvector_n<WeakPtr<IUnit>, 4>& units,
       const char* name,
       const SCoordsVec2& coords,
       const moho::math::Quaternionf& orientation
@@ -387,18 +387,18 @@ namespace moho
      * Reads the eighteen reflected fields back in the order MemberSerialize wrote them. The Lua state and game-rules
      * fields come back through typed pointer readers rather than a raw form.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the reflected base payload, the two owning pointers as unowned tracked references, then every formation
      * field. mSim and the trailing word are runtime-only and deliberately not written.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     SCFA_PACKED_PLACE(EUnitCommandType mCommandType);                    // +0x18
     SCFA_PACKED_PLACE(std::uint32_t mUnknown_0x01C);                     // +0x1C
-    SCFA_PACKED_PLACE(gpg::fastvector_n<WeakPtr<IUnit>, 4> mUnits);      // +0x20
-    SCFA_PACKED_PLACE(gpg::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
+    SCFA_PACKED_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits);     // +0x20
+    SCFA_PACKED_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
     SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);   // +0x2B0
     SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);      // +0x2BC
     SCFA_PACKED_PLACE(moho::math::Vector3f mForwardVector);              // +0x2C8
@@ -411,11 +411,11 @@ namespace moho
     SCFA_RETAIL_PLACE(EUnitCommandType mCommandType); // +0x18
     SCFA_RETAIL_PLACE(std::uint32_t mUnknown_0x01C); // +0x1C
     /// Every unit in the formation.
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<WeakPtr<IUnit>, 4> mUnits); // +0x20
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits); // +0x20
     /// The formation groups, one vector per layer (`GetLayer`: 0 ground, 1 air).
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]); // +0x50
     /// Slots `FindSlotFor` has handed out for the current plan.
-    gpg::fastvector_n<SAssignedLocInfo, 16> mSlots; // +0x1A0
+    scfa::fastvector_n<SAssignedLocInfo, 16> mSlots; // +0x1A0
     /// `GetFormationPosition` results by entity id, valid until the centre
     /// moves or the plan is rebuilt.
     SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache); // +0x2B0
@@ -614,8 +614,8 @@ namespace moho
      * out of `candidateUnits` into `layerUnitsOut` (erased from the shared list so a later layer's pass never sees it.
      */
     void PreRunScript(
-      gpg::fastvector_n<WeakPtr<IUnit>, 4>& layerUnitsOut,
-      gpg::fastvector_n<WeakPtr<IUnit>, 4>& candidateUnits,
+      scfa::fastvector_n<WeakPtr<IUnit>, 4>& layerUnitsOut,
+      scfa::fastvector_n<WeakPtr<IUnit>, 4>& candidateUnits,
       std::int32_t layerIndex
     );
 
@@ -623,13 +623,13 @@ namespace moho
      * Claims this layer's units out of the shared candidate list via `PreRunScript`, runs the formation script over
      * them via `RunScript` when any were claimed, then releases the per-layer scratch list.
      */
-    void Setup(gpg::fastvector_n<WeakPtr<IUnit>, 4>& candidateUnits, std::int32_t layerIndex);
+    void Setup(scfa::fastvector_n<WeakPtr<IUnit>, 4>& candidateUnits, std::int32_t layerIndex);
 
     /**
      * 1010 instructions. Builds a Lua unit table from `units` and calls `moho::FORMATION_RunScript`; early-exits if it
      * produced no slots.
      */
-    void RunScript(gpg::fastvector_n<WeakPtr<IUnit>, 4>& units, std::int32_t layerIndex);
+    void RunScript(scfa::fastvector_n<WeakPtr<IUnit>, 4>& units, std::int32_t layerIndex);
 
     /**
      * Snapshots every live, mobile, non-building, non-destroy-queued linked unit into a scratch unit set, accumulates
@@ -671,7 +671,7 @@ namespace moho
       RRuleGameRules* rules,
       EUnitCommandType commandType,
       LuaPlus::LuaState* state,
-      const gpg::fastvector_n<WeakPtr<IUnit>, 4>& units,
+      const scfa::fastvector_n<WeakPtr<IUnit>, 4>& units,
       const char* name,
       const SCoordsVec2& coords,
       const moho::math::Quaternionf& orientation
@@ -686,12 +686,12 @@ namespace moho
     /**
      * Reads serialized formation-instance members from the archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes serialized formation-instance members to the archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * The unit's `SUnitOffsetInfo::mDistFromLeader`, zero when it has no
@@ -834,37 +834,37 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `SUnitOffsetInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_SUnitOffsetInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SUnitOffsetInfoTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for `SAssignedLocInfo`.
    */
-  [[nodiscard]] gpg::RType* preregister_SAssignedLocInfoTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SAssignedLocInfoTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for `IFormationInstance`.
    */
-  [[nodiscard]] gpg::RType* preregister_IFormationInstanceTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_IFormationInstanceTypeInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for
    * `std::map<EntId,SUnitOffsetInfo>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RMapType_EntId_SUnitOffsetInfo();
+  [[nodiscard]] scfa::RType* preregister_RMapType_EntId_SUnitOffsetInfo();
 
   /**
    * Constructs/preregisters RTTI metadata for
    * `Broadcaster<EFormationdStatus>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RBroadcasterRType_EFormationdStatus();
+  [[nodiscard]] scfa::RType* preregister_RBroadcasterRType_EFormationdStatus();
 
   /**
    * Constructs/preregisters RTTI metadata for `Listener<EFormationdStatus>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RListenerRType_EFormationdStatus();
+  [[nodiscard]] scfa::RType* preregister_RListenerRType_EFormationdStatus();
 
   /**
    * Constructs/preregisters RTTI metadata for `std::map<EntId,SCoordsVec2>`.
    */
-  [[nodiscard]] gpg::RType* preregister_RMapType_EntId_SCoordsVec2();
+  [[nodiscard]] scfa::RType* preregister_RMapType_EntId_SCoordsVec2();
 } // namespace moho

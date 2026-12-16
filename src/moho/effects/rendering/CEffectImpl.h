@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/entity/SEntAttachInfo.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/effects/rendering/IEffect.h"
@@ -20,14 +20,14 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes effect parameter inline vectors, detached entity attachment
@@ -79,20 +79,20 @@ namespace moho
      * Returns cached reflection descriptor for `CEffectImpl`.
      */
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
   public:
-    SCFA_PACKED_PLACE(gpg::fastvector_n<float, 26> mParams);                      // +0x48
-    SCFA_PACKED_PLACE(gpg::fastvector_n<CParticleTexture*, 2> mParticleTextures); // +0xC0
-    SCFA_PACKED_PLACE(gpg::fastvector_n<fa::string, 2> mStrings);                 // +0xD8
+    SCFA_PACKED_PLACE(scfa::fastvector_n<float, 26> mParams);                      // +0x48
+    SCFA_PACKED_PLACE(scfa::fastvector_n<CParticleTexture*, 2> mParticleTextures); // +0xC0
+    SCFA_PACKED_PLACE(scfa::fastvector_n<fa::string, 2> mStrings);                 // +0xD8
     SCFA_PACKED_PLACE(SEntAttachInfo mEntityInfo);                                // +0x120
     SCFA_PACKED_PLACE(std::uint8_t mNewAttachment);                               // +0x14C
     SCFA_PACKED_PLACE(std::uint8_t mPad14D[0x03]);                                // +0x14D
     SCFA_PACKED_PLACE(VMatrix4 mMatrix);                                          // +0x150
     std::uint32_t mUnknown44;                                  // +0x44
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<float, 26> mParams);   // +0x48
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<CParticleTexture*, 2> mParticleTextures); // +0xC0
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<fa::string, 2> mStrings);                 // +0xD8
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<float, 26> mParams);  // +0x48
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<CParticleTexture*, 2> mParticleTextures); // +0xC0
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<fa::string, 2> mStrings);                 // +0xD8
     SCFA_RETAIL_PLACE(SEntAttachInfo mEntityInfo);                                // +0x120
     SCFA_RETAIL_PLACE(std::uint8_t mNewAttachment);                               // +0x14C
     SCFA_RETAIL_PLACE(std::uint8_t mPad14D[0x03]);                                // +0x14D

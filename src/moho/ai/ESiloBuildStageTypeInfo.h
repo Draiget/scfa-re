@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiSiloBuildImpl.h"
 
 namespace moho
 {
-  class ESiloBuildStageTypeInfo : public gpg::REnumType
+  class ESiloBuildStageTypeInfo : public scfa::REnumType
   {
   public:
     ~ESiloBuildStageTypeInfo() override;

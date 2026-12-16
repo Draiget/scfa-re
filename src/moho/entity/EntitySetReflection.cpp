@@ -6,12 +6,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/entity/EntityFastVectorReflection.h"
 
@@ -41,30 +41,30 @@ namespace
   /**
    * Resolves and caches RTTI for one `fastvector<Entity*>` lane.
    */
-  [[nodiscard]] gpg::RType* ResolveFastVectorEntityPointerType()
+  [[nodiscard]] scfa::RType* ResolveFastVectorEntityPointerType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(gpg::fastvector<moho::Entity*>));
+      type = scfa::LookupRType(typeid(scfa::fastvector<moho::Entity*>));
       if (!type) {
         type = moho::register_FastVectorEntityPtrType_00();
       }
     }
 
-    GPG_ASSERT(type != nullptr);
+    SCFA_ASSERT(type != nullptr);
     return type;
   }
 
   // ResolveFastVectorEntityPointerType above is the real, heavily-used resolver
   // and already covers this address's behavior.
 
-  [[nodiscard]] gpg::RRef MakeEntitySetBaseRef(
+  [[nodiscard]] scfa::RRef MakeEntitySetBaseRef(
     moho::EntitySetBase* object
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = object;
-    ref.mType = gpg::CachedLookup<moho::EntitySetBase>(moho::EntitySetBase::sType);
+    ref.mType = scfa::CachedLookup<moho::EntitySetBase>(moho::EntitySetBase::sType);
     return ref;
   }
 
@@ -124,9 +124,9 @@ namespace
 namespace moho
 {
   EntitySetBaseTypeInfo::EntitySetBaseTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(EntitySetBase), this);
+    scfa::PreRegisterRType(typeid(EntitySetBase), this);
   }
 
   EntitySetBaseTypeInfo::~EntitySetBaseTypeInfo()
@@ -142,14 +142,14 @@ namespace moho
   void EntitySetBaseTypeInfo::Init()
   {
     size_ = sizeof(EntitySetBase);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   EntitySetTypeInfo::EntitySetTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(EntitySet), this);
+    scfa::PreRegisterRType(typeid(EntitySet), this);
   }
 
   EntitySetTypeInfo::~EntitySetTypeInfo()
@@ -163,25 +163,25 @@ namespace moho
   }
 
   void EntitySetTypeInfo::AddBase_EntitySetBaseVariant1(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = gpg::CachedLookup<moho::EntitySetBase>(moho::EntitySetBase::sType);
+    scfa::RType* const baseType = scfa::CachedLookup<moho::EntitySetBase>(moho::EntitySetBase::sType);
 
-    GPG_ASSERT(typeInfo != nullptr);
-    GPG_ASSERT(baseType != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(baseType != nullptr);
     if (!typeInfo || !baseType) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
    * Bridge thunk that forwards to `EntitySetTypeInfo::AddBase_EntitySetBase`.
    */
   void add_EntitySetBaseBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     EntitySetTypeInfo::AddBase_EntitySetBaseVariant1(typeInfo);
@@ -190,15 +190,15 @@ namespace moho
   void EntitySetTypeInfo::Init()
   {
     size_ = sizeof(EntitySet);
-    gpg::RType::Init();
+    scfa::RType::Init();
     add_EntitySetBaseBase(this);
     Finish();
   }
 
   WeakEntitySetTypeInfo::WeakEntitySetTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(WeakEntitySet), this);
+    scfa::PreRegisterRType(typeid(WeakEntitySet), this);
   }
 
   WeakEntitySetTypeInfo::~WeakEntitySetTypeInfo()
@@ -212,25 +212,25 @@ namespace moho
   }
 
   void WeakEntitySetTypeInfo::AddBase_EntitySet(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = gpg::CachedLookup<EntitySet>(EntitySet::sType);
+    scfa::RType* const baseType = scfa::CachedLookup<EntitySet>(EntitySet::sType);
 
-    GPG_ASSERT(typeInfo != nullptr);
-    GPG_ASSERT(baseType != nullptr);
+    SCFA_ASSERT(typeInfo != nullptr);
+    SCFA_ASSERT(baseType != nullptr);
     if (!typeInfo || !baseType) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
    * Bridge thunk that forwards to `WeakEntitySetTypeInfo::AddBase_EntitySet`.
    */
   void add_EntitySetBaseWeakBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     WeakEntitySetTypeInfo::AddBase_EntitySet(typeInfo);
@@ -239,7 +239,7 @@ namespace moho
   void WeakEntitySetTypeInfo::Init()
   {
     size_ = sizeof(WeakEntitySet);
-    gpg::RType::Init();
+    scfa::RType::Init();
     add_EntitySetBaseWeakBase(this);
     Finish();
   }
@@ -276,16 +276,16 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EntitySetBaseTypeInfo_2618e1,
   moho::register_EntitySetBaseTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EntitySetTypeInfo_2618e1,
   moho::register_EntitySetTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_WeakEntitySetTypeInfo_2618e1,
   moho::register_WeakEntitySetTypeInfo
 )
@@ -297,17 +297,17 @@ namespace moho
    * `fastvector<Entity*>` payload from archive storage.
    */
   void EntitySetBase::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef selfRef = MakeEntitySetBaseRef(this);
+    const scfa::RRef selfRef = MakeEntitySetBaseRef(this);
     archive->TrackPointer(selfRef);
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Read(ResolveFastVectorEntityPointerType(), &mVec, owner);
   }
 
@@ -316,65 +316,65 @@ namespace moho
    * embedded `fastvector<Entity*>` payload to archive storage.
    */
   void EntitySetBase::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    gpg::RRef selfRef = MakeEntitySetBaseRef(const_cast<moho::EntitySetBase*>(this));
+    scfa::RRef selfRef = MakeEntitySetBaseRef(const_cast<moho::EntitySetBase*>(this));
     archive->PreCreatedPtr(selfRef);
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(ResolveFastVectorEntityPointerType(), &mVec, owner);
   }
 
   template <class T>
   void EntitySetTemplate<T>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    archive->Read(gpg::RTypeOf<EntitySetBase>(), static_cast<EntitySetBase*>(this), gpg::RRef{});
+    archive->Read(scfa::RTypeOf<EntitySetBase>(), static_cast<EntitySetBase*>(this), scfa::RRef{});
   }
 
   template <class T>
   void EntitySetTemplate<T>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    archive->Write(gpg::RTypeOf<EntitySetBase>(), static_cast<const EntitySetBase*>(this), gpg::RRef{});
+    archive->Write(scfa::RTypeOf<EntitySetBase>(), static_cast<const EntitySetBase*>(this), scfa::RRef{});
   }
 
   template <class T>
   void WeakEntitySetTemplate<T>::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    archive->Read(gpg::RTypeOf<EntitySetTemplate<T>>(), static_cast<EntitySetTemplate<T>*>(this), gpg::RRef{});
+    archive->Read(scfa::RTypeOf<EntitySetTemplate<T>>(), static_cast<EntitySetTemplate<T>*>(this), scfa::RRef{});
   }
 
   template <class T>
   void WeakEntitySetTemplate<T>::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    archive->Write(gpg::RTypeOf<EntitySetTemplate<T>>(), static_cast<const EntitySetTemplate<T>*>(this), gpg::RRef{});
+    archive->Write(scfa::RTypeOf<EntitySetTemplate<T>>(), static_cast<const EntitySetTemplate<T>*>(this), scfa::RRef{});
   }
 
-  template void EntitySetTemplate<Entity>::MemberDeserialize(gpg::ReadArchive*);
-  template void EntitySetTemplate<Entity>::MemberSerialize(gpg::WriteArchive*) const;
-  template void EntitySetTemplate<Unit>::MemberDeserialize(gpg::ReadArchive*);
-  template void EntitySetTemplate<Unit>::MemberSerialize(gpg::WriteArchive*) const;
-  template void WeakEntitySetTemplate<Entity>::MemberDeserialize(gpg::ReadArchive*);
-  template void WeakEntitySetTemplate<Entity>::MemberSerialize(gpg::WriteArchive*) const;
-  template void WeakEntitySetTemplate<Unit>::MemberDeserialize(gpg::ReadArchive*);
-  template void WeakEntitySetTemplate<Unit>::MemberSerialize(gpg::WriteArchive*) const;
+  template void EntitySetTemplate<Entity>::MemberDeserialize(scfa::ReadArchive*);
+  template void EntitySetTemplate<Entity>::MemberSerialize(scfa::WriteArchive*) const;
+  template void EntitySetTemplate<Unit>::MemberDeserialize(scfa::ReadArchive*);
+  template void EntitySetTemplate<Unit>::MemberSerialize(scfa::WriteArchive*) const;
+  template void WeakEntitySetTemplate<Entity>::MemberDeserialize(scfa::ReadArchive*);
+  template void WeakEntitySetTemplate<Entity>::MemberSerialize(scfa::WriteArchive*) const;
+  template void WeakEntitySetTemplate<Unit>::MemberDeserialize(scfa::ReadArchive*);
+  template void WeakEntitySetTemplate<Unit>::MemberSerialize(scfa::WriteArchive*) const;
 } // namespace moho
 
 namespace moho
 {
-  struct EntitySetBaseSerializer : gpg::SerSaveLoadHelper<EntitySetBase>
+  struct EntitySetBaseSerializer : scfa::SerSaveLoadHelper<EntitySetBase>
   {};
 } // namespace moho
 
@@ -386,9 +386,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<EntitySetTemplate<Entity>>`.
+   * `scfa::SerSaveLoadHelper<EntitySetTemplate<Entity>>`.
    */
-  struct EntitySetSerializer : gpg::SerSaveLoadHelper<EntitySetTemplate<Entity>>
+  struct EntitySetSerializer : scfa::SerSaveLoadHelper<EntitySetTemplate<Entity>>
   {};
 } // namespace moho
 
@@ -400,9 +400,9 @@ namespace
 namespace moho
 {
   /**
-   * `gpg::SerSaveLoadHelper<WeakEntitySetTemplate<Entity>>`.
+   * `scfa::SerSaveLoadHelper<WeakEntitySetTemplate<Entity>>`.
    */
-  struct WeakEntitySetSerializer : gpg::SerSaveLoadHelper<WeakEntitySetTemplate<Entity>>
+  struct WeakEntitySetSerializer : scfa::SerSaveLoadHelper<WeakEntitySetTemplate<Entity>>
   {};
 } // namespace moho
 

@@ -8,12 +8,12 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/render/camera/VTransform.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -33,7 +33,7 @@ namespace moho
    */
   struct SEntAttachInfo
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     WeakPtr<Entity> mAttachTargetWeak; // +0x00
 
@@ -83,12 +83,12 @@ namespace moho
     /**
      * Deserializes weak-parent linkage, bone indices, and relative attach transform payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes weak-parent linkage, bone indices, and relative attach transform payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SEntAttachInfo) == 0x2C, "SEntAttachInfo size must be 0x2C");

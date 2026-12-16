@@ -33,10 +33,10 @@ namespace moho
    * as nothing. The resource shares the file buffer's own owner.
    */
   std::shared_ptr<RScmResource> CScmResourceFactory::LoadImpl(
-    const gpg::StrArg path
+    const scfa::StrArg path
   )
   {
-    const gpg::MemBuffer<char> fileBytes = DISK_ReadFile(path);
+    const scfa::MemBuffer<char> fileBytes = DISK_ReadFile(path);
     if (fileBytes.mBegin == nullptr) {
       return {};
     }

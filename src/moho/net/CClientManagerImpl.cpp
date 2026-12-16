@@ -26,9 +26,9 @@
 #include <mutex>
 #include <random>
 
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "INetConnector.h"
 #include "IClientMgrUIInterface.h"
@@ -237,19 +237,19 @@ std::int64_t CClientManagerImpl::EstimateSharedStartUs(
   if (logDetails) {
     // Times are relative to the shared start, which is the latest departure; players on one PC
     // read one steady clock, so the absolute time compares their estimates directly.
-    gpg::Logf("SharedStart: %lld us on the steady clock", static_cast<long long>(start));
+    scfa::Logf("SharedStart: %lld us on the steady clock", static_cast<long long>(start));
     for (const SReadyTiming& timing : timings) {
       const float handledMs = static_cast<float>(timing.mHandledUs - start) * 0.001f;
       const float leftMs = static_cast<float>(timing.mLeftUs - start) * 0.001f;
       if (static_cast<CClientBase*>(mLocalClient) == mClients[timing.mIndex]) {
-        gpg::Logf(
+        scfa::Logf(
           "SharedStart: client %d (this one) queued its ready at %+.1f ms, it left at %+.1f ms",
           static_cast<int>(timing.mIndex),
           handledMs,
           leftMs
         );
       } else {
-        gpg::Logf(
+        scfa::Logf(
           "SharedStart: client %d's ready arrived at %+.1f ms, ping %.1f ms, so it left at %+.1f ms",
           static_cast<int>(timing.mIndex),
           handledMs,
@@ -279,7 +279,7 @@ void CClientManagerImpl::NoteDivergentOrders()
     const bool selfReport = divergence.sender == divergence.reporter;
 
     if (selfReport) {
-      gpg::Warnf(
+      scfa::Warnf(
         "NET: %s's orders as received here differ from what %s acknowledged sending at beat %u: %s sent "
         "different orders to different players, or they were changed on the way to this client. Desyncs "
         "against %s are logged here and not reported to FAF. %s",
@@ -291,7 +291,7 @@ void CClientManagerImpl::NoteDivergentOrders()
         stopped ? "No further beat will run." : "The game goes on."
       );
     } else {
-      gpg::Warnf(
+      scfa::Warnf(
         "NET: %s's orders at beat %u differ between this client and %s: either %s sent different orders to "
         "different players or %s misreported them. %s",
         sender.c_str(),
@@ -363,7 +363,7 @@ void CMarshaller::OnCommandSourceTerminated()
 }
 
 void CMarshaller::VerifyChecksum(
-  const gpg::MD5Digest& digest,
+  const scfa::MD5Digest& digest,
   const CSeqNo seqNo
 )
 {
@@ -451,8 +451,8 @@ void CMarshaller::WarpEntity(
 
 void CMarshaller::ProcessInfoPair(
   const EntId entityId,
-  const gpg::StrArg key,
-  const gpg::StrArg value
+  const scfa::StrArg key,
+  const scfa::StrArg value
 )
 {
   if (IsClientOnlyUnitId(static_cast<std::uint32_t>(entityId))) {
@@ -579,7 +579,7 @@ void CMarshaller::SetCommandType(
 
 void CMarshaller::SetCommandCells(
   const CmdId cmdId,
-  const gpg::core::FastVector<SOCellPos>& cells,
+  const scfa::core::FastVector<SOCellPos>& cells,
   const moho::math::Vector3<float>& pos
 )
 {
@@ -639,7 +639,7 @@ void CMarshaller::ExecuteLuaInSim(
   CMessageStream stream{message};
   stream.Write(functionName);
   if (!const_cast<LuaPlus::LuaObject&>(args).ToByteStream(stream)) {
-    gpg::Die("Unable to marshal lua args");
+    scfa::Die("Unable to marshal lua args");
   }
   mClientManager->ProcessClients(message);
 }
@@ -697,7 +697,7 @@ void CMarshaller::LuaSimCallback(
   CMessageStream stream{message};
   stream.Write(callbackName);
   if (!const_cast<LuaPlus::LuaObject&>(args).ToByteStream(stream)) {
-    gpg::Die("Unable to marshal lua function %s", callbackName);
+    scfa::Die("Unable to marshal lua function %s", callbackName);
   }
   WriteEntIdSet(stream, sent);
   mClientManager->ProcessClients(message);
@@ -802,7 +802,7 @@ void CMarshaller::WriteTarget(
 
 void CMarshaller::WriteCells(
   CMessageStream& stream,
-  const gpg::core::FastVector<SOCellPos>& cells
+  const scfa::core::FastVector<SOCellPos>& cells
 )
 {
   const auto count = static_cast<std::int32_t>(cells.Size());
@@ -890,7 +890,7 @@ IClient* CClientManagerImpl::CreateNullClient(
 }
 
 IClient* CClientManagerImpl::CreateReplayClient(
-  gpg::Stream** replayStreamStorage,
+  scfa::Stream** replayStreamStorage,
   BVIntSet* set
 )
 {
@@ -1149,7 +1149,7 @@ namespace
     if (net_LogBeatWaitMs > 0 && sLastAvailableBeat >= 0 && sLastAvailableBeat == before) {
       const long long waited = std::chrono::duration_cast<std::chrono::milliseconds>(at - sLastAvailableAt).count();
       if (waited >= net_LogBeatWaitMs) {
-        gpg::Logf("NET: beat %d available %lld ms after beat %d", now, waited, before);
+        scfa::Logf("NET: beat %d available %lld ms after beat %d", now, waited, before);
       }
     }
     if (net_LogTraffic > 0 && now / net_LogTraffic != before / net_LogTraffic) {
@@ -1158,7 +1158,7 @@ namespace
       }
       const std::int64_t samples = gNetTraffic.pingSamples.load(std::memory_order_relaxed);
       const std::int64_t pingSum = gNetTraffic.pingMicrosSum.load(std::memory_order_relaxed);
-      gpg::Logf(
+      scfa::Logf(
         "NET: traffic at beat %d: %lld packets, %lld bytes, %lld resends, %lld copies, %lld acks, mean ping %.1f ms",
         now,
         static_cast<long long>(gNetTraffic.packets.load(std::memory_order_relaxed)),
@@ -1201,7 +1201,7 @@ namespace
       left -= size;
       ++messages;
     }
-    gpg::Logf(
+    scfa::Logf(
       "NET: test burst of %d bytes in %d messages sent to every peer at beat %d",
       net_TestBurstBytes,
       messages,
@@ -1497,23 +1497,23 @@ void CClientManagerImpl::Debug()
 {
   std::scoped_lock lock(mLock);
 
-  gpg::Logf("CClientManagerImpl %p:", static_cast<const void*>(this));
-  gpg::Logf("  mWeAreReady=%s", mWeAreReady ? "true" : "false");
-  gpg::Logf("  mEveryoneIsReady=%s", mEveryoneIsReady ? "true" : "false");
-  gpg::Logf("  mDispatchedBeat=%d", mDispatchedBeat);
-  gpg::Logf("  mAvailableBeat=%d", mAvailableBeat);
-  gpg::Logf("  mFullyQueuedBeat=%d", mFullyQueuedBeat);
-  gpg::Logf("  mPartiallyQueuedBeat=%d", mPartiallyQueuedBeat);
-  gpg::Logf("  mGameSpeedClock=%d", mGameSpeedClock);
-  gpg::Logf("  mGameSpeedRequester=%d", mGameSpeedRequester);
-  gpg::Logf("  mGameSpeed=%d", mGameSpeed);
-  gpg::Logf("  mAdjustableGameSpeed=%s", mAdjustableGameSpeed ? "true" : "false");
-  gpg::Logf("  mClients.size()=%d", static_cast<int>(mClients.size()));
+  scfa::Logf("CClientManagerImpl %p:", static_cast<const void*>(this));
+  scfa::Logf("  mWeAreReady=%s", mWeAreReady ? "true" : "false");
+  scfa::Logf("  mEveryoneIsReady=%s", mEveryoneIsReady ? "true" : "false");
+  scfa::Logf("  mDispatchedBeat=%d", mDispatchedBeat);
+  scfa::Logf("  mAvailableBeat=%d", mAvailableBeat);
+  scfa::Logf("  mFullyQueuedBeat=%d", mFullyQueuedBeat);
+  scfa::Logf("  mPartiallyQueuedBeat=%d", mPartiallyQueuedBeat);
+  scfa::Logf("  mGameSpeedClock=%d", mGameSpeedClock);
+  scfa::Logf("  mGameSpeedRequester=%d", mGameSpeedRequester);
+  scfa::Logf("  mGameSpeed=%d", mGameSpeed);
+  scfa::Logf("  mAdjustableGameSpeed=%s", mAdjustableGameSpeed ? "true" : "false");
+  scfa::Logf("  mClients.size()=%d", static_cast<int>(mClients.size()));
 
   for (size_t index = 0; index < mClients.size(); ++index) {
     CClientBase* const client = mClients[index];
     if (client != nullptr) {
-      gpg::Logf("  mClients[%d]=%p", static_cast<int>(index), static_cast<const void*>(client));
+      scfa::Logf("  mClients[%d]=%p", static_cast<int>(index), static_cast<const void*>(client));
       client->Debug();
     }
   }

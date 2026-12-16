@@ -12,11 +12,11 @@
 #include "legacy/containers/Vector.h"
 #include "moho/misc/WeakObject.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Effect;
   class EffectTechnique;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -247,7 +247,7 @@ namespace moho
     /**
      * Returns a new reference to the gal effect.
      */
-    [[nodiscard]] std::shared_ptr<gpg::gal::Effect> GetBaseEffect();
+    [[nodiscard]] std::shared_ptr<scfa::gal::Effect> GetBaseEffect();
 
     /**
      * Resolves one effect variable by name and binds one texture handle (or
@@ -259,8 +259,8 @@ namespace moho
     TechniqueSet mTechniques;                                       // +0x04
     fa::string mName;                                               // +0x10
     fa::string mFile;                                               // +0x2C
-    std::shared_ptr<gpg::gal::Effect> mEffect;                      // +0x48
-    std::shared_ptr<gpg::gal::EffectTechnique> mCurrentTechnique;   // +0x50
+    std::shared_ptr<scfa::gal::Effect> mEffect;                     // +0x48
+    std::shared_ptr<scfa::gal::EffectTechnique> mCurrentTechnique;  // +0x50
   };
 
   SCFA_LAYOUT_ASSERT(

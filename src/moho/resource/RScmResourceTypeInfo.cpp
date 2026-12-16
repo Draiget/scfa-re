@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/resource/RScmResource.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -33,9 +33,9 @@ namespace
 namespace moho
 {
   RScmResourceTypeInfo::RScmResourceTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RScmResource), this);
+    scfa::PreRegisterRType(typeid(RScmResource), this);
   }
 
   RScmResourceTypeInfo::~RScmResourceTypeInfo() = default;
@@ -53,7 +53,7 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::RScmResource) == 0x4C, "moho::RScmResource is 0x4C bytes on x86");
     size_ = sizeof(moho::RScmResource);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -64,8 +64,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RScmResourceTypeInfo_2222b3,
   moho::register_RScmResourceTypeInfo
 )

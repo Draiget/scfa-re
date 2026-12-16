@@ -11,8 +11,8 @@
 
 #include "legacy/thread/Mutex.h"
 #include <memory>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 
 struct lua_State;
@@ -41,7 +41,7 @@ namespace moho
   };
 
   template <>
-  class Stats<StatItem> : gpg::NonCopyable
+  class Stats<StatItem> : scfa::NonCopyable
   {
   public:
     using item_type = StatItem;
@@ -52,15 +52,15 @@ namespace moho
 
     virtual void Delete(const char* statPath);
 
-    [[nodiscard]] StatItem* GetItem(gpg::StrArg statPath, bool allowCreate);
+    [[nodiscard]] StatItem* GetItem(scfa::StrArg statPath, bool allowCreate);
 
-    [[nodiscard]] StatItem* GetFloatItem(gpg::StrArg statPath);
+    [[nodiscard]] StatItem* GetFloatItem(scfa::StrArg statPath);
 
-    [[nodiscard]] StatItem* GetStringItem(gpg::StrArg statPath);
+    [[nodiscard]] StatItem* GetStringItem(scfa::StrArg statPath);
 
-    [[nodiscard]] StatItem* GetIntItem(gpg::StrArg statPath);
+    [[nodiscard]] StatItem* GetIntItem(scfa::StrArg statPath);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
   public:
     // The root item, the reverse of their declaration order; loads swap a new
@@ -97,11 +97,11 @@ namespace moho
 
     ~EngineStats();
 
-    [[nodiscard]] StatItem* GetItem3(gpg::StrArg statPath);
+    [[nodiscard]] StatItem* GetItem3(scfa::StrArg statPath);
 
-    [[nodiscard]] StatItem* GetItem_0(gpg::StrArg statPath);
+    [[nodiscard]] StatItem* GetItem_0(scfa::StrArg statPath);
 
-    [[nodiscard]] StatItem* GetItem2(gpg::StrArg statPath);
+    [[nodiscard]] StatItem* GetItem2(scfa::StrArg statPath);
 
     /**
      * Resolves one stats path through the float-item lane and creates missing
@@ -227,7 +227,7 @@ namespace moho
   [[nodiscard]] CScrLuaInitForm* func_EndLoggingStats_LuaFuncDef();
 
   template <>
-  class Stats<CArmyStatItem> : gpg::NonCopyable
+  class Stats<CArmyStatItem> : scfa::NonCopyable
   {
   public:
     using item_type = CArmyStatItem;
@@ -238,21 +238,21 @@ namespace moho
 
     virtual void Delete(const char* statPath);
 
-    [[nodiscard]] CArmyStatItem* TraverseTables(gpg::StrArg statPath, bool allowCreate);
+    [[nodiscard]] CArmyStatItem* TraverseTables(scfa::StrArg statPath, bool allowCreate);
 
     /**
      * Create-enabled wrapper lane over token traversal used by legacy
      * CArmyStats helper callsites.
      */
-    [[nodiscard]] CArmyStatItem* TraverseTablesCreate(gpg::StrArg statPath);
+    [[nodiscard]] CArmyStatItem* TraverseTablesCreate(scfa::StrArg statPath);
 
     /**
      * Resolves one tokenized path, creates missing nodes, and marks newly
      * created stat items as string-typed.
      */
-    [[nodiscard]] CArmyStatItem* GetStringItem(gpg::StrArg statPath);
+    [[nodiscard]] CArmyStatItem* GetStringItem(scfa::StrArg statPath);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
   private:
     [[nodiscard]] static CArmyStatItem*

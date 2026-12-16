@@ -11,13 +11,13 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/EUnitCommandQueueStatus.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
   class RRef;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -118,23 +118,27 @@ namespace moho
      * Allocates one command-dispatch object and stores it as an unowned
      * construct result payload.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads reflected `CCommandTask` base state, dispatch state byte, and
      * `CUnitCommandQueue*` pointer lane.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves reflected `CCommandTask` base state, dispatch state byte, and
      * `CUnitCommandQueue*` pointer lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::uint8_t mState; // +0x40
     std::uint8_t mPadding41[3]{};

@@ -8,7 +8,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiAttacker.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -20,9 +20,9 @@ namespace
 namespace moho
 {
   void IAiAttacker::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
     if (!archive) {
@@ -32,16 +32,16 @@ namespace moho
     void* const broadcasterLane = (static_cast<const void*>(this) != nullptr)
       ? static_cast<void*>(static_cast<Broadcaster<EAiAttackerEvent>*>(this))
       : nullptr;
-    gpg::RType* const broadcasterType = gpg::RTypeOf<Broadcaster<EAiAttackerEvent>>();
-    GPG_ASSERT(broadcasterType != nullptr);
-    const gpg::RRef ownerRef{};
+    scfa::RType* const broadcasterType = scfa::RTypeOf<Broadcaster<EAiAttackerEvent>>();
+    SCFA_ASSERT(broadcasterType != nullptr);
+    const scfa::RRef ownerRef{};
     archive->Read(broadcasterType, broadcasterLane, ownerRef);
   }
 
   void IAiAttacker::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
     if (!archive) {
@@ -51,16 +51,16 @@ namespace moho
     const void* const broadcasterLane = (static_cast<const void*>(this) != nullptr)
       ? static_cast<const void*>(static_cast<const Broadcaster<EAiAttackerEvent>*>(this))
       : nullptr;
-    gpg::RType* const broadcasterType = gpg::RTypeOf<Broadcaster<EAiAttackerEvent>>();
-    GPG_ASSERT(broadcasterType != nullptr);
-    const gpg::RRef ownerRef{};
+    scfa::RType* const broadcasterType = scfa::RTypeOf<Broadcaster<EAiAttackerEvent>>();
+    SCFA_ASSERT(broadcasterType != nullptr);
+    const scfa::RRef ownerRef{};
     archive->Write(broadcasterType, broadcasterLane, ownerRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct IAiAttackerSerializer : gpg::SerSaveLoadHelper<IAiAttacker>
+  struct IAiAttackerSerializer : scfa::SerSaveLoadHelper<IAiAttacker>
   {};
 } // namespace moho
 

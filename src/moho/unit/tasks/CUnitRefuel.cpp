@@ -8,9 +8,9 @@
 #include <limits>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiTransport.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/ai/IAiNavigator.h"
@@ -157,7 +157,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitRefuel::sType = nullptr;
+  scfa::RType* CUnitRefuel::sType = nullptr;
 
   /**
    * Builds one default refuel-task lane with null target and cleared
@@ -215,7 +215,7 @@ namespace moho
     Unit* const targetUnit = mTargetUnit.GetObjectPtr();
     if (mHasTransportReservation) {
       if (mUnit->UnitMotion != nullptr) {
-        mUnit->UnitMotion->mHeight = gpg::pInf;
+        mUnit->UnitMotion->mHeight = scfa::pInf;
       }
 
       if (targetUnit != nullptr && !targetUnit->IsDead() && !mIsCarrier) {
@@ -241,14 +241,14 @@ namespace moho
    * refuel-mode booleans from archive lanes.
    */
   void CUnitRefuel::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef baseRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), this, baseRef);
+    const scfa::RRef baseRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), this, baseRef);
 
-    const gpg::RRef targetRef{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, targetRef);
+    const scfa::RRef targetRef{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, targetRef);
 
     archive->ReadBool(&mHasTransportReservation);
     archive->ReadBool(&mIsCarrier);
@@ -259,14 +259,14 @@ namespace moho
    * refuel-mode booleans into archive lanes.
    */
   void CUnitRefuel::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef baseRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), this, baseRef);
+    const scfa::RRef baseRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), this, baseRef);
 
-    const gpg::RRef targetRef{};
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, targetRef);
+    const scfa::RRef targetRef{};
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetUnit, targetRef);
 
     archive->WriteBool(mHasTransportReservation);
     archive->WriteBool(mIsCarrier);
@@ -471,7 +471,7 @@ namespace moho
       if (alignment > kAttachFacingAlignment || unit->mVarDat.mLayerMask == LAYER_Land) {
         if (unit->UnitMotion != nullptr) {
           unit->UnitMotion->SetFacing(moho::math::Vector3f{0.0f, 0.0f, 0.0f});
-          unit->UnitMotion->mHeight = gpg::pInf;
+          unit->UnitMotion->mHeight = scfa::pInf;
         }
 
         if (transport->TransportAttachUnit(unit)) {
@@ -524,13 +524,13 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitRefuelSerializer : gpg::SerSaveLoadHelper<CUnitRefuel>
+  struct CUnitRefuelSerializer : scfa::SerSaveLoadHelper<CUnitRefuel>
   {};
 } // namespace moho
 

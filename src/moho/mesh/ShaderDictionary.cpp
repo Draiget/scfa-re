@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "ShaderDictionary.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 namespace moho
 {
@@ -90,7 +90,7 @@ namespace moho
     }
 
     if (dictionary.IsDeprecated(shaderName)) {
-      gpg::Warnf("Use of 'old' shader: %s", shaderName.raw_data_unsafe());
+      scfa::Warnf("Use of 'old' shader: %s", shaderName.raw_data_unsafe());
     }
 
     return fa::string(remapped->view());

@@ -28,15 +28,15 @@ namespace moho
 
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Serialize`.
+     * `scfa::SerSaveLoadHelper<LAiAttackerImpl>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<LAiAttackerImpl>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Initializes one detached AI attacker task shell and binds the owning

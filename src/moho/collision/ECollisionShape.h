@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -15,7 +15,7 @@ namespace moho
     COLSHAPE_Sphere = 0x2,
   };
 
-  class ECollisionShapeTypeInfo final : public gpg::REnumType
+  class ECollisionShapeTypeInfo final : public scfa::REnumType
   {
   public:
     ~ECollisionShapeTypeInfo() override;
@@ -33,7 +33,7 @@ namespace moho
   /**
    * Materializes/preregisters startup RTTI storage for `ECollisionShape`.
    */
-  [[nodiscard]] gpg::REnumType* preregister_ECollisionShapeTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_ECollisionShapeTypeInfo();
 
   /**
    * Runs `ECollisionShape` type preregistration.

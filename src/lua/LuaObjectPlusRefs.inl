@@ -40,7 +40,7 @@ void CompareWeak(
     par[index] = valtogco(parallel[index]);
   }
   if (par != serial && Report()) {
-    gpg::Warnf(
+    scfa::Warnf(
       "[GCVERIFY] collection %ld pass %d weak list %s: serial %zu tables, parallel %zu",
       sReference.collection,
       sReference.pass,
@@ -68,7 +68,7 @@ void CompareReference(
     ++differing;
     if (differing <= 20u && Report()) {
       const GCObject* const object = ref.objects[index];
-      gpg::Warnf(
+      scfa::Warnf(
         "[GCVERIFY] collection %ld pass %d: %s %p before=%02X serial=%02X parallel=%02X",
         ref.collection,
         ref.pass,
@@ -81,7 +81,7 @@ void CompareReference(
     }
   }
   if (differing != 0u && Report()) {
-    gpg::Warnf("[GCVERIFY] collection %ld pass %d: %zu mark bytes differ", ref.collection, ref.pass, differing);
+    scfa::Warnf("[GCVERIFY] collection %ld pass %d: %zu mark bytes differ", ref.collection, ref.pass, differing);
   }
   const char* const names[3] = {"wk", "wv", "wkv"};
   for (int kind = 0; kind < 3; ++kind) {
@@ -119,7 +119,7 @@ void CheckWeakInvariant(
         if (dead(h->array[index])) {
           ++bad;
           if (Report()) {
-            gpg::Warnf(
+            scfa::Warnf(
               "[GCVERIFY] collection %ld: weak table %p array[%d] holds unmarked %s %p (marked=%02X)",
               sCollection.load(),
               static_cast<void*>(h),
@@ -141,7 +141,7 @@ void CheckWeakInvariant(
       if ((weakkey && dead(nodeKey)) || (weakvalue && dead(node.i_val))) {
         ++bad;
         if (Report()) {
-          gpg::Warnf(
+          scfa::Warnf(
             "[GCVERIFY] collection %ld: weak table %p (mode %s, marked=%02X) node %d key %s %p (marked=%02X) value %s",
             sCollection.load(),
             static_cast<void*>(h),
@@ -158,7 +158,7 @@ void CheckWeakInvariant(
     }
   }
   if (bad != 0u && Report()) {
-    gpg::Warnf(
+    scfa::Warnf(
       "[GCVERIFY] collection %ld: %zu weak entries left pointing at unmarked objects", sCollection.load(), bad
     );
   }
@@ -198,7 +198,7 @@ void CheckDeadThreadUpvalues(
     }
   }
   if (hits != 0u && Report()) {
-    gpg::Warnf(
+    scfa::Warnf(
       "[GCVERIFY] collection %ld: %zu live closure upvalues point into %zu dead thread stacks",
       sCollection.load(),
       hits,
@@ -222,13 +222,15 @@ void CheckLuaObjectList(
   for (LuaObject* node = rootState->m_headObject.m_next; node != tail; node = node->m_next) {
     if (node == nullptr) {
       if (Report()) {
-        gpg::Warnf("[GCVERIFY] collection %ld: LuaObject list ends in null after %zu nodes", sCollection.load(), count);
+        scfa::Warnf(
+          "[GCVERIFY] collection %ld: LuaObject list ends in null after %zu nodes", sCollection.load(), count
+        );
       }
       return;
     }
     if (node->m_prev != expectedPrev) {
       if (Report()) {
-        gpg::Warnf(
+        scfa::Warnf(
           "[GCVERIFY] collection %ld: LuaObject %p at %zu has a bad back-link",
           sCollection.load(),
           static_cast<void*>(node),
@@ -909,7 +911,7 @@ namespace
       if (round.timing) {                  // SCFA_LUAGC_TIMING: one line per participant of this round
         for (std::size_t index = 0; index < round.workers.size(); ++index) {
           WorkerLists& w = round.workers[index];
-          gpg::Logf(
+          scfa::Logf(
             "[LUAGC-W] p=%zu busy=%.3f idle=%.3f root=%.3f lock=%.3f traversed=%zu takes=%zu gives=%zu",
             index,
             lua::GcTimer::TicksToMs(w.busyTicks),
@@ -1559,7 +1561,7 @@ namespace
           objects += length;
           longest = std::max(longest, length);
         }
-        gpg::Logf("[LUAGC-T]   %s: chunks=%zu objects=%zu longest=%zu", name, end - begin, objects, longest);
+        scfa::Logf("[LUAGC-T]   %s: chunks=%zu objects=%zu longest=%zu", name, end - begin, objects, longest);
       };
       describe("userdata", lists[kListUserdata].chunkBegin, lists[kListUserdata].chunkEnd);
       describe("strings", stringBegin, stringEnd);
@@ -1616,7 +1618,7 @@ namespace
 
       for (std::size_t index = 0; index < used; ++index) {
         if (!chunks[index].reachedStop) {
-          gpg::Warnf("lua_ParallelSweep: chunk boundaries out of date, sweeping serially");
+          scfa::Warnf("lua_ParallelSweep: chunk boundaries out of date, sweeping serially");
           Forget(g);
           return false;
         }
@@ -1641,7 +1643,7 @@ namespace
           std::sort(walked.begin(), walked.end());
           std::sort(recorded.begin(), recorded.end());
           if ((walked != recorded || badMark != 0u) && gc_verify::Report()) {
-            gpg::Warnf(
+            scfa::Warnf(
               "[GCVERIFY] collection %ld sweep %s: walked %zu recorded %zu misclassified %zu",
               gc_verify::sCollection.load(),
               name,
@@ -1751,7 +1753,7 @@ namespace
       }
       for (std::size_t index = 0; index < used; ++index) {
         if (!chunks[index].reachedStop) {
-          gpg::Warnf("lua_ParallelMark: userdata boundaries out of date, separating serially");
+          scfa::Warnf("lua_ParallelMark: userdata boundaries out of date, separating serially");
           Forget(g);
           return false;
         }
@@ -2043,7 +2045,7 @@ namespace
           // Not the list the copy describes: walk the rest by its links from the head.
           static long sReported = 0;
           if (++sReported <= 10) {
-            gpg::Warnf("lua_GcSweepSkipLive: the survivor copy is out of date, sweeping by the links");
+            scfa::Warnf("lua_GcSweepSkipLive: the survivor copy is out of date, sweeping by the links");
           }
           std::vector<GCObject*> done(kept);
           std::sort(done.begin(), done.end()); // host order: searched, never walked
@@ -2101,7 +2103,7 @@ namespace
             same = same && index < survivors.size() && survivors[index] == object;
           }
           if (!same || index != survivors.size()) {
-            gpg::Warnf(
+            scfa::Warnf(
               "[GCCHECK] lua_GcSweepSkipLive: the list holds %zu objects, the survivor copy %zu, %s",
               index,
               survivors.size(),
@@ -2163,7 +2165,7 @@ namespace
       return;
     }
     const global_State* const globalState = (state != nullptr) ? state->l_G : nullptr;
-    gpg::Warnf(
+    scfa::Warnf(
       "Lua allocation of %llu bytes failed; this VM counts %llu bytes in x86 sizes, next collection at %llu",
       static_cast<unsigned long long>(size),
       static_cast<unsigned long long>((globalState != nullptr) ? globalState->nblocks : 0u),
@@ -2172,7 +2174,7 @@ namespace
 #if INTPTR_MAX != INT32_MAX
     const lua::ArenaUsage usage = lua::ArenaReadUsage();
     constexpr double kMiB = 1024.0 * 1024.0;
-    gpg::Warnf(
+    scfa::Warnf(
       "Lua heap: reserved %.1f MiB, committed %.1f MiB, small-block spans %.1f MiB (%.1f MiB of it free on the "
       "shared lists), free large runs %.1f MiB in %zu",
       static_cast<double>(usage.reservedBytes) / kMiB,
@@ -2195,7 +2197,7 @@ namespace
     constexpr double kSpanMiB = 64.0 / 1024.0;
     for (std::size_t rank = 0; rank < kShown && usage.classSpans[order[rank]] != 0u; ++rank) {
       const std::uint32_t sizeClass = order[rank];
-      gpg::Warnf(
+      scfa::Warnf(
         "Lua heap: %u-byte blocks hold %.1f MiB of spans, %.1f MiB of it free on the shared lists",
         usage.classBytes[sizeClass],
         static_cast<double>(usage.classSpans[sizeClass]) * kSpanMiB,

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitBuildRestriction`.
    */
-  class ERuleBPUnitBuildRestrictionTypeInfo final : public gpg::REnumType
+  class ERuleBPUnitBuildRestrictionTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -29,7 +29,7 @@ namespace moho
     /**
      * Registers the reflected `ERuleBPUnitBuildRestriction` token/value table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -40,7 +40,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitWeaponBallisticArc`.
    */
-  class ERuleBPUnitWeaponBallisticArcTypeInfo final : public gpg::REnumType
+  class ERuleBPUnitWeaponBallisticArcTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -60,7 +60,7 @@ namespace moho
      * Registers the reflected `ERuleBPUnitWeaponBallisticArc`
      * token/value table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -71,7 +71,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitWeaponTargetType`.
    */
-  class ERuleBPUnitWeaponTargetTypeTypeInfo final : public gpg::REnumType
+  class ERuleBPUnitWeaponTargetTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -91,7 +91,7 @@ namespace moho
      * Registers the reflected `ERuleBPUnitWeaponTargetType` token/value
      * table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -102,7 +102,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitMovementType`.
    */
-  class ERuleBPUnitMovementTypeTypeInfo final : public gpg::REnumType
+  class ERuleBPUnitMovementTypeTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -121,7 +121,7 @@ namespace moho
     /**
      * Registers the reflected `ERuleBPUnitMovementType` token/value table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -132,7 +132,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitCommandCaps`.
    */
-  class ERuleBPUnitCommandCapsTypeInfo final : public gpg::REnumType
+  class ERuleBPUnitCommandCapsTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -151,7 +151,7 @@ namespace moho
     /**
      * Registers the reflected `ERuleBPUnitCommandCaps` token/value table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -162,7 +162,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitToggleCaps`.
    */
-  class ERuleBPUnitToggleCapsTypeInfo final : public gpg::REnumType
+  class ERuleBPUnitToggleCapsTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -181,7 +181,7 @@ namespace moho
     /**
      * Registers the reflected `ERuleBPUnitToggleCaps` token/value table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(ERuleBPUnitToggleCapsTypeInfo) == 0x78, "ERuleBPUnitToggleCapsTypeInfo size must be 0x78");
@@ -189,7 +189,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `UnitWeaponRangeCategory`.
    */
-  class UnitWeaponRangeCategoryTypeInfo final : public gpg::REnumType
+  class UnitWeaponRangeCategoryTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -208,7 +208,7 @@ namespace moho
     /**
      * Registers the reflected `UnitWeaponRangeCategory` token/value table.
      */
-    static void AddEnums(gpg::REnumType* typeInfo);
+    static void AddEnums(scfa::REnumType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(

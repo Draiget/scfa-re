@@ -7,10 +7,10 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/core/Unit.h"
 
@@ -38,7 +38,7 @@ namespace moho
 
       mTaskState = TASKSTATE_Waiting;
     } else if (mTaskState != TASKSTATE_Waiting) {
-      gpg::HandleAssertFailure("Reached the supposably unreachable.", 557, kAiUnitCommandsPath);
+      scfa::HandleAssertFailure("Reached the supposably unreachable.", 557, kAiUnitCommandsPath);
     }
 
     return (mUnit->mAttachInfo.GetAttachTargetEntity() != nullptr) ? 1 : -1;
@@ -73,34 +73,34 @@ namespace moho
 {
   /**
    * Loads the `CCommandTask` base; the derived class adds no archived fields.
-   * Inlined into `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<CUnitGetBuiltTask>::Deserialize`.
    */
   void CUnitGetBuiltTask::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
   }
 
   /**
    * Saves the `CCommandTask` base. Inlined into
-   * `gpg::SerSaveLoadHelper<CUnitGetBuiltTask>::Serialize`.
+   * `scfa::SerSaveLoadHelper<CUnitGetBuiltTask>::Serialize`.
    */
   void CUnitGetBuiltTask::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   ) const
   {
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct CUnitGetBuiltTaskSerializer : gpg::SerSaveLoadHelper<CUnitGetBuiltTask>
+  struct CUnitGetBuiltTaskSerializer : scfa::SerSaveLoadHelper<CUnitGetBuiltTask>
   {};
 } // namespace moho
 

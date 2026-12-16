@@ -17,10 +17,10 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/RListType.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/RListType.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "Entity.h"
 #include "moho/entity/EntityId.h"
 #include "legacy/containers/Tree.h"
@@ -34,7 +34,7 @@
 #include "moho/sim/IdPool.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -108,17 +108,17 @@ namespace
   constexpr std::uint32_t kEntityIdFamilySourceMaskRaw = moho::ToMask(kEntityIdFamilySourceMask);
   constexpr std::uint32_t kEntityIdSerialMask = moho::ToMask(moho::EEntityIdBitMask::Serial);
   constexpr std::uint32_t kAllUnitsUnitTypeBoundaryKey = moho::ToRaw(moho::EEntityIdSentinel::FirstNonUnitFamily);
-  gpg::RType* gLegacyEntityDbIdPoolMapType = nullptr;
-  gpg::RType* gLegacyEntityDbEntityListType = nullptr;
+  scfa::RType* gLegacyEntityDbIdPoolMapType = nullptr;
+  scfa::RType* gLegacyEntityDbEntityListType = nullptr;
 
   /**
    * Resolves and caches RTTI for one `map<unsigned int, IdPool>` lane.
    */
-  [[nodiscard]] gpg::RType* ResolveLegacyEntityDbIdPoolMapType()
+  [[nodiscard]] scfa::RType* ResolveLegacyEntityDbIdPoolMapType()
   {
-    gpg::RType* type = gLegacyEntityDbIdPoolMapType;
+    scfa::RType* type = gLegacyEntityDbIdPoolMapType;
     if (!type) {
-      type = gpg::LookupRType(typeid(std::map<unsigned int, moho::IdPool>));
+      type = scfa::LookupRType(typeid(std::map<unsigned int, moho::IdPool>));
       gLegacyEntityDbIdPoolMapType = type;
     }
     return type;
@@ -127,11 +127,11 @@ namespace
   /**
    * Resolves and caches RTTI for one `list<Entity*>` lane.
    */
-  [[nodiscard]] gpg::RType* ResolveLegacyEntityDbEntityListType()
+  [[nodiscard]] scfa::RType* ResolveLegacyEntityDbEntityListType()
   {
-    gpg::RType* type = gLegacyEntityDbEntityListType;
+    scfa::RType* type = gLegacyEntityDbEntityListType;
     if (!type) {
-      type = gpg::LookupRType(typeid(fa::list<moho::Entity*>));
+      type = scfa::LookupRType(typeid(fa::list<moho::Entity*>));
       gLegacyEntityDbEntityListType = type;
     }
     return type;
@@ -222,22 +222,22 @@ namespace
     }
   }
 
-  [[nodiscard]] gpg::RType* ResolveEntIdType()
+  [[nodiscard]] scfa::RType* ResolveEntIdType()
   {
-    static gpg::RType* sEntIdType = nullptr;
+    static scfa::RType* sEntIdType = nullptr;
     if (!sEntIdType) {
-      sEntIdType = gpg::RTypeOf<moho::EntIdValue>();
+      sEntIdType = scfa::RTypeOf<moho::EntIdValue>();
     }
     return sEntIdType;
   }
 
-  [[nodiscard]] gpg::RRef NullOwnerRef() noexcept
+  [[nodiscard]] scfa::RRef NullOwnerRef() noexcept
   {
     return {};
   }
 
   [[nodiscard]] moho::Entity* ReadOwnedEntityPointer(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
@@ -245,13 +245,13 @@ namespace
     }
 
     moho::Entity* entity = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->ReadPointerOwned(&entity, &owner);
     return entity;
   }
 
   [[nodiscard]] moho::EntitySetBase* ReadEntitySetPointer(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
@@ -259,7 +259,7 @@ namespace
     }
 
     moho::EntitySetBase* entitySet = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->ReadPointer(&entitySet, &owner);
     return entitySet;
   }
@@ -358,7 +358,7 @@ namespace
     }
   }
 
-  class EntityDbTypeInfo final : public gpg::RType
+  class EntityDbTypeInfo final : public scfa::RType
   {
   public:
     ~EntityDbTypeInfo() override;
@@ -367,13 +367,13 @@ namespace
      * Allocates and default-constructs one `EntityDB`, then wraps it in an
      * `EntityDB` reflection reference.
      */
-    [[nodiscard]] static gpg::RRef NewRef();
+    [[nodiscard]] static scfa::RRef NewRef();
 
     /**
      * Constructs one `EntityDB` in caller-provided storage and wraps it in an
      * `EntityDB` reflection reference.
      */
-    [[nodiscard]] static gpg::RRef CtrRef(void* objectStorage);
+    [[nodiscard]] static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Destroys and frees one heap `EntityDB`.
@@ -401,7 +401,7 @@ namespace
       ctorRefFunc_ = &EntityDbTypeInfo::CtrRef;
       deleteFunc_ = &EntityDbTypeInfo::Delete;
       dtrFunc_ = &EntityDbTypeInfo::Destruct;
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -415,7 +415,7 @@ namespace
     EntityDbTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   EntityDbTypeInfo::~EntityDbTypeInfo()
@@ -427,15 +427,15 @@ namespace
    * Allocates and default-constructs one `EntityDB`, then wraps it in an
    * `EntityDB` reflection reference.
    */
-  gpg::RRef EntityDbTypeInfo::NewRef()
+  scfa::RRef EntityDbTypeInfo::NewRef()
   {
     moho::EntityDB* entityDb = nullptr;
     if (void* const storage = ::operator new(sizeof(moho::EntityDB), std::nothrow); storage != nullptr) {
       entityDb = new (storage) moho::EntityDB();
     }
 
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::EntityDB>(entityDb);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::EntityDB>(entityDb);
     return out;
   }
 
@@ -443,7 +443,7 @@ namespace
    * Constructs one `EntityDB` in caller-provided storage and wraps it in an
    * `EntityDB` reflection reference.
    */
-  gpg::RRef EntityDbTypeInfo::CtrRef(
+  scfa::RRef EntityDbTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -452,8 +452,8 @@ namespace
       entityDb = new (objectStorage) moho::EntityDB();
     }
 
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::EntityDB>(entityDb);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::EntityDB>(entityDb);
     return out;
   }
 
@@ -477,7 +477,7 @@ namespace
     static_cast<moho::EntityDB*>(objectStorage)->~EntityDB();
   }
 
-  class EntityDbIdPoolMapTypeInfo final : public gpg::RType
+  class EntityDbIdPoolMapTypeInfo final : public scfa::RType
   {
   public:
     ~EntityDbIdPoolMapTypeInfo() override;
@@ -488,8 +488,8 @@ namespace
      */
     [[nodiscard]] const char* GetName() const override
     {
-      static const fa::string sName = gpg::STR_Printf(
-        "map<%s,%s>", gpg::LookupRType(typeid(unsigned int))->GetName(), gpg::RTypeOf<moho::IdPool>()->GetName()
+      static const fa::string sName = scfa::STR_Printf(
+        "map<%s,%s>", scfa::LookupRType(typeid(unsigned int))->GetName(), scfa::RTypeOf<moho::IdPool>()->GetName()
       );
       return sName.c_str();
     }
@@ -498,13 +498,13 @@ namespace
      * Formats inherited lexical text and appends current map element count.
      */
     [[nodiscard]] fa::string GetLexical(
-      const gpg::RRef& ref
+      const scfa::RRef& ref
     ) const override
     {
-      const fa::string base = gpg::RType::GetLexical(ref);
+      const fa::string base = scfa::RType::GetLexical(ref);
       const auto* const map = static_cast<const fa::map<std::uint32_t, moho::IdPool>*>(ref.mObj);
       const int size = map ? static_cast<int>(map->size()) : 0;
-      return gpg::STR_Printf("%s, size=%d", base.c_str(), size);
+      return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
     }
 
     /**
@@ -523,13 +523,13 @@ namespace
      * Clears the destination map, reads the element count, then reads and
      * inserts `count` `(key, IdPool)` pairs in archive order.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Writes the element count, then walks the map in ascending key order writing each `(key, IdPool)` pair. The walk
      * is `fa::map`'s `begin()`/`operator++` -- no separate iteration mechanic is introduced here.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
   SCFA_LAYOUT_ASSERT(sizeof(EntityDbIdPoolMapTypeInfo) == 0x64, "EntityDbIdPoolMapTypeInfo size must be 0x64");
 
@@ -541,7 +541,7 @@ namespace
     EntityDbIdPoolMapTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   EntityDbIdPoolMapTypeInfo::~EntityDbIdPoolMapTypeInfo()
@@ -554,10 +554,10 @@ namespace
    * inserts that many `(key, IdPool)` pairs in archive order.
    */
   void EntityDbIdPoolMapTypeInfo::SerLoad(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     auto* const map = static_cast<fa::map<std::uint32_t, moho::IdPool>*>(objectPtr);
@@ -569,8 +569,8 @@ namespace
     archive->ReadUInt(&count);
     map->clear();
 
-    gpg::RType* const idPoolType = gpg::RTypeOf<moho::IdPool>();
-    gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const idPoolType = scfa::RTypeOf<moho::IdPool>();
+    scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
 
     for (unsigned int i = 0; i < count; ++i) {
       std::uint32_t key = 0;
@@ -588,10 +588,10 @@ namespace
    * writing each `(key, IdPool)` pair.
    */
   void EntityDbIdPoolMapTypeInfo::SerSave(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     const auto* const map = static_cast<const fa::map<std::uint32_t, moho::IdPool>*>(objectPtr);
@@ -601,8 +601,8 @@ namespace
 
     archive->WriteUInt(static_cast<unsigned int>(map->size()));
 
-    gpg::RType* const idPoolType = gpg::RTypeOf<moho::IdPool>();
-    gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const idPoolType = scfa::RTypeOf<moho::IdPool>();
+    scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
 
     for (const auto& [key, pool] : *map) {
       archive->WriteUInt(key);
@@ -1252,14 +1252,14 @@ namespace moho
   }
 
   void EntityDB::SerEntities(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    gpg::RType* const entIdType = ResolveEntIdType();
+    scfa::RType* const entIdType = ResolveEntIdType();
     if (!entIdType) {
       return;
     }
@@ -1285,21 +1285,21 @@ namespace moho
   }
 
   void EntityDB::SerEntities(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    gpg::RType* const entIdType = ResolveEntIdType();
+    scfa::RType* const entIdType = ResolveEntIdType();
     if (!entIdType) {
       return;
     }
 
     for (const auto& [entityId, entity] : mAllUnits) {
       archive->Write(entIdType, &entityId, NullOwnerRef());
-      archive->WritePointer(entity, gpg::TrackedPointerState::Owned, NullOwnerRef());
+      archive->WritePointer(entity, scfa::TrackedPointerState::Owned, NullOwnerRef());
     }
 
     const std::uint32_t sentinel = kEntityIdInvalidSentinel;
@@ -1307,7 +1307,7 @@ namespace moho
   }
 
   void EntityDB::SerSets(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
@@ -1325,7 +1325,7 @@ namespace moho
   }
 
   void EntityDB::SerSets(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (!archive) {
@@ -1333,14 +1333,14 @@ namespace moho
     }
 
     for (auto* node = mRegisteredEntitySets.mNext; node != &mRegisteredEntitySets; node = node->mNext) {
-      archive->WritePointer(static_cast<EntitySetBase*>(node), gpg::TrackedPointerState::Unowned, NullOwnerRef());
+      archive->WritePointer(static_cast<EntitySetBase*>(node), scfa::TrackedPointerState::Unowned, NullOwnerRef());
     }
 
-    archive->WritePointer(static_cast<EntitySetBase*>(nullptr), gpg::TrackedPointerState::Unowned, NullOwnerRef());
+    archive->WritePointer(static_cast<EntitySetBase*>(nullptr), scfa::TrackedPointerState::Unowned, NullOwnerRef());
   }
 
   void EntityDB::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
@@ -1349,19 +1349,19 @@ namespace moho
 
     SerEntities(archive);
 
-    if (gpg::RType* const idPoolMapType = ResolveLegacyEntityDbIdPoolMapType()) {
+    if (scfa::RType* const idPoolMapType = ResolveLegacyEntityDbIdPoolMapType()) {
       archive->Read(idPoolMapType, &mIdPoolTree, NullOwnerRef());
     }
 
     SerSets(archive);
 
-    if (gpg::RType* const entityListType = ResolveLegacyEntityDbEntityListType()) {
+    if (scfa::RType* const entityListType = ResolveLegacyEntityDbEntityListType()) {
       archive->Read(entityListType, &mEntList, NullOwnerRef());
     }
   }
 
   void EntityDB::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (!archive) {
@@ -1370,14 +1370,14 @@ namespace moho
 
     SerEntities(archive);
 
-    if (gpg::RType* const idPoolMapType = ResolveLegacyEntityDbIdPoolMapType()) {
+    if (scfa::RType* const idPoolMapType = ResolveLegacyEntityDbIdPoolMapType()) {
       archive->Write(idPoolMapType, &mIdPoolTree, NullOwnerRef());
     }
 
     SerSets(archive);
 
     // The pending-destroy list itself, `this + 0x20`.
-    if (gpg::RType* const entityListType = ResolveLegacyEntityDbEntityListType()) {
+    if (scfa::RType* const entityListType = ResolveLegacyEntityDbEntityListType()) {
       archive->Write(entityListType, &mEntList, NullOwnerRef());
     }
   }
@@ -1385,10 +1385,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `EntityDB`.
    */
-  gpg::RType* preregister_EntityDbTypeInfo()
+  scfa::RType* preregister_EntityDbTypeInfo()
   {
     EntityDbTypeInfo& typeInfo = AcquireEntityDbTypeInfo();
-    gpg::PreRegisterRType(typeid(EntityDB), &typeInfo);
+    scfa::PreRegisterRType(typeid(EntityDB), &typeInfo);
     return &typeInfo;
   }
 
@@ -1404,10 +1404,10 @@ namespace moho
    * Constructs/preregisters RTTI metadata for
    * `std::map<unsigned int,moho::IdPool>`.
    */
-  gpg::RType* preregister_EntityDbIdPoolMapTypeInfo()
+  scfa::RType* preregister_EntityDbIdPoolMapTypeInfo()
   {
     EntityDbIdPoolMapTypeInfo& typeInfo = AcquireEntityDbIdPoolMapTypeInfo();
-    gpg::PreRegisterRType(typeid(std::map<unsigned int, moho::IdPool>), &typeInfo);
+    scfa::PreRegisterRType(typeid(std::map<unsigned int, moho::IdPool>), &typeInfo);
     return &typeInfo;
   }
 
@@ -1421,12 +1421,12 @@ namespace moho
   }
 
   /**
-   * Constructs the `gpg::RListType<moho::Entity*>` static, which preregisters it for `typeid(fa::list<moho::Entity*>)`
+   * Constructs the `scfa::RListType<moho::Entity*>` static, which preregisters it for `typeid(fa::list<moho::Entity*>)`
    * (`EntityDB::mEntList`), and returns it. `RListType<Entity*>`:
    */
-  gpg::RType* preregister_EntityDbEntityListTypeInfo()
+  scfa::RType* preregister_EntityDbEntityListTypeInfo()
   {
-    static gpg::RListType<moho::Entity*> sInstance;
+    static scfa::RListType<moho::Entity*> sInstance;
     return &sInstance;
   }
 
@@ -1456,23 +1456,23 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_EntityDbTypeInfo_53cb23,
   moho::preregister_EntityDbTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EntityDbIdPoolMapTypeInfo_53cb23,
   moho::preregister_EntityDbIdPoolMapTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EntityDbEntityListTypeInfo_53cb23,
   moho::preregister_EntityDbEntityListTypeInfo
 )
 
 namespace moho
 {
-  struct EntityDBSerializer : gpg::SerSaveLoadHelper<EntityDB>
+  struct EntityDBSerializer : scfa::SerSaveLoadHelper<EntityDB>
   {};
 } // namespace moho
 

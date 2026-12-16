@@ -105,18 +105,18 @@ namespace
       static_cast<std::uint32_t>(moho::ENTATTR_SonarStealth);
   }
 
-  [[nodiscard]] gpg::RRef MakeEIntelRef(
+  [[nodiscard]] scfa::RRef MakeEIntelRef(
     moho::EIntel* const intelType
   )
   {
-    gpg::RRef enumRef{};
+    scfa::RRef enumRef{};
     if (intelType == nullptr) {
       return enumRef;
     }
 
-    static gpg::RType* sEIntelType = nullptr;
+    static scfa::RType* sEIntelType = nullptr;
     if (sEIntelType == nullptr) {
-      sEIntelType = gpg::LookupRType(typeid(moho::EIntel));
+      sEIntelType = scfa::LookupRType(typeid(moho::EIntel));
     }
 
     enumRef.mObj = intelType;
@@ -256,7 +256,7 @@ namespace
       }
 
       RResId blueprintId{};
-      gpg::STR_SetFilename(&blueprintId.name, blueprintText);
+      scfa::STR_SetFilename(&blueprintId.name, blueprintText);
       return rules->GetEntityBlueprint(blueprintId);
     }
 
@@ -301,7 +301,7 @@ int moho::cfunc_SpecFootprintsL(
     return 0;
   }
 
-  gpg::ScopedLogContext footprintScope("Initializing footprint groups");
+  scfa::ScopedLogContext footprintScope("Initializing footprint groups");
 
   fa::list<SNamedFootprint>& footprints = rules->mFootprints.mFootprints;
   lua_State* const rawState = state->m_state;
@@ -353,7 +353,7 @@ int moho::cfunc_SpecFootprintsL(
     for (const SNamedFootprint& existing : footprints) {
       if (existing.mName == footprint.mName) {
         isDuplicate = true;
-        gpg::Warnf("Ignoring duplicate footprint spec %s", footprint.mName.c_str());
+        scfa::Warnf("Ignoring duplicate footprint spec %s", footprint.mName.c_str());
       }
     }
 
@@ -451,16 +451,16 @@ namespace
     RUnitBlueprint* const blueprint
   )
   {
-    gpg::RRef destination{};
-    destination = gpg::MakeRRef<moho::RUnitBlueprint>(blueprint);
+    scfa::RRef destination{};
+    destination = scfa::MakeRRef<moho::RUnitBlueprint>(blueprint);
 
     LuaPlus::LuaObject source(luaBlueprint);
     (void)SCR_LuaBuildObject(source, destination, true);
 
     blueprint->OnInitBlueprint();
 
-    gpg::RRef resolved{};
-    resolved = gpg::MakeRRef<moho::RUnitBlueprint>(blueprint);
+    scfa::RRef resolved{};
+    resolved = scfa::MakeRRef<moho::RUnitBlueprint>(blueprint);
     SCR_RObjectToLuaMerge(resolved, luaBlueprint);
   }
 
@@ -469,16 +469,16 @@ namespace
     RPropBlueprint* const blueprint
   )
   {
-    gpg::RRef destination{};
-    destination = gpg::MakeRRef<moho::RPropBlueprint>(blueprint);
+    scfa::RRef destination{};
+    destination = scfa::MakeRRef<moho::RPropBlueprint>(blueprint);
 
     LuaPlus::LuaObject source(luaBlueprint);
     (void)SCR_LuaBuildObject(source, destination, true);
 
     blueprint->OnInitBlueprint();
 
-    gpg::RRef resolved{};
-    resolved = gpg::MakeRRef<moho::RPropBlueprint>(blueprint);
+    scfa::RRef resolved{};
+    resolved = scfa::MakeRRef<moho::RPropBlueprint>(blueprint);
     SCR_RObjectToLuaMerge(resolved, luaBlueprint);
   }
 
@@ -487,16 +487,16 @@ namespace
     RProjectileBlueprint* const blueprint
   )
   {
-    gpg::RRef destination{};
-    destination = gpg::MakeRRef<moho::RProjectileBlueprint>(blueprint);
+    scfa::RRef destination{};
+    destination = scfa::MakeRRef<moho::RProjectileBlueprint>(blueprint);
 
     LuaPlus::LuaObject source(luaBlueprint);
     (void)SCR_LuaBuildObject(source, destination, true);
 
     blueprint->OnInitBlueprint();
 
-    gpg::RRef resolved{};
-    resolved = gpg::MakeRRef<moho::RProjectileBlueprint>(blueprint);
+    scfa::RRef resolved{};
+    resolved = scfa::MakeRRef<moho::RProjectileBlueprint>(blueprint);
     SCR_RObjectToLuaMerge(resolved, luaBlueprint);
   }
 
@@ -1094,7 +1094,7 @@ int moho::cfunc_FlattenMapRectL(
   lua_State* const rawState = state->m_state;
   moho::SCR_ExpectExactArgs(state, 5, kFlattenMapRectHelpText);
 
-  gpg::Rect2i rect{};
+  scfa::Rect2i rect{};
 
   LuaPlus::LuaStackObject arg1(state, 1);
   if (lua_type(rawState, 1) != LUA_TNUMBER) {
@@ -1902,7 +1902,7 @@ int moho::cfunc_FlushIntelInRectL(
     return 0;
   }
 
-  gpg::Rect2i rect{};
+  scfa::Rect2i rect{};
   rect.x0 = minX;
   rect.z0 = minZ;
   rect.x1 = maxX;
@@ -2532,7 +2532,7 @@ int moho::cfunc_EntityIsIntelEnabledL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   EIntel intelType = INTEL_None;
-  gpg::RRef enumRef = MakeEIntelRef(&intelType);
+  scfa::RRef enumRef = MakeEIntelRef(&intelType);
   const LuaPlus::LuaStackObject intelTypeArg(state, 2);
   const char* const intelTypeName = lua_tostring(rawState, 2);
   if (intelTypeName == nullptr) {
@@ -2595,7 +2595,7 @@ int moho::cfunc_EntityEnableIntelL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   EIntel intelType = INTEL_None;
-  gpg::RRef enumRef = MakeEIntelRef(&intelType);
+  scfa::RRef enumRef = MakeEIntelRef(&intelType);
   const LuaPlus::LuaStackObject intelTypeArg(state, 2);
   const char* const intelTypeName = lua_tostring(rawState, 2);
   if (intelTypeName == nullptr) {
@@ -2675,7 +2675,7 @@ int moho::cfunc_EntityDisableIntelL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   EIntel intelType = INTEL_None;
-  gpg::RRef enumRef = MakeEIntelRef(&intelType);
+  scfa::RRef enumRef = MakeEIntelRef(&intelType);
   const LuaPlus::LuaStackObject intelTypeArg(state, 2);
   const char* const intelTypeName = lua_tostring(rawState, 2);
   if (intelTypeName == nullptr) {
@@ -2755,7 +2755,7 @@ int moho::cfunc_EntitySetIntelRadiusL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   EIntel intelType = INTEL_None;
-  gpg::RRef enumRef = MakeEIntelRef(&intelType);
+  scfa::RRef enumRef = MakeEIntelRef(&intelType);
   const LuaPlus::LuaStackObject intelTypeArg(state, 2);
   const char* const intelTypeName = lua_tostring(rawState, 2);
   if (intelTypeName == nullptr) {
@@ -2838,7 +2838,7 @@ int moho::cfunc_EntityGetIntelRadiusL(
   Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
   EIntel intelType = INTEL_None;
-  gpg::RRef enumRef = MakeEIntelRef(&intelType);
+  scfa::RRef enumRef = MakeEIntelRef(&intelType);
   const LuaPlus::LuaStackObject intelTypeArg(state, 2);
   const char* const intelTypeName = lua_tostring(rawState, 2);
   if (intelTypeName == nullptr) {
@@ -2918,7 +2918,7 @@ int moho::cfunc_EntityInitIntelL(
   CAiReconDBImpl* const reconDb = army->GetReconDB();
 
   EIntel intelType = INTEL_None;
-  gpg::RRef enumRef = MakeEIntelRef(&intelType);
+  scfa::RRef enumRef = MakeEIntelRef(&intelType);
   const LuaPlus::LuaStackObject intelTypeArg(state, 3);
   const char* const intelTypeName = lua_tostring(rawState, 3);
   if (intelTypeName == nullptr) {
@@ -3298,7 +3298,7 @@ int moho::cfunc_CreateResourceDepositL(
     match != resourceDepositTypeNames + 3 ? static_cast<int>(match - resourceDepositTypeNames) : 0;
 
   if (depositTypeIndex == 0) {
-    gpg::Logf(kUnknownResourceDepositTypeMessage, depositTypeName.c_str());
+    scfa::Logf(kUnknownResourceDepositTypeMessage, depositTypeName.c_str());
   }
 
   resources->AddDepositPoint(static_cast<EDepositType>(depositTypeIndex), &position, &size);

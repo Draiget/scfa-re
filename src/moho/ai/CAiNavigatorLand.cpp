@@ -1,13 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/CAiNavigatorLand.h"
 
 #include <cmath>
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 #include "moho/ai/IAiSteering.h"
 #include "moho/ai/NavRangeStop.h"
 #include "moho/task/CTaskThread.h"
@@ -18,7 +18,7 @@
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #include <algorithm>
 
@@ -145,19 +145,19 @@ namespace
 
   template <typename TObject>
   void WritePointerWithType(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& ownerRef
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::RRef objectRef = gpg::MakeDerivedRef(object, staticType);
-    gpg::WriteRawPointer(archive, objectRef, state, ownerRef);
+    const scfa::RRef objectRef = scfa::MakeDerivedRef(object, staticType);
+    scfa::WriteRawPointer(archive, objectRef, state, ownerRef);
   }
 } // namespace
 
-gpg::RType* CAiNavigatorLand::sType = nullptr;
+scfa::RType* CAiNavigatorLand::sType = nullptr;
 
 CAiNavigatorLand::CAiNavigatorLand()
   : CAiNavigatorImpl()
@@ -186,7 +186,7 @@ CAiNavigatorLand::~CAiNavigatorLand()
 {
   mDestinationEntity.ResetFromObject(nullptr);
 
-  GPG_NONVIRTUAL_DESTROY(delete mPathNavigator);
+  SCFA_NONVIRTUAL_DESTROY(delete mPathNavigator);
   mPathNavigator = nullptr;
 }
 
@@ -195,15 +195,15 @@ CAiNavigatorLand::~CAiNavigatorLand()
  * weak link, and goal rectangle payload.
  */
 void CAiNavigatorLand::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Read(gpg::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Read(scfa::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
 
   CAiPathNavigator* loadedPathNavigator = nullptr;
   archive->ReadPointerOwned(&loadedPathNavigator, &ownerRef);
@@ -211,11 +211,11 @@ void CAiNavigatorLand::MemberDeserialize(
   CAiPathNavigator* const oldPathNavigator = mPathNavigator;
   mPathNavigator = loadedPathNavigator;
   if (oldPathNavigator) {
-    GPG_NONVIRTUAL_DESTROY(delete oldPathNavigator);
+    SCFA_NONVIRTUAL_DESTROY(delete oldPathNavigator);
   }
 
-  archive->Read(gpg::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
-  archive->Read(gpg::RTypeOf<SAiNavigatorGoal>(), &mGoal, ownerRef);
+  archive->Read(scfa::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
+  archive->Read(scfa::RTypeOf<SAiNavigatorGoal>(), &mGoal, ownerRef);
 }
 
 /**
@@ -223,21 +223,21 @@ void CAiNavigatorLand::MemberDeserialize(
  * destination-unit weak link, and goal rectangle payload.
  */
 void CAiNavigatorLand::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Write(gpg::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Write(scfa::RTypeOf<CAiNavigatorImpl>(), this, ownerRef);
 
   WritePointerWithType(
-    archive, mPathNavigator, gpg::RTypeOf<CAiPathNavigator>(), gpg::TrackedPointerState::Owned, ownerRef
+    archive, mPathNavigator, scfa::RTypeOf<CAiPathNavigator>(), scfa::TrackedPointerState::Owned, ownerRef
   );
-  archive->Write(gpg::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
-  archive->Write(gpg::RTypeOf<SAiNavigatorGoal>(), &mGoal, ownerRef);
+  archive->Write(scfa::RTypeOf<WeakPtr<Entity>>(), &mDestinationEntity, ownerRef);
+  archive->Write(scfa::RTypeOf<SAiNavigatorGoal>(), &mGoal, ownerRef);
 }
 
 void CAiNavigatorLand::SetGoal(
@@ -454,7 +454,7 @@ int CAiNavigatorLand::Execute()
   ) {
     static int sReported = 0;
     if (++sReported <= 20) {
-      gpg::Warnf(
+      scfa::Warnf(
         "TASKSLEEP-CHECK: land navigator of unit 0x%08x is %d without a wake",
         static_cast<unsigned>(mUnit->GetEntityId()),
         static_cast<int>(mStatus)
@@ -572,16 +572,16 @@ void CAiNavigatorLand::ApplyGoalAndStartPathing(
 namespace moho
 {
   void CAiNavigatorLand::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAiNavigatorLand()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAiNavigatorLand()), 0u);
   }
 
-  struct CAiNavigatorLandConstruct : gpg::SerConstructHelper<CAiNavigatorLand>
+  struct CAiNavigatorLandConstruct : scfa::SerConstructHelper<CAiNavigatorLand>
   {};
 } // namespace moho
 
@@ -592,7 +592,7 @@ namespace
 
 namespace moho
 {
-  struct CAiNavigatorLandSerializer : gpg::SerSaveLoadHelper<CAiNavigatorLand>
+  struct CAiNavigatorLandSerializer : scfa::SerSaveLoadHelper<CAiNavigatorLand>
   {};
 } // namespace moho
 

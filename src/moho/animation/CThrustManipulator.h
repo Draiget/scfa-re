@@ -13,13 +13,13 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -94,29 +94,29 @@ namespace moho
      * Reads the `IAniManipulator` base payload, the owning unit's weak pointer, the label, the watched bone index and
      * thrusting flag, both cap vectors, both turn scalars, the rest direction and the orientation.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the same eleven payloads `MemberDeserialize` reads, in the same
      * order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Resolves and caches this class's reflected type descriptor. Unlike `CStorageManipulator`, which carries this body
      * twice -- every such use was inlined, the serializer helper's included.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Pairs the complete object with its dynamic reflected type. The body dispatches `GetClass` through the subobject
      * vptr and then walks `this` back by the subobject offset.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
-    /// Cached reflected type descriptor, filled from `gpg::LookupRType` with
+    /// Cached reflected type descriptor, filled from `scfa::LookupRType` with
     /// the descriptor at 0x00F73B00.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /// The unit whose motion drives the thrust direction. Null on an instance
     /// built by the reflection construction paths, until deserialization

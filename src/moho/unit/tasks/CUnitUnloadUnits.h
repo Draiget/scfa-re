@@ -11,11 +11,11 @@
 #include "moho/entity/Entity.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -73,13 +73,13 @@ namespace moho
      * Reads base command-task state, unload-goal payload, task-state booleans,
      * and loaded-unit entity-set lanes from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes base command-task state, unload-goal payload, task-state booleans,
      * and loaded-unit entity-set lanes into archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mLoadedUnits); // 0x58

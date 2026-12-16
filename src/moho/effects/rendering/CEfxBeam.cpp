@@ -7,9 +7,9 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/EffectHost.h"
@@ -30,7 +30,7 @@
 #include "moho/effects/rendering/CEffectManagerImpl.h"
 #include "moho/sim/CDebugCanvas.h"
 #include "moho/ui/SDebugLine.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -42,15 +42,15 @@ namespace moho
 namespace
 {
   template <typename TType>
-  [[nodiscard]] gpg::RType* ResolveCachedType(
-    gpg::RType*& cached
+  [[nodiscard]] scfa::RType* ResolveCachedType(
+    scfa::RType*& cached
   )
   {
     if (!cached) {
-      cached = gpg::LookupRType(typeid(TType));
+      cached = scfa::LookupRType(typeid(TType));
     }
 
-    GPG_ASSERT(cached != nullptr);
+    SCFA_ASSERT(cached != nullptr);
     return cached;
   }
 
@@ -141,21 +141,21 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CEfxBeam::sType = nullptr;
+  scfa::RType* CEfxBeam::sType = nullptr;
 
   /**
    * Reads one `CEffectImpl` base object through archive RTTI dispatch,
    * resolving and caching the `CEffectImpl` reflection type on first use.
    */
   void ReadCEfxBeamBaseEffectImplAdapter(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const object,
-    const gpg::RRef& owner
+    const scfa::RRef& owner
   )
   {
-    gpg::RType* type = CEffectImpl::sType;
+    scfa::RType* type = CEffectImpl::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(CEffectImpl));
+      type = scfa::LookupRType(typeid(CEffectImpl));
       CEffectImpl::sType = type;
     }
     archive->Read(type, object, owner);
@@ -166,14 +166,14 @@ namespace moho
    * resolving and caching the `CEffectImpl` reflection type on first use.
    */
   void WriteCEfxBeamBaseEffectImplAdapter(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const void* const object,
-    const gpg::RRef& owner
+    const scfa::RRef& owner
   )
   {
-    gpg::RType* type = CEffectImpl::sType;
+    scfa::RType* type = CEffectImpl::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(CEffectImpl));
+      type = scfa::LookupRType(typeid(CEffectImpl));
       CEffectImpl::sType = type;
     }
     archive->Write(type, object, owner);
@@ -184,12 +184,12 @@ namespace moho
    * resolving and caching the attach-info reflection type on first use.
    */
   void ReadCEfxBeamAttachInfoAdapter(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const object,
-    const gpg::RRef& owner
+    const scfa::RRef& owner
   )
   {
-    archive->Read(gpg::CachedLookup<moho::SEntAttachInfo>(moho::SEntAttachInfo::sType), object, owner);
+    archive->Read(scfa::CachedLookup<moho::SEntAttachInfo>(moho::SEntAttachInfo::sType), object, owner);
   }
 
   /**
@@ -197,12 +197,12 @@ namespace moho
    * resolving and caching the attach-info reflection type on first use.
    */
   void WriteCEfxBeamAttachInfoAdapter(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const void* const object,
-    const gpg::RRef& owner
+    const scfa::RRef& owner
   )
   {
-    archive->Write(gpg::CachedLookup<moho::SEntAttachInfo>(moho::SEntAttachInfo::sType), object, owner);
+    archive->Write(scfa::CachedLookup<moho::SEntAttachInfo>(moho::SEntAttachInfo::sType), object, owner);
   }
 
   /**
@@ -210,14 +210,14 @@ namespace moho
    * caching the beam-payload reflection type on first use.
    */
   void ReadCEfxBeamWorldBeamAdapter(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const object,
-    const gpg::RRef& owner
+    const scfa::RRef& owner
   )
   {
-    gpg::RType* type = SWorldBeam::sType;
+    scfa::RType* type = SWorldBeam::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(SWorldBeam));
+      type = scfa::LookupRType(typeid(SWorldBeam));
       SWorldBeam::sType = type;
     }
     archive->Read(type, object, owner);
@@ -228,14 +228,14 @@ namespace moho
    * caching the beam-payload reflection type on first use.
    */
   void WriteCEfxBeamWorldBeamAdapter(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const void* const object,
-    const gpg::RRef& owner
+    const scfa::RRef& owner
   )
   {
-    gpg::RType* type = SWorldBeam::sType;
+    scfa::RType* type = SWorldBeam::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(SWorldBeam));
+      type = scfa::LookupRType(typeid(SWorldBeam));
       SWorldBeam::sType = type;
     }
     archive->Write(type, object, owner);
@@ -347,14 +347,14 @@ namespace moho
   }
 
   void CEfxBeam::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     ReadCEfxBeamBaseEffectImplAdapter(archive, static_cast<CEffectImpl*>(this), nullOwner);
     archive->ReadInt(&mBlendMode);
     archive->ReadBool(&mVisible);
@@ -365,7 +365,7 @@ namespace moho
   }
 
   void CEfxBeam::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     EFFECT_StepTouched(this); // sim_EffectSteps: the record is written back first
@@ -373,7 +373,7 @@ namespace moho
       return;
     }
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     WriteCEfxBeamBaseEffectImplAdapter(archive, static_cast<const CEffectImpl*>(this), nullOwner);
     archive->WriteInt(mBlendMode);
     archive->WriteBool(mVisible);
@@ -590,7 +590,7 @@ namespace moho
   /**
    * Returns the cached reflection descriptor for `CEfxBeam`.
    */
-  gpg::RType* CEfxBeam::StaticGetClass()
+  scfa::RType* CEfxBeam::StaticGetClass()
   {
     return ResolveCachedType<CEfxBeam>(sType);
   }
@@ -685,7 +685,7 @@ namespace moho
 
 namespace moho
 {
-  struct CEfxBeamSerializer : gpg::SerSaveLoadHelper<CEfxBeam>
+  struct CEfxBeamSerializer : scfa::SerSaveLoadHelper<CEfxBeam>
   {};
 } // namespace moho
 

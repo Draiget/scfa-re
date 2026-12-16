@@ -7,13 +7,13 @@
 
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class RRef;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -40,7 +40,7 @@ namespace moho
    */
   struct SAudioRequest
   {
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     moho::math::Vector3f position; // +0x00
     ELayer layer;                  // +0x0C
@@ -51,12 +51,12 @@ namespace moho
     /**
      * Loads request position/layer and tracked pointer lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores request position/layer and tracked pointer lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SAudioRequest) == 0x1C, "SAudioRequest size must be 0x1C");

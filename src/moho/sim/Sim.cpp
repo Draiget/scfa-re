@@ -64,7 +64,7 @@ namespace
   {
     std::FILE* out = nullptr;
     if (state == nullptr || fopen_s(&out, path, "w") != 0 || out == nullptr) {
-      gpg::Warnf("cannot write the Lua pairs order to %s", path);
+      scfa::Warnf("cannot write the Lua pairs order to %s", path);
       return;
     }
     const int top = lua_gettop(state);
@@ -92,7 +92,7 @@ namespace moho
     const char* messageFormat = nullptr;
     std::uint32_t reserved0 = 0;
     double scale = 0.0;
-    gpg::time::Timer timer{};
+    scfa::time::Timer timer{};
 
     /**
      * Logs one scoped profile duration using the configured scale factor.
@@ -110,7 +110,7 @@ namespace moho
  */
 moho::CPrfTimeLogItem::~CPrfTimeLogItem()
 {
-  gpg::Logf(messageFormat, gpg::time::CyclesToSeconds(timer.ElapsedCycles()) * scale);
+  scfa::Logf(messageFormat, scfa::time::CyclesToSeconds(timer.ElapsedCycles()) * scale);
 }
 namespace
 {
@@ -171,18 +171,18 @@ namespace
  * provided MD5 context.
  */
 void moho::REF_UpdateMD5(
-  gpg::MD5Context& md5,
-  const gpg::RRef& ref,
+  scfa::MD5Context& md5,
+  const scfa::RRef& ref,
   std::FILE* const traceFile,
   const int indentDepth
 )
 {
-  gpg::RType* const refType = ref.mType;
+  scfa::RType* const refType = ref.mType;
   const std::size_t depth = static_cast<std::size_t>(indentDepth);
-  const bool isPrimitiveLike = refType == gpg::RTypeOf<char>() || refType == gpg::RTypeOf<short>() ||
-    refType == gpg::RTypeOf<int>() || refType == gpg::RTypeOf<long>() || refType == gpg::RTypeOf<signed char>() ||
-    refType == gpg::RTypeOf<unsigned char>() || refType == gpg::RTypeOf<float>() || refType == gpg::RTypeOf<bool>() ||
-    refType->IsEnumType() != nullptr;
+  const bool isPrimitiveLike = refType == scfa::RTypeOf<char>() || refType == scfa::RTypeOf<short>() ||
+    refType == scfa::RTypeOf<int>() || refType == scfa::RTypeOf<long>() || refType == scfa::RTypeOf<signed char>() ||
+    refType == scfa::RTypeOf<unsigned char>() || refType == scfa::RTypeOf<float>() ||
+    refType == scfa::RTypeOf<bool>() || refType->IsEnumType() != nullptr;
 
   if (isPrimitiveLike) {
     if (traceFile != nullptr) {
@@ -192,7 +192,7 @@ void moho::REF_UpdateMD5(
     return;
   }
 
-  if (refType == gpg::RTypeOf<fa::string>()) {
+  if (refType == scfa::RTypeOf<fa::string>()) {
     if (traceFile != nullptr) {
       PrintMd5TraceLexical(traceFile, depth, ref.GetLexical());
     }
@@ -207,7 +207,7 @@ void moho::REF_UpdateMD5(
     REF_UpdateMD5(md5, ref.GetField(static_cast<int>(fieldIndex)), traceFile, indentDepth + 1);
   }
 
-  if (const gpg::RIndexed* const pointerType = refType->IsPointer(); pointerType != nullptr) {
+  if (const scfa::RIndexed* const pointerType = refType->IsPointer(); pointerType != nullptr) {
     const std::uint32_t pointerCount = static_cast<std::uint32_t>(pointerType->GetCount(ref.mObj));
     md5.Update(&pointerCount, sizeof(pointerCount));
 
@@ -220,7 +220,7 @@ void moho::REF_UpdateMD5(
     return;
   }
 
-  const gpg::RIndexed* const indexedType = refType->IsIndexed();
+  const scfa::RIndexed* const indexedType = refType->IsIndexed();
   if (indexedType == nullptr) {
     return;
   }
@@ -246,7 +246,7 @@ namespace
   /// , pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
   /// rect.
   constexpr const char* kDebugSetPlayableRectInvalidText = "Attempted to set an invalid playable rect.";
-  /// , the Sim-Lua mirror `gpg::STR_Printf` builds.
+  /// , the Sim-Lua mirror `scfa::STR_Printf` builds.
   constexpr const char* kDebugSetPlayableRectSyncFormat = "SyncPlayableRect({ x0=%s, x1=%s, y0=%s, y1=%s })";
 
   /// , pushed to Sim::Printf when the amount argument is missing.
@@ -282,12 +282,12 @@ namespace
     bool& outValue
   )
   {
-    if (gpg::STR_EqualsNoCase(text, "true")) {
+    if (scfa::STR_EqualsNoCase(text, "true")) {
       outValue = true;
       return true;
     }
 
-    if (gpg::STR_EqualsNoCase(text, "false")) {
+    if (scfa::STR_EqualsNoCase(text, "false")) {
       outValue = false;
       return true;
     }
@@ -351,7 +351,7 @@ namespace
 
     const RUnitBlueprint* const targetBlueprint = targetUnit->GetBlueprint();
     Unit* bestTransport = nullptr;
-    float bestScore = gpg::pInf;
+    float bestScore = scfa::pInf;
 
     for (Entity* const* it = originalSelection.mVec.begin(); it != originalSelection.mVec.end(); ++it) {
       Unit* const candidate = static_cast<Unit*>(*it);
@@ -564,7 +564,7 @@ namespace
       }
 
       RResId lookupId{};
-      gpg::STR_InitFilename(&lookupId.name, blueprintIdText);
+      scfa::STR_InitFilename(&lookupId.name, blueprintIdText);
 
       Sim* const sim = ResolveGlobalSim(state->m_state);
       if (sim == nullptr || sim->mRules == nullptr) {
@@ -680,7 +680,7 @@ namespace moho
     void GetAnchorCell(HPathCell* outCell) const override;
     [[nodiscard]] bool IsGoalCandidateCell(const SOCellPos& cellPos) const override;
     void OnPathAccepted(const SNavPath& path) override;
-    [[nodiscard]] bool ShouldSearchRect(const gpg::Rect2i& rect) const override;
+    [[nodiscard]] bool ShouldSearchRect(const scfa::Rect2i& rect) const override;
     void OnPathSearchCancelled() override;
     void OnPathRejected(const SNavPath& path) override;
     [[nodiscard]] std::int32_t GetPathcap() const override;
@@ -813,7 +813,7 @@ namespace moho
   }
 
   bool PathPreviewFinder::ShouldSearchRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   ) const
   {
     const auto inRect = [&rect](const SOCellPos& cell) {
@@ -1163,22 +1163,22 @@ namespace
   )
   {
     const char* const text = token.c_str();
-    if (gpg::STR_EqualsNoCase(text, "all") || gpg::STR_StartsWithNoCase(text, "entity")) {
+    if (scfa::STR_EqualsNoCase(text, "all") || scfa::STR_StartsWithNoCase(text, "entity")) {
       return PurgeCategory::All;
     }
-    if (gpg::STR_StartsWithNoCase(text, "projectile")) {
+    if (scfa::STR_StartsWithNoCase(text, "projectile")) {
       return PurgeCategory::Projectile;
     }
-    if (gpg::STR_StartsWithNoCase(text, "unit")) {
+    if (scfa::STR_StartsWithNoCase(text, "unit")) {
       return PurgeCategory::Unit;
     }
-    if (gpg::STR_StartsWithNoCase(text, "shield")) {
+    if (scfa::STR_StartsWithNoCase(text, "shield")) {
       return PurgeCategory::Shield;
     }
-    if (gpg::STR_StartsWithNoCase(text, "other")) {
+    if (scfa::STR_StartsWithNoCase(text, "other")) {
       return PurgeCategory::Other;
     }
-    if (gpg::STR_StartsWithNoCase(text, "prop")) {
+    if (scfa::STR_StartsWithNoCase(text, "prop")) {
       return PurgeCategory::Prop;
     }
     return PurgeCategory::Unknown;
@@ -1236,13 +1236,13 @@ namespace
     return GetDbgOverlays().owners_member<RDebugOverlayClass, &RDebugOverlayClass::mOverlayClassLink>();
   }
 
-  [[nodiscard]] gpg::RType* TryFindExactDebugOverlayType(
+  [[nodiscard]] scfa::RType* TryFindExactDebugOverlayType(
     const std::string& requestedName
   ) noexcept
   {
     for (RDebugOverlayClass* const overlayClass : RegisteredDebugOverlayClasses()) {
       const char* const overlayName = overlayClass->mOverlayToken.c_str();
-      if (overlayName != nullptr && gpg::STR_CompareNoCase(overlayName, requestedName.c_str()) == 0) {
+      if (overlayName != nullptr && scfa::STR_CompareNoCase(overlayName, requestedName.c_str()) == 0) {
         return overlayClass;
       }
     }
@@ -1269,7 +1269,7 @@ namespace
   {
     for (const RDebugOverlayClass* const overlayClass : RegisteredDebugOverlayClasses()) {
       const char* const overlayName = overlayClass->mOverlayToken.c_str();
-      if (overlayName != nullptr && gpg::STR_StartsWithNoCase(overlayName, requestedName.c_str())) {
+      if (overlayName != nullptr && scfa::STR_StartsWithNoCase(overlayName, requestedName.c_str())) {
         PushBackDebugOverlayClassPtrVector(outMatches, overlayClass);
       }
     }
@@ -1288,7 +1288,7 @@ namespace
 
   [[nodiscard]] RDebugOverlay* FindDebugOverlayInstanceByType(
     Sim& sim,
-    const gpg::RType& overlayType
+    const scfa::RType& overlayType
   ) noexcept
   {
     for (RDebugOverlay* const overlay : sim.mDebugOverlays.owners()) {
@@ -1301,7 +1301,7 @@ namespace
   }
 
   [[nodiscard]] RDebugOverlay* CreateDebugOverlayInstance(
-    gpg::RType& overlayType
+    scfa::RType& overlayType
   )
   {
     return RDebugOverlay::NewPtr(overlayType);

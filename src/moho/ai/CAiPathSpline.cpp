@@ -13,9 +13,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/misc/Stats.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/MathReflection.h"
@@ -24,12 +24,12 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/math/Vector3f.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/STIMap.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -304,13 +304,13 @@ namespace moho
   }
 } // namespace moho
 
-gpg::RType* CAiPathSpline::sType = nullptr;
-gpg::RType* SContinueInfo::sType = nullptr;
-gpg::RType* CPathPoint::sType = nullptr;
+scfa::RType* CAiPathSpline::sType = nullptr;
+scfa::RType* SContinueInfo::sType = nullptr;
+scfa::RType* CPathPoint::sType = nullptr;
 
 namespace
 {
-  class FastVectorCPathPointTypeInfo final : public gpg::RType, public gpg::RIndexed
+  class FastVectorCPathPointTypeInfo final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -320,10 +320,10 @@ namespace
     ~FastVectorCPathPointTypeInfo() override = default;
 
     [[nodiscard]] const char* GetName() const override;
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
     void Init() override;
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     /**
      * Resizes one reflected `fastvector<CPathPoint>` lane and fills new slots
@@ -341,21 +341,21 @@ namespace
   // singleton (self-registering via `__xc_a`; see the class Doxygen above for
   // the real-ctor/atexit-target/dead-writer evidence).
   /**
-   * A separate `gpg::SerSaveLoadHelper< moho::ECollisionType>` writer -- same "dead
+   * A separate `scfa::SerSaveLoadHelper< moho::ECollisionType>` writer -- same "dead
    * sibling-writer" pattern documented for other enums on the `PrimitiveSerHelper` template
    * (see `Reflection.h`); already correctly classified `skip` in the progress DB.
    *
-   * Confirmed via raw asm: the real ctor default-constructs `gpg::SerHelperBase`, installs
+   * Confirmed via raw asm: the real ctor default-constructs `scfa::SerHelperBase`, installs
    * the `PrimitiveSerHelper<ECollisionType,int>` vtable, and explicitly registers `atexit`
    * -- confirmed bare unlink-then-self-link shape matching the helper node's unlink
-   * (`gpg::DListItem::ListUnlink`) -- modeled by the template's own real destructor, no
+   * (`scfa::DListItem::ListUnlink`) -- modeled by the template's own real destructor, no
    * explicit `atexit` call needed.
    *
    * Previously modeled as its own hand-rolled `SerHelperBase`-derived class (correctly
    * identifying the real ctor/vtable, but not actually reusing the shared template).
    * Collapsed into the canonical template alias.
    */
-  gpg::PrimitiveSerHelper<moho::ECollisionType, int> gECollisionTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ECollisionType, int> gECollisionTypePrimitiveSerializer;
 
   // singleton (self-registering via `__xc_a`; see CAiPathSpline.h for the
   // real-ctor/atexit-target/dead-writer evidence).
@@ -366,30 +366,30 @@ namespace
    * `Reflection.h`); all three already correctly classified in the progress DB by an earlier
    * pass this session.
    *
-   * Confirmed via raw asm: the real ctor default-constructs `gpg::SerHelperBase`, installs
+   * Confirmed via raw asm: the real ctor default-constructs `scfa::SerHelperBase`, installs
    * the `PrimitiveSerHelper<EPathPointState,int>` vtable, and explicitly registers `atexit`
    * -- confirmed bare unlink-then-self-link shape matching the helper node's unlink
-   * (`gpg::DListItem::ListUnlink`) -- modeled by the template's own real destructor, no
+   * (`scfa::DListItem::ListUnlink`) -- modeled by the template's own real destructor, no
    * explicit `atexit` call needed.
    *
    * Previously modeled as its own hand-rolled `SerHelperBase`-derived class (correctly
    * identifying the real ctor/vtable, but not actually reusing the shared template).
    * Collapsed into the canonical template alias.
    */
-  gpg::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
 
   // Constructing it runs MSVC's compiler-generated dynamic initializer for this
   // global (__xc_a-reachable).
   moho::CPathPointSerializer gCPathPointSerializer;
 
-  gpg::RType* gFastVectorCPathPointType = nullptr;
-  gpg::RType* gPathSplineContinuationType = nullptr;
+  scfa::RType* gFastVectorCPathPointType = nullptr;
+  scfa::RType* gPathSplineContinuationType = nullptr;
   template <typename TSerializer>
-  [[nodiscard]] gpg::SerHelperBase* SerializerSelfNode(
+  [[nodiscard]] scfa::SerHelperBase* SerializerSelfNode(
     TSerializer& serializer
   ) noexcept
   {
-    return static_cast<gpg::SerHelperBase*>(&serializer.mHelperNext);
+    return static_cast<scfa::SerHelperBase*>(&serializer.mHelperNext);
   }
 
   template <typename TSerializer>
@@ -397,13 +397,13 @@ namespace
     TSerializer& serializer
   ) noexcept
   {
-    gpg::SerHelperBase* const self = SerializerSelfNode(serializer);
+    scfa::SerHelperBase* const self = SerializerSelfNode(serializer);
     serializer.mHelperNext = self;
     serializer.mHelperPrev = self;
   }
 
   template <typename TSerializer>
-  [[nodiscard]] gpg::SerHelperBase* UnlinkSerializerNode(
+  [[nodiscard]] scfa::SerHelperBase* UnlinkSerializerNode(
     TSerializer& serializer
   ) noexcept
   {
@@ -412,7 +412,7 @@ namespace
       serializer.mHelperPrev->mNext = serializer.mHelperNext;
     }
 
-    gpg::SerHelperBase* const self = SerializerSelfNode(serializer);
+    scfa::SerHelperBase* const self = SerializerSelfNode(serializer);
     serializer.mHelperPrev = self;
     serializer.mHelperNext = self;
     return self;
@@ -421,12 +421,12 @@ namespace
   /**
    * Resolves and caches the reflected runtime type for `ECollisionType`.
    */
-  [[nodiscard]] gpg::RType* ResolveECollisionTypeTypePrimary()
+  [[nodiscard]] scfa::RType* ResolveECollisionTypeTypePrimary()
   {
-    return gpg::RTypeOf<moho::ECollisionType>();
+    return scfa::RTypeOf<moho::ECollisionType>();
   }
 
-  [[nodiscard]] gpg::RType* ResolveECollisionTypeType()
+  [[nodiscard]] scfa::RType* ResolveECollisionTypeType()
   {
     return ResolveECollisionTypeTypePrimary();
   }
@@ -449,12 +449,12 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* preregister_FastVectorCPathPointType();
+  [[nodiscard]] scfa::RType* preregister_FastVectorCPathPointType();
 
-  [[nodiscard]] gpg::RType* ResolveFastVectorCPathPointType()
+  [[nodiscard]] scfa::RType* ResolveFastVectorCPathPointType()
   {
     if (gFastVectorCPathPointType == nullptr) {
-      gFastVectorCPathPointType = gpg::LookupRType(typeid(gpg::fastvector<moho::CPathPoint>));
+      gFastVectorCPathPointType = scfa::LookupRType(typeid(scfa::fastvector<moho::CPathPoint>));
       if (gFastVectorCPathPointType == nullptr) {
         gFastVectorCPathPointType = preregister_FastVectorCPathPointType();
       }
@@ -462,12 +462,12 @@ namespace
     return gFastVectorCPathPointType;
   }
 
-  [[nodiscard]] gpg::RType* ResolvePathSplineContinuationType()
+  [[nodiscard]] scfa::RType* ResolvePathSplineContinuationType()
   {
     if (gPathSplineContinuationType == nullptr) {
       gPathSplineContinuationType = SContinueInfo::sType;
       if (gPathSplineContinuationType == nullptr) {
-        gPathSplineContinuationType = gpg::LookupRType(typeid(moho::SContinueInfo));
+        gPathSplineContinuationType = scfa::LookupRType(typeid(moho::SContinueInfo));
         SContinueInfo::sType = gPathSplineContinuationType;
       }
     }
@@ -476,20 +476,20 @@ namespace
 
   /**
    * Reads one contiguous `fastvector<CPathPoint>` payload: element count, resizes to that count via
-   * `fastvector::Resize` (the canonical `gpg::fastvector<T>::Resize` for this 28-byte element).
+   * `fastvector::Resize` (the canonical `scfa::fastvector<T>::Resize` for this 28-byte element).
    */
   void LoadFastVectorCPathPoint(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    auto& vec = *static_cast<gpg::core::FastVectorInline<moho::CPathPoint>*>(objectPtr);
+    auto& vec = *static_cast<scfa::core::FastVectorInline<moho::CPathPoint>*>(objectPtr);
     unsigned int count = 0;
     archive->ReadUInt(&count);
 
@@ -497,34 +497,34 @@ namespace
     fill.mState = moho::EPathPointState::PPS_7;
     vec.resize(count, fill);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::CPathPoint>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::CPathPoint>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Read(elementType, &vec[i], owner);
     }
   }
 
   /**
-   * The element type is resolved through `moho::CPathPoint::sType2` directly (lazily populated via `gpg::LookupRType`
+   * The element type is resolved through `moho::CPathPoint::sType2` directly (lazily populated via `scfa::LookupRType`
    * on first use, matching the class's own public static member) rather than through this file's generic.
    */
   void SaveFastVectorCPathPoint(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     if (!archive || objectPtr == 0) {
       return;
     }
 
-    const auto& vec = *static_cast<const gpg::fastvector<moho::CPathPoint>*>(objectPtr);
+    const auto& vec = *static_cast<const scfa::fastvector<moho::CPathPoint>*>(objectPtr);
     const unsigned int count = static_cast<unsigned int>(vec.size());
     archive->WriteUInt(count);
 
-    gpg::RType* const elementType = gpg::RTypeOf<moho::CPathPoint>();
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    scfa::RType* const elementType = scfa::RTypeOf<moho::CPathPoint>();
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(elementType, const_cast<moho::CPathPoint*>(&vec[i]), owner);
     }
@@ -532,12 +532,12 @@ namespace
 
   /**
    * Constructs and preregisters startup RTTI descriptor for
-   * `gpg::fastvector<CPathPoint>`.
+   * `scfa::fastvector<CPathPoint>`.
    */
-  [[nodiscard]] gpg::RType* preregister_FastVectorCPathPointType()
+  [[nodiscard]] scfa::RType* preregister_FastVectorCPathPointType()
   {
     FastVectorCPathPointTypeInfo* const type = AcquireFastVectorCPathPointType();
-    gpg::PreRegisterRType(typeid(gpg::fastvector<moho::CPathPoint>), type);
+    scfa::PreRegisterRType(typeid(scfa::fastvector<moho::CPathPoint>), type);
     return type;
   }
 
@@ -545,20 +545,20 @@ namespace
    * Constructs and preregisters `EPathPointStateTypeInfo` in static startup
    * storage.
    */
-  [[nodiscard]] gpg::REnumType* construct_EPathPointStateTypeInfo()
+  [[nodiscard]] scfa::REnumType* construct_EPathPointStateTypeInfo()
   {
     static moho::EPathPointStateTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::EPathPointState), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::EPathPointState), &sInstance);
     return &sInstance;
   }
 
   /**
    * Constructs and preregisters `CPathPointTypeInfo` in static startup storage.
    */
-  [[nodiscard]] gpg::RType* construct_CPathPointTypeInfo()
+  [[nodiscard]] scfa::RType* construct_CPathPointTypeInfo()
   {
     static moho::CPathPointTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(moho::CPathPoint), &sInstance);
+    scfa::PreRegisterRType(typeid(moho::CPathPoint), &sInstance);
     return &sInstance;
   }
 
@@ -575,20 +575,20 @@ void moho::ResetCollisionInfo(
 }
 
 void SCollisionInfo::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  gpg::RType* const collisionType = ResolveECollisionTypeType();
-  GPG_ASSERT(weakUnitType != nullptr);
-  GPG_ASSERT(vectorType != nullptr);
-  GPG_ASSERT(collisionType != nullptr);
+  const scfa::RRef ownerRef{};
+  scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>();
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  scfa::RType* const collisionType = ResolveECollisionTypeType();
+  SCFA_ASSERT(weakUnitType != nullptr);
+  SCFA_ASSERT(vectorType != nullptr);
+  SCFA_ASSERT(collisionType != nullptr);
 
   archive->Read(weakUnitType, &mUnit, ownerRef);
   archive->Read(vectorType, &mPos, ownerRef);
@@ -601,20 +601,20 @@ void SCollisionInfo::MemberDeserialize(
 }
 
 void SCollisionInfo::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const weakUnitType = gpg::RTypeOf<WeakPtr<Unit>>();
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  gpg::RType* const collisionType = ResolveECollisionTypeType();
-  GPG_ASSERT(weakUnitType != nullptr);
-  GPG_ASSERT(vectorType != nullptr);
-  GPG_ASSERT(collisionType != nullptr);
+  const scfa::RRef ownerRef{};
+  scfa::RType* const weakUnitType = scfa::RTypeOf<WeakPtr<Unit>>();
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  scfa::RType* const collisionType = ResolveECollisionTypeType();
+  SCFA_ASSERT(weakUnitType != nullptr);
+  SCFA_ASSERT(vectorType != nullptr);
+  SCFA_ASSERT(collisionType != nullptr);
 
   archive->Write(weakUnitType, const_cast<WeakPtr<Unit>*>(&mUnit), ownerRef);
   archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mPos), ownerRef);
@@ -623,18 +623,18 @@ void SCollisionInfo::MemberSerialize(
 }
 
 void SContinueInfo::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  gpg::RType* const stateType = gpg::RTypeOf<moho::EPathPointState>();
-  GPG_ASSERT(vectorType != nullptr);
-  GPG_ASSERT(stateType != nullptr);
+  const scfa::RRef ownerRef{};
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  scfa::RType* const stateType = scfa::RTypeOf<moho::EPathPointState>();
+  SCFA_ASSERT(vectorType != nullptr);
+  SCFA_ASSERT(stateType != nullptr);
 
   archive->Read(vectorType, &mOldPosition, ownerRef);
   archive->Read(vectorType, &mOldDirection, ownerRef);
@@ -643,18 +643,18 @@ void SContinueInfo::MemberDeserialize(
 }
 
 void SContinueInfo::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  gpg::RType* const stateType = gpg::RTypeOf<moho::EPathPointState>();
-  GPG_ASSERT(vectorType != nullptr);
-  GPG_ASSERT(stateType != nullptr);
+  const scfa::RRef ownerRef{};
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  scfa::RType* const stateType = scfa::RTypeOf<moho::EPathPointState>();
+  SCFA_ASSERT(vectorType != nullptr);
+  SCFA_ASSERT(stateType != nullptr);
 
   archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mOldPosition), ownerRef);
   archive->Write(vectorType, const_cast<moho::math::Vector3f*>(&mOldDirection), ownerRef);
@@ -826,25 +826,25 @@ int CAiPathSpline::Update(
       // Diagnostic dump kept as the original wrote it - the operands that
       // produced the NaN are what makes this reproducible.
       const moho::math::Vector3f& currentPosition = unit->GetPosition();
-      gpg::Logf("unit = %s\n", unit->GetBlueprint()->mBlueprintId.c_str());
-      gpg::Logf("curPos = %f, %f, %f\n", currentPosition.x, currentPosition.y, currentPosition.z);
-      gpg::Logf("oldVel = %f, %f\n", step.x, -step.z);
-      gpg::Logf("v = %f, %f\n", newVelocityX, newVelocityZ);
+      scfa::Logf("unit = %s\n", unit->GetBlueprint()->mBlueprintId.c_str());
+      scfa::Logf("curPos = %f, %f, %f\n", currentPosition.x, currentPosition.y, currentPosition.z);
+      scfa::Logf("oldVel = %f, %f\n", step.x, -step.z);
+      scfa::Logf("v = %f, %f\n", newVelocityX, newVelocityZ);
       const moho::math::Vector3f& previousVelocity = mContinuation.mOldVelocity;
-      gpg::Logf(
+      scfa::Logf(
         "prevSpeed = %f\n",
         std::sqrt(
           (previousVelocity.x * previousVelocity.x) + (previousVelocity.y * previousVelocity.y) +
           (previousVelocity.z * previousVelocity.z)
         )
       );
-      gpg::Logf(
+      scfa::Logf(
         "prevPos = %f, %f, %f\n",
         mContinuation.mOldPosition.x,
         mContinuation.mOldPosition.y,
         mContinuation.mOldPosition.z
       );
-      gpg::Logf("acc = %f, %f\n", brakeX, brakeZ);
+      scfa::Logf("acc = %f, %f\n", brakeX, brakeZ);
     }
 
     if (planarSpeedSq <= 1.0e-6f && (updateMode == 3 || (updateMode == 4 && nodes.size() > 5))) {
@@ -967,7 +967,7 @@ void CAiPathSpline::Generate(
 )
 {
   if (unit->IsDead()) {
-    gpg::Logf("Attempting to generate path spline for a dead unit!!!");
+    scfa::Logf("Attempting to generate path spline for a dead unit!!!");
     return;
   }
 
@@ -1203,26 +1203,26 @@ void CAiPathSpline::Generate(
     speedRatio = speedPerTick / params.mMaxSpeed;
 
     if (std::isnan(point.mPosition.x) || std::isnan(point.mPosition.y) || std::isnan(point.mPosition.z)) {
-      gpg::Logf("unit = %s\n", unit->GetBlueprint()->mBlueprintId.c_str());
+      scfa::Logf("unit = %s\n", unit->GetBlueprint()->mBlueprintId.c_str());
       const moho::math::Vector3f unitPosition = unit->GetPosition();
-      gpg::Logf("curPos = %f, %f, %f\n", unitPosition.x, unitPosition.y, unitPosition.z);
-      gpg::Logf("oldVel = %f, %f\n", velocityX, velocityZ);
-      gpg::Logf("v = %f, %f\n", moveX, moveZ);
-      gpg::Logf("moveVec = %f, %f, %f\n", moveX, 0.0f, moveVec.z);
+      scfa::Logf("curPos = %f, %f, %f\n", unitPosition.x, unitPosition.y, unitPosition.z);
+      scfa::Logf("oldVel = %f, %f\n", velocityX, velocityZ);
+      scfa::Logf("v = %f, %f\n", moveX, moveZ);
+      scfa::Logf("moveVec = %f, %f, %f\n", moveX, 0.0f, moveVec.z);
       const moho::math::Vector3f& prevVel = mContinuation.mOldVelocity;
-      gpg::Logf(
+      scfa::Logf(
         "prevSpeed = %f\n", std::sqrt(((prevVel.x * prevVel.x) + (prevVel.y * prevVel.y)) + (prevVel.z * prevVel.z))
       );
-      gpg::Logf("curSpeed = %f\n", speedPerTick);
-      gpg::Logf("wantSpeed = %f\n", wantSpeed);
-      gpg::Logf("newforward = %f, %f, %f\n", driveHeading.x, driveHeading.y, forward.z);
-      gpg::Logf(
+      scfa::Logf("curSpeed = %f\n", speedPerTick);
+      scfa::Logf("wantSpeed = %f\n", wantSpeed);
+      scfa::Logf("newforward = %f, %f, %f\n", driveHeading.x, driveHeading.y, forward.z);
+      scfa::Logf(
         "prevPos = %f, %f, %f\n",
         mContinuation.mOldPosition.x,
         mContinuation.mOldPosition.y,
         mContinuation.mOldPosition.z
       );
-      gpg::Logf("acc = %f, %f\n", accelX, accelZ);
+      scfa::Logf("acc = %f, %f\n", accelX, accelZ);
     }
 
     const ERuleBPUnitMovementType motionType = physics.MotionType;
@@ -1322,23 +1322,23 @@ void CAiPathSpline::Generate(
 }
 
 void CAiPathSpline::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const pathNodeVectorType = ResolveFastVectorCPathPointType();
+  const scfa::RRef ownerRef{};
+  scfa::RType* const pathNodeVectorType = ResolveFastVectorCPathPointType();
   archive->Read(pathNodeVectorType, this, ownerRef);
 
   // `nodes` is this class's first member (offset 0x00), which is why the
   // binary passes `this` straight to the fastvector<CPathPoint> reflection type.
   const std::size_t nodeCount = nodes.size();
-  gpg::RType* const nodeType = gpg::RTypeOf<moho::CPathPoint>();
+  scfa::RType* const nodeType = scfa::RTypeOf<moho::CPathPoint>();
   for (std::size_t i = 0; i < nodeCount; ++i) {
-    gpg::RRef nodeRef{};
+    scfa::RRef nodeRef{};
     nodeRef.mObj = &nodes[i];
     nodeRef.mType = nodeType;
     archive->TrackPointer(nodeRef);
@@ -1347,29 +1347,29 @@ void CAiPathSpline::MemberDeserialize(
   archive->ReadUInt(&mCurrentNodeIndex);
   archive->ReadUInt(&mNodeCount);
 
-  gpg::RType* const pathTypeType = gpg::RTypeOf<moho::EPathType>();
+  scfa::RType* const pathTypeType = scfa::RTypeOf<moho::EPathType>();
   archive->Read(pathTypeType, &mPathType, ownerRef);
 
-  gpg::RType* const continuationType = ResolvePathSplineContinuationType();
+  scfa::RType* const continuationType = ResolvePathSplineContinuationType();
   archive->Read(continuationType, &mContinuation, ownerRef);
 }
 
 void CAiPathSpline::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef ownerRef{};
-  gpg::RType* const pathNodeVectorType = ResolveFastVectorCPathPointType();
+  const scfa::RRef ownerRef{};
+  scfa::RType* const pathNodeVectorType = ResolveFastVectorCPathPointType();
   archive->Write(pathNodeVectorType, this, ownerRef);
 
   const std::size_t nodeCount = nodes.size();
-  gpg::RType* const nodeType = gpg::RTypeOf<moho::CPathPoint>();
+  scfa::RType* const nodeType = scfa::RTypeOf<moho::CPathPoint>();
   for (std::size_t i = 0; i < nodeCount; ++i) {
-    gpg::RRef nodeRef{};
+    scfa::RRef nodeRef{};
     nodeRef.mObj = const_cast<CPathPoint*>(&nodes[i]);
     nodeRef.mType = nodeType;
     archive->PreCreatedPtr(nodeRef);
@@ -1378,16 +1378,16 @@ void CAiPathSpline::MemberSerialize(
   archive->WriteUInt(mCurrentNodeIndex);
   archive->WriteUInt(mNodeCount);
 
-  gpg::RType* const pathTypeType = gpg::RTypeOf<moho::EPathType>();
+  scfa::RType* const pathTypeType = scfa::RTypeOf<moho::EPathType>();
   archive->Write(pathTypeType, &mPathType, ownerRef);
 
-  gpg::RType* const continuationType = ResolvePathSplineContinuationType();
+  scfa::RType* const continuationType = ResolvePathSplineContinuationType();
   archive->Write(continuationType, &mContinuation, ownerRef);
 }
 
 SCollisionInfoTypeInfo::SCollisionInfoTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(SCollisionInfo), this);
+  scfa::PreRegisterRType(typeid(SCollisionInfo), this);
 }
 
 /**
@@ -1404,13 +1404,13 @@ const char* SCollisionInfoTypeInfo::GetName() const
 void SCollisionInfoTypeInfo::Init()
 {
   size_ = sizeof(SCollisionInfo);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
 ECollisionTypeTypeInfo::ECollisionTypeTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(ECollisionType), this);
+  scfa::PreRegisterRType(typeid(ECollisionType), this);
 }
 
 ECollisionTypeTypeInfo::~ECollisionTypeTypeInfo() = default;
@@ -1423,7 +1423,7 @@ const char* ECollisionTypeTypeInfo::GetName() const
 void ECollisionTypeTypeInfo::Init()
 {
   size_ = sizeof(ECollisionType);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -1437,7 +1437,7 @@ const char* CPathPointTypeInfo::GetName() const
 void CPathPointTypeInfo::Init()
 {
   size_ = sizeof(CPathPoint);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -1451,7 +1451,7 @@ const char* EPathPointStateTypeInfo::GetName() const
 void EPathPointStateTypeInfo::Init()
 {
   size_ = sizeof(EPathPointState);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -1461,7 +1461,7 @@ void EPathPointStateTypeInfo::Init()
  */
 const char* FastVectorCPathPointTypeInfo::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("fastvector<%s>", gpg::RTypeOf<moho::CPathPoint>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("fastvector<%s>", scfa::RTypeOf<moho::CPathPoint>()->GetName());
   return sName.c_str();
 }
 
@@ -1469,44 +1469,44 @@ const char* FastVectorCPathPointTypeInfo::GetName() const
  * Formats vector lexical text and appends the runtime path-point count.
  */
 fa::string FastVectorCPathPointTypeInfo::GetLexical(
-  const gpg::RRef& ref
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
-const gpg::RIndexed* FastVectorCPathPointTypeInfo::IsIndexed() const
+const scfa::RIndexed* FastVectorCPathPointTypeInfo::IsIndexed() const
 {
   return this;
 }
 
-/** Records the element byte-size (16 = `sizeof(gpg::fastvector< moho::CPathPoint>)`), version 1. */
+/** Records the element byte-size (16 = `sizeof(scfa::fastvector< moho::CPathPoint>)`), version 1. */
 void FastVectorCPathPointTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorInline<moho::CPathPoint>) == 0x10,
-    "gpg::core::FastVectorInline<moho::CPathPoint> is 0x10 bytes on x86"
+    sizeof(scfa::core::FastVectorInline<moho::CPathPoint>) == 0x10,
+    "scfa::core::FastVectorInline<moho::CPathPoint> is 0x10 bytes on x86"
   );
-  size_ = sizeof(gpg::core::FastVectorInline<moho::CPathPoint>);
+  size_ = sizeof(scfa::core::FastVectorInline<moho::CPathPoint>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorCPathPoint;
   serSaveFunc_ = &SaveFastVectorCPathPoint;
 }
 
-gpg::RRef FastVectorCPathPointTypeInfo::SubscriptIndex(
+scfa::RRef FastVectorCPathPointTypeInfo::SubscriptIndex(
   void* obj,
   const int ind
 ) const
 {
-  gpg::RRef out{};
-  out.mType = gpg::RTypeOf<moho::CPathPoint>();
+  scfa::RRef out{};
+  out.mType = scfa::RTypeOf<moho::CPathPoint>();
   out.mObj = nullptr;
   if (!obj || ind < 0) {
     return out;
   }
 
-  auto& vec = *static_cast<gpg::core::FastVectorInline<CPathPoint>*>(obj);
+  auto& vec = *static_cast<scfa::core::FastVectorInline<CPathPoint>*>(obj);
   if (vec.Data() == nullptr || static_cast<std::size_t>(ind) >= GetCount(obj)) {
     return out;
   }
@@ -1523,7 +1523,7 @@ size_t FastVectorCPathPointTypeInfo::GetCount(
     return 0u;
   }
 
-  return static_cast<const gpg::fastvector<CPathPoint>*>(obj)->size();
+  return static_cast<const scfa::fastvector<CPathPoint>*>(obj)->size();
 }
 
 /**
@@ -1539,7 +1539,7 @@ void FastVectorCPathPointTypeInfo::SetCount(
     return;
   }
 
-  auto& vec = *static_cast<gpg::core::FastVectorInline<CPathPoint>*>(obj);
+  auto& vec = *static_cast<scfa::core::FastVectorInline<CPathPoint>*>(obj);
   CPathPoint fill{};
   fill.mPosition = moho::math::Vector3f{};
   fill.mDirection = moho::math::Vector3f{};
@@ -1552,27 +1552,27 @@ void FastVectorCPathPointTypeInfo::SetCount(
  * read archive payload.
  */
 void CPathPoint::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (archive == nullptr) {
     return;
   }
 
-  gpg::RRef positionOwner{};
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  GPG_ASSERT(vectorType != nullptr);
+  scfa::RRef positionOwner{};
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  SCFA_ASSERT(vectorType != nullptr);
   if (vectorType == nullptr) {
     return;
   }
   archive->Read(vectorType, &mPosition, positionOwner);
 
-  gpg::RRef directionOwner{};
+  scfa::RRef directionOwner{};
   archive->Read(vectorType, &mDirection, directionOwner);
 
-  gpg::RRef stateOwner{};
-  gpg::RType* const stateType = gpg::RTypeOf<moho::EPathPointState>();
-  GPG_ASSERT(stateType != nullptr);
+  scfa::RRef stateOwner{};
+  scfa::RType* const stateType = scfa::RTypeOf<moho::EPathPointState>();
+  SCFA_ASSERT(stateType != nullptr);
   if (stateType == nullptr) {
     return;
   }
@@ -1584,24 +1584,24 @@ void CPathPoint::MemberDeserialize(
  * into archive storage using reflected runtime types.
  */
 void CPathPoint::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (archive == nullptr) {
     return;
   }
 
-  gpg::RRef positionOwner{};
-  gpg::RRef directionOwner{};
-  gpg::RRef stateOwner{};
+  scfa::RRef positionOwner{};
+  scfa::RRef directionOwner{};
+  scfa::RRef stateOwner{};
 
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  GPG_ASSERT(vectorType != nullptr);
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  SCFA_ASSERT(vectorType != nullptr);
   archive->Write(vectorType, &mPosition, positionOwner);
   archive->Write(vectorType, &mDirection, directionOwner);
 
-  gpg::RType* const stateType = gpg::RTypeOf<moho::EPathPointState>();
-  GPG_ASSERT(stateType != nullptr);
+  scfa::RType* const stateType = scfa::RTypeOf<moho::EPathPointState>();
+  SCFA_ASSERT(stateType != nullptr);
   archive->Write(stateType, &mState, stateOwner);
 }
 
@@ -1632,7 +1632,7 @@ void moho::register_CPathPointTypeInfo()
 }
 
 /**
- * Constructs/preregisters startup RTTI metadata for `gpg::fastvector<CPathPoint>`.
+ * Constructs/preregisters startup RTTI metadata for `scfa::fastvector<CPathPoint>`.
  */
 void moho::register_FastVectorCPathPointType()
 {
@@ -1662,45 +1662,45 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SCollisionInfoTypeInfo_9ee641,
   moho::register_SCollisionInfoTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ECollisionTypeTypeInfo_9ee641,
   moho::register_ECollisionTypeTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EPathPointStateTypeInfo_9ee641,
   moho::register_EPathPointStateTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_CPathPointTypeInfo_9ee641,
   moho::register_CPathPointTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_FastVectorCPathPointType_9ee641,
   moho::register_FastVectorCPathPointType
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_FastVectorCPathPointType_9ee641,
   preregister_FastVectorCPathPointType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   construct_EPathPointStateTypeInfo_9ee641,
   construct_EPathPointStateTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   construct_CPathPointTypeInfo_9ee641,
   construct_CPathPointTypeInfo
 )
 
 namespace moho
 {
-  struct CAiPathSplineSerializer : gpg::SerSaveLoadHelper<CAiPathSpline>
+  struct CAiPathSplineSerializer : scfa::SerSaveLoadHelper<CAiPathSpline>
   {};
 } // namespace moho
 
@@ -1711,7 +1711,7 @@ namespace
 
 namespace moho
 {
-  struct SCollisionInfoSerializer : gpg::SerSaveLoadHelper<SCollisionInfo>
+  struct SCollisionInfoSerializer : scfa::SerSaveLoadHelper<SCollisionInfo>
   {};
 } // namespace moho
 
@@ -1722,7 +1722,7 @@ namespace
 
 namespace moho
 {
-  struct SContinueInfoSerializer : gpg::SerSaveLoadHelper<SContinueInfo>
+  struct SContinueInfoSerializer : scfa::SerSaveLoadHelper<SContinueInfo>
   {};
 } // namespace moho
 

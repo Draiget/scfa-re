@@ -23,11 +23,11 @@
 #include <typeinfo>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiReconDBImpl.h"
@@ -78,8 +78,8 @@
 #include "moho/unit/core/SUnitConstructionParams.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 namespace moho
@@ -148,23 +148,23 @@ namespace
 
   using BuildReserveMapStorage = moho::SBuildStructurePositionMap;
 
-  [[nodiscard]] gpg::RType* ResolveBuildReserveKeyType()
+  [[nodiscard]] scfa::RType* ResolveBuildReserveKeyType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::math::Vector2i));
+      type = scfa::LookupRType(typeid(moho::math::Vector2i));
       if (!type) {
-        type = gpg::REF_FindFirstTypeNamed({"Wm3::IVector2<int>", "Wm3::Vector2i", "Vector2i"});
+        type = scfa::REF_FindFirstTypeNamed({"Wm3::IVector2<int>", "Wm3::Vector2i", "Vector2i"});
       }
     }
     return type;
   }
 
-  [[nodiscard]] gpg::RType* ResolveBuildReserveValueType()
+  [[nodiscard]] scfa::RType* ResolveBuildReserveValueType()
   {
-    gpg::RType* type = moho::SBuildReserveInfo::sType;
+    scfa::RType* type = moho::SBuildReserveInfo::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::SBuildReserveInfo));
+      type = scfa::LookupRType(typeid(moho::SBuildReserveInfo));
       if (!type) {
         type = moho::preregister_SBuildReserveInfoTypeInfo();
       }
@@ -173,7 +173,7 @@ namespace
     return type;
   }
 
-  class BuildReserveMapTypeInfo final : public gpg::RType
+  class BuildReserveMapTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -188,7 +188,7 @@ namespace
      */
     [[nodiscard]] const char* GetName() const override
     {
-      static const fa::string sName = gpg::STR_Printf(
+      static const fa::string sName = scfa::STR_Printf(
         "map<%s,%s>", ResolveBuildReserveKeyType()->GetName(), ResolveBuildReserveValueType()->GetName()
       );
       return sName.c_str();
@@ -198,13 +198,13 @@ namespace
      * Renders the reflected map as `"<base RType lexical>, size=<count>"`.
      */
     [[nodiscard]] fa::string GetLexical(
-      const gpg::RRef& ref
+      const scfa::RRef& ref
     ) const override
     {
-      const fa::string base = gpg::RType::GetLexical(ref);
+      const fa::string base = scfa::RType::GetLexical(ref);
       const auto* const mapObject = static_cast<const BuildReserveMapStorage*>(ref.mObj);
       const int count = mapObject ? static_cast<int>(mapObject->size()) : 0;
-      return gpg::STR_Printf("%s, size=%d", base.c_str(), count);
+      return scfa::STR_Printf("%s, size=%d", base.c_str(), count);
     }
 
     /**
@@ -212,10 +212,10 @@ namespace
      * pairs from the archive and inserts them by key.
      */
     static void SerLoad(
-      gpg::ReadArchive* const archive,
+      scfa::ReadArchive* const archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const ownerRef
+      scfa::RRef* const ownerRef
     )
     {
       auto* const mapObject = static_cast<BuildReserveMapStorage*>(objectPtr);
@@ -227,15 +227,15 @@ namespace
       archive->ReadUInt(&count);
       mapObject->clear();
 
-      gpg::RType* const keyType = ResolveBuildReserveKeyType();
-      gpg::RType* const valueType = ResolveBuildReserveValueType();
-      GPG_ASSERT(keyType != nullptr);
-      GPG_ASSERT(valueType != nullptr);
+      scfa::RType* const keyType = ResolveBuildReserveKeyType();
+      scfa::RType* const valueType = ResolveBuildReserveValueType();
+      SCFA_ASSERT(keyType != nullptr);
+      SCFA_ASSERT(valueType != nullptr);
       if (!keyType || !valueType) {
         return;
       }
 
-      const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+      const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
       for (unsigned int i = 0u; i < count; ++i) {
         moho::math::Vector2i key{};
         moho::SBuildReserveInfo value{};
@@ -256,10 +256,10 @@ namespace
      * pair through reflected type lanes.
      */
     static void SerSave(
-      gpg::WriteArchive* const archive,
+      scfa::WriteArchive* const archive,
       void* const objectPtr,
       const int,
-      gpg::RRef* const ownerRef
+      scfa::RRef* const ownerRef
     )
     {
       const auto* const mapObject = static_cast<const BuildReserveMapStorage*>(objectPtr);
@@ -269,15 +269,15 @@ namespace
 
       archive->WriteUInt(static_cast<unsigned int>(mapObject->size()));
 
-      gpg::RType* const keyType = ResolveBuildReserveKeyType();
-      gpg::RType* const valueType = ResolveBuildReserveValueType();
-      GPG_ASSERT(keyType != nullptr);
-      GPG_ASSERT(valueType != nullptr);
+      scfa::RType* const keyType = ResolveBuildReserveKeyType();
+      scfa::RType* const valueType = ResolveBuildReserveValueType();
+      SCFA_ASSERT(keyType != nullptr);
+      SCFA_ASSERT(valueType != nullptr);
       if (!keyType || !valueType) {
         return;
       }
 
-      const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+      const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
       for (auto it = mapObject->begin(); it != mapObject->end(); ++it) {
         moho::math::Vector2i key = it->first;
         moho::SBuildReserveInfo value = it->second;
@@ -314,10 +314,10 @@ namespace
    * Constructs/preregisters reflection metadata for
    * `std::map<moho::math::IVector2<int>,moho::SBuildReserveInfo>`.
    */
-  [[maybe_unused]] [[nodiscard]] gpg::RType* preregister_BuildReserveMapTypeInfo()
+  [[maybe_unused]] [[nodiscard]] scfa::RType* preregister_BuildReserveMapTypeInfo()
   {
     BuildReserveMapTypeInfo& typeInfo = AcquireBuildReserveMapTypeInfo();
-    gpg::PreRegisterRType(typeid(BuildReserveMapStorage), &typeInfo);
+    scfa::PreRegisterRType(typeid(BuildReserveMapStorage), &typeInfo);
     return &typeInfo;
   }
 

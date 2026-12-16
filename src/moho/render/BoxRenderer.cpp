@@ -7,12 +7,12 @@
 #include <cstdint>
 #include <cstring>
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/IndexBufferContext.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
-#include "gpg/gal/DeviceContext.hpp"
-#include "gpg/gal/IndexBuffer.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/IndexBufferContext.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/IndexBuffer.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
 
 namespace
 {
@@ -62,28 +62,28 @@ namespace moho
   {
     ResetRenderResources();
 
-    auto* const device = gpg::gal::Device::GetInstance();
+    auto* const device = scfa::gal::Device::GetInstance();
     if (!device) {
       return;
     }
 
     mGeometry.mVertexFormat = device->CreateVertexFormat(1u);
 
-    gpg::gal::VertexBufferContext vertexBufferContext{};
+    scfa::gal::VertexBufferContext vertexBufferContext{};
     vertexBufferContext.vertexCount_ = static_cast<std::uint32_t>(kUnitBoxVertices.size());
     vertexBufferContext.stride_ = sizeof(BoxVertex);
     vertexBufferContext.type_ = 1u;
     vertexBufferContext.usage_ = 1u;
     mGeometry.mVertexBuffer = device->CreateVertexBuffer(&vertexBufferContext);
 
-    gpg::gal::IndexBufferContext indexBufferContext{};
+    scfa::gal::IndexBufferContext indexBufferContext{};
     indexBufferContext.size_ = static_cast<std::uint32_t>(kUnitBoxIndices.size());
     indexBufferContext.format_ = 1u;
     indexBufferContext.type_ = 1u;
     mGeometry.mIndexBuffer = device->CreateIndexBuffer(&indexBufferContext);
 
     if (mGeometry.mVertexBuffer) {
-      void* const vertexStorage = mGeometry.mVertexBuffer->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+      void* const vertexStorage = mGeometry.mVertexBuffer->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
       if (vertexStorage) {
         // Raw GPU upload: static unit-box vertex blob into the locked buffer.
         std::copy(
@@ -97,7 +97,7 @@ namespace moho
 
     if (mGeometry.mIndexBuffer) {
       std::int16_t* const indexStorage =
-        mGeometry.mIndexBuffer->Lock(0u, 0u, static_cast<gpg::gal::MohoD3DLockFlags>(0));
+        mGeometry.mIndexBuffer->Lock(0u, 0u, static_cast<scfa::gal::MohoD3DLockFlags>(0));
       if (indexStorage) {
         // Raw GPU upload: static unit-box index blob into the locked buffer.
         std::copy(kUnitBoxIndices.begin(), kUnitBoxIndices.end(), indexStorage);

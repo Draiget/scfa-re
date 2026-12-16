@@ -11,9 +11,9 @@
 #include <string>
 #include <vector>
 
-#include "gpg/gal/Device.hpp"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/app/CScApp.h"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/console/CConCommand.h"
@@ -107,21 +107,21 @@ namespace moho
     // the game's display option (Options, Video, primary adapter) would make it a borderless or
     // fixed-size frame.
     if (gAppWindowed) {
-      gpg::Logf("SC_PrimaryAdapter: the map editor keeps its window");
+      scfa::Logf("SC_PrimaryAdapter: the map editor keeps its window");
       return;
     }
 #if SCFA_PLATFORM_ANDROID // an app keeps the whole screen at its own size (CScApp's SetUpHeads)
     // Added in our engine implementation (the Android client): no option changes the display's
     // mode or the window.
-    gpg::Logf("SC_PrimaryAdapter: the game keeps the whole screen");
+    scfa::Logf("SC_PrimaryAdapter: the game keeps the whole screen");
     return;
 #endif
 
-    gpg::gal::Device* const deviceInstance = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const deviceInstance = scfa::gal::Device::GetInstance();
     CD3DDevice* const device = D3D_GetDevice();
 
-    gpg::gal::DeviceContext deviceContext(*deviceInstance->GetDeviceContext());
-    gpg::gal::Head& head = deviceContext.GetHead(0);
+    scfa::gal::DeviceContext deviceContext(*deviceInstance->GetDeviceContext());
+    scfa::gal::Head& head = deviceContext.GetHead(0);
 
     sDeviceLock = true;
 
@@ -200,7 +200,7 @@ namespace moho
         // its windows there), and takes the size it got. Direct3D 9 (exclusive full screen) and two heads keep
         // the frame placed below.
         bool desktopFullscreen = false;
-        if (!ownMode && singleHead && deviceContext.mDeviceType != gpg::gal::DeviceApi::Direct3D9) {
+        if (!ownMode && singleHead && deviceContext.mDeviceType != scfa::gal::DeviceApi::Direct3D9) {
           desktopFullscreen = platform::window::SetDesktopFullscreen(platformWindow);
           int clientWidth = 0;
           int clientHeight = 0;
@@ -307,9 +307,9 @@ namespace moho
     const fa::vector<fa::string>& args
   )
   {
-    gpg::gal::Device* const deviceInstance = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const deviceInstance = scfa::gal::Device::GetInstance();
     CD3DDevice* const device = D3D_GetDevice();
-    gpg::gal::DeviceContext deviceContext(*deviceInstance->GetDeviceContext());
+    scfa::gal::DeviceContext deviceContext(*deviceInstance->GetDeviceContext());
 
     sDeviceLock = true;
 
@@ -339,17 +339,17 @@ namespace moho
       return;
     }
 
-    gpg::gal::Device* const deviceInstance = gpg::gal::Device::GetInstance();
+    scfa::gal::Device* const deviceInstance = scfa::gal::Device::GetInstance();
     if (deviceInstance == nullptr) {
       return;
     }
 
-    gpg::gal::DeviceContext* const deviceContext = deviceInstance->GetDeviceContext();
+    scfa::gal::DeviceContext* const deviceContext = deviceInstance->GetDeviceContext();
     if (deviceContext == nullptr || deviceContext->GetHeadCount() != 1) {
       return;
     }
 
-    const gpg::gal::Head& head = deviceContext->GetHead(0);
+    const scfa::gal::Head& head = deviceContext->GetHead(0);
     if (!head.mWindowed) {
       return;
     }
@@ -386,16 +386,16 @@ namespace moho
   {
     const fa::string* const valueToken = ConCommandArg(args, 1);
     if (args.size() != 2u || valueToken == nullptr) {
-      gpg::Logf("SC_Display: display %d", APP_ChosenDisplay());
+      scfa::Logf("SC_Display: display %d", APP_ChosenDisplay());
       return;
     }
     const int number = std::max(0, std::atoi(valueToken->c_str()));
     APP_SetChosenDisplay(number);
     SetupPrimaryAdapterSettings();
-    if (gAppWindowed || number == 0 || sMainWindow == nullptr || !gpg::gal::Device::IsReady()) {
+    if (gAppWindowed || number == 0 || sMainWindow == nullptr || !scfa::gal::Device::IsReady()) {
       return;
     }
-    const gpg::gal::DeviceContext* const context = gpg::gal::Device::GetInstance()->GetDeviceContext();
+    const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
     if (context == nullptr || context->GetHeadCount() != 1) {
       return;
     }
@@ -424,17 +424,17 @@ namespace moho
 
   void APP_FitFullscreenHeadToFrame()
   {
-    if (sMainWindow == nullptr || !gpg::gal::Device::IsReady()) {
+    if (sMainWindow == nullptr || !scfa::gal::Device::IsReady()) {
       return;
     }
-    gpg::gal::DeviceContext* const active = gpg::gal::Device::GetInstance()->GetDeviceContext();
+    scfa::gal::DeviceContext* const active = scfa::gal::Device::GetInstance()->GetDeviceContext();
     if (active == nullptr || active->GetHeadCount() != 1 || !active->GetHead(0).mWindowed) {
       return;
     }
     int width = 0;
     int height = 0;
     sMainWindow->GetClientSize(&width, &height);
-    const gpg::gal::Head& current = active->GetHead(0);
+    const scfa::gal::Head& current = active->GetHead(0);
     if (
       width <= 0 || height <= 0 ||
       (static_cast<std::uint32_t>(width) == current.mWidth && static_cast<std::uint32_t>(height) == current.mHeight)
@@ -445,7 +445,7 @@ namespace moho
     if (device == nullptr) {
       return;
     }
-    gpg::gal::DeviceContext context(*active);
+    scfa::gal::DeviceContext context(*active);
     context.GetHead(0).mWidth = static_cast<std::uint32_t>(width);
     context.GetHead(0).mHeight = static_cast<std::uint32_t>(height);
     if (ren_Viewport != nullptr) {
@@ -456,15 +456,15 @@ namespace moho
     device->Clear();
     (void)device->InitContext(&context);
     sDeviceLock = wasLocked;
-    gpg::Logf("display: full-screen head follows the frame, %dx%d", width, height);
+    scfa::Logf("display: full-screen head follows the frame, %dx%d", width, height);
   }
 
   void APP_ToggleFullscreen()
   {
-    if (gAppWindowed || !gpg::gal::Device::IsReady() || g_UIManager == nullptr || g_UIManager->mLuaState == nullptr) {
+    if (gAppWindowed || !scfa::gal::Device::IsReady() || g_UIManager == nullptr || g_UIManager->mLuaState == nullptr) {
       return;
     }
-    const gpg::gal::DeviceContext* const context = gpg::gal::Device::GetInstance()->GetDeviceContext();
+    const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
     if (context == nullptr || context->GetHeadCount() != 1) {
       return;
     }

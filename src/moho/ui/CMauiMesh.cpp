@@ -7,9 +7,9 @@
 #include <cstring>
 #include <typeinfo>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/mesh/MeshThumbnailRenderer.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
@@ -31,16 +31,16 @@ namespace moho
     constexpr int kThumbnailSheetFormat = 2;
   } // namespace
 
-  gpg::RType* CMauiMesh::sType = nullptr;
+  scfa::RType* CMauiMesh::sType = nullptr;
 
   /**
    * Returns the cached reflection descriptor for `CMauiMesh`, looked up by RTTI
    * on first use.
    */
-  gpg::RType* CMauiMesh::GetClass() const
+  scfa::RType* CMauiMesh::GetClass() const
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CMauiMesh));
+      sType = scfa::LookupRType(typeid(CMauiMesh));
     }
     return sType;
   }
@@ -48,9 +48,9 @@ namespace moho
   /**
    * Packs `{this, GetClass()}` into a reflection reference handle.
    */
-  gpg::RRef CMauiMesh::GetDerivedObjectRef()
+  scfa::RRef CMauiMesh::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -91,7 +91,7 @@ namespace moho
     }
 
     RResId meshId{};
-    gpg::STR_InitFilename(&meshId.name, meshBlueprintName != nullptr ? meshBlueprintName : "");
+    scfa::STR_InitFilename(&meshId.name, meshBlueprintName != nullptr ? meshBlueprintName : "");
     mMeshBlueprint = worldSession->mRules->GetMeshBlueprint(meshId);
     mThumbnailDirty = true;
   }
@@ -158,7 +158,7 @@ namespace moho
         mThumbnailColor,
         moho::math::Vector3f{1.0f, 1.0f, 1.0f},
         mThumbnailSheet,
-        gpg::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
+        scfa::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
       );
       mThumbnailDirty = false;
     }

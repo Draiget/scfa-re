@@ -6,7 +6,7 @@
 
 #include "CClientManagerImpl.h"
 #include "CMessage.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 using namespace moho;
 
 /**
@@ -66,6 +66,6 @@ void CLocalClient::Process(
  */
 void CLocalClient::Debug()
 {
-  gpg::Logf("    CLocalClient %p:", static_cast<const void*>(this));
+  scfa::Logf("    CLocalClient %p:", static_cast<const void*>(this));
   CClientBase::Debug();
 }

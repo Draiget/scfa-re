@@ -18,12 +18,12 @@ namespace moho
   {
     size_ = sizeof(RDebugOverlay);
     AddBase_RObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void RDebugOverlayTypeInfo::AddBase_RObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     debug_reflection::AddBaseRObject(typeInfo);

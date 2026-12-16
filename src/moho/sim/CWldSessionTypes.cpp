@@ -8,7 +8,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SSessionSaveData::sType = nullptr;
+  scfa::RType* SSessionSaveData::sType = nullptr;
 
   MouseInfo::MouseInfo()
     : mHitValid(0u)
@@ -129,7 +129,7 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   class RMultiMapType_EntId_string : public RType
   {
@@ -151,17 +151,17 @@ namespace gpg
     /**
      * Formats inherited lexical text and appends current multimap element count.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
   };
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
-  gpg::RType* gEntIdStringMultiMapKeyType = nullptr;
-  gpg::RType* gEntIdStringMultiMapValueType = nullptr;
+  scfa::RType* gEntIdStringMultiMapKeyType = nullptr;
+  scfa::RType* gEntIdStringMultiMapValueType = nullptr;
   using EntIdStringMultiMap = moho::SSessionSaveNodeMap;
 
-  [[nodiscard]] gpg::RType* ResolveEntIdTypeForMultiMapName()
+  [[nodiscard]] scfa::RType* ResolveEntIdTypeForMultiMapName()
   {
     if (gEntIdStringMultiMapKeyType == nullptr) {
       constexpr const char* kTypeNames[] = {
@@ -172,21 +172,21 @@ namespace
       };
 
       for (const char* const typeName : kTypeNames) {
-        if (gpg::RType* const resolved = gpg::REF_FindTypeNamed(typeName); resolved != nullptr) {
+        if (scfa::RType* const resolved = scfa::REF_FindTypeNamed(typeName); resolved != nullptr) {
           gEntIdStringMultiMapKeyType = resolved;
           break;
         }
       }
 
       if (gEntIdStringMultiMapKeyType == nullptr) {
-        gEntIdStringMultiMapKeyType = gpg::LookupRType(typeid(std::int32_t));
+        gEntIdStringMultiMapKeyType = scfa::LookupRType(typeid(std::int32_t));
       }
     }
 
     return gEntIdStringMultiMapKeyType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveStringTypeForMultiMapName()
+  [[nodiscard]] scfa::RType* ResolveStringTypeForMultiMapName()
   {
     if (gEntIdStringMultiMapValueType == nullptr) {
       constexpr const char* kTypeNames[] = {
@@ -196,27 +196,27 @@ namespace
       };
 
       for (const char* const typeName : kTypeNames) {
-        if (gpg::RType* const resolved = gpg::REF_FindTypeNamed(typeName); resolved != nullptr) {
+        if (scfa::RType* const resolved = scfa::REF_FindTypeNamed(typeName); resolved != nullptr) {
           gEntIdStringMultiMapValueType = resolved;
           break;
         }
       }
 
       if (gEntIdStringMultiMapValueType == nullptr) {
-        gEntIdStringMultiMapValueType = gpg::LookupRType(typeid(fa::string));
+        gEntIdStringMultiMapValueType = scfa::LookupRType(typeid(fa::string));
       }
     }
 
     return gEntIdStringMultiMapValueType;
   }
 
-  [[nodiscard]] gpg::RType* ResolveEntIdArchiveType()
+  [[nodiscard]] scfa::RType* ResolveEntIdArchiveType()
   {
-    gpg::RType* const resolved = ResolveEntIdTypeForMultiMapName();
+    scfa::RType* const resolved = ResolveEntIdTypeForMultiMapName();
     if (resolved != nullptr) {
       return resolved;
     }
-    return gpg::LookupRType(typeid(moho::EntId));
+    return scfa::LookupRType(typeid(moho::EntId));
   }
 
   /**
@@ -224,10 +224,10 @@ namespace
    * `(EntId, string)` pairs in archive order.
    */
   void DeserializeEntIdStringMultiMap(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr || objectPtr == 0) {
@@ -239,7 +239,7 @@ namespace
     archive->ReadUInt(&count);
 
     destination->clear();
-    gpg::RType* const entIdType = ResolveEntIdArchiveType();
+    scfa::RType* const entIdType = ResolveEntIdArchiveType();
 
     for (unsigned int index = 0u; index < count; ++index) {
       moho::EntId key = 0;
@@ -257,10 +257,10 @@ namespace
    * in key-order.
    */
   void SerializeEntIdStringMultiMap(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr) {
@@ -274,7 +274,7 @@ namespace
       return;
     }
 
-    gpg::RType* const entIdType = ResolveEntIdArchiveType();
+    scfa::RType* const entIdType = ResolveEntIdArchiveType();
 
     for (const auto& entry : *source) {
       archive->Write(entIdType, &entry.first, *ownerRef);
@@ -288,7 +288,7 @@ namespace
  * Sets multimap size/version metadata and binds load/save serializers for
  * `multimap<EntId,std::string>`.
  */
-void gpg::RMultiMapType_EntId_string::Init()
+void scfa::RMultiMapType_EntId_string::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(EntIdStringMultiMap) == 0x0C, "EntIdStringMultiMap size must be 0x0C");
   size_ = sizeof(EntIdStringMultiMap);
@@ -300,9 +300,9 @@ void gpg::RMultiMapType_EntId_string::Init()
 /**
  * Builds `multimap<EntId,std::string>` once and returns it.
  */
-const char* gpg::RMultiMapType_EntId_string::GetName() const
+const char* scfa::RMultiMapType_EntId_string::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf(
+  static const fa::string sName = scfa::STR_Printf(
     "multimap<%s,%s>", ResolveEntIdTypeForMultiMapName()->GetName(), ResolveStringTypeForMultiMapName()->GetName()
   );
   return sName.c_str();
@@ -311,27 +311,27 @@ const char* gpg::RMultiMapType_EntId_string::GetName() const
 /**
  * Formats inherited lexical text and appends current multimap element count.
  */
-fa::string gpg::RMultiMapType_EntId_string::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RMultiMapType_EntId_string::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
+  const fa::string base = scfa::RType::GetLexical(ref);
   // The reflected object is the `EntIdStringMultiMap` this type describes; a
   // private `{proxy, head, size}` view of it read the third word, which is not
   // where that container keeps its count.
   const auto* const map = static_cast<const EntIdStringMultiMap*>(ref.mObj);
   const int size = map ? static_cast<int>(map->size()) : 0;
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), size);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
 }
 
 /**
  * Constructs/preregisters RTTI metadata for
  * `std::multimap<moho::EntId,fa::string>`.
  */
-[[nodiscard]] gpg::RType* preregister_RMultiMapType_EntId_string()
+[[nodiscard]] scfa::RType* preregister_RMultiMapType_EntId_string()
 {
-  static gpg::RMultiMapType_EntId_string typeInfo;
-  gpg::PreRegisterRType(typeid(EntIdStringMultiMap), &typeInfo);
+  static scfa::RMultiMapType_EntId_string typeInfo;
+  scfa::PreRegisterRType(typeid(EntIdStringMultiMap), &typeInfo);
   return &typeInfo;
 }
 namespace moho
@@ -363,9 +363,9 @@ namespace moho
     // gWldFrameAction: moho/sim/WldSessionState.cpp (WldSessionState.h).
 
     // `RebindAndCopyBuildTemplateBufferInline` was the hand-rolled rebind-to-inline +
-    // copy-construct pass that duplicated `gpg::core::FastVectorN<SBuildTemplateInfo, 16>`'s own
+    // copy-construct pass that duplicated `scfa::core::FastVectorN<SBuildTemplateInfo, 16>`'s own
     // copy constructor (`FastVectorN(const FastVectorN&): FastVectorN() { ResetFrom(other); }`,
-    // FastVector.h). `gpg::fastvector_n<SBuildTemplateInfo, 16>` now being that template directly
+    // FastVector.h). `scfa::fastvector_n<SBuildTemplateInfo, 16>` now being that template directly
     // (CWldSession.h); call sites use placement-new (`GetActiveBuildTemplate` below) or plain
     // copy-construction.
 
@@ -509,8 +509,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_RMultiMapType_EntId_string_933d97,
   preregister_RMultiMapType_EntId_string
 )
@@ -518,30 +518,30 @@ namespace moho
 {
   /**
    * Loads the save-node map. Inlined into
-   * `gpg::SerSaveLoadHelper<SSessionSaveData>::Deserialize`.
+   * `scfa::SerSaveLoadHelper<SSessionSaveData>::Deserialize`.
    */
   void SSessionSaveData::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
-    archive->Read(gpg::RTypeOf<moho::SSessionSaveNodeMap>(), &mNodeMap, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::SSessionSaveNodeMap>(), &mNodeMap, ownerRef);
   }
 
   /**
    * Saves the save-node map. Inlined into
-   * `gpg::SerSaveLoadHelper<SSessionSaveData>::Serialize`.
+   * `scfa::SerSaveLoadHelper<SSessionSaveData>::Serialize`.
    */
   void SSessionSaveData::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   ) const
   {
-    archive->Write(gpg::RTypeOf<moho::SSessionSaveNodeMap>(), &mNodeMap, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SSessionSaveNodeMap>(), &mNodeMap, ownerRef);
   }
-  struct SSessionSaveDataSerializer : gpg::SerSaveLoadHelper<SSessionSaveData>
+  struct SSessionSaveDataSerializer : scfa::SerSaveLoadHelper<SSessionSaveData>
   {};
 } // namespace moho
 

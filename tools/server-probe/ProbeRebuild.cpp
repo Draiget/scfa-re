@@ -8,7 +8,7 @@
 #include <sstream>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "headless/ReplayLuaState.h"
 #include "headless/SessionLoad.h"
 #include "lua/LuaObject.h"
@@ -18,7 +18,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/misc/StartupHelpers.h"
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/CMessageStream.h"
 #include "moho/net/MatchLobbyMsg.h"
@@ -138,7 +138,7 @@ namespace scfa::probe
       moho::CMessage message(moho::EMatchLobbyMsg::LOBMSG_DirectScriptData);
       (void)message.Append(reinterpret_cast<const char*>(configuration.data()), configuration.size());
       moho::CMessageStream stream(&message, moho::CMessageStream::Access::kReadOnly);
-      const gpg::BinaryReader reader{&stream};
+      const scfa::BinaryReader reader{&stream};
       LuaPlus::LuaObject codec = state->GetGlobals();
       codec.SCR_FromByteStream(config, state, &reader);
     } catch (const std::exception& exception) {

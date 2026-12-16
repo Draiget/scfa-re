@@ -662,7 +662,7 @@ VisionDB::~VisionDB()
  * box, and either accumulates the circle (real + visible emitter) or walks the entry's contained chain.
  */
 void VisionDB::TryAdd(
-  gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+  scfa::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
   Entry* const entry,
   const moho::math::Box2f& box,
   const float interpolant
@@ -672,7 +672,7 @@ void VisionDB::TryAdd(
 }
 
 void VisionDB::CollectVisibleCircles(
-  gpg::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
+  scfa::fastvector_n<moho::math::Circle2f, kVisibleCircleInlineCapacity>& accumulator,
   const moho::math::Box2f& box,
   const float interpolant
 ) const

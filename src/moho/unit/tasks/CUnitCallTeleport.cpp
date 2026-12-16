@@ -7,10 +7,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "legacy/math/X87Math.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiNavigator.h"
@@ -31,7 +31,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/tasks/CUnitMoveTask.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SimSharedField.h"
 
 namespace moho
@@ -40,11 +40,11 @@ namespace moho
   {
     // Round a skirt-rect (Rect2f) outward by 1 into an ogrid cell rect:
     // floor(low-1) / ceil(high+1).
-    [[nodiscard]] gpg::Rect2i SkirtRectToCellRect(
-      const gpg::Rect2f& skirt
+    [[nodiscard]] scfa::Rect2i SkirtRectToCellRect(
+      const scfa::Rect2f& skirt
     ) noexcept
     {
-      gpg::Rect2i out{};
+      scfa::Rect2i out{};
       out.x0 = fa::FloorToIntX87(skirt.x0 - 1.0f);
       out.x1 = fa::CeilToIntX87(skirt.x1 + 1.0f);
       out.z0 = fa::FloorToIntX87(skirt.z0 - 1.0f);
@@ -53,7 +53,7 @@ namespace moho
     }
 
     // Footprint cell rect centered on `posXZ`.
-    [[nodiscard]] gpg::Rect2i FootprintCellRect(
+    [[nodiscard]] scfa::Rect2i FootprintCellRect(
       const RUnitBlueprint& blueprint,
       const SCoordsVec2& posXZ
     ) noexcept
@@ -64,7 +64,7 @@ namespace moho
       const int fz0 = static_cast<std::int16_t>(
         static_cast<int>(std::lrintf(posXZ.z - static_cast<float>(blueprint.mFootprint.mSizeZ) * 0.5f))
       );
-      gpg::Rect2i out{};
+      scfa::Rect2i out{};
       out.x0 = static_cast<std::int16_t>(fx0);
       out.z0 = static_cast<std::int16_t>(fz0);
       out.x1 = static_cast<std::int16_t>(fx0) + static_cast<int>(blueprint.mFootprint.mSizeX);
@@ -103,7 +103,7 @@ namespace moho
     ) {
       needSpiral = true;
     } else if (doCoerce) {
-      gpg::Rect2i loc{};
+      scfa::Rect2i loc{};
       if (useSkirt) {
         loc = SkirtRectToCellRect(blueprint->GetSkirtRect(*tryPos));
       } else {
@@ -150,8 +150,8 @@ namespace moho
                 found = true;
                 break;
               }
-              gpg::Rect2i cellRect = useSkirt ? SkirtRectToCellRect(blueprint->GetSkirtRect(candidate))
-                                              : FootprintCellRect(*blueprint, candidate);
+              scfa::Rect2i cellRect = useSkirt ? SkirtRectToCellRect(blueprint->GetSkirtRect(candidate))
+                                               : FootprintCellRect(*blueprint, candidate);
               if (Sim::LocationIsFree(sim, nullptr, &cellRect, 0)) {
                 found = true;
                 break;
@@ -180,7 +180,7 @@ namespace moho
 
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -211,12 +211,12 @@ namespace
     return cellPos.x != kInvalidCellPosComponent && cellPos.z != kInvalidCellPosComponent;
   }
 
-  [[nodiscard]] gpg::Rect2f ZeroRect2f() noexcept
+  [[nodiscard]] scfa::Rect2f ZeroRect2f() noexcept
   {
-    return gpg::Rect2f{0.0f, 0.0f, 0.0f, 0.0f};
+    return scfa::Rect2f{0.0f, 0.0f, 0.0f, 0.0f};
   }
 
-  [[nodiscard]] gpg::Rect2i BuildOgridRectFromWorldPos(
+  [[nodiscard]] scfa::Rect2i BuildOgridRectFromWorldPos(
     const moho::Unit* const unit,
     const moho::math::Vector3f& worldPos
   ) noexcept
@@ -224,7 +224,7 @@ namespace
     const moho::SFootprint& footprint = unit->GetFootprint();
     const moho::SOCellPos cellPos = footprint.ToCellPos(worldPos);
 
-    return gpg::Rect2i{
+    return scfa::Rect2i{
       static_cast<std::int32_t>(cellPos.x),
       static_cast<std::int32_t>(cellPos.z),
       static_cast<std::int32_t>(cellPos.x) + static_cast<std::int32_t>(footprint.mSizeX),
@@ -246,8 +246,8 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitCallTeleport::sType = nullptr;
-  gpg::RType* CUnitTeleportTask::sType = nullptr;
+  scfa::RType* CUnitCallTeleport::sType = nullptr;
+  scfa::RType* CUnitTeleportTask::sType = nullptr;
 
   /**
    * Builds one ground-target payload from world position, clears entity-link
@@ -309,7 +309,7 @@ namespace moho
     case TASKSTATE_Waiting: {
       if (!isAssignedForPickup) {
         moho::math::Vector3f pickupPos = transportUnit->GetPosition();
-        gpg::Rect2f moveSkirt = ZeroRect2f();
+        scfa::Rect2f moveSkirt = ZeroRect2f();
         const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
         if (!PrepareMove(0, mUnit, &pickupPos, &moveSkirt, useWholeMap)) {
           return -1;
@@ -355,7 +355,7 @@ namespace moho
       transport->TransportAttachUnit(mUnit);
       teleportDestination = transport->TransportGetTeleportDest();
 
-      gpg::Rect2f moveSkirt = ZeroRect2f();
+      scfa::Rect2f moveSkirt = ZeroRect2f();
       const bool useWholeMap = mUnit->ArmyRef->UseWholeMap();
       (void)PrepareMove(0, mUnit, &teleportDestination, &moveSkirt, useWholeMap);
 
@@ -569,18 +569,18 @@ namespace moho
    * reflected type). 2. `CAiTarget mTarget` slot at +0x30 (by reflected type). 3.
    */
   void CUnitTeleportTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
-    archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTeleportBeaconUnit, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mOrientation, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTeleportBeaconUnit, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mOrientation, ownerRef);
   }
 
   /**
@@ -588,18 +588,18 @@ namespace moho
    * reflected type). 2. `CAiTarget mTarget` slot at +0x30 (by reflected type). 3.
    */
   void CUnitTeleportTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
-    archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTeleportBeaconUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Quaternion<float>>(), &mOrientation, ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CAiTarget>(), &mTarget, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTeleportBeaconUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mOrientation, ownerRef);
   }
 
   /**
@@ -607,19 +607,19 @@ namespace moho
    * flags from archive data.
    */
   void CUnitCallTeleport::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
     archive->ReadBool(&mCompletedSuccessfully);
     archive->ReadBool(&mIsOccupying);
   }
@@ -629,19 +629,19 @@ namespace moho
    * flags into archive data.
    */
   void CUnitCallTeleport::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     int,
-    const gpg::RRef&
+    const scfa::RRef&
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
+    scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mTargetTransportUnit, nullOwner);
     archive->WriteBool(mCompletedSuccessfully);
     archive->WriteBool(mIsOccupying);
   }
@@ -672,14 +672,14 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitCallTeleportSerializer : gpg::SerSaveLoadHelper<CUnitCallTeleport>
+  struct CUnitCallTeleportSerializer : scfa::SerSaveLoadHelper<CUnitCallTeleport>
   {};
 } // namespace moho
 

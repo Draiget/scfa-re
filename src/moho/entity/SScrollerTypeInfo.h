@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflection type descriptor for the texture-scroll lane descriptor `moho::SScroller`.
    */
-  class SScrollerTypeInfo final : public gpg::RType
+  class SScrollerTypeInfo final : public scfa::RType
   {
   public:
     /**

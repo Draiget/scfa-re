@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/animation/CAniSkel.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -43,14 +43,14 @@ namespace moho
   void CAniSkelTypeInfo::Init()
   {
     size_ = sizeof(CAniSkel);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
-  gpg::RType* preregister_CAniSkelTypeInfo()
+  scfa::RType* preregister_CAniSkelTypeInfo()
   {
     CAniSkelTypeInfo* const typeInfo = AcquireCAniSkelTypeInfo();
-    gpg::PreRegisterRType(typeid(CAniSkel), typeInfo);
+    scfa::PreRegisterRType(typeid(CAniSkel), typeInfo);
     return typeInfo;
   }
 
@@ -61,8 +61,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_CAniSkelTypeInfo_9b39e1,
   moho::preregister_CAniSkelTypeInfo
 )

@@ -9,7 +9,7 @@
 #include "moho/script/CScriptObject.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 // UserUnit registration runs from the earliest C++ initializer segment (binary
 // __xc_a) so the descriptor is preregistered before default-segment bootstrap
@@ -30,9 +30,9 @@ namespace moho
    * Preregisters `UserUnit` RTTI so lookup resolves to this type helper.
    */
   UserUnitTypeInfo::UserUnitTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(UserUnit), this);
+    scfa::PreRegisterRType(typeid(UserUnit), this);
   }
 
   UserUnitTypeInfo::~UserUnitTypeInfo() = default;
@@ -52,12 +52,12 @@ namespace moho
   void UserUnitTypeInfo::AddBaseCScriptObject()
   {
     if (CScriptObject::sType == nullptr) {
-      CScriptObject::sType = gpg::LookupRType(typeid(CScriptObject));
+      CScriptObject::sType = scfa::LookupRType(typeid(CScriptObject));
     }
 
-    gpg::RType* const baseType = CScriptObject::sType;
-    const gpg::RField base(
-      baseType->GetName(), baseType, gpg::BaseSubobjectOffset<UserUnit, CScriptObject>(), 0, nullptr
+    scfa::RType* const baseType = CScriptObject::sType;
+    const scfa::RField base(
+      baseType->GetName(), baseType, scfa::BaseSubobjectOffset<UserUnit, CScriptObject>(), 0, nullptr
     );
     AddBase(base);
   }
@@ -69,11 +69,11 @@ namespace moho
   void UserUnitTypeInfo::AddBaseIUnit()
   {
     if (IUnit::sType == nullptr) {
-      IUnit::sType = gpg::LookupRType(typeid(IUnit));
+      IUnit::sType = scfa::LookupRType(typeid(IUnit));
     }
 
-    gpg::RType* const baseType = IUnit::sType;
-    const gpg::RField base(baseType->GetName(), baseType, gpg::BaseSubobjectOffset<UserUnit, IUnit>(), 0, nullptr);
+    scfa::RType* const baseType = IUnit::sType;
+    const scfa::RField base(baseType->GetName(), baseType, scfa::BaseSubobjectOffset<UserUnit, IUnit>(), 0, nullptr);
     AddBase(base);
   }
 
@@ -85,7 +85,7 @@ namespace moho
   {
     size_ = sizeof(UserUnit);
     AddBaseCScriptObject();
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBaseIUnit();
     Finish();
   }
@@ -113,8 +113,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_UserUnitTypeInfo_497a76,
   moho::register_UserUnitTypeInfo
 )

@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CAiPathSpline;
 
-  class CAiPathSplineTypeInfo : public gpg::RType
+  class CAiPathSplineTypeInfo : public scfa::RType
   {
   public:
     ~CAiPathSplineTypeInfo() override;

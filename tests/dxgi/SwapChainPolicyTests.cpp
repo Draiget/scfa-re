@@ -1,17 +1,17 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Host test of the swap-chain decisions that need no device (src/gpg/gal/backends/dxgi/DxgiSwapChainPolicy.h): how a
+// Host test of the swap-chain decisions that need no device (src/scfa/gal/backends/dxgi/DxgiSwapChainPolicy.h): how a
 // Present result is read, the Present flags, what a Reset does to a chain (a vsync-only change must do nothing).
 
 #include <cstdint>
 
 #include <gtest/gtest.h>
 
-#include "gpg/gal/backends/dxgi/DxgiSwapChainPolicy.h"
+#include "scfa/gal/backends/dxgi/DxgiSwapChainPolicy.h"
 
 namespace
 {
-  using namespace gpg::gal::dxgi;
+  using namespace scfa::gal::dxgi;
 
 #define CHECK(cond) EXPECT_TRUE(cond)
 

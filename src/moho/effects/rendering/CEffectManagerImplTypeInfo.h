@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CEffectManagerImplTypeInfo : public gpg::RType
+  class CEffectManagerImplTypeInfo : public scfa::RType
   {
   public:
     ~CEffectManagerImplTypeInfo() override;
@@ -24,7 +24,7 @@ namespace moho
     /**
      * Adds base-type metadata for `IEffectManager` at subobject offset `0`.
      */
-    static void AddBase_IEffectManager(gpg::RType* typeInfo);
+    static void AddBase_IEffectManager(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CEffectManagerImplTypeInfo) == 0x64, "CEffectManagerImplTypeInfo size must be 0x64");

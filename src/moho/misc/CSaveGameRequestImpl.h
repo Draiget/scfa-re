@@ -7,12 +7,12 @@
 #include <stdexcept>
 
 #include <memory>
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "legacy/containers/String.h"
 #include "moho/misc/ISaveRequest.h"
 
-namespace gpg
+namespace scfa
 {
   class WriteArchive;
 }
@@ -68,7 +68,7 @@ namespace moho
     /**
      * Returns the write archive that receives serialized sim data.
      */
-    gpg::WriteArchive* GetArchive() override;
+    scfa::WriteArchive* GetArchive() override;
 
     /**
      * Finalizes save output, writes fixed file header payload, and dispatches
@@ -80,7 +80,7 @@ namespace moho
      * Initializes one save request object, opens `<savePath>.NEW`, writes the
      * placeholder file header block, and serializes `SSavedGameHeader`.
      */
-    CSaveGameRequestImpl(gpg::StrArg savePath, gpg::StrArg sessionName, const LuaPlus::LuaObject& completionCallback);
+    CSaveGameRequestImpl(scfa::StrArg savePath, scfa::StrArg sessionName, const LuaPlus::LuaObject& completionCallback);
 
     /**
      * Releases active write archive, shared file handle, and callback/string fields.
@@ -92,7 +92,7 @@ namespace moho
     fa::string mSessionName;                // +0x20
     LuaPlus::LuaObject mCompletionCallback; // +0x3C
     std::shared_ptr<std::FILE> mFile;       // +0x50
-    gpg::WriteArchive* mArchive = nullptr;  // +0x58
+    scfa::WriteArchive* mArchive = nullptr; // +0x58
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(std::shared_ptr<std::FILE>) == 0x8, "shared_ptr<FILE> size must be 0x8");

@@ -374,7 +374,7 @@ void Sim::Sync(
       const LuaPlus::LuaFunction<> noteFocusArmyChanged(mLuaState->GetGlobal("NoteFocusArmyChanged"));
       noteFocusArmyChanged.Call_Int2(toLuaArmyIndex(filter.focusArmy), toLuaArmyIndex(previousFocusArmy));
     } catch (const std::exception& error) {
-      gpg::Warnf("NoteFocusArmyChanged() puked:\n%s", error.what());
+      scfa::Warnf("NoteFocusArmyChanged() puked:\n%s", error.what());
     }
   }
 
@@ -809,7 +809,7 @@ void Sim::Sync(
       sSyncRouting->OnSyncTable(*this, syncTable, *outSyncData);
     }
 #endif
-    auto* const beatStream = new gpg::MemBufferStream(256u);
+    auto* const beatStream = new scfa::MemBufferStream(256u);
     if (beatStream != outSyncData->mStream && outSyncData->mStream != nullptr) {
       delete outSyncData->mStream;
     }
@@ -883,13 +883,13 @@ void Sim::Sync(
   // a zero digest, which `SimDriver` treats as "nothing to send".
   // `VerifyChecksum` compares every peer's report against this ring.
   const std::uint32_t beat = mCurBeat;
-  gpg::MD5Digest& beatHash = mSimHashes[beat & 0x7Fu];
+  scfa::MD5Digest& beatHash = mSimHashes[beat & 0x7Fu];
   const int checksumPeriod = ReadSimConVarInt(this, &gSimConVar_sim_ChecksumPeriod, 1);
   if ((beat % static_cast<std::uint32_t>(checksumPeriod)) == 0u) {
     beatHash = mContext.Digest();
     mContext.Reset();
   } else {
-    beatHash = gpg::MD5Digest{};
+    beatHash = scfa::MD5Digest{};
   }
   Logf("beat %d final checksum: %s\n", static_cast<int>(beat), beatHash.ToString().c_str());
 
@@ -908,7 +908,7 @@ void Sim::Sync(
 namespace
 {
   /**
-   * Collects consecutive checksum byte spans bound for one `gpg::MD5Context`
+   * Collects consecutive checksum byte spans bound for one `scfa::MD5Context`
    * and hands them to `MD5Context::Update` in large runs.
    *
    * Exact: MD5 digests a byte stream, and `MD5Context::Update` carries partial
@@ -921,7 +921,7 @@ namespace
   {
   public:
     explicit MD5UpdateBatch(
-      gpg::MD5Context& context
+      scfa::MD5Context& context
     ) noexcept
       : mContext(context)
     {}
@@ -966,7 +966,7 @@ namespace
     }
 
   private:
-    gpg::MD5Context& mContext;
+    scfa::MD5Context& mContext;
     std::size_t mUsed = 0u;
     std::array<std::uint8_t, 1024> mBytes;
   };
@@ -1354,7 +1354,7 @@ namespace
       sReconOverlap.mPending = true;
       if (running) {
         if ((++sReconOverlap.mStarted % 5000u) == 0u) {
-          gpg::Logf(
+          scfa::Logf(
             "sim_ReconOverlap: %llu overlaps, %llu finished early by the heavy tick's Lua",
             static_cast<unsigned long long>(sReconOverlap.mStarted),
             static_cast<unsigned long long>(sReconOverlap.mEndedEarly)

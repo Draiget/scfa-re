@@ -24,15 +24,15 @@ namespace moho
     void Init() override;
 
   private:
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 
     static void Destruct(void* objectStorage);
 
-    static void AddBase_RDebugOverlay(gpg::RType* typeInfo);
+    static void AddBase_RDebugOverlay(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RDebugWeaponsTypeInfo) == 0xA8, "RDebugWeaponsTypeInfo size must be 0xA8");

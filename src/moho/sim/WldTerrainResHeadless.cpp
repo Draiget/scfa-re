@@ -26,11 +26,11 @@
 #include <new>
 #include <vector>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/math/Vector4f.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/STIMap.h"
@@ -50,7 +50,7 @@ namespace
   }
 
   void SkipString(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     fa::string scratch;
@@ -58,7 +58,7 @@ namespace
   }
 
   void SkipBytes(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::size_t byteCount
   )
   {
@@ -70,7 +70,7 @@ namespace
 
   template <class T>
   void SkipValue(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     T scratch{};
@@ -79,7 +79,7 @@ namespace
 
   /// One `payloadSize` + payload sheet, as the utility-mask and water-map loops read it.
   void SkipSizedPayload(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     std::uint32_t payloadSize = 0;
@@ -90,7 +90,7 @@ namespace
   /// CWaterShaderProperties::Load: 20 floats, the cubemap and ramp paths, 4
   /// floats, then 4 x { 2 floats, wave texture path }.
   void SkipWaterShaderProperties(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     SkipBytes(reader, 20u * sizeof(float));
@@ -106,7 +106,7 @@ namespace
   /// WaveSystem::Load: a generator count, then per generator WaveGenerator::LoadSerializedState: two texture paths, 13
   /// floats (position, angle, direction, lifetime, update interval and size ranges) and, after format 51.
   void SkipWaveSystem(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -124,7 +124,7 @@ namespace
 
   /// CWldTerrainRes::LoadLayer: a texture path and its size.
   void SkipStratumLayer(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     SkipString(reader);
@@ -134,7 +134,7 @@ namespace
   /// CDecalManager::Load: two counters, the decals (CWldTerrainDecal::DecalLoad), then the decal groups
   /// (CDecalGroup::ReadFromStream).
   void SkipTerrainDecals(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     SkipValue<std::uint32_t>(reader); // mDecalCount
@@ -175,7 +175,7 @@ namespace
   /// CWldTerrainRes::LoadTexturing: the strata layers (a flat layout before
   /// version 54, 19 LoadLayer records since), then the terrain decals.
   void SkipTexturing(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -204,7 +204,7 @@ namespace
   /// SkyDome::Load (read from version 0x3A): dome origin and shape, size, horizon and sky colours and blend (64 bytes),
   /// the two atmosphere paths, the decal-upload records (0x28 bytes each), three cloud paths.
   void SkipSkyDome(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     SkipBytes(reader, 64u);
@@ -227,7 +227,7 @@ namespace
   /// Cartographic::ReadDecals: a batch count, then per batch (CartographicDecalBatch::Read) the technique name (from
   /// 0x3C), the texture path, a decal count and 36 bytes per decal.
   void SkipCartographicDecals(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::uint32_t version
   )
   {
@@ -251,7 +251,7 @@ namespace
     const char* const call
   )
   {
-    gpg::Die("IWldTerrainRes::%s: this terrain resource has no renderer (no client in this process)", call);
+    scfa::Die("IWldTerrainRes::%s: this terrain resource has no renderer (no client in this process)", call);
   }
 
   class CWldTerrainResHeadless final : public moho::IWldTerrainRes
@@ -385,7 +385,7 @@ namespace
       return {};
     }
     void UpdateWaterMap(
-      const gpg::Rect2i&
+      const scfa::Rect2i&
     ) override
     {}
     void UpdateWaterMap() override {}
@@ -394,14 +394,14 @@ namespace
       return moho::math::Vector2f{0.0f, 0.0f};
     }
     void UpdateNormalMap(
-      const gpg::Rect2i&
+      const scfa::Rect2i&
     ) override
     {}
     void NotifyMapChange(
-      const gpg::Rect2i&
+      const scfa::Rect2i&
     ) override
     {}
-    gpg::BitArray2D* GetDebugDirtyTerrain() override
+    scfa::BitArray2D* GetDebugDirtyTerrain() override
     {
       return nullptr;
     }
@@ -532,7 +532,7 @@ namespace
 
     /// CWldTerrainRes::SetPlayableMapRect.
     bool SetPlayableMapRect(
-      const gpg::Rect2i& rect
+      const scfa::Rect2i& rect
     ) override
     {
       moho::STIMap* const map = mMap;
@@ -540,15 +540,15 @@ namespace
         return false;
       }
       if (!map->SetPlayableMapRect(rect)) {
-        gpg::Warnf("Attempting to set an invalid playable rect");
+        scfa::Warnf("Attempting to set an invalid playable rect");
         return false;
       }
       return true;
     }
 
     /// CWldTerrainRes::GetPlayableMapRect.
-    const gpg::Rect2i* GetPlayableMapRect(
-      gpg::Rect2i& outRect
+    const scfa::Rect2i* GetPlayableMapRect(
+      scfa::Rect2i& outRect
     ) const override
     {
       outRect = mMap->mPlayableRect;
@@ -560,7 +560,7 @@ namespace
       const moho::math::Vector3f& worldPos
     ) override
     {
-      const gpg::Rect2i& playableRect = mMap->mPlayableRect;
+      const scfa::Rect2i& playableRect = mMap->mPlayableRect;
       return static_cast<float>(playableRect.x0) <= worldPos.x && static_cast<float>(playableRect.z0) <= worldPos.z &&
         worldPos.x <= static_cast<float>(playableRect.x1) && worldPos.z <= static_cast<float>(playableRect.z1);
     }
@@ -600,9 +600,9 @@ namespace
       const moho::CHeightField*
     ) override
     {}
-    bool Load(gpg::BinaryReader& reader, LuaPlus::LuaState* state, CBackgroundTaskControl& loadControl) override;
+    bool Load(scfa::BinaryReader& reader, LuaPlus::LuaState* state, CBackgroundTaskControl& loadControl) override;
     bool Save(
-      gpg::BinaryWriter&
+      scfa::BinaryWriter&
     ) override
     {
       DieNoRenderer("Save");
@@ -627,7 +627,7 @@ namespace
    * map data is built with the same calls.
    */
   bool CWldTerrainResHeadless::Load(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     LuaPlus::LuaState* const state,
     CBackgroundTaskControl& loadControl
   )
@@ -667,7 +667,7 @@ namespace
     mMap->LoadTerrainTypes(state);
     TickLoadingProgress(loadControl);
 
-    gpg::Rect2i fullRect{};
+    scfa::Rect2i fullRect{};
     fullRect.x0 = 0;
     fullRect.z0 = 0;
     fullRect.x1 = 0x7FFFFFFF;
@@ -738,7 +738,7 @@ namespace
       for (; skipCount > 0; --skipCount) {
         std::int32_t recordSize = 0;
         reader.ReadExact(recordSize);
-        reader.stream()->VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginCurr, recordSize);
+        reader.stream()->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginCurr, recordSize);
       }
     }
     TickLoadingProgress(loadControl);

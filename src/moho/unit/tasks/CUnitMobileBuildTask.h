@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/misc/Listener.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/task/CCommandTask.h"
@@ -74,19 +74,19 @@ namespace moho
 
     // `CUnitMobileBuildTaskSerializer::Init`; see
     // `moho/unit/tasks/CUnitMobileBuildTaskSerializer.cpp`.
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Loads mobile-build-task state from an archive in binary lane order: the base `CCommandTask` sub-object and the
      * embedded `CBuildTaskHelper` by reflected type.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * MemberDeserialize` over the identical field set and order: the base sub-object and the build helper via reflected
      * `Write`; the command / blueprint pointer lanes via `RRef_*` + `WriteRawPointer(...
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Mobile engineer build-task state machine (Preparing/Waiting/Starting/ Processing/Complete): clears obstructing
@@ -120,8 +120,8 @@ namespace moho
     std::int32_t mPlacementRetryCount;   // 0xB4
     WeakPtr<Unit> mBuildUnit;            // 0xB8
     WeakPtr<Entity> mPendingBuildEntity; // 0xC0
-    gpg::Rect2i mBuildRect;              // 0xC8
-    gpg::Rect2f mBuildSkirt;             // 0xD8
+    scfa::Rect2i mBuildRect;             // 0xC8
+    scfa::Rect2f mBuildSkirt;            // 0xD8
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitMobileBuildTask) == 0xE8, "CUnitMobileBuildTask size must be 0xE8");

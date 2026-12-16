@@ -14,7 +14,7 @@
 #include "moho/particles/SWorldBeam.h"
 #include "moho/particles/SWorldParticle.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Texture;
 }

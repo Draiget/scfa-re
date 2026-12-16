@@ -12,9 +12,9 @@
 #include <thread>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/animation/CAniSkel.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/resource/CAniResourceSkel.h"
@@ -44,14 +44,14 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RScmResource::sType = nullptr;
+  scfa::RType* RScmResource::sType = nullptr;
 
   /**
    * Binds the SCM file and resource path, then caches the mesh's bounding
    * box (over every vertex position) and its size.
    */
   RScmResource::RScmResource(
-    const gpg::StrArg resourcePath,
+    const scfa::StrArg resourcePath,
     const std::shared_ptr<const SScmFile>& scmFile
   )
     : mName(resourcePath)
@@ -250,10 +250,10 @@ namespace moho
 namespace moho
 {
   void RScmResource::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     fa::string path;
@@ -262,10 +262,10 @@ namespace moho
   }
 
   void RScmResource::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     fa::string mountedPath;
@@ -274,10 +274,10 @@ namespace moho
     result.SetShared(1u);
   }
 
-  struct RScmResourceSaveConstruct : gpg::SerSaveConstructHelper<RScmResource>
+  struct RScmResourceSaveConstruct : scfa::SerSaveConstructHelper<RScmResource>
   {};
 
-  struct RScmResourceConstruct : gpg::SerConstructHelper<RScmResource>
+  struct RScmResourceConstruct : scfa::SerConstructHelper<RScmResource>
   {};
 } // namespace moho
 
@@ -295,13 +295,13 @@ namespace moho
    * retains the resolved object into the caller's handle before releasing the manager's temporary.
    */
   std::shared_ptr<RScmResource> GetModel(
-    const gpg::StrArg path,
+    const scfa::StrArg path,
     CResourceWatcher* const resourceWatcher
   )
   {
-    gpg::RType* resourceType = RScmResource::sType;
+    scfa::RType* resourceType = RScmResource::sType;
     if (resourceType == nullptr) {
-      resourceType = gpg::LookupRType(typeid(RScmResource));
+      resourceType = scfa::LookupRType(typeid(RScmResource));
       RScmResource::sType = resourceType;
     }
 

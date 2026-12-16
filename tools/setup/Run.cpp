@@ -14,7 +14,7 @@
 #include <thread>
 
 #include "Setup.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 #include "online/Json.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
@@ -92,7 +92,7 @@ Used by the game's updater, which starts setup and then quits:
 
   std::string Version()
   {
-    return gpg::diag::BuildVersion();
+    return scfa::diag::BuildVersion();
   }
 
   Hooks& CurrentHooks()

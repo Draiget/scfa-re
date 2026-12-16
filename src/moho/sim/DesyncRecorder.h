@@ -8,7 +8,7 @@
 #include <memory>
 #include <string>
 
-namespace gpg
+namespace scfa
 {
   struct MD5Digest;
 }
@@ -124,7 +124,7 @@ namespace moho
     static void NoteCommandFor(const ICommandSink* sink) noexcept;
 
     /// One checksum report `VerifyChecksum` compared: who sent which hash for which beat.
-    void NoteChecksum(Sim& sim, int beat, int source, const gpg::MD5Digest& reported, const gpg::MD5Digest& ours);
+    void NoteChecksum(Sim& sim, int beat, int source, const scfa::MD5Digest& reported, const scfa::MD5Digest& ours);
 
     CDesyncRecorder(const CDesyncRecorder&) = delete;
     CDesyncRecorder& operator=(const CDesyncRecorder&) = delete;

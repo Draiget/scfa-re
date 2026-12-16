@@ -7,7 +7,7 @@
 #include <memory>
 #include <unordered_map>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/math/X87Math.h"
 #include "moho/entity/Entity.h"
 #include "moho/entity/SEntAttachInfo.h"
@@ -257,7 +257,7 @@ namespace moho::lights
         const VTransform t = entity->GetBoneWorldTransform(l.attach.mParentBoneIndex);
         if (l.logged < 3) {
           ++l.logged;
-          gpg::Logf(
+          scfa::Logf(
             "DynLights: Lua light %u on entity bone %d: bone transform pos=(%.2f %.2f %.2f) orient=(%.3f %.3f %.3f "
             "%.3f) offset=(%.2f %.2f %.2f) spot=%d",
             l.id,

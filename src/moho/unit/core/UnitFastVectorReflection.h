@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/misc/WeakPtr.h"
 
 namespace moho
@@ -12,26 +12,26 @@ namespace moho
   class ReconBlip;
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RFastVectorType;
 
   template <>
-  class RFastVectorType<moho::WeakPtr<moho::Entity>> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::WeakPtr<moho::Entity>> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -44,20 +44,20 @@ namespace gpg
   );
 
   template <>
-  class RFastVectorType<moho::ReconBlip*> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::ReconBlip*> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -68,14 +68,14 @@ namespace gpg
     sizeof(RFastVectorType<moho::ReconBlip*>) == 0x68,
     "RFastVectorType<ReconBlip*> size must be 0x68"
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   /**
    * Constructs/preregisters RTTI for `fastvector<WeakPtr<Entity>>`.
    */
-  [[nodiscard]] gpg::RType* register_FastVectorWeakPtrEntityType_00();
+  [[nodiscard]] scfa::RType* register_FastVectorWeakPtrEntityType_00();
 
   /**
    * Registers `fastvector<WeakPtr<Entity>>` reflection.
@@ -85,7 +85,7 @@ namespace moho
   /**
    * Constructs/preregisters RTTI for `fastvector<ReconBlip*>`.
    */
-  [[nodiscard]] gpg::RType* register_FastVectorReconBlipPtrType_00();
+  [[nodiscard]] scfa::RType* register_FastVectorReconBlipPtrType_00();
 
   /**
    * Registers `fastvector<ReconBlip*>` reflection.

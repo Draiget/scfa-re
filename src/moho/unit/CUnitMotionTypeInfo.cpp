@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/unit/CUnitMotion.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -22,20 +22,20 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitMotion::sType = nullptr;
+  scfa::RType* CUnitMotion::sType = nullptr;
 
-  gpg::RType* CUnitMotion::StaticGetClass()
+  scfa::RType* CUnitMotion::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CUnitMotion));
+      sType = scfa::LookupRType(typeid(CUnitMotion));
     }
     return sType;
   }
 
   CUnitMotionTypeInfo::CUnitMotionTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitMotion), this);
+    scfa::PreRegisterRType(typeid(CUnitMotion), this);
   }
 
   CUnitMotionTypeInfo::~CUnitMotionTypeInfo() = default;
@@ -48,7 +48,7 @@ namespace moho
   void CUnitMotionTypeInfo::Init()
   {
     size_ = sizeof(CUnitMotion);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -76,8 +76,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitMotionTypeInfo_72f79c,
   moho::register_CUnitMotionTypeInfo
 )

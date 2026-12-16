@@ -6,9 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/EAirCombatState.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/CEconomyEvent.h"
@@ -20,10 +20,10 @@
 #include "moho/math/Box3.h"
 #include "moho/math/Quaternion.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -80,8 +80,8 @@ namespace moho
   {
   public:
     SCFA_PART_SLAB_ALLOCATED // Added in our engine implementation, sim_UnitParts
-      static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+      static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes default motion lanes, identity transforms, and raised-platform
@@ -105,18 +105,22 @@ namespace moho
      * Allocates and construct-initializes one `CUnitMotion`, then publishes it
      * as an unowned construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads serialized runtime motion state lanes for one `CUnitMotion`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves serialized runtime motion state lanes for one `CUnitMotion`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Stops active motion; optional hold-position pointer may be null.
@@ -555,7 +559,7 @@ namespace moho
     VTransform mCurTrans;        // +0x13C
     union
     {
-      gpg::Rect2i mReservation; // +0x158
+      scfa::Rect2i mReservation; // +0x158
       struct
       {
         std::int32_t mReservationMinX;
@@ -568,7 +572,7 @@ namespace moho
     std::uint8_t mPad169[0x03];    // +0x169
     CEconRequest* mEconomyRequest; // +0x16C
     SEconValue mRepairConsumption; // +0x170
-    gpg::core::FastVectorN<WeakPtr<Entity>, 10> mRaisedPlatformCandidates; // +0x178
+    scfa::core::FastVectorN<WeakPtr<Entity>, 10> mRaisedPlatformCandidates; // +0x178
 #if SCFA_ARCH_64BIT
     std::uint32_t mPrepassSlot =
       0xFFFFFFFFu; // Added in our engine implementation, sim_MotionPrepass: this unit's slot in the prepass
@@ -621,7 +625,7 @@ namespace moho
     "CUnitMotion::mRaisedPlatformCandidates offset must be 0x178"
   );
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorN<WeakPtr<Entity>, 10>) == 0x60,
+    sizeof(scfa::core::FastVectorN<WeakPtr<Entity>, 10>) == 0x60,
     "CUnitMotion::mRaisedPlatformCandidates size must be 0x60"
   );
   SCFA_LAYOUT_ASSERT(offsetof(CUnitMotion, mLastTrans) == 0x120, "CUnitMotion::mLastTrans offset must be 0x120");

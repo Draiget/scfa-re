@@ -7,7 +7,7 @@
 #include "moho/misc/WeakObject.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -37,7 +37,7 @@ namespace moho
   class ManyToOneListener : public WeakObject
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Starts the listener with an empty weak-link chain, so a broadcaster that
@@ -78,7 +78,7 @@ namespace moho
   class ManyToOneBroadcaster
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /// +0x00 `ownerLinkSlot`, +0x04 `nextInOwner`. Null slot = unbound.
     WeakPtr<ManyToOneListener<TEvent>> mListener;

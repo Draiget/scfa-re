@@ -2,12 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/EAirCombatState.h"
 
 namespace moho
 {
-  class EAirCombatStateTypeInfo : public gpg::REnumType
+  class EAirCombatStateTypeInfo : public scfa::REnumType
   {
   public:
     ~EAirCombatStateTypeInfo() override;

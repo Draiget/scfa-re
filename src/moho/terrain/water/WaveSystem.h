@@ -5,16 +5,16 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/MathReflection.h"
 #include "moho/mesh/Mesh.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -153,7 +153,7 @@ namespace moho
      * Initializes one wave generator, loads serialized lanes from reader, and
      * rebuilds texture/schedule/bounds runtime state.
      */
-    WaveGenerator(SpatialDB<WaveGenerator>* spatialStorage, std::int32_t formatVersion, gpg::BinaryReader& reader);
+    WaveGenerator(SpatialDB<WaveGenerator>* spatialStorage, std::int32_t formatVersion, scfa::BinaryReader& reader);
 
     /**
      * Initializes one wave generator directly from runtime parameter lanes,
@@ -180,10 +180,10 @@ namespace moho
      */
     virtual ~WaveGenerator();
 
-    void Save(gpg::BinaryWriter& writer) const;
+    void Save(scfa::BinaryWriter& writer) const;
 
     void Save(
-      gpg::BinaryWriter* writer
+      scfa::BinaryWriter* writer
     ) const
     {
       if (writer != nullptr) {
@@ -200,7 +200,7 @@ namespace moho
   private:
     friend struct WaveGeneratorLayoutVerifier;
 
-    void LoadSerializedState(gpg::BinaryReader& reader, std::int32_t formatVersion);
+    void LoadSerializedState(scfa::BinaryReader& reader, std::int32_t formatVersion);
 
     /**
      * Rebuilds texture handles from stored path lanes, and refreshes spatial
@@ -269,12 +269,12 @@ namespace moho
      * Clears existing generators, resizes embedded spatial storage for current
      * map dimensions, then loads and appends serialized wave generators.
      */
-    void Load(std::int32_t formatVersion, std::int32_t mapHeight, std::int32_t mapWidth, gpg::BinaryReader& reader);
+    void Load(std::int32_t formatVersion, std::int32_t mapHeight, std::int32_t mapWidth, scfa::BinaryReader& reader);
 
     /**
      * Writes generator count and each wave-generator payload in save order.
      */
-    void Save(gpg::BinaryWriter& writer) const;
+    void Save(scfa::BinaryWriter& writer) const;
 
     /**
      * Advances the wave simulation for one frame. No-ops when no generators are registered or the frame-delta guard
@@ -290,9 +290,9 @@ namespace moho
     // serve as both the database and the per-object entry.
     SpatialDB<WaveGenerator> mSpatialMeshInstance; // +0x08
     std::uint32_t mReserved98;                     // +0x98
-    // 12-byte gpg-style vector (no proxy lane).
-    gpg::core::FastVector<WaveGenerator*> mWaveGenerators;  // +0x9C
-    gpg::fastvector_n<WaveGenerator*, 100> mGeneratorCache; // +0xA8
+    // 12-byte scfa-style vector (no proxy lane).
+    scfa::core::FastVector<WaveGenerator*> mWaveGenerators;  // +0x9C
+    scfa::fastvector_n<WaveGenerator*, 100> mGeneratorCache; // +0xA8
   };
 
   SCFA_LAYOUT_ASSERT(

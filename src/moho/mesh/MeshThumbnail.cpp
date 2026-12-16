@@ -72,7 +72,7 @@ namespace moho
     MeshInstance* const meshInstanceArg,
     const moho::math::Quaternionf& orientationArg,
     const std::uint32_t colorArg,
-    const gpg::Rect2f& outputRectArg,
+    const scfa::Rect2f& outputRectArg,
     const std::shared_ptr<ID3DTextureSheet>& outputSheetArg
   )
     : requestId(requestIdArg)

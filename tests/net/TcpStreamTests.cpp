@@ -6,7 +6,7 @@
 // 2 KB or more are left, and takes the rest through the buffer. Real sockets on 127.0.0.1: the game's end connects,
 // and the launcher's end is the one the listener accepts.
 
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/Common.h"
 #include "moho/net/ECmdStreamOp.h"
@@ -80,7 +80,7 @@ namespace
       const std::string_view sent
     )
     {
-      gpg::BinaryReader reader(game.get());
+      scfa::BinaryReader reader(game.get());
       try {
         const fa::string received = moho::NET_ReadLengthPrefixedArgPayload(reader);
         if (received.view() != sent) {
@@ -88,7 +88,7 @@ namespace
             << received.size() << " bytes arrived for " << sent.size() << ", not the ones sent";
         }
         return ::testing::AssertionSuccess();
-      } catch (const gpg::BinaryReader::PrematureEOF& error) {
+      } catch (const scfa::BinaryReader::PrematureEOF& error) {
         return ::testing::AssertionFailure() << "the read of " << sent.size() << " bytes threw " << error.what()
                                              << ", which ends GPGNet's link (CommunicationError)";
       }

@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * CMauiText standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CMauiTextTypeInfo::CMauiTextTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiText), this);
+  scfa::PreRegisterRType(typeid(CMauiText), this);
 }
 
 CMauiTextTypeInfo::~CMauiTextTypeInfo() = default;
@@ -62,7 +62,7 @@ void CMauiTextTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiText) == 0x194, "moho::CMauiText is 0x194 bytes on x86");
   size_ = sizeof(moho::CMauiText);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CMauiTextTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiTextTypeInfoStartup_7a2a90,
   moho::register_CMauiTextTypeInfoStartup
 )

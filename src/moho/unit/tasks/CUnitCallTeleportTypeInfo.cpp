@@ -5,11 +5,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitCallTeleport.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -34,9 +34,9 @@ namespace
 namespace moho
 {
   CUnitCallTeleportTypeInfo::CUnitCallTeleportTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitCallTeleport), this);
+    scfa::PreRegisterRType(typeid(CUnitCallTeleport), this);
   }
 
   CUnitCallTeleportTypeInfo::~CUnitCallTeleportTypeInfo() = default;
@@ -49,35 +49,35 @@ namespace moho
   void CUnitCallTeleportTypeInfo::Init()
   {
     size_ = sizeof(CUnitCallTeleport);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitCallTeleportTypeInfo::NewRef,
       &CUnitCallTeleportTypeInfo::CtrRef,
       &CUnitCallTeleportTypeInfo::Delete,
       &CUnitCallTeleportTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitCallTeleportTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<CCommandTask>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitCallTeleportTypeInfo::NewRef()
+  scfa::RRef CUnitCallTeleportTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitCallTeleport();
     if (task) {
       InitializeTeleportState(task);
     }
-    return gpg::RRef{task, gpg::LookupRType(typeid(CUnitCallTeleport))};
+    return scfa::RRef{task, scfa::LookupRType(typeid(CUnitCallTeleport))};
   }
 
-  gpg::RRef CUnitCallTeleportTypeInfo::CtrRef(
+  scfa::RRef CUnitCallTeleportTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -86,7 +86,7 @@ namespace moho
       new (task) CUnitCallTeleport();
       InitializeTeleportState(task);
     }
-    return gpg::RRef{task, gpg::LookupRType(typeid(CUnitCallTeleport))};
+    return scfa::RRef{task, scfa::LookupRType(typeid(CUnitCallTeleport))};
   }
 
   void CUnitCallTeleportTypeInfo::Delete(
@@ -115,8 +115,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitCallTeleportTypeInfo_9cf7f9,
   moho::register_CUnitCallTeleportTypeInfo
 )

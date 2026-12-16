@@ -25,8 +25,8 @@
 #include <string>
 #include <vector>
 #include <mutex>
-#include "gpg/core/diagnostics/CrashReport.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Vector.h"
 
 // Added in our engine implementation: helpers shared with the file these
@@ -486,7 +486,7 @@ bool moho::PLAT_GetSymbolInfo(
 
 fa::string moho::SPlatSymbolInfo::FormatResolvedLine() const
 {
-  return gpg::STR_Printf(
+  return scfa::STR_Printf(
     "%s + %zu bytes (%s(%u) + %u bytes)", symbol.c_str(), symDis, filename.c_str(), lineNum, lineDis
   );
 }
@@ -518,7 +518,7 @@ fa::string moho::PLAT_FormatCallstack(
       assembled.append("\r\n");
     } else {
       const fa::string line =
-        gpg::STR_Printf("\tUnknown symbol (address %p)\r\n", reinterpret_cast<const void*>(frames[frameIndex]));
+        scfa::STR_Printf("\tUnknown symbol (address %p)\r\n", reinterpret_cast<const void*>(frames[frameIndex]));
       assembled.append(line.c_str());
     }
   }
@@ -546,10 +546,10 @@ fa::string moho::WIN_GetLastError()
   );
 
   if (formatResult == 0 || messageBuffer == nullptr) {
-    return gpg::STR_Printf("Unknown error 0x%08x", errorCode);
+    return scfa::STR_Printf("Unknown error 0x%08x", errorCode);
   }
 
-  const fa::string message = gpg::STR_WideToUtf8(messageBuffer);
+  const fa::string message = scfa::STR_WideToUtf8(messageBuffer);
   (void)::LocalFree(messageBuffer);
   return message;
 }
@@ -559,8 +559,8 @@ fa::string moho::WIN_GetLastError()
  * when available.
  */
 void moho::WIN_OkBox(
-  const gpg::StrArg caption,
-  const gpg::StrArg text
+  const scfa::StrArg caption,
+  const scfa::StrArg text
 )
 {
   // Added in our engine implementation (dedicated-server plan WPL.4, WPR.12): the

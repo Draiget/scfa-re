@@ -4,13 +4,13 @@
 #include <cstddef>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/serialization/SBlackListInfo.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -30,16 +30,16 @@ namespace moho
    * Loads the reflected `WeakPtr<Entity>` lane and the trailing integer payload.
    */
   void SBlackListInfo::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mEntity, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mEntity, nullOwner);
     archive->ReadInt(&mValue);
   }
 
@@ -47,23 +47,23 @@ namespace moho
    * Saves the reflected `WeakPtr<Entity>` lane and the trailing integer payload.
    */
   void SBlackListInfo::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mEntity, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mEntity, nullOwner);
     archive->WriteInt(mValue);
   }
 } // namespace moho
 
 namespace moho
 {
-  struct SBlackListInfoSerializer : gpg::SerSaveLoadHelper<SBlackListInfo>
+  struct SBlackListInfoSerializer : scfa::SerSaveLoadHelper<SBlackListInfo>
   {};
 } // namespace moho
 

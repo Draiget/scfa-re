@@ -4,10 +4,10 @@
 
 #include <cstdlib>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/containers/BVIntSetTypeInfo.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 // Make BVIntSet registration run before default-segment bootstrap objects that
 // query BVIntSet RTTI during static initialization.
@@ -54,8 +54,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_BVIntSetTypeInfo_180679,
   moho::register_BVIntSetTypeInfo
 )

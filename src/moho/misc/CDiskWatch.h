@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Sync.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Sync.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -41,7 +41,7 @@ namespace moho
      * Binds one watch source to a lower-cased/chopped directory path and opens
      * the Win32 directory handle used by disk watch polling.
      */
-    CDiskDirWatch(CDiskWatch* owner, gpg::StrArg directoryPath);
+    CDiskDirWatch(CDiskWatch* owner, scfa::StrArg directoryPath);
 
     /**
      * Closes the directory watch handle and releases watch-owned runtime
@@ -72,7 +72,7 @@ namespace moho
     SDiskWatchOverlapped mReadOverlapped;       // +0x44
   };
 
-  bool FILE_Wild(gpg::StrArg path, gpg::StrArg pattern, bool caseSensitive = false, char pathSeparator = '\\');
+  bool FILE_Wild(scfa::StrArg path, scfa::StrArg pattern, bool caseSensitive = false, char pathSeparator = '\\');
 
   /**
    * which is also why `OnEvent` below mangles as private (`EAE`). Its
@@ -88,7 +88,7 @@ namespace moho
     /**
      * Initializes listener storage and optionally auto-registers it using a wildcard pattern.
      */
-    explicit CDiskWatchListener(gpg::StrArg patterns);
+    explicit CDiskWatchListener(scfa::StrArg patterns);
 
     /** Unregisters from the active watch, then clears pattern/event vectors. */
     ~CDiskWatchListener();
@@ -148,13 +148,13 @@ namespace moho
      * Adds one lower-cased directory watch source to the watch map when not
      * already present.
      */
-    bool AddDirectory(gpg::StrArg directoryPath);
+    bool AddDirectory(scfa::StrArg directoryPath);
 
     /**
      * Removes one lower-cased watch directory from the watch map and destroys
      * its owned `CDiskDirWatch` instance.
      */
-    bool RemoveDirectoryW(gpg::StrArg directoryPath);
+    bool RemoveDirectoryW(scfa::StrArg directoryPath);
 
     [[nodiscard]]
     bool EnablePrivileges() const;
@@ -176,14 +176,14 @@ namespace moho
   public:
     Broadcaster<const SDiskWatchEvent&> mListeners; // +0x00
     void* mUnknown08;                               // +0x08
-    gpg::core::SharedLock mLock;                    // +0x0C
+    scfa::core::SharedLock mLock;                   // +0x0C
     std::uint8_t mOpaque10[0x08];                   // +0x10
     DiskWatchMap mDirWatchMap;                      // +0x18
   };
 
-  bool DISK_AddWatchDirectory(gpg::StrArg directoryPath);
+  bool DISK_AddWatchDirectory(scfa::StrArg directoryPath);
 
-  bool DISK_RemoveWatchDirectory(gpg::StrArg directoryPath);
+  bool DISK_RemoveWatchDirectory(scfa::StrArg directoryPath);
 
   void DISK_AddWatchListener(CDiskWatchListener* listener);
 

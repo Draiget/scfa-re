@@ -8,7 +8,7 @@ namespace
     "InternalCreateGroup(luaobj,parent) -- For internal use by CreateGroup()";
 }
 
-gpg::RType* moho::CMauiGroup::sType = nullptr;
+scfa::RType* moho::CMauiGroup::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to `cfunc_InternalCreateGroupL`.
@@ -80,10 +80,10 @@ void moho::CMauiGroup::DoRender(
  * Returns the cached reflection descriptor for `CMauiGroup`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiGroup::GetClass() const
+scfa::RType* moho::CMauiGroup::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiGroup));
+    sType = scfa::LookupRType(typeid(CMauiGroup));
   }
   return sType;
 }
@@ -91,7 +91,7 @@ gpg::RType* moho::CMauiGroup::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiGroup::GetDerivedObjectRef()
+scfa::RRef moho::CMauiGroup::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

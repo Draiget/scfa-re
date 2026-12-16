@@ -155,22 +155,22 @@ namespace
     const float advanceToOffset = font->GetAdvance(text, position);
     const float width = CScriptLazyVar_float::GetValue(&edit->mWidthLV);
     if (advanceToOffset <= width) {
-      edit->mClipLength = gpg::STR_Utf8Len(text);
+      edit->mClipLength = scfa::STR_Utf8Len(text);
       return;
     }
 
-    const int textLength = gpg::STR_Utf8Len(text);
+    const int textLength = scfa::STR_Utf8Len(text);
     if (position > textLength) {
       position = textLength;
     }
 
-    const int byteOffset = gpg::STR_Utf8ByteOffset(text, position);
+    const int byteOffset = scfa::STR_Utf8ByteOffset(text, position);
     const char* const start = text + byteOffset;
     const char* cursor = start;
     float clippedAdvance = 0.0f;
     while (cursor != nullptr) {
       wchar_t decoded = 0;
-      const char* const next = gpg::STR_DecodeUtf8Char(cursor, decoded);
+      const char* const next = scfa::STR_DecodeUtf8Char(cursor, decoded);
       clippedAdvance += font->GetCharAdvance(decoded);
       const float dynamicWidth = CScriptLazyVar_float::GetValue(&edit->mWidthLV);
       cursor = next;
@@ -187,7 +187,7 @@ namespace
     }
 
     const std::string clippedText(start, clippedBytes);
-    edit->mClipLength = gpg::STR_Utf8Len(clippedText.c_str());
+    edit->mClipLength = scfa::STR_Utf8Len(clippedText.c_str());
   }
 
   /**
@@ -207,28 +207,28 @@ namespace
     const float advanceToRight = edit->mFont->GetAdvance(text, charsAfterCaret);
     const float width = CScriptLazyVar_float::GetValue(&edit->mWidthLV);
     if (advanceToRight <= width) {
-      edit->mClipLength = gpg::STR_Utf8Len(text);
+      edit->mClipLength = scfa::STR_Utf8Len(text);
       return;
     }
 
-    int textLength = gpg::STR_Utf8Len(text);
+    int textLength = scfa::STR_Utf8Len(text);
     if (charsAfterCaret > textLength) {
       charsAfterCaret = textLength;
     }
 
     const int caretPosition = textLength - charsAfterCaret;
-    const int textByteLength = gpg::STR_Utf8ByteOffset(text, textLength);
-    const int caretByteOffset = textByteLength - gpg::STR_Utf8ByteOffset(text, charsAfterCaret);
+    const int textByteLength = scfa::STR_Utf8ByteOffset(text, textLength);
+    const int caretByteOffset = textByteLength - scfa::STR_Utf8ByteOffset(text, charsAfterCaret);
 
     const char* const start = text;
     const char* threshold = start + caretByteOffset;
     float clippedAdvance = 0.0f;
     if (threshold != start) {
       while (true) {
-        const char* const previous = gpg::STR_PreviousUtf8Char(threshold, start);
+        const char* const previous = scfa::STR_PreviousUtf8Char(threshold, start);
 
         wchar_t decoded = 0;
-        const char* const next = gpg::STR_DecodeUtf8Char(previous, decoded);
+        const char* const next = scfa::STR_DecodeUtf8Char(previous, decoded);
         clippedAdvance += edit->mFont->GetCharAdvance(decoded);
         const float dynamicWidth = CScriptLazyVar_float::GetValue(&edit->mWidthLV);
         if (clippedAdvance > dynamicWidth) {
@@ -247,7 +247,7 @@ namespace
     const std::size_t visibleBytes = copiedBytes > 0 ? static_cast<std::size_t>(copiedBytes) : 0u;
     const std::string visibleText(threshold, visibleBytes);
 
-    edit->mClipLength = gpg::STR_Utf8Len(visibleText.c_str());
+    edit->mClipLength = scfa::STR_Utf8Len(visibleText.c_str());
     edit->mClipOffset = caretPosition - edit->mClipLength;
   }
 
@@ -255,7 +255,7 @@ namespace
     const fa::string& text
   )
   {
-    const std::wstring wideText = gpg::STR_Utf8ToWide(text.c_str());
+    const std::wstring wideText = scfa::STR_Utf8ToWide(text.c_str());
     (void)moho::WIN_CopyToClipboard(wideText.c_str());
   }
 
@@ -355,7 +355,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::CMauiEdit::sType = nullptr;
+scfa::RType* moho::CMauiEdit::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to `cfunc_CMauiEditSetNewFontL`.
@@ -2026,7 +2026,7 @@ void moho::CMauiEdit::DoRender(
   }
 
   if (firstRunEnd > clipStart) {
-    const fa::string runText = gpg::STR_Utf8SubString(mText.c_str(), clipStart, firstRunEnd - clipStart);
+    const fa::string runText = scfa::STR_Utf8SubString(mText.c_str(), clipStart, firstRunEnd - clipStart);
     penX += RenderEditTextRun(this, primBatcher, runText, penX, baselineY, mForegroundColor);
   }
 
@@ -2041,7 +2041,7 @@ void moho::CMauiEdit::DoRender(
   }
 
   if (selectedEnd > selectedStart) {
-    const fa::string runText = gpg::STR_Utf8SubString(mText.c_str(), selectedStart, selectedEnd - selectedStart);
+    const fa::string runText = scfa::STR_Utf8SubString(mText.c_str(), selectedStart, selectedEnd - selectedStart);
     const float runAdvance = font->GetAdvance(runText.c_str(), 0);
 
     if (mBackgroundVisible) {
@@ -2057,7 +2057,7 @@ void moho::CMauiEdit::DoRender(
   }
 
   if (clipEnd > suffixStart) {
-    const fa::string runText = gpg::STR_Utf8SubString(mText.c_str(), suffixStart, clipEnd - suffixStart);
+    const fa::string runText = scfa::STR_Utf8SubString(mText.c_str(), suffixStart, clipEnd - suffixStart);
     (void)RenderEditTextRun(this, primBatcher, runText, penX, baselineY, mForegroundColor);
   }
 
@@ -2070,7 +2070,7 @@ void moho::CMauiEdit::DoRender(
     return;
   }
 
-  const fa::string caretPrefix = gpg::STR_Utf8SubString(mText.c_str(), clipStart, caretPosition - clipStart);
+  const fa::string caretPrefix = scfa::STR_Utf8SubString(mText.c_str(), clipStart, caretPosition - clipStart);
   const float caretX = left + font->GetAdvance(caretPrefix.c_str(), 0);
   const float caretBottom = top + font->mAscent + font->mDescent;
   const std::uint32_t caretColor = mCaretColor | (mCaretCycleCurrentAlpha << 24u);
@@ -2130,7 +2130,7 @@ fa::string moho::CMauiEdit::GetSelection()
   const int selectionStart = mSelectionStart;
   const int selectionEnd = mSelectionEnd;
   if (HasEditSelectionRange(this)) {
-    selectionText = gpg::STR_Utf8SubString(mText.c_str(), selectionStart, selectionEnd - selectionStart);
+    selectionText = scfa::STR_Utf8SubString(mText.c_str(), selectionStart, selectionEnd - selectionStart);
   }
 
   return selectionText;
@@ -2161,7 +2161,7 @@ void moho::CMauiEdit::InsertChar(
 )
 {
   const wchar_t characterBuffer[2] = {character, L'\0'};
-  ReplaceSelection(gpg::STR_WideToUtf8(characterBuffer));
+  ReplaceSelection(scfa::STR_WideToUtf8(characterBuffer));
 }
 
 /**
@@ -2174,8 +2174,8 @@ void moho::CMauiEdit::ReplaceSelection(
 {
 
   fa::string insertText{};
-  const int replacementLength = gpg::STR_Utf8Len(replacementText.c_str());
-  const int currentLength = gpg::STR_Utf8Len(mText.c_str());
+  const int replacementLength = scfa::STR_Utf8Len(replacementText.c_str());
+  const int currentLength = scfa::STR_Utf8Len(mText.c_str());
   if ((currentLength + replacementLength) <= mMaxChars) {
     insertText = replacementText;
   } else {
@@ -2184,7 +2184,7 @@ void moho::CMauiEdit::ReplaceSelection(
     }
 
     const int maxInsertChars = mMaxChars - currentLength;
-    insertText = gpg::STR_Utf8SubString(replacementText.c_str(), 0, maxInsertChars);
+    insertText = scfa::STR_Utf8SubString(replacementText.c_str(), 0, maxInsertChars);
   }
 
   DeleteSelection(false);
@@ -2192,19 +2192,19 @@ void moho::CMauiEdit::ReplaceSelection(
 
   if (insertText.size() != 0u) {
     const int caretPosition = mCaretPosition;
-    if (caretPosition == gpg::STR_Utf8Len(mText.c_str())) {
+    if (caretPosition == scfa::STR_Utf8Len(mText.c_str())) {
       mText += insertText;
-      const int insertedLength = gpg::STR_Utf8Len(insertText.c_str());
+      const int insertedLength = scfa::STR_Utf8Len(insertText.c_str());
       mCaretPosition += insertedLength;
       mClipLength += insertedLength;
       SetEditClipOffsetRight(this, 0);
     } else {
-      const int caretByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), caretPosition);
+      const int caretByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), caretPosition);
       (void)mText.replace(static_cast<std::size_t>(caretByteOffset), 0u, insertText.view());
 
-      mCaretPosition += gpg::STR_Utf8Len(insertText.c_str());
+      mCaretPosition += scfa::STR_Utf8Len(insertText.c_str());
       if (mCaretPosition >= (mClipOffset + mClipLength)) {
-        const int nextTextLength = gpg::STR_Utf8Len(mText.c_str());
+        const int nextTextLength = scfa::STR_Utf8Len(mText.c_str());
         SetEditClipOffsetRight(this, nextTextLength - mCaretPosition);
       } else {
         SetEditClipOffsetLeft(this, mClipOffset);
@@ -2246,7 +2246,7 @@ void moho::CMauiEdit::DeleteSelection(
   }
 
   const fa::string oldText = mText;
-  const int textLength = gpg::STR_Utf8Len(mText.c_str());
+  const int textLength = scfa::STR_Utf8Len(mText.c_str());
   if (mSelectionEnd > textLength) {
     mSelectionEnd = textLength;
   }
@@ -2254,8 +2254,8 @@ void moho::CMauiEdit::DeleteSelection(
   const int selectionStart = mSelectionStart;
   mCaretPosition = selectionStart;
 
-  const int selectionStartByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), selectionStart);
-  const int selectionEndByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), mSelectionEnd);
+  const int selectionStartByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), selectionStart);
+  const int selectionEndByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), mSelectionEnd);
   mText.erase(selectionStartByteOffset, selectionEndByteOffset - selectionStartByteOffset);
 
   if (mCaretPosition < mClipOffset) {
@@ -2295,17 +2295,17 @@ void moho::CMauiEdit::DeleteCharAtCaret(
     SetEditClipOffsetLeft(this, mClipOffset);
   } else if (deleteToRight) {
     const int caretPosition = mCaretPosition;
-    if (caretPosition != gpg::STR_Utf8Len(mText.c_str())) {
-      const int deleteStartByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), caretPosition);
-      const int deleteEndByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), caretPosition + 1);
+    if (caretPosition != scfa::STR_Utf8Len(mText.c_str())) {
+      const int deleteStartByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), caretPosition);
+      const int deleteEndByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), caretPosition + 1);
       mText.erase(deleteStartByteOffset, deleteEndByteOffset - deleteStartByteOffset);
     }
 
     SetEditClipOffsetLeft(this, mClipOffset);
   } else if (mCaretPosition != 0) {
     const int deleteStartCharIndex = mCaretPosition - 1;
-    const int deleteStartByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), deleteStartCharIndex);
-    const int deleteEndByteOffset = gpg::STR_Utf8ByteOffset(mText.c_str(), mCaretPosition);
+    const int deleteStartByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), deleteStartCharIndex);
+    const int deleteEndByteOffset = scfa::STR_Utf8ByteOffset(mText.c_str(), mCaretPosition);
     mText.erase(deleteStartByteOffset, deleteEndByteOffset - deleteStartByteOffset);
 
     const int currentCaretPosition = mCaretPosition;
@@ -2350,7 +2350,7 @@ void moho::CMauiEdit::SetCaretPosition(
     return;
   }
 
-  const int textLength = gpg::STR_Utf8Len(mText.c_str());
+  const int textLength = scfa::STR_Utf8Len(mText.c_str());
   if (position >= textLength) {
     position = textLength;
   }
@@ -2475,7 +2475,7 @@ void moho::CMauiEdit::HandleClickEvent(
   }
 
   const float localMouseX = eventData->mMousePos.x - CScriptLazyVar_float::GetValue(&mLeftLV);
-  fa::string clippedText = gpg::STR_Utf8SubString(mText.c_str(), mClipOffset, mClipLength);
+  fa::string clippedText = scfa::STR_Utf8SubString(mText.c_str(), mClipOffset, mClipLength);
   const int nearestCharacterIndex = mFont->GetNearestCharacterIndex(clippedText.c_str(), localMouseX);
 
   if (eventData->mEventType == MET_ButtonPress) {
@@ -2487,8 +2487,8 @@ void moho::CMauiEdit::HandleClickEvent(
     return;
   }
 
-  const int wordStartIndex = gpg::STR_GetWordStartIndex(clippedText, nearestCharacterIndex);
-  const int selectionEndOffset = gpg::STR_GetNextWordStartIndex(clippedText, wordStartIndex);
+  const int wordStartIndex = scfa::STR_GetWordStartIndex(clippedText, nearestCharacterIndex);
+  const int selectionEndOffset = scfa::STR_GetNextWordStartIndex(clippedText, wordStartIndex);
 
   const int selectionStart = mClipOffset + wordStartIndex;
   const int selectionEnd = mClipOffset + selectionEndOffset;
@@ -2503,7 +2503,7 @@ void moho::CMauiEdit::DragMove(
 )
 {
   const float localMouseX = eventData->mMousePos.x - CScriptLazyVar_float::GetValue(&mLeftLV);
-  fa::string clippedText = gpg::STR_Utf8SubString(mText.c_str(), mClipOffset, mClipLength);
+  fa::string clippedText = scfa::STR_Utf8SubString(mText.c_str(), mClipOffset, mClipLength);
   const int caretIndex = mFont->GetNearestCharacterIndex(clippedText.c_str(), localMouseX) + mClipOffset;
 
   const int dragStart = mDragStart;
@@ -2595,7 +2595,7 @@ void moho::CMauiEdit::HandleKeyEvent(
     case MKEY_LEFT:
       if ((eventData->mModifiers & MEM_Shift) != 0u) {
         if ((eventData->mModifiers & MEM_Ctrl) != 0u) {
-          const int moveAmount = mCaretPosition - gpg::STR_GetWordStartIndex(mText, mCaretPosition);
+          const int moveAmount = mCaretPosition - scfa::STR_GetWordStartIndex(mText, mCaretPosition);
           if (moveAmount != 0) {
             MoveSelectionLeft(moveAmount);
           }
@@ -2604,7 +2604,7 @@ void moho::CMauiEdit::HandleKeyEvent(
         }
       } else {
         if ((eventData->mModifiers & MEM_Ctrl) != 0u) {
-          const int wordStart = gpg::STR_GetWordStartIndex(mText, mCaretPosition);
+          const int wordStart = scfa::STR_GetWordStartIndex(mText, mCaretPosition);
           SetCaretPosition(wordStart);
         } else {
           MoveCaretLeft(1);
@@ -2617,7 +2617,7 @@ void moho::CMauiEdit::HandleKeyEvent(
     case MKEY_RIGHT:
       if ((eventData->mModifiers & MEM_Shift) != 0u) {
         if ((eventData->mModifiers & MEM_Ctrl) != 0u) {
-          const int nextWordStart = gpg::STR_GetNextWordStartIndex(mText, mCaretPosition);
+          const int nextWordStart = scfa::STR_GetNextWordStartIndex(mText, mCaretPosition);
           const int moveAmount = nextWordStart - mCaretPosition;
           if (moveAmount != 0) {
             MoveSelectionRight(moveAmount);
@@ -2628,7 +2628,7 @@ void moho::CMauiEdit::HandleKeyEvent(
       } else {
         int nextCaretPosition = mCaretPosition + 1;
         if ((eventData->mModifiers & MEM_Ctrl) != 0u) {
-          nextCaretPosition = gpg::STR_GetNextWordStartIndex(mText, mCaretPosition);
+          nextCaretPosition = scfa::STR_GetNextWordStartIndex(mText, mCaretPosition);
         }
 
         SetCaretPosition(nextCaretPosition);
@@ -2655,13 +2655,13 @@ void moho::CMauiEdit::HandleKeyEvent(
 
   if (keyCode == MKEY_END) {
     if ((eventData->mModifiers & MEM_Shift) != 0u) {
-      const int textLength = gpg::STR_Utf8Len(mText.c_str());
+      const int textLength = scfa::STR_Utf8Len(mText.c_str());
       const int moveAmount = textLength - mCaretPosition;
       if (moveAmount != 0) {
         MoveSelectionRight(moveAmount);
       }
     } else {
-      mCaretPosition = gpg::STR_Utf8Len(mText.c_str());
+      mCaretPosition = scfa::STR_Utf8Len(mText.c_str());
       mSelectionStart = 0;
       mSelectionEnd = 0;
       SetEditClipOffsetRight(this, 0);
@@ -2682,7 +2682,7 @@ void moho::CMauiEdit::HandleKeyEvent(
     }
 
     {
-      const int moveAmount = mCaretPosition - gpg::STR_GetWordStartIndex(mText, mCaretPosition);
+      const int moveAmount = mCaretPosition - scfa::STR_GetWordStartIndex(mText, mCaretPosition);
       if (moveAmount != 0) {
         MoveSelectionLeft(moveAmount);
       }
@@ -2720,7 +2720,7 @@ void moho::CMauiEdit::HandleKeyEvent(
     }
 
     if ((eventData->mModifiers & MEM_Ctrl) != 0u) {
-      const int moveAmount = gpg::STR_GetNextWordStartIndex(mText, mCaretPosition) - mCaretPosition;
+      const int moveAmount = scfa::STR_GetNextWordStartIndex(mText, mCaretPosition) - mCaretPosition;
       if (moveAmount != 0) {
         MoveSelectionRight(moveAmount);
       }
@@ -2749,7 +2749,7 @@ void moho::CMauiEdit::DragRelease(
   const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
   const float releaseX = eventData->mMousePos.x - left;
 
-  fa::string clippedText = gpg::STR_Utf8SubString(mText.c_str(), mClipOffset, mClipLength);
+  fa::string clippedText = scfa::STR_Utf8SubString(mText.c_str(), mClipOffset, mClipLength);
   const int releaseCaret = mFont->GetNearestCharacterIndex(clippedText.c_str(), releaseX) + mClipOffset;
 
   if (releaseCaret == mDragStart) {
@@ -2780,10 +2780,10 @@ void moho::CMauiEdit::SetText(
 {
   const fa::string previousText = mText;
 
-  mText = gpg::STR_Utf8SubString(text.c_str(), 0, mMaxChars);
-  mCaretPosition = gpg::STR_Utf8Len(mText.c_str());
+  mText = scfa::STR_Utf8SubString(text.c_str(), 0, mMaxChars);
+  mCaretPosition = scfa::STR_Utf8Len(mText.c_str());
   mClipOffset = 0;
-  mClipLength = gpg::STR_Utf8Len(mText.c_str());
+  mClipLength = scfa::STR_Utf8Len(mText.c_str());
   SetEditClipOffsetRight(this, 0);
 
   if (!mTextChangeCallbackInProgress) {
@@ -2825,9 +2825,9 @@ void moho::CMauiEdit::SetMaxChars(
 {
   mMaxChars = newMaxChars;
 
-  const int textLength = gpg::STR_Utf8Len(mText.c_str());
+  const int textLength = scfa::STR_Utf8Len(mText.c_str());
   if (newMaxChars < textLength) {
-    mText = gpg::STR_Utf8SubString(mText.c_str(), 0, newMaxChars);
+    mText = scfa::STR_Utf8SubString(mText.c_str(), 0, newMaxChars);
   }
 }
 
@@ -2838,10 +2838,10 @@ void moho::CMauiEdit::SetMaxChars(
 void moho::CMauiEdit::Dump()
 {
   CMauiControl::Dump();
-  gpg::Logf("CMauiEdit");
+  scfa::Logf("CMauiEdit");
 
   const char* const showBackground = this->mBackgroundVisible ? "true" : "false";
-  gpg::Logf(
+  scfa::Logf(
     "FG Color = %#08X BG Color = %#08X HLFG Color = %#08X HLBG Color = %#08X Show BG = %s MaxChars = %d",
     mForegroundColor,
     mBackgroundColor,
@@ -2850,17 +2850,17 @@ void moho::CMauiEdit::Dump()
     showBackground,
     mMaxChars
   );
-  gpg::Logf("Current Text = %s", mText.c_str());
+  scfa::Logf("Current Text = %s", mText.c_str());
 }
 
 /**
  * Returns the cached reflection descriptor for `CMauiEdit`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiEdit::GetClass() const
+scfa::RType* moho::CMauiEdit::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiEdit));
+    sType = scfa::LookupRType(typeid(CMauiEdit));
   }
   return sType;
 }
@@ -2868,7 +2868,7 @@ gpg::RType* moho::CMauiEdit::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiEdit::GetDerivedObjectRef()
+scfa::RRef moho::CMauiEdit::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/ui/IUIManager.h"
 
 namespace moho
@@ -86,12 +86,12 @@ namespace moho
 
   public:
     std::uint32_t mUnknown04 = 0;                                // +0x04
-    gpg::fastvector_n<std::shared_ptr<CMauiFrame>, 2> mFrames;   // +0x08
+    scfa::fastvector_n<std::shared_ptr<CMauiFrame>, 2> mFrames;  // +0x08
     WeakPtr<CMauiCursor> mCursor;                                // +0x28
     LuaPlus::LuaState* mLuaState = nullptr;                      // +0x30
     std::uint32_t mUnknown34 = 0;                                // +0x34
-    gpg::fastvector_n<ShellWindow*, 2> mInputWindows;            // +0x38
-    gpg::fastvector_n<ShellWindow*, 2> mHostWindows;             // +0x50
+    scfa::fastvector_n<ShellWindow*, 2> mInputWindows;           // +0x38
+    scfa::fastvector_n<ShellWindow*, 2> mHostWindows;            // +0x50
     float mUIControlsAlpha = 1.0f;                               // +0x68
     float mUnknown6C = 0.0f;                                     // +0x6C
     float mGCTime = 0.0f;                                        // +0x70

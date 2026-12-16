@@ -15,7 +15,7 @@
 #include "moho/entity/EntityCategoryLookupResolver.h"
 #include "moho/entity/EntityId.h"
 #include "moho/entity/REntityBlueprint.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/MathReflection.h"
 #include "moho/math/QuaternionMath.h"
 #include "moho/mesh/Mesh.h"
@@ -57,7 +57,7 @@ namespace
   }
 
   [[nodiscard]] bool ContainsCell(
-    const gpg::Rect2i& rect,
+    const scfa::Rect2i& rect,
     const std::int32_t x,
     const std::int32_t z
   )
@@ -745,7 +745,7 @@ namespace moho
     case EUserEntityVisibilityMode::MapPlayableRect: {
       const auto cellX = static_cast<std::int32_t>(mVariableData.mCurTransform.pos_.x);
       const auto cellZ = static_cast<std::int32_t>(mVariableData.mCurTransform.pos_.z);
-      gpg::Rect2i visibleRect{};
+      scfa::Rect2i visibleRect{};
       (void)mSession->TryGetPlayableMapRect(visibleRect);
       meshInstance->isHidden = ContainsCell(visibleRect, cellX, cellZ) ? 0 : 1;
       return;

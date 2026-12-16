@@ -4,8 +4,8 @@
 
 #include <cstddef>
 
-#include "gpg/gal/RenderTargetContext.hpp"
-#include "gpg/gal/RenderTarget.hpp"
+#include "scfa/gal/RenderTargetContext.hpp"
+#include "scfa/gal/RenderTarget.hpp"
 #include "moho/containers/TDatList.h"
 #include "moho/render/ID3DRenderTarget.h"
 
@@ -25,7 +25,7 @@ namespace moho
     CD3DRenderTarget();
 
     /**
-     * CD3DDevice *,boost::shared_ptr<gpg::gal::RenderTarget> Initializes intrusive-list links, stores owner lane, and
+     * CD3DDevice *,boost::shared_ptr<scfa::gal::RenderTarget> Initializes intrusive-list links, stores owner lane, and
      * captures one incoming render-surface ownership handle.
      */
     CD3DRenderTarget(CD3DDevice* ownerDevice, SurfaceHandle surface);
@@ -42,7 +42,7 @@ namespace moho
     void Destroy() override;
 
     /**
-     * boost::shared_ptr<gpg::gal::RenderTarget> &
+     * boost::shared_ptr<scfa::gal::RenderTarget> &
      *
      * Copies retained render-surface ownership into caller storage.
      */
@@ -69,7 +69,7 @@ namespace moho
   public:
     TDatListItem<CD3DRenderTarget, void> mLink;         // +0x04
     CD3DDevice* mOwnerDevice;                           // +0x0C
-    gpg::gal::RenderTargetContext mRenderTargetContext; // +0x10
+    scfa::gal::RenderTargetContext mRenderTargetContext; // +0x10
     SurfaceHandle mSurface;                             // +0x20
   };
 

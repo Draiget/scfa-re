@@ -305,11 +305,11 @@ namespace
    * Floor the two minima and ceil the two maxima of a skirt rectangle onto the
    * occupancy grid.
    */
-  [[nodiscard]] gpg::Rect2i SkirtRectToOgridRect(
-    const gpg::Rect2f& skirt
+  [[nodiscard]] scfa::Rect2i SkirtRectToOgridRect(
+    const scfa::Rect2f& skirt
   ) noexcept
   {
-    return gpg::Rect2i{
+    return scfa::Rect2i{
       fa::FloorToIntX87(skirt.x0),
       fa::FloorToIntX87(skirt.z0),
       fa::CeilToIntX87(skirt.x1),
@@ -477,11 +477,11 @@ Unit::Unit(
 
   // --- placeholder mesh --------------------------------------------------
   RMeshBlueprint* placeholderMesh = nullptr;
-  const fa::string placeholderName = gpg::STR_ToLower(blueprint.Display.PlaceholderMeshName.c_str());
+  const fa::string placeholderName = scfa::STR_ToLower(blueprint.Display.PlaceholderMeshName.c_str());
   if (!placeholderName.empty()) {
-    const fa::string meshPath = gpg::STR_Printf("/units/%s/%s_mesh", placeholderName.c_str(), placeholderName.c_str());
+    const fa::string meshPath = scfa::STR_Printf("/units/%s/%s_mesh", placeholderName.c_str(), placeholderName.c_str());
     fa::string meshFileName{};
-    (void)gpg::STR_CopyFilename(&meshFileName, &meshPath);
+    (void)scfa::STR_CopyFilename(&meshFileName, &meshPath);
 
     RResId placeholderId{};
     placeholderId.name.assign_owned(meshFileName.view());
@@ -663,16 +663,16 @@ Unit::Unit(
  * it, then publishes it to the `SerConstructResult` as unowned.
  */
 void Unit::MemberConstruct(
-  gpg::ReadArchive& archive,
+  scfa::ReadArchive& archive,
   const int,
-  const gpg::RRef&,
-  gpg::SerConstructResult& result
+  const scfa::RRef&,
+  scfa::SerConstructResult& result
 )
 {
   Sim* sim = nullptr;
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive.ReadPointer(&sim, &owner);
-  result.SetUnowned(gpg::MakeRRef(new Unit(sim)), 0u);
+  result.SetUnowned(scfa::MakeRRef(new Unit(sim)), 0u);
 }
 
 /**

@@ -11,11 +11,11 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/lua/CScrLuaBaseClassSpec.h"
 #include "moho/lua/CScrLuaClassBinder.h"
@@ -27,14 +27,14 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
-namespace gpg
+namespace scfa
 {
 
-  // Declared locally: gpg::RRef_Sim has external linkage but is not yet exposed
+  // Declared locally: scfa::RRef_Sim has external linkage but is not yet exposed
   // from a shared header.
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
@@ -57,10 +57,10 @@ namespace
    * Adds `Entity` as a reflected base of `Shield`.
    */
   void AddEntityBaseToShieldTypeInfo(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Entity>(typeInfo);
+    scfa::AddReflectedBase<moho::Entity>(typeInfo);
   }
 
   void UnlinkShieldFromSimList(
@@ -81,15 +81,15 @@ namespace
 
 namespace moho
 {
-  gpg::RType* Shield::sPointerType = nullptr;
+  scfa::RType* Shield::sPointerType = nullptr;
 
   /**
    * Constructs/preregisters RTTI metadata for `moho::Shield`.
    */
-  [[nodiscard]] gpg::RType* preregister_ShieldTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_ShieldTypeInfo()
   {
     static ShieldTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(Shield), &typeInfo);
+    scfa::PreRegisterRType(typeid(Shield), &typeInfo);
     return &typeInfo;
   }
 
@@ -122,53 +122,53 @@ namespace moho
   }
 
   void Shield::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new Shield(sim)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new Shield(sim)), 0u);
   }
 
   void Shield::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    archive->Read(gpg::RTypeOf<moho::Entity>(), static_cast<Entity*>(this), gpg::RRef{});
+    archive->Read(scfa::RTypeOf<moho::Entity>(), static_cast<Entity*>(this), scfa::RRef{});
   }
 
   void Shield::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    archive->Write(gpg::RTypeOf<moho::Entity>(), static_cast<const Entity*>(this), gpg::RRef{});
+    archive->Write(scfa::RTypeOf<moho::Entity>(), static_cast<const Entity*>(this), scfa::RRef{});
   }
 
   /**
    * Returns cached reflection descriptor for Shield.
    */
-  gpg::RType* Shield::GetClass() const
+  scfa::RType* Shield::GetClass() const
   {
-    return gpg::RTypeOf<moho::Shield>();
+    return scfa::RTypeOf<moho::Shield>();
   }
 
   /**
    * Lazily resolves and caches the reflected pointer type for `Shield*` by driving the startup registrar
    * `preregister_ShieldPointerTypeStartup`.
    */
-  gpg::RType* Shield::GetPointerType()
+  scfa::RType* Shield::GetPointerType()
   {
-    (void)gpg::RTypeOf<moho::Shield>();
+    (void)scfa::RTypeOf<moho::Shield>();
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::preregister_ShieldPointerTypeStartup();
+      cached = scfa::preregister_ShieldPointerTypeStartup();
       if (!cached) {
-        cached = gpg::LookupRType(typeid(Shield*));
+        cached = scfa::LookupRType(typeid(Shield*));
       }
       sPointerType = cached;
     }
@@ -179,9 +179,9 @@ namespace moho
   /**
    * Packs {this, GetClass()} as a reflection reference handle.
    */
-  gpg::RRef Shield::GetDerivedObjectRef()
+  scfa::RRef Shield::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -261,13 +261,13 @@ namespace moho
     return 1;
   }
 
-  struct ShieldSaveConstruct : gpg::SerSaveConstructHelper<Shield>
+  struct ShieldSaveConstruct : scfa::SerSaveConstructHelper<Shield>
   {};
 
-  struct ShieldConstruct : gpg::SerConstructHelper<Shield>
+  struct ShieldConstruct : scfa::SerConstructHelper<Shield>
   {};
 
-  struct ShieldSerializer : gpg::SerSaveLoadHelper<Shield>
+  struct ShieldSerializer : scfa::SerSaveLoadHelper<Shield>
   {};
 
   ShieldTypeInfo::~ShieldTypeInfo() = default;
@@ -284,14 +284,14 @@ namespace moho
   {
     size_ = sizeof(Shield);
     AddEntityBaseToShieldTypeInfo(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_ShieldTypeInfo_0bcbf6,
   moho::preregister_ShieldTypeInfo
 )

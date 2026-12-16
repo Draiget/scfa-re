@@ -11,9 +11,9 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "lua/LuaObject.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/animation/CAniSkel.h"
@@ -22,7 +22,7 @@
 #include "moho/animation/CStorageManipulator.h"
 #include "moho/collision/CCollisionManipulator.h"
 #include "moho/console/CConCommand.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -76,34 +76,34 @@ namespace
   moho::CAniActorSerializer gCAniActorSerializer;
 
   [[noreturn]] void ThrowPointerTypeMismatch(
-    const gpg::RRef& source,
-    gpg::RType* const expectedType,
+    const scfa::RRef& source,
+    scfa::RType* const expectedType,
     const char* fallback
   )
   {
     const char* const expected = expectedType ? expectedType->GetName() : fallback;
     const char* const actual = source.GetTypeName();
-    const fa::string msg = gpg::STR_Printf(
+    const fa::string msg = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected ? expected : fallback,
       actual ? actual : "null"
     );
-    throw gpg::SerializationError(msg.c_str());
+    throw scfa::SerializationError(msg.c_str());
   }
 
   template <typename TObject>
   TObject* UpcastTrackedPointer(
-    const gpg::TrackedPointerInfo& tracked,
-    gpg::RType* const expectedType,
+    const scfa::TrackedPointerInfo& tracked,
+    scfa::RType* const expectedType,
     const char* fallback
   )
   {
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (upcast.mObj) {
       return static_cast<TObject*>(upcast.mObj);
     }
@@ -112,22 +112,22 @@ namespace
   }
 
   [[nodiscard]] moho::IAniManipulator* ReadOwnedManipulatorPointer(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef
   )
   {
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    if (tracked.state != gpg::TrackedPointerState::Unowned) {
-      throw gpg::SerializationError("Ownership conflict while loading archive");
+    if (tracked.state != scfa::TrackedPointerState::Unowned) {
+      throw scfa::SerializationError("Ownership conflict while loading archive");
     }
 
     moho::IAniManipulator* const manipulator =
-      UpcastTrackedPointer<moho::IAniManipulator>(tracked, gpg::RTypeOf<moho::IAniManipulator>(), "IAniManipulator");
-    tracked.state = gpg::TrackedPointerState::Owned;
+      UpcastTrackedPointer<moho::IAniManipulator>(tracked, scfa::RTypeOf<moho::IAniManipulator>(), "IAniManipulator");
+    tracked.state = scfa::TrackedPointerState::Owned;
     return manipulator;
   }
 
@@ -175,7 +175,7 @@ namespace
         continue;
       }
 
-      if (!gpg::STR_MatchWildcard(candidateBoneName, bonePattern)) {
+      if (!scfa::STR_MatchWildcard(candidateBoneName, bonePattern)) {
         continue;
       }
 
@@ -248,7 +248,7 @@ namespace
       }
       const moho::CAniPoseBone& poseBone = poseBonesBegin[boneIndex];
       const char* const candidateBoneName = poseBone.GetBoneName();
-      if (candidateBoneName != nullptr && gpg::STR_MatchWildcard(candidateBoneName, bonePattern)) {
+      if (candidateBoneName != nullptr && scfa::STR_MatchWildcard(candidateBoneName, bonePattern)) {
         return true;
       }
     }
@@ -284,10 +284,10 @@ namespace
    */
   void DeserializeManipulatorList(
     moho::CAniActor* const actor,
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     moho::IAniManipulator* manipulator = ReadOwnedManipulatorPointer(archive, owner);
     auto* const listHead =
       static_cast<moho::TDatListItem<moho::IAniManipulator, void>*>(&actor->mManipulatorsByPrecedence);
@@ -304,23 +304,23 @@ namespace
    */
   void SerializeManipulatorList(
     const moho::CAniActor* const actor,
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     const auto* const listHead =
       static_cast<const moho::TDatListItem<moho::IAniManipulator, void>*>(&actor->mManipulatorsByPrecedence);
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
 
     for (auto* node = actor->mManipulatorsByPrecedence.mNext; node != listHead; node = node->mNext) {
       moho::IAniManipulator* const manipulator = ListNodeToManipulator(node);
-      const gpg::RRef objectRef = gpg::MakeTypedRef(manipulator, gpg::RTypeOf<moho::IAniManipulator>());
-      gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Owned, owner);
+      const scfa::RRef objectRef = scfa::MakeTypedRef(manipulator, scfa::RTypeOf<moho::IAniManipulator>());
+      scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Owned, owner);
     }
 
-    gpg::WriteRawPointer(
+    scfa::WriteRawPointer(
       archive,
-      gpg::MakeTypedRef<moho::IAniManipulator>(nullptr, gpg::RTypeOf<moho::IAniManipulator>()),
-      gpg::TrackedPointerState::Owned,
+      scfa::MakeTypedRef<moho::IAniManipulator>(nullptr, scfa::RTypeOf<moho::IAniManipulator>()),
+      scfa::TrackedPointerState::Owned,
       owner
     );
   }
@@ -342,7 +342,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CAniActor::sType = nullptr;
+  scfa::RType* CAniActor::sType = nullptr;
 
   CAniActor::CAniActor(
     const std::shared_ptr<CAniPose>& pose,
@@ -374,27 +374,27 @@ namespace moho
   }
 
   void CAniActor::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CAniActor()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CAniActor()), 0u);
   }
 
   void CAniActor::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    archive->TrackPointer(gpg::MakeRRef(&mPose));
-    archive->TrackPointer(gpg::MakeRRef(&mPriorPose));
+    archive->TrackPointer(scfa::MakeRRef(&mPose));
+    archive->TrackPointer(scfa::MakeRRef(&mPriorPose));
 
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->ReadPointerShared(&mPose, &nullOwner);
     archive->ReadPointerShared(&mPriorPose, &nullOwner);
     RememberPoseLane();
@@ -405,18 +405,18 @@ namespace moho
   }
 
   void CAniActor::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    archive->PreCreatedPtr(gpg::MakeRRef(const_cast<std::shared_ptr<CAniPose>*>(&mPose)));
-    archive->PreCreatedPtr(gpg::MakeRRef(const_cast<std::shared_ptr<CAniPose>*>(&mPriorPose)));
+    archive->PreCreatedPtr(scfa::MakeRRef(const_cast<std::shared_ptr<CAniPose>*>(&mPose)));
+    archive->PreCreatedPtr(scfa::MakeRRef(const_cast<std::shared_ptr<CAniPose>*>(&mPriorPose)));
 
-    archive->WritePointer(mPose.get(), gpg::TrackedPointerState::Shared, gpg::RRef{});
-    archive->WritePointer(mPriorPose.get(), gpg::TrackedPointerState::Shared, gpg::RRef{});
+    archive->WritePointer(mPose.get(), scfa::TrackedPointerState::Shared, scfa::RRef{});
+    archive->WritePointer(mPriorPose.get(), scfa::TrackedPointerState::Shared, scfa::RRef{});
     SerializeManipulatorList(this, archive);
   }
 
@@ -1047,7 +1047,7 @@ namespace moho
 
   CAniActorTypeInfo::CAniActorTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(CAniActor), this);
+    scfa::PreRegisterRType(typeid(CAniActor), this);
   }
 
   CAniActorTypeInfo::~CAniActorTypeInfo() = default;
@@ -1060,7 +1060,7 @@ namespace moho
   void CAniActorTypeInfo::Init()
   {
     size_ = sizeof(CAniActor);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -1097,15 +1097,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAniActorTypeInfo_22c0a4,
   moho::register_CAniActorTypeInfo
 )
 
 namespace moho
 {
-  struct CAniActorConstruct : gpg::SerConstructHelper<CAniActor>
+  struct CAniActorConstruct : scfa::SerConstructHelper<CAniActor>
   {};
 } // namespace moho
 

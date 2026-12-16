@@ -10,10 +10,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/exceptions/StdExcept.h"
 #include "legacy/math/X87Math.h"
 #include "moho/entity/EntityDb.h"
@@ -1285,11 +1285,11 @@ namespace moho
         const GeomLine3 waterLine{
           moho::math::Vector3f(curPos.x, curPos.y, curPos.z),
           moho::math::Vector3f(stepDirection.x, stepDirection.y, stepDirection.z),
-          gpg::nInf,
-          gpg::pInf,
+          scfa::nInf,
+          scfa::pInf,
         };
         const VecDist waterPlane{moho::math::Vector3f(0.0f, 1.0f, 0.0f), waterElevation};
-        CGeomHitResult waterHit{gpg::NaN, 0.0f};
+        CGeomHitResult waterHit{scfa::NaN, 0.0f};
         const moho::math::Vector3f planeHit = PlaneIntersection(waterLine, waterPlane, &waterHit);
         if (IsValidVector3f(moho::math::Vector3f{planeHit.x, planeHit.y, planeHit.z})) {
           waterCrossingDistance = waterHit.distance;
@@ -1318,7 +1318,7 @@ namespace moho
         0.0f,
         distMoved,
       };
-      CGeomHitResult terrainHit{gpg::NaN, gpg::NaN};
+      CGeomHitResult terrainHit{scfa::NaN, scfa::NaN};
       CHeightField* const heightField = mapData->mHeightField.get();
       const moho::math::Vector3f hitPoint = heightField->Intersection(terrainLine, &terrainHit);
 
@@ -1447,7 +1447,7 @@ namespace moho
         querySphere.Center = moho::math::Vector3f(curPos.x, curPos.y, curPos.z);
         querySphere.Radius = 1.0f;
 
-        gpg::core::FastVectorN<CollisionResult, 10> results{};
+        scfa::core::FastVectorN<CollisionResult, 10> results{};
         oGrid->ForAllEntitiesIterator(results, kProjectileCollisionMask, querySphere);
 
         for (const CollisionResult& result : results) {
@@ -1497,7 +1497,7 @@ namespace moho
         Entity* const homingTarget = mTargetPosData.GetEntity();
         CArmyImpl* const projectileArmy = ArmyRef;
 
-        gpg::core::FastVectorN<EntityLineCollision, 10> results{};
+        scfa::core::FastVectorN<EntityLineCollision, 10> results{};
         oGrid->GetEntityCollisionsInLine(results, lineStart, lineEnd);
 
         for (const EntityLineCollision& result : results) {
@@ -1606,16 +1606,16 @@ namespace moho
    * publishes it as unowned construct output.
    */
   void Projectile::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new Projectile(sim)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new Projectile(sim)), 0u);
   }
 
   /**
@@ -1623,24 +1623,24 @@ namespace moho
    * entity lanes, physics vectors, impact state, weak links, and attributes.
    */
   void Projectile::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Read(gpg::RTypeOf<moho::Entity>(), this, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::Entity>(), this, ownerRef);
     archive->Read(
-      gpg::RTypeOf<moho::ManyToOneBroadcaster_EProjectileImpactEvent>(), &mImpactEventBroadcaster, ownerRef
+      scfa::RTypeOf<moho::ManyToOneBroadcaster_EProjectileImpactEvent>(), &mImpactEventBroadcaster, ownerRef
     );
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mLauncherWeak, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mLocalAngularVelocity, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mScaleVelocity, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mLauncherWeak, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mVelocity, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mLocalAngularVelocity, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mScaleVelocity, ownerRef);
 
     archive->ReadFloat(&mImpactInterpolation);
     archive->ReadBool(&mCollideSurface);
@@ -1655,28 +1655,28 @@ namespace moho
     archive->ReadFloat(&mTurnRateDegrees);
     archive->ReadFloat(&mMaxSpeed);
     archive->ReadFloat(&mAcceleration);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mBallisticAcceleration, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCachedAimPoint, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mBallisticAcceleration, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCachedAimPoint, ownerRef);
     archive->ReadBool(&mKeepLastAimLatch);
 
     archive->ReadFloat(&mDamage);
     archive->ReadFloat(&mDamageRadius);
     archive->ReadString(&mDamageTypeName);
 
-    archive->Read(gpg::RTypeOf<moho::CAiTarget>(), &mTargetPosData, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mImpactPosition, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mCollidedEntityWeak, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CAiTarget>(), &mTargetPosData, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mImpactPosition, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mCollidedEntityWeak, ownerRef);
 
     archive->ReadUInt(&mLifetimeEnd);
     archive->ReadBool(&mBelowWater);
     archive->ReadInt(&mBounceLimit);
     archive->ReadInt(&mGroundTick);
     archive->ReadBool(&mDirectAwayFromGround);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mGroundDirection, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mGroundDirection, ownerRef);
     archive->ReadFloat(&mBounceVelocityDamping);
     archive->ReadInt(&mZigZagNextTick);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mZigZagRandomOffset, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mZigZagRandomOffset, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
     archive->ReadBool(&mIsChildProjectile);
 
     // Added in our engine implementation (replay keyframes): not in a saved game, whose
@@ -1699,24 +1699,24 @@ namespace moho
    * entity lanes, physics vectors, impact state, weak links, and attributes.
    */
   void Projectile::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Write(gpg::RTypeOf<moho::Entity>(), this, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::Entity>(), this, ownerRef);
     archive->Write(
-      gpg::RTypeOf<moho::ManyToOneBroadcaster_EProjectileImpactEvent>(), &mImpactEventBroadcaster, ownerRef
+      scfa::RTypeOf<moho::ManyToOneBroadcaster_EProjectileImpactEvent>(), &mImpactEventBroadcaster, ownerRef
     );
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mLauncherWeak, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mVelocity, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mLocalAngularVelocity, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mScaleVelocity, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mLauncherWeak, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mVelocity, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mLocalAngularVelocity, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mScaleVelocity, ownerRef);
 
     archive->WriteFloat(mImpactInterpolation);
     archive->WriteBool(mCollideSurface);
@@ -1731,28 +1731,28 @@ namespace moho
     archive->WriteFloat(mTurnRateDegrees);
     archive->WriteFloat(mMaxSpeed);
     archive->WriteFloat(mAcceleration);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mBallisticAcceleration, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCachedAimPoint, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mBallisticAcceleration, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCachedAimPoint, ownerRef);
     archive->WriteBool(mKeepLastAimLatch);
 
     archive->WriteFloat(mDamage);
     archive->WriteFloat(mDamageRadius);
     archive->WriteString(const_cast<fa::string*>(&mDamageTypeName));
 
-    archive->Write(gpg::RTypeOf<moho::CAiTarget>(), &mTargetPosData, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mImpactPosition, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mCollidedEntityWeak, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CAiTarget>(), &mTargetPosData, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mImpactPosition, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mCollidedEntityWeak, ownerRef);
 
     archive->WriteUInt(mLifetimeEnd);
     archive->WriteBool(mBelowWater);
     archive->WriteInt(mBounceLimit);
     archive->WriteInt(mGroundTick);
     archive->WriteBool(mDirectAwayFromGround);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mGroundDirection, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mGroundDirection, ownerRef);
     archive->WriteFloat(mBounceVelocityDamping);
     archive->WriteInt(mZigZagNextTick);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mZigZagRandomOffset, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mZigZagRandomOffset, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::CProjectileAttributes>(), &mAttributes, ownerRef);
     archive->WriteBool(mIsChildProjectile);
 
     // Added in our engine implementation (replay keyframes): see
@@ -1770,13 +1770,13 @@ namespace moho
 
 namespace moho
 {
-  struct ProjectileConstruct : gpg::SerConstructHelper<Projectile>
+  struct ProjectileConstruct : scfa::SerConstructHelper<Projectile>
   {};
 
-  struct ProjectileSaveConstruct : gpg::SerSaveConstructHelper<Projectile>
+  struct ProjectileSaveConstruct : scfa::SerSaveConstructHelper<Projectile>
   {};
 
-  struct ProjectileSerializer : gpg::SerSaveLoadHelper<Projectile>
+  struct ProjectileSerializer : scfa::SerSaveLoadHelper<Projectile>
   {};
 } // namespace moho
 

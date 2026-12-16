@@ -9,11 +9,11 @@
 #include "legacy/containers/Vector.h"
 #include "moho/render/IDecalGroup.h"
 
-namespace gpg
+namespace scfa
 {
   class BinaryReader;
   class BinaryWriter;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -93,13 +93,13 @@ namespace moho
      */
     void RemoveFromGroup(std::int32_t decalIndex) override;
 
-    void WriteToStream(gpg::BinaryWriter& writer) override;
+    void WriteToStream(scfa::BinaryWriter& writer) override;
 
     /**
      * Inverse of `WriteToStream`: clears the decal-index lane, then reads the group index, name, decal count. The
      * trailing `version` argument is passed through by the load stream but unused here.
      */
-    void ReadFromStream(gpg::BinaryReader& reader, int version) override;
+    void ReadFromStream(scfa::BinaryReader& reader, int version) override;
 
   public:
     std::int32_t mIndex = 0;            // +0x04

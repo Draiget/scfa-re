@@ -4,17 +4,17 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  class CUnitCommandQueueTypeInfo : public gpg::RType
+  class CUnitCommandQueueTypeInfo : public scfa::RType
   {
   public:
     CUnitCommandQueueTypeInfo();
@@ -26,7 +26,7 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_Broadcaster_EUnitCommandQueueStatus(gpg::RType* typeInfo);
+    static void AddBase_Broadcaster_EUnitCommandQueueStatus(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitCommandQueueTypeInfo) == 0x64, "CUnitCommandQueueTypeInfo size must be 0x64");

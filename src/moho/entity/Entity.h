@@ -11,13 +11,13 @@
 
 #include <memory>
 #include "platform/FieldOrder.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "../script/CScriptObject.h"
 #include "../task/CTask.h"
 #include "EntityId.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -39,13 +39,13 @@
 
 struct lua_State;
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -142,13 +142,13 @@ namespace moho
    * Fills `result` with the axis-aligned integer grid rect occupied by a footprint of dimensions `sizeX × sizeZ`
    * centered at `centerXZ` (world coordinates).
    */
-  gpg::Rect2i* COORDS_ToGridRect(gpg::Rect2i* result, const SCoordsVec2& centerXZ, int sizeX, int sizeZ);
+  scfa::Rect2i* COORDS_ToGridRect(scfa::Rect2i* result, const SCoordsVec2& centerXZ, int sizeX, int sizeZ);
 
   /**
    * Footprint-typed overload of `COORDS_ToGridRect` that delegates to the
    * raw integer overload using `footprint.mSizeX`/`mSizeZ`.
    */
-  gpg::Rect2i* COORDS_ToGridRect(gpg::Rect2i* result, const SCoordsVec2& centerXZ, const SFootprint& footprint);
+  scfa::Rect2i* COORDS_ToGridRect(scfa::Rect2i* result, const SCoordsVec2& centerXZ, const SFootprint& footprint);
 
   /**
    * Converts one footprint-origin cell position into world center position and
@@ -191,7 +191,7 @@ namespace moho
   class EntitySetBase : public TDatList<EntitySetBase, void>
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     EntitySetBase() noexcept = default;
 
@@ -241,15 +241,15 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
-    gpg::fastvector_n<Entity*, 4> mVec; // +0x08, sorted by `Entity::id_`
+    scfa::fastvector_n<Entity*, 4> mVec; // +0x08, sorted by `Entity::id_`
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(EntitySetBase, mVec) == 0x08, "EntitySetBase::mVec offset must be 0x08");
@@ -263,7 +263,7 @@ namespace moho
   class EntitySetTemplate : public EntitySetBase
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     class iterator
     {
@@ -424,15 +424,15 @@ namespace moho
 
     /**
      * Loads the set as its `EntitySetBase`, with a fresh owner. Inlined into
-     * `gpg::SerSaveLoadHelper<EntitySetTemplate<T>>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<EntitySetTemplate<T>>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the set as its `EntitySetBase`, with a fresh owner. Inlined into
      * `Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * True when both sets hold the same entities: equal sizes, and every
@@ -487,19 +487,19 @@ namespace moho
   class WeakEntitySetTemplate : public EntitySetTemplate<T>
   {
   public:
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Loads the set as its `EntitySetTemplate<T>`, with a fresh owner. Inlined
-     * into `gpg::SerSaveLoadHelper<WeakEntitySetTemplate<T>>::Deserialize`.
+     * into `scfa::SerSaveLoadHelper<WeakEntitySetTemplate<T>>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the set as its `EntitySetTemplate<T>`, with a fresh owner. Inlined
      * into `Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   using UnitSet = EntitySetTemplate<Unit>;
@@ -553,28 +553,28 @@ namespace moho
     static void* operator new[](std::size_t) = delete;
     static void operator delete[](void*) = delete;
 
-    inline static gpg::RType* sType = nullptr;
-    inline static gpg::RType* sPointerType = nullptr;
+    inline static scfa::RType* sType = nullptr;
+    inline static scfa::RType* sPointerType = nullptr;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Lazily resolves and returns reflected pointer type descriptor for
      * `Entity*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Reflection LOAD serializer - the exact mirror of `MemberSerialize`, reading every persisted lane back in the same
      * order and restoring each tracked pointer's OWNED/UNOWNED state.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /** Reflection SAVE serializer. */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Releases runtime-owned entity resources, unlinks attach/shooter state, and then falls through to base/member
@@ -610,18 +610,22 @@ namespace moho
      * Saves construct payload (`Sim*`) as an unowned tracked-pointer lane.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
      * Reads construct payload (`Sim*`) and allocates one `Entity` with
      * default entity collision-bucket flags (`0x800`).
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Ticks texture-scroller/attach-follow lanes, prunes invalid shooters, and
@@ -800,7 +804,7 @@ namespace moho
 
     virtual void AdjustHealth(Entity*, float);
 
-    virtual void Kill(Entity*, gpg::StrArg, float);
+    virtual void Kill(Entity*, scfa::StrArg, float);
 
     /**
      * Marks destroy dispatch, queues this entity in Sim destroy tracking, notifies script,
@@ -1109,7 +1113,7 @@ namespace moho
      * for the one caller that needed the whole thing. Four of those lanes were
      * also typed wrongly, because nothing forced them to agree with the block:
      *
-     *   - `mMeshRef` was a `gpg::RRef`, and four call sites cast it back to
+     *   - `mMeshRef` was a `scfa::RRef`, and four call sites cast it back to
      *     `boost::SharedPtrRaw<RScmResource>` to use it;
      *   - `mMeshTypeClassId` was a `std::int32_t` holding an `RMeshBlueprint*`,
      *     cast at its one real use;

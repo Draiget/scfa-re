@@ -76,15 +76,15 @@ namespace moho
      * Loads `IAniManipulator` base state, then this type's source-bone index,
      * current rotation quaternion, and max-rate fields.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves `IAniManipulator` base state, then this type's source-bone index,
      * current rotation quaternion, and max-rate fields.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::int32_t mSourceBoneIndex = -1;  // +0x80
     moho::math::Quaternionf mCurrentRotation{}; // +0x84
@@ -105,10 +105,10 @@ namespace moho
   /**
    * This template instantiation fixes both defects.
    */
-  struct CSlaveManipulatorSerializer : gpg::SerSaveLoadHelper<CSlaveManipulator>
+  struct CSlaveManipulatorSerializer : scfa::SerSaveLoadHelper<CSlaveManipulator>
   {};
 
-  class CSlaveManipulatorTypeInfo : public gpg::RType
+  class CSlaveManipulatorTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -126,13 +126,13 @@ namespace moho
      * Allocates one `CSlaveManipulator`, runs detached default construction,
      * and returns its typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one detached `CSlaveManipulator` in caller-owned storage and
      * returns its typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes one heap-owned `CSlaveManipulator`.
@@ -147,7 +147,7 @@ namespace moho
     /**
      * Registers `IAniManipulator` as reflected base at offset `0`.
      */
-    static void AddBase_IAniManipulator(gpg::RType* typeInfo);
+    static void AddBase_IAniManipulator(scfa::RType* typeInfo);
 
     /**
      * Installs all reflection lifecycle callbacks on one type-info instance.
@@ -225,11 +225,11 @@ namespace moho
   int cfunc_CSlaveManipulatorSetMaxRateL(LuaPlus::LuaState* state);
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CSlaveManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CSlaveManipulator(gpg::RRef* outRef, moho::CSlaveManipulator* value);
-} // namespace gpg
+  scfa::RRef* RRef_CSlaveManipulator(scfa::RRef* outRef, moho::CSlaveManipulator* value);
+} // namespace scfa

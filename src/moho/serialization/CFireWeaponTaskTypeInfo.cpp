@@ -6,11 +6,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/task/CTask.h"
 #include "moho/unit/tasks/CFireWeaponTask.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -26,9 +26,9 @@ namespace
 namespace moho
 {
   CFireWeaponTaskTypeInfo::CFireWeaponTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CFireWeaponTask), this);
+    scfa::PreRegisterRType(typeid(CFireWeaponTask), this);
   }
 
   CFireWeaponTaskTypeInfo::~CFireWeaponTaskTypeInfo() = default;
@@ -41,44 +41,44 @@ namespace moho
   void CFireWeaponTaskTypeInfo::Init()
   {
     size_ = sizeof(CFireWeaponTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CFireWeaponTaskTypeInfo::NewRef,
       &CFireWeaponTaskTypeInfo::CtrRef,
       &CFireWeaponTaskTypeInfo::Delete,
       &CFireWeaponTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CTask(this);
     Finish();
   }
 
   void __stdcall CFireWeaponTaskTypeInfo::AddBase_CTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* taskType = CTask::sType;
+    scfa::RType* taskType = CTask::sType;
     if (!taskType) {
-      taskType = gpg::LookupRType(typeid(CTask));
+      taskType = scfa::LookupRType(typeid(CTask));
       CTask::sType = taskType;
     }
 
-    GPG_ASSERT(taskType != nullptr);
-    gpg::AddReflectedBaseType(typeInfo, taskType);
+    SCFA_ASSERT(taskType != nullptr);
+    scfa::AddReflectedBaseType(typeInfo, taskType);
   }
 
-  gpg::RRef CFireWeaponTaskTypeInfo::NewRef()
+  scfa::RRef CFireWeaponTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CFireWeaponTask();
-    return gpg::RRef{task, gpg::LookupRType(typeid(CFireWeaponTask))};
+    return scfa::RRef{task, scfa::LookupRType(typeid(CFireWeaponTask))};
   }
 
-  gpg::RRef CFireWeaponTaskTypeInfo::CtrRef(
+  scfa::RRef CFireWeaponTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CFireWeaponTask>(objectStorage);
-    return gpg::RRef{task, gpg::LookupRType(typeid(CFireWeaponTask))};
+    auto* const task = scfa::ConstructInStorage<CFireWeaponTask>(objectStorage);
+    return scfa::RRef{task, scfa::LookupRType(typeid(CFireWeaponTask))};
   }
 
   void CFireWeaponTaskTypeInfo::Delete(
@@ -107,8 +107,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CFireWeaponTaskTypeInfo_cd5fe2,
   moho::register_CFireWeaponTaskTypeInfo
 )

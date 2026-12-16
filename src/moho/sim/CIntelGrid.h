@@ -6,38 +6,38 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   struct MD5Context;
   class SerConstructResult;
   struct SerHelperBase;
   class SerSaveConstructArgsResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   class CIntelGrid;
 }
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for a `CIntelGrid*` pointer.
    */
-  gpg::RRef* RRef_CIntelGrid(gpg::RRef* outRef, moho::CIntelGrid* value);
-} // namespace gpg
+  scfa::RRef* RRef_CIntelGrid(scfa::RRef* outRef, moho::CIntelGrid* value);
+} // namespace scfa
 
 namespace moho
 {
@@ -45,8 +45,8 @@ namespace moho
 
   struct SDelayedSubVizInfo
   {
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     moho::math::Vector3f mLastPos; // +0x00
     float mRadius;                // +0x0C
@@ -55,12 +55,12 @@ namespace moho
     /**
      * Loads `mLastPos`, `mRadius`, and `mTicksTilUpdate` from archive lanes.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes `mLastPos`, `mRadius`, and `mTicksTilUpdate` into archive lanes.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(SDelayedSubVizInfo) == 0x14, "SDelayedSubVizInfo size must be 0x14");
@@ -78,18 +78,18 @@ namespace moho
   public:
     /**
      * Nothing: the construct hook rebuilds the grid from its map and size; the cells are not archived.
-     * `gpg::SerSaveLoadHelper<CIntelGrid>::Deserialize` and `Serialize` are a bare `ret`.
+     * `scfa::SerSaveLoadHelper<CIntelGrid>::Deserialize` and `Serialize` are a bare `ret`.
      */
     void MemberDeserialize(
-      gpg::ReadArchive*
+      scfa::ReadArchive*
     )
     {}
     void MemberSerialize(
-      gpg::WriteArchive*
+      scfa::WriteArchive*
     ) const
     {}
 
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Binds map source, allocates byte coverage grid, and sets delayed-update
@@ -107,8 +107,12 @@ namespace moho
      * Reads the map and the cell size and builds a grid on them for an archive
      * load. Inlined into `SerConstructHelper<CIntelGrid>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Returns true when `(x,z)` is inside the intel grid bounds and the cell visibility byte is non-zero. Same body,
@@ -153,7 +157,7 @@ namespace moho
      * Converts world-space rectangle bounds into grid-cell bounds and returns
      * true when any covered grid cell is visible.
      */
-    [[nodiscard]] bool IsVisible(const gpg::Rect2<int>& rect, bool unused = false) const;
+    [[nodiscard]] bool IsVisible(const scfa::Rect2<int>& rect, bool unused = false) const;
 
     /**
      * Converts world radius to cell radius and adds +1 coverage over the
@@ -181,17 +185,17 @@ namespace moho
     /**
      * Explicit no-op checksum lane (`retn` in binary).
      */
-    void UpdateChecksum(gpg::MD5Context& context);
+    void UpdateChecksum(scfa::MD5Context& context);
 
     /**
      * Saves construct args (`STIMap*`, `mGridSize`) as unowned tracked pointer
      * payload for serializer construct callback.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
@@ -251,7 +255,7 @@ namespace moho
 #endif
   };
 
-  class CIntelGridTypeInfo : public gpg::RType
+  class CIntelGridTypeInfo : public scfa::RType
   {
   public:
     /**

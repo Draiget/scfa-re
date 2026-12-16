@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Deque.h"
 #include "moho/command/CmdDefs.h"
 #include "moho/misc/WeakPtr.h"
@@ -91,10 +91,10 @@ namespace moho
 
     UserUnit* ownerUnit;                                                 // +0x00
     std::uint32_t mUnknown04;                                            // +0x04
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> primaryLinks;  // +0x08
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> primaryLinks; // +0x08
     fa::deque<UserManagerHelperEntry> issueQueue;                        // +0x28
     std::uint32_t mUnknown3C;                                            // +0x3C
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> resolvedLinks; // +0x40
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> resolvedLinks; // +0x40
     std::uint8_t resolvedLinksDirty;                                     // +0x60
     std::uint8_t pad_0061_0068[0x07];
   };

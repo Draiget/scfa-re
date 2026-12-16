@@ -8,14 +8,14 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/command/SSTICommandIssueData.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
-  class SSTICommandVariableDataTypeInfo final : public gpg::RType
+  class SSTICommandVariableDataTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -26,7 +26,7 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::SSTICommandVariableData);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
@@ -50,24 +50,24 @@ namespace
 } // namespace
 
 // Constructs/preregisters RTTI metadata for `SSTICommandVariableData`. Must be
-// defined in namespace `moho`: the GPG_PREREGISTER_INIT thunk at the bottom of
+// defined in namespace `moho`: the SCFA_PREREGISTER_INIT thunk at the bottom of
 // this file references `moho::preregister_...`. When b3ed371f's lane cleanup
 // left the definition inside the anonymous namespace above, the reference went
 // unresolved (LNK2019) and /FORCE resolved it to zero, so the CRT init-table
 // walk jumped to imagebase+0 and killed the process during static init.
 namespace moho
 {
-  gpg::RType* preregister_SSTICommandVariableDataTypeInfo()
+  scfa::RType* preregister_SSTICommandVariableDataTypeInfo()
   {
     static SSTICommandVariableDataTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(moho::SSTICommandVariableData), &typeInfo);
+    scfa::PreRegisterRType(typeid(moho::SSTICommandVariableData), &typeInfo);
     return &typeInfo;
   }
 } // namespace moho
 
 namespace moho
 {
-  gpg::RType* SSTICommandVariableData::sType = nullptr;
+  scfa::RType* SSTICommandVariableData::sType = nullptr;
 
   /**
    * Initializes variable-command payload lanes to an empty/default state
@@ -141,30 +141,30 @@ namespace moho
   SSTICommandVariableData::~SSTICommandVariableData() = default;
 
   void SSTICommandVariableData::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    gpg::RType* const entIdVectorType = gpg::RTypeOf<gpg::fastvector<moho::EntId>>();
-    GPG_ASSERT(entIdVectorType != nullptr);
+    scfa::RType* const entIdVectorType = scfa::RTypeOf<scfa::fastvector<moho::EntId>>();
+    SCFA_ASSERT(entIdVectorType != nullptr);
     archive->Read(entIdVectorType, &mEntIds, ownerRef);
 
-    gpg::RType* const unitCommandType = gpg::RTypeOf<moho::EUnitCommandType>();
-    GPG_ASSERT(unitCommandType != nullptr);
+    scfa::RType* const unitCommandType = scfa::RTypeOf<moho::EUnitCommandType>();
+    SCFA_ASSERT(unitCommandType != nullptr);
     archive->Read(unitCommandType, &mCmdType, ownerRef);
 
-    gpg::RType* const targetType = gpg::RTypeOf<moho::SSTITarget>();
-    GPG_ASSERT(targetType != nullptr);
+    scfa::RType* const targetType = scfa::RTypeOf<moho::SSTITarget>();
+    SCFA_ASSERT(targetType != nullptr);
     archive->Read(targetType, &mTarget1, ownerRef);
     archive->Read(targetType, &mTarget2, ownerRef);
 
-    gpg::RType* const cellVectorType = gpg::RTypeOf<gpg::fastvector<moho::SOCellPos>>();
-    GPG_ASSERT(cellVectorType != nullptr);
+    scfa::RType* const cellVectorType = scfa::RTypeOf<scfa::fastvector<moho::SOCellPos>>();
+    SCFA_ASSERT(cellVectorType != nullptr);
     archive->Read(cellVectorType, &mCells, ownerRef);
 
     archive->ReadInt(&mMaxCount);
@@ -173,30 +173,30 @@ namespace moho
   }
 
   void SSTICommandVariableData::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    gpg::RType* const entIdVectorType = gpg::RTypeOf<gpg::fastvector<moho::EntId>>();
-    GPG_ASSERT(entIdVectorType != nullptr);
+    scfa::RType* const entIdVectorType = scfa::RTypeOf<scfa::fastvector<moho::EntId>>();
+    SCFA_ASSERT(entIdVectorType != nullptr);
     archive->Write(entIdVectorType, &mEntIds, ownerRef);
 
-    gpg::RType* const unitCommandType = gpg::RTypeOf<moho::EUnitCommandType>();
-    GPG_ASSERT(unitCommandType != nullptr);
+    scfa::RType* const unitCommandType = scfa::RTypeOf<moho::EUnitCommandType>();
+    SCFA_ASSERT(unitCommandType != nullptr);
     archive->Write(unitCommandType, &mCmdType, ownerRef);
 
-    gpg::RType* const targetType = gpg::RTypeOf<moho::SSTITarget>();
-    GPG_ASSERT(targetType != nullptr);
+    scfa::RType* const targetType = scfa::RTypeOf<moho::SSTITarget>();
+    SCFA_ASSERT(targetType != nullptr);
     archive->Write(targetType, &mTarget1, ownerRef);
     archive->Write(targetType, &mTarget2, ownerRef);
 
-    gpg::RType* const cellVectorType = gpg::RTypeOf<gpg::fastvector<moho::SOCellPos>>();
-    GPG_ASSERT(cellVectorType != nullptr);
+    scfa::RType* const cellVectorType = scfa::RTypeOf<scfa::fastvector<moho::SOCellPos>>();
+    SCFA_ASSERT(cellVectorType != nullptr);
     archive->Write(cellVectorType, &mCells, ownerRef);
 
     archive->WriteInt(mMaxCount);
@@ -232,15 +232,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_SSTICommandVariableDataTypeInfo_2a172c,
   moho::preregister_SSTICommandVariableDataTypeInfo
 )
 
 namespace moho
 {
-  struct SSTICommandVariableDataSerializer : gpg::SerSaveLoadHelper<SSTICommandVariableData>
+  struct SSTICommandVariableDataSerializer : scfa::SerSaveLoadHelper<SSTICommandVariableData>
   {};
 } // namespace moho
 

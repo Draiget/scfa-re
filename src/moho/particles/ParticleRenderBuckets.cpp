@@ -16,7 +16,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/particles/BeamRenderHelpers.h"
 #include "moho/particles/CParticleTextureCountedPtr.h"
@@ -30,11 +30,11 @@
 #include "moho/render/ID3DVertexSheet.h"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/SParticleBuffer.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/VertexBuffer.hpp"
-#include "gpg/gal/VertexBufferContext.hpp"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/VertexBuffer.hpp"
+#include "scfa/gal/VertexBufferContext.hpp"
 #include "moho/console/CConCommand.h"
-#include "gpg/gal/GpuDriven.h"
+#include "scfa/gal/GpuDriven.h"
 #include "moho/render/GpuPathSettings.h"
 
 namespace
@@ -725,7 +725,7 @@ namespace moho
 
   bool ParticleBatchActive()
   {
-    return GpuPathEnabled(ren_ParticleBatch, gpg::gal::kGpuPathParticleBatch, gpg::gal::kGpuFeatureBufferCopy);
+    return GpuPathEnabled(ren_ParticleBatch, scfa::gal::kGpuPathParticleBatch, scfa::gal::kGpuFeatureBufferCopy);
   }
 
   namespace
@@ -739,8 +739,8 @@ namespace moho
      */
     struct ParticleGatherBuffer
     {
-      gpg::gal::Device* mDevice = nullptr;
-      std::shared_ptr<gpg::gal::VertexBuffer> mBuffer;
+      scfa::gal::Device* mDevice = nullptr;
+      std::shared_ptr<scfa::gal::VertexBuffer> mBuffer;
       std::uint32_t mCapacity = 0U;
       std::uint32_t mCursor = 0U;
 
@@ -749,19 +749,19 @@ namespace moho
         const std::uint32_t count
       )
       {
-        gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+        scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
         if (device != mDevice) {
           *this = ParticleGatherBuffer{};
           mDevice = device;
         }
         if (count > mCapacity) {
-          gpg::gal::VertexBufferContext context{};
+          scfa::gal::VertexBufferContext context{};
           context.type_ = 3U;
           context.usage_ = 1U; // default usage: written by GPU copies only
           context.stride_ = sizeof(ParticleBuffer::Instanced);
           context.vertexCount_ = std::max<std::uint32_t>(16384U, count * 2U);
           mBuffer =
-            device != nullptr ? device->CreateVertexBuffer(&context) : std::shared_ptr<gpg::gal::VertexBuffer>();
+            device != nullptr ? device->CreateVertexBuffer(&context) : std::shared_ptr<scfa::gal::VertexBuffer>();
           mCapacity = mBuffer != nullptr ? context.vertexCount_ : 0U;
           mCursor = 0U;
           if (count > mCapacity) {
@@ -799,8 +799,8 @@ namespace moho
       static constexpr std::uint32_t kSlots = 512U;
       static constexpr std::uint32_t kSlotInstances = 256U;
 
-      gpg::gal::Device* mDevice = nullptr;
-      std::shared_ptr<gpg::gal::VertexBuffer> mBuffer;
+      scfa::gal::Device* mDevice = nullptr;
+      std::shared_ptr<scfa::gal::VertexBuffer> mBuffer;
       std::unordered_map<const ParticleBuffer*, std::uint32_t> mSlotOf;
       std::unordered_map<const ParticleBuffer*, bool> mMirrored;
       std::vector<std::uint32_t> mFreeSlots; // slots given back by buffers returned to the pool
@@ -808,12 +808,12 @@ namespace moho
 
       [[nodiscard]] bool Ready()
       {
-        gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+        scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
         if (device != mDevice) {
           *this = ParticleMirrorStore{};
           mDevice = device;
           if (device != nullptr) {
-            gpg::gal::VertexBufferContext context{};
+            scfa::gal::VertexBufferContext context{};
             context.type_ = 3U;
             context.usage_ = 1U;
             context.stride_ = sizeof(ParticleBuffer::Instanced);
@@ -901,7 +901,7 @@ namespace moho
       SParticleRenderBucket& bucket
     )
     {
-      gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
       if (device == nullptr) {
         return false;
       }
@@ -1052,7 +1052,7 @@ namespace moho
       return;
     }
     constexpr std::uint32_t kStride = sizeof(ParticleBuffer::Instanced);
-    mirrored = gpg::gal::Device::GetInstance()->CopyVertexBufferRegion(
+    mirrored = scfa::gal::Device::GetInstance()->CopyVertexBufferRegion(
       *sParticleMirror.mBuffer,
       (static_cast<std::uint32_t>(slotBase) + first) * kStride,
       *particleBuffer.mInstanceVertexBuffer,

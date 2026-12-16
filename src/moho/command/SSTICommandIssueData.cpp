@@ -15,12 +15,12 @@ namespace
    * Rebinds one `FastVectorN<SOCellPos, 2>` destination lane to inline storage, then copies source payload/storage into
    * the destination using the legacy runtime-view copy helper path.
    */
-  [[nodiscard]] gpg::fastvector_n<moho::SOCellPos, 2>& CopySOCellPosFastVectorN2(
-    gpg::fastvector_n<moho::SOCellPos, 2>& destination,
-    const gpg::fastvector_n<moho::SOCellPos, 2>& source
+  [[nodiscard]] scfa::fastvector_n<moho::SOCellPos, 2>& CopySOCellPosFastVectorN2(
+    scfa::fastvector_n<moho::SOCellPos, 2>& destination,
+    const scfa::fastvector_n<moho::SOCellPos, 2>& source
   )
   {
-    (void)gpg::FastVectorN2RebindAndCopy(&destination, &source);
+    (void)scfa::FastVectorN2RebindAndCopy(&destination, &source);
     return destination;
   }
 
@@ -86,7 +86,7 @@ namespace moho
 
   /**
    * Runs the implicit compiler-generated reverse-order member destruction sequence: `LuaPlus::LuaObject::~LuaObject` on
-   * `mObject`, followed by `gpg::core::FastVectorN<SOCellPos, 2>:: ~FastVectorN` on `mCells`.
+   * `mObject`, followed by `scfa::core::FastVectorN<SOCellPos, 2>:: ~FastVectorN` on `mCells`.
    */
   SSTICommandIssueData::~SSTICommandIssueData() = default;
 } // namespace moho

@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/render/EmitterType.h"
 
 namespace moho
 {
-  class EmitterTypeTypeInfo : public gpg::REnumType
+  class EmitterTypeTypeInfo : public scfa::REnumType
   {
   public:
     ~EmitterTypeTypeInfo() override;
@@ -31,7 +31,7 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::EmitterType`.
    */
-  gpg::RType* register_EmitterTypeTypeInfo_00();
+  scfa::RType* register_EmitterTypeTypeInfo_00();
 
   /**
    * Registers `EmitterType` RTTI bootstrap and installs process-exit cleanup.

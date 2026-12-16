@@ -16,12 +16,12 @@
 #include "moho/entity/Entity.h"
 #include "moho/math/Quaternion.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class SerConstructResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -46,12 +46,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     std::uint32_t index; // +0x00
     moho::math::Vector3f localPos; // +0x04
@@ -86,13 +86,13 @@ namespace moho
      * Reads `mFallbackPos` (SCoordsVec2), `mOri` (Quaternionf), `mPos` (Vector3f), `mUnits` (EntitySetTemplate<Unit>),
      * and `mHasSpace` (bool) from the archive via cached RType lookups.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes `mFallbackPos` (SCoordsVec2), `mOri` (Quaternionf), `mPos` (Vector3f), `mUnits` (EntitySetTemplate<Unit>),
      * and `mHasSpace` (bool) into the archive via cached RType lookups.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnits); // +0x28
     SCoordsVec2 mFallbackPos;       // +0x00
@@ -135,18 +135,22 @@ namespace moho
      * Allocates one `CAiTransportImpl` instance and publishes it via
      * `SerConstructResult::SetUnowned`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads runtime transport state lanes from the read archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves runtime transport state lanes into the write archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Clears transport waiting-formation state and destroys live stored units
@@ -283,7 +287,7 @@ namespace moho
     );
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(Unit* mUnit);                          // +0x0C
     SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet30);   // +0x30

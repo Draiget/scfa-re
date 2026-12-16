@@ -8,9 +8,9 @@
 #include <span>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/IAiReconDB.h"
 #include "moho/entity/EntityCategoryLookupResolver.h"
@@ -75,14 +75,14 @@ namespace moho
     /**
      * Deserializes source-unit weak pointer plus source entity-id payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes source-unit weak pointer plus source entity-id payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
   SCFA_LAYOUT_ASSERT(sizeof(SReconKey) == 0x0C, "SReconKey size must be 0x0C");
   SCFA_LAYOUT_ASSERT(offsetof(SReconKey, sourceEntity) == 0x00, "SReconKey::sourceEntity offset must be 0x00");
@@ -94,12 +94,12 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Initializes recon map/list/grid lanes with no owning army and fog-of-war
@@ -205,12 +205,12 @@ namespace moho
      */
     [[nodiscard]] bool BeamIsVisible(const SWorldBeam& beam) const;
 
-    void ReconGetBlips(const moho::math::Box3<float>& box, gpg::core::FastVector<Entity*>* outBlips) const override;
+    void ReconGetBlips(const moho::math::Box3<float>& box, scfa::core::FastVector<Entity*>* outBlips) const override;
 
     void ReconGetBlips(
       const moho::math::Vector3f& center,
       float radius,
-      gpg::core::FastVector<Entity*>* outBlips
+      scfa::core::FastVector<Entity*>* outBlips
     ) const override;
 
     [[nodiscard]]
@@ -381,7 +381,7 @@ namespace moho
     [[nodiscard]] static CIntelGrid* MakeGrid(STIMap* map, std::uint32_t gridSize);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * World units per cell of the recon grids the constructor builds: the

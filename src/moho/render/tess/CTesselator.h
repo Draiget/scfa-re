@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/collision/CGeomSolid3.h"
 #include "moho/render/camera/GeomCamera3.h"
 #include "moho/sim/STIMap.h"
@@ -233,7 +233,7 @@ namespace moho
      * indices into `outIndices`.
      */
     std::uint16_t* CollectDataInRect(
-      gpg::fastvector_n<std::uint16_t, 25>* outIndices,
+      scfa::fastvector_n<std::uint16_t, 25>* outIndices,
       std::int32_t tier,
       std::uint32_t* activePlaneMask,
       std::int32_t x,
@@ -292,8 +292,8 @@ namespace moho
     std::uint32_t mCornerSelectionMask;                          // +0x84
     float mWaterElevation;                                       // +0x88
     float mMinY;                                                 // +0x8C
-    gpg::core::FastVectorN<Rect16, 65000> mRectCache;            // +0x90
-    gpg::core::FastVectorN<std::uint16_t, 25> mCollisionRectLut; // +0x7EFE0 (0x42 bytes, padded to 0x48)
+    scfa::core::FastVectorN<Rect16, 65000> mRectCache;           // +0x90
+    scfa::core::FastVectorN<std::uint16_t, 25> mCollisionRectLut; // +0x7EFE0 (0x42 bytes, padded to 0x48)
 
     /**
      * Index into `mCollisionRectLut` at which the terrain skirt's indices
@@ -309,8 +309,8 @@ namespace moho
      */
     std::int32_t mSkirtIndexStart = 0;                            // +0x7F028
     std::int32_t mSkirtVertexStart = 0;                           // +0x7F02C
-    gpg::core::FastVectorN<SplitWorkNode, 10000> mSplitWorkQueue; // +0x7F030
-    gpg::core::FastVectorN<std::int32_t, 32> mRectIndices;        // +0xCD240
+    scfa::core::FastVectorN<SplitWorkNode, 10000> mSplitWorkQueue; // +0x7F030
+    scfa::core::FastVectorN<std::int32_t, 32> mRectIndices;        // +0xCD240
 
     /**
      * Scratch polygon buffer for the decal/collision clip pipeline
@@ -321,7 +321,7 @@ namespace moho
      * Was previously modelled as `FastVectorN<int32_t, 18>` ("mScratch") - same
      * total byte size (0x48 inline), but the wrong element type.
      */
-    gpg::core::FastVectorN<moho::math::Vector3f, 6> mClipPolygonScratch; // +0xCD2D0
+    scfa::core::FastVectorN<moho::math::Vector3f, 6> mClipPolygonScratch; // +0xCD2D0
     std::uint16_t mLookup[0x40000];                               // +0xCD328
   };
 

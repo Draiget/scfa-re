@@ -12,7 +12,7 @@
 #include <limits>
 
 #include "moho/math/Vector3.h"
-#include "gpg/gal/Matrix.h"
+#include "scfa/gal/Matrix.h"
 #include "moho/math/Vector4f.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/Stats.h"
@@ -87,12 +87,12 @@ namespace
   }
 
   /**
-   * `view` covers `rect` on all four edges (inclusive). `gpg::Rect2` models the strict-overlap half (`Overlaps`) but
+   * `view` covers `rect` on all four edges (inclusive). `scfa::Rect2` models the strict-overlap half (`Overlaps`) but
    * has no rect-in-rect predicate, so it lives here.
    */
   [[nodiscard]] bool RectCovers(
-    const gpg::Rect2i& view,
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& view,
+    const scfa::Rect2i& rect
   ) noexcept
   {
     return rect.x0 >= view.x0 && view.x1 >= rect.x1 && rect.z0 >= view.z0 && view.z1 >= rect.z1;
@@ -683,7 +683,7 @@ namespace moho
     const CHeightField& heightField = ActiveTerrainHeightField(*REN_GetTerrainRes());
     const moho::math::AxisAlignedBox3f cameraFootprint = heightField.ConvexIntersection(mCamera->solid2);
 
-    const gpg::Rect2i visibleRect{
+    const scfa::Rect2i visibleRect{
       static_cast<std::int32_t>(cameraFootprint.Min.x),
       static_cast<std::int32_t>(cameraFootprint.Min.z),
       static_cast<std::int32_t>(cameraFootprint.Max.x),
@@ -693,7 +693,7 @@ namespace moho
     // The temporary is released at the end of the full expression.
     primBatcher->SetTexture(CD3DBatchTexture::FromSolidColor(kDirtyTerrainOverlayColor));
 
-    for (const gpg::Rect2i& dirtyRect : REN_GetTerrainRes()->GetDebugDirtyRects()) {
+    for (const scfa::Rect2i& dirtyRect : REN_GetTerrainRes()->GetDebugDirtyRects()) {
       if (!visibleRect.Overlaps(dirtyRect) && !RectCovers(visibleRect, dirtyRect)) {
         continue;
       }
@@ -1366,7 +1366,7 @@ namespace moho
         if (!minimapPass && ren_Decals) {
           auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
 
-          gpg::fastvector<CWldTerrainDecal*> visibleDecals;
+          scfa::fastvector<CWldTerrainDecal*> visibleDecals;
           (void)decalManager->EntitiesInView(mCamera, visibleDecals, ren_IgnoreDecalLOD);
           const float lodAreaThreshold = decalManager->GetLodThreshold(ren_DecalFidelity);
 
@@ -1477,7 +1477,7 @@ namespace moho
       if (!minimapPass && ren_Splats) {
         auto* const decalManager = static_cast<CDecalManager*>(terrainRes->GetDecalManager());
 
-        gpg::fastvector<CWldTerrainDecal*> visibleSplats;
+        scfa::fastvector<CWldTerrainDecal*> visibleSplats;
         (void)decalManager->PropsInView(mCamera, visibleSplats, ren_IgnoreDecalLOD);
 
         // Fixed in our engine implementation (ren_SplatAtlasFix): when the atlas has no room for a

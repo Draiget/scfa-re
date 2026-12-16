@@ -12,9 +12,9 @@ namespace moho
    * Constructs the descriptor and preregisters it for `BVIntSet` RTTI lookup.
    */
   BVIntSetTypeInfo::BVIntSetTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(BVIntSet), this);
+    scfa::PreRegisterRType(typeid(BVIntSet), this);
   }
 
   BVIntSetTypeInfo::~BVIntSetTypeInfo() = default;
@@ -30,7 +30,7 @@ namespace moho
   void BVIntSetTypeInfo::Init()
   {
     size_ = sizeof(BVIntSet);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho

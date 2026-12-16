@@ -6,12 +6,12 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/LAiAttackerImpl.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -23,28 +23,28 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<LAiAttackerImpl>::Deserialize`.
    */
   void LAiAttackerImpl::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    gpg::RRef owner{};
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, owner);
+    scfa::RRef owner{};
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, owner);
     if (!tracked.object) {
       cImpl = nullptr;
       return;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<CAiAttackerImpl>());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<CAiAttackerImpl>());
     if (upcast.mObj) {
       cImpl = static_cast<CAiAttackerImpl*>(upcast.mObj);
       return;
@@ -54,24 +54,24 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<LAiAttackerImpl>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<LAiAttackerImpl>::Serialize`.
    */
   void LAiAttackerImpl::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef objectRef = gpg::MakeDerivedRef(cImpl, gpg::RTypeOf<CAiAttackerImpl>());
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    const scfa::RRef objectRef = scfa::MakeDerivedRef(cImpl, scfa::RTypeOf<CAiAttackerImpl>());
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   }
 } // namespace moho
 
 namespace moho
 {
-  struct LAiAttackerImplSerializer : gpg::SerSaveLoadHelper<LAiAttackerImpl>
+  struct LAiAttackerImplSerializer : scfa::SerSaveLoadHelper<LAiAttackerImpl>
   {};
 } // namespace moho
 

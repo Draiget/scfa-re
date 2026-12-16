@@ -27,12 +27,12 @@ namespace moho
     /**
      * Allocates and default-constructs a `RDebugNavPath` reflected object.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs a `RDebugNavPath` in caller-provided storage.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Invokes deleting-dtor path for `RDebugNavPath`.
@@ -47,7 +47,7 @@ namespace moho
     /**
      * Registers `RDebugOverlay` as reflection base for `RDebugNavPath`.
      */
-    static void AddBase_RDebugOverlay(gpg::RType* typeInfo);
+    static void AddBase_RDebugOverlay(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(RDebugNavPathTypeInfo) == 0xA8, "RDebugNavPathTypeInfo size must be 0xA8");

@@ -13,8 +13,8 @@
 #include <memory>
 #include <string>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/audio/AudioEngine.h"
 
 // Added in our engine implementation: helpers shared with the file these
@@ -84,7 +84,7 @@ namespace moho
       break;
 
     default:
-      gpg::HandleAssertFailure("Reached the supposably unreachable.", kSndParamsUnreachableLine, kSndParamsSourcePath);
+      scfa::HandleAssertFailure("Reached the supposably unreachable.", kSndParamsUnreachableLine, kSndParamsSourcePath);
       *outEngine = {};
       break;
     }
@@ -104,20 +104,20 @@ namespace moho
       mEngine = resolvedEngine;
 
       if (resolvedEngine.get() == nullptr) {
-        gpg::Warnf("Error resolving bank '%s' to audio engine", mBank.c_str());
+        scfa::Warnf("Error resolving bank '%s' to audio engine", mBank.c_str());
         mResolvePolicy = kResolvePolicyMissingEngine;
         return {};
       }
     }
 
     if (!resolvedEngine->GetBankIndex(mBank.c_str(), &mBankId)) {
-      gpg::Warnf("Error resolving bank '%s'", mBank.c_str());
+      scfa::Warnf("Error resolving bank '%s'", mBank.c_str());
       mResolvePolicy = kResolvePolicyMissingBank;
       return {};
     }
 
     if (!resolvedEngine->GetCueIndex(mCue.c_str(), mBankId, &mCueId)) {
-      gpg::Warnf("Error resolving cue '%s' in bank '%s'", mCue.c_str(), mBank.c_str());
+      scfa::Warnf("Error resolving cue '%s' in bank '%s'", mCue.c_str(), mBank.c_str());
       mResolvePolicy = kResolvePolicyMissingCue;
       return {};
     }
@@ -150,7 +150,7 @@ namespace moho
 
     const SoundConfiguration* const configuration = sSoundConfiguration.get();
     if (configuration != nullptr && !configuration->mEngines.empty() && configuration->mNoSound == 0u) {
-      gpg::Warnf("SND: Couldn't find variable %s", mName.c_str());
+      scfa::Warnf("SND: Couldn't find variable %s", mName.c_str());
     }
 
     return false;

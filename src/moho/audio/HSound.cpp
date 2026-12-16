@@ -5,13 +5,13 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaObject.h"
 #include "moho/audio/CSndParams.h"
 
 namespace moho
 {
-  gpg::RType* HSound::sType = nullptr;
+  scfa::RType* HSound::sType = nullptr;
 
   CScrLuaMetatableFactory<HSound> CScrLuaMetatableFactory<HSound>::sInstance{};
 } // namespace moho

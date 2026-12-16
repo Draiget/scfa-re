@@ -3,7 +3,7 @@
 #include "moho/ui/UserQueueReorder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/sim/UserLuaPrivate.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
 #include "moho/ui/UiDisplayScale.h"
 #include "moho/sim/FafGameVersion.h"
 
@@ -488,7 +488,7 @@ int moho::cfunc_CurrentTimeL(
   lua_State* const rawState = state->m_state;
   moho::SCR_ExpectExactArgs(state, 0, kCurrentTimeHelpText);
 
-  lua_pushnumber(rawState, gpg::time::GetSystemTimer().ElapsedSeconds());
+  lua_pushnumber(rawState, scfa::time::GetSystemTimer().ElapsedSeconds());
   return 1;
 }
 
@@ -597,7 +597,7 @@ int moho::cfunc_SyncPlayableRectL(
   moho::SCR_ExpectExactArgs(state, 1, kSyncPlayableRectHelpText);
 
   const LuaPlus::LuaObject rectObject(LuaPlus::LuaStackObject(state, 1));
-  const gpg::Rect2i playableRect = SCR_FromLuaCopy<gpg::Rect2<int>>(rectObject);
+  const scfa::Rect2i playableRect = SCR_FromLuaCopy<scfa::Rect2<int>>(rectObject);
   session->SyncPlayableRect(playableRect);
   return 0;
 }
@@ -1615,7 +1615,7 @@ int moho::cfunc_GetSystemTimeL(
   lua_State* const rawState = state->m_state;
   moho::SCR_ExpectExactArgs(state, 0, kGetSystemTimeHelpText);
 
-  const auto totalSeconds = static_cast<long long>(gpg::time::GetSystemTimer().ElapsedSeconds());
+  const auto totalSeconds = static_cast<long long>(scfa::time::GetSystemTimer().ElapsedSeconds());
   const bool isNegative = totalSeconds < 0;
   const unsigned long long absoluteSeconds = isNegative ? static_cast<unsigned long long>(-(totalSeconds + 1)) + 1ULL
                                                         : static_cast<unsigned long long>(totalSeconds);
@@ -1683,7 +1683,7 @@ int moho::cfunc_GetSystemTimeSecondsL(
   lua_State* const rawState = state->m_state;
   moho::SCR_ExpectExactArgs(state, 0, kGetSystemTimeSecondsHelpText);
 
-  lua_pushnumber(rawState, gpg::time::GetSystemTimer().ElapsedSeconds());
+  lua_pushnumber(rawState, scfa::time::GetSystemTimer().ElapsedSeconds());
   return 1;
 }
 
@@ -1913,10 +1913,10 @@ namespace
     lua_pushstring(rawState, "faf-re");
     lua_rawset(rawState, -3);
     lua_pushstring(rawState, "Version");
-    lua_pushstring(rawState, gpg::diag::BuildVersion());
+    lua_pushstring(rawState, scfa::diag::BuildVersion());
     lua_rawset(rawState, -3);
     lua_pushstring(rawState, "Commit");
-    lua_pushstring(rawState, gpg::diag::BuildCommitShort());
+    lua_pushstring(rawState, scfa::diag::BuildCommitShort());
     lua_rawset(rawState, -3);
     // The FAF game versions this build's replay parity checks play ({3835, 3840}), and the range of
     // versions whose engine patches it carries: the launcher compares FAF's running version with them.
@@ -1924,7 +1924,7 @@ namespace
     lua_newtable(rawState);
     {
       int index = 1;
-      const std::string_view list = gpg::diag::BuildTestedGameVersions();
+      const std::string_view list = scfa::diag::BuildTestedGameVersions();
       for (std::size_t at = 0; at < list.size();) {
         const std::size_t end = std::min(list.find(',', at), list.size());
         int version = 0;

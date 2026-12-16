@@ -7,8 +7,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/SEfxCurve.h"
@@ -33,12 +33,12 @@ namespace moho
       CEfxEmitter
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Resolves the concrete emitter descriptor for reflected pointer writes.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Runs emitter teardown and forwards into `CEffectImpl` destructor paths.
@@ -130,13 +130,13 @@ namespace moho
      * Serializes base effect lanes, emitter metadata, blueprint pointer,
      * particle payload, and visibility/lifetime state.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Inverse of `MemberSerialize`: reads base effect lanes, emitter metadata, curves vector, blueprint pointer,
      * particle payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
     /**
@@ -160,7 +160,7 @@ namespace moho
     friend struct CEfxEmitterLayoutVerifier;
     friend class CEffectSteps; // Added in our engine implementation (sim_EffectSteps): reads and writes mLife
 
-    SCFA_PACKED_PLACE(gpg::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
+    SCFA_PACKED_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
     SCFA_PACKED_PLACE(float mTotalEmissions);                                    // +0x644
     SCFA_PACKED_PLACE(std::uint32_t mLife);                                      // +0x648
     EmitterType mEmitterType;                    // +0x190
@@ -180,7 +180,7 @@ namespace moho
      * `mEnd` spelled `reinterpret_cast<SEfxCurve*>(&mBlueprint)` -- the
      * capacity-end of the window happens to be the address of the next member.
      */
-    SCFA_RETAIL_PLACE(gpg::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
+    SCFA_RETAIL_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
     REmitterBlueprint* mBlueprint;                            // +0x640
     SCFA_RETAIL_PLACE(float mTotalEmissions);                 // +0x644
     SCFA_RETAIL_PLACE(std::uint32_t mLife);                   // +0x648

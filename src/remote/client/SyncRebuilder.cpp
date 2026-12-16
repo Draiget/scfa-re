@@ -12,8 +12,8 @@
 #include <unordered_set>
 #include <utility>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/audio/CSndParams.h"
 #include "moho/render/camera/VTransform.h"
@@ -375,7 +375,7 @@ namespace scfa::remote::client
     auto binding = std::make_shared<SAnimBinding>(BindAnimation(moho::GetScaResource(path->c_str()), skeleton));
     if (!binding->Plays()) {
       ++mStats.poseTracksUnplayable;
-      gpg::Warnf(
+      scfa::Warnf(
         "server views: animation %s doesn't play here (%s); bones it moves hold still",
         path->c_str(),
         binding->resource == nullptr ? "not loaded" : "no frames"
@@ -643,7 +643,7 @@ namespace scfa::remote::client
     const std::vector<wire::SDeposit>& deposits = mSession->Deposits();
     for (; mDepositsApplied < deposits.size(); ++mDepositsApplied) {
       const wire::SDeposit& deposit = deposits[mDepositsApplied];
-      gpg::Rect2i footprint{};
+      scfa::Rect2i footprint{};
       footprint.x0 = deposit.x0;
       footprint.z0 = deposit.z0;
       footprint.x1 = deposit.x1;
@@ -724,9 +724,9 @@ namespace scfa::remote::client
       );
     }
     const std::vector<wire::STerrainEdit> edits = mSession->TakeTerrainEdits();
-    fa::vector<gpg::Rect2i> rects;
+    fa::vector<scfa::Rect2i> rects;
     for (const wire::STerrainEdit& edit : edits) {
-      gpg::Rect2i rect{};
+      scfa::Rect2i rect{};
       rect.x0 = edit.dirty.x0;
       rect.z0 = edit.dirty.z0;
       rect.x1 = edit.dirty.x1;
@@ -768,7 +768,7 @@ namespace scfa::remote::client
       // flattening (small changes) from heights in another scale or place.
       if (mTerrainEditsLogged < 10) {
         ++mTerrainEditsLogged;
-        gpg::Logf(
+        scfa::Logf(
           "server driver terrain edit: cells x %d-%d, z %d-%d, %zu changed, largest change %d (cell %d,%d: %d -> %d)",
           static_cast<int>(edit.cells.x0),
           static_cast<int>(edit.cells.x1),
@@ -788,8 +788,8 @@ namespace scfa::remote::client
     if (sim != nullptr) {
       bool sameRects = rects.size() == packet.mPlayableRectUpdates.size();
       for (std::size_t i = 0; sameRects && i < rects.size(); ++i) {
-        const gpg::Rect2i& a = rects[i];
-        const gpg::Rect2i& b = packet.mPlayableRectUpdates[i];
+        const scfa::Rect2i& a = rects[i];
+        const scfa::Rect2i& b = packet.mPlayableRectUpdates[i];
         sameRects = a.x0 == b.x0 && a.z0 == b.z0 && a.x1 == b.x1 && a.z1 == b.z1;
       }
       mStats.terrainRectMismatches += sameRects ? 0u : 1u;
@@ -975,7 +975,7 @@ namespace scfa::remote::client
         // The unit's constants from the frame and a stats tree of the client's own, filled from
         // the frame's stats (below).
         held.stats.reset(new moho::Stats<moho::StatItem>(), [](moho::Stats<moho::StatItem>* const root) {
-          GPG_NONVIRTUAL_DESTROY(delete root);
+          SCFA_NONVIRTUAL_DESTROY(delete root);
         });
         moho::SCreateUnitParams params{};
         params.mEntityId = record.id;
@@ -1159,7 +1159,7 @@ namespace scfa::remote::client
         const moho::REntityBlueprint* const blueprint =
           record.blueprint < mBlueprints.size() ? mBlueprints[record.blueprint] : nullptr;
         const moho::math::Vector3f& from = held.data.mCurTransform.pos_;
-        gpg::Logf(
+        scfa::Logf(
           "sync rebuild: beat %u entity 0x%08x (%s) jumped from (%.1f, %.1f, %.1f) to (%.1f, %.1f, %.1f), beat starts "
           "at (%.1f, %.1f, %.1f)",
           static_cast<unsigned>(beat),
@@ -1193,7 +1193,7 @@ namespace scfa::remote::client
           if (++mStats.largeSteps <= 40u) {
             const moho::REntityBlueprint* const blueprint =
               record.blueprint < mBlueprints.size() ? mBlueprints[record.blueprint] : nullptr;
-            gpg::Logf(
+            scfa::Logf(
               "sync rebuild: beat %u entity 0x%08x (%s) stepped %.1f in one beat, (%.1f, %.1f, %.1f) to (%.1f, %.1f, "
               "%.1f)",
               static_cast<unsigned>(beat),
@@ -1254,7 +1254,7 @@ namespace scfa::remote::client
           if (++mStats.positionsOutOfRange <= 10u) {
             const moho::REntityBlueprint* const blueprint =
               record.blueprint < mBlueprints.size() ? mBlueprints[record.blueprint] : nullptr;
-            gpg::Logf(
+            scfa::Logf(
               "loopback: entity 0x%08x (%s) at (%.1f, %.1f, %.1f) is outside the position quantiser",
               record.id,
               blueprint != nullptr ? blueprint->mBlueprintId.c_str() : "no blueprint",

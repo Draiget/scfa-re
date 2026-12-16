@@ -7,14 +7,14 @@
 
 #include "moho/misc/CEconomyEvent.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class RType;
   class SerConstructResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -47,8 +47,12 @@ namespace moho
      * Allocates one `CEconStorage`, zero-initializes owner/value lanes, and
      * publishes the object as an unowned construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Applies this storage lane as a signed delta (`direction` is typically
@@ -60,16 +64,16 @@ namespace moho
      * Deserializes referenced economy owner pointer, then reads one reflected
      * `SEconValue` payload lane.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes referenced economy owner as an unowned pointer, then writes
      * one reflected `SEconValue` payload lane.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     CEconomy* mEconomy; // +0x00
     SEconValue mAmt;    // +0x04

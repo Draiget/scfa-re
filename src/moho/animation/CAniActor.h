@@ -8,15 +8,15 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/camera/VTransform.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -108,18 +108,22 @@ namespace moho
      * Allocates one `CAniActor` and publishes it as an unowned serialization
      * construct result.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads pose pointers and owned manipulator chain from archive payload.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves pose pointers and owned manipulator chain to archive payload.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Returns the current skeleton handle from the actor-owned pose object.
@@ -196,7 +200,7 @@ namespace moho
     void KillManipulator(IAniManipulator* manipulator);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     std::shared_ptr<CAniPose> mPose;                           // +0x00
     std::shared_ptr<CAniPose> mPriorPose;                      // +0x08
@@ -287,10 +291,10 @@ namespace moho
   }
 #endif
 
-  struct CAniActorSerializer : gpg::SerSaveLoadHelper<CAniActor>
+  struct CAniActorSerializer : scfa::SerSaveLoadHelper<CAniActor>
   {};
 
-  class CAniActorTypeInfo : public gpg::RType
+  class CAniActorTypeInfo : public scfa::RType
   {
   public:
     /**

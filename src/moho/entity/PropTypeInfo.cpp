@@ -6,14 +6,14 @@
 
 #include "moho/entity/Entity.h"
 #include "moho/entity/Prop.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
   SPropPriorityInfoTypeInfo::SPropPriorityInfoTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SPropPriorityInfo), this);
+    scfa::PreRegisterRType(typeid(SPropPriorityInfo), this);
   }
 
   SPropPriorityInfoTypeInfo::~SPropPriorityInfoTypeInfo() = default;
@@ -26,14 +26,14 @@ namespace moho
   void SPropPriorityInfoTypeInfo::Init()
   {
     size_ = sizeof(SPropPriorityInfo);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   PropTypeInfo::PropTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(Prop), this);
+    scfa::PreRegisterRType(typeid(Prop), this);
   }
 
   PropTypeInfo::~PropTypeInfo() = default;
@@ -47,16 +47,16 @@ namespace moho
   {
     size_ = sizeof(Prop);
     AddBase_Entity(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Version(1);
     Finish();
   }
 
   void PropTypeInfo::AddBase_Entity(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<Entity>(typeInfo);
+    scfa::AddReflectedBase<Entity>(typeInfo);
   }
 
   void register_SPropPriorityInfoTypeInfo()
@@ -87,12 +87,12 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SPropPriorityInfoTypeInfo_e6e11f,
   moho::register_SPropPriorityInfoTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_PropTypeInfo_e6e11f,
   moho::register_PropTypeInfo
 )

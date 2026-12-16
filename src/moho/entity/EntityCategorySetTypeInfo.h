@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 #include "moho/entity/EntityCategoryReflection.h"
 
@@ -22,7 +22,7 @@ namespace moho
    * the reference-lifecycle callbacks and finishes registration.
    */
   template <>
-  class BVSetRType<const RBlueprint*, EntityCategoryHelper> : public gpg::RType
+  class BVSetRType<const RBlueprint*, EntityCategoryHelper> : public scfa::RType
   {
   public:
     ~BVSetRType() override;

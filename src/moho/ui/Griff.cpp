@@ -54,7 +54,7 @@
 #include "platform/sdl/TouchSdl.h"
 #include "moho/ui/TouchTaskPlaces.h"
 #include "moho/ui/TouchWorldView.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/command/CommandIssueHelper.h"
 #include "moho/command/UserCommandQueue.h"
 #include "moho/console/CConCommand.h"
@@ -1439,7 +1439,7 @@ namespace
       gHandle = handle;
       gFree = cross;
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       gEscapes = false;
       const std::lock_guard<std::mutex> lock(gHandleMutex);
       gHandle = Handle{};
@@ -1623,7 +1623,7 @@ namespace
       return nullptr;
     }
     moho::RResId resource{};
-    (void)gpg::STR_SetFilename(&resource.name, gpg::StrArg(id));
+    (void)scfa::STR_SetFilename(&resource.name, scfa::StrArg(id));
     moho::RUnitBlueprint* const blueprint = session->mRules->GetUnitBlueprint(resource);
     if (blueprint == nullptr) {
       return nullptr;
@@ -1680,7 +1680,7 @@ namespace
     moho::griff::draft::Building building;
     moho::RUnitBlueprint* const blueprint = BlueprintBuilding(id, building);
     if (blueprint == nullptr) {
-      gpg::Warnf("Griff: no blueprint %s for the draft", id);
+      scfa::Warnf("Griff: no blueprint %s for the draft", id);
       return 0;
     }
     if (moho::griff::undo::OpeningEndsRecord(gDraft.Open(), gRecord.kept)) {
@@ -1876,8 +1876,8 @@ namespace
     moho::griff::undo::Entry entry;
     entry.id = static_cast<int>(helper.mConstantData.cmd);
     moho::EUnitCommandType type = moho::ResolveCommandIssueHelperCommandType(helper);
-    gpg::RRef typeRef{};
-    typeRef = gpg::MakeRRef<moho::EUnitCommandType>(&type);
+    scfa::RRef typeRef{};
+    typeRef = scfa::MakeRRef<moho::EUnitCommandType>(&type);
     entry.type = typeRef.GetLexical().c_str();
     const moho::math::Vector3f at = moho::ResolveCommandGraphAnchorWorldPosition(helper);
     entry.place = moho::griff::undo::Place{at.x, at.y, at.z};
@@ -2708,7 +2708,7 @@ namespace
         EndWatch();
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -2744,7 +2744,7 @@ namespace
         SetTolerance(troops ? gNearReachWithTroops.load() : gNearReach.load());
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -2772,7 +2772,7 @@ namespace
         moho::CON_Execute(kShiftLetGo);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3075,7 +3075,7 @@ namespace
         }
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3090,7 +3090,7 @@ namespace
         moho::CON_Execute(CommandModeArmed() ? kEndCommandMode : kDeselect);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3102,7 +3102,7 @@ namespace
     try {
       Hint(Coordinate(places, 0), Coordinate(places, 1));
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3117,7 +3117,7 @@ namespace
         CallGriff("ToGroup(%d)", fly != 0 ? 1 : 0, 0, 0);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3155,7 +3155,7 @@ namespace
         moho::griff::shown::Set(moho::griff::shown::kRest, {static_cast<float>(kRestDistribute)});
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       distributes = false;
     }
     Say(kSaidDistributes, static_cast<int>(rest), distributes ? 1 : 0);
@@ -3186,7 +3186,7 @@ namespace
       waits.since = Now();
       gDistributing = waits;
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3313,7 +3313,7 @@ namespace
         ReleaseShift();
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3479,7 +3479,7 @@ namespace
       }
       ShowRest(!map && PressComesToCheckbox(static_cast<float>(x), static_cast<float>(y)));
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3578,7 +3578,7 @@ namespace
         panned = CameraViewAt(drag.nowX, drag.nowY);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
     if (checkbox) {
       // A slide from the button presses nothing, as a mouse's: the pointer only goes with the finger.
@@ -3620,7 +3620,7 @@ namespace
     try {
       EndDrag(Coordinate(places, 0), Coordinate(places, 1), SignedCoordinate(places, 2), SignedCoordinate(places, 3));
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3632,7 +3632,7 @@ namespace
     try {
       GiveUpDrag(Coordinate(places, 0), Coordinate(places, 1));
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3653,7 +3653,7 @@ namespace
         CallGriff(format, x, y, Coordinate(places, 2), static_cast<int>(view));
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3686,7 +3686,7 @@ namespace
         }
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3737,7 +3737,7 @@ namespace
         AnswerTap(tap, kTapUi);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3777,7 +3777,7 @@ namespace
                                       : Ask(kStrokeKind);
       gStrokeAnswer.store(static_cast<std::int64_t>(stroke) << 32 | static_cast<std::uint32_t>(end));
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3794,7 +3794,7 @@ namespace
       host::MouseMove(Coordinate(places, 0), Coordinate(places, 1));
       host::RunOnGameThread(&StrokeAnswerTask, places);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -3867,7 +3867,7 @@ namespace
       }
       gRouteWatch = WatchOrders(false);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       gRoute = Route{};
     }
   }
@@ -3898,7 +3898,7 @@ namespace
         Click(host::kButtonRight, point.x, point.y);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       gNextPoint = gRoute.points.size();
     }
   }
@@ -4026,7 +4026,7 @@ namespace
       }
       PlaceAt(map, x, y);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -4055,7 +4055,7 @@ namespace
         gDraftLine = gDraft.LineTo(at.x, at.z, GroundFree);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -4072,7 +4072,7 @@ namespace
         Hint(kHintFull);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -4101,7 +4101,7 @@ namespace
         gDraft.MoveBy(at.x - gMoveFrom.x, at.z - gMoveFrom.z);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -4135,7 +4135,7 @@ namespace
       gAimShown = gAimOnMap && WouldPlace(map, x, y, gAim, taken);
       gAimTaken = taken;
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       gAimShown = false;
     }
   }
@@ -4165,7 +4165,7 @@ namespace
         PlaceAt(map, x, y);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -4189,7 +4189,7 @@ namespace
     try {
       onUi = !moho::UI_GamePlaying() || !OnMap(x, y);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
     Say(kSaidDraftRest, Coordinate(places, 2), onUi ? 1 : 0);
   }
@@ -4226,7 +4226,7 @@ namespace
         Hint(kHintFull);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -4389,7 +4389,7 @@ namespace
   {
     if (gClicking && gClicksWait && Outwaited(gClicksWaitSince.load(), Now())) {
       const int left = static_cast<int>(gClicks.steps.size() - gClicks.next);
-      gpg::Warnf(
+      scfa::Warnf(
         "Griff: no frame came for the clicks in %lld ms, %d of %d not made",
         static_cast<long long>(kClicksPatience),
         left,
@@ -4845,7 +4845,7 @@ namespace
       }
       WaitForFrame();
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       gClicks.unreached += static_cast<int>(gClicks.steps.size() - gClicks.next);
       FinishClicks();
     }
@@ -4933,7 +4933,7 @@ namespace
       gWatch.tick = gCommitWatch != 0;
       StartClicks(std::move(clicks));
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -5142,7 +5142,7 @@ namespace
     try {
       clicks.steps = PlanUndoSteps(gRecord, dropped, unsure, again);
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
       SayUndone(gRecord.number, kNotUndone);
       OfferAgain();
       return;
@@ -5220,7 +5220,7 @@ namespace
         break;
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -5251,7 +5251,7 @@ namespace
         Offer(std::move(dropped));
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 
@@ -5269,7 +5269,7 @@ namespace
         moho::CON_Execute(escape == moho::griff::tap::Escape::kEndCommandMode ? kEndCommandMode : kDeselect);
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Griff: %s", exception.what());
+      scfa::Warnf("Griff: %s", exception.what());
     }
   }
 

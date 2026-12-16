@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ai/CAiNavigatorImpl.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include <cmath>
 
 #include <cstring>
@@ -11,8 +11,8 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiBrain.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -28,7 +28,7 @@
 #include "moho/sim/SFootprint.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/core/Unit.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -116,32 +116,32 @@ namespace
 
   template <typename TObject>
   [[nodiscard]] TObject* ReadPointerWithType(
-    gpg::ReadArchive* const archive,
-    const gpg::RRef& ownerRef,
-    gpg::RType* const expectedType
+    scfa::ReadArchive* const archive,
+    const scfa::RRef& ownerRef,
+    scfa::RType* const expectedType
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    const gpg::RRef source{tracked.object, tracked.type};
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef source{tracked.object, tracked.type};
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     return static_cast<TObject*>(upcast.mObj);
   }
 
   template <typename TObject>
   void WritePointerWithType(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const staticType,
-    const gpg::TrackedPointerState state,
-    const gpg::RRef& ownerRef
+    scfa::RType* const staticType,
+    const scfa::TrackedPointerState state,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::RRef objectRef = gpg::MakeDerivedRef(object, staticType);
-    gpg::WriteRawPointer(archive, objectRef, state, ownerRef);
+    const scfa::RRef objectRef = scfa::MakeDerivedRef(object, staticType);
+    scfa::WriteRawPointer(archive, objectRef, state, ownerRef);
   }
 
   /**
@@ -198,7 +198,7 @@ namespace
 
 } // namespace
 
-gpg::RType* CAiNavigatorImpl::sType = nullptr;
+scfa::RType* CAiNavigatorImpl::sType = nullptr;
 CScrLuaMetatableFactory<CAiNavigatorImpl> CScrLuaMetatableFactory<CAiNavigatorImpl>::sInstance{};
 
 /**
@@ -1039,7 +1039,7 @@ CAiNavigatorImpl::CAiNavigatorImpl(
 )
   : CAiNavigatorImpl()
 {
-  GPG_ASSERT(unit != nullptr);
+  SCFA_ASSERT(unit != nullptr);
   LuaPlus::LuaState* const luaState = unit->SimulationRef ? unit->SimulationRef->mLuaState : nullptr;
 
   LuaPlus::LuaObject arg1;
@@ -1052,9 +1052,9 @@ CAiNavigatorImpl::CAiNavigatorImpl(
   mIgnoreFormation = 0u;
   mStatus = AINAVSTATUS_Idle;
 
-  GPG_ASSERT(unit->ArmyRef != nullptr);
+  SCFA_ASSERT(unit->ArmyRef != nullptr);
   CAiBrain* const brain = unit->ArmyRef->GetArmyBrain();
-  GPG_ASSERT(brain != nullptr);
+  SCFA_ASSERT(brain != nullptr);
   CTask::CreateTaskThread(static_cast<CTask*>(this), brain->mAiThreadStage, false);
 }
 
@@ -1070,7 +1070,7 @@ CAiNavigatorImpl::~CAiNavigatorImpl()
  * followed by unit pointer, ignore-formation flag, and navigator status.
  */
 void CAiNavigatorImpl::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int version
 )
 {
@@ -1079,21 +1079,21 @@ void CAiNavigatorImpl::MemberDeserialize(
   }
 
   if (version < 1) {
-    throw gpg::SerializationError("obsolete version.");
+    throw scfa::SerializationError("obsolete version.");
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Read(gpg::RTypeOf<IAiNavigator>(), this, ownerRef);
-  archive->Read(gpg::RTypeOf<CScriptObject>(), static_cast<CScriptObject*>(this), ownerRef);
-  archive->Read(gpg::CachedLookup<CTask>(CTask::sType), static_cast<CTask*>(this), ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Read(scfa::RTypeOf<IAiNavigator>(), this, ownerRef);
+  archive->Read(scfa::RTypeOf<CScriptObject>(), static_cast<CScriptObject*>(this), ownerRef);
+  archive->Read(scfa::CachedLookup<CTask>(CTask::sType), static_cast<CTask*>(this), ownerRef);
 
-  Unit* const loadedUnit = ReadPointerWithType<Unit>(archive, ownerRef, gpg::RTypeOf<Unit>());
+  Unit* const loadedUnit = ReadPointerWithType<Unit>(archive, ownerRef, scfa::RTypeOf<Unit>());
 
   bool ignoreFormation = false;
   archive->ReadBool(&ignoreFormation);
 
   EAiNavigatorStatus status = AINAVSTATUS_Idle;
-  archive->Read(gpg::RTypeOf<EAiNavigatorStatus>(), &status, ownerRef);
+  archive->Read(scfa::RTypeOf<EAiNavigatorStatus>(), &status, ownerRef);
 
   mUnit = loadedUnit;
   mIgnoreFormation = ignoreFormation ? 1u : 0u;
@@ -1105,7 +1105,7 @@ void CAiNavigatorImpl::MemberDeserialize(
  * followed by unit pointer, ignore-formation flag, and navigator status.
  */
 void CAiNavigatorImpl::MemberSerialize(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   const int version
 ) const
 {
@@ -1114,33 +1114,33 @@ void CAiNavigatorImpl::MemberSerialize(
   }
 
   if (version < 1) {
-    throw gpg::SerializationError("obsolete version.");
+    throw scfa::SerializationError("obsolete version.");
   }
 
-  const gpg::RRef ownerRef{};
-  archive->Write(gpg::RTypeOf<IAiNavigator>(), this, ownerRef);
-  archive->Write(gpg::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), ownerRef);
-  archive->Write(gpg::CachedLookup<CTask>(CTask::sType), static_cast<const CTask*>(this), ownerRef);
+  const scfa::RRef ownerRef{};
+  archive->Write(scfa::RTypeOf<IAiNavigator>(), this, ownerRef);
+  archive->Write(scfa::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), ownerRef);
+  archive->Write(scfa::CachedLookup<CTask>(CTask::sType), static_cast<const CTask*>(this), ownerRef);
 
-  WritePointerWithType(archive, mUnit, gpg::RTypeOf<Unit>(), gpg::TrackedPointerState::Unowned, ownerRef);
+  WritePointerWithType(archive, mUnit, scfa::RTypeOf<Unit>(), scfa::TrackedPointerState::Unowned, ownerRef);
 
   archive->WriteBool(mIgnoreFormation != 0u);
-  archive->Write(gpg::RTypeOf<EAiNavigatorStatus>(), &mStatus, ownerRef);
+  archive->Write(scfa::RTypeOf<EAiNavigatorStatus>(), &mStatus, ownerRef);
 }
 
-gpg::RType* CAiNavigatorImpl::GetClass() const
+scfa::RType* CAiNavigatorImpl::GetClass() const
 {
-  gpg::RType* type = CAiNavigatorImpl::sType;
+  scfa::RType* type = CAiNavigatorImpl::sType;
   if (!type) {
-    type = gpg::LookupRType(typeid(CAiNavigatorImpl));
+    type = scfa::LookupRType(typeid(CAiNavigatorImpl));
     CAiNavigatorImpl::sType = type;
   }
   return type;
 }
 
-gpg::RRef CAiNavigatorImpl::GetDerivedObjectRef()
+scfa::RRef CAiNavigatorImpl::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 LuaPlus::LuaObject CAiNavigatorImpl::GetMetatable(
@@ -1253,7 +1253,7 @@ namespace
 
 namespace moho
 {
-  struct CAiNavigatorImplSerializer : gpg::SerSaveLoadHelper<CAiNavigatorImpl>
+  struct CAiNavigatorImplSerializer : scfa::SerSaveLoadHelper<CAiNavigatorImpl>
   {};
 } // namespace moho
 

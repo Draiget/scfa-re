@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -60,7 +60,7 @@ namespace moho
     virtual void SiloStopBuild() = 0;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(IAiSiloBuild) == 0x04, "IAiSiloBuild size must be 0x04");

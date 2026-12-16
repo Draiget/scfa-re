@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/Motor.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/InstanceCounter.h"
@@ -15,17 +15,17 @@ namespace LuaPlus
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   struct SerHelperBase;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -38,7 +38,7 @@ namespace moho
   class MotorFallDown final : public Motor, public CScriptObject, public InstanceCounter<MotorFallDown>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     MotorFallDown();
 
@@ -46,9 +46,9 @@ namespace moho
 
     ~MotorFallDown() override;
 
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     void Update(Entity* entity) override;
 
@@ -62,19 +62,23 @@ namespace moho
      * Builds a new `MotorFallDown` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads the `Motor` and `CScriptObject` bases, then the fall direction,
      * angle and depth and the break-on-whack flag.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves what `MemberDeserialize` loads.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(
@@ -111,7 +115,7 @@ namespace moho
     "CScrLuaMetatableFactory<MotorFallDown> size must be 0x08"
   );
 
-  class MotorFallDownTypeInfo final : public gpg::RType
+  class MotorFallDownTypeInfo final : public scfa::RType
   {
   public:
     MotorFallDownTypeInfo();
@@ -123,9 +127,9 @@ namespace moho
     void Init() override;
 
   private:
-    static void AddBase_CScriptObject(gpg::RType* typeInfo);
+    static void AddBase_CScriptObject(scfa::RType* typeInfo);
 
-    static void AddBase_Motor(gpg::RType* typeInfo);
+    static void AddBase_Motor(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(MotorFallDownTypeInfo) == 0x64, "MotorFallDownTypeInfo size must be 0x64");

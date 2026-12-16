@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -17,7 +17,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EEconResource) == 0x4, "EEconResource size must be 0x4");
 
-  class EEconResourceTypeInfo final : public gpg::REnumType
+  class EEconResourceTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -41,5 +41,5 @@ namespace moho
    * Constructs the static `EEconResourceTypeInfo` descriptor in place and returns it; construction preregisters
    * `EEconResource` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EEconResourceTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EEconResourceTypeInfo();
 } // namespace moho

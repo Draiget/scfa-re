@@ -7,7 +7,7 @@
 #include <cstdlib>
 #include <iterator>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/render/Backdrop.h"
@@ -93,7 +93,7 @@ namespace moho
       char* end = nullptr;
       const double value = std::strtod(args[0].c_str(), &end);
       if (end == args[0].c_str() || !std::isfinite(value) || value < 0.0) {
-        gpg::Warnf(
+        scfa::Warnf(
           "/maxfps %s is not a number of frames per second; the frame rate limit stays as it was", args[0].c_str()
         );
         return;

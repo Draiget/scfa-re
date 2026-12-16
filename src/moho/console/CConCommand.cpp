@@ -18,11 +18,11 @@
 #include <string>
 #include <string_view>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/FileStream.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/FileStream.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/exceptions/StdExcept.h"
 #include "legacy/containers/Vector.h"
 #include "lua/LuaObject.h"
@@ -162,7 +162,7 @@ namespace
     const fa::string* token
   ) noexcept
   {
-    return static_cast<std::uint32_t>(gpg::STR_ParseUInt32(TokenDataOrEmpty(token)));
+    return static_cast<std::uint32_t>(scfa::STR_ParseUInt32(TokenDataOrEmpty(token)));
   }
 
   [[nodiscard]]
@@ -695,7 +695,7 @@ namespace
       return;
     }
 
-    gpg::Warnf("Duplicate definition of console command \"%s\"", command.mName ? command.mName : "");
+    scfa::Warnf("Duplicate definition of console command \"%s\"", command.mName ? command.mName : "");
   }
 
   [[nodiscard]]
@@ -765,7 +765,7 @@ void moho::UnregisterConCommand(
 
   const auto it = registry.commandsByName.find(key);
   if (it == registry.commandsByName.end()) {
-    gpg::Warnf("Deregistering an unknown console command: \"%s\"", command.mName ? command.mName : "");
+    scfa::Warnf("Deregistering an unknown console command: \"%s\"", command.mName ? command.mName : "");
     return;
   }
 
@@ -824,7 +824,7 @@ void moho::CON_GetCommandList(
 
   if (includeDescriptions) {
     merged.append(
-      gpg::STR_Printf("%d console commands available:\n", static_cast<int>(registry.commandsByName.size())).view()
+      scfa::STR_Printf("%d console commands available:\n", static_cast<int>(registry.commandsByName.size())).view()
     );
   }
 
@@ -837,13 +837,13 @@ void moho::CON_GetCommandList(
 
     if (includeDescriptions) {
       merged.append(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           "  %s - %s\n", command->mName ? command->mName : "", command->mDescription ? command->mDescription : ""
         )
           .view()
       );
     } else {
-      merged.append(gpg::STR_Printf("%s\n", command->mName ? command->mName : "").view());
+      merged.append(scfa::STR_Printf("%s\n", command->mName ? command->mName : "").view());
     }
   }
 
@@ -896,7 +896,7 @@ void moho::CON_Printf(
   va_list args;
   va_start(args, format);
   const char* formatRef = format;
-  const fa::string line = gpg::STR_Va(formatRef, args);
+  const fa::string line = scfa::STR_Va(formatRef, args);
   va_end(args);
 
   if (::GetCurrentThreadId() == THREAD_GetMainThreadId()) {
@@ -947,7 +947,7 @@ void moho::ExecuteConsoleCommandText(
         try {
           command->Handle(parsedTokens);
         } catch (const fa::runtime_error& error) {
-          gpg::Warnf("Error running console command %s: %s", commandText, error.what());
+          scfa::Warnf("Error running console command %s: %s", commandText, error.what());
         }
       } else {
         fa::string easterEgg("ipdlfz");
@@ -997,7 +997,7 @@ void moho::CON_Executef(
 
   va_list args;
   va_start(args, format);
-  const fa::string rendered = gpg::STR_Va(format, args);
+  const fa::string rendered = scfa::STR_Va(format, args);
   va_end(args);
   CON_Execute(rendered.c_str());
 }
@@ -1082,7 +1082,7 @@ void moho::CON_ListCommands(
         continue;
       }
       lines.push_back(
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           "  %-25s %s", command->mName ? command->mName : "", command->mDescription ? command->mDescription : ""
         )
       );
@@ -1129,7 +1129,7 @@ void moho::CON_Log(
 )
 {
   const fa::string message = JoinConCommandTokens(args, 1u);
-  gpg::Logf("%s", message.c_str());
+  scfa::Logf("%s", message.c_str());
 }
 
 /**
@@ -1141,19 +1141,19 @@ void moho::CON_Debug_Warn(
 )
 {
   const fa::string message = JoinConCommandTokens(args, 1u);
-  gpg::Warnf("%s", message.c_str());
+  scfa::Warnf("%s", message.c_str());
 }
 
 /**
  * Joins command tokens from index 1 with spaces and terminates through
- * `gpg::Die("%s", ...)`.
+ * `scfa::Die("%s", ...)`.
  */
 void moho::CON_Debug_Error(
   const fa::vector<fa::string>& args
 )
 {
   const fa::string message = JoinConCommandTokens(args, 1u);
-  gpg::Die("%s", message.c_str());
+  scfa::Die("%s", message.c_str());
 }
 
 /**
@@ -1203,7 +1203,7 @@ void moho::CON_p4_Edit(
 )
 {
   const fa::string* const commandToken = ConCommandArg(args, 0u);
-  GPG_ASSERT(commandToken != nullptr);
+  SCFA_ASSERT(commandToken != nullptr);
 
   if (commandToken != nullptr && args.size() >= 2u) {
     CON_Printf("No P4 support in this build.");
@@ -1222,7 +1222,7 @@ void moho::CON_p4_IsOpenedForEdit(
 )
 {
   const fa::string* const commandToken = ConCommandArg(args, 0u);
-  GPG_ASSERT(commandToken != nullptr);
+  SCFA_ASSERT(commandToken != nullptr);
 
   if (commandToken != nullptr && args.size() >= 2u) {
     CON_Printf("No P4 support in this build.");

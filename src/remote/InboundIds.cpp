@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/command/SSTICommandIssueData.h"
@@ -28,7 +28,7 @@ namespace scfa::remote
     mLastDrop = text;
     // A player can send these at will, so only the first few.
     if (mDropped <= kDropsLogged) {
-      gpg::Warnf("command ids: dropped %s", text);
+      scfa::Warnf("command ids: dropped %s", text);
     }
   }
 
@@ -166,7 +166,7 @@ namespace scfa::remote
   }
 
   void CCommandIdRewriter::VerifyChecksum(
-    const gpg::MD5Digest& digest,
+    const scfa::MD5Digest& digest,
     const moho::CSeqNo seqNo
   )
   {
@@ -233,8 +233,8 @@ namespace scfa::remote
 
   void CCommandIdRewriter::ProcessInfoPair(
     const moho::EntId entityId,
-    const gpg::StrArg key,
-    const gpg::StrArg value
+    const scfa::StrArg key,
+    const scfa::StrArg value
   )
   {
     ++mCommands;
@@ -325,7 +325,7 @@ namespace scfa::remote
 
   void CCommandIdRewriter::SetCommandCells(
     const moho::CmdId id,
-    const gpg::core::FastVector<moho::SOCellPos>& cells,
+    const scfa::core::FastVector<moho::SOCellPos>& cells,
     const moho::math::Vector3<float>& target
   )
   {
@@ -486,7 +486,7 @@ namespace scfa::remote
     }
     // Plan WP5.11: an id the policy does not mark goes to the sim untranslated; logged for the policy.
     if (mUnmarkedIds++ < 8u) {
-      gpg::Warnf(
+      scfa::Warnf(
         "command ids: %s args%s holds 0x%08x, an id this view was given, in a field the policy does not mark",
         name,
         path.c_str(),

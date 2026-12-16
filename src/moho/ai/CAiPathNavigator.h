@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/sim/SOCellPos.h"
@@ -98,12 +98,12 @@ namespace moho
     /**
      * Loads one serialized navigator state payload from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Saves one serialized navigator state payload to archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     [[nodiscard]]
     SNavPath* GetPath() noexcept
@@ -135,7 +135,7 @@ namespace moho
     bool TryAdvanceTargetPoint();
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(EAiPathNavigatorState mState);             // +0x0C
     SCFA_PACKED_PLACE(CAiPathFinder* mPathFinder);               // +0x10

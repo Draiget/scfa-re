@@ -4,12 +4,12 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/unit/core/IUnit.h"
 
 namespace moho
 {
-  class EUnitStateTypeInfo final : public gpg::REnumType
+  class EUnitStateTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -34,5 +34,5 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EUnitStateTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EUnitStateTypeInfo();
 } // namespace moho

@@ -4,8 +4,8 @@
 
 #include <cstddef>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/String.h"
 
 namespace moho
@@ -17,19 +17,19 @@ namespace moho
   {
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<RResId>::Serialize`.
+     * `scfa::SerSaveLoadHelper<RResId>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<RResId>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<RResId>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     fa::string name;
   };
@@ -38,12 +38,12 @@ namespace moho
    * Completes a resource path using the source-file directory and collapses
    * separator / `.` / `..` path segments into canonical form.
    */
-  [[nodiscard]] fa::string RES_CompletePath(gpg::StrArg resourceName, gpg::StrArg sourceName);
+  [[nodiscard]] fa::string RES_CompletePath(scfa::StrArg resourceName, scfa::StrArg sourceName);
 
   /**
    * Reflection descriptor for `RResId` with filename lexical semantics.
    */
-  class RResIdType final : public gpg::RType
+  class RResIdType final : public scfa::RType
   {
   public:
     RResIdType();
@@ -52,9 +52,9 @@ namespace moho
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    bool SetLexical(const gpg::RRef& ref, const char* lexical) const override;
+    bool SetLexical(const scfa::RRef& ref, const char* lexical) const override;
 
     void Init() override;
   };

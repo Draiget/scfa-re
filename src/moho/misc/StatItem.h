@@ -9,7 +9,7 @@
 #include <cstdint>
 
 #include "legacy/thread/Mutex.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatTreeItem.h"
 #include "moho/misc/Stats.h"
@@ -191,23 +191,23 @@ namespace moho
      * Serializes owned child pointers as a null-terminated list. `const` for the same reason `MemberSerialize` (which
      * is this method's only caller) is `const` -- it only walks the intrusive child chain, never mutates it.
      */
-    void SerializeList(gpg::WriteArchive* archive) const;
+    void SerializeList(scfa::WriteArchive* archive) const;
 
     /**
      * Loads owned child pointers until a null terminator and reattaches them.
      */
-    void DeserializeList(gpg::ReadArchive* archive);
+    void DeserializeList(scfa::ReadArchive* archive);
 
     /**
      * Loads stat payload lanes, name, pulse mode, and owned children from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves stat payload lanes, name, pulse mode, and owned children to archive. `const`-qualified to match
-     * `gpg::SerSaveLoadHelper<StatItem>::Serialize`.
+     * `scfa::SerSaveLoadHelper<StatItem>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Atomically replaces this stat-item's `mType` field with `EStatType::kInt` via a load + compare-and-swap retry
@@ -234,7 +234,7 @@ namespace moho
       return mName;
     }
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
   private:
     void ResetTreeLinks();
@@ -276,10 +276,10 @@ namespace moho
    * `EStatTypePrimitiveSerializer`/`EPulseModePrimitiveSerializer` aliases
    * below already used the correct shape.
    */
-  struct StatItemSerializer : gpg::SerSaveLoadHelper<StatItem>
+  struct StatItemSerializer : scfa::SerSaveLoadHelper<StatItem>
   {};
 
-  class StatItemTypeInfo final : public gpg::RType
+  class StatItemTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -295,7 +295,7 @@ namespace moho
   };
   SCFA_LAYOUT_ASSERT(sizeof(StatItemTypeInfo) == 0x64, "StatItemTypeInfo size must be 0x64");
 
-  class EStatTypeTypeInfo final : public gpg::REnumType
+  class EStatTypeTypeInfo final : public scfa::REnumType
   {
   public:
     EStatTypeTypeInfo();
@@ -311,7 +311,7 @@ namespace moho
   };
   SCFA_LAYOUT_ASSERT(sizeof(EStatTypeTypeInfo) == 0x78, "EStatTypeTypeInfo size must be 0x78");
 
-  class EPulseModeTypeInfo final : public gpg::REnumType
+  class EPulseModeTypeInfo final : public scfa::REnumType
   {
   public:
     EPulseModeTypeInfo();
@@ -328,7 +328,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(EPulseModeTypeInfo) == 0x78, "EPulseModeTypeInfo size must be 0x78");
 
   template <>
-  class StatsRType<StatItem> final : public gpg::RType
+  class StatsRType<StatItem> final : public scfa::RType
   {
   public:
     StatsRType();
@@ -344,7 +344,7 @@ namespace moho
   /**
    * Unit stat-tree lookup helpers used by Unit::GetStat* wrappers.
    */
-  [[nodiscard]] StatItem* ResolveStatByMode(void* statsRoot, gpg::StrArg name, int mode);
-  [[nodiscard]] StatItem* ResolveStatFloat(void* statsRoot, gpg::StrArg name);
-  [[nodiscard]] StatItem* ResolveStatString(void* statsRoot, gpg::StrArg name);
+  [[nodiscard]] StatItem* ResolveStatByMode(void* statsRoot, scfa::StrArg name, int mode);
+  [[nodiscard]] StatItem* ResolveStatFloat(void* statsRoot, scfa::StrArg name);
+  [[nodiscard]] StatItem* ResolveStatString(void* statsRoot, scfa::StrArg name);
 } // namespace moho

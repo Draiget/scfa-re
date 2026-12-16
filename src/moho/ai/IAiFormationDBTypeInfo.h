@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IAiFormationDBTypeInfo : public gpg::RType
+  class IAiFormationDBTypeInfo : public scfa::RType
   {
   public:
     /**

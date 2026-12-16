@@ -7,10 +7,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/app/WinApp.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/lua/CScrLuaClassBinder.h"
@@ -103,7 +103,7 @@ namespace
       discoveryService->mDatagramSocket->Pull();
     }
 
-    const float nowSeconds = gpg::time::CyclesToSeconds(discoveryService->mTimer.ElapsedCycles());
+    const float nowSeconds = scfa::time::CyclesToSeconds(discoveryService->mTimer.ElapsedCycles());
     const float timeoutCutoffSeconds = nowSeconds - 5.0f;
     float nextWakeDelaySeconds = 5.0f;
     int removeIndex = 0;
@@ -122,7 +122,7 @@ namespace
       }
 
       const fa::string hostName = moho::NET_GetHostName(record->mHostAddress);
-      gpg::Logf("LOBBY: Discovery reply from %s:%d timed out.", hostName.c_str(), record->mHostPort);
+      scfa::Logf("LOBBY: Discovery reply from %s:%d timed out.", hostName.c_str(), record->mHostPort);
 
       record = games.erase(record);
       discoveryService->CallbackInt("RemoveGame", removeIndex);
@@ -145,9 +145,9 @@ namespace
       return;
     }
 
-    const float nowSeconds = gpg::time::CyclesToSeconds(discoveryService->mTimer.ElapsedCycles());
+    const float nowSeconds = scfa::time::CyclesToSeconds(discoveryService->mTimer.ElapsedCycles());
     if (nowSeconds >= discoveryService->mNextDiscoveryBroadcastTimeSeconds) {
-      gpg::Logf("LOBBY: Broadcasting discovery request to port %d.", 15000);
+      scfa::Logf("LOBBY: Broadcasting discovery request to port %d.", 15000);
 
       moho::CMessage request(moho::EMatchLobbyMsg::LOBMSG_DiscoveryRequest);
       discoveryService->mDatagramSocket->SendDefault(&request, 15000);
@@ -262,17 +262,17 @@ moho::CDiscoveryService::~CDiscoveryService()
 /**
  * Returns cached reflection type for `CDiscoveryService`.
  */
-gpg::RType* moho::CDiscoveryService::GetClass() const
+scfa::RType* moho::CDiscoveryService::GetClass() const
 {
-  return gpg::RTypeOf<moho::CDiscoveryService>();
+  return scfa::RTypeOf<moho::CDiscoveryService>();
 }
 
 /**
  * Returns reflection reference `{this, GetClass()}`.
  */
-gpg::RRef moho::CDiscoveryService::GetDerivedObjectRef()
+scfa::RRef moho::CDiscoveryService::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -298,7 +298,7 @@ void moho::CDiscoveryService::OnDatagram(
 )
 {
   if (msg->GetType() != EMatchLobbyMsg::LOBMSG_DiscoveryResponse) {
-    gpg::Logf(
+    scfa::Logf(
       "LOBBY: Ignoring unknown kind of discovery reply (type=%d) from %s:%d",
       static_cast<int>(msg->GetType().raw()),
       NET_GetHostName(address).c_str(),
@@ -308,12 +308,12 @@ void moho::CDiscoveryService::OnDatagram(
   }
 
   CMessageStream stream(msg);
-  const gpg::BinaryReader reader(&stream);
+  const scfa::BinaryReader reader(&stream);
 
   std::uint8_t replyMagic = 0;
   reader.ReadExact(replyMagic);
   if (replyMagic != kDiscoveryReplyMagic) {
-    gpg::Logf(
+    scfa::Logf(
       "LOBBY: Ignoring different version of discovery reply from %s:%d, got %d but expected %d",
       NET_GetHostName(address).c_str(),
       static_cast<unsigned>(port),
@@ -326,7 +326,7 @@ void moho::CDiscoveryService::OnDatagram(
   std::uint8_t protocolVersion = 0;
   reader.ReadExact(protocolVersion);
   if (protocolVersion != kDiscoveryLobbyProtocolVersion) {
-    gpg::Logf(
+    scfa::Logf(
       "LOBBY: Ignoring discovery reply for different version of lobby protocol from %s:%d; got %d but expected %d",
       NET_GetHostName(address).c_str(),
       static_cast<unsigned>(port),
@@ -339,7 +339,7 @@ void moho::CDiscoveryService::OnDatagram(
   std::uint8_t gameTypeFlag = 0;
   reader.ReadExact(gameTypeFlag);
   if (gameTypeFlag != kDiscoverySupComGameTypeFlag) {
-    gpg::Logf("LOBBY: Ignoring discovery reply for non-SupCom game.");
+    scfa::Logf("LOBBY: Ignoring discovery reply for non-SupCom game.");
     return;
   }
 
@@ -353,7 +353,7 @@ void moho::CDiscoveryService::OnDatagram(
   mLuaObj.SCR_FromByteStream(configObject, mLuaObj.m_state, &reader);
   if (!configObject.IsTable()) {
     // Anyone can send a reply; the fields below are set on a table.
-    gpg::Logf(
+    scfa::Logf(
       "LOBBY: Ignoring discovery reply without a game config from %s:%d",
       NET_GetHostName(address).c_str(),
       static_cast<unsigned>(port)
@@ -363,14 +363,14 @@ void moho::CDiscoveryService::OnDatagram(
 
   configObject.SetString("Hostname", NET_GetHostName(address).c_str());
   configObject.SetString(
-    "Address", gpg::STR_Printf("%s:%i", NET_GetDottedOctetFromUInt32(address).c_str(), hostPort).c_str()
+    "Address", scfa::STR_Printf("%s:%i", NET_GetDottedOctetFromUInt32(address).c_str(), hostPort).c_str()
   );
 
-  gpg::RRef protocolRef{};
-  protocolRef = gpg::MakeRRef<moho::ENetProtocolType>(&protocol);
+  scfa::RRef protocolRef{};
+  protocolRef = scfa::MakeRRef<moho::ENetProtocolType>(&protocol);
   configObject.SetString("Protocol", protocolRef.GetLexical().c_str());
 
-  gpg::Logf(
+  scfa::Logf(
     "LOBBY: Received discovery reply for %s:%s:%d.",
     NET_GetProtocolName(protocol).c_str(),
     NET_GetHostName(address).c_str(),

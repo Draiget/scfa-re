@@ -20,9 +20,9 @@
 #include <vector>
 
 #include <memory>
-#include "gpg/core/containers/String.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Vector.h"
 #include "moho/math/Vector3f.h"
 #include "moho/render/d3d/CD3DFont.h"
@@ -52,7 +52,7 @@ namespace moho
         if (!rhs) {
           return false;
         }
-        return gpg::STR_CompareNoCase(lhs, rhs) < 0;
+        return scfa::STR_CompareNoCase(lhs, rhs) < 0;
       }
     };
 
@@ -94,7 +94,7 @@ namespace moho
 
         const TimeBarTrackMap::iterator insertPos = outTracks.lower_bound(eventView.mRecord->mName);
         const bool alreadyPresent = insertPos != outTracks.end() && insertPos->first != nullptr &&
-          gpg::STR_CompareNoCase(insertPos->first, eventView.mRecord->mName) == 0;
+          scfa::STR_CompareNoCase(insertPos->first, eventView.mRecord->mName) == 0;
 
         if (!alreadyPresent) {
           (void)outTracks.insert(
@@ -215,7 +215,7 @@ namespace moho
     constexpr float kMinWindowSeconds = 0.000001f;
     [[nodiscard]] std::int64_t QueryCurrentCycles()
     {
-      const gpg::time::Timer& timer = gpg::time::GetSystemTimer();
+      const scfa::time::Timer& timer = scfa::time::GetSystemTimer();
       return timer.ElapsedCycles();
     }
   } // namespace
@@ -274,7 +274,7 @@ namespace moho
 
     const std::int64_t nowCycles = QueryCurrentCycles();
     const float windowSeconds = std::max(ren_FrameTimeSeconds, kMinWindowSeconds);
-    const std::int64_t windowCycles = std::max<std::int64_t>(1, gpg::time::SecondsToCycles(windowSeconds));
+    const std::int64_t windowCycles = std::max<std::int64_t>(1, scfa::time::SecondsToCycles(windowSeconds));
     const float timelineLeft = left + maxLabelWidth;
     const float timelineRight = right;
     const float timelineRightClamp = timelineRight - 1.0f;

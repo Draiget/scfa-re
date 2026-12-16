@@ -4,7 +4,7 @@
 
 #include <new>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/entity/CollisionBeamEntity.h"
 #include "moho/entity/Prop.h"
@@ -41,7 +41,7 @@ namespace moho
   bool EntityPool::Active() noexcept
   {
     static const bool active = [] {
-      gpg::Logf("sim_EntityPool: %s (read at the first entity allocation)", sim_EntityPool ? "on" : "off");
+      scfa::Logf("sim_EntityPool: %s (read at the first entity allocation)", sim_EntityPool ? "on" : "off");
       return sim_EntityPool;
     }();
     return active;

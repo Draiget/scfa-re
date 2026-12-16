@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CNullClient.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 using namespace moho;
 
@@ -42,6 +42,6 @@ void CNullClient::Process(
 
 void CNullClient::Debug()
 {
-  gpg::Logf("    CNullClient %p:", static_cast<const void*>(this));
+  scfa::Logf("    CNullClient %p:", static_cast<const void*>(this));
   CClientBase::Debug();
 }

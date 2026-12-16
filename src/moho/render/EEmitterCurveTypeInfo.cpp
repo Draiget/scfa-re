@@ -8,7 +8,7 @@
 
 #include "moho/render/EEmitterCurve.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -22,7 +22,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_EEmitterCurveTypeInfo()
+  scfa::REnumType* preregister_EEmitterCurveTypeInfo()
   {
     static moho::EEmitterCurveTypeInfo sInstance;
     return &sInstance;
@@ -34,7 +34,7 @@ namespace moho
  */
 EEmitterCurveTypeInfo::EEmitterCurveTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(EEmitterCurve), this);
+  scfa::PreRegisterRType(typeid(EEmitterCurve), this);
 }
 
 EEmitterCurveTypeInfo::~EEmitterCurveTypeInfo() = default;
@@ -83,16 +83,16 @@ void EEmitterCurveTypeInfo::AddEnums()
 void EEmitterCurveTypeInfo::Init()
 {
   size_ = sizeof(EEmitterCurve);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums();
   Finish();
 }
 
 // Phase-1 pre-registration: the emitter Lua bindings resolve EEmitterCurve
-// through gpg::LookupRType (ResolveEEmitterCurveType) to translate curve
+// through scfa::LookupRType (ResolveEEmitterCurveType) to translate curve
 // names, so the descriptor must exist before that consumer runs. See
 // StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_EEmitterCurveTypeInfo_7704e0,
   moho::preregister_EEmitterCurveTypeInfo
 )

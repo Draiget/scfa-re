@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/String.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/terrain/MediumFidelityTerrain.h"
@@ -14,7 +14,7 @@
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/terrain/water/Shoreline.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Texture;
 }
@@ -224,7 +224,7 @@ namespace moho
     std::int32_t mSkirtEndVertex = 0;           // +0x38
     std::int32_t mSkirtBaseVertex = 0;          // +0x3C
 
-    gpg::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x40
+    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x40
     CTesselator* mTesselator = nullptr;                                      // +0x2F30
     Shoreline mShoreline;                                                    // +0x2F34
     CD3DVertexSheet* mTerrainVertexSheet = nullptr;                          // +0x2FE4
@@ -233,7 +233,7 @@ namespace moho
     // sheets above live in GPU memory, 2 added until their first upload.
     std::uint32_t mTerrainSheetState = 0u; // +0x2FEC
 
-    gpg::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices; // +0x2FF0
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices; // +0x2FF0
     CD3DVertexSheet* mDynamicVertexSheet = nullptr;                       // +0x475C0
     CD3DIndexSheet* mDynamicIndexSheet = nullptr;                         // +0x475C4
     VTransform mTerrainTransform;                                         // +0x475C8

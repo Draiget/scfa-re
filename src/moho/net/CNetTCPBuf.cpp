@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 #include "Common.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 using namespace moho;
 
@@ -131,7 +131,7 @@ void CNetTCPBuf::VirtWrite(
       std::copy_n(data, size, mBuffer + kChunkSize);
       mWriteHead = mBuffer + kChunkSize + size;
     } else if (platform::net::Send(mSocket, data, static_cast<int>(size)) == platform::net::kSocketError) {
-      gpg::Logf("CNetTCPBuf::Write(): send() failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("CNetTCPBuf::Write(): send() failed: %s", NET_GetWinsockErrorString());
     }
   } else {
     // Raw TCP send-buffer blob copy.
@@ -155,7 +155,7 @@ void CNetTCPBuf::VirtFlush()
   }
 
   if (platform::net::Send(mSocket, mBuffer + kChunkSize, pendingSize) == platform::net::kSocketError) {
-    gpg::Logf("CNetTCPBuf::Flush(): send() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetTCPBuf::Flush(): send() failed: %s", NET_GetWinsockErrorString());
   }
   mWriteHead = mBuffer + kChunkSize;
 }
@@ -263,7 +263,7 @@ size_t CNetTCPBuf::Read(
 
           const int received = platform::net::Recv(mSocket, buf, static_cast<int>(len));
           if (received == platform::net::kSocketError) {
-            gpg::Logf("CNetTCPBuf::Read(): recv() failed: %s", NET_GetWinsockErrorString());
+            scfa::Logf("CNetTCPBuf::Read(): recv() failed: %s", NET_GetWinsockErrorString());
             mFailed = 1;
             return delivered;
           }
@@ -291,7 +291,7 @@ size_t CNetTCPBuf::Read(
 
       const int received = platform::net::Recv(mSocket, mBuffer, static_cast<int>(kChunkSize));
       if (received < 0) {
-        gpg::Logf("CNetTCPBuf::Read(): recv() failed: %s", NET_GetWinsockErrorString());
+        scfa::Logf("CNetTCPBuf::Read(): recv() failed: %s", NET_GetWinsockErrorString());
         mFailed = 1;
         return delivered;
       }

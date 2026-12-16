@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -13,7 +13,7 @@ namespace moho
   /**
    * Type-info owner for `CUnitCarrierLaunch`.
    */
-  class CUnitCarrierLaunchTypeInfo final : public gpg::RType
+  class CUnitCarrierLaunchTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override;
@@ -22,25 +22,25 @@ namespace moho
     /**
      * Registers `CCommandTask` as this type's reflected base at offset 0.
      */
-    static void AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CUnitCarrierLaunch` and returns a typed reflection ref.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs one `CUnitCarrierLaunch` in caller storage and
      * returns a typed reflection ref.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
   };
 
   /**
    * Constructs/preregisters the startup `CUnitCarrierLaunchTypeInfo`
    * reflection lane.
    */
-  [[nodiscard]] gpg::RType* preregister_CUnitCarrierLaunchTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CUnitCarrierLaunchTypeInfo();
 
   SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLaunchTypeInfo) == 0x64, "CUnitCarrierLaunchTypeInfo size must be 0x64");
 } // namespace moho

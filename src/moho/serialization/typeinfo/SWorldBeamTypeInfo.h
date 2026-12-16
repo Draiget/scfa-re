@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/particles/SWorldBeam.h"
 
 namespace moho
@@ -10,7 +10,7 @@ namespace moho
   /**
    * Constructs and preregisters reflection metadata for `SWorldBeam::BlendMode`.
    */
-  class SWorldBeam_BlendModeTypeInfo final : public gpg::REnumType
+  class SWorldBeam_BlendModeTypeInfo final : public scfa::REnumType
   {
   public:
     SWorldBeam_BlendModeTypeInfo();
@@ -32,7 +32,7 @@ namespace moho
   /**
    * Constructs and preregisters reflection metadata for `SWorldBeam`.
    */
-  class SWorldBeamTypeInfo final : public gpg::RType
+  class SWorldBeamTypeInfo final : public scfa::RType
   {
   public:
     SWorldBeamTypeInfo();

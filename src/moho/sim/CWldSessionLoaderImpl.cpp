@@ -13,8 +13,8 @@
 #include <optional>
 #include <thread>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
 #include "lua/LuaObject.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaInitForm.h"
@@ -163,7 +163,7 @@ namespace moho
         : mMap(new CWldMap())
       {
         mThread = std::thread([this, scenario, loadControl] {
-          gpg::SetThreadName(0xFFFFFFFFu, "Map load");
+          scfa::SetThreadName(0xFFFFFFFFu, "Map load");
           platform::SetX87PrecisionControl(_PC_24); // as the loader thread, see WorldSessionUserLoad
           try {
             mLoaded = mMap->MapLoad(scenario->mMapName.c_str(), scenario->mState, false, *loadControl);
@@ -410,7 +410,7 @@ namespace moho
     const fa::string& gameMods
   )
   {
-    const fa::string loweredMap = gpg::STR_ToLower(mapName ? mapName : "");
+    const fa::string loweredMap = scfa::STR_ToLower(mapName ? mapName : "");
 
     for (auto* node = mScenarioHead.mNext; node != &mScenarioHead; node = node->mNext) {
       auto* const scenario = static_cast<SWldScenarioInfo*>(node);
@@ -630,7 +630,7 @@ namespace moho
 
         if (!IsInterlockedLoadingEnabled()) {
           if (!scenario->mLoadTask) {
-            const fa::string workerName = gpg::STR_Printf("Map loader %s", scenario->mMapName.c_str());
+            const fa::string workerName = scfa::STR_Printf("Map loader %s", scenario->mMapName.c_str());
             SWldScenarioLoadTask* const createdTask =
               SWldScenarioLoadTask::Create(workerName.c_str(), scenario, &WorldSessionUserLoad);
             SWldScenarioLoadTask::AssignWithRelease(scenario->mLoadTask, createdTask);
@@ -652,7 +652,7 @@ namespace moho
               // That mark is what stops Update reconsidering it: with a `break`
               // here the state never moves and a load that aborted reopens the
               // assert dialog on every single frame for the rest of the session.
-              gpg::HandleAssertFailure(
+              scfa::HandleAssertFailure(
                 "Reached the supposably unreachable.", 320, "c:\\work\\rts\\main\\code\\src\\user\\SessionLoader.cpp"
               );
               [[fallthrough]];

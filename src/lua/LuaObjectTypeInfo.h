@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace LuaPlus
 {
-  class LuaObjectTypeInfo : public gpg::RType
+  class LuaObjectTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -28,5 +28,5 @@ namespace LuaPlus
    * Constructs the static `LuaObjectTypeInfo` descriptor in place, which
    * preregisters `LuaObject`, and hands its destructor to `atexit`.
    */
-  gpg::RType* register_LuaObjectTypeInfo();
+  scfa::RType* register_LuaObjectTypeInfo();
 } // namespace LuaPlus

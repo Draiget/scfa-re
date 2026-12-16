@@ -5,7 +5,7 @@
 
 #include <complex>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 
 namespace moho
 {
@@ -16,7 +16,7 @@ namespace moho
     const Vector4f& value
   )
   {
-    return gpg::STR_Printf("x=%f,y=%f,z=%f,w=%f", value.x, value.y, value.z, value.w);
+    return scfa::STR_Printf("x=%f,y=%f,z=%f,w=%f", value.x, value.y, value.z, value.w);
   }
 
   /**

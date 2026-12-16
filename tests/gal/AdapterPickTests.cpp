@@ -1,14 +1,14 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Which graphics card a renderer draws on (src/gpg/gal/backends/common/AdapterPick.h, issue #566).
-#include "gpg/gal/backends/common/AdapterPick.h"
+// Which graphics card a renderer draws on (src/scfa/gal/backends/common/AdapterPick.h, issue #566).
+#include "scfa/gal/backends/common/AdapterPick.h"
 
 #include <gtest/gtest.h>
 
 namespace
 {
-  using gpg::gal::AdapterCandidate;
-  using gpg::gal::PickAdapter;
+  using scfa::gal::AdapterCandidate;
+  using scfa::gal::PickAdapter;
 
   // A laptop as the Vulkan loader often lists it: the integrated GPU first.
   std::vector<AdapterCandidate> Laptop()

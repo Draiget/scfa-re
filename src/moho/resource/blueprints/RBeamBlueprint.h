@@ -9,20 +9,20 @@
 #include "moho/math/Vector4f.h"
 #include "moho/resource/blueprints/REffectBlueprint.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -39,18 +39,22 @@ namespace moho
      * Reads the owning rules and the blueprint id and hands back the rules' own `RBeamBlueprint` (owned by the rules,
      * so the archive may not delete it). Inlined into `SerConstructHelper<RBeamBlueprint>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning rules (unowned) and the blueprint id for
      * `MemberConstruct` to look the blueprint up by.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
@@ -75,17 +79,17 @@ namespace moho
     float LODCutoff{200.0f};                     // +0x78
     float RepeatRate{0.0f};                      // +0x7C
     std::int32_t BlendMode{3};                   // +0x80
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflection descriptor for `RBeamBlueprint`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Beam cast hook for effect-blueprint unions. Returns `this`.

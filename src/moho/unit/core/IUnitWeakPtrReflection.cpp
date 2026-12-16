@@ -8,16 +8,16 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  class IUnitTypeInfo final : public gpg::RType
+  class IUnitTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -28,21 +28,21 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::IUnit);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
   using WeakPtrIUnitType = moho::RWeakPtrType<moho::IUnit>;
-  using FastVectorWeakPtrIUnitType = gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>;
+  using FastVectorWeakPtrIUnitType = scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>;
 
   constexpr const char kReflectWeakPtrHeaderPath[] = "c:\\work\\rts\\main\\code\\src\\core/ReflectWeakPtr.h";
 
-  [[nodiscard]] gpg::RType* CachedIUnitType()
+  [[nodiscard]] scfa::RType* CachedIUnitType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::IUnit));
+      cached = scfa::LookupRType(typeid(moho::IUnit));
       if (!cached) {
         cached = moho::preregister_IUnitTypeInfoStartup();
       }
@@ -50,11 +50,11 @@ namespace
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* CachedWeakPtrIUnitType()
+  [[nodiscard]] scfa::RType* CachedWeakPtrIUnitType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::WeakPtr<moho::IUnit>));
+      cached = scfa::LookupRType(typeid(moho::WeakPtr<moho::IUnit>));
       if (!cached) {
         cached = moho::preregister_WeakPtrIUnitTypeStartup();
       }
@@ -68,11 +68,11 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeIUnitRefFromRawObject(
+  [[nodiscard]] scfa::RRef MakeIUnitRefFromRawObject(
     void* rawObject
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = CachedIUnitType();
 
@@ -81,27 +81,27 @@ namespace
     }
 
     auto* const iunit = static_cast<moho::IUnit*>(rawObject);
-    gpg::RType* dynamicType = CachedIUnitType();
+    scfa::RType* dynamicType = CachedIUnitType();
     try {
-      dynamicType = gpg::LookupRType(typeid(*iunit));
+      dynamicType = scfa::LookupRType(typeid(*iunit));
     } catch (...) {
       dynamicType = CachedIUnitType();
     }
 
     std::int32_t baseOffset = 0;
     const bool isDerived = dynamicType->IsDerivedFrom(CachedIUnitType(), &baseOffset);
-    GPG_ASSERT(isDerived);
+    SCFA_ASSERT(isDerived);
     if (!isDerived) {
       out.mType = dynamicType;
       return out;
     }
 
-    out.mObj = gpg::CompleteObject(rawObject, baseOffset);
+    out.mObj = scfa::CompleteObject(rawObject, baseOffset);
     out.mType = dynamicType;
     return out;
   }
 
-  [[nodiscard]] gpg::RRef MakeIUnitRefFromWeakPtr(
+  [[nodiscard]] scfa::RRef MakeIUnitRefFromWeakPtr(
     const moho::WeakPtr<moho::IUnit>& weak
   )
   {
@@ -121,31 +121,31 @@ namespace
    * Loads tracked pointer payload and assigns the weak pointer from the upcast IUnit object.
    */
   void LoadWeakPtrIUnit(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<moho::WeakPtr<moho::IUnit>*>(objectPtr);
-    GPG_ASSERT(weak != nullptr);
+    SCFA_ASSERT(weak != nullptr);
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, owner);
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, owner);
     if (!tracked.object) {
       weak->ResetFromObject(nullptr);
       return;
     }
 
-    gpg::RRef trackedRef{};
+    scfa::RRef trackedRef{};
     trackedRef.mObj = tracked.object;
     trackedRef.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(trackedRef, CachedIUnitType());
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(trackedRef, CachedIUnitType());
     if (!upcast.mObj) {
       const char* const expected = CachedIUnitType()->GetName();
       const char* const actual = trackedRef.GetTypeName();
-      const fa::string msg = gpg::STR_Printf(
+      const fa::string msg = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expected ? expected : "IUnit",
@@ -161,18 +161,18 @@ namespace
    * Converts the weak pointer payload into `RRef` and writes it as an unowned raw pointer.
    */
   void SaveWeakPtrIUnit(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const weak = static_cast<moho::WeakPtr<moho::IUnit>*>(objectPtr);
-    GPG_ASSERT(weak != nullptr);
+    SCFA_ASSERT(weak != nullptr);
 
-    const gpg::RRef objectRef = MakeIUnitRefFromWeakPtr(*weak);
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, owner);
+    const scfa::RRef objectRef = MakeIUnitRefFromWeakPtr(*weak);
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, owner);
   }
 
   /**
@@ -180,13 +180,13 @@ namespace
    * reads every element through the archive as a `WeakPtr<IUnit>` owned by `ownerRef` (`ReadArchive::Read`).
    */
   void LoadFastVectorWeakPtrIUnit(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
-    auto& weakUnits = *static_cast<gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(objectPtr);
+    auto& weakUnits = *static_cast<scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(objectPtr);
 
     unsigned int count = 0;
     archive->ReadUInt(&count);
@@ -201,14 +201,14 @@ namespace
    * (`WriteArchive::Write`) owned by `ownerRef`.
    */
   void SaveFastVectorWeakPtrIUnit(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     const auto& weakUnits =
-      *reinterpret_cast<const gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(objectPtr);
+      *reinterpret_cast<const scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(objectPtr);
 
     const unsigned int count = static_cast<unsigned int>(weakUnits.Size());
     archive->WriteUInt(count);
@@ -225,7 +225,7 @@ namespace
  */
 const char* moho::RWeakPtrType<moho::IUnit>::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("WeakPtr<%s>", CachedIUnitType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("WeakPtr<%s>", CachedIUnitType()->GetName());
   return sName.c_str();
 }
 
@@ -234,7 +234,7 @@ const char* moho::RWeakPtrType<moho::IUnit>::GetName() const
  * text inside square brackets.
  */
 fa::string moho::RWeakPtrType<moho::IUnit>::GetLexical(
-  const gpg::RRef& ref
+  const scfa::RRef& ref
 ) const
 {
   auto* const weak = static_cast<const moho::WeakPtr<moho::IUnit>*>(ref.mObj);
@@ -242,21 +242,21 @@ fa::string moho::RWeakPtrType<moho::IUnit>::GetLexical(
     return fa::string("NULL");
   }
 
-  const gpg::RRef pointee = MakeIUnitRefFromWeakPtr(*weak);
+  const scfa::RRef pointee = MakeIUnitRefFromWeakPtr(*weak);
   if (!pointee.mObj) {
     return fa::string("NULL");
   }
 
   const fa::string inner = pointee.GetLexical();
-  return gpg::STR_Printf("[%s]", inner.c_str());
+  return scfa::STR_Printf("[%s]", inner.c_str());
 }
 
-const gpg::RIndexed* moho::RWeakPtrType<moho::IUnit>::IsIndexed() const
+const scfa::RIndexed* moho::RWeakPtrType<moho::IUnit>::IsIndexed() const
 {
   return this;
 }
 
-const gpg::RIndexed* moho::RWeakPtrType<moho::IUnit>::IsPointer() const
+const scfa::RIndexed* moho::RWeakPtrType<moho::IUnit>::IsPointer() const
 {
   return this;
 }
@@ -273,13 +273,13 @@ void moho::RWeakPtrType<moho::IUnit>::Init()
 /**
  * Asserts `index == 0` and returns the pointed `IUnit` as a reflected `RRef`.
  */
-gpg::RRef moho::RWeakPtrType<moho::IUnit>::SubscriptIndex(
+scfa::RRef moho::RWeakPtrType<moho::IUnit>::SubscriptIndex(
   void* obj,
   const int ind
 ) const
 {
   if (ind != 0) {
-    gpg::HandleAssertFailure("index == 0", 64, kReflectWeakPtrHeaderPath);
+    scfa::HandleAssertFailure("index == 0", 64, kReflectWeakPtrHeaderPath);
   }
 
   auto* const weak = static_cast<moho::WeakPtr<moho::IUnit>*>(obj);
@@ -297,59 +297,59 @@ size_t moho::RWeakPtrType<moho::IUnit>::GetCount(
   return weak->HasValue() ? 1u : 0u;
 }
 
-gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::~RFastVectorType() = default;
+scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::~RFastVectorType() = default;
 
 /**
  * Builds lexical type name `"fastvector<%s>"` once from the reflected
  * `WeakPtr<IUnit>` element type and returns it.
  */
-const char* gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetName() const
+const char* scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("fastvector<%s>", CachedWeakPtrIUnitType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("fastvector<%s>", CachedWeakPtrIUnitType()->GetName());
   return sName.c_str();
 }
 
 /**
  * Formats vector lexical text and appends the runtime weak-pointer element count.
  */
-fa::string gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
+  const fa::string base = scfa::RType::GetLexical(ref);
   const int count = static_cast<int>(GetCount(ref.mObj));
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), count);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), count);
 }
 
-const gpg::RIndexed* gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::IsIndexed() const
+const scfa::RIndexed* scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::IsIndexed() const
 {
   return this;
 }
 
-void gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::Init()
+void scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::Init()
 {
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>) == 0x10,
-    "gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>> is 0x10 bytes on x86"
+    sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>) == 0x10,
+    "scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>> is 0x10 bytes on x86"
   );
-  size_ = sizeof(gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>);
+  size_ = sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorWeakPtrIUnit;
   serSaveFunc_ = &SaveFastVectorWeakPtrIUnit;
 }
 
-gpg::RRef gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SubscriptIndex(
+scfa::RRef scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SubscriptIndex(
   void* obj,
   const int ind
 ) const
 {
-  auto* const weakUnits = static_cast<gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(obj);
-  GPG_ASSERT(weakUnits != nullptr);
-  GPG_ASSERT(ind >= 0);
-  GPG_ASSERT(static_cast<std::size_t>(ind) < GetCount(obj));
+  auto* const weakUnits = static_cast<scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(obj);
+  SCFA_ASSERT(weakUnits != nullptr);
+  SCFA_ASSERT(ind >= 0);
+  SCFA_ASSERT(static_cast<std::size_t>(ind) < GetCount(obj));
 
   if (!weakUnits || ind < 0 || static_cast<std::size_t>(ind) >= GetCount(obj)) {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = CachedIUnitType();
     return out;
@@ -358,26 +358,26 @@ gpg::RRef gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SubscriptIndex(
   return MakeIUnitRefFromWeakPtr((*weakUnits)[ind]);
 }
 
-size_t gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetCount(
+size_t scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::GetCount(
   void* obj
 ) const
 {
   if (!obj) {
     return 0u;
   }
-  return static_cast<const gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(obj)->Size();
+  return static_cast<const scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(obj)->Size();
 }
 
 /**
  * Resizes the reflected `fastvector<WeakPtr<IUnit>>` to `count`, filling with
  * an empty `WeakPtr<IUnit>` built on the stack and released after the `resize`.
  */
-void gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SetCount(
+void scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SetCount(
   void* obj,
   const int count
 ) const
 {
-  static_cast<gpg::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(obj)->resize(
+  static_cast<scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>*>(obj)->resize(
     static_cast<std::size_t>(count), moho::WeakPtr<moho::IUnit>{}
   );
 }
@@ -385,45 +385,45 @@ void gpg::RFastVectorType<moho::WeakPtr<moho::IUnit>>::SetCount(
 /**
  * Constructs/preregisters RTTI metadata for `IUnit`.
  */
-gpg::RType* moho::preregister_IUnitTypeInfoStartup()
+scfa::RType* moho::preregister_IUnitTypeInfoStartup()
 {
   static IUnitTypeInfo sInstance;
-  gpg::PreRegisterRType(typeid(moho::IUnit), &sInstance);
+  scfa::PreRegisterRType(typeid(moho::IUnit), &sInstance);
   return &sInstance;
 }
 
 /**
  * Constructs/preregisters RTTI metadata for `WeakPtr<IUnit>`.
  */
-gpg::RType* moho::preregister_WeakPtrIUnitTypeStartup()
+scfa::RType* moho::preregister_WeakPtrIUnitTypeStartup()
 {
   static WeakPtrIUnitType sInstance;
-  gpg::PreRegisterRType(typeid(moho::WeakPtr<moho::IUnit>), &sInstance);
+  scfa::PreRegisterRType(typeid(moho::WeakPtr<moho::IUnit>), &sInstance);
   return &sInstance;
 }
 
 /**
  * Constructs/preregisters RTTI metadata for
- * `gpg::fastvector<moho::WeakPtr<moho::IUnit>>`.
+ * `scfa::fastvector<moho::WeakPtr<moho::IUnit>>`.
  */
-gpg::RType* gpg::preregister_FastVectorWeakPtrIUnitTypeStartup()
+scfa::RType* scfa::preregister_FastVectorWeakPtrIUnitTypeStartup()
 {
   auto* const typeInfo = AcquireFastVectorWeakPtrIUnitType();
-  gpg::PreRegisterRType(typeid(gpg::fastvector<moho::WeakPtr<moho::IUnit>>), typeInfo);
+  scfa::PreRegisterRType(typeid(scfa::fastvector<moho::WeakPtr<moho::IUnit>>), typeInfo);
   return typeInfo;
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_IUnitTypeInfoStartup_b5549d,
   moho::preregister_IUnitTypeInfoStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_WeakPtrIUnitTypeStartup_b5549d,
   moho::preregister_WeakPtrIUnitTypeStartup
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_FastVectorWeakPtrIUnitTypeStartup_b5549d,
-  gpg::preregister_FastVectorWeakPtrIUnitTypeStartup
+  scfa::preregister_FastVectorWeakPtrIUnitTypeStartup
 )

@@ -8,18 +8,18 @@
 
 #include "moho/sim/CWldSession.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
 namespace
 {
-  [[nodiscard]] gpg::RRef MakeSSessionSaveDataRef(
+  [[nodiscard]] scfa::RRef MakeSSessionSaveDataRef(
     SSessionSaveData* const object
   )
   {
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::SSessionSaveData>(object);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::SSessionSaveData>(object);
     return out;
   }
 
@@ -40,9 +40,9 @@ namespace
 } // namespace
 
 SSessionSaveDataTypeInfo::SSessionSaveDataTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(SSessionSaveData), this);
+  scfa::PreRegisterRType(typeid(SSessionSaveData), this);
 }
 
 SSessionSaveDataTypeInfo::~SSessionSaveDataTypeInfo() = default;
@@ -56,8 +56,8 @@ void SSessionSaveDataTypeInfo::Init()
 {
   SCFA_LAYOUT_ASSERT(sizeof(moho::SSessionSaveData) == 0x0C, "moho::SSessionSaveData is 0x0C bytes on x86");
   size_ = sizeof(moho::SSessionSaveData);
-  gpg::RType::Init();
-  (void)gpg::BindRTypeLifecycleCallbacks(
+  scfa::RType::Init();
+  (void)scfa::BindRTypeLifecycleCallbacks(
     this,
     &SSessionSaveDataTypeInfo::NewRef,
     &SSessionSaveDataTypeInfo::CtrRef,
@@ -67,17 +67,17 @@ void SSessionSaveDataTypeInfo::Init()
   Finish();
 }
 
-gpg::RRef SSessionSaveDataTypeInfo::NewRef()
+scfa::RRef SSessionSaveDataTypeInfo::NewRef()
 {
   SSessionSaveData* const object = new (std::nothrow) SSessionSaveData();
   return MakeSSessionSaveDataRef(object);
 }
 
-gpg::RRef SSessionSaveDataTypeInfo::CtrRef(
+scfa::RRef SSessionSaveDataTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
-  auto* const object = gpg::ConstructInStorage<SSessionSaveData>(objectStorage);
+  auto* const object = scfa::ConstructInStorage<SSessionSaveData>(objectStorage);
   return MakeSSessionSaveDataRef(object);
 }
 
@@ -107,8 +107,8 @@ void moho::register_SSessionSaveDataTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SSessionSaveDataTypeInfoStartup_c53156,
   moho::register_SSessionSaveDataTypeInfoStartup
 )

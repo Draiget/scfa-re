@@ -4,7 +4,7 @@
 
 #include <cstdint>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -17,10 +17,10 @@ namespace
   }
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base (which self-links this
+   * Default-constructs the `scfa::SerHelperBase` base (which self-links this
    * helper onto the process-global pending-helper list) and binds the load/save
    * callback fields; `Init()` is dispatched later, from
-   * `gpg::SerHelperBase::InitNewHelpers`.
+   * `scfa::SerHelperBase::InitNewHelpers`.
    *
    * Previously modeled in this file as a hand-rolled
    * `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev; ... }` POD plus
@@ -32,7 +32,7 @@ namespace
    * A second -- a separate, still-unrecovered template family, not modeled
    * here.
    */
-  gpg::PrimitiveSerHelper<moho::ELayer, int> gELayerPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ELayer, int> gELayerPrimitiveSerializer;
 } // namespace
 
 namespace moho
@@ -47,7 +47,7 @@ namespace moho
   void ELayerTypeInfo::Init()
   {
     size_ = sizeof(ELayer);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -65,11 +65,11 @@ namespace moho
     AddEnum(StripPrefix("LAYER_All"), 127);
   }
 
-  gpg::REnumType* preregister_ELayerTypeInfo()
+  scfa::REnumType* preregister_ELayerTypeInfo()
   {
     auto* const typeInfo = AcquireELayerTypeInfo();
     if (!gELayerTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(ELayer), typeInfo);
+      scfa::PreRegisterRType(typeid(ELayer), typeInfo);
       gELayerTypeInfoPreregistered = true;
     }
 
@@ -96,13 +96,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ELayerTypeInfo_b64bda,
   moho::register_ELayerTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_ELayerTypeInfo_b64bda,
   moho::preregister_ELayerTypeInfo
 )

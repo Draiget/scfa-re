@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -19,7 +19,7 @@ namespace moho
 
   SCFA_LAYOUT_ASSERT(sizeof(EFireState) == 0x4, "EFireState size must be 0x4");
 
-  class EFireStateTypeInfo final : public gpg::REnumType
+  class EFireStateTypeInfo final : public scfa::REnumType
   {
   public:
     /**
@@ -43,5 +43,5 @@ namespace moho
    * Constructs the static `EFireStateTypeInfo` descriptor in place and returns
    * it; construction preregisters `EFireState` with the reflection registry.
    */
-  [[nodiscard]] gpg::REnumType* preregister_EFireStateTypeInfo();
+  [[nodiscard]] scfa::REnumType* preregister_EFireStateTypeInfo();
 } // namespace moho

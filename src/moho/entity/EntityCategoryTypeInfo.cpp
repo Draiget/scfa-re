@@ -5,9 +5,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/BadRefCast.h"
+#include "scfa/core/reflection/BadRefCast.h"
 #include "moho/entity/EntityCategoryReflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -18,7 +18,7 @@ namespace
    * publishing RTTI for `EntityCategory`.
    */
   void preregister_EntityCategoryTypeInfoCtorLane(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     // Register under the type category sets actually are. `EntityCategory` is
@@ -26,31 +26,31 @@ namespace
     // is ever an instance of it, so claiming that typeid left every
     // LookupRType(typeid(EntityCategorySet)) to find a type with no
     // reference-lifecycle callbacks on it.
-    gpg::PreRegisterRType(typeid(moho::EntityCategorySet), typeInfo);
+    scfa::PreRegisterRType(typeid(moho::EntityCategorySet), typeInfo);
   }
 
   [[nodiscard]] moho::EntityCategorySet* TryUpcastEntityCategoryOrThrow(
-    const gpg::RRef& sourceRef
+    const scfa::RRef& sourceRef
   )
   {
-    gpg::RType* const entityCategoryType = gpg::RTypeOf<moho::EntityCategorySet>();
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, entityCategoryType);
+    scfa::RType* const entityCategoryType = scfa::RTypeOf<moho::EntityCategorySet>();
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, entityCategoryType);
     auto* const categorySet = static_cast<moho::EntityCategorySet*>(upcast.mObj);
     if (!categorySet) {
       const char* const sourceName = sourceRef.mType ? sourceRef.mType->GetName() : "null";
       const char* const targetName = entityCategoryType->GetName();
-      throw gpg::BadRefCast(nullptr, sourceName, targetName);
+      throw scfa::BadRefCast(nullptr, sourceName, targetName);
     }
 
     return categorySet;
   }
 
-  [[nodiscard]] gpg::RRef MakeEntityCategoryRef(
+  [[nodiscard]] scfa::RRef MakeEntityCategoryRef(
     moho::EntityCategorySet* const categorySet
   )
   {
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::EntityCategorySet>(categorySet);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::EntityCategorySet>(categorySet);
     return out;
   }
 
@@ -148,7 +148,7 @@ void EntityCategoryTypeInfo::Init()
  * Allocates and default-initializes one `EntityCategorySet`, then returns the
  * typed reflection reference.
  */
-gpg::RRef EntityCategoryTypeInfo::NewRef()
+scfa::RRef EntityCategoryTypeInfo::NewRef()
 {
   auto* const categorySet = new (std::nothrow) EntityCategorySet();
   return MakeEntityCategoryRef(categorySet);
@@ -158,8 +158,8 @@ gpg::RRef EntityCategoryTypeInfo::NewRef()
  * Allocates one destination `EntityCategorySet`, copies source universe/start
  * lanes and packed word storage, then returns a typed reflection reference.
  */
-gpg::RRef EntityCategoryTypeInfo::CpyRef(
-  gpg::RRef* const sourceRef
+scfa::RRef EntityCategoryTypeInfo::CpyRef(
+  scfa::RRef* const sourceRef
 )
 {
   auto* const categorySet = new (std::nothrow) EntityCategorySet();
@@ -167,7 +167,7 @@ gpg::RRef EntityCategoryTypeInfo::CpyRef(
     const EntityCategorySet* const source = TryUpcastEntityCategoryOrThrow(*sourceRef);
     categorySet->mUniverse = source->mUniverse;
     categorySet->mBits.mFirstWordIndex = source->mBits.mFirstWordIndex;
-    (void)gpg::FastVectorN2RebindAndCopy<unsigned int>(&categorySet->mBits.mWords, &source->mBits.mWords);
+    (void)scfa::FastVectorN2RebindAndCopy<unsigned int>(&categorySet->mBits.mWords, &source->mBits.mWords);
   }
 
   return MakeEntityCategoryRef(categorySet);
@@ -187,11 +187,11 @@ void EntityCategoryTypeInfo::Delete(
  * Placement-constructs one `EntityCategorySet` in caller-provided storage and
  * returns its typed reflection reference.
  */
-gpg::RRef EntityCategoryTypeInfo::CtrRef(
+scfa::RRef EntityCategoryTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
-  auto* const categorySet = gpg::ConstructInStorage<EntityCategorySet>(objectStorage);
+  auto* const categorySet = scfa::ConstructInStorage<EntityCategorySet>(objectStorage);
   return MakeEntityCategoryRef(categorySet);
 }
 
@@ -199,9 +199,9 @@ gpg::RRef EntityCategoryTypeInfo::CtrRef(
  * Copies one source `EntityCategorySet` payload into caller-provided storage
  * and returns the typed reflection reference to destination storage.
  */
-gpg::RRef EntityCategoryTypeInfo::MovRef(
+scfa::RRef EntityCategoryTypeInfo::MovRef(
   void* const objectStorage,
-  gpg::RRef* const sourceRef
+  scfa::RRef* const sourceRef
 )
 {
   auto* const categorySet = static_cast<EntityCategorySet*>(objectStorage);
@@ -209,7 +209,7 @@ gpg::RRef EntityCategoryTypeInfo::MovRef(
     const EntityCategorySet* const source = TryUpcastEntityCategoryOrThrow(*sourceRef);
     categorySet->mUniverse = source->mUniverse;
     categorySet->mBits.mFirstWordIndex = source->mBits.mFirstWordIndex;
-    (void)gpg::FastVectorN2RebindAndCopy<unsigned int>(&categorySet->mBits.mWords, &source->mBits.mWords);
+    (void)scfa::FastVectorN2RebindAndCopy<unsigned int>(&categorySet->mBits.mWords, &source->mBits.mWords);
   }
 
   return MakeEntityCategoryRef(categorySet);
@@ -236,8 +236,8 @@ void moho::register_EntityCategoryTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EntityCategoryTypeInfoStartup_e127e8,
   moho::register_EntityCategoryTypeInfoStartup
 )

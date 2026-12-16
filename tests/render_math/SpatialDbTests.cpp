@@ -71,7 +71,7 @@ namespace
   }
 
   std::multiset<moho::MeshInstance*> Owners(
-    const gpg::fastvector<moho::MeshInstance*>& found
+    const scfa::fastvector<moho::MeshInstance*>& found
   )
   {
     std::multiset<moho::MeshInstance*> owners;
@@ -159,7 +159,7 @@ namespace
       const std::uint32_t type
     )
     {
-      gpg::fastvector<moho::MeshInstance*> found;
+      scfa::fastvector<moho::MeshInstance*> found;
       const std::int32_t count = mDb.Collect(found, static_cast<moho::EEntityType>(type));
       EXPECT_EQ(count, static_cast<std::int32_t>(found.size()));
       return Owners(found);
@@ -169,7 +169,7 @@ namespace
       const moho::math::AxisAlignedBox3f& box
     )
     {
-      gpg::fastvector<moho::MeshInstance*> found;
+      scfa::fastvector<moho::MeshInstance*> found;
       const std::int32_t count = mDb.CollectInBox(found, box);
       EXPECT_EQ(count, static_cast<std::int32_t>(found.size()));
       return Owners(found);

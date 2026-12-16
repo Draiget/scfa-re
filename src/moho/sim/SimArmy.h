@@ -9,9 +9,9 @@ namespace moho
   class SimArmy : public IArmy
   {
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Constructs the +0x08 `IArmy` base subobject and installs the
@@ -22,17 +22,17 @@ namespace moho
     /**
      * Lazily resolves and caches reflected RTTI for `SimArmy*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Deserializes the `IArmy` base-subobject (offset +0x08) through reflected RTTI.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes the `IArmy` base-subobject (offset +0x08) through reflected RTTI.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Restores the SimArmy vtable and tears down the +0x08 IArmy subobject.

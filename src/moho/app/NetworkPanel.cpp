@@ -15,9 +15,9 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/console/CConCommand.h"
@@ -160,7 +160,7 @@ namespace moho
         std::ifstream file(std::string(windows) + "/Fonts/consola.ttf", std::ios::binary);
         const std::vector<char> bytes{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
         if (bytes.empty()) {
-          gpg::Logf("NETLINK: panel: no Consolas font file, the panel draws Courier New through GDI");
+          scfa::Logf("NETLINK: panel: no Consolas font file, the panel draws Courier New through GDI");
           return false;
         }
         MSDF_RegisterFontFile("consola.ttf", bytes.data(), bytes.size());
@@ -687,7 +687,7 @@ namespace moho
         return;
       case Click::Kind::CopyDiagnostics: {
         const bool ok = NETDIAG_CopyText(window, NETDIAG_Text());
-        gpg::Logf("NETLINK: panel: diagnostics %s", ok ? "copied to the clipboard" : "not copied");
+        scfa::Logf("NETLINK: panel: diagnostics %s", ok ? "copied to the clipboard" : "not copied");
         std::lock_guard lock(state.mutex);
         Flash(state, ok ? "Diagnostics copied to the clipboard" : "The clipboard is busy, try again");
         return;
@@ -808,7 +808,7 @@ namespace moho
         yAxis,
         r == 0 ? kHeading : kText,
         0.0f,
-        gpg::NaN
+        scfa::NaN
       );
     }
   }
@@ -954,7 +954,7 @@ namespace moho
           }
         }
         (void)font->Render(
-          item.text.c_str(), batcher, {x, lineTop + 2.0f + font->mAscent, 0.0f}, xAxis, yAxis, color, 0.0f, gpg::NaN
+          item.text.c_str(), batcher, {x, lineTop + 2.0f + font->mAscent, 0.0f}, xAxis, yAxis, color, 0.0f, scfa::NaN
         );
       }
       if (line.rowClick) {

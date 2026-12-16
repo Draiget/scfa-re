@@ -11,7 +11,7 @@
 #include "editor/tools/EdDecals.h"
 #include "editor/tools/EdHeightBrush.h"
 #include "editor/tools/EdMaskBrush.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
@@ -523,7 +523,7 @@ namespace scfa::editor
       error.empty() ? "" : " Stopped: ",
       error.c_str()
     );
-    gpg::Logf("editor: paths: %s", text);
+    scfa::Logf("editor: paths: %s", text);
     return text;
   }
 
@@ -598,7 +598,7 @@ namespace scfa::editor
     mDocument.PathsEdited(std::move(pathsBefore), false);
     parts |= 1024;
     mDocument.BuildEdited(parts);
-    gpg::Logf("editor: paths: %s's result taken off the map", id.c_str());
+    scfa::Logf("editor: paths: %s's result taken off the map", id.c_str());
     return "The path's result is off the map. One undo step.";
   }
 
@@ -1018,7 +1018,7 @@ namespace scfa::editor
       SkeletonStyleName(settings.style),
       SkeletonTopologyName(settings.topology)
     );
-    gpg::Logf("editor: %s", text);
+    scfa::Logf("editor: %s", text);
     return text;
   }
 
@@ -1130,7 +1130,7 @@ namespace scfa::editor
       rects.push_back(whole);
     };
     std::string text = ApplyKeptPaths(ids, pads, smooth, &padsNow) + padNote;
-    gpg::Logf("editor: skeleton applied: %s", text.c_str());
+    scfa::Logf("editor: skeleton applied: %s", text.c_str());
     return "Skeleton: " + text;
   }
 
@@ -1186,11 +1186,11 @@ namespace scfa::editor
       : topology == "both"                ? SkeletonTopology::Both
                                           : SkeletonTopology::Ring;
     const std::uint64_t start = HeightsHash();
-    gpg::Logf("editor: /skeletontest: %s", GenerateSkeleton(settings).c_str());
-    gpg::Logf("editor: /skeletontest: %s", ApplySkeleton(settings).c_str());
-    gpg::Logf("editor: /skeletontest: the heights %s", HeightsHash() != start ? "changed" : "did not change");
+    scfa::Logf("editor: /skeletontest: %s", GenerateSkeleton(settings).c_str());
+    scfa::Logf("editor: /skeletontest: %s", ApplySkeleton(settings).c_str());
+    scfa::Logf("editor: /skeletontest: the heights %s", HeightsHash() != start ? "changed" : "did not change");
     (void)Undo();
-    gpg::Logf(
+    scfa::Logf(
       "editor: /skeletontest: undo %s the heights before", HeightsHash() == start ? "restores" : "does not restore"
     );
     (void)Undo();
@@ -1209,7 +1209,7 @@ namespace scfa::editor
     }
     KeptPathMode mode = KeptPathMode::Carve;
     if (parts.empty() || !KeptPathModeFromId(parts[0], mode)) {
-      gpg::Warnf("editor: /keptpathtest: the mode must be carve, raise, level, ramp, road or river");
+      scfa::Warnf("editor: /keptpathtest: the mode must be carve, raise, level, ramp, road or river");
       return;
     }
     const std::uint64_t start = HeightsHash();
@@ -1230,25 +1230,25 @@ namespace scfa::editor
     const std::string id = path.id;
     mDocument.EditPaths().set.paths.push_back(std::move(path));
     mDocument.PathsEdited(std::move(before));
-    gpg::Logf("editor: /keptpathtest: %s", ApplyKeptPaths({id}).c_str());
+    scfa::Logf("editor: /keptpathtest: %s", ApplyKeptPaths({id}).c_str());
     const std::uint64_t applied = HeightsHash();
-    gpg::Logf("editor: /keptpathtest: re-apply: %s", ApplyKeptPaths({id}).c_str());
-    gpg::Logf(
+    scfa::Logf("editor: /keptpathtest: re-apply: %s", ApplyKeptPaths({id}).c_str());
+    scfa::Logf(
       "editor: /keptpathtest: re-apply %s the same heights", HeightsHash() == applied ? "gives" : "does not give"
     );
-    gpg::Logf("editor: /keptpathtest: %s", UnapplyKeptPath(id).c_str());
-    gpg::Logf(
+    scfa::Logf("editor: /keptpathtest: %s", UnapplyKeptPath(id).c_str());
+    scfa::Logf(
       "editor: /keptpathtest: unapply %s the heights before", HeightsHash() == start ? "restores" : "does not restore"
     );
     (void)Undo();
-    gpg::Logf(
+    scfa::Logf(
       "editor: /keptpathtest: undo of the unapply %s the applied heights",
       HeightsHash() == applied ? "restores" : "does not restore"
     );
     (void)Undo();
     (void)Undo();
     (void)Undo();
-    gpg::Logf(
+    scfa::Logf(
       "editor: /keptpathtest: undo of everything %s the heights before",
       HeightsHash() == start ? "restores" : "does not restore"
     );

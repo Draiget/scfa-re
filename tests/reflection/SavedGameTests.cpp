@@ -17,10 +17,10 @@
 #include <gtest/gtest-spi.h>
 
 #include "ReflectionTestSupport.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
 #include "moho/entity/Entity.h"
@@ -108,9 +108,9 @@ namespace
   class SavedGameSerialization : public ArchiveFixture
   {
   protected:
-    static gpg::RType* HeaderType()
+    static scfa::RType* HeaderType()
     {
-      return gpg::RTypeOf<moho::SSavedGameHeader>();
+      return scfa::RTypeOf<moho::SSavedGameHeader>();
     }
   };
 
@@ -119,7 +119,7 @@ namespace
     TypesAreRegisteredAsTheBinaryNamesThem
   )
   {
-    gpg::RType* const header = HeaderType();
+    scfa::RType* const header = HeaderType();
     ASSERT_NE(header, nullptr);
     EXPECT_STREQ(header->GetName(), kHeaderName);
     EXPECT_EQ(header->version_, 3);
@@ -128,15 +128,15 @@ namespace
     EXPECT_NE(header->serLoadFunc_, nullptr);
     EXPECT_EQ(moho::SSavedGameHeader::StaticGetClass(), header);
 
-    gpg::RType* const army = moho::SSavedGameArmyInfo::StaticGetClass();
+    scfa::RType* const army = moho::SSavedGameArmyInfo::StaticGetClass();
     EXPECT_STREQ(army->GetName(), kArmyName);
     EXPECT_EQ(army->version_, 0);
     EXPECT_EQ(army->size_, static_cast<int>(sizeof(moho::SSavedGameArmyInfo)));
 
-    gpg::RType* const vector = gpg::ResolveSavedGameArmyInfoVectorType();
+    scfa::RType* const vector = scfa::ResolveSavedGameArmyInfoVectorType();
     EXPECT_STREQ(vector->GetName(), kArmyVectorName);
     EXPECT_EQ(vector->version_, 1);
-    EXPECT_EQ(vector, gpg::RTypeOf<fa::vector<moho::SSavedGameArmyInfo>>());
+    EXPECT_EQ(vector, scfa::RTypeOf<fa::vector<moho::SSavedGameArmyInfo>>());
     EXPECT_NE(vector->IsIndexed(), nullptr);
     EXPECT_EQ(vector->IsPointer(), nullptr);
   }
@@ -168,14 +168,14 @@ namespace
   )
   {
     const moho::SSavedGameHeader header = MakeHeader();
-    const std::string bytes = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(HeaderType(), &header, gpg::RRef{});
+    const std::string bytes = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(HeaderType(), &header, scfa::RRef{});
     });
     EXPECT_EQ(ToHex(bytes), ToHex(ExpectedHeaderBytes()));
 
     // A replay keyframe writes the same bytes through the fast archive.
-    const std::string fast = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(HeaderType(), &header, gpg::RRef{});
+    const std::string fast = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(HeaderType(), &header, scfa::RRef{});
     }, WriterKind::FastSink);
     EXPECT_EQ(ToHex(fast), ToHex(bytes));
   }
@@ -190,8 +190,8 @@ namespace
     back.mVersion = 1;
     back.mMapName = fa::string("stale");
     back.mArmyInfo.resize(5);
-    Read(ExpectedHeaderBytes(), [&](gpg::ReadArchive& archive) {
-      archive.Read(HeaderType(), &back, gpg::RRef{});
+    Read(ExpectedHeaderBytes(), [&](scfa::ReadArchive& archive) {
+      archive.Read(HeaderType(), &back, scfa::RRef{});
     });
     ExpectSameHeader(back, source);
   }
@@ -202,15 +202,15 @@ namespace
   )
   {
     const moho::SSavedGameHeader source = MakeHeader();
-    const std::string text = WriteText([&](gpg::WriteArchive& archive) {
-      archive.Write(HeaderType(), &source, gpg::RRef{});
+    const std::string text = WriteText([&](scfa::WriteArchive& archive) {
+      archive.Write(HeaderType(), &source, scfa::RRef{});
     });
     EXPECT_NE(text.find("\"SSavedGameHeader\""), std::string::npos) << text;
     EXPECT_NE(text.find("\"Alice\""), std::string::npos) << text;
 
     moho::SSavedGameHeader back;
-    ReadText(text, [&](gpg::ReadArchive& archive) {
-      archive.Read(HeaderType(), &back, gpg::RRef{});
+    ReadText(text, [&](scfa::ReadArchive& archive) {
+      archive.Read(HeaderType(), &back, scfa::RRef{});
     });
     ExpectSameHeader(back, source);
   }
@@ -221,9 +221,9 @@ namespace
   )
   {
     moho::SSavedGameHeader back;
-    Read(ExpectedHeaderBytes(2), [&](gpg::ReadArchive& archive) {
+    Read(ExpectedHeaderBytes(2), [&](scfa::ReadArchive& archive) {
       try {
-        archive.Read(HeaderType(), &back, gpg::RRef{});
+        archive.Read(HeaderType(), &back, scfa::RRef{});
         ADD_FAILURE() << "no throw";
       } catch (const std::exception& error) {
         EXPECT_STREQ(error.what(), "WrongVersion");
@@ -236,19 +236,19 @@ namespace
     ArmyVectorIsIndexedThroughReflection
   )
   {
-    gpg::RType* const type = gpg::ResolveSavedGameArmyInfoVectorType();
-    const gpg::RIndexed* const indexed = type->IsIndexed();
+    scfa::RType* const type = scfa::ResolveSavedGameArmyInfoVectorType();
+    const scfa::RIndexed* const indexed = type->IsIndexed();
     ASSERT_NE(indexed, nullptr);
 
     fa::vector<moho::SSavedGameArmyInfo> armies;
-    const gpg::RRef ref{&armies, type};
+    const scfa::RRef ref{&armies, type};
     EXPECT_EQ(ref.GetCount(), 0u);
     indexed->SetCount(&armies, 3);
     ASSERT_EQ(armies.size(), 3u);
     EXPECT_EQ(ref.GetCount(), 3u);
     armies[2].mPlayerName = fa::string("third");
 
-    const gpg::RRef third = ref[2];
+    const scfa::RRef third = ref[2];
     EXPECT_EQ(third.mObj, &armies[2]);
     EXPECT_STREQ(third.GetName(), kArmyName);
 
@@ -257,15 +257,15 @@ namespace
     EXPECT_EQ(lexical.substr(lexical.size() - 8), ", size=3");
 
     // Out of range: the element type with no object.
-    gpg::RRef outside{};
+    scfa::RRef outside{};
     EXPECT_NONFATAL_FAILURE(outside = indexed->SubscriptIndex(&armies, 3), "storage->size()");
     EXPECT_EQ(outside.mObj, nullptr);
     EXPECT_STREQ(outside.GetName(), kArmyName);
 
-    gpg::RRef packed{};
-    EXPECT_EQ(gpg::RRef_SSavedGameArmyInfo(&packed, &armies[0]), &packed);
+    scfa::RRef packed{};
+    EXPECT_EQ(scfa::RRef_SSavedGameArmyInfo(&packed, &armies[0]), &packed);
     EXPECT_EQ(packed.mObj, &armies[0]);
-    EXPECT_EQ(gpg::RRef_SSavedGameArmyInfo(nullptr, &armies[0]), nullptr);
+    EXPECT_EQ(scfa::RRef_SSavedGameArmyInfo(nullptr, &armies[0]), nullptr);
 
     indexed->SetCount(&armies, 1);
     EXPECT_EQ(armies.size(), 1u);
@@ -281,7 +281,7 @@ namespace
   )
   {
     // The vector (version 1): the count, then each row.
-    gpg::RType* const type = gpg::RTypeOf<fa::vector<moho::SBlackListInfo>>();
+    scfa::RType* const type = scfa::RTypeOf<fa::vector<moho::SBlackListInfo>>();
     ASSERT_NE(type, nullptr);
     EXPECT_STREQ(type->GetName(), "vector<SBlackListInfo>");
     EXPECT_STREQ(moho::SBlackListInfo::StaticGetClass()->GetName(), "SBlackListInfo");
@@ -292,8 +292,8 @@ namespace
     rows[0].mValue = 17;
     rows[1].mValue = -4;
 
-    const std::string bytes = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(type, &rows, gpg::RRef{});
+    const std::string bytes = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(type, &rows, scfa::RRef{});
     });
     const std::string expected = Bytes()
                                    .NewObject("vector<SBlackListInfo>", 1)
@@ -315,15 +315,15 @@ namespace
     EXPECT_EQ(ToHex(bytes), ToHex(expected));
 
     fa::vector<moho::SBlackListInfo> back;
-    Read(bytes, [&](gpg::ReadArchive& archive) {
-      archive.Read(type, &back, gpg::RRef{});
+    Read(bytes, [&](scfa::ReadArchive& archive) {
+      archive.Read(type, &back, scfa::RRef{});
     });
     ASSERT_EQ(back.size(), 2u);
     EXPECT_EQ(back[0].mValue, 17);
     EXPECT_EQ(back[1].mValue, -4);
     EXPECT_EQ(back[0].mEntity.GetObjectPtr(), nullptr);
 
-    const gpg::RRef second = gpg::RRef{&rows, type}[1];
+    const scfa::RRef second = scfa::RRef{&rows, type}[1];
     EXPECT_EQ(second.mObj, &rows[1]);
     EXPECT_STREQ(second.GetName(), "SBlackListInfo");
   }
@@ -335,15 +335,15 @@ namespace
   {
     // SBuildReserveInfo: WeakPtr<Unit> then WeakPtr<CUnitCommand>, each version 1 (UnitWeakPtrReflection.cpp,
     // CUnitCommandWeakPtrReflection.cpp), each an unowned tracked pointer.
-    gpg::RType* const type = gpg::RTypeOf<moho::SBuildReserveInfo>();
+    scfa::RType* const type = scfa::RTypeOf<moho::SBuildReserveInfo>();
     ASSERT_NE(type, nullptr);
     EXPECT_STREQ(type->GetName(), "SBuildReserveInfo");
     EXPECT_EQ(type->size_, static_cast<int>(sizeof(moho::SBuildReserveInfo)));
 
     const moho::SBuildReserveInfo info{};
-    const std::string bytes = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(type, &info, gpg::RRef{});
-      archive.Write(type, &info, gpg::RRef{});
+    const std::string bytes = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(type, &info, scfa::RRef{});
+      archive.Write(type, &info, scfa::RRef{});
     });
     const std::string expected = Bytes()
                                    .NewObject("SBuildReserveInfo", 0)
@@ -366,9 +366,9 @@ namespace
     EXPECT_EQ(ToHex(bytes), ToHex(expected));
 
     moho::SBuildReserveInfo back{};
-    Read(bytes, [&](gpg::ReadArchive& archive) {
-      archive.Read(type, &back, gpg::RRef{});
-      archive.Read(type, &back, gpg::RRef{});
+    Read(bytes, [&](scfa::ReadArchive& archive) {
+      archive.Read(type, &back, scfa::RRef{});
+      archive.Read(type, &back, scfa::RRef{});
     });
     EXPECT_EQ(back.mUnit.GetObjectPtr(), nullptr);
     EXPECT_EQ(back.mCom.GetObjectPtr(), nullptr);
@@ -380,16 +380,16 @@ namespace
   )
   {
     // CPrefetchSet::MemberSerialize writes the set as its handle vector (vector<PrefetchHandleBase>, version 1).
-    gpg::RType* const type = gpg::RTypeOf<moho::CPrefetchSet>();
+    scfa::RType* const type = scfa::RTypeOf<moho::CPrefetchSet>();
     ASSERT_NE(type, nullptr);
     EXPECT_STREQ(type->GetName(), "CPrefetchSet");
-    gpg::RType* const vector = gpg::ResolvePrefetchHandleBaseVectorType();
+    scfa::RType* const vector = scfa::ResolvePrefetchHandleBaseVectorType();
     EXPECT_STREQ(vector->GetName(), "vector<PrefetchHandleBase>");
     EXPECT_EQ(vector->version_, 1);
 
     moho::CPrefetchSet set;
-    const std::string bytes = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(type, &set, gpg::RRef{});
+    const std::string bytes = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(type, &set, scfa::RRef{});
     });
     const std::string expected =
       Bytes().NewObject("CPrefetchSet", 0).NewObject("vector<PrefetchHandleBase>", 1).U32(0).End().End().str();
@@ -397,8 +397,8 @@ namespace
 
     // Indexed access over default (empty) handles.
     vector->IsIndexed()->SetCount(&set.mHandles, 2);
-    EXPECT_EQ(gpg::RRef(&set.mHandles, vector).GetCount(), 2u);
-    const gpg::RRef first = gpg::RRef(&set.mHandles, vector)[0];
+    EXPECT_EQ(scfa::RRef(&set.mHandles, vector).GetCount(), 2u);
+    const scfa::RRef first = scfa::RRef(&set.mHandles, vector)[0];
     EXPECT_EQ(first.mObj, &set.mHandles[0]);
     EXPECT_STREQ(first.GetName(), "PrefetchHandleBase");
   }
@@ -410,15 +410,15 @@ namespace
   {
     // A set holding two empty handles, read from an archive of an empty set, ends with none.
     moho::CPrefetchSet empty;
-    const std::string bytes = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(gpg::RTypeOf<moho::CPrefetchSet>(), &empty, gpg::RRef{});
+    const std::string bytes = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(scfa::RTypeOf<moho::CPrefetchSet>(), &empty, scfa::RRef{});
     });
 
     moho::CPrefetchSet set;
-    gpg::ResolvePrefetchHandleBaseVectorType()->IsIndexed()->SetCount(&set.mHandles, 2);
+    scfa::ResolvePrefetchHandleBaseVectorType()->IsIndexed()->SetCount(&set.mHandles, 2);
     ASSERT_EQ(set.mHandles.size(), 2u);
-    Read(bytes, [&](gpg::ReadArchive& archive) {
-      archive.Read(gpg::RTypeOf<moho::CPrefetchSet>(), &set, gpg::RRef{});
+    Read(bytes, [&](scfa::ReadArchive& archive) {
+      archive.Read(scfa::RTypeOf<moho::CPrefetchSet>(), &set, scfa::RRef{});
     });
     EXPECT_EQ(set.mHandles.size(), 0u);
   }
@@ -461,9 +461,9 @@ namespace
   {
     const std::string bytes = ExpectedHeaderBytes();
     for (std::size_t length = 0; length < bytes.size(); ++length) {
-      Read(bytes.substr(0, length), [&](gpg::ReadArchive& archive) {
+      Read(bytes.substr(0, length), [&](scfa::ReadArchive& archive) {
         moho::SSavedGameHeader back;
-        EXPECT_THROW(archive.Read(HeaderType(), &back, gpg::RRef{}), gpg::SerializationError) << "cut at " << length;
+        EXPECT_THROW(archive.Read(HeaderType(), &back, scfa::RRef{}), scfa::SerializationError) << "cut at " << length;
       });
     }
   }
@@ -479,9 +479,9 @@ namespace
     const std::size_t at = bytes.find(count2, bytes.find(kArmyVectorName));
     ASSERT_NE(at, std::string::npos);
     bytes.replace(at, 4u, Bytes().U32(3).str());
-    Read(bytes, [&](gpg::ReadArchive& archive) {
+    Read(bytes, [&](scfa::ReadArchive& archive) {
       moho::SSavedGameHeader back;
-      EXPECT_THROW(archive.Read(HeaderType(), &back, gpg::RRef{}), gpg::SerializationError);
+      EXPECT_THROW(archive.Read(HeaderType(), &back, scfa::RRef{}), scfa::SerializationError);
     });
   }
 
@@ -495,9 +495,9 @@ namespace
       const std::size_t at = bytes.find(Bytes().U32(2).str(), bytes.find(kArmyVectorName));
       ASSERT_NE(at, std::string::npos);
       bytes.replace(at, 4u, Bytes().U32(count).str());
-      Read(bytes, [&](gpg::ReadArchive& archive) {
+      Read(bytes, [&](scfa::ReadArchive& archive) {
         moho::SSavedGameHeader back;
-        EXPECT_THROW(archive.Read(HeaderType(), &back, gpg::RRef{}), std::exception) << count;
+        EXPECT_THROW(archive.Read(HeaderType(), &back, scfa::RRef{}), std::exception) << count;
       });
     }
   }
@@ -507,12 +507,12 @@ namespace
     AnotherTypeWhereTheHeaderIsExpectedThrows
   )
   {
-    Read(Bytes().NewObject(kArmyName, 0).Str("x").End().str(), [&](gpg::ReadArchive& archive) {
+    Read(Bytes().NewObject(kArmyName, 0).Str("x").End().str(), [&](scfa::ReadArchive& archive) {
       moho::SSavedGameHeader back;
       try {
-        archive.Read(HeaderType(), &back, gpg::RRef{});
+        archive.Read(HeaderType(), &back, scfa::RRef{});
         ADD_FAILURE() << "no throw";
-      } catch (const gpg::SerializationError& error) {
+      } catch (const scfa::SerializationError& error) {
         EXPECT_NE(
           std::string(error.what())
             .find("found an object of type \"SSavedGameArmyInfo\", but expected one of \"SSavedGameHeader\""),
@@ -534,9 +534,9 @@ namespace
     const std::size_t at = bytes.find(nameLength, 1u + 4u + 4u + std::strlen(kHeaderName));
     ASSERT_NE(at, std::string::npos);
     bytes.replace(at, 4u, Bytes().I32(0x7FFFFFF0).str());
-    Read(bytes, [&](gpg::ReadArchive& archive) {
+    Read(bytes, [&](scfa::ReadArchive& archive) {
       moho::SSavedGameHeader back;
-      EXPECT_THROW(archive.Read(HeaderType(), &back, gpg::RRef{}), std::exception);
+      EXPECT_THROW(archive.Read(HeaderType(), &back, scfa::RRef{}), std::exception);
     });
   }
 
@@ -547,12 +547,12 @@ namespace
   {
     std::string bytes = ExpectedHeaderBytes();
     bytes.back() = '{';
-    Read(bytes, [&](gpg::ReadArchive& archive) {
+    Read(bytes, [&](scfa::ReadArchive& archive) {
       moho::SSavedGameHeader back;
       try {
-        archive.Read(HeaderType(), &back, gpg::RRef{});
+        archive.Read(HeaderType(), &back, scfa::RRef{});
         ADD_FAILURE() << "no throw";
-      } catch (const gpg::SerializationError& error) {
+      } catch (const scfa::SerializationError& error) {
         EXPECT_NE(std::string(error.what()).find("did not terminate properly"), std::string::npos) << error.what();
       }
     });
@@ -589,12 +589,12 @@ namespace
     info->mCheatsEnabled = true;
     source.mLaunchInfo = std::shared_ptr<moho::LaunchInfoBase>(info);
 
-    const std::string bytes = Write([&](gpg::WriteArchive& archive) {
-      archive.Write(HeaderType(), &source, gpg::RRef{});
+    const std::string bytes = Write([&](scfa::WriteArchive& archive) {
+      archive.Write(HeaderType(), &source, scfa::RRef{});
     });
     moho::SSavedGameHeader back;
-    Read(bytes, [&](gpg::ReadArchive& archive) {
-      archive.Read(HeaderType(), &back, gpg::RRef{});
+    Read(bytes, [&](scfa::ReadArchive& archive) {
+      archive.Read(HeaderType(), &back, scfa::RRef{});
     });
 
     ASSERT_NE(back.mLaunchInfo.get(), nullptr);

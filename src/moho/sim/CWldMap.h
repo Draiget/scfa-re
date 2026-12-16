@@ -15,18 +15,18 @@
 #include "legacy/containers/Map.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/camera/VTransform.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/math/AxisAlignedBox3.h"
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   using StrArg = const char*;
   class BinaryReader;
   class BinaryWriter;
   class BitArray2D;
-} // namespace gpg
+} // namespace scfa
 
 namespace LuaPlus
 {
@@ -72,13 +72,13 @@ namespace moho
     /**
      * Loads map prop descriptors into the pre-sized props-entry storage.
      */
-    [[nodiscard]] bool Load(gpg::BinaryReader& reader, CBackgroundTaskControl& loadControl);
+    [[nodiscard]] bool Load(scfa::BinaryReader& reader, CBackgroundTaskControl& loadControl);
 
     /**
      * Saves all prop entries as blueprint path + position + rotation matrix
      * lanes in the world-map binary format.
      */
-    [[nodiscard]] bool Save(gpg::BinaryWriter& writer) const;
+    [[nodiscard]] bool Save(scfa::BinaryWriter& writer) const;
 
     /**
      * The whole object is one vector head: the proxy at `+0x00` and
@@ -99,7 +99,7 @@ namespace moho
    * Heap-allocates one `CWldMap`, loads it in preview-only mode via `MapLoad`, and returns the auto_ptr; if the load
    * did not produce a preview chunk (`mMapPreviewChunk == nullptr`), tears the map down and returns an empty auto_ptr.
    */
-  [[nodiscard]] fa::auto_ptr<CWldMap> WLD_LoadMapPreview(gpg::StrArg mapPath);
+  [[nodiscard]] fa::auto_ptr<CWldMap> WLD_LoadMapPreview(scfa::StrArg mapPath);
 
   /**
    * Allocates one terrain-resource instance used by world map load/new flows.
@@ -163,13 +163,13 @@ namespace moho
      * Loads preview metadata/blob data from stream and resolves a runtime texture
      * sheet handle for this chunk.
      */
-    [[nodiscard]] bool Load(gpg::BinaryReader& reader, CBackgroundTaskControl& loadControl);
+    [[nodiscard]] bool Load(scfa::BinaryReader& reader, CBackgroundTaskControl& loadControl);
 
     /**
      * Writes the preview-chunk header (`0xBEEFFEED` magic, version 2, preview width/height, UTF-16 preview name
      * including its terminator, and a zero metadata-entry count).
      */
-    [[nodiscard]] bool Save(gpg::BinaryWriter& writer);
+    [[nodiscard]] bool Save(scfa::BinaryWriter& writer);
 
     std::shared_ptr<ID3DTextureSheet> mPreviewTexture;   // +0x00
     moho::math::Vector2f mPreviewSize;                   // +0x08
@@ -255,11 +255,11 @@ namespace moho
   /**
    * The debug dirty-rect list at +0x9D8. `{proxy, head, size}` with
    * `{next, prev, value}` nodes is a VC8 `std::list`, i.e. `fa::list`:
-   * a 0x0C header and 0x18 nodes for a 0x10-byte `gpg::Rect2i`.
+   * a 0x0C header and 0x18 nodes for a 0x10-byte `scfa::Rect2i`.
    */
   // Changed in our engine implementation (64-bit): SyncTerrain walks the rectangles the player has not seen yet on
   // every beat; one block of memory is faster to walk than a chain of nodes.
-  using TerrainDirtyRectList = std::conditional_t<sizeof(void*) == 4, fa::list<gpg::Rect2i>, fa::vector<gpg::Rect2i>>;
+  using TerrainDirtyRectList = std::conditional_t<sizeof(void*) == 4, fa::list<scfa::Rect2i>, fa::vector<scfa::Rect2i>>;
   SCFA_LAYOUT_ASSERT(sizeof(TerrainDirtyRectList) == 0x0C, "TerrainDirtyRectList size must be 0x0C");
 
   using TerrainEnvironmentLookupPair = std::pair<fa::string, fa::string>;
@@ -394,12 +394,12 @@ namespace moho
     [[nodiscard]] virtual WaveSystem* GetWaveSystem() = 0;
     virtual void UpdateWaveSystem(const GeomCamera3& camera, float elapsedSeconds, std::int32_t tick) = 0;
     [[nodiscard]] virtual std::shared_ptr<ID3DTextureSheet> GetWaterMap() const = 0;
-    virtual void UpdateWaterMap(const gpg::Rect2i& rect) = 0;
+    virtual void UpdateWaterMap(const scfa::Rect2i& rect) = 0;
     virtual void UpdateWaterMap() = 0;
     [[nodiscard]] virtual moho::math::Vector2f GetWaterMapSize() const = 0;
-    virtual void UpdateNormalMap(const gpg::Rect2i& rect) = 0;
-    virtual void NotifyMapChange(const gpg::Rect2i& rect) = 0;
-    [[nodiscard]] virtual gpg::BitArray2D* GetDebugDirtyTerrain() = 0;
+    virtual void UpdateNormalMap(const scfa::Rect2i& rect) = 0;
+    virtual void NotifyMapChange(const scfa::Rect2i& rect) = 0;
+    [[nodiscard]] virtual scfa::BitArray2D* GetDebugDirtyTerrain() = 0;
     [[nodiscard]] virtual const TerrainDirtyRectList& GetDebugDirtyRects() const = 0;
     [[nodiscard]] virtual std::int32_t GetNormalMapCount() = 0;
     [[nodiscard]] virtual SNormalMapInfo GetNormalMapInfo(std::int32_t index) const = 0;
@@ -433,8 +433,8 @@ namespace moho
     virtual void SetWaterElevation(float elevation) = 0;
     virtual void SetWaterElevationDeep(float elevation) = 0;
     virtual void SetWaterElevationAbyss(float elevation) = 0;
-    [[nodiscard]] virtual bool SetPlayableMapRect(const gpg::Rect2i& rect) = 0;
-    [[nodiscard]] virtual const gpg::Rect2i* GetPlayableMapRect(gpg::Rect2i& outRect) const = 0;
+    [[nodiscard]] virtual bool SetPlayableMapRect(const scfa::Rect2i& rect) = 0;
+    [[nodiscard]] virtual const scfa::Rect2i* GetPlayableMapRect(scfa::Rect2i& outRect) const = 0;
     [[nodiscard]] virtual bool IsInPlayableRect(const moho::math::Vector3f& worldPos) = 0;
     virtual void SetWaterShaderProperties(const CWaterShaderProperties& properties) = 0;
     [[nodiscard]] virtual CWaterShaderProperties* GetWaterShaderProperties() = 0;
@@ -446,8 +446,8 @@ namespace moho
     virtual void ExitEditMode() = 0;
     virtual void SyncTerrain(const CHeightField* source) = 0;
     [[nodiscard]]
-    virtual bool Load(gpg::BinaryReader& reader, LuaPlus::LuaState* state, CBackgroundTaskControl& loadControl) = 0;
-    virtual bool Save(gpg::BinaryWriter& writer) = 0;
+    virtual bool Load(scfa::BinaryReader& reader, LuaPlus::LuaState* state, CBackgroundTaskControl& loadControl) = 0;
+    virtual bool Save(scfa::BinaryWriter& writer) = 0;
     [[nodiscard]] virtual bool Finalize() = 0;
     [[nodiscard]] virtual IDecalManager* GetDecalManager() = 0;
 
@@ -455,7 +455,7 @@ namespace moho
      * Added in our engine implementation, with the result of calling `NotifyMapChange` for each in order, which is what
      * this default does.
      */
-    virtual void NotifyMapChanges(const gpg::Rect2i* rects, std::size_t count);
+    virtual void NotifyMapChanges(const scfa::Rect2i* rects, std::size_t count);
 
   protected:
     /**
@@ -522,7 +522,7 @@ namespace moho
      * progress updates.
      */
     [[nodiscard]]
-    bool MapLoad(gpg::StrArg mapName, LuaPlus::LuaState* state, bool previewOnly, CBackgroundTaskControl& loadControl);
+    bool MapLoad(scfa::StrArg mapName, LuaPlus::LuaState* state, bool previewOnly, CBackgroundTaskControl& loadControl);
 
   private:
     /**

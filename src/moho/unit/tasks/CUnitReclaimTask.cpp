@@ -11,11 +11,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/CAiReconDBImpl.h"
@@ -43,7 +43,7 @@ namespace moho
 {
   [[nodiscard]]
   bool
-  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, gpg::Rect2f* outSkirtRect, bool useWholeMap);
+  PrepareMove(int moveFlags, Unit* unit, moho::math::Vector3f* inOutPos, scfa::Rect2f* outSkirtRect, bool useWholeMap);
 } // namespace moho
 
 namespace
@@ -113,7 +113,7 @@ namespace
       return false;
     }
 
-    gpg::core::FastVector<LuaPlus::LuaObject> reclaimResults;
+    scfa::core::FastVector<LuaPlus::LuaObject> reclaimResults;
     LuaPlus::LuaObject arg2{};
     LuaPlus::LuaObject arg3{};
     LuaPlus::LuaObject arg4{};
@@ -172,7 +172,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitReclaimTask::sType = nullptr;
+  scfa::RType* CUnitReclaimTask::sType = nullptr;
 
   /**
    * Initializes reclaim-task command/listener base slices and resets task
@@ -406,11 +406,11 @@ namespace moho
       const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
       if (contactDistance > blueprint->Economy.MaxBuildDistance || rawDistance < 1.0f) {
         const SCoordsVec2 goalXZ{moveTargetPosition.x, moveTargetPosition.z};
-        gpg::Rect2i reserveRect{};
+        scfa::Rect2i reserveRect{};
         (void)COORDS_ToGridRect(&reserveRect, goalXZ, targetFootprint);
 
         const bool useWholeMap = (mUnit->ArmyRef != nullptr) ? mUnit->ArmyRef->UseWholeMap() : false;
-        gpg::Rect2f moveSkirt{
+        scfa::Rect2f moveSkirt{
           static_cast<float>(reserveRect.x0),
           static_cast<float>(reserveRect.z0),
           static_cast<float>(reserveRect.x1),
@@ -487,7 +487,7 @@ namespace moho
 
       ReclaimCostInfo reclaimCosts{};
       if (!QueryReclaimCosts(mUnit, targetEntity, reclaimCosts)) {
-        gpg::Warnf(kFailedReclaimCostWarning);
+        scfa::Warnf(kFailedReclaimCostWarning);
         return -1;
       }
 
@@ -540,7 +540,7 @@ namespace moho
 
       ReclaimCostInfo reclaimCosts{};
       if (!QueryReclaimCosts(mUnit, targetEntity, reclaimCosts)) {
-        gpg::Warnf(kFailedReclaimCostWarning);
+        scfa::Warnf(kFailedReclaimCostWarning);
         return -1;
       }
 
@@ -560,7 +560,7 @@ namespace moho
         return 1;
       }
 
-      gpg::Warnf(kInvalidReclaimCostWarning);
+      scfa::Warnf(kInvalidReclaimCostWarning);
       targetEntity->RunScriptUnit(kOnReclaimedScript, mUnit);
       return -1;
     }
@@ -625,7 +625,7 @@ namespace moho
     }
 
     default:
-      gpg::HandleAssertFailure(
+      scfa::HandleAssertFailure(
         "Reached the supposably unreachable.", 427, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitReclaim.cpp"
       );
       return 1;
@@ -642,19 +642,19 @@ namespace moho
    * swaps owned economy request pointer ownership from archive state.
    */
   void CUnitReclaimTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), nullOwner);
     archive->ReadPointer(&mCommand, &nullOwner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
     archive->ReadBool(&mTargetHasNoMotor);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, nullOwner);
     archive->ReadBool(&mHasStarted);
 
     CEconRequest* loadedRequest = nullptr;
@@ -665,7 +665,7 @@ namespace moho
     DestroyEconomyRequestPointer(previousRequest);
 
     archive->ReadFloat(&mReclaimRate);
-    archive->Read(gpg::RTypeOf<moho::SEconValue>(), &mReclaimPerSecond, nullOwner);
+    archive->Read(scfa::RTypeOf<moho::SEconValue>(), &mReclaimPerSecond, nullOwner);
   }
 
   /**
@@ -673,27 +673,27 @@ namespace moho
    * tracked pointer ownership for command and economy request references.
    */
   void CUnitReclaimTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), nullOwner);
 
-    archive->WritePointer<moho::CUnitCommand>(mCommand, gpg::TrackedPointerState::Unowned, nullOwner);
+    archive->WritePointer<moho::CUnitCommand>(mCommand, scfa::TrackedPointerState::Unowned, nullOwner);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, nullOwner);
     archive->WriteBool(mTargetHasNoMotor);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mTargetPosition, nullOwner);
     archive->WriteBool(mHasStarted);
 
-    archive->WritePointer<moho::CEconRequest>(mConsumptionData, gpg::TrackedPointerState::Owned, nullOwner);
+    archive->WritePointer<moho::CEconRequest>(mConsumptionData, scfa::TrackedPointerState::Owned, nullOwner);
 
     archive->WriteFloat(mReclaimRate);
-    archive->Write(gpg::RTypeOf<moho::SEconValue>(), &mReclaimPerSecond, nullOwner);
+    archive->Write(scfa::RTypeOf<moho::SEconValue>(), &mReclaimPerSecond, nullOwner);
   }
 
   /**
@@ -749,24 +749,24 @@ namespace moho
   }
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CUnitReclaimTask*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CUnitReclaimTask(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_CUnitReclaimTask(
+    scfa::RRef* const outRef,
     moho::CUnitReclaimTask* const value
   )
   {
-    return gpg::WriteDerivedRef(outRef, value);
+    return scfa::WriteDerivedRef(outRef, value);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitReclaimTaskSerializer : gpg::SerSaveLoadHelper<CUnitReclaimTask>
+  struct CUnitReclaimTaskSerializer : scfa::SerSaveLoadHelper<CUnitReclaimTask>
   {};
 } // namespace moho
 

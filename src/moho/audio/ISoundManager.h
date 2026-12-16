@@ -5,16 +5,16 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "moho/audio/HSound.h"
 #include "moho/audio/SAudioRequest.h"
 #include "moho/containers/TDatList.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -38,15 +38,15 @@ namespace moho
   {
   public:
     /**
-     * Nothing: the interface has no archived state. `gpg::SerSaveLoadHelper<ISoundManager>::Deserialize`
+     * Nothing: the interface has no archived state. `scfa::SerSaveLoadHelper<ISoundManager>::Deserialize`
      * and `Serialize` are a bare `ret`.
      */
     void MemberDeserialize(
-      gpg::ReadArchive*
+      scfa::ReadArchive*
     )
     {}
     void MemberSerialize(
-      gpg::WriteArchive*
+      scfa::WriteArchive*
     ) const
     {}
 
@@ -57,7 +57,7 @@ namespace moho
 
     virtual void AddEntitySound(Entity* entity, CSndParams* params) = 0;
 
-    virtual void DrainRequests(gpg::fastvector_n<SAudioRequest, 8>& outRequests) = 0;
+    virtual void DrainRequests(scfa::fastvector_n<SAudioRequest, 8>& outRequests) = 0;
 
     virtual TDatListItem<HSound, void>* AddLoop(HSound* sound) = 0;
 

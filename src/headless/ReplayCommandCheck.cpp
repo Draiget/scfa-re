@@ -6,7 +6,7 @@
 #include <cstdio>
 #include <print>
 
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/CDecoder.h"
 #include "moho/net/CMessage.h"

@@ -2,8 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/DList.h"
-#include "../../gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/DList.h"
+#include "../../scfa/core/reflection/Reflection.h"
 #include "../../legacy/containers/String.h"
 #include "../../legacy/containers/Vector.h"
 #include "../command/ICommandSink.h"
@@ -11,9 +11,9 @@
 #include "CDebugCanvas.h"
 #include "CSimConVarInstanceBase.h"
 #include "SimDriver.h"
-#include "gpg/core/algorithms/MD5.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/algorithms/MD5.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
 #include "legacy/containers/Deque.h"
 #include "lua/LuaObject.h"
 #include "moho/entity/Entity.h"
@@ -131,7 +131,7 @@ namespace moho
    * Folds one reflected value into `md5`: primitives and enums by their bytes, strings with their terminator, objects
    * field by field, pointers and indexed containers by element count then elements.
    */
-  void REF_UpdateMD5(gpg::MD5Context& md5, const gpg::RRef& ref, std::FILE* traceFile, int indentDepth);
+  void REF_UpdateMD5(scfa::MD5Context& md5, const scfa::RRef& ref, std::FILE* traceFile, int indentDepth);
 } // namespace moho
 
 namespace moho
@@ -196,7 +196,7 @@ namespace moho
    * Displaces the army's own stationary/air mobile blockers out of a pending
    * build rect so a structure can be placed.
    */
-  void SIM_TryToBuild(Sim* sim, CArmyImpl* army, gpg::Rect2i* rect, char requireIdle);
+  void SIM_TryToBuild(Sim* sim, CArmyImpl* army, scfa::Rect2i* rect, char requireIdle);
 
   /**
    * Resolves one Lua blueprint-id argument into `RUnitBlueprint*`, raising a typed Lua error for non-string non-nil
@@ -258,13 +258,13 @@ namespace moho
      * Tests whether the ogrid cell rectangle `loc` is clear of live blocking units. Builds an identity-oriented box (Y
      * half-extent 100) over the rect, gathers unit entities in it, and returns false if any live.
      */
-    [[nodiscard]] static bool LocationIsFree(Sim* sim, Unit* ignore, gpg::Rect2i* loc, char requireIdle);
+    [[nodiscard]] static bool LocationIsFree(Sim* sim, Unit* ignore, scfa::Rect2i* loc, char requireIdle);
 
     /**
      * Resolves surface collisions for `unit` against a pre-gathered set of collision `collisions`. For every result
      * deep enough to matter, props get their `OnCollision` Lua script fired.
      */
-    static void DoCollisionsFor(Sim* sim, Unit* unit, gpg::core::FastVectorN<CollisionResult, 10>* collisions);
+    static void DoCollisionsFor(Sim* sim, Unit* unit, scfa::core::FastVectorN<CollisionResult, 10>* collisions);
 
     /**
      * @param sourceId
@@ -277,7 +277,7 @@ namespace moho
      * Validates one remote beat checksum against the local rolling hash ring,
      * records desync details on mismatch, and clears the cached desync log list.
      */
-    void VerifyChecksum(const gpg::MD5Digest&, CSeqNo) override;
+    void VerifyChecksum(const scfa::MD5Digest&, CSeqNo) override;
 
     void RequestPause() override;
 
@@ -308,7 +308,7 @@ namespace moho
     /**
      * Applies one UI/info key-value command to a controllable live unit.
      */
-    void ProcessInfoPair(EntId entityId, gpg::StrArg key, gpg::StrArg val) override;
+    void ProcessInfoPair(EntId entityId, scfa::StrArg key, scfa::StrArg val) override;
 
     /**
      * Validates command-id ownership, collects controllable units, and forwards
@@ -335,7 +335,7 @@ namespace moho
 
     void SetCommandType(CmdId, EUnitCommandType) override;
 
-    void SetCommandCells(CmdId, gpg::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) override;
+    void SetCommandCells(CmdId, scfa::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) override;
 
     void RemoveCommandFromUnitQueue(CmdId, EntId) override;
 
@@ -641,7 +641,7 @@ namespace moho
 
     /**
      * Joins command args #1..N with spaces and sends the joined text to
-     * `gpg::Logf("%s", ...)`.
+     * `scfa::Logf("%s", ...)`.
      */
     static int Log(
       Sim* sim,
@@ -653,7 +653,7 @@ namespace moho
 
     /**
      * Joins command args #1..N with spaces and sends the joined text to
-     * `gpg::Warnf("%s", ...)`.
+     * `scfa::Warnf("%s", ...)`.
      */
     static int SimWarn(
       Sim* sim,
@@ -665,9 +665,9 @@ namespace moho
 
     /**
      * Joins command args #1..N with spaces and terminates via
-     * `gpg::Die("%s", ...)`.
+     * `scfa::Die("%s", ...)`.
      */
-    // Returns int (Lua C function ABI) but body always exits via gpg::Die.
+    // Returns int (Lua C function ABI) but body always exits via scfa::Die.
     // Cannot be [[noreturn]] (C4646) — the attribute requires a void return.
     static int SimError(
       Sim* sim,
@@ -759,7 +759,7 @@ namespace moho
     );
 
     /**
-     * `DebugSetPlayableRect x0 y0 x1 y1` - parses the four integer bounds into a `gpg::Rect2i` and hands it to
+     * `DebugSetPlayableRect x0 y0 x1 y1` - parses the four integer bounds into a `scfa::Rect2i` and hands it to
      * `STIMap::SetPlayableMapRect`, then mirrors the accepted change into Sim Lua by running `SyncPlayableRect({...})`.
      */
     static int DebugSetPlayableRect(
@@ -908,7 +908,7 @@ namespace moho
     /**
      * Verifies save mode is allowed and serializes this `Sim` into the provided write archive.
      */
-    void SaveState(gpg::WriteArchive* archive);
+    void SaveState(scfa::WriteArchive* archive);
     /**
      * Added in our engine implementation (issue #578): true while `SaveState` would refuse, i.e. while a campaign
      * cinematic plays (`/lua/cinematics.lua::IsOpEnded`: entering an NIS sets `ScenarioInfo.OpEnded` until it ends).
@@ -994,68 +994,68 @@ namespace moho
     /**
      * Core Sim load-serialization routine used by Sim serializer callback.
      */
-    void SerializeLoadBody(gpg::ReadArchive* archive);
+    void SerializeLoadBody(scfa::ReadArchive* archive);
 
     /**
      * Serializes `mMapData->mPlayableRect`, then writes the internal loaded
      * `Rect2i` vector lane as count + element records.
      */
-    void SerMapData(gpg::WriteArchive* archive);
+    void SerMapData(scfa::WriteArchive* archive);
 
     /**
      * Reads playable map rectangle data from archive, applies it to `mMapData`,
      * and refreshes the two internal cached `Rect2i` vector lanes.
      */
-    void SerMapData(gpg::ReadArchive* archive);
+    void SerMapData(scfa::ReadArchive* archive);
 
     /**
      * Serializes owned army pointers from `mArmiesList` as count + owned
      * `SimArmy` raw-pointer entries.
      */
-    void SerArmies(gpg::WriteArchive* archive);
+    void SerArmies(scfa::WriteArchive* archive);
 
     /**
      * Reads owned army pointers from archive into `mArmiesList` using
      * archive-count resize + per-entry owned pointer load.
      */
-    void SerArmies(gpg::ReadArchive* archive);
+    void SerArmies(scfa::ReadArchive* archive);
 
     /**
      * Writes one unowned entity-pointer chain from `mCoordEntities` and
      * terminates the stream with a null entity sentinel.
      */
-    void SerDirtyEnts(gpg::WriteArchive* archive);
+    void SerDirtyEnts(scfa::WriteArchive* archive);
 
     /**
      * Reads one unowned entity-pointer chain and relinks each entity's
      * dirty-list node into `mCoordEntities` until a null sentinel is reached.
      */
-    void SerDirtyEnts(gpg::ReadArchive* archive);
+    void SerDirtyEnts(scfa::ReadArchive* archive);
 
     /**
      * Serializes active sim-convar pairs as `(name, lexical value)` strings,
      * followed by an empty-name sentinel.
      */
-    void SerVars(gpg::WriteArchive* archive);
+    void SerVars(scfa::WriteArchive* archive);
 
     /**
      * Reads `(name, lexical value)` console-variable pairs until an empty-name sentinel; resolves each name in the
      * `simcons` registry, lazily creates the per-Sim convar instance in `mSimVars`.
      */
-    void SerVars(gpg::ReadArchive* archive);
+    void SerVars(scfa::ReadArchive* archive);
 
     /**
      * Core Sim save-serialization routine used by Sim serializer callback.
      */
-    void SerializeSaveBody(gpg::WriteArchive* archive);
+    void SerializeSaveBody(scfa::WriteArchive* archive);
 
     // CArmyImpl binary methods read several Sim internals directly.
     friend class CArmyImpl;
-    friend void SimSerializerLoadThunk(gpg::ReadArchive* archive, void* objectPtr, int, gpg::RRef*);
-    friend void SimSerializerSaveThunk(gpg::WriteArchive* archive, void* objectPtr, int, gpg::RRef*);
+    friend void SimSerializerLoadThunk(scfa::ReadArchive* archive, void* objectPtr, int, scfa::RRef*);
+    friend void SimSerializerSaveThunk(scfa::WriteArchive* archive, void* objectPtr, int, scfa::RRef*);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     // Global "current sim" singleton. Set by Sim::Create right after the
     // instance is constructed and cleared by ~Sim. Distinct from the Lua
@@ -1087,7 +1087,7 @@ namespace moho
      * Clamps `rect` to the heightfield bounds, writes `elevation` into every covered cell, records the flattened rect
      * into the cached/loaded map-rect lists.
      */
-    void FlattenMapRect(const gpg::Rect2i& rect, float elevation);
+    void FlattenMapRect(const scfa::Rect2i& rect, float elevation);
 
     fa::string mLogFilePrefix;
     std::FILE* mLog;
@@ -1095,8 +1095,8 @@ namespace moho
     fa::list<fa::string> mDesyncLogLines;
     bool mIsDesyncFree; // 0x4C
 
-    gpg::MD5Context mContext;
-    gpg::MD5Digest mSimHashes[128];
+    scfa::MD5Context mContext;
+    scfa::MD5Digest mSimHashes[128];
     fa::vector<SDesyncInfo> mDesyncs;
     CEffectManagerImpl* mEffectManager; // 0x08C0
     CSimSoundManager* mSoundManager;    // 0x08C4
@@ -1149,7 +1149,7 @@ namespace moho
     void RunKillCleanupList();
 #endif
     CDecalBuffer* mDecalBuffer;
-    gpg::DList<RDebugOverlay> mDebugOverlays;
+    scfa::DList<RDebugOverlay> mDebugOverlays;
     fa::vector<CSimConVarInstanceBase*> mSimVars;
     /// Display.CameraFollowsProjectile` (`moho::Projectile::Projectile`). The element is `moho::SCamFollowParams`
     /// (`CameraImpl.h`, 0x0C bytes) -- not a pointer, the same wrong-element-shape defect already found and fixed on
@@ -1165,12 +1165,12 @@ namespace moho
     fa::vector<SCamShakeParams> mSyncCamShake;                // 0x09C8
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications; // 0x9D8 (was mSyncSerializeGroup3)
     fa::vector<SPendingPoseCopy> mPendingPoseCopies;          // 0x9E8 (was mSyncSerializeGroup4)
-    // 0x09F8 / 0x0A08: accumulated map-rect lists (each an fa::vector<gpg::Rect2i>, 0x10 bytes:
+    // 0x09F8 / 0x0A08: accumulated map-rect lists (each an fa::vector<scfa::Rect2i>, 0x10 bytes:
     // proxy/first/last/end). FlattenMapRect push_back's the clamped flatten rect into both; the
     // Sim map-data serializer streams them element-wise (see the deleted SimSerMapData overlay).
     // Same 0x10 size as a bare Rect2i, so downstream offsets are unaffected.
-    fa::vector<gpg::Rect2i> mCachedMapRects; // 0x09F8
-    fa::vector<gpg::Rect2i> mLoadedMapRects; // 0x0A08
+    fa::vector<scfa::Rect2i> mCachedMapRects; // 0x09F8
+    fa::vector<scfa::Rect2i> mLoadedMapRects; // 0x0A08
     fa::vector<fa::string> mPrintField;
     /// Per-beat extra-unit-data records packed by `Sim::AdvanceBeat`'s
     /// sync-filter pass. The element is `SExtraUnitData` (0x20).
@@ -4461,11 +4461,11 @@ namespace moho
    */
   extern const char* sim_LuaPairsDumpPath;
 
-  class SimSerializer : public gpg::SerHelperBase
+  class SimSerializer : public scfa::SerHelperBase
   {
   public:
     /**
-     * Default-constructs the `gpg::SerHelperBase` base and binds the
+     * Default-constructs the `scfa::SerHelperBase` base and binds the
      * load/save callback fields.
      */
     SimSerializer();
@@ -4478,15 +4478,15 @@ namespace moho
     void Init() override;
 
   public:
-    gpg::RType::load_func_t mSerLoadFunc;
-    gpg::RType::save_func_t mSerSaveFunc;
+    scfa::RType::load_func_t mSerLoadFunc;
+    scfa::RType::save_func_t mSerSaveFunc;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(SimSerializer, mSerLoadFunc) == 0x0C, "SimSerializer::mSerLoadFunc offset must be 0x0C");
   SCFA_LAYOUT_ASSERT(offsetof(SimSerializer, mSerSaveFunc) == 0x10, "SimSerializer::mSerSaveFunc offset must be 0x10");
   SCFA_LAYOUT_ASSERT(sizeof(SimSerializer) == 0x14, "SimSerializer size must be 0x14");
 
-  class SimTypeInfo : public gpg::RType
+  class SimTypeInfo : public scfa::RType
   {
   public:
     ~SimTypeInfo() override;

@@ -11,7 +11,7 @@ namespace
     "InternalCreateHistogram(luaobj,parent) -- For internal use by CreateHistogram()";
 } // namespace
 
-gpg::RType* moho::CMauiHistogram::sType = nullptr;
+scfa::RType* moho::CMauiHistogram::sType = nullptr;
 
 /**
  * Unwraps raw Lua callback context and forwards to
@@ -174,7 +174,7 @@ int moho::cfunc_CMauiHistogramSetDataL(
       }
     }
   } else {
-    gpg::Warnf("Histogram:SetData a table of data!");
+    scfa::Warnf("Histogram:SetData a table of data!");
   }
 
   lua_settop(state->m_state, 1);
@@ -246,7 +246,7 @@ moho::CMauiHistogram::CMauiHistogram(
 void moho::CMauiHistogram::Dump()
 {
   CMauiControl::Dump();
-  gpg::Logf("CMauiHistogram");
+  scfa::Logf("CMauiHistogram");
 }
 
 /**
@@ -262,10 +262,10 @@ void moho::CMauiHistogram::DoRender(
  * Returns the cached reflection descriptor for `CMauiHistogram`, resolved via
  * RTTI on first use.
  */
-gpg::RType* moho::CMauiHistogram::GetClass() const
+scfa::RType* moho::CMauiHistogram::GetClass() const
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiHistogram));
+    sType = scfa::LookupRType(typeid(CMauiHistogram));
   }
   return sType;
 }
@@ -273,7 +273,7 @@ gpg::RType* moho::CMauiHistogram::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiHistogram::GetDerivedObjectRef()
+scfa::RRef moho::CMauiHistogram::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }

@@ -12,7 +12,7 @@
 // builds; define MOHO_SIM_AFFINITY_CHECKS=1 to keep it in Release. The header is kept
 // dependency-free because WeakPtr.h includes it.
 
-namespace gpg
+namespace scfa
 {
   void HandleAssertFailure(const char* msg, int lineNum, const char* file);
 }
@@ -50,7 +50,7 @@ namespace moho
 #define MOHO_ASSERT_NOT_SIM_WORKER(what)                                                                               \
   do {                                                                                                                 \
     if (::moho::IsSimWorkerThread()) {                                                                                 \
-      ::gpg::HandleAssertFailure("sim worker thread touched owner-thread-only state: " what, __LINE__, __FILE__);      \
+      ::scfa::HandleAssertFailure("sim worker thread touched owner-thread-only state: " what, __LINE__, __FILE__);     \
     }                                                                                                                  \
   } while (false)
 #else

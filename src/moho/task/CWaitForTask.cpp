@@ -7,14 +7,14 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/InstanceCounter.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
 #include "moho/script/CScriptEvent.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -25,10 +25,10 @@ namespace
    * Materializes the startup `CWaitForTaskTypeInfo` object and pre-registers
    * reflected metadata for `typeid(CWaitForTask)`.
    */
-  [[nodiscard]] gpg::RType* PreRegisterCWaitForTaskTypeInfo()
+  [[nodiscard]] scfa::RType* PreRegisterCWaitForTaskTypeInfo()
   {
     static moho::CWaitForTaskTypeInfo sInstance;
-    gpg::PreRegisterRType(typeid(CWaitForTask), &sInstance);
+    scfa::PreRegisterRType(typeid(CWaitForTask), &sInstance);
     return &sInstance;
   }
 
@@ -36,10 +36,10 @@ namespace
    * Adds reflected `CTask` base metadata at subobject offset `0x00`.
    */
   void AddCTaskBaseToTypeInfo(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<CTask>(typeInfo);
+    scfa::AddReflectedBase<CTask>(typeInfo);
   }
 
 } // namespace
@@ -89,32 +89,32 @@ int CWaitForTask::Execute()
 }
 
 void CWaitForTask::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  gpg::RType* luaObjectType = LuaPlus::LuaObject::sType;
+  scfa::RType* luaObjectType = LuaPlus::LuaObject::sType;
   if (!luaObjectType) {
-    luaObjectType = gpg::LookupRType(typeid(LuaPlus::LuaObject));
+    luaObjectType = scfa::LookupRType(typeid(LuaPlus::LuaObject));
     LuaPlus::LuaObject::sType = luaObjectType;
   }
 
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   moho::ReadCTaskBase(archive, this, ownerRef);
   WeakPtr_STaskEventLinkage::Read(archive, &mEventLinkRef, ownerRef);
   archive->Read(luaObjectType, &mEventObject, ownerRef);
 }
 
 void CWaitForTask::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
-  gpg::RType* luaObjectType = LuaPlus::LuaObject::sType;
+  scfa::RType* luaObjectType = LuaPlus::LuaObject::sType;
   if (!luaObjectType) {
-    luaObjectType = gpg::LookupRType(typeid(LuaPlus::LuaObject));
+    luaObjectType = scfa::LookupRType(typeid(LuaPlus::LuaObject));
     LuaPlus::LuaObject::sType = luaObjectType;
   }
 
-  gpg::RRef ownerRef{};
+  scfa::RRef ownerRef{};
   moho::WriteCTaskBase(archive, this, ownerRef);
   WeakPtr_STaskEventLinkage::Write(archive, &mEventLinkRef, ownerRef);
   archive->Write(luaObjectType, &mEventObject, ownerRef);
@@ -138,19 +138,19 @@ const char* CWaitForTaskTypeInfo::GetName() const
 void CWaitForTaskTypeInfo::Init()
 {
   size_ = sizeof(CWaitForTask);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddCTaskBaseToTypeInfo(this);
   Finish();
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CWaitForTaskTypeInfo_30426d,
   moho::register_CWaitForTaskTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   PreRegisterCWaitForTaskTypeInfo_30426d,
   PreRegisterCWaitForTaskTypeInfo
 )
@@ -158,16 +158,16 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void CWaitForTask::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CWaitForTask()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CWaitForTask()), 0u);
   }
 
-  struct CWaitForTaskConstruct : gpg::SerConstructHelper<CWaitForTask>
+  struct CWaitForTaskConstruct : scfa::SerConstructHelper<CWaitForTask>
   {};
 } // namespace moho
 
@@ -178,7 +178,7 @@ namespace
 
 namespace moho
 {
-  struct CWaitForTaskSerializer : gpg::SerSaveLoadHelper<CWaitForTask>
+  struct CWaitForTaskSerializer : scfa::SerSaveLoadHelper<CWaitForTask>
   {};
 } // namespace moho
 

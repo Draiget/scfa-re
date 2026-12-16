@@ -7,14 +7,14 @@
 #include <type_traits>
 
 #include "legacy/thread/Mutex.h"
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "IResources.h"
 #include "ISimResources.h"
 #include "legacy/containers/Vector.h"
 #include "ResourceDeposit.h"
 #include "util/Build.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -26,17 +26,17 @@ namespace moho
   public:
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CSimResources>::Serialize`.
+     * `scfa::SerSaveLoadHelper<CSimResources>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CSimResources>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<CSimResources>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes the resource mutex and clears the deposit vector.
@@ -55,7 +55,7 @@ namespace moho
      */
     ~CSimResources() override;
 
-    void AddDeposit(EDepositType type, gpg::Rect2i* pos) override;
+    void AddDeposit(EDepositType type, scfa::Rect2i* pos) override;
 
     void AddDepositPoint(EDepositType type, moho::math::Vector3f* pos, moho::math::Vector2i* size) override;
 
@@ -63,24 +63,24 @@ namespace moho
 
     fa::vector<ResourceDeposit>& GetDeposits() override;
 
-    bool IsDepositAt(gpg::Rect2i* pos, EDepositType type) override;
+    bool IsDepositAt(scfa::Rect2i* pos, EDepositType type) override;
 
     bool IsDepositAtPoint(moho::math::Vector3f* pos, moho::math::Vector2i* size, EDepositType type) override;
 
     void DepositCollides(
       CGeomSolid3* solid,
       CHeightField* field,
-      gpg::fastvector<ResourceDeposit>* outDeposits,
+      scfa::fastvector<ResourceDeposit>* outDeposits,
       EDepositType type
     ) override;
 
-    bool DepositIsInArea(EDepositType type, gpg::Rect2i* area) override;
+    bool DepositIsInArea(EDepositType type, scfa::Rect2i* area) override;
 
     bool DepositIsInAreaPoint(EDepositType type, moho::math::Vector3f* pos, moho::math::Vector2i* size) override;
 
     bool FindClosestDeposit(GridPos* from, GridPos* outPos, float radius, EDepositType type) override;
 
-    bool AreaHasDeposit(EDepositType type, gpg::Rect2f* area) override;
+    bool AreaHasDeposit(EDepositType type, scfa::Rect2f* area) override;
 
     /**
      * Source parity: FAF binary patch helper `SimGetDepositsAroundPoint`. Collects deposits whose centers are within
@@ -91,7 +91,7 @@ namespace moho
       float z,
       float radius,
       EDepositType type,
-      gpg::fastvector<ResourceDepositDistance>* outDeposits
+      scfa::fastvector<ResourceDepositDistance>* outDeposits
     ) const;
 
   public:

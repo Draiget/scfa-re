@@ -9,7 +9,7 @@
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/CEffectImpl.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -21,11 +21,11 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RRef MakeCEfxBeamRef(
+  [[nodiscard]] scfa::RRef MakeCEfxBeamRef(
     moho::CEfxBeam* const object
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = moho::CEfxBeam::StaticGetClass();
     return out;
@@ -54,24 +54,24 @@ namespace moho
   void CEfxBeamTypeInfo::Init()
   {
     size_ = sizeof(CEfxBeam);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this, &CEfxBeamTypeInfo::NewRef, &CEfxBeamTypeInfo::CtrRef, &CEfxBeamTypeInfo::Delete, &CEfxBeamTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CEffectImpl(this);
     Finish();
   }
 
-  gpg::RRef CEfxBeamTypeInfo::NewRef()
+  scfa::RRef CEfxBeamTypeInfo::NewRef()
   {
     return MakeCEfxBeamRef(new (std::nothrow) CEfxBeam());
   }
 
-  gpg::RRef CEfxBeamTypeInfo::CtrRef(
+  scfa::RRef CEfxBeamTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const object = gpg::ConstructInStorage<CEfxBeam>(objectStorage);
+    auto* const object = scfa::ConstructInStorage<CEfxBeam>(objectStorage);
     return MakeCEfxBeamRef(object);
   }
 
@@ -86,23 +86,23 @@ namespace moho
     void* const objectStorage
   )
   {
-    gpg::DestructInStorage<CEfxBeam>(objectStorage);
+    scfa::DestructInStorage<CEfxBeam>(objectStorage);
   }
 
   void CEfxBeamTypeInfo::AddBase_CEffectImpl(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, CEffectImpl::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, CEffectImpl::StaticGetClass());
   }
 
   /**
    * Constructs/preregisters startup RTTI metadata for `moho::CEfxBeam`.
    */
-  gpg::RType* register_CEfxBeamTypeInfo_00()
+  scfa::RType* register_CEfxBeamTypeInfo_00()
   {
     CEfxBeamTypeInfo* const typeInfo = AcquireCEfxBeamTypeInfo();
-    gpg::PreRegisterRType(typeid(CEfxBeam), typeInfo);
+    scfa::PreRegisterRType(typeid(CEfxBeam), typeInfo);
     return typeInfo;
   }
 
@@ -121,8 +121,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CEfxBeamTypeInfo_00_20cb21,
   moho::register_CEfxBeamTypeInfo_00
 )

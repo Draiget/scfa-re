@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ai/CAiPathSplineTypeInfo.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -10,7 +10,7 @@
 
 #include "moho/ai/CAiPathSpline.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -25,10 +25,10 @@ namespace
   /**
    * Constructs and preregisters startup RTTI descriptor for `CAiPathSpline`.
    */
-  [[nodiscard]] gpg::RType* preregister_CAiPathSplineTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CAiPathSplineTypeInfo()
   {
     CAiPathSplineTypeInfo* const typeInfo = AcquireCAiPathSplineTypeInfo();
-    gpg::PreRegisterRType(typeid(CAiPathSpline), typeInfo);
+    scfa::PreRegisterRType(typeid(CAiPathSpline), typeInfo);
     return typeInfo;
   }
 
@@ -36,11 +36,11 @@ namespace
    * Allocates and default-constructs one `CAiPathSpline`, then returns the
    * typed reflection reference used by RTTI new-ref lanes.
    */
-  [[nodiscard]] gpg::RRef CreateAiPathSplineRefOwned()
+  [[nodiscard]] scfa::RRef CreateAiPathSplineRefOwned()
   {
     CAiPathSpline* const spline = new (std::nothrow) CAiPathSpline();
-    gpg::RRef out{};
-    out = gpg::MakeRRef<moho::CAiPathSpline>(spline);
+    scfa::RRef out{};
+    out = scfa::MakeRRef<moho::CAiPathSpline>(spline);
     return out;
   }
 
@@ -56,15 +56,15 @@ namespace
   }
 
   /**
-   * Placement-constructs one `CAiPathSpline` over caller-provided storage and wraps it in a typed `gpg::RRef` lane.
+   * Placement-constructs one `CAiPathSpline` over caller-provided storage and wraps it in a typed `scfa::RRef` lane.
    * Installed as `ctorRefFunc_` by the lifecycle-callbacks helper.
    */
-  [[nodiscard]] gpg::RRef ConstructAiPathSplineRefInPlace(
+  [[nodiscard]] scfa::RRef ConstructAiPathSplineRefInPlace(
     void* objectStorage
   )
   {
-    auto* const spline = gpg::ConstructInStorage<CAiPathSpline>(objectStorage);
-    return gpg::MakeTypedRef(spline, gpg::RTypeOf<CAiPathSpline>());
+    auto* const spline = scfa::ConstructInStorage<CAiPathSpline>(objectStorage);
+    return scfa::MakeTypedRef(spline, scfa::RTypeOf<CAiPathSpline>());
   }
 
   /**
@@ -113,7 +113,7 @@ void CAiPathSplineTypeInfo::Init()
 {
   size_ = sizeof(CAiPathSpline);
   (void)ConfigureCAiPathSplineTypeInfoLifecycleCallbacks(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -140,13 +140,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiPathSplineTypeInfo_62956f,
   moho::register_CAiPathSplineTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CAiPathSplineTypeInfo_62956f,
   preregister_CAiPathSplineTypeInfo
 )

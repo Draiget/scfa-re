@@ -3,7 +3,7 @@
 #include "moho/animation/AniPoseBones.h"
 #include "moho/core/PartSlab.h"
 #include "moho/animation/CSlideManipulator.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 
 #include "moho/math/Vector3f.h"
@@ -17,8 +17,8 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "lua/LuaObject.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
@@ -29,7 +29,7 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/math/Vector3.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -118,10 +118,10 @@ namespace
    * Constructs and preregisters startup reflection metadata for
    * `CSlideManipulator`.
    */
-  [[nodiscard]] gpg::RType* preregister_CSlideManipulatorTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CSlideManipulatorTypeInfo()
   {
     moho::CSlideManipulatorTypeInfo* const typeInfo = AcquireCSlideManipulatorTypeInfo();
-    gpg::PreRegisterRType(typeid(moho::CSlideManipulator), typeInfo);
+    scfa::PreRegisterRType(typeid(moho::CSlideManipulator), typeInfo);
     return typeInfo;
   }
 
@@ -146,16 +146,16 @@ namespace
   /**
    * Resolves/caches reflection type metadata for `CSlideManipulator`.
    */
-  [[nodiscard]] gpg::RType* CachedCSlideManipulatorType()
+  [[nodiscard]] scfa::RType* CachedCSlideManipulatorType()
   {
     if (!moho::CSlideManipulator::sType) {
-      moho::CSlideManipulator::sType = gpg::LookupRType(typeid(moho::CSlideManipulator));
+      moho::CSlideManipulator::sType = scfa::LookupRType(typeid(moho::CSlideManipulator));
     }
     if (!moho::CSlideManipulator::sType) {
-      moho::CSlideManipulator::sType = gpg::REF_FindTypeNamed("CSlideManipulator");
+      moho::CSlideManipulator::sType = scfa::REF_FindTypeNamed("CSlideManipulator");
     }
     if (!moho::CSlideManipulator::sType) {
-      moho::CSlideManipulator::sType = gpg::REF_FindTypeNamed("Moho::CSlideManipulator");
+      moho::CSlideManipulator::sType = scfa::REF_FindTypeNamed("Moho::CSlideManipulator");
     }
     return moho::CSlideManipulator::sType;
   }
@@ -180,9 +180,9 @@ namespace
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RType* const slideType = CachedCSlideManipulatorType();
-    const gpg::RRef upcast = slideType ? gpg::REF_UpcastPtr(sourceRef, slideType) : gpg::RRef{};
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RType* const slideType = CachedCSlideManipulatorType();
+    const scfa::RRef upcast = slideType ? scfa::REF_UpcastPtr(sourceRef, slideType) : scfa::RRef{};
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -263,7 +263,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CSlideManipulator::sType = nullptr;
+  scfa::RType* CSlideManipulator::sType = nullptr;
   CScrLuaMetatableFactory<CSlideManipulator> CScrLuaMetatableFactory<CSlideManipulator>::sInstance{};
 } // namespace moho
 
@@ -272,17 +272,17 @@ namespace moho
  * parameters, and the world-units flag.
  */
 void moho::CSlideManipulator::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
-  archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
+  const scfa::RRef owner{};
+  archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
 
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3f>();
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3f>();
   archive->Read(vectorType, &mCurrentPosition, owner);
   archive->Read(vectorType, &mGoal, owner);
 
@@ -301,21 +301,21 @@ void moho::CSlideManipulator::MemberDeserialize(
  * parameters, and the world-units flag.
  */
 void moho::CSlideManipulator::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
   if (!archive) {
     return;
   }
 
-  const gpg::RRef owner{};
+  const scfa::RRef owner{};
   archive->Write(
-    gpg::RTypeOf<moho::IAniManipulator>(),
+    scfa::RTypeOf<moho::IAniManipulator>(),
     const_cast<moho::IAniManipulator*>(static_cast<const moho::IAniManipulator*>(this)),
     owner
   );
 
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3f>();
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3f>();
   archive->Write(vectorType, &mCurrentPosition, owner);
   archive->Write(vectorType, &mGoal, owner);
 
@@ -947,7 +947,7 @@ int moho::cfunc_CSlideManipulatorBeenDestroyedL(
  * Allocates one `CSlideManipulator`, runs detached default construction, and
  * returns the typed reflection reference.
  */
-gpg::RRef moho::CSlideManipulatorTypeInfo::NewRef()
+scfa::RRef moho::CSlideManipulatorTypeInfo::NewRef()
 {
   auto* const storage = static_cast<CSlideManipulator*>(SCFA_PART_SLAB_RAW_NEW(CSlideManipulator, std::nothrow));
   CSlideManipulator* object = nullptr;
@@ -955,8 +955,8 @@ gpg::RRef moho::CSlideManipulatorTypeInfo::NewRef()
     object = new (storage) CSlideManipulator();
   }
 
-  gpg::RRef out{};
-  gpg::RRef_CSlideManipulator(&out, object);
+  scfa::RRef out{};
+  scfa::RRef_CSlideManipulator(&out, object);
   return out;
 }
 
@@ -964,7 +964,7 @@ gpg::RRef moho::CSlideManipulatorTypeInfo::NewRef()
  * Constructs one detached `CSlideManipulator` in caller-owned storage and
  * returns its typed reflection reference.
  */
-gpg::RRef moho::CSlideManipulatorTypeInfo::CtrRef(
+scfa::RRef moho::CSlideManipulatorTypeInfo::CtrRef(
   void* const objectStorage
 )
 {
@@ -973,8 +973,8 @@ gpg::RRef moho::CSlideManipulatorTypeInfo::CtrRef(
     object = new (objectStorage) CSlideManipulator();
   }
 
-  gpg::RRef out{};
-  gpg::RRef_CSlideManipulator(&out, object);
+  scfa::RRef out{};
+  scfa::RRef_CSlideManipulator(&out, object);
   return out;
 }
 
@@ -1006,23 +1006,23 @@ void moho::CSlideManipulatorTypeInfo::Destruct(
  * Registers `IAniManipulator` as reflected base at offset `0`.
  */
 void moho::CSlideManipulatorTypeInfo::AddBase_IAniManipulator(
-  gpg::RType* const typeInfo
+  scfa::RType* const typeInfo
 )
 {
   if (!typeInfo) {
     return;
   }
 
-  gpg::RType* baseType = IAniManipulator::sType;
+  scfa::RType* baseType = IAniManipulator::sType;
   if (!baseType) {
-    baseType = gpg::LookupRType(typeid(IAniManipulator));
+    baseType = scfa::LookupRType(typeid(IAniManipulator));
     IAniManipulator::sType = baseType;
   }
   if (!baseType) {
     return;
   }
 
-  gpg::AddReflectedBaseType(typeInfo, baseType);
+  scfa::AddReflectedBaseType(typeInfo, baseType);
 }
 
 /**
@@ -1078,33 +1078,33 @@ void moho::CSlideManipulatorTypeInfo::Init()
   size_ = sizeof(CSlideManipulator);
   ConfigureLifecycleCallbacks(this);
   AddBase_IAniManipulator(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CSlideManipulator*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CSlideManipulator(
-    gpg::RRef* const outRef,
+  scfa::RRef* RRef_CSlideManipulator(
+    scfa::RRef* const outRef,
     moho::CSlideManipulator* const value
   )
   {
-    return gpg::WriteDerivedRef(outRef, value, &CachedCSlideManipulatorType);
+    return scfa::WriteDerivedRef(outRef, value, &CachedCSlideManipulatorType);
   }
-} // namespace gpg
+} // namespace scfa
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CSlideManipulatorTypeInfoStartup_aadc13,
   register_CSlideManipulatorTypeInfoStartup
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CSlideManipulatorTypeInfo_aadc13,
   preregister_CSlideManipulatorTypeInfo
 )

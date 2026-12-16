@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RUnitBlueprintGeneralTypeInfo : public gpg::RType
+  class RUnitBlueprintGeneralTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -28,10 +28,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintGeneral` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintDisplayTypeInfo : public gpg::RType
+  class RUnitBlueprintDisplayTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -53,10 +53,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintDisplay` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintPhysicsTypeInfo : public gpg::RType
+  class RUnitBlueprintPhysicsTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -78,20 +78,20 @@ namespace moho
     /**
      * Registers `RUnitBlueprintPhysics` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
 
     /**
      * Appends an `ERuleBPUnitMovementType` reflected field entry.
      */
-    static gpg::RField* AddFieldMovementType(gpg::RType* typeInfo, const char* fieldName, int offset);
+    static scfa::RField* AddFieldMovementType(scfa::RType* typeInfo, const char* fieldName, int offset);
 
     /**
      * Appends a `vector<float>` reflected field entry.
      */
-    static gpg::RField* AddFieldVectorFloat(gpg::RType* typeInfo, const char* fieldName, int offset);
+    static scfa::RField* AddFieldVectorFloat(scfa::RType* typeInfo, const char* fieldName, int offset);
   };
 
-  class RUnitBlueprintAirTypeInfo : public gpg::RType
+  class RUnitBlueprintAirTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -113,10 +113,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintAir` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintTransportTypeInfo : public gpg::RType
+  class RUnitBlueprintTransportTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -138,10 +138,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintTransport` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintAITypeInfo : public gpg::RType
+  class RUnitBlueprintAITypeInfo : public scfa::RType
   {
   public:
     /**
@@ -163,10 +163,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintAI` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintDefenseTypeInfo : public gpg::RType
+  class RUnitBlueprintDefenseTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -188,10 +188,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintDefense` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintIntelTypeInfo : public gpg::RType
+  class RUnitBlueprintIntelTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -213,15 +213,15 @@ namespace moho
     /**
      * Registers `RUnitBlueprintIntel` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
 
     /**
      * Appends an `SMinMax<uint32_t>` reflected field entry.
      */
-    static gpg::RField* AddFieldSMinMaxUInt(gpg::RType* typeInfo, const char* fieldName, int offset);
+    static scfa::RField* AddFieldSMinMaxUInt(scfa::RType* typeInfo, const char* fieldName, int offset);
   };
 
-  class RUnitBlueprintEconomyTypeInfo : public gpg::RType
+  class RUnitBlueprintEconomyTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -243,10 +243,10 @@ namespace moho
     /**
      * Registers `RUnitBlueprintEconomy` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
-  class RUnitBlueprintWeaponTypeInfo : public gpg::RType
+  class RUnitBlueprintWeaponTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -268,7 +268,7 @@ namespace moho
     /**
      * Registers `RUnitBlueprintWeapon` field descriptors and descriptions.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   /**

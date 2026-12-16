@@ -4,8 +4,8 @@
 
 #include <cstdint>
 
-#include "gpg/gal/EffectVariable.hpp"
-#include "gpg/core/utils/Global.h"
+#include "scfa/gal/EffectVariable.hpp"
+#include "scfa/core/utils/Global.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DVertexStream.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -102,7 +102,7 @@ namespace moho
 
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kLowFidelityWaterVertexFormatToken);
     if (vertexFormat == nullptr) {
-      gpg::Die("unable to create vertex format for low fidelity water");
+      scfa::Die("unable to create vertex format for low fidelity water");
     }
 
     CD3DVertexSheet* const nextVertexSheet = resources->NewVertexSheet(0U, kLowFidelityWaterVertexCount, vertexFormat);
@@ -111,7 +111,7 @@ namespace moho
     }
     mVertexSheet = nextVertexSheet;
     if (mVertexSheet == nullptr) {
-      gpg::Die("unable to create vertex sheet for low fidelity water");
+      scfa::Die("unable to create vertex sheet for low fidelity water");
     }
 
     const WaterExtents2D mapExtents = GetWaterMapExtents(*terrainRes);
@@ -132,7 +132,7 @@ namespace moho
     }
     mIndexSheet = nextIndexSheet;
     if (mIndexSheet == nullptr) {
-      gpg::Die("unable to index sheet for low fidelity water");
+      scfa::Die("unable to index sheet for low fidelity water");
     }
 
     const std::uint32_t indexCount = mIndexSheet->GetSize();

@@ -287,7 +287,7 @@ namespace moho
 
   /**
    * Joins command tokens from index 1 with spaces and terminates through
-   * `gpg::Die("%s", ...)`.
+   * `scfa::Die("%s", ...)`.
    */
   void CON_Debug_Error(const fa::vector<fa::string>& args);
 

@@ -9,13 +9,13 @@
 #include <new>
 #include <vector>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "platform/PlatformDefines.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/InstanceCounter.h"
 #include "moho/misc/WeakPtr.h"
 
-namespace gpg
+namespace scfa
 {
   class SerConstructResult;
 }
@@ -29,8 +29,8 @@ namespace moho
   class CTaskThread : public TDatListItem<CTaskThread, void>, public WeakObject, InstanceCounter<CTaskThread>
   {
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     CTaskStage* mStage; // 0x0C
     CTask* mTaskTop;    // 0x10
@@ -95,7 +95,7 @@ namespace moho
     /**
      * Lazily resolves and caches the reflection descriptor for `CTaskThread*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     CTaskStage* Destroy() noexcept;
 
@@ -111,18 +111,22 @@ namespace moho
      * Builds a new `CTaskThread` for an archive load and hands it back unowned; its
      * members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Loads stage pointer, pending-frame counter, staged flag, and task stack.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves stage pointer, pending-frame counter, staged flag, and task stack.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
   };
   SCFA_LAYOUT_ASSERT(sizeof(CTaskThread) == 0x1C, "CTaskThread == 0x1C");
   SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mStage) == 0x0C, "CTaskThread::mStage offset must be 0x0C");
@@ -130,7 +134,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mPendingFrames) == 0x14, "CTaskThread::mPendingFrames offset must be 0x14");
   SCFA_LAYOUT_ASSERT(offsetof(CTaskThread, mStaged) == 0x18, "CTaskThread::mStaged offset must be 0x18");
 
-  class CTaskThreadTypeInfo : public gpg::RType
+  class CTaskThreadTypeInfo : public scfa::RType
   {
   public:
     ~CTaskThreadTypeInfo() override;
@@ -190,17 +194,17 @@ namespace moho
   public:
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CTaskStage>::Serialize`.
+     * `scfa::SerSaveLoadHelper<CTaskStage>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive);
+    void MemberSerialize(scfa::WriteArchive* archive);
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CTaskStage>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<CTaskStage>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     TDatList<CTaskThread, void> mThreads;       // 0x00
     TDatList<CTaskThread, void> mStagedThreads; // 0x08
@@ -258,18 +262,18 @@ namespace moho
      * Writes owned thread-pointer lanes for main list and staged list, each
      * terminated by a null pointer lane.
      */
-    void SerializeThreads(gpg::WriteArchive* archive) const;
+    void SerializeThreads(scfa::WriteArchive* archive) const;
 
     /**
      * Reads owned thread-pointer lanes and relinks decoded nodes into stage
      * main list followed by stage staged-list.
      */
-    void DeserializeThreads(gpg::ReadArchive* archive);
+    void DeserializeThreads(scfa::ReadArchive* archive);
   };
 
   extern CTaskStage* sUserStage;
 
-  class CTaskStageTypeInfo : public gpg::RType
+  class CTaskStageTypeInfo : public scfa::RType
   {
   public:
     /**

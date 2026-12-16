@@ -10,8 +10,8 @@
 #include <cstdint>
 #include <utility>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/List.h"
 #include "moho/ai/IAiNavigator.h"
 #include "moho/path/IPathTraveler.h"
@@ -24,7 +24,7 @@ namespace moho
   class Sim;
   class Unit;
 
-  using SRectList = fa::list<gpg::Rect2i>;
+  using SRectList = fa::list<scfa::Rect2i>;
 
   SCFA_LAYOUT_ASSERT(sizeof(SRectList) == 0x0C, "SRectList size must be 0x0C");
 
@@ -35,25 +35,25 @@ namespace moho
   {
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<HPathCell>::Serialize`.
+     * `scfa::SerSaveLoadHelper<HPathCell>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<HPathCell>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<HPathCell>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     std::uint16_t x;
     std::uint16_t z;
 
     /**
      * Reflection descriptor cache for `moho::HPathCell` (the vector element
-     * type). Populated lazily via `gpg::LookupRType(typeid(HPathCell))` by the
+     * type). Populated lazily via `scfa::LookupRType(typeid(HPathCell))` by the
      * `RVectorType<HPathCell>` reflection lane (name/serialize helpers).
      */
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   /**
@@ -69,18 +69,18 @@ namespace moho
    * `SerSaveLoadHelper<SPathNeighbor>`'s load: the cell through its reflected
    * type, then the weight as a float.
    */
-  void SerLoadMembers(gpg::ReadArchive* archive, SPathNeighbor& neighbor);
+  void SerLoadMembers(scfa::ReadArchive* archive, SPathNeighbor& neighbor);
 
   /**
    * `SerSaveLoadHelper<SPathNeighbor>`'s save, in the same order.
    */
-  void SerSaveMembers(gpg::WriteArchive* archive, const SPathNeighbor& neighbor);
+  void SerSaveMembers(scfa::WriteArchive* archive, const SPathNeighbor& neighbor);
 
   /**
    * `SPathNeighbor`'s serializer: the save/load helper for the pair, nothing
    * added.
    */
-  struct SPathNeighborSerializer : gpg::SerSaveLoadHelper<SPathNeighbor>
+  struct SPathNeighborSerializer : scfa::SerSaveLoadHelper<SPathNeighbor>
   {};
 
   /**
@@ -199,7 +199,7 @@ namespace moho
      * Tests whether a rectangle candidate intersects current goal/search constraints.
      */
     [[nodiscard]]
-    bool ShouldSearchRect(const gpg::Rect2i& rect) const override;
+    bool ShouldSearchRect(const scfa::Rect2i& rect) const override;
 
     /**
      * Clears path-result and queue flags after a cancelled search step.
@@ -232,17 +232,17 @@ namespace moho
 
     /// Added in our engine implementation (flow-field pathing): the goal arm of
     /// `ShouldSearchRect` alone.
-    [[nodiscard]] bool ShouldSearchGoalRect(const gpg::Rect2i& rect) const override;
+    [[nodiscard]] bool ShouldSearchGoalRect(const scfa::Rect2i& rect) const override;
 
     /**
      * Reads serialized CAiPathFinder state lanes from archive storage.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version);
 
     /**
      * Writes serialized CAiPathFinder state lanes to archive storage.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version);
+    void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     /**
      * Clears the recently-searched rect history (`mRecentSearchRects`, +0x68). Inlined into QueueSearch; called out of
@@ -274,22 +274,22 @@ namespace moho
     [[nodiscard]] inline SSearchBounds SearchBounds() const;
     [[nodiscard]] inline float SearchHeuristic(const SOCellPos& cellPos) const;
     [[nodiscard]] inline bool SearchIsGoalCell(const SOCellPos& cellPos) const;
-    [[nodiscard]] inline bool SearchWantsRect(const gpg::Rect2i& rect) const;
+    [[nodiscard]] inline bool SearchWantsRect(const scfa::Rect2i& rect) const;
 
   private:
-    void PushRectHistory(const gpg::Rect2i& rect);
+    void PushRectHistory(const scfa::Rect2i& rect);
     void UpdatePlayableRectGate();
-    [[nodiscard]] inline bool RectHistoryIntersects(const gpg::Rect2i& rect) const;
-    [[nodiscard]] inline static bool IsStrictRect(const gpg::Rect2i& rect);
-    [[nodiscard]] inline static bool CellInRectInclusiveExclusive(const SOCellPos& cellPos, const gpg::Rect2i& rect);
-    [[nodiscard]] inline static bool RectsOverlapStrict(const gpg::Rect2i& lhs, const gpg::Rect2i& rhs);
-    [[nodiscard]] inline static bool RectInsideRect(const gpg::Rect2i& inner, const gpg::Rect2i& outer);
-    [[nodiscard]] inline static gpg::Rect2i GoalOuterRect(const SAiNavigatorGoal& goal);
-    [[nodiscard]] inline static gpg::Rect2i GoalInnerRect(const SAiNavigatorGoal& goal);
+    [[nodiscard]] inline bool RectHistoryIntersects(const scfa::Rect2i& rect) const;
+    [[nodiscard]] inline static bool IsStrictRect(const scfa::Rect2i& rect);
+    [[nodiscard]] inline static bool CellInRectInclusiveExclusive(const SOCellPos& cellPos, const scfa::Rect2i& rect);
+    [[nodiscard]] inline static bool RectsOverlapStrict(const scfa::Rect2i& lhs, const scfa::Rect2i& rhs);
+    [[nodiscard]] inline static bool RectInsideRect(const scfa::Rect2i& inner, const scfa::Rect2i& outer);
+    [[nodiscard]] inline static scfa::Rect2i GoalOuterRect(const SAiNavigatorGoal& goal);
+    [[nodiscard]] inline static scfa::Rect2i GoalInnerRect(const SAiNavigatorGoal& goal);
     [[nodiscard]] static HPathCell LastPathCell(const SNavPath& path);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SCFA_PACKED_PLACE(std::uint8_t mGoalBoundaryFits);     // +0x14
     SCFA_PACKED_PLACE(std::uint8_t mIsQueuedOnPathQueue);  // +0x15

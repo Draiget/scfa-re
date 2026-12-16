@@ -8,10 +8,10 @@
 #include "legacy/containers/Vector.h"
 #include "moho/path/SNamedFootprint.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -25,7 +25,7 @@ namespace moho
    */
   struct SRuleFootprintsBlueprint
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     fa::list<SNamedFootprint> mFootprints; // +0x00
   };
@@ -39,7 +39,7 @@ namespace moho
   /**
    * Constructs and preregisters startup RTTI storage for `SRuleFootprintsBlueprint`.
    */
-  [[nodiscard]] gpg::RType* preregister_SRuleFootprintsBlueprintTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_SRuleFootprintsBlueprintTypeInfo();
 
   /**
    * Preregisters `SRuleFootprintsBlueprint` RTTI.

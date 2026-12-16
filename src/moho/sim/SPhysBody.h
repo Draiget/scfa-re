@@ -5,20 +5,20 @@
 #include "moho/core/TypePool.h"
 #include <cstddef>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/sim/SPhysConstants.h"
 #include "moho/math/Quaternion.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -75,14 +75,14 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SPhysBody() = default;
 
@@ -90,24 +90,28 @@ namespace moho
      * Reads the owning constants and builds a default body on them for an archive load, handed back unowned. Inlined
      * into `SerConstructHelper<SPhysBody>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the owning constants unowned.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
      * Returns cached reflected type metadata for `SPhysBody`, resolving it
      * through RTTI lookup on first use.
      */
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes one physics body from constants pointer + physical params,
@@ -174,7 +178,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(SPhysBody, mWorldImpulse) == 0x48, "SPhysBody::mWorldImpulse offset must be 0x48");
   SCFA_LAYOUT_ASSERT(sizeof(SPhysBody) == 0x54, "SPhysBody size must be 0x54");
 
-  class SPhysBodyTypeInfo final : public gpg::RType
+  class SPhysBodyTypeInfo final : public scfa::RType
   {
   public:
     SPhysBodyTypeInfo();

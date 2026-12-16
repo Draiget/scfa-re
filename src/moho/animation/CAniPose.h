@@ -8,16 +8,16 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/SimBlockLane.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -28,7 +28,7 @@ namespace moho
   class CAniPoseBone
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     CAniPoseBone() = default;
 
@@ -84,13 +84,13 @@ namespace moho
      * Stores per-bone pose serialization lanes (local-space flag, local
      * transform, visibility, interpolation-skip flag).
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads per-bone pose serialization lanes (local-transform + visibility
      * flags) and marks composite transform dirty for lazy recompute.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
     VTransform mCompositeTransform; // +0x00
@@ -287,7 +287,7 @@ namespace moho
   class CAniPose
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes animation-pose state from skeleton + scalar pose factor.
@@ -433,13 +433,13 @@ namespace moho
      * Deserializes skeleton/shared lanes, local transform, and pose-bone
      * payload, then rebuilds per-bone pose/parent links from skeleton data.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes skeleton pointer, scalar/local transform lanes, bone array
      * payload, and max-offset cache value.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     friend class CAniPoseBone;
     friend class CBoneEntityManipulator;
@@ -539,9 +539,9 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CAniPose, mMaxOffset) == 0x88, "CAniPose::mMaxOffset offset must be 0x88");
   SCFA_LAYOUT_ASSERT(sizeof(CAniPose) == 0x90, "CAniPose size must be 0x90");
 
-  struct CAniPoseSerializer : gpg::SerSaveLoadHelper<CAniPose>
+  struct CAniPoseSerializer : scfa::SerSaveLoadHelper<CAniPose>
   {};
 
-  struct CAniPoseBoneSerializer : gpg::SerSaveLoadHelper<CAniPoseBone>
+  struct CAniPoseBoneSerializer : scfa::SerSaveLoadHelper<CAniPoseBone>
   {};
 } // namespace moho

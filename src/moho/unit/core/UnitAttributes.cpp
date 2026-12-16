@@ -4,19 +4,19 @@
 
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
 #include "moho/sim/RRuleGameRules.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
-  class UnitAttributesTypeInfo final : public gpg::RType
+  class UnitAttributesTypeInfo final : public scfa::RType
   {
   public:
     [[nodiscard]] const char* GetName() const override
@@ -27,16 +27,16 @@ namespace
     void Init() override
     {
       size_ = sizeof(moho::UnitAttributes);
-      gpg::RType::Init();
+      scfa::RType::Init();
       Finish();
     }
   };
 
-  [[nodiscard]] gpg::RType* CachedUnitAttributesType()
+  [[nodiscard]] scfa::RType* CachedUnitAttributesType()
   {
-    gpg::RType* type = moho::UnitAttributes::sType;
+    scfa::RType* type = moho::UnitAttributes::sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(moho::UnitAttributes));
+      type = scfa::LookupRType(typeid(moho::UnitAttributes));
       if (!type) {
         type = moho::preregister_UnitAttributesTypeInfo();
       }
@@ -104,7 +104,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* UnitAttributes::sType = nullptr;
+  scfa::RType* UnitAttributes::sType = nullptr;
 
   /**
    * Copies rule-empty category universe lanes, clears category bit words back
@@ -144,10 +144,10 @@ namespace moho
   /**
    * Constructs/preregisters RTTI metadata for `UnitAttributes`.
    */
-  gpg::RType* preregister_UnitAttributesTypeInfo()
+  scfa::RType* preregister_UnitAttributesTypeInfo()
   {
     static UnitAttributesTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(UnitAttributes), &typeInfo);
+    scfa::PreRegisterRType(typeid(UnitAttributes), &typeInfo);
     UnitAttributes::sType = &typeInfo;
     return &typeInfo;
   }
@@ -155,7 +155,7 @@ namespace moho
   /**
    * Returns the cached reflection descriptor for `UnitAttributes`.
    */
-  gpg::RType* UnitAttributes::StaticGetClass()
+  scfa::RType* UnitAttributes::StaticGetClass()
   {
     return CachedUnitAttributesType();
   }
@@ -165,16 +165,16 @@ namespace moho
    * `UnitAttributes` object.
    */
   void UnitAttributes::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     auto* loadedBlueprint = const_cast<RUnitBlueprint*>(blueprint);
     archive->ReadPointer(&loadedBlueprint, &ownerRef);
     blueprint = loadedBlueprint;
 
-    archive->Read(gpg::RTypeOf<moho::EntityCategorySet>(), &restrictionCategory, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::EntityCategorySet>(), &restrictionCategory, ownerRef);
     archive->ReadFloat(&spawnElevationOffset);
     archive->ReadFloat(&moveSpeedMult);
     archive->ReadFloat(&accelerationMult);
@@ -189,11 +189,11 @@ namespace moho
     archive->ReadFloat(&regenRate);
 
     auto commandCaps = static_cast<ERuleBPUnitCommandCaps>(commandCapsMask);
-    archive->Read(gpg::RTypeOf<moho::ERuleBPUnitCommandCaps>(), &commandCaps, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::ERuleBPUnitCommandCaps>(), &commandCaps, ownerRef);
     commandCapsMask = static_cast<std::uint32_t>(commandCaps);
 
     auto toggleCaps = static_cast<ERuleBPUnitToggleCaps>(toggleCapsMask);
-    archive->Read(gpg::RTypeOf<moho::ERuleBPUnitToggleCaps>(), &toggleCaps, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::ERuleBPUnitToggleCaps>(), &toggleCaps, ownerRef);
     toggleCapsMask = static_cast<std::uint32_t>(toggleCaps);
 
     archive->ReadBool(&mReclaimable);
@@ -205,16 +205,16 @@ namespace moho
    * `UnitAttributes` object.
    */
   void UnitAttributes::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
     archive->WritePointer<moho::RUnitBlueprint>(
-      const_cast<RUnitBlueprint*>(blueprint), gpg::TrackedPointerState::Unowned, ownerRef
+      const_cast<RUnitBlueprint*>(blueprint), scfa::TrackedPointerState::Unowned, ownerRef
     );
 
-    archive->Write(gpg::RTypeOf<moho::EntityCategorySet>(), &restrictionCategory, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::EntityCategorySet>(), &restrictionCategory, ownerRef);
     archive->WriteFloat(spawnElevationOffset);
     archive->WriteFloat(moveSpeedMult);
     archive->WriteFloat(accelerationMult);
@@ -229,10 +229,10 @@ namespace moho
     archive->WriteFloat(regenRate);
 
     const auto commandCaps = static_cast<ERuleBPUnitCommandCaps>(commandCapsMask);
-    archive->Write(gpg::RTypeOf<moho::ERuleBPUnitCommandCaps>(), &commandCaps, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::ERuleBPUnitCommandCaps>(), &commandCaps, ownerRef);
 
     const auto toggleCaps = static_cast<ERuleBPUnitToggleCaps>(toggleCapsMask);
-    archive->Write(gpg::RTypeOf<moho::ERuleBPUnitToggleCaps>(), &toggleCaps, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::ERuleBPUnitToggleCaps>(), &toggleCaps, ownerRef);
 
     archive->WriteBool(mReclaimable);
     archive->WriteBool(mCapturable);
@@ -253,15 +253,15 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_UnitAttributesTypeInfo_ff51a9,
   moho::preregister_UnitAttributesTypeInfo
 )
 
 namespace moho
 {
-  struct UnitAttributesSerializer : gpg::SerSaveLoadHelper<UnitAttributes>
+  struct UnitAttributesSerializer : scfa::SerSaveLoadHelper<UnitAttributes>
   {};
 } // namespace moho
 

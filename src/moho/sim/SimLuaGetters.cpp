@@ -511,7 +511,7 @@ int moho::cfunc_GetSystemTimeSecondsOnlyForProfileUseL(
 {
   moho::SCR_ExpectExactArgs(state, 0, kGetSystemTimeSecondsOnlyForProfileUseHelpText);
 
-  lua_pushnumber(state->m_state, gpg::time::GetSystemTimer().ElapsedSeconds());
+  lua_pushnumber(state->m_state, scfa::time::GetSystemTimer().ElapsedSeconds());
   (void)lua_gettop(state->m_state);
   return 1;
 }
@@ -570,10 +570,10 @@ int moho::cfunc_GetEntitiesInRectL(
     return 1;
   }
 
-  gpg::Rect2f queryRect{};
+  scfa::Rect2f queryRect{};
   if (lua_gettop(rawState) == 1) {
     auto rectObject = LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, 1));
-    queryRect = SCR_FromLuaCopy<gpg::Rect2f>(rectObject);
+    queryRect = SCR_FromLuaCopy<scfa::Rect2f>(rectObject);
   } else {
     LuaPlus::LuaStackObject x0Arg(state, 1);
     if (lua_type(rawState, 1) != LUA_TNUMBER) {
@@ -603,7 +603,7 @@ int moho::cfunc_GetEntitiesInRectL(
   CollisionDBRect collisionRect{};
   (void)func_Rect2fToInt16(&collisionRect, queryRect);
 
-  gpg::core::FastVectorN<CollisionShapeBase*, 20> gatheredSpans{};
+  scfa::core::FastVectorN<CollisionShapeBase*, 20> gatheredSpans{};
   constexpr EEntityType kEntityMask =
     static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop | ENTITYTYPE_Projectile | ENTITYTYPE_Entity);
   const int gatheredCount =
@@ -677,10 +677,10 @@ int moho::cfunc_GetUnitsInRectL(
     return 1;
   }
 
-  gpg::Rect2f queryRect{};
+  scfa::Rect2f queryRect{};
   if (lua_gettop(rawState) == 1) {
     auto rectObject = LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, 1));
-    queryRect = SCR_FromLuaCopy<gpg::Rect2f>(rectObject);
+    queryRect = SCR_FromLuaCopy<scfa::Rect2f>(rectObject);
   } else {
     LuaPlus::LuaStackObject x0Arg(state, 1);
     if (lua_type(rawState, 1) != LUA_TNUMBER) {
@@ -710,7 +710,7 @@ int moho::cfunc_GetUnitsInRectL(
   CollisionDBRect collisionRect{};
   (void)func_Rect2fToInt16(&collisionRect, queryRect);
 
-  gpg::core::FastVectorN<CollisionShapeBase*, 20> gatheredSpans{};
+  scfa::core::FastVectorN<CollisionShapeBase*, 20> gatheredSpans{};
   const int gatheredCount =
     oGrid->mEntityOccupationManager.GatherUnmarkedUnitsInRect(gatheredSpans, collisionRect, ENTITYTYPE_Unit);
   if (gatheredCount <= 0) {
@@ -793,10 +793,10 @@ int moho::cfunc_GetReclaimablesInRectL(
     return 1;
   }
 
-  gpg::Rect2f queryRect{};
+  scfa::Rect2f queryRect{};
   if (lua_gettop(rawState) == 1) {
     auto rectObject = LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, 1));
-    queryRect = SCR_FromLuaCopy<gpg::Rect2f>(rectObject);
+    queryRect = SCR_FromLuaCopy<scfa::Rect2f>(rectObject);
   } else {
     LuaPlus::LuaStackObject x0Arg(state, 1);
     if (lua_type(rawState, 1) != LUA_TNUMBER) {
@@ -826,7 +826,7 @@ int moho::cfunc_GetReclaimablesInRectL(
   CollisionDBRect collisionRect{};
   (void)func_Rect2fToInt16(&collisionRect, queryRect);
 
-  gpg::core::FastVectorN<CollisionShapeBase*, 20> gatheredSpans{};
+  scfa::core::FastVectorN<CollisionShapeBase*, 20> gatheredSpans{};
   constexpr EEntityType kReclaimableMask = static_cast<EEntityType>(ENTITYTYPE_Unit | ENTITYTYPE_Prop);
   const int gatheredCount =
     oGrid->mEntityOccupationManager.GatherUnmarkedUnitsInRect(gatheredSpans, collisionRect, kReclaimableMask);
@@ -1192,7 +1192,7 @@ int moho::cfunc_GetUnitBlueprintByNameL(
   const RUnitBlueprint* blueprint = nullptr;
   if (rules != nullptr) {
     RResId resourceId{};
-    gpg::STR_InitFilename(&resourceId.name, blueprintName);
+    scfa::STR_InitFilename(&resourceId.name, blueprintName);
     blueprint = rules->GetUnitBlueprint(resourceId);
   }
 
@@ -1231,7 +1231,7 @@ namespace
       return 1;
     }
 
-    gpg::fastvector<moho::ResourceDepositDistance> nearbyDeposits{};
+    scfa::fastvector<moho::ResourceDepositDistance> nearbyDeposits{};
     resources->GetDepositsAroundPoint(x, z, radius, type, &nearbyDeposits);
 
     for (std::size_t i = 0; i < nearbyDeposits.size(); ++i) {

@@ -7,12 +7,12 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class IndexBuffer;
   class VertexBuffer;
   class VertexFormat;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -74,16 +74,16 @@ namespace moho
      * Added in our engine implementation (`ren_ParticleBatch`): `Render`, but with the instance data read from
      * `instances` (the same layout) instead of this buffer's own.
      */
-    void RenderInstances(const std::shared_ptr<gpg::gal::VertexBuffer>& instances, int count, int startIndex);
+    void RenderInstances(const std::shared_ptr<scfa::gal::VertexBuffer>& instances, int count, int startIndex);
 
   public:
     int mMaxParticles;                                               // +0x04
     bool mInitialized;                                               // +0x08
     std::uint8_t mPadding09[3];                                      // +0x09
-    std::shared_ptr<gpg::gal::VertexFormat> mVertexFormat;           // +0x0C
-    std::shared_ptr<gpg::gal::VertexBuffer> mQuadVertexBuffer;       // +0x14
-    std::shared_ptr<gpg::gal::VertexBuffer> mInstanceVertexBuffer;   // +0x1C
-    std::shared_ptr<gpg::gal::IndexBuffer> mQuadIndexBuffer;         // +0x24
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;          // +0x0C
+    std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;      // +0x14
+    std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;  // +0x1C
+    std::shared_ptr<scfa::gal::IndexBuffer> mQuadIndexBuffer;        // +0x24
 
   private:
     /**

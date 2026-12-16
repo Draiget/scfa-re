@@ -295,7 +295,7 @@ TEST(
 )
 {
   const moho::GeomCamera3 camera = MakeCamera({10.0f, 20.0f, 30.0f}, AxisAngle({1.0f, 0.0f, 0.0f}, -0.4f));
-  gpg::Rect2f rect{};
+  scfa::Rect2f rect{};
   rect.x0 = 200.0f;
   rect.x1 = 500.0f;
   rect.z0 = 100.0f;

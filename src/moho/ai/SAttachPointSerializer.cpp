@@ -6,7 +6,7 @@
 #include <typeinfo>
 
 #include "moho/ai/CAiTransportImpl.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
@@ -22,14 +22,14 @@ namespace moho
    * `distSq`) from the archive.
    */
   void SAttachPoint::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     archive->ReadUInt(&index);
 
-    const gpg::RRef ownerRef{};
-    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-    GPG_ASSERT(vectorType != nullptr);
+    const scfa::RRef ownerRef{};
+    scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+    SCFA_ASSERT(vectorType != nullptr);
     archive->Read(vectorType, &localPos, ownerRef);
 
     archive->ReadFloat(&distSq);
@@ -40,14 +40,14 @@ namespace moho
    * `distSq`) into the archive.
    */
   void SAttachPoint::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     archive->WriteUInt(index);
 
-    const gpg::RRef ownerRef{};
-    gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-    GPG_ASSERT(vectorType != nullptr);
+    const scfa::RRef ownerRef{};
+    scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+    SCFA_ASSERT(vectorType != nullptr);
     archive->Write(vectorType, &localPos, ownerRef);
 
     archive->WriteFloat(distSq);
@@ -56,7 +56,7 @@ namespace moho
 
 namespace moho
 {
-  struct SAttachPointSerializer : gpg::SerSaveLoadHelper<SAttachPoint>
+  struct SAttachPointSerializer : scfa::SerSaveLoadHelper<SAttachPoint>
   {};
 } // namespace moho
 

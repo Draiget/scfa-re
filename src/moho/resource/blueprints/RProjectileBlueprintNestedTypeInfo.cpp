@@ -6,7 +6,7 @@
 
 #include "moho/resource/RResId.h"
 #include "moho/resource/blueprints/RProjectileBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -48,9 +48,9 @@ namespace
 namespace moho
 {
   RProjectileBlueprintDisplayTypeInfo::RProjectileBlueprintDisplayTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RProjectileBlueprintDisplay), this);
+    scfa::PreRegisterRType(typeid(RProjectileBlueprintDisplay), this);
   }
 
   RProjectileBlueprintDisplayTypeInfo::~RProjectileBlueprintDisplayTypeInfo() = default;
@@ -64,7 +64,7 @@ namespace moho
    * Registers projectile display field descriptors and descriptions.
    */
   void RProjectileBlueprintDisplayTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<moho::RResId>(
@@ -118,15 +118,15 @@ namespace moho
   void RProjectileBlueprintDisplayTypeInfo::Init()
   {
     size_ = sizeof(RProjectileBlueprintDisplay);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RProjectileBlueprintEconomyTypeInfo::RProjectileBlueprintEconomyTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RProjectileBlueprintEconomy), this);
+    scfa::PreRegisterRType(typeid(RProjectileBlueprintEconomy), this);
   }
 
   RProjectileBlueprintEconomyTypeInfo::~RProjectileBlueprintEconomyTypeInfo() = default;
@@ -140,7 +140,7 @@ namespace moho
    * Registers projectile economy field descriptors and descriptions.
    */
   void RProjectileBlueprintEconomyTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<float>(
@@ -164,15 +164,15 @@ namespace moho
   void RProjectileBlueprintEconomyTypeInfo::Init()
   {
     size_ = sizeof(RProjectileBlueprintEconomy);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
 
   RProjectileBlueprintPhysicsTypeInfo::RProjectileBlueprintPhysicsTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RProjectileBlueprintPhysics), this);
+    scfa::PreRegisterRType(typeid(RProjectileBlueprintPhysics), this);
   }
 
   RProjectileBlueprintPhysicsTypeInfo::~RProjectileBlueprintPhysicsTypeInfo() = default;
@@ -186,7 +186,7 @@ namespace moho
    * Registers projectile physics field descriptors and descriptions.
    */
   void RProjectileBlueprintPhysicsTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     typeInfo->AddField<bool>(
@@ -391,7 +391,7 @@ namespace moho
   void RProjectileBlueprintPhysicsTypeInfo::Init()
   {
     size_ = sizeof(RProjectileBlueprintPhysics);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -413,16 +413,16 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RProjectileBlueprintDisplayTypeInfo_131585,
   moho::register_RProjectileBlueprintDisplayTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RProjectileBlueprintEconomyTypeInfo_131585,
   moho::register_RProjectileBlueprintEconomyTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_RProjectileBlueprintPhysicsTypeInfo_131585,
   moho::register_RProjectileBlueprintPhysicsTypeInfo
 )

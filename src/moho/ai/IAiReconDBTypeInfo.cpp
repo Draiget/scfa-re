@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ai/IAiReconDB.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -26,7 +26,7 @@ namespace
  */
 IAiReconDBTypeInfo::IAiReconDBTypeInfo()
 {
-  gpg::PreRegisterRType(typeid(IAiReconDB), this);
+  scfa::PreRegisterRType(typeid(IAiReconDB), this);
 }
 
 IAiReconDBTypeInfo::~IAiReconDBTypeInfo() = default;
@@ -46,7 +46,7 @@ const char* IAiReconDBTypeInfo::GetName() const
 void IAiReconDBTypeInfo::Init()
 {
   size_ = sizeof(IAiReconDB);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -59,8 +59,8 @@ void moho::register_IAiReconDBTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiReconDBTypeInfo_254042,
   moho::register_IAiReconDBTypeInfo
 )

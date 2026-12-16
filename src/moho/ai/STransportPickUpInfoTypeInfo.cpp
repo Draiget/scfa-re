@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiTransportImpl.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -27,9 +27,9 @@ namespace
  * helper.
  */
 STransportPickUpInfoTypeInfo::STransportPickUpInfoTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(STransportPickUpInfo), this);
+  scfa::PreRegisterRType(typeid(STransportPickUpInfo), this);
 }
 
 STransportPickUpInfoTypeInfo::~STransportPickUpInfoTypeInfo() = default;
@@ -42,7 +42,7 @@ const char* STransportPickUpInfoTypeInfo::GetName() const
 void STransportPickUpInfoTypeInfo::Init()
 {
   size_ = sizeof(STransportPickUpInfo);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -56,8 +56,8 @@ void moho::register_STransportPickUpInfoTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_STransportPickUpInfoTypeInfo_d15a1d,
   moho::register_STransportPickUpInfoTypeInfo
 )

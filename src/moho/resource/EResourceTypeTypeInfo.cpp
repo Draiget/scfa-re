@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -17,10 +17,10 @@ namespace
   }
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base (which self-links this
+   * Default-constructs the `scfa::SerHelperBase` base (which self-links this
    * helper onto the process-global pending-helper list) and binds the load/save
    * callback fields; `Init()` is dispatched later, from
-   * `gpg::SerHelperBase::InitNewHelpers`.
+   * `scfa::SerHelperBase::InitNewHelpers`.
    *
    * Previously modeled in this file as a hand-rolled
    * `{ void* mVtable; SerHelperBase* mHelperNext, mHelperPrev; ... }` POD.
@@ -32,21 +32,21 @@ namespace
    * under any code path at all. `SerHelperBase`'s own ctor now performs the
    * real self-registration onto the pending-helper list.
    *
-   * See `gpg::PrimitiveSerHelper<T,IntType>`'s per-instantiation address list
+   * See `scfa::PrimitiveSerHelper<T,IntType>`'s per-instantiation address list
    * in `Reflection.h`.
    */
-  gpg::PrimitiveSerHelper<moho::EResourceType, int> gEResourceTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EResourceType, int> gEResourceTypePrimitiveSerializer;
 } // namespace
 
 namespace moho
 {
   /**
-   * Preregisters this type descriptor under `typeid(EResourceType)` so `gpg::LookupRType` can resolve it later. The
+   * Preregisters this type descriptor under `typeid(EResourceType)` so `scfa::LookupRType` can resolve it later. The
    * base `REnumType`/`RType` subobject and vtable install are handled by the compiler-generated base ctor chain.
    */
   EResourceTypeTypeInfo::EResourceTypeTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EResourceType), this);
+    scfa::PreRegisterRType(typeid(EResourceType), this);
   }
 
   /**
@@ -63,7 +63,7 @@ namespace moho
   void EResourceTypeTypeInfo::Init()
   {
     size_ = sizeof(EResourceType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -102,9 +102,9 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType(typeid(EResourceType)). See
+// consumer that calls scfa::LookupRType(typeid(EResourceType)). See
 // StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_EResourceTypeTypeInfo_bc95f0,
   moho::register_EResourceTypeTypeInfo
 )

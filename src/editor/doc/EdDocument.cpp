@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/gal/backends/common/ImageCodec.h"
+#include "scfa/gal/backends/common/ImageCodec.h"
 #include "editor/tools/EdHeightFile.h"
 #include "editor/doc/EdScenarioInfo.h"
 #include "editor/doc/EdDocument.h"
@@ -28,13 +28,13 @@
 
 #include "editor/doc/EdMapFile.h"
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "lua/luaplus/include/lauxlib.h"
 #include "lua/LuaTableIterator.h"
-#include "gpg/core/streams/PipeStream.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
+#include "scfa/core/streams/PipeStream.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/resource/blueprints/RPropBlueprint.h"
 #include "moho/terrain/water/WaveSystem.h"
@@ -42,7 +42,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/CVirtualFileSystem.h"
 #include "moho/misc/FileWaitHandleSet.h"
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/streams/Stream.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/sim/CBackgroundTaskControl.h"
 #include "moho/sim/CWldMap.h"
@@ -220,7 +220,7 @@ namespace scfa::editor
         }
         if (facts.decals > 0) {
           const DecalState first = CaptureDecal(*decals->GetDecal(0));
-          gpg::Logf(
+          scfa::Logf(
             "editor: decals: %s; the first: %s, scale %.1f %.1f %.1f, turn %.2f, cutoff %.0f, near %.0f",
             counts.c_str(),
             first.names[0].c_str(),
@@ -314,7 +314,7 @@ namespace scfa::editor
         field->data + static_cast<std::size_t>(field->width) * static_cast<std::size_t>(field->height),
         word
       );
-      field->SetElevationRectRaw(gpg::Rect2i{0, 0, field->width - 1, field->height - 1}, field->data, field->width);
+      field->SetElevationRectRaw(scfa::Rect2i{0, 0, field->width - 1, field->height - 1}, field->data, field->width);
       moho::STIMap& terrain = *map->mTerrainRes->mMap;
       terrain.mWaterEnabled = settings.sea ? 1u : 0u;
       terrain.mWaterElevation = settings.seaLevel;
@@ -393,7 +393,7 @@ namespace scfa::editor
       // The save's and script's text, for the markers, areas and playable area the editor changes.
       if (std::string text; !facts.savePath.empty() && ReadGameFile(facts.savePath, text)) {
         if (const auto parsed = load.save.Parse(std::move(text)); !parsed) {
-          gpg::Warnf("editor: %s: %s", facts.savePath.c_str(), parsed.error().c_str());
+          scfa::Warnf("editor: %s: %s", facts.savePath.c_str(), parsed.error().c_str());
         }
       }
       if (!facts.scriptPath.empty()) {
@@ -787,7 +787,7 @@ namespace scfa::editor
   {
     mRecentMaps.clear();
     if (!mRecentMapsFile.empty() && !WriteRecentMaps(mRecentMapsFile, mRecentMaps)) {
-      gpg::Warnf("editor: the recent maps list %s could not be written", mRecentMapsFile.c_str());
+      scfa::Warnf("editor: the recent maps list %s could not be written", mRecentMapsFile.c_str());
     }
   }
 
@@ -1048,9 +1048,9 @@ namespace scfa::editor
     if (system == nullptr) {
       return waves;
     }
-    gpg::PipeStream pipe;
+    scfa::PipeStream pipe;
     {
-      gpg::BinaryWriter writer(&pipe);
+      scfa::BinaryWriter writer(&pipe);
       system->Save(writer);
     }
     pipe.VirtFlush();
@@ -1067,7 +1067,7 @@ namespace scfa::editor
       bytes.append(chunk, got);
     }
     if (!WaveRecordsFromBytes(bytes, waves)) {
-      gpg::Warnf("editor: the wave generators didn't read back (%zu bytes)", bytes.size());
+      scfa::Warnf("editor: the wave generators didn't read back (%zu bytes)", bytes.size());
     }
     return waves;
   }
@@ -1087,7 +1087,7 @@ namespace scfa::editor
         ReclaimRow row;
         row.blueprint = path;
         moho::RResId id{};
-        gpg::STR_CopyFilename(&id.name, &entry.mBlueprintPath);
+        scfa::STR_CopyFilename(&id.name, &entry.mBlueprintPath);
         if (const moho::RPropBlueprint* const blueprint = rules->GetPropBlueprint(id); blueprint != nullptr) {
           row.mass = blueprint->Economy.ReclaimMassMax;
           row.energy = blueprint->Economy.ReclaimEnergyMax;
@@ -1249,10 +1249,10 @@ namespace scfa::editor
       return;
     }
     const std::string bytes = WaveRecordsToBytes(waves);
-    gpg::PipeStream pipe;
+    scfa::PipeStream pipe;
     pipe.VirtWrite(bytes.data(), bytes.size());
     pipe.VirtFlush();
-    gpg::BinaryReader reader(&pipe);
+    scfa::BinaryReader reader(&pipe);
     // The map's current format (above 51: every float of a generator is read, WaveGenerator::LoadSerializedState).
     system->Load(60, field->height - 1, field->width - 1, reader);
     mModified = true;
@@ -1567,7 +1567,7 @@ namespace scfa::editor
       return;
     }
     // The water map's rect in map units (a mask cell is 2 x 2), a cell's margin for the shader's bilinear reads.
-    gpg::Rect2i rect{};
+    scfa::Rect2i rect{};
     rect.x0 = std::max(0, x0 - 1) * 2;
     rect.z0 = std::max(0, z0 - 1) * 2;
     rect.x1 = (x1 + 1) * 2;
@@ -1681,7 +1681,7 @@ namespace scfa::editor
           if (
             std::string probe; warnTextures && !water.textures[i].empty() && !ReadGameFile(water.textures[i], probe)
           ) {
-            gpg::Warnf(
+            scfa::Warnf(
               "editor: water texture %s isn't in the game's files; the game draws a stand-in", water.textures[i].c_str()
             );
           }
@@ -1748,7 +1748,7 @@ namespace scfa::editor
     }
     const DecalMirror done = MirrorDecals(*live, before, after);
     if (done.removed + done.added + done.missing > 0) {
-      gpg::Logf(
+      scfa::Logf(
         "editor: decals into the play: %d removed, %d added%s (%d there now)",
         done.removed,
         done.added,
@@ -1983,9 +1983,9 @@ namespace scfa::editor
       if (mState == State::Empty) {
         mCreatedFolder = load->createFolder;
         mCreatedScenario = load->createdScenario;
-        gpg::Logf("editor: made the new map %s in %.2f s", mCreatedFolder.string().c_str(), load->facts.loadSeconds);
+        scfa::Logf("editor: made the new map %s in %.2f s", mCreatedFolder.string().c_str(), load->facts.loadSeconds);
       } else {
-        gpg::Warnf("editor: the new map %s was not made: %s", load->createFolder.string().c_str(), mError.c_str());
+        scfa::Warnf("editor: the new map %s was not made: %s", load->createFolder.string().c_str(), mError.c_str());
       }
       return true;
     }
@@ -2007,7 +2007,7 @@ namespace scfa::editor
     mScenarioRead = mScenario;
     // The markers the save's text gives, against those its Lua gave (every map should agree).
     if (mSave.Loaded() && static_cast<int>(mSave.Markers().size()) != load->facts.markerCount) {
-      gpg::Warnf(
+      scfa::Warnf(
         "editor: %s: %zu markers in the save's text, %d in its Lua",
         load->facts.savePath.c_str(),
         mSave.Markers().size(),
@@ -2028,7 +2028,7 @@ namespace scfa::editor
       LoadLayout();
       LoadMissionFile();
       LoadPathsFile();
-      gpg::Logf(
+      scfa::Logf(
         "editor: opened %s in %.2f s: %d x %d, %zu layers named, %d props, %d decals, %d markers, %zu armies%s%s",
         mPath.c_str(),
         mFacts.loadSeconds,
@@ -2048,14 +2048,14 @@ namespace scfa::editor
         mError.empty() ? "" : "; ",
         mError.c_str()
       );
-      gpg::Logf(
+      scfa::Logf(
         "editor: water: %s, level %.2f, deep %.2f, abyss %.2f",
         mFacts.water ? "on" : "off",
         static_cast<double>(mFacts.waterElevation),
         static_cast<double>(mFacts.waterDeep),
         static_cast<double>(mFacts.waterAbyss)
       );
-      gpg::Logf(
+      scfa::Logf(
         "editor: symmetry from the heights: mode %d, %d turns (%.1f%% of points match)",
         std::to_underlying(mFacts.symmetry.symmetry),
         mFacts.symmetry.turns,
@@ -2063,10 +2063,10 @@ namespace scfa::editor
       );
       mRecentMaps = WithRecentMap(mRecentMaps, mPath);
       if (!mRecentMapsFile.empty() && !WriteRecentMaps(mRecentMapsFile, mRecentMaps)) {
-        gpg::Warnf("editor: the recent maps list %s could not be written", mRecentMapsFile.c_str());
+        scfa::Warnf("editor: the recent maps list %s could not be written", mRecentMapsFile.c_str());
       }
     } else {
-      gpg::Warnf("editor: %s did not open: %s", mPath.c_str(), mError.c_str());
+      scfa::Warnf("editor: %s did not open: %s", mPath.c_str(), mError.c_str());
     }
     return true;
   }
@@ -2356,11 +2356,11 @@ namespace scfa::editor
     }
     std::filesystem::remove_all(target, error);
     if (error) {
-      gpg::Warnf("editor: the play copy %s stays for now: %s", target.string().c_str(), error.message().c_str());
+      scfa::Warnf("editor: the play copy %s stays for now: %s", target.string().c_str(), error.message().c_str());
       return;
     }
     moho::DISK_InvalidateFileLookups();
-    gpg::Logf("editor: the play copy %s removed", target.string().c_str());
+    scfa::Logf("editor: the play copy %s removed", target.string().c_str());
     if (folder == mPlayCopy) {
       mPlayCopy.clear();
     }
@@ -2528,13 +2528,13 @@ namespace scfa::editor
     }
     std::uint32_t size[2] = {};
     std::memcpy(size, chunk.data() + at + 12, sizeof(size)); // the DDS header's height, then width
-    gpg::gal::imaging::ImageCodec* const codec = gpg::gal::imaging::ImageCodec::Instance();
-    gpg::gal::imaging::DecodeOptions options;
+    scfa::gal::imaging::ImageCodec* const codec = scfa::gal::imaging::ImageCodec::Instance();
+    scfa::gal::imaging::DecodeOptions options;
     options.format = DXGI_FORMAT_B8G8R8A8_UNORM;
     options.width = size[1];
     options.height = size[0];
     options.mipLevels = 1;
-    gpg::gal::imaging::Image image;
+    scfa::gal::imaging::Image image;
     if (
       codec == nullptr || FAILED(codec->Decode(chunk.data() + at, chunk.size() - at, options, image)) ||
       image.subresources.empty() || image.format != DXGI_FORMAT_B8G8R8A8_UNORM
@@ -2595,7 +2595,7 @@ namespace scfa::editor
       if (!made) {
         return std::unexpected("The backup failed (" + made.error() + "); nothing was saved.");
       }
-      gpg::Logf("editor: the map's files backed up to %s", made->string().c_str());
+      scfa::Logf("editor: the map's files backed up to %s", made->string().c_str());
       mBackedUp = true;
     }
     // A map without a <default> reflection cube gets the game's (units without one of their own reflect nothing
@@ -2611,7 +2611,7 @@ namespace scfa::editor
         ApplyCubes(cubes);
         LookApplied(before);
         note = " (added the <default> reflection cube it lacked)";
-        gpg::Logf("editor: save: the map had no <default> reflection cube: the game's added");
+        scfa::Logf("editor: save: the map had no <default> reflection cube: the game's added");
       }
     }
     MarkKeptImages();
@@ -2624,7 +2624,7 @@ namespace scfa::editor
       if (patch == MissionPatch::Written) {
         mScript = patched;
       } else if (patch == MissionPatch::Detached) {
-        gpg::Warnf(
+        scfa::Warnf(
           "editor: the script's mission region was edited by hand: left alone (delete it to generate it again)"
         );
       }
@@ -2843,12 +2843,12 @@ namespace scfa::editor
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (!text.empty()) {
       if (const auto loaded = mLayout.Load(text); !loaded) {
-        gpg::Warnf("editor: %s: the layout couldn't be read (%s)", file.string().c_str(), loaded.error().c_str());
+        scfa::Warnf("editor: %s: the layout couldn't be read (%s)", file.string().c_str(), loaded.error().c_str());
         return;
       }
     }
     mLayoutRead = text;
-    gpg::Logf("editor: layout read from %s: %zu layers", file.string().c_str(), mLayout.Layers().size());
+    scfa::Logf("editor: layout read from %s: %zu layers", file.string().c_str(), mLayout.Layers().size());
   }
   void EdDocument::MissionEdited(
     Mission before
@@ -3044,14 +3044,14 @@ namespace scfa::editor
     if (!text.empty()) {
       auto read = ReadKeptPaths(text);
       if (!read) {
-        gpg::Warnf("editor: %s: the paths couldn't be read (%s)", file.string().c_str(), read.error().c_str());
+        scfa::Warnf("editor: %s: the paths couldn't be read (%s)", file.string().c_str(), read.error().c_str());
         mPaths = PathsState{};
         return;
       }
       mPaths.set = std::move(*read);
     }
     mPathsRead = text;
-    gpg::Logf("editor: paths read from %s: %zu paths", file.string().c_str(), mPaths.set.paths.size());
+    scfa::Logf("editor: paths read from %s: %zu paths", file.string().c_str(), mPaths.set.paths.size());
   }
 
   std::filesystem::path EdDocument::MissionFile() const
@@ -3107,13 +3107,13 @@ namespace scfa::editor
     if (!text.empty()) {
       auto loaded = LoadMission(text);
       if (!loaded) {
-        gpg::Warnf("editor: %s: the mission couldn't be read (%s)", file.string().c_str(), loaded.error().c_str());
+        scfa::Warnf("editor: %s: the mission couldn't be read (%s)", file.string().c_str(), loaded.error().c_str());
         mMission = Mission{};
         return;
       }
       mMission = std::move(*loaded);
     }
     mMissionRead = text;
-    gpg::Logf("editor: mission read from %s: %zu stages", file.string().c_str(), mMission.stages.size());
+    scfa::Logf("editor: mission read from %s: %zu stages", file.string().c_str(), mMission.stages.size());
   }
 } // namespace scfa::editor

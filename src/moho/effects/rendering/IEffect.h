@@ -33,32 +33,32 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
 
     /**
      * Returns the reflection descriptor for `IEffect`, resolving it into
      * `sType` on first use. Inlined into every body that names the type (...).
      */
     [[nodiscard]]
-    static gpg::RType* StaticGetClass();
+    static scfa::RType* StaticGetClass();
 
     /**
      * Returns the reflection descriptor for `IEffect*`. The first call constructs the function-local
-     * `gpg::RPointerType<IEffect>`, whose constructor pre-registers it under `typeid(IEffect*)`.
+     * `scfa::RPointerType<IEffect>`, whose constructor pre-registers it under `typeid(IEffect*)`.
      */
     [[nodiscard]]
-    static gpg::RType* GetPointerType();
+    static scfa::RType* GetPointerType();
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Default-constructs the script object with no Lua binding, leaving the effect unowned (`mManager` null,
@@ -72,7 +72,7 @@ namespace moho
      */
     IEffect(CEffectManagerImpl* manager, int scriptObjectToken);
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Returns the manager that owns this effect.

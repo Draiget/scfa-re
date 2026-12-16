@@ -10,7 +10,7 @@
 #include "moho/entity/REntityBlueprint.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/resource/blueprints/RUnitBlueprintWeaponVectorReflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -26,7 +26,7 @@ namespace
    * Constructs and preregisters startup reflection RTTI for
    * `fa::vector<moho::RUnitBlueprintWeapon>`.
    */
-  [[nodiscard]] gpg::RType* preregister_VectorRUnitBlueprintWeaponTypeStartup()
+  [[nodiscard]] scfa::RType* preregister_VectorRUnitBlueprintWeaponTypeStartup()
   {
     return moho::preregister_VectorRUnitBlueprintWeaponType();
   }
@@ -46,9 +46,9 @@ namespace
 namespace moho
 {
   RUnitBlueprintTypeInfo::RUnitBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RUnitBlueprint), this);
+    scfa::PreRegisterRType(typeid(RUnitBlueprint), this);
   }
 
   RUnitBlueprintTypeInfo::~RUnitBlueprintTypeInfo() = default;
@@ -62,64 +62,64 @@ namespace moho
    * Adds `REntityBlueprint` as the reflected base class lane.
    */
   void RUnitBlueprintTypeInfo::AddBaseREntityBlueprint(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::REntityBlueprint>(typeInfo);
+    scfa::AddReflectedBase<moho::REntityBlueprint>(typeInfo);
   }
 
   /**
    * Registers unit-blueprint section field descriptors and descriptions.
    */
   void RUnitBlueprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RField* const generalField =
+    scfa::RField* const generalField =
       typeInfo->AddField<moho::RUnitBlueprintGeneral>("General", offsetof(RUnitBlueprint, General));
     generalField->mFlags = 3;
     generalField->mDesc = "General information for the unit";
 
-    gpg::RField* const displayField =
+    scfa::RField* const displayField =
       typeInfo->AddField<moho::RUnitBlueprintDisplay>("Display", offsetof(RUnitBlueprint, Display));
     displayField->mFlags = 3;
     displayField->mDesc = "Display information for the unit";
 
-    gpg::RField* const physicsField =
+    scfa::RField* const physicsField =
       typeInfo->AddField<moho::RUnitBlueprintPhysics>("Physics", offsetof(RUnitBlueprint, Physics));
     physicsField->mFlags = 3;
     physicsField->mDesc = "Physics information for the unit";
 
-    gpg::RField* const airField = typeInfo->AddField<moho::RUnitBlueprintAir>("Air", offsetof(RUnitBlueprint, Air));
+    scfa::RField* const airField = typeInfo->AddField<moho::RUnitBlueprintAir>("Air", offsetof(RUnitBlueprint, Air));
     airField->mFlags = 3;
     airField->mDesc = "Air control information for the unit";
 
-    gpg::RField* const transportField =
+    scfa::RField* const transportField =
       typeInfo->AddField<moho::RUnitBlueprintTransport>("Transport", offsetof(RUnitBlueprint, Transport));
     transportField->mFlags = 3;
     transportField->mDesc = "Transport related information for the unit";
 
-    gpg::RField* const defenseField =
+    scfa::RField* const defenseField =
       typeInfo->AddField<moho::RUnitBlueprintDefense>("Defense", offsetof(RUnitBlueprint, Defense));
     defenseField->mFlags = 3;
     defenseField->mDesc = "Defense information for the unit";
 
-    gpg::RField* const aiField = typeInfo->AddField<moho::RUnitBlueprintAI>("AI", offsetof(RUnitBlueprint, AI));
+    scfa::RField* const aiField = typeInfo->AddField<moho::RUnitBlueprintAI>("AI", offsetof(RUnitBlueprint, AI));
     aiField->mFlags = 3;
     aiField->mDesc = "AI information for the unit";
 
-    gpg::RField* const intelField =
+    scfa::RField* const intelField =
       typeInfo->AddField<moho::RUnitBlueprintIntel>("Intel", offsetof(RUnitBlueprint, Intel));
     intelField->mFlags = 3;
     intelField->mDesc = "Intel information for the unit";
 
-    gpg::RField* const weaponField =
+    scfa::RField* const weaponField =
       typeInfo->AddField<fa::vector<moho::RUnitBlueprintWeapon>>("Weapons", offsetof(RUnitBlueprint, Weapons));
     weaponField->mName = "Weapon";
     weaponField->mFlags = 3;
     weaponField->mDesc = "Weapon information for the unit";
 
-    gpg::RField* const economyField =
+    scfa::RField* const economyField =
       typeInfo->AddField<moho::RUnitBlueprintEconomy>("Economy", offsetof(RUnitBlueprint, Economy));
     economyField->mFlags = 3;
     economyField->mDesc = "Economy information for the unit";
@@ -133,7 +133,7 @@ namespace moho
   {
     size_ = sizeof(RUnitBlueprint);
     AddBaseREntityBlueprint(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -145,8 +145,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RUnitBlueprintTypeInfo_79d1ea,
   moho::register_RUnitBlueprintTypeInfo
 )

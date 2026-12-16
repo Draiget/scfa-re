@@ -6,7 +6,7 @@
 
 #include <optional>
 
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 #include <cstring>
 #include <cstdlib>
@@ -16,11 +16,11 @@
 #include <string>
 #include <utility>
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/particles/ParticleLowRes.h"
 #include "legacy/containers/AutoPtr.h"
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/gal/EffectVariable.hpp"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/console/CConCommand.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -837,7 +837,7 @@ namespace moho
     if (renderWaterSurface == 0) {
       device->SetColorWriteState(true, true);
 
-      const gpg::gal::RenderProfileScope profileBeams("EffBeams"); // FAF instrumentation
+      const scfa::gal::RenderProfileScope profileBeams("EffBeams"); // FAF instrumentation
       (void)DrawBeamParticle(mBeams, frameAlpha, suppressTLight != 0);
 
       device->SetColorWriteState(true, false);
@@ -847,7 +847,7 @@ namespace moho
     const auto renderAboveSurface = renderWaterSurface == 0;
     const float waterSurface = efx_ParticleWaterSurface;
 
-    std::optional<gpg::gal::RenderProfileScope> profileStep(std::in_place, "EffParticles"); // FAF instrumentation
+    std::optional<scfa::gal::RenderProfileScope> profileStep(std::in_place, "EffParticles"); // FAF instrumentation
     // Added in our engine implementation (ParticleLowRes.h): soft particles, and the large quads of a bucket in a
     // lower-resolution target.
     const bool particlePass = suppressTLight == 0 && camera != nullptr && moho::particlelowres::Begin(*camera);

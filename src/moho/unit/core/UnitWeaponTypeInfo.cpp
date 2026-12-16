@@ -6,7 +6,7 @@
 
 #include "moho/unit/core/UnitWeapon.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -25,7 +25,7 @@ namespace moho
    * Provider entry point for the phase-1 initializer walk: builds the
    * `UnitWeapon` descriptor.
    */
-  gpg::RType* preregister_UnitWeaponTypeInfo()
+  scfa::RType* preregister_UnitWeaponTypeInfo()
   {
     return &AcquireUnitWeaponTypeInfo();
   }
@@ -34,9 +34,9 @@ namespace moho
 namespace moho
 {
   UnitWeaponTypeInfo::UnitWeaponTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(UnitWeapon), this);
+    scfa::PreRegisterRType(typeid(UnitWeapon), this);
   }
 
   UnitWeaponTypeInfo::~UnitWeaponTypeInfo() = default;
@@ -50,25 +50,25 @@ namespace moho
   {
     size_ = sizeof(UnitWeapon);
     AddBase_CScriptEvent(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   void UnitWeaponTypeInfo::AddBase_CScriptEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     if (!typeInfo) {
       return;
     }
 
-    gpg::RType* baseType = CScriptEvent::sType;
+    scfa::RType* baseType = CScriptEvent::sType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(CScriptEvent));
+      baseType = scfa::LookupRType(typeid(CScriptEvent));
       CScriptEvent::sType = baseType;
     }
 
-    gpg::RField baseField{};
+    scfa::RField baseField{};
     baseField.mName = baseType ? baseType->GetName() : "CScriptEvent";
     baseField.mType = baseType;
     baseField.mOffset = 0;
@@ -82,7 +82,7 @@ namespace moho
 // Phase-1 pre-registration: this descriptor was previously built by an
 // ordinary namespace-scope bootstrap object, which the CRT runs in .CRT$XCU
 // alongside the consumers that look it up. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_UnitWeaponTypeInfo_bd88d0,
   moho::preregister_UnitWeaponTypeInfo
 )

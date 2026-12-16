@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiTarget.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -26,9 +26,9 @@ namespace
  * Preregisters `CAiTarget` RTTI so lookup resolves to this type helper.
  */
 CAiTargetTypeInfo::CAiTargetTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CAiTarget), this);
+  scfa::PreRegisterRType(typeid(CAiTarget), this);
 }
 
 CAiTargetTypeInfo::~CAiTargetTypeInfo() = default;
@@ -47,7 +47,7 @@ const char* CAiTargetTypeInfo::GetName() const
 void CAiTargetTypeInfo::Init()
 {
   size_ = sizeof(CAiTarget);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -60,8 +60,8 @@ void moho::register_CAiTargetTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiTargetTypeInfo_7df6d1,
   moho::register_CAiTargetTypeInfo
 )

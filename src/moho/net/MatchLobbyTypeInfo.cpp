@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/net/MatchLobby.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -22,10 +22,10 @@ namespace
    * offset `+0x00`.
    */
   void AddCScriptObjectBaseToCMatchLobbyType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CScriptObject>(typeInfo);
+    scfa::AddReflectedBase<moho::CScriptObject>(typeInfo);
   }
 
   /**
@@ -50,9 +50,9 @@ namespace
 namespace moho
 {
   CMatchLobbyTypeInfo::CMatchLobbyTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CMatchLobby), this);
+    scfa::PreRegisterRType(typeid(CMatchLobby), this);
   }
 
   CMatchLobbyTypeInfo::~CMatchLobbyTypeInfo() = default;
@@ -66,14 +66,14 @@ namespace moho
   {
     size_ = sizeof(CMatchLobby);
     AddCScriptObjectBaseToCMatchLobbyType(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMatchLobbyTypeInfo_2c77e3,
   register_CMatchLobbyTypeInfo
 )

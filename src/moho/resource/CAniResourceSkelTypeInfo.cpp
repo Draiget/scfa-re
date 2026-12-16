@@ -8,7 +8,7 @@
 
 #include "moho/resource/CAniResourceSkel.h"
 #include "moho/resource/ResourceReflectionHelpers.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -34,9 +34,9 @@ namespace
 namespace moho
 {
   CAniResourceSkelTypeInfo::CAniResourceSkelTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CAniResourceSkel), this);
+    scfa::PreRegisterRType(typeid(CAniResourceSkel), this);
   }
 
   CAniResourceSkelTypeInfo::~CAniResourceSkelTypeInfo() = default;
@@ -51,7 +51,7 @@ namespace moho
    * the field construction, and Init reaches it here.
    */
   void CAniResourceSkelTypeInfo::AddBase_CAniSkel(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     resource_reflection::AddBase(typeInfo, resource_reflection::ResolveCAniSkelType());
@@ -64,7 +64,7 @@ namespace moho
   void CAniResourceSkelTypeInfo::Init()
   {
     size_ = sizeof(CAniResourceSkel);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CAniSkel(this);
     Finish();
   }
@@ -76,8 +76,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAniResourceSkelTypeInfo_66d271,
   moho::register_CAniResourceSkelTypeInfo
 )

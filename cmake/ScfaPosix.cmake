@@ -78,7 +78,7 @@ endif()
 # AddressSanitizer (the linux-clang-x64-asan preset, the asan workflow): every target is built to stop
 # with a report at an out-of-bounds access, a use after free or a double free. Needs the sanitizer
 # runtime (package libclang-rt-18-dev). The x64 small-block pool hides blocks of 4 KB or less from
-# it, so an ASan build starts with the pool off (src/gpg/core/utils/Global.cpp).
+# it, so an ASan build starts with the pool off (src/scfa/core/utils/Global.cpp).
 option(SCFA_ASAN "Build with AddressSanitizer" OFF)
 if(SCFA_ASAN)
   if(SCFA_PGO_GENERATE OR SCFA_PGO_PROFILE)
@@ -90,7 +90,7 @@ endif()
 
 # ThreadSanitizer (the linux-clang-x64-tsan preset): reports two threads touching the same memory without ordering,
 # among them two flags packed into one byte that sim workers write at once. Like ASan it turns the pool off by itself
-# to see heap blocks of 4 KB or less, and keeps its runtime's global new and delete (src/gpg/core/utils/Global.cpp).
+# to see heap blocks of 4 KB or less, and keeps its runtime's global new and delete (src/scfa/core/utils/Global.cpp).
 option(SCFA_TSAN "Build with ThreadSanitizer" OFF)
 if(SCFA_TSAN)
   if(SCFA_ASAN OR SCFA_PGO_GENERATE OR SCFA_PGO_PROFILE)
@@ -224,8 +224,8 @@ include("${PROJECT_SOURCE_DIR}/src/sim_sources.cmake")
 # boxes); the POSIX implementation of the same functions is plan WPL.5.
 list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^moho/misc/WinPlatform\\.cpp$")
 # The crash diagnostics on dbghelp, vectored exception handlers, minidumps and debug
-# registers; gpg/core/diagnostics/posix/DiagnosticsPosix.cpp implements their headers.
-list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^gpg/core/diagnostics/(CrashHooks|CrashReport|ProbeWatch)\\.cpp$")
+# registers; scfa/core/diagnostics/posix/DiagnosticsPosix.cpp implements their headers.
+list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^scfa/core/diagnostics/(CrashHooks|CrashReport|ProbeWatch)\\.cpp$")
 # The lockstep transport (moho/net's connectors and sockets) calls platform::net (issue #259):
 # the Winsock implementation is left out here, and the POSIX one is added to scfa_sim below.
 list(FILTER SCFA_SIM_SOURCES EXCLUDE REGEX "^platform/windows/")
@@ -259,7 +259,7 @@ add_library(scfa_sim OBJECT ${_scfa_sim_files})
 add_library(scfa_sim_settings INTERFACE)
 target_link_libraries(scfa_sim PUBLIC scfa_sim_settings)
 
-# The git commit for gpg/core/diagnostics/BuildInfo.cpp, read on every build.
+# The git commit for scfa/core/diagnostics/BuildInfo.cpp, read on every build.
 include(ScfaBuildInfo)
 if(SCFA_PLATFORM_MACOS)
   scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-macos)
@@ -281,8 +281,8 @@ else()
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Soft.cpp")
   target_compile_definitions(scfa_sim_settings INTERFACE SCFA_SOFT_X87=1)
 endif()
-# gpg::gal::Math without D3DX (plan WPR.12; Windows' scfa_main links it too, #317).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/gpg/gal/MatrixPortable.cpp")
+# scfa::gal::Math without D3DX (plan WPR.12; Windows' scfa_main links it too, #317).
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/gal/MatrixPortable.cpp")
 # The Win32 calls the shared code makes, on POSIX (plan WPL.5).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Win32Shim.cpp")
 # The system services the shim and the diagnostics read, per system (/proc on Linux, Mach on macOS).
@@ -295,7 +295,7 @@ if(SCFA_PLATFORM_ANDROID)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
 endif()
 # The crash diagnostics' headers on POSIX (plan WPL.5).
-target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/gpg/core/diagnostics/posix/DiagnosticsPosix.cpp")
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/posix/DiagnosticsPosix.cpp")
 # moho/misc/WinPlatform.cpp's platform services (call stacks, error text, message boxes) and
 # the type_info of client classes the sim names (plan WPL.5).
 target_sources(scfa_sim PRIVATE
@@ -792,7 +792,7 @@ set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
-# gpg/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
+# scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
 # _scfa_linux_portable_test(<target> <test name> <source relative to the root>...)
 function(_scfa_linux_portable_test target test)
   list(TRANSFORM ARGN PREPEND "${PROJECT_SOURCE_DIR}/" OUTPUT_VARIABLE sources)
@@ -822,7 +822,7 @@ _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
 _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image_codec/TextureQualityTests.cpp)
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
-  tests/gal/SpirvReflectTests.cpp src/gpg/gal/effects/SpirvReflect.cpp)
+  tests/gal/SpirvReflectTests.cpp src/scfa/gal/effects/SpirvReflect.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle

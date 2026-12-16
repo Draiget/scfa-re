@@ -7,18 +7,18 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
 using namespace moho;
 
 namespace
 {
   using SPointVectorVector = fa::vector<moho::SPointVector>;
-  using SPointVectorVectorType = gpg::RVectorType<moho::SPointVector>;
+  using SPointVectorVectorType = scfa::RVectorType<moho::SPointVector>;
 
   [[nodiscard]] SPointVectorTypeInfo& AcquireSPointVectorTypeInfo()
   {
@@ -33,11 +33,11 @@ namespace
   }
 
   template <typename TSerializer>
-  [[nodiscard]] gpg::SerHelperBase* SerializerSelfNode(
+  [[nodiscard]] scfa::SerHelperBase* SerializerSelfNode(
     TSerializer& serializer
   ) noexcept
   {
-    return static_cast<gpg::SerHelperBase*>(&serializer.mHelperNext);
+    return static_cast<scfa::SerHelperBase*>(&serializer.mHelperNext);
   }
 
   template <typename TSerializer>
@@ -45,13 +45,13 @@ namespace
     TSerializer& serializer
   ) noexcept
   {
-    gpg::SerHelperBase* const self = SerializerSelfNode(serializer);
+    scfa::SerHelperBase* const self = SerializerSelfNode(serializer);
     serializer.mHelperNext = self;
     serializer.mHelperPrev = self;
   }
 
   template <typename TSerializer>
-  [[nodiscard]] gpg::SerHelperBase* UnlinkSerializerNode(
+  [[nodiscard]] scfa::SerHelperBase* UnlinkSerializerNode(
     TSerializer& serializer
   ) noexcept
   {
@@ -60,7 +60,7 @@ namespace
       serializer.mHelperPrev->mNext = serializer.mHelperNext;
     }
 
-    gpg::SerHelperBase* const self = SerializerSelfNode(serializer);
+    scfa::SerHelperBase* const self = SerializerSelfNode(serializer);
     serializer.mHelperPrev = self;
     serializer.mHelperNext = self;
     return self;
@@ -73,15 +73,15 @@ namespace
   }
 } // namespace
 
-gpg::RType* moho::SPointVector::sType = nullptr;
+scfa::RType* moho::SPointVector::sType = nullptr;
 
 /**
  * Preregisters the `SPointVector` RTTI descriptor during startup.
  */
 SPointVectorTypeInfo::SPointVectorTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(SPointVector), this);
+  scfa::PreRegisterRType(typeid(SPointVector), this);
 }
 
 /**
@@ -103,7 +103,7 @@ const char* SPointVectorTypeInfo::GetName() const
 void SPointVectorTypeInfo::Init()
 {
   size_ = sizeof(SPointVector);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -111,13 +111,13 @@ void SPointVectorTypeInfo::Init()
  * Reads both `Vector3<float>` lanes for `SPointVector` from the archive.
  */
 void SPointVector::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  GPG_ASSERT(vectorType != nullptr);
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  SCFA_ASSERT(vectorType != nullptr);
   archive->Read(vectorType, &point, ownerRef);
 
   archive->Read(vectorType, &vector, ownerRef);
@@ -127,13 +127,13 @@ void SPointVector::MemberDeserialize(
  * Writes both `Vector3<float>` lanes for `SPointVector` into the archive.
  */
 void SPointVector::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
-  const gpg::RRef ownerRef{};
+  const scfa::RRef ownerRef{};
 
-  gpg::RType* const vectorType = gpg::RTypeOf<moho::math::Vector3<float>>();
-  GPG_ASSERT(vectorType != nullptr);
+  scfa::RType* const vectorType = scfa::RTypeOf<moho::math::Vector3<float>>();
+  SCFA_ASSERT(vectorType != nullptr);
   archive->Write(vectorType, &point, ownerRef);
 
   archive->Write(vectorType, &vector, ownerRef);
@@ -142,9 +142,9 @@ void SPointVector::MemberSerialize(
 /**
  * Builds the reflected type label `vector<SPointVector>` once and returns it.
  */
-const char* gpg::RVectorType<moho::SPointVector>::GetName() const
+const char* scfa::RVectorType<moho::SPointVector>::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", gpg::RTypeOf<SPointVector>()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", scfa::RTypeOf<SPointVector>()->GetName());
   return sName.c_str();
 }
 
@@ -152,18 +152,18 @@ const char* gpg::RVectorType<moho::SPointVector>::GetName() const
  * Returns one base lexical string plus `size=<count>` for reflected
  * `vector<SPointVector>` payloads.
  */
-fa::string gpg::RVectorType<moho::SPointVector>::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType<moho::SPointVector>::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
-  const fa::string base = gpg::RType::GetLexical(ref);
-  return gpg::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
+  const fa::string base = scfa::RType::GetLexical(ref);
+  return scfa::STR_Printf("%s, size=%d", base.c_str(), static_cast<int>(GetCount(ref.mObj)));
 }
 
 /**
  * Exposes the `RIndexed` subobject for `vector<SPointVector>`.
  */
-const gpg::RIndexed* gpg::RVectorType<moho::SPointVector>::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType<moho::SPointVector>::IsIndexed() const
 {
   return this;
 }
@@ -171,28 +171,28 @@ const gpg::RIndexed* gpg::RVectorType<moho::SPointVector>::IsIndexed() const
 /**
  * Initializes reflected size/version lanes and vector serializer callbacks.
  */
-void gpg::RVectorType<moho::SPointVector>::Init()
+void scfa::RVectorType<moho::SPointVector>::Init()
 {
   size_ = sizeof(SPointVectorVector);
   version_ = 1;
-  serLoadFunc_ = &gpg::RVectorType<moho::SPointVector>::SerLoad;
-  serSaveFunc_ = &gpg::RVectorType<moho::SPointVector>::SerSave;
+  serLoadFunc_ = &scfa::RVectorType<moho::SPointVector>::SerLoad;
+  serSaveFunc_ = &scfa::RVectorType<moho::SPointVector>::SerSave;
 }
 
 /**
  * Loads one `vector<SPointVector>` payload from archive and replaces
  * destination storage in one assignment.
  */
-void gpg::RVectorType<moho::SPointVector>::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType<moho::SPointVector>::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto* const storage = static_cast<SPointVectorVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -203,8 +203,8 @@ void gpg::RVectorType<moho::SPointVector>::SerLoad(
   SPointVectorVector loaded{};
   loaded.reserve(static_cast<std::size_t>(count));
 
-  gpg::RType* const elementType = gpg::RTypeOf<SPointVector>();
-  const gpg::RRef ownerRef{};
+  scfa::RType* const elementType = scfa::RTypeOf<SPointVector>();
+  const scfa::RRef ownerRef{};
   for (unsigned int i = 0; i < count; ++i) {
     moho::SPointVector value = ZeroSPointVector();
     if (elementType) {
@@ -221,16 +221,16 @@ void gpg::RVectorType<moho::SPointVector>::SerLoad(
 /**
  * Saves one `vector<SPointVector>` payload to archive element-by-element.
  */
-void gpg::RVectorType<moho::SPointVector>::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType<moho::SPointVector>::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   const auto* const storage = static_cast<const SPointVectorVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -241,8 +241,8 @@ void gpg::RVectorType<moho::SPointVector>::SerSave(
     return;
   }
 
-  gpg::RType* const elementType = gpg::RTypeOf<SPointVector>();
-  const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+  scfa::RType* const elementType = scfa::RTypeOf<SPointVector>();
+  const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
   for (unsigned int i = 0; i < count; ++i) {
     const moho::SPointVector& value = (*storage)[static_cast<std::size_t>(i)];
     if (elementType) {
@@ -256,30 +256,30 @@ void gpg::RVectorType<moho::SPointVector>::SerSave(
 /**
  * Builds one reflected element reference at index `ind`.
  */
-gpg::RRef gpg::RVectorType<moho::SPointVector>::SubscriptIndex(
+scfa::RRef scfa::RVectorType<moho::SPointVector>::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
-  gpg::RRef out{};
-  out = gpg::MakeRRef<moho::SPointVector>(nullptr);
+  scfa::RRef out{};
+  out = scfa::MakeRRef<moho::SPointVector>(nullptr);
 
   auto* const storage = static_cast<SPointVectorVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(ind >= 0);
-  GPG_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < storage->size());
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(ind >= 0);
+  SCFA_ASSERT(storage != nullptr && static_cast<std::size_t>(ind) < storage->size());
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
     return out;
   }
 
-  out = gpg::MakeRRef<moho::SPointVector>(&(*storage)[static_cast<std::size_t>(ind)]);
+  out = scfa::MakeRRef<moho::SPointVector>(&(*storage)[static_cast<std::size_t>(ind)]);
   return out;
 }
 
 /**
  * Returns element count for one reflected `vector<SPointVector>` payload.
  */
-size_t gpg::RVectorType<moho::SPointVector>::GetCount(
+size_t scfa::RVectorType<moho::SPointVector>::GetCount(
   void* const obj
 ) const
 {
@@ -291,14 +291,14 @@ size_t gpg::RVectorType<moho::SPointVector>::GetCount(
  * Resizes one reflected `vector<SPointVector>` payload using zero
  * `SPointVector` fill on growth lanes.
  */
-void gpg::RVectorType<moho::SPointVector>::SetCount(
+void scfa::RVectorType<moho::SPointVector>::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<SPointVectorVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -317,10 +317,10 @@ void moho::register_SPointVectorTypeInfo()
 /**
  * Constructs/preregisters RTTI for `fa::vector<moho::SPointVector>`.
  */
-gpg::RType* moho::register_SPointVectorVectorType()
+scfa::RType* moho::register_SPointVectorVectorType()
 {
   auto* const type = &AcquireSPointVectorVectorType();
-  gpg::PreRegisterRType(typeid(fa::vector<moho::SPointVector>), type);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::SPointVector>), type);
   return type;
 }
 
@@ -358,20 +358,20 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SPointVectorTypeInfo_169786,
   moho::register_SPointVectorTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_SPointVectorVectorType_169786,
   moho::register_SPointVectorVectorType
 )
 
 namespace moho
 {
-  struct SPointVectorSerializer : gpg::SerSaveLoadHelper<SPointVector>
+  struct SPointVectorSerializer : scfa::SerSaveLoadHelper<SPointVector>
   {};
 } // namespace moho
 

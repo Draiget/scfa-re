@@ -2,17 +2,17 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitLoadUnits;
 
-  class CUnitLoadUnitsTypeInfo final : public gpg::RType
+  class CUnitLoadUnitsTypeInfo final : public scfa::RType
   {
   public:
     /**
-     * Chains the `gpg::RType` base constructor and preregisters
+     * Chains the `scfa::RType` base constructor and preregisters
      * `CUnitLoadUnits` into the reflection lookup table.
      */
     CUnitLoadUnitsTypeInfo();
@@ -30,11 +30,11 @@ namespace moho
      */
     void Init() override;
 
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 
@@ -47,14 +47,14 @@ namespace moho
    * Constructs the static `CUnitLoadUnitsTypeInfo` descriptor in place and
    * returns it.
    */
-  [[nodiscard]] gpg::RType* preregister_CUnitLoadUnitsTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CUnitLoadUnitsTypeInfo();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CUnitLoadUnits*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CUnitLoadUnits(gpg::RRef* outRef, moho::CUnitLoadUnits* value);
-} // namespace gpg
+  scfa::RRef* RRef_CUnitLoadUnits(scfa::RRef* outRef, moho::CUnitLoadUnits* value);
+} // namespace scfa

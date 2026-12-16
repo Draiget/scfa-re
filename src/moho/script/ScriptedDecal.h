@@ -7,7 +7,7 @@
 
 #include <memory>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/script/CScriptObject.h"
@@ -41,9 +41,9 @@ namespace moho
     ~ScriptedDecal() override;
 
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Stores one world-space position, re-centres the decal quad on it at the current heading, and republishes the
@@ -73,7 +73,7 @@ namespace moho
     void SetTexture(const char* texturePath);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * The terrain decal this scripted decal drives, held weakly: the decal

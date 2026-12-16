@@ -1,10 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 // Added in our engine implementation: BC1 to BC3 on the CPU against DirectXTex
-// (gpg/gal/backends/common/BlockCompression.h and EncodeBc123WithDirectXTex): what the Vulkan backend reads back
+// (scfa/gal/backends/common/BlockCompression.h and EncodeBc123WithDirectXTex): what the Vulkan backend reads back
 // from a texture it decoded on the CPU decodes to the texels it came from, and the decode stays within DirectXTex's
 // own. And which textures a Vulkan device without BC textures holds decoded (HeldTextureFormat and DecodedOnCpu,
-// gpg/gal/backends/vulkan/VulkanCore.h).
+// scfa/gal/backends/vulkan/VulkanCore.h).
 
 #include <algorithm>
 #include <cstdint>
@@ -14,17 +14,17 @@
 #include <gtest/gtest.h>
 
 #include "DirectXTex.h"
-#include "gpg/gal/backends/common/BlockCompression.h"
-#include "gpg/gal/backends/common/ImageCodecDirectXTex.h"
-#include "gpg/gal/backends/dxgi/DxgiFormats.h"
-#include "gpg/gal/backends/vulkan/VulkanCore.h"
+#include "scfa/gal/backends/common/BlockCompression.h"
+#include "scfa/gal/backends/common/ImageCodecDirectXTex.h"
+#include "scfa/gal/backends/dxgi/DxgiFormats.h"
+#include "scfa/gal/backends/vulkan/VulkanCore.h"
 
 namespace
 {
-  using gpg::gal::imaging::DecodeBc123;
-  using gpg::gal::imaging::EncodeBc123WithDirectXTex;
-  using gpg::gal::vulkan::DecodedOnCpu;
-  using gpg::gal::vulkan::HeldTextureFormat;
+  using scfa::gal::imaging::DecodeBc123;
+  using scfa::gal::imaging::EncodeBc123WithDirectXTex;
+  using scfa::gal::vulkan::DecodedOnCpu;
+  using scfa::gal::vulkan::HeldTextureFormat;
 
   /** An 8x6 level BC encodes exactly: per 4x4 block two RGB565 colours, and alphas BC2 and BC3 keep as they are. */
   std::vector<std::uint8_t> ExactLevel(
@@ -57,7 +57,7 @@ TEST(
 {
   for (const DXGI_FORMAT format : {DXGI_FORMAT_BC1_UNORM, DXGI_FORMAT_BC2_UNORM, DXGI_FORMAT_BC3_UNORM_SRGB}) {
     const std::vector<std::uint8_t> rgba = ExactLevel(format);
-    const gpg::gal::dxgi::LevelLayout layout = gpg::gal::dxgi::ComputeLevelLayout(format, 8U, 6U);
+    const scfa::gal::dxgi::LevelLayout layout = scfa::gal::dxgi::ComputeLevelLayout(format, 8U, 6U);
     std::vector<std::uint8_t> blocks(layout.ByteSize(), 0xCDU);
     ASSERT_EQ(EncodeBc123WithDirectXTex(format, rgba.data(), 8U, 6U, blocks.data(), layout.rowPitch), S_OK) << format;
     std::vector<std::uint8_t> decoded(rgba.size(), 0xCDU);
@@ -78,7 +78,7 @@ TEST(
   constexpr std::uint32_t kSize = 64U;
   std::uint32_t state = 12345U;
   for (const DXGI_FORMAT format : {DXGI_FORMAT_BC1_UNORM, DXGI_FORMAT_BC2_UNORM, DXGI_FORMAT_BC3_UNORM}) {
-    const gpg::gal::dxgi::LevelLayout layout = gpg::gal::dxgi::ComputeLevelLayout(format, kSize, kSize);
+    const scfa::gal::dxgi::LevelLayout layout = scfa::gal::dxgi::ComputeLevelLayout(format, kSize, kSize);
     std::vector<std::uint8_t> blocks(layout.ByteSize());
     for (std::uint8_t& byte : blocks) {
       state = state * 1664525U + 1013904223U;

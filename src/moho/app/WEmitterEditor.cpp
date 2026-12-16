@@ -14,9 +14,9 @@
 
 #include "imgui.h"
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
 #include "moho/effects/rendering/IEffect.h"
 #include "moho/effects/rendering/IEffectManager.h"
@@ -304,7 +304,7 @@ void moho::WCurveEditor::MoveSelectedKeyTo(
  * The XRange is the curve's upper time bound (`mBoundsMax.x`).
  */
 void moho::WCurveEditor::WriteCurveScript(
-  gpg::TextWriter& writer
+  scfa::TextWriter& writer
 ) const
 {
   writer.Printf("\t%s = {\n\t\tXRange = %.2f,\n\t\tKeys = {\n", mScriptName.c_str(), mCurve.mBoundsMax.x);
@@ -974,7 +974,7 @@ void moho::WEmitterEditor::LoadFromEffect()
 
   {
     RResId blueprintId;
-    gpg::STR_SetFilename(&blueprintId.name, BlueprintNameOrNull());
+    scfa::STR_SetFilename(&blueprintId.name, BlueprintNameOrNull());
     if (const REffectBlueprint* const blueprint = mSim->mRules->GetEffectBlueprint(blueprintId)) {
       const int fidelity = ((blueprint->HighFidelity * 2 | blueprint->MedFidelity) * 2 | blueprint->LowFidelity);
       mFidelitySelection = fidelity - 1;
@@ -1053,7 +1053,7 @@ void moho::WEmitterEditor::OnTimeSliderUpdateUI()
 }
 
 /**
- * Refreshes the preview first, then writes through a gpg::TextWriter over DISK_OpenFileWrite. The fidelity lines come
+ * Refreshes the preview first, then writes through a scfa::TextWriter over DISK_OpenFileWrite. The fidelity lines come
  * from the combo box: selection + 1 is the Low|Med|High mask.
  */
 void moho::WEmitterEditor::WriteBlueprintScript(
@@ -1064,11 +1064,11 @@ void moho::WEmitterEditor::WriteBlueprintScript(
   RefreshPreviewEmitter();
   IEffect* const effect = mPreviewEffect.GetObjectPtr();
   if (effect == nullptr) {
-    gpg::Warnf("Invalid effect. Skip saving blueprint!");
+    scfa::Warnf("Invalid effect. Skip saving blueprint!");
     return;
   }
 
-  fa::auto_ptr<gpg::Stream> file = DISK_OpenFileWrite(path.c_str());
+  fa::auto_ptr<scfa::Stream> file = DISK_OpenFileWrite(path.c_str());
   if (file.get() == nullptr) {
     return;
   }
@@ -1077,7 +1077,7 @@ void moho::WEmitterEditor::WriteBlueprintScript(
     return BoolString(effect->GetFloatParam(parameter) > 0.0f);
   };
 
-  gpg::TextWriter writer(file.get(), 2);
+  scfa::TextWriter writer(file.get(), 2);
   writer.Printf("EmitterBlueprint {\n");
   writer.Printf("\tBlueprintId = '%s',\n", blueprintId.c_str());
   writer.Printf("\tLifetime = %.2f,\n", effect->GetFloatParam(EFFECT_LIFETIME));
@@ -1114,7 +1114,7 @@ void moho::WEmitterEditor::WriteBlueprintScript(
   }
 
   writer.Printf("}\n\n");
-  file->VirtClose(gpg::Stream::ModeBoth);
+  file->VirtClose(scfa::Stream::ModeBoth);
 }
 
 /**
@@ -1282,16 +1282,16 @@ void moho::WEmitterEditor::OnFileChosen(
     REffectBlueprint* blueprint;
     {
       RResId blueprintId;
-      gpg::STR_InitFilename(&blueprintId.name, BlueprintNameOrNull());
+      scfa::STR_InitFilename(&blueprintId.name, BlueprintNameOrNull());
       blueprint = mSim->mRules->GetEffectBlueprint(blueprintId);
     }
     if (mAttachedUnit.GetObjectPtr() != nullptr) {
       if (blueprint == nullptr) {
-        gpg::Warnf(gpg::STR_Printf("%s: %s", DISK_GetLastError().c_str(), mBlueprintName.c_str()).c_str());
+        scfa::Warnf(scfa::STR_Printf("%s: %s", DISK_GetLastError().c_str(), mBlueprintName.c_str()).c_str());
       } else if (blueprint->IsBeam() != nullptr) {
-        gpg::Warnf("Sorry, beams are not supported at the moment");
+        scfa::Warnf("Sorry, beams are not supported at the moment");
       } else if (blueprint->IsTrail() != nullptr) {
-        gpg::Warnf("Sorry, trails are not supported at the moment");
+        scfa::Warnf("Sorry, trails are not supported at the moment");
       } else if (blueprint->IsEmitter() != nullptr) {
         const int bone = mAttachedUnit.GetObjectPtr()->ResolveBoneIndex(mBoneName.c_str());
         mPreviewEffect.Set(
@@ -1300,13 +1300,13 @@ void moho::WEmitterEditor::OnFileChosen(
       }
     } else {
       if (blueprint == nullptr) {
-        gpg::Warnf(gpg::STR_Printf("%s: %s", DISK_GetLastError().c_str(), mBlueprintName.c_str()).c_str());
+        scfa::Warnf(scfa::STR_Printf("%s: %s", DISK_GetLastError().c_str(), mBlueprintName.c_str()).c_str());
       } else if (blueprint->IsEmitter() != nullptr) {
         mPreviewEffect.Set(mSim->mEffectManager->CreateEmitter(mSpawnPosition, BlueprintNameOrNull(), -1));
       } else if (blueprint->IsBeam() != nullptr) {
-        gpg::Warnf("Sorry, beams are not supported at the moment");
+        scfa::Warnf("Sorry, beams are not supported at the moment");
       } else if (blueprint->IsTrail() != nullptr) {
-        gpg::Warnf("Sorry, trails are not supported at the moment");
+        scfa::Warnf("Sorry, trails are not supported at the moment");
       }
     }
 

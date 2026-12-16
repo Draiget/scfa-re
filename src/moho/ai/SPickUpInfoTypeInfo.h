@@ -2,14 +2,14 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflection type descriptor for the transport pickup-candidate entry `moho::SPickUpInfo`.
    */
-  class SPickUpInfoTypeInfo final : public gpg::RType
+  class SPickUpInfoTypeInfo final : public scfa::RType
   {
   public:
     /**

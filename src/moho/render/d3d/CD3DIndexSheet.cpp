@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DIndexSheet.h"
 
-#include "gpg/core/utils/Global.h"
-#include "gpg/gal/D3D9Utils.h"
-#include "gpg/gal/Device.hpp"
-#include "gpg/gal/Error.hpp"
+#include "scfa/core/utils/Global.h"
+#include "scfa/gal/D3D9Utils.h"
+#include "scfa/gal/Device.hpp"
+#include "scfa/gal/Error.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/DeviceD3D9.hpp"
+#include "scfa/gal/backends/d3d9/DeviceD3D9.hpp"
 #endif
 #include "moho/render/d3d/CD3DDevice.h"
 #include <utility>
@@ -88,7 +88,7 @@ namespace moho
   }
 
   /**
-   * boost::shared_ptr<gpg::gal::IndexBuffer> &
+   * boost::shared_ptr<scfa::gal::IndexBuffer> &
    *
    * Copies retained index-buffer ownership into caller storage.
    */
@@ -126,7 +126,7 @@ namespace moho
 
   /**
    * std::uint32_t,std::uint32_t,bool,bool Locks one index range in units of 16-bit indices and returns mapped data. A
-   * gal error is fatal: the handler (try over state 0) hands the error's file, line and text to `gpg::Die`.
+   * gal error is fatal: the handler (try over state 0) hands the error's file, line and text to `scfa::Die`.
    */
   std::int16_t* CD3DIndexSheet::Lock(
     const std::uint32_t startIndex,
@@ -135,27 +135,27 @@ namespace moho
     const bool discard
   )
   {
-    gpg::gal::IndexBuffer* const indexBuffer = mBuffer.get();
+    scfa::gal::IndexBuffer* const indexBuffer = mBuffer.get();
     if (indexBuffer == nullptr) {
       return nullptr;
     }
 
     std::uint32_t lockFlags = 0;
     if (readOnly) {
-      lockFlags = std::to_underlying(gpg::gal::MohoD3DLockFlags::NoOverwrite);
+      lockFlags = std::to_underlying(scfa::gal::MohoD3DLockFlags::NoOverwrite);
     }
     if (discard) {
-      lockFlags |= std::to_underlying(gpg::gal::MohoD3DLockFlags::Discard);
+      lockFlags |= std::to_underlying(scfa::gal::MohoD3DLockFlags::Discard);
     }
 
     try {
       return indexBuffer->Lock(
         kIndexElementSizeBytes * startIndex,
         kIndexElementSizeBytes * indexCount,
-        static_cast<gpg::gal::MohoD3DLockFlags>(lockFlags)
+        static_cast<scfa::gal::MohoD3DLockFlags>(lockFlags)
       );
-    } catch (const gpg::gal::Error& error) {
-      gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+    } catch (const scfa::gal::Error& error) {
+      scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
   }
 
@@ -164,7 +164,7 @@ namespace moho
    */
   void CD3DIndexSheet::Unlock()
   {
-    if (gpg::gal::IndexBuffer* const indexBuffer = mBuffer.get(); indexBuffer != nullptr) {
+    if (scfa::gal::IndexBuffer* const indexBuffer = mBuffer.get(); indexBuffer != nullptr) {
       indexBuffer->Unlock();
     }
   }
@@ -174,7 +174,7 @@ namespace moho
    */
   void CD3DIndexSheet::SetBufferIndices()
   {
-    gpg::gal::Device* const deviceD3D9 = mDevice->GetGalDevice();
+    scfa::gal::Device* const deviceD3D9 = mDevice->GetGalDevice();
     if (deviceD3D9 != nullptr) {
       deviceD3D9->SetBufferIndices(mBuffer);
     }
@@ -182,15 +182,15 @@ namespace moho
 
   /**
    * Creates one gal index-buffer wrapper from retained context metadata. A gal error is fatal: the handler (try over
-   * states 0..1) hands the error's file, line and text to `gpg::Die`.
+   * states 0..1) hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DIndexSheet::CreateBuffer()
   {
     if (mBuffer.get() == nullptr) {
       try {
-        mBuffer = gpg::gal::IndexBuffer::Create(mContext);
-      } catch (const gpg::gal::Error& error) {
-        gpg::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
+        mBuffer = scfa::gal::IndexBuffer::Create(mContext);
+      } catch (const scfa::gal::Error& error) {
+        scfa::Die("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
       }
     }
 

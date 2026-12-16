@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -34,8 +34,8 @@ namespace moho
       };
       struct
       {
-        gpg::Rect2i mPos1;
-        gpg::Rect2i mPos2;
+        scfa::Rect2i mPos1;
+        scfa::Rect2i mPos2;
         ELayer mLayer;
       };
     };
@@ -48,19 +48,19 @@ namespace moho
      */
     explicit SNavGoal(SOCellPos cellPos) noexcept;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Loads the first rectangle, secondary rectangle, and layer payload in
      * exact binary archive order.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores the first rectangle, secondary rectangle, and layer payload in
      * exact binary archive order.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   using SAiNavigatorGoal = SNavGoal;
@@ -82,7 +82,7 @@ namespace moho
   /**
    * Owns reflected metadata for `SNavGoal`.
    */
-  class SNavGoalTypeInfo final : public gpg::RType
+  class SNavGoalTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -106,7 +106,7 @@ namespace moho
     void Init() override;
   };
 
-  struct SNavGoalSerializer : gpg::SerSaveLoadHelper<SNavGoal>
+  struct SNavGoalSerializer : scfa::SerSaveLoadHelper<SNavGoal>
   {};
 
   SCFA_LAYOUT_ASSERT(sizeof(SNavGoalTypeInfo) == 0x64, "SNavGoalTypeInfo size must be 0x64");

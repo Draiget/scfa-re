@@ -7,7 +7,7 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -16,7 +16,7 @@ namespace moho
    */
   EMauiKeyCodeTypeInfo::EMauiKeyCodeTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EMauiKeyCode), this);
+    scfa::PreRegisterRType(typeid(EMauiKeyCode), this);
   }
 
   EMauiKeyCodeTypeInfo::~EMauiKeyCodeTypeInfo() = default;
@@ -29,7 +29,7 @@ namespace moho
   void EMauiKeyCodeTypeInfo::Init()
   {
     size_ = sizeof(EMauiKeyCode);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -50,7 +50,7 @@ namespace
    * Constructs the static `EMauiKeyCode` enum descriptor. Same shape as the event-type and scroll-axis descriptors: the
    * constructor pre-registers the RTTI mapping.
    */
-  gpg::REnumType* construct_EMauiKeyCodeTypeInfo()
+  scfa::REnumType* construct_EMauiKeyCodeTypeInfo()
   {
     static moho::EMauiKeyCodeTypeInfo sInstance;
     return &sInstance;
@@ -76,8 +76,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: the descriptor has to exist before anything calls
-// gpg::LookupRType on it. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// scfa::LookupRType on it. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EMauiKeyCodeTypeInfo_0079cc,
   register_EMauiKeyCodeTypeInfo
 )

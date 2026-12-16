@@ -17,10 +17,10 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/SerializationError.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/SerializationError.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiNavigator.h"
@@ -465,32 +465,32 @@ namespace moho
     }
 
     template <class TObject>
-    [[nodiscard]] gpg::RType* ResolveCachedType()
+    [[nodiscard]] scfa::RType* ResolveCachedType()
     {
-      static gpg::RType* sType = nullptr;
+      static scfa::RType* sType = nullptr;
       if (!sType) {
-        sType = gpg::LookupRType(typeid(TObject));
+        sType = scfa::LookupRType(typeid(TObject));
       }
-      GPG_ASSERT(sType != nullptr);
+      SCFA_ASSERT(sType != nullptr);
       return sType;
     }
 
-    [[nodiscard]] gpg::RRef NullOwnerRef() noexcept
+    [[nodiscard]] scfa::RRef NullOwnerRef() noexcept
     {
-      return gpg::RRef{};
+      return scfa::RRef{};
     }
 
     template <class TObject>
     [[nodiscard]] TObject* UpcastTrackedPointer(
-      const gpg::TrackedPointerInfo& tracked,
+      const scfa::TrackedPointerInfo& tracked,
       const char* const fallbackName
     )
     {
-      gpg::RRef source{};
+      scfa::RRef source{};
       source.mObj = tracked.object;
       source.mType = tracked.type;
 
-      const gpg::RRef upcast = gpg::REF_UpcastPtr(source, ResolveCachedType<TObject>());
+      const scfa::RRef upcast = scfa::REF_UpcastPtr(source, ResolveCachedType<TObject>());
       if (upcast.mObj) {
         return static_cast<TObject*>(upcast.mObj);
       }
@@ -498,23 +498,23 @@ namespace moho
       const char* const expectedName =
         ResolveCachedType<TObject>() ? ResolveCachedType<TObject>()->GetName() : fallbackName;
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
-      const fa::string message = gpg::STR_Printf(
+      const fa::string message = scfa::STR_Printf(
         "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : fallbackName,
         actualName ? actualName : "null"
       );
-      throw gpg::SerializationError(message.c_str());
+      throw scfa::SerializationError(message.c_str());
     }
 
     template <class TObject>
     [[nodiscard]] TObject* ReadPointerUnowned(
-      gpg::ReadArchive& archive,
-      const gpg::RRef& ownerRef,
+      scfa::ReadArchive& archive,
+      const scfa::RRef& ownerRef,
       const char* const fallbackName
     )
     {
-      const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(&archive, ownerRef);
+      const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(&archive, ownerRef);
       if (!tracked.object) {
         return nullptr;
       }
@@ -524,40 +524,40 @@ namespace moho
 
     template <class TObject>
     [[nodiscard]] TObject* ReadPointerOwned(
-      gpg::ReadArchive& archive,
-      const gpg::RRef& ownerRef,
+      scfa::ReadArchive& archive,
+      const scfa::RRef& ownerRef,
       const char* const fallbackName
     )
     {
-      gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(&archive, ownerRef);
+      scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(&archive, ownerRef);
       if (!tracked.object) {
         return nullptr;
       }
 
-      if (tracked.state != gpg::TrackedPointerState::Unowned) {
-        throw gpg::SerializationError("Ownership conflict while loading archive");
+      if (tracked.state != scfa::TrackedPointerState::Unowned) {
+        throw scfa::SerializationError("Ownership conflict while loading archive");
       }
 
       TObject* const object = UpcastTrackedPointer<TObject>(tracked, fallbackName);
-      tracked.state = gpg::TrackedPointerState::Owned;
+      tracked.state = scfa::TrackedPointerState::Owned;
       return object;
     }
 
     template <class TObject>
-    [[nodiscard]] gpg::RRef MakeTrackedRef(
+    [[nodiscard]] scfa::RRef MakeTrackedRef(
       TObject* const object
     )
     {
-      gpg::RRef out{};
+      scfa::RRef out{};
       if (!object) {
         return out;
       }
 
-      gpg::RType* const staticType = ResolveCachedType<TObject>();
-      gpg::RType* dynamicType = staticType;
+      scfa::RType* const staticType = ResolveCachedType<TObject>();
+      scfa::RType* dynamicType = staticType;
       if constexpr (std::is_polymorphic_v<TObject>) {
         try {
-          if (gpg::RType* const resolved = gpg::LookupRType(typeid(*object)); resolved != nullptr) {
+          if (scfa::RType* const resolved = scfa::LookupRType(typeid(*object)); resolved != nullptr) {
             dynamicType = resolved;
           }
         } catch (const std::exception&) {
@@ -569,7 +569,7 @@ namespace moho
 
       std::int32_t baseOffset = 0;
       if (dynamicType && staticType && dynamicType->IsDerivedFrom(staticType, &baseOffset)) {
-        out.mObj = gpg::CompleteObject(object, baseOffset);
+        out.mObj = scfa::CompleteObject(object, baseOffset);
         out.mType = dynamicType;
         return out;
       }
@@ -581,9 +581,9 @@ namespace moho
 
     template <class TObject>
     void ReadTypedValue(
-      gpg::ReadArchive& archive,
+      scfa::ReadArchive& archive,
       TObject& object,
-      const gpg::RRef& ownerRef
+      const scfa::RRef& ownerRef
     )
     {
       archive.Read(ResolveCachedType<TObject>(), &object, ownerRef);
@@ -591,9 +591,9 @@ namespace moho
 
     template <class TObject>
     void WriteTypedValue(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       const TObject& object,
-      const gpg::RRef& ownerRef
+      const scfa::RRef& ownerRef
     )
     {
       archive.Write(ResolveCachedType<TObject>(), &object, ownerRef);
@@ -803,13 +803,13 @@ namespace moho
    * unowned reflected construct result.
    */
   void CUnitMotion::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CUnitMotion()), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CUnitMotion()), 0u);
   }
 
   /**
@@ -825,14 +825,14 @@ namespace moho
   }
 
   void CUnitMotion::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef = NullOwnerRef();
+    const scfa::RRef ownerRef = NullOwnerRef();
     mUnit = ReadPointerUnowned<Unit>(*archive, ownerRef, "Unit");
     mNextWaypoint = ReadPointerUnowned<CPathPoint>(*archive, ownerRef, "CPathPoint");
     mFollowingWaypoint = ReadPointerUnowned<CPathPoint>(*archive, ownerRef, "CPathPoint");
@@ -905,22 +905,22 @@ namespace moho
     // Added in our engine implementation (replay keyframes): rebuilt only while moving, and read by
     // the first move after a stop, so a keyframe of a unit at rest has to keep it.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-      archive->Read(gpg::LookupRType(typeid(gpg::fastvector<WeakPtr<Entity>>)), &mRaisedPlatformCandidates, ownerRef);
+      archive->Read(scfa::LookupRType(typeid(scfa::fastvector<WeakPtr<Entity>>)), &mRaisedPlatformCandidates, ownerRef);
     }
   }
 
   void CUnitMotion::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef = NullOwnerRef();
-    gpg::WriteRawPointer(archive, MakeTrackedRef(mUnit), gpg::TrackedPointerState::Unowned, ownerRef);
-    gpg::WriteRawPointer(archive, MakeTrackedRef(mNextWaypoint), gpg::TrackedPointerState::Unowned, ownerRef);
-    gpg::WriteRawPointer(archive, MakeTrackedRef(mFollowingWaypoint), gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef ownerRef = NullOwnerRef();
+    scfa::WriteRawPointer(archive, MakeTrackedRef(mUnit), scfa::TrackedPointerState::Unowned, ownerRef);
+    scfa::WriteRawPointer(archive, MakeTrackedRef(mNextWaypoint), scfa::TrackedPointerState::Unowned, ownerRef);
+    scfa::WriteRawPointer(archive, MakeTrackedRef(mFollowingWaypoint), scfa::TrackedPointerState::Unowned, ownerRef);
 
     archive->WriteFloat(mFuelUseTime);
     archive->WriteBool(mStopRequested);
@@ -981,14 +981,16 @@ namespace moho
     WriteTypedValue(*archive, mReservation, ownerRef);
 
     archive->WriteBool(mHasDoneCallback);
-    gpg::WriteRawPointer(archive, MakeTrackedRef(mEconomyRequest), gpg::TrackedPointerState::Owned, ownerRef);
+    scfa::WriteRawPointer(archive, MakeTrackedRef(mEconomyRequest), scfa::TrackedPointerState::Owned, ownerRef);
 
     WriteTypedValue(*archive, mRepairConsumption, ownerRef);
 
     // Added in our engine implementation (replay keyframes): see
     // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-      archive->Write(gpg::LookupRType(typeid(gpg::fastvector<WeakPtr<Entity>>)), &mRaisedPlatformCandidates, ownerRef);
+      archive->Write(
+        scfa::LookupRType(typeid(scfa::fastvector<WeakPtr<Entity>>)), &mRaisedPlatformCandidates, ownerRef
+      );
     }
   }
 
@@ -1216,7 +1218,7 @@ namespace moho
     const float pendingVelocityScale = 1.0f / timeStep;
     const float orientationNormDelta = std::fabs(moho::math::Quaternionf::LengthSq(transform.orient_) - 1.0f);
     if (!IsValidVector3f(transform.pos_) || orientationNormDelta >= kMoveToQuatUnitTolerance) {
-      gpg::Logf("Unit %s is attempting to move to an invalid coord", mUnit->GetBlueprint()->mBlueprintId.c_str());
+      scfa::Logf("Unit %s is attempting to move to an invalid coord", mUnit->GetBlueprint()->mBlueprintId.c_str());
     }
 
     Entity& entity = *static_cast<Entity*>(mUnit);
@@ -1572,7 +1574,7 @@ namespace moho
     }
 
     if (targetTolerance < planarDistance) {
-      if (mVertEvent != UMVE_Hover && (mVertEvent != UMVE_Bottom || mHeight == gpg::pInf)) {
+      if (mVertEvent != UMVE_Hover && (mVertEvent != UMVE_Bottom || mHeight == scfa::pInf)) {
         return false;
       }
     }
@@ -1648,7 +1650,7 @@ namespace moho
       return ownerElevation + mRandomElevation;
     }
 
-    if (mHeight == gpg::pInf) {
+    if (mHeight == scfa::pInf) {
       return ownerElevation * kCarrierRelativeHeightScale;
     }
 
@@ -1886,8 +1888,8 @@ namespace moho
     STIMap* const mapData = unit->SimulationRef->mMapData;
 
     CGeomHitResult hitResult{};
-    hitResult.distance = gpg::NaN;
-    hitResult.v1 = gpg::NaN;
+    hitResult.distance = scfa::NaN;
+    hitResult.v1 = scfa::NaN;
 
     GeomLine3 moveLine{};
     moveLine.pos = moho::math::Vector3f{
@@ -1981,7 +1983,7 @@ namespace moho
 
         bool shouldKill = (fitCaps == static_cast<EOccupancyCaps>(0));
         if (!shouldKill) {
-          const gpg::Rect2i& playableRect = mapData->mPlayableRect;
+          const scfa::Rect2i& playableRect = mapData->mPlayableRect;
           const moho::math::Vector3f& entityPos = unit->mVarDat.mCurTransform.pos_;
           const moho::math::Quaternionf& liveOrient = unit->GetTransform().orient_;
           const float uprightCosine = 1.0f - (2.0f * ((liveOrient.x * liveOrient.x) + (liveOrient.z * liveOrient.z)));
@@ -2091,7 +2093,7 @@ namespace moho
     }
 
     const moho::math::Vector3f ownerPosition = mUnit->GetPosition();
-    float nearestDistanceSq = gpg::pInf;
+    float nearestDistanceSq = scfa::pInf;
 
     for (const WeakPtr<Entity>& candidate : candidates) {
       // The slot holds an Entity. Props collide here too on the staggered beat,
@@ -2192,7 +2194,7 @@ namespace moho
     }
 
     Sim* const sim = mUnit->SimulationRef;
-    gpg::core::FastVectorN<CollisionResult, 10> hits{};
+    scfa::core::FastVectorN<CollisionResult, 10> hits{};
 #if SCFA_ARCH_64BIT
     MOTION_NoteQuery(*this);
     // Added in our engine implementation (sim_MotionPrepass): the gather a sim worker ran before this stage, when
@@ -2612,7 +2614,7 @@ namespace moho
       if (sim_MoveFitLazyCheck && fits != initiallyFits) {
         static std::uint32_t sMismatches = 0u;
         if (++sMismatches <= 50u) {
-          gpg::Warnf(
+          scfa::Warnf(
             "MOVEFITLAZY mismatch: unit 0x%08x fits %d at the start, %d at the end",
             static_cast<unsigned>(unit->id_),
             initiallyFits ? 1 : 0,
@@ -3559,8 +3561,8 @@ namespace moho
         if (!enteredLandingPhase && mPreparationTick > 0 && autoLandTicks > 0) {
           const std::uint32_t curTick = sim->mCurTick;
           if (curTick > static_cast<std::uint32_t>(autoLandTicks) + static_cast<std::uint32_t>(mPreparationTick)) {
-            if (mHeight == gpg::pInf) {
-              gpg::Rect2f skirt{};
+            if (mHeight == scfa::pInf) {
+              scfa::Rect2f skirt{};
               if (unit->PrepareMove(0, &mTargetPosition, &skirt, useWholeMap)) {
                 if (unit->IsUnitState(UNITSTATE_CannotFindPlaceToLand)) {
                   SIM_SharedWrite(
@@ -3627,7 +3629,7 @@ namespace moho
           SIM_SharedWrite(
             unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | (1ull << UNITSTATE_MovingDown)
           );
-          if (mHeight == gpg::pInf) {
+          if (mHeight == scfa::pInf) {
             if (ShouldHoverInsteadOfLand() || mVertEvent == UMVE_Hover) {
               mNewElevation = air.TransportHoverHeight;
             } else if (horizontalDistance < 0.5f || mVertEvent == UMVE_Bottom) {
@@ -3711,11 +3713,11 @@ namespace moho
 
       // ---- Combat-state layer/vertical-event resolution --------------------
       if (mCombatState == ACS_None) {
-        if (enteredLandingPhase && (mNewElevation == 0.0f || mHeight != gpg::pInf || ShouldHoverInsteadOfLand())) {
+        if (enteredLandingPhase && (mNewElevation == 0.0f || mHeight != scfa::pInf || ShouldHoverInsteadOfLand())) {
           if (
             horizontalDistance < 0.5f && ((mCurElevation - mNewElevation) < 0.1f || unit->mVarDat.mLayerMask == mLayer)
           ) {
-            mReservation = gpg::Rect2i{};
+            mReservation = scfa::Rect2i{};
             unit->FreeOgridRect();
             unit->SetCurrentLayer(mLayer);
             // arrived, so it is neither climbing nor descending.
@@ -4300,7 +4302,7 @@ namespace moho
     if (what != nullptr) {
       static std::uint32_t sMismatches = 0u;
       if (++sMismatches <= 50u) {
-        gpg::Warnf(
+        scfa::Warnf(
           "MOTIONSLEEP-CHECK unit 0x%08x tick %u: the full step changed the %s (byte %zu)",
           static_cast<unsigned>(unit->id_),
           static_cast<unsigned>(unit->SimulationRef->mCurTick),
@@ -4649,10 +4651,10 @@ namespace moho
 
 namespace moho
 {
-  struct CUnitMotionConstruct : gpg::SerConstructHelper<CUnitMotion>
+  struct CUnitMotionConstruct : scfa::SerConstructHelper<CUnitMotion>
   {};
 
-  struct CUnitMotionSerializer : gpg::SerSaveLoadHelper<CUnitMotion>
+  struct CUnitMotionSerializer : scfa::SerSaveLoadHelper<CUnitMotion>
   {};
 } // namespace moho
 

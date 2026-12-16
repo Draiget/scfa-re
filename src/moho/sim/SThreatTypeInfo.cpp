@@ -4,7 +4,7 @@
 
 #include "moho/sim/CInfluenceMap.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -16,16 +16,16 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::RType* preregister_SThreatTypeInfo()
+  scfa::RType* preregister_SThreatTypeInfo()
   {
     static moho::SThreatTypeInfo sInstance;
     return &sInstance;
   }
 
   SThreatTypeInfo::SThreatTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SThreat), this);
+    scfa::PreRegisterRType(typeid(SThreat), this);
   }
 
   SThreatTypeInfo::~SThreatTypeInfo() = default;
@@ -38,15 +38,15 @@ namespace moho
   void SThreatTypeInfo::Init()
   {
     size_ = sizeof(SThreat);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
 
 // Phase-1 pre-registration: CInfluenceMap caches SThreat::sType through
-// gpg::LookupRType, so the descriptor must exist before that consumer runs.
+// scfa::LookupRType, so the descriptor must exist before that consumer runs.
 // See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_SThreatTypeInfo_7179b0,
   moho::preregister_SThreatTypeInfo
 )

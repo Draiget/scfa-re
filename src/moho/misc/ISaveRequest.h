@@ -6,7 +6,7 @@
 
 #include "legacy/containers/String.h"
 
-namespace gpg
+namespace scfa
 {
   class WriteArchive;
 }
@@ -33,7 +33,7 @@ namespace moho
   class ISaveRequest
   {
   public:
-    virtual gpg::WriteArchive* GetArchive() = 0;
+    virtual scfa::WriteArchive* GetArchive() = 0;
 
     virtual void Save(const SSaveGameDispatchData& data) = 0;
 

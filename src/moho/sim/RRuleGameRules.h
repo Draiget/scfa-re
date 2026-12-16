@@ -25,7 +25,7 @@ namespace LuaPlus
   class LuaObject;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -264,9 +264,9 @@ namespace moho
   class RRuleGameRules : public InstanceCounter<RRuleGameRules>
   {
   public:
-    static gpg::RType* sType;
-    static gpg::RType* sType2;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    static scfa::RType* sType2;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * `InstanceCounter<RRuleGameRules>`'s +1 (an integer `lock xadd` into the
@@ -342,8 +342,8 @@ namespace moho
   class RRuleGameRulesImpl : public RRuleGameRules
   {
   public:
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Initializes rule Lua/runtime storage, runs core Lua init forms, loads

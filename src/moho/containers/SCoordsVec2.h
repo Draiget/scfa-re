@@ -4,25 +4,25 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   struct SCoordsVec2
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Reads `x`, `z`. Inlined into
-     * `gpg::SerSaveLoadHelper<SCoordsVec2>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SCoordsVec2>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes `x`, `z`. Inlined into
-     * `gpg::SerSaveLoadHelper<SCoordsVec2>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SCoordsVec2>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     float x;
     float z;
@@ -31,7 +31,7 @@ namespace moho
   /**
    * Owns reflected metadata for `SCoordsVec2`.
    */
-  class SCoordsVec2TypeInfo final : public gpg::RType
+  class SCoordsVec2TypeInfo final : public scfa::RType
   {
   public:
     /**

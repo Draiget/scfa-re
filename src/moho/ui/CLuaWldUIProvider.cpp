@@ -6,13 +6,13 @@ namespace
 {
   constexpr const char* kCLuaWldUIProviderDestroyHelpText = "WldUIProvider:Destroy() - destroy the wldUIProvider";
 
-  [[nodiscard]] gpg::RType* CachedCLuaWldUIProviderType()
+  [[nodiscard]] scfa::RType* CachedCLuaWldUIProviderType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::REF_FindTypeNamed("CLuaWldUIProvider");
+      cached = scfa::REF_FindTypeNamed("CLuaWldUIProvider");
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("Moho::CLuaWldUIProvider");
+        cached = scfa::REF_FindTypeNamed("Moho::CLuaWldUIProvider");
       }
     }
     return cached;
@@ -42,14 +42,14 @@ namespace
       return nullptr;
     }
 
-    gpg::RType* const providerType = CachedCLuaWldUIProviderType();
+    scfa::RType* const providerType = CachedCLuaWldUIProviderType();
     if (providerType == nullptr) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, providerType);
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, providerType);
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -197,7 +197,7 @@ int moho::cfunc_CLuaWldUIProviderDestroyL(
  * Returns the reflection descriptor for the `CLuaWldUIProvider` type (cached, looked up by name on first use). The
  * empty stub returned nullptr, which broke reflection (GetDerivedObjectRef packed a null type).
  */
-gpg::RType* moho::CLuaWldUIProvider::GetClass() const
+scfa::RType* moho::CLuaWldUIProvider::GetClass() const
 {
   return CachedCLuaWldUIProviderType();
 }
@@ -206,9 +206,9 @@ gpg::RType* moho::CLuaWldUIProvider::GetClass() const
  * Packs `{this, GetClass()}` into a reflection reference handle. Spelling it `reinterpret_cast<char*>(this) - 4` here,
  * where `this` is already the complete object, published a reference 4 bytes before it.
  */
-gpg::RRef moho::CLuaWldUIProvider::GetDerivedObjectRef()
+scfa::RRef moho::CLuaWldUIProvider::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**

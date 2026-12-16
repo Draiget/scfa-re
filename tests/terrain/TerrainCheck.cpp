@@ -30,10 +30,10 @@
 #include <print>
 #include <string>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/app/IWinApp.h"
 #include "moho/app/WinApp.h"
 #include "moho/core/ThreadPlacement.h"
@@ -91,12 +91,12 @@ namespace
       return result;
     }
 
-    fa::auto_ptr<gpg::Stream> stream = moho::DISK_OpenFileRead(path.c_str());
+    fa::auto_ptr<scfa::Stream> stream = moho::DISK_OpenFileRead(path.c_str());
     if (!stream.get()) {
       result.error = "cannot open";
       return result;
     }
-    gpg::BinaryReader reader(stream.get());
+    scfa::BinaryReader reader(stream.get());
     moho::CBackgroundTaskControl loadControl{};
 
     std::uint32_t fileMagic = 0;
@@ -124,7 +124,7 @@ namespace
       result.error = "terrain";
       return result;
     }
-    result.terrainEnd = stream->VirtTell(gpg::Stream::ModeReceive);
+    result.terrainEnd = stream->VirtTell(scfa::Stream::ModeReceive);
 
     const moho::STIMap* const map = terrainRes->mMap;
     const moho::CHeightField* const field = map->mHeightField.get();
@@ -146,7 +146,7 @@ namespace
       result.error = "props";
       return result;
     }
-    result.propsEnd = stream->VirtTell(gpg::Stream::ModeReceive);
+    result.propsEnd = stream->VirtTell(scfa::Stream::ModeReceive);
     for (const moho::CWldPropEntry& entry : props->mEntries) {
       result.props.append(entry.mBlueprintPath.c_str());
       result.props.push_back('\0');
@@ -276,7 +276,7 @@ int main(
 {
   ::testing::InitGoogleTest(&argc, argv);
   ::SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
-  gpg::SetDieHandler(&TerrainCheckDieHandler);
+  scfa::SetDieHandler(&TerrainCheckDieHandler);
 
   fa::vector<fa::string> mapsArgs;
   if (moho::CFG_GetArgOption("--maps", 1, &mapsArgs) && !mapsArgs.empty()) {

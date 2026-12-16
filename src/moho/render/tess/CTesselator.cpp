@@ -331,8 +331,8 @@ namespace moho
     /** Builds one "skirt" rect per index in `sourceIndices`: same (x, z) as the sampled rect-cache entry. */
     void AppendSkirtSampleRects(
       CTesselator& tesselator,
-      const gpg::core::FastVectorN<std::uint16_t, 25>& sourceIndices,
-      gpg::core::FastVectorN<std::uint16_t, 25>& outSkirtIndices
+      const scfa::core::FastVectorN<std::uint16_t, 25>& sourceIndices,
+      scfa::core::FastVectorN<std::uint16_t, 25>& outSkirtIndices
     )
     {
       const auto skirtHeight = static_cast<std::uint16_t>(tesselator.mMinY * 128.0f);
@@ -377,7 +377,7 @@ namespace moho
       const moho::math::Vector3f& pointA,
       const moho::math::Vector3f& pointB,
       const moho::VecDist& plane,
-      gpg::core::FastVectorN<moho::math::Vector3f, 6>& output
+      scfa::core::FastVectorN<moho::math::Vector3f, 6>& output
     )
     {
       const auto signedDistance = [&plane](const moho::math::Vector3f& p) noexcept {
@@ -393,8 +393,8 @@ namespace moho
         moho::math::Vector3f dir{pointB.x - pointA.x, pointB.y - pointA.y, pointB.z - pointA.z};
         moho::math::Vector3f::Normalize(dir);
         edge.dir = dir;
-        edge.closest = gpg::nInf;
-        edge.farthest = gpg::pInf;
+        edge.closest = scfa::nInf;
+        edge.farthest = scfa::pInf;
         return moho::PlaneIntersection(edge, plane, nullptr);
       };
 
@@ -424,7 +424,7 @@ namespace moho
         return;
       }
 
-      gpg::core::FastVectorN<moho::math::Vector3f, 6> clippedPolygon;
+      scfa::core::FastVectorN<moho::math::Vector3f, 6> clippedPolygon;
       for (std::size_t i = 1; i < pointCount; ++i) {
         ClipEdgeAgainstPlane(
           tesselator.mClipPolygonScratch[i - 1], tesselator.mClipPolygonScratch[i], plane, clippedPolygon
@@ -1066,7 +1066,7 @@ namespace moho
   std::uint16_t* EmitCollisionTriangleFanFromIndexRange(
     CTesselator* const tesselator,
     const std::uint16_t baseIndex,
-    gpg::core::FastVector<std::uint16_t>* const indexRange,
+    scfa::core::FastVector<std::uint16_t>* const indexRange,
     const bool forwardWinding
   )
   {
@@ -1289,7 +1289,7 @@ namespace moho
    * appends leaf index ids into `outIndices`.
    */
   std::uint16_t* CTesselator::CollectDataInRect(
-    gpg::fastvector_n<std::uint16_t, 25>* const outIndices,
+    scfa::fastvector_n<std::uint16_t, 25>* const outIndices,
     const std::int32_t tier,
     std::uint32_t* const activePlaneMask,
     const std::int32_t x,
@@ -1345,22 +1345,22 @@ namespace moho
   {
     const std::uint16_t centerIndex = GetIndexAt(tier, x, z);
 
-    gpg::core::FastVectorN<std::uint16_t, 25> north;
+    scfa::core::FastVectorN<std::uint16_t, 25> north;
     north.PushBack(centerIndex);
     std::uint32_t northMask = mActivePlaneMask;
     CollectDataInRect(&north, tier, &northMask, x, z - 1, 0, 1, x, z, 1, 0);
 
-    gpg::core::FastVectorN<std::uint16_t, 25> west;
+    scfa::core::FastVectorN<std::uint16_t, 25> west;
     west.PushBack(centerIndex);
     std::uint32_t westMask = mActivePlaneMask;
     CollectDataInRect(&west, tier, &westMask, x - 1, z, 1, 0, x, z, 0, 1);
 
-    gpg::core::FastVectorN<std::uint16_t, 25> south;
+    scfa::core::FastVectorN<std::uint16_t, 25> south;
     south.PushBack(west[west.Size() - 1]);
     std::uint32_t southMask = mActivePlaneMask;
     CollectDataInRect(&south, tier, &southMask, x, z + 1, 0, 0, x, z + 1, 1, 0);
 
-    gpg::core::FastVectorN<std::uint16_t, 25> east;
+    scfa::core::FastVectorN<std::uint16_t, 25> east;
     east.PushBack(north[north.Size() - 1]);
     std::uint32_t eastMask = mActivePlaneMask;
     CollectDataInRect(&east, tier, &eastMask, x + 1, z, 0, 0, x + 1, z, 0, 1);
@@ -1488,12 +1488,12 @@ namespace moho
   {
     const std::uint16_t centerIndex = GetIndexAt(tier, xsize, zsize);
 
-    gpg::core::FastVectorN<std::uint16_t, 25> edgeIndices;
+    scfa::core::FastVectorN<std::uint16_t, 25> edgeIndices;
     edgeIndices.PushBack(centerIndex);
     std::uint32_t planeMask = mActivePlaneMask;
     CollectDataInRect(&edgeIndices, tier, &planeMask, x, z, w, h, xsize, zsize, xoff, zoff);
 
-    gpg::core::FastVectorN<std::uint16_t, 25> skirtIndices;
+    scfa::core::FastVectorN<std::uint16_t, 25> skirtIndices;
     AppendSkirtSampleRects(*this, edgeIndices, skirtIndices);
 
     for (std::size_t i = 1; i < edgeIndices.Size(); ++i) {

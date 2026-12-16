@@ -5,7 +5,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/render/d3d/ShaderVar.h"
 
 namespace moho

@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
@@ -14,7 +14,7 @@ namespace moho
    * stringify -- so `blueprint.Defense` reaches Lua as the string
    * "RPropBlueprintDefense at 0x...." instead of an indexable table.
    */
-  class RPropBlueprintDefenseTypeInfo : public gpg::RType
+  class RPropBlueprintDefenseTypeInfo : public scfa::RType
   {
   public:
     /**

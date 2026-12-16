@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CAiNavigatorAirTypeInfo : public gpg::RType
+  class CAiNavigatorAirTypeInfo : public scfa::RType
   {
   public:
     /**

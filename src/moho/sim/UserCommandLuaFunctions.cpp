@@ -24,9 +24,9 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/algorithms/Sort.h"
 #include "legacy/containers/Set.h"
 #include "lua/LuaTableIterator.h"
@@ -43,7 +43,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
 #include "moho/sim/SOCellPos.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/entity/UserEntity.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -220,7 +220,7 @@ namespace
         const LuaPlus::LuaObject unitObject = bridge->GetLuaObject();
         out.SetObject("userUnit", unitObject);
 
-        const fa::string entityIdText = gpg::STR_Printf("%d", unit->mParams.mEntityId);
+        const fa::string entityIdText = scfa::STR_Printf("%d", unit->mParams.mEntityId);
         out.SetString("entityId", entityIdText.c_str());
       }
 
@@ -267,7 +267,7 @@ namespace
       return;
     }
 
-    gpg::fastvector<moho::UserEntity*> collected{};
+    scfa::fastvector<moho::UserEntity*> collected{};
     auto* const spatialDb = session->GetEntitySpatialDbStorage();
     (void)spatialDb->Collect(collected, moho::ENTITYTYPE_Unit);
 
@@ -367,7 +367,7 @@ namespace
   )
   {
     // ---- Gather candidate entities ----
-    gpg::fastvector<moho::UserEntity*> gathered{};
+    scfa::fastvector<moho::UserEntity*> gathered{};
     if (inViewFrustum && camera != nullptr) {
       for (const moho::WeakPtr<moho::UserEntity>& ref : *camera->GetArmyUnitsInFrustum()) {
         if (moho::UserEntity* const entity = ref.GetObjectPtr(); entity != nullptr) {
@@ -393,7 +393,7 @@ namespace
     const moho::UserArmy* const focusArmy = session->GetFocusArmy();
 
     moho::UserEntity* nearestEntity = nullptr;
-    float nearestDistance = gpg::pInf;
+    float nearestDistance = scfa::pInf;
 
     for (moho::UserEntity* const candidate : gathered) {
       moho::UserUnit* const unit = candidate->IsUserUnit();
@@ -512,8 +512,8 @@ namespace
       return false;
     }
 
-    gpg::RRef commandTypeRef{};
-    commandTypeRef = gpg::MakeRRef<moho::EUnitCommandType>(&outCommandType);
+    scfa::RRef commandTypeRef{};
+    commandTypeRef = scfa::MakeRRef<moho::EUnitCommandType>(&outCommandType);
     return commandTypeRef.SetLexical(lexicalCommandType);
   }
   /**
@@ -989,7 +989,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      gpg::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
       return 0;
     }
 
@@ -1072,7 +1072,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      gpg::Warnf("Attempt to call IssueBlueprintCommand before world sessions exists.");
+      scfa::Warnf("Attempt to call IssueBlueprintCommand before world sessions exists.");
       return 0;
     }
 
@@ -1094,7 +1094,7 @@ namespace moho
       return 0;
     }
     RResId blueprintResId{};
-    gpg::STR_InitFilename(&blueprintResId.name, blueprintLexical);
+    scfa::STR_InitFilename(&blueprintResId.name, blueprintLexical);
     REntityBlueprint* const blueprint = session->mRules->GetEntityBlueprint(blueprintResId);
 
     // Arg 3: repeat count (integer).
@@ -1199,7 +1199,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      gpg::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
       return 0;
     }
 
@@ -1216,8 +1216,8 @@ namespace moho
     }
 
     // Binary walks the explicit unit table with a LuaTableIterator and pushes every
-    // decoded value unconditionally (no null filter) into a gpg::fastvector<UserUnit*>.
-    gpg::fastvector<UserUnit*> units{};
+    // decoded value unconditionally (no null filter) into a scfa::fastvector<UserUnit*>.
+    scfa::fastvector<UserUnit*> units{};
     {
       LuaPlus::LuaObject unitListObject(LuaPlus::LuaStackObject(state, 1));
       for (LuaPlus::LuaTableIterator iter(unitListObject, 1); !iter.m_isDone; iter.Next()) {
@@ -1314,7 +1314,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      gpg::Warnf("Attempt to call GetUnitCommands before world sessions exists.");
+      scfa::Warnf("Attempt to call GetUnitCommands before world sessions exists.");
       return 0;
     }
 
@@ -1401,8 +1401,8 @@ namespace moho
     for (int b = 0; b < 23; ++b) {
       if (((1u << b) & accCommandCaps) != 0u) {
         moho::ERuleBPUnitCommandCaps cap = static_cast<moho::ERuleBPUnitCommandCaps>(1u << b);
-        gpg::RRef capRef{};
-        capRef = gpg::MakeRRef<moho::ERuleBPUnitCommandCaps>(&cap);
+        scfa::RRef capRef{};
+        capRef = scfa::MakeRRef<moho::ERuleBPUnitCommandCaps>(&cap);
         const fa::string lexical = capRef.GetLexical();
         commandCapsTable.SetString(commandRow, lexical.c_str());
         ++commandRow;
@@ -1416,8 +1416,8 @@ namespace moho
     for (int b = 0; b < 9; ++b) {
       if (((1u << b) & accToggleCaps) != 0u) {
         moho::ERuleBPUnitToggleCaps cap = static_cast<moho::ERuleBPUnitToggleCaps>(1u << b);
-        gpg::RRef capRef{};
-        capRef = gpg::MakeRRef<moho::ERuleBPUnitToggleCaps>(&cap);
+        scfa::RRef capRef{};
+        capRef = scfa::MakeRRef<moho::ERuleBPUnitToggleCaps>(&cap);
         const fa::string lexical = capRef.GetLexical();
         toggleCapsTable.SetString(toggleRow, lexical.c_str());
         ++toggleRow;
@@ -1455,7 +1455,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      gpg::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
       return 0;
     }
 
@@ -2003,8 +2003,8 @@ namespace moho
       return 0;
     }
 
-    const float kPositiveInfinity = gpg::pInf;
-    const float kNegativeInfinity = gpg::nInf;
+    const float kPositiveInfinity = scfa::pInf;
+    const float kNegativeInfinity = scfa::nInf;
     constexpr float kBoxMargin = 20.0f;
 
     float minX = kPositiveInfinity;
@@ -2157,7 +2157,7 @@ namespace moho
 
     float templateSpanZ = 0.0f;
     float templateSpanX = 0.0f;
-    gpg::fastvector_n<SBuildTemplateInfo, 16> activeTemplate{};
+    scfa::fastvector_n<SBuildTemplateInfo, 16> activeTemplate{};
     session->GetActiveBuildTemplate(&templateSpanZ, &templateSpanX, &activeTemplate);
 
     if (!activeTemplate.Empty()) {
@@ -2179,7 +2179,7 @@ namespace moho
 
     resultTable.PushStack(state);
 
-    // `activeTemplate` is a local `gpg::fastvector_n<SBuildTemplateInfo, 16>`;
+    // `activeTemplate` is a local `scfa::fastvector_n<SBuildTemplateInfo, 16>`;
     // its own destructor releases every entry's blueprint-id string and any
     // spilled heap storage at scope exit, not a hand-rolled release loop.
     return 1;
@@ -2213,11 +2213,11 @@ namespace moho
 
     const LuaPlus::LuaObject buildTemplate(LuaPlus::LuaStackObject(state, 1));
     if (!buildTemplate.IsTable() || buildTemplate.GetCount() < 3) {
-      gpg::Warnf("Build template error! Not a table or insufficient members");
+      scfa::Warnf("Build template error! Not a table or insufficient members");
       return 0;
     }
 
-    gpg::fastvector_n<SBuildTemplateInfo, 16> templates;
+    scfa::fastvector_n<SBuildTemplateInfo, 16> templates;
 
     const float templateSpanX = static_cast<float>(buildTemplate[1].GetNumber());
     const float templateSpanZ = static_cast<float>(buildTemplate[2].GetNumber());
@@ -2226,7 +2226,7 @@ namespace moho
     for (int entryIndex = 3; entryIndex <= entryCount; ++entryIndex) {
       const LuaPlus::LuaObject entryObject = buildTemplate[entryIndex];
       if (!entryObject.IsTable() || entryObject.GetCount() < 4) {
-        gpg::Warnf("Template info error! Not a table or insufficient members");
+        scfa::Warnf("Template info error! Not a table or insufficient members");
         continue;
       }
 
@@ -2277,7 +2277,7 @@ namespace moho
       urlArgument.TypeError("string");
     }
 
-    const std::wstring wideUrl = gpg::STR_Utf8ToWide(urlText);
+    const std::wstring wideUrl = scfa::STR_Utf8ToWide(urlText);
     OpenAllowedUrl(wideUrl);
     return 0;
   }

@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CUnitReclaimTaskTypeInfo final : public gpg::RType
+  class CUnitReclaimTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -24,27 +24,27 @@ namespace moho
      * Assigns all lifecycle callbacks (`NewRef`, `CtrRef`, delete, destruct)
      * to one reclaim-task type descriptor.
      */
-    static gpg::RType* AssignAllLifecycleCallbacks(gpg::RType* typeInfo);
+    static scfa::RType* AssignAllLifecycleCallbacks(scfa::RType* typeInfo);
 
     /**
      * Assigns constructor-lane callbacks (`NewRef`, `CtrRef`) to one reclaim-task
      * type descriptor.
      */
-    static gpg::RType* AssignCtorCallbacks(gpg::RType* typeInfo);
+    static scfa::RType* AssignCtorCallbacks(scfa::RType* typeInfo);
 
     /**
      * Assigns destructor-lane callbacks (delete + in-place destruct) to one
      * reclaim-task type descriptor.
      */
-    static gpg::RType* AssignDtorCallbacks(gpg::RType* typeInfo);
+    static scfa::RType* AssignDtorCallbacks(scfa::RType* typeInfo);
 
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
-    static void __stdcall AddBase_Listener_ECommandEvent(gpg::RType* typeInfo);
+    static void __stdcall AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 

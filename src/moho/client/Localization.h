@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "legacy/containers/String.h"
 
 namespace LuaPlus
@@ -18,10 +18,10 @@ namespace LuaPlus
 namespace moho
 {
   /**
-   * LuaPlus::LuaState *, gpg::StrArg Calls global Lua `LOC(key)` and returns the localized string. If Lua call/type
+   * LuaPlus::LuaState *, scfa::StrArg Calls global Lua `LOC(key)` and returns the localized string. If Lua call/type
    * handling throws, logs warning and falls back to `key`.
    */
-  fa::string Loc(LuaPlus::LuaState* state, gpg::StrArg key);
+  fa::string Loc(LuaPlus::LuaState* state, scfa::StrArg key);
 
   /**
    * Returns `text` with each "%s" replaced by the next of `args` (nothing once they run out) and each "%%" by one '%';

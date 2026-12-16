@@ -2,33 +2,33 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 
 #include <cstddef>
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include <cstdint>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/particles/SWorldBeam.h"
 
 namespace
 {
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the
+   * Default-constructs the `scfa::SerHelperBase` base and binds the
    * load/save callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`). The previous raw-struct stand-in
+   * `scfa::SerHelperBase::InitNewHelpers`). The previous raw-struct stand-in
    * for this helper required an explicit
    * `register_SWorldBeamBlendModePrimitiveSerializer()` call from a
    * bootstrap struct to run its equivalent logic; the real binary never
    * does that -- the global's own dynamic initializer is the entire
    * registration.
    *
-   * Doxygen block on `gpg::PrimitiveSerHelper` in Reflection.h.
+   * Doxygen block on `scfa::PrimitiveSerHelper` in Reflection.h.
    *
    * No dead low-address duplicate found for this one.
    */
-  gpg::PrimitiveSerHelper<moho::SWorldBeam::BlendMode, int> gSWorldBeamBlendModePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::SWorldBeam::BlendMode, int> gSWorldBeamBlendModePrimitiveSerializer;
 
 } // namespace
 

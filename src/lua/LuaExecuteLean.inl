@@ -63,13 +63,13 @@ template <typename SavePc>
         const TObject* const reference = luaV_index(L, t, key, 0);
         static std::uint64_t sLeanIndexChecks = 0;
         if ((++sLeanIndexChecks & ((1u << 20) - 1u)) == 0u) {
-          gpg::Logf("LEANIDX checks=%llu", static_cast<unsigned long long>(sLeanIndexChecks));
+          scfa::Logf("LEANIDX checks=%llu", static_cast<unsigned long long>(sLeanIndexChecks));
         }
         if (reference != value) {
           static int sLeanIndexBudget = 0;
           if (sLeanIndexBudget < 50) {
             ++sLeanIndexBudget;
-            gpg::Logf(
+            scfa::Logf(
               "LEANIDX mismatch: key %s lean %p full %p",
               static_cast<const TString*>(key->value.p)->str,
               static_cast<const void*>(value),

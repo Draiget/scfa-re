@@ -5,12 +5,12 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/gal/Error.hpp"
-#include "gpg/gal/Effect.hpp"
-#include "gpg/gal/EffectVariable.hpp"
+#include "scfa/gal/Error.hpp"
+#include "scfa/gal/Effect.hpp"
+#include "scfa/gal/EffectVariable.hpp"
 // The Direct3D 9 backend is Windows-only (the Linux client, issue #255).
 #if SCFA_PLATFORM_WINDOWS
-#include "gpg/gal/backends/d3d9/TextureD3D9.hpp"
+#include "scfa/gal/backends/d3d9/TextureD3D9.hpp"
 #endif
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DRenderTarget.h"
@@ -161,10 +161,10 @@ namespace moho
       return false;
     }
 
-    std::shared_ptr<gpg::gal::Effect> baseEffect = effect->GetBaseEffect();
+    std::shared_ptr<scfa::gal::Effect> baseEffect = effect->GetBaseEffect();
     try {
       mEffectVariable = baseEffect->GetVariable(mVariableName.c_str());
-    } catch (const gpg::gal::Error&) {
+    } catch (const scfa::gal::Error&) {
       return false;
     }
     return mEffectVariable.get() != nullptr;
@@ -227,7 +227,7 @@ namespace moho
    * effect variable.
    */
   ShaderVar* ShaderVar::SetMatrix4x4(
-    const gpg::gal::Matrix* const matrix
+    const scfa::gal::Matrix* const matrix
   )
   {
     if (Exists()) {

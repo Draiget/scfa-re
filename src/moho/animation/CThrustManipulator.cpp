@@ -12,10 +12,10 @@
 #include "moho/math/Quaternion.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/math/Vector3.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 #include "legacy/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/animation/CAniActor.h"
@@ -86,7 +86,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CThrustManipulator::sType = nullptr;
+  scfa::RType* CThrustManipulator::sType = nullptr;
 
   CThrustManipulator::CThrustManipulator()
     : mUnit()
@@ -135,14 +135,14 @@ namespace moho
     (void)BuildTiltShortestArcDelta(kWorldUp, &mOrientation, mRestDirection);
   }
 
-  gpg::RType* CThrustManipulator::GetClass() const
+  scfa::RType* CThrustManipulator::GetClass() const
   {
-    return gpg::RTypeOf<moho::CThrustManipulator>();
+    return scfa::RTypeOf<moho::CThrustManipulator>();
   }
 
-  gpg::RRef CThrustManipulator::GetDerivedObjectRef()
+  scfa::RRef CThrustManipulator::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   /**
@@ -275,47 +275,47 @@ namespace moho
   }
 
   void CThrustManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Read(IAniManipulator::StaticGetClass(), this, owner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, owner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, owner);
     archive->ReadString(&mLabel);
     archive->ReadInt(&mThrustBoneIndex);
     archive->ReadBool(&mThrusting);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMin, owner);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMax, owner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCapMin, owner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mCapMax, owner);
     archive->ReadFloat(&mTurnForceMult);
     archive->ReadFloat(&mTurnSpeed);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mRestDirection, owner);
-    archive->Read(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mRestDirection, owner);
+    archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
   }
 
   void CThrustManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(IAniManipulator::StaticGetClass(), this, owner);
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, owner);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mUnit, owner);
     archive->WriteString(const_cast<fa::string*>(&mLabel));
     archive->WriteInt(mThrustBoneIndex);
     archive->WriteBool(mThrusting);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMin, owner);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mCapMax, owner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCapMin, owner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mCapMax, owner);
     archive->WriteFloat(mTurnForceMult);
     archive->WriteFloat(mTurnSpeed);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), &mRestDirection, owner);
-    archive->Write(gpg::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mRestDirection, owner);
+    archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &mOrientation, owner);
   }
 
   /**
@@ -324,7 +324,7 @@ namespace moho
    *   this class's load/save callbacks onto the base's reflected type, where
    *   `IAniManipulator`'s own serializer had already put its own.
    */
-  struct CThrustManipulatorSerializer : gpg::SerSaveLoadHelper<CThrustManipulator>
+  struct CThrustManipulatorSerializer : scfa::SerSaveLoadHelper<CThrustManipulator>
   {};
 
   /**
@@ -332,15 +332,15 @@ namespace moho
    * through the cached RTTI lookup on first use. Called from `CThrustManipulatorTypeInfo::Init`.
    */
   void AddBaseIAniManipulatorToCThrustManipulatorTypeInfo(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = IAniManipulator::StaticGetClass();
+    scfa::RType* const baseType = IAniManipulator::StaticGetClass();
     if (baseType == nullptr) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType);
+    scfa::AddReflectedBaseType(typeInfo, baseType);
   }
 
   /**
@@ -400,7 +400,7 @@ namespace moho
   /**
    * Owns reflected metadata for `CThrustManipulator`.
    */
-  class CThrustManipulatorTypeInfo final : public gpg::RType
+  class CThrustManipulatorTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -426,13 +426,13 @@ namespace moho
      * Builds one default-constructed thrust manipulator on the heap and wraps
      * it in a reflected reference.
      */
-    [[nodiscard]] static gpg::RRef NewRef();
+    [[nodiscard]] static scfa::RRef NewRef();
 
     /**
      * Default-constructs one thrust manipulator into caller-owned storage and wraps it in a reflected reference. Null
      * storage yields a null reference: MSVC8 compiles `new (p) T` as `if (p) T::T(p)`.
      */
-    [[nodiscard]] static gpg::RRef CtrRef(void* objectStorage);
+    [[nodiscard]] static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * `delete` on the reflected object. The null test plus `push 1` through
@@ -451,7 +451,7 @@ namespace moho
 
   CThrustManipulatorTypeInfo::CThrustManipulatorTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(CThrustManipulator), this);
+    scfa::PreRegisterRType(typeid(CThrustManipulator), this);
   }
 
   const char* CThrustManipulatorTypeInfo::GetName() const
@@ -459,22 +459,22 @@ namespace moho
     return "CThrustManipulator";
   }
 
-  gpg::RRef CThrustManipulatorTypeInfo::NewRef()
+  scfa::RRef CThrustManipulatorTypeInfo::NewRef()
   {
-    gpg::RRef reflected{};
-    (void)gpg::RRef_CThrustManipulator(&reflected, new CThrustManipulator());
+    scfa::RRef reflected{};
+    (void)scfa::RRef_CThrustManipulator(&reflected, new CThrustManipulator());
     return reflected;
   }
 
-  gpg::RRef CThrustManipulatorTypeInfo::CtrRef(
+  scfa::RRef CThrustManipulatorTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
     CThrustManipulator* const manipulator =
       objectStorage ? std::construct_at(static_cast<CThrustManipulator*>(objectStorage)) : nullptr;
 
-    gpg::RRef reflected{};
-    (void)gpg::RRef_CThrustManipulator(&reflected, manipulator);
+    scfa::RRef reflected{};
+    (void)scfa::RRef_CThrustManipulator(&reflected, manipulator);
     return reflected;
   }
 
@@ -495,9 +495,9 @@ namespace moho
   void CThrustManipulatorTypeInfo::Init()
   {
     size_ = sizeof(CThrustManipulator);
-    (void)gpg::BindRTypeLifecycleCallbacks(this, &NewRef, &CtrRef, &Delete, &Destruct);
+    (void)scfa::BindRTypeLifecycleCallbacks(this, &NewRef, &CtrRef, &Delete, &Destruct);
     AddBaseIAniManipulatorToCThrustManipulatorTypeInfo(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
@@ -529,8 +529,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CThrustManipulatorTypeInfo_9f14be,
   moho::register_CThrustManipulatorTypeInfo
 )

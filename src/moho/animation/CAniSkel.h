@@ -10,7 +10,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/render/camera/VTransform.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -80,7 +80,7 @@ namespace moho
   class CAniSkel
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Parses the SScmFile skeleton chunk: fills the bone vector and the bone-name to index table, converts each on-disk

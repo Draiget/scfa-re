@@ -4,13 +4,13 @@
 #include <cstddef>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/effects/rendering/IEffect.h"
 #include "moho/effects/rendering/IEffectManager.h"
 #include "moho/script/CScriptObject.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -18,13 +18,13 @@ namespace
   /**
    * Emits one unowned tracked pointer lane for `IEffectManager*`.
    */
-  gpg::WriteArchive* SerializeIEffectManagerPointer(
+  scfa::WriteArchive* SerializeIEffectManagerPointer(
     moho::IEffectManager** const managerField,
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     archive->WritePointer<moho::IEffectManager>(
-      managerField ? *managerField : nullptr, gpg::TrackedPointerState::Unowned, gpg::RRef{}
+      managerField ? *managerField : nullptr, scfa::TrackedPointerState::Unowned, scfa::RRef{}
     );
     return archive;
   }
@@ -38,11 +38,11 @@ namespace moho
    * `IEffectManager*` pointer lane and one trailing integer lane.
    */
   void IEffect::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CScriptObject>(), static_cast<moho::CScriptObject*>(this), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CScriptObject>(), static_cast<moho::CScriptObject*>(this), nullOwner);
 
     moho::IEffectManager* manager = nullptr;
     archive->ReadPointer(&manager, &nullOwner);
@@ -56,11 +56,11 @@ namespace moho
    * `IEffectManager*` pointer lane and one trailing integer lane.
    */
   void IEffect::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CScriptObject>(), static_cast<const moho::CScriptObject*>(this), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CScriptObject>(), static_cast<const moho::CScriptObject*>(this), nullOwner);
 
     moho::IEffectManager* manager = GetManager();
     (void)SerializeIEffectManagerPointer(&manager, archive);
@@ -71,7 +71,7 @@ namespace moho
 
 namespace moho
 {
-  struct IEffectSerializer : gpg::SerSaveLoadHelper<IEffect>
+  struct IEffectSerializer : scfa::SerSaveLoadHelper<IEffect>
   {};
 } // namespace moho
 

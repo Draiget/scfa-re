@@ -13,7 +13,7 @@
 #include <cstring>
 #include <exception>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/ui/TouchTaskPlaces.h"
 #include "moho/ui/UiPrivate.h"
@@ -175,7 +175,7 @@ namespace
       list = ScrollableFrom(under);
       answer = list != nullptr ? kList : under != nullptr ? kWheel : kNoList;
     } catch (const std::exception& exception) {
-      gpg::Warnf("Touch: %s", exception.what());
+      scfa::Warnf("Touch: %s", exception.what());
     }
     gList.ResetFromObject(list);
     const std::uint64_t serial = static_cast<std::uint32_t>(place >> 32);
@@ -211,7 +211,7 @@ namespace
         }
       }
     } catch (const std::exception& exception) {
-      gpg::Warnf("Touch: %s", exception.what());
+      scfa::Warnf("Touch: %s", exception.what());
     }
   }
 } // namespace
@@ -231,7 +231,7 @@ bool moho::touch::menus::OnScrollBar(
   try {
     return dynamic_cast<moho::CMauiScrollbar*>(ControlAt(x, y)) != nullptr;
   } catch (const std::exception& exception) {
-    gpg::Warnf("Touch: %s", exception.what());
+    scfa::Warnf("Touch: %s", exception.what());
     return false;
   }
 }

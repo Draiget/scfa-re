@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IAiSiloBuildTypeInfo : public gpg::RType
+  class IAiSiloBuildTypeInfo : public scfa::RType
   {
   public:
     ~IAiSiloBuildTypeInfo() override;

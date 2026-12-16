@@ -308,7 +308,7 @@ Unit* Unit::GetGuardedUnit() const
  * Refreshes `mBlipsInRange` via `UpdateBlipsInRange()` when it is at least `maxAgeTicks` ticks stale (current sim tick
  * minus the last update tick, as an unsigned compare), then returns a reference to the cached list.
  */
-gpg::core::FastVectorN<WeakPtr<Entity>, 20>& Unit::GetBlipsInRange(
+scfa::core::FastVectorN<WeakPtr<Entity>, 20>& Unit::GetBlipsInRange(
   const unsigned int maxAgeTicks
 )
 {
@@ -335,16 +335,16 @@ namespace
   /// Check mode (sim_TargetSkipAllyCellsCheck): the non-ally units of a full gather against those of the skipping one.
   void CheckTargetSkip(
     const Unit& unit,
-    const gpg::core::FastVectorN<CollisionResult, 10>& skipped,
+    const scfa::core::FastVectorN<CollisionResult, 10>& skipped,
     const float radius,
     COGrid& grid,
     const std::uint64_t allyBits
   )
   {
-    gpg::core::FastVectorN<CollisionResult, 10> full{};
+    scfa::core::FastVectorN<CollisionResult, 10> full{};
     EntitiesAroundPoint(full, radius, grid, ENTITYTYPE_Unit, unit.GetPosition());
     const BVIntSet& allies = unit.ArmyRef->mVarDat.mAllies;
-    const auto nonAllies = [&allies](const gpg::core::FastVectorN<CollisionResult, 10>& hits) {
+    const auto nonAllies = [&allies](const scfa::core::FastVectorN<CollisionResult, 10>& hits) {
       std::vector<const Entity*> out;
       for (const CollisionResult& hit : hits) {
         const Entity* const entity = hit.sourceEntity;
@@ -358,7 +358,7 @@ namespace
       return out;
     };
     if (nonAllies(full) != nonAllies(skipped)) {
-      gpg::Logf(
+      scfa::Logf(
         "TARGETSKIP mismatch: tick %u unit 0x%08x allies 0x%llx",
         unit.SimulationRef->mCurTick,
         static_cast<std::uint32_t>(unit.id_),
@@ -405,11 +405,11 @@ void Unit::UpdateBlipsInRange()
   const float noRushRadius = army->mVarDat.mNoRushRadius;
 
   // Gather every unit within the scan radius of this unit's position.
-  gpg::core::FastVectorN<CollisionResult, 10> unitsInRange{};
+  scfa::core::FastVectorN<CollisionResult, 10> unitsInRange{};
   COGrid* const grid = SimulationRef->mOGrid;
   // Changed in our engine implementation (sim_ParallelTargetGather): a worker may have
   // gathered them already.
-  const gpg::core::FastVectorN<CollisionResult, 10>* const prepared =
+  const scfa::core::FastVectorN<CollisionResult, 10>* const prepared =
     GATHER_TakeTargets(*this, scanRadius, GetPosition());
   if (prepared == nullptr) {
 #if SCFA_ARCH_64BIT
@@ -601,8 +601,8 @@ bool Unit::OverlapsWith(
     return false;
   }
 
-  const gpg::Rect2f thisSkirt = GetSkirtRect();
-  const gpg::Rect2f otherSkirt = other->GetSkirtRect();
+  const scfa::Rect2f thisSkirt = GetSkirtRect();
+  const scfa::Rect2f otherSkirt = other->GetSkirtRect();
 
   const float xEdgeDelta0 = std::fabs(thisSkirt.x0 - otherSkirt.x1);
   const float xEdgeDelta1 = std::fabs(thisSkirt.x1 - otherSkirt.x0);

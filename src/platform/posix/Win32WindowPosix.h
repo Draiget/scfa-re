@@ -12,7 +12,7 @@ namespace platform::posix
 {
   // Shows a message box (MessageBoxW); returns true for Yes (a yes/no box) or OK.
   extern bool (*gMessageBoxHook)(void* window, const char* utf8Text, const char* utf8Caption, bool yesNo);
-  // The game's cursor (gpg/gal/backends/common/WindowsCursor.cpp): a 32x32 colour cursor from
+  // The game's cursor (scfa/gal/backends/common/WindowsCursor.cpp): a 32x32 colour cursor from
   // B,G,R,A pixels in rows bottom-up (a DIB's order) with its hotspot; returns the window system's
   // cursor as the HICON/HCURSOR the engine keeps, or null.
   extern void* (*gCreateCursorHook)(const unsigned int* bgraBottomUp, int hotspotX, int hotspotY);

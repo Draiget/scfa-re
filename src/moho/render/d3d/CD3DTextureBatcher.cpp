@@ -1,11 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/render/d3d/CD3DTextureBatcher.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 #include <algorithm>
 #include <cstring>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/ID3DTextureSheet.h"
@@ -28,7 +28,7 @@ namespace moho
     {
       const CD3DTextureBatcher* mOwner;
       const CD3DBatchTexture* mTexture;
-      const gpg::Rect2f* mUvRect;
+      const scfa::Rect2f* mUvRect;
     };
 
     constexpr std::size_t kAtlasCacheSlots = 1024u;
@@ -152,7 +152,7 @@ namespace moho
    * Returns cached UVs for one batch texture or allocates new atlas space,
    * uploads the texture payload, and stores one new UV mapping.
    */
-  const gpg::Rect2f* CD3DTextureBatcher::AddTexture(
+  const scfa::Rect2f* CD3DTextureBatcher::AddTexture(
     const std::shared_ptr<CD3DBatchTexture>& texture
   )
   {
@@ -170,7 +170,7 @@ namespace moho
 
     TextureAtlasSet::iterator found = mMap.find(lookupEntry);
     if (found == mMap.end()) {
-      gpg::Rect2i allocatedRect{};
+      scfa::Rect2i allocatedRect{};
       const int border = static_cast<int>(texture->mBorder);
       const int requiredWidth = (static_cast<int>(texture->mWidth) + (2 * border) + 3) & ~3;
       const int requiredHeight = (static_cast<int>(texture->mHeight) + (2 * border) + 3) & ~3;
@@ -219,7 +219,7 @@ namespace moho
     mMap.clear();
     mRects.clear();
 
-    const gpg::Rect2i fullRect{0, 0, mWidth, mHeight};
+    const scfa::Rect2i fullRect{0, 0, mWidth, mHeight};
     AddAvailableRect(fullRect);
 
     if (mPixels.begin() != nullptr) {
@@ -237,7 +237,7 @@ namespace moho
   {
     const std::uint32_t dirtyLane = static_cast<std::uint32_t>(mDirty);
     if (!IsZero(&dirtyLane)) {
-      gpg::gal::CpuProfileScope profileUpload("AtlasUpload"); // the lock and the copy; a failed lock is timed too
+      scfa::gal::CpuProfileScope profileUpload("AtlasUpload"); // the lock and the copy; a failed lock is timed too
       std::uint32_t pitch = 0;
       void* lockedBits = nullptr;
 
@@ -281,14 +281,14 @@ namespace moho
    * fit the requested dimensions.
    */
   bool CD3DTextureBatcher::FindRect(
-    gpg::Rect2i& outRect,
+    scfa::Rect2i& outRect,
     const int width,
     const int height
   ) const
   {
     bool found = false;
-    for (gpg::Rect2i* it = mRects.begin(); it != mRects.end(); ++it) {
-      const gpg::Rect2i& candidate = *it;
+    for (scfa::Rect2i* it = mRects.begin(); it != mRects.end(); ++it) {
+      const scfa::Rect2i& candidate = *it;
       if (width > (candidate.x1 - candidate.x0)) {
         continue;
       }
@@ -313,14 +313,14 @@ namespace moho
    * remaining split fragments.
    */
   void CD3DTextureBatcher::AllocateRect(
-    const gpg::Rect2i& allocatedRect
+    const scfa::Rect2i& allocatedRect
   )
   {
     AvailableRectVector currentRects(mRects);
     mRects.clear();
 
-    for (gpg::Rect2i* it = currentRects.begin(); it != currentRects.end(); ++it) {
-      const gpg::Rect2i freeRect = *it;
+    for (scfa::Rect2i* it = currentRects.begin(); it != currentRects.end(); ++it) {
+      const scfa::Rect2i freeRect = *it;
 
       const bool noStrictOverlap = allocatedRect.x0 >= freeRect.x1 || freeRect.x0 >= allocatedRect.x1 ||
         allocatedRect.z0 >= freeRect.z1 || freeRect.z0 >= allocatedRect.z1 || allocatedRect.x0 >= allocatedRect.x1 ||
@@ -351,13 +351,13 @@ namespace moho
    * insertion when fully covered by an existing entry.
    */
   void CD3DTextureBatcher::AddAvailableRect(
-    const gpg::Rect2i& rect
+    const scfa::Rect2i& rect
   )
   {
-    gpg::Rect2i* writeIt = mRects.begin();
+    scfa::Rect2i* writeIt = mRects.begin();
 
-    for (gpg::Rect2i* readIt = mRects.begin(); readIt != mRects.end(); ++readIt) {
-      const gpg::Rect2i& current = *readIt;
+    for (scfa::Rect2i* readIt = mRects.begin(); readIt != mRects.end(); ++readIt) {
+      const scfa::Rect2i& current = *readIt;
 
       if (current.x0 <= rect.x0) {
         if (current.x1 >= rect.x1 && rect.z0 >= current.z0 && current.z1 >= rect.z1) {

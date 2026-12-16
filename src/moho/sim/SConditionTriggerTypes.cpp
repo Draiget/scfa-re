@@ -6,19 +6,19 @@
 #include <cstring>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/resource/blueprints/RBlueprint.h"
 #include "moho/sim/CArmyStats.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
 
-  gpg::RType* gETriggerOperatorType = nullptr;
-  gpg::RType* gSConditionCategorySetType = nullptr;
-  gpg::RType* gFastVectorSConditionType = nullptr;
+  scfa::RType* gETriggerOperatorType = nullptr;
+  scfa::RType* gSConditionCategorySetType = nullptr;
+  scfa::RType* gFastVectorSConditionType = nullptr;
 
   void DestroySTriggerState(
     moho::STrigger* const trigger
@@ -39,63 +39,67 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SCondition::sType = nullptr;
-  gpg::RType* STrigger::sType = nullptr;
+  scfa::RType* SCondition::sType = nullptr;
+  scfa::RType* STrigger::sType = nullptr;
 
-  gpg::RType* SCondition::StaticGetClass()
+  scfa::RType* SCondition::StaticGetClass()
   {
-    return gpg::CachedLookup<SCondition>(sType);
+    return scfa::CachedLookup<SCondition>(sType);
   }
 
-  gpg::RType* STrigger::StaticGetClass()
+  scfa::RType* STrigger::StaticGetClass()
   {
-    return gpg::CachedLookup<STrigger>(sType);
+    return scfa::CachedLookup<STrigger>(sType);
   }
 
   void SCondition::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, gpg::RRef{});
+    scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, scfa::RRef{});
     if (!tracked.object) {
       mItem = nullptr;
     } else {
-      gpg::RRef sourceRef{};
+      scfa::RRef sourceRef{};
       sourceRef.mObj = tracked.object;
       sourceRef.mType = tracked.type ? tracked.type : CArmyStatItem::StaticGetClass();
-      const gpg::RRef upcastRef = gpg::REF_UpcastPtr(sourceRef, CArmyStatItem::StaticGetClass());
+      const scfa::RRef upcastRef = scfa::REF_UpcastPtr(sourceRef, CArmyStatItem::StaticGetClass());
       mItem = static_cast<CArmyStatItem*>(upcastRef.mObj ? upcastRef.mObj : tracked.object);
     }
 
-    archive->Read(gpg::CachedLookup<ETriggerOperator>(gETriggerOperatorType), &mOp, gpg::RRef{});
+    archive->Read(scfa::CachedLookup<ETriggerOperator>(gETriggerOperatorType), &mOp, scfa::RRef{});
     archive->Read(
-      gpg::CachedLookup<BVSet<const RBlueprint*, EntityCategoryHelper>>(gSConditionCategorySetType), &mCat, gpg::RRef{}
+      scfa::CachedLookup<BVSet<const RBlueprint*, EntityCategoryHelper>>(gSConditionCategorySetType),
+      &mCat,
+      scfa::RRef{}
     );
     archive->ReadFloat(&mVal);
   }
 
   void SCondition::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    gpg::RRef itemRef{};
+    scfa::RRef itemRef{};
     itemRef.mObj = mItem;
     itemRef.mType = CArmyStatItem::StaticGetClass();
-    gpg::WriteRawPointer(archive, itemRef, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    scfa::WriteRawPointer(archive, itemRef, scfa::TrackedPointerState::Unowned, scfa::RRef{});
 
-    archive->Write(gpg::CachedLookup<ETriggerOperator>(gETriggerOperatorType), &mOp, gpg::RRef{});
+    archive->Write(scfa::CachedLookup<ETriggerOperator>(gETriggerOperatorType), &mOp, scfa::RRef{});
     archive->Write(
-      gpg::CachedLookup<BVSet<const RBlueprint*, EntityCategoryHelper>>(gSConditionCategorySetType), &mCat, gpg::RRef{}
+      scfa::CachedLookup<BVSet<const RBlueprint*, EntityCategoryHelper>>(gSConditionCategorySetType),
+      &mCat,
+      scfa::RRef{}
     );
     archive->WriteFloat(mVal);
   }
@@ -114,37 +118,39 @@ namespace moho
   }
 
   void STrigger::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
     archive->ReadString(&mName);
-    archive->Read(gpg::CachedLookup<gpg::fastvector<SCondition>>(gFastVectorSConditionType), &mConditions, gpg::RRef{});
+    archive->Read(
+      scfa::CachedLookup<scfa::fastvector<SCondition>>(gFastVectorSConditionType), &mConditions, scfa::RRef{}
+    );
   }
 
   void STrigger::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
     archive->WriteString(const_cast<fa::string*>(&mName));
     archive->Write(
-      gpg::CachedLookup<gpg::fastvector<SCondition>>(gFastVectorSConditionType), &mConditions, gpg::RRef{}
+      scfa::CachedLookup<scfa::fastvector<SCondition>>(gFastVectorSConditionType), &mConditions, scfa::RRef{}
     );
   }
 } // namespace moho
 
 namespace moho
 {
-  struct SConditionSerializer : gpg::SerSaveLoadHelper<SCondition>
+  struct SConditionSerializer : scfa::SerSaveLoadHelper<SCondition>
   {};
 } // namespace moho
 
@@ -155,7 +161,7 @@ namespace
 
 namespace moho
 {
-  struct STriggerSerializer : gpg::SerSaveLoadHelper<STrigger>
+  struct STriggerSerializer : scfa::SerSaveLoadHelper<STrigger>
   {};
 } // namespace moho
 

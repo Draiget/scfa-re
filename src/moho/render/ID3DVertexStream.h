@@ -4,7 +4,7 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class VertexBuffer;
 }
@@ -14,14 +14,14 @@ namespace moho
   class ID3DVertexStream
   {
   public:
-    using BufferHandle = std::shared_ptr<gpg::gal::VertexBuffer>;
+    using BufferHandle = std::shared_ptr<scfa::gal::VertexBuffer>;
 
     ID3DVertexStream();
 
     virtual ~ID3DVertexStream();
 
     /**
-     * boost::shared_ptr<gpg::gal::VertexBuffer> &
+     * boost::shared_ptr<scfa::gal::VertexBuffer> &
      *
      * Copies one vertex-buffer ownership lane into caller storage.
      */

@@ -12,9 +12,9 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/math/Vector3.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
@@ -32,7 +32,7 @@
 #include "moho/unit/CUnitMotion.h"
 #include "moho/unit/core/Unit.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -95,12 +95,12 @@ namespace
       owner_from_member_node<moho::IAniManipulator, &moho::IAniManipulator::mActorOrderLink>(link);
   }
 
-  [[nodiscard]] gpg::RRef BuildFootPlantManipulatorRef(
+  [[nodiscard]] scfa::RRef BuildFootPlantManipulatorRef(
     moho::CFootPlantManipulator* const object
   )
   {
-    gpg::RRef out{};
-    gpg::RRef_CFootPlantManipulator(&out, object);
+    scfa::RRef out{};
+    scfa::RRef_CFootPlantManipulator(&out, object);
     return out;
   }
 
@@ -108,32 +108,32 @@ namespace
    * Builds one reflected reference for a `CBoneEntityManipulator` instance, preserving derived runtime type and
    * base-adjusted object lane when the actual RTTI type descriptor differs from `CBoneEntityManipulator::sType`.
    */
-  [[nodiscard]] gpg::RRef BuildBoneEntityManipulatorRef(
+  [[nodiscard]] scfa::RRef BuildBoneEntityManipulatorRef(
     moho::CBoneEntityManipulator* const object
   )
   {
-    static gpg::RType* sStaticType = nullptr;
+    static scfa::RType* sStaticType = nullptr;
     if (sStaticType == nullptr) {
-      sStaticType = gpg::LookupRType(typeid(moho::CBoneEntityManipulator));
+      sStaticType = scfa::LookupRType(typeid(moho::CBoneEntityManipulator));
     }
 
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = nullptr;
     out.mType = sStaticType;
     if (object == nullptr) {
       return out;
     }
 
-    gpg::RType* runtimeType = sStaticType;
+    scfa::RType* runtimeType = sStaticType;
     try {
-      runtimeType = gpg::LookupRType(typeid(*object));
+      runtimeType = scfa::LookupRType(typeid(*object));
     } catch (...) {
       runtimeType = sStaticType;
     }
 
     int baseOffset = 0;
     if (runtimeType != nullptr && sStaticType != nullptr && runtimeType->IsDerivedFrom(sStaticType, &baseOffset)) {
-      out.mObj = gpg::CompleteObject(object, baseOffset);
+      out.mObj = scfa::CompleteObject(object, baseOffset);
       out.mType = runtimeType;
       return out;
     }
@@ -147,7 +147,7 @@ namespace
    * Allocates and constructs one `CBoneEntityManipulator`, then returns it as
    * a typed `RRef` for RTTI allocation callbacks.
    */
-  [[nodiscard]] gpg::RRef CreateBoneEntityManipulatorRefCallback()
+  [[nodiscard]] scfa::RRef CreateBoneEntityManipulatorRefCallback()
   {
     return BuildBoneEntityManipulatorRef(new moho::CBoneEntityManipulator());
   }
@@ -156,7 +156,7 @@ namespace
    * Placement-constructs one `CBoneEntityManipulator` in caller storage and
    * returns the typed reflected reference.
    */
-  [[nodiscard]] gpg::RRef ConstructBoneEntityManipulatorRefCallback(
+  [[nodiscard]] scfa::RRef ConstructBoneEntityManipulatorRefCallback(
     void* const storage
   )
   {
@@ -197,14 +197,14 @@ namespace
    * Registers `IAniManipulator` as one reflected base lane at offset `+0x00`.
    */
   void AddIAniManipulatorBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, moho::IAniManipulator::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, moho::IAniManipulator::StaticGetClass());
   }
 
-  [[nodiscard]] gpg::RRef CreateFootPlantManipulatorRefCallback();
-  [[nodiscard]] gpg::RRef ConstructFootPlantManipulatorRefCallback(void* storage);
+  [[nodiscard]] scfa::RRef CreateFootPlantManipulatorRefCallback();
+  [[nodiscard]] scfa::RRef ConstructFootPlantManipulatorRefCallback(void* storage);
   void DeleteFootPlantManipulatorCallback(void* object);
   void DestructFootPlantManipulatorCallback(void* object);
 
@@ -212,8 +212,8 @@ namespace
    * Initializes reflected lifecycle callbacks for `CBoneEntityManipulator`,
    * adds `IAniManipulator` as base RTTI, then finalizes the type descriptor.
    */
-  gpg::RType* InitBoneEntityManipulatorTypeInfo(
-    gpg::RType* const typeInfo
+  scfa::RType* InitBoneEntityManipulatorTypeInfo(
+    scfa::RType* const typeInfo
   )
   {
     if (typeInfo == nullptr) {
@@ -226,7 +226,7 @@ namespace
     typeInfo->deleteFunc_ = &DeleteBoneEntityManipulatorCallback;
     typeInfo->dtrFunc_ = &DestructBoneEntityManipulatorCallback;
     AddIAniManipulatorBase(typeInfo);
-    typeInfo->gpg::RType::Init();
+    typeInfo->scfa::RType::Init();
     typeInfo->Finish();
     return typeInfo;
   }
@@ -235,8 +235,8 @@ namespace
    * Initializes reflected lifecycle callbacks for `CFootPlantManipulator`,
    * adds `IAniManipulator` as base RTTI, then finalizes the type descriptor.
    */
-  gpg::RType* InitFootPlantManipulatorTypeInfo(
-    gpg::RType* const typeInfo
+  scfa::RType* InitFootPlantManipulatorTypeInfo(
+    scfa::RType* const typeInfo
   )
   {
     if (typeInfo == nullptr) {
@@ -249,7 +249,7 @@ namespace
     typeInfo->deleteFunc_ = &DeleteFootPlantManipulatorCallback;
     typeInfo->dtrFunc_ = &DestructFootPlantManipulatorCallback;
     AddIAniManipulatorBase(typeInfo);
-    typeInfo->gpg::RType::Init();
+    typeInfo->scfa::RType::Init();
     typeInfo->Finish();
     return typeInfo;
   }
@@ -258,7 +258,7 @@ namespace
    * Allocates and constructs one `CFootPlantManipulator`, then returns it as a
    * typed `RRef` for RTTI allocation callbacks.
    */
-  [[nodiscard]] gpg::RRef CreateFootPlantManipulatorRefCallback()
+  [[nodiscard]] scfa::RRef CreateFootPlantManipulatorRefCallback()
   {
     return BuildFootPlantManipulatorRef(new moho::CFootPlantManipulator());
   }
@@ -267,7 +267,7 @@ namespace
    * Placement-constructs one `CFootPlantManipulator` in caller storage and
    * returns the typed reflected reference.
    */
-  [[nodiscard]] gpg::RRef ConstructFootPlantManipulatorRefCallback(
+  [[nodiscard]] scfa::RRef ConstructFootPlantManipulatorRefCallback(
     void* const storage
   )
   {
@@ -361,14 +361,14 @@ namespace
    * `CScriptEvent::sType` on first use - that static is the cache every other `CScriptEvent` reflection path reads.
    */
   void AddCScriptEventBase(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<moho::CScriptEvent>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<moho::CScriptEvent>(typeInfo);
   }
 
-  gpg::RType* gSimType = nullptr;
-  gpg::RType* gWeakPtrUnitType = nullptr;
+  scfa::RType* gSimType = nullptr;
+  scfa::RType* gWeakPtrUnitType = nullptr;
 
   // See the Doxygen comment on the declaration (IAniManipulator.h) for the full
   // per-instantiation address list.
@@ -381,19 +381,19 @@ namespace
   // per-instantiation address list.
   moho::CFootPlantManipulatorSerializer gCFootPlantManipulatorSerializer;
 
-  [[nodiscard]] gpg::RType* CachedSimType()
+  [[nodiscard]] scfa::RType* CachedSimType()
   {
     if (!gSimType) {
-      gSimType = gpg::LookupRType(typeid(moho::Sim));
+      gSimType = scfa::LookupRType(typeid(moho::Sim));
       moho::Sim::sType = gSimType;
     }
     return gSimType;
   }
 
-  [[nodiscard]] gpg::RType* CachedWeakPtrUnitType()
+  [[nodiscard]] scfa::RType* CachedWeakPtrUnitType()
   {
     if (!gWeakPtrUnitType) {
-      gWeakPtrUnitType = gpg::LookupRType(typeid(moho::WeakPtr<moho::Unit>));
+      gWeakPtrUnitType = scfa::LookupRType(typeid(moho::WeakPtr<moho::Unit>));
       moho::WeakPtr<moho::Unit>::sType = gWeakPtrUnitType;
     }
     return gWeakPtrUnitType;
@@ -407,33 +407,33 @@ namespace
 
   template <typename TObject>
   [[nodiscard]] TObject* ReadUnownedPointer(
-    gpg::ReadArchive* const archive,
-    gpg::RType* const expectedType
+    scfa::ReadArchive* const archive,
+    scfa::RType* const expectedType
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, gpg::RRef{});
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, scfa::RRef{});
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     return static_cast<TObject*>(upcast.mObj);
   }
 
   template <typename TObject>
   void WriteUnownedPointer(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     TObject* const object,
-    gpg::RType* const expectedType
+    scfa::RType* const expectedType
   )
   {
-    gpg::RRef objectRef{};
+    scfa::RRef objectRef{};
     objectRef.mObj = object;
     objectRef.mType = expectedType;
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   }
 
   /**
@@ -441,20 +441,20 @@ namespace
    */
   void DeserializeIAniManipulatorState(
     moho::IAniManipulator* const object,
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive || !object) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::CScriptEvent>(), object, nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::CScriptEvent>(), object, nullOwner);
     archive->ReadBool(&object->mEnabled);
-    object->mOwnerActor = ReadUnownedPointer<moho::CAniActor>(archive, gpg::RTypeOf<moho::CAniActor>());
+    object->mOwnerActor = ReadUnownedPointer<moho::CAniActor>(archive, scfa::RTypeOf<moho::CAniActor>());
     object->mOwnerSim = ReadUnownedPointer<moho::Sim>(archive, CachedSimType());
     archive->ReadInt(&object->mPrecedence);
-    archive->Read(gpg::RTypeOf<gpg::fastvector<moho::SAniManipBinding>>(), &object->mWatchBones, nullOwner);
+    archive->Read(scfa::RTypeOf<scfa::fastvector<moho::SAniManipBinding>>(), &object->mWatchBones, nullOwner);
   }
 
   /**
@@ -462,22 +462,22 @@ namespace
    */
   void SerializeIAniManipulatorState(
     const moho::IAniManipulator* const object,
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (!archive || !object) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Write(gpg::RTypeOf<moho::CScriptEvent>(), const_cast<moho::IAniManipulator*>(object), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Write(scfa::RTypeOf<moho::CScriptEvent>(), const_cast<moho::IAniManipulator*>(object), nullOwner);
     archive->WriteBool(object->mEnabled);
-    WriteUnownedPointer(archive, object->mOwnerActor, gpg::RTypeOf<moho::CAniActor>());
+    WriteUnownedPointer(archive, object->mOwnerActor, scfa::RTypeOf<moho::CAniActor>());
     WriteUnownedPointer(archive, object->mOwnerSim, CachedSimType());
     archive->WriteInt(object->mPrecedence);
     archive->Write(
-      gpg::RTypeOf<gpg::fastvector<moho::SAniManipBinding>>(),
-      const_cast<gpg::fastvector_n<moho::SAniManipBinding, 2>*>(&object->mWatchBones),
+      scfa::RTypeOf<scfa::fastvector<moho::SAniManipBinding>>(),
+      const_cast<scfa::fastvector_n<moho::SAniManipBinding, 2>*>(&object->mWatchBones),
       nullOwner
     );
   }
@@ -488,15 +488,15 @@ namespace
    */
   void DeserializeCFootPlantManipulatorState(
     moho::CFootPlantManipulator* const object,
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive || !object) {
       return;
     }
 
-    const gpg::RRef nullOwner{};
-    archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(object), nullOwner);
+    const scfa::RRef nullOwner{};
+    archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(object), nullOwner);
     archive->Read(CachedWeakPtrUnitType(), &object->mGoalUnit, nullOwner);
     archive->ReadInt(&object->mFootBoneIndex);
     archive->ReadInt(&object->mKneeBoneIndex);
@@ -512,12 +512,12 @@ namespace
    */
   void SerializeCFootPlantManipulatorState(
     const moho::CFootPlantManipulator* const object,
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    const gpg::RRef nullOwner{};
+    const scfa::RRef nullOwner{};
     archive->Write(
-      gpg::RTypeOf<moho::IAniManipulator>(),
+      scfa::RTypeOf<moho::IAniManipulator>(),
       const_cast<moho::IAniManipulator*>(static_cast<const moho::IAniManipulator*>(object)),
       nullOwner
     );
@@ -537,15 +537,15 @@ namespace
 
 namespace moho
 {
-  gpg::RType* IAniManipulator::sType = nullptr;
-  gpg::RType* IAniManipulator::sPointerType = nullptr;
+  scfa::RType* IAniManipulator::sType = nullptr;
+  scfa::RType* IAniManipulator::sPointerType = nullptr;
 
   namespace
   {
     void PreregisterIAniManipulatorPointerType()
     {
-      static gpg::RPointerType<moho::IAniManipulator> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::IAniManipulator*), &sDescriptor);
+      static scfa::RPointerType<moho::IAniManipulator> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::IAniManipulator*), &sDescriptor);
     }
   } // namespace
 
@@ -553,13 +553,13 @@ namespace moho
    * On first call, pre-registers the static `RPointerType<IAniManipulator>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(IAniManipulator*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* IAniManipulator::GetPointerType()
+  scfa::RType* IAniManipulator::GetPointerType()
   {
     static const bool sOnceInit = (PreregisterIAniManipulatorPointerType(), true);
     (void)sOnceInit;
 
     if (!sPointerType) {
-      sPointerType = gpg::LookupRType(typeid(IAniManipulator*));
+      sPointerType = scfa::LookupRType(typeid(IAniManipulator*));
     }
     return sPointerType;
   }
@@ -596,14 +596,14 @@ namespace moho
   }
 
   void IAniManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     DeserializeIAniManipulatorState(this, archive);
   }
 
   void IAniManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     SerializeIAniManipulatorState(this, archive);
@@ -679,14 +679,14 @@ namespace moho
   }
 
   void CFootPlantManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     DeserializeCFootPlantManipulatorState(this, archive);
   }
 
   void CFootPlantManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     SerializeCFootPlantManipulatorState(this, archive);
@@ -1001,7 +1001,7 @@ namespace moho
         bone->mLocalTransform.pos_ = moho::math::Vector3f(0.0f, -10000.0f, 0.0f);
         bone->mPose->MarkBoneDirty(bone->mIdx);
       }
-      pose->mMaxOffset = gpg::nInf;
+      pose->mMaxOffset = scfa::nInf;
     }
 
     return true;
@@ -1034,19 +1034,19 @@ namespace moho
    * reference-bone index, and pivot vector.
    */
   void CBoneEntityManipulator::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
-    archive->Read(gpg::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::RTypeOf<moho::IAniManipulator>(), static_cast<moho::IAniManipulator*>(this), owner);
     archive->Read(CachedWeakPtrUnitType(), &mGoalUnit, owner);
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, owner);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mTargetEntity, owner);
     archive->ReadInt(&mReferenceBoneIndex);
-    archive->Read(gpg::RTypeOf<moho::math::Vector3f>(), &mPivot, owner);
+    archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mPivot, owner);
   }
 
   /**
@@ -1054,25 +1054,25 @@ namespace moho
    * reference-bone index, and pivot vector.
    */
   void CBoneEntityManipulator::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(
-      gpg::RTypeOf<moho::IAniManipulator>(),
+      scfa::RTypeOf<moho::IAniManipulator>(),
       const_cast<moho::IAniManipulator*>(static_cast<const moho::IAniManipulator*>(this)),
       owner
     );
     archive->Write(CachedWeakPtrUnitType(), const_cast<moho::WeakPtr<moho::Unit>*>(&mGoalUnit), owner);
     archive->Write(
-      gpg::RTypeOf<moho::WeakPtr<moho::Entity>>(), const_cast<moho::WeakPtr<moho::Entity>*>(&mTargetEntity), owner
+      scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), const_cast<moho::WeakPtr<moho::Entity>*>(&mTargetEntity), owner
     );
     archive->WriteInt(mReferenceBoneIndex);
-    archive->Write(gpg::RTypeOf<moho::math::Vector3f>(), const_cast<moho::math::Vector3f*>(&mPivot), owner);
+    archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), const_cast<moho::math::Vector3f*>(&mPivot), owner);
   }
 
   IAniManipulator::~IAniManipulator()
@@ -1080,19 +1080,19 @@ namespace moho
     ResetWatchBoneStorage();
   }
 
-  gpg::RType* IAniManipulator::StaticGetClass()
+  scfa::RType* IAniManipulator::StaticGetClass()
   {
-    return gpg::RTypeOf<moho::IAniManipulator>();
+    return scfa::RTypeOf<moho::IAniManipulator>();
   }
 
-  gpg::RType* IAniManipulator::GetClass() const
+  scfa::RType* IAniManipulator::GetClass() const
   {
-    return gpg::RTypeOf<moho::IAniManipulator>();
+    return scfa::RTypeOf<moho::IAniManipulator>();
   }
 
-  gpg::RRef IAniManipulator::GetDerivedObjectRef()
+  scfa::RRef IAniManipulator::GetDerivedObjectRef()
   {
-    return gpg::MakeTypedRef(this, gpg::RTypeOf<moho::IAniManipulator>());
+    return scfa::MakeTypedRef(this, scfa::RTypeOf<moho::IAniManipulator>());
   }
 
   int IAniManipulator::AddWatchBone(
@@ -1329,7 +1329,7 @@ namespace moho
   void IAniManipulatorTypeInfo::Init()
   {
     size_ = sizeof(IAniManipulator);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddCScriptEventBase(this);
     Finish();
   }
@@ -1337,10 +1337,10 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI storage for IAniManipulator.
    */
-  gpg::RType* register_IAniManipulatorTypeInfo_00()
+  scfa::RType* register_IAniManipulatorTypeInfo_00()
   {
     IAniManipulatorTypeInfo* const typeInfo = AcquireIAniManipulatorTypeInfo();
-    gpg::PreRegisterRType(typeid(IAniManipulator), typeInfo);
+    scfa::PreRegisterRType(typeid(IAniManipulator), typeInfo);
     return typeInfo;
   }
 
@@ -1370,12 +1370,12 @@ namespace moho
     (void)gCFootPlantManipulatorSerializer;
   }
 
-  gpg::RType* CBoneEntityManipulator::sType = nullptr;
-  gpg::RType* CFootPlantManipulator::sType = nullptr;
+  scfa::RType* CBoneEntityManipulator::sType = nullptr;
+  scfa::RType* CFootPlantManipulator::sType = nullptr;
 
   CBoneEntityManipulatorTypeInfo::CBoneEntityManipulatorTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(CBoneEntityManipulator), this);
+    scfa::PreRegisterRType(typeid(CBoneEntityManipulator), this);
   }
 
   const char* CBoneEntityManipulatorTypeInfo::GetName() const
@@ -1399,7 +1399,7 @@ namespace moho
 
   CFootPlantManipulatorTypeInfo::CFootPlantManipulatorTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(CFootPlantManipulator), this);
+    scfa::PreRegisterRType(typeid(CFootPlantManipulator), this);
   }
 
   const char* CFootPlantManipulatorTypeInfo::GetName() const
@@ -1440,20 +1440,20 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAniManipulatorTypeInfo_00_80a9e7,
   moho::register_IAniManipulatorTypeInfo_00
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   PreregisterIAniManipulatorPointerType_80a9e7,
   moho::PreregisterIAniManipulatorPointerType
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_CBoneEntityManipulatorTypeInfo_5c2e91,
   moho::register_CBoneEntityManipulatorTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_CFootPlantManipulatorTypeInfo_5c2e91,
   moho::register_CFootPlantManipulatorTypeInfo
 )

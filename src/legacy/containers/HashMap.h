@@ -8,7 +8,7 @@
  * differs only in how a key is read out of an element.
  *
  * The engine instantiates the map for the A* search node table owned by
- * `moho::PathQueue::ImplBase` (see `gpg/core/algorithms/AStarSearch.h`) and the
+ * `moho::PathQueue::ImplBase` (see `scfa/core/algorithms/AStarSearch.h`) and the
  * path cluster caches, and the set for the allocation log's symbol-address
  * cache (`MemHookAddr`, moho/app/WinMain.cpp). Every structural detail below is
  * pinned by binary evidence rather than by the modern `std::unordered_map`
@@ -386,8 +386,8 @@ namespace fa
       }
 
       /**
-       * for the `OccupationCacheMap` instantiation (`gpg::HaStar::ClusterInternalCache<gpg::HaStar::OccupationData>`,
-       * `gpg/core/algorithms/Cluster.cpp`).
+       * for the `OccupationCacheMap` instantiation (`scfa::HaStar::ClusterInternalCache<scfa::HaStar::OccupationData>`,
+       * `scfa/core/algorithms/Cluster.cpp`).
        */
       void _Init()
       {

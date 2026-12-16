@@ -70,21 +70,21 @@ namespace
   constexpr std::int32_t kMauiMButtonCode = 304;
 } // namespace
 
-gpg::RType* moho::CMauiLuaDragger::sType = nullptr;
+scfa::RType* moho::CMauiLuaDragger::sType = nullptr;
 
 /**
  * Returns the cached reflection descriptor for `CMauiLuaDragger`, resolving it
  * via RTTI on first use.
  */
-gpg::RType* moho::CMauiLuaDragger::StaticGetClass()
+scfa::RType* moho::CMauiLuaDragger::StaticGetClass()
 {
   if (!sType) {
-    sType = gpg::LookupRType(typeid(CMauiLuaDragger));
+    sType = scfa::LookupRType(typeid(CMauiLuaDragger));
   }
   return sType;
 }
 
-gpg::RType* moho::CMauiLuaDragger::GetClass() const
+scfa::RType* moho::CMauiLuaDragger::GetClass() const
 {
   return StaticGetClass();
 }
@@ -92,9 +92,9 @@ gpg::RType* moho::CMauiLuaDragger::GetClass() const
 /**
  * Packs `{this, GetClass()}` as a reflection reference handle.
  */
-gpg::RRef moho::CMauiLuaDragger::GetDerivedObjectRef()
+scfa::RRef moho::CMauiLuaDragger::GetDerivedObjectRef()
 {
-  return gpg::MakeSelfRef(this);
+  return scfa::MakeSelfRef(this);
 }
 
 /**
@@ -154,13 +154,13 @@ namespace
       keyCode == kPostDraggerRightButton;
   }
 
-  [[nodiscard]] gpg::RType* CachedCMauiLuaDraggerType()
+  [[nodiscard]] scfa::RType* CachedCMauiLuaDraggerType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::REF_FindTypeNamed("CMauiLuaDragger");
+      cached = scfa::REF_FindTypeNamed("CMauiLuaDragger");
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("Moho::CMauiLuaDragger");
+        cached = scfa::REF_FindTypeNamed("Moho::CMauiLuaDragger");
       }
     }
     return cached;
@@ -190,14 +190,14 @@ namespace
       return nullptr;
     }
 
-    gpg::RType* const draggerType = CachedCMauiLuaDraggerType();
+    scfa::RType* const draggerType = CachedCMauiLuaDraggerType();
     if (draggerType == nullptr) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
     }
 
-    const gpg::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(sourceRef, draggerType);
+    const scfa::RRef sourceRef = moho::SCR_MakeScriptObjectRef(scriptObject);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(sourceRef, draggerType);
     if (!upcast.mObj) {
       luaL_error(state ? state->GetActiveCState() : nullptr, kIncorrectGameObjectTypeError);
       return nullptr;
@@ -447,7 +447,7 @@ int moho::cfunc_PostDraggerL(
     }
 
     EMauiKeyCode keyCodeEnum{};
-    gpg::RRef keyCodeEnumRef = gpg::MakeRRef<moho::EMauiKeyCode>(&keyCodeEnum);
+    scfa::RRef keyCodeEnumRef = scfa::MakeRRef<moho::EMauiKeyCode>(&keyCodeEnum);
     SCR_GetEnum(state, keyCodeName, keyCodeEnumRef);
     keyCode = std::to_underlying(keyCodeEnum);
   }

@@ -8,7 +8,7 @@
 
 #include "moho/ai/CAiPersonality.h"
 #include "moho/script/CScriptObject.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -23,10 +23,10 @@ namespace
   /**
    * Constructs static CAiPersonality RTTI storage and preregisters it.
    */
-  [[nodiscard]] gpg::RType* preregister_CAiPersonalityTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_CAiPersonalityTypeInfo()
   {
     CAiPersonalityTypeInfo* const typeInfo = AcquireCAiPersonalityTypeInfo();
-    gpg::PreRegisterRType(typeid(CAiPersonality), typeInfo);
+    scfa::PreRegisterRType(typeid(CAiPersonality), typeInfo);
     return typeInfo;
   }
 
@@ -35,10 +35,10 @@ namespace
    * `CAiPersonality` at offset `+0x00`.
    */
   void AddCScriptObjectBaseToCAiPersonalityType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<CScriptObject>(typeInfo);
+    scfa::AddReflectedBase<CScriptObject>(typeInfo);
   }
 } // namespace
 
@@ -52,7 +52,7 @@ const char* CAiPersonalityTypeInfo::GetName() const
 void CAiPersonalityTypeInfo::Init()
 {
   size_ = sizeof(CAiPersonality);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddCScriptObjectBaseToCAiPersonalityType(this);
   Finish();
 }
@@ -79,13 +79,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CAiPersonalityTypeInfo_7b34c0,
   moho::register_CAiPersonalityTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   AcquireCAiPersonalityTypeInfo_7b34c0,
   AcquireCAiPersonalityTypeInfo
 )

@@ -11,7 +11,7 @@
 
 #include "moho/containers/BVIntSet.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -40,7 +40,7 @@ namespace moho
    * rather than `node+0x0C` and come out 0x60 bytes rather than 0x54.
    *
    * The alignment is `BVIntSet`'s, whose words are an 8-aligned
-   * `gpg::fastvector_n`. (`SoundHandleIdPool`, `{BVIntSet, std::uint32_t}`,
+   * `scfa::fastvector_n`. (`SoundHandleIdPool`, `{BVIntSet, std::uint32_t}`,
    * is 0x28 for the same reason.)
    */
   template <class T, class U>
@@ -97,7 +97,7 @@ namespace moho
       BVIntSetIndex mIndex; // +0x04
     };
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     U mUniverse{};               // +0x00
     std::uint32_t mReserved04{}; // +0x04 (binary-facing gap)
@@ -282,7 +282,7 @@ namespace moho
   };
 
   template <class T, class U>
-  gpg::RType* BVSet<T, U>::sType = nullptr;
+  scfa::RType* BVSet<T, U>::sType = nullptr;
 
   using BVSetWord32 = BVSet<std::uint32_t, std::uint32_t>;
   SCFA_LAYOUT_ASSERT(offsetof(BVSetWord32, mUniverse) == 0x00, "BVSet::mUniverse offset must be 0x00");

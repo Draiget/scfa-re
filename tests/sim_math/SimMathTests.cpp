@@ -59,7 +59,7 @@
 // the cases whose code builds there run, and the check reports the golden
 // cases it skipped instead of failing on them.
 #if !defined(SCFA_SIM_MATH_SUBSET)
-#include "gpg/core/algorithms/Cluster.h"
+#include "scfa/core/algorithms/Cluster.h"
 #include "moho/sim/CRandomStream.h"
 #endif
 
@@ -529,20 +529,20 @@ namespace
 #if !defined(SCFA_SIM_MATH_SUBSET)
     // Pathfinder edge-cost bucket: ceil(ln(cost / distance) * 6), clamped.
     RunFloats(r, "QuantizeEdgeCost", 2, [](const float* a) {
-      return Hex(gpg::HaStar::Cluster::QuantizeEdgeCost(a[0], a[1]));
+      return Hex(scfa::HaStar::Cluster::QuantizeEdgeCost(a[0], a[1]));
     });
     {
       int index = 0;
       InputStream in("NodeCostTo", 5);
       for (int i = 0; i < kRandomCases * 2; ++i) {
-        const gpg::HaStar::Cluster::Node from{in.Byte(), in.Byte()};
-        const gpg::HaStar::Cluster::Node to{in.Byte(), in.Byte()};
+        const scfa::HaStar::Cluster::Node from{in.Byte(), in.Byte()};
+        const scfa::HaStar::Cluster::Node to{in.Byte(), in.Byte()};
         const float cost = (i & 1) ? in.Positive() : in.Float();
         r.Add(
           "NodeCostTo",
           index++,
           Join(static_cast<std::uint32_t>(from.x | (from.z << 8) | (to.x << 16) | (to.z << 24)), cost),
-          Hex(static_cast<std::int32_t>(gpg::HaStar::Cluster::Node::CostTo(from, to, cost)))
+          Hex(static_cast<std::int32_t>(scfa::HaStar::Cluster::Node::CostTo(from, to, cost)))
         );
       }
     }

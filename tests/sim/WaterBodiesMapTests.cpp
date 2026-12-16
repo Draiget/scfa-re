@@ -44,7 +44,7 @@ namespace
           static_cast<std::uint16_t>(level * 128.0f);
       }
     }
-    field->UpdateBounds(gpg::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
+    field->UpdateBounds(scfa::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
     map->SetWaterEnabledRaw(1u);
     map->SetWaterElevation(kSea);
     map->SetWaterElevationDeep(kSea - 2.0f);
@@ -222,7 +222,7 @@ TEST(
       }
     }
   }
-  field->UpdateBounds(gpg::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
+  field->UpdateBounds(scfa::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
   SWaterBodyDesc lake;
   lake.elevation = kLake;
   lake.fillTo = 41.0f;
@@ -333,7 +333,7 @@ namespace
         }
       }
     }
-    field->UpdateBounds(gpg::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
+    field->UpdateBounds(scfa::Rect2i{0, 0, 0x7FFFFFFF, 0x7FFFFFFF});
     map->SetWaterEnabledRaw(1u);
     map->SetWaterElevation(kRiverSea);
     map->SetWaterElevationDeep(kRiverSea - 2.0f);

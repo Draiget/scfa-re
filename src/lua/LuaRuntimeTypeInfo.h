@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "lua/LuaRuntimeTypes.h"
 
-class TStringTypeInfo : public gpg::RType
+class TStringTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -18,9 +18,9 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(TStringTypeInfo) == sizeof(gpg::RType), "TStringTypeInfo size must match gpg::RType");
+static_assert(sizeof(TStringTypeInfo) == sizeof(scfa::RType), "TStringTypeInfo size must match scfa::RType");
 
-class TableTypeInfo : public gpg::RType
+class TableTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -33,9 +33,9 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(TableTypeInfo) == sizeof(gpg::RType), "TableTypeInfo size must match gpg::RType");
+static_assert(sizeof(TableTypeInfo) == sizeof(scfa::RType), "TableTypeInfo size must match scfa::RType");
 
-class LClosureTypeInfo : public gpg::RType
+class LClosureTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -48,9 +48,9 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(LClosureTypeInfo) == sizeof(gpg::RType), "LClosureTypeInfo size must match gpg::RType");
+static_assert(sizeof(LClosureTypeInfo) == sizeof(scfa::RType), "LClosureTypeInfo size must match scfa::RType");
 
-class UpValTypeInfo : public gpg::RType
+class UpValTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -63,9 +63,9 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(UpValTypeInfo) == sizeof(gpg::RType), "UpValTypeInfo size must match gpg::RType");
+static_assert(sizeof(UpValTypeInfo) == sizeof(scfa::RType), "UpValTypeInfo size must match scfa::RType");
 
-class ProtoTypeInfo : public gpg::RType
+class ProtoTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -78,9 +78,9 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(ProtoTypeInfo) == sizeof(gpg::RType), "ProtoTypeInfo size must match gpg::RType");
+static_assert(sizeof(ProtoTypeInfo) == sizeof(scfa::RType), "ProtoTypeInfo size must match scfa::RType");
 
-class lua_StateTypeInfo : public gpg::RType
+class lua_StateTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -93,9 +93,9 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(lua_StateTypeInfo) == sizeof(gpg::RType), "lua_StateTypeInfo size must match gpg::RType");
+static_assert(sizeof(lua_StateTypeInfo) == sizeof(scfa::RType), "lua_StateTypeInfo size must match scfa::RType");
 
-class UdataTypeInfo : public gpg::RType
+class UdataTypeInfo : public scfa::RType
 {
 public:
   /**
@@ -108,7 +108,7 @@ public:
 
   void Init() override;
 };
-static_assert(sizeof(UdataTypeInfo) == sizeof(gpg::RType), "UdataTypeInfo size must match gpg::RType");
+static_assert(sizeof(UdataTypeInfo) == sizeof(scfa::RType), "UdataTypeInfo size must match scfa::RType");
 
 /**
  * Constructs the process-lifetime `TStringTypeInfo` singleton so its

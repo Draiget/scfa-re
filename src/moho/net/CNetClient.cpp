@@ -11,8 +11,8 @@
 #include "EClientMsg.h"
 #include "ECmdStreamOp.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Logging.h"
 #include "INetConnection.h"
 #include "moho/misc/DiagnosticBudget.h"
 #include "NetConVars.h"
@@ -72,7 +72,7 @@ void CNetClient::Process(
   }
 
   const auto bytes = static_cast<int>(msg.mBuff.Size());
-  const auto elapsedUs = gpg::time::CyclesToMicroseconds(mManager->mTimer3.ElapsedCycles());
+  const auto elapsedUs = scfa::time::CyclesToMicroseconds(mManager->mTimer3.ElapsedCycles());
   mManager->mStampBuffer.Push(0, elapsedUs, bytes);
 
   // Added in our engine implementation, test only (net_DebugAlterOrdersTo, off
@@ -115,7 +115,7 @@ void CNetClient::Open()
 
 void CNetClient::Debug()
 {
-  gpg::Logf("    CNetClient %p:", static_cast<const void*>(this));
+  scfa::Logf("    CNetClient %p:", static_cast<const void*>(this));
   CClientBase::Debug();
 }
 
@@ -128,7 +128,7 @@ void CNetClient::ReceiveMessage(
 
   std::scoped_lock lock(mManager->mLock);
   const auto bytes = static_cast<int>(message->mBuff.Size());
-  const auto elapsedUs = gpg::time::CyclesToMicroseconds(mManager->mTimer3.ElapsedCycles());
+  const auto elapsedUs = scfa::time::CyclesToMicroseconds(mManager->mTimer3.ElapsedCycles());
   mManager->mStampBuffer.Push(1, elapsedUs, bytes);
 
   // Added in our engine implementation: `CMDST_EndGame` is never sent to a peer
@@ -140,7 +140,7 @@ void CNetClient::ReceiveMessage(
   if (message->GetType().raw() == std::to_underlying(ECmdStreamOp::CMDST_EndGame)) {
     static DiagnosticBudget sEndGameWarnings;
     if (sEndGameWarnings.Take(20)) {
-      gpg::Warnf("Ignoring end-game command from client %d:%s.", mIndex, mNickname.c_str());
+      scfa::Warnf("Ignoring end-game command from client %d:%s.", mIndex, mNickname.c_str());
     }
     return;
   }
@@ -166,7 +166,7 @@ void CNetClient::ReceiveMessage(
     // left, as in any game. Only a link that was lost keeps the seat for them.
     if (message->GetType().raw() == std::to_underlying(EMatchLobbyMsg::LOBMSG_ConnLostErrored)) {
       mManager->mPeerFeatures->NoteRejoinLost(mIndex);
-      gpg::Logf("REJOIN: link to client %d:%s lost, seat held", mIndex, mNickname.c_str());
+      scfa::Logf("REJOIN: link to client %d:%s lost, seat held", mIndex, mNickname.c_str());
       return;
     }
   }

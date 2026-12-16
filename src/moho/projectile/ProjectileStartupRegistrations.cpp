@@ -11,11 +11,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/console/CConCommand.h"
 #include "moho/unit/tasks/CAcquireTargetTask.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -30,30 +30,30 @@
 #include "moho/sim/SPhysConstants.h"
 #include "moho/sim/Sim.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/Reflection.h"
 
-namespace gpg
+namespace scfa
 {
   void LoadAndBroadcastManyToOneListenerEProjectileImpactEvent(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int version,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   );
 
   void SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int version,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   );
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   bool dbg_Projectile = false;
-  gpg::RType* CProjectileAttributes::sType = nullptr;
+  scfa::RType* CProjectileAttributes::sType = nullptr;
   // Both halves' `sType` storage is `inline static` on the templates in
   // moho/misc/ManyToOneBroadcaster.h now; this file only registers them
   // (register_ManyToOne{Broadcaster,Listener}_EProjectileImpactEvent_TypeInfo).
@@ -240,35 +240,35 @@ namespace
   }
 
   [[nodiscard]] moho::RProjectileBlueprint* ReadProjectileBlueprintPointer(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo& tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo& tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    gpg::RRef upcast = gpg::REF_UpcastPtr(source, gpg::RTypeOf<moho::RProjectileBlueprint>());
-    GPG_ASSERT(upcast.mObj != nullptr);
+    scfa::RRef upcast = scfa::REF_UpcastPtr(source, scfa::RTypeOf<moho::RProjectileBlueprint>());
+    SCFA_ASSERT(upcast.mObj != nullptr);
     return static_cast<moho::RProjectileBlueprint*>(upcast.mObj);
   }
 
-  [[nodiscard]] gpg::RRef MakeProjectileBlueprintRef(
+  [[nodiscard]] scfa::RRef MakeProjectileBlueprintRef(
     moho::RProjectileBlueprint* blueprint
   )
   {
-    gpg::RRef ref{};
+    scfa::RRef ref{};
     ref.mObj = blueprint;
-    ref.mType = gpg::RTypeOf<moho::RProjectileBlueprint>();
+    ref.mType = scfa::RTypeOf<moho::RProjectileBlueprint>();
     return ref;
   }
 
-  class RManyToOneBroadcasterProjectileImpactTypeInfo final : public gpg::RType
+  class RManyToOneBroadcasterProjectileImpactTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -276,14 +276,14 @@ namespace
      * metadata at startup.
      */
     RManyToOneBroadcasterProjectileImpactTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(moho::ManyToOneBroadcaster_EProjectileImpactEvent), this);
+      scfa::PreRegisterRType(typeid(moho::ManyToOneBroadcaster_EProjectileImpactEvent), this);
     }
 
     /**
      * Tears down one broadcaster type-info descriptor and releases inherited
-     * `gpg::RType` reflection storage lanes.
+     * `scfa::RType` reflection storage lanes.
      */
     ~RManyToOneBroadcasterProjectileImpactTypeInfo() override;
 
@@ -293,7 +293,7 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("ManyToOneBroadcaster<%s>", gpg::RTypeOf<moho::EProjectileImpactEvent>()->GetName());
+        scfa::STR_Printf("ManyToOneBroadcaster<%s>", scfa::RTypeOf<moho::EProjectileImpactEvent>()->GetName());
       return sName.c_str();
     }
 
@@ -309,12 +309,12 @@ namespace
       );
       size_ = sizeof(moho::ManyToOneBroadcaster_EProjectileImpactEvent);
       version_ = 1;
-      serLoadFunc_ = &gpg::LoadAndBroadcastManyToOneListenerEProjectileImpactEvent;
-      serSaveFunc_ = &gpg::SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1;
+      serLoadFunc_ = &scfa::LoadAndBroadcastManyToOneListenerEProjectileImpactEvent;
+      serSaveFunc_ = &scfa::SaveUnownedRawPointerFromManyToOneListener_EProjectileImpactEventIntrusiveHeadLane1;
     }
   };
 
-  class RManyToOneListenerProjectileImpactTypeInfo final : public gpg::RType
+  class RManyToOneListenerProjectileImpactTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -322,14 +322,14 @@ namespace
      * metadata at startup.
      */
     RManyToOneListenerProjectileImpactTypeInfo()
-      : gpg::RType()
+      : scfa::RType()
     {
-      gpg::PreRegisterRType(typeid(moho::ManyToOneListener_EProjectileImpactEvent), this);
+      scfa::PreRegisterRType(typeid(moho::ManyToOneListener_EProjectileImpactEvent), this);
     }
 
     /**
      * Tears down one listener type-info descriptor and releases inherited
-     * `gpg::RType` reflection storage lanes.
+     * `scfa::RType` reflection storage lanes.
      */
     ~RManyToOneListenerProjectileImpactTypeInfo() override;
 
@@ -339,7 +339,7 @@ namespace
     [[nodiscard]] const char* GetName() const override
     {
       static const fa::string sName =
-        gpg::STR_Printf("ManyToOneListener<%s>", gpg::RTypeOf<moho::EProjectileImpactEvent>()->GetName());
+        scfa::STR_Printf("ManyToOneListener<%s>", scfa::RTypeOf<moho::EProjectileImpactEvent>()->GetName());
       return sName.c_str();
     }
 
@@ -359,13 +359,13 @@ namespace
 
   /**
    * Tears down one broadcaster type-info descriptor and releases inherited
-   * `gpg::RType` reflection storage lanes.
+   * `scfa::RType` reflection storage lanes.
    */
   RManyToOneBroadcasterProjectileImpactTypeInfo::~RManyToOneBroadcasterProjectileImpactTypeInfo() = default;
 
   /**
    * Tears down one listener type-info descriptor and releases inherited
-   * `gpg::RType` reflection storage lanes.
+   * `scfa::RType` reflection storage lanes.
    */
   RManyToOneListenerProjectileImpactTypeInfo::~RManyToOneListenerProjectileImpactTypeInfo() = default;
 
@@ -378,29 +378,29 @@ namespace
    * by a fabricated eager double-registration from this file's own
    * `ProjectileStartupBootstrap` constructor.
    */
-  gpg::PrimitiveSerHelper<moho::EProjectileImpactEvent, int> gEProjectileImpactEventPrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::EProjectileImpactEvent, int> gEProjectileImpactEventPrimitiveSerializer;
 
-  [[nodiscard]] gpg::REnumType* ConstructEProjectileImpactEventTypeInfo()
+  [[nodiscard]] scfa::REnumType* ConstructEProjectileImpactEventTypeInfo()
   {
     static moho::EProjectileImpactEventTypeInfo sInstance;
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* ConstructCProjectileAttributesTypeInfo()
+  [[nodiscard]] scfa::RType* ConstructCProjectileAttributesTypeInfo()
   {
     static moho::CProjectileAttributesTypeInfo sInstance;
     moho::CProjectileAttributes::sType = &sInstance;
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* ConstructManyToOneBroadcasterProjectileImpactTypeInfo()
+  [[nodiscard]] scfa::RType* ConstructManyToOneBroadcasterProjectileImpactTypeInfo()
   {
     static RManyToOneBroadcasterProjectileImpactTypeInfo sInstance;
     moho::ManyToOneBroadcaster_EProjectileImpactEvent::sType = &sInstance;
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* ConstructManyToOneListenerProjectileImpactTypeInfo()
+  [[nodiscard]] scfa::RType* ConstructManyToOneListenerProjectileImpactTypeInfo()
   {
     static RManyToOneListenerProjectileImpactTypeInfo sInstance;
     moho::ManyToOneListener_EProjectileImpactEvent::sType = &sInstance;
@@ -1196,7 +1196,7 @@ namespace moho
     lua_State* const rawState = state->m_state;
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount != 1 && argumentCount != 2 && argumentCount != 4) {
-      const fa::string message = gpg::STR_Printf(kSetBallisticAccelerationArgCountError, argumentCount);
+      const fa::string message = scfa::STR_Printf(kSetBallisticAccelerationArgCountError, argumentCount);
       lua_pushstring(rawState, message.c_str());
       (void)lua_gettop(rawState);
       lua_error(rawState);
@@ -2430,7 +2430,7 @@ namespace moho
 
   EProjectileImpactEventTypeInfo::EProjectileImpactEventTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EProjectileImpactEvent), this);
+    scfa::PreRegisterRType(typeid(EProjectileImpactEvent), this);
   }
 
   EProjectileImpactEventTypeInfo::~EProjectileImpactEventTypeInfo() = default;
@@ -2443,7 +2443,7 @@ namespace moho
   void EProjectileImpactEventTypeInfo::Init()
   {
     size_ = sizeof(EProjectileImpactEvent);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -2475,9 +2475,9 @@ namespace moho
    * Preregisters `CProjectileAttributes` reflection metadata at startup.
    */
   CProjectileAttributesTypeInfo::CProjectileAttributesTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CProjectileAttributes), this);
+    scfa::PreRegisterRType(typeid(CProjectileAttributes), this);
   }
 
   /**
@@ -2488,7 +2488,7 @@ namespace moho
     CProjectileAttributesTypeInfo* const typeInfo
   ) noexcept
   {
-    gpg::ClearTypeLists(typeInfo);
+    scfa::ClearTypeLists(typeInfo);
   }
 
   CProjectileAttributesTypeInfo::~CProjectileAttributesTypeInfo()
@@ -2504,7 +2504,7 @@ namespace moho
   void CProjectileAttributesTypeInfo::Init()
   {
     size_ = sizeof(CProjectileAttributes);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -2530,20 +2530,20 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EProjectileImpactEventTypeInfo_6d193a,
   moho::register_EProjectileImpactEventTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_CProjectileAttributesTypeInfo_6d193a,
   moho::register_CProjectileAttributesTypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ManyToOneBroadcaster_EProjectileImpactEvent_TypeInfo_6d193a,
   moho::register_ManyToOneBroadcaster_EProjectileImpactEvent_TypeInfo
 )
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   register_ManyToOneListener_EProjectileImpactEvent_TypeInfo_6d193a,
   moho::register_ManyToOneListener_EProjectileImpactEvent_TypeInfo
 )
@@ -2603,7 +2603,7 @@ namespace
   const ProjectileStartupRegistrationsLuaFuncDefBootstrap gProjectileStartupRegistrationsLuaFuncDefBootstrap{};
 } // namespace
 
-namespace gpg
+namespace scfa
 {
   /**
    * The `serLoadFunc_` lane `RManyToOneBroadcasterProjectileImpactTypeInfo::Init` binds at +0x1C. Reads the archive's
@@ -2623,14 +2623,14 @@ namespace gpg
     (void)archive->ReadPointer(&listener, ownerRef);
     broadcaster->SetListener(listener);
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   void CProjectileAttributes::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   )
   {
     mBlueprint = ReadProjectileBlueprintPointer(archive, ownerRef);
@@ -2641,13 +2641,13 @@ namespace moho
   }
 
   void CProjectileAttributes::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int,
-    const gpg::RRef& ownerRef
+    const scfa::RRef& ownerRef
   ) const
   {
-    gpg::RRef blueprintRef = MakeProjectileBlueprintRef(mBlueprint);
-    gpg::WriteRawPointer(archive, blueprintRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef blueprintRef = MakeProjectileBlueprintRef(mBlueprint);
+    scfa::WriteRawPointer(archive, blueprintRef, scfa::TrackedPointerState::Unowned, ownerRef);
     archive->WriteFloat(mMaxZigZag);
     archive->WriteFloat(mZigZagFrequency);
     archive->WriteFloat(mDetonateAboveHeight);
@@ -2657,7 +2657,7 @@ namespace moho
 
 namespace moho
 {
-  struct CProjectileAttributesSerializer : gpg::SerSaveLoadHelper<CProjectileAttributes>
+  struct CProjectileAttributesSerializer : scfa::SerSaveLoadHelper<CProjectileAttributes>
   {};
 } // namespace moho
 

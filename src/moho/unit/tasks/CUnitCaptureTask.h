@@ -65,13 +65,13 @@ namespace moho
      * Saves base command-task state plus capture-task command/target/economy
      * ownership lanes and capture progress/rate values.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads base command-task state plus capture-task command/target/economy ownership lanes and capture progress/rate
      * values, replacing the owned economy request and unlinking the prior one from its intrusive lane.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Refreshes target/focus links from current command payload, resets capture

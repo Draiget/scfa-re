@@ -5,12 +5,12 @@
 #include <string>
 
 #include "UnitAttributes.h"
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
 #include "moho/misc/WeakObject.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
@@ -85,7 +85,7 @@ namespace moho
   class IUnit : public WeakObject
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes the `IUnit` base object by setting the weak-link head lane to
@@ -129,13 +129,13 @@ namespace moho
 
     virtual UnitAttributes const& GetAttributes() const = 0;
 
-    virtual StatItem* GetStat(gpg::StrArg, std::string const&) = 0;
+    virtual StatItem* GetStat(scfa::StrArg, std::string const&) = 0;
 
-    virtual StatItem* GetStat(gpg::StrArg, float const&) = 0;
+    virtual StatItem* GetStat(scfa::StrArg, float const&) = 0;
 
-    virtual StatItem* GetStat(gpg::StrArg, int const&) = 0;
+    virtual StatItem* GetStat(scfa::StrArg, int const&) = 0;
 
-    virtual StatItem* GetStat(gpg::StrArg) = 0;
+    virtual StatItem* GetStat(scfa::StrArg) = 0;
 
     /**
      * Computes spawn elevation from layer mask, map terrain/water surface, and

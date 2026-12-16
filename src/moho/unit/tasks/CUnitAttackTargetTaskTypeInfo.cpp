@@ -12,7 +12,7 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/ECommandEvent.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -32,9 +32,9 @@ namespace moho
    * Preregisters `CUnitAttackTargetTask` RTTI into the reflection lookup table.
    */
   CUnitAttackTargetTaskTypeInfo::CUnitAttackTargetTaskTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitAttackTargetTask), this);
+    scfa::PreRegisterRType(typeid(CUnitAttackTargetTask), this);
   }
 
   CUnitAttackTargetTaskTypeInfo::~CUnitAttackTargetTaskTypeInfo() = default;
@@ -51,14 +51,14 @@ namespace moho
   {
     SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitAttackTargetTask) == 0x90, "moho::CUnitAttackTargetTask is 0x90 bytes on x86");
     size_ = sizeof(moho::CUnitAttackTargetTask);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitAttackTargetTaskTypeInfo::NewRef,
       &CUnitAttackTargetTaskTypeInfo::CtrRef,
       &CUnitAttackTargetTaskTypeInfo::Delete,
       &CUnitAttackTargetTaskTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     AddBase_Listener_EAiAttackerEvent(this);
     AddBase_Listener_ECommandEvent(this);
@@ -69,10 +69,10 @@ namespace moho
    * Registers `CCommandTask` as the primary reflection base.
    */
   void CUnitAttackTargetTaskTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CCommandTask>(typeInfo);
+    scfa::AddReflectedBase<moho::CCommandTask>(typeInfo);
   }
 
   /**
@@ -80,11 +80,11 @@ namespace moho
    * offset `0x34`.
    */
   void CUnitAttackTargetTaskTypeInfo::AddBase_Listener_EAiAttackerEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::EAiAttackerEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitAttackTargetTask, Listener<EAiAttackerEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::EAiAttackerEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitAttackTargetTask, Listener<EAiAttackerEvent>>()
     );
   }
 
@@ -93,11 +93,11 @@ namespace moho
    * offset `0x44`.
    */
   void CUnitAttackTargetTaskTypeInfo::AddBase_Listener_ECommandEvent(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
-      typeInfo, gpg::BaseSubobjectOffset<CUnitAttackTargetTask, Listener<ECommandEvent>>()
+    scfa::AddReflectedBase<moho::Listener<moho::ECommandEvent>>(
+      typeInfo, scfa::BaseSubobjectOffset<CUnitAttackTargetTask, Listener<ECommandEvent>>()
     );
   }
 
@@ -105,22 +105,22 @@ namespace moho
    * Allocates one `CUnitAttackTargetTask` and returns typed reflection
    * reference for it.
    */
-  gpg::RRef CUnitAttackTargetTaskTypeInfo::NewRef()
+  scfa::RRef CUnitAttackTargetTaskTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitAttackTargetTask();
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitAttackTargetTask>()};
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitAttackTargetTask>()};
   }
 
   /**
    * Placement-constructs one `CUnitAttackTargetTask` in caller-provided
    * storage and returns typed reflection reference for it.
    */
-  gpg::RRef CUnitAttackTargetTaskTypeInfo::CtrRef(
+  scfa::RRef CUnitAttackTargetTaskTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
-    auto* const task = gpg::ConstructInStorage<CUnitAttackTargetTask>(objectStorage);
-    return gpg::RRef{task, gpg::RTypeOf<moho::CUnitAttackTargetTask>()};
+    auto* const task = scfa::ConstructInStorage<CUnitAttackTargetTask>(objectStorage);
+    return scfa::RRef{task, scfa::RTypeOf<moho::CUnitAttackTargetTask>()};
   }
 
   /**
@@ -156,8 +156,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitAttackTargetTaskTypeInfo_83cf44,
   moho::register_CUnitAttackTargetTaskTypeInfo
 )

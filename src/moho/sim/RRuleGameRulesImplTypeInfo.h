@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class RRuleGameRulesImplTypeInfo : public gpg::RType
+  class RRuleGameRulesImplTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -38,7 +38,7 @@ namespace moho
     /**
      * Registers RRuleGameRules as reflected base at subobject offset +0x00.
      */
-    static void AddBase_RRuleGameRules(gpg::RType* typeInfo);
+    static void AddBase_RRuleGameRules(scfa::RType* typeInfo);
   };
 
   /**

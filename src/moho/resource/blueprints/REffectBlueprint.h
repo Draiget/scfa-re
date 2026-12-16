@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/resource/RResId.h"
 
 namespace moho
@@ -20,7 +20,7 @@ namespace moho
    * Reflection type init for the common effect-blueprint base (`sizeof = 0x28`)
    * and fields: `BlueprintId` (+0x08), fidelity flags (+0x24..+0x26).
    */
-  struct REffectBlueprint : public gpg::RObject
+  struct REffectBlueprint : public scfa::RObject
   {
     SCFA_PACKED_PLACE(std::uint8_t HighFidelity{1}); // +0x24
     SCFA_PACKED_PLACE(std::uint8_t MedFidelity{1});  // +0x25
@@ -38,12 +38,12 @@ namespace moho
      */
     REffectBlueprint();
 
-    [[nodiscard]] gpg::RType* GetClass() const override = 0;
+    [[nodiscard]] scfa::RType* GetClass() const override = 0;
 
-    gpg::RRef GetDerivedObjectRef() override = 0;
+    scfa::RRef GetDerivedObjectRef() override = 0;
 
     /**
-     * Releases `BlueprintId` storage and tears down to `gpg::RObject`.
+     * Releases `BlueprintId` storage and tears down to `scfa::RObject`.
      */
     ~REffectBlueprint() override;
 

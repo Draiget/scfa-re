@@ -10,9 +10,9 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/math/X87Math.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/entity/EVisibilityModeTypeInfo.h"
@@ -31,8 +31,8 @@
 #include "moho/resource/RScmResource.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/math/QuaternionMath.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
 
 namespace
 {
@@ -54,17 +54,17 @@ namespace
     moho::MakeEntityId(moho::EEntityIdFamily::Prop, kPropEntityIdSourceIndex, 1u);
   constexpr std::uint32_t kPropCollisionBucketFlags = 0x200u;
 
-  gpg::RType* gEntitySerializationType = nullptr;
+  scfa::RType* gEntitySerializationType = nullptr;
 
   template <typename T>
-  [[nodiscard]] gpg::RType* ResolveSerializedType(
-    gpg::RType*& cache
+  [[nodiscard]] scfa::RType* ResolveSerializedType(
+    scfa::RType*& cache
   )
   {
     if (cache == nullptr) {
-      cache = gpg::LookupRType(typeid(T));
+      cache = scfa::LookupRType(typeid(T));
     }
-    GPG_ASSERT(cache != nullptr);
+    SCFA_ASSERT(cache != nullptr);
     return cache;
   }
 
@@ -72,15 +72,15 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SPropPriorityInfo::sType = nullptr;
-  gpg::RType* Prop::sType = nullptr;
+  scfa::RType* SPropPriorityInfo::sType = nullptr;
+  scfa::RType* Prop::sType = nullptr;
   CScrLuaMetatableFactory<Prop> CScrLuaMetatableFactory<Prop>::sInstance{};
   int cfunc_PropAddBoundedProp(lua_State* luaContext);
   int cfunc_PropAddBoundedPropL(LuaPlus::LuaState* state);
   int cfunc_SplitProp(lua_State* luaContext);
   int cfunc_SplitPropL(LuaPlus::LuaState* state);
   void
-  SplitPropIntoBoneChildren(Entity* original, const RPropBlueprint* childBlueprint, gpg::fastvector_n<Prop*, 20>* out);
+  SplitPropIntoBoneChildren(Entity* original, const RPropBlueprint* childBlueprint, scfa::fastvector_n<Prop*, 20>* out);
   int cfunc_CreatePropHPR(lua_State* luaContext);
   int cfunc_CreatePropHPRL(LuaPlus::LuaState* state);
 
@@ -214,10 +214,10 @@ namespace moho
     }
 
     fa::string blueprintFilename;
-    (void)gpg::STR_InitFilename(&blueprintFilename, blueprintName);
+    (void)scfa::STR_InitFilename(&blueprintFilename, blueprintName);
     const RPropBlueprint* const childBlueprint = prop->SimulationRef->mRules->GetPropBlueprint(blueprintFilename);
 
-    gpg::fastvector_n<Prop*, 20> spawnedChildren;
+    scfa::fastvector_n<Prop*, 20> spawnedChildren;
     if (childBlueprint != nullptr) {
       SplitPropIntoBoneChildren(prop, childBlueprint, &spawnedChildren);
     }
@@ -486,7 +486,7 @@ namespace moho
 
     fa::string normalizedBlueprintId;
     normalizedBlueprintId.assign_owned(blueprintId);
-    gpg::STR_NormalizeFilenameLowerSlash(normalizedBlueprintId);
+    scfa::STR_NormalizeFilenameLowerSlash(normalizedBlueprintId);
 
     return Prop::CreateFromBlueprintResolved(sim, sim->mRules->GetPropBlueprint(normalizedBlueprintId), transform);
   }
@@ -498,7 +498,7 @@ namespace moho
   void SplitPropIntoBoneChildren(
     Entity* const original,
     const RPropBlueprint* const childBlueprint,
-    gpg::fastvector_n<Prop*, 20>* const out
+    scfa::fastvector_n<Prop*, 20>* const out
   )
   {
     constexpr float kQ = 0.70710677f; // sqrt(2)/2; fixed 90-degree rotation lane.
@@ -601,19 +601,19 @@ namespace moho
     original->Destroy();
   }
 
-  gpg::RType* Prop::GetClass() const
+  scfa::RType* Prop::GetClass() const
   {
-    gpg::RType* type = sType;
+    scfa::RType* type = sType;
     if (!type) {
-      type = gpg::LookupRType(typeid(Prop));
+      type = scfa::LookupRType(typeid(Prop));
       sType = type;
     }
     return type;
   }
 
-  gpg::RRef Prop::GetDerivedObjectRef()
+  scfa::RRef Prop::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   Prop* Prop::IsProp()
@@ -731,7 +731,7 @@ namespace moho
 
   void Prop::Kill(
     Entity* killer,
-    gpg::StrArg reason,
+    scfa::StrArg reason,
     const float overkillRatio
   )
   {
@@ -746,7 +746,7 @@ namespace moho
    * Loads Prop reclaim and priority state after deserializing Entity base lanes.
    */
   void Prop::MemberDeserialize(
-    gpg::ReadArchive* const archive,
+    scfa::ReadArchive* const archive,
     const int version
   )
   {
@@ -754,8 +754,8 @@ namespace moho
       return;
     }
 
-    gpg::RRef ownerRef{};
-    const gpg::RType* const entityType = ResolveSerializedType<Entity>(gEntitySerializationType);
+    scfa::RRef ownerRef{};
+    const scfa::RType* const entityType = ResolveSerializedType<Entity>(gEntitySerializationType);
     archive->Read(entityType, this, ownerRef);
 
     archive->ReadFloat(&mReclaimMass);
@@ -765,7 +765,7 @@ namespace moho
 
     if (version >= 1) {
       ownerRef = {};
-      const gpg::RType* const priorityType = ResolveSerializedType<SPropPriorityInfo>(SPropPriorityInfo::sType);
+      const scfa::RType* const priorityType = ResolveSerializedType<SPropPriorityInfo>(SPropPriorityInfo::sType);
       archive->Read(priorityType, &mPriorityInfo, ownerRef);
       archive->ReadInt(&mHandleIndex);
     }
@@ -775,7 +775,7 @@ namespace moho
    * Saves Prop reclaim and priority state after serializing Entity base lanes.
    */
   void Prop::MemberSerialize(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     const int version
   ) const
   {
@@ -783,8 +783,8 @@ namespace moho
       return;
     }
 
-    gpg::RRef ownerRef{};
-    const gpg::RType* const entityType = ResolveSerializedType<Entity>(gEntitySerializationType);
+    scfa::RRef ownerRef{};
+    const scfa::RType* const entityType = ResolveSerializedType<Entity>(gEntitySerializationType);
     archive->Write(entityType, this, ownerRef);
 
     archive->WriteFloat(mReclaimMass);
@@ -794,7 +794,7 @@ namespace moho
 
     if (version >= 1) {
       ownerRef = {};
-      const gpg::RType* const priorityType = ResolveSerializedType<SPropPriorityInfo>(SPropPriorityInfo::sType);
+      const scfa::RType* const priorityType = ResolveSerializedType<SPropPriorityInfo>(SPropPriorityInfo::sType);
       archive->Write(priorityType, &mPriorityInfo, ownerRef);
       archive->WriteInt(mHandleIndex);
     }
@@ -841,22 +841,22 @@ namespace
 namespace moho
 {
   void Prop::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new Prop(sim)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new Prop(sim)), 0u);
   }
 
-  struct PropConstruct : gpg::SerConstructHelper<Prop>
+  struct PropConstruct : scfa::SerConstructHelper<Prop>
   {};
 
-  struct PropSaveConstruct : gpg::SerSaveConstructHelper<Prop>
+  struct PropSaveConstruct : scfa::SerSaveConstructHelper<Prop>
   {};
 } // namespace moho
 
@@ -869,7 +869,7 @@ namespace
 
 namespace moho
 {
-  struct PropSerializer : gpg::SerSaveLoadHelper<Prop>
+  struct PropSerializer : scfa::SerSaveLoadHelper<Prop>
   {};
 } // namespace moho
 

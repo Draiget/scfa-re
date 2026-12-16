@@ -76,7 +76,7 @@ namespace scfa::remote::client
     moho::CmdId CreateProp(const char* id, const moho::math::Vector3f& loc) override;
     moho::CmdId DestroyEntity(moho::EntId entityId) override;
     moho::CmdId WarpEntity(moho::EntId entityId, const moho::VTransform& transform) override;
-    moho::CmdId ProcessInfoPair(moho::EntId entityId, gpg::StrArg key, gpg::StrArg val) override;
+    moho::CmdId ProcessInfoPair(moho::EntId entityId, scfa::StrArg key, scfa::StrArg val) override;
     moho::CmdId IssueCommand(
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities,
       const moho::SSTICommandIssueData& data,
@@ -93,7 +93,7 @@ namespace scfa::remote::client
     moho::CmdId SetCommandType(moho::CmdId id, moho::EUnitCommandType type) override;
     moho::CmdId SetCommandCells(
       moho::CmdId id,
-      const gpg::core::FastVector<moho::SOCellPos>& cells,
+      const scfa::core::FastVector<moho::SOCellPos>& cells,
       const moho::math::Vector3<float>& target
     ) override;
     moho::CmdId RemoveCommandFromUnitQueue(moho::CmdId id, moho::EntId unitId) override;
@@ -134,7 +134,7 @@ namespace scfa::remote::client
     // The command path (WP11.1): marshaller -> client manager -> the server's decoder -> intake.
     CLoopbackCommandIntake mIntake;
     std::unique_ptr<LuaPlus::LuaState> mCommandLua; // decodes the Lua payloads on the server end
-    fa::auto_ptr<gpg::Stream> mNoRecording;
+    fa::auto_ptr<scfa::Stream> mNoRecording;
     moho::CDecoder mServerDecoder;
     CRemoteClientManager mClientManager;
     moho::CMarshaller mMarshaller;

@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/EntityCategorySetTypeInfo.h"
 
 namespace moho
@@ -20,15 +20,15 @@ namespace moho
 
     void Init() override;
 
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CpyRef(gpg::RRef* sourceRef);
+    static scfa::RRef CpyRef(scfa::RRef* sourceRef);
 
     static void Delete(void* objectStorage);
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
-    static gpg::RRef MovRef(void* objectStorage, gpg::RRef* sourceRef);
+    static scfa::RRef MovRef(void* objectStorage, scfa::RRef* sourceRef);
 
     static void Destruct(void* objectStorage);
   };

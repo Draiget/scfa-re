@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CArmyImplTypeInfo : public gpg::RType
+  class CArmyImplTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -39,12 +39,12 @@ namespace moho
     /**
      * Allocates and constructs a reflected `CArmyImpl` object reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs a reflected `CArmyImpl` object reference.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Invokes deleting-dtor callback path for reflected `CArmyImpl` storage.
@@ -59,7 +59,7 @@ namespace moho
     /**
      * Registers `SimArmy` as reflection base for `CArmyImpl`.
      */
-    static void AddBase_SimArmy(gpg::RType* typeInfo);
+    static void AddBase_SimArmy(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CArmyImplTypeInfo) == 0x64, "CArmyImplTypeInfo size must be 0x64");

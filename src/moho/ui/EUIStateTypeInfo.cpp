@@ -9,7 +9,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -18,7 +18,7 @@ namespace moho
    */
   EUIStateTypeInfo::EUIStateTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EUIState), this);
+    scfa::PreRegisterRType(typeid(EUIState), this);
   }
 
   EUIStateTypeInfo::~EUIStateTypeInfo() = default;
@@ -31,7 +31,7 @@ namespace moho
   void EUIStateTypeInfo::Init()
   {
     size_ = sizeof(EUIState);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -49,7 +49,7 @@ namespace moho
 
   /**
    * Constructs the type info. Nothing built this object before, so PreRegisterRType never ran for the enum and every
-   * gpg::LookupRType(typeid(EUIState)) threw - which is where cfunc_GetCurrentUIState died during OPTIONS_Apply.
+   * scfa::LookupRType(typeid(EUIState)) threw - which is where cfunc_GetCurrentUIState died during OPTIONS_Apply.
    */
   void register_EUIStateTypeInfoStartup()
   {
@@ -58,8 +58,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_EUIStateTypeInfoStartup_083cba0,
   moho::register_EUIStateTypeInfoStartup
 )

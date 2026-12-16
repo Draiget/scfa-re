@@ -14,8 +14,8 @@
 #include "editor/ui/EdUiScale.h"
 #include "editor/ui/EdUnitLabPanel.h"
 #include "editor/ui/EdWorkspaces.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/utils/Logging.h"
 #include "imgui.h"
 #include "moho/mesh/MeshThumbnailRenderer.h"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -115,7 +115,7 @@ namespace scfa::editor
         if (projectile != nullptr) {
           mesh = rules->GetMeshBlueprint(projectile->Display.MeshBlueprint);
         }
-        gpg::Logf(
+        scfa::Logf(
           "editor: unit viewer: %s weapon %d: projectile %s (%s), its mesh %s",
           unit.c_str(),
           projectileOf,
@@ -154,7 +154,7 @@ namespace scfa::editor
       0xFFFFFFFFu,
       moho::math::Vector3f{1.0f, 1.0f, 1.0f},
       sheet,
-      gpg::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
+      scfa::Rect2f{0.0f, 0.0f, 1.0f, 1.0f}
     );
     moho::ren_ThumbnailFov = 0.0f;
     return true;
@@ -245,7 +245,7 @@ namespace scfa::editor
       const std::string next = mBatch.front();
       mBatch.erase(mBatch.begin());
       if (const auto asked = AskIconFor(next); !asked) {
-        gpg::Warnf("editor: unit viewer: batch: %s: %s", next.c_str(), asked.error().c_str());
+        scfa::Warnf("editor: unit viewer: batch: %s: %s", next.c_str(), asked.error().c_str());
       }
       return;
     }
@@ -288,7 +288,7 @@ namespace scfa::editor
       // an icon (the build menu would show a dark square); the base unit's icon stays.
       mIconFrames = -1;
       mStatus = "no icon: " + problem;
-      gpg::Warnf("editor: unit viewer: %s", mStatus.c_str());
+      scfa::Warnf("editor: unit viewer: %s", mStatus.c_str());
       return;
     }
     std::vector<float> icon = IconPixels(pixels.data(), kIconRender, kIconSide, mIconFill);
@@ -328,7 +328,7 @@ namespace scfa::editor
         mCompare = text;
         mShipped = shipped;
         mMade = made;
-        gpg::Logf("editor: unit viewer: %s", text);
+        scfa::Logf("editor: unit viewer: %s", text);
       } else {
         mCompare = "The game ships no icon for " + source + " to compare with.";
       }
@@ -372,7 +372,7 @@ namespace scfa::editor
     if (project == nullptr || !encoded) {
       mStatus =
         "no icon: " + (project == nullptr || encoded.error().empty() ? std::string("no project") : encoded.error());
-      gpg::Warnf("editor: unit viewer: %s", mStatus.c_str());
+      scfa::Warnf("editor: unit viewer: %s", mStatus.c_str());
       return;
     }
     const std::vector<std::uint8_t>& dds = *encoded;
@@ -382,7 +382,7 @@ namespace scfa::editor
       !written
     ) {
       mStatus = "no icon: " + (written.error().empty() ? std::string("no project") : written.error());
-      gpg::Warnf("editor: unit viewer: %s", mStatus.c_str());
+      scfa::Warnf("editor: unit viewer: %s", mStatus.c_str());
       return;
     }
     mProject.Touch(); // (the project's file list changed)
@@ -394,7 +394,7 @@ namespace scfa::editor
       mProject.Touch();
     }
     mStatus = "wrote " + ModUnitIconFile(mIconUnit) + " (" + std::to_string(dds.size()) + " bytes)";
-    gpg::Logf("editor: unit viewer: %s into %s", mStatus.c_str(), mProject.Folder().string().c_str());
+    scfa::Logf("editor: unit viewer: %s into %s", mStatus.c_str(), mProject.Folder().string().c_str());
   }
 
   void EdUnitViewer::Draw(

@@ -10,11 +10,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/ai/IAiTransport.h"
@@ -172,7 +172,7 @@ namespace
    */
   void GatherNearbyAssistUnits(
     moho::Unit* const ownerUnit,
-    gpg::core::FastVectorN<moho::CollisionResult, 10>& outHits
+    scfa::core::FastVectorN<moho::CollisionResult, 10>& outHits
   )
   {
     if (ownerUnit == nullptr || ownerUnit->SimulationRef == nullptr || ownerUnit->SimulationRef->mOGrid == nullptr) {
@@ -195,7 +195,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitPodAssist::sType = nullptr;
+  scfa::RType* CUnitPodAssist::sType = nullptr;
 
   /**
    * `CUnitPodAssistTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x3C bytes and only the dispatch lane at
@@ -351,7 +351,7 @@ namespace moho
       // On the bone: hand the pod to the host and release the height hold.
       host->AiTransport->TransportAttachUnit(unit);
       unit->UnitMotion->SetFacing(moho::math::Vector3f{0.0f, 0.0f, 0.0f});
-      unit->UnitMotion->mHeight = gpg::pInf;
+      unit->UnitMotion->mHeight = scfa::pInf;
       mTaskState = NextTaskState(mTaskState);
       return 1;
 
@@ -395,7 +395,7 @@ namespace moho
 
       if (mUnit->UnitMotion != nullptr) {
         mUnit->UnitMotion->Stop(nullptr);
-        mUnit->UnitMotion->mHeight = gpg::pInf;
+        mUnit->UnitMotion->mHeight = scfa::pInf;
       }
 
       mTaskState = TASKSTATE_Preparing;
@@ -430,11 +430,11 @@ namespace moho
       return false;
     }
 
-    gpg::core::FastVectorN<CollisionResult, 10> nearbyHits{};
+    scfa::core::FastVectorN<CollisionResult, 10> nearbyHits{};
     GatherNearbyAssistUnits(mUnit, nearbyHits);
 
     Unit* bestTargetUnit = nullptr;
-    float bestDistanceSquared = gpg::pInf;
+    float bestDistanceSquared = scfa::pInf;
     for (const CollisionResult* hit = nearbyHits.start_; hit != nearbyHits.end_; ++hit) {
       Unit* const nearbyUnit = (hit->sourceEntity != nullptr) ? hit->sourceEntity->IsUnit() : nullptr;
       if (!IsEligibleNearbyAssistCandidate(mUnit, nearbyUnit)) {
@@ -533,17 +533,17 @@ namespace moho
    * `mAssistTarget` (WeakPtr<Unit>) from the archive.
    */
   void CUnitPodAssist::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef baseRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), this, baseRef);
+    const scfa::RRef baseRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), this, baseRef);
 
-    const gpg::RRef ptrRef{};
+    const scfa::RRef ptrRef{};
     archive->ReadPointer(&mDispatchTask, &ptrRef);
 
-    const gpg::RRef weakRef{};
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mAssistTarget, weakRef);
+    const scfa::RRef weakRef{};
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mAssistTarget, weakRef);
   }
 
   /**
@@ -551,18 +551,18 @@ namespace moho
    * as an UNOWNED raw pointer ref, then writes `mAssistTarget` weak ref.
    */
   void CUnitPodAssist::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef baseRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), const_cast<CUnitPodAssist*>(this), baseRef);
+    const scfa::RRef baseRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), const_cast<CUnitPodAssist*>(this), baseRef);
 
-    gpg::RRef ptrRef{};
-    (void)gpg::RRef_CCommandTask(&ptrRef, mDispatchTask);
-    gpg::WriteRawPointer(archive, ptrRef, gpg::TrackedPointerState::Unowned, baseRef);
+    scfa::RRef ptrRef{};
+    (void)scfa::RRef_CCommandTask(&ptrRef, mDispatchTask);
+    scfa::WriteRawPointer(archive, ptrRef, scfa::TrackedPointerState::Unowned, baseRef);
 
-    const gpg::RRef weakRef{};
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), const_cast<WeakPtr<Unit>*>(&mAssistTarget), weakRef);
+    const scfa::RRef weakRef{};
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), const_cast<WeakPtr<Unit>*>(&mAssistTarget), weakRef);
   }
 } // namespace moho
 
@@ -574,13 +574,13 @@ namespace
 {
 } // namespace
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitPodAssistSerializer : gpg::SerSaveLoadHelper<CUnitPodAssist>
+  struct CUnitPodAssistSerializer : scfa::SerSaveLoadHelper<CUnitPodAssist>
   {};
 } // namespace moho
 

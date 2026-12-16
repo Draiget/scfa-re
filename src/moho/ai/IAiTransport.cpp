@@ -9,11 +9,11 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/CAiTransportImpl.h"
 #include "moho/ai/CAiTransportImplTypeInfo.h"
 #include "moho/ai/EAiTransportEventTypeInfo.h"
@@ -40,20 +40,20 @@ IAiTransport* moho::AI_CreateTransport(
 
 namespace moho
 {
-  class RBroadcasterRType_EAiTransportEvent final : public gpg::RType
+  class RBroadcasterRType_EAiTransportEvent final : public scfa::RType
   {
   public:
     /**
      * Deserializes one intrusive `Broadcaster<EAiTransportEvent>` lane by reading listener pointers until a null
      * sentinel and relinking each listener node into the broadcaster ring.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one intrusive `Broadcaster<EAiTransportEvent>` lane by writing each linked listener pointer as
      * `UNOWNED` and terminating with one null pointer record.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Constructs and preregisters the broadcaster RTTI lane for
@@ -76,7 +76,7 @@ namespace moho
     }
   };
 
-  class RListenerRType_EAiTransportEvent final : public gpg::RType
+  class RListenerRType_EAiTransportEvent final : public scfa::RType
   {
   public:
     /**
@@ -99,9 +99,9 @@ namespace moho
   };
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-  class RVectorType_int final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_int final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -118,8 +118,8 @@ namespace gpg
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<int>` payload.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Initializes vector<int> RTTI metadata lanes including ser callbacks.
@@ -129,19 +129,19 @@ namespace gpg
     /**
      * Deserializes one `fa::vector<int>` payload from archive lanes.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one `fa::vector<int>` payload into archive lanes.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
 
-  class RVectorType_SAiReservedTransportBone final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_SAiReservedTransportBone final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -158,8 +158,8 @@ namespace gpg
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<SAiReservedTransportBone>` payload.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Initializes `vector<SAiReservedTransportBone>` RTTI metadata lanes.
@@ -169,19 +169,19 @@ namespace gpg
     /**
      * Deserializes one `vector<SAiReservedTransportBone>` payload.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one `vector<SAiReservedTransportBone>` payload.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
 
-  class RVectorType_SAttachPoint final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_SAttachPoint final : public scfa::RType, public scfa::RIndexed
   {
   public:
     /**
@@ -198,8 +198,8 @@ namespace gpg
      * Appends `size=<count>` suffix to the base lexical representation for
      * one `vector<SAttachPoint>` payload.
      */
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Initializes `vector<SAttachPoint>` RTTI metadata lanes.
@@ -209,26 +209,26 @@ namespace gpg
     /**
      * Deserializes one `vector<SAttachPoint>` payload.
      */
-    static void SerLoad(gpg::ReadArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
     /**
      * Serializes one `vector<SAttachPoint>` payload.
      */
-    static void SerSave(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+    static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
     size_t GetCount(void* obj) const override;
     void SetCount(void* obj, int count) const override;
   };
-} // namespace gpg
+} // namespace scfa
 
 namespace
 {
   using BroadcasterTransportType = moho::RBroadcasterRType_EAiTransportEvent;
   using ListenerTransportType = moho::RListenerRType_EAiTransportEvent;
-  using IntVectorType = gpg::RVectorType_int;
-  using ReservedTransportBoneVectorType = gpg::RVectorType_SAiReservedTransportBone;
-  using AttachPointVectorType = gpg::RVectorType_SAttachPoint;
+  using IntVectorType = scfa::RVectorType_int;
+  using ReservedTransportBoneVectorType = scfa::RVectorType_SAiReservedTransportBone;
+  using AttachPointVectorType = scfa::RVectorType_SAttachPoint;
 
   using IntVector = fa::vector<int>;
   using ReservedTransportBoneVector = fa::vector<moho::SAiReservedTransportBone>;
@@ -264,49 +264,49 @@ namespace
     return &sInstance;
   }
 
-  [[nodiscard]] gpg::RType* ResolveIntType()
+  [[nodiscard]] scfa::RType* ResolveIntType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(int));
+      cached = scfa::LookupRType(typeid(int));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("int");
+        cached = scfa::REF_FindTypeNamed("int");
       }
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* ResolveEAiTransportEventType()
+  [[nodiscard]] scfa::RType* ResolveEAiTransportEventType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::EAiTransportEvent));
+      cached = scfa::LookupRType(typeid(moho::EAiTransportEvent));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("EAiTransportEvent");
+        cached = scfa::REF_FindTypeNamed("EAiTransportEvent");
       }
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* ResolveReservedTransportBoneType()
+  [[nodiscard]] scfa::RType* ResolveReservedTransportBoneType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::SAiReservedTransportBone));
+      cached = scfa::LookupRType(typeid(moho::SAiReservedTransportBone));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("SAiReservedTransportBone");
+        cached = scfa::REF_FindTypeNamed("SAiReservedTransportBone");
       }
     }
     return cached;
   }
 
-  [[nodiscard]] gpg::RType* ResolveAttachPointType()
+  [[nodiscard]] scfa::RType* ResolveAttachPointType()
   {
-    static gpg::RType* cached = nullptr;
+    static scfa::RType* cached = nullptr;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::SAttachPoint));
+      cached = scfa::LookupRType(typeid(moho::SAttachPoint));
       if (!cached) {
-        cached = gpg::REF_FindTypeNamed("SAttachPoint");
+        cached = scfa::REF_FindTypeNamed("SAttachPoint");
       }
     }
     return cached;
@@ -314,14 +314,14 @@ namespace
 
   template <class TVector>
   [[nodiscard]] fa::string MakeVectorLexical(
-    const gpg::RType* const ownerType,
-    const gpg::RRef& ref,
+    const scfa::RType* const ownerType,
+    const scfa::RRef& ref,
     const TVector* vec
   )
   {
-    const fa::string base = ownerType != nullptr ? ownerType->gpg::RType::GetLexical(ref) : fa::string("vector");
+    const fa::string base = ownerType != nullptr ? ownerType->scfa::RType::GetLexical(ref) : fa::string("vector");
     const int size = vec ? static_cast<int>(vec->size()) : 0;
-    return gpg::STR_Printf("%s, size=%d", base.c_str(), size);
+    return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
   }
 } // namespace
 
@@ -331,7 +331,7 @@ namespace
  */
 const char* moho::RBroadcasterRType_EAiTransportEvent::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Broadcaster<%s>", ResolveEAiTransportEventType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Broadcaster<%s>", ResolveEAiTransportEventType()->GetName());
   return sName.c_str();
 }
 
@@ -340,15 +340,15 @@ const char* moho::RBroadcasterRType_EAiTransportEvent::GetName() const
  * intrusive broadcaster node before the destination broadcaster sentinel.
  */
 void moho::RBroadcasterRType_EAiTransportEvent::SerLoad(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   auto* const broadcaster = static_cast<moho::Broadcaster<moho::EAiTransportEvent>*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(broadcaster != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(broadcaster != nullptr);
   if (!archive || !broadcaster) {
     return;
   }
@@ -366,28 +366,30 @@ void moho::RBroadcasterRType_EAiTransportEvent::SerLoad(
  * as `UNOWNED` and appending a null sentinel pointer.
  */
 void moho::RBroadcasterRType_EAiTransportEvent::SerSave(
-  gpg::WriteArchive* const archive,
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto* const broadcaster = static_cast<moho::Broadcaster<moho::EAiTransportEvent>*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(broadcaster != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(broadcaster != nullptr);
   if (!archive || !broadcaster) {
     return;
   }
 
-  const gpg::RRef nullOwner{};
+  const scfa::RRef nullOwner{};
 
   for (moho::Listener<moho::EAiTransportEvent>* const listener : broadcaster->mListeners.owners()) {
     archive->WritePointer<moho::Listener<moho::EAiTransportEvent>>(
-      listener, gpg::TrackedPointerState::Unowned, nullOwner
+      listener, scfa::TrackedPointerState::Unowned, nullOwner
     );
   }
 
-  archive->WritePointer<moho::Listener<moho::EAiTransportEvent>>(nullptr, gpg::TrackedPointerState::Unowned, nullOwner);
+  archive->WritePointer<moho::Listener<moho::EAiTransportEvent>>(
+    nullptr, scfa::TrackedPointerState::Unowned, nullOwner
+  );
 }
 
 /**
@@ -396,7 +398,7 @@ void moho::RBroadcasterRType_EAiTransportEvent::SerSave(
  */
 const char* moho::RListenerRType_EAiTransportEvent::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("Listener<%s>", ResolveEAiTransportEventType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("Listener<%s>", ResolveEAiTransportEventType()->GetName());
   return sName.c_str();
 }
 
@@ -405,9 +407,9 @@ const char* moho::RListenerRType_EAiTransportEvent::GetName() const
  * `Broadcaster<EAiTransportEvent>`.
  */
 moho::RBroadcasterRType_EAiTransportEvent::RBroadcasterRType_EAiTransportEvent()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(moho::Broadcaster<moho::EAiTransportEvent>), this);
+  scfa::PreRegisterRType(typeid(moho::Broadcaster<moho::EAiTransportEvent>), this);
 }
 
 /**
@@ -415,29 +417,29 @@ moho::RBroadcasterRType_EAiTransportEvent::RBroadcasterRType_EAiTransportEvent()
  * `Listener<EAiTransportEvent>`.
  */
 moho::RListenerRType_EAiTransportEvent::RListenerRType_EAiTransportEvent()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(moho::Listener<moho::EAiTransportEvent>), this);
+  scfa::PreRegisterRType(typeid(moho::Listener<moho::EAiTransportEvent>), this);
 }
 
 /**
  * Constructs and preregisters reflection metadata for
  * `fa::vector<int>`.
  */
-gpg::RVectorType_int::RVectorType_int()
+scfa::RVectorType_int::RVectorType_int()
 {
-  gpg::PreRegisterRType(typeid(fa::vector<int>), this);
+  scfa::PreRegisterRType(typeid(fa::vector<int>), this);
 }
 
-gpg::RVectorType_int::~RVectorType_int() = default;
+scfa::RVectorType_int::~RVectorType_int() = default;
 
 /**
  * Builds the runtime type name `vector<int>` once from the registered `int`
  * reflection type and returns it.
  */
-const char* gpg::RVectorType_int::GetName() const
+const char* scfa::RVectorType_int::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", ResolveIntType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", ResolveIntType()->GetName());
   return sName.c_str();
 }
 
@@ -445,14 +447,14 @@ const char* gpg::RVectorType_int::GetName() const
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<int>` payload.
  */
-fa::string gpg::RVectorType_int::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_int::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
   return MakeVectorLexical(this, ref, static_cast<const IntVector*>(ref.mObj));
 }
 
-const gpg::RIndexed* gpg::RVectorType_int::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_int::IsIndexed() const
 {
   return this;
 }
@@ -460,7 +462,7 @@ const gpg::RIndexed* gpg::RVectorType_int::IsIndexed() const
 /**
  * Initializes vector<int> RTTI metadata lanes including ser callbacks.
  */
-void gpg::RVectorType_int::Init()
+void scfa::RVectorType_int::Init()
 {
   size_ = sizeof(IntVector);
   version_ = 1;
@@ -472,16 +474,16 @@ void gpg::RVectorType_int::Init()
  * Deserializes one integer vector from archive lanes and replaces destination
  * storage in one assignment.
  */
-void gpg::RVectorType_int::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_int::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto* const storage = static_cast<IntVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -503,16 +505,16 @@ void gpg::RVectorType_int::SerLoad(
 /**
  * Serializes one integer vector payload element-by-element.
  */
-void gpg::RVectorType_int::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_int::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   const auto* const storage = static_cast<const IntVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -524,13 +526,13 @@ void gpg::RVectorType_int::SerSave(
   }
 }
 
-gpg::RRef gpg::RVectorType_int::SubscriptIndex(
+scfa::RRef scfa::RVectorType_int::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<IntVector*>(obj);
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = nullptr;
   out.mType = ResolveIntType();
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
@@ -541,7 +543,7 @@ gpg::RRef gpg::RVectorType_int::SubscriptIndex(
   return out;
 }
 
-size_t gpg::RVectorType_int::GetCount(
+size_t scfa::RVectorType_int::GetCount(
   void* const obj
 ) const
 {
@@ -549,14 +551,14 @@ size_t gpg::RVectorType_int::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_int::SetCount(
+void scfa::RVectorType_int::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<IntVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -568,20 +570,20 @@ void gpg::RVectorType_int::SetCount(
  * Constructs and preregisters reflection metadata for
  * `fa::vector<SAiReservedTransportBone>`.
  */
-gpg::RVectorType_SAiReservedTransportBone::RVectorType_SAiReservedTransportBone()
+scfa::RVectorType_SAiReservedTransportBone::RVectorType_SAiReservedTransportBone()
 {
-  gpg::PreRegisterRType(typeid(fa::vector<moho::SAiReservedTransportBone>), this);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::SAiReservedTransportBone>), this);
 }
 
-gpg::RVectorType_SAiReservedTransportBone::~RVectorType_SAiReservedTransportBone() = default;
+scfa::RVectorType_SAiReservedTransportBone::~RVectorType_SAiReservedTransportBone() = default;
 
 /**
  * Builds the runtime type name for `vector<SAiReservedTransportBone>` once
  * and returns it.
  */
-const char* gpg::RVectorType_SAiReservedTransportBone::GetName() const
+const char* scfa::RVectorType_SAiReservedTransportBone::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", ResolveReservedTransportBoneType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", ResolveReservedTransportBoneType()->GetName());
   return sName.c_str();
 }
 
@@ -589,14 +591,14 @@ const char* gpg::RVectorType_SAiReservedTransportBone::GetName() const
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<SAiReservedTransportBone>` payload.
  */
-fa::string gpg::RVectorType_SAiReservedTransportBone::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_SAiReservedTransportBone::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
   return MakeVectorLexical(this, ref, static_cast<const ReservedTransportBoneVector*>(ref.mObj));
 }
 
-const gpg::RIndexed* gpg::RVectorType_SAiReservedTransportBone::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_SAiReservedTransportBone::IsIndexed() const
 {
   return this;
 }
@@ -604,7 +606,7 @@ const gpg::RIndexed* gpg::RVectorType_SAiReservedTransportBone::IsIndexed() cons
 /**
  * Initializes reserved-bone vector RTTI metadata lanes including ser callbacks.
  */
-void gpg::RVectorType_SAiReservedTransportBone::Init()
+void scfa::RVectorType_SAiReservedTransportBone::Init()
 {
   size_ = sizeof(ReservedTransportBoneVector);
   version_ = 1;
@@ -616,16 +618,16 @@ void gpg::RVectorType_SAiReservedTransportBone::Init()
  * Deserializes reserved-transport-bone vector payload and replaces destination
  * storage.
  */
-void gpg::RVectorType_SAiReservedTransportBone::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_SAiReservedTransportBone::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto* const storage = static_cast<ReservedTransportBoneVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -636,13 +638,13 @@ void gpg::RVectorType_SAiReservedTransportBone::SerLoad(
   ReservedTransportBoneVector loaded{};
   loaded.reserve(static_cast<std::size_t>(count));
 
-  gpg::RType* const elementType = ResolveReservedTransportBoneType();
-  GPG_ASSERT(elementType != nullptr);
+  scfa::RType* const elementType = ResolveReservedTransportBoneType();
+  SCFA_ASSERT(elementType != nullptr);
   if (!elementType) {
     return;
   }
 
-  const gpg::RRef elementOwner{};
+  const scfa::RRef elementOwner{};
   for (unsigned int i = 0; i < count; ++i) {
     moho::SAiReservedTransportBone entry{};
     archive->Read(elementType, &entry, elementOwner);
@@ -655,16 +657,16 @@ void gpg::RVectorType_SAiReservedTransportBone::SerLoad(
 /**
  * Serializes reserved-transport-bone vector payload element-by-element.
  */
-void gpg::RVectorType_SAiReservedTransportBone::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_SAiReservedTransportBone::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   const auto* const storage = static_cast<const ReservedTransportBoneVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -672,25 +674,25 @@ void gpg::RVectorType_SAiReservedTransportBone::SerSave(
   const unsigned int count = static_cast<unsigned int>(storage->size());
   archive->WriteUInt(count);
 
-  gpg::RType* const elementType = ResolveReservedTransportBoneType();
-  GPG_ASSERT(elementType != nullptr);
+  scfa::RType* const elementType = ResolveReservedTransportBoneType();
+  SCFA_ASSERT(elementType != nullptr);
   if (!elementType) {
     return;
   }
 
-  const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+  const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
   for (unsigned int i = 0; i < count; ++i) {
     archive->Write(elementType, &(*storage)[static_cast<std::size_t>(i)], owner);
   }
 }
 
-gpg::RRef gpg::RVectorType_SAiReservedTransportBone::SubscriptIndex(
+scfa::RRef scfa::RVectorType_SAiReservedTransportBone::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<ReservedTransportBoneVector*>(obj);
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = nullptr;
   out.mType = ResolveReservedTransportBoneType();
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
@@ -701,7 +703,7 @@ gpg::RRef gpg::RVectorType_SAiReservedTransportBone::SubscriptIndex(
   return out;
 }
 
-size_t gpg::RVectorType_SAiReservedTransportBone::GetCount(
+size_t scfa::RVectorType_SAiReservedTransportBone::GetCount(
   void* const obj
 ) const
 {
@@ -709,14 +711,14 @@ size_t gpg::RVectorType_SAiReservedTransportBone::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_SAiReservedTransportBone::SetCount(
+void scfa::RVectorType_SAiReservedTransportBone::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<ReservedTransportBoneVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -728,19 +730,19 @@ void gpg::RVectorType_SAiReservedTransportBone::SetCount(
  * Constructs and preregisters reflection metadata for
  * `fa::vector<SAttachPoint>`.
  */
-gpg::RVectorType_SAttachPoint::RVectorType_SAttachPoint()
+scfa::RVectorType_SAttachPoint::RVectorType_SAttachPoint()
 {
-  gpg::PreRegisterRType(typeid(fa::vector<moho::SAttachPoint>), this);
+  scfa::PreRegisterRType(typeid(fa::vector<moho::SAttachPoint>), this);
 }
 
-gpg::RVectorType_SAttachPoint::~RVectorType_SAttachPoint() = default;
+scfa::RVectorType_SAttachPoint::~RVectorType_SAttachPoint() = default;
 
 /**
  * Builds the runtime type name for `vector<SAttachPoint>` once and returns it.
  */
-const char* gpg::RVectorType_SAttachPoint::GetName() const
+const char* scfa::RVectorType_SAttachPoint::GetName() const
 {
-  static const fa::string sName = gpg::STR_Printf("vector<%s>", ResolveAttachPointType()->GetName());
+  static const fa::string sName = scfa::STR_Printf("vector<%s>", ResolveAttachPointType()->GetName());
   return sName.c_str();
 }
 
@@ -748,14 +750,14 @@ const char* gpg::RVectorType_SAttachPoint::GetName() const
  * Appends `size=<count>` suffix to the base lexical representation for one
  * `vector<SAttachPoint>` payload.
  */
-fa::string gpg::RVectorType_SAttachPoint::GetLexical(
-  const gpg::RRef& ref
+fa::string scfa::RVectorType_SAttachPoint::GetLexical(
+  const scfa::RRef& ref
 ) const
 {
   return MakeVectorLexical(this, ref, static_cast<const AttachPointVector*>(ref.mObj));
 }
 
-const gpg::RIndexed* gpg::RVectorType_SAttachPoint::IsIndexed() const
+const scfa::RIndexed* scfa::RVectorType_SAttachPoint::IsIndexed() const
 {
   return this;
 }
@@ -763,7 +765,7 @@ const gpg::RIndexed* gpg::RVectorType_SAttachPoint::IsIndexed() const
 /**
  * Initializes attach-point vector RTTI metadata lanes including ser callbacks.
  */
-void gpg::RVectorType_SAttachPoint::Init()
+void scfa::RVectorType_SAttachPoint::Init()
 {
   size_ = sizeof(AttachPointVector);
   version_ = 1;
@@ -774,16 +776,16 @@ void gpg::RVectorType_SAttachPoint::Init()
 /**
  * Deserializes attach-point vector payload and replaces destination storage.
  */
-void gpg::RVectorType_SAttachPoint::SerLoad(
-  gpg::ReadArchive* const archive,
+void scfa::RVectorType_SAttachPoint::SerLoad(
+  scfa::ReadArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const
+  scfa::RRef* const
 )
 {
   auto* const storage = static_cast<AttachPointVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -794,13 +796,13 @@ void gpg::RVectorType_SAttachPoint::SerLoad(
   AttachPointVector loaded{};
   loaded.reserve(count);
 
-  gpg::RType* const elementType = ResolveAttachPointType();
-  GPG_ASSERT(elementType != nullptr);
+  scfa::RType* const elementType = ResolveAttachPointType();
+  SCFA_ASSERT(elementType != nullptr);
   if (!elementType) {
     return;
   }
 
-  const gpg::RRef elementOwner{};
+  const scfa::RRef elementOwner{};
   for (unsigned int i = 0; i < count; ++i) {
     moho::SAttachPoint point{};
     archive->Read(elementType, &point, elementOwner);
@@ -813,16 +815,16 @@ void gpg::RVectorType_SAttachPoint::SerLoad(
 /**
  * Serializes attach-point vector payload element-by-element.
  */
-void gpg::RVectorType_SAttachPoint::SerSave(
-  gpg::WriteArchive* const archive,
+void scfa::RVectorType_SAttachPoint::SerSave(
+  scfa::WriteArchive* const archive,
   void* const objectPtr,
   const int,
-  gpg::RRef* const ownerRef
+  scfa::RRef* const ownerRef
 )
 {
   const auto* const storage = static_cast<const AttachPointVector*>(objectPtr);
-  GPG_ASSERT(archive != nullptr);
-  GPG_ASSERT(storage != nullptr);
+  SCFA_ASSERT(archive != nullptr);
+  SCFA_ASSERT(storage != nullptr);
   if (!archive || !storage) {
     return;
   }
@@ -830,25 +832,25 @@ void gpg::RVectorType_SAttachPoint::SerSave(
   const unsigned int count = static_cast<unsigned int>(storage->size());
   archive->WriteUInt(count);
 
-  gpg::RType* const elementType = ResolveAttachPointType();
-  GPG_ASSERT(elementType != nullptr);
+  scfa::RType* const elementType = ResolveAttachPointType();
+  SCFA_ASSERT(elementType != nullptr);
   if (!elementType) {
     return;
   }
 
-  const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+  const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
   for (unsigned int i = 0; i < count; ++i) {
     archive->Write(elementType, &(*storage)[static_cast<std::size_t>(i)], owner);
   }
 }
 
-gpg::RRef gpg::RVectorType_SAttachPoint::SubscriptIndex(
+scfa::RRef scfa::RVectorType_SAttachPoint::SubscriptIndex(
   void* const obj,
   const int ind
 ) const
 {
   auto* const storage = static_cast<AttachPointVector*>(obj);
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = nullptr;
   out.mType = ResolveAttachPointType();
   if (!storage || ind < 0 || static_cast<std::size_t>(ind) >= storage->size()) {
@@ -859,7 +861,7 @@ gpg::RRef gpg::RVectorType_SAttachPoint::SubscriptIndex(
   return out;
 }
 
-size_t gpg::RVectorType_SAttachPoint::GetCount(
+size_t scfa::RVectorType_SAttachPoint::GetCount(
   void* const obj
 ) const
 {
@@ -867,14 +869,14 @@ size_t gpg::RVectorType_SAttachPoint::GetCount(
   return storage ? storage->size() : 0u;
 }
 
-void gpg::RVectorType_SAttachPoint::SetCount(
+void scfa::RVectorType_SAttachPoint::SetCount(
   void* const obj,
   const int count
 ) const
 {
   auto* const storage = static_cast<AttachPointVector*>(obj);
-  GPG_ASSERT(storage != nullptr);
-  GPG_ASSERT(count >= 0);
+  SCFA_ASSERT(storage != nullptr);
+  SCFA_ASSERT(count >= 0);
   if (!storage || count < 0) {
     return;
   }
@@ -882,7 +884,7 @@ void gpg::RVectorType_SAttachPoint::SetCount(
   storage->resize(static_cast<std::size_t>(count), moho::SAttachPoint{});
 }
 
-gpg::RType* IAiTransport::sType = nullptr;
+scfa::RType* IAiTransport::sType = nullptr;
 
 /**
  * Installs the interface vtable; the `Broadcaster` base self-links the

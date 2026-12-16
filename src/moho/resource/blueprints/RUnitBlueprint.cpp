@@ -21,19 +21,19 @@
 #include "moho/resource/RResId.h"
 #include "moho/sim/CRandomStream.h"
 #include "moho/sim/RRuleGameRules.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 
 namespace moho
 {
-  gpg::RType* RUnitBlueprint::sPointerType = nullptr;
+  scfa::RType* RUnitBlueprint::sPointerType = nullptr;
   // - this class's own reflection-descriptor cache, distinct from
   //   REntityBlueprint's. See the declaration for what sharing one slot
   //   between the two did.
-  gpg::RType* RUnitBlueprint::sType = nullptr;
+  scfa::RType* RUnitBlueprint::sType = nullptr;
 
   namespace
   {
@@ -108,7 +108,7 @@ namespace moho
     )
     {
       std::string normalized{filename};
-      gpg::STR_NormalizeFilenameLowerSlash(normalized);
+      scfa::STR_NormalizeFilenameLowerSlash(normalized);
       destination.assign_owned(normalized);
     }
 
@@ -125,10 +125,10 @@ namespace moho
     , CapCost(1.0f)
     , SelectionPriority(1)
   {
-    gpg::STR_InitFilename(&UpgradesTo.name, "");
-    gpg::STR_InitFilename(&UpgradesFrom.name, "none");
-    gpg::STR_InitFilename(&UpgradesFromBase.name, "none");
-    gpg::STR_InitFilename(&SeedUnit.name, "");
+    scfa::STR_InitFilename(&UpgradesTo.name, "");
+    scfa::STR_InitFilename(&UpgradesFrom.name, "none");
+    scfa::STR_InitFilename(&UpgradesFromBase.name, "none");
+    scfa::STR_InitFilename(&SeedUnit.name, "");
   }
 
   /**
@@ -514,7 +514,7 @@ namespace moho
 
     if (!Display.MeshBlueprint.name.empty()) {
       fa::string meshPath = RES_CompletePath(Display.MeshBlueprint.name.c_str(), mSource.c_str());
-      gpg::STR_NormalizeFilenameLowerSlash(meshPath);
+      scfa::STR_NormalizeFilenameLowerSlash(meshPath);
       Display.MeshBlueprint.name.assign_owned(meshPath.view());
     }
 
@@ -552,11 +552,11 @@ namespace moho
    * Lazily resolves and caches the reflection descriptor for
    * `RUnitBlueprint`.
    */
-  gpg::RType* RUnitBlueprint::StaticGetClass()
+  scfa::RType* RUnitBlueprint::StaticGetClass()
   {
-    gpg::RType* cached = RUnitBlueprint::sType;
+    scfa::RType* cached = RUnitBlueprint::sType;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(RUnitBlueprint));
+      cached = scfa::LookupRType(typeid(RUnitBlueprint));
       RUnitBlueprint::sType = cached;
     }
     return cached;
@@ -566,7 +566,7 @@ namespace moho
    * Returns the reflected runtime type descriptor for this
    * `RUnitBlueprint` instance.
    */
-  gpg::RType* RUnitBlueprint::GetClass() const
+  scfa::RType* RUnitBlueprint::GetClass() const
   {
     return StaticGetClass();
   }
@@ -574,14 +574,14 @@ namespace moho
   /**
    * Packs `{this, GetClass()}` as a reflected object reference handle.
    */
-  gpg::RRef RUnitBlueprint::GetDerivedObjectRef()
+  scfa::RRef RUnitBlueprint::GetDerivedObjectRef()
   {
-    return gpg::MakeSelfRef(this);
+    return scfa::MakeSelfRef(this);
   }
 
   namespace
   {
-    gpg::RPointerType<moho::RUnitBlueprint> sRUnitBlueprintPointerTypeStorage{};
+    scfa::RPointerType<moho::RUnitBlueprint> sRUnitBlueprintPointerTypeStorage{};
 
     /**
      * Pre-registers the static `RPointerType<RUnitBlueprint>` descriptor under the `RUnitBlueprint*` type-info key so
@@ -589,7 +589,7 @@ namespace moho
      */
     void PreregisterRUnitBlueprintPointerType()
     {
-      gpg::PreRegisterRType(typeid(moho::RUnitBlueprint*), &sRUnitBlueprintPointerTypeStorage);
+      scfa::PreRegisterRType(typeid(moho::RUnitBlueprint*), &sRUnitBlueprintPointerTypeStorage);
     }
   } // namespace
 
@@ -597,7 +597,7 @@ namespace moho
    * On first call, pre-registers the static `RPointerType<RUnitBlueprint>` descriptor. After that, lazily caches the
    * `LookupRType(typeid(RUnitBlueprint*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* RUnitBlueprint::GetPointerType()
+  scfa::RType* RUnitBlueprint::GetPointerType()
   {
     static const bool sOnceInit = []() {
       PreregisterRUnitBlueprintPointerType();
@@ -605,9 +605,9 @@ namespace moho
     }();
     (void)sOnceInit;
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(RUnitBlueprint*));
+      cached = scfa::LookupRType(typeid(RUnitBlueprint*));
       sPointerType = cached;
     }
     return cached;
@@ -633,7 +633,7 @@ namespace moho
    * Builds the integer occupancy footprint rectangle centered around
    * `position`.
    */
-  gpg::Rect2i RUnitBlueprint::GetFootprintRect(
+  scfa::Rect2i RUnitBlueprint::GetFootprintRect(
     const SCoordsVec2& position
   ) const
   {
@@ -648,7 +648,7 @@ namespace moho
     const std::int32_t z0 =
       static_cast<std::int16_t>(std::lrintf(position.z - (static_cast<float>(footprintSizeZ) * 0.5f)));
 
-    gpg::Rect2i footprintRect{};
+    scfa::Rect2i footprintRect{};
     footprintRect.x0 = x0;
     footprintRect.z0 = z0;
     footprintRect.x1 = x0 + footprintSizeX;
@@ -660,7 +660,7 @@ namespace moho
    * Builds world-space XZ skirt occupancy bounds around `position`, using explicit skirt offsets/sizes when present and
    * falling back to footprint extents otherwise.
    */
-  gpg::Rect2f RUnitBlueprint::GetSkirtRect(
+  scfa::Rect2f RUnitBlueprint::GetSkirtRect(
     const SCoordsVec2& position
   ) const
   {
@@ -671,7 +671,7 @@ namespace moho
       static_cast<std::int32_t>(std::lrintf(position.z - (static_cast<float>(mFootprint.mSizeZ) * 0.5f)))
     );
 
-    gpg::Rect2f skirtRect{};
+    scfa::Rect2f skirtRect{};
 
     const float skirtSizeX = Physics.SkirtSizeX;
     if (skirtSizeX == 0.0f) {
@@ -819,8 +819,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterRUnitBlueprintPointerType_5e07bb,
   moho::PreregisterRUnitBlueprintPointerType
 )
@@ -828,38 +828,38 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void RUnitBlueprint::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     RRuleGameRules* rules = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&rules, &owner);
     fa::string id;
     archive.ReadString(&id);
     RResId resId{};
-    gpg::STR_CopyFilename(&resId.name, &id);
-    result.SetOwned(gpg::MakeRRef(rules->GetUnitBlueprint(resId)), 1u);
+    scfa::STR_CopyFilename(&resId.name, &id);
+    result.SetOwned(scfa::MakeRRef(rules->GetUnitBlueprint(resId)), 1u);
   }
 
   void RUnitBlueprint::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mOwner, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mOwner, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     archive.WriteString(&mBlueprintId);
     result.SetOwned(1u);
   }
 
-  struct RUnitBlueprintSaveConstruct : gpg::SerSaveConstructHelper<RUnitBlueprint>
+  struct RUnitBlueprintSaveConstruct : scfa::SerSaveConstructHelper<RUnitBlueprint>
   {};
 
-  struct RUnitBlueprintConstruct : gpg::SerConstructHelper<RUnitBlueprint>
+  struct RUnitBlueprintConstruct : scfa::SerConstructHelper<RUnitBlueprint>
   {};
 } // namespace moho
 
@@ -873,36 +873,36 @@ namespace
 namespace moho
 {
   void RUnitBlueprintWeapon::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     RUnitBlueprint* owner = nullptr;
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     archive.ReadPointer(&owner, &ownerRef);
     std::uint32_t index = 0;
     archive.ReadUInt(&index);
-    result.SetOwned(gpg::MakeRRef(&owner->Weapons.WeaponBlueprints[index]), 1u);
+    result.SetOwned(scfa::MakeRRef(&owner->Weapons.WeaponBlueprints[index]), 1u);
   }
 
   void RUnitBlueprintWeapon::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(OwnerBlueprint, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(OwnerBlueprint, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     archive.WriteUInt(WeaponIndex);
     result.SetOwned(1u);
   }
 
-  struct RUnitBlueprintWeaponSaveConstruct : gpg::SerSaveConstructHelper<RUnitBlueprintWeapon>
+  struct RUnitBlueprintWeaponSaveConstruct : scfa::SerSaveConstructHelper<RUnitBlueprintWeapon>
   {};
 
-  struct RUnitBlueprintWeaponConstruct : gpg::SerConstructHelper<RUnitBlueprintWeapon>
+  struct RUnitBlueprintWeaponConstruct : scfa::SerConstructHelper<RUnitBlueprintWeapon>
   {};
 } // namespace moho
 

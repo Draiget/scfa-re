@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CArmyStatItemTypeInfo : public gpg::RType
+  class CArmyStatItemTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -38,19 +38,19 @@ namespace moho
      * Installs CArmyStatItem allocation/construct/delete/destruct callback
      * slots on one reflected type descriptor.
      */
-    static gpg::RType* AssignLifecycleCallbacks(gpg::RType* typeInfo);
+    static scfa::RType* AssignLifecycleCallbacks(scfa::RType* typeInfo);
 
     /**
      * Allocates and default-constructs a CArmyStatItem ("Root") and returns
      * it as a reflected object reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Placement-constructs a CArmyStatItem ("Root") in caller-provided
      * storage and returns it as a reflected object reference.
      */
-    static gpg::RRef CtrRef(void* objectPtr);
+    static scfa::RRef CtrRef(void* objectPtr);
 
     /**
      * Invokes deleting destructor path for CArmyStatItem.
@@ -65,7 +65,7 @@ namespace moho
     /**
      * Registers StatItem as reflection base for CArmyStatItem.
      */
-    static void AddBase_StatItem(gpg::RType* typeInfo);
+    static void AddBase_StatItem(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CArmyStatItemTypeInfo) == 0x64, "CArmyStatItemTypeInfo size must be 0x64");

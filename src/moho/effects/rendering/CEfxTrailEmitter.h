@@ -10,12 +10,12 @@
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RType;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -32,12 +32,12 @@ namespace moho
       CEfxTrailEmitter
     ) // Added in our engine implementation (sim_TypePools): its own dense pool
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Resolves the concrete trail descriptor for reflected pointer writes.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Default-constructs one trail-emitter instance: chains to `CEffectImpl::CEffectImpl()`, binds the
@@ -66,13 +66,13 @@ namespace moho
      * Inverse of `MemberSerialize`: reads base `CEffectImpl` state, trail blueprint pointer, trail timing lanes, one
      * Vector3 payload lane, and visibility/update flags
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes base effect state, trail blueprint pointer, trail timing
      * lanes, one Vector3 payload lane, and visibility/update flags.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Applies trail LOD/frustum checks and focused-army recon visibility probe

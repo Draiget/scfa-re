@@ -14,7 +14,7 @@ namespace moho
    * Reads one 14-float `SThreat` record from archive.
    */
   void SThreat::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
@@ -30,7 +30,7 @@ namespace moho
    * Writes one 14-float `SThreat` record to archive.
    */
   void SThreat::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {

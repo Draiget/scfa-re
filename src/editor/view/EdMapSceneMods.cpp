@@ -13,7 +13,7 @@
 #include "editor/tools/EdDecals.h"
 #include "editor/tools/EdMapStats.h"
 #include "editor/tools/EdMarkers.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/STIMap.h"
@@ -231,7 +231,7 @@ namespace scfa::editor
     ReloadUnits();
     name = unit.name;
     if (!fit.empty()) {
-      gpg::Warnf("editor: an editor mod placed %s where it doesn't fit: %s", type.c_str(), fit.c_str());
+      scfa::Warnf("editor: an editor mod placed %s where it doesn't fit: %s", type.c_str(), fit.c_str());
     }
     return {};
   }
@@ -270,7 +270,7 @@ namespace scfa::editor
     mDocument.SaveDataEdited(std::move(before));
     ReloadUnits();
     mUnitSelection = mUnitBatchPlaced;
-    gpg::Logf(
+    scfa::Logf(
       "editor: %zu %s units along a line of %.1f, %.0f apart (one undo step)",
       mUnitBatchPlaced.size(),
       mTools->UnitType().c_str(),
@@ -398,7 +398,7 @@ namespace scfa::editor
       const float gx = std::floor(x) + 0.5f;
       const float gz = std::floor(z) + 0.5f;
       EditMarker(name, "position", Vector3Value(gx, GroundHeightAt(gx, gz), gz));
-      gpg::Logf(
+      scfa::Logf(
         "editor: %s snapped to the build grid: %.2f, %.2f -> %.1f, %.1f",
         name.c_str(),
         static_cast<double>(x),
@@ -589,7 +589,7 @@ namespace scfa::editor
     }
     ReloadUnits();
     mDocument.SetModified(true);
-    gpg::Logf("editor: %zu units put back on the ground after the height change", count);
+    scfa::Logf("editor: %zu units put back on the ground after the height change", count);
   }
 
   std::vector<EdMapScene::ResourceFit> EdMapScene::ResourceFits(

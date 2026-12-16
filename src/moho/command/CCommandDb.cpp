@@ -10,12 +10,12 @@
 #include <sstream>
 #include <utility>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
@@ -23,9 +23,9 @@
 
 namespace
 {
-  [[nodiscard]] const gpg::RRef& NullOwnerRef() noexcept
+  [[nodiscard]] const scfa::RRef& NullOwnerRef() noexcept
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -35,7 +35,7 @@ namespace
     const moho::CUnitCommand* const command
   )
   {
-    stream << gpg::STR_Printf("  0x%08x =>", static_cast<std::uint32_t>(key)).c_str();
+    stream << scfa::STR_Printf("  0x%08x =>", static_cast<std::uint32_t>(key)).c_str();
 
     if (command == nullptr) {
       stream << " NULL\n";
@@ -43,7 +43,7 @@ namespace
     }
 
     stream << "\n";
-    stream << gpg::STR_Printf("    GetType() => %d\n", static_cast<int>(command->mVarDat.mCmdType)).c_str();
+    stream << scfa::STR_Printf("    GetType() => %d\n", static_cast<int>(command->mVarDat.mCmdType)).c_str();
 
     const auto& entries = command->mUnitSet.mVec;
     const int unitCount = static_cast<int>(entries.size());
@@ -51,10 +51,10 @@ namespace
     if (unitCount != 0) {
       unitSuffix = (unitCount == 1) ? ":" : "s:";
     }
-    stream << gpg::STR_Printf("    %d Unit%s\n", unitCount, unitSuffix).c_str();
+    stream << scfa::STR_Printf("    %d Unit%s\n", unitCount, unitSuffix).c_str();
 
     for (const moho::Entity* const entry : entries) {
-      stream << gpg::STR_Printf("      %p\n", static_cast<const void*>(static_cast<const moho::Unit*>(entry))).c_str();
+      stream << scfa::STR_Printf("      %p\n", static_cast<const void*>(static_cast<const moho::Unit*>(entry))).c_str();
     }
   }
 
@@ -77,7 +77,7 @@ namespace
       WriteCommandEntryDump(message, entry.first, entry.second);
     }
 
-    gpg::Die("%s", message.str().c_str());
+    scfa::Die("%s", message.str().c_str());
   }
 } // namespace
 
@@ -189,7 +189,7 @@ namespace moho
    * terminating null command-pointer lane.
    */
   void CCommandDB::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
@@ -197,15 +197,15 @@ namespace moho
     }
 
     for (const auto& entry : commands) {
-      archive->WritePointer<moho::CUnitCommand>(entry.second, gpg::TrackedPointerState::Owned, NullOwnerRef());
+      archive->WritePointer<moho::CUnitCommand>(entry.second, scfa::TrackedPointerState::Owned, NullOwnerRef());
     }
 
-    archive->WritePointer<moho::CUnitCommand*>(nullptr, gpg::TrackedPointerState::Owned, NullOwnerRef());
+    archive->WritePointer<moho::CUnitCommand*>(nullptr, scfa::TrackedPointerState::Owned, NullOwnerRef());
 
     // Added in our engine implementation (replay keyframes): see
     // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-      archive->Write(gpg::RTypeOf<IdPool>(), &pool, NullOwnerRef());
+      archive->Write(scfa::RTypeOf<IdPool>(), &pool, NullOwnerRef());
       archive->WriteUInt(static_cast<unsigned int>(pendingReleasedCmdIds.size()));
       for (const CmdId cmdId : pendingReleasedCmdIds) {
         archive->WriteInt(static_cast<int>(cmdId));
@@ -218,7 +218,7 @@ namespace moho
    * from the id-pool lanes, and inserts commands into the runtime map.
    */
   void CCommandDB::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
@@ -226,7 +226,7 @@ namespace moho
     }
 
     CUnitCommand* command = nullptr;
-    gpg::RRef ownerRef{};
+    scfa::RRef ownerRef{};
     (void)archive->ReadPointerOwned(&command, &ownerRef);
 
     // A keyframe keeps the game's ids, which the checksum and the replay's later commands name.
@@ -236,7 +236,7 @@ namespace moho
         command = nullptr;
         (void)archive->ReadPointerOwned(&command, &ownerRef);
       }
-      archive->Read(gpg::RTypeOf<IdPool>(), &pool, NullOwnerRef());
+      archive->Read(scfa::RTypeOf<IdPool>(), &pool, NullOwnerRef());
       unsigned int pending = 0u;
       archive->ReadUInt(&pending);
       for (unsigned int index = 0u; index < pending; ++index) {
@@ -276,36 +276,36 @@ namespace moho
 namespace moho
 {
   void CCommandDB::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     Sim* sim = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&sim, &owner);
-    result.SetUnowned(gpg::MakeRRef(new CCommandDB(sim)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CCommandDB(sim)), 0u);
   }
 
   void CCommandDB::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(sim, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(sim, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     result.SetUnowned(0u);
   }
 
-  struct CCommandDBConstruct : gpg::SerConstructHelper<CCommandDB>
+  struct CCommandDBConstruct : scfa::SerConstructHelper<CCommandDB>
   {};
 
-  struct CCommandDBSaveConstruct : gpg::SerSaveConstructHelper<CCommandDB>
+  struct CCommandDBSaveConstruct : scfa::SerSaveConstructHelper<CCommandDB>
   {};
 
-  struct CCommandDBSerializer : gpg::SerSaveLoadHelper<CCommandDB>
+  struct CCommandDBSerializer : scfa::SerSaveLoadHelper<CCommandDB>
   {};
 } // namespace moho
 

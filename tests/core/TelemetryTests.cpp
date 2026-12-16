@@ -7,7 +7,7 @@
 #include <string>
 #include <gtest/gtest.h>
 
-#include "gpg/core/containers/String.h"
+#include "scfa/core/containers/String.h"
 #include "moho/sim/DesyncTelemetry.h"
 
 namespace

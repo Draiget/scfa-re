@@ -6,12 +6,12 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class WriteArchive;
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -109,7 +109,7 @@ namespace moho
 
   {
 
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     /**
      * Returns the masked intel range magnitude for a stored attribute lane,
@@ -141,13 +141,13 @@ namespace moho
      * Loads all eight intel payload lanes from archive storage in field order.
      */
 
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Stores all eight intel payload lanes to archive storage in field order.
      */
 
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Seeds intel lanes from unit-blueprint intel radii, setting the enable

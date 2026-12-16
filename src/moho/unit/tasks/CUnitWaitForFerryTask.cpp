@@ -7,10 +7,10 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/entity/Entity.h"
@@ -39,7 +39,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CUnitWaitForFerryTask::sType = nullptr;
+  scfa::RType* CUnitWaitForFerryTask::sType = nullptr;
 
   /**
    * `CUnitWaitForFerryTaskTypeInfo::NewRef` and its `CtrRef` sibling: dispatch lane, ferry link and the whole move goal
@@ -114,11 +114,11 @@ namespace moho
       CArmyImpl* const ownerArmy = mUnit->ArmyRef;
       const bool useWholeMap = (ownerArmy != nullptr) ? ownerArmy->UseWholeMap() : false;
 
-      gpg::Rect2f skirtRect = ferryUnit->GetSkirtRect();
+      scfa::Rect2f skirtRect = ferryUnit->GetSkirtRect();
       (void)mUnit->PrepareMove(0, &targetPos, &skirtRect, useWholeMap);
 
       const SCoordsVec2 reserveCenterXZ{targetPos.x, targetPos.z};
-      gpg::Rect2i reserveRect{};
+      scfa::Rect2i reserveRect{};
       (void)COORDS_ToGridRect(&reserveRect, reserveCenterXZ, mUnit->GetFootprint());
       mUnit->ReserveOgridRect(reserveRect);
 
@@ -195,22 +195,22 @@ namespace moho
    * type). 2. raw `CCommandTask* mDispatch` as `unowned` tracked-pointer. 3.
    */
   void CUnitWaitForFerryTask::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Write(gpg::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    gpg::RRef dispatchRef{};
-    (void)gpg::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
-    gpg::WriteRawPointer(archive, dispatchRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    scfa::RRef dispatchRef{};
+    (void)scfa::RRef_CCommandTask(&dispatchRef, static_cast<CCommandTask*>(mDispatch));
+    scfa::WriteRawPointer(archive, dispatchRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    archive->Write(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
   }
 
   /**
@@ -218,15 +218,15 @@ namespace moho
    * reflected type). 2. raw `CCommandTask* mDispatch` via `ReadPointer_CCommandTask`. 3.
    */
   void CUnitWaitForFerryTask::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    archive->Read(gpg::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
+    const scfa::RRef ownerRef{};
+    archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
     // Dispatch back-pointer arrives as an unowned tracked pointer. Because
     // `IAiCommandDispatchImpl` has `CCommandTask` as its first base.
@@ -239,8 +239,8 @@ namespace moho
       mDispatch = static_cast<decltype(mDispatch)>(value);
     }
 
-    archive->Read(gpg::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mFerryUnit, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::SNavGoal>(), &mMoveGoal, ownerRef);
   }
 } // namespace moho
 
@@ -249,14 +249,14 @@ namespace
 
 } // namespace
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
-  struct CUnitWaitForFerryTaskSerializer : gpg::SerSaveLoadHelper<CUnitWaitForFerryTask>
+  struct CUnitWaitForFerryTaskSerializer : scfa::SerSaveLoadHelper<CUnitWaitForFerryTask>
   {};
 } // namespace moho
 

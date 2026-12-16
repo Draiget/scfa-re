@@ -128,28 +128,28 @@ namespace
       return mAttributes;
     }
     moho::StatItem* GetStat(
-      gpg::StrArg,
+      scfa::StrArg,
       std::string const&
     ) override
     {
       return nullptr;
     }
     moho::StatItem* GetStat(
-      gpg::StrArg,
+      scfa::StrArg,
       float const&
     ) override
     {
       return nullptr;
     }
     moho::StatItem* GetStat(
-      gpg::StrArg,
+      scfa::StrArg,
       int const&
     ) override
     {
       return nullptr;
     }
     moho::StatItem* GetStat(
-      gpg::StrArg
+      scfa::StrArg
     ) override
     {
       return nullptr;
@@ -204,7 +204,7 @@ TEST(
   ASSERT_NE(static_cast<const void*>(groundIUnit), static_cast<const void*>(&groundStub));
 
   std::unique_ptr<moho::CFormationInstance> formation(moho::CFormationInstance::Create(nullptr, &state, [] {
-    gpg::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> emptyUnits{};
+    scfa::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> emptyUnits{};
     return emptyUnits;
   }(), "TestFormation", moho::SCoordsVec2{30.0f, 40.0f}, moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f)));
   ASSERT_NE(formation, nullptr);
@@ -275,7 +275,7 @@ TEST(
     static_cast<moho::EntId>(0x2002u), &groundBp, &state, moho::math::Vector3f{12.0f, 0.0f, 20.0f}, true
   );
 
-  gpg::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> units{};
+  scfa::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> units{};
   units.push_back(moho::WeakPtr<moho::IUnit>(&first));
   units.push_back(moho::WeakPtr<moho::IUnit>(&second));
   std::unique_ptr<moho::IFormationInstance> formation(
@@ -354,7 +354,7 @@ TEST(
     const bool saved = moho::sim_FormationIndex;
     moho::sim_FormationIndex = indexed;
     std::vector<std::unique_ptr<NonZeroOffsetIUnitStub>> stubs;
-    gpg::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> units{};
+    scfa::fastvector_n<moho::WeakPtr<moho::IUnit>, 4> units{};
     for (int i = 0; i < 41; ++i) {
       stubs.push_back(
         std::make_unique<NonZeroOffsetIUnitStub>(

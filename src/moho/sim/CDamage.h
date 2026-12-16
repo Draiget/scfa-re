@@ -26,17 +26,17 @@ namespace moho
   class CDamage : public CScriptObject, public InstanceCounter<CDamage>
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Returns cached reflection descriptor for `CDamage`.
      */
-    [[nodiscard]] gpg::RType* GetClass() const override;
+    [[nodiscard]] scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Copy-constructs one detached damage payload and re-links its weak
@@ -85,7 +85,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CDamage, mDamageSelf) == 0x7E, "CDamage::mDamageSelf offset must be 0x7E");
   SCFA_LAYOUT_ASSERT(offsetof(CDamage, mVector) == 0x80, "CDamage::mVector offset must be 0x80");
 
-  class CDamageTypeInfo final : public gpg::RType
+  class CDamageTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -108,12 +108,12 @@ namespace moho
     /**
      * Adds reflected `CScriptObject` base lane at offset zero.
      */
-    static void AddBaseScriptObject(gpg::RType* typeInfo);
+    static void AddBaseScriptObject(scfa::RType* typeInfo);
 
     /**
      * Publishes `CDamage` reflected field lanes in binary order.
      */
-    static void AddFields(gpg::RType* typeInfo);
+    static void AddFields(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CDamageTypeInfo) == 0x64, "CDamageTypeInfo size must be 0x64");
@@ -121,7 +121,7 @@ namespace moho
   /**
    * Constructs/preregisters process-global `CDamageTypeInfo` descriptor.
    */
-  [[nodiscard]] gpg::RType* preregister_CDamageTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CDamageTypeInfo();
 
   /**
    * Runs preregistration for `CDamageTypeInfo`.

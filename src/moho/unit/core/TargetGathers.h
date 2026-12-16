@@ -16,7 +16,7 @@ namespace moho
   void GATHER_PrepareTargets(Sim& sim);
 
   /// The prepared gather of `unit` if it is what `EntitiesAroundPoint` would return now, else null.
-  [[nodiscard]] const gpg::core::FastVectorN<CollisionResult, 10>*
+  [[nodiscard]] const scfa::core::FastVectorN<CollisionResult, 10>*
   GATHER_TakeTargets(const Unit& unit, float radius, const moho::math::Vector3f& center);
 
   /// Notes a search, so the next one can be prepared. `lastTick` is the tick of the search before it.

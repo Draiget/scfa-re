@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class SReconKeyTypeInfo : public gpg::RType
+  class SReconKeyTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -22,7 +22,7 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Sets reflection payload size and finalizes `gpg::RType` init path.
+     * Sets reflection payload size and finalizes `scfa::RType` init path.
      */
     void Init() override;
   };

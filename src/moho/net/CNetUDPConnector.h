@@ -8,8 +8,8 @@
 #include <memory>
 #include "CNetUDPConnection.h"
 #include "Common.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Sync.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Sync.h"
 #include "INetConnector.h"
 #include "INetNATTraversalHandler.h"
 #include "INetNATTraversalProvider.h"
@@ -223,12 +223,12 @@ namespace moho
     platform::net::Socket socket_{platform::net::kInvalidSocket};
     HANDLE event_{nullptr};
     std::weak_ptr<INetNATTraversalProvider> mNatTraversalProvider;
-    gpg::DList<CNetUDPConnection> mConnections;
+    scfa::DList<CNetUDPConnection> mConnections;
     TDatList<SNetPacket, void> mPacketList;
     uint32_t mPacketPoolSize{0};
     // FILETIME-based absolute microsecond baseline captured at ctor.
     int64_t mTimeBaseUs{0};
-    gpg::time::Timer mTimer;
+    scfa::time::Timer mTimer;
     // Monotonic connector time in microseconds (never decreases).
     int64_t mCurrentTimeUs{0};
     // Worker-thread close/pull coordination flags.

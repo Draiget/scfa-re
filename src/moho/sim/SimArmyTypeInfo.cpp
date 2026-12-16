@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/sim/SimArmy.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -16,7 +16,7 @@ namespace moho
 {
   SimArmyTypeInfo::SimArmyTypeInfo()
   {
-    gpg::PreRegisterRType(typeid(SimArmy), this);
+    scfa::PreRegisterRType(typeid(SimArmy), this);
   }
 
   SimArmyTypeInfo::~SimArmyTypeInfo() = default;
@@ -29,18 +29,18 @@ namespace moho
   void SimArmyTypeInfo::Init()
   {
     size_ = sizeof(SimArmy);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_IArmy(this);
     Finish();
   }
 
   void SimArmyTypeInfo::AddBase_IArmy(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RType* const baseType = IArmy::StaticGetClass();
+    scfa::RType* const baseType = IArmy::StaticGetClass();
 
-    gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<SimArmy, IArmy>());
+    scfa::AddReflectedBaseType(typeInfo, baseType, scfa::BaseSubobjectOffset<SimArmy, IArmy>());
   }
 
   void register_SimArmyTypeInfo()
@@ -63,8 +63,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SimArmyTypeInfo_411663,
   moho::register_SimArmyTypeInfo
 )

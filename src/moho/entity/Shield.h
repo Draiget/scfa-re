@@ -13,20 +13,20 @@ namespace LuaPlus
   class LuaState;
 } // namespace LuaPlus
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   class Shield : public Entity, public InstanceCounter<Shield>
   {
   public:
-    static gpg::RType* sPointerType;
+    static scfa::RType* sPointerType;
 
     /**
      * Serializer construction lane: initializes Shield with default collision
@@ -44,17 +44,17 @@ namespace moho
      * Returns cached reflection descriptor for Shield.
      */
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Lazily resolves and caches reflected RTTI for `Shield*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
      * Packs {this, GetClass()} as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     /**
      * Unlinks this shield from Sim shield-list and decrements the shield
@@ -71,18 +71,22 @@ namespace moho
      * Reads the owning `Sim*` and builds a new shield on it for an archive
      * load; its members are loaded over it afterwards.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * A shield saves nothing of its own: it loads its `Entity` base.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves its `Entity` base.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   /**
@@ -101,7 +105,7 @@ namespace moho
    */
   int cfunc__c_CreateShieldL(LuaPlus::LuaState* state);
 
-  class ShieldTypeInfo : public gpg::RType
+  class ShieldTypeInfo : public scfa::RType
   {
   public:
     /**

@@ -6,24 +6,24 @@
 #include <cstdlib>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/audio/AudioReflectionHelpers.h"
 #include "moho/audio/CSimSoundManager.h"
 #include "moho/audio/ISoundManager.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
   using LoopNode = moho::TDatListItem<moho::HSound, void>;
 
-  void SerializeAudioRequestFastVector(gpg::WriteArchive* archive, void* objectPtr, int version, gpg::RRef* ownerRef);
+  void SerializeAudioRequestFastVector(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
 
-  [[nodiscard]] gpg::RType* CachedAudioRequestVectorType()
+  [[nodiscard]] scfa::RType* CachedAudioRequestVectorType()
   {
-    static gpg::RType* type = nullptr;
+    static scfa::RType* type = nullptr;
     if (!type) {
-      type = gpg::LookupRType(typeid(gpg::fastvector<moho::SAudioRequest>));
+      type = scfa::LookupRType(typeid(scfa::fastvector<moho::SAudioRequest>));
       if (type != nullptr && type->serSaveFunc_ == nullptr) {
         type->serSaveFunc_ = &SerializeAudioRequestFastVector;
       }
@@ -36,17 +36,17 @@ namespace
    * each request element through reflected write callbacks.
    */
   void SerializeAudioRequestFastVector(
-    gpg::WriteArchive* const archive,
+    scfa::WriteArchive* const archive,
     void* const objectPtr,
     const int,
-    gpg::RRef* const ownerRef
+    scfa::RRef* const ownerRef
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const auto* const requests = static_cast<const gpg::fastvector<moho::SAudioRequest>*>(objectPtr);
+    const auto* const requests = static_cast<const scfa::fastvector<moho::SAudioRequest>*>(objectPtr);
 
     const unsigned int count = requests != nullptr ? static_cast<unsigned int>(requests->end_ - requests->start_) : 0u;
     archive->WriteUInt(count);
@@ -54,17 +54,17 @@ namespace
       return;
     }
 
-    gpg::RType* requestType = moho::SAudioRequest::sType;
+    scfa::RType* requestType = moho::SAudioRequest::sType;
     if (requestType == nullptr) {
-      requestType = gpg::LookupRType(typeid(moho::SAudioRequest));
+      requestType = scfa::LookupRType(typeid(moho::SAudioRequest));
       moho::SAudioRequest::sType = requestType;
     }
-    GPG_ASSERT(requestType != nullptr);
+    SCFA_ASSERT(requestType != nullptr);
     if (requestType == nullptr) {
       return;
     }
 
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
     for (unsigned int i = 0; i < count; ++i) {
       archive->Write(
         requestType, const_cast<moho::SAudioRequest*>(requests->start_ + static_cast<std::ptrdiff_t>(i)), owner
@@ -78,7 +78,7 @@ namespace
    */
   void DeserializeCSimSoundManagerLoopList(
     moho::CSimSoundManager* const manager,
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!manager || !archive) {
@@ -88,7 +88,7 @@ namespace
     auto* const listHead = static_cast<LoopNode*>(&manager->mActiveLoops);
     for (;;) {
       moho::HSound* sound = nullptr;
-      const gpg::RRef owner{};
+      const scfa::RRef owner{};
       archive->ReadPointer(&sound, &owner);
       if (!sound) {
         break;
@@ -104,7 +104,7 @@ namespace
    */
   void SerializeCSimSoundManagerLoopList(
     const moho::CSimSoundManager* const manager,
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (!manager || !archive) {
@@ -119,11 +119,11 @@ namespace
         );
 
       archive->WritePointer<moho::HSound>(
-        const_cast<moho::HSound*>(sound), gpg::TrackedPointerState::Unowned, gpg::RRef{}
+        const_cast<moho::HSound*>(sound), scfa::TrackedPointerState::Unowned, scfa::RRef{}
       );
     }
 
-    archive->WritePointer<moho::HSound>(nullptr, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive->WritePointer<moho::HSound>(nullptr, scfa::TrackedPointerState::Unowned, scfa::RRef{});
   }
 
 } // namespace
@@ -135,15 +135,15 @@ namespace moho
    * state, queued request vector lanes, then active-loop pointer lanes.
    */
   void CSimSoundManager::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
-    archive->Read(gpg::RTypeOf<moho::ISoundManager>(), static_cast<moho::ISoundManager*>(this), owner);
+    const scfa::RRef owner{};
+    archive->Read(scfa::RTypeOf<moho::ISoundManager>(), static_cast<moho::ISoundManager*>(this), owner);
     archive->Read(CachedAudioRequestVectorType(), &mRequests, owner);
     DeserializeCSimSoundManagerLoopList(this, archive);
   }
@@ -153,16 +153,16 @@ namespace moho
    * state, queued request vector lanes, then active-loop pointer lanes.
    */
   void CSimSoundManager::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(
-      gpg::RTypeOf<moho::ISoundManager>(),
+      scfa::RTypeOf<moho::ISoundManager>(),
       const_cast<moho::ISoundManager*>(static_cast<const moho::ISoundManager*>(this)),
       owner
     );
@@ -173,7 +173,7 @@ namespace moho
 
 namespace moho
 {
-  struct CSimSoundManagerSerializer : gpg::SerSaveLoadHelper<CSimSoundManager>
+  struct CSimSoundManagerSerializer : scfa::SerSaveLoadHelper<CSimSoundManager>
   {};
 } // namespace moho
 

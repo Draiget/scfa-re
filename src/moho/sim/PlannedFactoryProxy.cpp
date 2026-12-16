@@ -6,8 +6,8 @@
 #include <cmath>
 #include <limits>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/command/CmdDefs.h"
 #include "moho/command/CommandIssueHelper.h"
 #include "moho/command/ClientOnlyIds.h"
@@ -112,7 +112,7 @@ namespace moho
     )
     {
       const UserArmy* const focusArmy = session.GetFocusUserArmy();
-      gpg::fastvector<UserEntity*> units;
+      scfa::fastvector<UserEntity*> units;
       (void)session.GetEntitySpatialDbStorage()->Collect(units, ENTITYTYPE_Unit);
       for (UserEntity* const entity : units) {
         const UserUnit* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
@@ -186,7 +186,7 @@ namespace moho
       // A sim unit's stats root comes with its create packet; FAF's UI reads stats of every selected unit
       // (UserUnit:GetStat), so this unit needs one of its own, empty.
       createParams.mConstDat.mStatsRoot.reset(new Stats<StatItem>(), [](Stats<StatItem>* const root) {
-        GPG_NONVIRTUAL_DESTROY(delete root);
+        SCFA_NONVIRTUAL_DESTROY(delete root);
       });
 
       auto* const unit = new UserUnit(&session, createParams);
@@ -349,7 +349,7 @@ namespace moho
   }
 
   bool PlannedFactoryManager::AnyPlannedProxyUnit(
-    const gpg::fastvector<UserUnit*>& units
+    const scfa::fastvector<UserUnit*>& units
   ) noexcept
   {
     for (const UserUnit* const unit : units) {
@@ -544,7 +544,7 @@ namespace moho
 
   void PlannedFactoryManager::OnBuildOrderIssued(
     CWldSession& session,
-    const gpg::fastvector<UserUnit*>& builders,
+    const scfa::fastvector<UserUnit*>& builders,
     const std::int32_t commandId,
     const REntityBlueprint* const bp,
     const Vector3f& pos
@@ -566,7 +566,7 @@ namespace moho
         AddProxy(static_cast<std::uint32_t>(builder->mParams.mEntityId), commandId, bp, pos);
       if (proxy != nullptr && proxy->mUserUnit == nullptr) {
         proxy->mUserUnit = CreateProxyUnit(session, *proxy);
-        gpg::Logf(
+        scfa::Logf(
           "PlannedFactory: %s planned at (%.1f, %.1f) by 0x%08x, command 0x%08x",
           bp->mBlueprintId.c_str(),
           pos.x,
@@ -580,7 +580,7 @@ namespace moho
 
   bool PlannedFactoryManager::OnProxyCommand(
     CWldSession& session,
-    const gpg::fastvector<UserUnit*>& proxyUnits,
+    const scfa::fastvector<UserUnit*>& proxyUnits,
     const SSTICommandIssueData& data,
     const bool clearQueue
   )
@@ -670,7 +670,7 @@ namespace moho
 
   void PlannedFactoryManager::OnProxyFactoryCommand(
     CWldSession& session,
-    const gpg::fastvector<UserUnit*>& proxyUnits,
+    const scfa::fastvector<UserUnit*>& proxyUnits,
     const SSTICommandIssueData& data,
     const bool clearQueue
   )
@@ -795,7 +795,7 @@ namespace moho
       } else {
         PlaceProxyUnit(*proxy->mUserUnit, *proxy);
       }
-      gpg::Logf(
+      scfa::Logf(
         "PlannedFactory: %s plan moved to (%.1f, %.1f) with command 0x%08x",
         proxy->mBlueprint != nullptr ? proxy->mBlueprint->mBlueprintId.c_str() : "?",
         proxy->mPosition.x,
@@ -878,7 +878,7 @@ namespace moho
     UserUnit& factory
   )
   {
-    gpg::fastvector<UserUnit*> target;
+    scfa::fastvector<UserUnit*> target;
     target.push_back(&factory);
 
     // Sent like the player's own clicks would be, but never clearing a queue: a clear also ends the
@@ -887,7 +887,7 @@ namespace moho
     if (session.mRules != nullptr) {
       for (const PlannedUnitProxy::PreOrder& order : proxy.mPreOrders) {
         RResId bpResId{};
-        (void)gpg::STR_InitFilename(&bpResId.name, order.blueprintId.c_str());
+        (void)scfa::STR_InitFilename(&bpResId.name, order.blueprintId.c_str());
         REntityBlueprint* const bp = session.mRules->GetEntityBlueprint(bpResId);
         auto* const unitBp = dynamic_cast<RUnitBlueprint*>(bp);
         if (unitBp == nullptr) {
@@ -998,7 +998,7 @@ namespace moho
         if (proxy == nullptr) {
           continue;
         }
-        gpg::Logf(
+        scfa::Logf(
           "PlannedFactory: 0x%08x started at (%.1f, %.1f): %zu build orders, %zu rally orders, repeat %d",
           id,
           proxy->mPosition.x,
@@ -1031,7 +1031,7 @@ namespace moho
           return ++builder.missedBeats >= kBuilderGraceBeats;
         });
         if (proxy.mBuilders.empty()) {
-          gpg::Logf(
+          scfa::Logf(
             "PlannedFactory: plan at (%.1f, %.1f) dropped, no engineer has its build order",
             proxy.mPosition.x,
             proxy.mPosition.z

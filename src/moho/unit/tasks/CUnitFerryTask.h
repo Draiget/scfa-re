@@ -10,13 +10,13 @@
 #include "moho/task/CCommandTask.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -32,7 +32,7 @@ namespace moho
   class CUnitFerryTask : public CCommandTask
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Aborts active navigation for the owner unit, clears ferry-task state bits,
@@ -105,13 +105,13 @@ namespace moho
      * Loads this ferry task's own state on top of the base `CCommandTask` load: `mDispatch` (typed pointer read),
      * `mCommandIndex` (int), `mFollowsExistingRoute` (bool), `mPos` (Vector3f).
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Mirrors `MemberDeserialize`: writes the base `CCommandTask` state, `mDispatch` (as an unowned `CCommandTask*`
-     * tracked pointer via `gpg::RRef_CCommandTask`/`WriteRawPointer`), `mCommandIndex`, `mFollowsExistingRoute`.
+     * tracked pointer via `scfa::RRef_CCommandTask`/`WriteRawPointer`), `mCommandIndex`, `mFollowsExistingRoute`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
     /** Waiting-phase worker. */
@@ -169,7 +169,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(CUnitFerryTask, mBeacon) == 0x58, "CUnitFerryTask::mBeacon offset must be 0x58");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
 
-} // namespace gpg
+} // namespace scfa

@@ -26,10 +26,10 @@
 #endif
 
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/FileStream.h"
-#include "gpg/core/streams/MemBufferStream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/FileStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Set.h"
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiBrain.h"
@@ -39,9 +39,9 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SConditionTriggerTypes.h"
 #include "moho/sim/Sim.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/Reflection.h"
 
 #include "legacy/algorithms/Sort.h"
 #include "legacy/thread/Mutex.h"
@@ -202,7 +202,7 @@ namespace
     const moho::EntityCategorySet* const category = ResolveStatsCategory(rules, categoryName);
     AppendMsvcString(
       outXml,
-      gpg::STR_Printf(
+      scfa::STR_Printf(
         "%s      <Category type=\"%s\" built=\"%d\" killed=\"%d\"/>\n",
         indent,
         categoryName,
@@ -269,7 +269,7 @@ namespace
    * `id(description), value` to the snapshot file.
    */
   void DumpBlueprintStatLanes(
-    gpg::TextWriter& writer,
+    scfa::TextWriter& writer,
     const moho::ArmyBlueprintStatTree& tree,
     const char* const logFormat
   )
@@ -277,7 +277,7 @@ namespace
     for (const auto& entry : tree) {
       const moho::RUnitBlueprint* const blueprint = entry.first;
       const int value = static_cast<int>(entry.second);
-      gpg::Logf(logFormat, blueprint->mBlueprintId.c_str(), blueprint->mDescription.c_str(), value);
+      scfa::Logf(logFormat, blueprint->mBlueprintId.c_str(), blueprint->mDescription.c_str(), value);
       writer.Printf("%s(%s), %d\n", blueprint->mBlueprintId.c_str(), blueprint->mDescription.c_str(), value);
     }
   }
@@ -287,7 +287,7 @@ namespace
    * `RRuleGameRules::GetEntityCategory` (vtable slot 22, offset +0x58) and logs the sum of `item`'s blueprint lanes.
    */
   void DumpCategorySums(
-    gpg::TextWriter& writer,
+    scfa::TextWriter& writer,
     const moho::RRuleGameRules* const rules,
     const moho::CArmyStatItem* const item,
     const char* const* const categoryNames,
@@ -298,35 +298,35 @@ namespace
       const char* const categoryName = *cursor;
       const moho::EntityCategorySet* const category = ResolveStatsCategory(rules, categoryName);
       const int sum = SumStatCategoryInt(item, category);
-      gpg::Logf(logFormat, categoryName, sum);
+      scfa::Logf(logFormat, categoryName, sum);
       writer.Printf("%s, %d\n", categoryName, sum);
     }
   }
 
-  gpg::RType* gArmyStatsBaseType = nullptr;
-  gpg::RType* gArmyNameIndexType = nullptr;
-  gpg::RType* gArmyTriggerListType = nullptr;
+  scfa::RType* gArmyStatsBaseType = nullptr;
+  scfa::RType* gArmyNameIndexType = nullptr;
+  scfa::RType* gArmyTriggerListType = nullptr;
 } // namespace
 
 namespace moho
 {
-  gpg::RType* Stats<CArmyStatItem>::sType = nullptr;
-  gpg::RType* CArmyStatItem::sType = nullptr;
-  gpg::RType* CArmyStatItem::sPointerType = nullptr;
-  gpg::RType* CArmyStats::sType = nullptr;
+  scfa::RType* Stats<CArmyStatItem>::sType = nullptr;
+  scfa::RType* CArmyStatItem::sType = nullptr;
+  scfa::RType* CArmyStatItem::sPointerType = nullptr;
+  scfa::RType* CArmyStats::sType = nullptr;
 
-  gpg::RType* CArmyStatItem::StaticGetClass()
+  scfa::RType* CArmyStatItem::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CArmyStatItem));
+      sType = scfa::LookupRType(typeid(CArmyStatItem));
     }
     return sType;
   }
 
-  gpg::RType* CArmyStats::StaticGetClass()
+  scfa::RType* CArmyStats::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CArmyStats));
+      sType = scfa::LookupRType(typeid(CArmyStats));
     }
     return sType;
   }
@@ -337,10 +337,10 @@ namespace moho
      * Constructs the `RPointerType<CArmyStatItem>` descriptor once and
      * preregisters it under the `CArmyStatItem*` type-info key.
      */
-    gpg::RType* PreregisterCArmyStatItemPointerType()
+    scfa::RType* PreregisterCArmyStatItemPointerType()
     {
-      static gpg::RPointerType<moho::CArmyStatItem> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::CArmyStatItem*), &sDescriptor);
+      static scfa::RPointerType<moho::CArmyStatItem> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::CArmyStatItem*), &sDescriptor);
       return &sDescriptor;
     }
   } // namespace
@@ -349,14 +349,14 @@ namespace moho
    * On first call, constructs and pre-registers the static `RPointerType<CArmyStatItem>` descriptor. After that, lazily
    * caches the `LookupRType(typeid(CArmyStatItem*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* CArmyStatItem::GetPointerType()
+  scfa::RType* CArmyStatItem::GetPointerType()
   {
     static const bool sOnceInit = (PreregisterCArmyStatItemPointerType(), true);
     (void)sOnceInit;
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(CArmyStatItem*));
+      cached = scfa::LookupRType(typeid(CArmyStatItem*));
       sPointerType = cached;
     }
 
@@ -400,7 +400,7 @@ namespace moho
     // and so the table's pairs() order.
     for (const auto& entry : BlueprintStatsInOrdinalOrder(mBlueprintStats)) {
       const RUnitBlueprint* const blueprint = entry.first;
-      const fa::string value = gpg::STR_Printf("%.2f", entry.second);
+      const fa::string value = scfa::STR_Printf("%.2f", entry.second);
       blueprints.SetString(blueprint->mBlueprintId.c_str(), value.c_str());
     }
 
@@ -510,14 +510,14 @@ namespace moho
   }
 
   CArmyStatItem* Stats<CArmyStatItem>::TraverseTables(
-    const gpg::StrArg statPath,
+    const scfa::StrArg statPath,
     const bool allowCreate
   )
   {
     fa::mutex::scoped_lock lock(mLock);
 
     fa::vector<fa::string> tokens;
-    gpg::STR_GetTokens(statPath, "_", tokens);
+    scfa::STR_GetTokens(statPath, "_", tokens);
 
     bool didCreate = false;
     CArmyStatItem* const item = WalkTokenPath(mItem.get(), tokens, allowCreate, &didCreate);
@@ -532,20 +532,20 @@ namespace moho
    * CArmyStats helper callsites.
    */
   CArmyStatItem* Stats<CArmyStatItem>::TraverseTablesCreate(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     return TraverseTables(statPath, true);
   }
 
   CArmyStatItem* Stats<CArmyStatItem>::GetStringItem(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     fa::mutex::scoped_lock lock(mLock);
 
     fa::vector<fa::string> tokens;
-    gpg::STR_GetTokens(statPath, "_", tokens);
+    scfa::STR_GetTokens(statPath, "_", tokens);
 
     bool didCreate = false;
     CArmyStatItem* const item = WalkTokenPath(mItem.get(), tokens, true, &didCreate);
@@ -609,20 +609,20 @@ namespace moho
    * from archive using cached reflection RTTI.
    */
   void CArmyStats::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Read(
-      gpg::CachedLookup<Stats<CArmyStatItem>>(gArmyStatsBaseType), static_cast<Stats<CArmyStatItem>*>(this), owner
+      scfa::CachedLookup<Stats<CArmyStatItem>>(gArmyStatsBaseType), static_cast<Stats<CArmyStatItem>*>(this), owner
     );
-    archive->Read(gpg::CachedLookup<ArmyNameIndexTree>(gArmyNameIndexType), &mNameIndex, owner);
-    archive->Read(gpg::CachedLookup<ArmyTriggerList>(gArmyTriggerListType), &mTriggers, owner);
+    archive->Read(scfa::CachedLookup<ArmyNameIndexTree>(gArmyNameIndexType), &mNameIndex, owner);
+    archive->Read(scfa::CachedLookup<ArmyTriggerList>(gArmyTriggerListType), &mTriggers, owner);
   }
 
   /**
@@ -630,20 +630,22 @@ namespace moho
    * to archive using cached reflection RTTI.
    */
   void CArmyStats::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive->Write(
-      gpg::CachedLookup<Stats<CArmyStatItem>>(gArmyStatsBaseType), static_cast<const Stats<CArmyStatItem>*>(this), owner
+      scfa::CachedLookup<Stats<CArmyStatItem>>(gArmyStatsBaseType),
+      static_cast<const Stats<CArmyStatItem>*>(this),
+      owner
     );
-    archive->Write(gpg::CachedLookup<ArmyNameIndexTree>(gArmyNameIndexType), &mNameIndex, owner);
-    archive->Write(gpg::CachedLookup<ArmyTriggerList>(gArmyTriggerListType), &mTriggers, owner);
+    archive->Write(scfa::CachedLookup<ArmyNameIndexTree>(gArmyNameIndexType), &mNameIndex, owner);
+    archive->Write(scfa::CachedLookup<ArmyTriggerList>(gArmyTriggerListType), &mTriggers, owner);
   }
 
   CArmyStatItem* CArmyStats::GetStat(
@@ -692,7 +694,7 @@ namespace moho
     std::string xml;
     AppendMsvcString(
       xml,
-      gpg::STR_Printf(
+      scfa::STR_Printf(
         "%s<Army index=\"%d\" name=\"%s\">\n",
         indentText,
         army->mConstDat.mArmyIndex,
@@ -710,14 +712,14 @@ namespace moho
     CollectBlueprintStatKeys(blueprintKeys, unitsActive);
     CollectBlueprintStatKeys(blueprintKeys, enemiesKilled);
 
-    AppendMsvcString(xml, gpg::STR_Printf("%s    <UnitStats>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s    <UnitStats>\n", indentText));
     for (const RUnitBlueprint* const blueprint : blueprintKeys) {
       const RUnitBlueprint* const unitBlueprint = blueprint;
       const EntityCategorySet* const unitCategory = ResolveStatsCategory(rules, blueprint->mBlueprintId.c_str());
 
       AppendMsvcString(
         xml,
-        gpg::STR_Printf(
+        scfa::STR_Printf(
           "%s      <Unit id=\"%s\" type=\"%s\" built=\"%d\" lost=\"%d\" killed=\"%d\" damagedealt=\"%.2f\" "
           "damagereceived=\"%.2f\" masscost=\"%.2f\" energycost=\"%.2f\" buildtime=\"%.2f\"/>\n",
           indentText,
@@ -734,9 +736,9 @@ namespace moho
         )
       );
     }
-    AppendMsvcString(xml, gpg::STR_Printf("%s    </UnitStats>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s    </UnitStats>\n", indentText));
 
-    AppendMsvcString(xml, gpg::STR_Printf("%s    <SummaryStats>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s    <SummaryStats>\n", indentText));
     constexpr const char* kSummaryCategories[] = {
       "AIR",
       "LAND",
@@ -757,12 +759,12 @@ namespace moho
     for (const char* const categoryName : kSummaryCategories) {
       AppendCategoryStatsXml(xml, indentText, rules, categoryName, unitsActive, enemiesKilled);
     }
-    AppendMsvcString(xml, gpg::STR_Printf("%s    </SummaryStats>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s    </SummaryStats>\n", indentText));
 
-    AppendMsvcString(xml, gpg::STR_Printf("%s    <EconomyStats>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s    <EconomyStats>\n", indentText));
     AppendMsvcString(
       xml,
-      gpg::STR_Printf(
+      scfa::STR_Printf(
         "%s      <Energy produced=\"%.2f\" consumed=\"%.2f\" storage=\"%.2f\"/>\n",
         indentText,
         ReadRequiredFloatStat(*this, "Economy_TotalProduced_Energy"),
@@ -772,7 +774,7 @@ namespace moho
     );
     AppendMsvcString(
       xml,
-      gpg::STR_Printf(
+      scfa::STR_Printf(
         "%s      <Mass produced=\"%.2f\" consumed=\"%.2f\" storage=\"%.2f\"/>\n",
         indentText,
         ReadRequiredFloatStat(*this, "Economy_TotalProduced_Mass"),
@@ -780,8 +782,8 @@ namespace moho
         ReadRequiredFloatStat(*this, "Economy_MaxStorage_Mass")
       )
     );
-    AppendMsvcString(xml, gpg::STR_Printf("%s    </EconomyStats>\n", indentText));
-    AppendMsvcString(xml, gpg::STR_Printf("%s</Army>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s    </EconomyStats>\n", indentText));
+    AppendMsvcString(xml, scfa::STR_Printf("%s</Army>\n", indentText));
 
     fa::string result;
     result.assign_owned(std::string_view(xml.data(), xml.size()));
@@ -859,7 +861,7 @@ namespace moho
 
     bool writeFile = true;
     if (gSnapshotDirectory.size() == 0u) {
-      gSnapshotDirectory.assign(gpg::STR_Printf("%s/Desktop", std::getenv("USERPROFILE")), 0, fa::string::npos);
+      gSnapshotDirectory.assign(scfa::STR_Printf("%s/Desktop", std::getenv("USERPROFILE")), 0, fa::string::npos);
 
       // Added in our engine implementation (dedicated-server plan WPL.4): the
       // wxDirDialog is the client's (moho/app/SnapshotDirectoryDialog.cpp); a
@@ -871,7 +873,7 @@ namespace moho
         // Asked again next time. The dump below still runs (its stat reads create the items it
         // names, in every player's sim alike); only the file is left out.
         gSnapshotDirectory.clear();
-        gpg::Logf("Army snapshot file not written: no folder chosen.");
+        scfa::Logf("Army snapshot file not written: no folder chosen.");
       }
     }
 
@@ -880,23 +882,23 @@ namespace moho
     RRuleGameRules* const rules = brain->mSim->mRules;
 
     // A cancelled folder prompt sends the text to a buffer that is dropped.
-    std::optional<gpg::FileStream> snapshotFile;
-    gpg::MemBufferStream droppedText(4096u);
-    gpg::Stream* snapshotStream = &droppedText;
+    std::optional<scfa::FileStream> snapshotFile;
+    scfa::MemBufferStream droppedText(4096u);
+    scfa::Stream* snapshotStream = &droppedText;
     if (writeFile) {
       const std::int32_t snapshotIndex = gSnapshotIndex++;
-      const fa::string snapshotPath = gpg::STR_Printf("%s/SnapShot%d.txt", gSnapshotDirectory.c_str(), snapshotIndex);
-      snapshotStream = &snapshotFile.emplace(snapshotPath.c_str(), gpg::Stream::ModeSend, 0u, 4096);
+      const fa::string snapshotPath = scfa::STR_Printf("%s/SnapShot%d.txt", gSnapshotDirectory.c_str(), snapshotIndex);
+      snapshotStream = &snapshotFile.emplace(snapshotPath.c_str(), scfa::Stream::ModeSend, 0u, 4096);
     }
-    gpg::TextWriter writer(snapshotStream, 2);
+    scfa::TextWriter writer(snapshotStream, 2);
 
-    gpg::Logf("********** DUMPING ARMY BUILT SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
+    scfa::Logf("********** DUMPING ARMY BUILT SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
 
     CArmyStatItem* const unitsActive = GetItem("Units_Active");
     CArmyStatItem* const unitsProduced = GetItem("Units_History");
     CArmyStatItem* const unitsKilled = GetItem("Units_Killed");
 
-    gpg::Logf(
+    scfa::Logf(
       " Units Produced/Active/Killed: %i/%i/%i",
       unitsProduced->GetInt(false),
       unitsActive->GetInt(false),
@@ -915,18 +917,18 @@ namespace moho
     DumpCategorySums(writer, rules, unitsProduced, categoryNames, "%s: %d");
     writer.WriteNewline();
 
-    gpg::Logf("********** DUMPING ECONOMY STATS FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
+    scfa::Logf("********** DUMPING ECONOMY STATS FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
     for (const char* const* cursor = economyStatPaths; *cursor != nullptr; ++cursor) {
       const char* const statPath = *cursor;
       const float value = ReadRequiredFloatStat(*this, statPath);
-      gpg::Logf("%s: %.2f", statPath, value);
+      scfa::Logf("%s: %.2f", statPath, value);
       writer.Printf("%s, %.2f\n", statPath, value);
     }
     writer.WriteNewline();
 
-    gpg::Logf("********** DUMPING ENEMY KILLED SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
+    scfa::Logf("********** DUMPING ENEMY KILLED SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
     CArmyStatItem* const enemiesKilled = GetItem("Enemies_Killed");
-    gpg::Logf(" Enemies Killed: %i", enemiesKilled->GetInt(false));
+    scfa::Logf(" Enemies Killed: %i", enemiesKilled->GetInt(false));
     writer.Printf("Enemies Killed, %d\n\n", enemiesKilled->GetInt(false));
 
     {
@@ -939,8 +941,8 @@ namespace moho
     writer.WriteNewline();
     DumpCategorySums(writer, rules, enemiesKilled, categoryNames, "%s : %d");
 
-    gpg::Logf("***************************************************************");
-    snapshotStream->VirtClose(gpg::Stream::ModeBoth);
+    scfa::Logf("***************************************************************");
+    snapshotStream->VirtClose(scfa::Stream::ModeBoth);
   }
 
   /**
@@ -1041,13 +1043,13 @@ namespace moho
     std::shared_ptr<STrigger> trigger;
     armyStats->GetTrigger(&trigger, triggerName);
     if (!trigger) {
-      gpg::Warnf("Trigger %s does not exist.", triggerName);
+      scfa::Warnf("Trigger %s does not exist.", triggerName);
       return;
     }
 
     CArmyStatItem* const statItem = armyStats->GetStat(statPath);
     if (statItem == nullptr) {
-      gpg::Warnf("ArmyStatItem %s does not exist.", statPath);
+      scfa::Warnf("ArmyStatItem %s does not exist.", statPath);
       return;
     }
 
@@ -1127,7 +1129,7 @@ namespace moho
   }
 
   CArmyStatItem* CArmyStats::GetStringItemCached(
-    const gpg::StrArg statPath
+    const scfa::StrArg statPath
   )
   {
     const fa::string key(statPath ? statPath : "");
@@ -1144,7 +1146,7 @@ namespace moho
   }
 
   void CArmyStats::SetStringValueByPath(
-    const gpg::StrArg statPath,
+    const scfa::StrArg statPath,
     const fa::string& value
   )
   {
@@ -1173,8 +1175,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterCArmyStatItemPointerType_5a41c5,
   moho::PreregisterCArmyStatItemPointerType
 )
@@ -1182,33 +1184,33 @@ GPG_PREREGISTER_INIT(
 namespace moho
 {
   void CArmyStats::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     CAiBrain* brain = nullptr;
-    const gpg::RRef owner{};
+    const scfa::RRef owner{};
     archive.ReadPointer(&brain, &owner);
-    result.SetUnowned(gpg::MakeRRef(new CArmyStats(brain)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CArmyStats(brain)), 0u);
   }
 
   void CArmyStats::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
-    archive.WritePointer(mOwnerArmy, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+    archive.WritePointer(mOwnerArmy, scfa::TrackedPointerState::Unowned, scfa::RRef{});
     result.SetUnowned(0u);
   }
 
-  struct CArmyStatsConstruct : gpg::SerConstructHelper<CArmyStats>
+  struct CArmyStatsConstruct : scfa::SerConstructHelper<CArmyStats>
   {};
 
-  struct CArmyStatsSaveConstruct : gpg::SerSaveConstructHelper<CArmyStats>
+  struct CArmyStatsSaveConstruct : scfa::SerSaveConstructHelper<CArmyStats>
   {};
 } // namespace moho
 
@@ -1221,7 +1223,7 @@ namespace
 
 namespace moho
 {
-  struct CArmyStatsSerializer : gpg::SerSaveLoadHelper<CArmyStats>
+  struct CArmyStatsSerializer : scfa::SerSaveLoadHelper<CArmyStats>
   {};
 } // namespace moho
 

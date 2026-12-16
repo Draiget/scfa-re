@@ -8,19 +8,19 @@
 #include "legacy/containers/String.h"
 #include "moho/misc/CountedObject.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -33,23 +33,27 @@ namespace moho
      * Reads the texture path and builds a texture on it for an archive load, handed back unowned. Inlined into
      * `SerConstructHelper<CParticleTexture>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the texture path. Inlined into
      * `SerSaveConstructHelper<CParticleTexture>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     using TextureResourceHandle = std::shared_ptr<RD3DTextureResource>;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     explicit CParticleTexture(const char* texturePath);
 

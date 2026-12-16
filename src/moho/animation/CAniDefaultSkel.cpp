@@ -1,12 +1,12 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CAniDefaultSkel.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  gpg::RType* CAniDefaultSkel::sType = nullptr;
+  scfa::RType* CAniDefaultSkel::sType = nullptr;
 
   /**
    * Initializes the process-default skeleton with one `Root` bone and one
@@ -42,20 +42,20 @@ namespace moho
 namespace moho
 {
   void CAniDefaultSkel::MemberConstruct(
-    gpg::ReadArchive& /*archive*/,
+    scfa::ReadArchive& /*archive*/,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     result.SetShared(CAniSkel::GetDefaultSkeleton(), 1u);
   }
 
   void CAniDefaultSkel::MemberSaveConstructArgs(
-    gpg::WriteArchive&,
+    scfa::WriteArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     // The ownership isn't written to the file: the bytes are the same, the writer's check now agrees with
@@ -63,10 +63,10 @@ namespace moho
     result.SetShared(1u);
   }
 
-  struct CAniDefaultSkelSaveConstruct : gpg::SerSaveConstructHelper<CAniDefaultSkel>
+  struct CAniDefaultSkelSaveConstruct : scfa::SerSaveConstructHelper<CAniDefaultSkel>
   {};
 
-  struct CAniDefaultSkelConstruct : gpg::SerConstructHelper<CAniDefaultSkel>
+  struct CAniDefaultSkelConstruct : scfa::SerConstructHelper<CAniDefaultSkel>
   {};
 } // namespace moho
 

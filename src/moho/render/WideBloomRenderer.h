@@ -6,11 +6,11 @@
 
 #include <memory>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -52,10 +52,10 @@ namespace moho
 
     bool EnsureLevels(int glowWidth, int glowHeight);
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::shared_ptr<gpg::gal::GpuProgram> mDown;
-    std::shared_ptr<gpg::gal::GpuProgram> mUp;
+    std::shared_ptr<scfa::gal::GpuProgram> mDown;
+    std::shared_ptr<scfa::gal::GpuProgram> mUp;
     Level mLevels[kLevels];
     int mGlowWidth = 0;
     int mGlowHeight = 0;

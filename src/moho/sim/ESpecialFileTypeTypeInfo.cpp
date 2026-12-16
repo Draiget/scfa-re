@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -32,13 +32,13 @@ namespace moho
   void ESpecialFileTypeTypeInfo::Init()
   {
     size_ = sizeof(ESpecialFileType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums(this);
     Finish();
   }
 
   void ESpecialFileTypeTypeInfo::AddEnums(
-    gpg::REnumType* const typeInfo
+    scfa::REnumType* const typeInfo
   )
   {
     typeInfo->mPrefix = "SFT_";
@@ -47,11 +47,11 @@ namespace moho
     typeInfo->AddEnum(typeInfo->StripPrefix("SFT_CampaignSave"), std::to_underlying(CampaignSave));
   }
 
-  gpg::REnumType* preregister_ESpecialFileTypeTypeInfo()
+  scfa::REnumType* preregister_ESpecialFileTypeTypeInfo()
   {
     auto* const typeInfo = AcquireESpecialFileTypeTypeInfo();
     if (!gESpecialFileTypeTypeInfoPreregistered) {
-      gpg::PreRegisterRType(typeid(ESpecialFileType), typeInfo);
+      scfa::PreRegisterRType(typeid(ESpecialFileType), typeInfo);
       gESpecialFileTypeTypeInfoPreregistered = true;
     }
     return typeInfo;
@@ -77,13 +77,13 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ESpecialFileTypeTypeInfo_fc1ecc,
   moho::register_ESpecialFileTypeTypeInfo
 )
 
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_ESpecialFileTypeTypeInfo_fc1ecc,
   moho::preregister_ESpecialFileTypeTypeInfo
 )

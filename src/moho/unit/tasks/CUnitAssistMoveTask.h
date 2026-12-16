@@ -9,13 +9,13 @@
 #include "moho/path/SNavGoal.h"
 #include "moho/task/CCommandTask.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -52,13 +52,13 @@ namespace moho
      * Deserializes base command-task, dispatch pointer, move-goal payload,
      * goal world-position vector, and pathfinding-candidate flag.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Serializes base command-task, dispatch pointer, move-goal payload,
      * goal world-position vector, and pathfinding-candidate flag.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Advances assist-move task state through wait/start/process transitions.
@@ -90,7 +90,7 @@ namespace moho
     EntitySetTemplate<Unit>* GetEntitiesAlreadyAtLoc(EntitySetTemplate<Unit>* outUnits);
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     CCommandTask* mDispatchTask;                 // 0x30
     SNavGoal mMoveGoal;                          // 0x34
@@ -118,6 +118,6 @@ namespace moho
   SCFA_LAYOUT_ASSERT(sizeof(CUnitAssistMoveTask) == 0x68, "CUnitAssistMoveTask size must be 0x68");
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa

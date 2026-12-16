@@ -19,7 +19,7 @@
 
 #include <Windows.h>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "platform/sdl/MouseButtonState.h"
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/TouchSdl.h"
@@ -695,11 +695,11 @@ namespace platform::window
     // it isn't a request to quit.
     (void)SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
-      gpg::Warnf("Window system: %s", SDL_GetError());
+      scfa::Warnf("Window system: %s", SDL_GetError());
       return false;
     }
     gInitialized = true;
-    gpg::Logf(
+    scfa::Logf(
       "Window system: SDL %d.%d.%d on %s",
       SDL_MAJOR_VERSION,
       SDL_MINOR_VERSION,
@@ -765,7 +765,7 @@ namespace platform::window
     SDL_Window* const window = SDL_CreateWindowWithProperties(properties);
     SDL_DestroyProperties(properties);
     if (window == nullptr) {
-      gpg::Warnf("Window system: can't create a window: %s", SDL_GetError());
+      scfa::Warnf("Window system: can't create a window: %s", SDL_GetError());
       return nullptr;
     }
     // Typed text for the chat, the console and the edit boxes, through the input method.
@@ -931,7 +931,7 @@ namespace platform::window
     float y = 0.0f;
     (void)SDL_GetMouseState(&x, &y);
     if (!SDL_SetWindowRelativeMouseMode(window, true)) {
-      gpg::Warnf("Relative mouse mode: %s", SDL_GetError());
+      scfa::Warnf("Relative mouse mode: %s", SDL_GetError());
       return false;
     }
     gRelativeMouse = {window, x, y, 0.0f, 0.0f};
@@ -1110,7 +1110,7 @@ namespace platform::window
     // as it is, so a refresh rate alone never costs the player a mode switch on every Alt+Tab.
     const bool ownMode = found && (mode.w != desktop->w || mode.h != desktop->h);
     if (width > 0 && height > 0 && !found) {
-      gpg::Warnf("display: no mode near %dx%d on the window's display (%s)", width, height, SDL_GetError());
+      scfa::Warnf("display: no mode near %dx%d on the window's display (%s)", width, height, SDL_GetError());
     }
 
     if (!ownMode) {
@@ -1118,7 +1118,7 @@ namespace platform::window
         (void)SDL_SetWindowFullscreen(sdlWindow, false);
         (void)SDL_SyncWindow(sdlWindow);
         sdl::OnWindowRectChanged(sdlWindow);
-        gpg::Logf(
+        scfa::Logf(
           "display: back to the desktop mode %dx%d",
           desktop != nullptr ? desktop->w : 0,
           desktop != nullptr ? desktop->h : 0
@@ -1128,13 +1128,13 @@ namespace platform::window
     }
 
     if (!SDL_SetWindowFullscreenMode(sdlWindow, &mode) || !SDL_SetWindowFullscreen(sdlWindow, true)) {
-      gpg::Warnf("display: switching to %dx%d failed (%s)", mode.w, mode.h, SDL_GetError());
+      scfa::Warnf("display: switching to %dx%d failed (%s)", mode.w, mode.h, SDL_GetError());
       return false;
     }
     (void)SDL_SyncWindow(sdlWindow);
     sdl::OnWindowRectChanged(sdlWindow);
     const bool holds = (SDL_GetWindowFlags(sdlWindow) & SDL_WINDOW_FULLSCREEN) != 0;
-    gpg::Logf(
+    scfa::Logf(
       "display: %dx%d at %.0f Hz for %dx%d asked (desktop %dx%d)%s",
       mode.w,
       mode.h,
@@ -1305,7 +1305,7 @@ namespace platform::window
         pick.chosen = true;
         pick.path = fileList[0];
       } else if (fileList == nullptr) {
-        gpg::Warnf("Folder picker: %s", SDL_GetError());
+        scfa::Warnf("Folder picker: %s", SDL_GetError());
       }
       pick.done = true;
       pick.answered.notify_all();
@@ -1372,7 +1372,7 @@ namespace platform::window
       std::lock_guard<std::mutex> lock(gFolderPickAnswerMutex);
       if (gFolderPickAnswer.pending) {
         gFolderPickAnswer.pending = false;
-        gpg::Logf(
+        scfa::Logf(
           "Folder picker '%s' answered by the test script: %s",
           utf8Title != nullptr ? utf8Title : "",
           gFolderPickAnswer.chosen ? gFolderPickAnswer.path.c_str() : "cancel"
@@ -1446,7 +1446,7 @@ namespace platform::window
     const char* const caption = utf8Caption != nullptr ? utf8Caption : "";
     const char* const text = utf8Text != nullptr ? utf8Text : "";
     if (test::IsActive()) {
-      gpg::Logf("Message box '%s' answered by the test script (%s): %s", caption, yesNo ? "No" : "OK", text);
+      scfa::Logf("Message box '%s' answered by the test script (%s): %s", caption, yesNo ? "No" : "OK", text);
       return false;
     }
     SDL_MessageBoxButtonData buttons[2]{};
@@ -1672,7 +1672,7 @@ namespace platform::window
     SDL_Window* const sdlWindow = AsWindow(window);
     // A null mode is SDL's borderless full screen at the desktop mode; it also gives back a mode of the game's own.
     if (!SDL_SetWindowFullscreenMode(sdlWindow, nullptr) || !SDL_SetWindowFullscreen(sdlWindow, true)) {
-      gpg::Warnf("display: borderless full screen refused (%s)", SDL_GetError());
+      scfa::Warnf("display: borderless full screen refused (%s)", SDL_GetError());
       return false;
     }
     (void)SDL_SyncWindow(sdlWindow);
@@ -1681,7 +1681,7 @@ namespace platform::window
     int pixelWidth = 0;
     int pixelHeight = 0;
     (void)SDL_GetWindowSizeInPixels(sdlWindow, &pixelWidth, &pixelHeight);
-    gpg::Logf(
+    scfa::Logf(
       "display: borderless full screen on display %d, %dx%d%s",
       NumberOfDisplay(SDL_GetDisplayForWindow(sdlWindow)),
       pixelWidth,

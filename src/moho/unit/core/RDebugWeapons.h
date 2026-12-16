@@ -11,7 +11,7 @@ namespace moho
   class RDebugWeapons : public RDebugOverlay
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes the weapons-overlay vtable lane and inherited intrusive
@@ -23,12 +23,12 @@ namespace moho
      * Returns cached reflection descriptor for `RDebugWeapons`.
      */
     [[nodiscard]]
-    gpg::RType* GetClass() const override;
+    scfa::RType* GetClass() const override;
 
     /**
      * Packs `{this, GetClass()}` as a reflection reference handle.
      */
-    gpg::RRef GetDerivedObjectRef() override;
+    scfa::RRef GetDerivedObjectRef() override;
 
     ~RDebugWeapons() override;
 

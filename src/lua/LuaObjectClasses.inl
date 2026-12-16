@@ -380,16 +380,16 @@ lua_State* LuaObject::GetActiveCState() const
  * Serializes LuaObject state ownership lane and TObject payload.
  */
 void LuaObject::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 )
 {
   Ensure(archive != nullptr, "archive");
 
-  archive->WritePointer<LuaPlus::LuaState>(m_state, gpg::TrackedPointerState::Unowned, gpg::RRef{});
+  archive->WritePointer<LuaPlus::LuaState>(m_state, scfa::TrackedPointerState::Unowned, scfa::RRef{});
 
   if (m_state != nullptr) {
-    gpg::RRef ownerRef{};
-    ownerRef = gpg::MakeRRef<lua_State>(m_state->m_state);
+    scfa::RRef ownerRef{};
+    ownerRef = scfa::MakeRRef<lua_State>(m_state->m_state);
     archive->Write(CachedType<TObject>(gLuaTObjectType), &m_object, ownerRef);
   }
 }
@@ -398,9 +398,9 @@ void LuaObject::MemberSerialize(
  * Deserializes LuaObject state ownership lane and TObject payload.
  */
 void LuaObject::MemberDeserialize(
-  gpg::ReadArchive* const archive,
+  scfa::ReadArchive* const archive,
   const int,
-  const gpg::RRef& ownerRef
+  const scfa::RRef& ownerRef
 )
 {
   Ensure(archive != nullptr, "archive");
@@ -410,8 +410,8 @@ void LuaObject::MemberDeserialize(
   if (state != nullptr) {
     AssignNil(state);
 
-    gpg::RRef stateOwner{};
-    stateOwner = gpg::MakeRRef<lua_State>(m_state->m_state);
+    scfa::RRef stateOwner{};
+    stateOwner = scfa::MakeRRef<lua_State>(m_state->m_state);
     archive->Read(CachedType<TObject>(gLuaTObjectType), &m_object, stateOwner);
     return;
   }
@@ -634,7 +634,7 @@ bool LuaObject::IsUserData() const noexcept
  * Builds the reflection reference a full userdata stands for. Only the full-userdata tag is accepted here - the
  * light-userdata one that `IsUserData` also answers to has no header to read a type out of.
  */
-gpg::RRef LuaObject::GetUserData() const
+scfa::RRef LuaObject::GetUserData() const
 {
   Ensure(m_state != nullptr, "m_state");
 
@@ -644,7 +644,7 @@ gpg::RRef LuaObject::GetUserData() const
 
   auto* const userdata = static_cast<Udata*>(m_object.value.p);
 
-  gpg::RRef out{};
+  scfa::RRef out{};
   out.mObj = userdata->Payload();
   out.mType = userdata->type;
   return out;
@@ -978,9 +978,9 @@ void LuaObject::AssignLightUserData(
  * Rebinds this object to `state` root ownership, allocates one default-
  * constructed userdata payload for `type`, and stores it as object payload.
  */
-gpg::RRef LuaObject::AssignNewUserData(
+scfa::RRef LuaObject::AssignNewUserData(
   LuaState* state,
-  const gpg::RType* type
+  const scfa::RType* type
 )
 {
   RebindToState(*this, state);
@@ -990,7 +990,7 @@ gpg::RRef LuaObject::AssignNewUserData(
   lua_State* const lstate = state->m_state;
   Ensure(lstate != nullptr, "state->m_state");
 
-  Udata* const userdata = luaS_newudata(lstate, const_cast<gpg::RType*>(type));
+  Udata* const userdata = luaS_newudata(lstate, const_cast<scfa::RType*>(type));
   m_object.tt = static_cast<int>(userdata->tt);
   m_object.value.p = userdata;
   return BuildRefFromUserdata(userdata);
@@ -1000,9 +1000,9 @@ gpg::RRef LuaObject::AssignNewUserData(
  * Rebinds this object to `state` root ownership, then materializes one
  * reflected userdata lane from `value` and stores it as object payload.
  */
-gpg::RRef LuaObject::AssignNewUserData(
+scfa::RRef LuaObject::AssignNewUserData(
   LuaState* state,
-  const gpg::RRef& value
+  const scfa::RRef& value
 )
 {
   RebindToState(*this, state);
@@ -1010,7 +1010,7 @@ gpg::RRef LuaObject::AssignNewUserData(
   lua_State* const lstate = state->m_state;
   Ensure(lstate != nullptr, "state->m_state");
 
-  Udata* const userdata = CreateRefUserdata(lstate, const_cast<gpg::RRef*>(&value));
+  Udata* const userdata = CreateRefUserdata(lstate, const_cast<scfa::RRef*>(&value));
   m_object.tt = static_cast<int>(userdata->tt);
   m_object.value.p = userdata;
   return BuildRefFromUserdata(userdata);
@@ -2135,14 +2135,14 @@ namespace
     throw std::runtime_error(std::string("Malformed lua byte stream: ") + reason);
   }
 
-  bool ReadScrValue(LuaObject& out, LuaState* state, const gpg::BinaryReader* reader, int tablesLeft);
+  bool ReadScrValue(LuaObject& out, LuaState* state, const scfa::BinaryReader* reader, int tablesLeft);
 } // namespace
 
 /** Deserializes one tagged Lua payload from a binary stream and recursively rebuilds nested table key/value pairs. */
 void LuaObject::SCR_FromByteStream(
   LuaObject& out,
   LuaState* state,
-  const gpg::BinaryReader* reader
+  const scfa::BinaryReader* reader
 )
 {
   Ensure(state != nullptr, "state");
@@ -2158,7 +2158,7 @@ void LuaObject::SCR_FromByteStream(
 void LuaObject::SCR_FromLocalByteStream(
   LuaObject& out,
   LuaState* state,
-  const gpg::BinaryReader* reader
+  const scfa::BinaryReader* reader
 )
 {
   Ensure(state != nullptr, "state");
@@ -2174,7 +2174,7 @@ namespace
    * tables included, with a counter instead of recursion.
    */
   void SkipScrTable(
-    const gpg::BinaryReader* const reader
+    const scfa::BinaryReader* const reader
   )
   {
     std::size_t openTables = 1;
@@ -2216,7 +2216,7 @@ namespace
   bool ReadScrValue(
     LuaObject& out,
     LuaState* const state,
-    const gpg::BinaryReader* const reader,
+    const scfa::BinaryReader* const reader,
     const int tablesLeft
   )
   {
@@ -2257,7 +2257,7 @@ namespace
       // rewinds the read window by one. Reaching for the virtual unget
       // directly instead skips that rewind, and MemBufferStream's override
       // throws unconditionally - which made every table fail to load.
-      gpg::Stream& stream = *const_cast<gpg::Stream*>(reader->stream());
+      scfa::Stream& stream = *const_cast<scfa::Stream*>(reader->stream());
       while (stream.CheckByte() != kScrTagTableEnd) {
         LuaObject key;
         const bool haveKey = ReadScrValue(key, state, reader, tablesLeft - 1);
@@ -2287,11 +2287,11 @@ namespace
       break;
     }
     case kScrTagTableEnd:
-      gpg::Warnf("Error deseralizing lua object: unexpected end-of-table marker encountered.");
+      scfa::Warnf("Error deseralizing lua object: unexpected end-of-table marker encountered.");
       result.AssignNil(state);
       break;
     default:
-      gpg::Warnf("Attempt to deserialize unknown lua data.");
+      scfa::Warnf("Attempt to deserialize unknown lua data.");
       result.AssignNil(state);
       break;
     }
@@ -2442,7 +2442,7 @@ namespace
     return value.IsBoolean() || value.IsNumber() || value.IsString() || value.IsTable();
   }
 
-  bool WriteScrValue(LuaObject& value, gpg::Stream& stream, std::vector<const void*>& openTables);
+  bool WriteScrValue(LuaObject& value, scfa::Stream& stream, std::vector<const void*>& openTables);
 } // namespace
 
 /**
@@ -2450,7 +2450,7 @@ namespace
  * warning on userdata/unsupported lanes.
  */
 bool LuaObject::ToByteStream(
-  gpg::Stream& stream
+  scfa::Stream& stream
 )
 {
   std::vector<const void*> openTables;
@@ -2465,7 +2465,7 @@ namespace
    */
   bool WriteScrValue(
     LuaObject& value,
-    gpg::Stream& stream,
+    scfa::Stream& stream,
     std::vector<const void*>& openTables
   )
   {
@@ -2474,7 +2474,7 @@ namespace
 
     const auto skipEntry = [&openTables](const LuaObject& entry) {
       if (!IsScrEncodable(entry)) {
-        gpg::Warnf(
+        scfa::Warnf(
           entry.IsUserData() ? "Attempt to serialize lua user data." : "Attempt to serialize unsupported lua value."
         );
         return true;
@@ -2482,11 +2482,11 @@ namespace
       if (entry.IsTable()) {
         const void* const table = entry.m_object.value.p;
         if (std::find(openTables.begin(), openTables.end(), table) != openTables.end()) {
-          gpg::Warnf("Attempt to serialize a lua table that contains itself.");
+          scfa::Warnf("Attempt to serialize a lua table that contains itself.");
           return true;
         }
         if (openTables.size() >= kScrMaxEncodeDepth) {
-          gpg::Warnf(
+          scfa::Warnf(
             "Attempt to serialize lua tables nested more than %u deep.", static_cast<unsigned>(kScrMaxEncodeDepth)
           );
           return true;
@@ -2572,24 +2572,24 @@ namespace
     }
 
     if (value.IsUserData()) {
-      gpg::Warnf("Attempt to serialize lua user data.");
+      scfa::Warnf("Attempt to serialize lua user data.");
       typeTag = 2;
       stream.Write(typeTag);
       return false;
     }
 
-    gpg::Warnf("Attempt to serialize unsupported lua value.");
+    scfa::Warnf("Attempt to serialize unsupported lua value.");
     typeTag = 2;
     stream.Write(typeTag);
     return false;
   }
 } // namespace
 
-namespace gpg
+namespace scfa
 {
-} // namespace gpg
+} // namespace scfa
 
-struct TableSerializer : gpg::SerSaveLoadHelper<Table>
+struct TableSerializer : scfa::SerSaveLoadHelper<Table>
 {};
 
 namespace
@@ -2597,7 +2597,7 @@ namespace
   TableSerializer gTableSerializer;
 } // namespace
 
-struct LClosureSerializer : gpg::SerSaveLoadHelper<LClosure>
+struct LClosureSerializer : scfa::SerSaveLoadHelper<LClosure>
 {};
 
 namespace
@@ -2605,7 +2605,7 @@ namespace
   LClosureSerializer gLClosureSerializer;
 } // namespace
 
-struct ProtoSerializer : gpg::SerSaveLoadHelper<Proto>
+struct ProtoSerializer : scfa::SerSaveLoadHelper<Proto>
 {};
 
 namespace
@@ -2614,9 +2614,9 @@ namespace
 } // namespace
 
 /**
- * `gpg::SerSaveLoadHelper<lua_State>`.
+ * `scfa::SerSaveLoadHelper<lua_State>`.
  */
-struct lua_StateSerializer : gpg::SerSaveLoadHelper<lua_State>
+struct lua_StateSerializer : scfa::SerSaveLoadHelper<lua_State>
 {};
 
 namespace
@@ -2624,7 +2624,7 @@ namespace
   lua_StateSerializer glua_StateSerializer;
 } // namespace
 
-struct TObjectSerializer : gpg::SerSaveLoadHelper<TObject>
+struct TObjectSerializer : scfa::SerSaveLoadHelper<TObject>
 {};
 
 namespace
@@ -2632,7 +2632,7 @@ namespace
   TObjectSerializer gTObjectSerializer;
 } // namespace
 
-struct UdataSerializer : gpg::SerSaveLoadHelper<Udata>
+struct UdataSerializer : scfa::SerSaveLoadHelper<Udata>
 {};
 
 namespace
@@ -2642,7 +2642,7 @@ namespace
 
 namespace LuaPlus
 {
-  struct LuaObjectSerializer : gpg::SerSaveLoadHelper<LuaObject>
+  struct LuaObjectSerializer : scfa::SerSaveLoadHelper<LuaObject>
   {};
 
 #include "LuaIncrementalGcCore.inc"

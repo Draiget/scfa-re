@@ -16,13 +16,13 @@
 #include <utility>
 #include <vector>
 
-#include "gpg/core/containers/BitArray2D.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
-#include "gpg/core/streams/Stream.h"
+#include "scfa/core/containers/BitArray2D.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/core/streams/Stream.h"
 #include "lua/LuaObject.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
@@ -160,7 +160,7 @@ namespace moho
    * preview-only mode, and returns the auto_ptr.
    */
   fa::auto_ptr<CWldMap> WLD_LoadMapPreview(
-    gpg::StrArg mapPath
+    scfa::StrArg mapPath
   )
   {
     fa::auto_ptr<CWldMap> map(new CWldMap());
@@ -191,7 +191,7 @@ namespace moho
    * packed 7-float transform data for each entry.
    */
   bool CWldProps::Load(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     CBackgroundTaskControl& loadControl
   )
   {
@@ -255,7 +255,7 @@ namespace moho
    * lanes in the world-map binary format.
    */
   bool CWldProps::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   ) const
   {
     const auto propCount = static_cast<std::int32_t>(mEntries.size());
@@ -339,13 +339,13 @@ namespace moho
    * remaining preview texture payload and resolves runtime texture ownership.
    */
   bool RWldMapPreviewChunk::Load(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     CBackgroundTaskControl& loadControl
   )
   {
     constexpr std::uint32_t kPreviewHeaderMagic = 0xBEEFFEEDU;
 
-    gpg::Stream* const stream = reader.stream();
+    scfa::Stream* const stream = reader.stream();
     std::uint32_t previewChunkVersion = 0U;
 
     std::uint32_t maybeMagic = 0U;
@@ -368,7 +368,7 @@ namespace moho
           previewNameWide.push_back(static_cast<wchar_t>(wideChar));
         }
 
-        const fa::string previewNameUtf8 = gpg::STR_WideToUtf8(previewNameWide.c_str());
+        const fa::string previewNameUtf8 = scfa::STR_WideToUtf8(previewNameWide.c_str());
         mPreviewName.assign_owned(previewNameUtf8.c_str());
 
         std::uint32_t metadataEntryCount = 0U;
@@ -381,14 +381,14 @@ namespace moho
         }
       }
     } else {
-      stream->VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginCurr, -4);
+      stream->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginCurr, -4);
     }
 
     TickLoadingProgress(loadControl);
 
-    const std::uint64_t payloadStart = stream->VirtTell(gpg::Stream::ModeReceive);
-    const std::uint64_t payloadEnd = stream->VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginEnd, 0);
-    stream->VirtSeek(gpg::Stream::ModeReceive, gpg::Stream::OriginBegin, static_cast<std::int64_t>(payloadStart));
+    const std::uint64_t payloadStart = stream->VirtTell(scfa::Stream::ModeReceive);
+    const std::uint64_t payloadEnd = stream->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginEnd, 0);
+    stream->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginBegin, static_cast<std::int64_t>(payloadStart));
 
     const std::size_t remainingBytes =
       payloadEnd >= payloadStart ? static_cast<std::size_t>(payloadEnd - payloadStart) : 0U;
@@ -487,7 +487,7 @@ namespace moho
   }
 
   void IWldTerrainRes::NotifyMapChanges(
-    const gpg::Rect2i* const rects,
+    const scfa::Rect2i* const rects,
     const std::size_t count
   )
   {
@@ -575,7 +575,7 @@ namespace moho
    * preview/terrain/props stages with background progress updates.
    */
   bool CWldMap::MapLoad(
-    const gpg::StrArg mapName,
+    const scfa::StrArg mapName,
     LuaPlus::LuaState* const state,
     const bool previewOnly,
     CBackgroundTaskControl& loadControl
@@ -593,12 +593,12 @@ namespace moho
       openPath = resolvedPath.c_str();
     }
 
-    fa::auto_ptr<gpg::Stream> stream = DISK_OpenFileRead(openPath);
+    fa::auto_ptr<scfa::Stream> stream = DISK_OpenFileRead(openPath);
     if (!stream.get()) {
       return false;
     }
 
-    gpg::BinaryReader reader(stream.get());
+    scfa::BinaryReader reader(stream.get());
     TickLoadingProgress(loadControl);
 
     std::uint32_t fileMagic = 0;

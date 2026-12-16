@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class IAiAttackerTypeInfo : public gpg::RType
+  class IAiAttackerTypeInfo : public scfa::RType
   {
   public:
     ~IAiAttackerTypeInfo() override;
@@ -17,7 +17,7 @@ namespace moho
      * Registers `Broadcaster<EAiAttackerEvent>` as a reflected base of
      * `typeInfo`, at the subobject's offset inside `IAiAttacker`.
      */
-    static void AddBase_Broadcaster_EAiAttackerEvent(gpg::RType* typeInfo);
+    static void AddBase_Broadcaster_EAiAttackerEvent(scfa::RType* typeInfo);
 
     [[nodiscard]]
     const char* GetName() const override;

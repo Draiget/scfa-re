@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/sim/CInfluenceMap.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -15,9 +15,9 @@ namespace
 namespace moho
 {
   InfluenceMapEntryTypeInfo::InfluenceMapEntryTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(InfluenceMapEntry), this);
+    scfa::PreRegisterRType(typeid(InfluenceMapEntry), this);
   }
 
   /**
@@ -38,7 +38,7 @@ namespace moho
   void InfluenceMapEntryTypeInfo::Init()
   {
     size_ = sizeof(InfluenceMapEntry);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 } // namespace moho
@@ -57,8 +57,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_InfluenceMapEntryTypeInfo_c13fe8,
   moho::register_InfluenceMapEntryTypeInfo
 )

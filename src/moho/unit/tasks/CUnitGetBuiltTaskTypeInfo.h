@@ -4,13 +4,13 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   class CUnitGetBuiltTask;
 
-  class CUnitGetBuiltTaskTypeInfo final : public gpg::RType
+  class CUnitGetBuiltTaskTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -30,19 +30,19 @@ namespace moho
      */
     void Init() override;
 
-    static void __stdcall AddBase_CCommandTask(gpg::RType* typeInfo);
+    static void __stdcall AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
      * Allocates one `CUnitGetBuiltTask` and returns a reflection reference to
      * the constructed object.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Constructs one `CUnitGetBuiltTask` in caller-provided storage and
      * returns a reflection reference to it.
      */
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     /**
      * Deletes a `CUnitGetBuiltTask` through its deleting-destructor path.

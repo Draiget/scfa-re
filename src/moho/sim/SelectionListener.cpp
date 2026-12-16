@@ -6,8 +6,8 @@
 #include <cstdint>
 #include <exception>
 
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "lua/LuaMemAccounting.h"
 #include "lua/LuaObject.h"
 #include "moho/entity/UserEntity.h"
@@ -94,7 +94,7 @@ namespace moho
       return;
     }
     // FAF instrumentation (SCFA_GPU_PROFILE): a selection change's UI script, per call, with its allocations.
-    const gpg::gal::CpuProfileScope profileSelection("UiSelection");
+    const scfa::gal::CpuProfileScope profileSelection("UiSelection");
     const lua::ProfiledAllocationsSince selectionAllocations;
 
     LuaPlus::LuaObject previousSelectionTable(luaState);
@@ -125,12 +125,12 @@ namespace moho
         previousSelectionTable, currentSelectionTable, addedSelectionTable, removedSelectionTable
       );
     } catch (const std::exception& exception) {
-      gpg::Warnf(
+      scfa::Warnf(
         "Error running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      gpg::Warnf("Error running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s", "<unknown>");
+      scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s", "<unknown>");
     }
     SCFA_PROFILE_COUNT("ui.lua.allocs.selection", selectionAllocations.Blocks());
     SCFA_PROFILE_COUNT("ui.lua.allocbytes.selection", selectionAllocations.Bytes());

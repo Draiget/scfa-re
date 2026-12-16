@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/gal/TextureContext.h"
+#include "scfa/gal/TextureContext.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/ID3DTextureSheet.h"
 #include "moho/math/Vector2.h"
@@ -17,7 +17,7 @@ namespace moho
   {
   public:
     using TextureHandle = ID3DTextureSheet::TextureHandle;
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Initializes intrusive resource links and seeds texture context from location.
@@ -38,7 +38,7 @@ namespace moho
     /**
      * Copies caller-provided texture-bytes payload into retained context data lane.
      */
-    bool Init(gpg::MemBuffer<const char> data);
+    bool Init(scfa::MemBuffer<const char> data);
 
     /**
      * Re-maps texture source bytes from disk and rebuilds base texture data.
@@ -61,7 +61,7 @@ namespace moho
     int GetTextureSizeInBytes() override;
 
     /**
-     * boost::shared_ptr<gpg::gal::TextureD3D9> &
+     * boost::shared_ptr<scfa::gal::TextureD3D9> &
      *
      * Loads base texture on demand and copies retained texture ownership.
      */
@@ -85,12 +85,12 @@ namespace moho
     /**
      * Preserves unreachable archive-load lane after forcing lazy texture load.
      */
-    bool ReadFromArchive(gpg::BinaryReader* reader) override;
+    bool ReadFromArchive(scfa::BinaryReader* reader) override;
 
     /**
      * Preserves unreachable archive-save lane after forcing lazy texture load.
      */
-    bool SaveToArchive(gpg::Stream* stream, bool writeSizeHeader) override;
+    bool SaveToArchive(scfa::Stream* stream, bool writeSizeHeader) override;
 
   private:
     /**
@@ -100,7 +100,7 @@ namespace moho
 
   public:
     TDatListItem<RD3DTextureResource, void> mResources; // +0x04
-    gpg::gal::TextureContext mContext;                  // +0x0C
+    scfa::gal::TextureContext mContext;                 // +0x0C
     TextureHandle mBaseTex;                             // +0x60
   };
 

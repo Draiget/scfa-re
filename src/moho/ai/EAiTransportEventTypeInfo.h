@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class EAiTransportEventTypeInfo : public gpg::REnumType
+  class EAiTransportEventTypeInfo : public scfa::REnumType
   {
   public:
     /**

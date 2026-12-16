@@ -4,20 +4,20 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 
-namespace gpg
+namespace scfa
 {
   class RRef;
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
-namespace gpg::HaStar
+namespace scfa::HaStar
 {
   class ClusterMap;
-} // namespace gpg::HaStar
+} // namespace scfa::HaStar
 
 namespace moho
 {
@@ -37,7 +37,7 @@ namespace moho
   class PathQueue
   {
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     struct Impl;
     struct ImplBase;
@@ -66,13 +66,13 @@ namespace moho
      * Reads the owned `Impl` and installs it, deleting the one it replaces (`scoped_ptr::reset`: the new pointer is
      * stored before the old one is deleted).
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the `Impl` as an owned tracked pointer. Inlined into
      * `PathQueueSerializer::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Serves queued path travellers until `budget` is spent, decrementing it by
@@ -132,26 +132,26 @@ namespace moho
     /**
      * Marks all registered path cluster maps dirty for the supplied rect.
      */
-    void DirtyClusters(const gpg::Rect2i& dirtyRect);
+    void DirtyClusters(const scfa::Rect2i& dirtyRect);
 
     /**
      * Returns the cluster map built for one footprint index. Each distinct footprint gets its own hierarchy, because
      * what counts as passable terrain depends on the unit's size and movement class.
      */
-    [[nodiscard]] gpg::HaStar::ClusterMap* ClusterMapForFootprint(std::int32_t footprintIndex) const;
+    [[nodiscard]] scfa::HaStar::ClusterMap* ClusterMapForFootprint(std::int32_t footprintIndex) const;
 
     /**
      * Added in our engine implementation (replay keyframes): the footprint index of one of this
      * table's maps, or -1.
      */
-    [[nodiscard]] std::int32_t FootprintOfClusterMap(const gpg::HaStar::ClusterMap* map) const;
+    [[nodiscard]] std::int32_t FootprintOfClusterMap(const scfa::HaStar::ClusterMap* map) const;
 
     /**
      * Added in our engine implementation (replay keyframes): every cluster map exactly, see
      * `ClusterMap::SaveExact`.
      */
-    void SaveExact(gpg::WriteArchive* archive) const;
-    void LoadExact(gpg::ReadArchive* archive);
+    void SaveExact(scfa::WriteArchive* archive) const;
+    void LoadExact(scfa::ReadArchive* archive);
 
   private:
     Impl* mImpl;

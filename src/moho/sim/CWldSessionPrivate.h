@@ -33,10 +33,10 @@
 #include <string>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "moho/render/ProjectileIconRenderer.h"
 #include "moho/render/StrategicIconClassifyShader.h"
 #include "moho/render/StrategicIconRenderer.h"
@@ -79,7 +79,7 @@
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/resource/blueprints/RProjectileBlueprint.h"
 #include "moho/script/CScriptEvent.h"
-#include "gpg/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryReader.h"
 #include "moho/console/CConCommand.h"
 #include "moho/console/CConFunc.h"
 #include "moho/app/UserWorkerPool.h"
@@ -133,8 +133,8 @@
 #include "moho/task/CTask.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/task/ScrDiskWatcherTask.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
-#include "gpg/core/diagnostics/CrashReport.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "moho/sim/Sim.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/NetworkSimDriver.h"
@@ -310,8 +310,8 @@ namespace moho
        * growth, copy and release go through the template (`push_back`, the
        * copy constructor, `ResetStorageToInline`).
        */
-      gpg::fastvector_n<CommandGraphEdge*, 1> mLaneA; // +0x48
-      gpg::fastvector_n<CommandGraphEdge*, 1> mLaneB; // +0x60
+      scfa::fastvector_n<CommandGraphEdge*, 1> mLaneA; // +0x48
+      scfa::fastvector_n<CommandGraphEdge*, 1> mLaneB; // +0x60
 
       /**
        * A fresh node: no command (`-1`), not linked to any helper, zero position

@@ -9,7 +9,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/resource/blueprints/RBlueprint.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -35,9 +35,9 @@ namespace
 namespace moho
 {
   RMeshBlueprintTypeInfo::RMeshBlueprintTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RMeshBlueprint), this);
+    scfa::PreRegisterRType(typeid(RMeshBlueprint), this);
   }
 
   RMeshBlueprintTypeInfo::~RMeshBlueprintTypeInfo() = default;
@@ -51,20 +51,20 @@ namespace moho
    * Adds `RBlueprint` as the reflected base class lane.
    */
   void RMeshBlueprintTypeInfo::AddBaseRBlueprint(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::RBlueprint>(typeInfo);
+    scfa::AddReflectedBase<moho::RBlueprint>(typeInfo);
   }
 
   /**
    * Registers mesh-blueprint field descriptors and descriptions.
    */
   void RMeshBlueprintTypeInfo::AddFields(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::RField* const lodsField =
+    scfa::RField* const lodsField =
       typeInfo->AddField<fa::vector<moho::RMeshBlueprintLOD>>("LODs", offsetof(RMeshBlueprint, mLods));
     lodsField->mFlags = 3;
     lodsField->mDesc = "List of LOD info";
@@ -91,7 +91,7 @@ namespace moho
   {
     size_ = sizeof(RMeshBlueprint);
     AddBaseRBlueprint(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddFields(this);
     Finish();
   }
@@ -103,8 +103,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RMeshBlueprintTypeInfo_55474b,
   moho::register_RMeshBlueprintTypeInfo
 )

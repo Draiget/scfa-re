@@ -71,7 +71,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RDebugWeapons::sType = nullptr;
+  scfa::RType* RDebugWeapons::sType = nullptr;
 
   /**
    * Initializes the weapons-overlay vtable lane and inherited intrusive
@@ -79,12 +79,12 @@ namespace moho
    */
   RDebugWeapons::RDebugWeapons() = default;
 
-  gpg::RType* RDebugWeapons::GetClass() const
+  scfa::RType* RDebugWeapons::GetClass() const
   {
-    return gpg::CachedLookup<moho::RDebugWeapons>(moho::RDebugWeapons::sType);
+    return scfa::CachedLookup<moho::RDebugWeapons>(moho::RDebugWeapons::sType);
   }
 
-  gpg::RRef RDebugWeapons::GetDerivedObjectRef()
+  scfa::RRef RDebugWeapons::GetDerivedObjectRef()
   {
     return debug_reflection::MakeRef(this, GetClass());
   }

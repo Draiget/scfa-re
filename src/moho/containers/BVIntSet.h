@@ -6,20 +6,20 @@
 #include <limits>
 #include <utility>
 
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "platform/Platform.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
   SCFA_LAYOUT_ASSERT(
-    sizeof(gpg::core::FastVectorN<unsigned int, 2>) == 0x18,
+    sizeof(scfa::core::FastVectorN<unsigned int, 2>) == 0x18,
     "FastVectorN<unsigned int,2> size must be 0x18 for BVIntSet ABI"
   );
 
@@ -60,18 +60,18 @@ namespace moho
 
   struct BVIntSet
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     // Word index (32 values per word) of the first represented block.
     unsigned int mFirstWordIndex{0};
     // Legacy metadata dword retained for ABI compatibility.
     unsigned int mReservedMetaWord{0};
     // Packed presence bits in contiguous 32-value words.
-    gpg::core::FastVectorN<unsigned int, 2> mWords{};
+    scfa::core::FastVectorN<unsigned int, 2> mWords{};
 
     /**
      * Empty set: first word 0, word storage bound to its two-word inline window. Formerly `moho::Set::Set` in
-     * gpg/core/containers/Set.h, a second layout of this type.
+     * scfa/core/containers/Set.h, a second layout of this type.
      */
     BVIntSet() = default;
 
@@ -227,12 +227,12 @@ namespace moho
     /**
      * Reads the base word index and packed word vector payload from archive.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes the base word index and packed word vector payload to archive.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
     /**
@@ -244,7 +244,7 @@ namespace moho
   SCFA_LAYOUT_ASSERT(offsetof(BVIntSet, mReservedMetaWord) == 0x04, "BVIntSet::mReservedMetaWord offset must be 0x04");
   SCFA_LAYOUT_ASSERT(offsetof(BVIntSet, mWords) == 0x08, "BVIntSet::mWords offset must be 0x08");
   SCFA_LAYOUT_ASSERT(sizeof(BVIntSet) == 0x20, "BVIntSet size must be 0x20");
-  // Eight-aligned through `mWords` (an 8-aligned `gpg::fastvector_n`): +0x04 is
+  // Eight-aligned through `mWords` (an 8-aligned `scfa::fastvector_n`): +0x04 is
   // the hole before it, and `SoundHandleIdPool` (`{BVIntSet, std::uint32_t}`)
   // rounds up to 0x28.
   static_assert(alignof(BVIntSet) == 8, "BVIntSet must be 8-aligned");

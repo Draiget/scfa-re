@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -33,17 +33,17 @@ namespace
    * CMauiMovie standing alone.
    */
   void AddCMauiControlBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBase<moho::CMauiControl>(&typeInfo);
+    scfa::AddReflectedBase<moho::CMauiControl>(&typeInfo);
   }
 } // namespace
 
 CMauiMovieTypeInfo::CMauiMovieTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiMovie), this);
+  scfa::PreRegisterRType(typeid(CMauiMovie), this);
 }
 
 CMauiMovieTypeInfo::~CMauiMovieTypeInfo() = default;
@@ -62,7 +62,7 @@ void CMauiMovieTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiMovie) == 0x168, "moho::CMauiMovie is 0x168 bytes on x86");
   size_ = sizeof(moho::CMauiMovie);
   AddCMauiControlBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -75,8 +75,8 @@ void moho::register_CMauiMovieTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiMovieTypeInfoStartup_79ecd0,
   moho::register_CMauiMovieTypeInfoStartup
 )

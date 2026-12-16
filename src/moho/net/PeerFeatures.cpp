@@ -13,8 +13,8 @@
 #include "CRejoinFeed.h"
 #include "EClientMsg.h"
 #include "SessionSave.h"
-#include "gpg/core/diagnostics/BuildInfo.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/SimDriver.h"
@@ -75,7 +75,7 @@ void moho::WritePeerAnnouncement(
   const std::uint64_t mask
 )
 {
-  const char* const build = gpg::diag::BuildCommitShort();
+  const char* const build = scfa::diag::BuildCommitShort();
   stream.Write(kPeerKindAnnounce);
   stream.Write(kAnnounceFormat);
   stream.Write(mask);
@@ -171,10 +171,10 @@ void CPeerFeatures::Announce(
       }
     }
   }
-  gpg::Logf(
+  scfa::Logf(
     "PEERS: announced features %016llx, build %s",
     static_cast<unsigned long long>(LocalMask(manager)),
-    gpg::diag::BuildCommitShort()
+    scfa::diag::BuildCommitShort()
   );
 }
 
@@ -224,7 +224,7 @@ void CPeerFeatures::Receive(
     if (!keyed.keyKnown) {
       std::memcpy(keyed.key.data(), payload + 1, keyed.key.size());
       keyed.keyKnown = true;
-      gpg::Logf("REJOIN: client %d:%s gave its seat's key", client.GetIndex(), client.GetNickname().c_str());
+      scfa::Logf("REJOIN: client %d:%s gave its seat's key", client.GetIndex(), client.GetNickname().c_str());
     }
     return;
   }
@@ -252,20 +252,20 @@ void CPeerFeatures::Receive(
     SendKeyTo(manager, client);
   }
 
-  gpg::Logf(
+  scfa::Logf(
     "PEERS: client %d:%s announced features %016llx, build %s",
     client.GetIndex(),
     client.GetNickname().c_str(),
     static_cast<unsigned long long>(peer.announcement.mask),
     peer.announcement.build.c_str()
   );
-  gpg::Logf(
+  scfa::Logf(
     "PEERS: everyone supports OrderStreamCheck: %s",
     EveryoneSupports(manager, EPeerFeature::OrderStreamCheck) ? "yes" : "no"
   );
   if ((peer.announcement.mask & PeerFeatureBit(EPeerFeature::OrderStreamCheck)) != 0u) {
     // CClientBase compares this client's order stream reports from now on.
-    gpg::Logf(
+    scfa::Logf(
       "PEERS: client %d:%s's order stream reports are compared", client.GetIndex(), client.GetNickname().c_str()
     );
   }
@@ -279,7 +279,8 @@ void CPeerFeatures::OfferRejoinToLauncher(
   // A game coming back makes none: its launcher has one from the first start.
   if (
     mRejoinOffered || !EveryoneSupports(manager, EPeerFeature::Rejoin) ||
-    !CFG_GetArgOption(gpg::StrArg{"/rejoinoffer"}, 0u, nullptr) || CFG_GetArgOption(gpg::StrArg{"/rejoin"}, 0u, nullptr)
+    !CFG_GetArgOption(scfa::StrArg{"/rejoinoffer"}, 0u, nullptr) ||
+    CFG_GetArgOption(scfa::StrArg{"/rejoin"}, 0u, nullptr)
   ) {
     return;
   }
@@ -291,11 +292,11 @@ void CPeerFeatures::OfferRejoinToLauncher(
       if (!seats.empty()) {
         seats = seats + ",";
       }
-      seats += gpg::STR_Printf("%d=%d", client->GetOwnerId(), client->GetIndex());
+      seats += scfa::STR_Printf("%d=%d", client->GetOwnerId(), client->GetIndex());
     }
   }
-  manager.mInterface->NoteRejoinOffer(gpg::STR_Printf("%d", manager.mLocalClient->GetIndex()), seats);
-  gpg::Logf(
+  manager.mInterface->NoteRejoinOffer(scfa::STR_Printf("%d", manager.mLocalClient->GetIndex()), seats);
+  scfa::Logf(
     "REJOIN: told the launcher this client could come back: source %d, %s",
     manager.mLocalClient->GetIndex(),
     seats.c_str()

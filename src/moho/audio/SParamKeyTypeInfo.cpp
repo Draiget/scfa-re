@@ -5,7 +5,7 @@
 #include <typeinfo>
 
 #include "moho/audio/SParamKey.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -21,9 +21,9 @@ namespace
 namespace moho
 {
   SParamKeyTypeInfo::SParamKeyTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SParamKey), this);
+    scfa::PreRegisterRType(typeid(SParamKey), this);
   }
 
   SParamKeyTypeInfo::~SParamKeyTypeInfo() = default;
@@ -36,7 +36,7 @@ namespace moho
   void SParamKeyTypeInfo::Init()
   {
     size_ = sizeof(SParamKey);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -60,8 +60,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SParamKeyTypeInfo_20c8e5,
   moho::register_SParamKeyTypeInfo
 )

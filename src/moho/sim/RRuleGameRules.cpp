@@ -26,16 +26,16 @@
 
 #include "legacy/thread/Mutex.h"
 #include "../resource/RResId.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/lua/ScriptChunkCache.h"
 #include "moho/misc/CZipFile.h"
 #include "platform/X87Precision.h"
-#include "gpg/core/algorithms/MD5.h"
+#include "scfa/core/algorithms/MD5.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/time/Timer.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/time/Timer.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Tree.h"
 #include "lua/LuaError.h"
 #include "lua/LuaObject.h"
@@ -221,7 +221,7 @@ namespace moho
       }
 
       fa::string slashNormalized(name);
-      gpg::STR_NormalizeFilenameLowerSlash(slashNormalized);
+      scfa::STR_NormalizeFilenameLowerSlash(slashNormalized);
 
       const auto fallbackFound = map.find(slashNormalized);
       if (fallbackFound == map.end()) {
@@ -446,13 +446,13 @@ namespace moho
     )
     {
       auto& pending = rules.mPendingBlueprintReloads;
-      const float nowSeconds = gpg::time::CyclesToSeconds(gpg::time::GetSystemTimer().ElapsedCycles());
+      const float nowSeconds = scfa::time::CyclesToSeconds(scfa::time::GetSystemTimer().ElapsedCycles());
 
       for (auto* link = pending.mNext; link != &pending;) {
         auto* const node = static_cast<LuaReloadRequestNode*>(link);
         link = link->mNext;
         if (node->reloadAtSeconds <= nowSeconds && rules.mLuaState) {
-          gpg::Logf("Refreshing %s", node->sourcePath.c_str());
+          scfa::Logf("Refreshing %s", node->sourcePath.c_str());
           LuaPlus::LuaObject reloadBlueprint = rules.mLuaState->GetGlobal("ReloadBlueprint");
           if (IsLuaFunction(reloadBlueprint)) {
             LuaPlus::LuaFunction<void> reloadFunction{reloadBlueprint};
@@ -476,7 +476,7 @@ namespace moho
     {
       auto& pending = rules.mPendingBlueprintReloads;
       const float deadline =
-        gpg::time::CyclesToSeconds(gpg::time::GetSystemTimer().ElapsedCycles()) + reloadDelaySeconds;
+        scfa::time::CyclesToSeconds(scfa::time::GetSystemTimer().ElapsedCycles()) + reloadDelaySeconds;
 
       for (auto* link = pending.mNext; link != &pending; link = link->mNext) {
         auto* const node = static_cast<LuaReloadRequestNode*>(link);
@@ -598,7 +598,7 @@ namespace moho
       // whatever the derived type keeps there. That reached free() with an
       // address no page record owns, which is where quitting a game faulted.
       //
-      // REffectBlueprint derives from gpg::RObject, whose destructor is virtual
+      // REffectBlueprint derives from scfa::RObject, whose destructor is virtual
       // at slot 2, call [[ecx]+8] with the delete flag set, in all three of its
       // loops. Deleting through that base is what makes each object run its own
       // destructor.
@@ -786,7 +786,7 @@ namespace moho
     LuaPlus::LuaObject globals = mLuaState->GetGlobals();
     globals.SetObject("__active_mods", activeModsValue);
 
-    gpg::LogScopeEntry ruleMemoryScope(fa::string("MEM: %i bytes RULE"));
+    scfa::LogScopeEntry ruleMemoryScope(fa::string("MEM: %i bytes RULE"));
     {
       // Everything /lua/RuleInit.lua registers lands on this rules object, and
       // its progress callbacks report to the load control that asked for it.
@@ -812,7 +812,7 @@ namespace moho
       const LuaPlus::LuaFunction<LuaPlus::LuaObject> getDefaultPlayerOptions(lobbyComm["GetDefaultPlayerOptions"]);
       defaultOptions = getDefaultPlayerOptions();
     } catch (const lua_RuntimeError& error) {
-      gpg::Warnf("Error running GetDefaultPlayerOptions in LobbyComm.lua: %s", error.what());
+      scfa::Warnf("Error running GetDefaultPlayerOptions in LobbyComm.lua: %s", error.what());
     }
     return defaultOptions;
   }
@@ -1026,7 +1026,7 @@ namespace moho
     }
     state.preparing = true;
     state.prepareThread = std::thread([gameMods] {
-      gpg::SetThreadName(0xFFFFFFFFu, "Rules ahead");
+      scfa::SetThreadName(0xFFFFFFFFu, "Rules ahead");
       platform::SetX87PrecisionControl(_PC_24); // as the loader thread that builds them otherwise
       const auto start = std::chrono::steady_clock::now();
       RRuleGameRules* built = nullptr;
@@ -1035,7 +1035,7 @@ namespace moho
         const CZipFileReadScope archives;
         built = RRuleGameRules::Create(gameMods, nullptr);
       } catch (const std::exception& error) {
-        gpg::Warnf("RULE: building the rules ahead failed: %s", error.what());
+        scfa::Warnf("RULE: building the rules ahead failed: %s", error.what());
       }
       KeptRules& kept = Kept();
       RRuleGameRules* dropped = nullptr;
@@ -1050,7 +1050,7 @@ namespace moho
         kept.preparing = false;
       }
       kept.ready.notify_all();
-      gpg::Logf(
+      scfa::Logf(
         "RULE: rules built ahead in %.2f s%s",
         std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(),
         dropped != nullptr ? " (not kept)" : ""
@@ -1083,12 +1083,12 @@ namespace moho
       }
     }
     if (stale != nullptr) {
-      gpg::Logf("RULE: the kept rules were built for other mods; building them again");
+      scfa::Logf("RULE: the kept rules were built for other mods; building them again");
     }
     delete stale; // other mods: their blueprints differ
     RRuleGameRules* const rules = reused != nullptr ? reused : RRuleGameRules::Create(gameMods, loadControl);
     if (reused != nullptr) {
-      gpg::Logf("RULE: rules built earlier are used again");
+      scfa::Logf("RULE: rules built earlier are used again");
     }
     if (enabled) {
       const std::lock_guard<std::mutex> guard(state.lock);
@@ -1451,15 +1451,15 @@ namespace moho
     void* fileHandle
   )
   {
-    auto& context = *static_cast<gpg::MD5Context*>(md5Context);
+    auto& context = *static_cast<scfa::MD5Context*>(md5Context);
     auto* const file = static_cast<std::FILE*>(fileHandle);
 
     if (file) {
       std::fprintf(file, "Named Footprints:\n");
     }
 
-    gpg::RRef footprintsRef{};
-    footprintsRef = gpg::MakeRRef<moho::SRuleFootprintsBlueprint>(&mFootprints);
+    scfa::RRef footprintsRef{};
+    footprintsRef = scfa::MakeRRef<moho::SRuleFootprintsBlueprint>(&mFootprints);
     REF_UpdateMD5(context, footprintsRef, file, 1);
 
     const auto blueprintCount = static_cast<std::uint32_t>(mBlueprintsByOrdinal.size());
@@ -1478,8 +1478,8 @@ namespace moho
         context.Update("<NULL>", 6u);
       }
 
-      gpg::RRef blueprintRef{};
-      blueprintRef = gpg::MakeRRef<moho::RBlueprint>(blueprint);
+      scfa::RRef blueprintRef{};
+      blueprintRef = scfa::MakeRRef<moho::RBlueprint>(blueprint);
       REF_UpdateMD5(context, blueprintRef, file, 1);
     }
 
@@ -1568,7 +1568,7 @@ namespace moho
         return nullptr;
       }
       RResId id{};
-      gpg::STR_InitFilename(&id.name, name);
+      scfa::STR_InitFilename(&id.name, name);
       return (rules->*get)(id);
     }
 

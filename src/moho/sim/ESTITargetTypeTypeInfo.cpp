@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <new>
 #include <typeinfo>
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -28,16 +28,16 @@ namespace
   Bootstrap gBootstrap;
 
   /**
-   * Default-constructs the `gpg::SerHelperBase` base and binds the load/save
+   * Default-constructs the `scfa::SerHelperBase` base and binds the load/save
    * callback fields (vtable slot 0 `Init()` dispatched later by
-   * `gpg::SerHelperBase::InitNewHelpers`).
+   * `scfa::SerHelperBase::InitNewHelpers`).
    *
-   * Doxygen block on `gpg::PrimitiveSerHelper` in Reflection.h.
+   * Doxygen block on `scfa::PrimitiveSerHelper` in Reflection.h.
    *
    * Unlike `EAlliance`/ `EImpactType`, this instantiation has no dead
    * low-address duplicate ctor in `vtable_writers`.
    */
-  gpg::PrimitiveSerHelper<moho::ESTITargetType, int> gESTITargetTypePrimitiveSerializer;
+  scfa::PrimitiveSerHelper<moho::ESTITargetType, int> gESTITargetTypePrimitiveSerializer;
 } // namespace
 
 /**
@@ -45,9 +45,9 @@ namespace
  * and installs the typeinfo vtable.
  */
 ESTITargetTypeTypeInfo::ESTITargetTypeTypeInfo()
-  : gpg::REnumType()
+  : scfa::REnumType()
 {
-  gpg::PreRegisterRType(typeid(ESTITargetType), this);
+  scfa::PreRegisterRType(typeid(ESTITargetType), this);
 }
 
 ESTITargetTypeTypeInfo::~ESTITargetTypeTypeInfo() = default;
@@ -64,7 +64,7 @@ const char* ESTITargetTypeTypeInfo::GetName() const
 void ESTITargetTypeTypeInfo::Init()
 {
   size_ = sizeof(ESTITargetType);
-  gpg::RType::Init();
+  scfa::RType::Init();
   AddEnums(this);
   Finish();
 }
@@ -73,7 +73,7 @@ void ESTITargetTypeTypeInfo::Init()
  * Sets enum prefix `STITARGET_` and registers None=0, Entity=1, Position=2.
  */
 void ESTITargetTypeTypeInfo::AddEnums(
-  gpg::REnumType* const enumType
+  scfa::REnumType* const enumType
 )
 {
   enumType->mPrefix = "STITARGET_";
@@ -88,8 +88,8 @@ void moho::register_ESTITargetTypeTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_ESTITargetTypeTypeInfoStartup_11d329,
   moho::register_ESTITargetTypeTypeInfoStartup
 )

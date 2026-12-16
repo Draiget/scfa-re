@@ -8,7 +8,7 @@
 
 using namespace moho;
 
-gpg::RType* IAiBuilder::sType = nullptr;
+scfa::RType* IAiBuilder::sType = nullptr;
 
 /**
  * Initializes the IAiBuilder interface base lane for derived builders.

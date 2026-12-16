@@ -7,7 +7,7 @@
 #include <typeinfo>
 
 #include "moho/sim/RRuleGameRules.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -32,13 +32,13 @@ namespace
 
 namespace moho
 {
-  gpg::RType* RRuleGameRules::sType = nullptr;
-  gpg::RType* RRuleGameRules::sType2 = nullptr;
+  scfa::RType* RRuleGameRules::sType = nullptr;
+  scfa::RType* RRuleGameRules::sType2 = nullptr;
 
-  gpg::RType* RRuleGameRules::StaticGetClass()
+  scfa::RType* RRuleGameRules::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(RRuleGameRules));
+      sType = scfa::LookupRType(typeid(RRuleGameRules));
     }
     return sType;
   }
@@ -51,9 +51,9 @@ namespace moho
   // a deleted overlay); that body has been deleted and both tokens marked skip.
 
   RRuleGameRulesTypeInfo::RRuleGameRulesTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(RRuleGameRules), this);
+    scfa::PreRegisterRType(typeid(RRuleGameRules), this);
   }
 
   RRuleGameRulesTypeInfo::~RRuleGameRulesTypeInfo() = default;
@@ -66,7 +66,7 @@ namespace moho
   void RRuleGameRulesTypeInfo::Init()
   {
     size_ = sizeof(RRuleGameRules);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -77,8 +77,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_RRuleGameRulesTypeInfoStartup_ea72de,
   moho::register_RRuleGameRulesTypeInfoStartup
 )

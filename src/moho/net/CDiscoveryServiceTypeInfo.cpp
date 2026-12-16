@@ -9,7 +9,7 @@
 #include "moho/net/CDiscoveryService.h"
 #include "moho/script/CScriptObject.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -20,10 +20,10 @@ namespace
    * at offset `+0x00`.
    */
   void AddCScriptObjectBaseToCDiscoveryServiceType(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBase<CScriptObject>(typeInfo);
+    scfa::AddReflectedBase<CScriptObject>(typeInfo);
   }
 
   [[nodiscard]] CDiscoveryServiceTypeInfo& Acquire()
@@ -43,9 +43,9 @@ namespace
 } // namespace
 
 CDiscoveryServiceTypeInfo::CDiscoveryServiceTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CDiscoveryService), this);
+  scfa::PreRegisterRType(typeid(CDiscoveryService), this);
 }
 
 CDiscoveryServiceTypeInfo::~CDiscoveryServiceTypeInfo() = default;
@@ -60,7 +60,7 @@ void CDiscoveryServiceTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CDiscoveryService) == 0x90, "moho::CDiscoveryService is 0x90 bytes on x86");
   size_ = sizeof(moho::CDiscoveryService);
   AddCScriptObjectBaseToCDiscoveryServiceType(this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -70,8 +70,8 @@ void moho::register_CDiscoveryServiceTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CDiscoveryServiceTypeInfoStartup_4bf64c,
   moho::register_CDiscoveryServiceTypeInfoStartup
 )

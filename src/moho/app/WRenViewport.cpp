@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/gal/PipelineDefer.h"
+#include "scfa/gal/PipelineDefer.h"
 #include "platform/EnvNames.h"
 #include "moho/app/NetworkPanel.h"
 #include "moho/app/AppPrivate.h"
@@ -73,7 +73,7 @@ END_EVENT_TABLE()
  */
 moho::WRenViewport::WRenViewport(
   ShellWindow* const parent,
-  const gpg::StrArg title,
+  const scfa::StrArg title,
   const ShellSize& size,
   const bool hasSecondHead
 )
@@ -159,7 +159,7 @@ moho::IWldTerrainRes* moho::REN_GetTerrainRes()
  */
 moho::WD3DViewport* moho::REN_CreateGameViewport(
   ShellWindow* const parent,
-  const gpg::StrArg title,
+  const scfa::StrArg title,
   const moho::math::Vector2i& size,
   const bool hasSecondHead
 )
@@ -193,21 +193,21 @@ void moho::WRenViewport::OnMouseEnter(
 {
   (void)event;
 
-  if (!gpg::gal::Device::IsReady()) {
+  if (!scfa::gal::Device::IsReady()) {
     return;
   }
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
   if (device == nullptr) {
     return;
   }
 
-  gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+  scfa::gal::DeviceContext* const context = device->GetDeviceContext();
   if (context == nullptr || context->GetHeadCount() <= 0) {
     return;
   }
 
-  const gpg::gal::Head& head = context->GetHead(0);
+  const scfa::gal::Head& head = context->GetHead(0);
   if (head.mWindow != nullptr) {
     (void)::SetFocus(static_cast<HWND>(head.mWindow));
   }
@@ -223,21 +223,21 @@ void moho::WRenViewport::OnMouseLeave(
 {
   (void)event;
 
-  if (!gpg::gal::Device::IsReady() || gViewportLeaveKeepsFocus) {
+  if (!scfa::gal::Device::IsReady() || gViewportLeaveKeepsFocus) {
     return;
   }
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
   if (device == nullptr) {
     return;
   }
 
-  gpg::gal::DeviceContext* const context = device->GetDeviceContext();
+  scfa::gal::DeviceContext* const context = device->GetDeviceContext();
   if (context == nullptr || context->GetHeadCount() <= 1) {
     return;
   }
 
-  const gpg::gal::Head& head = context->GetHead(1);
+  const scfa::gal::Head& head = context->GetHead(1);
   if (head.mWindow != nullptr) {
     (void)::SetFocus(static_cast<HWND>(head.mWindow));
   }
@@ -356,7 +356,7 @@ void moho::REN_MaybeDumpFrame(
   }
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
-  gpg::gal::Device* const device9 = device->GetGalDevice();
+  scfa::gal::Device* const device9 = device->GetGalDevice();
 
   // Copy the current head's screen writer-lock surface into the caller's
   // render target (whole-surface StretchRect: null source/dest rectangles).
@@ -373,19 +373,19 @@ void moho::REN_MaybeDumpFrame(
 
   // Build the numbered output path: "<name>\SCFrame_<timestamp>_<NNNNN>.bmp".
   const int frameNumber = moho::dump_outputFrameNumber++;
-  const fa::string dest = gpg::STR_Printf(
+  const fa::string dest = scfa::STR_Printf(
     "%s\\SCFrame_%s_%05d.bmp", moho::dump_frameDumpName.c_str(), moho::dump_Timestamp.c_str(), frameNumber
   );
 
   // Save the accumulated sheet's texture to file. A GAL error is caught and
   // reported rather than propagated.
   if (device9 != nullptr) {
-    std::shared_ptr<gpg::gal::Texture> texture{};
+    std::shared_ptr<scfa::gal::Texture> texture{};
     dumpSheet->GetTexture(texture);
     try {
       device9->SaveTexture(texture, dest, 0, nullptr);
     } catch (const std::exception& error) {
-      gpg::Warnf("Error saving file %s: %s", dest.c_str(), error.what());
+      scfa::Warnf("Error saving file %s: %s", dest.c_str(), error.what());
     }
   }
 }
@@ -428,7 +428,7 @@ namespace
   // only grows immediately; it decays by half at most once per second so the
   // graph does not flicker.
   int gRenBandwidthPeakScale = 1024;
-  gpg::time::Timer gRenBandwidthPeakScaleTimer; // ren_bandwidth_time1
+  scfa::time::Timer gRenBandwidthPeakScaleTimer; // ren_bandwidth_time1
 
   [[nodiscard]] int RenCeilTowardZero(
     const float x
@@ -594,15 +594,15 @@ namespace
     // UNRESOLVED: Render glyphScale + maxAdvance scalars. Using quiet-NaN
     // "natural size / no advance limit" to match the sibling debug-HUD Render
     // call sites.
-    const float kNoGlyphScale = gpg::NaN;
-    const float kNoMaxAdvance = gpg::NaN;
+    const float kNoGlyphScale = scfa::NaN;
+    const float kNoMaxAdvance = scfa::NaN;
 
     // ---- Y-axis scale labels: 5 rows of "%5d". --
     {
       int labelValue = 0;                                           // ebp (v50), steps by axisStep
       unsigned int rowYAccum = 0;                                   // esi (v49), steps by the row-height slot y_low
       for (int row = 0; row < 5; ++row) {                           // var_138 == 5
-        const fa::string text = gpg::STR_Printf("%5d", labelValue);
+        const fa::string text = scfa::STR_Printf("%5d", labelValue);
         // Baseline Y = (peakScale-derived base) - (rowYAccum >> 2), fild + the
         // MSVC unsigned->float fixup.
         const int rawY = static_cast<int>(gRenBandwidthPeakScale) - static_cast<int>(rowYAccum >> 2);
@@ -806,7 +806,7 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (issue #215): gpg::diag::BuildLabel ("scfa-re, Draiget & contributors, build
+   * Added in our engine implementation (issue #215): scfa::diag::BuildLabel ("scfa-re, Draiget & contributors, build
    * <version or commit> <arch>") in small light text with a dark outline (so it reads on the lobby's striped bottom.
    */
   void DrawLobbyBuildLabel(
@@ -818,7 +818,7 @@ namespace
       return;
     }
 
-    const char* const label = gpg::diag::BuildLabel();
+    const char* const label = scfa::diag::BuildLabel();
     const float uiScale = BuildLabelUiScale();
     const int fontPoints = std::max(1, static_cast<int>(std::lround(10.0f * uiScale)));
     moho::CountedPtr<moho::CD3DFont> fontHandle = moho::CD3DFont::Create(fontPoints, "Arial");
@@ -860,9 +860,9 @@ namespace
     constexpr float kOffsets[4][2] = {{-1.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, -1.0f}, {0.0f, 1.0f}};
     for (const auto& offset : kOffsets) {
       const moho::Vector3f shifted{origin.x + offset[0], origin.y + offset[1], 0.0f};
-      (void)font->Render(label, primBatcher, shifted, xAxis, yAxis, kOutline, 0.0f, gpg::NaN);
+      (void)font->Render(label, primBatcher, shifted, xAxis, yAxis, kOutline, 0.0f, scfa::NaN);
     }
-    (void)font->Render(label, primBatcher, origin, xAxis, yAxis, kText, 0.0f, gpg::NaN);
+    (void)font->Render(label, primBatcher, origin, xAxis, yAxis, kText, 0.0f, scfa::NaN);
 
     primBatcher->Flush();
   }
@@ -1025,8 +1025,8 @@ unsigned int moho::WRenViewport::RenderCartographic(
     cartographic.Initialize(terrain, 0, 0, 0, 0, 0);
   }
 
-  gpg::gal::Device* const galInstance = gpg::gal::Device::GetInstance();
-  gpg::gal::DeviceContext* const deviceContext = galInstance->GetDeviceContext();
+  scfa::gal::Device* const galInstance = scfa::gal::Device::GetInstance();
+  scfa::gal::DeviceContext* const deviceContext = galInstance->GetDeviceContext();
   (void)deviceContext->GetHead(static_cast<std::uint32_t>(head));
 
   BoundaryRenderer* const boundaryRenderer =
@@ -1279,7 +1279,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   if (gRenderLock) {
     return;
   }
-  const gpg::gal::RenderProfileScope profileFrame("Frame"); // FAF instrumentation (gpg/gal/RenderProfiler.h)
+  const scfa::gal::RenderProfileScope profileFrame("Frame"); // FAF instrumentation (scfa/gal/RenderProfiler.h)
   gRenderLock = true;
 
   ResetRenderUnitCountStat();
@@ -1542,7 +1542,7 @@ namespace
 
     // The world part of a view is drawn: native lanes back, then the view is upscaled into the back buffer.
     bool Suspend(
-      gpg::gal::Device* const galDevice
+      scfa::gal::Device* const galDevice
     )
     {
       if (!mFrame.active || !mFrame.swapped) {
@@ -1568,7 +1568,7 @@ namespace
 
     // The world loop is done.
     void Finish(
-      gpg::gal::Device* const galDevice
+      scfa::gal::Device* const galDevice
     )
     {
       (void)Suspend(galDevice);
@@ -1615,7 +1615,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
     device->SetViewport(&fullPos, &fullSize, 0.0f, 1.0f);
   }
   const auto overHeadCopy = [&](const char* const profileName, auto&& render) {
-    const gpg::gal::RenderProfileScope profile(profileName);
+    const scfa::gal::RenderProfileScope profile(profileName);
     moho::math::Vector2i viewPos{};
     moho::math::Vector2i viewSize{};
     float viewMinZ = 0.0f;
@@ -1643,7 +1643,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
   // FXAA while it runs.
   bool temporal = false;
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
-    overHeadCopy("Taa", [&](gpg::gal::RenderTarget& copy, const int, const int) {
+    overHeadCopy("Taa", [&](scfa::gal::RenderTarget& copy, const int, const int) {
       moho::math::Vector2i viewPos{};
       moho::math::Vector2i viewSize{};
       float viewMinZ = 0.0f;
@@ -1653,16 +1653,16 @@ void moho::WRenViewport::RenderWorldViewPostEffects()
     });
   }
   if (moho::FxaaRenderer& fxaa = moho::FxaaRenderer::Get(); !temporal && fxaa.IsActive()) {
-    overHeadCopy("Fxaa", [&](gpg::gal::RenderTarget& copy, const int width, const int height) {
+    overHeadCopy("Fxaa", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       fxaa.Render(copy, width, height);
     });
   } else if (moho::SmaaRenderer& smaa = moho::SmaaRenderer::Get(); !temporal && smaa.IsActive()) {
-    overHeadCopy("Smaa", [&](gpg::gal::RenderTarget& copy, const int width, const int height) {
+    overHeadCopy("Smaa", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       smaa.Render(copy, width, height);
     });
   }
   if (moho::PostRenderer& post = moho::PostRenderer::Get(); post.IsActive()) {
-    overHeadCopy("Post", [&](gpg::gal::RenderTarget& copy, const int width, const int height) {
+    overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
       post.Render(copy, width, height);
     });
   }
@@ -1772,7 +1772,7 @@ void moho::WRenViewport::RenderWorldView(
   // Render the atmosphere/cloud sky dome for this world view before the terrain
   // composite pass (guarded by the ren_SkyDome tuning flag).
   if (moho::ren_SkyDome) {
-    const gpg::gal::RenderProfileScope profileSky("SkyDome");
+    const scfa::gal::RenderProfileScope profileSky("SkyDome");
     RenderSkyDome();
   }
 
@@ -1783,7 +1783,7 @@ void moho::WRenViewport::RenderWorldView(
     // at +0x308 (mScreenPos/mScreenSize/mFullScreen). minimapPass is always false from this call site; forceRegenerate
     // is the `ren_RegenShore` latch taken on entry. Passing 1 here rebuilt the whole shoreline every frame.
     {
-      const gpg::gal::RenderProfileScope profileTerrainContext("TerrainContext");
+      const scfa::gal::RenderProfileScope profileTerrainContext("TerrainContext");
       terrain->UpdateRenderContext(
         moho::REN_GetGameTick(),
         moho::REN_GetSimDeltaSeconds(),
@@ -1795,14 +1795,14 @@ void moho::WRenViewport::RenderWorldView(
     }
 
     {
-      const gpg::gal::RenderProfileScope profileTerrainNormals("TerrainNormals");
+      const scfa::gal::RenderProfileScope profileTerrainNormals("TerrainNormals");
       RenderTerrainNormals(terrain);
       TransformTerrainNormals();
     }
 
     // The shadow pass, between the normal transform and the composite.
     {
-      const gpg::gal::RenderProfileScope profileShadows("Shadows");
+      const scfa::gal::RenderProfileScope profileShadows("Shadows");
       // ren_Taa: the shadow map is fitted to the unmoved camera, so its texels don't move with the offset.
       mShadowRenderer.RenderFrameShadows(terrain, *unjitteredCamera, worldView->mView->CameraGetTargetZoom());
     }
@@ -1813,14 +1813,14 @@ void moho::WRenViewport::RenderWorldView(
 
     // Dynamic lights: evaluate the pool for this frame before anything is lit (docs/DYNAMIC_LIGHTS.md).
     {
-      const gpg::gal::RenderProfileScope profileLights("LightsFrame"); // render profile: the lights of the frame
+      const scfa::gal::RenderProfileScope profileLights("LightsFrame"); // render profile: the lights of the frame
       moho::lights::BeginFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
       moho::lights::SetView(*mCam);
     }
 
     FogOn(worldView->mView->CameraGetZoom());
     if (moho::ren_TerrainSurface) {
-      const gpg::gal::RenderProfileScope profileTerrain("Terrain");
+      const scfa::gal::RenderProfileScope profileTerrain("Terrain");
       RenderCompositeTerrain(terrain);
     }
   }
@@ -1837,7 +1837,7 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession(); rangeSession != nullptr) {
     moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
     if (rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui) {
-      const gpg::gal::RenderProfileScope profileRanges("Ranges");
+      const scfa::gal::RenderProfileScope profileRanges("Ranges");
       // Added in our engine implementation (ren_Hdr): the rings keep the 8-bit picture's
       // colours (HdrRenderer).
       moho::HdrRenderer::Get().BeginInterface();
@@ -1853,20 +1853,20 @@ void moho::WRenViewport::RenderWorldView(
   // (mCam + 0x294 = viewport @0x284 + 0x10 = r[1]).
   moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
   {
-    const gpg::gal::RenderProfileScope profileMeshBatch("MeshBatch");
+    const scfa::gal::RenderProfileScope profileMeshBatch("MeshBatch");
     meshRenderer->Batch(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), *mCam, mCam->viewport.r[1]);
   }
   // Dynamic lights: the glowing unit and projectile meshes on screen become lights, and the shadow casters of the next
   // frame are listed.
   {
-    const gpg::gal::RenderProfileScope profileLightMeshes("LightsMeshes"); // render profile: glowing meshes as lights
+    const scfa::gal::RenderProfileScope profileLightMeshes("LightsMeshes"); // render profile: glowing meshes as lights
     moho::lights::FeedMeshes(static_cast<float>(moho::REN_GetGameTick()) + moho::REN_GetSimDeltaSeconds());
   }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
   if (moho::water::ClaimWaterFrame(*mCam)) {
     {
-      const gpg::gal::RenderProfileScope profileWaterFeed(
+      const scfa::gal::RenderProfileScope profileWaterFeed(
         "WaterFeed"
       ); // render profile: the hulls and bodies of the batch
       moho::water::FeedWaterFromMeshes(*meshRenderer);
@@ -1874,13 +1874,13 @@ void moho::WRenViewport::RenderWorldView(
     // Waterfalls and rapids of the rivers (docs/projects/RIVERS.md): particles and foam sources by the game clock,
     // before the simulation steps and takes the foam; the curtains are the beat's (CWldSession::ApplyBeatEffects).
     if (!RenderAdditionsDisabled()) {
-      const gpg::gal::RenderProfileScope profileWaterfalls(
+      const scfa::gal::RenderProfileScope profileWaterfalls(
         "Waterfalls"
       ); // render profile: the clock and particles of the falls
       moho::water::falls::OnFrame(*mCam);
     }
     {
-      const gpg::gal::RenderProfileScope profileWaterStep(
+      const scfa::gal::RenderProfileScope profileWaterStep(
         "WaterStep"
       ); // render profile: the CPU side of the wave simulation
       moho::water::StepWaterSimulation(*mCam);
@@ -1888,17 +1888,17 @@ void moho::WRenViewport::RenderWorldView(
   }
 
   {
-    const gpg::gal::RenderProfileScope profileReflections("Reflections");
+    const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
   }
   {
-    const gpg::gal::RenderProfileScope profileMeshes("Meshes");
+    const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x14, false);
   }
   // Added in our engine implementation (ren_Ao): ambient occlusion from the depth of terrain and
   // the opaque meshes, before effects and water draw over it.
   if (moho::AmbientOcclusionRenderer& occlusion = moho::AmbientOcclusionRenderer::Get(); occlusion.IsActive()) {
-    const gpg::gal::RenderProfileScope profileOcclusion("AmbientOcclusion");
+    const scfa::gal::RenderProfileScope profileOcclusion("AmbientOcclusion");
     // How far the shadow map reaches: terrain shadows take over beyond it, and stay off with shadows off.
     const float shadowReach = (!moho::ren_Shadows || moho::shadow_Fidelity == 0) ? -1.0f
       : mShadowRenderer.mShadowCameraValid ? moho::ren_ShadowCoeff * worldView->mView->CameraGetTargetZoom()
@@ -1916,7 +1916,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_DynamicLights): light from explosions, weapons and engines on the
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
   if (moho::DynamicLights& lights = moho::DynamicLights::Get(); lights.IsActive()) {
-    const gpg::gal::RenderProfileScope profileLights("DynamicLights");
+    const scfa::gal::RenderProfileScope profileLights("DynamicLights");
     lights.Render(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
   }
   // Added in our engine implementation (ren_RayBounce): one bounce of diffuse light by ray, from the lit frame so
@@ -1927,7 +1927,7 @@ void moho::WRenViewport::RenderWorldView(
     moho::BounceLight& bounce = moho::BounceLight::Get(); moho::ren_Terrain && terrain != nullptr &&
     moho::graphics_Fidelity >= 2 && bounce.IsActive() && mPrimaryTargetLocks[mHead]
   ) {
-    const gpg::gal::RenderProfileScope profileBounce("BounceLight");
+    const scfa::gal::RenderProfileScope profileBounce("BounceLight");
     moho::CD3DDevice* const bounceDevice = moho::D3D_GetDevice();
     std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
     bounceDevice->GetWriterLock1(headTarget, mHead);
@@ -1956,17 +1956,17 @@ void moho::WRenViewport::RenderWorldView(
     weather.RenderSurface(*mCam, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y, *terrain);
   }
   {
-    const gpg::gal::RenderProfileScope profileEffects("Effects");
+    const scfa::gal::RenderProfileScope profileEffects("Effects");
     RenderEffects(true);
   }
   {
-    const gpg::gal::RenderProfileScope profileMeshes("Meshes");
+    const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x18, false);
   }
   FogOff();
 
   if (terrain != nullptr) {
-    const gpg::gal::RenderProfileScope profileWater("Water");
+    const scfa::gal::RenderProfileScope profileWater("Water");
     RenderWaterMask(terrain);
     RenderCopyForRefraction(false);
     // Fog density tracks the camera zoom, it is not a constant.
@@ -1976,7 +1976,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Atmosphere): height fog lit by the sun over everything drawn so
   // far, water included, from the same depth (the water's surface is found from its height).
   if (moho::Atmosphere& atmosphere = moho::Atmosphere::Get(); terrain != nullptr && atmosphere.IsActive()) {
-    const gpg::gal::RenderProfileScope profileAtmosphere("Atmosphere");
+    const scfa::gal::RenderProfileScope profileAtmosphere("Atmosphere");
     atmosphere.Render(
       *mCam, worldView->mView->CameraGetZoom(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
     );
@@ -2021,7 +2021,7 @@ void moho::WRenViewport::RenderWorldView(
   }
 
   if (moho::ren_Ui) {
-    const gpg::gal::RenderProfileScope profileRenUi("WorldUi");
+    const scfa::gal::RenderProfileScope profileRenUi("WorldUi");
     moho::RenUI(
       renderSession, mCam, mPrimBatcher.get(), moho::REN_GetSimDeltaSeconds(), moho::REN_GetWeightedFrameSeconds()
     );
@@ -2029,15 +2029,15 @@ void moho::WRenViewport::RenderWorldView(
   moho::HdrRenderer::Get().EndInterface();
 
   {
-    const gpg::gal::RenderProfileScope profileMeshes("Meshes");
+    const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x24, false);
   }
   {
-    const gpg::gal::RenderProfileScope profileEffects("Effects");
+    const scfa::gal::RenderProfileScope profileEffects("Effects");
     RenderEffects(false);
   }
   {
-    const gpg::gal::RenderProfileScope profileMeshes("Meshes");
+    const scfa::gal::RenderProfileScope profileMeshes("Meshes");
     RenderMeshes(0x28, false);
   }
 
@@ -2053,16 +2053,16 @@ void moho::WRenViewport::RenderWorldView(
   // `ren_FogOfWarHidden` (added in our engine implementation): the map editor's "Hide the fog"
   // leaves the overlay out.
   if (moho::ren_FogOfWar && !moho::ren_FogOfWarHidden && renderSession != nullptr && renderSession->FocusArmy != -1) {
-    const gpg::gal::RenderProfileScope profileFog("FogOfWar");
+    const scfa::gal::RenderProfileScope profileFog("FogOfWar");
     moho::HdrRenderer::Get().CutInterface(); // Added in our engine implementation (ren_Hdr)
     moho::RenderFogOfWar(
       *renderSession, mVisionRenderer, static_cast<unsigned int>(head), *mCam, moho::REN_GetSimDeltaSeconds()
     );
-    gpg::gal::Device::GetInstance()->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
+    scfa::gal::Device::GetInstance()->Clear(false, false, true, 0xFFFFFFFFu, 1.0f, 0);
   }
 
   {
-    const gpg::gal::RenderProfileScope profileRefraction("Refraction");
+    const scfa::gal::RenderProfileScope profileRefraction("Refraction");
     RenderRefractingEffects();
   }
 
@@ -2078,8 +2078,8 @@ void moho::WRenViewport::RenderWorldView(
   // stays out of the way), and the overlay is drawn at the window's size.
   bool scaledViewResolved = false;
   if (sScaledWorldScope != nullptr) {
-    const gpg::gal::RenderProfileScope profileRenderScale("RenderScale");
-    scaledViewResolved = sScaledWorldScope->Suspend(gpg::gal::Device::GetInstance());
+    const scfa::gal::RenderProfileScope profileRenderScale("RenderScale");
+    scaledViewResolved = sScaledWorldScope->Suspend(scfa::gal::Device::GetInstance());
   }
   if (scaledViewResolved) {
     UpdateRenderViewportCoordinates();
@@ -2096,7 +2096,7 @@ void moho::WRenViewport::RenderWorldView(
   moho::TemporalAA::Get().EndView(); // a frame the resolve didn't take is not left pending for another view
 
   if (moho::ren_Ui && worldView->mView != nullptr) {
-    const gpg::gal::RenderProfileScope profileViewOverlay("ViewOverlay");
+    const scfa::gal::RenderProfileScope profileViewOverlay("ViewOverlay");
     worldView->mView->Render(
       mPrimBatcher.get(),
       static_cast<int>(moho::REN_GetGameTick()),
@@ -2155,7 +2155,7 @@ void moho::WRenViewport::Render(
     return;
   }
 
-  gpg::gal::Device* const galDevice = device->GetGalDevice();
+  scfa::gal::Device* const galDevice = device->GetGalDevice();
 
   // `ren_RegenShore` is a one-shot request: latched and cleared here, then
   // handed to the terrain's render-context update as its regenerate flag. The
@@ -2209,7 +2209,7 @@ void moho::WRenViewport::Render(
 
   if (uiManager != nullptr) {
     // Batcher read straight out of the viewport at +0x215C.
-    const gpg::gal::RenderProfileScope profileUiFrames("UiFrames");
+    const scfa::gal::RenderProfileScope profileUiFrames("UiFrames");
     uiManager->RenderFrames(mHead, mPrimBatcher.get());
   }
 
@@ -2286,7 +2286,7 @@ void moho::WRenViewport::Render(
   }
 
   {
-    const gpg::gal::RenderProfileScope profileRenderScale("RenderScale");
+    const scfa::gal::RenderProfileScope profileRenderScale("RenderScale");
     scaledWorld.Finish(galDevice);
   }
 
@@ -2307,7 +2307,7 @@ void moho::WRenViewport::Render(
   // Cartographic ("strategic"/top-down) pass. The return value (outline-overlay
   // draw count) is unused by this caller.
   {
-    const gpg::gal::RenderProfileScope profileCartographic("Cartographic");
+    const scfa::gal::RenderProfileScope profileCartographic("Cartographic");
     (void)RenderCartographic(head, worldViews);
   }
 
@@ -2324,7 +2324,7 @@ void moho::WRenViewport::Render(
   if (moho::ren_Ui) {
     if (moho::IUIManager* const uiManager = moho::UI_GetManager(); uiManager != nullptr) {
       SCFA_PROFILE_ZONE_NAMED("UI");
-      const gpg::gal::RenderProfileScope profileDrawUi("DrawUi");
+      const scfa::gal::RenderProfileScope profileDrawUi("DrawUi");
       uiManager->DrawUI(mHead, mPrimBatcher.get());
     }
   }
@@ -2336,7 +2336,7 @@ void moho::WRenViewport::Render(
     moho::IWldTerrainRes* const bloomTerrainRes = moho::REN_GetTerrainRes();
     const float bloomAmount = bloomTerrainRes != nullptr ? bloomTerrainRes->GetBloom() : 0.0f;
     {
-      const gpg::gal::RenderProfileScope profileBloom("Bloom");
+      const scfa::gal::RenderProfileScope profileBloom("Bloom");
       mBloomRenderers[mHead].DoBloom(bloomAmount);
     }
     // Added in our engine implementation (ren_BloomWide): a wide, soft glow from the
@@ -2344,7 +2344,7 @@ void moho::WRenViewport::Render(
     if (
       moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead); !RenderAdditionsDisabled() && wide.IsActive()
     ) {
-      const gpg::gal::RenderProfileScope profileBloomWide("BloomWide");
+      const scfa::gal::RenderProfileScope profileBloomWide("BloomWide");
       const moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
       wide.Render(mHead, bloom.mRenderTargets[0], static_cast<int>(bloom.mWidth), static_cast<int>(bloom.mHeight));
     }
@@ -2352,7 +2352,7 @@ void moho::WRenViewport::Render(
 
   // UI-overlay + debug-HUD pass, handed the same world views.
   {
-    const gpg::gal::RenderProfileScope profileRenderUi("RenderUi");
+    const scfa::gal::RenderProfileScope profileRenderUi("RenderUi");
     RenderUI(worldViews);
   }
 
@@ -2432,9 +2432,9 @@ void moho::WRenViewport::RenderCompositeTerrain(
     mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
 
   // Added in our engine implementation (ren_AsyncPipelines): the terrain and its decals draw every frame, so a
-  // draw whose pipeline a worker is still building can wait a frame (gpg/gal/PipelineDefer.h); a decal or stratum
+  // draw whose pipeline a worker is still building can wait a frame (scfa/gal/PipelineDefer.h); a decal or stratum
   // shader first seen when the camera moved stalled the frame 0.4 s on the driver.
-  const gpg::gal::PipelineDeferScope deferPipelines;
+  const scfa::gal::PipelineDeferScope deferPipelines;
   (void)terrain->DrawNormals(
     moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), mPrimaryTargetLocks[mHead], shadowContext
   );
@@ -2868,7 +2868,7 @@ void moho::WRenViewport::UpdateRenderViewportCoordinates()
     if (sActiveScaledWorld != nullptr && sActiveScaledWorld->active && sActiveScaledWorld->head == mHead) {
       // Added in our engine implementation (render scale): the world pass sees a smaller window - the view's rectangle
       // and the target size are scaled together.
-      const gpg::gal::RenderScaleRect scaled =
+      const scfa::gal::RenderScaleRect scaled =
         moho::REN_ScaledViewRect(*sActiveScaledWorld, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
       mScreenPos.x = scaled.x;
       mScreenPos.y = scaled.y;
@@ -2922,7 +2922,7 @@ void moho::WRenViewport::FogOn(
 {
   const moho::SFogInfo& fogInfo = moho::REN_GetTerrainRes()->GetFogInfo();
   const float fogOffset = moho::fog_OffsetMultiplier * offsetMultiplier;
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
   if (!moho::fog_DistanceFog) {
     device->SetFogState(false, nullptr, 0.0f, 1.0f, 0);
     // FAF: see below.
@@ -2947,7 +2947,7 @@ void moho::WRenViewport::FogOn(
  */
 void moho::WRenViewport::FogOff()
 {
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
   device->SetFogState(false, nullptr, 0.0f, 1.0f, 0);
 
   // FAF: the shader model 3 mesh pixel shaders stop fogging too (see FogOn).
@@ -2968,7 +2968,7 @@ void moho::WRenViewport::RenderTerrainNormals(
   }
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
-  gpg::gal::Device* const d3dDevice = device->GetGalDevice();
+  scfa::gal::Device* const d3dDevice = device->GetGalDevice();
   if (d3dDevice != nullptr) {
     (void)d3dDevice->ClearTextures();
   }
@@ -2996,7 +2996,7 @@ void moho::WRenViewport::TransformTerrainNormals()
   }
 
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
-  if (gpg::gal::Device* const d3dDevice = device->GetGalDevice(); d3dDevice != nullptr) {
+  if (scfa::gal::Device* const d3dDevice = device->GetGalDevice(); d3dDevice != nullptr) {
     (void)d3dDevice->ClearTextures();
   }
 

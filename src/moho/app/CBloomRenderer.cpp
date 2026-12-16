@@ -99,9 +99,9 @@ void moho::CBloomRenderer::RenderToBackBuffer(
   frame.mName = "TFrameAdd";
   frame.SetTexture(0u, texture);
 
-  gpg::gal::Device* const device = gpg::gal::Device::GetInstance();
-  gpg::gal::DeviceContext* const context = device->GetDeviceContext();
-  const gpg::gal::Head& head = context->GetHead(mHead);
+  scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+  scfa::gal::DeviceContext* const context = device->GetDeviceContext();
+  const scfa::gal::Head& head = context->GetHead(mHead);
   frame.Render(static_cast<int>(head.mWidth), static_cast<int>(head.mHeight));
 }
 
@@ -115,7 +115,7 @@ void moho::CBloomRenderer::DoBloom(
     return;
   }
 
-  gpg::gal::Device* const deviceInstance = gpg::gal::Device::GetInstance();
+  scfa::gal::Device* const deviceInstance = scfa::gal::Device::GetInstance();
 
   std::shared_ptr<CD3DDepthStencil> activeDepthStencil;
   ID3DDepthStencil* const depthStencil = D3D_GetDevice()->GetDepthStencil(activeDepthStencil).get();

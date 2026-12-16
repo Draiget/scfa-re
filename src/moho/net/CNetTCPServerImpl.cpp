@@ -6,7 +6,7 @@
 
 #include "CNetTCPBuf.h"
 #include "Common.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 
 using namespace moho;
 
@@ -39,7 +39,7 @@ INetTCPSocket* CNetTCPServerImpl::Accept()
   sockaddr_in addr{};
   const platform::net::Socket acceptedSocket = platform::net::Accept(mSocket, &addr);
   if (acceptedSocket == platform::net::kInvalidSocket) {
-    gpg::Logf("CNetTCPServerImpl::Accept(): accept() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetTCPServerImpl::Accept(): accept() failed: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
 

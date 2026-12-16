@@ -6,7 +6,7 @@
 
 #include "moho/effects/rendering/IEffect.h"
 #include "moho/script/CScriptObject.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
 {
@@ -21,31 +21,31 @@ namespace moho
   {
     size_ = sizeof(IEffect);
     AddBase_CScriptObject(this);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
   /**
    * Constructs/preregisters RTTI metadata for `moho::IEffect`.
    */
-  [[nodiscard]] gpg::RType* preregister_IEffectTypeInfo()
+  [[nodiscard]] scfa::RType* preregister_IEffectTypeInfo()
   {
     static IEffectTypeInfo typeInfo;
-    gpg::PreRegisterRType(typeid(IEffect), &typeInfo);
+    scfa::PreRegisterRType(typeid(IEffect), &typeInfo);
     return &typeInfo;
   }
 
   void IEffectTypeInfo::AddBase_CScriptObject(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseType(typeInfo, CScriptObject::StaticGetClass());
+    scfa::AddReflectedBaseType(typeInfo, CScriptObject::StaticGetClass());
   }
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   preregister_IEffectTypeInfo_a0fdce,
   moho::preregister_IEffectTypeInfo
 )

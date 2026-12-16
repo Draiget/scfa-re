@@ -6,7 +6,7 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/DList.h"
+#include "scfa/core/containers/DList.h"
 #include "moho/misc/Listener.h"
 
 namespace moho
@@ -46,7 +46,7 @@ namespace moho
     void OnEvent(const SD3DDeviceEvent& event) override;
 
   public:
-    gpg::DList<CD3DBatchTexture> mTrackedTextures; // +0x0C
+    scfa::DList<CD3DBatchTexture> mTrackedTextures; // +0x0C
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(DeviceExitListener) == 0x14, "DeviceExitListener size must be 0x14");

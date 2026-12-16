@@ -1,13 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/gal/RenderProfiler.h"
+#include "scfa/gal/RenderProfiler.h"
 
 #include <cmath>
 #include <cstdint>
 
-#include "gpg/core/containers/Rect2.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/Rect2.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/ui/GriffSkirts.h"
 #include "moho/ui/EMauiKeyCodeTypeInfo.h"
@@ -57,19 +57,19 @@ namespace moho
     }
 
     {
-      const gpg::gal::RenderProfileScope profileProjectileIcons("ProjectileIcons"); // FAF instrumentation
+      const scfa::gal::RenderProfileScope profileProjectileIcons("ProjectileIcons"); // FAF instrumentation
       mWldSession->RenderProjectileIcons(mCamera.get(), batcher, tickFraction, frameSeconds);
     }
 
     if (UI_RenProjectileArcs) {
-      const gpg::gal::RenderProfileScope profileProjectileArcs("ProjectileArcs"); // FAF instrumentation
+      const scfa::gal::RenderProfileScope profileProjectileArcs("ProjectileArcs"); // FAF instrumentation
       RenderProjectileArcs(mWldSession, const_cast<GeomCamera3*>(&mCamera->CameraGetView()), batcher, tickFraction);
     }
 
     (void)mCamera->CameraGetView();
     mWldSession->RenderMeshPreviews();
 
-    const gpg::gal::RenderProfileScope profileCommandOverlays("CommandOverlays"); // FAF instrumentation
+    const scfa::gal::RenderProfileScope profileCommandOverlays("CommandOverlays"); // FAF instrumentation
     mWldSession->DrawCommandSplats(const_cast<GeomCamera3*>(&mCamera->CameraGetView()), batcher);
 
     mWldSession->DrawEconomyOverlay(mCamera.get(), batcher, tickFraction);
@@ -229,8 +229,8 @@ namespace moho
    * footprint touches or overlaps rectangle `b`'s along either axis.
    */
   [[nodiscard]] bool AreSkirtsAdjacent(
-    const gpg::Rect2f& a,
-    const gpg::Rect2f& b
+    const scfa::Rect2f& a,
+    const scfa::Rect2f& b
   ) noexcept
   {
     if (std::fabs(a.x0 - b.x1) < 1.0f || std::fabs(a.x1 - b.x0) < 1.0f) {
@@ -301,9 +301,9 @@ namespace moho
         }
 
         const moho::math::Vector3f previewPos = previewMesh->GetInterpolatedPos();
-        const gpg::Rect2f previewSkirt =
+        const scfa::Rect2f previewSkirt =
           buildDrag.mBlueprints[i]->GetSkirtRect(SCoordsVec2{previewPos.x, previewPos.z});
-        gpg::Rect2f unitSkirt{};
+        scfa::Rect2f unitSkirt{};
         (void)unit->GetSkirt(&unitSkirt);
 
         if (AreSkirtsAdjacent(previewSkirt, unitSkirt) && unit->DoOnDetectAdjacencyBonusFor(buildDrag.mBlueprints[i])) {
@@ -383,7 +383,7 @@ namespace moho
         continue;
       }
 
-      gpg::Rect2f unitSkirt{};
+      scfa::Rect2f unitSkirt{};
       (void)unit->GetSkirt(&unitSkirt);
       const std::uint32_t color =
         griff::skirts::Light(draft.buildings, [unit, &unitSkirt](const griff::skirts::Building& building) {

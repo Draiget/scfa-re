@@ -8,7 +8,7 @@
 
 #include "moho/ai/IAiTransport.h"
 #include "moho/unit/Broadcaster.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -25,20 +25,20 @@ namespace
    * `IAiTransport`.
    */
   void AddBaseBroadcasterToIAiTransportTypeInfo(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
     using BroadcasterEvent = Broadcaster<EAiTransportEvent>;
     if (BroadcasterEvent::sType == nullptr) {
-      BroadcasterEvent::sType = gpg::LookupRType(typeid(BroadcasterEvent));
+      BroadcasterEvent::sType = scfa::LookupRType(typeid(BroadcasterEvent));
     }
 
-    gpg::RType* const baseType = BroadcasterEvent::sType;
+    scfa::RType* const baseType = BroadcasterEvent::sType;
     if (baseType == nullptr) {
       return;
     }
 
-    gpg::AddReflectedBaseType(typeInfo, baseType, gpg::BaseSubobjectOffset<IAiTransport, BroadcasterEvent>());
+    scfa::AddReflectedBaseType(typeInfo, baseType, scfa::BaseSubobjectOffset<IAiTransport, BroadcasterEvent>());
   }
 } // namespace
 
@@ -46,9 +46,9 @@ namespace
  * Preregisters `IAiTransport` RTTI so lookup resolves to this type helper.
  */
 IAiTransportTypeInfo::IAiTransportTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(IAiTransport), this);
+  scfa::PreRegisterRType(typeid(IAiTransport), this);
 }
 
 IAiTransportTypeInfo::~IAiTransportTypeInfo() = default;
@@ -61,7 +61,7 @@ const char* IAiTransportTypeInfo::GetName() const
 void IAiTransportTypeInfo::Init()
 {
   size_ = sizeof(IAiTransport);
-  gpg::RType::Init();
+  scfa::RType::Init();
 
   AddBaseBroadcasterToIAiTransportTypeInfo(this);
 
@@ -78,8 +78,8 @@ void moho::register_IAiTransportTypeInfo()
 }
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_IAiTransportTypeInfo_a7ca8a,
   moho::register_IAiTransportTypeInfo
 )

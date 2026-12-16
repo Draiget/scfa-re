@@ -2,11 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class UnitTypeInfo final : public gpg::RType
+  class UnitTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -35,12 +35,12 @@ namespace moho
     /**
      * Adds `Entity` as a reflected base at offset `8`.
      */
-    static void AddBase_Entity(gpg::RType* typeInfo);
+    static void AddBase_Entity(scfa::RType* typeInfo);
 
     /**
      * Adds `IUnit` as a reflected base at offset `0`.
      */
-    static void AddBase_IUnit(gpg::RType* typeInfo);
+    static void AddBase_IUnit(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(UnitTypeInfo) == 0x64, "UnitTypeInfo size must be 0x64");

@@ -56,17 +56,21 @@ struct TString
    * Reads the characters and interns them in the owning thread's state, handed
    * back owned. Inlined into `SerConstructHelper<TString>::Construct`.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Saves the characters, owned.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
   /**
@@ -74,7 +78,7 @@ struct TString
    * `SerSaveLoadHelper<TString>::Deserialize` is a bare `ret`.
    */
   void MemberDeserialize(
-    gpg::ReadArchive*
+    scfa::ReadArchive*
   )
   {}
 
@@ -83,7 +87,7 @@ struct TString
    * `SerSaveLoadHelper<TString>::Serialize` is a bare `ret`.
    */
   void MemberSerialize(
-    gpg::WriteArchive*
+    scfa::WriteArchive*
   ) const
   {}
 };
@@ -246,33 +250,37 @@ struct Table
    * Serializes one table metatable pointer lane, dense array payload lanes,
    * and non-empty hash key/value lanes using the archive owner context.
    */
-  void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Deserializes one Lua table metatable pointer lane, dense array payload
    * lanes, and hashed key/value lanes under owner GC traversal lock.
    */
-  void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Reads whether the table was saved by name. A named table is looked up in the loading state's
    * `__serialize_object_for_name` and handed back as it is.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Saves the table's name when the owning state's `__serialize_name_for_object` has one for it, otherwise its array
    * and hash sizes.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
-  static gpg::RType* sType;
+  static scfa::RType* sType;
 };
 
 SCFA_LAYOUT_ASSERT(offsetof(Table, flags) == 0x08, "Table::flags must be at +0x08");
@@ -319,7 +327,7 @@ struct Udata
   /// The payload's reflected type. Stock Lua keeps a byte count here; this fork
   /// keeps the type - see LuaObject::GetUserData, which reads it from +0x0C and
   /// takes the payload from +0x10.
-  gpg::RType* type;
+  scfa::RType* type;
 
   /** The payload object, which directly follows this header. */
   [[nodiscard]] void* Payload() noexcept
@@ -331,33 +339,37 @@ struct Udata
    * Serializes userdata metatable pointer lane and typed payload bytes using
    * one owning Lua thread reference as archive owner context.
    */
-  void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Deserializes userdata metatable pointer lane and payload bytes under one
    * owning Lua thread traversal lock context.
    */
-  void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Reads the payload type and builds a default-constructed userdata of it in the owning thread's state
    * (`luaS_newudata`), owned. Inlined into `SerConstructHelper<Udata>::Construct`.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Saves the payload type, owned. Inlined into
    * `SerSaveConstructHelper<Udata>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
-  static gpg::RType* sType;
+  static scfa::RType* sType;
 };
 SCFA_LAYOUT_ASSERT(offsetof(Udata, metatable) == 0x08, "Udata::metatable offset must be 0x08");
 SCFA_LAYOUT_ASSERT(offsetof(Udata, type) == 0x0C, "Udata::type offset must be 0x0C");
@@ -432,33 +444,37 @@ struct Proto
    * Serializes proto scalar metadata, constants/code/nested-proto lanes, and
    * debug name/source pointer lanes under the owning thread archive context.
    */
-  void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Deserializes proto scalar metadata, constants/code/nested-proto lanes,
    * and debug name/source pointer lanes, then validates bytecode consistency.
    */
-  void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Builds an empty prototype in the owning thread's state, owned. Inlined into
    * `SerConstructHelper<Proto>::Construct`.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Saves nothing; the prototype is owned. Inlined into
    * `SerSaveConstructHelper<Proto>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
-  static gpg::RType* sType;
+  static scfa::RType* sType;
 };
 
 // `traverseproto` marks the whole object: mov eax,[esi+20h]                 source
@@ -520,31 +536,35 @@ struct UpVal
    * Builds a closed upvalue in the owning thread's state, owned. Inlined into
    * `SerConstructHelper<UpVal>::Construct`.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Saves nothing; the upvalue is owned. Inlined into
    * `SerSaveConstructHelper<UpVal>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
   /**
    * Loads the value `v` points at. Inlined into
    * `SerSaveLoadHelper<UpVal>::Deserialize`.
    */
-  void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Saves the value `v` points at. Inlined into
    * `SerSaveLoadHelper<UpVal>::Serialize`.
    */
-  void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+  void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 };
 
 // luaF_newupval allocates "push 14h" and stores "lea eax,[esi+0Ch]" into
@@ -575,33 +595,37 @@ struct LClosure
    * Serializes one closure's proto pointer, global-object lane, and upvalue
    * pointer array lanes under the owning thread archive context.
    */
-  void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Deserializes prototype/global-object/upvalue pointer lanes for one
    * Lua closure object.
    */
-  void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Reads the upvalue count and builds a closure with that many slots over the owning thread's globals, owned. Inlined
    * into `SerConstructHelper<LClosure>::Construct`.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Saves the upvalue count, owned. Inlined into
    * `SerSaveConstructHelper<LClosure>::SaveConstructArgs`.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
-  static gpg::RType* sType;
+  static scfa::RType* sType;
 };
 
 union Closure
@@ -715,30 +739,34 @@ struct alignas(
    * Serializes raw VM stack/callframe/global/upvalue lanes for one
    * `lua_State` runtime object.
    */
-  void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Restores one Lua thread stack/callframe/global/upvalue lane set from a
    * serialized archive payload.
    */
-  void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+  void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
   /**
    * Reads whether the saved thread was the main one: that is the loading state itself, handed back unowned; any other
    * becomes a new thread of it, owned. Inlined into `SerConstructHelper<lua_State>::Construct`.
    */
-  static void
-  MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+  static void MemberConstruct(
+    scfa::ReadArchive& archive,
+    int version,
+    const scfa::RRef& ownerRef,
+    scfa::SerConstructResult& result
+  );
 
   /**
    * Checks the thread belongs to the owning state and saves whether it is
    * the main one; refuses a thread inside a C call.
    */
   void MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     int version,
-    const gpg::RRef& ownerRef,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef& ownerRef,
+    scfa::SerSaveConstructArgsResult& result
   );
 
   // The object ends at +0x48: lua_open allocates it with "push 48h" ->
@@ -748,7 +776,7 @@ struct alignas(
   // (errorJmp/errfunc/allocName and filler), so any write through them landed
   // past the real allocation.
 
-  static gpg::RType* sType;
+  static scfa::RType* sType;
 };
 
 union GCObject

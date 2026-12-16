@@ -9,10 +9,10 @@
 #include "moho/sim/SOCellPos.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -85,7 +85,7 @@ namespace moho
     virtual const RUnitBlueprint* BuilderGetNextRebuildStructure(SOCellPos& outCellPos) = 0;
 
   public:
-    static gpg::RType* sType;
+    static scfa::RType* sType;
   };
 
   /**

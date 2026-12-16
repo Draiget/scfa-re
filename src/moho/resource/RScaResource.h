@@ -9,24 +9,24 @@
 
 #include <memory>
 #include <memory>
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "legacy/containers/String.h"
 #include "moho/resource/ResourceFactory.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
 }
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -105,20 +105,24 @@ namespace moho
      * Reads the animation path and hands back the shared resource for it (`GetScaResource`). Inlined into
      * `SerConstructHelper<RScaResource>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves the resource's file name as a mounted path.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     /**
      * Reads an SCA animation file from disk via DISK_ReadFile, copies the buffer into the resource, and applies a
@@ -140,7 +144,7 @@ namespace moho
 
   public:
     fa::string mFilename{};      // +0x00
-    gpg::MemBuffer<char> mMem{}; // +0x1C
+    scfa::MemBuffer<char> mMem{}; // +0x1C
     char* mStart = nullptr;      // +0x2C
     char* mEnd = nullptr;        // +0x30
   };
@@ -164,14 +168,14 @@ namespace moho
      * Default-constructs an `RScaResource`, parses the SCA file via
      * `LoadScaFile`, and returns nothing on failure.
      */
-    std::shared_ptr<RScaResource> LoadImpl(gpg::StrArg path) override;
+    std::shared_ptr<RScaResource> LoadImpl(scfa::StrArg path) override;
   };
 
   /**
    * Returns the animation at `path` through the resource manager, as an
    * owning handle (empty when it cannot be loaded).
    */
-  [[nodiscard]] std::shared_ptr<RScaResource> GetScaResource(gpg::StrArg path);
+  [[nodiscard]] std::shared_ptr<RScaResource> GetScaResource(scfa::StrArg path);
 
   /**
    * Resolves `RScaResource`'s reflected type and registers it as the `"anims"` prefetch kind, the sibling of the

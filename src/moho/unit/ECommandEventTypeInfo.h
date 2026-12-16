@@ -4,7 +4,7 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/unit/ECommandEvent.h"
 
 namespace moho
@@ -12,7 +12,7 @@ namespace moho
   /**
    * Owns the reflected enum descriptor for `ECommandEvent`.
    */
-  class ECommandEventTypeInfo final : public gpg::REnumType
+  class ECommandEventTypeInfo final : public scfa::REnumType
   {
   public:
     /**

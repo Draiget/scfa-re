@@ -5,17 +5,17 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVector.h"
 #include "CArmyImpl.h"
-#include "gpg/core/containers/IntrusiveLink.h"
+#include "scfa/core/containers/IntrusiveLink.h"
 #include "moho/misc/WeakPtr.h"
 #include "moho/mesh/SpatialDb.h"
-#include "gpg/core/utils/SharedPtrUtils.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/List.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "lua/LuaObject.h"
 #include "moho/vision/VisionDB.h"
 #include "moho/resource/blueprints/RUnitBlueprintCapabilityEnums.h"
@@ -24,7 +24,7 @@
 #include "moho/sim/ISessionListener.h"
 #include "moho/unit/Broadcaster.h"
 #include "moho/sim/SSTICommandSource.h"
-#include "gpg/core/containers/Rect2.h"
+#include "scfa/core/containers/Rect2.h"
 #include "moho/command/CommandManager.h"
 #include "moho/misc/WeakSet.h"
 #include "moho/sim/WldSessionInfo.h"
@@ -32,10 +32,10 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -227,21 +227,21 @@ namespace moho
 
   struct SSessionSaveData
   {
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     SSessionSaveNodeMap mNodeMap; // +0x00
 
     /**
      * Loads the save-node map. Inlined into
-     * `gpg::SerSaveLoadHelper<SSessionSaveData>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<SSessionSaveData>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive, int version, const gpg::RRef& ownerRef);
+    void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
 
     /**
      * Saves the save-node map. Inlined into
-     * `gpg::SerSaveLoadHelper<SSessionSaveData>::Serialize`.
+     * `scfa::SerSaveLoadHelper<SSessionSaveData>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive, int version, const gpg::RRef& ownerRef) const;
+    void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
     /**
      * Initializes save-data RB-tree header node and resets map size.
@@ -279,7 +279,7 @@ namespace moho
     /**
      * Reads terrain playable-bounds rectangle used by user-entity visibility checks.
      */
-    [[nodiscard]] bool TryGetPlayableMapRect(gpg::Rect2i& outRect) const;
+    [[nodiscard]] bool TryGetPlayableMapRect(scfa::Rect2i& outRect) const;
 
     /**
      * Returns a retained shared reference to the tick-scoped debug canvas (`mDebugCanvas`, +0x0414). Despite the
@@ -506,7 +506,7 @@ namespace moho
      * Applies one playable rectangle to terrain and updates user-entity mesh
      * hidden flags to match whether each entity lies inside that rectangle.
      */
-    void SyncPlayableRect(const gpg::Rect2i& playableRect);
+    void SyncPlayableRect(const scfa::Rect2i& playableRect);
 
     /**
      * Builds a save-data snapshot for current world-session entities.
@@ -561,10 +561,10 @@ namespace moho
      * Copies the active build-template buffer into one caller-owned inline
      * fastvector lane and returns the current template X/Z extents.
      */
-    gpg::fastvector_n<SBuildTemplateInfo, 16>* GetActiveBuildTemplate(
+    scfa::fastvector_n<SBuildTemplateInfo, 16>* GetActiveBuildTemplate(
       float* outTemplateSpanZ,
       float* outTemplateSpanX,
-      gpg::fastvector_n<SBuildTemplateInfo, 16>* result
+      scfa::fastvector_n<SBuildTemplateInfo, 16>* result
     ) const;
 
     /**
@@ -584,7 +584,7 @@ namespace moho
      * (`templateSpanX`, `templateSpanZ`) for the build-cursor overlay.
      */
     void SetActiveBuildTemplate(
-      const gpg::fastvector_n<SBuildTemplateInfo, 16>& templates,
+      const scfa::fastvector_n<SBuildTemplateInfo, 16>& templates,
       float templateSpanX,
       float templateSpanZ
     );
@@ -683,10 +683,10 @@ namespace moho
     WeakSet<UserEntity> mExtraSelection; // 0x00E0
     std::uint32_t mPad00EC;              // 0x00EC (never written)
     /**
-     * The active build templates, a `gpg::fastvector_n<SBuildTemplateInfo, 16>`,
+     * The active build templates, a `scfa::fastvector_n<SBuildTemplateInfo, 16>`,
      * `originalVec_` @0x0C, `inlineVec_[16]` @0x10.
      */
-    gpg::fastvector_n<SBuildTemplateInfo, 16> mBuildTemplates; // 0x00F0
+    scfa::fastvector_n<SBuildTemplateInfo, 16> mBuildTemplates; // 0x00F0
     float mBuildTemplateArg1;                                  // 0x03C0
     float mBuildTemplateArg2;                                  // 0x03C4
     /// The real type, not the generated skeleton. Declaring the placeholder
@@ -777,7 +777,7 @@ namespace moho
     bool DisplayEconomyOverlay;                           // 0x04E8
     bool mTeamColorMode;                                  // 0x04E9
     char pad_04EA[2];                                     // 0x04EA
-    gpg::MemBuffer<char> mEdgeFog;                        // 0x04EC
+    scfa::MemBuffer<char> mEdgeFog;                       // 0x04EC
     std::shared_ptr<SSessionSaveData> mPendingSaveData;   // 0x04FC
     char pad_0504[4];                                     // 0x0504
   };
@@ -896,7 +896,7 @@ namespace moho
   [[nodiscard]] LuaPlus::LuaObject* BuildUserScriptCommandObject(
     LuaPlus::LuaObject* outCommandObject,
     LuaPlus::LuaState* state,
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     const SSTICommandIssueData& commandIssueData,
     bool doClear
   );
@@ -906,7 +906,7 @@ namespace moho
    * `/lua/user/UserScriptCommand.lua:VerifyScriptCommand`.
    */
   [[nodiscard]] LuaPlus::LuaObject UI_VerifyScriptCommand(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     const SSTICommandIssueData& commandIssueData,
     bool doClear
   );
@@ -926,7 +926,7 @@ namespace moho
    * invokes `/lua/ui/game/commandmode.lua:OnCommandIssued`.
    */
   void UI_OnCommandIssued(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     const SSTICommandIssueData& commandIssueData,
     bool doClear
   );
@@ -947,7 +947,7 @@ namespace moho
   /// `notifyUi` (added in our engine implementation): false skips the UI script's OnCommandIssued, for orders the
   /// engine sends again on the player's behalf (queue editing, moho/ui/UserQueueReorder.h).
   void ISSUE_Command(
-    const gpg::fastvector<UserUnit*>& units,
+    const scfa::fastvector<UserUnit*>& units,
     SSTICommandIssueData commandIssueData,
     bool clearQueue,
     bool notifyUi = true
@@ -957,8 +957,11 @@ namespace moho
    * Factory-queue counterpart of `ISSUE_Command`: routes the command into each unit's *factory* command queue instead
    * of its primary one.
    */
-  void
-  ISSUE_FactoryCommand(const gpg::fastvector<UserUnit*>& units, SSTICommandIssueData commandIssueData, bool clearQueue);
+  void ISSUE_FactoryCommand(
+    const scfa::fastvector<UserUnit*>& units,
+    SSTICommandIssueData commandIssueData,
+    bool clearQueue
+  );
 
   /**
    * Weak-set overload of the above: resolves the live `UserUnit*` lanes out of

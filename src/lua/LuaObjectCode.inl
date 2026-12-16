@@ -275,7 +275,7 @@ void luaL_openlib(
     lua_settable(state, destinationTableIndex);
 #if defined(TRACY_ENABLE)
     // Profile builds: name library functions (table.insert, string.find, next) for their zones.
-    gpg::profiling::NameLuaCFunction(
+    scfa::profiling::NameLuaCFunction(
       reinterpret_cast<const void*>(registration->func), libname != nullptr ? libname : "<global>", registration->name
     );
 #endif
@@ -890,16 +890,16 @@ namespace
   }
   constexpr std::uint16_t kLuaMaxCallInfoFrames = 0x1000u;
 
-  [[nodiscard]] gpg::RRef BuildRefFromUserdata(Udata* userdata);
+  [[nodiscard]] scfa::RRef BuildRefFromUserdata(Udata* userdata);
 
   /**
    * Builds one reflected userdata of `type`, pushes it on the stack, and hands the caller a ref to its payload through
    * `outRef`.
    */
-  gpg::RRef* lua_newuserdata_ref(
-    gpg::RRef* const outRef,
+  scfa::RRef* lua_newuserdata_ref(
+    scfa::RRef* const outRef,
     lua_State* const state,
-    gpg::RType* const type
+    scfa::RType* const type
   )
   {
     Udata* userdata = nullptr;
@@ -939,7 +939,7 @@ namespace
  */
 extern "C" Udata* luaS_newudata(
   lua_State* const state,
-  gpg::RType* const type
+  scfa::RType* const type
 )
 {
   if (type->ctorRefFunc_ == nullptr) {
@@ -957,7 +957,7 @@ extern "C" Udata* luaS_newudata(
     throw;
   }
 
-  userdata->type = const_cast<gpg::RType*>(type);
+  userdata->type = const_cast<scfa::RType*>(type);
   userdata->tt = LUA_TUSERDATA;
   userdata->marked = (type->dtrFunc_ != nullptr) ? 2u : 0u;
   scfa_lua51_gc_color_userdata(state, userdata);
@@ -980,10 +980,10 @@ namespace
    */
   [[nodiscard]] Udata* CreateRefUserdata(
     lua_State* const state,
-    gpg::RRef* const sourceRef
+    scfa::RRef* const sourceRef
   )
   {
-    gpg::RType* const sourceType = sourceRef->mType;
+    scfa::RType* const sourceType = sourceRef->mType;
     if (sourceType->movRefFunc_ == nullptr) {
       luaG_runerror(state, "type %s is not copy constructible", sourceType->GetName());
     }
@@ -999,7 +999,7 @@ namespace
       throw;
     }
 
-    userdata->type = const_cast<gpg::RType*>(sourceType);
+    userdata->type = const_cast<scfa::RType*>(sourceType);
     userdata->tt = LUA_TUSERDATA;
     userdata->marked = (sourceType->dtrFunc_ != nullptr) ? 2u : 0u;
     scfa_lua51_gc_color_userdata(state, userdata);

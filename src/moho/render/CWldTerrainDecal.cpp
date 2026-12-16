@@ -9,9 +9,9 @@
 #include <cstdint>
 #include <vector>
 
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/animation/CAnimTexture.h"
 #include "moho/resource/IResources.h"
 #include "moho/sim/CWldMap.h"
@@ -143,7 +143,7 @@ namespace
     return out;
   }
 
-  // gpg::gal::Math::rotationAxisY is D3DXMatrixRotationY: _13 = -sin, _31 = +sin. X/Z below already follow
+  // scfa::gal::Math::rotationAxisY is D3DXMatrixRotationY: _13 = -sin, _31 = +sin. X/Z below already follow
   // D3DXMatrixRotationX/Z; Y must match.
   [[nodiscard]] moho::VMatrix4 RotationAxisY(
     const float angle
@@ -336,7 +336,7 @@ namespace moho
    * scale/position/orientation, cutoff lanes, and terminal runtime token.
    */
   void CWldTerrainDecal::DecalSave(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   )
   {
     writer.Write(mIndex);
@@ -367,7 +367,7 @@ namespace moho
    * each name deserialized and applied via SetName, then scale/position/orientation vectors, cutoff lanes.
    */
   void CWldTerrainDecal::DecalLoad(
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     mFlatOptimizationEnabled = 1;
@@ -444,7 +444,7 @@ namespace moho
       return static_cast<EWldTerrainDecalType>(found - begin);
     }
 
-    gpg::Warnf("unknown decal type: %s", typeDescription.c_str());
+    scfa::Warnf("unknown decal type: %s", typeDescription.c_str());
     return WldTerrainDecalType_Undefined;
   }
 

@@ -4,7 +4,7 @@
 
 #include <typeinfo>
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -16,7 +16,7 @@ namespace moho
    * Constructs the static descriptor on first call; the constructor is what performs the `PreRegisterRType`, so one
    * construction is the whole registration.
    */
-  gpg::REnumType* preregister_CWldTerrainDecalTYPETypeInfo()
+  scfa::REnumType* preregister_CWldTerrainDecalTYPETypeInfo()
   {
     static moho::CWldTerrainDecalTYPETypeInfo sInstance;
     return &sInstance;
@@ -27,7 +27,7 @@ namespace moho
    */
   CWldTerrainDecalTYPETypeInfo::CWldTerrainDecalTYPETypeInfo()
   {
-    gpg::PreRegisterRType(typeid(EWldTerrainDecalType), this);
+    scfa::PreRegisterRType(typeid(EWldTerrainDecalType), this);
   }
 
   CWldTerrainDecalTYPETypeInfo::~CWldTerrainDecalTYPETypeInfo() = default;
@@ -40,7 +40,7 @@ namespace moho
   void CWldTerrainDecalTYPETypeInfo::Init()
   {
     size_ = sizeof(EWldTerrainDecalType);
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddEnums();
     Finish();
   }
@@ -64,9 +64,9 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: no consumer resolves `CWldTerrainDecal::TYPE`
-// through gpg::LookupRType yet - CWldTerrainDecal itself maps type names via
+// through scfa::LookupRType yet - CWldTerrainDecal itself maps type names via
 // its own sTypeDesc table. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+SCFA_PREREGISTER_INIT(
   preregister_CWldTerrainDecalTYPETypeInfo_89c8a0,
   moho::preregister_CWldTerrainDecalTYPETypeInfo
 )

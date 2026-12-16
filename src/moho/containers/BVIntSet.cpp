@@ -7,18 +7,18 @@
 #include <cstring>
 #include <limits>
 
-#include "gpg/core/containers/FastVectorUIntReflection.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/FastVectorUIntReflection.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/sim/SimBlockLane.h"
 
 #if SCFA_ARCH_64BIT
 namespace
 {
   const bool gSimBlockLaneWatchesUIntStorage = []() noexcept {
-    gpg::core::detail::gUIntStorageAllocated = &moho::SimBlockLane::NoteStorageAllocated;
-    gpg::core::detail::gUIntStorageFreed = &moho::SimBlockLane::NoteStorageFreed;
+    scfa::core::detail::gUIntStorageAllocated = &moho::SimBlockLane::NoteStorageAllocated;
+    scfa::core::detail::gUIntStorageFreed = &moho::SimBlockLane::NoteStorageFreed;
     return true;
   }();
 } // namespace
@@ -32,9 +32,9 @@ namespace
   constexpr unsigned int kWordShift = 5u;
   constexpr unsigned int kWordBitMask = kBitsPerWord - 1u;
 
-  [[nodiscard]] const gpg::RRef& NullOwnerRef()
+  [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
-    static const gpg::RRef kNullOwner{nullptr, nullptr};
+    static const scfa::RRef kNullOwner{nullptr, nullptr};
     return kNullOwner;
   }
 
@@ -128,7 +128,7 @@ namespace
   }
 } // namespace
 
-gpg::RType* BVIntSet::sType = nullptr;
+scfa::RType* BVIntSet::sType = nullptr;
 
 /**
  * Packs `{owner, value}` into a BVIntSet index pair.
@@ -681,18 +681,18 @@ bool BVIntSet::Remove(
  * Reads the base word index and packed word-vector payload from archive.
  */
 void BVIntSet::MemberDeserialize(
-  gpg::ReadArchive* const archive
+  scfa::ReadArchive* const archive
 )
 {
-  GPG_ASSERT(archive != nullptr);
+  SCFA_ASSERT(archive != nullptr);
   if (!archive) {
     return;
   }
 
   archive->ReadUInt(&mFirstWordIndex);
 
-  gpg::RType* const vectorType = gpg::ResolveFastVectorUIntType();
-  GPG_ASSERT(vectorType != nullptr);
+  scfa::RType* const vectorType = scfa::ResolveFastVectorUIntType();
+  SCFA_ASSERT(vectorType != nullptr);
   if (!vectorType) {
     return;
   }
@@ -704,18 +704,18 @@ void BVIntSet::MemberDeserialize(
  * Writes the base word index and packed word-vector payload to archive.
  */
 void BVIntSet::MemberSerialize(
-  gpg::WriteArchive* const archive
+  scfa::WriteArchive* const archive
 ) const
 {
-  GPG_ASSERT(archive != nullptr);
+  SCFA_ASSERT(archive != nullptr);
   if (!archive) {
     return;
   }
 
   archive->WriteUInt(mFirstWordIndex);
 
-  gpg::RType* const vectorType = gpg::ResolveFastVectorUIntType();
-  GPG_ASSERT(vectorType != nullptr);
+  scfa::RType* const vectorType = scfa::ResolveFastVectorUIntType();
+  SCFA_ASSERT(vectorType != nullptr);
   if (!vectorType) {
     return;
   }

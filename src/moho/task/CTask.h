@@ -6,8 +6,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "moho/app/WinApp.h"
 #include "moho/misc/InstanceCounter.h"
 #include "platform/Platform.h"
@@ -30,7 +30,7 @@ namespace moho
   class CTaskThread;
   class CTaskStage;
 
-  class MOHO_EMPTY_BASES CTask : public gpg::NonCopyable, public InstanceCounter<CTask>
+  class MOHO_EMPTY_BASES CTask : public scfa::NonCopyable, public InstanceCounter<CTask>
   {
 #if !defined(MOHO_ABI_MSVC8_COMPAT)
     // Preserve legacy base-subobject slot at +0x04 when empty-bases are collapsed.
@@ -40,18 +40,18 @@ namespace moho
   public:
     /**
      * Saves this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CTask>::Serialize`.
+     * `scfa::SerSaveLoadHelper<CTask>::Serialize`.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members. Inlined into
-     * `gpg::SerSaveLoadHelper<CTask>::Deserialize`.
+     * `scfa::SerSaveLoadHelper<CTask>::Deserialize`.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     virtual ~CTask();
 
@@ -97,14 +97,14 @@ namespace moho
   /**
    * Loads one `CTask` base lane through reflected type metadata.
    */
-  void ReadCTaskBase(gpg::ReadArchive* archive, void* object, const gpg::RRef& ownerRef);
+  void ReadCTaskBase(scfa::ReadArchive* archive, void* object, const scfa::RRef& ownerRef);
 
   /**
    * Saves one `CTask` base lane through reflected type metadata.
    */
-  void WriteCTaskBase(gpg::WriteArchive* archive, const void* object, const gpg::RRef& ownerRef);
+  void WriteCTaskBase(scfa::WriteArchive* archive, const void* object, const scfa::RRef& ownerRef);
 
-  class CTaskTypeInfo : public gpg::RType
+  class CTaskTypeInfo : public scfa::RType
   {
   public:
     ~CTaskTypeInfo() override;

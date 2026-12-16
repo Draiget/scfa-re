@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/lua/CScrLuaBinder.h"
 #include "moho/ui/GriffInput.h"
 #include "moho/ui/GriffShown.h"
@@ -141,7 +141,7 @@ namespace
       const std::uintptr_t said = static_cast<std::uintptr_t>(name) | static_cast<std::uintptr_t>(timer.round) << 8;
       timer.id = SDL_AddTimer(delay, &Fire, reinterpret_cast<void*>(said));
       if (timer.id == 0) {
-        gpg::Warnf("Fingers: no timer: %s", SDL_GetError());
+        scfa::Warnf("Fingers: no timer: %s", SDL_GetError());
       }
     }
 
@@ -1169,7 +1169,7 @@ namespace
         return;
       }
       mInGame = inGame;
-      gpg::Logf("Touch: the fingers are %s", inGame ? "the game's" : "the menus'");
+      scfa::Logf("Touch: the fingers are %s", inGame ? "the game's" : "the menus'");
       if (mGriff) {
         if (!inGame) {
           ReleaseRail();
@@ -1965,7 +1965,9 @@ namespace
     static const float mm = [] {
       const float said = host::ScreenMillimetres();
       if (!(said > 0)) {
-        gpg::Logf("Touch: the screen's size is not known, so the touch layer cannot measure: fingers stay SDL's mouse");
+        scfa::Logf(
+          "Touch: the screen's size is not known, so the touch layer cannot measure: fingers stay SDL's mouse"
+        );
         return 0.0f;
       }
       return said;
@@ -2006,7 +2008,7 @@ namespace
     }
     if (gLayer == nullptr) {
       gLayer = std::make_unique<Layer>(width, height, ScreenMm(), gScheme == moho::touch::Scheme::kGriff);
-      gpg::Logf(
+      scfa::Logf(
         "Touch: the touch layer takes the fingers, %s, on a picture of %dx%d, %.2f of its pixels a mm",
         gScheme == moho::touch::Scheme::kGriff ? "Griff" : "as a mouse",
         width,

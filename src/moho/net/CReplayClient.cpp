@@ -10,9 +10,9 @@
 #include "CClientManagerImpl.h"
 #include "EClientMsg.h"
 #include "ECmdStreamOp.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/Stream.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/Stream.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
 
@@ -66,7 +66,7 @@ namespace
 CReplayClient::CReplayClient(
   CClientManagerImpl* const manager,
   BVIntSet& commandSources,
-  gpg::Stream*& replayStream
+  scfa::Stream*& replayStream
 )
   : CClientBase(0, manager, "Replay", -1, commandSources, 0xFFu)
   , mReplayStream(replayStream)
@@ -117,7 +117,7 @@ void CReplayClient::Process(
   std::scoped_lock lock(mManager->mLock);
 
   CMessageStream input(msg, CMessageStream::Access::kReadOnly);
-  gpg::BinaryReader reader(&input);
+  scfa::BinaryReader reader(&input);
 
   switch (msg.GetType().raw()) {
   case std::to_underlying(ECmdStreamOp::CMDST_Advance): {
@@ -192,7 +192,7 @@ void CReplayClient::Start()
         mCurrentSourceAllowed = false;
       } else {
         CMessageStream stream(mReplayMessage, CMessageStream::Access::kReadOnly);
-        gpg::BinaryReader reader(&stream);
+        scfa::BinaryReader reader(&stream);
 
         std::uint8_t sourceId = 0;
         reader.ReadExact(sourceId);
@@ -262,7 +262,7 @@ void CReplayClient::SkipBeats(
   std::int32_t skipped = 0;
   while (skipped < beats && mReplayMessage.Read(mReplayStream)) {
     CMessageStream stream(mReplayMessage, CMessageStream::Access::kReadOnly);
-    gpg::BinaryReader reader(&stream);
+    scfa::BinaryReader reader(&stream);
 
     const std::uint8_t replayType = mReplayMessage.GetType().raw();
     if (replayType == std::to_underlying(ECmdStreamOp::CMDST_SetCommandSource)) {
@@ -305,7 +305,7 @@ void CReplayClient::ReplayThread()
 
   while (!mReplayThreadStopRequested) {
     if (mReplayPollRequested) {
-      gpg::Stream* const stream = mReplayStream;
+      scfa::Stream* const stream = mReplayStream;
       if (stream == nullptr) {
         mReplayPollRequested = false;
         SignalCurrentEventIfManagerIdle(mManager);
@@ -316,12 +316,12 @@ void CReplayClient::ReplayThread()
       if (stream->mReadHead != stream->mReadEnd) {
         const int byteValue = static_cast<signed char>(*stream->mReadHead);
         ++stream->mReadHead;
-        gpg::UnGetByteChecked(*stream, byteValue);
+        scfa::UnGetByteChecked(*stream, byteValue);
         hasReplayData = true;
       } else {
         char byteValue = 0;
         if (stream->ReadNonBlocking(&byteValue, 1u) == 1u) {
-          gpg::UnGetByteChecked(*stream, static_cast<signed char>(byteValue));
+          scfa::UnGetByteChecked(*stream, static_cast<signed char>(byteValue));
           hasReplayData = true;
         } else if (stream->mReadHead == stream->mReadEnd && stream->VirtAtEnd()) {
           hasReplayData = true;
@@ -345,7 +345,7 @@ void CReplayClient::ReplayThread()
 
 void CReplayClient::Debug()
 {
-  gpg::Logf("    CReplayClient %p:", static_cast<const void*>(this));
+  scfa::Logf("    CReplayClient %p:", static_cast<const void*>(this));
   CClientBase::Debug();
-  gpg::Logf("      mReplayBeat=%d", mReplayBeat);
+  scfa::Logf("      mReplayBeat=%d", mReplayBeat);
 }

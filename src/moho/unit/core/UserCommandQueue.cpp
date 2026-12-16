@@ -82,7 +82,7 @@ namespace moho
     UserCommandQueue* const managerPtr
   ) noexcept
   {
-    const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(managerPtr);
     return static_cast<std::int32_t>(queueVector->size());
   }
@@ -295,7 +295,7 @@ namespace moho
    * Rebuilds/resolves one user-unit command queue and returns whether it
    * currently contains the supplied command-issue helper.
    */
-  gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* GetUserUnitManagerQueueLinks(
+  scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* GetUserUnitManagerQueueLinks(
     UserCommandQueue* const manager
   ) noexcept
   {
@@ -311,7 +311,7 @@ namespace moho
       return false;
     }
 
-    const gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    const scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(manager);
     if (queueVector == nullptr) {
       return false;
@@ -347,7 +347,7 @@ namespace moho
     const REntityBlueprint* const candidateBlueprint
   ) noexcept
   {
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(manager);
     if (queueVector == nullptr || queueVector->empty() || candidateBlueprint == nullptr) {
       return nullptr;
@@ -379,7 +379,7 @@ namespace moho
     UserCommandQueue* const manager
   ) noexcept
   {
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(manager);
     if (queueVector == nullptr || queueVector->empty()) {
       return nullptr;
@@ -393,7 +393,7 @@ namespace moho
     const EUnitCommandType commandType
   ) noexcept
   {
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(manager);
     if (queueVector == nullptr) {
       return true;
@@ -422,7 +422,7 @@ namespace moho
     const EUnitCommandType restartCommandType
   ) noexcept
   {
-    gpg::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
+    scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2>* const queueVector =
       RebuildAndGetUserUnitManagerQueue(manager);
     if (queueVector == nullptr) {
       return;

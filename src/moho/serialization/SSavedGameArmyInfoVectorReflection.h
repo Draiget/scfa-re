@@ -2,29 +2,29 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
 #include "moho/serialization/SSavedGameArmyInfo.h"
 
-namespace gpg
+namespace scfa
 {
   /**
    * Reflection/indexing adapter for `fa::vector<moho::SSavedGameArmyInfo>`.
    */
-  class RVectorType_SSavedGameArmyInfo final : public gpg::RType, public gpg::RIndexed
+  class RVectorType_SSavedGameArmyInfo final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RVectorType_SSavedGameArmyInfo() override;
 
     const char* GetName() const override;
 
-    fa::string GetLexical(const gpg::RRef& ref) const override;
+    fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -49,4 +49,4 @@ namespace gpg
    * `fa::vector<moho::SSavedGameArmyInfo>`.
    */
   [[nodiscard]] RType* ResolveSavedGameArmyInfoVectorType();
-} // namespace gpg
+} // namespace scfa

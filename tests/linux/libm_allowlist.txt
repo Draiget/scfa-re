@@ -59,14 +59,14 @@ pow scfa::remote::client::CBeatClock::ExpectedBeatsPerSecond() const
 # The client's display model (DisplayModel.h): `WLD_GetSimRate`'s skew factor, for tests and the probe's report.
 pow scfa::remote::client::RunDisplayModel(std::__1::span<scfa::remote::client::SViewArrival const, 18446744073709551615ul>, scfa::remote::client::EDisplayPolicy, scfa::remote::client::SInterpConfig const&, double)
 
-# Render matrices (gpg::gal::Math without D3DX) and the weapon debug overlay: drawing only.
-cosf gpg::gal::Math::rotationAxis(moho::VMatrix4*, moho::math::Vector3<float> const*, float)
-sinf gpg::gal::Math::rotationAxis(moho::VMatrix4*, moho::math::Vector3<float> const*, float)
-cosf gpg::gal::Math::rotationAxisX(moho::VMatrix4*, float)
-sinf gpg::gal::Math::rotationAxisX(moho::VMatrix4*, float)
-cosf gpg::gal::Math::rotationAxisY(moho::VMatrix4*, float)
-sinf gpg::gal::Math::rotationAxisY(moho::VMatrix4*, float)
-cosf gpg::gal::Math::rotationAxisZ(moho::VMatrix4*, float)
-sinf gpg::gal::Math::rotationAxisZ(moho::VMatrix4*, float)
+# Render matrices (scfa::gal::Math without D3DX) and the weapon debug overlay: drawing only.
+cosf scfa::gal::Math::rotationAxis(moho::VMatrix4*, moho::math::Vector3<float> const*, float)
+sinf scfa::gal::Math::rotationAxis(moho::VMatrix4*, moho::math::Vector3<float> const*, float)
+cosf scfa::gal::Math::rotationAxisX(moho::VMatrix4*, float)
+sinf scfa::gal::Math::rotationAxisX(moho::VMatrix4*, float)
+cosf scfa::gal::Math::rotationAxisY(moho::VMatrix4*, float)
+sinf scfa::gal::Math::rotationAxisY(moho::VMatrix4*, float)
+cosf scfa::gal::Math::rotationAxisZ(moho::VMatrix4*, float)
+sinf scfa::gal::Math::rotationAxisZ(moho::VMatrix4*, float)
 cosf moho::RDebugWeapons::Tick(moho::Sim*)
 sinf moho::RDebugWeapons::Tick(moho::Sim*)

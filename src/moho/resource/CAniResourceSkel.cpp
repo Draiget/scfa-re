@@ -3,15 +3,15 @@
 #include "moho/resource/CAniResourceSkel.h"
 
 #include "moho/resource/SScmFile.h"
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/misc/FileWaitHandleSet.h"
 
 namespace moho
 {
-  gpg::RType* CAniResourceSkel::sType = nullptr;
+  scfa::RType* CAniResourceSkel::sType = nullptr;
 
   /**
    * Delegates to the `CAniSkel` base ctor to parse the SCM skeleton, then installs the derived vtable (implicit) and
@@ -35,10 +35,10 @@ namespace moho
 namespace moho
 {
   void CAniResourceSkel::MemberConstruct(
-    gpg::ReadArchive& archive,
+    scfa::ReadArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
     fa::string path;
@@ -51,10 +51,10 @@ namespace moho
   }
 
   void CAniResourceSkel::MemberSaveConstructArgs(
-    gpg::WriteArchive& archive,
+    scfa::WriteArchive& archive,
     const int,
-    const gpg::RRef&,
-    gpg::SerSaveConstructArgsResult& result
+    const scfa::RRef&,
+    scfa::SerSaveConstructArgsResult& result
   )
   {
     fa::string mountedPath;
@@ -63,10 +63,10 @@ namespace moho
     result.SetShared(1u);
   }
 
-  struct CAniResourceSkelSaveConstruct : gpg::SerSaveConstructHelper<CAniResourceSkel>
+  struct CAniResourceSkelSaveConstruct : scfa::SerSaveConstructHelper<CAniResourceSkel>
   {};
 
-  struct CAniResourceSkelConstruct : gpg::SerConstructHelper<CAniResourceSkel>
+  struct CAniResourceSkelConstruct : scfa::SerConstructHelper<CAniResourceSkel>
   {};
 } // namespace moho
 

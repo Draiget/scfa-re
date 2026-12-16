@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/ai/IFormationInstanceCountedPtrReflection.h"
 
 #include <cstdint>
@@ -8,15 +8,15 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/SerializationError.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/SerializationError.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/ai/EFormationdStatusTypeInfo.h"
 #include "moho/unit/Broadcaster.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -29,7 +29,7 @@ namespace
   struct RTypeCacheEntry
   {
     const std::type_info* mTypeInfo;
-    gpg::RType* mType;
+    scfa::RType* mType;
   };
 
   struct IFormationInstanceTypeCache
@@ -72,18 +72,18 @@ namespace
     return static_cast<moho::IFormationInstance**>(obj);
   }
 
-  [[nodiscard]] gpg::RRef MakeIFormationInstanceRef(
+  [[nodiscard]] scfa::RRef MakeIFormationInstanceRef(
     moho::IFormationInstance* value
   )
   {
-    gpg::RRef out{};
-    gpg::RRef_IFormationInstance(&out, value);
+    scfa::RRef out{};
+    scfa::RRef_IFormationInstance(&out, value);
     return out;
   }
 
   [[nodiscard]] moho::IFormationInstance* ReadPointerWeakIFormationInstance(
-    gpg::ReadArchive* archive,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* archive,
+    const scfa::RRef& ownerRef
   )
   {
     // An instance only commands refer to has no owner, and left unowned
@@ -100,7 +100,7 @@ namespace
   }
 } // namespace
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds a reflected reference for `IFormationInstance*` and normalizes the
@@ -111,11 +111,11 @@ namespace gpg
     moho::IFormationInstance* const value
   )
   {
-    GPG_ASSERT(out != nullptr);
+    SCFA_ASSERT(out != nullptr);
 
-    gpg::RType* baseType = moho::IFormationInstance::sType;
+    scfa::RType* baseType = moho::IFormationInstance::sType;
     if (!baseType) {
-      baseType = gpg::LookupRType(typeid(moho::IFormationInstance));
+      baseType = scfa::LookupRType(typeid(moho::IFormationInstance));
       moho::IFormationInstance::sType = baseType;
     }
 
@@ -137,11 +137,11 @@ namespace gpg
       ++cacheIndex;
     }
 
-    gpg::RType* dynamicType = nullptr;
+    scfa::RType* dynamicType = nullptr;
     if (cacheIndex < 3) {
       dynamicType = gIFormationInstanceTypeCache.mEntries[cacheIndex].mType;
     } else {
-      dynamicType = gpg::LookupRType(*dynamicTypeInfo);
+      dynamicType = scfa::LookupRType(*dynamicTypeInfo);
       cacheIndex = 2;
     }
 
@@ -160,14 +160,14 @@ namespace gpg
 
     std::int32_t baseOffset = 0;
     if (!dynamicType->IsDerivedFrom(baseType, &baseOffset)) {
-      gpg::HandleAssertFailure(kIsDerivedAssertExpr, kIsDerivedAssertLine, kReflectionHeaderPath);
+      scfa::HandleAssertFailure(kIsDerivedAssertExpr, kIsDerivedAssertLine, kReflectionHeaderPath);
     }
 
     out->mType = dynamicType;
-    out->mObj = gpg::CompleteObject(value, baseOffset);
+    out->mObj = scfa::CompleteObject(value, baseOffset);
     return out;
   }
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -190,8 +190,8 @@ namespace moho
      */
     void PreregisterIFormationInstancePointerType()
     {
-      static gpg::RPointerType<moho::IFormationInstance> sDescriptor;
-      gpg::PreRegisterRType(typeid(moho::IFormationInstance*), &sDescriptor);
+      static scfa::RPointerType<moho::IFormationInstance> sDescriptor;
+      scfa::PreRegisterRType(typeid(moho::IFormationInstance*), &sDescriptor);
     }
   } // namespace
 
@@ -199,7 +199,7 @@ namespace moho
    * On first call, constructs and pre-registers the static `RPointerType<IFormationInstance>` descriptor. After that,
    * lazily caches the `LookupRType(typeid(IFormationInstance*))` result in `sPointerType` and returns it.
    */
-  gpg::RType* IFormationInstance::GetPointerType()
+  scfa::RType* IFormationInstance::GetPointerType()
   {
     static const bool sOnceInit = []() {
       PreregisterIFormationInstancePointerType();
@@ -207,9 +207,9 @@ namespace moho
     }();
     (void)sOnceInit;
 
-    gpg::RType* cached = sPointerType;
+    scfa::RType* cached = sPointerType;
     if (!cached) {
-      cached = gpg::LookupRType(typeid(moho::IFormationInstance*));
+      cached = scfa::LookupRType(typeid(moho::IFormationInstance*));
       sPointerType = cached;
     }
 
@@ -222,16 +222,16 @@ namespace moho
    */
   void IFormationInstance::MemberDeserialize(
     IFormationInstance* const object,
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     archive->Read(
-      gpg::RTypeOf<FormationStatusBroadcaster>(), static_cast<FormationStatusBroadcaster*>(object), ownerRef
+      scfa::RTypeOf<FormationStatusBroadcaster>(), static_cast<FormationStatusBroadcaster*>(object), ownerRef
     );
   }
 
@@ -241,16 +241,16 @@ namespace moho
    */
   void IFormationInstance::MemberSerialize(
     const IFormationInstance* const object,
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
     if (archive == nullptr) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
     archive->Write(
-      gpg::RTypeOf<FormationStatusBroadcaster>(), static_cast<const FormationStatusBroadcaster*>(object), ownerRef
+      scfa::RTypeOf<FormationStatusBroadcaster>(), static_cast<const FormationStatusBroadcaster*>(object), ownerRef
     );
   }
 
@@ -259,10 +259,10 @@ namespace moho
    * RTTI lookup.
    */
   RCountedPtrType<moho::IFormationInstance>::RCountedPtrType()
-    : gpg::RType()
-    , gpg::RIndexed()
+    : scfa::RType()
+    , scfa::RIndexed()
   {
-    gpg::PreRegisterRType(typeid(moho::CountedPtr<moho::IFormationInstance>), this);
+    scfa::PreRegisterRType(typeid(moho::CountedPtr<moho::IFormationInstance>), this);
   }
 
   RCountedPtrType<moho::IFormationInstance>::~RCountedPtrType() = default;
@@ -274,12 +274,12 @@ namespace moho
   const char* RCountedPtrType<moho::IFormationInstance>::GetName() const
   {
     static const fa::string sName =
-      gpg::STR_Printf("CountedPtr<%s>", gpg::RTypeOf<moho::IFormationInstance>()->GetName());
+      scfa::STR_Printf("CountedPtr<%s>", scfa::RTypeOf<moho::IFormationInstance>()->GetName());
     return sName.c_str();
   }
 
   fa::string RCountedPtrType<moho::IFormationInstance>::GetLexical(
-    const gpg::RRef& ref
+    const scfa::RRef& ref
   ) const
   {
     auto* const slot = AsSlot(ref.mObj);
@@ -287,19 +287,19 @@ namespace moho
       return fa::string("NULL");
     }
 
-    const gpg::RRef instanceRef = MakeIFormationInstanceRef(*slot);
+    const scfa::RRef instanceRef = MakeIFormationInstanceRef(*slot);
     const fa::string inner = instanceRef.GetLexical();
-    return gpg::STR_Printf("[%s]", inner.c_str());
+    return scfa::STR_Printf("[%s]", inner.c_str());
   }
 
-  const gpg::RIndexed* RCountedPtrType<moho::IFormationInstance>::IsIndexed() const
+  const scfa::RIndexed* RCountedPtrType<moho::IFormationInstance>::IsIndexed() const
   {
-    return static_cast<const gpg::RIndexed*>(this);
+    return static_cast<const scfa::RIndexed*>(this);
   }
 
-  const gpg::RIndexed* RCountedPtrType<moho::IFormationInstance>::IsPointer() const
+  const scfa::RIndexed* RCountedPtrType<moho::IFormationInstance>::IsPointer() const
   {
-    return static_cast<const gpg::RIndexed*>(this);
+    return static_cast<const scfa::RIndexed*>(this);
   }
 
   void RCountedPtrType<moho::IFormationInstance>::Init()
@@ -310,7 +310,7 @@ namespace moho
     serSaveFunc_ = &SerSave;
   }
 
-  gpg::RRef RCountedPtrType<moho::IFormationInstance>::SubscriptIndex(
+  scfa::RRef RCountedPtrType<moho::IFormationInstance>::SubscriptIndex(
     void* obj,
     int ind
   ) const
@@ -333,10 +333,10 @@ namespace moho
    * outgoing object and takes one on the incoming one.
    */
   void RCountedPtrType<moho::IFormationInstance>::SerLoad(
-    gpg::ReadArchive* archive,
+    scfa::ReadArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const slot = static_cast<moho::IFormationInstance**>(objectPtr);
@@ -346,7 +346,7 @@ namespace moho
 
     moho::IFormationInstance* const oldValue = *slot;
     moho::IFormationInstance* const newValue =
-      ReadPointerWeakIFormationInstance(archive, ownerRef ? *ownerRef : gpg::RRef{});
+      ReadPointerWeakIFormationInstance(archive, ownerRef ? *ownerRef : scfa::RRef{});
 
     if (oldValue != newValue) {
       if (oldValue) {
@@ -361,16 +361,16 @@ namespace moho
   }
 
   void RCountedPtrType<moho::IFormationInstance>::SerSave(
-    gpg::WriteArchive* archive,
+    scfa::WriteArchive* archive,
     void* objectPtr,
     int,
-    gpg::RRef* ownerRef
+    scfa::RRef* ownerRef
   )
   {
     auto* const slot = static_cast<moho::IFormationInstance**>(objectPtr);
-    const gpg::RRef objectRef = MakeIFormationInstanceRef(slot ? *slot : nullptr);
-    const gpg::RRef owner = ownerRef ? *ownerRef : gpg::RRef{};
-    gpg::WriteRawPointer(archive, objectRef, gpg::TrackedPointerState::Shared, owner);
+    const scfa::RRef objectRef = MakeIFormationInstanceRef(slot ? *slot : nullptr);
+    const scfa::RRef owner = ownerRef ? *ownerRef : scfa::RRef{};
+    scfa::WriteRawPointer(archive, objectRef, scfa::TrackedPointerState::Shared, owner);
   }
 
   void register_IFormationInstanceCountedPtrReflection()
@@ -393,8 +393,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   PreregisterIFormationInstancePointerType_096ddf,
   moho::PreregisterIFormationInstancePointerType
 )

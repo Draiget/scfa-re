@@ -10,8 +10,8 @@
 #include "CNetTCPConnection.h"
 #include "Common.h"
 #include "MatchLobbyMsg.h"
-#include "gpg/core/utils/Global.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/utils/Global.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/misc/WeakPtr.h"
 
 using namespace moho;
@@ -30,7 +30,7 @@ namespace moho
     u_long mAddr;
     u_short mPort;
     std::uint16_t mPad0x16;
-    gpg::PipeStream mStream;
+    scfa::PipeStream mStream;
     CMessage mMessage;
 
     SPartialConnection(
@@ -67,7 +67,7 @@ namespace moho
       int received = platform::net::Recv(mSocket, buffer, static_cast<int>(sizeof(buffer)));
       while (received >= 0) {
         if (received == 0) {
-          gpg::Logf("SPartialConnection<%s:%d>::Pull(): at end of stream.", NET_GetHostName(mAddr).c_str(), mPort);
+          scfa::Logf("SPartialConnection<%s:%d>::Pull(): at end of stream.", NET_GetHostName(mAddr).c_str(), mPort);
           delete this;
           return;
         }
@@ -96,7 +96,7 @@ namespace moho
         // A header claiming under 3 bytes never completes; without this the
         // partial would sit on its socket buffering whatever follows.
         if (mMessage.HasInvalidLength()) {
-          gpg::Logf("SPartialConnection<%s:%d>::Pull(): corrupt handshake.", NET_GetHostName(mAddr).c_str(), mPort);
+          scfa::Logf("SPartialConnection<%s:%d>::Pull(): corrupt handshake.", NET_GetHostName(mAddr).c_str(), mPort);
           delete this;
           return;
         }
@@ -108,7 +108,7 @@ namespace moho
         return;
       }
 
-      gpg::Logf(
+      scfa::Logf(
         "SPartialConnection<%s:%d>::Pull(): recv() failed: %s",
         NET_GetHostName(mAddr).c_str(),
         mPort,
@@ -133,7 +133,7 @@ namespace moho
 CNetTCPConnector::~CNetTCPConnector()
 {
   while (!mConnections.empty()) {
-    GPG_NONVIRTUAL_DESTROY(delete mConnections.front());
+    SCFA_NONVIRTUAL_DESTROY(delete mConnections.front());
   }
 
   if (mSocket != platform::net::kInvalidSocket) {
@@ -177,7 +177,7 @@ INetConnection* CNetTCPConnector::Connect(
 {
   const platform::net::Socket socket = platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (socket == platform::net::kInvalidSocket) {
-    gpg::Logf(
+    scfa::Logf(
       "CNetTCPConnector::Connect(%s:%d): socket() failed: %s",
       NET_GetHostName(address).c_str(),
       port,
@@ -187,7 +187,7 @@ INetConnection* CNetTCPConnector::Connect(
   }
 
   if (platform::net::SetNonBlocking(socket) == platform::net::kSocketError) {
-    gpg::Logf(
+    scfa::Logf(
       "CNetTCPConnector::Connect(%s:%d): ioctlsocket(FIONBIO) failed: %s",
       NET_GetHostName(address).c_str(),
       port,
@@ -205,7 +205,7 @@ INetConnection* CNetTCPConnector::Connect(
     platform::net::Connect(socket, name) == platform::net::kSocketError &&
     platform::net::LastError() != platform::net::error::kWouldBlock
   ) {
-    gpg::Logf(
+    scfa::Logf(
       "CNetTCPConnector::Connect(%s:%d): connect() failed: %s",
       NET_GetHostName(address).c_str(),
       port,
@@ -215,7 +215,7 @@ INetConnection* CNetTCPConnector::Connect(
     return nullptr;
   }
 
-  gpg::Logf("CNetTCPConnector::Connect(%s:%d)...", NET_GetHostName(address).c_str(), port);
+  scfa::Logf("CNetTCPConnector::Connect(%s:%d)...", NET_GetHostName(address).c_str(), port);
 
   auto* const connection = new (std::nothrow) CNetTCPConnection(this, socket, address, port, kNetStateConnecting);
   if (!connection) {
@@ -251,7 +251,7 @@ INetConnection* CNetTCPConnector::Accept(
   const u_short port
 )
 {
-  gpg::Logf("CNetTCPConnector::Accept(%s:%d)", NET_GetHostName(address).c_str(), port);
+  scfa::Logf("CNetTCPConnector::Accept(%s:%d)", NET_GetHostName(address).c_str(), port);
 
   for (CNetTCPConnection* const connection : mConnections) {
     if (connection->GetAddr() == address && connection->GetPort() == port && connection->mState == kNetStatePending) {
@@ -271,7 +271,7 @@ void CNetTCPConnector::Reject(
   const u_short port
 )
 {
-  gpg::Logf("CNetTCPConnector::Reject(%s:%d)", NET_GetHostName(address).c_str(), port);
+  scfa::Logf("CNetTCPConnector::Reject(%s:%d)", NET_GetHostName(address).c_str(), port);
 
   for (CNetTCPConnection* const connection : mConnections) {
     if (connection->GetAddr() == address && connection->GetPort() == port && connection->mState == kNetStatePending) {
@@ -280,7 +280,7 @@ void CNetTCPConnector::Reject(
     }
   }
 
-  gpg::Warnf("CNetTCPConnector::Reject(%s:%d): No such connection pending.", NET_GetHostName(address).c_str(), port);
+  scfa::Warnf("CNetTCPConnector::Reject(%s:%d): No such connection pending.", NET_GetHostName(address).c_str(), port);
 }
 
 /**
@@ -292,12 +292,12 @@ void CNetTCPConnector::Pull()
   const platform::net::Socket accepted = platform::net::Accept(mSocket, &address);
   if (accepted == platform::net::kInvalidSocket) {
     if (platform::net::LastError() != platform::net::error::kWouldBlock) {
-      gpg::Logf("CNetTCPConnector::Pull: accept() failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("CNetTCPConnector::Pull: accept() failed: %s", NET_GetWinsockErrorString());
     }
   } else {
     const u_long hostAddress = ntohl(address.sin_addr.s_addr);
     const u_short hostPort = ntohs(address.sin_port);
-    gpg::Logf(
+    scfa::Logf(
       "CNetTCPConnector::Pull(): accepted connection from %s:%d", NET_GetHostName(hostAddress).c_str(), hostPort
     );
 
@@ -386,7 +386,7 @@ void CNetTCPConnector::ReadFromStream(
   const platform::net::Socket socket,
   const u_long address,
   const u_short port,
-  gpg::PipeStream& stream
+  scfa::PipeStream& stream
 )
 {
   CNetTCPConnection* connection = nullptr;
@@ -405,7 +405,7 @@ void CNetTCPConnector::ReadFromStream(
   CMessage connMade{EMatchLobbyMsg::LOBMSG_ConnMade};
   connection->mInputStream.Write(connMade.mBuff);
 
-  stream.Close(gpg::Stream::ModeSend);
+  stream.Close(scfa::Stream::ModeSend);
   char buffer[kNetTcpIoChunkSize];
   while (!stream.Empty()) {
     const size_t count = stream.Read(buffer, sizeof(buffer));

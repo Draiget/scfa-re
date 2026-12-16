@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "gpg/gal/DeviceContext.hpp"
+#include "scfa/gal/DeviceContext.hpp"
 #include "moho/render/VisualPreset.h"
 
 // Added in our engine implementation: the registry of renderer features (docs/RENDERER_BACKENDS.md, "Render features").
@@ -36,7 +36,7 @@ namespace moho::render
     Count
   };
 
-  [[nodiscard]] Api ApiFromDevice(gpg::gal::DeviceApi api) noexcept;
+  [[nodiscard]] Api ApiFromDevice(scfa::gal::DeviceApi api) noexcept;
   [[nodiscard]] const char* ApiName(Api api) noexcept; // "d3d11", "d3d12", ... (the values of the graphics_api option)
 
   struct FeatureState
@@ -87,7 +87,7 @@ namespace moho::render
   [[nodiscard]] const Feature* FindFeature(const std::string& key);
 
   // The API the running device uses; set by the application when it creates the device.
-  void SetActiveApi(gpg::gal::DeviceApi api) noexcept;
+  void SetActiveApi(scfa::gal::DeviceApi api) noexcept;
   [[nodiscard]] Api ActiveApi() noexcept;
   [[nodiscard]] bool
   ActiveApiKnown() noexcept; // false until the device exists (the options module may load before that)

@@ -10,9 +10,9 @@
 #include <stdexcept>
 
 #include "legacy/containers/Vector.h"
-#include "gpg/core/streams/BinaryReader.h"
-#include "gpg/core/streams/BinaryWriter.h"
-#include "gpg/core/time/Timer.h"
+#include "scfa/core/streams/BinaryReader.h"
+#include "scfa/core/streams/BinaryWriter.h"
+#include "scfa/core/time/Timer.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/math/MathReflection.h"
@@ -77,7 +77,7 @@ namespace
    * vector<WaveGenerator*>::push_back the engine open-codes in WaveSystem::Load).
    */
   moho::WaveGenerator** InsertWaveGeneratorWithGrow(
-    gpg::core::FastVector<moho::WaveGenerator*>& vec,
+    scfa::core::FastVector<moho::WaveGenerator*>& vec,
     moho::WaveGenerator** const pos,
     moho::WaveGenerator* const value
   )
@@ -294,7 +294,7 @@ namespace moho
   }
 
   void WaveGenerator::LoadSerializedState(
-    gpg::BinaryReader& reader,
+    scfa::BinaryReader& reader,
     const std::int32_t formatVersion
   )
   {
@@ -383,7 +383,7 @@ namespace moho
     CParticleTexture* const newRampTexture = new (std::nothrow) CParticleTexture(mRampTexturePath.c_str());
     AssignParticleTextureRef(mRampTexture, newRampTexture);
 
-    const float nowSeconds = gpg::time::GetSystemTimer().ElapsedSeconds();
+    const float nowSeconds = scfa::time::GetSystemTimer().ElapsedSeconds();
     const float randomInitialOffset = static_cast<float>(MathGlobalRandomRange(0.0f, mMaxUpdateInterval));
     mCurrentTime = static_cast<double>(nowSeconds - randomInitialOffset);
     mUpdateInterval = MathGlobalRandomRange(mMinUpdateInterval, mMaxUpdateInterval);
@@ -398,7 +398,7 @@ namespace moho
   WaveGenerator::WaveGenerator(
     SpatialDB<WaveGenerator>* const spatialStorage,
     const std::int32_t formatVersion,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
     : mReserved04(0)
     , mSpatialEntry{}
@@ -497,7 +497,7 @@ namespace moho
   }
 
   void WaveGenerator::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   ) const
   {
     writer.WriteString(mPrimaryTexturePath);
@@ -560,7 +560,7 @@ namespace moho
     const std::int32_t formatVersion,
     const std::int32_t mapHeight,
     const std::int32_t mapWidth,
-    gpg::BinaryReader& reader
+    scfa::BinaryReader& reader
   )
   {
     ClearWaveGeneratorState();
@@ -595,7 +595,7 @@ namespace moho
    * Writes generator count and each wave-generator payload in save order.
    */
   void WaveSystem::Save(
-    gpg::BinaryWriter& writer
+    scfa::BinaryWriter& writer
   ) const
   {
     const std::int32_t generatorCount = static_cast<std::int32_t>(mWaveGenerators.size());
@@ -672,10 +672,10 @@ namespace moho
       return;
     }
 
-    const double now = gpg::time::GetSystemTimer().ElapsedSeconds();
+    const double now = scfa::time::GetSystemTimer().ElapsedSeconds();
 
     if (tick % 5 == 0) {
-      // CollectInView takes the base gpg::fastvector<T>& and does an
+      // CollectInView takes the base scfa::fastvector<T>& and does an
       // unconditional delete[] when it needs to grow (FastVector::Reserve
       // has no originalVec_ to check). mGeneratorCache is a
       // FastVectorN<WaveGenerator*,100> - member storage, not a stack
@@ -685,7 +685,7 @@ namespace moho
       // own field the same way CDecoder::DecodeCells corrupted a caller's
       // stack (00d79258). Collect into a genuinely heap-backed local
       // instead and copy the results in.
-      gpg::fastvector<WaveGenerator*> collectedInView{};
+      scfa::fastvector<WaveGenerator*> collectedInView{};
       mSpatialMeshInstance.CollectInView(
         const_cast<GeomCamera3*>(&camera), collectedInView, static_cast<EEntityType>(ENTITYTYPE_Entity)
       );

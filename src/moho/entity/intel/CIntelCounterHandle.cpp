@@ -6,12 +6,12 @@
 #include <stdexcept>
 #include <typeinfo>
 
-#include "gpg/core/containers/ArchiveSerialization.h"
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/String.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/ArchiveSerialization.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "moho/ai/IAiReconDB.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/sim/CArmyImpl.h"
@@ -22,13 +22,13 @@ namespace
 {
 
   [[noreturn]] void ThrowPointerTypeMismatch(
-    gpg::RType* const expectedType,
-    const gpg::RRef& source
+    scfa::RType* const expectedType,
+    const scfa::RRef& source
   )
   {
     const char* const expected = expectedType ? expectedType->GetName() : "null";
     const char* const actual = source.mType ? source.mType->GetName() : "null";
-    const fa::string message = gpg::STR_Printf(
+    const fa::string message = scfa::STR_Printf(
       "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
       "instead",
       expected,
@@ -38,12 +38,12 @@ namespace
   }
 
   template <class TPointer>
-  [[nodiscard]] gpg::RRef MakeIntelHandleRef(
+  [[nodiscard]] scfa::RRef MakeIntelHandleRef(
     TPointer* const object,
-    gpg::RType* expectedType
+    scfa::RType* expectedType
   )
   {
-    gpg::RRef out{};
+    scfa::RRef out{};
     out.mObj = object;
     out.mType = expectedType;
     if (!object || !expectedType) {
@@ -51,7 +51,7 @@ namespace
     }
 
     try {
-      gpg::RType* dynamicType = gpg::LookupRType(typeid(*object));
+      scfa::RType* dynamicType = scfa::LookupRType(typeid(*object));
       if (!dynamicType) {
         return out;
       }
@@ -62,7 +62,7 @@ namespace
         return out;
       }
 
-      out.mObj = gpg::CompleteObject(object, baseOffset);
+      out.mObj = scfa::CompleteObject(object, baseOffset);
       out.mType = dynamicType;
       return out;
     } catch (...) {
@@ -73,21 +73,21 @@ namespace
   template <class TPointer>
   [[nodiscard]]
   TPointer* ReadTypedPointer(
-    gpg::ReadArchive* const archive,
-    gpg::RType* const expectedType,
-    const gpg::RRef& ownerRef
+    scfa::ReadArchive* const archive,
+    scfa::RType* const expectedType,
+    const scfa::RRef& ownerRef
   )
   {
-    const gpg::TrackedPointerInfo tracked = gpg::ReadRawPointer(archive, ownerRef);
+    const scfa::TrackedPointerInfo tracked = scfa::ReadRawPointer(archive, ownerRef);
     if (!tracked.object) {
       return nullptr;
     }
 
-    gpg::RRef source{};
+    scfa::RRef source{};
     source.mObj = tracked.object;
     source.mType = tracked.type;
 
-    const gpg::RRef upcast = gpg::REF_UpcastPtr(source, expectedType);
+    const scfa::RRef upcast = scfa::REF_UpcastPtr(source, expectedType);
     if (!upcast.mObj) {
       ThrowPointerTypeMismatch(expectedType, source);
     }
@@ -117,7 +117,7 @@ namespace
       grid = reconDB->ReconGetVCIGrid();
       break;
     default:
-      gpg::Warnf(
+      scfa::Warnf(
         "Moho::CIntelCounterHandle::%s: unsupported counter intel type %i",
         doAdd ? "AddViz" : "SubViz",
         static_cast<int>(handle.mType)
@@ -163,12 +163,12 @@ namespace
 
 namespace moho
 {
-  gpg::RType* CIntelCounterHandle::sType = nullptr;
+  scfa::RType* CIntelCounterHandle::sType = nullptr;
 
-  gpg::RType* CIntelCounterHandle::StaticGetClass()
+  scfa::RType* CIntelCounterHandle::StaticGetClass()
   {
     if (!sType) {
-      sType = gpg::LookupRType(typeid(CIntelCounterHandle));
+      sType = scfa::LookupRType(typeid(CIntelCounterHandle));
     }
     return sType;
   }
@@ -209,17 +209,17 @@ namespace moho
    * `CIntelPosHandle` base payload.
    */
   void CIntelCounterHandle::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
-    mSim = ReadTypedPointer<Sim>(archive, gpg::RTypeOf<moho::Sim>(), ownerRef);
-    mReconDB = ReadTypedPointer<IAiReconDB>(archive, gpg::RTypeOf<moho::IAiReconDB>(), ownerRef);
+    const scfa::RRef ownerRef{};
+    mSim = ReadTypedPointer<Sim>(archive, scfa::RTypeOf<moho::Sim>(), ownerRef);
+    mReconDB = ReadTypedPointer<IAiReconDB>(archive, scfa::RTypeOf<moho::IAiReconDB>(), ownerRef);
 
     int counterType = static_cast<int>(INTELCOUNTER_None);
     archive->ReadInt(&counterType);
@@ -233,21 +233,21 @@ namespace moho
    * then serializes the `CIntelPosHandle` base payload.
    */
   void CIntelCounterHandle::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
 
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    const gpg::RRef simRef = MakeIntelHandleRef(mSim, gpg::RTypeOf<moho::Sim>());
-    gpg::WriteRawPointer(archive, simRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef simRef = MakeIntelHandleRef(mSim, scfa::RTypeOf<moho::Sim>());
+    scfa::WriteRawPointer(archive, simRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    const gpg::RRef reconDbRef = MakeIntelHandleRef(mReconDB, gpg::RTypeOf<moho::IAiReconDB>());
-    gpg::WriteRawPointer(archive, reconDbRef, gpg::TrackedPointerState::Unowned, ownerRef);
+    const scfa::RRef reconDbRef = MakeIntelHandleRef(mReconDB, scfa::RTypeOf<moho::IAiReconDB>());
+    scfa::WriteRawPointer(archive, reconDbRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
     archive->WriteInt(static_cast<int>(mType));
     archive->Write(CIntelPosHandle::StaticGetClass(), static_cast<const CIntelPosHandle*>(this), ownerRef);
@@ -295,16 +295,16 @@ namespace moho
 namespace moho
 {
   void CIntelCounterHandle::MemberConstruct(
-    gpg::ReadArchive&,
+    scfa::ReadArchive&,
     const int,
-    const gpg::RRef&,
-    gpg::SerConstructResult& result
+    const scfa::RRef&,
+    scfa::SerConstructResult& result
   )
   {
-    result.SetUnowned(gpg::MakeRRef(new CIntelCounterHandle(0u, nullptr, INTELCOUNTER_None, nullptr)), 0u);
+    result.SetUnowned(scfa::MakeRRef(new CIntelCounterHandle(0u, nullptr, INTELCOUNTER_None, nullptr)), 0u);
   }
 
-  struct CIntelCounterHandleConstruct : gpg::SerConstructHelper<CIntelCounterHandle>
+  struct CIntelCounterHandleConstruct : scfa::SerConstructHelper<CIntelCounterHandle>
   {};
 } // namespace moho
 
@@ -315,7 +315,7 @@ namespace
 
 namespace moho
 {
-  struct CIntelCounterHandleSerializer : gpg::SerSaveLoadHelper<CIntelCounterHandle>
+  struct CIntelCounterHandleSerializer : scfa::SerSaveLoadHelper<CIntelCounterHandle>
   {};
 } // namespace moho
 

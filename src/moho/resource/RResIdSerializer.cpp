@@ -4,11 +4,11 @@
 #include <cstddef>
 #include <cstdlib>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/resource/RResId.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace
 {
@@ -17,13 +17,13 @@ namespace
 namespace moho
 {
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<RResId>::Deserialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<RResId>::Deserialize`.
    */
   void RResId::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -32,13 +32,13 @@ namespace moho
   }
 
   /**
-   * Inlined into `gpg::SerSaveLoadHelper<RResId>::Serialize`.
+   * Inlined into `scfa::SerSaveLoadHelper<RResId>::Serialize`.
    */
   void RResId::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   )
   {
-    GPG_ASSERT(archive != nullptr);
+    SCFA_ASSERT(archive != nullptr);
     if (!archive) {
       return;
     }
@@ -49,7 +49,7 @@ namespace moho
 
 namespace moho
 {
-  struct RResIdSerializer : gpg::SerSaveLoadHelper<RResId>
+  struct RResIdSerializer : scfa::SerSaveLoadHelper<RResId>
   {};
 } // namespace moho
 

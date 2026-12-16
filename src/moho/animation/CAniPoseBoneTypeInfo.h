@@ -2,13 +2,13 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/containers/FastVector.h"
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/reflection/Reflection.h"
 #include "moho/animation/CAniPose.h"
 
 namespace moho
 {
-  class CAniPoseBoneTypeInfo final : public gpg::RType
+  class CAniPoseBoneTypeInfo final : public scfa::RType
   {
   public:
     ~CAniPoseBoneTypeInfo() override;
@@ -26,7 +26,7 @@ namespace moho
   /**
    * Constructs/preregisters startup RTTI metadata for `CAniPoseBone`.
    */
-  [[nodiscard]] gpg::RType* preregister_CAniPoseBoneTypeInfo();
+  [[nodiscard]] scfa::RType* preregister_CAniPoseBoneTypeInfo();
 
   /**
    * Preregisters `CAniPoseBone` RTTI.
@@ -35,9 +35,9 @@ namespace moho
 
   /**
    * Constructs/preregisters startup RTTI metadata for
-   * `gpg::fastvector<CAniPoseBone>`.
+   * `scfa::fastvector<CAniPoseBone>`.
    */
-  [[nodiscard]] gpg::RType* preregister_FastVectorCAniPoseBoneType();
+  [[nodiscard]] scfa::RType* preregister_FastVectorCAniPoseBoneType();
 
   /**
    * Preregisters `fastvector<CAniPoseBone>` RTTI.
@@ -45,29 +45,29 @@ namespace moho
   void register_FastVectorCAniPoseBoneType();
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   template <class T>
   class RFastVectorType;
 
   template <>
-  class RFastVectorType<moho::CAniPoseBone> final : public gpg::RType, public gpg::RIndexed
+  class RFastVectorType<moho::CAniPoseBone> final : public scfa::RType, public scfa::RIndexed
   {
   public:
     ~RFastVectorType() override;
 
     [[nodiscard]] const char* GetName() const override;
 
-    [[nodiscard]] fa::string GetLexical(const gpg::RRef& ref) const override;
+    [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
-    [[nodiscard]] const gpg::RIndexed* IsIndexed() const override;
+    [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
     /**
      * Initializes reflected fast-vector size/version and serializer callbacks.
      */
     void Init() override;
 
-    gpg::RRef SubscriptIndex(void* obj, int ind) const override;
+    scfa::RRef SubscriptIndex(void* obj, int ind) const override;
 
     size_t GetCount(void* obj) const override;
 
@@ -78,4 +78,4 @@ namespace gpg
     sizeof(RFastVectorType<moho::CAniPoseBone>) == 0x68,
     "RFastVectorType<CAniPoseBone> size must be 0x68"
   );
-} // namespace gpg
+} // namespace scfa

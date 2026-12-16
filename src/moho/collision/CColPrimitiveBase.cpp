@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <limits>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "legacy/math/X87Math.h"
 #include "moho/math/MathReflection.h"
 #include "moho/math/QuaternionMath.h"
@@ -493,7 +493,7 @@ namespace moho
 
   /**
    * Tests box-vs-sphere overlap and fills penetration direction/depth. `Find`'s time limit is this translation unit's
-   * copy of `gpg::pInf`, not `FLT_MAX`. Here moho::math::TestBox3Sphere3 and moho::math::FindBox3Sphere3.
+   * copy of `scfa::pInf`, not `FLT_MAX`. Here moho::math::TestBox3Sphere3 and moho::math::FindBox3Sphere3.
    */
   bool CColPrimitive<moho::math::Sphere3f>::CollideBox(
     const moho::math::Box3f* box,
@@ -514,7 +514,7 @@ namespace moho
     moho::math::Vector3f contactPoint;
     if (
       moho::math::FindBox3Sphere3(
-        *box, mShape, gpg::pInf, moho::math::Vector3f::ZERO, moho::math::Vector3f::ZERO, contactTime, contactPoint
+        *box, mShape, scfa::pInf, moho::math::Vector3f::ZERO, moho::math::Vector3f::ZERO, contactTime, contactPoint
       )
     ) {
       const moho::math::Vector3f sphereToContact = contactPoint - mShape.Center;

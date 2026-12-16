@@ -9,11 +9,11 @@
 
 #include "moho/terrain/water/WaterSimulation.h"
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   enum class DeviceApi : std::int32_t;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -36,7 +36,7 @@ namespace moho::water
   extern int ren_WaterOcean;
 
   /** Whether the water effect should carry the ocean patch when it is built (the switch, on an API that has it). */
-  bool OceanWanted(gpg::gal::DeviceApi api);
+  bool OceanWanted(scfa::gal::DeviceApi api);
 
   /**
    * Rebuilds the water effect when `ren_WaterOcean` no longer matches the effect that was built: returns true when it
@@ -70,7 +70,7 @@ namespace moho::water
    * the seed or the switches change, the cascades are moved to `time` and transformed.
    */
   void StepOcean(
-    gpg::gal::Device& device,
+    scfa::gal::Device& device,
     float time,
     float seed,
     float windAngle,

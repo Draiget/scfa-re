@@ -8,20 +8,20 @@
 #include <cstdint>
 
 #include <memory>
-#include "gpg/core/utils/NonCopyable.h"
+#include "scfa/core/utils/NonCopyable.h"
 #include "moho/entity/EntityCategoryReflection.h"
 #include "../misc/StatItem.h"
 #include "../misc/Stats.h"
 #include "legacy/containers/Map.h"
 
-namespace gpg
+namespace scfa
 {
   class ReadArchive;
   class RRef;
   class SerConstructResult;
   class SerSaveConstructArgsResult;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -95,21 +95,21 @@ namespace moho
     /**
      * Saves this object's members.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Loads this object's members.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
-    static gpg::RType* sType;
-    static gpg::RType* sPointerType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    static scfa::RType* sPointerType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
      * Lazily resolves and caches reflected RTTI for `CArmyStatItem*`.
      */
-    [[nodiscard]] static gpg::RType* GetPointerType();
+    [[nodiscard]] static scfa::RType* GetPointerType();
 
     explicit CArmyStatItem(const char* name);
 
@@ -150,8 +150,8 @@ namespace moho
   class CArmyStats : public Stats<CArmyStatItem>
   {
   public:
-    static gpg::RType* sType;
-    [[nodiscard]] static gpg::RType* StaticGetClass();
+    static scfa::RType* sType;
+    [[nodiscard]] static scfa::RType* StaticGetClass();
 
     explicit CArmyStats(CAiBrain* ownerArmy);
 
@@ -163,31 +163,35 @@ namespace moho
      * Reads the owning `CAiBrain` and builds a new `CArmyStats` for an archive load and hands it back unowned;
      * its members are loaded over it afterwards. Inlined into `SerConstructHelper<CArmyStats>::Construct`.
      */
-    static void
-    MemberConstruct(gpg::ReadArchive& archive, int version, const gpg::RRef& ownerRef, gpg::SerConstructResult& result);
+    static void MemberConstruct(
+      scfa::ReadArchive& archive,
+      int version,
+      const scfa::RRef& ownerRef,
+      scfa::SerConstructResult& result
+    );
 
     /**
      * Saves `mOwnerArmy` unowned for `MemberConstruct` to read back. Inlined
      * into `SerSaveConstructHelper<CArmyStats>::SaveConstructArgs`.
      */
     void MemberSaveConstructArgs(
-      gpg::WriteArchive& archive,
+      scfa::WriteArchive& archive,
       int version,
-      const gpg::RRef& ownerRef,
-      gpg::SerSaveConstructArgsResult& result
+      const scfa::RRef& ownerRef,
+      scfa::SerSaveConstructArgsResult& result
     );
 
     /**
      * Loads base stats storage, name-index map runtime lane, and trigger-list
      * runtime lane from archive using cached reflection RTTI.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Writes base stats storage, name-index map runtime lane, and trigger-list
      * runtime lane to archive using cached reflection RTTI.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
      * Resolves one army-stat item by path through cached map lanes and falls
@@ -270,13 +274,13 @@ namespace moho
      * Resolves one string-stat path through the CArmyStats name-index cache and
      * creates/caches missing entries on demand.
      */
-    [[nodiscard]] CArmyStatItem* GetStringItemCached(gpg::StrArg statPath);
+    [[nodiscard]] CArmyStatItem* GetStringItemCached(scfa::StrArg statPath);
 
     /**
      * Resolves one string-stat path through the cached lookup and writes one
      * string value to that stat item.
      */
-    void SetStringValueByPath(gpg::StrArg statPath, const fa::string& value);
+    void SetStringValueByPath(scfa::StrArg statPath, const fa::string& value);
 
   private:
 
@@ -321,11 +325,11 @@ namespace moho
   extern SnapshotDirectoryPrompt sSnapshotDirectoryPrompt;
 } // namespace moho
 
-namespace gpg
+namespace scfa
 {
   /**
    * Builds one typed reflection reference for `moho::CArmyStatItem*`,
    * preserving dynamic-derived ownership and base-offset adjustment.
    */
-  gpg::RRef* RRef_CArmyStatItem(gpg::RRef* outRef, moho::CArmyStatItem* value);
-} // namespace gpg
+  scfa::RRef* RRef_CArmyStatItem(scfa::RRef* outRef, moho::CArmyStatItem* value);
+} // namespace scfa

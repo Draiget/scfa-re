@@ -4,11 +4,11 @@
 
 #include <cstddef>
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
-  class CIntelTypeInfo : public gpg::RType
+  class CIntelTypeInfo : public scfa::RType
   {
   public:
     /**
@@ -38,13 +38,13 @@ namespace moho
      * Allocates a new CIntel object, default-constructs it, and returns a
      * typed reflection reference.
      */
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
     /**
      * Default-constructs a CIntel object in provided storage and returns a
      * typed reflection reference.
      */
-    static gpg::RRef CtrRef(void* objectPtr);
+    static scfa::RRef CtrRef(void* objectPtr);
 
     /**
      * Destroys CIntel-owned intel handles and frees object storage.

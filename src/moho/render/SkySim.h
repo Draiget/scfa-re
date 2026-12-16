@@ -16,12 +16,12 @@
 #include <memory>
 #include <vector>
 
-namespace gpg::gal
+namespace scfa::gal
 {
   class Device;
   class GpuBuffer;
   class GpuProgram;
-} // namespace gpg::gal
+} // namespace scfa::gal
 
 namespace moho
 {
@@ -60,28 +60,28 @@ namespace moho
   private:
     [[nodiscard]] bool IsSupported();
 
-    gpg::gal::Device* mDevice = nullptr;
+    scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
     bool mTablesBuilt = false;
     float mSkyViewSun[3]{2.0f, 2.0f, 2.0f}; // the sun the sky-view table was made for; 2: none yet
-    std::shared_ptr<gpg::gal::GpuProgram> mTransmittanceProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mMultiScatterProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mSkyViewProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mSkyProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mNoiseProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mCloudsProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mCloudsHalfProgram; // ren_CloudsHalf: the march
-    std::shared_ptr<gpg::gal::GpuProgram> mCloudsUpProgram;   // and the blend up
-    std::shared_ptr<gpg::gal::GpuBuffer> mCloudTerms;
-    std::shared_ptr<gpg::gal::GpuProgram> mShadowProgram;
-    std::shared_ptr<gpg::gal::GpuProgram> mShadowBlendProgram;
-    std::shared_ptr<gpg::gal::GpuBuffer> mShadowTerms;
+    std::shared_ptr<scfa::gal::GpuProgram> mTransmittanceProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mMultiScatterProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mSkyViewProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mSkyProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mNoiseProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mCloudsProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mCloudsHalfProgram; // ren_CloudsHalf: the march
+    std::shared_ptr<scfa::gal::GpuProgram> mCloudsUpProgram;   // and the blend up
+    std::shared_ptr<scfa::gal::GpuBuffer> mCloudTerms;
+    std::shared_ptr<scfa::gal::GpuProgram> mShadowProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mShadowBlendProgram;
+    std::shared_ptr<scfa::gal::GpuBuffer> mShadowTerms;
     std::uint32_t mShadowTermsCapacity = 0U;
     std::uint32_t mCloudTermsCapacity = 0U;
     std::vector<std::uint8_t> mLastConstants; // the last Render's constants, for RenderClouds
-    std::shared_ptr<gpg::gal::GpuBuffer> mTransmittance;
-    std::shared_ptr<gpg::gal::GpuBuffer> mMultiScatter;
-    std::shared_ptr<gpg::gal::GpuBuffer> mSkyView;
-    std::shared_ptr<gpg::gal::GpuBuffer> mNoise;
+    std::shared_ptr<scfa::gal::GpuBuffer> mTransmittance;
+    std::shared_ptr<scfa::gal::GpuBuffer> mMultiScatter;
+    std::shared_ptr<scfa::gal::GpuBuffer> mSkyView;
+    std::shared_ptr<scfa::gal::GpuBuffer> mNoise;
   };
 } // namespace moho

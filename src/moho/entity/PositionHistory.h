@@ -7,12 +7,12 @@
 
 #include "moho/render/camera/VTransform.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -31,7 +31,7 @@ namespace moho
   {
     static constexpr std::int32_t kSampleCount = 25;
 
-    inline static gpg::RType* sType = nullptr;
+    inline static scfa::RType* sType = nullptr;
 
     VTransform samples[kSampleCount];
     std::int32_t cursor = 0;
@@ -39,12 +39,12 @@ namespace moho
     /**
      * Deserializes 25 sampled transforms and the active cursor index.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Serializes 25 sampled transforms and the active cursor index.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
   };
 
   SCFA_LAYOUT_ASSERT(offsetof(PositionHistory, samples) == 0x00, "PositionHistory::samples offset must be 0x00");

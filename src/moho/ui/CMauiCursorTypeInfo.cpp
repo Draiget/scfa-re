@@ -8,7 +8,7 @@
 
 #include "moho/script/CScriptObject.h"
 #include "moho/ui/UiRuntimeTypes.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 using namespace moho;
 
@@ -34,17 +34,17 @@ namespace
    * `LookupRType` throws for the type.
    */
   void AddCScriptObjectBase(
-    gpg::RType& typeInfo
+    scfa::RType& typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<moho::CScriptObject>(&typeInfo);
+    scfa::AddReflectedBaseViaSlot<moho::CScriptObject>(&typeInfo);
   }
 } // namespace
 
 CMauiCursorTypeInfo::CMauiCursorTypeInfo()
-  : gpg::RType()
+  : scfa::RType()
 {
-  gpg::PreRegisterRType(typeid(CMauiCursor), this);
+  scfa::PreRegisterRType(typeid(CMauiCursor), this);
 }
 
 CMauiCursorTypeInfo::~CMauiCursorTypeInfo() = default;
@@ -63,7 +63,7 @@ void CMauiCursorTypeInfo::Init()
   SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiCursor) == 0x58, "moho::CMauiCursor is 0x58 bytes on x86");
   size_ = sizeof(moho::CMauiCursor);
   AddCScriptObjectBase(*this);
-  gpg::RType::Init();
+  scfa::RType::Init();
   Finish();
 }
 
@@ -76,8 +76,8 @@ void moho::register_CMauiCursorTypeInfoStartup()
 }
 
 // Phase-1 pre-registration: run this descriptor registration ahead of every
-// consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CMauiCursorTypeInfoStartup_078ca00,
   moho::register_CMauiCursorTypeInfoStartup
 )

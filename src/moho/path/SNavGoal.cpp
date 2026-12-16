@@ -6,12 +6,12 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/containers/ReadArchive.h"
-#include "gpg/core/containers/WriteArchive.h"
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/SOCellPos.h"
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -27,7 +27,7 @@ namespace
 
 namespace moho
 {
-  gpg::RType* SNavGoal::sType = nullptr;
+  scfa::RType* SNavGoal::sType = nullptr;
 
   /**
    * Builds a one-cell goal rectangle from one cell coordinate and clears the
@@ -54,14 +54,14 @@ namespace moho
    * exact binary archive order.
    */
   void SNavGoal::MemberDeserialize(
-    gpg::ReadArchive* const archive
+    scfa::ReadArchive* const archive
   )
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Read(gpg::RTypeOf<gpg::Rect2i>(), &mPos1, ownerRef);
-    archive->Read(gpg::RTypeOf<gpg::Rect2i>(), &mPos2, ownerRef);
-    archive->Read(gpg::RTypeOf<moho::ELayer>(), &mLayer, ownerRef);
+    archive->Read(scfa::RTypeOf<scfa::Rect2i>(), &mPos1, ownerRef);
+    archive->Read(scfa::RTypeOf<scfa::Rect2i>(), &mPos2, ownerRef);
+    archive->Read(scfa::RTypeOf<moho::ELayer>(), &mLayer, ownerRef);
   }
 
   /**
@@ -69,23 +69,23 @@ namespace moho
    * exact binary archive order.
    */
   void SNavGoal::MemberSerialize(
-    gpg::WriteArchive* const archive
+    scfa::WriteArchive* const archive
   ) const
   {
-    const gpg::RRef ownerRef{};
+    const scfa::RRef ownerRef{};
 
-    archive->Write(gpg::RTypeOf<gpg::Rect2i>(), &mPos1, ownerRef);
-    archive->Write(gpg::RTypeOf<gpg::Rect2i>(), &mPos2, ownerRef);
-    archive->Write(gpg::RTypeOf<moho::ELayer>(), &mLayer, ownerRef);
+    archive->Write(scfa::RTypeOf<scfa::Rect2i>(), &mPos1, ownerRef);
+    archive->Write(scfa::RTypeOf<scfa::Rect2i>(), &mPos2, ownerRef);
+    archive->Write(scfa::RTypeOf<moho::ELayer>(), &mLayer, ownerRef);
   }
 
   /**
    * Preregisters the `SNavGoal` RTTI descriptor with the reflection map.
    */
   SNavGoalTypeInfo::SNavGoalTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(SNavGoal), this);
+    scfa::PreRegisterRType(typeid(SNavGoal), this);
   }
 
   /**
@@ -107,7 +107,7 @@ namespace moho
   void SNavGoalTypeInfo::Init()
   {
     size_ = sizeof(SNavGoal);
-    gpg::RType::Init();
+    scfa::RType::Init();
     Finish();
   }
 
@@ -143,8 +143,8 @@ namespace
 } // namespace
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_SNavGoalTypeInfo_cc117b,
   moho::register_SNavGoalTypeInfo
 )

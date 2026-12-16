@@ -12,9 +12,9 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include "gpg/core/containers/String.h"
-#include "gpg/core/reflection/Reflection.h"
-#include "gpg/core/utils/Logging.h"
+#include "scfa/core/containers/String.h"
+#include "scfa/core/reflection/Reflection.h"
+#include "scfa/core/utils/Logging.h"
 #include "legacy/containers/String.h"
 #include "moho/sim/CSimConCommand.h"
 
@@ -29,15 +29,15 @@ namespace moho
     {
       const char* const text = token.data();
       if (
-        token == "1" || gpg::STR_EqualsNoCase(text, "true") || gpg::STR_EqualsNoCase(text, "on") ||
-        gpg::STR_EqualsNoCase(text, "yes")
+        token == "1" || scfa::STR_EqualsNoCase(text, "true") || scfa::STR_EqualsNoCase(text, "on") ||
+        scfa::STR_EqualsNoCase(text, "yes")
       ) {
         outValue = true;
         return true;
       }
       if (
-        token == "0" || gpg::STR_EqualsNoCase(text, "false") || gpg::STR_EqualsNoCase(text, "off") ||
-        gpg::STR_EqualsNoCase(text, "no")
+        token == "0" || scfa::STR_EqualsNoCase(text, "false") || scfa::STR_EqualsNoCase(text, "off") ||
+        scfa::STR_EqualsNoCase(text, "no")
       ) {
         outValue = false;
         return true;
@@ -108,24 +108,24 @@ namespace moho
     )
     {
       if constexpr (std::is_same_v<T, bool>) {
-        gpg::Logf("bool %s == %s", name ? name : "", value ? "on" : "off");
+        scfa::Logf("bool %s == %s", name ? name : "", value ? "on" : "off");
       } else if constexpr (std::is_same_v<T, int>) {
-        gpg::Logf("int %s == %d", name ? name : "", value);
+        scfa::Logf("int %s == %d", name ? name : "", value);
       } else if constexpr (std::is_same_v<T, float>) {
-        gpg::Logf("float %s == %.4f", name ? name : "", value);
+        scfa::Logf("float %s == %.4f", name ? name : "", value);
       } else if constexpr (std::is_same_v<T, std::uint8_t>) {
-        gpg::Logf("uint8 %s == %d", name ? name : "", static_cast<int>(value));
+        scfa::Logf("uint8 %s == %d", name ? name : "", static_cast<int>(value));
       } else if constexpr (std::is_same_v<T, fa::string>) {
-        gpg::Logf("string %s == %s", name ? name : "", value.c_str());
+        scfa::Logf("string %s == %s", name ? name : "", value.c_str());
       }
     }
 
     template <typename T>
-    [[nodiscard]] gpg::RType* CachedRType()
+    [[nodiscard]] scfa::RType* CachedRType()
     {
-      static gpg::RType* sType = nullptr;
+      static scfa::RType* sType = nullptr;
       if (!sType) {
-        sType = gpg::LookupRType(typeid(T));
+        sType = scfa::LookupRType(typeid(T));
       }
       return sType;
     }
@@ -162,9 +162,9 @@ namespace moho
     virtual void* GetValueStorage() = 0;
 
     /**
-     * Exports the typed value as a reflection `gpg::RRef`.
+     * Exports the typed value as a reflection `scfa::RRef`.
      */
-    virtual gpg::RRef* GetValueRef(gpg::RRef* outRef) = 0;
+    virtual scfa::RRef* GetValueRef(scfa::RRef* outRef) = 0;
 
   public:
     const char* mName; // 0x04
@@ -208,8 +208,8 @@ namespace moho
       return &mValue;
     }
 
-    gpg::RRef* GetValueRef(
-      gpg::RRef* outRef
+    scfa::RRef* GetValueRef(
+      scfa::RRef* outRef
     ) override
     {
       if (!outRef) {
@@ -283,35 +283,35 @@ namespace moho
    * into `outRef`.
    */
   template <>
-  gpg::RRef* TSimConVarInstance<bool>::GetValueRef(gpg::RRef* outRef);
+  scfa::RRef* TSimConVarInstance<bool>::GetValueRef(scfa::RRef* outRef);
 
   /**
    * Builds one reflected int reference for this convar value and copies it
    * into `outRef`.
    */
   template <>
-  gpg::RRef* TSimConVarInstance<int>::GetValueRef(gpg::RRef* outRef);
+  scfa::RRef* TSimConVarInstance<int>::GetValueRef(scfa::RRef* outRef);
 
   /**
    * Builds one reflected uint8 reference for this convar value and copies it
    * into `outRef`.
    */
   template <>
-  gpg::RRef* TSimConVarInstance<std::uint8_t>::GetValueRef(gpg::RRef* outRef);
+  scfa::RRef* TSimConVarInstance<std::uint8_t>::GetValueRef(scfa::RRef* outRef);
 
   /**
    * Builds one reflected string reference for this convar value and copies it
    * into `outRef`.
    */
   template <>
-  gpg::RRef* TSimConVarInstance<fa::string>::GetValueRef(gpg::RRef* outRef);
+  scfa::RRef* TSimConVarInstance<fa::string>::GetValueRef(scfa::RRef* outRef);
 
   /**
    * Builds one reflected float reference for this convar value and copies it
    * into `outRef`.
    */
   template <>
-  gpg::RRef* TSimConVarInstance<float>::GetValueRef(gpg::RRef* outRef);
+  scfa::RRef* TSimConVarInstance<float>::GetValueRef(scfa::RRef* outRef);
 
   /**
    * Constructs one `TSimConVarInstance<fa::string>` in-place at `instance` from `(name, value)`. `value` is taken by

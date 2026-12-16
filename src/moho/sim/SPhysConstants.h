@@ -4,12 +4,12 @@
 
 #include "moho/math/Vector3.h"
 
-namespace gpg
+namespace scfa
 {
   class RType;
   class ReadArchive;
   class WriteArchive;
-} // namespace gpg
+} // namespace scfa
 
 namespace moho
 {
@@ -23,14 +23,14 @@ namespace moho
     /**
      * Loads the reflected `mGravity` vector.
      */
-    void MemberDeserialize(gpg::ReadArchive* archive);
+    void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
      * Saves the reflected `mGravity` vector.
      */
-    void MemberSerialize(gpg::WriteArchive* archive) const;
+    void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    static gpg::RType* sType;
+    static scfa::RType* sType;
 
     moho::math::Vector3f mGravity;
   };

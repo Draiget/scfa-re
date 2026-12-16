@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "gpg/core/utils/SharedPtrUtils.h"
-#include "gpg/core/streams/MemBufferStream.h"
+#include "scfa/core/utils/SharedPtrUtils.h"
+#include "scfa/core/streams/MemBufferStream.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
 #include "moho/misc/Listener.h"
@@ -212,7 +212,7 @@ namespace moho
     std::uint8_t mPlaybackEnabled = 0;        // +0x10
     std::uint8_t mReserved11_13[0x3]{};       // +0x11
     TextureSheetHandle mTextureSheet{};       // +0x14
-    gpg::MemBuffer<char> mSubtitleBuffer{};   // +0x1C
+    scfa::MemBuffer<char> mSubtitleBuffer{};  // +0x1C
     std::shared_ptr<void> mWorkbuffer{};      // +0x2C (Sofdec work buffer shared owner)
     std::int32_t mWidth = 0;                  // +0x34
     std::int32_t mHeight = 0;                 // +0x38

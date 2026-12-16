@@ -5,11 +5,11 @@
 #include <new>
 #include <typeinfo>
 
-#include "gpg/core/utils/Global.h"
+#include "scfa/core/utils/Global.h"
 #include "moho/task/CCommandTask.h"
 #include "moho/unit/tasks/CUnitCallAirStagingPlatform.h"
 
-#include "gpg/core/reflection/StaticInitPhase.h"
+#include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace
 {
@@ -33,9 +33,9 @@ namespace
 namespace moho
 {
   CUnitCallAirStagingPlatformTypeInfo::CUnitCallAirStagingPlatformTypeInfo()
-    : gpg::RType()
+    : scfa::RType()
   {
-    gpg::PreRegisterRType(typeid(CUnitCallAirStagingPlatform), this);
+    scfa::PreRegisterRType(typeid(CUnitCallAirStagingPlatform), this);
   }
 
   CUnitCallAirStagingPlatformTypeInfo::~CUnitCallAirStagingPlatformTypeInfo() = default;
@@ -48,35 +48,35 @@ namespace moho
   void CUnitCallAirStagingPlatformTypeInfo::Init()
   {
     size_ = sizeof(CUnitCallAirStagingPlatform);
-    (void)gpg::BindRTypeLifecycleCallbacks(
+    (void)scfa::BindRTypeLifecycleCallbacks(
       this,
       &CUnitCallAirStagingPlatformTypeInfo::NewRef,
       &CUnitCallAirStagingPlatformTypeInfo::CtrRef,
       &CUnitCallAirStagingPlatformTypeInfo::Delete,
       &CUnitCallAirStagingPlatformTypeInfo::Destruct
     );
-    gpg::RType::Init();
+    scfa::RType::Init();
     AddBase_CCommandTask(this);
     Finish();
   }
 
   void __stdcall CUnitCallAirStagingPlatformTypeInfo::AddBase_CCommandTask(
-    gpg::RType* const typeInfo
+    scfa::RType* const typeInfo
   )
   {
-    gpg::AddReflectedBaseViaSlot<CCommandTask>(typeInfo);
+    scfa::AddReflectedBaseViaSlot<CCommandTask>(typeInfo);
   }
 
-  gpg::RRef CUnitCallAirStagingPlatformTypeInfo::NewRef()
+  scfa::RRef CUnitCallAirStagingPlatformTypeInfo::NewRef()
   {
     auto* const task = new (std::nothrow) CUnitCallAirStagingPlatform();
     if (task) {
       InitializeAirStagingState(task);
     }
-    return gpg::RRef{task, gpg::LookupRType(typeid(CUnitCallAirStagingPlatform))};
+    return scfa::RRef{task, scfa::LookupRType(typeid(CUnitCallAirStagingPlatform))};
   }
 
-  gpg::RRef CUnitCallAirStagingPlatformTypeInfo::CtrRef(
+  scfa::RRef CUnitCallAirStagingPlatformTypeInfo::CtrRef(
     void* const objectStorage
   )
   {
@@ -85,7 +85,7 @@ namespace moho
       new (task) CUnitCallAirStagingPlatform();
       InitializeAirStagingState(task);
     }
-    return gpg::RRef{task, gpg::LookupRType(typeid(CUnitCallAirStagingPlatform))};
+    return scfa::RRef{task, scfa::LookupRType(typeid(CUnitCallAirStagingPlatform))};
   }
 
   void CUnitCallAirStagingPlatformTypeInfo::Delete(
@@ -114,8 +114,8 @@ namespace moho
 } // namespace moho
 
 // Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls gpg::LookupRType. See StaticInitPhase.h.
-GPG_PREREGISTER_INIT(
+// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+SCFA_PREREGISTER_INIT(
   register_CUnitCallAirStagingPlatformTypeInfo_3049ed,
   moho::register_CUnitCallAirStagingPlatformTypeInfo
 )

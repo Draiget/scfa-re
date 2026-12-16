@@ -2,16 +2,16 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "gpg/core/reflection/Reflection.h"
+#include "scfa/core/reflection/Reflection.h"
 
 namespace moho
 {
   /**
    * Reflection TypeInfo descriptor for `moho::CEfxEmitter`.
-   * Inherits `gpg::RType` and registers lifetime/reflection
+   * Inherits `scfa::RType` and registers lifetime/reflection
    * callbacks for the emitter effect type.
    */
-  class CEfxEmitterTypeInfo final : public gpg::RType
+  class CEfxEmitterTypeInfo final : public scfa::RType
   {
   public:
     /**
@@ -30,15 +30,15 @@ namespace moho
     void Init() override;
 
   private:
-    static gpg::RRef NewRef();
+    static scfa::RRef NewRef();
 
-    static gpg::RRef CtrRef(void* objectStorage);
+    static scfa::RRef CtrRef(void* objectStorage);
 
     static void Delete(void* objectStorage);
 
     static void Destruct(void* objectStorage);
 
-    static void AddBase_CEffectImpl(gpg::RType* typeInfo);
+    static void AddBase_CEffectImpl(scfa::RType* typeInfo);
   };
 
   SCFA_LAYOUT_ASSERT(sizeof(CEfxEmitterTypeInfo) == 0x64, "CEfxEmitterTypeInfo size must be 0x64");
@@ -46,7 +46,7 @@ namespace moho
   /**
    * Constructs and preregisters startup RTTI metadata for `moho::CEfxEmitter`.
    */
-  gpg::RType* register_CEfxEmitterTypeInfo_00();
+  scfa::RType* register_CEfxEmitterTypeInfo_00();
 
   /**
    * Registers `CEfxEmitter` RTTI bootstrap and installs process-exit cleanup.
