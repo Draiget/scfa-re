@@ -7,7 +7,7 @@
 
 #include "platform/PlatformDefines.h"
 
-#if !SCFA_PLATFORM_ANDROID
+#if !SCFA_PLATFORM_ANDROID // the phone is the share's other side: the app takes the files (PcShare.java)
 
 #include <cstdint>
 #include <expected>
