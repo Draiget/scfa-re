@@ -56,7 +56,9 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
   `{"info": {...}, "sessionId": "<32 hex>", "files": {"<id>": {"id", "fileName", "size", "fileType"}}}`.
 - **`GET /api/localsend/v2/download?sessionId=<id>&fileId=<id>`** sends the file with `200`. With `Range: bytes=N-`,
   it sends the rest from byte N with `206` and `Content-Range`. A range at or past the end gets `416`, an unknown
-  session `403`, an unknown file `404`.
+  session `403`, an unknown file `404`. A file sent whole leaves the connection open for the next request, for up to
+  ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes four files at
+  a time. Most of the game's files are small, and over Wi-Fi a new connection for each takes longer than its bytes.
 - **`GET /?pin=<PIN>`** is what the QR code (`http://<address>:53318/?pin=<PIN>`) opens. With the right PIN and a
   `Host` header it leads into the app by
   `intent://share?host=&port=&pin=&name=#Intent;scheme=scfare;package=dev.draiget.scfare;S.browser_fallback_url=...;end`:

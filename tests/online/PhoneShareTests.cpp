@@ -87,43 +87,113 @@ namespace
     }
   };
 
-  /** Sends `request` as it is to the share on 127.0.0.1 and reads the answer until the share closes it. */
+  /** A connection to the share on 127.0.0.1, which takes one request after another. */
+  class Connection
+  {
+  public:
+    explicit Connection(
+      const std::uint16_t port
+    )
+      : mSocket(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP))
+    {
+#if SCFA_PLATFORM_WINDOWS
+      const DWORD wait = 5000;
+#else
+      const timeval wait{5, 0};
+#endif
+      setsockopt(mSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&wait), sizeof(wait));
+      const sockaddr_in to = net::MakeAddress("127.0.0.1", port);
+      if (connect(mSocket, reinterpret_cast<const sockaddr*>(&to), sizeof(to)) != 0) {
+        net::CloseSocket(mSocket);
+      }
+    }
+    ~Connection()
+    {
+      net::CloseSocket(mSocket);
+    }
+    Connection(const Connection&) = delete;
+    Connection& operator=(const Connection&) = delete;
+
+    bool Send(
+      const std::string& request
+    )
+    {
+      return mSocket != net::kInvalidSocket && net::SendAll(mSocket, request.data(), request.size());
+    }
+
+    /** The next answer, as long as its Content-Length says; status 0 when the share closed the connection instead. */
+    Reply Read()
+    {
+      Reply reply;
+      std::size_t end = 0;
+      while ((end = mReceived.find("\r\n\r\n")) == std::string::npos) {
+        if (!More()) {
+          return reply;
+        }
+      }
+      Reply read;
+      read.head = mReceived.substr(0, end + 2);
+      if (!read.head.starts_with("HTTP/1.1 ")) {
+        return reply;
+      }
+      mReceived.erase(0, end + 4);
+      const std::size_t length = std::stoul("0" + read.Header("Content-Length"));
+      while (mReceived.size() < length) {
+        if (!More()) {
+          return reply;
+        }
+      }
+      read.status = std::stoi(read.head.substr(9, 3));
+      read.body = mReceived.substr(0, length);
+      mReceived.erase(0, length);
+      return read;
+    }
+
+    /** Whether the share closes it, with nothing more to read: it waits for that. */
+    bool Closed()
+    {
+      return mReceived.empty() && !More() && !mTimedOut;
+    }
+
+  private:
+    bool More()
+    {
+      char buffer[64 * 1024];
+      const int got = static_cast<int>(recv(mSocket, buffer, sizeof(buffer), 0));
+      if (got > 0) {
+        mReceived.append(buffer, static_cast<std::size_t>(got));
+      }
+      mTimedOut = got < 0;
+      return got > 0;
+    }
+
+    net::SocketHandle mSocket;
+    std::string mReceived;
+    bool mTimedOut = false;
+  };
+
+  /** Sends `request` as it is on a connection of its own, which the share closes after its answer. */
   Reply Ask(
     const std::uint16_t port,
     const std::string& request
   )
   {
+    Connection connection(port);
     Reply reply;
-    net::SocketHandle s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    if (s == net::kInvalidSocket) {
-      return reply;
+    if (connection.Send(request)) {
+      reply = connection.Read();
+      // By then the share has counted the file, too.
+      EXPECT_TRUE(reply.status == 0 || connection.Closed()) << request;
     }
-#if SCFA_PLATFORM_WINDOWS
-    const DWORD wait = 5000;
-#else
-    const timeval wait{5, 0};
-#endif
-    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&wait), sizeof(wait));
-    const sockaddr_in to = net::MakeAddress("127.0.0.1", port);
-    std::string answer;
-    if (
-      connect(s, reinterpret_cast<const sockaddr*>(&to), sizeof(to)) == 0 &&
-      net::SendAll(s, request.data(), request.size())
-    ) {
-      char buffer[64 * 1024];
-      for (int got; (got = static_cast<int>(recv(s, buffer, sizeof(buffer), 0))) > 0;) {
-        answer.append(buffer, static_cast<std::size_t>(got));
-      }
-    }
-    net::CloseSocket(s);
-    const std::size_t end = answer.find("\r\n\r\n");
-    if (end == std::string::npos || !answer.starts_with("HTTP/1.1 ")) {
-      return reply;
-    }
-    reply.status = std::stoi(answer.substr(9, 3));
-    reply.head = answer.substr(0, end + 2);
-    reply.body = answer.substr(end + 4);
     return reply;
+  }
+
+  std::string GetRequest(
+    const std::string& target,
+    const std::string& headers = {}
+  )
+  {
+    return "GET " + target + " HTTP/1.1\r\nHost: 127.0.0.1\r\n" + headers + "\r\n";
   }
 
   Reply Get(
@@ -132,7 +202,7 @@ namespace
     const std::string& headers = {}
   )
   {
-    return Ask(port, "GET " + target + " HTTP/1.1\r\nHost: 127.0.0.1\r\n" + headers + "\r\n");
+    return Ask(port, GetRequest(target, "Connection: close\r\n" + headers));
   }
 
   Reply Post(
@@ -301,6 +371,21 @@ TEST(
 
 TEST(
   PhoneShareRequest,
+  AnHttp11ConnectionStaysUnlessTheRequestSaysClose
+)
+{
+  const auto keeps = [](const std::string& rest) {
+    return scfa::online::ParsePhoneShareRequest("GET / HTTP/" + rest + "\r\n\r\n")->keepAlive;
+  };
+  EXPECT_TRUE(keeps("1.1"));
+  EXPECT_TRUE(keeps("1.1\r\nConnection: Keep-Alive"));
+  EXPECT_FALSE(keeps("1.1\r\nConnection: close"));
+  EXPECT_FALSE(keeps("1.1\r\nconnection: Close"));
+  EXPECT_FALSE(keeps("1.0"));
+}
+
+TEST(
+  PhoneShareRequest,
   OnlyARangeFromAByteOnAndAnHttpRequestLineCount
 )
 {
@@ -442,6 +527,96 @@ TEST_F(
   const auto state = share.State();
   EXPECT_EQ(state.sent, 500000u);
   EXPECT_EQ(state.filesSent, 2);
+}
+
+TEST_F(
+  Share,
+  AFileSentWholeLeavesTheConnectionOpenForTheNext
+)
+{
+  Start();
+  const std::string download = "/api/localsend/v2/download?sessionId=" + Session() + "&fileId=";
+  Connection connection(port);
+  ASSERT_TRUE(connection.Send(GetRequest(download + "0")));
+  const Reply first = connection.Read();
+  ASSERT_EQ(first.status, 200);
+  EXPECT_EQ(first.Header("Connection"), "");
+  EXPECT_TRUE(first.body == content);
+
+  // An empty file and a file's rest do as well, and a request may come before the answer to the one before it.
+  ASSERT_TRUE(connection.Send(GetRequest(download + "1") + GetRequest(download + "0", "Range: bytes=299990-\r\n")));
+  const Reply empty = connection.Read();
+  EXPECT_EQ(empty.status, 200);
+  EXPECT_TRUE(empty.body.empty());
+  const Reply rest = connection.Read();
+  EXPECT_EQ(rest.status, 206);
+  EXPECT_TRUE(rest.body == content.substr(299990));
+
+  // Until the phone says it's the last.
+  ASSERT_TRUE(connection.Send(GetRequest(download + "0", "Connection: close\r\n")));
+  const Reply last = connection.Read();
+  EXPECT_EQ(last.Header("Connection"), "close");
+  EXPECT_TRUE(last.body == content);
+  EXPECT_TRUE(connection.Closed());
+  const auto state = share.State();
+  EXPECT_EQ(state.sent, 600010u);
+  EXPECT_EQ(state.filesSent, 2);
+}
+
+// A connection held open would hold off the idle stop, so only the phone gets one: a file takes its session.
+TEST_F(
+  Share,
+  EveryOtherAnswerEndsTheConnection
+)
+{
+  Start();
+  const std::string download = "/api/localsend/v2/download?sessionId=" + Session() + "&fileId=";
+  for (const std::string& request : {
+         GetRequest("/nothing"),
+         GetRequest("/?pin=123456"),
+         GetRequest("/api/localsend/v2/download?sessionId=none&fileId=0"),
+         GetRequest(download + "2"),
+         GetRequest(download + "0", "Range: bytes=300000-\r\n"),
+         "GET " + download + "0 HTTP/1.0\r\n\r\n",
+       }) {
+    const Reply reply = Ask(port, request);
+    EXPECT_NE(reply.status, 0) << request;
+    EXPECT_EQ(reply.Header("Connection"), "close") << request;
+  }
+}
+
+TEST_F(
+  Share,
+  StopDoesntWaitForAnOpenConnection
+)
+{
+  Start();
+  Connection connection(port);
+  ASSERT_TRUE(connection.Send(GetRequest("/api/localsend/v2/download?sessionId=" + Session() + "&fileId=1")));
+  ASSERT_EQ(connection.Read().status, 200);
+  const auto before = std::chrono::steady_clock::now();
+  share.Stop();
+  EXPECT_LT(std::chrono::steady_clock::now() - before, std::chrono::seconds(4));
+  EXPECT_TRUE(connection.Closed());
+}
+
+TEST_F(
+  Share,
+  StopDoesntWaitForAPhoneThatStoppedReading
+)
+{
+  // Its Wi-Fi went away in the middle of a file, which is more than the sockets' buffers take.
+  const std::uint64_t size = 64u << 20;
+  Write(folder / "long.sfd", "");
+  fs::resize_file(folder / "long.sfd", size);
+  settings.files.push_back({"fa/movies/long.sfd", folder / "long.sfd", size});
+  Start();
+  Connection connection(port);
+  ASSERT_TRUE(connection.Send(GetRequest("/api/localsend/v2/download?sessionId=" + Session() + "&fileId=2")));
+  std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  const auto before = std::chrono::steady_clock::now();
+  share.Stop();
+  EXPECT_LT(std::chrono::steady_clock::now() - before, std::chrono::seconds(4));
 }
 
 TEST_F(

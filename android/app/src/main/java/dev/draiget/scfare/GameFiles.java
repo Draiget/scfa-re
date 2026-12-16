@@ -278,15 +278,9 @@ final class GameFiles {
                 return Result.noRoom(needed - Math.max(room, 0));
             }
 
-            long done = 0;
-            for (PcShare.Shared file : files) {
-                long before = done;
-                long all = total;
-                PcShare.fetch(offer, file, new File(part, file.name.substring(3)),
-                    bytes -> progress.copied(before + bytes, all), cancelled);
-                done += file.size;
-                progress.copied(done, total);
-            }
+            long all = total;
+            PcShare.fetch(offer, files, file -> new File(part, file.name.substring(3)),
+                bytes -> progress.copied(bytes, all), cancelled);
             new File(part, SOURCE).delete();
             deleteTree(target);
             if (!part.renameTo(target)) {
@@ -603,7 +597,7 @@ final class GameFiles {
     }
 
     static void makeFolder(File folder) throws IOException {
-        if (!folder.isDirectory() && !folder.mkdirs()) {
+        if (!folder.mkdirs() && !folder.isDirectory()) { // in this order: another thread may make it meanwhile
             throw new IOException("can't make " + folder);
         }
     }
