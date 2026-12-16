@@ -790,6 +790,13 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp")
+target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME task_stage COMMAND scfa_task_stage_tests)
+set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
