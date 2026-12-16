@@ -66,7 +66,7 @@ namespace moho
   fa::string lob_IgnoreNames{};
 
   /**
-   * Console variable over `lob_IgnoreNames` (.data 0x00F5A770).
+   * Console variable over `lob_IgnoreNames`.
    */
   TConVar<fa::string> gTConVar_lob_IgnoreNames(
     "lob_IgnoreNames",
@@ -686,11 +686,11 @@ void CMatchLobby::OnWelcome(
     CMessageStream s(message, CMessageStream::Access::kReadOnly);
     const scfa::BinaryReader br{&s};
 
-    fa::string hostDisplayName; // v20
-    int32_t hostUid = 0;        // v17 (read as 4 bytes)
-    int32_t assignedUid = 0;    // v16 (read as 4 bytes)
-    fa::string renameSelfTo;    // v19
-    int32_t sessionOrSeq = 0;   // v18 -> hostedTime
+    fa::string hostDisplayName;
+    int32_t hostUid = 0;     // read as 4 bytes
+    int32_t assignedUid = 0; // read as 4 bytes
+    fa::string renameSelfTo;
+    int32_t sessionOrSeq = 0; // becomes hostedTime
 
     br.ReadString(&hostDisplayName);
     br.ReadExact(hostUid);

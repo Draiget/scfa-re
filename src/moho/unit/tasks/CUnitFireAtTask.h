@@ -65,7 +65,7 @@ namespace moho
 
     /**
      * Loads fire-at-task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by reflected
-     * type). 2. `IAiCommandDispatchImpl* mDispatch` at +0x30, read as a tracked 3.
+     * type). 2. `IAiCommandDispatchImpl* mDispatch`, read as a tracked 3.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
@@ -85,14 +85,9 @@ namespace moho
   };
 
   /**
-   * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,
-   * single-inheritance derived class of `scfa::SerSaveLoadHelper<CUnitFireAtTask>`
-   * (`HierarchyAttribs: 0x0`, `mdisp=0`) -- not a bare template instantiation.
-   * Same two-adjacent-vtable shape already established for
-   * `CUnitTeleportTaskSerializer` (see CUnitCallTeleport.h) and for this
-   * codebase's other `SerSaveLoadHelper<T>` instantiations: the base
-   * subobject's own vtable write is elided in the ctor below since it is
-   * immediately overwritten by this derived level's.
+   * A distinct single-inheritance derived class of
+   * `scfa::SerSaveLoadHelper<CUnitFireAtTask>`, not a bare template
+   * instantiation, like `CUnitTeleportTaskSerializer` (see CUnitCallTeleport.h).
    */
   class CUnitFireAtTaskSerializer final : public scfa::SerSaveLoadHelper<CUnitFireAtTask>
   {};

@@ -63,7 +63,7 @@ namespace moho
   }
 
   /**
-   * Binds the retained vertex declaration on the active gal device (slot 40, `[vtbl+0xA0]`). A gal error is fatal: the
+   * Binds the retained vertex declaration on the active gal device. A gal error is fatal: the
    * handler hands the error's file, line and text to `scfa::Die`.
    */
   bool CD3DVertexFormat::SetVertexDeclaration()

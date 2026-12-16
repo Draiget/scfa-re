@@ -128,7 +128,7 @@ fa::string scfa::RVectorType<moho::HPathCell>::GetLexical(
 }
 
 /**
- * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`). A vector is
+ * Returns the `RIndexed` subobject, or null for a null `this`. A vector is
  * indexed but not a pointer, so only slot 6 is overridden.
  */
 const scfa::RIndexed* scfa::RVectorType<moho::HPathCell>::IsIndexed() const

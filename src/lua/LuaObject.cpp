@@ -417,15 +417,15 @@ extern const char* luaT_typenames[]{
 
 // Sizes of the three interned-name tables the bootstrap walks, each taken
 // from the loop bound in the function that fills it.
-constexpr int kLuaTypeTagCount = 12;      // luaC_init:  0xA4 -> 0xD4 step 4
-constexpr int kLuaTagMethodCount = 18;    // luaT_init:  0x5C -> 0xA4 step 4
-constexpr int kLuaReservedWordCount = 22; // luaX_init:  "cmp ebx, 16h"
+constexpr int kLuaTypeTagCount = 12;
+constexpr int kLuaTagMethodCount = 18;
+constexpr int kLuaReservedWordCount = 22; // the reserved words luaX_init interns
 
 // GC mark bit that pins a string against collection; every interned name
-// laid down during bootstrap gets it ("or byte ptr [eax+5], 10h").
+// laid down during bootstrap gets it.
 constexpr lu_byte kLuaFixedStringMark = 0x10;
 
-// Bucket count the string table opens with ("push 20h" -> luaS_resize).
+// Bucket count the string table opens with (luaS_resize).
 constexpr int kLuaInitialStringTableSize = 32;
 
 /**

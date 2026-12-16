@@ -24,7 +24,7 @@ namespace moho
     static void AddBase_IPathTraveler(scfa::RType* typeInfo);
 
     /**
-     * Registers the NavPath broadcaster as a reflected base at offset 0x0C.
+     * Registers the NavPath broadcaster as a reflected base.
      */
     static void Addbase_Broadcaster_NavPath(scfa::RType* typeInfo);
 

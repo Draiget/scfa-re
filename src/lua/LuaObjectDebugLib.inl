@@ -728,7 +728,7 @@ int LuaDebugAllocatedSize(
 
 /**
  * The per-callable profiling record this fork embeds in both kinds of callable
- * object: at +0x18 inside a `CClosure` and at +0x48 inside a `Proto`.
+ * object: inside a `CClosure` and inside a `Proto`.
  * `func_profiledata` selects between the two on the GC tag - then skips any
  * record whose first two words are both zero.
  *

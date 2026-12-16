@@ -13,10 +13,10 @@ namespace scfa
 {
   /**
    * Reflected descriptor for the intrusive-weak vector `vector<SPickUpInfo>`
-   * (element stride 12: WeakPtr<Unit> @+0x00, float @+0x08). The complete-object
-   * layout is byte-identical to `RVectorType_ResourceDeposit` (bases
-   * `RType`/`RObject`(via RType)/`RIndexed`; size 0x68), but this is a DISTINCT
-   * binary class with its own primary + RIndexed vtables and RTTI.
+   * (elements: a `WeakPtr<Unit>` and a float). Its complete-object layout is
+   * the same as `RVectorType_ResourceDeposit`'s (bases `RType`/`RObject` (via
+   * RType)/`RIndexed`), but it is a distinct class with its own primary and
+   * RIndexed vtables and RTTI.
    */
   class RVectorType_SPickUpInfo final : public RType, public RIndexed
   {

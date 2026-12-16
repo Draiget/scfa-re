@@ -2288,7 +2288,7 @@ void* luaM_realloc(
 )
 {
   // The largest block the allocator will attempt; anything at or above
-  // this is reported rather than passed on ("cmp ebx, 0FFFFFFFDh").
+  // this is reported rather than passed on.
   constexpr lu_mem kMaxBlockSize = 0xFFFFFFFDu;
 
   void* result = nullptr;

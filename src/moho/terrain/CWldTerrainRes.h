@@ -36,7 +36,7 @@ namespace moho
     ~CWldTerrainRes() override;
 
     /**
-     * Returns the terrain runtime boolean lane at `+0x08`.
+     * Returns the terrain runtime boolean lane.
      */
     [[nodiscard]] bool GetBool() const override;
 
@@ -396,8 +396,7 @@ namespace moho
     [[nodiscard]] std::uint8_t* GetWaterFlatness() override;
 
     /**
-     * after `GetWaterFlatness` at slot 67 The third of the three water masks, the same shape as its two neighbours at
-     * +0x9C8 and +0x9CC.
+     * The third of the three water masks, the same shape as its two neighbours.
      */
     [[nodiscard]] std::uint8_t* GetWaterDepthBias() override;
 
@@ -581,7 +580,7 @@ namespace moho
      * The fog block the reflected `SFogInfo` type serializes as one unit, and
      * the lanes behind it that `SetTopographicSamples`, `SetHypsometricColor`
      * and `SetImagerElevationOffset` write one at a time. Same bytes either
-     * way, which is why those accessors reach +0x334..+0x34C directly.
+     * way, which is why those accessors reach those lanes directly.
      */
     union
     {

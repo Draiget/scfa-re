@@ -266,7 +266,7 @@ namespace moho
     ClearBuildTemplates();
 
     // Scenario table. The lobby hands the session its scenario as a serialized
-    // Lua value on the launch info (`LaunchInfoBase::mScenarioInfo`, +0x28) and
+    // Lua value on the launch info (`LaunchInfoBase::mScenarioInfo`) and
     // the session parses it into its own Lua universe. Leaving `mScenarioInfo`
     // default-constructed gives it a null owning state, so every
     // `SessionGetScenarioInfo` call from the in-game UI throws inside
@@ -307,16 +307,13 @@ namespace moho
       IsObservingAllowed = false;
     }
 
-    //     v36    = this->mWldMap->mTerrainRes->mMap;
-    //     field  = v36->mHeightField.field;
-    //     moho::VisionDB::Init(&this->mVisionDB,
-    //                          (float)(field->width  - 1),
-    //                          (float)(field->height - 1));
+    // The vision database is initialised over the map's height field, one cell
+    // less than its width and height.
     //
     // `VisionDB::Init` is what allocates `rootNode_`, and neither
     // `VisionDB::Entry::TryAdd` nor its caller `func_ren_FogOfWar` null-checks
     // that root. Without it every fog-of-war frame dereferenced a null root:
-    // `TryAdd` read `entry->mCurCircle` at +0x1C off nullptr, faulting at
+    // `TryAdd` read `entry->mCurCircle` off nullptr, faulting at
     // address 0x1C in `Cartographic::Render -> RenderFogOfWar`.
     if (mWldMap != nullptr && mWldMap->mTerrainRes != nullptr) {
       if (const STIMap* const stiMap = GetSTIMap(); stiMap != nullptr) {
@@ -782,8 +779,8 @@ namespace moho
   }
 
   /**
-   * `WeakSet<UserEntity>::Add` of `entity` into the visibility set at
-   * `this+0x438` -- the same insert `OrphanEntity` runs on the orphan set.
+   * `WeakSet<UserEntity>::Add` of `entity` into the visibility set -- the
+   * same insert `OrphanEntity` runs on the orphan set.
    */
   void CWldSession::AddToVizUpdate(
     UserEntity* const entity
@@ -862,7 +859,7 @@ namespace moho
     bool needsRefresh = false;
 
     // Every live, not-dead entry is kept; an entry that asks for a UI refresh
-    // (vtable +0x2C) or decodes to nothing flags one.
+    // or decodes to nothing flags one.
     WeakSet<UserEntity> keptSelection;
     for (UserEntity* const entity : mSelection) {
       if (entity == nullptr) {
@@ -877,8 +874,8 @@ namespace moho
       }
     }
 
-    // , then `SetSelection`. `SetSelection` works out what changed and
-    // broadcasts it; this only decides whether to call it.
+    // Then `SetSelection`, which works out what changed and broadcasts it;
+    // this only decides whether to call it.
     if (needsRefresh || selectionSize < mSelectionSize || keptSelection.Size() < selectionSize) {
       SetSelection(keptSelection);
     }
@@ -1352,7 +1349,7 @@ namespace moho
   } // namespace
 
   /**
-   * Returns a retained copy of `mDebugCanvas` (+0x0414/+0x0418) - the tick
+   * Returns a retained copy of `mDebugCanvas` - the tick
    * debug canvas `DoBeat` re-seats every beat from `beat.mTickDebugCanvas`.
    */
   std::shared_ptr<CDebugCanvas> CWldSession::GetTickDebugCanvas() const
@@ -1361,7 +1358,7 @@ namespace moho
   }
 
   /**
-   * Returns a retained copy of `mBeatDebugCanvas` (+0x041C/+0x0420).
+   * Returns a retained copy of `mBeatDebugCanvas`.
    */
   std::shared_ptr<CDebugCanvas> CWldSession::GetBeatDebugCanvas() const
   {
@@ -2102,7 +2099,7 @@ namespace moho
 
     mSelectionBroadcaster.BroadcastEvent(SSelectionEvent{&mSelection, &selection, &addedEntities, &removedEntities});
 
-    // The set's assignment (self test), then the live count at +0x4AC.
+    // The set's assignment (self test), then the live count.
     mSelection = selection;
     mSelectionSize = static_cast<std::uint32_t>(mSelection.Size());
 
@@ -2187,12 +2184,8 @@ namespace moho
   std::shared_ptr<SSessionSaveData> CWldSession::GetSaveData() const
   {
     std::shared_ptr<SSessionSaveData> saveData{new SSessionSaveData()};
-    // Every unit's named selection sets, keyed by the unit's entity id. This
-    // walked the entity map through a third private node layout, called
-    // vtable +0x0C through an invented `ISessionSaveSourceProvider` -- that
-    // slot is `UserEntity::IsUserUnit` -- and read a tree head at +0x3D4 of the
-    // result through `SessionSaveNodeOwnerView`, which is
-    // `UserUnit::mSelectionSets` (+0x3D0, head at +0x3D4, 0x2C string nodes).
+    // Every unit's named selection sets (`UserUnit::mSelectionSets`), keyed by
+    // the unit's entity id.
     for (const auto& [entityId, entity] : mEntities) {
       UserUnit* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
       if (unit == nullptr) {

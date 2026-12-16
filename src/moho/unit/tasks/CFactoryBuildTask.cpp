@@ -377,8 +377,7 @@ namespace moho
       }
 
       // The selected transport is only null-tested. The load order goes to the
-      // freshly built unit targeting the end of the guard chain ([esp+20h] + 8
-      // -> UpdateTarget).
+      // freshly built unit targeting the end of the guard chain (UpdateTarget).
       if (selectedTransport != nullptr) {
         EntitySetTemplate<Unit> dispatchSet{};
         (void)dispatchSet.Add(newUnit);

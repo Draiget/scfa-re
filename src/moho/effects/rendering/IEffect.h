@@ -22,9 +22,8 @@ namespace moho
   /**
    * Base of every sim effect (emitters, beams, trails).
    *
-   * `CEffectImpl`'s RTTI base-class array places the bases at `CScriptObject`
-   * +0x00, `TDatListItem<IEffect, void>` +0x34 and the empty
-   * `InstanceCounter<IEffect>` +0x3C. The list item is this effect's link in
+   * `CEffectImpl`'s bases are `CScriptObject`, `TDatListItem<IEffect, void>`
+   * and the empty `InstanceCounter<IEffect>`. The list item is this effect's link in
    * its manager's `mActiveEffects` / `mDestroyedEffects` ring.
    */
   class IEffect : public CScriptObject, public TDatListItem<IEffect, void>, public InstanceCounter<IEffect>

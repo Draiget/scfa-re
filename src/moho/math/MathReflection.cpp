@@ -981,7 +981,7 @@ namespace moho::math
   }
 
   /**
-   * Reads `x`, `y`, `z`, then `w` (+0x04, +0x08, +0x0C, +0x00). Inlined into
+   * Reads `x`, `y`, `z`, then `w`. Inlined into
    * `scfa::SerSaveLoadHelper<moho::math::Quaternionf>::Deserialize`.
    */
   template <>

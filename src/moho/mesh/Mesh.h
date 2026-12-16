@@ -111,12 +111,11 @@ namespace moho
   public:
     // These are sheet handles held at the interface, not at a leaf type.
     // `MeshMaterial::Create` fills five of them from
-    // `ID3DDeviceResources::GetTexture` -- vtable slot 10 (`+0x28`), dispatched
-    // and stored into `+0x20`/`+0x24` -- which yields `RD3DTextureResource`.
+    // `ID3DDeviceResources::GetTexture`, which yields `RD3DTextureResource`.
     // `mEnvironmentSheet` additionally takes the terrain's per-environment
     // lookup, a different concrete sheet. The one type that both producers and
     // the `ShaderVar::GetTexture` consumer accept is their shared
-    // `ID3DTextureSheet` base, which sits at offset 0 in each.
+    // `ID3DTextureSheet` base.
     fa::string mShaderAnnotation;
     std::shared_ptr<ID3DTextureSheet> mAlbedoSheet;
     std::shared_ptr<ID3DTextureSheet> mNormalsSheet;
@@ -321,8 +320,8 @@ namespace moho
   };
 
   /**
-   * RTTI lists one base, `TDatListItem<MeshInstance, void>` at mdisp 4: the
-   * renderer's instance ring link sits right after the vptr. The constructor
+   * The base `TDatListItem<MeshInstance, void>` is the renderer's instance
+   * ring link, right after the vptr. The constructor
    * self-links it first, and the destructor unlinks it last, after every
    * member.
    */
@@ -446,7 +445,7 @@ namespace moho
     [[nodiscard]] moho::math::AxisAlignedBox3f GetSweptAlignedBox() const;
 
   public:
-    // the TDatListItem<MeshInstance, void> base.
+    // The TDatListItem<MeshInstance, void> base.
     SpatialDBEntry<MeshInstance> db;
     std::shared_ptr<Mesh> mesh;
     std::int32_t color;
@@ -582,15 +581,14 @@ namespace moho
   };
 
   /**
-   * Skinning-palette storage lane embedded at `+0x48` of a `MeshShaderPaletteVar`.
+   * Skinning-palette storage lane embedded of a `MeshShaderPaletteVar`.
    *
    * Registration (`register_MeshShaderVar`) reserves the palette to
    * `kPaletteCapacity` (80) zeroed entries; the buffer is grown/relocated by the
    * reserve helpers.
    */
   /**
-   * Layout-identical to `fa::vector<SkinPaletteEntry>` (`myProxy_@+0x00`,
-   * `first_@+0x04`, `last_@+0x08`, `end_@+0x0C`) -- not a bespoke type. What
+   * Layout-identical to `fa::vector<SkinPaletteEntry>` -- not a bespoke type. What
    * looked like an unused leading "reserved header" word is the vector's own
    * debug-proxy slot.
    */
@@ -609,7 +607,7 @@ namespace moho
   /**
    * Extended shader-var used for the two GPU mesh-skinning palettes. The base
    * `ShaderVar` (0x48 bytes) is registered against the `"mesh"` effect file; the
-   * embedded `MeshShaderPaletteBuffer` at `+0x48` holds the per-bone palette that
+   * embedded `MeshShaderPaletteBuffer` holds the per-bone palette that
    * is reserved to 80 entries at registration and uploaded to the shader during
    * batch fill.
    */
@@ -941,7 +939,7 @@ namespace moho
      * `meshSpatialDbStorage[0x88]` tail, because that one type had to stand in
      * for both the database and the per-object entry handle. With the database
      * templated the whole 0x90 bytes are named, and the tail array is gone --
-     * as is the bug it was patching, where `shardEnd` (+0x08) read past the
+     * as is the bug it was patching, where `shardEnd` read past the
      * end of the singleton and the first world-view frame faulted walking from
      * a null `shardBegin` to a garbage `shardEnd`.
      */
@@ -956,7 +954,6 @@ namespace moho
   // the overall size needs re-asserting here, to guard MeshRenderer's own
   // layout below.
 
-  // 0xAC + 0x90 (the inline spatial database) = 0x13C.
 
   /**
    * Per-(T,Deleter) named helper binding the engine-instantiated `boost::shared_ptr<Mesh>::shared_ptr(Mesh*, Deleter)`

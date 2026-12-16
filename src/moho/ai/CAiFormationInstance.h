@@ -273,18 +273,10 @@ namespace moho
   void SetFastVectorSAssignedLocInfoCount(void* vector, int count);
 
   /**
-   * Sizes pin the split exactly: `CFormationInstanceTypeInfo::Init` sets 808 =
-   * 0x328, and `CAiFormationInstanceTypeInfo::Init` sets 816 = 0x330 - the
-   * 8-byte delta is `mSim` plus the trailing word, which stay on the derived
-   * class.
-   *
-   * RTTI lists the bases as `IFormationInstance` (mdisp 0),
-   * `moho::CountedObject` (mdisp 0) and `Broadcaster<EFormationdStatus>` (mdisp
-   * 8): the two words right after the vtable are the counted-object reference
-   * count and the status-listener ring, and both belong to
-   * `IFormationInstance`'s own two bases. This class therefore starts at +0x10,
-   * which is exactly what `offsetof(.., mState) == 0x10` below re-checks from
-   * the far side.
+   * The counted-object reference count and the status-listener ring belong to
+   * `IFormationInstance`'s own two bases (`moho::CountedObject` and
+   * `Broadcaster<EFormationdStatus>`), so this class's fields follow them.
+   * `mSim` and the trailing word stay on the derived class.
    *
    * `CFormationInstance::MemberSerialize` and `MemberDeserialize` are methods
    * on this class and touch only the fields below.
@@ -699,7 +691,7 @@ namespace moho
     std::uint32_t mUnknown_0x32C;
   };
 
-  // The reference count at +0x04 and the listener ring at +0x08 are
+  // The reference count and the listener ring are
   // `IFormationInstance`'s two base subobjects now, so `offsetof` cannot name
   // them here; `sizeof(IFormationInstance) == 0x10` guards them instead, and
   // this first own-member assert re-checks the far edge.

@@ -35,7 +35,7 @@ namespace moho
      *  - int32_t       - host UUID
      *  - int32_t       - assigned player UUID
      *  - fa::string - rename self to (new player name)
-     *  - int32_t       - ? (lobby->v39, 4 bytes)
+     *  - int32_t       - unknown (4 bytes)
      *
      * References:
      * - moho::CMatchLobby::PeerJoined

@@ -16,9 +16,8 @@ namespace moho
   /**
    * Compact sync mask payload used in CSimDriver::SetSyncFilterMaskA/SetSyncFilterMaskB.
    *
-   * `Sim::AdvanceBeat` proves it by calling `BVIntSet::GetNext` directly on
-   * `mSyncFilter.maskA` (with `this` = Sim+0x0AA8), and `CWldSession` builds the payload
-   * as a `BVIntSet` before storing it.
+   * `Sim::AdvanceBeat` calls `BVIntSet::GetNext` directly on `mSyncFilter.maskA`,
+   * and `CWldSession` builds the payload as a `BVIntSet` before storing it.
    */
   using SSyncFilterMaskBlock = BVIntSet;
 

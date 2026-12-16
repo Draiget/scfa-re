@@ -22,11 +22,7 @@ namespace moho
    * drawn into, the light-space camera it is drawn with, and the fullscreen
    * quad used by the blur passes.
    *
-   * 8-byte aligned. The constructor puts the first field at +0x08 and never
-   * writes +0x04 - the hole MSVC leaves after the vfptr of an 8-aligned class -
-   * and WRenViewport, which embeds one at +0x4F0, is allocated with
-   * operator new(0x21A8) although its last field ends at +0x21A4. The
-   * alignment comes from mCamera: GeomCamera3's CGeomSolid3 planes are an
+   * 8-byte aligned through mCamera: GeomCamera3's CGeomSolid3 planes are an
    * 8-aligned fastvector_n.
    */
   /**
@@ -91,7 +87,7 @@ namespace moho
     [[nodiscard]] std::shared_ptr<CD3DRenderTarget> GetShadowTexture() const;
 
   public:
-    // +0x04 is the hole MSVC leaves after the vfptr of an 8-aligned class
+    // Is the hole MSVC leaves after the vfptr of an 8-aligned class
     // (see the class comment): the constructor never writes it.
     std::int32_t mShadowFidelity;
     bool mShadowBlurEnabled;

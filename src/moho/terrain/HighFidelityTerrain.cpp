@@ -148,7 +148,7 @@ namespace
   constexpr std::uint32_t kDirtyRectVertexColor = 0xFFFFFFFFu;
 
   /// Solid-colour batch texture the dirty-terrain overlay is drawn with:
-  /// half-transparent magenta. `push 8000FFFFh`.
+  /// half-transparent magenta (0x8000FFFF).
   constexpr std::uint32_t kDirtyRectOverlayColor = 0x8000FFFFu;
 
   /**
@@ -705,7 +705,7 @@ namespace moho
               continue;
             }
             // Fidelity 0 always passes: the LOD-area threshold only gates
-            // decals with fidelity != 0 (confirmed against the raw asm).
+            // decals with fidelity != 0.
             if (decal->mFidelity != 0 && lodAreaThreshold > (decal->mScale.z * decal->mScale.x)) {
               continue;
             }
@@ -1440,7 +1440,7 @@ namespace moho
 
   /**
    * Primary vtable slot 7. Draws one terrain pass under a caller-chosen technique. Gated on `ren_Terrain` like the rest
-   * of the class: selects the `terrain` effect and the technique named at `params + 0x00`.
+   * of the class: selects the `terrain` effect and the technique named.
    */
   void HighFidelityTerrain::CondDrawTerrainTechnique(
     const STerrainTechniqueDrawParams& params

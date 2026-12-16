@@ -34,7 +34,7 @@ namespace moho
   {
     static scfa::RType* sPointerType;
 
-    // +0x00 is scfa::RObject's vptr.
+    // Is scfa::RObject's vptr.
     SCFA_PACKED_PLACE(fa::string mBlueprintId);
     SCFA_PACKED_PLACE(std::int32_t mBlueprintOrdinal);
     RRuleGameRules* mOwner;

@@ -25,8 +25,8 @@
 namespace moho
 {
   bool res_EnablePrefetching = true;
-  int res_PrefetcherActivityDelay = 3; // 0x00F58DA4, seconds
-  int res_AfterPrefetchDelay = 250;    // 0x00F58DA8, milliseconds
+  int res_PrefetcherActivityDelay = 3; // seconds
+  int res_AfterPrefetchDelay = 250;    // milliseconds
   bool res_SpewLoadSpam = false;
   // Added in our engine implementation. A 32-bit process has too little address space to keep
   // files nobody uses.

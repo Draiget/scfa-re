@@ -149,7 +149,7 @@ namespace moho
 
   /**
    * The glow-copy strength `CBloomRenderer::DoBloom` binds (then reads
-   * `.effectVar.var` at `+0x40`). Sits in the zero-fill tail of `.data`.
+   * `.effectVar.var`). Sits in the zero-fill tail of `.data`.
    */
   extern ShaderVar shaderVarFrameGlowCopyAdd;
 

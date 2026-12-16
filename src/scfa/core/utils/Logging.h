@@ -476,15 +476,15 @@ namespace scfa
     LogScopeEntry& operator=(const LogScopeEntry&) = delete;
 
     fa::string body{};
-    // unproven 28-byte slab kept opaque so the
+    // Unproven 28-byte slab kept opaque so the
     // known offsets of later fields stay binary-accurate.
     std::array<std::byte, 0x1C> aux_0x1C{};
-    // loaded by Emit() as the subtrahend when computing the STR_Printf
+    // Loaded by Emit() as the subtrahend when computing the STR_Printf
     // width argument.
     std::uint32_t field_0x38{};
-    // unproven 20-byte slab kept opaque.
+    // Unproven 20-byte slab kept opaque.
     std::array<std::byte, 0x14> pad_0x3C{};
-    // log severity consumed by Emit(). The constructor
+    // Log severity consumed by Emit(). The constructor
     // zeroes this lane; callers set it before invoking Emit().
     LogSeverity severity{LogSeverity::Debug};
   };

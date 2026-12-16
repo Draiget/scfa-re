@@ -134,7 +134,7 @@ namespace moho
 
     /**
      * Returns the first squad of class `squadClass`, or null. The squad pointers themselves are never null-tested.
-     * Inlined at almost every lookup in CPlatoon.cpp: a scan comparing `[squad+0x30]`, then a test of the result.
+     * Inlined at almost every lookup in CPlatoon.cpp: a scan comparing each squad's class, then a test of the result.
      */
     [[nodiscard]] CSquad* GetSquad(ESquadClass squadClass) const;
 

@@ -697,7 +697,7 @@ namespace
   )
   {
     // RListType<Rect2i> (CAiPathFinderTypeInfo.cpp); Rect2<int> saves x0 z0 x1
-    // z1 and Rect2<float> saves x0 x1 z0 z1 (+8, +4, +0xC).
+    // z1 and Rect2<float> saves x0 x1 z0 z1 (+8, +4).
     scfa::RType* const listType = scfa::RTypeOf<fa::list<scfa::Rect2i>>();
     ASSERT_NE(listType, nullptr);
     EXPECT_STREQ(listType->GetName(), "list<Rect2i>");

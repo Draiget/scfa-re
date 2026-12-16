@@ -58,7 +58,7 @@ namespace moho
    * `cfunc_CAiBrainGetThreatsAroundPositionL` Lua worker.
    *
    * The `y` lane is written as `0.0f` and is unused by the worker, which reads
-   * only `x` (+0x00), `z` (+0x08), and `threat` (+0x0C).
+   * only `x`, `z`, and `threat`.
    */
   struct SPositionThreat
   {
@@ -73,10 +73,9 @@ namespace moho
     static scfa::RType* sType;
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    // Lane order is `EThreatType - 1` (Overall/OverallNotAssigned share +0x00):
-    // GetThreat and AssignThreatAtPosition jump tables index type 2 -> +0x04, 3
-    // -> +0x08, 5 -> +0x10, 6 -> +0x14, and Update writes every structure into
-    // +0x04, non-mex structures also into +0x08, land units into +0x10, fliers
+    // Lane order is `EThreatType - 1` (Overall/OverallNotAssigned share the first lane). Update writes
+    // every structure into `influenceStructures`, non-mex structures also into `influenceStructuresNotMex`,
+    // land units into `landInfluence` and fliers into `airInfluence`.
     float overallInfluence;
     float influenceStructures;
     float influenceStructuresNotMex;

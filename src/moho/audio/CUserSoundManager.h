@@ -42,9 +42,7 @@ namespace moho
     std::uint32_t mNextId;
   };
 
-  // The tracked-entity set the shipped record carries at +0x18: an 0x0C head
-  // over an 0x14 node holding the entity id at node+0x0C with the colour and
-  // nil pair at +0x10/+0x11.
+  // The tracked-entity set the record carries.
   using TrackedEntitySet = fa::set<std::int32_t>;
 
   /**
@@ -56,7 +54,7 @@ namespace moho
   {
     /**
      * An idle slot: no loop, no cue, no params, loop index -1, an empty tracked-entity set and zero playing time. The
-     * angle index at +0x10 is not written; `BindSoundHandleRecord` sets it when the slot starts playing.
+     * angle index is not written; `BindSoundHandleRecord` sets it when the slot starts playing.
      */
     SoundHandleRecord();
 
@@ -69,8 +67,6 @@ namespace moho
     float mPlayingSeconds;
   };
 
-  // 0x24 bytes of fields, +0x08..+0x14 and +0x20, and CUserSoundManager's next
-  // member starts 0x28 on.
 
   class CUserSoundManager final : public IUserSoundManager
   {

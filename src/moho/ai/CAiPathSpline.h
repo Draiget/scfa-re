@@ -247,7 +247,6 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    // 0x00..0x23F
     scfa::core::FastVectorN<CPathPoint, 20> nodes;
     std::uint32_t mCurrentNodeIndex;
     std::uint32_t mNodeCount;

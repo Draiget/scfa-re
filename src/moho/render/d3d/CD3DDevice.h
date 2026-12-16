@@ -238,7 +238,7 @@ namespace moho
     virtual std::shared_ptr<void>& Func17(std::shared_ptr<void>& outHandle);
 
     /**
-     * Copies the device's own render-target wrapper handle (+0x244), the
+     * Copies the device's own render-target wrapper handle, the
      * `CD3DRenderTarget` that `SetRenViewport` allocates.
      */
     virtual std::shared_ptr<CD3DRenderTarget>& GetRenderTarget(std::shared_ptr<CD3DRenderTarget>& outTarget);
@@ -435,38 +435,38 @@ namespace moho
     void PublishDrawStatistics();
 
   public:
-    /// Whether `Paint` should clear instead of rendering the viewport. +0x0C
+    /// Whether `Paint` should clear instead of rendering the viewport.
     std::uint8_t mClearEnabled;
-    /// Set once a context bind (`SetRenViewport`/`InitContext`) succeeded. +0x0D
+    /// Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
     std::uint8_t mInitialized;
     std::uint8_t mReserved0E[0x02];
-    /// The viewport bound by `SetRenViewport`; `Paint` renders through it. +0x10
+    /// The viewport bound by `SetRenViewport`; `Paint` renders through it.
     WRenViewport* mViewport;
-    /// Last state handed to `ShowCursor`. +0x14
+    /// Last state handed to `ShowCursor`.
     std::uint8_t mShowingCursor;
-    /// Cleared by `SetRenViewport` once a real viewport owns the background. +0x15
+    /// Cleared by `SetRenViewport` once a real viewport owns the background.
     std::uint8_t mDrawViewportBackground;
-    /// Copy of `d3d_ForceSoftwareVP || d3d_ForceDirect3DDebugEnabled`. +0x16
+    /// Copy of `d3d_ForceSoftwareVP || d3d_ForceDirect3DDebugEnabled`.
     std::uint8_t mSoftwareVP;
-    /// Copy of `d3d_ForceDirect3DDebugEnabled`. +0x17
+    /// Copy of `d3d_ForceDirect3DDebugEnabled`.
     std::uint8_t mDirectDebug;
-    /// Guard so `BeginScene`/`EndScene` run at most once per scene. +0x18
+    /// Guard so `BeginScene`/`EndScene` run at most once per scene.
     std::uint8_t mSceneStarted;
     std::uint8_t mReserved19[0x03];
     CD3DDeviceResources mResources;
-    /// Render-target writer locks, one per head (`GetWriterLock1`). +0x214
+    /// Render-target writer locks, one per head (`GetWriterLock1`).
     std::shared_ptr<ID3DRenderTarget> mRenderTargetLocks[2];
-    /// Depth-stencil writer locks, one per head (`GetWriterLock2`). +0x224
+    /// Depth-stencil writer locks, one per head (`GetWriterLock2`).
     std::shared_ptr<ID3DDepthStencil> mDepthStencilLocks[2];
-    /// Retained generic handle lanes mirrored by `Func16`/`Func17`. +0x234
+    /// Retained generic handle lanes mirrored by `Func16`/`Func17`.
     std::shared_ptr<void> mWriterLockContext1;
     std::shared_ptr<void> mWriterLockContext2;
-    /// The device's own default render target/depth stencil (`SetRenViewport`). +0x244
+    /// The device's own default render target/depth stencil (`SetRenViewport`).
     std::shared_ptr<CD3DRenderTarget> mRenderTarget;
     std::shared_ptr<CD3DDepthStencil> mDepthStencil;
-    /// Effect selected by `SetCurEffect`; null-checks gate technique passes. +0x254
+    /// Effect selected by `SetCurEffect`; null-checks gate technique passes.
     CD3DEffect* mCurEffect;
-    /// Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`). +0x258
+    /// Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`).
     scfa::gal::CursorContext mCursorContext;
   };
 

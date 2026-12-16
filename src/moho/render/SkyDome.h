@@ -45,7 +45,7 @@ namespace moho
   };
 
   /**
-   * The pending decal uploads. The 0x0C `{proxy, head, size}` head at `+0xB4`
+   * The pending decal uploads. The 0x0C `{proxy, head, size}` head
    * sits over a 0x30 `{next, prev, vertices}` node, and the size guard the
    * append checks is 107374182 -- `0xFFFFFFFF / 0x28`, this list's own
    * `max_size`.
@@ -235,7 +235,7 @@ namespace moho
 
   public:
     // --- Layout from constructor ASM evidence ---
-    // +0x00..+0x20 is the `CResourceWatcher` base.
+    // Is the `CResourceWatcher` base.
     moho::math::Vector3f mDomeOrigin{0.0f, 0.0f, 0.0f};
     moho::math::Vector3f mDomeShapeParams{0.0f, 512.0f, 1.2566371f}; // height/radius/start-angle
     std::int32_t mWidth = 16;
@@ -281,7 +281,4 @@ namespace moho
     std::shared_ptr<scfa::gal::Texture> mCloudsTexture;
   };
 
-  // The members end at 0x224; the `CResourceWatcher` base's 8-aligned vector
-  // rounds the class to 0x228 (`CWldTerrainRes` places the next member at
-  // `mSkyDome + 0x228`).
 } // namespace moho

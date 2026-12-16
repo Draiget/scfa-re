@@ -562,21 +562,17 @@ int moho::IN_ParseKeyModifiers(
   const fa::string& keyBindingSpec
 )
 {
-  // Binary reference strings @ 0x10C1D08 / 0x10C1D24 / 0x10C1D40, compared in
-  // ALT -> CTRL -> SHIFT order. Their initializer is not in the evidence set,
-  // so the spellings come from the data instead: every binding the shipped
-  // keymaps write is `Alt-`, `Ctrl-` or `Shift-` (lua/keymap/defaultKeyMap.lua
-  // uses Ctrl 418 times, Shift 340, Alt 179). The compare is case-insensitive,
-  // so ALT and SHIFT matched either way, but the middle one had been modelled
-  // as "CONTROL" and so matched nothing - every Ctrl binding in the game logged
+  // The three modifier strings, compared in ALT -> CTRL -> SHIFT order. The
+  // spellings come from the data: every binding the shipped keymaps write is
+  // `Alt-`, `Ctrl-` or `Shift-` (lua/keymap/defaultKeyMap.lua uses Ctrl 418
+  // times, Shift 340, Alt 179). The compare is case-insensitive, so ALT and
+  // SHIFT matched either way, but the middle one had been modelled as
+  // "CONTROL" and so matched nothing - every Ctrl binding in the game logged
   // "unrecognized modifier string: Ctrl" and silently lost its modifier bit,
   // leaving it bound to the bare key. Which spelling sits in which slot is
-  // fixed by the *other* end of this lane. `CUIKeyHandler::OnKeyDown` builds
+  // fixed by the *other* end of this lane: `CUIKeyHandler::OnKeyDown` builds
   // the lookup key for this very map out of the wxKeyEvent flag bytes
-  //
-  // (the flag-byte offsets are wxKeyEvent's own declaration order --
-  // m_controlDown, m_shiftDown, m_altDown, m_metaDown -- and are asserted on
-  // in wx/event.h.)
+  // (m_controlDown, m_shiftDown, m_altDown, m_metaDown).
   //
   // So the first of the three reference strings must be SHIFT and the third
   // ALT. They had been modelled the other way round, which put every `Shift-`

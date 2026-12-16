@@ -52,7 +52,6 @@ namespace
   /// of `moho::CConFunc_SC_CameraScaleLOD`.
   constexpr const char* kConsoleStartupSCCameraScaleLODDescription = "";
 
-  // 0x00F5BE80.
   moho::CConFunc gCConFunc_SC_CameraScaleLOD(
     "SC_CameraScaleLOD",
     kConsoleStartupSCCameraScaleLODDescription,

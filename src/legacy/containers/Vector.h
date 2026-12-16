@@ -30,9 +30,7 @@ namespace fa
     /**
      * Runtime cursor for legacy vector<bool>-style word/bit iteration.
      *
-     * Layout:
-     *   +0x00: word pointer
-     *   +0x04: bit index inside word [0..31]
+     * Holds a word pointer and the bit index inside that word [0..31].
      */
     struct vector_bool_word_cursor
     {
@@ -291,13 +289,7 @@ namespace fa
     }
 
     /**
-     * Runtime dword view with one leading 32-bit metadata word.
-     *
-     * Layout:
-     *   +0x00: metadata word
-     *   +0x04: begin
-     *   +0x08: end
-     *   +0x0C: capacity end
+     * Runtime dword view: one leading 32-bit metadata word, then begin, end and capacity end.
      */
     struct vector_bool_storage
     {
@@ -980,9 +972,9 @@ namespace fa
   private:
     MSVC8_NO_UNIQUE_ADDRESS std::conditional_t<HasDebugProxy, void*, detail::NoDebugProxy>
       myProxy_{}; // when present (opaque _Container_proxy*)
-    T* first_;    // +0x0 when HasDebugProxy=false
-    T* last_;     // +0x4 when HasDebugProxy=false
-    T* end_;      // +0x8 when HasDebugProxy=false
+    T* first_;
+    T* last_;
+    T* end_;
 
   public:
     /**
@@ -1127,8 +1119,8 @@ namespace fa
     }
 
     /**
-     * VC8 assign shape this member's `assign()` helper implements: self-check: `if (a1==a2) return a1;`;
-     * source-longer-than- capacity branch calling `copy_or_move_assign` over the retained prefix.
+     * The VC8 assign shape this member's `assign()` helper implements: a self-assignment check, then a
+     * source-longer-than-capacity branch calling `copy_or_move_assign` over the retained prefix.
      */
     vector& operator=(
       const vector& rhs
@@ -2108,12 +2100,8 @@ namespace fa
   /**
    * Small-vector with inline storage and heap fallback (non-owning SDK view).
    *
-   * Layout:
-   *   +0x00: T* first_          // begin
-   *   +0x04: T* last_           // one past last
-   *   +0x08: T* end_            // end of storage (inline or heap)
-   *   +0x0C: T* _InlineMirror   // points to &_Inline[0] (debug/mirror)
-   *   +0x10: T  _Inline[N]      // inline storage (N elements)
+   * Holds begin, one past last, the end of storage (inline or heap), a mirror
+   * pointer to `&_Inline[0]`, then the inline storage of N elements.
    *
    * This matches engine containers that keep a small inline buffer and switch
    * to heap when overflowed. The triad always reflects the active storage.

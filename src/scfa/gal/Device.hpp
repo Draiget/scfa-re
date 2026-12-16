@@ -99,7 +99,7 @@ namespace scfa::gal
     static Device* Create(DeviceContext* context);
 
     /**
-     * Installs the base vtable and builds the empty output context at +0x04.
+     * Installs the base vtable and builds the empty output context.
      * Both backend constructors inline it.
      */
     Device();
@@ -165,8 +165,8 @@ namespace scfa::gal
      */
     virtual std::shared_ptr<DepthStencilTarget> CreateDepthStencilTarget(const DepthStencilTargetContext* context) = 0;
     /**
-     * Creates the vertex format for gal vertex-format code `formatCode`. The hardware vertex formatters dispatch it as
-     * `[vtbl+0x38]` on the active device.
+     * Creates the vertex format for gal vertex-format code `formatCode`. The hardware vertex formatters call it on
+     * the active device.
      */
     virtual std::shared_ptr<VertexFormat> CreateVertexFormat(std::uint32_t formatCode) = 0;
     /**
@@ -183,8 +183,8 @@ namespace scfa::gal
     virtual void
     GetRenderTargetData(const std::shared_ptr<RenderTarget>& source, const std::shared_ptr<Texture>& destination) = 0;
     /**
-     * Copies (and scales) a rectangle of one colour target into another. `CD3DDevice::SetViewRect` dispatches it as
-     * `[vtbl+0x48]`, passing the addresses of the two `shared_ptr` temporaries its `GetSurface` calls returned.
+     * Copies (and scales) a rectangle of one colour target into another. `CD3DDevice::SetViewRect` calls it,
+     * passing the addresses of the two `shared_ptr` temporaries its `GetSurface` calls returned.
      */
     virtual void StretchRect(
       const std::shared_ptr<RenderTarget>& source,
@@ -336,8 +336,7 @@ namespace scfa::gal
      */
     virtual void SetColorWriteState(bool writeColor, bool writeAlpha) = 0;
     /**
-     * Issues one indexed draw. Nothing reads a result: the D3D9 body leaves the draw's HRESULT in eax and the D3D10 one
-     * whatever its void draw left, and every caller discards it.
+     * Issues one indexed draw. Nothing reads a result, and every caller discards it.
      */
     virtual void DrawIndexedPrimitive(const DrawIndexedContext* context) = 0;
     /**

@@ -1209,7 +1209,7 @@ namespace
 {
   /**
    * The shared body of section/SimGetDepositsAroundPoint.cpp: reads `(x, z, radius, type)` and returns an array of
-   * `{ X1, Z1, X2, Z2, Type, Dist }` (the key spelling of the string block at 0x012938C3) from `resources`.
+   * `{ X1, Z1, X2, Z2, Type, Dist }` from `resources`.
    */
   int PushDepositsAroundPoint(
     lua_State* const luaContext,
@@ -1318,7 +1318,7 @@ int moho::cfunc_GetMouseWorldPos(
 
 /**
  * Publishes the sim-lane Lua binder definition for global `GetMouseWorldPos`: FA-Binary-Patches
- * section/SimGetMouseWorldPos.cpp registers the stock user body in the sim set too (.exxt block.
+ * section/SimGetMouseWorldPos.cpp registers the stock user body in the sim set too.
  */
 moho::CScrLuaInitForm* moho::func_GetMouseWorldPosSim_LuaFuncDef()
 {
@@ -1357,8 +1357,7 @@ int moho::cfunc_GetMouseWorldPosL(
 }
 
 /**
- * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile` (`.exxt` def chain node 0x0128EA70,
- * function slot 0x0128B0BF).
+ * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile`.
  */
 moho::CScrLuaInitForm* moho::func_GetTimeForProfileSim_LuaFuncDef()
 {
@@ -1374,8 +1373,7 @@ moho::CScrLuaInitForm* moho::func_GetTimeForProfileSim_LuaFuncDef()
 }
 
 /**
- * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint` (`.exxt` def chain node 0x0128EA8C,
- * function slot 0x0128B884).
+ * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint`.
  */
 moho::CScrLuaInitForm* moho::func_GetDepositsAroundPoint_LuaFuncDef()
 {

@@ -43,7 +43,7 @@ namespace scfa::gal
     ~RenderTargetD3D10() override;
 
     /**
-     * Returns the embedded render-target context lane at `this+0x04`.
+     * Returns the embedded render-target context lane.
      */
     RenderTargetContext* GetContext() override;
 

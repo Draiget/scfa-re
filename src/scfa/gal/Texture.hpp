@@ -43,8 +43,7 @@ namespace scfa::gal
     virtual ~Texture() = 0;
 
     /**
-     * Creates one texture on the active device - slot 10 (`[vtbl+0x28]`)
-     * of `Device::GetInstance()`.
+     * Creates one texture on `Device::GetInstance()`.
      */
     static std::shared_ptr<Texture> Create(const TextureContext& context);
 

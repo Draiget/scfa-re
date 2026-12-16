@@ -20,16 +20,13 @@ namespace moho
   class Entity;
 
   /**
-   * Address owner: Entity::mAttachInfo at +0x18C
-   *
    * Stores current parent-attach linkage and local attach transform.
    *
-   * - first 8 bytes are `WeakPtr<Entity>` intrusive link state.
-   * - owner slot stores encoded pointer to owner's weak-link head slot.
-   * - second dword links this node into owner weak-chain.
-   *
-   * +0x10 is one `VTransform`: the serializer moves it through `VTransform`'s
-   * RType.
+   * - the first member is a `WeakPtr<Entity>` intrusive link: the owner slot
+   *   stores an encoded pointer to the owner's weak-link head slot, the second
+   *   word links this node into the owner's weak chain.
+   * - the transform is one `VTransform`: the serializer moves it through
+   *   `VTransform`'s RType.
    */
   struct SEntAttachInfo
   {

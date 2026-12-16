@@ -78,8 +78,7 @@ void Sim::Setup(
   // EScfaSimFix::WaterBodies on.
   mMapData->InstallWaterBodies(scenarioInfo);
 
-  // SetupSession() Lua callback. Only the call is guarded (runtime_error,
-  // FuncInfo 0x00F29640 try state 12).
+  // SetupSession() Lua callback. Only the call is guarded (runtime_error).
   {
     const LuaPlus::LuaFunction<> setupSession(mLuaState->GetGlobal("SetupSession"));
     try {
@@ -179,7 +178,7 @@ void Sim::Setup(
   }
 
   // BeginSession() Lua callback: lookup and call are both guarded
-  // (std::exception, FuncInfo 0x00F29640 try states 22..26).
+  // (std::exception).
   try {
     const LuaPlus::LuaFunction<> beginSession(mLuaState->GetGlobal("BeginSession"));
     beginSession.Call();

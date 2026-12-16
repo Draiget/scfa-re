@@ -32,18 +32,14 @@ namespace moho
   enum ETriggerOperator : std::int32_t;
 
   /**
-   * The per-blueprint stat table is a plain `std::map<const RUnitBlueprint*, float>`
-   * in the original: the node is 0x18 with the links at 0/4/8, the key pointer at
-   * +0x0C, the float at +0x10 and the colour/nil pair at +0x14/+0x15, which is
-   * exactly what `fa::map` lays out for an 8-byte `value_type`. The consumers read
-   * the key's `mBlueprintId` (+0x08), `mDescription` (+0x24) and `mBlueprintOrdinal`
-   * (+0x5C); callers pass unit blueprints.
+   * The per-blueprint stat table. The consumers read the key's `mBlueprintId`,
+   * `mDescription` and `mBlueprintOrdinal`; callers pass unit blueprints.
    */
   using ArmyBlueprintStatTree = fa::map<const RUnitBlueprint*, float>;
   // The 0x18 node is not nameable from here -- `fa::map` keeps `node_type`
   // private -- but it is pinned by construction: links at 0/4/8, an 8-byte
-  // `pair<const RUnitBlueprint*, float>` at +0x0C, colour at +0x14 and
-  // nil at +0x15, which the RbTree node template lays out exactly.
+  // `pair<const RUnitBlueprint*, float>`, colour and
+  // nil, which the RbTree node template lays out exactly.
 
   struct ArmyNameIndexNode
   {
@@ -58,20 +54,12 @@ namespace moho
   };
 
   /**
-   * The by-name item index is `std::map<std::string, CArmyStatItem*>`: the
-   * node is 0x30 with links at 0/4/8, the 0x1C-byte key string at +0x0C, the
-   * item pointer at +0x28 and the colour/nil pair at +0x2C/+0x2D -- what
-   * `fa::map` lays out for a 0x20-byte `value_type`.
-   *
-   * The header is 0x0C, not the 0x10 this was modelled as. The fourth dword
-   * belonged to the trigger list that follows: 0x14 + 0x0C = 0x20, and the
-   * trigger list's own 0x0C head then runs 0x20..0x2B, which is
-   * `sizeof(CArmyStats) == 0x2C`.
+   * The by-name item index.
    */
   using ArmyNameIndexTree = fa::map<fa::string, CArmyStatItem*>;
 
   /**
-   * The army's triggers. The 0x0C `{proxy, head, size}` head at `+0x20` sits
+   * The army's triggers. The 0x0C `{proxy, head, size}` head sits
    * over a 0x10 `{next, prev, shared_ptr<STrigger>}` node, which is exactly
    * `fa::list`'s node for an 8-byte element: the sentinel allocator asks for 16
    * bytes and self-links `{next, prev}`.
@@ -123,7 +111,7 @@ namespace moho
     [[nodiscard]] float* FindOrCreateBlueprintStatValue(const RUnitBlueprint* blueprint);
 
     /**
-     * Copy-constructs this item's per-blueprint stat map (`mBlueprintStats`, `this + 0xA0`) into the caller-supplied,
+     * Copy-constructs this item's per-blueprint stat map (`mBlueprintStats`) into the caller-supplied,
      * still-uninitialized `destination` lane and returns that lane.
      */
     ArmyBlueprintStatTree* CopyBlueprintStatsInto(ArmyBlueprintStatTree* destination) const;

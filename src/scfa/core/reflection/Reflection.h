@@ -1539,7 +1539,7 @@ namespace scfa
     [[nodiscard]] static RType* StaticGetClass();
 
     /**
-     * In binary: returns the family descriptor (descriptor for scfa::RType).
+     * Returns the family descriptor (descriptor for scfa::RType).
      */
     [[nodiscard]]
     virtual RType* GetClass() const;
@@ -2061,32 +2061,21 @@ namespace scfa
     };
 
     /**
-     * In binary: Constructs enum-type reflection state, zeroes prefix/options lanes, and installs the `REnumType`
+     * Constructs enum-type reflection state, zeroes prefix/options lanes, and installs the `REnumType`
      * virtual surface.
      */
     REnumType();
 
     /**
-     * In binary:
-     *
      * Releases enum option storage and tears down inherited `RType` lanes.
      */
     ~REnumType() override;
 
-    /**
-     * In binary:
-     */
     [[nodiscard]]
     fa::string GetLexical(const RRef& ref) const override;
 
-    /**
-     * In binary:
-     */
     bool SetLexical(const RRef&, const char*) const override;
 
-    /**
-     * In binary:
-     */
     const REnumType* IsEnumType() const override
     {
       return this;
@@ -2097,9 +2086,6 @@ namespace scfa
       return mEnumNames;
     }
 
-    /**
-     * In binary:
-     */
     const char* StripPrefix(const char*) const;
 
     /**
@@ -2108,9 +2094,6 @@ namespace scfa
      */
     bool GetEnumValue(const char*, int*) const;
 
-    /**
-     * In binary:
-     */
     void AddEnum(char const* name, int index);
 
   public:
@@ -2826,25 +2809,18 @@ namespace scfa
    * Common base for vector-reflection wrappers (`std::vector<T>`).
    *
    * Owns the shared indexed-container semantics for reflected
-   * `std::vector<T>` descriptors so per-element specializations only recover
-   * the type-specific virtual surface (name/lexical/element (de)serializers)
-   * from FA.
+   * `std::vector<T>` descriptors so per-element specializations only add
+   * the type-specific virtual surface (name/lexical/element (de)serializers).
    *
-   * Layout note:
-   * This is a DISTINCT binary class (own primary + RIndexed vtables and RTTI)
-   * whose complete-object layout is byte-identical to `RPointerTypeBase`
-   * (bases `RType`/`RObject` (via RType)/`RIndexed`; the RType base owns the two
-   * `fa::vector<RField>` members `bases_`/`fields_` whose storage lanes at
-   * +0x2C and +0x3C are freed by the scalar-deleting dtor; size 0x68). It
-   * mirrors that layout intentionally — it is not a duplicate-layout of the
-   * pointer base, it is the vector base with its own vtable identity.
+   * It has the same layout as `RPointerTypeBase` (bases `RType`/`RObject` (via RType)/`RIndexed`)
+   * but its own vtables and RTTI: it is the vector base with its own vtable identity.
    */
   class RVectorTypeBase : public RType, public RIndexed
   {
   public:
     /**
      * Shared indexed-self helper used by specialization thunks (returns the
-     * `RIndexed` subobject at +0x64).
+     * `RIndexed` subobject).
      */
     [[nodiscard]]
     const RIndexed* AsIndexedSelf() const noexcept;
@@ -2859,8 +2835,8 @@ namespace scfa
   {
   public:
     /**
-     * Frees the RType base's two `fa::vector<RField>` storage lanes (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @
-     * +0x3C), and conditionally deletes `this`.
+     * Frees the RType base's two `fa::vector<RField>` storage lanes (`bases_`, `fields_`), and conditionally deletes
+     * `this`.
      */
     ~RVectorType() override;
 
@@ -2878,7 +2854,7 @@ namespace scfa
     fa::string GetLexical(const RRef& ref) const override;
 
     /**
-     * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`).
+     * Returns the `RIndexed` subobject, or null for a null object.
      */
     [[nodiscard]]
     const RIndexed* IsIndexed() const override;
@@ -3074,8 +3050,7 @@ namespace scfa
   {
     /**
      * The last three dynamic types one `MakeRRef<T>` resolved, most recent
-     * first: a `{type_info*, RType*}` table per `T` and per thread (guard bit 1
-     * of `+0x898`).
+     * first: a `{type_info*, RType*}` table per `T` and per thread.
      */
     struct RecentRegisteredTypes
     {

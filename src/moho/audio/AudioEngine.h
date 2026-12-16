@@ -72,7 +72,7 @@ namespace moho
   {
   public:
     /**
-     * VTable slot 0 (+0x00).
+     * VTable slot 0.
      */
     virtual std::uint16_t __stdcall GetCueIndex(const char* cueName) = 0;
 
@@ -80,13 +80,13 @@ namespace moho
     virtual std::int32_t __stdcall Reserved08() = 0;
 
     /**
-     * VTable slot 3 (+0x0C).
+     * VTable slot 3.
      */
     virtual std::int32_t __stdcall
     Prepare(std::uint16_t cueIndex, std::uint32_t flags, std::uint32_t timeOffset, IXACTCue** outCue) = 0;
 
     /**
-     * VTable slot 4 (+0x10).
+     * VTable slot 4.
      */
     virtual std::int32_t __stdcall
     Play(std::uint16_t cueIndex, std::uint32_t flags, std::uint32_t timeOffset, IXACTCue** outCue) = 0;
@@ -94,7 +94,7 @@ namespace moho
     virtual std::int32_t __stdcall Reserved14() = 0;
 
     /**
-     * VTable slot 6 (+0x18).
+     * VTable slot 6.
      */
     virtual void __stdcall Destroy() = 0;
   };
@@ -103,22 +103,22 @@ namespace moho
   {
   public:
     /**
-     * VTable slot 0 (+0x00).
+     * VTable slot 0.
      */
     virtual std::int32_t __stdcall Play() = 0;
 
     /**
-     * VTable slot 1 (+0x04).
+     * VTable slot 1.
      */
     virtual void __stdcall Stop(std::int32_t stopFlags) = 0;
 
     /**
-     * VTable slot 2 (+0x08).
+     * VTable slot 2.
      */
     virtual std::int32_t __stdcall GetState(std::int32_t* outState) = 0;
 
     /**
-     * VTable slot 3 (+0x0C).
+     * VTable slot 3.
      */
     virtual std::int32_t __stdcall Destroy() = 0;
 
@@ -128,7 +128,7 @@ namespace moho
     virtual void __stdcall Reserved1C() = 0;
 
     /**
-     * VTable slot 8 (+0x20).
+     * VTable slot 8.
      */
     virtual std::int32_t __stdcall SetMatrixCoefficients(
       std::uint32_t srcChannelCount,
@@ -137,12 +137,12 @@ namespace moho
     ) = 0;
 
     /**
-     * VTable slot 9 (+0x24).
+     * VTable slot 9.
      */
     virtual std::uint16_t __stdcall GetVariableIndex(const char* variableName) = 0;
 
     /**
-     * VTable slot 10 (+0x28).
+     * VTable slot 10.
      */
     virtual std::int32_t __stdcall SetVariable(std::uint16_t variableIndex, float value) = 0;
   };
@@ -150,7 +150,7 @@ namespace moho
   class IXACTWaveBank
   {
   public:
-    /** VTable slot 0 (+0x00). */
+    /** VTable slot 0. */
     virtual void __stdcall Destroy() = 0;
   };
 
@@ -218,17 +218,17 @@ namespace moho
     virtual std::int32_t __stdcall UnRegisterNotification(const AudioNotificationDesc* notificationDesc) = 0;
 
     /**
-     * VTable slot 17 (+0x44).
+     * VTable slot 17.
      */
     virtual std::uint16_t __stdcall GetCategory(const char* categoryName) = 0;
 
     /**
-     * VTable slot 18 (+0x48).
+     * VTable slot 18.
      */
     virtual void __stdcall Stop(std::uint16_t category, std::int32_t flags) = 0;
 
     /**
-     * VTable slot 19 (+0x4C).
+     * VTable slot 19.
      */
     virtual std::int32_t __stdcall SetVolume(std::uint16_t category, float volume) = 0;
 
@@ -236,7 +236,7 @@ namespace moho
     virtual std::uint16_t __stdcall GetGlobalVariableIndex(const char* variableName) = 0;
 
     /**
-     * VTable slot 22 (+0x58).
+     * VTable slot 22.
      */
     virtual std::int32_t __stdcall SetGlobalVariable(std::uint16_t variableIndex, float value) = 0;
 

@@ -38,10 +38,10 @@ namespace moho
   class UserEntity : public WeakObject
   {
   public:
-    // Weak references use the WeakObject base at +0x08, the entity's only one,
+    // Weak references use the WeakObject base, the entity's only one,
     // so `WeakPtr<UserEntity>` needs no `WeakBase`. The canonical inline
     // attachment vector supplies the original eight-byte alignment, leaving
-    // +0x04 as vfptr padding rather than a second weak-reference head.
+    // As vfptr padding rather than a second weak-reference head.
 
     /**
      * Initializes runtime links/state, copies create params, seeds variable data,
@@ -238,7 +238,7 @@ namespace moho
   public:
     CWldSession* mSession;
     /// The entity's registration in the session's mesh spatial database. The
-    /// constructor registers it against `CWldSession + 0x50`
+    /// constructor registers it
     /// (`SpatialDB_MeshInstance::Register`) with the category routing mask, and
     /// `~SpatialDB_MeshInstance` unregisters it as an ordinary member
     /// destructor.
@@ -258,9 +258,9 @@ namespace moho
      * (`mRuntimeLinkHead` / `mRuntimeSelectionToken` / `mCachedAmbientSound`),
      * which is why the ambient loop had no way to be started: nothing could
      * form the `HSndEntityLoop*` the sound manager needs. They line up exactly:
-     * `~UserEntity` drains the handle's weak chain at +0x30, the
-     * constructor seeds `mLoopIndex` at +0x34 with -1, and `UpdateEntityData`
-     * refreshes `mParams` at +0x38 from the replicated ambient sound.
+     * `~UserEntity` drains the handle's weak chain, the
+     * constructor seeds `mLoopIndex` with -1, and `UpdateEntityData`
+     * refreshes `mParams` from the replicated ambient sound.
      */
     HSndEntityLoop mAmbientLoop;
     HSndEntityLoop* mRumbleLoopHandle;

@@ -109,8 +109,8 @@ namespace moho
     std::uint8_t mHitValid;
     std::uint8_t pad_01[3];
     moho::math::Vector3f mMouseWorldPos;
-    // Weak reference to the hovered entity: owner slot at +0x10 (points at
-    // `UserEntity::mIUnitChainHead`), next-in-owner at +0x14. The copy ctor,
+    // Weak reference to the hovered entity: owner slot (points at
+    // `UserEntity::mIUnitChainHead`), next-in-owner. The copy ctor,
     // `Copy` and dtor are this member's link/relink/unlink.
     WeakPtr<UserEntity> mUnitHover;
     std::int32_t mIsDragger;
@@ -252,14 +252,14 @@ namespace moho
     [[nodiscard]] bool TryGetPlayableMapRect(scfa::Rect2i& outRect) const;
 
     /**
-     * Returns a retained shared reference to the tick-scoped debug canvas (`mDebugCanvas`, +0x0414). Despite the
+     * Returns a retained shared reference to the tick-scoped debug canvas (`mDebugCanvas`). Despite the
      * field's plain name, `DoBeat` re-seats it from `beat.mTickDebugCanvas` every tick.
      */
     [[nodiscard]] std::shared_ptr<CDebugCanvas> GetTickDebugCanvas() const;
 
     /**
      * Returns a retained shared reference to the beat-scoped debug canvas
-     * (`mBeatDebugCanvas`, +0x041C).
+     * (`mBeatDebugCanvas`).
      */
     [[nodiscard]] std::shared_ptr<CDebugCanvas> GetBeatDebugCanvas() const;
 
@@ -314,7 +314,7 @@ namespace moho
     [[nodiscard]] STIMap* GetSTIMap() const;
 
     /**
-     * Typed view over the flattened cursor snapshot at `+0x4B0` (see the member
+     * Typed view over the flattened cursor snapshot (see the member
      * comment there).
      */
     [[nodiscard]] MouseInfo& CursorInfo() noexcept;
@@ -627,14 +627,14 @@ namespace moho
      * `RemoveEntity` / `OrphanEntity` maintain it and `LookupEntityId` reads
      * it.
      *
-     * The constructor buys its head node, sets `_Isnil` at head+0x15 and links
+     * The constructor buys its head node, sets `_Isnil` and links
      * the head to itself -- `fa::map`'s own constructor -- and `find` compares
-     * the key at node+0x0C with `jae`/`jb`, so the key is unsigned and the node
-     * is 0x18 bytes with the mapped `UserEntity*` at +0x10.
+     * the key with `jae`/`jb`, so the key is unsigned and the node
+     * is 0x18 bytes with the mapped `UserEntity*`.
      *
      * This was `void* mUnknownOwner44; void* mSaveSourceTreeHead;
      * std::uint32_t mSaveSourceTreeSize;`, reached through five private copies
-     * of the node layout in five files, three of which put `_Isnil` at +0x19;
+     * of the node layout in five files, three of which put `_Isnil`;
      * CWldSession.cpp carried a complete hand-written red-black tree over
      * 0x1C-byte nodes of its own to maintain it, and the constructor set the
      * head to null instead of buying one.
@@ -643,18 +643,14 @@ namespace moho
     /// The session's entity spatial database. The constructor builds it right
     /// after the entity map and the destructor tears it down after the
     /// extra-selection set and before the map -- member order. Every
-    /// `UserEntity` registers against it (`SpatialDBEntry::Register`, with
-    /// `CWldSession + 0x50`). It was 0xA0 raw bytes holding this and the
-    /// extra-selection set, with the database placement-constructed in and the
-    /// set reached at a hard-coded +0x90 -- both x86 sizes.
+    /// `UserEntity` registers against it (`SpatialDBEntry::Register`).
     SpatialDB<UserEntity> mEntitySpatialDb;
     /// The extra-selection set (`GetExtraSelectList` / `ClearExtraSelectList`,
     /// the units picked out of a transport's cargo panel).
     WeakSet<UserEntity> mExtraSelection;
     std::uint32_t mPad00EC; // never written
     /**
-     * The active build templates, a `scfa::fastvector_n<SBuildTemplateInfo, 16>`,
-     * `originalVec_` @0x0C, `inlineVec_[16]` @0x10.
+     * The active build templates, a `scfa::fastvector_n<SBuildTemplateInfo, 16>`.
      */
     scfa::fastvector_n<SBuildTemplateInfo, 16> mBuildTemplates;
     float mBuildTemplateArg1;
@@ -674,7 +670,7 @@ namespace moho
     /// The session's command graph, observed rather than owned: world views and
     /// command drags hold it while they draw or edit it, and it dies when the
     /// last of them lets go. `GetCommandGraph` locks it and re-points it at a
-    /// graph it creates (`weak_count` at +0x08).
+    /// graph it creates (`weak_count`).
     std::weak_ptr<UICommandGraph> mCommandGraph;
     std::shared_ptr<void> mUnknownShared40C;
     std::shared_ptr<CDebugCanvas> mDebugCanvas;
@@ -683,10 +679,9 @@ namespace moho
     std::shared_ptr<CSimResources> mSimResources;
     /// Entities the sim has destroyed that are still playing out their death on
     /// the user side. `OrphanEntity` and `DoBeat`'s entity removal both
-    /// `WeakSet<UserEntity>::Add` into `this+0x42C`; `DoBeat` drains it through
-    /// `OrphanUpdate`. A bare 12-byte `WeakSet<UserEntity>`: the visibility set
-    /// starts right after it, and the destructor tears the two down as members,
-    /// 0x438 first then 0x42C.
+    /// `WeakSet<UserEntity>::Add` into it; `DoBeat` drains it through
+    /// `OrphanUpdate`. The visibility set follows it, and the destructor
+    /// tears the two down as members, the visibility set first.
     WeakSet<UserEntity> mOrphans;
     /// Entities whose visibility must be re-evaluated on the next beat:
     /// `AddToVizUpdate` adds (the same `Add` as above), `RemoveFromVizUpdate`
@@ -1106,9 +1101,8 @@ namespace moho
   extern float UI_CurGlowTime;
 
   /**
-   * FAF FA-Binary-Patches (section/TeamColorMode.cpp `Colors`, 0x012931E0): the
-   * per-army team-colour palette the strategic icons use in team-colour mode,
-   * filled by `TeamColorMode("ffrrggbb,ffrrggbb,...")` in army order.
+   * The per-army team-colour palette the strategic icons use in team-colour mode,
+   * filled by `TeamColorMode("ffrrggbb,ffrrggbb,...")` in army order, as in FAF's `TeamColorMode` patch.
    */
   inline constexpr std::size_t kTeamColorPaletteSize = 32;
   extern std::uint32_t teamcolors[kTeamColorPaletteSize];

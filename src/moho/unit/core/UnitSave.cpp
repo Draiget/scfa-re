@@ -87,7 +87,7 @@ namespace
 
 /**
  * Loads the full reflected unit variable-data payload from one archive in the serializer's field order.
- * mCommands/mBuildQueue (+0x98/+0xC8) are runtime command queues and are deliberately not serialized.
+ * mCommands/mBuildQueue are runtime command queues and are deliberately not serialized.
  */
 void SSTIUnitVariableData::MemberDeserialize(
   scfa::ReadArchive* const archive
@@ -120,7 +120,7 @@ void SSTIUnitVariableData::MemberDeserialize(
   archive->ReadFloat(&mWorkProgress);
 
   // Binary emits a 2-iteration, stride-4 interleaved loop over the tactical/
-  // nuke silo-count pairs (base +0x30, reads cursor-8 / cursor / cursor+8 each
+  // nuke silo-count pairs (reads cursor-8 / cursor / cursor+8 each
   // iteration). That yields the exact stream order below.
   archive->ReadInt(&mTacticalSiloBuildCount);
   archive->ReadInt(&mTacticalSiloStorageCount);
@@ -193,11 +193,8 @@ void SSTIUnitVariableData::MemberSerialize(
   archive->Write(scfa::RTypeOf<EFireState>(), &fireState, ownerRef);
   archive->WriteFloat(mWorkProgress);
 
-  // Binary emits a 2-iteration, stride-4 interleaved loop over the tactical/
-  // nuke silo-count pairs (cursor base +0x30 = mTacticalSiloStorageCount,
-  // writes cursor-8 / cursor / cursor+8 each iteration, then cursor += 4).
-  // That yields the exact stream order below (Build/Storage/Max for tactical,
-  // then the same three for nuke).
+  // The tactical/nuke silo-count pairs are interleaved: the stream order is
+  // Build/Storage/Max for tactical, then the same three for nuke.
   archive->WriteInt(mTacticalSiloBuildCount);
   archive->WriteInt(mTacticalSiloStorageCount);
   archive->WriteInt(mTacticalSiloMaxStorageCount);
@@ -674,7 +671,7 @@ namespace moho
     const scfa::RRef ownerRef{};
     const scfa::RRef unowned{};
 
-    // Entity base sub-object (adjusted `this + 0x08`).
+    // Entity base sub-object.
     archive->Write(ResolveUnitSerializerType<Entity>(), static_cast<const Entity*>(this), ownerRef);
 
     // Constant / variable unit-data payloads.
@@ -814,7 +811,7 @@ namespace moho
 
     const scfa::RRef ownerRef{};
 
-    // Entity base sub-object (adjusted `this + 0x08`).
+    // Entity base sub-object.
     archive->Read(ResolveUnitSerializerType<Entity>(), static_cast<Entity*>(this), ownerRef);
 
     // Constant / variable unit-data payloads.

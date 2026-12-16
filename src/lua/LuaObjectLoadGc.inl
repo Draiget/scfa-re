@@ -340,10 +340,7 @@ extern "C" void traversetable(
 )
 {
   // __mode is slot 2, not 3: luaT_init interns luaT_eventname in the order
-  // __index, __newindex, __mode, __eq, ..., and traversetable's own call site
-  // is "mov edx,[ecx+64h]" / "push 2" - byte offset 0x64 into tmname at 0x5C.
-  // The old value read the same byte offset only because tmname was mismodelled
-  // as starting at 0x58.
+  // __index, __newindex, __mode, __eq, ...
   constexpr int kLuaTagMethodMode = 2;
 
   auto markCollectable = [st](const TObject& slot) {

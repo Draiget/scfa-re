@@ -31,12 +31,8 @@ namespace moho
   /**
    * Sound request payload consumed by user-side audio.
    *
-   * Binary shape:
-   * - +0x00: world-space position
-   * - +0x0C: sim layer
-   * - +0x10: 2D/3D sound parameter pointer
-   * - +0x14: optional loop-handle pointer
-   * - +0x18: request opcode (0/1/2)
+   * Holds the world-space position, the sim layer, the 2D/3D sound parameter
+   * pointer, an optional loop-handle pointer and the request opcode (0/1/2).
    */
   struct SAudioRequest
   {

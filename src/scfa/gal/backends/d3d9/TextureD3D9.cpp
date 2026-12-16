@@ -64,7 +64,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the embedded texture-context state block at `this+0x04`.
+   * Returns the embedded texture-context state block.
    */
   TextureContext* TextureD3D9::GetContext()
   {

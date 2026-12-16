@@ -43,7 +43,7 @@ namespace LuaPlus
     };
 
     /// The four bytes every binary chunk opens with, and the same literal
-    /// `LuaLoadSignature` matches on the way back in. Lives in the image.
+    /// `LuaLoadSignature` matches on the way back in.
     constexpr char kLuaChunkSignature[] = "\x1BLua";
 
     /// Version and format halves of the word `LuaLoadChunkHeader` rebuilds
@@ -82,8 +82,7 @@ namespace LuaPlus
       (void)(*dumpState->write)(dumpState->state, block, size, dumpState->writerData);
     }
 
-    /// Upstream's `DumpByte`; inlined everywhere (`push 1` plus a one-byte
-    /// store into the scratch slot).
+    /// Upstream's `DumpByte`; inlined everywhere.
     void LuaDumpByte(
       const int value,
       DumpState* const dumpState
@@ -93,7 +92,7 @@ namespace LuaPlus
       LuaDumpBlock(&byteValue, sizeof(byteValue), dumpState);
     }
 
-    /// Upstream's `DumpInt`; inlined everywhere (`push 4` plus a dword store).
+    /// Upstream's `DumpInt`; inlined everywhere.
     void LuaDumpInt(
       const int value,
       DumpState* const dumpState
@@ -170,7 +169,6 @@ namespace LuaPlus
 
     /**
      * Writes the local-variable debug table: the entry count, then each entry's name, first live pc and last live pc.
-     * `sizelocvars` comes from +0x38 and `locvars` from +0x18; the loop walks the array by adding 0xC per step.
      */
     void LuaDumpLocals(
       const Proto* const prototype,
@@ -189,8 +187,8 @@ namespace LuaPlus
     }
 
     /**
-     * Writes the upvalue debug names: the count, then one string each. `sizeupvalues` comes from +0x24 and `upvalues`
-     * from +0x1C. `DumpString` is inlined into the loop, same as in `DumpLocals`.
+     * Writes the upvalue debug names: the count, then one string each. `DumpString` is inlined into the loop, same as
+     * in `DumpLocals`.
      */
     void LuaDumpUpvalues(
       const Proto* const prototype,
@@ -209,7 +207,7 @@ namespace LuaPlus
 
     /**
      * Writes the constant pool - a tag byte per entry followed by its payload - and then, recursively, every prototype
-     * defined inside this one. `sizek` comes from +0x28 and `k` from +0x08; `sizep` from +0x34 and `p` from +0x10.
+     * defined inside this one.
      */
     void LuaDumpConstants(
       const Proto* const prototype,

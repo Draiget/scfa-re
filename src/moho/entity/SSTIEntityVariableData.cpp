@@ -416,7 +416,7 @@ namespace moho
     mVisibilityMode = rhs.mVisibilityMode;
     mLayerMask = rhs.mLayerMask;
     SIM_SharedWrite(mUsingAltFootprint, rhs.mUsingAltFootprint);
-    // FAF FA-Binary-Patches #134: the copy moves the whole 0xA4..0xA7 word, so
+    // FAF FA-Binary-Patches #134: the copy moves the whole footprint-flags word, so
     // FAF's forced-alt-footprint byte (and the pad) reach the copy too.
     SIM_SharedWrite(mUsingAltFootprintSecondary, rhs.mUsingAltFootprintSecondary);
     pad_00A6_00A7[0] = rhs.pad_00A6_00A7[0];
@@ -546,7 +546,7 @@ namespace moho
 
     if (UsesFootprintWord()) {
       // FAF FA-Binary-Patches #134 (Serialize add patched entity var dat fields, game version 3840):
-      // the footprint flags are one `int`, read over the whole 0xA4..0xA7 word -- the alt-footprint
+      // the footprint flags are one `int`, read over the whole word -- the alt-footprint
       // byte, FAF's forced-alt-footprint byte and the two pad bytes, low byte first.
       int footprintFlags = 0;
       archive->ReadInt(&footprintFlags);

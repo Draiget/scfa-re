@@ -100,7 +100,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the embedded texture-context lane at `this+0x04`.
+   * Returns the embedded texture-context lane.
    */
   TextureContext* TextureD3D10::GetContext()
   {

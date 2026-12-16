@@ -43,8 +43,8 @@ namespace moho
   };
 
   // `IAniManipulator::mWatchBones` keeps two bindings inline before spilling to
-  // the heap: {begin, end, capacityEnd, originalVec} at +0x00..+0x0F, the two
-  // inline bindings at +0x10. `offsetof` cannot name the container's members,
+  // the heap: {begin, end, capacityEnd, originalVec}, the two
+  // inline bindings. `offsetof` cannot name the container's members,
   // so the size assert carries the layout.
 
   class IAniManipulator : public CScriptEvent

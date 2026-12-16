@@ -46,7 +46,7 @@ namespace moho
 
   /**
    * One replicated unit-variable update record queued by the `Unit` / `ReconBlip`
-   * overrides of `SyncInterface` onto `SSyncData::mUnitUpdates` (+0x158).
+   * overrides of `SyncInterface` onto `SSyncData::mUnitUpdates`.
    *
    * The record embeds a full `SSTIUnitVariableData` payload, so its complete
    * definition (and that of `QueueUnitVariableUpdate`) lives in SimDriver.cpp,
@@ -80,7 +80,7 @@ namespace moho
    * handle on the source pose to apply.
    *
    * This is the single owning definition. `Sim.h` queues these into
-   * `Sim::mPendingPoseCopies` (`+0x09E8`) from `cfunc_TryCopyPoseL` and aliases
+   * `Sim::mPendingPoseCopies` from `cfunc_TryCopyPoseL` and aliases
    * this type as `SPendingPoseCopy`; the two were separate byte-identical
    * declarations until `Sim::Sync`'s swap proved they are one struct -- a
    * three-pointer vector swap is only well-formed between identical types.
@@ -94,7 +94,7 @@ namespace moho
   /**
    * One pending allied-upgrade notification: the pre-upgrade (source) and
    * post-upgrade (destination) unit ids. Accumulated into
-   * `Sim::mAllyUpgradeNotifications` (`+0x09D8`) by the `NotifyUpgrade` Lua
+   * `Sim::mAllyUpgradeNotifications` by the `NotifyUpgrade` Lua
    * binding when the destination army is an ally, and drained into the lane
    * below by `Sim::Sync`.
    *
@@ -184,7 +184,7 @@ namespace moho
 
   /**
    * How many elements the last beat's packet carried in each of its five large
-   * lanes. `Sim` keeps one (`mSyncSizes`, +0xA70) and pre-sizes the next packet
+   * lanes. `Sim` keeps one (`mSyncSizes`) and pre-sizes the next packet
    * from it.
    */
   struct SSyncSizes
@@ -239,7 +239,7 @@ namespace moho
     fa::vector<SCamShakeParams> mCamShakeParams;
     fa::vector<SCamFollowParams> mFollowCameras;
     /// Allied-upgrade notifications for this beat. `Sim::Sync` swaps
-    /// `Sim::mAllyUpgradeNotifications` (`Sim+0x09D8`) into this lane.
+    /// `Sim::mAllyUpgradeNotifications` into this lane.
     /// Previously declared `fa::vector<std::byte> mAuxiliaryVector17` and
     /// described as "untouched by `CWldSession::DoBeat`"; the element type is
     /// pinned by the swap's source, which is a
@@ -289,7 +289,7 @@ namespace moho
     ~SSyncData();
 
     /**
-     * Returns the element counts of the five large lanes: the audio request fastvector (+0x18, 0x1C stride) and the
+     * Returns the element counts of the five large lanes: the audio request fastvector (0x1C stride) and the
      * army (0x160), entity (0xD8), unit (0x238) and published command-packet (0x78) vectors.
      */
     [[nodiscard]] SSyncSizes GetSizes() const;
@@ -324,12 +324,12 @@ namespace moho
   QueueUnitVariableUpdate(SSyncData* syncData, EntId entityId, const SSTIUnitVariableData& variableData);
 
   /**
-   * Sets the trailing recon-flag word (`SUnitVariableUpdateEntry::mReconFlags`, +0x230) on a queued unit-update record.
+   * Sets the trailing recon-flag word (`SUnitVariableUpdateEntry::mReconFlags`) on a queued unit-update record.
    */
   void SetUnitUpdateReconFlags(SUnitVariableUpdateEntry* entry, std::int32_t reconFlags) noexcept;
 
   /**
-   * 8-byte lock cell used by CSimDriver (matches +0x30..+0x37 layout).
+   * 8-byte lock cell used by CSimDriver.
    */
   /**
    * Paged deque of pending sync-data payload pointers, matching a
@@ -583,37 +583,36 @@ namespace moho
     int32_t mNextIssueBeat = 1;
     std::unique_ptr<CMarshaller> mMarshaller;
     std::unique_ptr<CDecoder> mDecoder;
-    // Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`, both
-    // on `this+0x30`.
+    // Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`.
     fa::mutex mLock;
     fa::thread* mSimThread = nullptr;
     int32_t mOutstandingRequests = 1;
     scfa::time::Timer mTimer;
     HANDLE mConnectionEvent = nullptr;
-    // compiler-inserted alignment before 8-byte cycle timestamp.
+    // Compiler-inserted alignment before 8-byte cycle timestamp.
     int64_t mLastSyncCycleTime = 0;
     bool mStopSimThread = false;
-    // compiler-inserted alignment before 8-byte cycle timestamp.
+    // Compiler-inserted alignment before 8-byte cycle timestamp.
     int64_t mFirstCommandCycleTime = 0;
     bool mSimBusy = false;
-    // compiler-inserted alignment before pointer.
+    // Compiler-inserted alignment before pointer.
     fa::thread* mCreateSimThread = nullptr;
     bool mStopCreateSimThread = false;
-    // compiler-inserted alignment before boost::condition.
+    // Compiler-inserted alignment before boost::condition.
     fa::condition mStateChanged;
     EDriverState mState = EDriverState::Startup;
     SSyncDataQueue mSyncDataQueue;
     HANDLE mSyncDataAvailableEvent = nullptr;
     bool mInterlockedMode = false;
-    // compiler-inserted alignment before int32.
+    // Compiler-inserted alignment before int32.
     int32_t mInterlockRefCount = 0;
     SSyncFilter mPendingSyncFilter;
     SSyncFilter mActiveSyncFilter;
     ISaveRequest* mSaveGameRequest = nullptr;
     bool mWantsToSave = false;
-    // compiler-inserted alignment before 4-byte aligned flag group.
+    // Compiler-inserted alignment before 4-byte aligned flag group.
     alignas(4) bool mSaveRequestUsesSuggestedName = false;
-    // compiler-inserted alignment before string.
+    // Compiler-inserted alignment before string.
     fa::string mPendingSaveName;
     NetSpeeds mSimSpeedSamples;
     int32_t mCurrentSimRate = 10;

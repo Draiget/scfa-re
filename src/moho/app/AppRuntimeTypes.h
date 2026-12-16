@@ -26,9 +26,8 @@
 #include "platform/shell/Shell.h"
 
 /**
- * The game's main frame (RTTI `.?AVWSupComFrame@@`: WSupComFrame > wxFrame, 162
- * slots - the same count as wxFrame's, so it adds no virtuals of its own).
- * Three flag bytes follow the 0x178-byte wxFrame.
+ * The game's main frame (WSupComFrame > wxFrame; it adds no virtuals of its
+ * own). Three flag bytes follow the wxFrame.
  *
  * The deleting destructor is the compiler's.
  */
@@ -385,7 +384,7 @@ namespace moho
     void ExitMainLoop() override;
 
     /**
-     * Returns wxApp::m_keepGoing (+0x5C), the flag ExitMainLoop clears.
+     * Returns wxApp::m_keepGoing, the flag ExitMainLoop clears.
      */
     [[nodiscard]] bool KeepGoing() const
     {

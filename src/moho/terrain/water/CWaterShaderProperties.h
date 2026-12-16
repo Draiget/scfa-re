@@ -20,8 +20,8 @@ namespace moho
   class ID3DTextureSheet;
 
   /**
-   * The `water2` effect's parameter block, held on `CWaterShaderProperties` at
-   * +0x04 and bound lane-for-lane by `HighFidelityWater`/`LowFidelityWater`.
+   * The `water2` effect's parameter block, held on `CWaterShaderProperties` and
+   * bound lane-for-lane by `HighFidelityWater`/`LowFidelityWater`.
    *
    * Every name here is pinned by three independent sources that agree:
    *
@@ -122,16 +122,10 @@ namespace moho
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> GetNormalMap(int index) const;
 
-    // -------------------------------------------------------------------------
-    // Layout - offsets confirmed from binary evidence (ctor/copy/dtor).
-    // The compiler-implicit vtable pointer occupies +0x00.
-    // -------------------------------------------------------------------------
-
     WaterShaderNumericState mNumericState{};
 
-    // Shader parameter strings - array of 4 at +0x84.
-    // Confirmed by: eh_vector_destructor(this+0x84, size=0x1C, n=4, std::string::~string)
-    fa::string mShaderNames[4]{}; // 4 x 0x1C = 0x70 bytes
+    // Shader parameter strings - array of 4.
+    fa::string mShaderNames[4]{};
 
     fa::string mWaterCubemap{};
     fa::string mWaterRamp{};

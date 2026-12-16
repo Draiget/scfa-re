@@ -297,7 +297,7 @@ void CClientBase::Process(
 
     // It uses the inlined `Stream::Write` fast path: raw loads of `mWriteHead`
     // and `mWriteEnd`, a `memcpy`, and a non-atomic `mWriteHead += n`, falling
-    // back to the locking virtual (vtable +0x1C) only when the message does not
+    // back to the locking virtual only when the message does not
     // fit the chunk.
     //
     // An earlier note here claimed that shortcut races the dispatch thread and

@@ -11,13 +11,11 @@
 namespace scfa::gal
 {
   /**
-   * The graphics API a device context asks for, stored as the dword at
-   * `DeviceContext` +0x04. `Device::Create` builds a `DeviceD3D9` for
+   * The graphics API a device context asks for. `Device::Create` builds a `DeviceD3D9` for
    * `Direct3D9` and a `DeviceD3D10` for `Direct3D10` and throws "unknown API
    * requested" for anything else; `GetHardwareVertexFormatter` picks its
    * formatter table by the same value. Each backend's own context starts out
-   * `Unset` (both constructors push 0) until `Setup` copies the requested one
-   * in.
+   * `Unset` until `Setup` copies the requested one in.
    */
   enum class DeviceApi : std::int32_t
   {

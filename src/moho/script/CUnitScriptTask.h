@@ -22,9 +22,9 @@ namespace moho
 
   /**
    * RTTI hierarchy evidence:
-   * - base `CCommandTask` at +0x00.
-   * - base `CScriptObject` at +0x30.
-   * - base `Listener<ECommandEvent>` at +0x64.
+   * - base `CCommandTask`.
+   * - base `CScriptObject`.
+   * - base `Listener<ECommandEvent>`.
    */
   class CUnitScriptTask : public CCommandTask, public CScriptObject, public Listener<ECommandEvent>
   {

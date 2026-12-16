@@ -26,7 +26,7 @@ namespace moho
     u_long address{0};
     u_short port{0};
     ENetworkPlayerState state{ENetworkPlayerState::kUnknown};
-    float v2{0.0f}; // Constructor-initialized at +0x34; semantics unresolved in current evidence.
+    float v2{0.0f}; // Constructor-initialized; semantics unresolved in current evidence.
     INetConnection* peerConnection{nullptr};
     fa::set<int32_t> establishedUids;
     uint32_t mCmdSource{0xFFu};

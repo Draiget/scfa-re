@@ -86,12 +86,7 @@ namespace
 
   // The weapon snapshot the client reads here is the very `UnitWeaponInfo` the
   // sim publishes into `SSTIUnitVariableData::mWeaponInfo` (Unit.h), so it is
-  // named directly rather than re-declared. A second byte-identical layout used
-  // to stand here and was reached by `reinterpret_cast` off the same vector --
-  // its own asserts pinned +0x00/+0x28/+0x50/+0x54/+0x58 and 0x98, exactly
-  // `UnitWeaponInfo`'s, which means any future change to one of the two would
-  // have silently misread `layerMask`/`minRange`/`maxRange` here instead of
-  // failing to compile.
+  // named directly rather than re-declared.
 
   // The factory build-queue row type and the published queue itself are owned by
   // `moho/ui/UiRuntimeTypes.{h,cpp}` (`moho::FactoryQueueDisplayItem`,
@@ -140,15 +135,14 @@ namespace
       return false;
     }
 
-    // The bridge is `UserUnit`'s `IUnit` base (+0x148 on x86); its +0x268 is
-    // the owning unit's `mUnitVarDat.mUnitStates` (0x198 + 0x218).
+    // The bridge is `UserUnit`'s `IUnit` base; the state bits are the owning
+    // unit's `mUnitVarDat.mUnitStates`.
     const auto* const unit = static_cast<const UserUnit*>(bridge);
     const std::uint64_t stateMask = (std::uint64_t{1} << stateIndex);
     return (unit->mUnitVarDat.mUnitStates & stateMask) != 0u;
   }
 
-  // `UserEntity::mVisionHandle` already sits at +0x18; the pad-struct that used to be cast over `UserUnit*` here
-  // declared the same pointer at the same offset.
+  // `UserEntity::mVisionHandle`, reached from a `UserUnit*`.
   [[nodiscard]] VisionDB::Handle*& GetUserUnitVisionHandle(
     UserUnit* const self
   ) noexcept
@@ -240,7 +234,7 @@ namespace
   }
 
   /**
-   * Erases `unit`'s record from the army's quick-select avatar run (`UserArmy::mAvatars`, `[+0x1EC, +0x1F0)` on x86):
+   * Erases `unit`'s record from the army's quick-select avatar run (`UserArmy::mAvatars`):
    * finds the first `WeakPtr<UserUnit>` naming it, then `erase`s it.
    */
   void UnregisterUserArmyPrioritySelectionSlot(
@@ -351,7 +345,7 @@ namespace
 
   /**
    * The intel lanes the sim replicates into every entity. The pad-struct that used to stand here declared these eight
-   * `uint32`s at +0x100..+0x11C over a `UserUnit*`.
+   * `uint32`s over a `UserUnit*`.
    */
   [[nodiscard]] const SSTIIntelAttributes& GetIntelRanges(
     const UserUnit* const self
@@ -1618,7 +1612,7 @@ void UserUnit::Tick(
   VisionDB::Handle*& visionHandle = GetUserUnitVisionHandle(this);
   if (visionRange != 0u && visionHandle == nullptr && !mUnitConstDat.mFake) {
     const moho::math::Vector2f zero(0.0f, 0.0f);
-    // `CWldSession::mVisionDb` is that same lane at +0x3C8, already declared.
+    // `CWldSession::mVisionDb` is that same lane, already declared.
     visionHandle = session->mVisionDb.NewHandle(zero, zero);
   }
 
@@ -1684,8 +1678,8 @@ UserUnit* UserUnit::IsUserUnit()
 }
 
 /**
- * Calls IUnit::GetBlueprint through the embedded +0x148 subobject and reads
- * blueprint uniform scale at +0x270.
+ * Calls IUnit::GetBlueprint through the embedded `IUnit` subobject and reads
+ * blueprint uniform scale.
  */
 float UserUnit::GetUniformScale() const
 {
@@ -2077,7 +2071,7 @@ bool UserUnit::IsOverchargePaused() const
 }
 
 /**
- * Returns the unit's custom-name string at +0x1DC.
+ * Returns the unit's custom-name string.
  */
 const fa::string& UserUnit::GetCustomName()
 {

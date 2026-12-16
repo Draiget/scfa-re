@@ -27,8 +27,8 @@ namespace moho
   {
   public:
     /**
-     * `CUnitPodAssistTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x3C bytes and only the dispatch lane at
-     * +0x30 and the assist link at +0x34 are written. Default-constructs one task for the reflection factory.
+     * `CUnitPodAssistTypeInfo::NewRef` and its `CtrRef` sibling: only the dispatch lane and the assist link are
+     * written. Default-constructs one task for the reflection factory.
      */
     CUnitPodAssist();
     static scfa::RType* sType;

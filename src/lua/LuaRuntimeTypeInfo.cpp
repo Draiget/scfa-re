@@ -43,7 +43,7 @@ const char* TStringTypeInfo::GetName() const
 void TStringTypeInfo::Init()
 {
   // The registered size is the string header -- the character payload `str`
-  // begins at +0x14 (see LuaRuntimeTypes.h), not at sizeof(TString).
+  // follows the header (see LuaRuntimeTypes.h), not sizeof(TString).
   size_ = offsetof(TString, str);
   scfa::RType::Init();
   Finish();

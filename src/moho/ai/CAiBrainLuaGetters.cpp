@@ -3089,9 +3089,8 @@ int moho::cfunc_CAiBrainGetUnitsAroundPointL(
   LuaPlus::LuaObject resultTable{};
   resultTable.AssignNewTable(state, 0, 0);
   for (Entity* const* it = gatheredUnits.mVec.begin(); it != gatheredUnits.mVec.end(); ++it) {
-    // Entries are Unit-owned Entity* lanes; the Entity subobject sits at +0x8 in
-    // Unit (Unit : IUnit, Entity), so the static_cast recovers the Unit* the
-    // binary reaches via the `-0x8` adjustment before its GetLuaObject vtable call.
+    // Entries are Unit-owned Entity* lanes (Unit : IUnit, Entity), so the
+    // static_cast recovers the Unit* before the GetLuaObject call.
     Unit* const unit = static_cast<Unit*>(*it);
     LuaPlus::LuaObject entryObject = unit->GetLuaObject();
     resultTable.Insert(entryObject);

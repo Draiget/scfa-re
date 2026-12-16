@@ -19,24 +19,15 @@ namespace moho
   using EntId = std::int32_t;
 
   /**
-   * Both element lists are `scfa::fastvector_n`, not `fa::vector`. The
-   * constructor binds four pointer lanes per list to an inline window that sits
-   * inside the payload:
-   *
-   *   lea ecx,[eax+10h]  mov [eax],ecx  mov [eax+4],ecx  mov [eax+0Ch],ecx
-   *   lea edx,[ecx+8]    mov [eax+8],edx
-   *
-   * i.e. `start_ +0x00`, `end_ +0x04`, `capacity_ +0x08`, `originalVec_ +0x0C`
-   * and two inline elements at +0x10, with the same shape repeated at +0x48 for
-   * the cell list (inline window at +0x58). `MemberDeserialize` confirms the
-   * element type from the other side: it looks up
+   * Both element lists are `scfa::fastvector_n`, not `fa::vector`: the
+   * constructor binds each list's four pointer lanes to an inline window of two
+   * elements that sits inside the payload. `MemberDeserialize` confirms the
+   * element types from the other side: it looks up
    * `scfa::fastvector<moho::EntId>` and `scfa::fastvector<moho::SOCellPos>`.
    *
-   * Modelling these as `fa::vector` kept the struct the right SIZE while
-   * shifting every lane one word: the debug-proxy word landed on `start_` --
-   * e.g. `func_GetEntitiesUnderCursor`, which iterates
-   * `[helper+0x40, helper+0x44)` -- read a null begin against a live end and
-   * walked from address zero.
+   * Modelling these as `fa::vector` shifted every lane one word: the debug-proxy
+   * word landed on `start_`, so `func_GetEntitiesUnderCursor` read a null begin
+   * against a live end and walked from address zero.
    */
   struct SSTICommandVariableData
   {

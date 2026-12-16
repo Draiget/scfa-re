@@ -22,11 +22,9 @@ namespace moho
   struct ResourceDeposit
   {
     // `ResourceDeposit`, lazily resolved and written by
-    // `ResourceDepositSerializer::Init()` (ResourceDeposit.cpp).
-    // Confirmed via raw asm: that Init() body reads/writes this static
-    // directly (`Moho__ResourceDeposit__sType`), matching the same
-    // `T::sType` caching shape used by `SPointVector::sType`/`CAniPose::
-    // sType`/`BVIntSet::sType`.
+    // `ResourceDepositSerializer::Init()` (ResourceDeposit.cpp), which reads and
+    // writes this static directly -- the same `T::sType` caching shape used by
+    // `SPointVector::sType`/`CAniPose::sType`/`BVIntSet::sType`.
     static scfa::RType* sType;
 
     scfa::Rect2i footprintRect;

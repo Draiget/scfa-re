@@ -42,11 +42,10 @@ namespace moho
     moho::math::Vector3f mCenter{};
     float mMaxRange = 0.0f;
     /// Shake magnitude at the epicentre. Named `mMinMagnitude` until the
-    /// falloff was read:
-    /// `(field@0x14 - field@0x10) * (dist / range) + field@0x10`, so this field
-    /// is what a listener standing on the epicentre gets and is the LARGER of
-    /// the two in normal use. The `ShakeCamera` Lua binding passes its
-    /// `maxIntensity` argument here.
+    /// falloff was read: it interpolates from this field towards the other
+    /// magnitude with distance, so this field is what a listener standing on
+    /// the epicentre gets and is the LARGER of the two in normal use. The
+    /// `ShakeCamera` Lua binding passes its `maxIntensity` argument here.
     float mMagnitudeAtCenter = 0.0f;
     /// Shake magnitude out at `mMaxRange`; the binding's `minIntensity`.
     float mMagnitudeAtMaxRange = 0.0f;
@@ -94,23 +93,17 @@ namespace moho
    * Byte size of a live `CameraImpl`.
    *
    * `CameraImpl` derives from `RCamCamera` (vtable + self-linked broadcaster
-   * node, +0x00..+0x0C) and `CScriptEvent` (+0x0C..+0x460), but almost all of
-   * its own state -- everything past the two real base subobjects -- is reached
-   * through the runtime views in `CameraImpl.cpp` (frustum lanes at
-   * +0x460..+0x850) rather than declared as ordinary members. Anything
-   * allocating a camera must use this size, not `sizeof(CameraImpl)`:
-   * `RCamManager::CreateCamera` calls `operator new(0x858u)`, and the
-   * constructor writes the whole block.
+   * node) and `CScriptEvent`, but almost all of its own state is reached
+   * through the runtime views in `CameraImpl.cpp` rather than declared as
+   * ordinary members. Anything allocating a camera must use this size, not
+   * `sizeof(CameraImpl)`; the constructor writes the whole block.
    */
   inline constexpr std::size_t kCameraImplRuntimeSize = 0x858u;
 
   /**
    * The polymorphic camera-manager base `CameraImpl` derives from. Adds nothing but
-   * a vtable (destructor slot 0) over its `Broadcaster<SCameraTracking>` base at
-   * +0x04 (RTTI); the reflected base-lane registration in `CameraImplTypeInfo.cpp`
-   * (`AddCScriptEventBaseToCameraImplType`, offset `+0x0C`) is what places
-   * `CScriptEvent` immediately after this 0x0C-byte base in every `CameraImpl`
-   * instance.
+   * a vtable over its `Broadcaster<SCameraTracking>` base; `CScriptEvent` follows
+   * it in every `CameraImpl` instance.
    *
    * The destructor's own body (removing this camera from `RCamManager`
    * ownership; the base's destructor then unlinks the ring) lives in
@@ -499,7 +492,7 @@ namespace moho
     [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>& GetAllSoundEntitiesInFrustum() override;
     /**
      * One-line accessor returning the camera's *unfiltered* "every unit currently in frustum" weak-vector lane
-     * (`mFrustumLaneB`, +0x5B0) - as opposed to `GetArmyUnitsInFrustum()` below (slot 41, +0x700).
+     * (`mFrustumLaneB`) - as opposed to `GetArmyUnitsInFrustum()` below (slot 41).
      */
     [[nodiscard]] scfa::core::FastVectorInline<WeakPtr<UserEntity>>* GetAllUnitsInFrustum() override;
     /**
@@ -573,12 +566,8 @@ namespace moho
     // -------------------------------------------------------------------------
     // Layout. These lanes were reached through a `CameraImpl`
     // reinterpret_cast until 2026-09-21; they are the class's own state and
-    // are declared here, with the offsets that cast asserted.
-    //
-    // The two bases fill +0x00..+0x4F exactly: `RCamCamera` is 0x0C and
-    // `CScriptEvent` is 0x44. That also accounts for the `LuaObject` the old
-    // view carried at +0x3C -- it is `CScriptObject::mLuaObj`, inherited, at
-    // 0x0C (CScriptEvent base) + 0x10 (CScriptObject base) + 0x20.
+    // are declared here. The `LuaObject` the old view carried is
+    // `CScriptObject::mLuaObj`, inherited.
     // -------------------------------------------------------------------------
 
     fa::string mName{};
@@ -1101,7 +1090,7 @@ namespace moho
 
   /**
    * Registers `camera` as the world camera by splicing its Broadcaster subobject
-   * (camera+0x04) into the process-global camera-tracking-listener registry.
+   * into the process-global camera-tracking-listener registry.
    */
   void func_SetWorldCamera(CameraImpl* camera);
 

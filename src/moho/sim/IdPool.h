@@ -50,22 +50,10 @@ namespace moho
   };
 
   /**
-   * Evidence, converging from four independent sites:
-   * - `EntityDB::mIdPoolTree`'s node (`fa::map<std::uint32_t, IdPool>`,
-   *   `EntityDb.h`) places `IdPool` at node+0x18, one 4-byte word after the
-   *   node's `key`+0x10..0x14 -- i.e. a forced pad word between key and
-   *   payload that only 8-byte alignment on the payload explains (writes the
-   *   key at `node+0x10` and copy-constructs the pool at `node+0x18`).
-   * - `moho::CDecalBuffer` (`CDecalBuffer.h`) carries a hand-inserted
-   *   `mReserved04` pad dword between its 4-byte `Sim*` and `IdPool mPool` --
-   *   without an alignment requirement on `IdPool` the compiler would place
-   *   `mPool` at +0x04 with no pad needed, so that manual pad is itself
-   *   evidence of the same requirement, worked around instead of modelled.
-   *   - `sizeof(IdPool) == 0xCB0` is already a multiple of 8, and every existing
-   *     embedding (`CommandManager::mIdPool`@0x00, `CDecalBuffer::mPool`@0x08,
-   *     `CCommandDb::pool`@0x10) sits at an offset that is *also* a
-   *     multiple of 8, so this alignment is free everywhere `IdPool` is already
-   *     embedded -- it changes no existing `offsetof`/`sizeof` assertion.
+   * `IdPool` is 8-byte aligned: `EntityDB::mIdPoolTree`'s node puts a pad word
+   * between the key and the pool, and `CDecalBuffer` carries a pad dword ahead
+   * of its `mPool`. `sizeof(IdPool) == 0xCB0` is a multiple of 8, so the
+   * alignment costs nothing where the pool is embedded.
    */
   class IdPool
   {
@@ -90,13 +78,6 @@ namespace moho
 
     int32_t mNextLowId;
     int32_t mReserved04;
-    /**
-     * Both zero-caller and unreachable, and both equally consistent with
-     * `BVSet<T,U>`'s identical `{lane, gap, BVIntSet@+0x08}` shape -- the
-     * bodies never touch the lanes ahead of the set, so the owner is not
-     * decidable from them. Formerly transcribed as free functions over a
-     * reach-in view in moho/containers/BVIntSet.cpp.
-     */
     BVIntSet mReleasedLows;
     SimSubRes2 mSubRes2;
 

@@ -160,8 +160,8 @@ namespace scfa
    * SharedPtrFromRawAdopt (BoostWrappers.h): Adopts an already-retained (px, pi) pair into a boost::shared_ptr without
    * touching the count: the caller's reference becomes the shared_ptr's. - namespace (BoostWrappers.cpp): boost.thread
    * is no longer built: what the engine used of it is src/legacy/thread (fa::mutex, fa::condition, fa::thread);
-   * condition_impl's constructor and thread::~thread are cited there. - See `AssignWeakPairFromSharedCore` above for
-   * the evidence. What it does: Copies one `(px,pi)` pair and rebinds control ownership by retaining the incoming `pi`
-   * then releasing the previous `pi`.
+   * condition_impl's constructor and thread::~thread are cited there. - See `AssignWeakPairFromSharedCore` above.
+   * Copies one `(px,pi)` pair and rebinds control ownership by retaining the incoming `pi` then releasing the previous
+   * `pi`.
    */
 } // namespace scfa

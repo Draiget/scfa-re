@@ -55,8 +55,8 @@ namespace moho
     virtual ~MeshThumbnail();
 
   public:
-    // +0x04 is the vfptr's padding and +0x0C the camera's: the class is
-    // 8-aligned through `camera`, and the constructor and copy skip both.
+    // The class is 8-aligned through `camera`, which leaves two padding gaps;
+    // the constructor and copy skip both.
     std::uint32_t requestId;
     GeomCamera3 camera;
     MeshInstance* meshInstance;

@@ -17,7 +17,7 @@ namespace moho
 
   /**
    * The session-wide command manager, reached through
-   * `CWldSession::mCommandManager` (+0x3FC).
+   * `CWldSession::mCommandManager`.
    *
    * Everything below the map is the command-id pool: `IdPool` is exactly
    * 0xCB0 bytes and the source byte the recycler stamps ids with sits right

@@ -413,8 +413,8 @@ namespace
       Unit* const target = CUnitCommand::GetTarget(command);
 
       // A ferry beacon always routes here, and so does any FACTORY target that
-      // is *neither* an air-staging platform nor a teleporter -- `jz` past both
-      // `IsInCategory` probes is what reaches the `HIBYTE(v94) = 1` arm. The
+      // is *neither* an air-staging platform nor a teleporter -- falling past both
+      // `IsInCategory` probes is what reaches this arm. The
       // two exclusions are not an extra way in, they are the way out:
       // air-staging platforms and teleporters are factories too, and the tail
       // of this same arm gives them their own handling (`IssueRefuelTask` /
@@ -662,8 +662,7 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_AssistMove: {
-      // .c FormAggressiveMove label @ 752-777 + 789-877 (real enum = AssistMove):
-      // partition the command unit-set into transports vs mobile-land units; when
+      // AssistMove: partition the command unit-set into transports vs mobile-land units; when
       // both are non-empty, dispatch an assist-move (transport) or a move variant.
       CUnitCommand::Move(unit, command);
 
@@ -694,7 +693,6 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_SpecialAction: {
-      // .c AssistMove label @ 778-785 (real enum = SpecialAction).
       const moho::math::Vector3f actionPos = command->mTarget.GetTargetPosGun(false);
       const LuaPlus::LuaObject actionArg = SCR_ToLua<moho::math::Vector3<float>>(dispatch->mSim->mLuaState, actionPos);
       unit->RunScript("OnSpecialAction", actionArg);
@@ -904,7 +902,7 @@ int IAiCommandDispatchImpl::Execute()
     }
 
     // Patrol (0x10) and FormPatrol (0x12) rotate to the back; Attack (0xA)
-    // takes `je 0x598F67` to the remove call with everything else, so a failed
+    // goes to the remove call with everything else, so a failed
     // attack - such as a point defense whose target left its range - drops the
     // order.
     const EUnitCommandType commandType = currentCommand->mVarDat.mCmdType;
@@ -919,8 +917,8 @@ int IAiCommandDispatchImpl::Execute()
     return tryDispatchHead();
   }
 
-  // Every arm that really does want another dispatch attempt encodes it as
-  // `jmp 0x598F6D` instead, so retrying here was an invented extra pass over
+  // Every arm that really does want another dispatch attempt asks for it
+  // itself, so retrying here was an invented extra pass over
   // the queue head.
   if (currentCommand == nullptr || commandQueue == nullptr) {
     return static_cast<ETaskStatus>(1);

@@ -423,7 +423,7 @@ bool moho::CUIManager::SetNewLuaState(
     mFrames.ResetStorageToInline();
   }
 
-  // The old state's cursor is deleted (`[mCursor - 4]`, vtable +0x08, the deleting destructor, with 1);
+  // The old state's cursor is deleted;
   // the new state's `SetupUI` makes its own. Its weak link clears itself.
   delete GetCursor();
   SetFrameLuaState(state);

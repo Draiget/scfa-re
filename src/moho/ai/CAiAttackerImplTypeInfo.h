@@ -28,7 +28,7 @@ namespace moho
     static void AddBase_IAiAttacker(scfa::RType* typeInfo);
 
     /**
-     * Registers the `CScriptObject` sub-object base at offset 0x0C.
+     * Registers the `CScriptObject` sub-object base.
      */
     static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };

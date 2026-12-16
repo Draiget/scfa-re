@@ -70,8 +70,8 @@ namespace
   constexpr const char* kSerializationHeaderPath = __FILE__;
 
   /**
-   * Orders cell keys by their packed 32-bit representation, which is how the
-   * binary compares them (`cmp` on the whole dword at node+8, unsigned).
+   * Orders cell keys by their packed 32-bit representation, compared as one
+   * unsigned dword.
    */
   struct PathQueueCellLess
   {
@@ -216,11 +216,9 @@ namespace moho
   /**
    * `moho::PathQueue::ImplBase` - one in-flight path query.
    *
-   * The first 0x4C bytes are the generic A* search state (node table + open
-   * heap); everything from +0x4C onward is this class's own per-query state.
-   *
-   * Layout: +0x00: scfa::AStarSearch base   (node hash_map 0x28 + open heap 0x24)
-   * +0x4C: mTraveler       in-flight traveler (a list; at most one entry).
+   * The generic A* search state (node table + open heap) comes first, as the
+   * `scfa::AStarSearch` base; then this class's own per-query state, starting
+   * with `mTraveler`, the in-flight traveler (a list; at most one entry).
    */
   struct PathQueue::ImplBase : scfa::AStarSearch<SOCellPos, PathQueue::ImplBase, PathQueueCellTraits, true>
   {
@@ -310,8 +308,7 @@ namespace moho
   };
 
   /**
-   * The traveler being served: the list's front, from its node at
-   * `IPathTraveler`+0x04; null when empty.
+   * The traveler being served: the list's front; null when empty.
    */
   IPathTraveler* PathQueue::ImplBase::CurrentTraveler() const noexcept
   {
@@ -693,8 +690,8 @@ namespace moho
   struct PathQueue::Impl
   {
     /**
-     * Null owner, empty pending list (self-linked at +0x04), then the
-     * `ImplBase` at +0x0C.
+     * Null owner, empty pending list (self-linked), then the
+     * `ImplBase`.
      */
     Impl();
 
@@ -710,7 +707,7 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     // The `PathTables` this queue searches: `BeginQuery` picks each
-    // traveler's cluster map out of it (`[[owner] + 0x1C][footprintIndex]`).
+    // traveler's cluster map out of it.
     PathTables* mOwner;
     scfa::DList<IPathTraveler> mPendingTravelers;
     ImplBase mBase;
@@ -745,18 +742,9 @@ namespace moho
     }
 
     /**
-     * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-     * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-     * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-     * sibling `SerHelperBase`-derived serializer in this codebase
-     * (`CUnitCarrierRetrieveSerializerHelper`, `SPathNeighborSerializer`, ...).
-     *
-     * Investigation note (2026-08-25): this class replaces a prior hand-rolled
-     * `PathQueueSerializerHelper` POD whose `register_PathQueueSerializer`
-     * manually self-linked an intrusive node instead of deriving
-     * `scfa::SerHelperBase` (so it never spliced into the real `sNewHelpers`
-     * pending list), and which bound `serLoadFunc_`/ `serSaveFunc_` at
-     * *construction* time.
+     * A `scfa::SerHelperBase`, like every sibling serializer in this codebase
+     * (`CUnitCarrierRetrieveSerializerHelper`, `SPathNeighborSerializer`, ...),
+     * so it splices into the real `sNewHelpers` pending list.
      */
     class PathQueueSerializerHelper : public scfa::SerHelperBase
     {
@@ -953,23 +941,9 @@ namespace moho
     }
 
     /**
-     * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-     * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-     * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-     * sibling `SerHelperBase`-derived serializer in this codebase.
-     *
-     * Taking the address of both callbacks in the constructor below is the
-     * source-level invocation (evidence class 2, function-pointer table) that
-     * keeps them linked into the engine binary.
-     *
-     * Investigation note (2026-08-25): this class replaces a prior
-     * `InstallPathQueueImplSerializerCallbacks` free function operating on a
-     * raw a deleted overlay POD (never a real `scfa::SerHelperBase`, so never
-     * spliced into `sNewHelpers`, so never actually dispatched -- the free
-     * function that would have invoked it directly,
-     * `InstallPathQueueImplSerializerLifecycleCallbacks`, was itself
-     * `[[maybe_unused]]` and uncalled). The `Init()` body below is unchanged
-     * from that free function's logic -- only the wiring mechanism was wrong.
+     * A `scfa::SerHelperBase`, like every sibling serializer in this codebase.
+     * Taking the address of both callbacks in the constructor below keeps them
+     * linked in.
      */
     class PathQueueImplSerializerHelper : public scfa::SerHelperBase
     {
@@ -1065,8 +1039,8 @@ namespace moho
   } // namespace
 
   /**
-   * The inverse of `MemberSerialize`: 1) the tracked `PathTables*` owner (+0x00); 2) the pending travelers
-   * (`mPendingTravelers`, +0x04) as a `scfa::DList<moho::IPathTraveler,void>`.
+   * The inverse of `MemberSerialize`: 1) the tracked `PathTables*` owner; 2) the pending travelers
+   * (`mPendingTravelers`) as a `scfa::DList<moho::IPathTraveler,void>`.
    */
   void PathQueue::Impl::MemberDeserialize(
     scfa::ReadArchive* const archive
@@ -1101,8 +1075,8 @@ namespace moho
   }
 
   /**
-   * Saves the owning `PathTables*` as an unowned tracked pointer, then the pending travelers (+0x04) and the in-flight
-   * traveler (`mBase.mTraveler`, +0x58) as `scfa::DList<moho::IPathTraveler,void>` values.
+   * Saves the owning `PathTables*` as an unowned tracked pointer, then the pending travelers and the in-flight
+   * traveler (`mBase.mTraveler`) as `scfa::DList<moho::IPathTraveler,void>` values.
    */
   void PathQueue::Impl::MemberSerialize(
     scfa::WriteArchive* const archive
@@ -1376,8 +1350,8 @@ namespace
 namespace moho
 {
   /**
-   * Null owner, empty pending list (self-linked at +0x04), then the
-   * `ImplBase` at +0x0C.
+   * Null owner, empty pending list (self-linked), then the
+   * `ImplBase`.
    */
   PathQueue::Impl::Impl()
     : mOwner(nullptr)

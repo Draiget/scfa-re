@@ -111,8 +111,8 @@ namespace moho
     virtual void CreateProp(const char*, moho::math::Vector3f const&) = 0;
 
     /**
-     * Slot 8 - `CMDST_DestroyEntity` (9): entity id. Nothing in this binary issues it: no caller goes through
-     * `ISTIDriver::DestroyEntity` (driver slot +0x58). It is only ever decoded, e.g. from another build's stream.
+     * Slot 8 - `CMDST_DestroyEntity` (9): entity id. Nothing in the engine issues it: no caller goes through
+     * `ISTIDriver::DestroyEntity`. It is only ever decoded, e.g. from another build's stream.
      */
     virtual void DestroyEntity(EntId) = 0;
 
@@ -143,8 +143,8 @@ namespace moho
     IssueFactoryCommand(BVSet<EntId, EntIdUniverse> const&, SSTICommandIssueData const& commandIssueData, bool) = 0;
 
     /**
-     * Slot 13 - `CMDST_IncreaseCommandCount` (14): command id + count. Nothing in this binary issues it through
-     * `ISTIDriver:: IncreaseCommandCount` (driver slot +0x6C).
+     * Slot 13 - `CMDST_IncreaseCommandCount` (14): command id + count. Nothing in the engine issues it through
+     * `ISTIDriver::IncreaseCommandCount`.
      */
     virtual void IncreaseCommandCount(CmdId, int) = 0;
 
@@ -168,7 +168,7 @@ namespace moho
 
     /**
      * Slot 17 - `CMDST_SetCommandCells` (18): command id + cell list + target position. The footprint of a formation or
-     * area order. The only issuing path is `ISSUE_SetCommandCells` (driver slot +0x7C), so it is only ever decoded.
+     * area order. The only issuing path is `ISSUE_SetCommandCells`, so it is only ever decoded.
      */
     virtual void
     SetCommandCells(CmdId, scfa::core::FastVector<SOCellPos> const&, moho::math::Vector3<float> const&) = 0;

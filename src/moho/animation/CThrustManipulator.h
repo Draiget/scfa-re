@@ -114,8 +114,7 @@ namespace moho
      */
     scfa::RRef GetDerivedObjectRef() override;
 
-    /// Cached reflected type descriptor, filled from `scfa::LookupRType` with
-    /// the descriptor at 0x00F73B00.
+    /// Cached reflected type descriptor, filled from `scfa::LookupRType`.
     static scfa::RType* sType;
 
     /// The unit whose motion drives the thrust direction. Null on an instance
@@ -139,7 +138,7 @@ namespace moho
     /// roll correction is measured at.
     SCFA_RETAIL_PLACE(std::int32_t mThrustBoneIndex);
     /// Written `false` by both constructors and carried through save/load. Like
-    /// `mLabel` -- no code path outside the two serializers touches +0xA8.
+    /// `mLabel` -- no code path outside the two serializers touches it.
     SCFA_RETAIL_PLACE(bool mThrusting);
     SCFA_RETAIL_PLACE(std::uint8_t mPadA9_AB[3]{});
     /// Per-axis lower bound on the bone-local thrust direction.

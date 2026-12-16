@@ -21,13 +21,11 @@ namespace fa
    * the traits' key extractor - `set` extracts the value itself, `map` extracts
    * `value_type::first`.
    *
-   * Layout is the shipped 12-byte `{proxy, _Myhead, _Mysize}` triplet with the
-   * comparator empty-base-optimised away. That footprint is confirmed by
-   * `moho::CCommandDB`, whose command map occupies +0x04..+0x0F with the id
-   * pool starting at +0x10 (`CommandDbMapRuntime` in CCommandDb.cpp).
+   * The container is the 12-byte `{proxy, _Myhead, _Mysize}` triplet with the
+   * comparator empty-base-optimised away.
    *
-   * Iterator stepping is documented (and address-annotated) on
-   * `detail::rb_increment` / `detail::rb_decrement`.
+   * Iterator stepping is documented on `detail::rb_increment` /
+   * `detail::rb_decrement`.
    *
    * Note: this container used to be a non-owning inspection facade with an
    * `adopt(header, size)` factory. Adopting foreign tree memory is unsound now

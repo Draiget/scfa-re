@@ -922,7 +922,7 @@ namespace moho
 
     for (int pass = 0; pass < passCount; ++pass) {
       technique->BeginPass(pass);
-      // Only the draw is guarded (FuncInfo 0x00F19680, try over state 1); a gal
+      // Only the draw is guarded; a gal
       // error is fatal, the handler hands the error's file, line and text to
       // `scfa::Die`.
       try {
@@ -1281,7 +1281,7 @@ namespace moho
   }
 
   /**
-   * The base `MeshBatch` constructor, this class's vptr (0xE3F558), the handles and scratch pointer at +0x54..+0x64
+   * The base `MeshBatch` constructor, this class's vptr, the handles and scratch pointer
    * null, then `Initialize` (called directly -- the dynamic type is known) with by-value copies of both resources.
    */
   HardwareMeshBatch::HardwareMeshBatch(

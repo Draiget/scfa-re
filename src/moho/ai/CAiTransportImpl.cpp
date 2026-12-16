@@ -1165,8 +1165,7 @@ void CAiTransportImpl::ReserveBone(
 )
 {
   // One reservation per entry of `boneIndices` (the counter lives in the first
-  // argument slot), each inserted at `mReservedBones.begin()` -- `_Insert_n`
-  // with `where = [esi+0xAC]` (_Myfirst) and count 1.
+  // argument slot), each inserted at `mReservedBones.begin()`.
   for (int index = 0; index < static_cast<int>(boneIndices.size()); ++index) {
     SAiReservedTransportBone reservation{};
     (void)InitReservedTransportBoneEntry(transportBoneIndex, bestAttachBoneIndex, &reservation, unit, boneIndices);

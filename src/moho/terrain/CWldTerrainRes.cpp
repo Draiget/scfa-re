@@ -951,7 +951,7 @@ namespace
   }
 
   // Legacy skip-list: two discarded dwords + a finite skip countdown, each
-  // seeking one record forward (asm 0x8A2164 `sub;jnz` proves finite).
+  // seeking one record forward.
   void SkipLegacyRecordList(
     scfa::BinaryReader& reader
   )
@@ -1541,7 +1541,7 @@ namespace moho
   }
 
   /**
-   * Returns the terrain runtime boolean lane at `+0x08`.
+   * Returns the terrain runtime boolean lane.
    */
   bool CWldTerrainRes::GetBool() const
   {
@@ -3307,8 +3307,7 @@ namespace moho
 
     // The stratum-mask utility sheets are resolved through the device-resources
     // object captured at entry (mirrors the SetBackground/SetSkycube idiom), not
-    // the water-map block's D3D_GetDevice() static singleton (asm 0x8A222A reads
-    // the entry-bound resources lane, distinct from the 0x8A282C static guard).
+    // the water-map block's D3D_GetDevice() static singleton.
     CD3DDevice* const entryDevice = D3D_GetDevice();
     ID3DDeviceResources* const maskResources = entryDevice != nullptr ? entryDevice->GetResources() : nullptr;
 
@@ -3358,7 +3357,7 @@ namespace moho
     mMap->LoadTerrainTypes(state);
     TickLoadingProgress(loadControl);
 
-    // Full-rect bounds + error refresh (asm passes 0..0x7FFFFFFF, which the
+    // Full-rect bounds + error refresh (the call passes 0..0x7FFFFFFF, which the
     // error pass clamps to the valid heightfield extent).
     scfa::Rect2i fullRect{};
     fullRect.x0 = 0;

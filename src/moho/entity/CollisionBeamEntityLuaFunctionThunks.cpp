@@ -340,10 +340,6 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Class-binder record at 0x00F59F1C (`.rdata`), the same table region as the other already-class binders (e.g.
-   * `"moho.AimManipulator"` at 0x00F59A20).
-   */
   CScrLuaInitForm* register_moho_CollisionBeamEntity_ClassBinder()
   {
     static CScrLuaClassBinder binder(

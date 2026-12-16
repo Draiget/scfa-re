@@ -24,7 +24,7 @@ namespace moho
   };
 
   /**
-   * Intrusive doubly-linked ring node: `mPrevNode`/`mNextNode` at +0x00/+0x04
+   * Intrusive doubly-linked ring node: `mPrevNode`/`mNextNode`
    * are the classic self-linked-sentinel shape already modeled generically
    * by `moho::TDatListItem<T, U>` (see `moho/containers/TDatList.h`) --
    * inheriting it here replaces the hand-rolled link/unlink pointer chasing

@@ -1181,7 +1181,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1221,7 +1221,7 @@ namespace moho
    * collision bucket flags, and finalizes ownership through `StandardInit`.
    */
   /**
-   * does derive from `CTask` (RTTI puts the base at mdisp=52), and `CTask`'s ctor pushes onto a thread only when it is
+   * `Entity` does derive from `CTask`, and `CTask`'s ctor pushes onto a thread only when it is
    * given one.
    */
   Entity::Entity(
@@ -1242,7 +1242,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1302,7 +1302,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1356,7 +1356,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1836,7 +1836,7 @@ namespace moho
 
   /**
    * this body; Unit and CollisionBeamEntity override it. Returns one bone's world transform: - `boneIndex >= 0`: the
-   * bone's entity-space transform from the virtual `GetBoneLocalTransform` (vtable +0x4C, slot 19).
+   * bone's entity-space transform from the virtual `GetBoneLocalTransform` (slot 19).
    */
   VTransform Entity::GetBoneWorldTransform(
     const int boneIndex
@@ -2217,8 +2217,8 @@ namespace moho
   }
 
   /**
-   * Queues this entity's id (`id_`, +0x68) onto the sync packet's delete-id lane (`SSyncData::mDeleteIds`, +0x168) --
-   * then clears the interface-created flag (`mInterfaceCreated`, +0x1EC).
+   * Queues this entity's id (`id_`) onto the sync packet's delete-id lane (`SSyncData::mDeleteIds`) --
+   * then clears the interface-created flag (`mInterfaceCreated`).
    */
   void Entity::DestroyInterface(
     SSyncData* const syncData
@@ -2230,7 +2230,7 @@ namespace moho
 
   /**
    * Snapshots this entity's replicated attachment state into its variable-data block, then queues a `{ id_, mVarDat }`
-   * record onto the sync packet's entity-update lane (`SSyncData::mEntityUpdates`, +0x148). 1.
+   * record onto the sync packet's entity-update lane (`SSyncData::mEntityUpdates`). 1.
    */
   void Entity::SyncInterface(
     SSyncData* const syncData
@@ -2289,9 +2289,7 @@ namespace moho
       }
     }
 #endif
-    // The whole block goes to the client verbatim. It is a plain member now, so
-    // this is an ordinary argument rather than the `(char*)this + 0x78` cast the
-    // flattened spelling forced.
+    // The whole block goes to the client verbatim.
     // sim_ParallelEntitySync finishes the copy on workers after the walk; otherwise the serial queue.
     if (QueueEntityVariableUpdateDeferred(syncData, id_, mVarDat) == nullptr) {
       (void)QueueEntityVariableUpdate(syncData, id_, mVarDat);
@@ -2334,7 +2332,7 @@ namespace moho
     parent->SetTaskHint(kHintChildren); // sim_SyncAttachHint
 #endif
 
-    // `mOwnerThread` (Entity+0x34 + CTask+0x0C), the same field `SetMotor`
+    // This reads the `CTask` base's `mOwnerThread`, the same field `SetMotor`
     // wakes, and what follows the hoisted `mStaged` test is
     // `CTask::TaskResume(false, 0)` inlined - null check, pending-frame
     // counter zeroed, unlink from the staged list, relink before the stage's
@@ -2348,8 +2346,8 @@ namespace moho
     //
     // This was previously modelled as a list-repair pass over a
     // `{next, prev, owner, pendingValue, queuedFlag}` node read out of
-    // `mSubtask` (CTask+0x10). That read the wrong field and did the wrong
-    // thing; the offsets only lined up because a task thread and the invented
+    // `mSubtask`. That read the wrong field and did the wrong
+    // thing; the two only lined up because a task thread and the invented
     // node happened to share a shape.
     if (mOwnerThread != nullptr && mOwnerThread->mStaged) {
       TaskResume(false, 0);
@@ -2595,7 +2593,7 @@ namespace moho
       (void)DetachFrom(parent, false);
     }
 
-    // , the same reload-`_Mylast`-every-iteration shape as `Kill` above, and load
+    // The same reload-`_Mylast`-every-iteration shape as `Kill` above, and load
     // bearing for the same reason: `ParentEntityDestroyed` runs the
     // `OnParentDestroyed` script, whose own `Destroy` calls re-enter this
     // function on a sibling and erase it from this vector.
@@ -2625,7 +2623,7 @@ namespace moho
 
   /**
    * Reads one world-space AABB from the active collision primitive into
-   * `mAABox` (+0x240).
+   * `mAABox`.
    */
   void Entity::UpdateAABox()
   {
@@ -2645,7 +2643,7 @@ namespace moho
 
   /**
    * Pushes current transform to collision primitive, relinks collision-cell
-   * bucket membership, and refreshes cached world-space bounds at +0x240.
+   * bucket membership, and refreshes cached world-space bounds.
    */
   void Entity::UpdateCollision()
   {
@@ -2745,7 +2743,7 @@ namespace moho
 
   /**
    * Recreates the collision primitive from the blueprint shape descriptor. A null blueprint tail-jumps to
-   * `SetCollisionShapeNone`, and `mCollisionShape` (blueprint +0xA8) then selects between that same clear (0).
+   * `SetCollisionShapeNone`, and `mCollisionShape` then selects between that same clear (0).
    */
   void Entity::RevertCollisionShape()
   {
@@ -3096,8 +3094,8 @@ namespace moho
   }
 
   /**
-   * Resolves this entity's current visibility mode (mFootprintLayer @0x114) and its not-hidden flag (mVisibilityState
-   * @0x110) for the active sync focus army.
+   * Resolves this entity's current visibility mode (`mFootprintLayer`) and its not-hidden flag (`mVisibilityState`)
+   * for the active sync focus army.
    */
   void Entity::UpdateVisibility()
   {

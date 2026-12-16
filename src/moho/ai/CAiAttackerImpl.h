@@ -51,7 +51,7 @@ namespace moho
   class UnitWeapon;
 
   /**
-   * `CScriptObject` at +0x0C. Both constructors run the two base constructors,
+   * `CScriptObject`. Both constructors run the two base constructors,
    * and the destructor ends in both base destructors.
    */
   class CAiAttackerImpl : public IAiAttacker, public CScriptObject
@@ -61,7 +61,7 @@ namespace moho
     // open sits in the block behind the unit (moho/core/PartSlab.h).
     SCFA_PART_SLAB_ALLOCATED
     /**
-     * Attacker targeting outcome recorded into `mReportingState` (+0xA0) and
+     * Attacker targeting outcome recorded into `mReportingState` and
      * broadcast to listeners by `SetState`. These are the
      * `moho::CAiAttackerImpl::State` values the acquire-target task scheduler
      * feeds to `SetState` each tick.
@@ -80,7 +80,7 @@ namespace moho
     };
 
     /**
-     * The `mReportingState` (`+0xA0`) is left at zero.
+     * The `mReportingState` is left at zero.
      */
     CAiAttackerImpl() noexcept;
 
@@ -213,7 +213,7 @@ namespace moho
     // sit here, reading a weapon through a `WeaponEmitterEntryView` reach-in
     // whose `extraKey` and `extraRef` were `UnitWeapon::mBone`
     // and the first word of `UnitWeapon::mTarget.targetEntity` all along, and
-    // whose `extraValue` (+0x64 off that "ref") was `Entity::id_` reached
+    // whose `extraValue` was `Entity::id_` reached
     // through the weak node's owner-link slot. `Unit::GetExtraData`, their only
     // caller, now reads those two typed fields directly.
 

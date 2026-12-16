@@ -225,7 +225,7 @@ namespace moho
   extern bool ren_Skirt;
   extern bool ren_Decals;
   extern bool ren_ShowNormals;
-  /// , zero-fill. Gates the dirty-terrain debug overlay.
+  /// Zero-initialised. Gates the dirty-terrain debug overlay.
   extern bool ren_ShowDirtyTerrain;
   extern bool ren_DecalOverDraw;
   extern bool ren_glowingDecals;
@@ -649,7 +649,7 @@ namespace moho
   }
 
   /**
-   * Primary vtable slot 14 (+0x38). Draws the `ren_ShowDirtyTerrain` debug overlay. Sets the prim batcher up on the
+   * Primary vtable slot 14. Draws the `ren_ShowDirtyTerrain` debug overlay. Sets the prim batcher up on the
    * `primbatcher` effect's `TAlphaBlendLinearSampleNoDepth` technique.
    */
   void MediumFidelityTerrain::DrawDirtyTerrain(

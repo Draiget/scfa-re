@@ -36,7 +36,7 @@ namespace scfa::gal
   }
 
   /**
-   * Creates vertex format 14 on the active device (slot 14, `[vtbl+0x38]`).
+   * Creates vertex format 14 on the active device.
    */
   std::shared_ptr<VertexFormat> HardwareVertexFormatterD3D10::CreateVertexFormat(
     const std::int32_t layoutVariant

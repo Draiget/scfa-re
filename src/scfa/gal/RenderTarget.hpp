@@ -13,8 +13,8 @@ namespace scfa::gal
   /**
    * The backend-neutral colour target. `RenderTargetD3D9` and
    * `RenderTargetD3D10` implement it; everything above the backends holds one
-   * as `boost::shared_ptr<RenderTarget>`. The RTTI base array puts
-   * `boost::noncopyable` at mdisp 4 with the private-base attribute (0x4D).
+   * as `boost::shared_ptr<RenderTarget>`. It derives privately from
+   * `boost::noncopyable`.
    */
   class RenderTarget : private scfa::NonCopyable
   {
@@ -27,8 +27,7 @@ namespace scfa::gal
     virtual ~RenderTarget() = 0;
 
     /**
-     * Creates one render target on the active device - slot 11 (`[vtbl+0x2C]`)
-     * of `Device::GetInstance()`. Same shape as `Effect::Create`.
+     * Creates one render target on `Device::GetInstance()`. Same shape as `Effect::Create`.
      */
     static std::shared_ptr<RenderTarget> Create(const RenderTargetContext& context);
 

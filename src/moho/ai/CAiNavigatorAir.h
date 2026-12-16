@@ -112,9 +112,8 @@ namespace moho
 
     /**
      * What this navigator is chasing, if anything. Reflected as
-     * `WeakPtr<Entity>` (`.?AV?$WeakPtr@VEntity@Moho@@@Moho@@`, 0x00F6B8A4)
-     * by both serializers - an attack order on something seen only on radar
-     * puts a `ReconBlip` in here, not a `Unit`.
+     * `WeakPtr<Entity>` by both serializers - an attack order on something seen
+     * only on radar puts a `ReconBlip` in here, not a `Unit`.
      */
     WeakPtr<Entity> mDestinationEntity;
     moho::math::Vector3f mCurrentTargetPos;

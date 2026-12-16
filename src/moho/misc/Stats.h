@@ -67,7 +67,7 @@ namespace moho
     // root in before the old one is deleted.
     std::unique_ptr<StatItem> mItem;
     // Built in place by the constructor: the lock handle, then the
-    // critical-section flag at +0x0C.
+    // critical-section flag.
     fa::mutex mLock;
   };
 
@@ -251,7 +251,7 @@ namespace moho
     // root in before the old one is deleted.
     std::unique_ptr<CArmyStatItem> mItem;
     // Built in place by the constructor: the lock handle, then the
-    // critical-section flag at +0x0C.
+    // critical-section flag.
     fa::mutex mLock;
   };
 

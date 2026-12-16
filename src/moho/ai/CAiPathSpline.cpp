@@ -314,8 +314,8 @@ namespace
   {
   public:
     /**
-     * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @
-     * +0x3C), and conditionally deletes `this`.
+     * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_` and `fields_`), and conditionally
+     * deletes `this`.
      */
     ~FastVectorCPathPointTypeInfo() override = default;
 
@@ -338,40 +338,20 @@ namespace
   // singleton (self-registering via `__xc_a`; see the class Doxygen above for
   // the real-ctor/atexit-target/dead-writer evidence).
   /**
-   * A separate `scfa::SerSaveLoadHelper< moho::ECollisionType>` writer -- same "dead
-   * sibling-writer" pattern documented for other enums on the `PrimitiveSerHelper` template
-   * (see `Reflection.h`); already correctly classified `skip` in the progress DB.
-   *
-   * Confirmed via raw asm: the real ctor default-constructs `scfa::SerHelperBase`, installs
-   * the `PrimitiveSerHelper<ECollisionType,int>` vtable, and explicitly registers `atexit`
-   * -- confirmed bare unlink-then-self-link shape matching the helper node's unlink
-   * (`scfa::DListItem::ListUnlink`) -- modeled by the template's own real destructor, no
-   * explicit `atexit` call needed.
-   *
-   * Previously modeled as its own hand-rolled `SerHelperBase`-derived class (correctly
-   * identifying the real ctor/vtable, but not actually reusing the shared template).
-   * Collapsed into the canonical template alias.
+   * A separate `scfa::SerSaveLoadHelper<moho::ECollisionType>` writer -- the same dead
+   * sibling-writer pattern documented for other enums on the `PrimitiveSerHelper` template
+   * (see `Reflection.h`). It is the canonical template alias, whose own destructor covers
+   * the unlink.
    */
   scfa::PrimitiveSerHelper<moho::ECollisionType, int> gECollisionTypePrimitiveSerializer;
 
   // singleton (self-registering via `__xc_a`; see CAiPathSpline.h for the
   // real-ctor/atexit-target/dead-writer evidence).
   /**
-   * A third writer for the same global's storage address -- same "dead sibling-writer"
-   * pattern documented for `EAlliance`/`ELayer`/`EVisibilityMode`/
-   * `ESquadClass`/`EThreatType`/`ESiloType` on the `PrimitiveSerHelper` template itself (see
-   * `Reflection.h`); all three already correctly classified in the progress DB by an earlier
-   * pass this session.
-   *
-   * Confirmed via raw asm: the real ctor default-constructs `scfa::SerHelperBase`, installs
-   * the `PrimitiveSerHelper<EPathPointState,int>` vtable, and explicitly registers `atexit`
-   * -- confirmed bare unlink-then-self-link shape matching the helper node's unlink
-   * (`scfa::DListItem::ListUnlink`) -- modeled by the template's own real destructor, no
-   * explicit `atexit` call needed.
-   *
-   * Previously modeled as its own hand-rolled `SerHelperBase`-derived class (correctly
-   * identifying the real ctor/vtable, but not actually reusing the shared template).
-   * Collapsed into the canonical template alias.
+   * A third writer for the same global's storage address -- the same dead sibling-writer
+   * pattern documented for `EAlliance`/`ELayer`/`EVisibilityMode`/`ESquadClass`/`EThreatType`/
+   * `ESiloType` on the `PrimitiveSerHelper` template itself (see `Reflection.h`). It is the
+   * canonical template alias, whose own destructor covers the unlink.
    */
   scfa::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
 
@@ -875,7 +855,7 @@ namespace
 {
   /**
    * Node budget for a spline generated while the unit follows a formation
-   * command (a process global at 0x00F59978 initialised to 5). Only
+   * command (a process global initialised to 5). Only
    * `CAiPathSpline::Generate` reads it.
    */
   int sFormationPathNodeLimit = 5;
@@ -1330,8 +1310,8 @@ void CAiPathSpline::MemberDeserialize(
   scfa::RType* const pathNodeVectorType = ResolveFastVectorCPathPointType();
   archive->Read(pathNodeVectorType, this, ownerRef);
 
-  // `nodes` is this class's first member (offset 0x00), which is why the
-  // binary passes `this` straight to the fastvector<CPathPoint> reflection type.
+  // `nodes` is this class's first member, which is why `this` goes straight to
+  // the fastvector<CPathPoint> reflection type.
   const std::size_t nodeCount = nodes.size();
   scfa::RType* const nodeType = scfa::RTypeOf<moho::CPathPoint>();
   for (std::size_t i = 0; i < nodeCount; ++i) {
@@ -1388,8 +1368,8 @@ SCollisionInfoTypeInfo::SCollisionInfoTypeInfo()
 }
 
 /**
- * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @
- * +0x3C), and conditionally deletes `this`.
+ * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_` and `fields_`), and conditionally deletes
+ * `this`.
  */
 SCollisionInfoTypeInfo::~SCollisionInfoTypeInfo() = default;
 

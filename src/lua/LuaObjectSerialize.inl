@@ -19,8 +19,8 @@ void LuaState::Init(
     // vendored ltablib was compiled with stock tag numbering, where
     // LUA_TFUNCTION is 6; in this fork 6 is the C-function tag, so its
     // table.sort turned away every Lua comparator with "cfunction expected, got
-    // function". FAF hot-patch: this call goes to 0x0128C1DE in .exxt, which
-    // also registers table.getsize/empty/ unpack/clone - see LuaOpenTable.
+    // function". FAF's patch of this call also registers table.getsize/empty/
+    // unpack/clone - see LuaOpenTable.
     LuaOpenTable(state);
     if (initStandardLibrary == LIB_OSIO) {
       // Ours, not the prebuilt lib's. The vendored liolib walks a lua_State
@@ -833,7 +833,7 @@ void LClosure::MemberDeserialize(
 namespace
 {
   /**
-   * Unlinks one `UpVal` from the global state's `rootgc` chain (`[L+0x10]+0xC`) and clears its
+   * Unlinks one `UpVal` from the global state's `rootgc` chain and clears its
    * `next` link. A corrupt archive can name one that is not there.
    */
   void UnlinkUpvalueFromRootList(

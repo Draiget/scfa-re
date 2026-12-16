@@ -19,8 +19,8 @@ namespace scfa::gal
 
   /**
    * `enable_shared_from_this` is the first declared base: both constructors
-   * build its weak-this (+0x04) before the `Effect` subobject, and MSVC still
-   * places the polymorphic `Effect` at +0x00. The techniques and variables it
+   * build its weak-this before the `Effect` subobject, and MSVC still
+   * places the polymorphic `Effect`. The techniques and variables it
    * hands out hold it weakly through `shared_from_this()` and lock it on every
    * call.
    */

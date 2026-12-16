@@ -142,12 +142,11 @@ float time::CyclesToSeconds(
 }
 
 /**
- * Returns the process-wide system timer, captured on first use. The timer is a *function-local* static
- * (`scfa::time::system_timer` at 0x00F8ED78, magic-static guard byte at 0x00F8ED80).
+ * Returns the process-wide system timer, captured on first use. The timer is a *function-local* static.
  */
 time::Timer const& time::GetSystemTimer()
 {
-  static const Timer systemTimer; // 0x00F8ED78, guard byte 0x00F8ED80
+  static const Timer systemTimer;
   return systemTimer;
 }
 

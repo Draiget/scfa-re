@@ -86,9 +86,7 @@ namespace moho
     [[nodiscard]] const std::vector<SShorelineLevelRun>* LevelRuns() const;
 
   public:
-    // The shoreline owns the database its cells register into: 0x90 bytes at
-    // +0x04, which lands mCells exactly on +0x94. It used to be an 8-byte
-    // handle plus an opaque mUnknown0C_93[0x88] tail.
+    // The shoreline owns the database its cells register into.
     SpatialDB<ShoreCell> mSpatialDb;
     fa::vector<std::shared_ptr<ShoreCell>> mCells;
     std::shared_ptr<ID3DVertexSheet> mVertexSheet;

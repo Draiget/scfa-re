@@ -14,8 +14,7 @@ namespace
 {
 
   /**
-   * Registers `CScriptEvent` as one reflected `CameraImpl` base lane at
-   * offset `+0x0C`.
+   * Registers `CScriptEvent` as one reflected `CameraImpl` base lane.
    */
   void AddCScriptEventBaseToCameraImplType(
     scfa::RType* const typeInfo

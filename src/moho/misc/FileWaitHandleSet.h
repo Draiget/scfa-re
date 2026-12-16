@@ -45,16 +45,7 @@ namespace moho
 
     /**
      * The write time is an eight-byte quantity, and the whole record inherits
-     * its alignment. That is not a guess: the file-info cache is a
-     * `std::map<std::string, SDiskFileInfo>`, and its node geometry only works
-     * out if this record is 8-aligned. `_Buynode` writes the key at `node+0x10`
-     * -- not `node+0x0C`, where the links end -- and copies the mapped record
-     * to `node+0x30`, four bytes past the end of the 0x1C-byte key.
-     * `allocator<_Node>::allocate` multiplies by 0x48, and `_Insert`'s length
-     * guard compares against `0x5555554` = `0xFFFFFFFF / 0x30 - 1`, so
-     * `sizeof(std::pair<const std::string, SDiskFileInfo>)` is 0x30 with a
-     * four-byte hole after the key. Every one of those numbers follows from
-     * `alignof(SDiskFileInfo) == 8` and none of them from 4.
+     * its alignment.
      */
     alignas(8) FILETIME mLastWriteTime{};
   };
@@ -88,10 +79,6 @@ namespace moho
   /**
    * The metadata cache: the last `SDiskFileInfo` resolved for a canonical
    * path, so a repeated `DiskGetFileInfo` does not re-hit the filesystem.
-   *
-   * The key sits at `node+0x10` and the record at `node+0x30` because
-   * `SDiskFileInfo` is 8-aligned (see its declaration above), which also makes
-   * the node 0x48 rather than 0x40.
    */
   using FWHSFileInfoMap = fa::map<fa::string, SDiskFileInfo>;
 

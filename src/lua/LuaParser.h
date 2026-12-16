@@ -43,7 +43,7 @@ namespace moho
 constexpr std::int32_t MAXVARS = 0xC8;
 
 /// Upvalues per closure (upstream `MAXUPVALUES`). Sets `FuncState::upvalues`.
-/// `indexupvalue` passes this same 0x20 to `luaX_checklimit` (`push 0x20`).
+/// `indexupvalue` passes this same limit to `luaX_checklimit`.
 constexpr std::int32_t MAXUPVALUES = 0x20;
 
 /// Empty jump list / "no jump" sentinel (upstream `NO_JUMP`).

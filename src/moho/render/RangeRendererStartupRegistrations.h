@@ -26,13 +26,13 @@ namespace moho
   /** Fill ring interiors instead of drawing outlines only. */
   extern bool range_Fill;
 
-  /** Global: 0x00F57EA4. Inner ring thickness coefficient (default 1/1024). */
+  /** Inner ring thickness coefficient (default 1/1024). */
   extern float range_InnerThicknessCoeff;
 
-  /** Global: 0x00F57EA8. Outer ring thickness coefficient (default 1/1024). */
+  /** Outer ring thickness coefficient (default 1/1024). */
   extern float range_OuterThicknessCoeff;
 
-  /** Global: 0x00F57E4F. Master enable for the range-ring viewport pass. */
+  /** Master enable for the range-ring viewport pass. */
   /**
    * It exists so a UI mod can ask for the engine's real ring geometry to be
    * drawn at the cursor for the current selection, which the original only ever

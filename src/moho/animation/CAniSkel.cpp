@@ -44,8 +44,6 @@ namespace
    * rest transform as a row-major 3x4 basis (the 4th column of each of the
    * three rows is unused padding), followed by rest-position, hierarchy links,
    * and local offset/scale lanes.
-   *
-   * Field offsets are byte-verified against the CAniSkel ctor.
    */
   struct SScmBoneRecord
   {
@@ -246,7 +244,7 @@ namespace moho
 
   /**
    * Collects the indices of every bone parented to `parentBoneIndex`. Bones only carry the upward link, so this is a
-   * full scan of the bone array (comparing the +0x04 parent lane).
+   * full scan of the bone array, comparing each bone's parent index.
    */
   void CAniSkel::CollectChildBoneIndices(
     const std::int32_t parentBoneIndex,

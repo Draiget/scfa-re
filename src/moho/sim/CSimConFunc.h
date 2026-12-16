@@ -25,7 +25,7 @@ namespace moho
     CSimConFunc(bool allowWithoutCheats, const char* name, Callback handler) noexcept;
 
     /**
-     * Forwards command execution to callback payload stored at +0x0C.
+     * Forwards command execution to callback payload stored.
      */
     int Run(
       Sim* sim,

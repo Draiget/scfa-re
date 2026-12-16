@@ -40,9 +40,6 @@ namespace scfa
 
     size_t GetCount(void* obj) const override;
 
-    /**
-     * +0x8 (`scfa::RIndexed` sub-vtable).
-     */
     void SetCount(void* obj, int count) const override;
 
   private:

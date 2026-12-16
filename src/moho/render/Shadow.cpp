@@ -403,7 +403,7 @@ namespace moho
 
   /**
    * Initializes shadow-renderer fidelity/size flags, constructs the light-space
-   * camera at `+0x18`, and null-clears every resource handle.
+   * camera, and null-clears every resource handle.
    */
   Shadow::Shadow()
     : mShadowFidelity(0)
@@ -464,8 +464,8 @@ namespace moho
   }
 
   /**
-   * Selects `mBlurTargetB` (+0x2F0) when `mShadowBlurEnabled` (+0x0C) is set,
-   * otherwise `mShadowMap` (+0x2E0), and returns a retained copy.
+   * Selects `mBlurTargetB` when `mShadowBlurEnabled` is set,
+   * otherwise `mShadowMap`, and returns a retained copy.
    */
   std::shared_ptr<CD3DRenderTarget> Shadow::GetShadowTexture() const
   {

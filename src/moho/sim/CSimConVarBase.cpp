@@ -36,7 +36,7 @@ CSimConVarBase::CSimConVarBase(
 
 /**
  * Resolves this convar's per-Sim instance and forwards command args to the
- * instance handler virtual (slot +0x04).
+ * instance handler virtual.
  */
 int CSimConVarBase::Run(
   Sim* const sim,

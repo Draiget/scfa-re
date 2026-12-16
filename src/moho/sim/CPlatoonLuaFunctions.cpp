@@ -1500,8 +1500,8 @@ namespace moho
       newPlatoon->AppendUnitsToSquad(squad, ref);
     }
 
-    // Returns the new platoon's own script object (`CScriptObject::mLuaObj`,
-    // +0x20), not its cached unit list.
+    // Returns the new platoon's own script object (`CScriptObject::mLuaObj`),
+    // not its cached unit list.
     newPlatoon->mLuaObj.PushStack(state);
     return 1;
   }
@@ -2179,7 +2179,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2264,7 +2264,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2353,7 +2353,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2443,7 +2443,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2510,7 +2510,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2600,7 +2600,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2644,7 +2644,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2711,7 +2711,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -2861,7 +2861,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -3052,7 +3052,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();
@@ -3135,7 +3135,7 @@ namespace moho
     commandTable.AssignNewTable(state, static_cast<int>(issuedCommands.size()), 0);
 
     // Appends each command's own script object (`Insert(obj)` on
-    // `command + 0x20`, `CScriptObject::mLuaObj`); `mArgs` is unbound for
+    // `CScriptObject::mLuaObj`); `mArgs` is unbound for
     // platoon-issued commands and tripped `m_state == obj.m_state`.
     for (const WeakPtr<CUnitCommand>& commandLink : issuedCommands) {
       CUnitCommand* const command = commandLink.GetObjectPtr();

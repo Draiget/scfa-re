@@ -416,16 +416,10 @@ namespace
   constexpr std::int32_t kCartographicContourShadeMaximum = 255;
 
   /**
-   * Leading layout of `moho::CWldTerrainRes` as the cartographic init path
-   * walks it: `InitializeTerrain` reads the owning `STIMap` straight out of
-   * `IWldTerrainRes+0x04` and then chases `STIMap+0x00` for the heightfield.
-   *
-   * `IWldTerrainRes` already publishes `GetHeightField()`, `IsWaterEnabled()`
-   * and `GetWaterElevation()` for exactly this chase, but not the deep-water
-   * lane this function also needs, so the view is spelled out here the same
-   * way the sibling consumers do it (`MapImager.cpp`, `Clutter.cpp`,
-   * `CWldSplat.cpp`). It is deliberately identical to theirs so a later
-   * consolidation pass can lift all four into one owning accessor.
+   * The terrain's `STIMap`, which the cartographic init path reads the
+   * heightfield from. `IWldTerrainRes` publishes `GetHeightField()`,
+   * `IsWaterEnabled()` and `GetWaterElevation()`, but not the deep-water lane
+   * this path also needs.
    */
 
   [[nodiscard]] moho::STIMap& CartographicTerrainMap(
@@ -583,7 +577,7 @@ namespace
   }
 
   /**
-   * Fills one D3D9 viewport payload. `scfa::gal::Device::SetViewport` (slot 34, +0x88) forwards its opaque argument
+   * Fills one D3D9 viewport payload. `scfa::gal::Device::SetViewport` (slot 34) forwards its opaque argument
    * straight to `IDirect3DDevice9::SetViewport`, so the payload is a plain `D3DVIEWPORT9`.
    */
   [[nodiscard]] D3DVIEWPORT9 MakeCartographicViewport(
@@ -1490,8 +1484,8 @@ namespace moho
   }
 
   /**
-   * Binds this view's hypsometric ramp into the shared `"mesh"` effect (`ID3DDeviceResources::FindEffect`, dispatched
-   * at +0x4C) and makes that effect current.
+   * Binds this view's hypsometric ramp into the shared `"mesh"` effect (`ID3DDeviceResources::FindEffect`) and makes
+   * that effect current.
    */
   void Cartographic::RenderMeshes(
     const std::int32_t gameTick,

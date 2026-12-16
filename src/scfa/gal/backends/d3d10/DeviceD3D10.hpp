@@ -64,15 +64,15 @@ namespace scfa
        */
       ~DeviceD3D10() override;
       /**
-       * Returns the retained device log-storage lane at `this+0x50`.
+       * Returns the retained device log-storage lane.
        */
       void* GetLog() override;
       /**
-       * Returns the retained device-context pointer lane at `this+0x60`.
+       * Returns the retained device-context pointer lane.
        */
       DeviceContext* GetDeviceContext() override;
       /**
-       * Returns the current thread-id lane stored at `this+0x4C`.
+       * Returns the current thread-id lane.
        */
       int GetCurThreadId() override;
       void Func1() const override;
@@ -210,16 +210,15 @@ namespace scfa
        */
       void Present() override;
       /**
-       * Delegates cursor rebuild/apply state to the retained `CursorD3D10` lane
-       * at `this+0x11C`.
+       * Delegates cursor rebuild/apply state to the retained `CursorD3D10` lane.
        */
       void SetCursor(const CursorContext* context) override;
       /**
        * Delegates cursor initialization validation to the retained
-       * `CursorD3D10` lane at `this+0x11C`.
+       * `CursorD3D10` lane.
        */
       void InitCursor() override;
-      /** bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane at `this+0x11C`. */
+      /** bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane. */
       int ShowCursor(bool show) override;
       /**
        * Binds one native viewport using caller-provided D3D10 viewport payload.
@@ -418,14 +417,14 @@ namespace scfa
       std::shared_ptr<PipelineStateD3D10> mPipelineState{};
       IDXGIFactory* mDXGIFactory = nullptr;
       ID3D10Device* mDevice = nullptr;
-      ID3D10Effect* mSignatureEffect = nullptr;       // +0xC4  from kSignaturePreambleEffectSource
-      ID3D10Effect* mRttEffect = nullptr;             // +0xC8  from kRttEffectSource
+      ID3D10Effect* mSignatureEffect = nullptr;       // from kSignaturePreambleEffectSource
+      ID3D10Effect* mRttEffect = nullptr;             // from kRttEffectSource
       ID3D10EffectTechnique* mRttTechnique = nullptr; // GetTechniqueByName("RTT")
       ID3D10Buffer* mRttQuadVertexBuffer = nullptr;
       ID3D10InputLayout* mRttInputLayout = nullptr;
       // The frequency `SetVertexBuffer` was last given for each input slot;
       // the draws read slot 0's as the instance count. Not written by the
-      // constructor (its stores skip +0xD8..+0x117); `Setup` clears all
+      // constructor; `Setup` clears all
       // sixteen before anything reads them.
       std::int32_t mStreamFrequencies[16];
       OutputContext* mHeadOutputContexts = nullptr; // new[]'d, one per head

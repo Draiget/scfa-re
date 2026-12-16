@@ -26,10 +26,10 @@ namespace moho
     scfa::gal::Matrix inverseProjection;
     scfa::gal::Matrix inverseView;
     scfa::gal::Matrix inverseViewProjection;
-    CGeomSolid3 solid1; // 8-aligned (+0x19C is padding)
+    CGeomSolid3 solid1; // 8-aligned
     CGeomSolid3 solid2;
     float lodScale;
-    VMatrix4 viewport; // +0x2C4 is tail padding
+    VMatrix4 viewport;
 
     /**
      * Initializes camera state to identity view/projection defaults and seeds
@@ -38,8 +38,8 @@ namespace moho
     GeomCamera3();
 
     /**
-     * The implicit copy: every member in order, the two solids through `CGeomSolid3`'s copy constructor. The padding at
-     * +0x19C and +0x2C4 is not copied.
+     * The implicit copy: every member in order, the two solids through `CGeomSolid3`'s copy constructor. The padding is
+     * not copied.
      */
     GeomCamera3(const GeomCamera3&) = default;
 

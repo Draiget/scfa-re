@@ -24,7 +24,7 @@ namespace scfa::gal
   namespace
   {
     /**
-     * The active device (0x00F8E284). An `auto_ptr`: `Create` and
+     * The active device. An `auto_ptr`: `Create` and
      * `DestroyInstance` replace it with its delete-then-assign `reset`, and its
      * exit-time destructor deletes whatever device is still live.
      */

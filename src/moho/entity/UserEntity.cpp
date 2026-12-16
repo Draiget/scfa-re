@@ -229,7 +229,7 @@ namespace moho
 
     // The members then run in reverse: `mVariableData`, `mAmbientLoop`'s
     // `WeakObject` drain, the two poses, `mSpatialDbEntry`, and last the
-    // `WeakObject` at +0x08.
+    // `WeakObject`.
 
     if (mVisionHandle) {
       delete mVisionHandle;
@@ -802,8 +802,7 @@ namespace moho
       return false;
     }
 
-    // `mSession->mRules`, then its vtable slot 22
-    // (`RRuleGameRules::GetEntityCategory`).
+    // `mSession->mRules`, then `RRuleGameRules::GetEntityCategory`.
     const RRuleGameRules* const rules = mSession->mRules;
     if (!rules) {
       return false;

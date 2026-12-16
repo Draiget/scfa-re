@@ -112,9 +112,9 @@ namespace moho
     mPly = nullptr;
 
     // Member subobject teardown, in binary (reverse-declaration) order: free
-    // subtitle-text heap buffer (base +0x60).
+    // subtitle-text heap buffer.
     mSubtitleText.tidy(true, 0U);
-    // free movie-name heap buffer (base +0x44).
+    // free movie-name heap buffer.
     mMovieName.tidy(true, 0U);
     // release Sofdec work-buffer shared owner.
     mWorkbuffer.reset();

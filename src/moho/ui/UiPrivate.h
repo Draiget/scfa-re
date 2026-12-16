@@ -130,7 +130,7 @@ namespace
 {
   /**
    * The UI classes here are thin: their real layout lives in the matching a deleted-overlay. `operator new` hands back
-   * uninitialised bytes, so lanes such as `CScriptObject::cObject` (+0x0C) and `mLuaObj` (+0x20) start as garbage.
+   * uninitialised bytes, so lanes such as `CScriptObject::cObject` and `mLuaObj` start as garbage.
    */
   template <typename T>
   [[nodiscard]] T* AllocateZeroedUiObject(
@@ -629,24 +629,16 @@ namespace
   /**
    * What a `CameraDragger` does with each frame's drag delta: a `CameraImpl`
    * member, called through the camera. `CameraImpl` has more than one base, so
-   * MSVC stores a pointer to one of its members as `{code, this adjustment}` -
-   * the two words at +0x18/+0x1C.
+   * a pointer to one of its members is two words: `{code, this adjustment}`.
    */
   using CameraDragDeltaFn = void (moho::CameraImpl::*)(const moho::math::Vector2f&);
 
   /**
-   * The middle-button camera drag.
+   * The middle-button camera drag. Its single base is `moho::IMauiDragger`.
    *
-   * RTTI evidence: a single non-virtual base `moho::IMauiDragger` at
-   * `mdisp = 0`, whose own `moho::WeakObject` base sits at `mdisp = 4`. The
-   * constructor installs that table at `[this]` and the sole allocation site
-   * asks for `operator new(0x20)`, which is the size asserted below.
-   *
-   * This was previously modelled as a vtable-less `CameraDragger` aggregate
-   * whose helpers were all unreachable. Since `HandleEvent` hands the instance
-   * to `func_PostDragger`, which dispatches `OnCurrentDraggerReplaced` through
-   * slot +0x0C on the *previous* dragger, a missing vptr would fault on the
-   * very next drag.
+   * `HandleEvent` hands the instance to `func_PostDragger`, which dispatches
+   * `OnCurrentDraggerReplaced` on the *previous* dragger, so the class needs its
+   * vptr.
    */
   class CameraDragger final : public moho::IMauiDragger
   {
@@ -693,25 +685,16 @@ namespace
     /**
      * The one delta handler ever stored here is `&CameraImpl::CameraPan`
      * (`CUIWorldView::HandleEvent`'s middle-button press). It is virtual, so
-     * the code word is the compiler's vcall thunk for slot 32. That thunk used
-     * to be as `CameraDraggerPanCamera`, a stand-in free function taking the
-     * camera as an explicit argument.
+     * the code word is the compiler's vcall thunk.
      */
-    CameraDragDeltaFn mDragDelta = nullptr; // code, +0x1C this adjustment
+    CameraDragDeltaFn mDragDelta = nullptr;
   };
 
   /**
    * The minimap click-drag: retargets a named camera at whatever world point
    * the cursor is over.
    *
-   * Same evidence shape as `CameraDragger` above. The constructor installs that
-   * table at `[this]` and re-bases to `[this+8]` for the camera name, so the
-   * string starts immediately after the 8-byte `IMauiDragger` base and the
-   * object ends at 0x08 + 0x1C == 0x24 - exactly the `operator new(0x24)` the
-   * sole allocation site issues.
-   *
-   * The previous a deleted overlay modelling put a spare dword at +0x08 and the
-   * string at +0x0C, which made the object 0x28 bytes.
+   * Its single base is `moho::IMauiDragger`; the camera name follows it.
    */
   class CMiniMapDragger final : public moho::IMauiDragger
   {

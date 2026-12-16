@@ -657,8 +657,8 @@ namespace
     if (a2Alignment <= 0.0f && a1Alignment <= 0.0f) {
       return nullptr;
     }
-    // `comiss a2Alignment, a1Alignment` / `ja` picks a1; an unordered compare
-    // falls through to a2.
+    // a2Alignment > a1Alignment picks a1; an unordered (NaN) compare falls
+    // through to a2.
     return (a2Alignment > a1Alignment) ? a1 : a2;
   }
 }

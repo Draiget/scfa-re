@@ -42,8 +42,8 @@ namespace moho
     float* writeCursor = nullptr;    // null outside a map session
 
     /**
-     * Lazy first-use setup, a no-op once a sheet exists: records the quad capacity, derives the vertex capacity as
-     * `4 * quadCount` (which is what identifies `+0x04` as the quad count and `+0x08` as the vertex count).
+     * Lazy first-use setup, a no-op once a sheet exists: records the quad capacity and derives the vertex capacity as
+     * `4 * quadCount`.
      */
     void Initialize(int quadCount);
 
@@ -153,7 +153,7 @@ namespace moho
      * Blueprint `BlendMode`, copied straight out of `SWorldTrail::mBlendMode`.
      * A `std::int32_t`, not a float: `IsTrailBucketKeyRhsLessThanLhs` loads
      * this lane with `mov`/`cmp`/`setl`, a signed integer compare, where it
-     * loads `sortScalar` at +0x00 with `movss`/`ucomiss`.
+     * loads `sortScalar` with `movss`/`ucomiss`.
      */
     std::int32_t blendMode = 0;
   };

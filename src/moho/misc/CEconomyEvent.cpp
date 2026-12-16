@@ -160,8 +160,7 @@ namespace
   }
 
   /**
-   * Registers `CScriptEvent` as one reflected base lane for `CEconomyEvent`
-   * at offset `+0x00`.
+   * Registers `CScriptEvent` as one reflected base lane for `CEconomyEvent`.
    */
   void AddCScriptEventBaseToCEconomyEventType(
     scfa::RType* typeInfo

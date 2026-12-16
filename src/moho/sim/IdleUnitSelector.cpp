@@ -64,8 +64,7 @@ namespace moho
   IdleUnitSelector::~IdleUnitSelector() = default;
 
   /**
-   * Subscribes this listener to the session's selection broadcaster
-   * (`session + 0x00`); the node is at complete-object +0x08.
+   * Subscribes this listener to the session's selection broadcaster.
    */
   void IdleUnitSelector::AttachToSessionListenerLane(
     CWldSession* const session
@@ -86,7 +85,7 @@ namespace moho
   }
 
   /**
-   * `this` is the `Listener` sub-object (+0x04). Unless the new selection holds the same unit as the cycle's copy, the
+   * `this` is the `Listener` sub-object. Unless the new selection holds the same unit as the cycle's copy, the
    * copy is cleared (the set's whole-tree erase) and the cycle restarts.
    */
   void IdleUnitSelector::OnEvent(

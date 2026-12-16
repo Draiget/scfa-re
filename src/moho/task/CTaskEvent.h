@@ -203,7 +203,6 @@ namespace moho
     static scfa::RType* sType;
 
     bool mTriggered{false};
-    // 0x05..0x07: layout alignment bytes.
     std::uint8_t mAlignmentPad05[3]{};
     TDatList<STaskEventLinkage, void> mWaitLinks;
   };

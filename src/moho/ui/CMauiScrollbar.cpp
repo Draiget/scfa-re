@@ -152,7 +152,7 @@ moho::CMauiScrollbar::CMauiScrollbar(
 
 /**
  * Tears down one scrollbar control in-place in reverse construction order. 1. Release the four `CD3DBatchTexture`
- * shared-pointer lanes in reverse 2. Unlink the bound scrollable focus sentinel (`mScrollable`, `+0x124`). 3.
+ * shared-pointer lanes in reverse 2. Unlink the bound scrollable focus sentinel (`mScrollable`). 3.
  */
 moho::CMauiScrollbar::~CMauiScrollbar()
 {

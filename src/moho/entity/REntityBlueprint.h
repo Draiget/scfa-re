@@ -33,36 +33,23 @@ namespace moho
   struct RUnitBlueprint;
 
   /**
-   * layout prefix for moho::REntityBlueprint.
-   *
-   * Verified from constructor/users:
-   * - - see the field's own doc comment for the full resolution of a
-   *   previously-flagged (and now closed) +0x60-vs-+0x64 discrepancy.
+   * The layout prefix of moho::REntityBlueprint.
    */
   /**
-   * The base holds +0x04..+0x5F: `mOwner`, `mBlueprintId`, `mDescription`
-   * (+0x24, the optional label used by unique-name formatting), `mSource` and
-   * `mBlueprintOrdinal` (+0x5C, the category bit index).
+   * The base holds `mOwner`, `mBlueprintId`, `mDescription`
+   * (the optional label used by unique-name formatting), `mSource` and
+   * `mBlueprintOrdinal` (the category bit index).
    */
   struct REntityBlueprint : public RBlueprint
   {
-    // +0x00 is the vtable word. It is a real vptr rather than an opaque pointer
+    // Is the vtable word. It is a real vptr rather than an opaque pointer
     // field.
     /**
-     * `push 60h` / `push offset "Categories"` / `call
-     * scfa::RType::AddField<fa::vector<fa::string>>` registers the
-     * reflected "Categories" field at `this+0x60` with an explicit
-     * `vector<string>` type descriptor; the very next reflected field
-     * (`push 70h` / "ScriptModule" / `AddField<fa::string>`) starts
-     * exactly 0x10 bytes later, so the reflected field spans the full
-     * `[0x60, 0x70)` range with no gap.
-     *
-     * The ctor's zero-triple at `+0x64`/`+0x68`/`+0x6C` is exactly
-     * `first_`/`last_`/ `end_`; `+0x60` (`myProxy_`) is left uninitialized by
-     * the ctor for the same reason the following string's allocator-cookie word
-     * (`mScriptModule`'s `alVal` at `+0x70`) is also left unzeroed - neither is
-     * read anywhere in this binary. All four sources therefore agree on one
-     * layout; none actually conflicts.
+     * The reflected "Categories" field, registered with an explicit
+     * `vector<string>` type descriptor; the next reflected field is
+     * "ScriptModule". The constructor zeroes the vector's begin/end/capacity
+     * and leaves its debug-proxy word, like the following string's
+     * allocator-cookie word, uninitialized: nothing reads either.
      */
     SCFA_PACKED_PLACE(ECollisionShape mCollisionShape);
     SCFA_PACKED_PLACE(float mSizeX);
@@ -112,7 +99,7 @@ namespace moho
      * it with a single-byte compare against `'A'` (0x41)
      * unit's icon has its own high-priority texture (>= 'A') or falls back
      * to the shared ground/air icon runs. Byte-sized, not the 32-bit word
-     * this lane used to be typed as; the three bytes at +0x159..+0x15B are
+     * this lane used to be typed as; the three bytes are
      * unused padding up to `mStrategicIconRest`.
      */
     std::uint8_t mStrategicIconSortPriority;
@@ -121,14 +108,9 @@ namespace moho
      * Four cached strategic-icon textures for this blueprint - rest, selected,
      * mouse-over and selected+mouse-over - read by the icon-texture picker
      * inlined into `CWldSession::RenderStrategicIcons`'s callee chain. Retyped
-     * from `boost::weak_ptr` to `boost::shared_ptr` (same 8-byte `{px, pn}`
-     * layout, so the offsets below are unaffected): the reader promotes each
-     * one with a bare `lock xadd [pn+4], 1` and no zero-check beforehand. A
-     * real `weak_ptr::lock()` goes through `shared_count(weak_count const&)`'s
-     * `add_ref_lock()`, which *does* check for an expired control block first
-     * (`dependencies/boost_1_34_1/boost/detail/shared_count.hpp`), so this is
-     * an ordinary `shared_ptr` copy-construct (unconditional increment when the
-     * control block pointer is non-null), not a weak-to-shared promotion.
+     * from `boost::weak_ptr` to `boost::shared_ptr`: the reader promotes each
+     * one with an unconditional increment and no expiry check, which is an
+     * ordinary `shared_ptr` copy, not a weak-to-shared promotion.
      */
     std::shared_ptr<CD3DBatchTexture> mStrategicIconRest;
     std::shared_ptr<CD3DBatchTexture> mStrategicIconSelected;

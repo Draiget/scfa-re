@@ -24,7 +24,7 @@ namespace fa
     {}
 
     /**
-     * boost closes the thread handle when the object is still joinable (byte +0x08): the thread runs on,
+     * boost closes the thread handle when the object is still joinable: the thread runs on,
      * detached. std::thread::detach does the same.
      */
     ~thread()

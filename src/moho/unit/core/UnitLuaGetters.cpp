@@ -720,7 +720,7 @@ int moho::cfunc_GetIsPausedL(
     for (int unitIndex = 1; unitIndex <= unitCount; ++unitIndex) {
       const LuaPlus::LuaObject unitObject = unitsObject[unitIndex];
       UserUnit* const userUnit = SCR_FromLua_UserUnit(unitObject, state);
-      // IUnit slot 10 (`IsDead`), then `mUnitVarDat.mIsPaused` at +0x1B0.
+      // IUnit slot 10 (`IsDead`), then `mUnitVarDat.mIsPaused`.
       if (userUnit != nullptr && !userUnit->IsDead() && userUnit->mUnitVarDat.mIsPaused) {
         lua_pushboolean(rawState, 1);
         (void)lua_gettop(rawState);

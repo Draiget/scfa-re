@@ -12,8 +12,7 @@ namespace moho
 {
   /**
    * One trail ribbon segment queued for rendering, the third element type of
-   * `SParticleBuffer` alongside `SWorldParticle` (+0x00) and `SWorldBeam`
-   * (+0x20). `CEfxTrailEmitter::Tick` pushes one per sub-tick and
+   * `SParticleBuffer` alongside `SWorldParticle` and `SWorldBeam`. `CEfxTrailEmitter::Tick` pushes one per sub-tick and
    * `CWorldParticles` re-buckets it by texture/tag/blend mode before
    * `UploadPendingTrailsIntoWorkItem` expands it into four vertices.
    *
@@ -84,7 +83,7 @@ namespace moho
     /**
      * Blueprint `BlendMode`, a `std::int32_t` and not a float: the bucket-key
      * comparator loads this lane with `mov`/`cmp`/`setl` -- a signed integer
-     * compare -- where it loads the sort scalar at +0x00 with
+     * compare -- where it loads the sort scalar with
      * `movss`/`ucomiss`. It used to be declared `float uvScalar` here and in
      * all three structs it flows through, with a `std::memcpy` at each end of
      * the chain to launder the type back.

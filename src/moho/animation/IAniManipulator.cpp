@@ -54,7 +54,7 @@ namespace
   constexpr const char* kIAniManipulatorDestroyHelpText = "Manipulator:Destroy() -- destroy a manipulator.";
 
   /**
-   * Cubic arccos approximation shared by the foot-plant leg solve. Coefficients are read straight from `.rdata`:
+   * Cubic arccos approximation shared by the foot-plant leg solve. Coefficients:
    * 1.5707288, 0.21211439, 0.074261002 and -0.018729299.
    */
   [[nodiscard]] float ApproximateFootPlantAcos(
@@ -194,7 +194,7 @@ namespace
   }
 
   /**
-   * Registers `IAniManipulator` as one reflected base lane at offset `+0x00`.
+   * Registers `IAniManipulator` as one reflected base lane.
    */
   void AddIAniManipulatorBase(
     scfa::RType* const typeInfo

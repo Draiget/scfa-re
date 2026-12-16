@@ -45,8 +45,8 @@ namespace moho
 
   private:
     /**
-     * The `SFootprint` base, then `Name` (`fa::string` at +0x10) and
-     * `Index` (`int` at +0x2C).
+     * The `SFootprint` base, then `Name` (`fa::string`) and
+     * `Index` (`int`).
      */
     static void AddFields(scfa::RType* typeInfo);
   };

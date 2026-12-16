@@ -98,8 +98,8 @@ namespace moho
     CAiPathNavigator* mPathNavigator;
     /**
      * What this navigator is chasing, if anything. Reflected as
-     * `WeakPtr<Entity>` (`.?AV?$WeakPtr@VEntity@Moho@@@Moho@@`, 0x00F6B8A4) - a
-     * target seen only on radar is a `ReconBlip` rather than a `Unit`.
+     * `WeakPtr<Entity>` - a target seen only on radar is a `ReconBlip` rather
+     * than a `Unit`.
      */
     WeakPtr<Entity> mDestinationEntity;
     SAiNavigatorGoal mGoal;

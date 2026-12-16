@@ -1667,7 +1667,7 @@ namespace moho
             continue;
           }
           // The category bitset is keyed by the blueprint's category-bit index
-          // (REntityBlueprint::mBlueprintOrdinal, +0x5C).
+          // (REntityBlueprint::mBlueprintOrdinal).
           const std::uint32_t ordinal = unit->GetBlueprint()->mBlueprintOrdinal;
           if (category->mBits.Contains(ordinal)) {
             (void)loadableUnits.Add(unit);

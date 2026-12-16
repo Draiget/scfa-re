@@ -28,7 +28,7 @@ namespace moho
    * - object size: 0x58
    * - RTTI exposes two HSound vtables (`col.offset` 0 and 16), indicating
    *   an internal secondary subobject/view
-   * - intrusive loop-list node at +0x44 (used by CSimSoundManager)
+   * - intrusive loop-list node (used by CSimSoundManager)
    *
    * Only fields consumed by sim audio code are semantically named.
    */

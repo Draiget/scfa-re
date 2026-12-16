@@ -156,8 +156,7 @@ namespace
     }
   };
 
-  // The shipped dedup is an RB-tree of `Resolution` (node 0x20: the 0x10
-  // element at +0x0C, colour and nil at +0x1C/+0x1D), built on the stack by
+  // The dedup is an RB-tree of `Resolution`, built on the stack by
   // `SetupPrimaryAdapterSettings` and `SetupSecondaryAdapterSettings` and torn
   // down when they return. The tree only suppresses repeats -- the option
   // states are published in the adapter's own order as the scan walks it.
@@ -398,7 +397,7 @@ std::int32_t moho::wnd_DefaultCreateWidth = 1024;
 std::int32_t moho::wnd_DefaultCreateHeight = 768;
 
 // graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
-// Shipped .data 0x00F58E8C..0x00F58E94; device caps and the options apply later.
+// Device caps and the options apply later.
 std::int32_t moho::graphics_FidelitySupported = 2;
 std::int32_t moho::shadow_Fidelity = 2;
 std::int32_t moho::shadow_FidelitySupported = 3;

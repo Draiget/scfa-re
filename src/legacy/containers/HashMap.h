@@ -10,9 +10,8 @@
  * The engine instantiates the map for the A* search node table owned by
  * `moho::PathQueue::ImplBase` (see `scfa/core/algorithms/AStarSearch.h`) and the
  * path cluster caches, and the set for the allocation log's symbol-address
- * cache (`MemHookAddr`, moho/app/WinMain.cpp). Every structural detail below is
- * pinned by binary evidence rather than by the modern `std::unordered_map`
- * design:
+ * cache (`MemHookAddr`, moho/app/WinMain.cpp). Its structure follows MSVC8's
+ * design rather than the modern `std::unordered_map`:
  *
  *   - Elements live in a single sorted `fa::list`, not in per-bucket chains.
  *     A bucket is a *window* `[mVec[b], mVec[b + 1])` into that one list, so
@@ -26,20 +25,6 @@
  *   assignment - and therefore iteration order - is observable. An integral
  *   key's hash is `key ^ 0xDEADBEEF` (VC8's `_HASH_SEED`) first; other key
  *   types supply their own.
- *
- * Layout (verified against `moho::PathQueue::ImplBase` +0x00..+0x28):
- *
- *   +0x00 : Traits            (empty comparator, padded to 4)
- *   +0x04 : list _Myproxy
- *   +0x08 : list _Myhead      (also the end() sentinel stored in mVec)
- *   +0x0C : list _Mysize
- *   +0x10 : vector _Myproxy
- *   +0x14 : vector _Myfirst
- *   +0x18 : vector _Mylast
- *   +0x1C : vector _Myend
- *   +0x20 : mMask
- *   +0x24 : mMaxidx
- *   sizeof == 0x28
  */
 
 #include <cstddef>

@@ -100,7 +100,7 @@ namespace moho
     class Pool
     {
     public:
-      /// `new Entry[500]` (`push 0x4E24` = 4 + 500 * 0x28).
+      /// `new Entry[500]`.
       static constexpr std::size_t kEntriesPerBlock = 500u;
 
       /**

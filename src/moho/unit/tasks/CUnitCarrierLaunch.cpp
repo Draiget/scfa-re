@@ -211,7 +211,7 @@ namespace moho
       (void)mCarriedUnits.Remove(next);
 
       // The unloaded orientation's forward (+Z) axis -- (2(xz + wy), 2(yz -
-      // wx), 1 - 2(x^2 + y^2)) -- scaled by Air.MaxAirspeed (blueprint +0x370).
+      // wx), 1 - 2(x^2 + y^2)) -- scaled by Air.MaxAirspeed.
       const moho::math::Quaternionf& q = unloadTransform.orient_;
       const moho::math::Vector3f forward{
         ((q.z * q.x) + (q.y * q.w)) * 2.0f,
@@ -288,10 +288,8 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-   * other `SerHelperBase`-derived serializer in this codebase.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitCarrierLaunchSerializerHelperNode : public scfa::SerHelperBase
   {

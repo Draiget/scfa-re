@@ -90,7 +90,7 @@ void Unit::UpdateInfoCache()
     formation->GetTargetPosition(&headingHint, this, offsetInfo);
     mInfoCache.mFormationHeadingHint = headingHint;
     mInfoCache.mFormationDistanceMetric = formation->GetDistFromLeader(this, offsetInfo);
-    // `push 0` -- IsInFormation is asked about a null unit, not `this`.
+    // IsInFormation is asked about a null unit, not `this`.
     mInfoCache.mHasFormationSpeedData = formation->IsInFormation(nullptr);
   } else {
     // Layer = null, priority = 1, lead link cleared, heading = own position,
@@ -508,7 +508,7 @@ void Unit::ReleaseOccupyGround()
     return;
   }
 
-  // The blueprint's main footprint (`bp+0xD8`), not `GetFootprint()` -- the
+  // The blueprint's main footprint, not `GetFootprint()` -- the
   // alternate footprint is never consulted here.
   const SFootprint& footprint = GetBlueprint()->mFootprint;
   const moho::math::Vector3f& unitPos = GetPosition();

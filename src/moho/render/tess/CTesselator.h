@@ -20,7 +20,7 @@ namespace moho
 
   /**
    * The tesselator interface: its destructor in slot 0 and `_purecall` in the other
-   * 11. It has no fields, so `CTesselator`'s start right behind the vfptr at +0x04
+   * 11. It has no fields, so `CTesselator`'s start right behind the vfptr
    * although the whole object is 8-aligned (through its `CGeomSolid3`).
    */
   class ITesselator
@@ -100,14 +100,14 @@ namespace moho
     void Rebuild(GeomCamera3* camera, IWldTerrainRes* terrainResource) override;
 
     /**
-     * Primary vtable slot 2. Hands back the quantized terrain-vertex rect cache. The terrain renderers memcpy it
-     * straight into the terrain vertex stream. mov eax, [ecx+90h] ; retn
+     * Hands back the quantized terrain-vertex rect cache. The terrain renderers memcpy it straight into the terrain
+     * vertex stream.
      */
     [[nodiscard]] Rect16* GetRectCacheData() const override;
 
     /**
-     * Primary vtable slot 3. Hands back the triangle-index lane that indexes the rect cache; copied into the terrain
-     * index sheet and scanned for the skirt's base vertex. mov eax, [ecx+7EFE0h] ; retn
+     * Hands back the triangle-index lane that indexes the rect cache; copied into the terrain index sheet and scanned
+     * for the skirt's base vertex.
      */
     [[nodiscard]] std::uint16_t* GetCollisionIndexData() const override;
 

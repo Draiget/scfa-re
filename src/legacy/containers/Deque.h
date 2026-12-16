@@ -12,12 +12,8 @@
 namespace fa
 {
   /**
-   * MSVC8-compatible deque (x86) with strict 0x14-bytes layout:
-   *   +0x00: void*   _Myproxy
-   *   +0x04: T**     _Map
-   *   +0x08: size_t  _Mapsize      (number of map slots)
-   *   +0x0C: size_t  _Myoff        (offset of begin in elements, modulo capacity)
-   *   +0x10: size_t  _Mysize       (current size in elements)
+   * MSVC8-compatible deque: a proxy word, the map of block pointers, the map size (number of map slots), the begin
+   * offset (in elements, modulo capacity) and the current size in elements.
    *
    * Nodes are fixed-size blocks; the map is a circular array of pointers to nodes.
    * Iterators are synthesized from (_Myoff, _Mysize).

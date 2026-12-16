@@ -144,8 +144,8 @@ namespace moho
   }
 
   /**
-   * VTable slot: 22 (offset +0x58) Looks up category text in this rules object's category map (`mEntityCategoryLookup`,
-   * +0xC4) and returns either the mapped range or the fallback range stored in the lookup table.
+   * Looks up category text in this rules object's category map (`mEntityCategoryLookup`) and returns either the
+   * mapped range or the fallback range stored in the lookup table.
    */
   const EntityCategorySet* RRuleGameRulesImpl::GetEntityCategory(
     const char* categoryName

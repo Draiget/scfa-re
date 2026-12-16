@@ -13,8 +13,8 @@ namespace scfa::gal
 {
   /**
    * A hardware cursor image: the hotspot and the texture holding the pixels.
-   * `CD3DDevice::SetCursor` fills one in place - hotspot into +0x04/+0x08, the
-   * texture handle into +0x0C/+0x10 with a use-count retain - and hands it to
+   * `CD3DDevice::SetCursor` fills one in place - the hotspot, then the
+   * texture handle with a use-count retain - and hands it to
    * `Device::SetCursor`.
    */
   class CursorContext

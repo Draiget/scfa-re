@@ -138,9 +138,8 @@ namespace moho
   };
 
   /**
-   * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,
-   * single-inheritance derived class of `scfa::SerSaveLoadHelper<CUnitTeleportTask>`
-   * (`HierarchyAttribs: 0x0`, `mdisp=0`) -- not a bare template instantiation.
+   * A distinct single-inheritance derived class of
+   * `scfa::SerSaveLoadHelper<CUnitTeleportTask>`, not a bare template instantiation.
    */
   class CUnitTeleportTaskSerializer final : public scfa::SerSaveLoadHelper<CUnitTeleportTask>
   {};

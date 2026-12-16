@@ -18,7 +18,7 @@ namespace moho
 
   /**
    * Reflection type init for the common effect-blueprint base (`sizeof = 0x28`)
-   * and fields: `BlueprintId` (+0x08), fidelity flags (+0x24..+0x26).
+   * and fields: `BlueprintId`, fidelity flags.
    */
   struct REffectBlueprint : public scfa::RObject
   {

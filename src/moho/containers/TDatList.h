@@ -13,13 +13,12 @@ namespace moho
    * Intrusive list node (prev/next only). No payload.
    * T is the *declared* owner type for RTTI/signatures; layout is two pointers.
    *
-   * Slot `+0x00` is the **next** pointer and `+0x04` is the **prev** pointer, so
-   * `mPrev` below actually names the next link. Verified from two independent
-   * functions:
+   * The first pointer is the **next** link and the second the **prev** link, so
+   * `mPrev` below actually names the next link.
    *
    * `moho::CameraTrackingBroadcasterLink` in
-   * `moho/render/camera/CameraTrackingListener.h` names the same two slots the
-   * other way round -- `{mListNext @ +0x00, mListPrev @ +0x04}`.
+   * `moho/render/camera/CameraTrackingListener.h` names the same two links the
+   * other way round -- `{mListNext, mListPrev}`.
    *
    * This is **not** a live bug and must not be "fixed" casually. A doubly linked
    * list is symmetric under swapping the two names. Renaming would touch nearly
@@ -27,8 +26,8 @@ namespace moho
    * catastrophic.
    *
    * What it does forbid: mixing the two views on one list, and converting a
-   * raw `object + 0x04` sub-object pointer into a `TDatListItem*`/`Broadcaster*`
-   * and then using the field names. By slot the two agree; by name they are
+   * raw sub-object pointer into a `TDatListItem*`/`Broadcaster*` and then using
+   * the field names. By position the two agree; by name they are
    * opposites, so such a "tidy-up" silently swaps prev and next.
    */
   template <class T, class U>
@@ -37,9 +36,9 @@ namespace moho
     using type = T;
     using item_t = TDatListItem<type, U>;
 
-    /// Binary slot `+0x00`, which is the **next** link (see the warning above).
+    /// The first link, which is the **next** link (see the warning above).
     item_t* mPrev;
-    /// Binary slot `+0x04`, which is the **prev** link (see the warning above).
+    /// The second link, which is the **prev** link (see the warning above).
     item_t* mNext;
 
     /**

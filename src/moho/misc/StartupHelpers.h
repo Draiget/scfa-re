@@ -48,10 +48,6 @@ namespace moho
    * and publishes them for the range- and vision-ring renderers to consume;
    * it then calls `RangeRenderer::Init()` and `VisionRenderer::Init()`, which
    * read these globals when building their ring geometry.
-   *
-   * Binary globals: `patch_maxMapHeight` @ 0x0128F294, `patch_minMapHeight` @
-   * 0x0128F290 (both in `.exxt`). Read by `moho::RangeRenderer::Init` and
-   * `moho::VisionRenderer::Init`.
    */
   extern float patch_maxMapHeight;
   extern float patch_minMapHeight;
@@ -298,9 +294,7 @@ namespace moho
    * The movie subsystem's process-wide state: the DirectSound device the
    * Sofdec middleware plays movie audio through, and the movie volume.
    *
-   * No vtable: `SetupBasicMovieManager` allocates it with `operator new(0xC)`
-   * and the constructor's first two stores are the COM pointers at +0x00/+0x04.
-   * Its one owner is a static `fa::auto_ptr` in StartupHelpers.cpp.
+   * No vtable. Its one owner is a static `fa::auto_ptr` in StartupHelpers.cpp.
    */
   class CMovieManager
   {

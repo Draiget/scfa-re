@@ -80,7 +80,7 @@ float moho::con_TestVarFloat = 0.0f;
 
 fa::string moho::con_TestVarStr("string");
 bool moho::snd_ExtraDoWorkCalls = true;
-int moho::recon_debug = -1;             // 0x00F58AC8 is initialised .data: -1, no army selected
+int moho::recon_debug = -1; // -1: no army selected
 bool moho::sPathDebuggerEnabled = false;
 int moho::rule_Paranoid = 0;
 float moho::rule_BlueprintReloadDelay = 0.5f;
@@ -90,8 +90,8 @@ float moho::rule_BlueprintReloadDelay = 0.5f;
 // willing to run, so raising it issues beats earlier; the debug level gates
 // the thread's running/waiting/exiting trace.
 int moho::sim_IssueThreadDebugLevel = 0;
-// 0x00F58134 holds 500 in the shipped .data. FAF's userInit.lua reports any
-// change to it to moderators, so games run at 500.
+// FAF's userInit.lua reports any change to it to moderators, so games run at
+// 500.
 float moho::net_Lag = 500.0f;
 
 // AI economy tuning convars referenced by `moho::CEconomy::Reset`. The

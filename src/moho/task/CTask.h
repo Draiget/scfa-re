@@ -82,7 +82,6 @@ namespace moho
     SCFA_RETAIL_PLACE(CTaskThread* mOwnerThread{nullptr});
     CTask* mSubtask{nullptr}; // task stack link
     SCFA_RETAIL_PLACE(bool mAutoDelete{false});
-    // 0x15..0x17: layout alignment bytes.
     SCFA_RETAIL_PLACE(std::uint8_t mAlignmentPad15[3]{});
   };
 

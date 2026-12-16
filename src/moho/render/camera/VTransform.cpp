@@ -173,8 +173,7 @@ namespace moho
   }
 
   /**
-   * Composes transforms in the same order and quaternion algebra as FA binary. The scalar term is positive in lane 0,
-   * so this is an ordinary scalar-first product. prologue: eax = lhs.
+   * Composes transforms: the scalar term is positive in lane 0, so this is an ordinary scalar-first product.
    */
   VTransform VTransform::Compose(
     const VTransform& lhs,

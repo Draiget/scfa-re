@@ -199,10 +199,7 @@ namespace moho
 
   public:
     /// The texture prefetches `CreateGameInterface` loads, held so the data
-    /// stays resident while the game UI is up. An `fa::vector`: the constructor
-    /// zeroes first/last/end at +0x3C..+0x44 and never writes the allocator
-    /// word at +0x38, and the `push_back` it grows through finds first/last/end
-    /// at +4/+8/+0xC of the object.
+    /// stays resident while the game UI is up.
     fa::vector<std::shared_ptr<PrefetchData>> mPrefetchData;
   };
 
@@ -215,9 +212,6 @@ namespace moho
    * camera rotation. `CUIWorldView::HandleEvent` compares it against
    * `CameraImpl::CameraGetTargetZoom()` and only spins the camera while
    * free-look is on or the camera is still zoomed in past this bound.
-   *
-   * Initial value read out of the shipped `.data` at VA 0x00F57AA0
-   * (`00 00 fa 42` == 125.0f).
    */
   extern float ren_BgLowerBound;
   /**
@@ -271,15 +265,13 @@ namespace moho
    * Selects which selection dragger `NewSelectionDragger` constructs for a
    * left-mouse drag in select mode: `SelectionDragger2D` (screen-space
    * rubber-band) when true, `SelectionDragger3D` (world-space volume,
-   * highlighted with terrain decals) when false. Byte-verified shipped
-   * default is `true` (raw PE byte at 0x00F57A8D = 0x01).
+   * highlighted with terrain decals) when false. Default `true`.
    */
   extern bool ui_DragSelect2D;
 
   /**
    * World-units-per-frame the world view pans when a scroll key is held or the
-   * cursor sits on a screen edge. Byte-verified shipped default `90.0f`
-   * (raw dword at 0x00F57AA4 = 0x42B40000).
+   * cursor sits on a screen edge. Default `90.0f`.
    */
   extern float ui_KeyboardPanSpeed;
 
@@ -304,13 +296,12 @@ namespace moho
   /**
    * Enables edge scrolling: with the cursor parked against a windowed head's
    * outer pixel row/column, the world view pans away from that edge.
-   * Byte-verified shipped default `true` (raw byte at 0x00F57A8C = 0x01).
+   * Default `true`.
    */
   extern bool ui_ScreenEdgeScrollView;
 
   /**
-   * Enables arrow-key scrolling of the world view. Byte-verified shipped
-   * default `true` (raw byte at 0x00F57887 = 0x01).
+   * Enables arrow-key scrolling of the world view. Default `true`.
    */
   extern bool ui_ArrowKeysScrollView;
 
@@ -360,25 +351,18 @@ namespace moho
   /**
    * Base of every MAUI pointer-drag handler.
    *
-   * Layout is vptr (+0x00) followed by the inherited `WeakObject` sub-object
-   * (+0x04), so the complete base is 8 bytes. `MOHO_EMPTY_BASES`-style layout
-   * does not apply here - `WeakObject` carries one dword, and MSVC places the
-   * newly introduced vfptr ahead of a non-polymorphic base, which is exactly
-   * the `mdisp=0x4` the descriptor records.
+   * Layout is vptr followed by the inherited `WeakObject` sub-object, the
+   * object's weak-reference chain, so the complete base is 8 bytes.
    *
-   * The lane is the object's weak-reference chain.
-   *
-   * None of the three drag entry points is pure.
-   *
-   * Because the default bodies are inherited rather than pure, a derived
-   * dragger that leaves a slot alone gets the base behavior.
+   * None of the three drag entry points is pure, so a derived dragger that
+   * leaves a slot alone gets the base behavior.
    */
   class IMauiDragger : public WeakObject
   {
   public:
     /**
      * Clears the inherited `WeakObject` head so a freshly built dragger owns no weak references. Every derived
-     * constructor in the image inlines this single store before installing its own vptr.
+     * constructor runs this single store before installing its own vptr.
      */
     IMauiDragger() noexcept
       : WeakObject{}
@@ -396,14 +380,13 @@ namespace moho
     virtual void DragMove(const SMauiEventData* eventData);
 
     /**
-     * Destroys the dragger. The body is MSVC's `delete this` shape - a null test on `this`, then a tail jump through
-     * vtable slot +0x00 with the scalar-delete flag forced to 1 over the incoming event argument.
+     * Destroys the dragger (`delete this`).
      */
     virtual void DragRelease(const SMauiEventData* eventData);
 
     /**
      * Destroys the dragger. A dragger that is displaced as the current one is dropped on the spot unless it overrides
-     * this; the body is again MSVC's `delete this` shape (null test, `push 1`, call through slot +0x00).
+     * this (`delete this`).
      */
     virtual void OnCurrentDraggerReplaced();
   };
@@ -418,8 +401,6 @@ namespace moho
    * Every front-end button click completes through here: `lua/maui/button.lua`
    * has no `ButtonRelease` branch at all, it creates one of these on press and
    * hangs `self:OnClick(...)` off the dragger's `OnRelease`.
-   *
-   * The constructor proves both, eax; eax = 0. The destructor mirrors it.
    */
   class CMauiLuaDragger final : public CScriptObject, public IMauiDragger
   {
@@ -465,12 +446,9 @@ namespace moho
     void OnCurrentDraggerReplaced() override;
   };
 
-  // CScriptObject (0x34), +0x34 IMauiDragger sub-object (vptr +0x34,
-  // WeakObject::weakLinkHead_ +0x38) = 0x3C complete-object size.
-
   /**
-   * The world view's build-placement preview (`CUIWorldView::mBuildDrag`,
-   * +0x214): the translucent `UnitPlace` meshes stamped along a build drag, the
+   * The world view's build-placement preview (`CUIWorldView::mBuildDrag`):
+   * the translucent `UnitPlace` meshes stamped along a build drag, the
    * ghosts shown at queued mobile-build orders, the preview material and
    * terrain decal, and the drag endpoints. `UIBuildDragger` drives it while a
    * build drag is in progress.
@@ -546,7 +524,7 @@ namespace moho
    * Drag-build dragger: the one MAUI installs while the player sweeps out a
    * run of buildings with the left button held.
    *
-   * Slot +0x08 runs `ReleaseDrag`, then the build-order issuing worker (as the
+   * `DragRelease` runs `ReleaseDrag`, then the build-order issuing worker (as the
    * file-static `IssueBuildDragOrders` in UiRuntimeTypes.cpp), then resets both
    * world-view preview lanes to the invalid-vector sentinel, then
    * `delete this`.
@@ -585,8 +563,8 @@ namespace moho
     void ReleaseDrag(const SMauiEventData* eventData);
 
   public:
-    // vptr and +0x04 `WeakObject::weakLinkHead_` both belong to the
-    // `IMauiDragger` base; this class's own storage starts at +0x08.
+    // The vptr and `WeakObject::weakLinkHead_` both belong to the
+    // `IMauiDragger` base; this class's own storage follows.
     CWldSession* mWldSession = nullptr;
     CBuildDragPreview* mWldView = nullptr;
     CameraImpl* mCam = nullptr;
@@ -601,17 +579,11 @@ namespace moho
    * declared in CWldSession.h) - the class itself is thin cursor-tracking
    * state, matching `UIBuildDragger`'s own shape above.
    *
-   * Field evidence: both `DragMove` and `DragRelease` read `[this+0Ch]` as the
-   * camera (dispatched through its own vtable slot +0x1C,
-   * `CameraScreenToSurface`), `[this+10h]` as the dragged command's `CmdId`
-   * (passed to `func_ProcessCommandDrag`'s `arg4` and, in `DragRelease`, to
-   * `func_OnCommandDragEnd`'s `isDragger`), and `[this+14h]` as the owning
-   * `UICommandGraph*` (passed as `func_ProcessCommandDrag`'s `arg0`).
-   * `DragRelease` additionally reads `[this+8]`, then dereferences its own
-   * `+0x10` to reach `func_OnCommandDragEnd`'s `state` argument - exactly
-   * `CWldSession::mState`'s own offset (see CWldSession.h) - so `[this+8]` is
-   * `CWldSession* mSession`, matching `UIBuildDragger::mWldSession`'s identical
-   * role at the identical offset.
+   * Fields: `mCam` turns the cursor into a surface point
+   * (`CameraScreenToSurface`), `mCommandId` is the dragged command handed to
+   * `func_ProcessCommandDrag` and `func_OnCommandDragEnd`, and `DragRelease`
+   * passes the session's `mState` from `mSession`, as `UIBuildDragger` does
+   * with its `mWldSession`.
    */
   class UICommandDragger : public IMauiDragger
   {
@@ -643,8 +615,8 @@ namespace moho
     void OnCurrentDraggerReplaced() override;
 
   public:
-    // vptr and +0x04 WeakObject::weakLinkHead_ both belong to the
-    // IMauiDragger base; this class's own storage starts at +0x08.
+    // The vptr and WeakObject::weakLinkHead_ both belong to the
+    // IMauiDragger base; this class's own storage follows.
     CWldSession* mSession = nullptr;
     CameraImpl* mCam = nullptr;
     CmdId mCommandId{};
@@ -657,7 +629,7 @@ namespace moho
   /**
    * It adds no members.
    *
-   * Its event table (rows 0x00F5B150) is EVT_KEY_UP(OnKeyUp),
+   * Its event table is EVT_KEY_UP(OnKeyUp),
    * EVT_KEY_DOWN(OnKeyDown), both the compiler's. The frame's
    * CMauiWxEventMapper is pushed after it, so it only sees the keys the MAUI
    * controls skipped.
@@ -685,7 +657,7 @@ namespace moho
    * Turns the wx mouse and keyboard events of one input window into
    * `SMauiEventData` for the MAUI controls of one root frame.
    *
-   * Its event table (rows 0x00F5A488) is EVT_MOUSE_EVENTS(OnMouseMove) - all
+   * Its event table is EVT_MOUSE_EVENTS(OnMouseMove) - all
    * thirteen mouse types go to the one sink - then EVT_KEY_UP(OnKeyUp),
    * EVT_KEY_DOWN(OnKeyDown) and EVT_CHAR(OnChar).
    */
@@ -937,8 +909,8 @@ namespace moho
     virtual ~CMauiCursor();
 
   public:
-    // The cursor's own state, +0x34 (right after the CScriptObject base)
-    // through +0x57. The constructor clears both texture handles and the four
+    // The cursor's own state, right after the CScriptObject base. The constructor
+    // clears both texture handles and the four
     // hotspot words and raises both flags; the destructor releases
     // mDefaultTexture, then mTexture, then runs ~CScriptObject, which is plain
     // reverse-declaration destruction.
@@ -1198,12 +1170,10 @@ namespace moho
     [[nodiscard]] static CMauiControl* GetTopmostControl(CMauiControl* root, float x, float y);
 
   public:
-    // +0x34 is the TDatListItem<CMauiControl, void> base - this control's node
-    // in its parent's `mChildrenList`; dumps/rtti_dump_all.hpp lists it at
-    // mdisp=52, right after the 0x34-byte CScriptObject. The control's own
-    // state follows it, +0x3C through +0x11B. The constructor builds these in
-    // this order and the destructor tears them down in reverse, the list node
-    // last.
+    // The TDatListItem<CMauiControl, void> base - this control's node in its
+    // parent's `mChildrenList` - comes right after the CScriptObject, and the
+    // control's own state follows it. The constructor builds these in this
+    // order and the destructor tears them down in reverse, the list node last.
     CMauiControl* mParent;
     TDatList<CMauiControl, void> mChildrenList;
     // Layout lazy vars, published to Lua as Left/Right/Top/Bottom/Width/Height/Depth.
@@ -1231,10 +1201,8 @@ namespace moho
   };
 
   /**
-   * The text-entry control. Its second base is the dragger a click posts: RTTI
-   * lists `IMauiDragger` at mdisp=284 (+0x11C). Slots of that table: 0 the
-   * deleting-destructor thunk, 1 `DragMove`, 2 `DragRelease`, 3
-   * `OnCurrentDraggerReplaced`.
+   * The text-entry control. Its second base is the dragger a click posts:
+   * `IMauiDragger` (`DragMove`, `DragRelease`, `OnCurrentDraggerReplaced`).
    */
   class CMauiEdit : public CMauiControl, public IMauiDragger
   {
@@ -1441,7 +1409,7 @@ namespace moho
     // and every access through the old `CMauiEdit` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     //
-    // +0x11C..+0x123 is the IMauiDragger base; the edit's own state follows.
+    // Is the IMauiDragger base; the edit's own state follows.
     // ---------------------------------------------------------------------
     CD3DFont* mFont = nullptr;
     std::uint32_t mForegroundColor = 0;
@@ -1665,13 +1633,7 @@ namespace moho
     void Dump() override;
 
     // ---------------------------------------------------------------------
-    // Bitmap state, +0x11C..+0x18C.
-    //
-    // These were missing entirely: the class declared nothing but methods.
-    // Every access through the old `CMauiBitmap` overlay -- which describes
-    // exactly this run -- therefore wrote past the end of the heap block, which
-    // the debug CRT catches on free as "HEAP CORRUPTION DETECTED: after Normal
-    // block" inside `CMauiBitmap::~CMauiBitmap` via `CMauiFrame::PurgeDeleted`.
+    // Bitmap state.
     // ---------------------------------------------------------------------
     fa::vector<std::shared_ptr<CD3DBatchTexture>> mTextureBatches;
     CScriptLazyVar_float mBitmapWidthLV{};
@@ -1690,10 +1652,7 @@ namespace moho
     bool mDoLoop = false;
     std::int32_t mCurrentFrame = 0;
     float mCurrentFrameTimeSeconds = 0.0f;
-    /// The frame pattern. An ordinary `fa::vector`: `SetFramePattern` takes the
-    /// object at `this+0x17C` and clears through `[obj+8]`, and like
-    /// `mTextureBatches` at +0x11C its allocator word is never written - the
-    /// constructor and destructor only touch first/last/end at +0x180..+0x188.
+    /// The frame pattern, an ordinary `fa::vector`.
     fa::vector<std::int32_t> mFrames;
   };
 
@@ -1732,11 +1691,8 @@ namespace moho
   };
 
   /**
-   * One histogram data series ("column"), 0x14 bytes: a packed colour (from
-   * `SCR_DecodeColor`) and the series' values. The values are an
-   * `fa::vector<float>` - the word at +0x04 that nothing initialises is its
-   * allocator slot, and a column's destructor is exactly that vector's `_Tidy`
-   * (then zero first/last/end at +0x08..+0x10).
+   * One histogram data series ("column"): a packed colour (from
+   * `SCR_DecodeColor`) and the series' values, an `fa::vector<float>`.
    */
   struct SHistogramColumn
   {
@@ -1791,9 +1747,7 @@ namespace moho
     // ---------------------------------------------------------------------
     std::int32_t mXIncrement = 0;
     std::int32_t mYIncrement = 0;
-    /// The data series. An `fa::vector`: the constructor and the destructor
-    /// touch only first/last/end at +0x128..+0x130, and the word at +0x124 they
-    /// skip is its allocator slot.
+    /// The data series.
     fa::vector<SHistogramColumn> mColumns;
   };
 
@@ -2206,9 +2160,6 @@ namespace moho
     EMauiScrollAxis mAxis{};
   };
 
-  // The `IMauiDragger` sub-object has to begin at +0x11C; that holds only while
-  // `CMauiControl` reserves its full 0x11C. The constructor writes both of the
-  // sub-object's dwords there - so the sub-object runs 0x11C..0x124.
 
   class CMauiText : public CMauiControl
   {
@@ -2442,23 +2393,11 @@ namespace moho
   /**
    * The 3D world view: the control the game renders the world into.
    *
-   * Two bases, as the complete-object locator records: `CMauiControl` at offset
-   * 0 and `IRenderWorldView` at `mdisp = 0x11C`. 0x11C (`CMauiControl`) + 4
-   * (the interface vptr) + 0x188 of members == 0x2A8, the size the Lua `__init`
-   * binder allocates.
-   *
-   * The primary table overrides four of `CMauiControl`'s slots - `DoRender`
-   * (+0x18), `SetHidden` (+0x1C), `HandleEvent` (+0x30) and `Frame` (+0x34) -
-   * plus the reflection pair and the deleting destructor at the head. The
-   * second overrides every `IRenderWorldView` slot but slot 9. MSVC compiles an
-   * override of a virtual that a non-primary base introduced against that
-   * base's sub-object, so those bodies address members relative to +0x11C:
-   * `GetCamera` reads `[this+4]` for `mCamera` at +0x120, and `Render` reads
-   * the session from `[this+0ECh]`.
-   *
-   * Nothing sits between the two bases. The base-class array has nine entries
-   * and no `CRenderWorldView`; that name came from the analyst database, and
-   * this tree carried these slots and members on a stand-in base under it.
+   * Two bases, with nothing between them: `CMauiControl` and `IRenderWorldView`.
+   * The primary table overrides four of `CMauiControl`'s methods - `DoRender`,
+   * `SetHidden`, `HandleEvent` and `Frame` - plus the reflection pair and the
+   * deleting destructor. The second overrides every `IRenderWorldView` method
+   * but one.
    */
   class CUIWorldView : public CMauiControl, public IRenderWorldView
   {
@@ -5864,9 +5803,6 @@ namespace moho
 
   /**
    * One row of the UI-side factory build-queue mirror.
-   *
-   * The 0x30 stride itself is the `imul 2AAAAAABh / sar 3` element-count idiom
-   * used at every queue site.
    */
   struct FactoryQueueDisplayItem
   {

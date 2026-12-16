@@ -36,11 +36,11 @@ namespace moho
     std::uint8_t pad_05_07[0x03];
 
     /**
-     * The LOD this bucket batches (`MeshBatchKey` +0x08).
+     * The LOD this bucket batches.
      *
      * `MeshRenderer::Batch` writes the `Mesh::ComputeLOD` result here, and
      * every render pass dereferences it for the bucket's material and hardware
-     * batch. The loop is esp-balanced.
+     * batch.
      */
     MeshLOD* mLod;
     float mSortKey;
@@ -84,12 +84,9 @@ namespace moho
   /**
    * One stored element: `std::pair<const MeshBatchKey, std::vector<MeshInstance*>>`.
    *
-   * Both are compiler-generated `std::pair` constructors, so they have no
-   * hand-written body; they are emitted from the two call sites that build a
-   * `value_type`:
-   * Both copy the key inline (vptr + the three lanes) and then call the
-   * `std::vector<MeshInstance*>` copy constructor on the payload at +0x10, which is
-   * what pins `first` at +0x00 and `second` at +0x10 in the 0x20-byte value type.
+   * Both constructors are compiler-generated `std::pair` constructors: they
+   * copy the key inline and then copy-construct the `std::vector<MeshInstance*>`
+   * payload.
    */
   using MeshBatchBucket = MeshBatchBucketTree::value_type;
 

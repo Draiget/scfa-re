@@ -254,10 +254,10 @@ namespace moho
     }
     if (mCommand != nullptr) {
       // coordination-ready flag (`mUnknownFlag154`), not the factory-command
-      // flag at +0x142. `CUnitCommand::IsDone` reads exactly +0x154, on this
+      // flag. `CUnitCommand::IsDone` reads exactly that flag, on this
       // command and on every resolved peer in `mCoordinatingOrders`, and
       // `TaskTick`'s TASKSTATE_Preparing arm parks the task on `return 10` while
-      // `IsCoordinating() && !IsDone()`. Setting the wrong byte left +0x154
+      // `IsCoordinating() && !IsDone()`. Setting the wrong byte left the flag
       // clear forever, so a ranged attack task whose command carries
       // coordination links never left Preparing: it returned the wait status
       // every tick and the unit neither moved nor fired. `mCoordinatingOrders`
@@ -265,9 +265,9 @@ namespace moho
       // `CoordinateAttacks` Lua binding (which links every pair in the table it
       // is handed) and the UI's "Coordinated Attack!" drag gesture, so those are
       // the orders that hung. `CUnitMeleeAttackTargetTask`'s identical
-      // constructor lane already wrote +0x154; only the ranged task was wrong.
+      // constructor lane already wrote it; only the ranged task was wrong.
       //
-      // The stray +0x142 write was wrong in the other direction too. That byte
+      // The stray `mUnknownFlag142` write was wrong in the other direction too. That byte
       // is the factory-issued-command marker - the factory order path and the
       // Lua factory binding are its only real writers, and
       // `CUnitMoveTask::ShouldUseCurrentCommandTargetPosition` is what reads it

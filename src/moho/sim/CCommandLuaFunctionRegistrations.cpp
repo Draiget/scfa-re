@@ -371,9 +371,8 @@ namespace
     const moho::math::Quaternionf& orientation
   )
   {
-    // The formation script index goes to +0x38, the whole orientation
-    // quaternion to +0x3C..+0x48 and 1.0f to +0x4C. `mTarget2` keeps its
-    // default.
+    // The formation script index, the whole orientation quaternion and 1.0f
+    // go in. `mTarget2` keeps its default.
     commandIssueData.unk38 = formationScriptIndex;
     commandIssueData.mOri = orientation;
     commandIssueData.unk4C = 1.0f;
@@ -2946,8 +2945,8 @@ namespace moho
 
     // Drop the capture target itself out of the worker selection so a unit
     // does not get tasked to capture itself when the script passed the same
-    // unit as both worker and target. Like Reclaim (and unlike Repair), the
-    // binary keeps issuing even when the resulting worker set is empty (the
+    // unit as both worker and target. Like Reclaim (and unlike Repair), it
+    // keeps issuing even when the resulting worker set is empty (the
     // per-unit dispatcher discards impossible commands at the unit level).
     (void)workerSelection.Remove(static_cast<Unit*>(targetEntity));
 

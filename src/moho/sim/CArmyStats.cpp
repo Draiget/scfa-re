@@ -258,7 +258,7 @@ namespace
   };
 
   /**
-   * Directory the snapshot files are written to (`desktop_path`, 0x00F5A044) and
+   * Directory the snapshot files are written to (`desktop_path`) and
    * the per-process snapshot counter.
    */
   fa::string gSnapshotDirectory;
@@ -284,7 +284,7 @@ namespace
 
   /**
    * Resolves each name in the NUL-terminated `categoryNames` table to its entity-category set through
-   * `RRuleGameRules::GetEntityCategory` (vtable slot 22, offset +0x58) and logs the sum of `item`'s blueprint lanes.
+   * `RRuleGameRules::GetEntityCategory` (vtable slot 22) and logs the sum of `item`'s blueprint lanes.
    */
   void DumpCategorySums(
     scfa::TextWriter& writer,
@@ -441,7 +441,7 @@ namespace moho
   }
 
   /**
-   * Copy-constructs `mBlueprintStats` (`this + 0xA0`) into `destination` and returns it, giving the caller a private
+   * Copy-constructs `mBlueprintStats` into `destination` and returns it, giving the caller a private
    * snapshot of this item's per-blueprint float lanes.
    */
   ArmyBlueprintStatTree* CArmyStatItem::CopyBlueprintStatsInto(

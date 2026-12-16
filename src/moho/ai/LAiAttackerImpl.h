@@ -15,9 +15,9 @@ namespace moho
 
   /**
    * RTTI hierarchy evidence:
-   * - Base `CTask` at +0x00.
+   * - Base `CTask`.
    * - Size: 0x20 bytes.
-   * - `CAiAttackerImpl*` lane at +0x1C (serializer/runtime evidence).
+   * - `CAiAttackerImpl*` lane (serializer/runtime evidence).
    */
   class MOHO_CLANG_EMPTY_BASE_LAYOUT LAiAttackerImpl : public CTask, public InstanceCounter<LAiAttackerImpl>
   {

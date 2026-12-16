@@ -132,7 +132,7 @@ namespace moho
 
   public:
     ICommandSink* mSink = nullptr; // the sim
-    // the replay recording: every received message is appended to it,
+    // The replay recording: every received message is appended to it,
     // flushed at each `CMDST_Advance` and closed at `CMDST_EndGame`. Null when
     // the session does not record.
     fa::auto_ptr<scfa::Stream> mStream;

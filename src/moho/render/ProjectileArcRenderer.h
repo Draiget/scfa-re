@@ -30,11 +30,6 @@ namespace moho
 
   /**
    * One projectile's screen trail, the mapped value of the arc table.
-   *
-   * Layout is pinned by three independent readings:
-   * - That fixes `sizeof(ProjectileArcTrack)` at `0xC48 - 0x18` and forces
-   *   its alignment to 8 - which is also why `mSamples` starts at `+0x08`
-   *   here rather than `+0x04`.
    */
   struct ProjectileArcTrack
   {
@@ -46,9 +41,7 @@ namespace moho
     bool mActive = false;
 
     /**
-     * Screen-trail sample positions, oldest first. The vector is 8-aligned,
-     * so it begins at `+0x08` behind the single byte above, and the track's
-     * tail pads from `0xC29` out to `0xC30`.
+     * Screen-trail sample positions, oldest first.
      */
     scfa::fastvector_n<moho::math::Vector3f, kProjectileArcInlineSamples> mSamples{};
 

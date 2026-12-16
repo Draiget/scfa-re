@@ -46,7 +46,7 @@ namespace moho
    * Its rect is the set of grid buckets the shape is currently linked into.
    *
    * `mMarked` is the gather flag the occupancy queries set while collecting and
-   * clear afterwards (byte `cmp`/`mov` at +0x0C); `mBucketFlags` carries the
+   * clear afterwards (byte `cmp`/`mov`); `mBucketFlags` carries the
    * `EEntityType` bits that choose the bucket array (0x100 units, 0x200 props,
    * 0xC00 entities/projectiles) and filter queries.
    */
@@ -136,9 +136,8 @@ namespace moho
   };
 
   /**
-   * (+0x54 in `Unit`, whose `Entity` sits at +0x08). The bucket nodes store
-   * `CollisionShapeBase*`; every gather steps back to the owner with
-   * `add reg, -4Ch`, which is `GetOwner()`.
+   * A collision shape owned by a `T`. The bucket nodes store
+   * `CollisionShapeBase*`; every gather steps back to the owner with `GetOwner()`.
    */
   template <class T>
   class CollisionShape : public CollisionShapeBase

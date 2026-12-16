@@ -27,11 +27,11 @@ namespace moho
 {
   /**
    * Reflection type init for `RTrailBlueprint` (`sizeof = 0x80`) and fields:
-   * `Lifetime` (+0x28), `TrailLength` (+0x2C), `StartSize` (+0x30),
-   * `SortOrder` (+0x34), `BlendMode` (+0x38), `LODCutoff` (+0x3C),
-   * `EmitIfVisible` (+0x40), `CatchupEmit` (+0x41),
-   * `TextureRepeatRate` (+0x44), `RepeatTexture` (+0x48),
-   * `RampTexture` (+0x64).
+   * `Lifetime`, `TrailLength`, `StartSize`,
+   * `SortOrder`, `BlendMode`, `LODCutoff`,
+   * `EmitIfVisible`, `CatchupEmit`,
+   * `TextureRepeatRate`, `RepeatTexture`,
+   * `RampTexture`.
    */
   struct RTrailBlueprint : public REffectBlueprint
   {

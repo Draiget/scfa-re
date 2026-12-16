@@ -24,8 +24,8 @@ namespace moho
   // Changed in our engine implementation: 65536 each. At 2048 a large order (44,891 deflated bytes in replay
   // 27039808) held every later beat for about 21 s (issue #236, docs/NETWORK_MEASUREMENTS.md). Only how fast this side
   // sends changes, so retail peers are unaffected.
-  int32_t net_MaxSendRate = 65536;                 // 0x00F58DF0 (binary: 2048)
-  int32_t net_MaxBacklog = 65536;                  // 0x00F58DF4 (binary: 2048)
+  int32_t net_MaxSendRate = 65536; // the original game used 2048
+  int32_t net_MaxBacklog = 65536;  // the original game used 2048
   int32_t net_CompressionMethod = NETCOMP_Deflate;
   float net_ResendPingMultiplier = 1.0f;
   int32_t net_ResendDelayBias = 25;

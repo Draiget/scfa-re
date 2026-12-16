@@ -348,13 +348,13 @@ namespace scfa::gal
   }
 
   /**
-   * Installs the vtable, builds the output context at +0x04, zeroes the module, export and COM lanes, builds the
-   * embedded `DeviceContext(Unset)` at +0x60 and the cursor at +0x11C.
+   * Installs the vtable, builds the output context, zeroes the module, export and COM lanes, builds the
+   * embedded `DeviceContext(Unset)` and the cursor.
    */
   DeviceD3D10::DeviceD3D10() = default;
 
   /**
-   * Returns the address of the retained device log-storage lane at `this+0x50`.
+   * Returns the address of the retained device log-storage lane.
    */
   void* DeviceD3D10::GetLog()
   {
@@ -370,7 +370,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the current thread-id snapshot lane from `this+0x4C`.
+   * Returns the current thread-id snapshot lane.
    */
   int DeviceD3D10::GetCurThreadId()
   {
@@ -1693,7 +1693,7 @@ namespace scfa::gal
   void DeviceD3D10::EndScene() {}
 
   /**
-   * Tail-delegates to the retained `CursorD3D10` lane at `this+0x11C` and
+   * Tail-delegates to the retained `CursorD3D10` lane and
    * rebuilds/applies cursor icon state from caller context.
    */
   void DeviceD3D10::SetCursor(
@@ -1771,7 +1771,7 @@ namespace scfa::gal
 
   /**
    * Validates the topology, binds the native primitive topology, then dispatches
-   * `Draw` vs `DrawInstanced` using the instance count at `this+0xD8`.
+   * `Draw` vs `DrawInstanced` using the instance count.
    */
   void DeviceD3D10::DrawPrimitive(
     const DrawContext* const context

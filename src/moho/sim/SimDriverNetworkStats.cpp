@@ -279,7 +279,7 @@ void CSimDriver::DrawNetworkStatsPanel(
   const float rowStep = font->mExternalLeading + font->mHeight;
   float penY = rectTop + font->mAscent + 3.0f;
 
-  // Summary lines, left-anchored at rectLeft+3 (loop over var_DC).
+  // Summary lines, left-anchored at rectLeft+3.
   for (const fa::string& line : summary) {
     const Vector3f origin{rectLeft + 3.0f, penY, 0.0f};
     (void)font->Render(line.c_str(), batcher, origin, xAxis, yAxis, kTextColor, kGlyphScale, kNoMaxAdvance);
@@ -287,7 +287,7 @@ void CSimDriver::DrawNetworkStatsPanel(
   }
 
   // Per-client table, drawn row-major (outer = rows bounded by the index column,
-  // inner = the 8 columns). Loop over var_C0.
+  // inner = the 8 columns).
   //   - X starts at rectLeft+3 each row and accumulates each column's measured
   //     width; columns 0..1 are left-anchored, columns >=2 right-justified.
   //   - Y advances by one row height per outer iteration.
@@ -321,7 +321,7 @@ void CSimDriver::DrawNetworkStatsPanel(
     const std::shared_ptr<CD3DBatchTexture> whiteTex = CD3DBatchTexture::FromSolidColor(0xFFFFFFFFu);
     batcher->SetTexture(whiteTex);
 
-    constexpr std::uint32_t kBorderColor = 0xFFFFFFFFu; // esi == 0xFFFFFFFF
+    constexpr std::uint32_t kBorderColor = 0xFFFFFFFFu;
     const CD3DPrimBatcher::Vertex tl{rectLeft, rectTop, 0.0f, kBorderColor, 0.0f, 0.0f};
     const CD3DPrimBatcher::Vertex tr{rectRight, rectTop, 0.0f, kBorderColor, 0.0f, 0.0f};
     const CD3DPrimBatcher::Vertex br{rectRight, rectBottom, 0.0f, kBorderColor, 0.0f, 0.0f};

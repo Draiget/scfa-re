@@ -58,18 +58,14 @@ namespace moho
 
   private:
     /**
-     * The names a lookup warns about. Node 0x2C -- the constructor's header
-     * allocation marks nil at `+0x29`, so the value is the bare 0x1C key with
-     * colour/nil at `+0x28`/`+0x29`, which is a set and not a map. Never
-     * inserted into anywhere in this binary.
+     * The names a lookup warns about. It is a set, not a map, and nothing
+     * inserts into it.
      */
     fa::set<fa::string> mDeprecatedNames{};
 
     /**
-     * Legacy annotation -> modern shader name. Node 0x48 -- its header
-     * allocation marks nil at `+0x45`, so the pair at `node+0x0C` is 0x38, two
-     * 0x1C strings. `ResolveShaderAnnotationName` reads the mapped name at
-     * `node+0x28`, which is exactly `pair::second`.
+     * Legacy annotation -> modern shader name. `ResolveShaderAnnotationName`
+     * reads the mapped name, `pair::second`.
      */
     fa::map<fa::string, fa::string> mRemaps{};
   };

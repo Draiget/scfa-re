@@ -503,7 +503,7 @@ namespace
 
   /**
    * Writes the three leading link pointers into an already-allocated 12-byte pending-destroy cue tree-node:
-   * `{leftOrValue=a1, parent=a2, right=*a3}`.
+   * `{leftOrValue, parent, right}`.
    */
   PendingDestroyCueNodeLinks* StorePendingDestroyCueNodeLinks(
     PendingDestroyCueNodeLinks* const node,
@@ -585,7 +585,7 @@ namespace moho
   {}
 
   /**
-   * An idle slot; the angle index at +0x10 is left unwritten.
+   * An idle slot; the angle index is left unwritten.
    */
   SoundHandleRecord::SoundHandleRecord()
     : mLoop()

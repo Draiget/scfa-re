@@ -169,8 +169,7 @@ namespace
       static_cast<std::uint32_t>((static_cast<std::uint64_t>(range) * radiusWord) >> 32u);
     const float radius = static_cast<float>(static_cast<std::int32_t>(minRadius + radiusStep));
 
-    // The first gaussian draw lands in z ([esp+24h]), the second in x
-    // ([esp+1Ch]) -- MSVC evaluated the original
+    // The first gaussian draw lands in z, the second in x -- MSVC evaluated the
     // `Vector3f(FRandGaussian(), 0, FRandGaussian())` arguments right to left.
     const float zGaussian = rng.FRandGaussian();
     const float xGaussian = rng.FRandGaussian();
@@ -892,8 +891,8 @@ void ReconBlip::Refresh()
   }
 #endif
 
-  // The blip mirrors the source unit's sync payload: +0x0A is `mIsBusy`
-  // (which the UI reads back as "attached and hidden"), and +0x208/+0x209 are
+  // The blip mirrors the source unit's sync payload: `mIsBusy`
+  // (which the UI reads back as "attached and hidden"), and
   // `mAttributes.mReclaimable` / `mAttributes.mCapturable`.
 #if SCFA_ARCH_64BIT
   // sim_BlipBusyHint: the attachment (a line of its own) is read only when the unit's hint byte, in a line this
@@ -1068,8 +1067,7 @@ void ReconBlip::RebuildKnownByArmies() noexcept
 void ReconBlip::DestroyIfUnused()
 {
   Unit* const sourceUnit = GetSourceUnit();
-  // IUnit slot +0x28, i.e. `IsDead()`, not the `DestroyQueued()` that
-  // `Refresh` asks.
+  // `IsDead()`, not the `DestroyQueued()` that `Refresh` asks.
   if (sourceUnit && !sourceUnit->IsDead() && !IsFake()) {
     return;
   }

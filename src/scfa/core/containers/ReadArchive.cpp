@@ -147,15 +147,15 @@ namespace
     return cached;
   }
 
-  // Per-type reflected upcasts. Each of these is a distinct function in the
-  // binary that the ReadPointerOwned_* readers call rather than open-coding
+  // Per-type reflected upcasts. Each of these is a distinct function that the
+  // ReadPointerOwned_* readers call rather than open-coding
   // the REF_UpcastPtr sequence; they lazily resolve the target RType, upcast
   // the reference, and hand back the pointee (null when the runtime type does
   // not derive from the requested one, which the caller turns into an error).
 
-  // Reflected per-type upcasts. Each of these is its own function in the
-  // binary that the corresponding reader calls, rather than open-coding the
-  // REF_UpcastPtr sequence at the call site.
+  // Reflected per-type upcasts. Each of these is its own function that the
+  // corresponding reader calls, rather than open-coding the REF_UpcastPtr
+  // sequence at the call site.
 
   /**
    * Upcasts one reflected reference to `moho::CParticleTexture`, returning null when
@@ -194,10 +194,8 @@ namespace
       const size_t byteCount
     ) override
     {
-      //   if (fread(a2, a3, 1u, this->str) != 1) {
-      //     if (feof(this->str))  throw runtime_error("eof");
-      //     if (ferror(this->str)) throw runtime_error("noread");
-      //   }
+      // A failed fread throws "eof" at the end of the stream and "noread" on a
+      // stream error.
       //
       // A short read with NEITHER flag set falls out of the branch and
       // returns normally - it is not an error. A zero-length read is not
@@ -537,8 +535,8 @@ namespace
     }
 
     // `scfa::CreateBinaryReadArchive` allocates 0x44 and sets three members in
-    // this order: the shared owner's `px` at +0x38 and `pn.pi_` at +0x3C, then
-    // a plain duplicate of the same handle at +0x40. Every read slot
+    // this order: the shared owner's `px` and `pn.pi_`, then
+    // a plain duplicate of the same handle. Every read slot
     // dereferences that duplicate rather than the smart pointer --
     // `BinaryReadArchive::ReadBytes` is `fread(..., this->str)`, and its
     // `feof`/`ferror` retries use it too. Keeping it is what makes this class
@@ -818,8 +816,8 @@ namespace
     }
 
     // The ctor fills three lanes in declaration order: the shared owner's `px`
-    // at +0x38 and `pn.pi_` at +0x3C, then a plain duplicate of the same handle
-    // at +0x40. Every read slot dereferences that duplicate rather than the
+    // and `pn.pi_`, then a plain duplicate of the same handle. Every read slot
+    // dereferences that duplicate rather than the
     // smart pointer -- exactly as the sibling `BinaryReadArchive` caches its
     // `std::FILE*`. Keeping it is what makes this class 0x44 rather than 0x40,
     // which is the size `CreateTextReadArchive` allocates.
@@ -850,8 +848,8 @@ ReadArchive* scfa::CreateTextReadArchive(
   const std::shared_ptr<std::istream>& stream
 )
 {
-  // `push 44h` is sizeof(TextReadArchive) now that the class declares its own
-  // stream lanes, so the size comes from the type instead of a literal.
+  // The allocation size comes from sizeof(TextReadArchive) now that the class
+  // declares its own stream lanes.
   return new (std::nothrow) TextReadArchive(stream);
 }
 

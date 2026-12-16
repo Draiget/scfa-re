@@ -12,14 +12,8 @@
  *
  * The reader callback hands back a whole block at a time; `remainingBytes` and
  * `cursor` walk it, and `luaZ_fill` calls the reader again when it runs out.
- * Layout is `luaZ_init`, which takes (z, reader, data, name) and writes
- * exactly:
- *
- *   mov [eax+0x08], ecx   reader
- *   mov [eax+0x0C], edx   readerData
- *   mov [eax+0x10], ecx   chunkName
- *   mov [eax+0x00], 0     remainingBytes
- *   mov [eax+0x04], 0     cursor
+ * `luaZ_init` takes (z, reader, data, name), stores the reader, its data and
+ * the chunk name, and zeroes `remainingBytes` and `cursor`.
  *
  * `remainingBytes` is unsigned, an unsigned compare of the requested count
  * against it. Upstream types it `size_t` for the same reason.

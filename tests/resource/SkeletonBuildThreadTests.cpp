@@ -27,7 +27,7 @@ namespace
   constexpr std::uint32_t kNameOffset = 0x40;
   constexpr std::uint32_t kBoneOffset = 0x50;
   constexpr std::uint32_t kBoneRecordBytes = 0x6C;
-  constexpr std::uint32_t kVertexOffset = kBoneOffset + kBoneRecordBytes; // 0xBC
+  constexpr std::uint32_t kVertexOffset = kBoneOffset + kBoneRecordBytes;
   constexpr std::uint32_t kIndexOffset = kVertexOffset + sizeof(moho::SScmVertex);
   constexpr std::uint32_t kFileBytes = kIndexOffset + 3 * sizeof(std::uint16_t);
 

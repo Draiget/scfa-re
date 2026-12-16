@@ -40,7 +40,7 @@ namespace moho
 
   /**
    * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
-   * `CCommandTask` base only the completion flag at +0x30 is written; the tracked-unit set at +0x38 constructs itself.
+   * `CCommandTask` base only the completion flag is written; the tracked-unit set constructs itself.
    */
   CUnitCarrierRetrieve::CUnitCarrierRetrieve()
   {
@@ -320,10 +320,8 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-   * sibling `SerHelperBase`-derived serializer in this codebase.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitCarrierRetrieveSerializerHelper : public scfa::SerHelperBase
   {

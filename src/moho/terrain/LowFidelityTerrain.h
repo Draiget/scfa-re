@@ -105,7 +105,7 @@ namespace moho
     void DrawTerrainDepth(const GeomCamera3& camera) override;
 
     /**
-     * Primary vtable slot 7 (+0x1C). Draws one terrain pass under a caller-chosen technique. Instruction for
+     * Primary vtable slot 7. Draws one terrain pass under a caller-chosen technique. Instruction for
      * instruction the same body as the medium-fidelity override.
      */
     void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) override;
@@ -123,8 +123,7 @@ namespace moho
     void DrawTerrain(std::shared_ptr<CD3DDynamicTextureSheet> overlayTexture, const fa::string* techniqueName) override;
 
     /**
-     * Primary vtable slot 14 (+0x38). Preserves the dirty-terrain pass hook as an intentional no-op for this
-     * low-fidelity terrain lane - the whole body is `retn 4`.
+     * Preserves the dirty-terrain pass hook as an intentional no-op for this low-fidelity terrain lane.
      */
     void DrawDirtyTerrain(CD3DPrimBatcher* primBatcher) override;
 
@@ -182,17 +181,8 @@ namespace moho
     std::int32_t mSkirtBaseVertex = 0;
     /**
      * Cached copy of `mCamera->tranform`, refreshed unconditionally every call
-     * to the still-unrecovered vtable slot 5 ("Func3", TerrainCommon.h's slot
-     * table).
-     *
-     * `camera+0x00`/`+0x10` are exactly `GeomCamera3::tranform`'s own
-     * `orient_`/`pos_` sub-fields (`VTransform.h:25-26`, `GeomCamera3.h:20`) -
-     * i.e. this field is byte-for-byte `mCamera->tranform`, and the dirty check
-     * the asm performs (position-then-orientation, short-circuit) is exactly
-     * what the already-`VTransform::Compare` implements (`VTransform.h:92`).
-     * Was previously modelled as `mTerrainScale` (an unread, always-1.0-default
-     * float) plus six `mUnknownXX` floats - that guess is now superseded by
-     * this confirmed single typed field.
+     * to `Func3` (TerrainCommon.h). The dirty check (position-then-orientation,
+     * short-circuit) is exactly `VTransform::Compare`.
      */
     VTransform mCachedCameraTransform;
     scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands;

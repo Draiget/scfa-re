@@ -16,24 +16,17 @@ namespace moho
    * RTTI-only intrusive-counted pointer wrapper.
    *
    * Binary layout contract:
-   * - one raw pointee lane at +0x00
+   * - one raw pointee lane
    * - static `sType` cache lane for reflected descriptor lookup
    */
   /**
    * Intrusive owning pointer for `CountedObject`-derived payloads.
    *
-   * The reference counting is not decoration: `moho::SParticle::~SParticle` is a
-   * compiler-generated member destructor whose entire body is the string teardown at
-   * +0x68 followed by, for each of the two counted pointers at +0x60 and +0x5C
-   * (reverse declaration order, as an implicit destructor emits),
-   *
-   *     lock xadd [ptr+4], -1          ; atomic decrement of CountedObject::mRefCount
-   *     jnz  skip                      ; only the thread that saw 1 destroys
-   *     call [[ptr]](1)                ; vtable slot 0, scalar deleting destructor
-   *
-   * which is exactly `ReleaseReferenceAtomic`. That destructor exists only
-   * because this template has one, so the counting belongs here and `SParticle`
-   * declares no destructor of its own.
+   * The reference counting is not decoration: `moho::SParticle`'s implicit
+   * destructor releases each of its two counted pointers through
+   * `ReleaseReferenceAtomic` (atomic decrement; only the thread that saw 1
+   * destroys). That destructor exists only because this template has one, so
+   * the counting belongs here and `SParticle` declares no destructor of its own.
    *
    * Every instantiation in the tree (`CParticleTexture`, `IFormationInstance`,
    * `CountedObject` itself) derives from `CountedObject`, so the constraints below

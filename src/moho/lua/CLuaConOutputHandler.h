@@ -14,9 +14,7 @@
 namespace moho
 {
   /**
-   * Multi-inheritance layout:
-   * - +0x00 IConOutputHandler
-   * - +0x0C scfa::RObject
+   * Bases: `IConOutputHandler`, then `scfa::RObject`.
    */
   class CLuaConOutputHandler final : public IConOutputHandler, public scfa::RObject
   {
@@ -91,7 +89,7 @@ namespace moho
 
   private:
     /**
-     * Registers `scfa::RObject` as base class at offset `+0x0C`.
+     * Registers `scfa::RObject` as base class.
      */
     static void AddBaseRObject(scfa::RType* typeInfo);
   };

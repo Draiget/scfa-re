@@ -22,8 +22,8 @@ namespace
   // point the flyer approaches from, in world units.
   constexpr float kApproachStandoffPadding = 20.0f;
 
-  // `EUnitMotionCarrierEvent` is an opaque reflected enum in this tree (the
-  // binary registers only its size, never enumerator names), so the two values
+  // `EUnitMotionCarrierEvent` is an opaque reflected enum in this tree (only
+  // its size is registered, never enumerator names), so the two values
   // the landing sequence drives are spelled as named constants — matching the
   // `kUnitMotionCarrierEventRelativeHeight` lane CUnitMotion::GetElevation
   // already reads.

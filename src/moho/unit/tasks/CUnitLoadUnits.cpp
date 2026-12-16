@@ -67,7 +67,7 @@ namespace
 
   /**
    * Computes the transport-load metric for one pickup candidate as `mSizeX * mSizeY * mSizeZ * mAverageDensity` read
-   * from the candidate unit's blueprint (blueprint fields at +0xAC/+0xB0/+0xB4/+0xB8).
+   * from the candidate unit's blueprint.
    */
   [[nodiscard]] float ComputePickUpInfoLoadMetric(
     const moho::SPickUpInfo& entry

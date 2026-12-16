@@ -36,8 +36,7 @@ namespace moho
 
   /**
    * Console toggle for the whole world-view selection pass; `func_RenUI` tests
-   * it once and returns immediately when it is clear. The image byte at
-   * 0x00F57DE5 is 0x01, so the shipped default is on.
+   * it once and returns immediately when it is clear. On by default.
    */
   bool ren_SelectBoxes = true;
 } // namespace moho
@@ -45,7 +44,7 @@ namespace moho
 namespace
 {
   /**
-   * , the epsilon `func_DrawSelectionBrackets` compares `|mSelectionThickness|`
+   * The epsilon `func_DrawSelectionBrackets` compares `|mSelectionThickness|`
    * against before preferring the blueprint's value over
    * `ren_SelectBracketSize`.
    */
@@ -255,8 +254,7 @@ namespace
 namespace moho
 {
   /**
-   * See the declaration. The three stack arguments sit at frame `+0x04`
-   * (batcher), `+0x08` (camera) and `+0x0C` (the interpolation alpha).
+   * See the declaration.
    */
   bool BuildSelectionBracketGeometry(
     UserEntity* const entity,
@@ -541,8 +539,7 @@ namespace moho
   }
 
   /**
-   * See the declaration. Five stack arguments at frame `+0x04`, `+0x08`,
-   * `+0x0C`, `+0x10` and `+0x14`.
+   * See the declaration.
    */
   void RenUI(
     CWldSession* const session,

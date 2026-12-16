@@ -16,8 +16,7 @@ using namespace moho;
 namespace
 {
   /**
-   * Registers `CScriptObject` as one reflected `CDiscoveryService` base lane
-   * at offset `+0x00`.
+   * Registers `CScriptObject` as one reflected `CDiscoveryService` base lane.
    */
   void AddCScriptObjectBaseToCDiscoveryServiceType(
     scfa::RType* const typeInfo

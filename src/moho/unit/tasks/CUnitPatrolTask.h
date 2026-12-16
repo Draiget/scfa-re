@@ -64,7 +64,7 @@ namespace moho
     );
 
     /**
-     * Complete-object destructor. In binary order: (1) unconditionally unlink the command-event listener lane; (2) if
+     * Complete-object destructor. In order: (1) unconditionally unlink the command-event listener lane; (2) if
      * the owner unit still has a navigator, stop honoring its formation.
      */
     ~CUnitPatrolTask() override;
@@ -181,11 +181,10 @@ namespace moho
     SCFA_RETAIL_PLACE(std::int32_t mTickCounter);
     std::uint8_t mPadC4[4];
 
-    // 0xC8: per-army entity-membership node (`v29`): an intrusive
+    // Per-army entity-membership node: an intrusive
     // `EntitySetTemplate<Entity>` linked into `mUnit->mSim->mEntityDB`.
-    // (This is the +0xC8..0xF0 union: the default ctor self-links this node and
-    // the arg ctor links it into the sim entity DB; it is NOT a goal-payload
-    // copy — the goal lives at mGoal@0x5C.)
+    // The default ctor self-links this node and the arg ctor links it into the
+    // sim entity DB; it is NOT a goal-payload copy (the goal lives in mGoal).
     EntitySetTemplate<Entity> mMembership;
   };
 } // namespace moho

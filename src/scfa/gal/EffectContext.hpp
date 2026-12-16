@@ -55,14 +55,11 @@ namespace scfa::gal
     /** Adds one effect-macro key/value pair to this context's macro vector. */
     void DefineMacro(const char* name, const char* value);
 
-    // The vptr the virtual destructor above installs occupies +0x00, so the
-    // declared state starts at +0x04. The three constructors in
-    // ContextInterfaces.cpp fix the rest: `mSourceType` is 0 for the default
-    // context and 2 for the payload one, `mUseCache` is the byte at +0x08, the
-    // two 0x1C `fa::string` lanes follow at +0x0C and +0x28, and the four words
-    // at +0x44 are one `MemBuffer<char>` - `mData.px`, `mData.pi` (the lane
-    // that takes `add_ref_copy()` and `release()`), `mBegin`, `mEnd`. The 0x10
-    // macro vector closes the object at +0x54.
+    // The three constructors in ContextInterfaces.cpp fix the state: `mSourceType`
+    // is 0 for the default context and 2 for the payload one, then `mUseCache`,
+    // the two `fa::string` lanes and one `MemBuffer<char>` - `mData.px`,
+    // `mData.pi` (the lane that takes `add_ref_copy()` and `release()`),
+    // `mBegin`, `mEnd`. The macro vector closes the object.
     std::uint32_t mSourceType{};
     bool mUseCache{};
     fa::string mSourcePath;

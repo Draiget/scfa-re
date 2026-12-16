@@ -75,11 +75,10 @@ namespace moho
    * The `Listener<SD3DDeviceEvent const&>` base is what the D3D device
    * dispatches through: `CD3DDevice` is a `Broadcaster`, every live movie links
    * itself into its ring, and a device reset (any resize, including maximise)
-   * walks that ring calling slot 0 on each node's owner.
+   * walks that ring calling each node owner's handler.
    *
-   * Layout: `IMovie` is the primary base and contributes only its vptr at
-   * +0x00, so the `Listener` subobject lands at +0x04 with its own vptr there
-   * and its `DListItem` node at +0x08.
+   * `IMovie` is the primary base and contributes only its vptr; the `Listener`
+   * subobject follows with its own vptr and its `DListItem` node.
    */
   class CMovie : public IMovie, public Listener<const SD3DDeviceEvent&>
   {
@@ -206,7 +205,7 @@ namespace moho
     std::shared_ptr<ID3DTextureSheet>* GetTextureSheetHandle(std::shared_ptr<ID3DTextureSheet>* outHandle) override;
 
   public:
-    // vptr and the +0x08 node come from the Listener base above.
+    // The vptr and the node come from the Listener base above.
     std::uint8_t mPlaybackEnabled = 0;
     std::uint8_t mReserved11_13[0x3]{};
     TextureSheetHandle mTextureSheet{};

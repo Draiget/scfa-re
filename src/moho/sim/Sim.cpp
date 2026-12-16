@@ -238,15 +238,15 @@ namespace
   constexpr const char* kSetArmyColorInvalidArmyText = "Unknown army %i";
   constexpr const char* kDbgUsageText = "usage: %s [name]";
 
-  /// , pushed to Sim::Printf when fewer than five tokens are given.
+  /// Pushed to Sim::Printf when fewer than five tokens are given.
   constexpr const char* kDebugSetPlayableRectUsageText = "usage: DebugSetPlayableRect x0 y0 x1 y1";
-  /// , pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
+  /// Pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
   /// rect.
   constexpr const char* kDebugSetPlayableRectInvalidText = "Tried to set an invalid playable rectangle";
-  /// , the Sim-Lua mirror `scfa::STR_Printf` builds.
+  /// The Sim-Lua mirror `scfa::STR_Printf` builds.
   constexpr const char* kDebugSetPlayableRectSyncFormat = "SyncPlayableRect({ x0=%s, x1=%s, y0=%s, y1=%s })";
 
-  /// , pushed to Sim::Printf when the amount argument is missing.
+  /// Pushed to Sim::Printf when the amount argument is missing.
   constexpr const char* kDamageUnitUsageText = "Syntax: DamageUnit <amount>";
   constexpr const char* kDamageUnitDamageType = "Debug";
   constexpr const char* kDbgAvailableOverlaysText = "Available overlays";
@@ -470,9 +470,9 @@ namespace
     RetargetReverseLoadUnits(commandIssueData, sim, issueUnits);
 
     CUnitCommand* issuedCommand = nullptr;
-    // The append-vs-insert decision reads the issue data's +0x08 lane
-    // (`mIndex`, the id of the queued command to insert before; -1 = append),
-    // not the freshly allocated id at +0x00. Reading +0x00 here made every
+    // The append-vs-insert decision reads the issue data's `mIndex`
+    // (the id of the queued command to insert before; -1 = append),
+    // not the freshly allocated id. Reading the id here made every
     // ordinary order look like an insert before an id that is not in the queue,
     // so nothing was ever queued and the unit stayed idle.
     const std::uint32_t insertBeforeTopByte = static_cast<std::uint32_t>(commandIssueData.mIndex) & 0xFF000000u;
@@ -656,9 +656,8 @@ namespace moho
    * (the `path_GeneratePreview` SimCon command) to run a background pathfind on
    * behalf of a UI drag-to-move preview.
    *
-   * `.?AV?$DListItem@VIPathTraveler@Moho@@X@gpg@@` (mdisp=4, `IPathTraveler`'s
-   * base), `boost::noncopyable` (mdisp=4) - all already covered by deriving from
-   * the already-`moho::IPathTraveler`.
+   * Its `DListItem` and `boost::noncopyable` bases are already covered by
+   * deriving from `moho::IPathTraveler`.
    */
   class PathPreviewFinder final : public IPathTraveler
   {
@@ -703,7 +702,7 @@ namespace moho
     SOCellPos mStartCell;
     SOCellPos mGoalCell;
     const SFootprint* mFootprint;
-    bool mStartCellIsTraversable; // asm: OCCUPY_FootprintFits tested against mStartCell, not mGoalCell
+    bool mStartCellIsTraversable; // OCCUPY_FootprintFits tested against mStartCell, not mGoalCell
   };
 
   PathPreviewFinder::PathPreviewFinder(
@@ -777,8 +776,8 @@ namespace moho
   }
 
   /**
-   * Publishes the accepted/rejected path's cells to the owning army through `CArmyImpl::SetPathPreview` (vtable slot
-   * +0x5C on the owner), with the footprint it was searched with. Clears the active footprint lane before publishing.
+   * Publishes the accepted/rejected path's cells to the owning army through `CArmyImpl::SetPathPreview`, with the
+   * footprint it was searched with. Clears the active footprint lane before publishing.
    */
   void PathPreviewFinder::OnPathAccepted(
     const SNavPath& path
@@ -902,8 +901,8 @@ namespace
   }
 
   /**
-   * The command list a path preview ends on: a factory's own build queue when it has one (`IAiBuilder` slot 8),
-   * otherwise the unit's command queue (`Unit::CommandQueue` +0x4B4, list at +0x0C).
+   * The command list a path preview ends on: a factory's own build queue when it has one (`IAiBuilder`),
+   * otherwise the unit's command queue (`Unit::CommandQueue`).
    */
   [[nodiscard]] const fa::vector<WeakPtr<CUnitCommand>>* PathPreviewCommandList(
     Unit& unit
@@ -1213,8 +1212,7 @@ namespace
     return entity.mVarDat.mIsDead == 0u && entity.DestroyQueuedFlag == 0u && entity.mOnDestroyDispatched == 0u;
   }
 
-  // Every walk below goes forward from the head's +0x04 slot, as `Sim::dbg`
-  // does for both rings.
+  // Every walk below goes forward from the head, as `Sim::dbg` does for both rings.
   [[nodiscard]] auto RegisteredDebugOverlayClasses()
   {
     return GetDbgOverlays().owners_member<RDebugOverlayClass, &RDebugOverlayClass::mOverlayClassLink>();

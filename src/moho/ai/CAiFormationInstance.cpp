@@ -124,7 +124,7 @@ namespace
 
   /**
    * Registers `Broadcaster<EFormationdStatus>` as one reflected base of
-   * `IFormationInstance` at offset `+0x08`.
+   * `IFormationInstance`.
    */
   void AddBroadcasterEFormationdStatusBaseToIFormationInstanceType(
     scfa::RType* const typeInfo
@@ -2882,7 +2882,7 @@ namespace moho
                          static_cast<std::int32_t>(blueprint->mFootprint.mSizeZ)) /
           2;
       } else {
-        // The ground path reads the blueprint footprint bytes at +0xD8/+0xD9
+        // The ground path reads the blueprint footprint bytes
         // off the IUnit::GetBlueprint result and keeps the larger one. It never
         // calls the sim-side Unit::GetMaxFootprintSize - the participants here
         // are IUnit bridges that, on the user side of the formation preview,
@@ -3367,7 +3367,7 @@ namespace moho
   }
 
   /**
-   * The unit's `SUnitOffsetInfo::mDistFromLeader` (node +0x38), zero when
+   * The unit's `SUnitOffsetInfo::mDistFromLeader`, zero when
    * `info` is null or has no slot for the unit.
    */
   float CAiFormationInstance::GetDistFromLeader(

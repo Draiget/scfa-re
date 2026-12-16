@@ -44,7 +44,7 @@ namespace scfa::gal
     void SetTexture(const CubeRenderTargetContext* context, IDirect3DCubeTexture9* cubeTexture);
 
     /**
-     * Returns the embedded cube render-target context lane at `this+0x04`.
+     * Returns the embedded cube render-target context lane.
      */
     CubeRenderTargetContext* GetContext() override;
 
@@ -56,7 +56,7 @@ namespace scfa::gal
     IDirect3DSurface9* GetSurface(int face) const;
 
     /**
-     * Returns the retained `IDirect3DCubeTexture9*` at `this+0x10`. Its callers are `DeviceD3D9::SaveCubeRenderTarget`
+     * Returns the retained `IDirect3DCubeTexture9*`. Its callers are `DeviceD3D9::SaveCubeRenderTarget`
      * (the DDS dump) and the effect variable's cube-target setter, which hands it to `ID3DXEffect::SetTexture`.
      */
     IDirect3DCubeTexture9* GetTexture() const;

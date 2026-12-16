@@ -35,7 +35,7 @@ namespace moho
 
   private:
     /**
-     * Registers IArmy as a reflected base at subobject offset +0x08.
+     * Registers IArmy as a reflected base.
      */
     static void AddBase_IArmy(scfa::RType* typeInfo);
   };

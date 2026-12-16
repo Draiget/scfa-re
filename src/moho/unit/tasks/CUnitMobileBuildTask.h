@@ -25,9 +25,6 @@ namespace moho
 
   /**
    * Runtime owner for mobile-build task command/listener lanes.
-   *
-   * The listener base sits at +0x34, four bytes past the end of `CCommandTask`;
-   * `CCommandTask` carries the gap.
    */
   class CUnitMobileBuildTask : public CCommandTask, public Listener<ECommandEvent>
   {

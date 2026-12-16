@@ -115,12 +115,11 @@ namespace moho
     std::uint32_t mSendBufferSize{0};
     std::uint8_t mHasShutdownOutput{0};
     std::uint8_t mPad0xCCD[3]{};
-    CMessage mDatagram; // +0xD24 is its tail padding
+    CMessage mDatagram;
     std::uint8_t mPushFailed{0};
     std::uint8_t mPullFailed{0};
     std::uint8_t mScheduleDestroy{0};
-    // Set once the locally injected LOBMSG_ConnMade has been dispatched; the
-    // binary leaves +0xD2B unwritten.
+    // Set once the locally injected LOBMSG_ConnMade has been dispatched.
     std::uint8_t mDispatchedConnMade{0};
     std::uint8_t mPad0xD2C[4]{};
   };

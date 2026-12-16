@@ -76,7 +76,7 @@ namespace moho
 
   /**
    * which is also why `OnEvent` below mangles as private (`EAE`). Its
-   * `DListItem` node at +0x04 is what `CDiskWatch::mListeners` rings; its own
+   * `DListItem` node is what `CDiskWatch::mListeners` rings; its own
    * vtable (one pure slot) is what `~CDiskWatchListener` restores before
    * unlinking.
    */
@@ -120,12 +120,6 @@ namespace moho
   public:
     /**
      * Lower-cased directory path -> the watcher reading that directory.
-     *
-     * The node is 0x30 with the key at `node+0x0C` -- `_Lbound` hands
-     * `node+0x0C` to the comparison as `this` -- the watcher pointer at
-     * `node+0x28` and colour/nil at `+0x2C`/`+0x2D`. `_Insert`'s length guard
-     * compares against `0x7FFFFFE` = `0xFFFFFFFF / 0x20 - 1`, so the pair is
-     * 0x20 and nothing here is padded.
      */
     using DiskWatchMap = fa::map<fa::string, CDiskDirWatch*>;
 

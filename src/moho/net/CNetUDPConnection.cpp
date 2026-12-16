@@ -274,18 +274,13 @@ CNetUDPConnection::CNetUDPConnection(
   const ENetConnectionState state
 )
   : mConnector(&connector)
-  , // [esi+0x418]
-  mAddr(address)
-  , // [esi+0x41C]
-  mPort(port)
-  , // [esi+0x420]
-  mOurCompressionMethod(static_cast<ENetCompressionMethod>(net_CompressionMethod))
-  , // [esi+0x424]
-  mState(state)
+  , mAddr(address)
+  , mPort(port)
+  , mOurCompressionMethod(static_cast<ENetCompressionMethod>(net_CompressionMethod))
+  , mState(state)
   , mUnAckedPayloads()
   , mEarlyPackets()
-  , // [esi+0x42C]
-  mMessage()
+  , mMessage()
 {
   // Binary initializes these timer slots to zero, not "now".
   mLastSend.mTime = 0;
@@ -317,7 +312,7 @@ CNetUDPConnection::CNetUDPConnection(
   mTotalBytesReceivedMD5.Reset();
   mTotalBytesDispatchedMD5.Reset();
 
-  // Streams: output first (at +0x4B8)
+  // Streams: output first
   // ctor call observed in ASM
   // NOTE: mOutputData default-constructs; ensure default ctor matches
   // the in-game PipeStream behavior (no pending buffers, etc.)
@@ -327,11 +322,9 @@ CNetUDPConnection::CNetUDPConnection(
   mOutputShutdown = false;
   mSentShutdown = false;
 
-  // Streams: input (at +0x0D98)
-  // ctor call observed in ASM
-  // Set ring pointers/layout around [0x0DE8..0x0DF4] - wrap:
+  // Streams: input
   {
-    // Clear filter and EoI flags (matches writes at +0xDE0, +0xDE4, +0xDE5)
+    // Clear filter and EoI flags
     mFilterStream = nullptr;
     mReceivedEndOfInput = false;
     mDispatchedEndOfInput = false;
@@ -359,7 +352,7 @@ CNetUDPConnection::CNetUDPConnection(
   case NETCOMP_Deflate: {
     scfa::Logf("NET: deflate compression in use on sends to %s.", peerName.c_str());
 
-    // Allocate filter (operator new 0x460 seen in asm).
+    // Allocate filter.
     // Construct zlib filter for deflate (send path).
     const auto filterStream = new scfa::ZLibOutputFilterStream(&mPendingOutputData, scfa::FLOP_Deflate);
     if (filterStream) {
@@ -736,7 +729,7 @@ bool CNetUDPConnection::ProcessAckInternal(
   case kNetStateEstablishing: // 3
     break;                    // proceed
   case kNetStateTimedOut:     // 4
-    // Transition per binary: Error -> Closing before handling.
+    // Transition: Error -> Closing before handling.
     mState = kNetStateEstablishing;
     break;
   case kNetStateErrored: { // 5
@@ -955,7 +948,7 @@ void CNetUDPConnection::ProcessData(
   // Rebuild ACK mask from remaining early packets
   EarlyRebuildAckMask(mExpectedSequenceNumber, mMask);
 
-  // Signal connector event if progressed (matches SetEvent path in asm)
+  // Signal connector event if progressed.
   if (progressed && mConnector && mConnector->mSelectedEvent) {
     SetEvent(mConnector->mSelectedEvent);
   }
@@ -1019,7 +1012,7 @@ bool CNetUDPConnection::ProcessGoodbye(
       }
       const auto* z = mFilterStream;
       mFilterStream = nullptr;
-      delete z; // vtable dtr in asm
+      delete z;
     }
 
     mInputBuffer.Close(scfa::Stream::ModeBoth);
@@ -1261,7 +1254,7 @@ bool CNetUDPConnection::HasPacketWaiting(
   const int64_t nowUs
 )
 {
-  // Window check (16-bit arithmetic in asm)
+  // Window check (16-bit arithmetic)
   if (static_cast<int16_t>(mNextSequenceNumber - mRemoteExpectedSequenceNumber) > static_cast<int16_t>(mWindow)) {
     return false;
   }
@@ -1275,7 +1268,7 @@ bool CNetUDPConnection::HasPacketWaiting(
 
   // Hold-off sending small chunks until mSendBy or keepalive kick-in
   if (nowUs <= mSendBy.mTime && !mFlushedOutputData && nowUs < (mLastKeepAlive + mKeepAliveFreqUs)) {
-    // 497 bytes threshold from asm
+    // 497 bytes threshold
     return mPendingOutputData.GetLength() >= kNetPacketMaxPayload;
   }
 
@@ -1426,7 +1419,7 @@ SNetPacket* CNetUDPConnection::NewPacket(
     // unlink from pool
     pkt->ListUnlink();
   } else {
-    // 536 bytes (0x218 from asm)
+    // 536 bytes (0x218)
     pkt = new SNetPacket();
     if (!pkt) {
       return nullptr;

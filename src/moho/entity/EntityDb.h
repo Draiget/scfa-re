@@ -51,8 +51,8 @@ namespace moho
    */
   struct CEntityDbBoundedPropQueue
   {
-    fa::vector<CEntityDbBoundedPropQueueNode> heap; // proxy +0x00, first +0x04, last +0x08, end +0x0C
-    fa::vector<std::int32_t> handleSlots;           // proxy +0x10, first +0x14, last +0x18, end +0x1C
+    fa::vector<CEntityDbBoundedPropQueueNode> heap;
+    fa::vector<std::int32_t> handleSlots;
     std::int32_t lastHandle = -1;
 
     CEntityDbBoundedPropQueue() noexcept = default;
@@ -422,8 +422,8 @@ namespace moho
     TDatList<EntitySetBase, void> mRegisteredEntitySets;
     // `std::list<moho::Entity*>` (`moho::EntityDB::mEntList`): the entities
     // waiting for `Purge` to destroy them. `Entity::OnDestroy` appends with
-    // `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole at
-    // `this + 0x20`. Every live entity is in `mAllUnits`, not here.
+    // `push_back`, `Purge` drains it, and `MemberSerialize` writes it whole.
+    // Every live entity is in `mAllUnits`, not here.
     fa::list<Entity*> mEntList;
     CEntityDbBoundedPropQueue mBoundedProps;
     CEntityFlatList mFlatUnits;

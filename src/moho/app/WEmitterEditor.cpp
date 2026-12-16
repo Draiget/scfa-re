@@ -54,8 +54,8 @@ namespace
   constexpr ImU32 kEditorBackground = IM_COL32(64, 64, 64, 255);
 
   /**
-   * One row of the curve tabs, read from .rdata by the WEmitterWx constructor's loop (stride
-   * 0x1C): the key the curve is saved under, the title of the tab it opens (empty for curves
+   * One row of the curve tabs, read by the WEmitterWx constructor's loop: the key the curve is
+   * saved under, the title of the tab it opens (empty for curves
    * that join the previous tab), its caption, then the view range and first key its
    * WCurveEditorPanel is built with.
    */

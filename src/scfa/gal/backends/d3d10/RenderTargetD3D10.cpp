@@ -123,7 +123,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the embedded render-target context lane at `this+0x04`.
+   * Returns the embedded render-target context lane.
    */
   RenderTargetContext* RenderTargetD3D10::GetContext()
   {

@@ -63,12 +63,6 @@ namespace moho
   /**
    * The value `FORMATION_RunScript` returns: whether the script reported
    * success, plus the slot table it produced.
-   *
-   * Layout proven from the `FORMATION_RunScript` frame; the capacity lane is set
-   * to `inline + 0x460`, `capacity = dst+0x10+0x460`.
-   *
-   * The four bytes at +0x04 are never written; the vector simply starts at the
-   * next 8-byte boundary.
    */
   struct SFormationScriptResult
   {

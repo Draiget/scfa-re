@@ -30,7 +30,7 @@ namespace
 
   /**
    * Registers `CFormationInstance` as one reflected base lane for
-   * `CAiFormationInstance` at offset `+0x00`.
+   * `CAiFormationInstance`.
    */
   void AddCFormationInstanceBaseToCAiFormationInstanceType(
     scfa::RType* const typeInfo

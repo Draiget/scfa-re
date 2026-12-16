@@ -69,10 +69,7 @@ namespace moho
       float mRowY;
     };
     /**
-     * One row per distinct event name, ordered case-insensitively. Node 0x18
-     * with colour/nil at `+0x14`/`+0x15` and the `(name*, layout)` pair at
-     * `node+0x0C`, which is the ordinary 4-aligned shape for an 0x0C
-     * `pair<const char*, TimeBarTrackLayout>`.
+     * One row per distinct event name, ordered case-insensitively.
      */
     using TimeBarTrackMap = fa::map<const char*, TimeBarTrackLayout, CaseInsensitiveCStringLess>;
 

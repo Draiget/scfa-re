@@ -22,28 +22,28 @@ namespace scfa::gal
    */
   struct MeshVertex
   {
-    std::uint8_t instanceIndex = 0; // +0x00 instance TEXCOORD5.x
+    std::uint8_t instanceIndex = 0; // instance TEXCOORD5.x
     std::uint8_t pad01_03[3]{};
-    float meshColor = 0.0f;           // +0x04 instance TEXCOORD7
-    std::int32_t color = 0;           // +0x08 instance COLOR0
-    float shaderTime = 0.0f;          // +0x0C instance TEXCOORD6.x
-    Matrix transform{};               // +0x10 instance TEXCOORD1-4 (rows 0-3, x/y/z)
-    std::uint8_t bonePaletteBase = 0; // +0x50 instance TEXCOORD5.y
-    std::uint8_t boneIndices[4]{};    // +0x51 BLENDINDICES0-3
+    float meshColor = 0.0f;           // instance TEXCOORD7
+    std::int32_t color = 0;           // instance COLOR0
+    float shaderTime = 0.0f;          // instance TEXCOORD6.x
+    Matrix transform{};               // instance TEXCOORD1-4 (rows 0-3, x/y/z)
+    std::uint8_t bonePaletteBase = 0; // instance TEXCOORD5.y
+    std::uint8_t boneIndices[4]{};    // BLENDINDICES0-3
     std::uint8_t pad55_57[3]{};
-    float position[3]{};               // +0x58 POSITION (w = 1)
-    float position1[3]{};              // +0x64 POSITION1, format 16's per-vertex second stream
-    float normal[3]{};                 // +0x70 NORMAL
-    float binormal[3]{};               // +0x7C BINORMAL
-    float tangent[3]{};                // +0x88 TANGENT
-    float texCoord0[2]{};              // +0x94 TEXCOORD0.xy
-    float texCoord1[2]{};              // +0x9C TEXCOORD0.zw
+    float position[3]{};               // POSITION (w = 1)
+    float position1[3]{};              // POSITION1, format 16's per-vertex second stream
+    float normal[3]{};                 // NORMAL
+    float binormal[3]{};               // BINORMAL
+    float tangent[3]{};                // TANGENT
+    float texCoord0[2]{};              // TEXCOORD0.xy
+    float texCoord1[2]{};              // TEXCOORD0.zw
     std::uint8_t useSecondaryData = 0; // +0xA4 instance TEXCOORD5.w (packed as 0x00/0xFF)
     std::uint8_t padA5_A7[3]{};
-    float scroll[2]{};         // +0xA8 instance TEXCOORD6.zw
-    std::uint8_t dissolve = 0; // +0xB0 instance TEXCOORD5.z
+    float scroll[2]{};         // instance TEXCOORD6.zw
+    std::uint8_t dissolve = 0; // instance TEXCOORD5.z
     std::uint8_t padB1_B3[3]{};
-    float parameter = 0.0f; // +0xB4 instance TEXCOORD6.y
+    float parameter = 0.0f; // instance TEXCOORD6.y
   };
 
   /**
@@ -52,12 +52,12 @@ namespace scfa::gal
    */
   struct HardwareVertex
   {
-    float position[4];           // +0x00 POSITION
-    float normal[3];             // +0x10 NORMAL
-    float tangent[3];            // +0x1C TANGENT
-    float binormal[3];           // +0x28 BINORMAL
-    float texCoords[4];          // +0x34 TEXCOORD0
-    std::uint8_t boneIndices[4]; // +0x44 BLENDINDICES0-3
+    float position[4];           // POSITION
+    float normal[3];             // NORMAL
+    float tangent[3];            // TANGENT
+    float binormal[3];           // BINORMAL
+    float texCoords[4];          // TEXCOORD0
+    std::uint8_t boneIndices[4]; // BLENDINDICES0-3
   };
 
   static_assert(offsetof(HardwareVertex, normal) == 0x10, "HardwareVertex::normal offset must be 0x10");
@@ -80,12 +80,12 @@ namespace scfa::gal
    */
   struct PackedHardwareVertex
   {
-    float position[3];           // +0x00 POSITION (R32G32B32_FLOAT; the shaders read a float3)
-    std::int8_t normal[4];       // +0x0C NORMAL (R8G8B8A8_SNORM)
-    std::int8_t tangent[4];      // +0x10 TANGENT
-    std::int8_t binormal[4];     // +0x14 BINORMAL
-    std::uint16_t texCoords[4];  // +0x18 TEXCOORD0 (R16G16B16A16_UNORM)
-    std::uint8_t boneIndices[4]; // +0x20 BLENDINDICES0-3
+    float position[3];           // POSITION (R32G32B32_FLOAT; the shaders read a float3)
+    std::int8_t normal[4];       // NORMAL (R8G8B8A8_SNORM)
+    std::int8_t tangent[4];      // TANGENT
+    std::int8_t binormal[4];     // BINORMAL
+    std::uint16_t texCoords[4];  // TEXCOORD0 (R16G16B16A16_UNORM)
+    std::uint8_t boneIndices[4]; // BLENDINDICES0-3
   };
 
   static_assert(
@@ -112,12 +112,12 @@ namespace scfa::gal
    */
   struct PackedWideUvHardwareVertex
   {
-    float position[3];           // +0x00 POSITION (R32G32B32_FLOAT)
-    std::int8_t normal[4];       // +0x0C NORMAL (R8G8B8A8_SNORM)
-    std::int8_t tangent[4];      // +0x10 TANGENT
-    std::int8_t binormal[4];     // +0x14 BINORMAL
-    float texCoords[4];          // +0x18 TEXCOORD0 (R32G32B32A32_FLOAT)
-    std::uint8_t boneIndices[4]; // +0x28 BLENDINDICES0-3
+    float position[3];           // POSITION (R32G32B32_FLOAT)
+    std::int8_t normal[4];       // NORMAL (R8G8B8A8_SNORM)
+    std::int8_t tangent[4];      // TANGENT
+    std::int8_t binormal[4];     // BINORMAL
+    float texCoords[4];          // TEXCOORD0 (R32G32B32A32_FLOAT)
+    std::uint8_t boneIndices[4]; // BLENDINDICES0-3
   };
 
   static_assert(
@@ -136,16 +136,16 @@ namespace scfa::gal
    */
   struct HardwareVertexInstance
   {
-    float transform[4][3];          // +0x00 TEXCOORD1-4
-    std::uint8_t instanceIndex;     // +0x30 TEXCOORD5 (R8G8B8A8_UINT)
-    std::uint8_t bonePaletteBase;   // +0x31
-    std::uint8_t dissolve;          // +0x32
-    std::uint8_t secondaryDataMask; // +0x33
-    float shaderTime;               // +0x34 TEXCOORD6
-    float parameter;                // +0x38
-    float scroll[2];                // +0x3C
-    std::int32_t color;             // +0x44 COLOR0
-    float meshColor;                // +0x48 TEXCOORD7
+    float transform[4][3];      // TEXCOORD1-4
+    std::uint8_t instanceIndex; // TEXCOORD5 (R8G8B8A8_UINT)
+    std::uint8_t bonePaletteBase;
+    std::uint8_t dissolve;
+    std::uint8_t secondaryDataMask;
+    float shaderTime; // TEXCOORD6
+    float parameter;
+    float scroll[2];
+    std::int32_t color; // COLOR0
+    float meshColor;    // TEXCOORD7
   };
 
   static_assert(
@@ -171,12 +171,12 @@ namespace scfa::gal
    */
   struct Float16HardwareVertex
   {
-    std::uint16_t position[4];   // +0x00 POSITION
-    std::uint16_t normal[4];     // +0x08 NORMAL
-    std::uint16_t tangent[4];    // +0x10 TANGENT
-    std::uint16_t binormal[4];   // +0x18 BINORMAL
-    std::uint16_t texCoords[4];  // +0x20 TEXCOORD0
-    std::uint8_t boneIndices[4]; // +0x28 BLENDINDICES0-3
+    std::uint16_t position[4];   // POSITION
+    std::uint16_t normal[4];     // NORMAL
+    std::uint16_t tangent[4];    // TANGENT
+    std::uint16_t binormal[4];   // BINORMAL
+    std::uint16_t texCoords[4];  // TEXCOORD0
+    std::uint8_t boneIndices[4]; // BLENDINDICES0-3
   };
 
   static_assert(offsetof(Float16HardwareVertex, normal) == 0x08, "Float16HardwareVertex::normal offset must be 0x08");
@@ -201,16 +201,16 @@ namespace scfa::gal
    */
   struct Float16HardwareVertexInstance
   {
-    float transform[4][3];          // +0x00 TEXCOORD1-4
-    std::uint8_t instanceIndex;     // +0x30 TEXCOORD5 (R8G8B8A8_UNORM)
-    std::uint8_t bonePaletteBase;   // +0x31
-    std::uint8_t dissolve;          // +0x32
-    std::uint8_t secondaryDataMask; // +0x33
-    std::uint16_t shaderTime;       // +0x34 TEXCOORD6
-    std::uint16_t parameter;        // +0x36
-    std::uint16_t scroll[2];        // +0x38
-    std::int32_t color;             // +0x3C COLOR0
-    float meshColor;                // +0x40 TEXCOORD7
+    float transform[4][3];      // TEXCOORD1-4
+    std::uint8_t instanceIndex; // TEXCOORD5 (R8G8B8A8_UNORM)
+    std::uint8_t bonePaletteBase;
+    std::uint8_t dissolve;
+    std::uint8_t secondaryDataMask;
+    std::uint16_t shaderTime; // TEXCOORD6
+    std::uint16_t parameter;
+    std::uint16_t scroll[2];
+    std::int32_t color; // COLOR0
+    float meshColor;    // TEXCOORD7
   };
 
   static_assert(

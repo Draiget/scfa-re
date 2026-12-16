@@ -25,10 +25,7 @@
 
 namespace
 {
-  // The shipped registry is `moho::sBlueprintExtractors`, an RB-tree whose node
-  // is 0x30 bytes: the key string's `_Bx` lands at node+0x10 and its `_Myres`
-  // at node+0x24, the extractor pointer sits at node+0x28, and the colour/nil
-  // pair follows at +0x2C/+0x2D. That is
+  // The registry is `moho::sBlueprintExtractors`, a map of
   // `pair<const fa::string, RangeExtractor*>` -- a raw pointer, so the
   // `unique_ptr` this file used to hold was not a container substitution forced
   // by the value type, it was an invented ownership model.
@@ -90,7 +87,7 @@ namespace
    * codegen, so there is nothing to call and nothing to invent a caller for.
    * The addresses are kept here so they stay traceable.
    *
-   *                      range category at +0x04
+   *                      range category
    *
    * The a deleted overlay / a deleted overlay stand-ins these were written over
    * are gone with them: a vptr fixup has no source line to model an object for.

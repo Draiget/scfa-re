@@ -51,9 +51,7 @@ namespace moho
   {
   public:
     /**
-     * 28-byte terrain splat vertex. `CWldSplat::UpdateBatchTexture` writes the
-     * atlas UV pair at `[this + 0x17C]` / `[+0x180]` with the array at +0x170,
-     * so the texcoord sits at +0x0C, not part of the texcoord.
+     * 28-byte terrain splat vertex. `CWldSplat::UpdateBatchTexture` writes the atlas UV pair into `mTexCoord`.
      */
     struct SplatVertex
     {
@@ -277,8 +275,7 @@ namespace moho
     void Save(scfa::BinaryWriter& writer) override;
 
     /**
-     * `mDecals.size()`, open-coded as `(last - first) >> 2` over the vector's word pair at +0x10/+0x14, with a
-     * null-first guard returning 0 -- the shape a VC8 `size()` on an unallocated vector compiles to.
+     * `mDecals.size()`, with a null-first guard returning 0.
      */
     [[nodiscard]] std::int32_t GetDecalCount() const override;
 
@@ -309,8 +306,7 @@ namespace moho
     void DestroyDecal(CWldTerrainDecal* decal) override;
 
     /**
-     * `mDecalGroups.size()`, the same open-coded shape as `GetDecalCount` over
-     * the word pair at +0x2C/+0x30.
+     * `mDecalGroups.size()`, the same shape as `GetDecalCount`.
      */
     [[nodiscard]] std::int32_t GetDecalGroupCount() const override;
 
@@ -338,7 +334,7 @@ namespace moho
     std::int32_t DestroyDecalGroup(CDecalGroup* group) override;
 
     /**
-     * `mSplats.size()`, over the word pair at +0x48/+0x4C.
+     * `mSplats.size()`.
      */
     [[nodiscard]] std::int32_t GetSplatCount() const override;
 
@@ -462,9 +458,8 @@ namespace moho
   public:
     std::uint32_t mDecalCount;
     std::uint32_t mNumDecals;
-    fa::vector<CWldTerrainDecal*> mDecals; // 4-word binary vector: proxy@0x0C,first@0x10,last@0x14,end@0x18
-    fa::map<std::uint32_t, CWldTerrainDecal*>
-      mDecalGroupLookupByDecalIndex; // 3-word canonical rb_tree: proxy@0x1C,head@0x20,size@0x24
+    fa::vector<CWldTerrainDecal*> mDecals;
+    fa::map<std::uint32_t, CWldTerrainDecal*> mDecalGroupLookupByDecalIndex;
     fa::vector<CDecalGroup*> mDecalGroups;
     fa::map<std::uint32_t, CDecalGroup*> mDecalGroupLookupBySplatIndex;
     fa::vector<CWldSplat*> mSplats;

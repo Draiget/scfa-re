@@ -108,8 +108,8 @@ namespace moho
 
   /**
    * Reflection type init for `RProjectileBlueprint` (`sizeof = 0x268`) and
-   * nested fields: `DevStatus` (+0x17C), `Display` (+0x198),
-   * `Economy` (+0x1D0), `Physics` (+0x1DC).
+   * nested fields: `DevStatus`, `Display`,
+   * `Economy`, `Physics`.
    */
   struct RProjectileBlueprint : public REntityBlueprint
   {

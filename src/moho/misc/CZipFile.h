@@ -49,11 +49,6 @@ namespace moho
 
   /**
    * Canonical entry name -> index into `CZipFile::mEntries`.
-   *
-   * The node is 0x30 (its allocator) with the key at `node+0x0C` -- `find`
-   * reads `_Bx` at `node+0x10` and `_Myres` at `node+0x24`, the plain 0x1C
-   * `fa::string` -- the index at `node+0x28`, and colour/nil at
-   * `+0x2C`/`+0x2D`.
    */
   using SZipFileNameIndexMap = fa::map<fa::string, std::uint32_t, ZipEntryNameLess>;
 

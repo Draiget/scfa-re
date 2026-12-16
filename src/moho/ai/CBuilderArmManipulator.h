@@ -147,9 +147,7 @@ namespace moho
     WeakPtr<Unit> mGoalUnit;
     /**
      * The pair the `CBuilderArmManipulatorGetHeadingPitch` / `SetHeadingPitch`
-     * Lua binders read and write. MSVC emitted an out-of-line accessor for each
-     * -- a pad to `+0x88` plus two floats, laid over this class and over
-     * `CBoneEntityManipulator` at the same time.
+     * Lua binders read and write.
      */
     float mHeading;
     float mPitch;

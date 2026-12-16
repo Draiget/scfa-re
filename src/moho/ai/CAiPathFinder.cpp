@@ -828,8 +828,8 @@ std::int32_t CAiPathFinder::GetPathcap() const
     return ReadSimConVar(mSim, gSimConVar_path_UnreachableTimeoutSearchSteps);
   }
 
-  // Tail calls through the army's vtable (+0xD0 land, +0xD4 sea, +0xD8 both),
-  // keyed on the motion type.
+  // Tail calls through the army's land, sea or both-layers virtual, keyed on
+  // the motion type.
   if (mPathLayerSelector == 1) {
     return mUnit->ArmyRef->GetPathcapLand();
   }
@@ -993,7 +993,7 @@ void CAiPathFinder::PushRectHistory(
 )
 {
   PATH_AheadFinderWrite(*this, true); // Added in our engine implementation (sim_ParallelPath)
-  // Original +0x70 test removes the oldest entry before pushing at the front,
+  // The oldest entry is removed before pushing at the front,
   // empty or not (`RectHistoryIntersects` rejects empty entries when they are
   // read).
   if (mRecentSearchRects.size() > 2) {

@@ -88,8 +88,8 @@ namespace scfa::gal
   [[nodiscard]] bool MeshFloat16Enabled();
 
   /**
-   * The two `mesh_Rebatch` switches (0x00F324B5 instancing, 0x00F324B4
-   * float16). FAF defaults float16 off while keeping instancing on. The console
+   * The two `mesh_Rebatch` switches (instancing and float16). FAF defaults
+   * float16 off while keeping instancing on. The console
    * command still writes them directly and then calls
    * `ResetHardwareVertexFormatter`.
    */

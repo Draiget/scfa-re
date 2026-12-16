@@ -47,9 +47,9 @@ namespace moho
       const scfa::RType* prefetchType
     ) = 0;
 
-    /** What `Load` produces; the manager's registration key (factory +0x04). */
+    /** What `Load` produces; the manager's registration key. */
     const scfa::RType* mResourceType = nullptr;
-    /** What `Preload` produces and `LoadFrom` consumes (factory +0x08). */
+    /** What `Preload` produces and `LoadFrom` consumes. */
     const scfa::RType* mPrefetchType = nullptr;
 
   protected:

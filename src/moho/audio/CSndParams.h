@@ -49,8 +49,8 @@ namespace moho
    * playing it.
    *
    * The slot's `SoundHandleRecord::mLoop` is a `WeakPtr` to this handle, so the
-   * handle is a `WeakObject`: its chain head is the word at +0x00, which
-   * `~UserEntity` drains for the handle it embeds at +0x30 and
+   * handle is a `WeakObject`: its chain head is the word, which
+   * `~UserEntity` drains for the handle it embeds and
    * `SND_DestroyEntityLoop` walks to unlink the record.
    */
   struct HSndEntityLoop : WeakObject

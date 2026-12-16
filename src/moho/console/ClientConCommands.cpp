@@ -111,9 +111,7 @@ namespace
   constexpr const char* kConsoleStartupSCLuaDebuggerDescription = "Open Lua debugger window";
   constexpr const char* kConsoleStartupWLDAdvanceBeatDescription = "Advance the sim one beat.";
 
-  /// , the `.data` initializer of `moho::CConFunc_AddSplat` (matching this
-  /// file's established `.data`-readback convention for these description
-  /// constants).
+  /// Help text of the `AddSplat` console command.
   constexpr const char* kConsoleStartupConAddSplatDescription = "Add a splat to the world underneath the cursor";
   constexpr const char* kConsoleStartupConDebugClearBuildTemplatesDescription =
     "debug clear and disable the build templates.";
@@ -143,7 +141,7 @@ namespace
   }
 
   /**
-   * Returns the bitwise `commandCapsMask` flag (UnitAttributes +0x60) for one
+   * Returns the bitwise `commandCapsMask` flag for one
    * user-unit selection entry, or 0 when the entity is not a user-unit.
    */
   [[nodiscard]] std::uint32_t GetUserUnitCommandCapsMask(
@@ -244,8 +242,7 @@ namespace
     return {outputBegin, outputCursor};
   }
   /**
-   * `UserUnit::GetCustomName` (vtable slot +0x60): the unit's custom-name
-   * `fa::string`.
+   * `UserUnit::GetCustomName`: the unit's custom-name `fa::string`.
    */
   [[nodiscard]] const fa::string& CustomNameStorage(
     UserUnit* const userUnit
@@ -302,8 +299,7 @@ namespace
   constexpr const char* kConsoleStartupConDebugGenerateBuildTemplateDescription =
     "debug generate and enable build templates from the current selection.";
   constexpr const char* kConsoleStartupConDumpPreloadedTexturesDescription = "Dump debug texture info";
-  /// 0x00F59EDC, the `.data` initializer of
-  /// `moho::CConFunc_EFX_CreateEmitterWindow`.
+  /// Help text of the `EFX_CreateEmitterWindow` console command.
   constexpr const char* kConsoleStartupConEfxCreateEmitterWindowDescription = "Create emitter control window";
   constexpr const char* kConsoleStartupConExecutePasteBufferDescription = "Execute paste buffer in clipboard.";
   constexpr const char* kConsoleStartupConExitDescription = "Exit the application.";
@@ -451,17 +447,10 @@ namespace
   constexpr const char* kConsoleStartupUiRenderUnitBarsDescription = "render unit life/fuel bars?";
   constexpr const char* kConsoleStartupUIRenProectileTrailWidthDescription =
     "The half width, in pixels, of the projectile trail";
-  // Unlike every other description string in this block, the two raw string
-  // pointers this convar's registrar carries in its own .data image resolve
-  // into an unbacked/zero-filled region of .rdata rather than real string
-  // literals -- confirmed via direct PE byte reads that the same technique
-  // resolves correctly for every neighboring convar. The identifier
-  // "UI_RenProjectileArcs" itself is certain (matches the
-  // CConCommand::mHandlerOrValue target symbol and every sibling convar's
-  // name==identifier precedent); this description text is inferred from the
-  // toggle's documented behavior ("Gates the whole arc pass",
-  // ProjectileArcRenderer.h) and this file's own "toggle X on/off" phrasing
-  // convention, not byte-verified.
+  // This convar's description text is inferred from the toggle's documented
+  // behavior ("Gates the whole arc pass", ProjectileArcRenderer.h) and this
+  // file's "toggle X on/off" phrasing; the original game carries no usable
+  // string for it.
   constexpr const char* kConsoleStartupUIRenProjectileArcsDescription = "toggle projectile trails on/off";
   constexpr const char* kConsoleStartupUIRenProjectileArcsSampleIntervalDescription =
     "How often the position is updated for the projectile trail";
@@ -1954,7 +1943,7 @@ void moho::CON_AddSplat(
     return;
   }
 
-  // Dispatched straight off the interface, reached at +0x44.
+  // Dispatched straight off the interface, reached.
   if (IDecalManager* const decalManager = terrainRes->GetDecalManager(); decalManager != nullptr) {
     (void)decalManager->NewSplatAt(session->mCursorInfo.mMouseWorldPos, WldTerrainDecalType_Albedo, texturePath);
   }
@@ -3252,7 +3241,7 @@ namespace moho
 
 namespace
 {
-  /// , the `.data` initializer of `moho::CConFunc_ANI_DumpSkeleton`.
+  /// Help text of the `ANI_DumpSkeleton` console command.
   constexpr const char* kConsoleStartupConAniDumpSkeletonDescription = "Dump the skeleton for the selected entity";
 
   CConFunc gCConFunc_ANI_DumpSkeleton(

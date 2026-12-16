@@ -185,6 +185,4 @@ namespace moho
     void Clear() noexcept;
   };
 
-  // 0x54 bytes of fields, 8-aligned through `mBuff`: both owners leave the word
-  // after it unwritten (`CNetTCPConnection` +0xD24, `CReplayClient` +0x134).
 } // namespace moho

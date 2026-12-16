@@ -37,8 +37,8 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Sets the reflected width to `sizeof(CFormationInstance)`, adds `IFormationInstance` as the reflected base at
-     * offset `+0x00` (matching `CFormationInstance : public IFormationInstance`), and finalizes the type metadata.
+     * Sets the reflected width to `sizeof(CFormationInstance)`, adds `IFormationInstance` as the reflected base
+     * (matching `CFormationInstance : public IFormationInstance`), and finalizes the type metadata.
      */
     void Init() override;
   };

@@ -27,8 +27,8 @@ namespace scfa::gal
   }
 
   /**
-   * Resets, copies `context` into `context_`, adopts `dxEffect`, then empties the copied source buffer (the four words
-   * at this+0x48..+0x54, releasing the shared owner at +0x4C first).
+   * Resets, copies `context` into `context_`, adopts `dxEffect`, then empties the copied source buffer, releasing the
+   * shared owner first.
    */
   void EffectD3D10::SetEffect(
     const EffectContext& context,
@@ -50,7 +50,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the embedded effect-context lane at `this+0x04`.
+   * Returns the embedded effect-context lane.
    */
   EffectContext* EffectD3D10::GetContext()
   {

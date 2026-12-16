@@ -226,7 +226,7 @@ namespace moho
 
   public:
     // ...
-    // intrusive list node (connector-owned connection list link)
+    // Intrusive list node (connector-owned connection list link)
     // ENetConnectionState
     //          0=Pending, 1=Connecting, 2=Answering, 3=Establishing, 4=TimedOut, 5=Errored
 

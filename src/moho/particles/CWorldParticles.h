@@ -26,7 +26,7 @@ namespace moho
   class ID3DIndexSheet;
 
   /**
-   * Stores beam render-bucket state on `CWorldParticles` at the `+0xCC` lane.
+   * Stores beam render-bucket state on `CWorldParticles`.
    */
   struct SBeamBucketContainer
   {

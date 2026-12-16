@@ -40,9 +40,9 @@ namespace moho
 {
   struct CEntityDbBoundedPropQueueNode
   {
-    std::int32_t mPriority;         // SPropPriorityInfo::mPriority
-    std::int32_t mBoundedTick;      // SPropPriorityInfo::mBoundedTick
-    moho::WeakPtr<Prop> mOwnerLink; // ownerLinkSlot +0x08, nextInOwner +0x0C
+    std::int32_t mPriority;    // SPropPriorityInfo::mPriority
+    std::int32_t mBoundedTick; // SPropPriorityInfo::mBoundedTick
+    moho::WeakPtr<Prop> mOwnerLink;
     std::int32_t mHandleId;
 
     CEntityDbBoundedPropQueueNode() noexcept = default;
@@ -372,8 +372,8 @@ namespace
     }
 
     /**
-     * `size_ = 0x50`, then `NewRef` (+0x48), `CtrRef` (+0x54), `Delete` (+0x50) and `Destruct` (+0x5C), then
-     * `RType::Init` and a tail-call through vtable +0x28 (`Finish`).
+     * Sets `size_`, then `NewRef`, `CtrRef`, `Delete` and `Destruct`, then
+     * `RType::Init` and `Finish`.
      */
     void Init() override
     {
@@ -1201,7 +1201,7 @@ namespace moho
 
   /**
    * Resolves one bounded-prop queue handle to its current heap index through the handle map
-   * (`this->mBoundedProps.handleSlots`, read at `EntityDB + 0x40`, i.e. `mBoundedProps + 0x14` -- the flattened offset.
+   * (`mBoundedProps.handleSlots`).
    */
   void EntityDB::RemoveBoundedProp(
     const std::int32_t handle
@@ -1350,7 +1350,7 @@ namespace moho
 
     SerSets(archive);
 
-    // The pending-destroy list itself, `this + 0x20`.
+    // The pending-destroy list itself.
     if (scfa::RType* const entityListType = ResolveLegacyEntityDbEntityListType()) {
       archive->Write(entityListType, &mEntList, NullOwnerRef());
     }

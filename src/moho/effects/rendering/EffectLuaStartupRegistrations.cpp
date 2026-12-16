@@ -825,7 +825,6 @@ namespace moho
   }
 
   /**
-   * Class-binder record at 0x00F59EE8 (`.rdata`), the same table region as the already-class binders. Its fields read:
    * Publishes `CScrLuaMetatableFactory<IEffect>`'s method table as `moho.IEffect`.
    */
   CScrLuaInitForm* register_moho_IEffect_ClassBinder()

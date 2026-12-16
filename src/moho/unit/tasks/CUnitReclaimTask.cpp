@@ -595,9 +595,8 @@ namespace moho
         reclaimWorkProgress = 1.0f - targetEntity->mVarDat.mFractionComplete;
       } else if (targetEntity != nullptr) {
         if (Prop* const propTarget = targetEntity->IsProp(); propTarget != nullptr) {
-          // With the reclaimer paused it saves +0x64/+0x68/+0x6C to .exxt
-          // globals and writes 0xB22BCC77 (-1e-8f) and two zeros, which
-          // restores them on the only exit of this arm.
+          // With the reclaimer paused it saves the three reclaim rates and writes
+          // -1e-8f and two zeros; `pausedOverride` restores them on the only exit of this arm.
           if (mUnit->mUnitVarDat.mIsPaused) {
             pausedOverride.active = true;
             pausedOverride.savedReclaimRate = mReclaimRate;

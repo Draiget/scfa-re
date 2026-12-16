@@ -160,7 +160,7 @@ namespace moho
 
   /**
    * Builds a read-only message stream view and dispatches command-opcode decode. Game version 3835's exe jumped from
-   * here into FAF's old desync fix (0x0128FA50 in `.exxt`, the same switch plus quit/pause bookkeeping).
+   * here into FAF's old desync fix (the same switch plus quit/pause bookkeeping).
    */
   void CDecoder::DecodeMessage(
     const CMessage& message

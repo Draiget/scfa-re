@@ -74,7 +74,7 @@ namespace moho
     // Added in our engine implementation (shore tessellation vertex budget): active shore-refinement parameters held
     // uniformly across one Rebuild pass (both terrain TesselateTile and skirt TesselateData) so CollectDataInRect
     // neighbor queries always match TesselateTile without T-junction cracks. Only scfa-re's extra shore refinement
-    // relaxes, and only when the current pass actually triggered extra shore splits; retail shore settings
+    // relaxes, and only when the current pass actually triggered extra shore splits; stock shore settings
     // (ren_ShoreTessCell <= 0, ren_ShoreTessCoeff >= 1) and dry/inland views run unmodified in one pass.
     constexpr float kCoarseShoreTessCell = 0.008f;
 
@@ -809,8 +809,6 @@ namespace moho
 
   /**
    * Returns the base of the quantized terrain-vertex rect cache.
-   *
-   *   mov eax, [ecx+90h] ; retn
    */
   CTesselator::Rect16* CTesselator::GetRectCacheData() const
   {
@@ -819,8 +817,6 @@ namespace moho
 
   /**
    * Returns the base of the triangle-index lane that indexes the rect cache.
-   *
-   *   mov eax, [ecx+7EFE0h] ; retn
    */
   std::uint16_t* CTesselator::GetCollisionIndexData() const
   {
@@ -829,8 +825,6 @@ namespace moho
 
   /**
    * Rect-cache element count.
-   *
-   *   mov eax, [ecx+94h]; sub eax, [ecx+90h]; sar eax, 3; retn
    */
   std::int32_t CTesselator::GetRectCacheCount() const
   {
@@ -839,8 +833,6 @@ namespace moho
 
   /**
    * Triangle-index element count.
-   *
-   *   mov eax, [ecx+7EFE4h]; sub eax, [ecx+7EFE0h]; sar eax, 1; retn
    */
   std::int32_t CTesselator::GetCollisionIndexCount() const
   {
@@ -849,8 +841,6 @@ namespace moho
 
   /**
    * Index at which the terrain skirt's triangle indices begin.
-   *
-   *   mov eax, [ecx+7F028h] ; retn
    */
   std::int32_t CTesselator::GetSkirtIndexStart() const
   {
@@ -859,8 +849,6 @@ namespace moho
 
   /**
    * Rect-cache index at which the terrain skirt's vertices begin.
-   *
-   *   mov eax, [ecx+7F02Ch] ; retn
    */
   std::int32_t CTesselator::GetSkirtVertexStart() const
   {

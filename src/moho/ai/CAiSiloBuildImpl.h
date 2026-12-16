@@ -136,9 +136,9 @@ namespace moho
     SEconValue mSegmentCost;
     SEconValue mSegmentSpent;
     float mSegments;
-    // The FAF hot-patches that replace SiloAssistWithResource (0x01291617) and
-    // SiloTick's SBS_Active arm (0x0129155F), plus GiveNukeSiloAmmo's segment
-    // setter (0x0128E97B), all read and write it as a float of fractional
+    // The FAF hot-patches that replace SiloAssistWithResource and SiloTick's
+    // SBS_Active arm, plus GiveNukeSiloAmmo's segment setter, all read and
+    // write it as a float of fractional
     // segments. The unpatched serializers still move it with ReadInt/WriteInt.
     float mCurSegments;
   };

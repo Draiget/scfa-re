@@ -440,8 +440,7 @@ namespace moho
       pool.mass += outstanding.mass;
     }
 
-    // Banked production, scaled by the army handicap when one is set. The gate
-    // and the multiplier are read at [army+0x1DC] and [army+0x1E0].
+    // Banked production, scaled by the army handicap when one is set.
     CArmyImpl* const army = ArmyAtEconomyIndex(*economy.mSim, economy.mIndex);
     SEconValue banked = economy.mResources;
     if (army->mVarDat.mHandicapValue != 0.0f) {

@@ -539,7 +539,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the retained current thread-id lane at `this+0x24`.
+   * Returns the retained current thread-id lane.
    */
   int DeviceD3D9::GetCurThreadId()
   {
@@ -1017,8 +1017,8 @@ namespace scfa::gal
       }
 
       // Both surfaces pass straight into their wrappers, which own them
-      // from here; a throw above leaks what was already acquired, as the
-      // binary does (neither local is in its unwind map).
+      // from here; a throw above leaks what was already acquired (neither
+      // local is in its unwind map).
       heads[headIndex].surface.reset(new RenderTargetD3D9(backBuffer));
 
       const DepthStencilTargetContext depthStencilContext(surfaceDesc.Width, surfaceDesc.Height, 3U, false);
@@ -1538,7 +1538,7 @@ namespace scfa::gal
       } else if (imageInfo.ResourceType == D3DRTYPE_TEXTURE) {
         const unsigned int width = (context->width_ != 0U) ? context->width_ : D3DX_DEFAULT;
         const unsigned int height = (context->height_ != 0U) ? context->height_ : D3DX_DEFAULT;
-        // , read off the pushes (shifting every label from `format` on by one slot): Filter =
+        // The D3DX filter arguments are Filter =
         // D3DX_DEFAULT, MipFilter = D3DX_SKIP_DDS_MIP_LEVELS(skip) | D3DX_FILTER_BOX. Passing
         // the skip mask as Filter and 0 as MipFilter leaves every mip below level 0 unfilled,
         // which renders as opaque black at any minification.
@@ -1867,9 +1867,8 @@ namespace scfa::gal
   {
     Func1();
 
-    // `!*(_DWORD *)(a3 + 20)` - string+0x14 is mySize, not myRes: fa::string
-    // keeps its allocator cookie at +0x00, bx at +0x04, mySize at +0x14 and
-    // myRes at +0x18. The guard rejects an empty path.
+    // The guard tests the path's `mySize`, not `myRes`: an SSO string's myRes
+    // is 15 even when empty. The guard rejects an empty path.
     if (filePath.mySize == 0U) {
       ThrowGalError("DeviceD3D9.cpp", 736, "File is missing");
     }
@@ -1897,7 +1896,7 @@ namespace scfa::gal
   {
     Func1();
 
-    // string+0x14 is mySize (see DeviceD3D9::SaveCubeRenderTarget) - the
+    // The guard tests `mySize` (see DeviceD3D9::SaveCubeRenderTarget) - the
     // guard rejects an empty path, and an SSO string's myRes is 15 even
     // when empty.
     if (filePath.mySize == 0U) {

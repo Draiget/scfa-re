@@ -319,7 +319,7 @@ namespace moho
      * `mCommandGraphTree`'s value: a texture-keyed bucket of orderline edges.
      * The tree is a real msvc8-shaped red-black tree (`mColorOrAllocated` /
      * `mIsSentinel` at the offsets a real `_Tree` node uses) whose nodes carry
-     * this pair by value at +0x0C.
+     * this pair by value.
      */
     struct CommandGraphTreeBucket
     {
@@ -377,10 +377,8 @@ namespace moho
       float mLaneBDistribution{};
       float mLaneADistribution{};
       /**
-       * When set - i.e. this forces the "highlighted" style, it does not carry
-       * a per-edge custom color (an earlier read of this struct assumed
-       * `+0x1C`/`+0x28` held a per-edge override color/alpha, so that guess has
-       * been dropped).
+       * When set, this forces the "highlighted" style; it does not carry
+       * a per-edge custom color.
        */
       bool mForceHighlightStyle{};
       std::uint8_t mUnknown19_1B[0x03]{};
@@ -732,10 +730,10 @@ namespace moho
     }
 
     // `UserTarget` (UserTarget.h) is what the three padded "anchor" views that
-    // used to live here described: `{kind, weak entity link, position}` at
-    // +0x00/+0x04/+0x0C is `UserTarget` member for member, the "history" was
-    // the whole `UserCommandIssueHelper` (its local event queue at +0xB8, the
-    // replicated entity ids at +0x40 and target at +0x5C), and a "history
+    // used to live here described: `{kind, weak entity link, position}` is
+    // `UserTarget` member for member, the "history" was
+    // the whole `UserCommandIssueHelper` (its local event queue, the
+    // replicated entity ids and target), and a "history
     // entry" was one `UserCommandIssueLocalEvent`.
 
     /**

@@ -228,11 +228,9 @@ namespace
     moho::AudioEngineImpl* mEngine;
   };
 
-  // The class carries a vtable, so its own fields start at +0x04. Asserting on
-  // it directly says that; the parallel struct this replaces carried a stand-in
-  // vtable lane and asserted only that the copy matched itself, which is how it
-  // kept an invented `mReserved08` at +0x08 and pushed every field after it
-  // four bytes late.
+  // The class carries a vtable, so its own fields follow it; the parallel
+  // struct this replaces carried a stand-in vtable lane, which is how it kept an
+  // invented `mReserved08` and pushed every field after it four bytes late.
 
   class AudioStreamingWaveBankLoader final : public AudioWaveBankLoaderBase
   {
@@ -2584,7 +2582,7 @@ namespace moho
     IXACTCue* const cue
   ) const
   {
-    // The original push ecx reserves this output local; it is not a
+    // This output local is reserved here; it is not a
     // pointer-valued cue state. Successful GetState calls overwrite it.
     int cueState = 0;
     if (mImpl->mInstance == nullptr || cue == nullptr) {

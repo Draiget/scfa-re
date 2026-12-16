@@ -19,12 +19,6 @@ namespace scfa::gal
     fa::vector<DXGI_MODE_DESC> modes_{};
   };
 
-  /**
-   * `modes_` starts at +0x64, not +0x68: the word at +0x64 is the legacy
-   * vector's own `myProxy_` lane, not a descriptor pad.
-   *
-   * Proof — the signed divide-by-116 sequence.
-   */
 
   class AdapterD3D10
   {

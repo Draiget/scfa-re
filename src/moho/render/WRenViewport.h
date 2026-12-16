@@ -138,10 +138,9 @@ namespace moho
    * The game viewport: the D3D window the world is rendered into, with every
    * renderer the world pass uses.
    *
-   * It overrides slot 1 (the deleting destructor), slot 6 (rows 0x00F5AB58})
-   * and the six device hooks 131-136; slot 124 stays WD3DViewport's
-   * MSWWindowProc. Allocated by REN_CreateGameViewport as
-   * `operator new(0x21A8)`.
+   * It overrides the deleting destructor, the event table and the six device
+   * hooks; `MSWWindowProc` stays WD3DViewport's. Allocated by
+   * REN_CreateGameViewport.
    *
    * The member order is the constructor's, which runs them in this sequence and
    * leaves the screen/head block uninitialised, and the destructor's, which
@@ -318,8 +317,7 @@ namespace moho
     Clutter mClutter;
     Silhouette mSilhouetteRenderer;
     // The session Render is drawing: stored, read and cleared. The fog-of-war
-    // guard reads [ebx+488h] from the same register, CWldSession::FocusArmy,
-    // which pins the type.
+    // guard reads `CWldSession::FocusArmy` from it, which pins the type.
     CWldSession* mSession;
     fa::vector<SWorldViewInfo> mWorldViews;
     std::shared_ptr<CD3DTextureBatcher> mTexBatcher;
@@ -336,8 +334,6 @@ namespace moho
     DECLARE_EVENT_TABLE()
   };
 
-  // mFont ends at +0x21A4; the last four bytes are tail padding (nothing in the
-  // binary touches +0x21A4). Shadow makes the class 8-byte aligned.
 
   extern WRenViewport* ren_Viewport;
 

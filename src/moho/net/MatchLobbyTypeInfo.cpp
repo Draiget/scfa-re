@@ -18,8 +18,7 @@ namespace
   }
 
   /**
-   * Registers `CScriptObject` as one reflected `CMatchLobby` base lane at
-   * offset `+0x00`.
+   * Registers `CScriptObject` as one reflected `CMatchLobby` base lane.
    */
   void AddCScriptObjectBaseToCMatchLobbyType(
     scfa::RType* const typeInfo

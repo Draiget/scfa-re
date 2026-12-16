@@ -17,16 +17,10 @@ namespace moho
    * an object once it dies.
    *
    * It is an `fa::set` of `Entry {T*, WeakPtr<T>}` ordered by the object's
-   * address. The tree header is the 12-byte `{proxy, _Myhead, _Mysize}` and a
-   * node is 0x1C: links at +0x00/+0x04/+0x08, the address at +0x0C, the
-   * `WeakPtr` at +0x10, colour and nil at +0x18/+0x19. The engine
-   * instantiates it for `UserEntity` (the session's selection, extra-select,
-   * orphan and visibility sets, the drag and bracket sets) and for `UserUnit`
-   * (`UserArmy`'s idle registries, `CFormation`'s participants). The two
-   * instantiations emit separate but byte-identical bodies:
-   *
-   * | | `WeakSet<UserEntity>` | `WeakSet<UserUnit>` |
-   * |---|---|---|
+   * address. The engine instantiates it for `UserEntity` (the session's
+   * selection, extra-select, orphan and visibility sets, the drag and bracket
+   * sets) and for `UserUnit` (`UserArmy`'s idle registries, `CFormation`'s
+   * participants).
    *
    * An entry whose object has died keeps its node, with the `WeakPtr` null,
    * until a walk steps onto it: `begin()` and `++` erase every dead entry they
@@ -62,8 +56,8 @@ namespace moho
         return mObject < other.mObject;
       }
 
-      T* mObject;      // node +0x0C
-      WeakPtr<T> mRef; // node +0x10
+      T* mObject;
+      WeakPtr<T> mRef;
     };
 
     using set_type = fa::set<Entry>;

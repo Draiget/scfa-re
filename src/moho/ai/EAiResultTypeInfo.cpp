@@ -17,7 +17,7 @@ namespace
   // list on scfa::PrimitiveSerHelper in Reflection.h for the
   // real-ctor/atexit-target evidence).
   /**
-   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
+   * Default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EAiResult,int>` vtable.
    */
   scfa::PrimitiveSerHelper<moho::EAiResult, int> gEAiResultPrimitiveSerializer;

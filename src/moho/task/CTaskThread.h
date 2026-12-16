@@ -36,7 +36,6 @@ namespace moho
     CTask* mTaskTop;
     int mPendingFrames;
     bool mStaged;
-    // 0x19..0x1B: layout alignment bytes.
     std::uint8_t mAlignmentPad19[3];
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (task_WalkAhead): the thread and its task that came a few places behind
@@ -204,7 +203,6 @@ namespace moho
     TDatList<CTaskThread, void> mThreads;
     TDatList<CTaskThread, void> mStagedThreads;
     bool mActive{true};
-    // 0x11..0x13: layout alignment bytes.
     std::uint8_t mAlignmentPad11[3]{};
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_TaskSleep): threads whose task's runs would do nothing until something

@@ -17,8 +17,7 @@ namespace moho
 
   /**
    * What one pending queue edit does when the queue replays it over the
-   * acknowledged links (`RebuildAndGetUserUnitManagerQueue`): the switch on the
-   * entry's +0x04.
+   * acknowledged links (`RebuildAndGetUserUnitManagerQueue`): the switch on the entry's edit kind.
    */
   enum class EUserQueueEdit : std::int32_t
   {
@@ -72,7 +71,7 @@ namespace moho
   public:
     /**
      * Stores the owner and lets the members arm themselves: both link runs on their inline pairs, the edit ring empty,
-     * the resolved run clean. The words at +0x04 and +0x3C are not written.
+     * the resolved run clean.
      */
     explicit UserCommandQueue(UserUnit* owner);
 

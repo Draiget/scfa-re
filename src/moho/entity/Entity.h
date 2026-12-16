@@ -182,7 +182,7 @@ namespace moho
 
   /**
    * Every entity set, whatever its `T`, stores `Entity*` in one sorted inline
-   * vector and is a node of one ring: `EntityDB`'s registered sets (+0x18),
+   * vector and is a node of one ring: `EntityDB`'s registered sets,
    * which `EntityDB::Purge` walks as `EntitySetBase`s. The reflection agrees:
    * `EntitySetTemplate<Entity>` registers `EntitySetBase` at offset 0,
    * `WeakEntitySetTemplate<Entity>` registers `EntitySetTemplate<Entity>`, all
@@ -253,8 +253,7 @@ namespace moho
   };
 
   /**
-   * The set as `T*`s. Entries go in and come out through `static_cast`:
-   * `Unit`'s `Entity` base is at +0x08.
+   * The set as `T*`s. Entries go in and come out through `static_cast`.
    */
   template <class T>
   class EntitySetTemplate : public EntitySetBase
@@ -503,8 +502,7 @@ namespace moho
   /**
    * Tag of the Sim's dirty-entity list, `Sim::mCoordEntities`: every entity
    * whose coordinates changed this tick is threaded on it through its
-   * `TDatListItem<Entity, EntityDirtyList>` base (RTTI
-   * `.?AV?$TDatListItem@VEntity@Moho@@UEntityDirtyList@2@@Moho@@`).
+   * `TDatListItem<Entity, EntityDirtyList>` base.
    */
   struct EntityDirtyList
   {};
@@ -512,9 +510,9 @@ namespace moho
   /**
    * Bases in declaration order: `CScriptObject`, `CollisionShape<Entity>`,
    * `TDatListItem<Entity, EntityDirtyList>`, `CTask`, `InstanceCounter<Entity>`.
-   * MSVC lays out bases that carry a vfptr first, so `CTask` lands at +0x34,
-   * then the collision shape at +0x4C, the dirty-list node at +0x60 and the
-   * empty counter at +0x68, as the RTTI records (mdisp 76, 96 and 104).
+   * MSVC lays out bases that carry a vfptr first, so `CTask` comes right after
+   * `CScriptObject`, then the collision shape, the dirty-list node and the
+   * empty counter.
    *
    * `~Entity` runs it backwards: the count, `~CTask`, the node's unlink, the
    * shape's `Remove`. The node and the counter were members until 2026-09-24.
@@ -819,7 +817,7 @@ namespace moho
 
     /**
      * Reads one world-space bounds snapshot from the active collision primitive
-     * and stores min/max lanes at `+0x240/+0x24C`.
+     * and stores its min/max lanes.
      */
     void UpdateAABox();
 
@@ -1023,8 +1021,8 @@ namespace moho
      */
     [[nodiscard]] static const char* LayerToString(const ELayer layer) noexcept;
 
-    // Entity data begins after the CScriptObject (+0x00, 0x34), CTask (+0x34,
-    // 0x18), CollisionShape<Entity> (+0x4C, 0x14) and dirty-list node (+0x60,
+    // Entity data begins after the CScriptObject (0x34), CTask (
+    // 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
     // 0x08) subobjects.
     SCFA_PACKED_PLACE(EntId id_);
     SCFA_PACKED_PLACE(REntityBlueprint* BluePrint);
@@ -1098,11 +1096,11 @@ namespace moho
     SCFA_RETAIL_PLACE(std::uint32_t mTickCreated);
     SCFA_RETAIL_PLACE(std::uint32_t mReserved74);
     /**
-     * The replicated variable-data block, +0x78 through +0x147.
+     * The replicated variable-data block.
      *
      * This tree used to spell the block out as twenty-odd flat `Entity` members
      * with a `std::uint8_t pad_00DC_0108[0x2C]` over the lanes it had no name
-     * for, plus a `reinterpret_cast<SSTIEntityVariableData*>((char*)this + 0x78)`
+     * for, plus a `reinterpret_cast` to `SSTIEntityVariableData*`
      * for the one caller that needed the whole thing. Four of those lanes were
      * also typed wrongly, because nothing forced them to agree with the block:
      *
@@ -1119,7 +1117,7 @@ namespace moho
      */
     SCFA_RETAIL_PLACE(SSTIEntityVariableData mVarDat);
     SCFA_RETAIL_PLACE(Sim* SimulationRef);
-    // +0x014C is the owning army pointer in constructor/init and callsite evidence.
+    // Is the owning army pointer in constructor/init and callsite evidence.
     // Attachment parent linkage is represented by mAttachInfo.
     SCFA_RETAIL_PLACE(CArmyImpl* ArmyRef);
     // The transform `AdvanceCoords` commits into `mVarDat.mCurTransform` next

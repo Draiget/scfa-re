@@ -63,13 +63,13 @@ namespace scfa
        */
       DeviceContext* GetDeviceContext() override;
       /**
-       * Returns the retained current thread-id lane at `this+0x24`.
+       * Returns the retained current thread-id lane.
        */
       int GetCurThreadId() override;
       void Func1() const override;
       void GetModesForAdapter(fa::vector<HeadAdapterMode>& outModes, int adapterIndex) override;
       /**
-       * Returns head `headIndex`'s output context from the array at `this+0x7C`.
+       * Returns head `headIndex`'s output context from the array.
        */
       OutputContext* GetHeadOutputContext(unsigned int headIndex) override;
       /**

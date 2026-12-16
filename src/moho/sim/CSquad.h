@@ -61,7 +61,7 @@ namespace moho
 
     /**
      * Default construction for the serializer: null sim, unassigned class, empty unit set (self-linked ring, inline
-     * storage), empty name and category vector. +0x04 is left untouched.
+     * storage), empty name and category vector.
      */
     CSquad();
 

@@ -29,10 +29,9 @@ namespace moho
   class UserUnit;
 
   /**
-   * `UserArmy` is the client-side army mirror. The shipped object embeds the
-   * serialized army payload at offset 0 (`SSTIArmyConstantData` +0x00,
-   * `SSTIArmyVariableData` +0x80) and appends the runtime-only registries the
-   * UI needs.
+   * `UserArmy` is the client-side army mirror. It starts with the serialized
+   * army payload (`SSTIArmyConstantData`, then `SSTIArmyVariableData`) and
+   * appends the runtime-only registries the UI needs.
    */
   class UserArmy : public SSTIArmyConstantData
   {
@@ -103,13 +102,13 @@ namespace moho
     [[nodiscard]] WeakSet<UserUnit> GetIdleEngineers();
 
     /**
-     * The same body as `GetIdleEngineers` over `mFactories` (+0x204).
+     * The same body as `GetIdleEngineers` over `mFactories`.
      * `cfunc_GetIdleFactoriesL` walks the copy.
      */
     [[nodiscard]] WeakSet<UserUnit> GetIdleFactories();
 
   public:
-    // 0x00..0x80 is the inherited `SSTIArmyConstantData` payload.
+    // The inherited `SSTIArmyConstantData` payload comes first.
     SSTIArmyVariableData mVarDat;
 
     /// Head of the intrusive chain of `WeakPtr<UserArmy>` nodes referencing us.

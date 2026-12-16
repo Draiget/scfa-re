@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// The table library: the eight 5.0 functions and the four FAF adds through its hot-patched
-// opener (0x0128C1DE, rows at 0x0129366C): getsize, empty, unpack, clone. Lengths follow 5.0's
+// The table library: the eight 5.0 functions and the four FAF adds through its opener:
+// getsize, empty, unpack, clone. Lengths follow 5.0's
 // luaL_getn: the `n` field, then the weak sizes table, then a count from 1 up to the first nil.
 
 #include <string>
@@ -140,7 +140,7 @@ namespace
     EXPECT_TRUE(Run("return table.foreach({}, function() return 1 end)").IsNil());
   }
 
-  // FAF table.getsize (0x0128BF5A): the non-nil values of the array and hash parts.
+  // FAF table.getsize: the non-nil values of the array and hash parts.
   TEST_F(
     LuaTableLib,
     FafGetsize
@@ -154,7 +154,7 @@ namespace
     EXPECT_EQ(Num("return table.getsize()"), 0.0);
   }
 
-  // FAF table.empty (0x0128BFD1).
+  // FAF table.empty.
   TEST_F(
     LuaTableLib,
     FafEmpty
@@ -168,7 +168,7 @@ namespace
     EXPECT_TRUE(Bool("return table.empty('x')"));
   }
 
-  // FAF table.unpack (0x0128C055): t[i]..t[j], i defaulting to 1 and j to lua_getn.
+  // FAF table.unpack: t[i]..t[j], i defaulting to 1 and j to lua_getn.
   TEST_F(
     LuaTableLib,
     FafUnpack
@@ -181,7 +181,7 @@ namespace
     EXPECT_EQ(Num("local a, b = table.unpack({1, 2}, 0) return b"), 1.0); // t[0] is nil, then t[1]
   }
 
-  // FAF table.clone (0x0128C0F1): a deep copy that keeps shared and cyclic sub-tables shared,
+  // FAF table.clone: a deep copy that keeps shared and cyclic sub-tables shared,
   // leaves the metatable behind and returns non-tables as they are.
   TEST_F(
     LuaTableLib,

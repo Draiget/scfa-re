@@ -26,12 +26,7 @@ namespace moho
    * The publishing side of `Listener<TEvent>`: a ring of subscribed
    * listeners, notified in ring order by `BroadcastEvent`.
    *
-   * RTTI names every instantiation (`Broadcaster<ECommandEvent>` at
-   * `CUnitCommand`+0x34, `Broadcaster<SD3DDeviceEvent const&>` at
-   * `ID3DDevice`+0x04, ...) but lists no base beneath any of them, so the
-   * ring head is a member, not a `scfa::DList` base: a base would appear in
-   * the owner's base-class array with its `boost::noncopyable`, as
-   * `Listener<TEvent>`'s `DListItem` does.
+   * The ring head is a member, not a `scfa::DList` base.
    */
   template <class TEvent>
   class Broadcaster

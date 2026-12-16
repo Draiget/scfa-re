@@ -1525,7 +1525,7 @@ namespace moho
   };
 
   /**
-   * Stores the CUserPrefs vptr, destroys `mRoot` (+0x70), `mState` (+0x3C),
+   * Stores the CUserPrefs vptr, destroys `mRoot`, `mState`,
    * `mFilePath` and `mFileName`, then restores the IUserPrefs vptr.
    */
   CUserPrefs::~CUserPrefs() = default;
@@ -1565,8 +1565,7 @@ moho::MovieManagerPresentHook moho::sMovieManagerPresent = nullptr;
 // Added in our engine implementation (dedicated-server plan WPL.4): the
 // `graphics_Fidelity` option stays with the sim side, whose effect manager
 // gates emitters by it (CEffectManagerImpl.cpp); the client's console variable
-// and fidelity setup write it. Shipped .data 0x00F58E88; device caps and the
-// options apply later.
+// and fidelity setup write it. Device caps and the options apply later.
 std::int32_t moho::graphics_Fidelity = 2;
 
 /**
@@ -3794,7 +3793,7 @@ void moho::USER_LoadPreferences(
   bool loadedPrimaryPreferences = false;
 
   wchar_t appDataPath[MAX_PATH]{};
-  // `push 1Ch` - CSIDL_LOCAL_APPDATA, not CSIDL_APPDATA. This is where Forged
+  // CSIDL_LOCAL_APPDATA, not CSIDL_APPDATA. This is where Forged
   // Alliance has always kept Game.prefs, and it is the directory the data-path
   // script mounts as /preferences. Resolving the roaming folder instead made
   // the engine ignore the player's existing preferences and start a second,

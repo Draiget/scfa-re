@@ -25,12 +25,9 @@ namespace moho
   struct SpatialShardData;
 
   /**
-   * One object's record in a spatial map -- the value a map node carries at
-   * +0x0C. The node is 0x38: three links, this 0x28 entry, then the colour and
-   * nil bytes at +0x34/+0x35.
+   * One object's record in a spatial map -- the value a map node carries.
    *
-   * - `mBox` is the world box the owner last published (`UpdateBounds`,
-   *   copies six dwords into node+0x0C).
+   * - `mBox` is the world box the owner last published (`UpdateBounds`).
    * - `mEntityType` is the routing mask `Register` was given; it picks the
    *   leaf map (0x100 unit, 0x400 projectile, 0x200 prop, anything else the
    *   generic lane) in `Insert` and `RemoveNode`.
@@ -141,18 +138,18 @@ namespace moho
     SpatialShard<T>* mShard;
 
     /**
-     * +0x04..+0x13. Four dwords the constructor stores zero into individually,
-     * so a member was declared here -- this is not compiler padding. Nothing
-     * else in the subsystem touches it: not the destructor, not HasType (which
-     * answers per-type queries from the map sizes at +0x38/+0x44/+0x50/+0x5C),
-     * not RecalculateBounds, and not any of the collect or find bodies. Both
-     * constructors that build one of these leave it at zero -- the database for
-     * its inline lane, and the shard for each of its 16 leaf lanes.
+     * Four dwords the constructor stores zero into individually, so a member
+     * was declared here -- this is not compiler padding. Nothing else in the
+     * subsystem touches it: not the destructor, not HasType (which answers
+     * per-type queries from the map sizes), not RecalculateBounds, and not any
+     * of the collect or find bodies. Both constructors that build one of these
+     * leave it at zero -- the database for its inline lane, and the shard for
+     * each of its 16 leaf lanes.
      *
-     * The sibling SpatialShard carries a scfa::Rect2i at this exact offset and
-     * width, followed by a dword at +0x14, so an identical header is the
-     * natural reading. It stays unnamed because the shard *assigns* its rect
-     * while this zeroes, and no reader exists to settle the difference.
+     * The sibling SpatialShard carries a scfa::Rect2i in the same place,
+     * followed by a dword, so an identical header is the natural reading. It
+     * stays unnamed because the shard *assigns* its rect while this zeroes, and
+     * no reader exists to settle the difference.
      */
     std::uint8_t mUnknown_04_13[0x10];
     std::int32_t mTimeSinceRecalc;
@@ -293,8 +290,8 @@ namespace moho
    * area plus a fade-ordered overflow map. 0x90 bytes.
    *
    * Two instantiations exist: `SpatialDB<MeshInstance>`, owned inline by
-   * `MeshRenderer` at +0xAC, and `SpatialDB<UserEntity>`, owned inline by
-   * `CWldSession` at +0x50. Their bodies differ only in pointer types -- which
+   * `MeshRenderer`, and `SpatialDB<UserEntity>`, owned inline by
+   * `CWldSession`. Their bodies differ only in pointer types -- which
    * is why the export names only one of them, and why this was previously as a
    * single flat `SpatialDB_MeshInstance` that had to serve as both the database
    * and the per-object handle.
@@ -341,11 +338,11 @@ namespace moho
 
   /**
    * One object's registration in a `SpatialDB<T>` -- two words, embedded by
-   * value in every participant (`MeshInstance` +0x0C, `UserEntity` +0x10,
-   * `ShoreCell` +0x38, `CWldTerrainDecal` +0x0C, `WaveGenerator` +0x08).
+   * value in every participant (`MeshInstance`, `UserEntity`, `ShoreCell`,
+   * `CWldTerrainDecal`, `WaveGenerator`).
    *
-   * - `mDb` (+0x00) is the database registered into.
-   * - `mNode` (+0x04) is the entry's iterator into whichever map holds it:
+   * - `mDb` is the database registered into.
+   * - `mNode` is the entry's iterator into whichever map holds it:
    *   the database's overflow map until the first `UpdateBounds`, a leaf
    *   lane's map after. Every member dereferences it immediately, because
    *   nothing calls one on an unregistered entry.

@@ -20,19 +20,14 @@ namespace moho
   /**
    * PauseListener
    *
-   * Layout evidence (HierarchyAttribs MI):
-   * - `DListItem<Listener<SPauseEvent>>` mdisp=8, the listener's node, with
-   *   the `boost::noncopyable` RTTI lists at the same offset.
-   *
    * The session attach hook subscribes this listener to the session's pause
-   * broadcaster at `session + 0x08`; the selection listeners use the one at
-   * `session + 0x00`.
+   * broadcaster.
    */
   class PauseListener : public ISessionListener, public Listener<SPauseEvent>
   {
   public:
     /**
-     * Subscribes this listener to `session->mPauseBroadcaster` (+0x08).
+     * Subscribes this listener to `session->mPauseBroadcaster`.
      */
     void AttachToSessionListenerLane(CWldSession* session) override;
 

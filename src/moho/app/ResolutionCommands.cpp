@@ -30,24 +30,22 @@
 
 namespace
 {
-  /// , the `.data` initializer of `moho::CConFunc_SC_PrimaryAdapter`.
+  /// Help text of the `SC_PrimaryAdapter` console command.
   constexpr const char* kConsoleStartupSCPrimaryAdapterDescription = "";
 
-  // 0x00F5BE50.
   moho::CConFunc gCConFunc_SC_PrimaryAdapter(
     "SC_PrimaryAdapter",
     kConsoleStartupSCPrimaryAdapterDescription,
     &moho::SC_PrimaryAdapter
   );
 
-  /// , the `.data` initializer of `moho::CConFunc_SC_VerticalSync`.
+  /// Help text of the `SC_VerticalSync` console command.
   constexpr const char* kConsoleStartupSCVerticalSyncDescription = "";
 
   moho::CConFunc
     gCConFunc_SC_VerticalSync("SC_VerticalSync", kConsoleStartupSCVerticalSyncDescription, &moho::SC_VerticalSync);
 
-  /// , the `.data` initializer of `moho::CConFunc_SC_ToggleCursorClip`,
-  /// read directly from the shipped PE.
+  /// Help text of the `SC_ToggleCursorClip` console command.
   constexpr const char* kConsoleStartupSCToggleCursorClipDescription =
     "Set the cursor clip to either the pre-launch clip or the current clip";
 
@@ -57,7 +55,7 @@ namespace
     &moho::SC_ToggleCursorClip
   );
 
-  /// , the `.data` initializer of `moho::CConFunc_SC_SecondaryAdapter`.
+  /// Help text of the `SC_SecondaryAdapter` console command.
   constexpr const char* kConsoleStartupSCSecondaryAdapterDescription = "";
 
   moho::CConFunc gCConFunc_SC_SecondaryAdapter(

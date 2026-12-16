@@ -4,7 +4,7 @@
 
 namespace moho
 {
-  float ren_MeshDissolve = 20.0f;      // 0x00F57F00 (shipped .data)
+  float ren_MeshDissolve = 20.0f;
   float ren_MeshDissolveCutoff = 0.2f;
 
   /**
@@ -295,7 +295,7 @@ namespace moho
       std::shared_ptr<RScmResource> currentResource
     )
     {
-      // Gate (binary: `a2 && a4.res && (!a1 || result.res)`): need a LOD, a
+      // Gate: need a LOD, a
       // current resource, and — for remapped batches — a reference resource.
       if (lod == nullptr || !currentResource || (remapToReferenceResource && !referenceResource)) {
         return nullptr;

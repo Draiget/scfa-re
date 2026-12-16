@@ -166,7 +166,7 @@ namespace
     }
 
     for (const UserManagerHelperEntry& pending : manager.issueQueue) {
-      // The kind is +0x04. This used to switch on +0x00, which is the command
+      // Switch on the edit's kind. This used to switch on the command
       // id, so an Add was skipped (and a Reset ignored) unless the id happened
       // to match: a new command stayed out of `GetCommandQueue()`, and a
       // cleared one stayed in it, until the sim acknowledged the edit. The UI's

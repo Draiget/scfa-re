@@ -64,7 +64,7 @@ TEST(
   EXPECT_EQ(stat.GetInt(false), 0);
 }
 
-// A float stat keeps the float's bits; AddFloat adds atomically, and the text is "%.2f" (0xE00F58).
+// A float stat keeps the float's bits; AddFloat adds atomically, and the text is "%.2f".
 TEST(
   MohoStatItem,
   FloatStatAddsAndPrintsTwoDecimals

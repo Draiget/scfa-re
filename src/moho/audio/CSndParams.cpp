@@ -36,28 +36,16 @@ namespace
   constexpr std::uint32_t kSndParamsHashSalt = 0x7BEF2693u;
 
   /**
-   * subsystem's seven file-scope globals. Five `_Tree::_Init()` /
-   * `_List::_Init()` expansions in declaration order, then the three
-   * `HSndEntityLoop` dwords, then `boost::mutex::mutex`; returns
-   * `&gSndParamsHashCache`, the lowest global in the run, and carries an EH
-   * funclet so a later ctor throwing unwinds the earlier ones.
+   * The sound subsystem's file-scope globals, constructed in declaration order;
+   * a later constructor throwing unwinds the earlier ones.
    *
-   * None of those four is source. They are what the definitions below compile
-   * to, and they were formerly transcribed by hand as `InitSoundStructs` /
+   * They were formerly transcribed by hand as `InitSoundStructs` /
    * `TeardownSoundStructs` in moho/audio/SoundSubsystemBootstrap.cpp, over six
    * reach-in structs restating `std::_Tree::_Node` and `std::_List::_Node` --
    * that file allocated six mirror blocks at startup that nothing ever read,
    * and freed them at exit.
    *
-   * Each container in the run is 0x0C: the empty allocator/comparator pair
-   * padded to a dword, then `_Myhead`, then `_Mysize`. Each tree node is 0x18
-   * (`_Left` +0x00, `_Parent` +0x04, `_Right` +0x08, the 8-byte value at
-   * +0x0C, `_Color` +0x14, `_Isnil` +0x15) and each list node 0x0C (`_Next`
-   * +0x00, `_Prev` +0x04, value +0x08); `_Buynode` leaves `_Color = _Black`
-   * and `_Isnil = 0`, and `_Init` then sets `_Isnil = 1` and self-links.
-   *
-   * The original held all seven in one translation unit. This tree splits them,
-   * so the two `CSndVar` lanes are documented in CSndVar.cpp instead.
+   * The two `CSndVar` lanes are documented in CSndVar.cpp.
    */
 
   /**
@@ -77,13 +65,12 @@ namespace
   /**
    * Keyed on the salted parameter hash, and a multimap: the shipped insert
    * descends `key < node->key ? left: right` with no equivalence probe at all
-   * before linking, which is `insert_equal`. Key at node+0x0C, the descriptor
-   * pointer at node+0x10.
+   * before linking, which is `insert_equal`. Key, the descriptor
+   * pointer.
    */
   fa::multimap<std::uint32_t, moho::CSndParams*> gSndParamsHashCache;
 
-  // The shipped cache is an RB-tree keyed on the descriptor pointer: the mapped
-  // handle sits at node+0x10.
+  // The cache is an RB-tree keyed on the descriptor pointer.
   using SharedAmbientLoopMap = fa::map<moho::CSndParams*, moho::HSndEntityLoop*>;
 
   /**

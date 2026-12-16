@@ -119,7 +119,7 @@ namespace moho
   }
 
   /**
-   * Registers the `CScriptObject` sub-object base at +0x30.
+   * Registers the `CScriptObject` sub-object base.
    */
   void CUnitScriptTaskTypeInfo::AddBase_CScriptObject(
     scfa::RType* const typeInfo
@@ -129,7 +129,7 @@ namespace moho
   }
 
   /**
-   * Registers the `Listener<ECommandEvent>` sub-object base at +0x64.
+   * Registers the `Listener<ECommandEvent>` sub-object base.
    */
   void CUnitScriptTaskTypeInfo::AddBase_Listener_ECommandEvent(
     scfa::RType* const typeInfo

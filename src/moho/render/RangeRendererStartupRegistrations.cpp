@@ -6,11 +6,9 @@
 
 namespace moho
 {
-  // The four range flags sit past the end of `.data`'s raw image, so the loader
-  // zeroes them: every range-ring pass is off until the console or a profile
-  // turns it on. `ren_Ranges` and the two thickness coefficients live in real
-  // `.data` and carry initialisers - 0x00F57E4F reads `01`, and both
-  // coefficients read `00 00 80 3A` == 0.0009765625f (1/1024).
+  // The four range flags start zeroed: every range-ring pass is off until the
+  // console or a profile turns it on. `ren_Ranges` starts on, and both
+  // thickness coefficients start at 0.0009765625f (1/1024).
   bool range_RenderSelected = false;
   bool range_RenderHighlighted = false;
   bool range_RenderBuild = false;
@@ -39,24 +37,15 @@ namespace
   // the image.
   constexpr const char* kRangeConVarNoDescription = "";
 
-  /**
-   * Console object: 0x00F5A810.
-   */
   moho::TConVar<bool>
     gTConVar_range_RenderSelected("range_RenderSelected", kRangeConVarNoDescription, &moho::range_RenderSelected);
 
-  /**
-   * Console object: 0x00F5A820.
-   */
   moho::TConVar<bool> gTConVar_range_RenderHighlighted(
     "range_RenderHighlighted",
     kRangeConVarNoDescription,
     &moho::range_RenderHighlighted
   );
 
-  /**
-   * Console object: 0x00F5A830.
-   */
   moho::TConVar<bool>
     gTConVar_range_RenderBuild("range_RenderBuild", kRangeConVarNoDescription, &moho::range_RenderBuild);
 
@@ -105,31 +94,19 @@ namespace
     &moho::range_ViewCull
   );
 
-  /**
-   * Console object: 0x00F5A840.
-   */
   moho::TConVar<bool> gTConVar_range_Fill("range_Fill", kRangeConVarNoDescription, &moho::range_Fill);
 
-  /**
-   * Console object: 0x00F5A850.
-   */
   moho::TConVar<float> gTConVar_range_InnerThicknessCoeff(
     "range_InnerThicknessCoeff",
     kRangeConVarNoDescription,
     &moho::range_InnerThicknessCoeff
   );
 
-  /**
-   * Console object: 0x00F5A860.
-   */
   moho::TConVar<float> gTConVar_range_OuterThicknessCoeff(
     "range_OuterThicknessCoeff",
     kRangeConVarNoDescription,
     &moho::range_OuterThicknessCoeff
   );
 
-  /**
-   * Console object: 0x00F5A9F8.
-   */
   moho::TConVar<bool> gTConVar_ren_Ranges("ren_Ranges", kRangeConVarNoDescription, &moho::ren_Ranges);
 } // namespace

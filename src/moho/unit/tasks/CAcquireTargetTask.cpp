@@ -496,9 +496,9 @@ namespace moho
       return waitStatus;
     }
 
-    // The reschedule value (waitStatus == v6 == intervalTicks + 1) doubles as the
-    // blip staleness bound: a value of 1 would use the raw cached list, but since
-    // v6 is always >= 2 - 1 (== intervalTicks).
+    // The reschedule value (waitStatus == intervalTicks + 1) doubles as the
+    // blip staleness bound: a value of 1 would use the raw cached list, but it
+    // is always at least 2.
     scfa::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange;
     if (waitStatus == 1) {
       blipsInRange = &mUnit->mBlipsInRange;

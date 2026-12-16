@@ -16,7 +16,7 @@ namespace
 {
   /**
    * Registers `IFormationInstance` as one reflected base lane for
-   * `CFormationInstance` at offset `+0x00`.
+   * `CFormationInstance`.
    */
   void AddIFormationInstanceBaseToCFormationInstanceType(
     scfa::RType* const typeInfo

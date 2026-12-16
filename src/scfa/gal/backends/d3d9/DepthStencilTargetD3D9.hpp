@@ -37,12 +37,12 @@ namespace scfa::gal
     void Reset();
 
     /**
-     * Returns the embedded depth-stencil context lane at `this+0x04`.
+     * Returns the embedded depth-stencil context lane.
      */
     DepthStencilTargetContext* GetContext() override;
 
     /**
-     * Returns the retained native depth-stencil surface lane at `this+0x18`.
+     * Returns the retained native depth-stencil surface lane.
      */
     IDirect3DSurface9* GetSurface() const;
 

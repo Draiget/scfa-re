@@ -326,8 +326,8 @@ namespace moho
     }
     mLauncherWeak.Set(resolvedLauncher);
 
-    mQueueRelinkBlocked = 1;       // v3a (Entity+0x1B8)
-    mVarDat.mVisibilityHidden = 1; // mVarDat.mNotVisibility (Entity+0x110)
+    mQueueRelinkBlocked = 1;       // v3a
+    mVarDat.mVisibilityHidden = 1; // mVarDat.mNotVisibility
     this->RunScript("OnPreCreate");
 
     // Bounce count uniform pick in [MinBounceCount, MaxBounceCount).
@@ -386,10 +386,9 @@ namespace moho
         mVelocity.z += (steerHorizontal.z - mVelocity.z);
       }
 
-      // The lateral jitter reads the blueprint, not this projectile -- esi is
-      // the blueprint here (it also feeds the scale draws at +0x1B4/+0x1B8),
-      // and +0x248 is Physics.RotationalVelocityRange, the same field
-      // GetAngularVelocity samples. Positive: jitter X then Z.
+      // The lateral jitter reads the blueprint, not this projectile: it is
+      // Physics.RotationalVelocityRange, the same field GetAngularVelocity
+      // samples. Positive: jitter X then Z.
       const float jitter = blueprint->Physics.RotationalVelocityRange;
       if (jitter > 0.0f) {
         mVelocity.x += rng->FRand(-jitter, jitter);
@@ -447,7 +446,7 @@ namespace moho
     bool skipLayerAndMesh = false;
     if (mTrackTarget) {
       if (mTargetPosData.HasTarget()) {
-        // v207 (mKeepLastAimLatch) := 1 unless the target's current layer is
+        // mKeepLastAimLatch := 1 unless the target's current layer is
         // Air (0x10) or Sub (0x04).
         Entity* const trackedEntity = mTargetPosData.targetEntity.GetObjectPtr();
         if (trackedEntity != nullptr) {
@@ -505,18 +504,14 @@ namespace moho
       // projectile as camera-followed, queue one follow-transition record:
       // {previously-followed source entity id, this projectile's own id, follow
       // timeout}. Element type resolved as `moho::SCamFollowParams`
-      // (`CameraImpl.h`, 0x0C bytes) -- `moho:: CWldSession::DoBeat` already
+      // (`CameraImpl.h`) -- `moho::CWldSession::DoBeat` already
       // replays `SSyncData::mFollowCameras` through `CameraImpl::CameraFollow`,
       // which reads exactly these three fields in this same order
       // (`mCurrentEntityId`, `mTargetEntityId`, `mTargetTimeLeft`) and gates on
       // `mCurrentEntityId` still matching the client's live camera target
       // before switching to `mTargetEntityId`.
       //
-      // `+0x68` is `Entity::id_`, the same field/offset already confirmed two
-      // lines above on `this->id_` -- both reads share one field because
-      // `sourceEntity` is itself an `Entity`.
-      //
-      // Preserved as-is per binary fidelity: every shipped blueprint that sets
+      // Kept as is: every shipped blueprint that sets
       // `CameraFollowsProjectile` is a unit-fired special weapon, so a null
       // `sourceEntity` with this flag set never occurs in practice.
       if (blueprint->Display.CameraFollowsProjectile != 0) {
@@ -584,11 +579,11 @@ namespace moho
    */
   Projectile::~Projectile()
   {
-    // Unlink the collided-entity weak ref (asm this+0x328). It lives in the opaque
+    // Unlink the collided-entity weak ref. It lives in the opaque
     // mUnknown030C region and WeakPtr's destructor is trivial, so nothing unlinks it
     // automatically -- without this it dangles in the collided entity's weak-ref
-    // chain and faults when that entity later traverses/destroys the chain. The
-    // binary unlinks it first (reverse-declaration order), before the CAiTarget ref.
+    // chain and faults when that entity later traverses/destroys the chain. It is
+    // unlinked first (reverse-declaration order), before the CAiTarget ref.
     mCollidedEntityWeak.UnlinkFromOwnerChain();
     mTargetPosData.targetEntity.UnlinkFromOwnerChain();
     mLauncherWeak.UnlinkFromOwnerChain();
@@ -702,7 +697,7 @@ namespace moho
       mVelocity.z += forwardZ * accel;
 
       if (mVelocityAlign) {
-        // Mulss by [0xE4F768] == 0.0017453292 (deg -> rad per tick).
+        // Scaled by 0.0017453292 (deg -> rad per tick).
         moho::QuatFromVecRot(&tran.orient_, &mVelocity, mTurnRateDegrees * kProjectileTurnDegToRadPerTick);
       }
     } else {
@@ -923,7 +918,7 @@ namespace moho
     // Resolve the launcher entity.
     Entity* const launcherEntity = mLauncherWeak.GetObjectPtr();
 
-    // The collided-entity weak link (asm `v4 = &this->v182`).
+    // The collided-entity weak link.
     Entity* const collidedEntity = mCollidedEntityWeak.GetObjectPtr();
 
     // FIXME: this call is the wrong shape and every impact fails on it.
@@ -945,9 +940,8 @@ namespace moho
     const char* impactTypeString = ENT_GetImpactTypeString(mImpactType);
     const char* impactArgs[] = {impactTypeString};
 
-    // The third argument is the collided entity's own script object, steps back
-    // to the object base and reads `[base+0x20]`, which is
-    // `CScriptObject::mLuaObj` at that same offset. When nothing was hit it
+    // The third argument is the collided entity's own `CScriptObject::mLuaObj`.
+    // When nothing was hit it
     // constructs a temporary `LuaObject` on this projectile's Lua state rather
     // than passing an unbound one, because `LuaPCall` pushes this argument and a
     // default-constructed LuaObject has no state to validate against --
@@ -1043,7 +1037,7 @@ namespace moho
     // estimate is refined (t1 -> t2).
     if (mLeadTarget && mMaxSpeed > 0.0f && mTargetPosData.HasTarget()) {
       // The raw weak slot, not GetEntity(), is the object whose
-      // GetVelocity (vtable +0x3C) is read.
+      // GetVelocity is read.
       Entity* const targetEntity = mTargetPosData.targetEntity.GetObjectPtr();
       if (targetEntity != nullptr) {
         const moho::math::Vector3f targetVelocity = targetEntity->GetVelocity(); // vtable slot 15
@@ -1386,7 +1380,7 @@ namespace moho
 
     // --- Branch C: explicit homing-target collision ---
     // Only for a target entity that is itself a projectile (vtable slot 6 /
-    // +0x18 == IsProjectile) and carries no collision extents (CollisionExtents
+    // == IsProjectile) and carries no collision extents (CollisionExtents
     // == null).
     if (mDoCollision) {
       Entity* const target = mTargetPosData.GetEntity();
@@ -1432,8 +1426,8 @@ namespace moho
     }
 
     // --- Branch D: swept-entity collision ---
-    // The entity gather goes through the sim's occupation grid (Sim::mOGrid,
-    // asm [sim+0x908]). Query flags 0x0D00 = Unit | Entity | Projectile.
+    // The entity gather goes through the sim's occupation grid (Sim::mOGrid).
+    // Query flags 0x0D00 = Unit | Entity | Projectile.
     if (mDoCollision) {
       COGrid* const oGrid = SimulationRef->mOGrid;
       constexpr auto kProjectileCollisionMask =
@@ -1441,8 +1435,8 @@ namespace moho
       Entity* const launcherEntity = mLauncherWeak.GetObjectPtr();
 
       if (distMoved < 0.01f) {
-        // Short move: sphere gather at the current position, radius 1.0 (ds:a7
-        // == 1.0). First confirmed hit wins and the pass ends immediately.
+        // Short move: sphere gather at the current position, radius 1.0. First
+        // confirmed hit wins and the pass ends immediately.
         moho::math::Sphere3f querySphere{};
         querySphere.Center = moho::math::Vector3f(curPos.x, curPos.y, curPos.z);
         querySphere.Radius = 1.0f;
@@ -1546,9 +1540,8 @@ namespace moho
     // above/below the effective surface (the higher of terrain elevation and water
     // level). Above-band fires while ascending, the below-band while descending.
     // The detonate distances come from the projectile attributes, falling back to
-    // the blueprint when the attribute is the -1 sentinel. blueprint+0x1E4 ==
-    // Physics.DetonateAboveHeight (Physics @ +0x1DC, +0x08); blueprint+0x1E8 ==
-    // Physics.DetonateBelowHeight.
+    // the blueprint's Physics.DetonateAboveHeight / DetonateBelowHeight when the
+    // attribute is the -1 sentinel.
     {
       CHeightField* const heightField = mapData->mHeightField.get();
       const float groundElevation = heightField->GetElevation(nextPos.x, nextPos.z);

@@ -14,8 +14,8 @@ namespace scfa::gal
   /**
    * A vertex declaration as the device binds it: the gal vertex-format code
    * and the byte stride of every vertex stream the declaration reads. Both
-   * backends derive from it and add their native declaration object at
-   * +0x18 (`IDirect3DVertexDeclaration9` / `ID3D10InputLayout`).
+   * backends derive from it and add their native declaration object
+   * (`IDirect3DVertexDeclaration9` / `ID3D10InputLayout`).
    *
    * The two fields belong to this class, not to the backends: the base
    * constructor builds the stride vector, and each backend destructor ends by
@@ -37,8 +37,8 @@ namespace scfa::gal
     virtual ~VertexFormat() = 0;
 
     /**
-     * Creates gal vertex format `formatCode` on the active device (slot 14,
-     * `[vtbl+0x38]`). `CD3DVertexFormat`'s constructor is its caller.
+     * Creates gal vertex format `formatCode` on the active device.
+     * `CD3DVertexFormat`'s constructor is its caller.
      */
     static std::shared_ptr<VertexFormat> Create(std::uint32_t formatCode);
 

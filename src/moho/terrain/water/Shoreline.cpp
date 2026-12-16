@@ -270,7 +270,7 @@ namespace moho
 {
   bool ren_Shoreline = false;
   // pass vanished in blocks along far coasts. 0 = never fade (SpatialEntryLess: mFadeOut <= 0 entries do not fade).
-  float ren_ShorelineCutoff = 0.0f; // 0x00F57D64 (shipped .data: 1000)
+  float ren_ShorelineCutoff = 0.0f; // stock default: 1000
 
   bool ren_ShorelineMemo = true;
   namespace

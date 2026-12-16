@@ -28,8 +28,8 @@ namespace moho
     static scfa::RType* sType;
 
     /**
-     * Arms `mKeys` on its own two-slot inline window and leaves the two bounds lanes alone, `capacity_ = edx`, which is
-     * the defaulted default constructor of a struct whose only non-trivial member is the vector at `+0x10`.
+     * Arms `mKeys` on its own two-slot inline window and leaves the two bounds lanes alone, which is
+     * the defaulted default constructor of a struct whose only non-trivial member is the vector.
      */
     SEfxCurve() = default;
     SEfxCurve(const SEfxCurve& other);

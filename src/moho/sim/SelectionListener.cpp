@@ -21,7 +21,7 @@
 namespace
 {
   /**
-   * Resolves a UserUnit's embedded IUnit subobject (at `+0x148`, the `IUnit` base sub-object), matching the
+   * Resolves a UserUnit's embedded `IUnit` base sub-object, matching the
    * `ResolveIUnitBridge` helper in CWldSession.cpp.
    */
   [[nodiscard]] moho::IUnit* ResolveUserUnitBridge(

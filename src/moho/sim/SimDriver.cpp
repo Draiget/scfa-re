@@ -466,7 +466,7 @@ namespace
   {
   public:
     /**
-     * Stores the stat item at +0x00 and starts the timer at +0x08. Zero
+     * Stores the stat item and starts the timer. Zero
      * references: both users inline it.
      */
     explicit ScopedStatTimer(
@@ -478,7 +478,7 @@ namespace
 
     /**
      * `ElapsedCycles` -> `CyclesToMicroseconds`, then `lock xadd` of the low
-     * word into `mStat->mPrimaryValueBits` (+0x24); no null test on the stat.
+     * word into `mStat->mPrimaryValueBits`; no null test on the stat.
      */
     ~ScopedStatTimer()
     {
@@ -1043,7 +1043,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
 
 /**
  * Runs one dispatch beat, then executes sync publication and sim-rate sampling. Game version 3835's exe jumped from
- * here into FAF's old desync fix (0x0128FD00 in `.exxt`, the same body plus tick bookkeeping for its quit handshake).
+ * here into FAF's old desync fix (the same body plus tick bookkeeping for its quit handshake).
  */
 void CSimDriver::ExecuteDispatchStepLocked(
   fa::mutex::scoped_lock& lock
@@ -1270,7 +1270,7 @@ void CSimDriver::ThreadCreateSim()
   TIME_SetTimeBarColor(kSimThreadTimeBarColor);
 
   // A throwing Sim::Create is logged and leaves `mSim` empty, which parks the
-  // driver in Failed below (std::exception, FuncInfo 0x00F29740 try state 0).
+  // driver in Failed below (std::exception).
   try {
     const CZipFileReadScope archives;
     mSim.reset(Sim_Create_exxt(mLaunchInfo));

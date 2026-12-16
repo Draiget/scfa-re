@@ -246,7 +246,7 @@ int moho::cfunc__c_CreateCursorL(
     new (cursor) CMauiCursor(&luaObjectArgument);
   }
 
-  // CMauiCursor shares the CScriptObject runtime layout (cObject @+0x0C, mLuaObj @+0x20).
+  // Push the cursor's script object (its `CScriptObject::mLuaObj`).
   cursor->mLuaObj.PushStack(state);
   return 1;
 }

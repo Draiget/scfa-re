@@ -63,13 +63,6 @@ namespace moho
   /**
    * The registry of range profiles, keyed on the extractor name the profile
    * was registered under.
-   *
-   * The node is 0xC0 bytes (its allocator) with the key at `node+0x10` and the
-   * profile at `node+0x30`: `_Lbound` hands `node+0x10` to the key comparison
-   * as `this` and reads `_Mysize` at `this+0x14`, which is the 0x1C
-   * `fa::string` layout. The value therefore starts four bytes past the end of
-   * the key, and the node four past the end of the links -
-   * `SRangeRenderProfile` is 8-aligned, because `EntityCategorySet` is.
    */
   using SRangeRenderProfileMap = fa::map<fa::string, SRangeRenderProfile>;
 

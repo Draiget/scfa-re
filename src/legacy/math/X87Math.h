@@ -32,7 +32,7 @@ namespace fa
   [[nodiscard]] std::int32_t FloorToIntX87(float value) noexcept;
   [[nodiscard]] std::int32_t CeilToIntX87(float value) noexcept;
   /**
-   * The MSVC8 CRT's `__ftol2_sse` (`cvttsd2si eax`): truncation toward zero, and the integer indefinite 0x80000000 for
+   * The MSVC8 CRT's `__ftol2_sse`: truncation toward zero, and the integer indefinite 0x80000000 for
    * NaN or a value outside the int32 range.
    */
   [[nodiscard]] inline std::int32_t TruncateToInt(

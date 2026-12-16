@@ -16,9 +16,7 @@
 namespace moho
 {
   /**
-   * `moho::sAnimTextureMap`: the 0x0C `{proxy, head, size}` head, node 0x30
-   * with the key at `node+0x0C` (the plain 0x1C layout), the texture pointer at
-   * `node+0x28` and colour/nil at `+0x2C`/`+0x2D`.
+   * `moho::sAnimTextureMap`: a string-keyed map of texture pointers.
    */
   fa::map<fa::string, CAnimTexture*> sAnimTextureMap;
 } // namespace moho

@@ -1734,7 +1734,7 @@ int moho::cfunc_CheatsEnabledL(
 
 /**
  * Validates the Lua argument count, then forwards to `Sim::EndGame()`. Game version 3835's exe replaced this body with
- * FAF's old desync fix (0x0128F260 in `.exxt`), which first set an end-game flag and its input block latch.
+ * FAF's old desync fix, which first set an end-game flag and its input block latch.
  */
 int moho::cfunc_EndGameL(
   LuaPlus::LuaState* const state
@@ -3322,8 +3322,7 @@ moho::CScrLuaInitForm* moho::func_CreateResourceDeposit_LuaFuncDef()
 }
 
 /**
- * Pushes whether the current world session is in replay mode. The `.exxt` section (VA 0x0128B000) is FAF's own patch
- * region, and it does register this into the sim set.
+ * Pushes whether the current world session is in replay mode. FAF's patches register it into the sim set too.
  */
 int moho::cfunc_SessionIsReplaySim(
   lua_State* const luaContext

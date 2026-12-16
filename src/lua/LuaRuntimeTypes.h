@@ -91,7 +91,7 @@ struct TString
   ) const
   {}
 };
-// `newlstr` allocates `len + 0x15`: a 20-byte header plus the NUL terminator.
+// `newlstr` allocates the length plus 21 bytes: a 20-byte header and the NUL terminator.
 
 struct Node
 {
@@ -297,8 +297,8 @@ struct Udata
   lu_byte marked;
   Table* metatable;
   /// The payload's reflected type. Stock Lua keeps a byte count here; this fork
-  /// keeps the type - see LuaObject::GetUserData, which reads it from +0x0C and
-  /// takes the payload from +0x10.
+  /// keeps the type - see LuaObject::GetUserData, which reads it and takes the
+  /// payload from right after the header.
   scfa::RType* type;
 
   /** The payload object, which directly follows this header. */
@@ -446,33 +446,14 @@ struct Proto
   static scfa::RType* sType;
 };
 
-// `traverseproto` marks the whole object: mov eax,[esi+20h]                 source
-// cmp [esi+28h], eax / mov ecx,[esi+8]  / [ecx+eax*8]   sizek / k, 8-byte TObject cmp
-// [esi+24h], eax / mov ecx,[esi+1Ch]/ [ecx+eax*4]   sizeupvalues / upvalues cmp
-// [esi+34h], edi / mov edx,[esi+10h]/ [edx+edi*4]   sizep / p cmp [esi+38h], ecx
-// sizelocvars
-//
-// `singlevaraux` resolves a local through the same object: mov ecx,[ebx]  / mov
-// edi,[ecx+18h]   fs->f, then f->locvars lea ecx,[ecx+ecx*2] / [edi+ecx*4]    12-byte
-// LocVar stride
+// `traverseproto` marks the whole object (source, k, upvalues, p, locvars), and
+// `singlevaraux` resolves a local through `fs->f->locvars` with a 12-byte
+// LocVar stride.
 
-// The chunk writer pins the rest of the object, and it is the only place that
-// reads every remaining field in one pass. `DumpFunction` walks them in
-// declaration order:
-//
-//     mov eax,[ebx+3Ch]                 lineDefined
-//     movzx edx,byte ptr [ebx+44h]      nups
-//     mov cl,byte ptr [ebx+45h]         numparams
-//     mov al,byte ptr [ebx+46h]         is_vararg
-//     movzx edx,byte ptr [ebx+47h]      maxstacksize
-//     mov ecx,[ebx+30h] / mov edx,[ebx+14h] / add ecx,ecx twice
-//                                       sizelineinfo / lineinfo, 4-byte stride
-//     mov edx,[ebx+2Ch] / mov eax,[ebx+0Ch] / add edx,edx twice
-//                                       sizecode / code, 4-byte Instruction
-//
-// The two vector lanes are what tell `DumpLines` and `DumpCode` apart, so the
-// +0x30/+0x14 and +0x2C/+0x0C pairs have to stay exactly as they are; the
-// out-of-line `DumpLines` reads the same +0x30/+0x14 pair.
+// The chunk writer reads every remaining field in one pass, in declaration
+// order: lineDefined, nups, numparams, is_vararg, maxstacksize, then the
+// sizelineinfo/lineinfo and sizecode/code vector lanes, which are what tell
+// `DumpLines` and `DumpCode` apart.
 
 struct UpVal
 {
@@ -517,13 +498,10 @@ struct UpVal
   void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 };
 
-// luaF_newupval allocates "push 14h" and stores "lea eax,[esi+0Ch]" into
-// [esi+8]: v at +0x08 points at value at +0x0C.
+// luaF_newupval points `v` at the upvalue's own `value`.
 
 // Shares its header with CClosure: tt/marked are single bytes like every other
-// collectable, and nupvalues/isC sit at +0x08/+0x09. The previous model made
-// tt and marked int32, which pushed p to +0x20 and the upvalue array to +0x24 -
-// every `cl.l.p` read was landing on the wrong field.
+// collectable, followed by nupvalues/isC.
 struct LClosure
 {
   GCObject* next;
@@ -618,11 +596,9 @@ struct GCState
   lua_State* L;
 };
 
-// Every offset below is pinned by a concrete instruction in the shipped
-// binary; see the static_assert block after lua_State for the citations. The
-// struct previously modelled the head region four bytes short (no `tmudata`
-// lane), which pushed `buff` through `_defaultmetatypes` onto the wrong slots
-// and made `_registry`/`_defaultmeta` alias each other's halves.
+// The struct previously modelled the head region four bytes short (no
+// `tmudata` lane), which pushed `buff` through `_defaultmetatypes` onto the
+// wrong slots and made `_registry`/`_defaultmeta` alias each other's halves.
 struct global_State
 {
   stringtable strt;                        // Interned string table.
@@ -716,12 +692,8 @@ struct alignas(
     scfa::SerSaveConstructArgsResult& result
   );
 
-  // The object ends at +0x48: lua_open allocates it with "push 48h" ->
-  // luaM_realloc, and f_luaopen stores sizeof(lua_State) + sizeof(global_State)
-  // into nblocks as 0x1A8, which leaves exactly 0x1A8 - 0x160 = 0x48 for this
-  // struct. It used to carry 0x20 bytes of unproven trailing slots
-  // (errorJmp/errfunc/allocName and filler), so any write through them landed
-  // past the real allocation.
+  // f_luaopen stores sizeof(lua_State) + sizeof(global_State) into nblocks as
+  // 0x1A8, which leaves exactly 0x1A8 - 0x160 = 0x48 for this struct.
 
   static scfa::RType* sType;
 };
@@ -765,30 +737,11 @@ template <class T>
 
 #if INTPTR_MAX == INT32_MAX
 
-// LClosure. luaF_newLclosure allocates "lea eax, ds:1Ch[ebx*4]"
-// - 0x1C plus four bytes per upvalue - so the upvalue array starts at 0x1C. It
-// then writes nupvalues with "mov [esi+8], bl" and the environment TObject with
-// "mov [esi+10h], ecx" / "mov [esi+14h], edx". p at 0x18 is confirmed twice
-// over: luaD_precall reads "mov edx,[ebp+4]" / "mov edi,[edx+18h]", and
-// luaF_getlocalname reads "mov ebx,[ecx+18h]".
+// LClosure. luaF_newLclosure allocates 0x1C plus four bytes per upvalue, so
+// the upvalue array follows a 0x1C-byte header.
 
-// global_State head region. Each offset below is taken from a single named instruction rather
-// than inferred from neighbouring fields. strt.nuse/.size   checkSizes "mov eax,[ecx+8]" / "cmp
-// [ecx+4],eax" rootgc/rootgc1/rootudata/tmudata f_luaopen zeroes +0x0C/+0x10/+0x14/+0x18 buff
-// checkSizes  "mov edx,[eax+1Ch]" (buffer) / "cmp [ecx+20h],40h" (buffsize) GCthreshold
-// lua_getgcthreshold "mov eax,[ecx+24h]; shr eax,0Ah" _registry         negindex
-// LUA_REGISTRYINDEX returns "mov eax,[eax+10h]; add eax,30h", and the registry-by-integer lane
-// reads the table out of "mov eax,[edx+34h]" - so tt is 0x30, value 0x34 _defaultmeta
-// lua_setmetatable falls back to "mov ecx,[esi+10h]; add ecx,38h" when the pushed value is nil,
-// which is stock Lua's defaultmeta(L) mainthread        markroot    "mov edi,[ecx+40h]" ->
-// traversestack lstate            f_luaopen   "mov [ebp+44h],esi" (the second thread slot)
-// dummynode         f_luaopen   zeroes +0x48/+0x50/+0x58 = i_key.tt / i_val.tt / next
-// tmname[18]        luaT_init esi = 0x5C, step 4, "cmp esi,0A4h; jl" typenames[12]
-// luaB_type "mov ecx,[edx+ecx*4+0A4h]" _defaultmetatypes[12] luaT_gettmbyobj "lea
-// eax,[ecx+eax*8+0D4h]"; markroot loops esi = 0xD8..0x138 step 8 over the value halves
+// global_State head region.
 // f_luaopen allocates the object with luaM_realloc(&thread, 0, 0, 0x160u), and
-// its last field write is "mov [ebp+15Ch], ebx" (hook). The struct therefore
-// ends at 0x160. The same function then stores sizeof(lua_State) +
-// sizeof(global_State) into nblocks as the literal 0x1A8, which cross-checks
-// 0x160 against lua_State's 0x48.
+// stores sizeof(lua_State) + sizeof(global_State) into nblocks as the literal
+// 0x1A8, which cross-checks 0x160 against lua_State's 0x48.
 #endif

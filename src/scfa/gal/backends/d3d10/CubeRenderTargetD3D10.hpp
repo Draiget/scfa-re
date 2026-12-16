@@ -31,7 +31,7 @@ namespace scfa
       ~CubeRenderTargetD3D10() override;
 
       /**
-       * Returns the embedded cube-render-target context lane at `this+0x04`.
+       * Returns the embedded cube-render-target context lane.
        */
       CubeRenderTargetContext* GetContext() override;
 

@@ -1026,7 +1026,6 @@ int LuaSerializeToString(
   archive->Write(sObjectType, &terminator, nullOwnerRef);
 
   // std::stringstream::str(), which forwards to the embedded stringbuf at
-  // +0x0C.
   const std::string text = buffer->str();
   lua_pushlstring(L, text.data(), text.size());
 

@@ -238,8 +238,7 @@ namespace
   }
 
   /**
-   * The unit's current layer: `Entity::mVarDat.mLayerMask` (x86 unit +0x120,
-   * the Entity base at +0x08 plus 0x118).
+   * The unit's current layer: `Entity::mVarDat.mLayerMask`.
    */
   [[nodiscard]] std::uint32_t ReadUnitLayerToken(
     const Unit* const unit
@@ -597,7 +596,7 @@ namespace
       return false;
     }
 
-    // `push -1` into OCCUPY_FootprintFits -- OC_ANY, with no water-layer OC_SUB
+    // OCCUPY_FootprintFits gets -1 -- OC_ANY, with no water-layer OC_SUB
     // masking.
     const COGrid* const grid = GetPathingGrid(navigator);
     const bool canOccupyCurrent = grid != nullptr && navigator.mPathFinder->mUnit != nullptr &&
@@ -1367,7 +1366,7 @@ bool CAiPathNavigator::TryAdvanceTargetPoint()
 
   // Advancing clears the extended-probe flag, which drops the
   // transition tests back to blocker mode 1. Clearing mTargetWithinOneCell
-  // (+0x96) here instead left the permissive mode-2 probe armed, so the next
+  // here instead left the permissive mode-2 probe armed, so the next
   // advance skipped further along the path than the engine does (replay
   // 26935800 beat 659: index 7 vs 3).
   if (mNoProgressTickCount <= 30 || selectedIndex > 0) {
@@ -1444,9 +1443,9 @@ void CAiPathNavigator::UpdateCurrentPosition(
 
   Unit* const unit = GetOwningUnit(*this);
 
-  // , straight after the path-tail test: only a RULEUMT_SurfacingSub unit
-  // (`[bp+0x278+0x18] == 5`) re-paths when its layer changes
-  // (surfacing/diving). Amphibious units crossing a shoreline do not.
+  // Straight after the path-tail test, only a RULEUMT_SurfacingSub unit
+  // re-paths when its layer changes (surfacing/diving). Amphibious units
+  // crossing a shoreline do not.
   if (unit != nullptr && unit->GetBlueprint()->Physics.MotionType == RULEUMT_SurfacingSub) {
     const std::uint32_t layerToken = ReadUnitLayerToken(unit);
     if (layerToken != mLastPathLayerToken) {
@@ -1908,8 +1907,8 @@ int moho::cfunc_SetNavigatorPersonalPosMaxDistance(
 }
 
 /**
- * Publishes the FAF global `SetNavigatorPersonalPosMaxDistance(distance)` Lua binder definition (`.exxt` static
- * initializer 0x0129268B..0x0129262F: class `<global>`, empty help text, no metatable factory, sim init set).
+ * Publishes the FAF global `SetNavigatorPersonalPosMaxDistance(distance)` Lua binder definition (class `<global>`,
+ * empty help text, no metatable factory, sim init set).
  */
 moho::CScrLuaInitForm* moho::func_SetNavigatorPersonalPosMaxDistance_LuaFuncDef()
 {
@@ -1927,8 +1926,8 @@ moho::CScrLuaInitForm* moho::func_SetNavigatorPersonalPosMaxDistance_LuaFuncDef(
 namespace
 {
   /**
-   * Runs the FAF binder registration above at static-init time, as the
-   * patched exe's `.exxt` initializer does; without it the global is absent
+   * Runs the FAF binder registration above at static-init time, as FAF's
+   * patch does; without it the global is absent
    * from every sim Lua state.
    */
   struct CAiPathNavigatorLuaFuncDefBootstrap

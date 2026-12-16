@@ -117,7 +117,7 @@ namespace
 
 /**
  * Serializes map playable-rect state by writing: - one `Rect2i` copied from `mMapData->mPlayableRect`; - the size of
- * `mLoadedMapRects` (+0x0A08); - each loaded `Rect2i` element.
+ * `mLoadedMapRects`; - each loaded `Rect2i` element.
  */
 void Sim::SerMapData(
   scfa::WriteArchive* const archive
@@ -578,8 +578,7 @@ void Sim::Load(
   }
 
   // Deserialize this Sim instance from the saved archive. A failure is logged,
-  // the archive section is closed as aborted, and the error rethrown
-  // (std::exception, FuncInfo 0x00F0C2D4 try state 0).
+  // the archive section is closed as aborted, and the std::exception rethrown.
   scfa::RRef ownerRef{};
   try {
     if (!Sim::sType) {

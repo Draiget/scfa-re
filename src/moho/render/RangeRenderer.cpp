@@ -1182,7 +1182,7 @@ namespace
 
   /**
    * One entity's footprint extent, read from the same place the gate reads it. `Entity::GetFootprint` returns
-   * `BluePrint->mFootprint` - an `SFootprint` held **by value** on the *entity* blueprint (+0xD8).
+   * `BluePrint->mFootprint` - an `SFootprint` held **by value** on the *entity* blueprint.
    */
   [[nodiscard]] float ReclaimFootprintExtentOf(
     const moho::UserEntity& entity

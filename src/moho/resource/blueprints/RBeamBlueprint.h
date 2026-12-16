@@ -28,10 +28,10 @@ namespace moho
 {
   /**
    * Reflection type init for `RBeamBlueprint` (`sizeof = 0x84`) and fields:
-   * `Length` (+0x28), `Lifetime` (+0x2C), `Thickness` (+0x30),
-   * `UShift` (+0x34), `VShift` (+0x38), `TextureName` (+0x3C),
-   * `StartColor` (+0x58), `EndColor` (+0x68), `LODCutoff` (+0x78),
-   * `RepeatRate` (+0x7C), `BlendMode` (+0x80).
+   * `Length`, `Lifetime`, `Thickness`,
+   * `UShift`, `VShift`, `TextureName`,
+   * `StartColor`, `EndColor`, `LODCutoff`,
+   * `RepeatRate`, `BlendMode`.
    */
   struct RBeamBlueprint : public REffectBlueprint
   {

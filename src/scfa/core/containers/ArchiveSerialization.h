@@ -66,15 +66,14 @@ namespace scfa
 
   /**
    * One entry in the archive's pointer-tracking table
-   * (`ReadArchive::mTrackedPtrs`, at +0x14 of the archive).
+   * (`ReadArchive::mTrackedPtrs`).
    *
    * So `{object, type}` was one embedded `RRef mObj`, and the construct result
    * it copied from releases its own count as it dies. `{object, type}` stays
    * flat because `RRef` is defined in Reflection.h, which includes this header.
    *
-   * The trailing three fields are ordered from four independent functions -
-   * [+0x08]=0, [+0x0C]=0, [+0x10]=2 (`Owned`) - then runs the full
-   * `sp_counted_base::release()` on [+0x0C] as the temporary dies.
+   * The trailing three fields start as 0, 0 and 2 (`Owned`), and the full
+   * `sp_counted_base::release()` runs on the count as the temporary dies.
    */
   struct TrackedPointerInfo
   {

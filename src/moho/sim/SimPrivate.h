@@ -885,8 +885,7 @@ namespace
   }
 
   /**
-   * `REntityBlueprint::mBlueprintId` (+0x08) of the entity's blueprint:
-   * `[bp+0x20]` capacity test, `[bp+0x0C]` buffer.
+   * `REntityBlueprint::mBlueprintId` of the entity's blueprint.
    */
   [[maybe_unused]] const char* ResolveBlueprintIdCString(
     const Entity* entity
@@ -968,28 +967,13 @@ namespace
     return ResolveRulesImpl(state);
   }
 
-  // Helper block for the blueprint registration chain.
-  //
-  // CategoryLookupValue/CategoryLookupMap/EntityCategoryLookupTableView used to
-  // be defined here as a second, per-TU-only copy of the exact same binary
-  // object RRuleGameRules.cpp's `EntityCategoryLookupTable` models
-  // (`RRuleGameRulesImpl::mEntityCategoryLookup`, +0xC4) -- this anonymous
-  // namespace's version reached it read the same live object through
-  // `ResolveEntityCategoryLookupTable`'s `reinterpret_cast` below. Per the
-  // CLAUDE.md duplicate-layout contract ("pick a single owning reconstructed
-  // definition"), that duplication is gone: the real type (identical layout,
-  // identical evidence -- 8-byte-aligned node, value at node+0x10, colour/isNil
-  // at node+0x58/0x59) now lives once, in
-  // `moho::CategoryLookupValue`/`moho::CategoryLookupMap`/
+  // Helper block for the blueprint registration chain. The category lookup
+  // types live once, in `moho::CategoryLookupValue`/`moho::CategoryLookupMap`/
   // `moho::EntityCategoryLookupTable` (RRuleGameRules.h), and this file uses
-  // that shared definition directly instead of a `reinterpret_cast`-punned
-  // twin. `RbTree.h`'s `insert_unique`/`insert_at`/
-  // `buy_node`/`rb_decrement`/`find_node` citations for this instantiation
-  // (below, on `AddCategoryMemberBit`) are unaffected -- same type, same
-  // addresses, just one definition instead of two.
+  // them directly.
 
   /**
-   * Appends one blueprint pointer to the by-ordinal registry at `rules + 0xB4`. The append is the legacy container's
+   * Appends one blueprint pointer to the by-ordinal registry. The append is the legacy container's
    * own `push_back`.
    */
   void AppendBlueprintOrdinal(

@@ -306,7 +306,7 @@ namespace moho
 
   /**
    * Loads fire-at-task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by reflected
-   * type). 2. `mDispatch` at +0x30, read as a tracked `CCommandTask*` pointer 3.
+   * type). 2. `mDispatch`, read as a tracked `CCommandTask*` pointer 3.
    */
   void CUnitFireAtTask::MemberDeserialize(
     scfa::ReadArchive* const archive

@@ -211,23 +211,19 @@ namespace moho
   /**
    * One pending allied-upgrade notification: the pre-upgrade (source) and
    * post-upgrade (destination) unit ids. Accumulated in the Sim's allied
-   * upgrade-notify sync lane (`Sim::mAllyUpgradeNotifications`, +0x9D8) by
+   * upgrade-notify sync lane (`Sim::mAllyUpgradeNotifications`) by
    * the `NotifyUpgrade` Lua binding when the destination army is an ally.
    */
   // Owning definition moved to `SimDriver.h`, beside the packet lane
-  // `Sim::Sync` swaps this into (`SSyncData::mAllyUpgradeNotifications`,
-  // +0x210). A vector swap needs both sides to name one type.
+  // `Sim::Sync` swaps this into (`SSyncData::mAllyUpgradeNotifications`).
+  // A vector swap needs both sides to name one type.
 
   /**
    * One pending pose-copy request queued by the `TryCopyPose` Lua binding: the
    * destination entity id plus a retained handle on the source pose to apply.
-   * Accumulated in the Sim's pose-copy sync lane (`Sim::mPendingPoseCopies`,
-   * +0x9E8) by `cfunc_TryCopyPoseL` when the source unit's and destination
+   * Accumulated in the Sim's pose-copy sync lane (`Sim::mPendingPoseCopies`)
+   * by `cfunc_TryCopyPoseL` when the source unit's and destination
    * entity's mesh+skeleton match; drained elsewhere in the sim update.
-   *
-   * site: entity id at `+0x00`, `CAniPose*` at `+0x04`, refcount control
-   * block at `+0x08` (the layout of a `boost::shared_ptr<CAniPose>` at
-   * `+0x04`, matching this struct's tail).
    */
   // Owning definition is `SEntityPoseUpdateEntry` in `SimDriver.h`. The two
   // were byte-identical declarations of one struct until `Sim::Sync`'s swap
@@ -1112,7 +1108,7 @@ namespace moho
     bool mReserved8E7;
     fa::vector<int> mCheaters;
     uint32_t mCurBeat;
-    // +0x08FC in binary: set in AdvanceBeat, cleared in Sync.
+    // Set in AdvanceBeat, cleared in Sync.
     // Acts as a "processed this beat" latch rather than beat counter state.
     bool mDidProcess;
     uint32_t mCurTick;
@@ -1176,17 +1172,14 @@ namespace moho
     SPhysConstants* mPhysConstants;
     fa::list<Shield*> mShields;
     fa::deque<void*> mDeletionQueue;
-    // 0x0A5C..0x0A63 intrusive list head (`mPrev` @ 0x0A5C, `mNext` @ 0x0A60).
     TDatList<Entity, EntityDirtyList> mCoordEntities;
     bool mRequestXMLArmyStatsSubmit;
-    // 0x0A65..0x0A67: padding (int32 alignment)
     int32_t mSyncArmy;
     bool mDidSync;
-    // 0x0A6D..0x0A6F: padding (int32 alignment) Sync packing reservation
-    // counters captured from the previous frame. Used by helper calls from
-    // Sim::Sync.
+    // Sync packing reservation counters captured from the previous frame. Used
+    // by helper calls from Sim::Sync.
     SSyncSizes mSyncSizes;      // the last packet's lane sizes, reserved on the next one
-    int32_t mSyncReserveUnused; // initialized, not read yet
+    int32_t mSyncReserveUnused; // observed initialized, not yet referenced
     SSyncFilter mSyncFilter;
   };
 
@@ -3679,26 +3672,23 @@ namespace moho
   CScrLuaInitForm* func_SessionIsReplaySim_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `SetFocusArmy`
-   * (`.exxt` def chain node 0x0128EA38, function slot 0x0128BBFC).
+   * Publishes the sim-lane Lua binder definition for global `SetFocusArmy`.
    */
   CScrLuaInitForm* func_SetFocusArmySim_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile` (`.exxt` def chain node 0x0128EA70,
-   * function slot 0x0128B0BF).
+   * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile`.
    */
   CScrLuaInitForm* func_GetTimeForProfileSim_LuaFuncDef();
 
   /**
-   * Publishes the user-lane Lua binder definition for global `GetTimeForProfile`: section/GetTimeForProfile.cpp
-   * registers the same body in both states (the name string 0x01293D36 is referenced from the records at 0x012924BE.
+   * Publishes the user-lane Lua binder definition for global `GetTimeForProfile`; the same body is registered in
+   * both states.
    */
   CScrLuaInitForm* func_GetTimeForProfileUser_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint` (`.exxt` def chain node
-   * 0x0128EA8C, function slot 0x0128B884).
+   * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint`.
    */
   CScrLuaInitForm* func_GetDepositsAroundPoint_LuaFuncDef();
 
@@ -3709,8 +3699,7 @@ namespace moho
   CScrLuaInitForm* func_GetDepositsAroundPointUser_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `SetCommandSource` (`.exxt` def chain node 0x0128EAA8,
-   * function slot 0x0128BB51).
+   * Publishes the sim-lane Lua binder definition for global `SetCommandSource`.
    */
   CScrLuaInitForm* func_SetCommandSourceSim_LuaFuncDef();
 

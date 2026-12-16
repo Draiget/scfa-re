@@ -747,7 +747,7 @@ namespace moho
     }
 
     // Optional user-supplied Lua scorer. Loading and running it are each
-    // guarded (FuncInfo 0x00F004D0: two runtime_error try blocks); a failure is
+    // guarded (two runtime_error try blocks); a failure is
     // logged and the vectors are scored as if the scorer had approved them.
     LuaPlus::LuaObject scorerFunctionObject;
     if (scoreFunc != nullptr) {

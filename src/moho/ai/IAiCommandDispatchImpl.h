@@ -30,9 +30,9 @@ namespace moho
 
   /**
    * RTTI hierarchy evidence:
-   * - base `CCommandTask` at +0x00.
-   * - base `IAiCommandDispatch` at +0x30.
-   * - base `Listener<EUnitCommandQueueStatus>` at +0x34.
+   * - base `CCommandTask`.
+   * - base `IAiCommandDispatch`.
+   * - base `Listener<EUnitCommandQueueStatus>`.
    */
   class IAiCommandDispatchImpl :
     public CCommandTask,

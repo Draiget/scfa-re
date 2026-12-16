@@ -370,7 +370,7 @@ namespace moho
   }
 
   /**
-   * `mCurves[paramIndex] = *curve`, then Invalidate2 (slot +0x4C). The copy is SEfxCurve's own assignment: the four
+   * `mCurves[paramIndex] = *curve`, then `Invalidate2`. The copy is SEfxCurve's own assignment: the four
    * bound floats, then the key vector through fastvector assignment.
    */
   void CEfxEmitter::SetCurveParam(
@@ -384,7 +384,7 @@ namespace moho
   }
 
   /**
-   * Returns curve `paramIndex` in place (`mCurves.start_ + paramIndex * 0x38`). Reached through IEffect slot 10 (+0x28)
+   * Returns curve `paramIndex` in place (`mCurves.start_ + paramIndex * 0x38`). Reached through IEffect slot 10
    * by the emitter editor's LoadFromEffect and cfunc_IEffectResizeEmitterCurveL.
    */
   SEfxCurve* CEfxEmitter::GetCurveParam(
@@ -630,11 +630,11 @@ namespace moho
     }
     mMaxLifetime = CeilByRint(lifetimePeak);
 
-    // The +0x00 byte is the drag flag, from the blueprint's resistance switch
+    // The drag flag comes from the blueprint's resistance switch
     // -- not `mResistance`, which is the resistance curve's value below.
     mParticle.mDragEnabled = (mBlueprint != nullptr) && (mBlueprint->ParticleResistance != 0);
 
-    // mResistance (@+0x04) comes from the resistance curve only when masked.
+    // mResistance comes from the resistance curve only when masked.
     if ((mZCurveMask & (1u << EMITTER_RESISTANCE_CURVE)) != 0u) {
       mParticle.mResistance = curves[EMITTER_RESISTANCE_CURVE].GetValue(0.0f);
     }

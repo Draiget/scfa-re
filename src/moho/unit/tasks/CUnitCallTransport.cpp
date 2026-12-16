@@ -228,8 +228,8 @@ namespace moho
         mSourceTransform.pos_.y + ((mDestinationTransform.pos_.y - mSourceTransform.pos_.y) * blend);
       interpolated.pos_.z =
         mSourceTransform.pos_.z + ((mDestinationTransform.pos_.z - mSourceTransform.pos_.z) * blend);
-      // q1@eax = &mDestinationTransform, q2@ecx = &mSourceTransform
-      // (+0x40), out@ebx = the local transform's orientation.
+      // q1 = &mDestinationTransform, q2 = &mSourceTransform, out = the local
+      // transform's orientation.
       (void)QuatLERP(&mDestinationTransform.orient_, &mSourceTransform.orient_, &interpolated.orient_, blend);
 
       mUnit->SetPendingTransform(interpolated, 1.0f);

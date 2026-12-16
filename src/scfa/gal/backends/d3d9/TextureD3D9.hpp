@@ -31,7 +31,7 @@ namespace scfa::gal
     ~TextureD3D9() override;
 
     /**
-     * Returns the embedded texture-context state block at `this+0x04`.
+     * Returns the embedded texture-context state block.
      */
     TextureContext* GetContext() override;
 

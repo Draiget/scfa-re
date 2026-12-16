@@ -28,7 +28,7 @@ namespace
 namespace moho
 {
   /**
-   * Walks the intrusive `CDecalHandle` list (head node at +0xCB8, node link at +0x34 inside each handle) and writes
+   * Walks the intrusive `CDecalHandle` list (head node, node link inside each handle) and writes
    * each live handle as an owned tracked pointer, matching the traversal used by `CreateHandle`/`DestroyHandle`.
    */
   void WriteDecalHandles(
@@ -48,8 +48,8 @@ namespace moho
   }
 
   /**
-   * Load body for one `CDecalBuffer`: reads the owning `Sim` (+0x00) as a tracked pointer, the `IdPool` sub-object
-   * (+0x08) via reflection with a lazily-resolved `RType`, then the owned decal-handle list.
+   * Load body for one `CDecalBuffer`: reads the owning `Sim` as a tracked pointer, the `IdPool` sub-object
+   * via reflection with a lazily-resolved `RType`, then the owned decal-handle list.
    */
   void CDecalBuffer::MemberDeserialize(
     scfa::ReadArchive* const ar
@@ -64,8 +64,8 @@ namespace moho
   }
 
   /**
-   * Save body for one `CDecalBuffer`: writes the owning `Sim` (+0x00) as an unowned tracked pointer, the `IdPool`
-   * sub-object (+0x08) via reflection with a lazily-resolved `RType`, then the owned decal-handle list.
+   * Save body for one `CDecalBuffer`: writes the owning `Sim` as an unowned tracked pointer, the `IdPool`
+   * sub-object via reflection with a lazily-resolved `RType`, then the owned decal-handle list.
    */
   void CDecalBuffer::MemberSerialize(
     scfa::WriteArchive* const ar

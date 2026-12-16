@@ -55,8 +55,9 @@ namespace moho
     void Finalize();
 
     /**
-     * `a1` is the caller's `WeakSet<UserUnit>` (built by `CWldSession::GetSelectionUnits`). When the trigger flag is
-     * clear, or the selection prunes down to no live entity, this drops the formation (`mReady = false`, `Reset()`).
+     * `selection` is the caller's `WeakSet<UserUnit>` (built by `CWldSession::GetSelectionUnits`). When the trigger
+     * flag is clear, or the selection prunes down to no live entity, this drops the formation (`mReady = false`,
+     * `Reset()`).
      */
     void ProcessMouse(
       WeakSet<UserUnit>* selection,
@@ -84,7 +85,7 @@ namespace moho
     std::int32_t mBestFormation;
     std::int32_t mTravelFormation;
     std::int32_t mNumFormationScripts;
-    moho::math::Quaternionf mDirection; // moho::math::Quaternionf layout: w@+0x48, x@+0x4C, y@+0x50, z@+0x54
+    moho::math::Quaternionf mDirection;
     float mDirectionScale;
     float mTimeLeft;
     float mLastUpdate;

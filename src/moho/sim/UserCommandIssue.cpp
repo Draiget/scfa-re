@@ -191,20 +191,20 @@ namespace moho
   )
   {
     // out->mSet default-empty: mFirstWordIndex/reserved cleared, SBO words
-    // self-referential and empty (asm 0x8B00D0..0x8B00E1).
+    // self-referential and empty.
     out.Bits() = moho::BVIntSet{};
 
     if (units.begin() == units.end()) {
       return;
     }
 
-    // The packed entity id is `UserEntity::mParams.mEntityId` ([unit+0x44]).
+    // The packed entity id is `UserEntity::mParams.mEntityId`.
     const auto entityIdOf = [](const moho::UserUnit* const unit) noexcept -> std::uint32_t {
       return static_cast<std::uint32_t>(unit->mParams.mEntityId);
     };
 
     // The shared id type is taken from the first unit and compared against
-    // every element (asm reloads v5 from v7 == first nibble each iteration).
+    // every element on each iteration.
     const std::uint32_t firstType = entityIdOf(units.front()) >> 28u;
 
     for (moho::UserUnit* const unit : units) {
@@ -302,7 +302,7 @@ namespace
     helper.mLocalQueue.push_back(event);
   }
   /**
-   * Queues one local "set command type" edit (`mCommandType` at event+0x30).
+   * Queues one local "set command type" edit (`mCommandType`).
    * Sole caller is `moho::ReissueCommandIssueEntryAsType`.
    */
   void QueueCommandIssueSetTypeEvent(
@@ -643,7 +643,7 @@ namespace moho
 
     CommandManager* const commandManager = session->mCommandManager;
 
-    // The playable-rect source at terrain-res +0x04 is the live STIMap in this
+    // The playable-rect source behind the terrain resource is the live STIMap in this
     // build; STIMap::IsPlayable is the concrete method dispatched.
     STIMap* const playableMap = session->mWldMap->mTerrainRes->mMap;
 
@@ -782,13 +782,10 @@ namespace moho
 
     // Enqueue the published command into each selected unit's command manager.
     //
-    // cmp  ecx, 1F4h          , 0          ;   replacing -> reset; <= 500
-    // entries cmp  [flag]
-    //
-    // That is the ~500-order queue cap: a command that replaces the queue
-    // always goes through because it wipes it first, one that appends is
-    // refused. Read as a constant "a command was issued" the >500 branch
-    // becomes byte-identical to the other one and the cap does nothing.
+    // The ~500-order queue cap: a command that replaces the queue always goes
+    // through because it wipes it first, one that appends is refused. Read as a
+    // constant "a command was issued" the >500 branch becomes the same as the
+    // other one and the cap does nothing.
     //
     // UI contract needs it: `commandmode.lua:OnCommandIssued` ends command
     // mode on exactly `command.Clear` (identically in all three shipped
@@ -811,8 +808,7 @@ namespace moho
       if (clearQueue) {
         ResetUserUnitManagerState(unitManager, issueBeat);
       }
-      // The add's last argument is `data.mIndex` (i.e. data+0x08 once LTCG's
-      // `units, clearQueue, data` stack order is accounted for), not the clear
+      // The add's last argument is `data.mIndex`, not the clear
       // flag; -1 appends.
       UserUnitManagerAdd(unitManager, commandHelper, issueBeat, data.mIndex);
     }

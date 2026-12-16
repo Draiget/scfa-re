@@ -374,11 +374,8 @@ void Unit::UpdateBlipsInRange()
   const RUnitBlueprint* const blueprint = GetBlueprint();
   CAiAttackerImpl* const attacker = AiAttacker;
 
-  // Guard-scan radius: zero unless the head command passes FAF's patched gate.
-  //
-  // That gate (0x0128F2B6) loads the head of the command queue's weak-pointer
-  // vector -- the pointer is the command's weak link slot at `command+4` -- and
-  // tests `[slot+94h] & 30h`, i.e. the command's `mCmdType` at `+0x98`.
+  // Guard-scan radius: zero unless the head command passes FAF's patched gate,
+  // which tests the head command's `mCmdType` against 0x30.
   float scanRadius = 0.0f;
   CUnitCommand* const headCommand = CommandQueue->GetCurrentCommand();
   if (headCommand != nullptr && (static_cast<std::uint32_t>(headCommand->mVarDat.mCmdType) & 0x30u) != 0u) {
@@ -554,8 +551,7 @@ Unit* Unit::GetTransportedBy() const
 }
 
 /**
- * Returns the unit currently bound to this unit's assigned-transport weak lane
- * (Unit +0x4C8).
+ * Returns the unit currently bound to this unit's assigned-transport weak lane.
  */
 Unit* Unit::GetFerryUnit() const
 {

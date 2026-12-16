@@ -1285,7 +1285,7 @@ namespace moho
 
   /**
    * Binds one vertex-sheet view, iterates active effect passes, and submits one non-indexed primitive draw per pass.
-   * Two nested `catch (const scfa::gal::Error&)` blocks (FuncInfo 0x00F189C8).
+   * Two nested `catch (const scfa::gal::Error&)` blocks.
    */
   bool CD3DDevice::DrawPrimitiveList(
     const SD3DVertexRange* const vertexSheetView,
@@ -1325,7 +1325,7 @@ namespace moho
 
   /**
    * Binds vertex/index views, iterates active effect passes, and submits one indexed primitive draw per pass. Two
-   * nested `catch (const scfa::gal::Error&)` blocks (FuncInfo 0x00F18934).
+   * nested `catch (const scfa::gal::Error&)` blocks.
    */
   bool CD3DDevice::DrawTriangleList(
     const SD3DVertexRange* const vertexSheetView,

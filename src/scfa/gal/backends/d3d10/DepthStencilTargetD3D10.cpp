@@ -65,7 +65,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the embedded depth-stencil context lane at `this+0x04`.
+   * Returns the embedded depth-stencil context lane.
    */
   DepthStencilTargetContext* DepthStencilTargetD3D10::GetContext()
   {

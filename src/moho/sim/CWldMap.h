@@ -75,10 +75,8 @@ namespace moho
     [[nodiscard]] bool Save(scfa::BinaryWriter& writer) const;
 
     /**
-     * The whole object is one vector head: the proxy at `+0x00` and
-     * `{_Myfirst, _Mylast, _Myend}` at `+0x04`, `+0x08`, `+0x0C`. The growth
-     * cap the resize checks is 0x04924924, which is `0xFFFFFFFF / 0x38` for
-     * this element.
+     * The whole object is one vector. The growth cap the resize checks is
+     * 0x04924924, which is `0xFFFFFFFF / 0x38` for this element.
      */
     fa::vector<CWldPropEntry> mEntries;
   };
@@ -189,9 +187,8 @@ namespace moho
 
   /**
    * Implicit pair destructor, member-destroyed in reverse declaration order:
-   * tears down `second` (the `fa::string` at offset +0x1C, fields at
-   * +0x34/+0x20/+0x30 relative to the pair) then `first` (offset +0x00, fields
-   * at +0x18/+0x04/+0x14) -- releasing each string's heap buffer when its
+   * tears down `second` (the `fa::string`) then `first` -- releasing each
+   * string's heap buffer when its
    * capacity is >= 0x10 (the SSO threshold) and resetting it to the empty-SSO
    * state (`_Myres=0xF, _Mysize=0, buffer[0]=0`), matching the inline-expanded
    * form of `fa::string::tidy()` applied twice.
@@ -210,14 +207,14 @@ namespace moho
   using TerrainEnvironmentLookupMap = fa::map<fa::string, TerrainEnvironmentLookupEntry>;
 
   /**
-   * The edit-mode word buffer at +0x9B0: the `{proxy, begin, end, capacity}`
+   * The edit-mode word buffer: the `{proxy, begin, end, capacity}`
    * storage of a VC8 `std::vector<bool>`, which this tree models as
    * `fa::detail::vector_bool_storage`.
    */
   using TerrainEditWordBuffer = fa::detail::vector_bool_storage;
 
   /**
-   * The debug dirty-rect list at +0x9D8. `{proxy, head, size}` with
+   * The debug dirty-rect list. `{proxy, head, size}` with
    * `{next, prev, value}` nodes is a VC8 `std::list`, i.e. `fa::list`:
    * a 0x0C header and 0x18 nodes for a 0x10-byte `scfa::Rect2i`.
    */
@@ -246,8 +243,8 @@ namespace moho
   };
 
   /**
-   * The map's distance fog. WRenViewport::FogOn reads +0x00..+0x08 times 255 as the colour's red, green and
-   * blue, and +0x0C and +0x10 (plus the viewport's offset) as where the fog starts and where it is full.
+   * The map's distance fog. WRenViewport::FogOn reads the first three floats times 255 as the colour's red, green
+   * and blue, and the next two (plus the viewport's offset) as where the fog starts and where it is full.
    */
   struct SFogInfo
   {
@@ -269,12 +266,9 @@ namespace moho
   };
 
   /**
-   * The terrain interface every consumer holds. Its vtable has its own
-   * destructor in slot 0 and `_purecall` in the other 76; `CWldTerrainRes` is
-   * the only implementation. The one field is the map it owns, at +0x04: a
-   * vfptr-only base keeps it there, which is how the derived object can be
-   * 8-aligned (through `WaveSystem`'s `fastvector_n`) and still read `[this+4]`
-   * as the map.
+   * The terrain interface every consumer holds. Every method but the
+   * destructor is pure; `CWldTerrainRes` is the only implementation. The one
+   * field is the map it owns.
    */
   class IWldTerrainRes
   {
@@ -384,8 +378,7 @@ namespace moho
 
   public:
     /**
-     * Not a distinct binary function - every caller inlines the same `mMap->mHeightField.get()` chase
-     * (`IWldTerrainRes+0x04` -> `STIMap+0x00`), `CUIWorldView`'s build-drag adjacency pass among them.
+     * Returns `mMap->mHeightField.get()`; `CUIWorldView`'s build-drag adjacency pass is one caller.
      */
     [[nodiscard]] CHeightField* GetHeightField() const;
 
@@ -409,7 +402,7 @@ namespace moho
 
     /**
      * The terrain's map data, owned by this interface: `~IWldTerrainRes`
-     * deletes it, `GetPlayableMapRect` reads `mPlayableRect` out of it at +0x08
+     * deletes it, `GetPlayableMapRect` reads `mPlayableRect` out of it
      * - the cartographic view, the splat and clutter passes, the map imager,
      * the console's map queries - follows it straight into `STIMap`.
      */

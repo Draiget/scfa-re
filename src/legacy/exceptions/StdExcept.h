@@ -10,19 +10,10 @@
 namespace fa
 {
   /**
-   * `std::exception::exception()` is the whole layout in five instructions:
-   *
-   *     mov  eax, ecx
-   *     and  dword ptr [eax+4], 0     ; what  = nullptr
-   *     and  dword ptr [eax+8], 0     ; doFree = 0
-   *     mov  dword ptr [eax], 0xD72A44 ; vptr
-   *     ret
-   *
-   * so vptr at +0x00 and two members at +0x04/+0x08, 0x0C in total, the
-   * destructor in slot 0 and `what()` in slot 1. The modern `std::exception`
-   * is that same object on x86 (vptr, then `__std_exception_data` holding the
-   * message pointer and the free flag), and its `what()` falls back to the
-   * same "Unknown exception". So this derives from it and adds nothing.
+   * The modern `std::exception` is the same object as MSVC8's (vptr, then the
+   * message pointer and the free flag, with the destructor and `what()` as its
+   * two virtuals), and its `what()` falls back to the same "Unknown
+   * exception". So this derives from it and adds nothing.
    *
    * A separate root let those errors past every `catch (const std::exception&)`
    * into `catch (...)`, where the message is lost.
@@ -47,28 +38,12 @@ namespace fa
    * The message-carrying layer of MSVC8's `<stdexcept>`, which unlike the
    * modern one keeps the text in an embedded `string` rather than a
    * refcounted handle. That is why this has to exist at all: anything
-   * deriving from the modern `std::runtime_error` is 0x1C bytes too short,
-   * and its own members land at the wrong offsets.
+   * deriving from the modern `std::runtime_error` carries a different member.
    *
    * MSVC8 declares `logic_error` and `runtime_error` as two classes with
-   * *identical* contents, and the compiler duly emitted both. The two
-   * constructors in the image are the same 28 instructions in the same
-   * order, differing in exactly two immediates - the vtable and the EH
-   * table:
-   *
-   *     lea  ecx, [esi+0xC]       ; the embedded string
-   *     mov  dword ptr [ecx+0x14], 0    ; _Mysize
-   *     mov  dword ptr [ecx+0x18], 0xF  ; _Myres, the SSO capacity
-   *     mov  byte  ptr [ecx+4], 0       ; _Bx._Buf[0]
-   *     push -1 / push 0 / push <arg>
-   *     ret  4
-   *
-   * So this is one definition that the compiler emits twice, which is what a
-   * template is - writing the two bodies out by hand would be transcribing the
-   * compiler's output instead of its input. One instantiation per tag
-   * regenerates exactly those two classes, each with its own vtable.
-   *
-   * Base at +0x00, string at +0x0C, 0x0C + 0x1C = 0x28.
+   * *identical* contents, differing only in their vtables. So this is one
+   * template, and one instantiation per tag regenerates exactly those two
+   * classes, each with its own vtable.
    */
   template <class TTag>
   class message_exception : public exception
@@ -111,9 +86,8 @@ namespace fa
   using logic_error = message_exception<logic_error_tag>;
   using runtime_error = message_exception<runtime_error_tag>;
 
-  // mStr is the only member, so the sizes pin it to +0x0C between them - the
-  // displacement both constructors use. An offsetof would say it more directly
-  // but cannot reach a private member.
+  // mStr is the only member, so the sizes pin it between them. An offsetof
+  // would say it more directly but cannot reach a private member.
   static_assert(
     sizeof(runtime_error) == sizeof(exception) + sizeof(string),
     "fa::runtime_error must be its base plus exactly one string"

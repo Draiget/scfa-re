@@ -136,10 +136,9 @@ CNetUDPConnector::CNetUDPConnector(
   mTimeBaseUs = static_cast<int64_t>(ticks.QuadPart / 10ULL);
 
   // The worker thread holds the connector's last owner, whose shared_ptr deletes the connector through the deleting
-  // destructor (the count's dispose, calls vtable slot 0 with 1), and whose Entry takes a copy by value and
-  // releases it on its way out. FAF hot-patch: Entry jumps to 0x0128C620 in .exxt, a copy of its body, which
-  // releases that copy at 0x0128C88C. So once Destroy has let the connections go and the thread has ended, the
-  // connector is deleted and its socket closed. The NAT provider keeps a weak copy (SetTraversalHandler).
+  // destructor, and whose Entry takes a copy by value and releases it on its way out (FAF's patch of Entry does the
+  // same). So once Destroy has let the connections go and the thread has ended, the connector is deleted and its
+  // socket closed. The NAT provider keeps a weak copy (SetTraversalHandler).
   // Added in our engine implementation: a thread that does not start throws out of this constructor. Its unwinding
   // runs only the members' destructors and the new-expression frees the memory, so the owner deletes nothing until
   // the thread has started. The socket and the event stay open on that path, as they did when the owner deleted

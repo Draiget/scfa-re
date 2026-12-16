@@ -64,9 +64,8 @@ namespace moho
   {
   public:
     /**
-     * A user unit carries three `WeakObject`s (RTTI: +0x08 through
-     * `UserEntity`, +0x14C through `IUnit`, +0x154 through `CScriptObject`);
-     * weak references to it use `UserEntity`'s.
+     * A user unit carries three `WeakObject`s (through `UserEntity`, `IUnit` and
+     * `CScriptObject`); weak references to it use `UserEntity`'s.
      */
     using WeakBase = UserEntity;
 
@@ -177,7 +176,7 @@ namespace moho
     [[nodiscard]] LuaPlus::LuaObject GetLuaObject() override;
 
     /**
-     * Returns the entity `mCreator` (+0x3C0) refers to, or null: the owner-link
+     * Returns the entity `mCreator` refers to, or null: the owner-link
      * slot minus the `WeakObject` offset.
      */
     [[nodiscard]] UserEntity* GetCreator() const noexcept
@@ -273,8 +272,7 @@ namespace moho
     virtual bool IsOverchargePaused() const;
 
     /**
-     * Returns the unit's custom-name string: callers read it as an `fa::string`
-     * (size at +0x14).
+     * Returns the unit's custom-name string: callers read it as an `fa::string`.
      */
     virtual const fa::string& GetCustomName();
 
@@ -433,8 +431,8 @@ namespace moho
 
   public:
     // The three RTTI base records are real base classes: `UserEntity` is the
-    // primary at +0x00 (0x148 bytes), `IUnit` the sub-object at +0x148 (0x08
-    // bytes) and `CScriptObject` the one at +0x150 (0x34 bytes). The
+    // primary (0x148 bytes), `IUnit` the sub-object (0x08
+    // bytes) and `CScriptObject` the one (0x34 bytes). The
     // constructor walks them in exactly that order and the class-hierarchy
     // descriptor records the same two secondary offsets (0x148 / 0x150), so the
     // members below start where it copies `SCreateUnitParams::mConstDat`.
@@ -450,12 +448,6 @@ namespace moho
     /// `CWldSession::DoBeat` hands one of these to `UserUnit::UpdateUnitData`,
     /// which assigns it over this member, so every live-state field the UI
     /// reads about a unit lives inside it.
-    ///
-    /// This region used to be flattened into ad-hoc fields and padding here,
-    /// which restated the sim-side layout a second time and got three names
-    /// wrong: +0x1A2 is `mIsBusy` (not a selectable override), +0x3A8 is the
-    /// low byte of `mScriptbits`, and +0x290/+0x294 are the weapon-info
-    /// fastvector's begin/end. The bytes are unchanged.
     SSTIUnitVariableData mUnitVarDat;
 
     /// `mUnitVarDat.mCreator` resolved to a live entity and held weakly;
@@ -717,7 +709,7 @@ namespace moho
   [[nodiscard]] UserUnit* GetUserUnitOptional(const LuaPlus::LuaObject& object, LuaPlus::LuaState* state);
 
   /**
-   * Typed accessor for the embedded IUnit bridge subobject at UserUnit+0x148.
+   * Typed accessor for the embedded IUnit bridge subobject.
    */
   [[nodiscard]] const IUnit* GetIUnitBridge(const UserUnit* self) noexcept;
   [[nodiscard]] IUnit* GetIUnitBridge(UserUnit* self) noexcept;

@@ -92,20 +92,13 @@ namespace moho
   /**
    * Hardware (GPU-instanced) mesh batch backend.
    *
-   * 10 slots; overrides slot 0 (dtor), slot 1 (`Initialize`), slot 5
-   * (`PrepareBatch`), slot 6 (`BindBuffers`), slot 7 (`EndBatch`), slot 8
-   * (`DrawBatch`) and slot 9 (`FillBatch`); inherits slots 2/3/4
-   * (`GetBoneCount`/`GetAttachCount`/ `Render`) from `MeshBatch`.
+   * Overrides the destructor, `Initialize`, `PrepareBatch`, `BindBuffers`,
+   * `EndBatch`, `DrawBatch` and `FillBatch`; inherits `GetBoneCount`,
+   * `GetAttachCount` and `Render` from `MeshBatch`.
    *
-   * Layout (complete-object size 0x68 = base 0x54 + 0x14):
-   *   - `+0x44` / `+0x4C` are the base's vertex format and static index
-   *     buffer, which `Initialize` creates.
-   *   - `+0x54` static (all-instances) vertex buffer.
-   *   - `+0x5C` dynamic (per-instance) vertex buffer.
-   *   - `+0x64` CPU scratch buffer for per-instance vertex staging.
-   *
-   * Field offsets/types byte-verified from the construction path and the
-   * batch-draw path.
+   * Owns a static (all-instances) vertex buffer, a dynamic (per-instance)
+   * vertex buffer and a CPU scratch buffer for per-instance vertex staging.
+   * `Initialize` also creates the base's vertex format and static index buffer.
    */
   class HardwareMeshBatch : public MeshBatch
   {
@@ -190,9 +183,9 @@ namespace moho
     void ReleaseGpuResources() noexcept;
 
   public:
-    // static (all-instances) GPU vertex buffer built in Initialize.
+    // Static (all-instances) GPU vertex buffer built in Initialize.
     std::shared_ptr<scfa::gal::VertexBuffer> mStaticVertexBuffer;
-    // dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
+    // Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
     // FAF: stays empty; the records go to the shared instance ring buffer.
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
     // CPU scratch buffer for per-instance vertex staging.

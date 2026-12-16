@@ -1870,21 +1870,21 @@ moho::CMauiEdit::CMauiEdit(
   // mText is already default-constructed (empty) by the runtime-view /
   // base construction.
 
-  mCaretCycleCurrentAlpha = 255u; // .c mCaretCurColor
-  mCaretCycleSeconds = 1.5f;      // .c mCaretCycleSeconds
-  mCaretCycleOnAlpha = 255u;      // .c mCaretCycleOnColor
+  mCaretCycleCurrentAlpha = 255u;
+  mCaretCycleSeconds = 1.5f;
+  mCaretCycleOnAlpha = 255u;
   mCaretPosition = 0;
   mCaretVisible = false;
-  mCaretColor = 16711422u;   // .c mCaretColor (0xFEFEFE)
-  mCaretCycleOffAlpha = 62u; // .c mCaretCycleOffColor
-  mCaretCycleTime = 0.0f;    // .c mCaretTime
+  mCaretColor = 16711422u; // 0xFEFEFE
+  mCaretCycleOffAlpha = 62u;
+  mCaretCycleTime = 0.0f;
 
   mClipOffset = 0;
   mClipLength = 0;
   mSelectionStart = 0;
   mSelectionEnd = 0;
   mDragStart = 0;
-  mTextChangeCallbackInProgress = false; // .c mDoingCallback
+  mTextChangeCallbackInProgress = false;
   mMaxChars = 1024;
 
   // Create the default "Courier New" 14pt font and apply it. Mirrors the sibling

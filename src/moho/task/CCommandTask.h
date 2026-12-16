@@ -90,8 +90,8 @@ namespace moho
     void Init() override;
   };
 
-  // Six command tasks register their `Listener<ECommandEvent>` at +0x34, not
-  // +0x30 where `CCommandTask` ends (CUnitCaptureTask, CUnitGuardTask,
+  // Six command tasks register their `Listener<ECommandEvent>`, not
+  // Where `CCommandTask` ends (CUnitCaptureTask, CUnitGuardTask,
   // CUnitMobileBuildTask, CUnitReclaimTask, CUnitRepairTask,
   // CUnitSacrificeTask). The compiler puts it there: `CCommandTask` ends with
   // an empty base (`InstanceCounter<CCommandTask>`, followed only by scalar

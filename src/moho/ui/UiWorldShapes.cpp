@@ -126,7 +126,7 @@ namespace
 
   /**
    * The patch's `GetLODMetric`: row 2 of the view camera's viewport matrix dotted with `point` (`camera[169..172]`,
-   * i.e. `GeomCamera3::viewport` at +0x284, row 2 at +0x2A4) - world units per pixel at that point.
+   * i.e. `GeomCamera3::viewport`, row 2) - world units per pixel at that point.
    */
   [[nodiscard]] float LodMetric(
     const moho::Vector3f& point

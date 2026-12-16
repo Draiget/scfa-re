@@ -256,7 +256,8 @@ namespace
 
       const auto waterWord = static_cast<std::uint16_t>(waterElevation * 128.0f);
       // Alternate +/-0.125 world units (0.25 peak-to-trough) every 2 cells so every tier>=1 node crosses water while
-      // retail error accepts coarse tiers and scfa-re's shore tessellation tries to split all the way to tier 1.
+      // the stock view error accepts coarse tiers and scfa-re's shore tessellation tries to split all the way to
+      // tier 1.
       for (int z = 0; z < field.height; ++z) {
         for (int x = 0; x < field.width; ++x) {
           const bool dry = ((x & 2) == 0) && ((z & 2) == 0);
@@ -264,7 +265,7 @@ namespace
             static_cast<std::uint16_t>(dry ? (waterWord + 16u) : (waterWord - 16u));
         }
       }
-      // Add one small peak in each quadrant so every quadrant still splits below root even at coarse retail LOD.
+      // Add one small peak in each quadrant so every quadrant still splits below root even at coarse stock LOD.
       const int quarter = static_cast<int>(mapSize / 4u);
       const int threeQuarters = static_cast<int>((mapSize * 3u) / 4u);
       const std::uint16_t peakWord = static_cast<std::uint16_t>(waterWord + 512u);
@@ -293,7 +294,7 @@ namespace
       map.mWaterElevationDeep = 0.0f;
       map.mWaterElevationAbyss = -1.0f;
 
-      // 2.0 world units of alternating relief inside [0, patchSpan) forces full tier-0 splits at retail view error
+      // 2.0 world units of alternating relief inside [0, patchSpan) forces full tier-0 splits at the stock view error
       // (~60k vertices when patchSpan=244), while a 2x-4x relaxation of ren_maxViewError accepts coarse nodes.
       for (int z = 0; z < patchSpan; ++z) {
         for (int x = 0; x < patchSpan; ++x) {
@@ -323,7 +324,7 @@ namespace
       const auto waterWord = static_cast<std::uint16_t>(waterElevation * 128.0f);
       // Keep every sample just above water (water + 0.0625 to water + 0.625) with 1-cell alternating ripples so no
       // node crosses water, every node sits within its own error of the water level (nearWaterSurface == true),
-      // retail view error accepts coarse tiers, and ren_ShoreTessCoeff = 0.1 splits past kTerrainShoreVertexBudget.
+      // the stock view error accepts coarse tiers, and ren_ShoreTessCoeff = 0.1 splits past kTerrainShoreVertexBudget.
       for (int z = 0; z < field.height; ++z) {
         for (int x = 0; x < field.width; ++x) {
           const bool raised = ((x ^ z) & 1) != 0;
@@ -605,7 +606,7 @@ TEST(
   moho::GeomCamera3 camera = MakeTopDownCamera(512.0f, kWaterElevation, 0.70f);
   auto tesselator = std::make_unique<moho::CTesselator>(terrainRes->GetHeightField());
 
-  // Baseline check: retail shore settings stay well below the vertex budget on this map.
+  // Baseline check: stock shore settings stay well below the vertex budget on this map.
   {
     const ScopedShoreTessVars retailGuard(0.0f, 1.0f);
     tesselator->Rebuild(&camera, terrainRes.get());
@@ -638,7 +639,7 @@ TEST(
   moho::GeomCamera3 camera = MakeTopDownCamera(512.0f, kWaterElevation, 0.70f);
   auto tesselator = std::make_unique<moho::CTesselator>(terrainRes->GetHeightField());
 
-  // Baseline check: retail shore settings stay well below the vertex budget on this near-water map.
+  // Baseline check: stock shore settings stay well below the vertex budget on this near-water map.
   {
     const ScopedShoreTessVars retailGuard(0.0f, 1.0f);
     tesselator->Rebuild(&camera, terrainRes.get());
@@ -694,7 +695,7 @@ TEST(
   const ScopedShoreTessVars retailGuard(0.0f, 1.0f);
   tesselator->Rebuild(&camera, terrainRes.get());
 
-  // With shore tessellation disabled (retail settings), a ~60k-vertex dry terrain must not be globally coarsened
+  // With shore tessellation disabled (stock settings), a ~60k-vertex dry terrain must not be globally coarsened
   // below kTerrainShoreVertexBudget.
   EXPECT_EQ(moho::CTesselator::LastRebuildPassCount(), 1);
   EXPECT_GT(tesselator->GetSkirtVertexStart(), moho::kTerrainShoreVertexBudget);

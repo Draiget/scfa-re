@@ -751,7 +751,7 @@ namespace moho
     , IgnoresAlly(1)
     , pad_012D_0130{}
     ,
-    // TargetType +0x130 = 0 (RULEWTT_Unit), AttackGroundTries +0x134 = 3.
+    // TargetType = 0 (RULEWTT_Unit), AttackGroundTries = 3.
     TargetType(RULEWTT_Unit)
     , AttackGroundTries(3)
     , AimsStraightOnDisable(0)

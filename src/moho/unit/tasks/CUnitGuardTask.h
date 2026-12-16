@@ -241,8 +241,8 @@ namespace moho
     SCFA_RETAIL_PLACE(bool mUnknown7A);                    // v14c
     SCFA_RETAIL_PLACE(std::uint8_t mPad007B);
     SCFA_RETAIL_PLACE(WeakPtr<Unit> mSecondaryUnit);
-    moho::math::Vector3f mGuardDirection;          // v17
-    moho::math::Vector3f mGuardMoveAnchorPosition; // v20
-    SNavGoal mGuardGoal;                           // v23
+    moho::math::Vector3f mGuardDirection;
+    moho::math::Vector3f mGuardMoveAnchorPosition;
+    SNavGoal mGuardGoal;
   };
 } // namespace moho

@@ -58,7 +58,7 @@ namespace moho
     );
   };
 
-  // The base ends here, at +0x50: what used to be 0x40 bytes of padding is the
+  // The base ends here: what used to be 0x40 bytes of padding is the
   // two siblings' own fields, and they now declare them.
 
   /**
@@ -183,7 +183,7 @@ namespace moho
     void HandleCommandEvent(ECommandEvent event);
 
     /**
-     * installed at +0x34 by the constructor.
+     * installed by the constructor.
      */
     void OnEvent(
       EAiAttackerEvent event
@@ -193,7 +193,7 @@ namespace moho
     }
 
     /**
-     * installed at +0x44 by the constructor.
+     * installed by the constructor.
      */
     void OnEvent(
       ECommandEvent event
@@ -209,7 +209,7 @@ namespace moho
     [[nodiscard]] bool UpdateAttacker(CAiTarget* desiredTarget);
 
   public:
-    // +0x00..+0x4F are the bases: `CCommandTask`, the
+    // Are the bases: `CCommandTask`, the
     // attacker-event listener and the command-event listener.
     SCFA_PACKED_PLACE(CAiFormationInstance* mFormation);
     SCFA_PACKED_PLACE(UnitWeapon* mWeapon);

@@ -149,7 +149,7 @@ namespace moho
       const float upper
     ) noexcept
     {
-      constexpr float kInvTwoTo32 = 2.3283064365386963e-10f; // 0x2F800000
+      constexpr float kInvTwoTo32 = 2.3283064365386963e-10f;
       return lower + fa::MulTwisterWord(upper - lower, twister.NextUInt32()) * kInvTwoTo32;
     }
 
@@ -197,7 +197,7 @@ namespace moho
     // The candidate slots hold weak references to the *entities* the collision
     // grid returned, not to units: `ProcessSurfaceCollisionFromLastMove` builds
     // each node straight from `CollisionResult::sourceEntity` (Entity's
-    // `WeakObject` base, RTTI mdisp=4). A candidate may therefore be a Prop as
+    // `WeakObject` base). A candidate may therefore be a Prop as
     // easily as a Unit, which is why the consumer dispatches `Entity::IsUnit()`
     // rather than casting.
     /**
@@ -211,9 +211,9 @@ namespace moho
     ) noexcept
     {
       const VAxes3 axes{transform.orient_};
-      // VAxes3 is three contiguous orthonormal Vector3f axes (vX,vY,vZ); the
-      // binary passes &axes.vX as the Box3 axis array and &halfExtents.x as the
-      // extent array, matching the `Box3(center, const Vector3* axis, const Real* extent)` ctor.
+      // VAxes3 is three contiguous orthonormal Vector3f axes (vX,vY,vZ), so
+      // &axes.vX is the Box3 axis array and &halfExtents.x the extent array,
+      // matching the `Box3(center, const Vector3* axis, const Real* extent)` ctor.
       *outBox = moho::math::Box3f(transform.pos_, &axes.vX, &halfExtents.x);
       return outBox;
     }
@@ -1286,8 +1286,7 @@ namespace moho
       return;
     }
 
-    // Unit +0xA4 on x86: the Entity base, then `mVarDat` and
-    // its `mCurTransform`, whose orientation leads the transform.
+    // The unit's `mVarDat.mCurTransform`, whose orientation leads the transform.
     const moho::math::Quaternionf& orientation = mUnit->mVarDat.mCurTransform.orient_;
 
     moho::math::Vector3f forward{};
@@ -1946,9 +1945,8 @@ namespace moho
         unit->SetCurrentLayer(isAmphibious ? LAYER_Seabed : LAYER_Water);
       } else {
         // This transition bypasses Entity::SetCurrentLayer() - direct field
-        // write plus a hand-inlined OnLayerChange callback, matching the
-        // binary exactly (every OTHER transition in this function goes
-        // through the virtual setter).
+        // write plus a hand-inlined OnLayerChange callback (every OTHER
+        // transition in this function goes through the virtual setter).
         const ELayer previousLayer = unit->mVarDat.mLayerMask;
         unit->mVarDat.mLayerMask = LAYER_Land;
         if (previousLayer != LAYER_Land) {
@@ -2137,8 +2135,8 @@ namespace moho
   ) const
   {
     // Staggered prop-inclusion cadence: larger footprints also collide against
-    // props, but only on the beat where the unit id and sim tick agree mod 5
-    // (asm 0x6B9177-0x6B91CE). Cheap footprint gate first.
+    // props, but only on the beat where the unit id and sim tick agree mod 5.
+    // Cheap footprint gate first.
     constexpr float kHalfExtentScale = 0.5f;
     constexpr float kPropScanFootprintThreshold = 0.2f;
     constexpr std::uint32_t kPropScanTickPeriod = 5u;
@@ -2146,8 +2144,7 @@ namespace moho
     const RUnitBlueprint* const blueprint = mUnit->GetBlueprint();
 
     // Only land/water surface units re-snap here: skip air, submerged, dead,
-    // being-built, attached, can-fly, and actively-pushed units
-    // (asm 0x6B908D-0x6B90F0).
+    // being-built, attached, can-fly, and actively-pushed units.
     const ELayer layer = mUnit->mVarDat.mLayerMask;
     if (
       layer == LAYER_Air || layer == LAYER_Sub || mUnit->IsDead() || mUnit->IsBeingBuilt() ||
@@ -2158,7 +2155,7 @@ namespace moho
 
     // Oriented collision box over the unit footprint: half-extents are
     // (sizeX/2, sizeY, sizeZ/2) — the vertical extent is the full blueprint
-    // height (asm 0x6B90F6-0x6B9147).
+    // height.
     moho::math::Vector3f halfExtents{};
     halfExtents.x = blueprint->mSizeX * kHalfExtentScale;
     halfExtents.y = blueprint->mSizeY;
@@ -2167,7 +2164,7 @@ namespace moho
     BuildOrientedBoxFromTransform(mUnit->GetTransform(), &box, halfExtents);
 
     // Gather colliders in the box: units always, and props too on the staggered
-    // beat for larger units (asm 0x6B914C-0x6B920C).
+    // beat for larger units.
     const Sim* const sim = mUnit->SimulationRef;
     const bool includeProps = (blueprint->mSizeX * blueprint->mSizeZ) > kPropScanFootprintThreshold &&
       (static_cast<std::uint32_t>(mUnit->GetEntityId()) % kPropScanTickPeriod) == (sim->mCurTick % kPropScanTickPeriod);
@@ -2183,7 +2180,7 @@ namespace moho
   {
     // Clear the previous raised-platform candidate lane: unlink every weak node
     // from its owner chain, release escaped heap storage, and rebind to inline
-    // storage (asm 0x6B9055-0x6B908A).
+    // storage.
     auto& candidates = mRaisedPlatformCandidates;
     candidates.ResetStorageToInline();
 
@@ -2208,7 +2205,7 @@ namespace moho
     }
 
     // Resolve the physical collisions, then record every hit unit as a weak
-    // raised-platform candidate (asm 0x6B9211-0x6B92B6). The push mirrors
+    // raised-platform candidate. The push mirrors
     // Unit::mBlipsInRange: construct WeakPtr<Unit>(entity) and push_back it
     // through the FastVectorN weak-element grow lane.
     Sim::DoCollisionsFor(sim, mUnit, &hits);
@@ -2402,8 +2399,7 @@ namespace moho
     transform.pos_.x = mLastTrans.pos_.x + ((mCurTrans.pos_.x - mLastTrans.pos_.x) * transitionProgress);
     transform.pos_.y = mLastTrans.pos_.y + ((mCurTrans.pos_.y - mLastTrans.pos_.y) * transitionProgress);
     transform.pos_.z = mLastTrans.pos_.z + ((mCurTrans.pos_.z - mLastTrans.pos_.z) * transitionProgress);
-    // QuatLERP with q1 = mCurTrans (eax, +0x13C) and q2 = mLastTrans (ecx,
-    // +0x120), i.e. last -> current.
+    // QuatLERP with q1 = mCurTrans and q2 = mLastTrans, i.e. last -> current.
     (void)QuatLERP(&mCurTrans.orient_, &mLastTrans.orient_, &transform.orient_, transitionProgress);
 
     mLayerTransitionTicks += 1.0f;
@@ -3550,8 +3546,7 @@ namespace moho
 
     bool enteredLandingPhase = false;
 
-    // Unit's Entity base sits at +0x08 and Entity::mCurrentLayer at +0x118, so
-    // +0x120 from a Unit* is that field.
+    // The layer is the Entity base's `mVarDat.mLayerMask`.
     if (!unit->IsDead() || (unit->mVarDat.mLayerMask != LAYER_Air && !ShouldHoverInsteadOfLand())) {
       // `comiss` + `jbe`: a NaN distance (a NaN target) takes the landing path.
       if (!(horizontalDistance > air.StartTurnDistance) || mCarrierEvent == kCarrierEventDescendToDeck) {
@@ -3776,8 +3771,8 @@ namespace moho
         mCombatState = ACS_None;
       }
 
-      // Stack args, lowest address first, are `this`, the body,
-      // `desiredVelocity`, its normalization, and `headingVector`. So the
+      // The arguments are `this`, the body, `desiredVelocity`, its
+      // normalization, and `headingVector`. So the
       // desired direction is the *primary* vector and the nose is the
       // *reference* -- which is what makes the airframe steer. Handing the
       // heading to both slots, as this did, told CalcWingedOrientation the
@@ -3785,7 +3780,7 @@ namespace moho
       // as the current heading, `vZ` with it, the turn delta collapsed to zero,
       // and nothing ever asked the airframe to rotate.
       //
-      // , which normalizes any non-zero length. The old `NormalizeOrZero`
+      // `NormalizeVectorInto` normalizes any non-zero length. The old `NormalizeOrZero`
       // zeroed everything up to |v| = 0.001, so a flier settled almost on its
       // goal steered with no primary direction at all.
       moho::math::Vector3f desiredVelocityNorm{};
@@ -3821,9 +3816,8 @@ namespace moho
           }
         }
       } else {
-        // `jbe 0x6BFF24` -- inside StartTurnDistance the event is reset to
-        // Straight. MSVC inlined this one call (folding `table[0]` into the
-        // literal `push 0xF58374`); FAF's patch skips it just as it skips the
+        // Inside StartTurnDistance the event is reset to Straight. This one
+        // call was inlined; FAF's patch skips it just as it skips the
         // out-of-line body.
         SetMotionTurnEvent(UMTE_Straight);
       }

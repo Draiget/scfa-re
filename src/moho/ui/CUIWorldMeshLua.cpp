@@ -789,7 +789,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedSphereL(
 
   // The owner accessor does exactly this -- refresh the mesh instance's
   // interpolated lanes and hand back its world sphere -- so call it by name
-  // instead of reaching through a CUIWorldMesh at +0x34.
+  // instead of reaching through a CUIWorldMesh.
   moho::math::Sphere3f sphere{};
   sphere.Center = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   sphere.Radius = 0.0f;

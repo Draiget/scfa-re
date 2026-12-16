@@ -17,7 +17,7 @@ namespace scfa::gal
 
   /**
    * Reads the device context first, then tests the switch and the context's
-   * hardware-instancing flag (+0x11).
+   * hardware-instancing flag.
    */
   bool MeshInstancingEnabled()
   {
@@ -27,7 +27,7 @@ namespace scfa::gal
 
   /**
    * Reads the device context first, then tests the switch and the context's
-   * float16 flag (+0x12).
+   * float16 flag.
    */
   bool MeshFloat16Enabled()
   {

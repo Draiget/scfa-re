@@ -195,7 +195,7 @@ namespace moho
     }
 
     /**
-     * Returns the address of the typed value (`mValue`, +0x08).
+     * Returns the address of the typed value (`mValue`).
      */
     void* GetValueStorage() override
     {
@@ -255,19 +255,19 @@ namespace moho
   int TSimConVarInstance<float>::HandleConsoleCommand(void* commandArgs);
 
   /**
-   * Returns pointer to the float value lane stored at offset +0x08.
+   * Returns pointer to the float value lane.
    */
   template <>
   void* TSimConVarInstance<float>::GetValueStorage();
 
   /**
-   * Returns pointer to the bool value lane stored at offset +0x08.
+   * Returns pointer to the bool value lane.
    */
   template <>
   void* TSimConVarInstance<bool>::GetValueStorage();
 
   /**
-   * Returns pointer to the int value lane stored at offset +0x08.
+   * Returns pointer to the int value lane.
    */
   template <>
   void* TSimConVarInstance<int>::GetValueStorage();

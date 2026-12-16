@@ -28,10 +28,8 @@ namespace moho
   /**
    * Runtime lane for one discovered game entry in discovery-service storage.
    *
-   * Field layout confirmed against the temp record `CDiscoveryService::Pull`
-   * builds on its stack before appending: protocol/address/port are written at
-   * +0x00/+0x04/+0x08 with the reply timestamp at +0x0C, and the append helper
-   * later copies that same 16-byte shape.
+   * `CDiscoveryService::Pull` builds the protocol, address, port and reply
+   * timestamp on its stack, and the append helper copies that record.
    */
   struct DiscoveredGameRecord
   {
@@ -86,14 +84,10 @@ namespace moho
       [(sizeof(CTask) + sizeof(std::int32_t) + alignof(CTask) - 1) / alignof(CTask) * alignof(CTask)]{};
 
     /**
-     * Discovered-game storage. Bare 3-pointer, 12-byte instantiation
-     * (`HasDebugProxy=false`, see `fa::vector`'s class doc in Vector.h) -- the
-     * ctor, destructor, and the destructor's EH-unwind cleanup funclet each
-     * touch exactly 3 consecutive pointer-sized slots at +0x70/+0x74/+0x78,
-     * never a 4th, and the group sits directly against `mTimer`'s
-     * 8-byte-aligned `LONGLONG` with no room for a reserved debug-iterator
-     * lane. `mUnknown7C` is that unrelated alignment gap, not part of this
-     * vector.
+     * Discovered-game storage. Bare 3-pointer instantiation (`HasDebugProxy=false`,
+     * see `fa::vector`'s class doc in Vector.h): the ctor, destructor and unwind
+     * cleanup touch only begin, end and capacity. `mUnknown7C` is an unrelated
+     * alignment gap, not part of this vector.
      */
     fa::vector<DiscoveredGameRecord, false> mGames;
     std::uint8_t mUnknown7C[0x04]{};

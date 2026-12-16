@@ -52,13 +52,10 @@ namespace moho
   };
 
   /**
-   * `moho::Clutter::Surface`. The trailing seed storage (`myProxy_`/
-   * `first_`/`last_`/`end_` inside `mSeeds`, entry offsets +0x08/+0x0C/
-   * +0x10/+0x14) is byte-identical to `fa::vector<ClutterSurfaceElement>` --
-   * confirmed via `Clutter::Clutter`'s real body, previously modeled here as
-   * free functions (`InitializeSurfaceEntry`/ `DestroySurfaceEntryWrapper`)
-   * called from a hand-written loop instead of real constructor/destructor
-   * members.
+   * `moho::Clutter::Surface`. The trailing seed storage `mSeeds` is a
+   * `fa::vector<ClutterSurfaceElement>`, built and destroyed by real
+   * constructor/destructor members rather than free functions called from a
+   * hand-written loop.
    */
   struct ClutterSurfaceEntry
   {
@@ -85,7 +82,7 @@ namespace moho
   using ClutterPayloadList = fa::list<MeshInstance*>;
 
   /**
-   * The region-key element of `Clutter::mKeys`. The vtable slot at +0x00 is a real vptr, which is exactly
+   * The region-key element of `Clutter::mKeys`. The vtable slot is a real vptr, which is exactly
    * what MSVC emits for a polymorphic class's constructors and destructor.
    */
   class ClutterRegionKey
@@ -130,7 +127,7 @@ namespace moho
 
   /**
    * `moho::Clutter::Region`. Polymorphic: its constructor and destructor store
-   * its vtable at +0x00, and `Clutter::Shutdown` frees the 128-region pool
+   * its vtable, and `Clutter::Shutdown` frees the 128-region pool
    * blocks with `delete[]` (vtable slot 0, flag 3).
    */
   struct ClutterRegion

@@ -47,7 +47,7 @@ namespace moho
 
   /**
    * Member-wise copy assignment in declaration order. No self-assignment test (every member assignment is self-safe),
-   * and the vptr and the +0x04/+0x0C gaps are left alone.
+   * and the vptr and the padding gaps are left alone.
    */
   MeshThumbnail& MeshThumbnail::operator=(
     const MeshThumbnail& rhs

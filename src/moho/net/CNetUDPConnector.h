@@ -44,8 +44,8 @@ namespace moho
    */
   struct PacketLogRecord
   {
-    int64_t timestamp_us{0}; // a3
-    uint32_t addr{0};        // IPv4 (host-order as in asm)
+    int64_t timestamp_us{0};
+    uint32_t addr{0};        // IPv4 (host order)
     uint16_t len_flags{0};   // low 15 bits = payload len, bit15 (0x8000) = incoming
     uint16_t port{0};        // host-order
   };
@@ -88,7 +88,7 @@ namespace moho
     CNetUDPConnector(platform::net::Socket sock, std::weak_ptr<INetNATTraversalProvider>& prov);
 
     /**
-     * In binary this does: 1) locks weak_ptr to NAT provider and notifies it with local port 2) clears weak_ptr safely
+     * This does: 1) locks weak_ptr to NAT provider and notifies it with local port 2) clears weak_ptr safely
      * 3) calls a "close/shutdown" on each connection 4) sets a "stopping" flag and signals worker event Once every.
      */
     void Destroy() override;
@@ -138,7 +138,7 @@ namespace moho
     SSendStampWindow SnapshotSendStamps(int32_t since) override;
 
     /**
-     * Returns a monotonic microsecond timestamp based on (v14 baseline) + (timer elapsed),
+     * Returns a monotonic microsecond timestamp based on a baseline plus the timer's elapsed time,
      * clamped so it never goes backwards.
      */
     int64_t GetTime();
@@ -216,8 +216,8 @@ namespace moho
     void AddPacket(SNetPacket* packet);
 
   public:
-    // vptr(INetConnector)
-    // vptr(INetNATTraversalHandler)
+    // Vptr(INetConnector)
+    // Vptr(INetNATTraversalHandler)
 
     fa::recursive_mutex lock_;
     platform::net::Socket socket_{platform::net::kInvalidSocket};

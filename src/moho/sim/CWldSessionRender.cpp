@@ -100,9 +100,9 @@ namespace moho
 
   // Per-army team-color palette, distinct from `StrategicIconAux`'s own
   // Self/Ally/Enemy/Neutral relation colors: `RenderUnitIcon` indexes this one
-  // directly by the icon's owning army's `mArmyIndex` (FA-Binary-Patches
-  // TeamColorModeRenderer). 32 entries, as the patch's `int Colors[32]`
-  // (0x012931E0); `TeamColorMode(string)` fills it (cfunc_TeamColorModeL).
+  // directly by the icon's owning army's `mArmyIndex` (as FAF's
+  // TeamColorModeRenderer patch does). 32 entries, as the patch's `int Colors[32]`;
+  // `TeamColorMode(string)` fills it (cfunc_TeamColorModeL).
   std::uint32_t teamcolors[kTeamColorPaletteSize]{};
 
   // Entity ids carry their family in the top nibble; 0x1_______ is a projectile.
@@ -123,22 +123,9 @@ namespace moho
     StrategicIconAux* gStrategicIconAuxiliary = nullptr;
 
     /**
-     * One classified entity in the strategic-icon pass - `struct_UnitIconData`
-     * in the IDB. `CWldSession::RenderStrategicIcons` fills one of these per
-     * visible entity, files it into one of the five runs on
-     * `StrategicIconAux` below, and the emitters read it back.
-     *
-     * - the copy-assignment walks every lane in order: two dwords at `+0`/`+4`, three floats at `+8`/`+12`/`+16`,
-     *   three shared-pointer pairs at `+20`/`+24`, `+28`/`+32` and `+36`/`+40` (each re-seated through the
-     *   `use_count_`/`weak_release` pair, so each is a `boost::shared_ptr`), then five single bytes at `+44`..`+48`;
-     * - the destructor releases exactly the control blocks held at `+0x18`, `+0x20` and `+0x28`, which pins the
-     *   three shared pointers to `+0x14`, `+0x1C` and `+0x24`;
-     * - the element stride is 0x34 in both the vector grow lane and the lifebar loop, and every size computation in
-     *   the family divides the byte span by 52.
-     *
-     * Flag roles come from `RenderUnitIcon`, which is the only reader: `+0x2C` gates the newly-created blink, `+0x2D`
-     * the pause overlay quad, `+0x2E` the stunned overlay quad, `+0x2F` suppresses the base icon quad and `+0x30`
-     * marks the formation-preview ghost, whose colour is alpha-halved instead of team-coloured.
+     * One classified entity in the strategic-icon pass. `CWldSession::RenderStrategicIcons` fills one of these per
+     * visible entity, files it into one of the five runs on `StrategicIconAux` below, and the emitters read it back.
+     * The three textures are shared pointers; `RenderUnitIcon` is the only reader of the flags.
      */
     struct UnitIconData
     {
@@ -160,46 +147,25 @@ namespace moho
       bool mSuppressBaseIcon = false;
       /// Formation-preview ghost rather than a live unit.
       bool mIsFormationGhost = false;
-      // +0x31..+0x33 is alignment padding, not a member: neither the copy
+      // Is alignment padding, not a member: neither the copy
       // constructor nor `operator=` copies it.
     };
 
     /**
-     * The strategic-icon pass's per-frame scratch object - `struct_IconAux` in
-     * the IDB. `CWldSession::RenderStrategicIcons` lazily allocates exactly one
-     * of these into a process-global lane on its first frame and reuses it
-     * forever after, clearing the five icon runs at the top of each frame
-     * rather than reallocating them.
+     * The strategic-icon pass's per-frame scratch object. `CWldSession::RenderStrategicIcons` lazily allocates
+     * exactly one of these into a process-global lane on its first frame and reuses it forever after, clearing the
+     * five icon runs at the top of each frame rather than reallocating them.
      *
-     * Size evidence: the single allocation site pushes 0xACh into
-     * `operator new` before running the constructor.
-     *
-     * Field evidence:
-     * - `+0x00..0x0F` is the camera's viewport rect, copied a float at a time
-     *   from `GeomCamera3::viewport.r[3]`. It is the one region the
-     *   constructor leaves alone, because the render entry rewrites it every
-     *   frame.
-     * - `+0x10` session, `+0x14` batcher, `+0x18` camera view.
-     * - The lifebar emitter reads it back as the sub-tick interpolant that
-     *   drives the fuel-empty blink (`*(float *)(aux+28)`).
-     * - `+0x20` the 0xFFFFFFFF solid-colour texture the bar quads are drawn
-     *   with.
-     * - `+0x28` the generic-icon table: `GetGenericIcons` is handed
-     *   `aux+0x28` and indexes it as 8-byte elements
-     *   (`&_Myfirst[2 * iconType]`).
-     *  - `+0x38`/`+0x40` the pause and stunned rest textures.
-     * - `+0x48`, `+0x58`, `+0x68`, `+0x78`, `+0x88` the five icon runs, each
-     *   a 0x10-byte `fa::vector` header the frame entry clears in turn and
-     *   the constructor reserves at 0x200/0x200/0x40/0x80/0x80 elements.
-     * - `+0x98`, `+0x9C`, `+0xA0`, `+0xA4` the four
-     *   `GameColors.TeamColorMode` entries, decoded in source order
-     *   Self/Ally/Enemy/Neutral but stored Self/Neutral/Ally/Enemy, and
-     *   `+0xA8` the unidentified-blip colour.
+     * - The viewport rect is copied from `GeomCamera3::viewport.r[3]` every frame, so the constructor leaves it alone.
+     * - `mGenericIcons` is handed to `GetGenericIcons` and indexed by icon type.
+     * - The constructor reserves the five icon runs at 0x200/0x200/0x40/0x80/0x80 elements.
+     * - The four `GameColors.TeamColorMode` entries are decoded in source order Self/Ally/Enemy/Neutral but stored
+     *   Self/Neutral/Ally/Enemy.
      *
      * The five runs are drawn in declaration order, which is why the split
      * matters: ground icons, then air icons on top of them (the classifier
-     * picks the second run when `RUnitBlueprint::Air.CanFly`, blueprint+0x368,
-     * is set), then the high-sort-priority icons whose blueprint carries its
+     * picks the second run when `RUnitBlueprint::Air.CanFly` is set), then the
+     * high-sort-priority icons whose blueprint carries its
      * own texture, then the selected units, and finally the lifebars under
      * their own `TLifeBar` technique.
      */
@@ -212,7 +178,7 @@ namespace moho
       CWldSession* mSession = nullptr;
       CD3DPrimBatcher* mBatcher = nullptr;
       const GeomCamera3* mCamera = nullptr;
-      /// Sub-tick interpolant for this frame; see the `+0x1C` note above.
+      /// Sub-tick interpolant for this frame; it drives the lifebar's fuel-empty blink.
       float mTickFraction = 0.0f;
       std::shared_ptr<CD3DBatchTexture> mWhiteTexture;
       fa::vector<std::shared_ptr<CD3DBatchTexture>> mGenericIcons;
@@ -865,7 +831,7 @@ namespace moho
 
     for (UserUnit* const unit : participants) {
       {
-        // The unit's `IUnit` bridge sub-object at +0x148 is what every
+        // The unit's `IUnit` bridge sub-object is what every
         // formation-side call below is handed.
         IUnit* const bridge = GetIUnitBridge(unit);
 
@@ -1925,7 +1891,7 @@ namespace moho
 
         // `mIntelStateFlags` bit 0x20: this unit renders through some other
         // path already and its strategic icon is suppressed outright
-        // (`(v26->mSelectionMaskUsed & 0x20) == 0` gates entry).
+        // (`(mSelectionMaskUsed & 0x20) == 0` gates entry).
         constexpr std::uint32_t kStrategicIconEntitySuppressedMask = 0x20u;
         if (asUnit != nullptr && (asUnit->mIntelStateFlags & kStrategicIconEntitySuppressedMask) != 0u) {
           return;
@@ -2908,7 +2874,7 @@ namespace moho
             UnitIconData iconData{};
             iconData.mUnit = session.LookupEntityId(bridge->GetEntityId());
             iconData.mBlueprint = bridge->GetBlueprint();
-            // +0x150 is the size word of `mStrategicIconName`.
+            // Is the size word of `mStrategicIconName`.
             if (iconData.mBlueprint->mStrategicIconName.empty()) {
               continue;
             }
@@ -3418,8 +3384,7 @@ namespace moho
     const float viewportWidth = camera->viewport.r[3].z;
     const float viewportHeight = camera->viewport.r[3].w;
 
-    // `mWldMap->mTerrainRes` + 0x04 is the active `STIMap`; its playable rect
-    // sits at +0x08.
+    // `mWldMap->mTerrainRes->mMap` is the active `STIMap`.
     const scfa::Rect2i& playableRect = mWldMap->mTerrainRes->mMap->mPlayableRect;
 
     primBatcher->SetProjectionMatrix(MakeViewportPixelProjection(*camera));

@@ -60,7 +60,7 @@ namespace moho
    * The UI's record of one issued command. It can be weakly referenced: the
    * command queues' link runs and the command graph's draw nodes hold
    * `WeakPtr<UserCommandIssueHelper>`s, whose owner slot is the helper itself
-   * (`WeakObject` at +0x00, so the decode is `slot - 0`). The destructor
+   * (`WeakObject`, so the decode is `slot - 0`). The destructor
    * detaches them last, after every member.
    */
   struct UserCommandIssueHelper : WeakObject

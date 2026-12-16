@@ -56,12 +56,12 @@ namespace moho
   {
   public:
     /**
-     * Serializes helper dword (+0x00) and BVIntSet payload (+0x08).
+     * Serializes helper dword and BVIntSet payload.
      */
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int unused, scfa::RRef* ownerRef);
 
     /**
-     * Deserializes helper dword (+0x00) and BVIntSet payload (+0x08).
+     * Deserializes helper dword and BVIntSet payload.
      */
     static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int unused, scfa::RRef* ownerRef);
 

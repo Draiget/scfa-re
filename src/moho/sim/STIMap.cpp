@@ -3444,7 +3444,7 @@ namespace moho
   }
 
   /**
-   * Stores one raw water-enabled byte flag into lane `+0x1534`.
+   * Stores one raw water-enabled byte flag (`mWaterEnabled`).
    */
   STIMap* STIMap::SetWaterEnabledRaw(
     const std::uint8_t enabled
@@ -3455,7 +3455,7 @@ namespace moho
   }
 
   /**
-   * Stores one water-elevation float lane at offset `+0x1538`.
+   * Stores one water-elevation float lane.
    */
   STIMap* STIMap::SetWaterElevation(
     const float elevation
@@ -3466,7 +3466,7 @@ namespace moho
   }
 
   /**
-   * Stores one deep-water elevation float lane at offset `+0x153C`.
+   * Stores one deep-water elevation float lane.
    */
   STIMap* STIMap::SetWaterElevationDeep(
     const float elevation
@@ -3477,7 +3477,7 @@ namespace moho
   }
 
   /**
-   * Stores one abyss-water elevation float lane at offset `+0x1540`.
+   * Stores one abyss-water elevation float lane.
    */
   STIMap* STIMap::SetWaterElevationAbyss(
     const float elevation

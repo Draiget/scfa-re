@@ -175,7 +175,7 @@ inline moho::Sim* lua_getglobaluserdata_typed(
  * This fork contains no lua_pcall, no luaD_pcall and no luaD_rawrunprotected -
  * the setjmp machinery was removed and this overload took over the job. It
  * wraps luaD_call in a C++ try with two handlers: the one returns the caught
- * lua::lua_Error's `code` (read at +0x28), and the one returns 1 for anything
+ * lua::lua_Error's `code`, and the one returns 1 for anything
  * else.
  *
  * Those name it directly.

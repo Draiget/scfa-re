@@ -102,7 +102,7 @@ bool moho::CMauiMovie::LoadFile(
     return false;
   }
 
-  // Allocate + construct a fresh CMovie (binary: CMovie::operator new).
+  // Allocate + construct a fresh CMovie.
   moho::CMovie* newMovie = nullptr;
   moho::CMovie::AllocateAndConstruct(&newMovie);
 
@@ -131,8 +131,8 @@ bool moho::CMauiMovie::LoadFile(
 }
 
 /**
- * Tears down one movie control in-place in reverse construction order: destroys `mMovieHeightLV` (+0x154), destroys
- * `mMovieWidthLV` (+0x140), releases `mSubtitleCache` string storage (+0x124).
+ * Tears down one movie control in-place in reverse construction order: destroys `mMovieHeightLV`, destroys
+ * `mMovieWidthLV`, releases `mSubtitleCache` string storage.
  */
 moho::CMauiMovie::~CMauiMovie()
 {

@@ -15,8 +15,8 @@
 namespace moho
 {
   /**
-   * Layout: +0x00: particle lane +0x10: trail lane +0x20: beam lane +0x30:
-   * dynamic light lane (added in our engine implementation)
+   * Holds the particle, trail and beam lanes, then the dynamic light lane
+   * (added in our engine implementation).
    */
   struct SParticleBuffer
   {

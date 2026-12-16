@@ -19,10 +19,8 @@ namespace scfa
 namespace moho
 {
   /**
-   * Layout (1:1 with binary at every specialization):
-   *   +0x00  U mUniverse;        // typed universe value (4 bytes on x86)
-   *   +0x04  uint32 mReserved04; // gap (binary always-zero observed)
-   *   +0x08  BVIntSet mBits;     // word-bitset payload
+   * Holds the typed universe value (`mUniverse`), an always-zero gap
+   * (`mReserved04`) and the word-bitset payload (`mBits`).
    *
    * The `T` template parameter is a value-type marker only; it does not
    * appear in the layout. The `U` parameter must fit a native pointer and be a trivially
@@ -35,27 +33,20 @@ namespace moho
   /**
    * Eight-byte aligned, which is what makes `mReserved04` a hole rather than a
    * field and puts this record on an eight-byte boundary inside everything that
-   * embeds it. Read off `EntityCategoryLookupTable` (RRuleGameRules.h). The
-   * same alignment is why that map's nodes put their value at `node+0x10`
-   * rather than `node+0x0C` and come out 0x60 bytes rather than 0x54.
-   *
-   * The alignment is `BVIntSet`'s, whose words are an 8-aligned
-   * `scfa::fastvector_n`. (`SoundHandleIdPool`, `{BVIntSet, std::uint32_t}`,
-   * is 0x28 for the same reason.)
+   * embeds it. The alignment is `BVIntSet`'s, whose words are an 8-aligned
+   * `scfa::fastvector_n`.
    */
   template <class T, class U>
   struct BVSet
   {
     // `EntIdUniverse` is empty (sizeof 1); `mReserved04` keeps `mBits` at
-    // +0x08 either way.
+    // Either way.
     static_assert(sizeof(U) <= sizeof(void*), "BVSet<T,U>::U must fit the native universe lane.");
 
     /**
-     * The value iterator (0x0C): a copy of the set's universe, then the
+     * The value iterator: a copy of the set's universe, then the
      * `BVIntSetIndex` walk over `mBits`. The universe turns an index back into
-     * a `T`; for `EntIdUniverse` it is empty, so copying it emits nothing -
-     * which is why `begin`/`end` store only +0x04/+0x08 and `Add`'s +0x00 store
-     * copies an undefined lane.
+     * a `T`; for `EntIdUniverse` it is empty, so copying it emits nothing.
      */
     class const_iterator
     {

@@ -39,17 +39,15 @@ namespace moho
    * Interface layer between `IMauiDragger` and the concrete selection
    * draggers: a dragger the world view is allowed to draw.
    *
-   * RTTI proves the layer exists and where it sits.
-   *
-   * The class is abstract, 0                 ; base weak head cleared mov
-   * [eax], drains the weak chain.
+   * The class is abstract; its destructor clears the base weak head and drains
+   * the weak chain.
    */
   class ISelectionDragger : public IMauiDragger
   {
   public:
     /**
      * Draws the dragger's on-screen feedback through the shared prim batcher. `SelectionDragger2D` draws the selection
-     * rectangle; `SelectionDragger3D`'s override is an empty `retn 4`. Dispatched inside `moho::CUIWorldView::Draw`
+     * rectangle; `SelectionDragger3D`'s override is empty. Dispatched inside `moho::CUIWorldView::Draw`
      */
     virtual void Render(CD3DPrimBatcher* batcher) = 0;
   };
@@ -57,23 +55,10 @@ namespace moho
   /**
    * Base runtime state shared by 2D/3D selection draggers.
    *
-   * The instruction right before it, is the inlined base constructor clearing
-   * the `IMauiDragger`/`WeakObject` head - which is what proves the dragger
-   * bases sit at offset 0 and that +0x04 is theirs, not this class's.
-   *
-   * Slot +0x08 (`SelectionDragger::DragRelease`, 485 instructions) is a genuine
-   * override, in SelectionDragger.cpp. Its no-modifier branch drives a
-   * per-priority `WeakSet<UserEntity>` bucket vector; the three
-   * CWldSession.cpp-local helpers this slot used to depend on are all
-   * file-private (anonymous namespace) to that TU, so the body does not call
-   * them directly - it reaches the identical observable behavior through the
-   * already-public `WeakSet<UserEntity>` API instead (`Find`, `find`, `Add`,
-   * `Iterator_inc`, `IsEmptyAfterPrune`, `ReleaseStorage`) plus this file's own
-   * `AddSelectionRange`/`DecodeSelectionEntity` helpers. The bucket-vector
-   * growth path (a hand-rolled `vector<WeakSet<UserEntity>>::resize`) is
-   * likewise not ported literally; the body grows an
-   * `fa::vector<WeakSet<UserEntity>>` through the already-generic `resize()`
-   * plus a per-slot `InitializeLocalSelectionSet()` call.
+   * `SelectionDragger::DragRelease` is a genuine override, in SelectionDragger.cpp. Its no-modifier branch drives a
+   * per-priority `WeakSet<UserEntity>` bucket vector through the public `WeakSet<UserEntity>` API plus this file's
+   * own `AddSelectionRange`/`DecodeSelectionEntity` helpers, and grows the `fa::vector<WeakSet<UserEntity>>`
+   * through `resize()` plus a per-slot `InitializeLocalSelectionSet()` call.
    */
   class SelectionDragger : public ISelectionDragger
   {
@@ -103,8 +88,8 @@ namespace moho
     [[nodiscard]] virtual bool HasActiveSelectionDrag() const = 0;
 
   public:
-    // vptr and +0x04 `WeakObject::weakLinkHead_` belong to the
-    // `ISelectionDragger`/`IMauiDragger` bases; this class starts at +0x08.
+    // The `ISelectionDragger`/`IMauiDragger` bases hold the vptr and
+    // `WeakObject::weakLinkHead_`; this class's own members start here.
     CWldSession* mSess;
     CameraImpl* mCam;
     float mX0;
@@ -174,19 +159,12 @@ namespace moho
    * world-space points and highlights it with terrain decals instead of a
    * screen-space rubber band.
    *
-   * The two `WeakPtr<CWldTerrainDecal>` lanes below were previously modelled as
-   * four opaque dwords (`field_0x34`..`field_0x40`) because the earlier pass
-   * could not tell a weak-reference pair from two independent scalars.
-   * `SetTextures` settles it: every read of `+0x34`/`+0x3C` in both this
-   * class's bodies is the `p ? p - 4: 0` null-checked downcast MSVC emits for a
-   * base-subobject-to-derived conversion - a generic node relink that upcasts
-   * its argument with `p ? p + 4: 0`, unlinks the node from its previous
-   * owner's chain, and pushes it onto the new owner's head slot. That is
-   * exactly `moho::WeakPtr<T>::ResetFromOwnerLinkSlot`, and the +4 owner-link
-   * offset is `CWldTerrainDecal::mLinkHead`.
+   * The two `WeakPtr<CWldTerrainDecal>` lanes below hold the highlight decals;
+   * `SetTextures` relinks them through `moho::WeakPtr<T>::ResetFromOwnerLinkSlot`,
+   * whose owner link is `CWldTerrainDecal::mLinkHead`.
    *
    * Its only programmer-written statements are the two decal hand-backs and the
-   * `sSelectionBrackets` clear; the weak-lane drains.
+   * `sSelectionBrackets` clear; the weak lanes drain on their own.
    */
   class SelectionDragger3D : public SelectionDragger
   {

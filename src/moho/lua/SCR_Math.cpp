@@ -225,7 +225,7 @@ int moho::cfunc_MinLerpL(
   moho::math::Quaternionf right{};
   SCR_FromLuaCopy<moho::math::Quaternion<float>>(&rightObject, &right);
 
-  // func_QuatLERP(q1@eax = R, q2@ecx = L, out@ebx, alpha).
+  // QuatLERP(q1 = R, q2 = L, out, alpha).
   moho::math::Quaternionf interpolated{};
   (void)moho::QuatLERP(&right, &left, &interpolated, alpha);
   LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, interpolated);
@@ -288,7 +288,7 @@ int moho::cfunc_MinSlerpL(
   moho::math::Quaternionf right{};
   SCR_FromLuaCopy<moho::math::Quaternion<float>>(&rightObject, &right);
 
-  // moho::SLERP(q2@eax = R, q1@ecx = L, out@ebx, alpha).
+  // SLERP(q2 = R, q1 = L, out, alpha).
   moho::math::Quaternionf interpolated{};
   (void)moho::SLERP(&right, &left, &interpolated, alpha);
   LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, interpolated);

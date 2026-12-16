@@ -27,7 +27,7 @@ namespace scfa::gal
     ~DepthStencilTargetD3D10() override;
 
     /**
-     * Returns the embedded depth-stencil context lane at `this+0x04`.
+     * Returns the embedded depth-stencil context lane.
      */
     DepthStencilTargetContext* GetContext() override;
 

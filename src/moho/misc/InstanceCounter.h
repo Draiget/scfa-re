@@ -17,9 +17,9 @@ namespace moho
    * Live-instance count of `T`, kept in the engine stat
    * `"Instance Counts_" + typeid(T).name()` (underscores dropped).
    *
-   * A counted class lists `InstanceCounter<Self>` as its last base; RTTI shows
-   * it on thirty classes (`Entity` at mdisp 104, `CAiBrain` at 52, `CTask` at
-   * 5, ...). It is empty, so it takes no bytes when it follows a non-empty
+   * A counted class lists `InstanceCounter<Self>` as its last base (thirty
+   * classes, among them `Entity`, `CAiBrain` and `CTask`). It is empty, so it
+   * takes no bytes when it follows a non-empty
    * base. Its constructor and destructor are the whole mechanism: every
    * counted class's constructors add one and its destructor takes one away,
    * and the class bodies never mention the stat.
@@ -34,7 +34,7 @@ namespace moho
   {
   public:
     /**
-     * `lock xadd` of +1 into the stat's integer value (+0x24), then returns `this`. Every counted class inlines this
+     * `lock xadd` of +1 into the stat's integer value, then returns `this`. Every counted class inlines this
      * into its own constructors; the out-of-line copies above have no callers.
      */
     InstanceCounter() noexcept

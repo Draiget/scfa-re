@@ -264,7 +264,7 @@ namespace moho
       return;
     }
 
-    // Three 512 x 512 surfaces. The read-back texture through the gal device's CreateTexture (vtable +0x28) with a
+    // Three 512 x 512 surfaces. The read-back texture through the gal device's CreateTexture with a
     // context of source 2, usage 3, format 2, one mip level; the colour target (format 2) and the depth-stencil
     // (format 3) through the device resources' CreateRenderTarget and CreateDepthStencil.
     CD3DDevice* const device = D3D_GetDevice();
@@ -401,9 +401,9 @@ namespace moho
     delete request.meshInstance;
     request.meshInstance = nullptr;
 
-    // The colour target read back into the thumbnail texture (gal Device +0x44, GetRenderTargetData), then that
-    // copied into the output sheet's rectangle (+0x4C, UpdateSurface, no source rect): the rectangle is the
-    // request's 0..1 rect times the sheet's dimensions (sheet vtable +0x04).
+    // The colour target read back into the thumbnail texture (GetRenderTargetData), then that
+    // copied into the output sheet's rectangle (UpdateSurface, no source rect): the rectangle is the
+    // request's 0..1 rect times the sheet's dimensions.
     const std::shared_ptr<ID3DTextureSheet> sheet = request.outputSheet;
     scfa::gal::Device* const gal = scfa::gal::Device::GetInstance();
     if (sheet && mColorTarget && mThumbnailTexture && gal != nullptr) {

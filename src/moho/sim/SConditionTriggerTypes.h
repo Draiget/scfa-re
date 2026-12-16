@@ -68,7 +68,7 @@ namespace moho
 
     fa::string mName;
     std::uint32_t mUnk1C;
-    scfa::fastvector_n<SCondition, 2> mConditions; // two inline conditions
+    scfa::fastvector_n<SCondition, 2> mConditions;
   };
 
   void register_ETriggerOperatorTypeInfo();

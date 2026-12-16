@@ -40,7 +40,7 @@ namespace moho
   /**
    * Segment-shape collision output, `moho::CollisionSegmentResult` in the
    * `Entity::Intersects(lineStart, lineEnd, ...)` mangling. That call stamps
-   * the owning source entity into `sourceEntity` (+0x00) on hit.
+   * the owning source entity into `sourceEntity` on hit.
    */
   struct CollisionSegmentResult
   {

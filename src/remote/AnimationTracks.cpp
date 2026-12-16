@@ -19,8 +19,8 @@ namespace scfa::remote
   namespace
   {
     // The SCA header fields `CAnimationManipulator` reads (its `AnimationClipHeader`, CAnimationManipulator.cpp):
-    // the frame count at +0x08, the length at +0x0C, the track count at +0x10 and the bone name table's offset
-    // at +0x14, read out of the loaded file's bytes.
+    // the frame count, the length, the track count and the bone name table's offset, read out of the loaded file's
+    // bytes.
     struct SClip
     {
       std::uint32_t frames = 0;

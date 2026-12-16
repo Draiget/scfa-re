@@ -200,7 +200,7 @@ namespace
     }
 
     // Each lane is gated on that entity's own `RealtimeStatsEnabled` byte
-    // (+0x1F8) before its ArmyRef.
+    // before its ArmyRef.
     if (victim->IsRealtimeStatsEnabled() && victim->ArmyRef != nullptr) {
       fa::string statPath = fa::string(kEntityRealtimeStatsPrefix) + victim->GetUniqueName();
       statPath += scfa::STR_Printf("_KilledBy_Army%d_", instigator->GetArmyIndex());

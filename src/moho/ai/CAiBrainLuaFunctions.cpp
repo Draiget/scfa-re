@@ -1267,15 +1267,12 @@ int moho::cfunc_CAiBrainTakeResourceL(
   // `request <= stored ? request : stored`. The two differ on exactly one input:
   // a NaN request.
   //
-  // mov edx, ecx            ; edx = &stored ja  0x5887bd            ; request >
-  // stored  -> keep &stored lea edx; otherwise         -> &request
-  //
   // `comiss` reports NaN as unordered (CF=ZF=1), so `ja` is not taken and the
   // NaN path falls through to `&request`. Writing the `<=` form instead selects
   // `stored` on NaN and silently launders it, which is a behaviour change, not a
   // tidy-up: FAF's GiveResourcesToPlayer guards only `data.Mass < 0`, and that
   // test is false for NaN, so a NaN reaches here and the caller hands the result
-  // straight to GiveResource -- whose binary body is a bare `addss` with no
+  // straight to GiveResource -- whose body is a bare addition with no
   // clamp at all. The recipient's mStored then stays NaN for the rest of the
   // match, and Sim::UpdateChecksum hashes SEconTotals raw.
   SEconPair taken{

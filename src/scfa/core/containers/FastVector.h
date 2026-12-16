@@ -1285,8 +1285,7 @@ namespace scfa::core
     }
 
     /**
-     * The +0x04/+0x08 pair is what identifies the container as a fastvector: its layout is {start_, end_, capacity_},
-     * so a last-vs-capacity test lands there, whereas fa::vector's {proxy, first, last.
+     * A fastvector's layout is {start_, end_, capacity_}, so the growth test compares `end_` against `capacity_`.
      */
     void push_back(
       const T& value
@@ -1633,7 +1632,7 @@ namespace scfa::core
      * final (lowest) destination pointer written.
      */
     /**
-     * (asm-verified), assigning the two `Vec3f` lanes and sort-key/weight floats directly, then calling
+     * Assigns the two `Vec3f` lanes and sort-key/weight floats directly, then calls
      * `scfa::fastvector_uint::cpy` for `mCategory.mWords` per element.
      */
     static T* CopyBackwardAssign(

@@ -27,12 +27,8 @@ namespace moho
   class CDecalHandle;
 
   /**
-   * The start-tick bucket table is
-   * `std::map<unsigned, std::set<CDecalHandle*>>`. The outer node is 0x20:
-   * links 0x0C, the tick key at +0x0C, the inner set's own 0x0C
-   * `{proxy, head, size}` header at +0x10 as the mapped value, colour and nil
-   * at +0x1C/+0x1D. The inner node is 0x14: links 0x0C, the handle pointer at
-   * +0x0C, colour and nil at +0x10/+0x11.
+   * The start-tick bucket table:
+   * `std::map<unsigned, std::set<CDecalHandle*>>`.
    */
   using CDecalBucketSet = fa::set<CDecalHandle*>;
   using CDecalStartTickMapStorage = fa::map<std::uint32_t, CDecalBucketSet>;

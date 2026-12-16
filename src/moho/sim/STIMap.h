@@ -534,19 +534,19 @@ namespace moho
 
   public:
     /**
-     * Stores one raw water-enabled byte flag into lane `+0x1534`.
+     * Stores one raw water-enabled byte flag (`mWaterEnabled`).
      */
     STIMap* SetWaterEnabledRaw(std::uint8_t enabled) noexcept;
     /**
-     * Stores one water-elevation float lane at offset `+0x1538`.
+     * Stores one water-elevation float lane.
      */
     STIMap* SetWaterElevation(float elevation) noexcept;
     /**
-     * Stores one deep-water elevation float lane at offset `+0x153C`.
+     * Stores one deep-water elevation float lane.
      */
     STIMap* SetWaterElevationDeep(float elevation) noexcept;
     /**
-     * Stores one abyss-water elevation float lane at offset `+0x1540`.
+     * Stores one abyss-water elevation float lane.
      */
     STIMap* SetWaterElevationAbyss(float elevation) noexcept;
 
@@ -563,24 +563,9 @@ namespace moho
     float mWaterElevationAbyss;
 
     /**
-     * Its existence is certain even so:
-     *
-     * - two independent sites allocate this class with
-     *   `operator new(0x1548u)` and call `STIMap::STIMap` on the result -- so
-     *   the allocation is of this exact type, not a derived one
-     * - the highest offset either constructor or the destructor touches is
-     *   +0x1540, so the members account for everything up to 0x1544;
-     *  - a corpus-wide scan for `+1544h]` finds only `scfa::RRef_SPickUpInfo`'s
-     *    magic-static guard, at an unrelated base -- nothing reads this field.
-     *
-     * Trailing padding cannot explain it: the class's widest alignment is 4
-     * (`LuaPlus::LuaObject` is 0x14, so it is not 8-aligned either), and a
-     * 4-aligned type is not rounded up from 0x1544 to 0x1548. Named by the
-     * offset convention because the layout is proven and the purpose is not.
-     *
-     * Added in our engine implementation: that unused slot holds the map's
-     * water bodies (`CWaterBodies`, .plans/water-levels/PLAN.md), null unless
-     * the session has them on and the map describes some. Same size on x86.
+     * Added in our engine implementation: the map's water bodies (`CWaterBodies`,
+     * .plans/water-levels/PLAN.md), null unless the session has them on and the
+     * map describes some.
      */
     std::unique_ptr<CWaterBodies> mWaterBodies;
   };

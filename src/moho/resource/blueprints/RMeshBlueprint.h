@@ -74,8 +74,8 @@ namespace moho
 
   /**
    * Reflection type init for `RMeshBlueprint` (`sizeof = 0x80`) and fields:
-   * `LODs` (+0x60), `IconFadeInZoom` (+0x70), `SortOrder` (+0x74),
-   * `UniformScale` (+0x78), `StraddleWater` (+0x7C).
+   * `LODs`, `IconFadeInZoom`, `SortOrder`,
+   * `UniformScale`, `StraddleWater`.
    */
   struct RMeshBlueprint : public RBlueprint
   {

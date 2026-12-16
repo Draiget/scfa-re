@@ -128,8 +128,8 @@ namespace
 } // namespace
 
 /**
- * Static `wxEventTableEntry` mouse handler at `0x00F5A488` for the `moho::CMauiWxEventMapper` event-table family. For
- * every wx mouse event: 1. Builds one `moho::SMauiEventData` payload from the wxMouseEvent fields, 2.
+ * Static `wxEventTableEntry` mouse handler for the `moho::CMauiWxEventMapper` event table: builds one
+ * `moho::SMauiEventData` payload from each wx mouse event's fields.
  */
 void moho::CMauiEventMapper::OnMouseMove(
   ShellMouseEvent& mouseEvent
@@ -339,7 +339,7 @@ namespace
 } // namespace
 
 /**
- * `wxEventTableEntry` key-release sink at `0x00F5A488`: delivers one `MET_KeyUp` event to the keyboard-focus control,
+ * `wxEventTableEntry` key-release sink: delivers one `MET_KeyUp` event to the keyboard-focus control,
  * falling back to the top input-capture control.
  */
 void moho::CMauiEventMapper::OnKeyUp(
@@ -351,7 +351,7 @@ void moho::CMauiEventMapper::OnKeyUp(
 }
 
 /**
- * `wxEventTableEntry` key-press sink at `0x00F5A488`: delivers one `MET_KeyDown` event to the keyboard-focus control,
+ * `wxEventTableEntry` key-press sink: delivers one `MET_KeyDown` event to the keyboard-focus control,
  * falling back to the top input-capture control.
  */
 void moho::CMauiEventMapper::OnKeyDown(
@@ -363,7 +363,7 @@ void moho::CMauiEventMapper::OnKeyDown(
 }
 
 /**
- * `wxEventTableEntry` translated-character sink at `0x00F5A488`: delivers one `MET_Char` event to the keyboard-focus
+ * `wxEventTableEntry` translated-character sink: delivers one `MET_Char` event to the keyboard-focus
  * control, falling back to the top input-capture control.
  */
 void moho::CMauiEventMapper::OnChar(

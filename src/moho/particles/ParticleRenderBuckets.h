@@ -35,11 +35,9 @@ namespace moho
    * original `left/parent/right + key + color/is-nil` shape.
    */
   /**
-   * The trail-segment owner pool is `std::set<STrailSegmentBuffer*>`:
-   * the node is 0x14 with links at 0/4/8, the buffer pointer at +0x0C and the
-   * colour/nil pair at +0x10/+0x11, which is exactly what `fa::set` lays
-   * out for a 4-byte value. Ordering is by raw pointer, so the default
-   * `std::less` is the right predicate.
+   * The trail-segment owner pool is `std::set<STrailSegmentBuffer*>`.
+   * Ordering is by raw pointer, so the default `std::less` is the right
+   * predicate.
    */
   using TrailSegmentPool = fa::set<STrailSegmentBuffer*>;
 

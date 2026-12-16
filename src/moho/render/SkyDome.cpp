@@ -180,7 +180,7 @@ namespace moho
       );
     }
 
-    // qmemcpy(this+0x140, 0x50): install the static cirrus table.
+    // qmemcpy(0x50): install the static cirrus table.
     std::memcpy(mCirrusData, kSkyDomeCirrusRuntimeTable.data(), sizeof(mCirrusData));
   }
 

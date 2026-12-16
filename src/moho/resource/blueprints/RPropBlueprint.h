@@ -23,7 +23,7 @@ namespace moho
 {
   /**
    * Reflection type init for `RPropBlueprintDisplay`
-   * (`MeshBlueprint` at +0x00, `UniformScale` at +0x1C, size 0x20).
+   * (`MeshBlueprint`, `UniformScale`, size 0x20).
    */
   struct RPropBlueprintDisplay
   {
@@ -32,8 +32,7 @@ namespace moho
   };
 
   /**
-   * Reflection type init for `RPropBlueprintDefense`
-   * (`MaxHealth` +0x00, `Health` +0x04, size 0x08).
+   * Reflection type init for `RPropBlueprintDefense` (`MaxHealth`, `Health`).
    */
   struct RPropBlueprintDefense
   {
@@ -42,8 +41,7 @@ namespace moho
   };
 
   /**
-   * Reflection type init for `RPropBlueprintEconomy`
-   * (`ReclaimMassMax` +0x00, `ReclaimEnergyMax` +0x04, size 0x08).
+   * Reflection type init for `RPropBlueprintEconomy` (`ReclaimMassMax`, `ReclaimEnergyMax`).
    */
   struct RPropBlueprintEconomy
   {
@@ -53,8 +51,8 @@ namespace moho
 
   /**
    * Reflection type init sets `sizeof(RPropBlueprint) = 0x1AC` and
-   * registers nested fields: `Display` (+0x17C), `Defense` (+0x19C),
-   * `Economy` (+0x1A4).
+   * registers nested fields: `Display`, `Defense`,
+   * `Economy`.
    */
   struct RPropBlueprint : public REntityBlueprint
   {

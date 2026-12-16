@@ -314,9 +314,8 @@ namespace moho
     scfa::PipeStream mStream;
     // The command source `CClientBase::UpdateState` last announced in
     // `mStream`. It is shared by every client and kept across beats, so a
-    // `CMDST_SetCommandSource` is written only when the sender changes
-    // (0x01290038: `UpdateState(client, beat, &this->mLastEmittedCommandSource,
-    // &this->mStream)`). 0xFF means none yet.
+    // `CMDST_SetCommandSource` is written only when the sender changes. 0xFF
+    // means none yet.
     CommandSourceId mLastEmittedCommandSource{0xFF};
     // True while `DoBeat` runs. Clients that receive data while it is set skip
     // `SetEvent`, because `DoBeat` is already draining. Read by

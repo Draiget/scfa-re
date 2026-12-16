@@ -152,35 +152,22 @@ namespace moho
 
   /**
    * Sync-filter extra data record owned by Sim::AdvanceBeat scratch vector.
-   *
-   * Size evidence:
-   * - Sim::AdvanceBeat appends 0x20-byte elements in this stage.
-   * - Unit::GetExtraData writes output owner id at +0x18 (a1[6]).
    */
   struct SExtraUnitData
   {
     /**
-     * Inline-storage pair vector (+0x00..+0x17).
+     * Inline-storage pair vector.
      */
-    scfa::core::FastVectorN<SExtraUnitDataPair, 1> pairs; // inline pair
+    scfa::core::FastVectorN<SExtraUnitDataPair, 1> pairs;
     EntId unitEntityId;
     std::int32_t syncAuxWord1C; // not written by Sim::AdvanceBeat
   };
 
   /**
-   * Reflection type in RTTI: moho::SInfoCache Size evidence:
-   * - SInfoCacheTypeInfo::Init writes sizeof(type)=0x28.
-   * - Unit::GetInfoCache returns this+0x0580 in FA.
-   *
-   * field evidence:
-   * - `Unit::IsHigherPriorityThan` uses:
-   *   - +0x00 as formation-layer pointer (`CFormationInstance*`)
-   *   - +0x04 as intrusive weak owner-link slot (`Unit* + 0x04`)
-   *   - +0x08 as weak chain next pointer
-   *   - +0x0C as formation ordering word
-   *   - +0x10 bool lane serialized by SInfoCacheSerializer::Serialize
-   *   - +0x14/+0x18 float lanes serialized by SInfoCacheSerializer::Serialize
-   *   - +0x1C as cached vector lane serialized by SInfoCacheSerializer::Serialize
+   * Reflected as moho::SInfoCache. `Unit::IsHigherPriorityThan` reads the
+   * formation-layer pointer, the weak owner link and the formation ordering
+   * word; `SInfoCacheSerializer::Serialize` writes the bool, the two floats and
+   * the cached vector.
    */
   struct SInfoCache
   {
@@ -305,9 +292,7 @@ namespace moho
   [[nodiscard]] scfa::RType* preregister_UnitWeaponInfoTypeInfo();
 
   /**
-   * Reflection type in RTTI: moho::SSTIUnitVariableData Size evidence:
-   * - SSTIUnitVariableDataTypeInfo::Init sets sizeof(type)=552 (0x228).
-   * - Unit ctor initializes this block starting at +0x288.
+   * Reflected as moho::SSTIUnitVariableData.
    */
   struct SSTIUnitVariableData
   {
@@ -393,7 +378,7 @@ namespace moho
     std::int32_t mNukeSiloMaxStorageCount;
     /// Id of the entity that takes this unit's selection over when it dies, or
     /// the `0xF0000000` sentinel when there is none. `~UserUnit` (reading this
-    /// field at UserUnit+0x1D8) is its only known consumer: it resolves the id,
+    /// field) is its only known consumer: it resolves the id,
     /// adds that entity to the current selection and hands it this unit's
     /// selection-set names. Points the opposite way from `mCreator`.
     EntId mSelectionInheritorId;
@@ -605,8 +590,8 @@ namespace moho
 #endif
   public:
     /**
-     * A unit carries two `WeakObject`s (RTTI: +0x04 through `IUnit`, +0x0C
-     * through `Entity`'s `CScriptObject`); weak references to it use `IUnit`'s,
+     * A unit carries two `WeakObject`s (one through `IUnit`, one through
+     * `Entity`'s `CScriptObject`); weak references to it use `IUnit`'s,
      * so `WeakPtr<Unit>` goes through that base and shares its chain with
      * `WeakPtr<IUnit>`.
      */
@@ -899,7 +884,7 @@ namespace moho
 
     /**
      * Refreshes the per-sim command / build-queue CmdId snapshots when their source queues are dirty, then queues a
-     * `{ id_, mUnitVarDat }` record onto `SSyncData::mUnitUpdates` (+0x158) with the recon-flag word set to 28.
+     * `{ id_, mUnitVarDat }` record onto `SSyncData::mUnitUpdates` with the recon-flag word set to 28.
      */
     void SyncInterface(SSyncData* syncData) override;
 
@@ -964,13 +949,13 @@ namespace moho
     void GetExtraData(SExtraUnitData* out) const;
 
     /**
-     * Decrements the non-negative captor reference count at `CaptorCount` (+0x690), clamped at zero. Called by
+     * Decrements the non-negative captor reference count at `CaptorCount`, clamped at zero. Called by
      * `CUnitCaptureTask::DoCallback` when one capture task releases its claim on this unit.
      */
     std::int32_t DecrementCapturers();
 
     /**
-     * Rebinds this unit's focus-entity weak reference (+0x4D0), fires the `OnAssignedFocusEntity` Lua script when the
+     * Rebinds this unit's focus-entity weak reference, fires the `OnAssignedFocusEntity` Lua script when the
      * new target is a live (non-sentinel) entity, and marks the unit dirty for sync replication.
      */
     void SetFocusEntity(Entity* focusEntity);
@@ -1168,7 +1153,7 @@ namespace moho
     Unit* GetTransportedBy() const;
 
     /**
-     * Resolves the `AssignedTransportRef` intrusive weak-link slot (Unit +0x4C8) to a `Unit*` for ferry-task lookups.
+     * Resolves the `AssignedTransportRef` intrusive weak-link slot to a `Unit*` for ferry-task lookups.
      * Returns null when the slot is empty or holds the weak-pointer sentinel.
      */
     [[nodiscard]]
@@ -1456,7 +1441,7 @@ namespace moho
     SCFA_RETAIL_PLACE(scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange);
     std::int32_t mBlipLastUpdateTick;
     std::int32_t mUnknown066C;
-    // Unit::GetReconBlipList returns this+0x0670 (FA).
+    // Returned by Unit::GetReconBlipList.
     scfa::core::FastVectorN<ReconBlip*, 2> mReconBlips;
     SCFA_RETAIL_PLACE(bool mIsNotPod);            // "POD"/"STATIONASSISTPOD" category checks in ctor
     SCFA_RETAIL_PLACE(bool mIsEngineer);          // "ENGINEER" category check in ctor

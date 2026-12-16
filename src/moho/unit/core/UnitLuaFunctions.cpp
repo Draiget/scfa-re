@@ -426,8 +426,8 @@ CScrLuaInitForm* moho::func_UnitScaleGetBuiltEmitter_LuaFuncDef()
 }
 
 /**
- * Publishes the FAF `Unit:ForceAltFootprint(flag)` Lua binder definition (`.exxt` static initializer
- * 0x01292454..0x0129247C: name, class `Unit`, empty help text, function slot 0x0128DB0F, sim init set).
+ * Publishes the FAF `Unit:ForceAltFootprint(flag)` Lua binder definition: class `Unit`, empty help text,
+ * sim init set.
  */
 CScrLuaInitForm* moho::func_UnitForceAltFootprint_LuaFuncDef()
 {
@@ -444,7 +444,7 @@ CScrLuaInitForm* moho::func_UnitForceAltFootprint_LuaFuncDef()
 
 /**
  * Extended in our engine implementation: reads `(unit, flag)` and stores `flag` into the unit's secondary alt-footprint
- * byte (`[unit+125h]`, Entity `+11Dh`), which `Entity::GetFootprint` ORs with the primary one to pick `AltFootprint`.
+ * byte, which `Entity::GetFootprint` ORs with the primary one to pick `AltFootprint`.
  */
 int moho::cfunc_UnitForceAltFootprint(
   lua_State* const luaContext
@@ -1007,7 +1007,7 @@ CScrLuaInitForm* moho::func_UnitRestoreToggleCaps_LuaFuncDef()
 
 /**
  * Resolves `(unit, commandCapName)` and returns whether the corresponding blueprint capability bit is present. Note:
- * Binary lane tests `RUnitBlueprintGeneral::CommandCaps` at bp+0x17C.
+ * Binary lane tests `RUnitBlueprintGeneral::CommandCaps`.
  */
 int moho::cfunc_UnitTestCommandCapsL(
   LuaPlus::LuaState* const state

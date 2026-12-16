@@ -23,11 +23,8 @@ namespace moho
   /**
    * The wx window the D3D device presents into.
    *
-   * Slot 124 is its own `MSWWindowProc`; slot 6 is the `GetEventTable`
-   * DECLARE_EVENT_TABLE emits (rows 0x00F59078}).
-   *
-   * sizeof 0x128: wxWindow is 0x124, and the one member this class adds sits
-   * right after it.
+   * Its own `MSWWindowProc` and the `GetEventTable` DECLARE_EVENT_TABLE emits.
+   * It adds one member to wxWindow.
    */
   class WD3DViewport : public ShellWindow
   {
@@ -62,7 +59,7 @@ namespace moho
     virtual void D3DWindowOnDeviceExit(bool fullShutdown);
 
     /**
-     * Nothing (`retn 4`). Slot 134.
+     * Does nothing.
      */
     virtual void RenderPreviewImage(bool forceRegenerate);
 

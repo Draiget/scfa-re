@@ -644,7 +644,7 @@ int CUnitScriptTask::Execute()
 
 /**
  * Any change to the command sends the task back to its first state and wakes its thread for an immediate tick:
- * `mTaskState` (+0x24) is cleared, then the owner thread's pending frames and staged flag.
+ * `mTaskState` is cleared, then the owner thread's pending frames and staged flag.
  */
 void CUnitScriptTask::OnEvent(
   const ECommandEvent

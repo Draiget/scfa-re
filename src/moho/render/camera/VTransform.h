@@ -30,10 +30,9 @@ namespace moho
   {
   public:
     // `VTransform`, lazily resolved and written by
-    // `VTransformSerializer::Init()` (VTransform.cpp). Confirmed via raw asm:
-    // that Init() body reads/writes this static directly
-    // (`Moho__VTransform__sType`), matching the same `T::sType` caching shape
-    // used by `SPointVector::sType`/`ResourceDeposit::sType`.
+    // `VTransformSerializer::Init()` (VTransform.cpp), which reads and writes this
+    // static directly -- the same `T::sType` caching shape used by
+    // `SPointVector::sType`/`ResourceDeposit::sType`.
     static scfa::RType* sType;
 
     moho::math::Quaternionf orient_; // w, x, y, z

@@ -91,8 +91,7 @@ namespace moho
     }
   };
 
-  // The node is 0x50 with the colour byte at +0x4C: the record itself is the
-  // element.
+  // The record itself is the element.
   using ResourceRecordSet = fa::set<ResourceRecord, ResourceRecordLess>;
 
   /**

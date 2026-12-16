@@ -1304,8 +1304,8 @@ int moho::cfunc_GetAssistingUnitsListL(
     }
 
     // Every entity in the session. The private walker this replaced returned
-    // null unless the map head's `_Isnil` byte was set at +0x15, and the
-    // session's own hand-written tree kept that flag at +0x19, so this loop
+    // null unless the map head's `_Isnil` byte was set, and the
+    // session's own hand-written tree kept that flag, so this loop
     // never ran and the query always came back empty.
     for (const auto& [entityId, entity] : session->mEntities) {
       if (entity == nullptr) {

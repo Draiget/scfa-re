@@ -844,7 +844,6 @@ CScrLuaInitForm* moho::func_CAiNavigatorImplCanPathToGoal_LuaFuncDef()
 
 /**
  * Publishes CAiNavigatorImpl's method table as `moho.navigator_methods`.
- * The record it links lives at 0x00F59960 in .data.
  */
 CScrLuaInitForm* moho::register_CAiNavigatorImplLuaInitFormAnchor()
 {

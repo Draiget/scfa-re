@@ -89,13 +89,11 @@ namespace
 {
   // Per-tick economy value → per-second UI rate.
   constexpr float kRolloverEconomyPerSecondToUiRate = 10.0f;
-  // The rollover builders read the UI unit's own members: `mParams.mEntityId`
-  // (+0x44), `mVariableData.mHealth/mMaxHealth`, `mArmy`
-  // (+0x120), the replicated `mUnitVarDat` block at +0x198 (fuel +0x1A4, shield
-  // +0x1A8, work +0x1BC, silo counters +0x1C0..+0x1D4, custom name +0x1DC,
-  // produced / spent / maintenance pairs +0x1F8..+0x20C, focus / guarded /
-  // target-blip ids +0x210..+0x218), and `mIntelStateFlags` (+0x3E0; 0x10 = has
-  // unit data, 0x08 = health valid).
+  // The rollover builders read the UI unit's own members: `mParams.mEntityId`,
+  // `mVariableData.mHealth/mMaxHealth`, `mArmy`, the replicated `mUnitVarDat`
+  // block (shield, work, silo counters, custom name, produced / spent /
+  // maintenance pairs, focus / guarded / target-blip ids), and
+  // `mIntelStateFlags` (0x10 = has unit data, 0x08 = health valid).
   constexpr std::uint32_t kRolloverHasUnitDataFlag = 0x10u;
   constexpr std::uint32_t kRolloverHealthValidFlag = 0x08u;
 
@@ -358,12 +356,12 @@ namespace
     moho::CWldSession* const session,
     moho::CameraImpl* const camera,
     const char* const categoryExpr,
-    const bool addToSelection,        // a4
-    const bool inViewFrustum,         // a5
-    const bool nearestToMouse,        // a6
-    const bool mustBeIdle,            // a7
-    const bool doCameraTarget,        // a8
-    const bool excludeEngineerCommand // a9
+    const bool addToSelection,
+    const bool inViewFrustum,
+    const bool nearestToMouse,
+    const bool mustBeIdle,
+    const bool doCameraTarget,
+    const bool excludeEngineerCommand
   )
   {
     // ---- Gather candidate entities ----
@@ -432,7 +430,7 @@ namespace
         continue;
       }
 
-      // Optional engineer/command exclusion (a9).
+      // Optional engineer/command exclusion.
       if (excludeEngineerCommand) {
         const fa::string engineerCategory("ENGINEER");
         const fa::string commandCategory("COMMAND");
@@ -1025,7 +1023,7 @@ namespace moho
         (commandType == EUnitCommandType::UNITCOMMAND_BuildSiloTactical) ? "SiloBuildTactical" : "SiloBuildNuke";
 
       for (UserEntity* const selectedEntity : session->mSelection) {
-        // sSimDriver global read fresh each iteration (asm reloads it in-loop).
+        // sSimDriver global read fresh each iteration.
         if (ISTIDriver* const driver = WLD_GetDriver(); driver != nullptr) {
           driver->ProcessInfoPair(selectedEntity->mParams.mEntityId, commandKey, "add");
         }
@@ -1044,7 +1042,7 @@ namespace moho
     }
 
     // Client-side issue path: forward the current world selection weak-set to
-    // the CWldSession ISSUE_Command(WeakSet) overload (asm 0x841748), NOT the
+    // the CWldSession ISSUE_Command(WeakSet) overload, NOT the
     // sim-side Sim::IssueCommand(BVSet) shortcut.
     ISSUE_Command(session->mSelection, commandIssueData, clearQueue);
     return 0;
@@ -1328,8 +1326,8 @@ namespace moho
     std::uint32_t accToggleCaps = 0u;
     bool haveAcc = false;
 
-    // The category universe word is the owning rules object, stored as the
-    // binary stores it (see `RUnitBlueprint`'s CategoryCache).
+    // The category universe word is the owning rules object (see
+    // `RUnitBlueprint`'s CategoryCache).
     EntityCategorySet accCategory{};
     accCategory.ResetToEmpty(EntityCategoryHelper{session->mRules});
 
@@ -1869,12 +1867,12 @@ namespace moho
       session,
       camera,
       categoryExpr,
-      addToSelection, // a4
-      inViewFrustum,  // a5
-      nearestToMouse, // a6
-      mustBeIdle,     // a7
-      false,          // a8 doCameraTarget (no Lua arg)
-      false           // a9 excludeEngineerCommand (no Lua arg)
+      addToSelection,
+      inViewFrustum,
+      nearestToMouse,
+      mustBeIdle,
+      false, // doCameraTarget (no Lua arg)
+      false  // excludeEngineerCommand (no Lua arg)
     );
     return 0;
   }
@@ -2111,8 +2109,8 @@ namespace moho
     const std::uint32_t selectedColorPacked = moho::SCR_DecodeColor(state, selectedColorObject);
     const std::uint32_t buildColorPacked = moho::SCR_DecodeColor(state, buildColorObject);
 
-    // The profile is applied to the active viewport's own range renderer
-    // (`ren_Viewport + 0x37C`). Passing null here registered every overlay
+    // The profile is applied to the active viewport's own range renderer.
+    // Passing null here registered every overlay
     // profile into nothing, so `mRangeRenderer.mRangeProfiles` stayed empty and
     // no weapon-range ring was ever drawn.
     moho::ApplyRangeProfileFilterToRenderer(

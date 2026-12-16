@@ -575,7 +575,7 @@ namespace moho
     }
 
     // The playable-rect clamp runs once, here, ahead of all three dispatch
-    // arms, and every later read (the distance loop's `var_200`/`result`, the
+    // arms, and every later read (the distance loop's `result`, the
     // factory arm's `ToCellPos` input, and the default arm's position target)
     // is of the clamped vector, never of the raw mouse. Clamping only inside
     // the default arm let the other two arms act on an off-map cursor.
@@ -636,7 +636,7 @@ namespace moho
       // Factory-build command: re-snap the dropped cursor onto the
       // blueprint's own footprint grid.
       //
-      // `REntityBlueprint+0xD8` - the blueprint's inline `mFootprint` - into
+      // The blueprint's inline `mFootprint` is copied into
       // a stack `SFootprint`; there is no reflection upcast and no
       // `Physics.ResolvedFootprint` indirection anywhere in this arm. The
       // upcast-and-deref version this replaces dropped the whole drag
@@ -688,8 +688,8 @@ namespace moho
     // (DecodeSelectedUserEntity / ResolveIUnitBridge / IsSentinelNode).
 
     // The pending command the cursor drags is looked up through the session
-    // command manager's own `mCommands` map (`CommandManager::mCommands`,
-    // +0xCB4) with `FindCommandIssueHelper` below, and its type is read
+    // command manager's own `CommandManager::mCommands` map with
+    // `FindCommandIssueHelper` below, and its type is read
     // through `ResolveCommandIssueHelperCommandType` -- see the no-hover arm
     // of `func_GetRightMouseButtonAction`.
 
@@ -753,7 +753,7 @@ namespace moho
 
       if (UserUnit* const hoverUnit = hoverEntity->IsUserUnit(); hoverUnit != nullptr) {
         IUnit* const hoverBridge = GetIUnitBridge(hoverUnit);
-        if (hoverBridge != nullptr && hoverBridge->DestroyQueued()) { // IUnit subobject slot +0x2C
+        if (hoverBridge != nullptr && hoverBridge->DestroyQueued()) {
           return false;
         }
       }
@@ -788,7 +788,7 @@ namespace moho
       if (hoverEntity->mVariableData.mLayerMask == static_cast<std::uint32_t>(LAYER_Seabed)) {
         return false;
       }
-      if (hoverEntity->IsBeingBuilt()) { // arg4 vtable slot +0x34
+      if (hoverEntity->IsBeingBuilt()) {
         return false;
       }
 
@@ -808,19 +808,17 @@ namespace moho
         if (transporter != nullptr) {
           IUnit* const transporterBridge = GetIUnitBridge(transporter);
           if (
-            transporterBridge != nullptr && !transporterBridge->IsDead() // slot +0x28
-            && !transporter->IsBeingBuilt()                              // v6 vtable slot +0x34
-            && !transporterBridge->DestroyQueued()
-          ) // slot +0x2C
-          {
+            transporterBridge != nullptr && !transporterBridge->IsDead() && !transporter->IsBeingBuilt() &&
+            !transporterBridge->DestroyQueued()
+          ) {
             if (!hoverTakesCommander && command.Contains(*transporter)) {
               continue;
             }
 
             if (wantsAir) {
               // Non-flying transporter for an air-transport request -> accept.
-              // GetBlueprint() on the transporter IUnit subobject (slot +0x1C),
-              // then Air.CanFly (blueprint + 0x368).
+              // GetBlueprint() on the transporter IUnit subobject,
+              // then Air.CanFly.
               if (transporterBridge->GetBlueprint()->Air.CanFly == 0u) {
                 return true;
               }
@@ -1212,7 +1210,7 @@ namespace moho
 
   /**
    * Removes exactly one queued command from exactly one unit. Null-tolerant on both arguments. Tells the active sim
-   * driver to drop `command`'s constant command id from `unit`'s server-side queue (`ISTIDriver` vtable +0x80).
+   * driver to drop `command`'s constant command id from `unit`'s server-side queue (through `ISTIDriver`).
    */
   void ISSUE_RemoveCommandFromUnitQueue(
     UserCommandIssueHelper* const command,
@@ -2760,7 +2758,7 @@ moho::CommandModeData* func_GetRightMouseButtonAction(
     if (!resolved) {
       if (isEnemy) {
         // Attack-capable but nothing in the selection can actually attack the
-        // hover -> mark the order invalid (immediate 0x01000000 = RULEUCC_Invalid).
+        // hover -> mark the order invalid (`RULEUCC_Invalid`).
         if ((selectionCommandCaps & RULEUCC_Attack) != 0 && !AnySelectedUnitCanAttackHover(hoverEntity, wldSession)) {
           commandModeData.mMode = COMMOD_Order;
           commandModeData.mCommandCaps = RULEUCC_Invalid;

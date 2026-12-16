@@ -786,7 +786,7 @@ void CAiReconDBImpl::ReconTick(
       // So a MOBILE source drops its blip outright, and a STRUCTURE keeps it as
       // a RECON_MaybeDead ghost until the viewer can prove the spot is empty.
       //
-      // This tested `IsFakeBlip` (+0x294, `mUnitConstDat.mFake`) instead, which
+      // This tested `IsFakeBlip` (`mUnitConstDat.mFake`) instead, which
       // is a different field with an unrelated meaning: dead structures lost the
       // ghost they are supposed to leave behind, and dead jammers left permanent
       // decoy ghosts that nothing would ever clear.
@@ -1094,7 +1094,7 @@ void CAiReconDBImpl::GenerateNewBlips(
     ); // Added in our engine implementation, sim_ReconBlipIndex
 
     // Register the new blip in the army's influence map at its current position
-    // (`blip+0xAC`) with its blueprint (vslot 0x9C).
+    // with its blueprint.
     if (mIMap) {
       mIMap->InsertEntry(static_cast<std::uint32_t>(blip->id_), blip->mVarDat.mCurTransform.pos_, blip->GetBlueprint());
     }
@@ -2195,7 +2195,7 @@ void CAiReconDBImpl::ReconGetBlips(
     if (!blip) {
       continue;
     }
-    // The probe is the blip's PENDING position (`blip+0x160`), and the squared
+    // The probe is the blip's PENDING position, and the squared
     // distance sums x, z, then y.
     const moho::math::Vector3f pos = BlipProbePosition(blip);
     const float dx = pos.x - center.x;

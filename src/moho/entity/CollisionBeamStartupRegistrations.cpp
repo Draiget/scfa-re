@@ -198,7 +198,7 @@ namespace moho
 namespace scfa
 {
   /**
-   * The `serLoadFunc_` lane `RManyToOneBroadcasterCollisionBeamEventTypeInfo::Init` binds at +0x1C. Reads the archive's
+   * The `serLoadFunc_` lane `RManyToOneBroadcasterCollisionBeamEventTypeInfo::Init` binds. Reads the archive's
    * tracked pointer back as a `ManyToOneListener<ECollisionBeamEvent>` and hands it to the broadcaster.
    */
   void LoadAndBroadcastManyToOneListenerECollisionBeamEvent(

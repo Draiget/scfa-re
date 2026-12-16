@@ -10,10 +10,9 @@ namespace moho
   /**
    * enum lane used by projectile impact broadcaster/listener chains.
    *
-   * Enumerator values reconstructed 1:1 from `Projectile::Impact`: the
-   * projectile selects one of three impact-event codes and notifies its single
-   * chained listener via the `ManyToOneBroadcaster<EProjectileImpactEvent>` at
-   * `this+0x270`.
+   * Values follow `Projectile::Impact`: the projectile selects one of three
+   * impact-event codes and notifies its single chained listener via its
+   * `ManyToOneBroadcaster<EProjectileImpactEvent>`.
    *   - `didHit`                                         -> 0 (hit target)
    *   - projectile/underwater-projectile or a colliding
    *     entity whose id class == 0x40000000 (self/proj)  -> 2

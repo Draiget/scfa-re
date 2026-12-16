@@ -32,7 +32,7 @@ namespace moho
   extern bool ren_EditorMeshOutline;
 
   /**
-   * The weak-reference head at +0x00 is `ShaderVar::mEffectLink`'s chain: an
+   * The weak-reference head is `ShaderVar::mEffectLink`'s chain: an
    * effect going away clears every shader var still bound to it.
    */
   class CD3DEffect : public WeakObject
@@ -52,11 +52,9 @@ namespace moho
       class Implementation final
       {
       public:
-        // The two annotation trees. Node geometry names both element types: the
-        // integer node is 0x30 with the colour byte at +0x2C, so its value is
-        // `pair<const fa::string, std::int32_t>` (the key's `_Bx` at node+0x10,
-        // the int at node+0x28); the string node is 0x48 with the colour at
-        // +0x44, so its value is `pair<const fa::string, fa::string>`.
+        // The two annotation trees: integer annotations
+        // (`pair<const fa::string, std::int32_t>`) and string annotations
+        // (`pair<const fa::string, fa::string>`).
         using IntAnnotationTree = fa::map<fa::string, std::int32_t>;
         using StringAnnotationTree = fa::map<fa::string, fa::string>;
 
@@ -101,12 +99,6 @@ namespace moho
         StringAnnotationTree mStringAnnotations;
       };
 
-      // Every offset below is a direct store in the constructor: mov [esi], bl
-      // mName.bx +0x08 mov [esi+18h], ebx
-      // mName.mySize mov [esi+1Ch], 0Fh                             mName.myRes
-      // mov [esi+24h], eax / mov [esi+28h], ebx        integer tree head, size
-      // mov [esi+30h], eax / mov [esi+34h], ebx        string tree head, size
-      // The 0x38 stride is corroborated by the lane arithmetic.
 
       /**
        * Initializes one technique with name text and three implementation lanes.
@@ -129,12 +121,7 @@ namespace moho
     };
 
     /**
-     * The whole `Technique` is the element and its name is the key, which is
-     * why the node is 0xD8 rather than a pair's worth of bytes: `_Lbound` reads
-     * the node's key at `node+0x10`, four past the value start, because
-     * `Technique` is polymorphic and its `mName` follows the vptr. Colour and
-     * nil sit at `+0xD4`/`+0xD5`, so the node is links (0x0C) plus the 0xC8
-     * element plus two bytes, rounded to 0xD8.
+     * The whole `Technique` is the element and its `mName` is the key.
      */
     struct TechniqueNameLess
     {

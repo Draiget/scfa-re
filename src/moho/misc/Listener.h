@@ -14,8 +14,8 @@ namespace moho
   /**
    * One subscriber to a `Broadcaster<TEvent>`.
    *
-   * RTTI (every instantiation): a one-slot vtable at +0x00 and a
-   * `scfa::DListItem<Listener<TEvent>>` base at +0x04, which carries the
+   * RTTI (every instantiation): a one-slot vtable and a
+   * `scfa::DListItem<Listener<TEvent>>` base, which carries the
    * `boost::noncopyable` at the same offset. The node is what links the
    * listener onto its broadcaster's ring, so a listener is found from a ring
    * node with `DListItem::Get()`.

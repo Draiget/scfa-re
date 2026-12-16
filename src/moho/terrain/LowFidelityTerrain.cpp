@@ -338,7 +338,7 @@ namespace moho
   }
 
   /**
-   * Primary vtable slot 7 (+0x1C). Draws one terrain pass under a caller-chosen technique. Gated on `ren_Terrain` like
+   * Primary vtable slot 7. Draws one terrain pass under a caller-chosen technique. Gated on `ren_Terrain` like
    * the rest of the class: selects the `terrain` effect and the technique named by the params block.
    */
   void LowFidelityTerrain::CondDrawTerrainTechnique(
@@ -431,8 +431,7 @@ namespace moho
   {}
 
   /**
-   * Primary vtable slot 14 (+0x38). Preserves the dirty-terrain pass hook as an intentional no-op for this low-fidelity
-   * terrain lane - the whole body is `retn 4`.
+   * Preserves the dirty-terrain pass hook as an intentional no-op for this low-fidelity terrain lane.
    */
   void LowFidelityTerrain::DrawDirtyTerrain(
     CD3DPrimBatcher* const /*primBatcher*/

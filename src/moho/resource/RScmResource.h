@@ -85,9 +85,7 @@ namespace moho
     fa::string mName;
     std::shared_ptr<const SScmFile> mFile;
     // Added in our engine implementation: atomic so the lazy build below can
-    // claim it for one thread. `std::atomic<T*>` has the same size and
-    // alignment as `T*` on every target this builds for, so the +0x2C offset
-    // and the 0x4C size are unchanged.
+    // claim it for one thread.
     std::atomic<CAniSkel*> mSkeleton;
     moho::math::AxisAlignedBox3f mBounds;
     float mSize;

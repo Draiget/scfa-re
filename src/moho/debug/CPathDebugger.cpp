@@ -179,8 +179,7 @@ namespace moho
   }
 
   /**
-   * Class-binder record at 0x00F5A72C (`.rdata`), the same table region as the other already-class binders (e.g.
-   * `"moho.AimManipulator"` at 0x00F59A20).
+   * Registers the class binder for the `moho.PathDebugger` method table.
    */
   CScrLuaInitForm* register_moho_PathDebugger_methods_ClassBinder()
   {

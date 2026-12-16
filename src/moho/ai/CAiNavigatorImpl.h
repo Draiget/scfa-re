@@ -18,10 +18,9 @@ namespace moho
   class CScrLuaInitForm;
 
   /**
-   * The +0x0C..+0x0F slot between the `IAiNavigator` and `CTask` subobjects
-   * lives on `IAiNavigator` itself (`mPad0C`): MSVC8 padded there, VS2022 does
-   * not, and a separate 4-byte base declared here would be sorted behind the
-   * polymorphic ones. `CTask` must sit at +0x10.
+   * The padding word between the `IAiNavigator` and `CTask` subobjects lives on
+   * `IAiNavigator` itself (`mPad0C`); a separate 4-byte base declared here would
+   * be sorted behind the polymorphic ones.
    */
   class MOHO_CLANG_EMPTY_BASE_LAYOUT CAiNavigatorImpl :
     public IAiNavigator,

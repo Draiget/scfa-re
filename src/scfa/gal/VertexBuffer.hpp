@@ -14,7 +14,7 @@ namespace scfa::gal
    * One vertex buffer as the engine sees it: its creation context and a
    * lock/unlock pair. `Device::CreateVertexBuffer` (slot 15) hands one out,
    * `Device::SetVertexBuffer` (slot 41) binds it. Both backends keep the
-   * context at +0x04.
+   * context.
    */
   class VertexBuffer : private scfa::NonCopyable
   {
@@ -30,8 +30,7 @@ namespace scfa::gal
     virtual ~VertexBuffer() = 0;
 
     /**
-     * Creates one vertex buffer on the active device (slot 15,
-     * `[vtbl+0x3C]`).
+     * Creates one vertex buffer on the active device.
      */
     static std::shared_ptr<VertexBuffer> Create(const VertexBufferContext& context);
 

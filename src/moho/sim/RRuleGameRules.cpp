@@ -120,7 +120,7 @@ namespace moho
   {
     /**
      * Self-links the node, stores the reload deadline, copies the path and
-     * zeroes +0x28. `UpdateLuaState` calls it on a fresh 0x2C allocation.
+     * zeroes `reserved28`. `UpdateLuaState` calls it on a fresh allocation.
      */
     LuaReloadRequestNode(float reloadAt, const fa::string& path);
 
@@ -464,7 +464,7 @@ namespace moho
 
     /**
      * Schedules `sourcePath` for reload `reloadDelaySeconds` from now, as `UpdateLuaState` does for each changed file:
-     * a request already pending for the same path only has its deadline pushed back (which also zeroes +0x28).
+     * a request already pending for the same path only has its deadline pushed back (which also zeroes `reserved28`).
      */
     void EnqueueLuaReloadRequest(
       RRuleGameRulesImpl& rules,
@@ -587,19 +587,17 @@ namespace moho
     {
       // The three maps this runs over -- beam, emitter and trail -- hold
       // REffectBlueprint-derived objects, not RBlueprint ones. Those two
-      // share a vtable word and an id string at +0x08 and nothing else:
-      // REffectBlueprint puts its three fidelity bytes at +0x24, where
-      // RBlueprint has mDescription, and its derived payload at +0x40, where
-      // RBlueprint has mSource. Casting to RBlueprint* therefore ran
+      // share a vtable word and an id string and nothing else: REffectBlueprint
+      // keeps its fidelity bytes and derived payload where RBlueprint has
+      // mDescription and mSource. Casting to RBlueprint* therefore ran
       // ~RBlueprint over the wrong fields, and its first statement --
       // mSource.tidy -- handed fa::string a pointer assembled out of
       // whatever the derived type keeps there. That reached free() with an
       // address no page record owns, which is where quitting a game faulted.
       //
-      // REffectBlueprint derives from scfa::RObject, whose destructor is virtual
-      // at slot 2, call [[ecx]+8] with the delete flag set, in all three of its
-      // loops. Deleting through that base is what makes each object run its own
-      // destructor.
+      // REffectBlueprint derives from scfa::RObject, whose destructor is
+      // virtual; all three loops delete through that base, which is what makes
+      // each object run its own destructor.
       for (auto& entry : map) {
         if (entry.second != nullptr) {
           delete static_cast<REffectBlueprint*>(entry.second);
@@ -880,8 +878,7 @@ namespace moho
     delete mEntityCategoryLookup;
     mEntityCategoryLookup = nullptr;
 
-    // Each map's destructor frees its own nodes and sentinel head; the
-    // binary open-codes that teardown seven times here, in reverse
+    // Each map's destructor frees its own nodes and sentinel head, in reverse
     // declaration order, which is what member destruction does anyway.
 
     delete mLuaState;
@@ -1158,7 +1155,7 @@ namespace moho
       return;
     }
 
-    // The whole body runs under the rules' own mutex at +0x38.
+    // The whole body runs under the rules' own mutex.
     //
     // This is not incidental. One `RRuleGameRulesImpl` is shared by the world
     // session and the Sim - `WLD_DoLoading` publishes `wldSession->mRules`

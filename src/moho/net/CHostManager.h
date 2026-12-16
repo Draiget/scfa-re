@@ -72,8 +72,8 @@ namespace moho
     fa::string& GetHostName(std::uint32_t host, fa::string& out);
 
   private:
-    // FA binary: 0x4C entries, Moho binary: 0x0C entries.
-    // FAF runtime follows FA behavior.
+    // Forged Alliance uses 0x4C entries (Supreme Commander used 0x0C); FAF
+    // follows Forged Alliance.
     static constexpr std::size_t kMaxEntriesFA = 0x4C;
     static constexpr std::size_t kMaxEntriesMoho = 0x0C;
     static constexpr std::size_t kMaxEntries = kMaxEntriesFA;

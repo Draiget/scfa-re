@@ -35,7 +35,7 @@ namespace moho
       return static_cast<Node*>(link)->mOwner;
     }
 
-    Node mSiblings; // prev, +0x08 next, +0x0C parent, +0x10 owner
+    Node mSiblings; // prev, next, parent, owner
     Link mChildren; // head of the child list
     T* mChildOwner;
   };

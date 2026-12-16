@@ -96,7 +96,7 @@ namespace
     return typeInfo;
   }
 
-  // , which splices this helper into scfa::SerHelperBase::sNewHelpers;
+  // Registration splices this helper into scfa::SerHelperBase::sNewHelpers;
   // scfa::SerHelperBase::InitNewHelpers() later dispatches Init() on it from
   // within the first ReadArchive/ WriteArchive construction. Its destructor
   // (~SValuePairSerializer) runs at normal static-duration teardown.

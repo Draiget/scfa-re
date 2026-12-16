@@ -21,23 +21,11 @@ namespace moho
   /**
    * Base interface lane for decal grouping owners.
    *
-   * The full slot map, read from the dump and the bodies:
-   *
-   * Slots 6/8/10 are thunks over 7/9/11: each reads an index out of its
-   * argument at `+0x18` and tail-jumps to the index-taking overload through
-   * this same vtable (`[vtbl+0x1C]`, `[vtbl+0x24]`, `[vtbl+0x2C]` -- slots 7,
-   * 9 and 11), so the pairs must keep these relative positions.
-   *
-   * The argument of those three is a `CWldTerrainDecal*`: that class carries
-   * `std::int32_t mIndex` at exactly `+0x18`, and `mDecals` here is a
-   * `fa::vector<std::int32_t>` of decal indices, so the object overloads
-   * are just index-extracting conveniences. `CDecalManager::DestroyDecal`
-   * already performs that extraction by hand -- `RemoveFromGroup(decal->mIndex)`
-   * in `CWldSplat.cpp` -- which is the same pairing spelled out at the caller.
-   *
-   * `CDecalManager::Load` has no dispatch through them, and `SDecalInfo` is not the
-   * argument type -- its constructor leads with three `moho::math::Vector3f`,
-   * putting `+0x18` inside the vectors.
+   * The object overloads are thunks over the index overloads: each reads the
+   * decal's `mIndex` out of its `CWldTerrainDecal*` argument and tail-jumps to
+   * the index-taking overload. `mDecals` here is a `fa::vector<std::int32_t>`
+   * of decal indices. `CDecalManager::DestroyDecal` already performs that
+   * extraction by hand -- `RemoveFromGroup(decal->mIndex)` in `CWldSplat.cpp`.
    */
   class IDecalGroup
   {

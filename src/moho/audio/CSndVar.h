@@ -29,11 +29,9 @@ namespace scfa
 namespace moho
 {
   /**
-   * Resolvable sound variable descriptor.
-   *
-   * - +0x00: resolved runtime variable id (0xFFFF = unresolved/invalid)
-   * - +0x02: resolve-attempt flag (set by DoResolve)
-   * - +0x04: variable name (MSVC8 string)
+   * Resolvable sound variable descriptor: the resolved runtime variable id
+   * (0xFFFF = unresolved/invalid), the resolve-attempt flag (set by DoResolve)
+   * and the variable name.
    */
   class CSndVar
   {

@@ -123,7 +123,7 @@ namespace scfa
   }
 
   /**
-   * Reads `x0`, `x1`, `z0`, `z1` (+0x00, +0x08, +0x04, +0x0C): both edges on one axis, then the other, unlike
+   * Reads `x0`, `x1`, `z0`, `z1`: both edges on one axis, then the other, unlike
    * `Rect2<int>`. Inlined into `scfa::SerSaveLoadHelper<scfa::Rect2f>::Deserialize`.
    */
   template <>
@@ -768,8 +768,8 @@ namespace scfa
   }
 
   /**
-   * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`). A vector is indexed but NOT a pointer, so only
-   * slot 6 (IsIndexed) is overridden; slot 7 (IsPointer) keeps the RType base (returns nullptr).
+   * Returns the `RIndexed` subobject, or null for a null object. A vector is indexed but NOT a pointer, so only
+   * IsIndexed is overridden; IsPointer keeps the RType base (returns nullptr).
    */
   const RIndexed* scfa::RVectorType<moho::SimArmy*>::IsIndexed() const
   {

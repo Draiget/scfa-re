@@ -43,8 +43,8 @@ namespace moho
 
   /**
    * Console toggle gating the whole world-view selection pass. Defined in
-   * `SelectionBracketRenderer.cpp` - `func_RenUI`'s read and the convar
-   * registration are the only two references in the image.
+   * `SelectionBracketRenderer.cpp`; `func_RenUI` reads it and the convar
+   * registration exposes it.
    */
   extern bool ren_SelectBoxes;
 

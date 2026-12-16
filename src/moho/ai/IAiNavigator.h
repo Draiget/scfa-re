@@ -150,13 +150,9 @@ namespace moho
     static scfa::RType* sType;
 
     /**
-     * +0x0C, never read or written by any `IAiNavigator` code: the interface
-     * constructor stores only the vtable and self-links the ring, and
-     * `IAiNavigatorTypeInfo::Init` registers the size as 0x0C. The shipped
-     * `CAiNavigatorImpl` still puts its `CTask` base at +0x10: MSVC8 padded
-     * between the ring's trailing `boost::noncopyable` and `CTask`'s leading
-     * one. VS2022 does not pad there, so the slot is carried here, as `CTask`
-     * and `CScriptObject` carry their own `eboPadding` words.
+     * Padding that keeps `CAiNavigatorImpl`'s `CTask` base where MSVC8 put it,
+     * like the `eboPadding` words `CTask` and `CScriptObject` carry. No
+     * `IAiNavigator` code reads or writes it.
      */
     std::uint32_t mPad0C;
   };

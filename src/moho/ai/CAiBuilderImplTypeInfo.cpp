@@ -46,8 +46,7 @@ namespace
   }
 
   /**
-   * Registers `IAiBuilder` as one reflected base lane for `CAiBuilderImpl` at
-   * offset `+0x00`.
+   * Registers `IAiBuilder` as one reflected base lane for `CAiBuilderImpl`.
    */
   void AddIAiBuilderBaseToCAiBuilderImplType(
     scfa::RType* const typeInfo

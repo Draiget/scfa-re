@@ -12,8 +12,7 @@ moho::FactoryQueueDisplayItem::FactoryQueueDisplayItem() noexcept
 {}
 
 /**
- * Seeds the blueprint-id string to empty SSO state (`myRes=0x0F` at +0x18, `mySize=0` at +0x14, `buf[0]=0` at +0x04)
- * and assigns the source id into it, stores the queued count at +0x1C.
+ * Seeds the blueprint-id string to empty SSO state, assigns the source id into it and stores the queued count.
  */
 moho::FactoryQueueDisplayItem::FactoryQueueDisplayItem(
   const fa::string& sourceBlueprintId,
@@ -25,8 +24,8 @@ moho::FactoryQueueDisplayItem::FactoryQueueDisplayItem(
 {}
 
 /**
- * Copy-constructs one queue row in place: legacy-string assign of the blueprint id, raw copy of the count lane at
- * +0x1C, then legacy-vector copy assignment of the command-id lane at +0x20.
+ * Copy-constructs one queue row in place: legacy-string assign of the blueprint id, raw copy of the count lane,
+ * then legacy-vector copy assignment of the command-id lane.
  */
 moho::FactoryQueueDisplayItem::FactoryQueueDisplayItem(
   const FactoryQueueDisplayItem& other
@@ -94,7 +93,7 @@ namespace
   }
 
   /**
-   * Destroys one half-open range of queue rows in place: frees each row's command-id buffer (`[item+0x24]`) and clears
+   * Destroys one half-open range of queue rows in place: frees each row's command-id buffer and clears
    * its triple, then frees the blueprint-id string buffer when heap-backed and restores empty SSO state.
    */
   void DeleteRangeBuildQueueItems(
@@ -189,8 +188,8 @@ namespace
   };
 
   /**
-   * `std::mismatch` over two queue ranges. Two rows match when their blueprint ids compare equal and their counts at
-   * +0x1C are identical; the command-id lane is deliberately not part of the test.
+   * `std::mismatch` over two queue ranges. Two rows match when their blueprint ids compare equal and their counts
+   * are identical; the command-id lane is deliberately not part of the test.
    */
   [[nodiscard]] FactoryQueueItemMismatch FindFirstBuildQueueItemMismatch(
     const FactoryQueueItem* const first1,

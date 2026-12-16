@@ -151,7 +151,7 @@ public:
   bool AppDoSuppressWindowsKeys() const override;
 
 public:
-  // +0x40 in FA complete-object layout. Constructor leaves this slot untouched.
+  // In FA complete-object layout. Constructor leaves this slot untouched.
   std::uint32_t unknown40;
   // (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
   std::uint32_t usingScreensaver;
@@ -159,10 +159,10 @@ public:
   std::uint8_t isMinimized;
   std::uint8_t reserved4A[2];
   WSupComFrame* supcomFrame;
-  // the second head's frame, a WSupComFrame like the first
+  // The second head's frame, a WSupComFrame like the first
   // (CreateAppFrame builds it through the same constructor).
   WSupComFrame* frame;
-  // first-frame timing gate
+  // First-frame timing gate
   std::uint8_t firstFramePending;
   std::uint8_t reserved55[3];
   scfa::time::Timer curTime;

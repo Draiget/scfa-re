@@ -15,7 +15,7 @@
 namespace moho
 {
   /**
-   * Subscribes this listener to the session's pause broadcaster (+0x08).
+   * Subscribes this listener to the session's pause broadcaster.
    */
   void PauseListener::AttachToSessionListenerLane(
     CWldSession* const session

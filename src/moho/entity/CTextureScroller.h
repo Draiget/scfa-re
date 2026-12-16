@@ -71,7 +71,7 @@ namespace moho
     explicit CTextureScroller(Entity* owner);
 
     /**
-     * Copies one scroller payload in (`rep movsd`, 0x0B dwords into this+0x04), then applies the mode's reset: `None`
+     * Copies one scroller payload in, then applies the mode's reset: `None`
      * snaps the owning entity's scroll lanes together (i.e. `Entity::StopScroll`).
      */
     void SetScroller(const SScroller& scroller) noexcept;

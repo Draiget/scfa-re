@@ -68,34 +68,19 @@ namespace moho
   struct LuaReloadRequestNode;
 
   /**
-   * The category-lookup map's node does not follow the usual "value starts at
-   * `node+0x0C`" shape: the key sits at `node+0x10`, the value at `node+0x30`,
-   * and colour/isNil at `node+0x58`/`node+0x59`, with the node allocator
-   * handing out `0x60` bytes apiece. That is what an 8-aligned value type
-   * produces, and the alignment belongs to `EntityCategorySet` itself:
+   * The category-lookup map's value type is 8-aligned, and the alignment
+   * belongs to `EntityCategorySet` itself: it lives on `moho::BVSet` (BVSet.h),
+   * which is what `EntityCategorySet` is, not on the `BVIntSet` it embeds.
+   * `rb_node<V>` and `rb_tree<Traits>` lay the node out with no template
+   * change once `V` is 8-aligned.
    *
-   * - An earlier pass recorded this pin as missing and kept the dword at
-   *   +0x0C as an explicit `mCategoryMapReserved0C` field; it is an alignment
-   *   hole, and it is gone.
-   *
-   * The alignment now lives on `moho::BVSet` itself (BVSet.h), which is what
-   * `EntityCategorySet` is. It is not on the `BVIntSet` that record
-   * embeds at +0x08: `SoundHandleIdPool` is `{BVIntSet, std::uint32_t}` at
-   * 0x24 (CUserSoundManager.h), so the set alone rounds nothing up to eight.
-   * `rb_node<V>` and `rb_tree<Traits>` reproduce the whole
-   * +0x10/+0x30/+0x58/+0x59/0x60 shape with no template change once `V` is
-   * 8-aligned.
-   *
-   * `CategoryLookupValue` used to be an `alignas(8)` wrapper subclass that
-   * carried the alignment on behalf of the map only, because the pin above
-   * had not been found yet and the type looked 4-aligned everywhere else. It
-   * is a plain alias now; `Sim.cpp` still spells it.
+   * `CategoryLookupValue` is a plain alias; `Sim.cpp` still spells it.
    */
   using CategoryLookupValue = EntityCategorySet;
 
   /**
    * The category-name -> category-word-range map embedded in
-   * `RRuleGameRulesImpl::mEntityCategoryLookup` (+0xC4, see
+   * `RRuleGameRulesImpl::mEntityCategoryLookup` (see
    * `RRuleGameRulesImpl::GetEntityCategory`).
    *
    * `GetEntityCategory` (EntityCategoryLookupResolver.cpp) reads the same tree
@@ -105,22 +90,16 @@ namespace moho
   using CategoryLookupMap = fa::map<fa::string, CategoryLookupValue>;
 
   /**
-   * Real binary object constructed at `RRuleGameRulesImpl::mEntityCategoryLookup`
-   * (+0xC4). Ctor lives in RRuleGameRules.cpp; the layout is complete here
-   * (rather than forward-declared) so `Sim.cpp`'s
-   * `RegisterBlueprintCategoryMembership`/`AddCategoryMemberBit` can operate
-   * on the same real object through this typed pointer instead of a second,
-   * `reinterpret_cast`-punned struct duplicating this layout (the previous
-   * shape of that duplication -- `Sim.cpp`'s now-removed
-   * `EntityCategoryLookupTableView` -- is why this type carries a `Runtime`
-   * in its name here but that one didn't; both named the identical binary
-   * object).
+   * The object at `RRuleGameRulesImpl::mEntityCategoryLookup`. Its ctor lives in
+   * RRuleGameRules.cpp; the layout is complete here (rather than
+   * forward-declared) so `Sim.cpp`'s `RegisterBlueprintCategoryMembership` /
+   * `AddCategoryMemberBit` can operate on the same object through this typed
+   * pointer.
    */
   struct EntityCategoryLookupTable
   {
     CategoryLookupMap mCategoryMap;
-    // +0x0C is the alignment hole the 8-aligned fallback opens, not a field -
-    // see the evidence block above. The tail beyond +0x3C is the same.
+    // An alignment hole sits ahead of the 8-aligned fallback set; it is not a field.
     EntityCategorySet mCategoryFallback;
     RRuleGameRules* mRules;
 
@@ -161,8 +140,7 @@ namespace moho
    * lane is stored untyped and cast at each use -- one node shape serves all
    * seven tables -- so a `void*` mapped type is the faithful model.
    *
-   * Node arithmetic closes: links 0x0C plus a `pair<const fa::string, void*>`
-   * of 0x20 puts colour/nil at +0x2C/+0x2D and the node at 0x30. The key order
+   * The key order
    * is the default `std::less`, which is `char_traits::compare` over the common
    * prefix then length, and `fa::string::operator<` is
    * `compare(rhs.view()) < 0`.
@@ -179,7 +157,7 @@ namespace moho
    *   target root state -- byte-for-byte
    *   `fa::detail::rb_tree<...>::buy_head()` (RbTree.h).
    *
-   * The embedded node is 0x14 bytes with `_Isnil` at +0x11 (0x0D +
+   * The embedded node is 0x14 bytes with `_Isnil` (0x0D +
    * sizeof(uint32_t)), the same shape already precedented by
    * `moho::SPeer::establishedUids` (`fa::set<int32_t>`, RbTree.h `buy_head`
    * citation block).
@@ -211,17 +189,6 @@ namespace moho
     fa::set<std::uint32_t> mPendingBlueprintOrdinals; // proxy_@+04, head_@+08, size_@+0C
   };
 
-  // `RRuleGameRulesLuaExportBindingArray` used to duplicate `fa::vector<T>`'s
-  // own private layout here ({proxy, begin, end, capacityEnd}, byte-for-byte
-  // identical to Vector.h's `myProxy_@0/first_@4/last_@8/end_@0xC`) as a
-  // hand-rolled struct with hand-rolled pointer-triplet accessors in
-  // RRuleGameRules.cpp -- exactly the CLAUDE.md "Duplicate layout contract"
-  // violation ("Do not keep duplicated class/struct layouts that model the same
-  // binary object in multiple headers"). `RRuleGameRulesImpl::mMaps` below is
-  // now a real `fa::vector<RRuleGameRulesLuaExportBinding>`; see that field's
-  // own doc comment for the growth/allocation divergence this migration fixed
-  // (the hand-rolled model over-constructed its spare capacity and paired it
-  // with `delete[]` -- never did).
 
   class RRuleGameRules : public InstanceCounter<RRuleGameRules>
   {
@@ -232,7 +199,7 @@ namespace moho
 
     /**
      * `InstanceCounter<RRuleGameRules>`'s +1 (an integer `lock xadd` into the
-     * stat, +0x24), then the vtable store.
+     * stat), then the vtable store.
      */
     RRuleGameRules() = default;
 

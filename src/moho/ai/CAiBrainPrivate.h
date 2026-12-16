@@ -176,8 +176,8 @@ namespace
   {
   public:
     /**
-     * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @
-     * +0x3C), and conditionally deletes `this`.
+     * Frees the `RType` base's two `fa::vector<RField>` storage lanes (`bases_` and `fields_`), and conditionally
+     * deletes `this`.
      */
     ~BuildReserveMapTypeInfo() override = default;
 

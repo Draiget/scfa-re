@@ -586,7 +586,7 @@ namespace moho
   };
 
   /**
-   * Registers the `Weapons` section at `RUnitBlueprint + 0x4D4`.
+   * Registers the `Weapons` section.
    */
   struct RUnitBlueprintWeapons
   {

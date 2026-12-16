@@ -68,8 +68,8 @@ namespace
     ownerUnit->RunScript(kOnFerryPointSetScriptName);
   }
 
-  // IsInCategory("FACTORY"), `[unit+0x554]` AiBuilder non-null, then vtable +0x30 IsMobile -- the flag is set only when
-  // it returns false (`je 0x60E0E4` keeps the 1).
+  // IsInCategory("FACTORY"), a non-null AiBuilder, then IsMobile -- the flag is set only when
+  // it returns false.
   [[nodiscard]] bool IsStationaryFactoryWithBuilder(
     const moho::Unit* const unit
   )
@@ -92,8 +92,8 @@ namespace
         return;
       }
 
-      // The walk reads `[unit+0x4E0]` = GuardedUnitRef, not the transported-by
-      // slot at +0x4C0.
+      // The walk reads `GuardedUnitRef`, not the transported-by
+      // slot.
       ferryUnitRef.Set(ferryUnit->GuardedUnitRef.GetObjectPtr());
     }
   }
@@ -303,8 +303,7 @@ namespace moho
   }
 
   /**
-   * Scans the owner army's LAND units and adds every candidate this ferry can pick up right now. Asm-verified
-   * field/dispatch evidence: - `[this+1Ch]` owner unit; `[unit+150h]`/`[unit+154h]` = Entity SimulationRef/ArmyRef.
+   * Scans the owner army's LAND units and adds every candidate this ferry can pick up right now.
    */
   void CUnitFerryTask::FilterTransportableUnits(
     EntitySetTemplate<Unit>& outUnits
@@ -875,10 +874,8 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes -- same shape as
-   * the sibling CUnitCarrierRetrieve / CUnitWaitForFerryTask serializers.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitFerryTaskSerializerHelper : public scfa::SerHelperBase
   {

@@ -40,10 +40,10 @@ namespace moho
     void RegisterOverlayClass(const char* overlayDescription, const char* overlayToken);
 
   public:
-    // RTTI has `scfa::DListItem<RDebugOverlayClass>` as a base at +0x68. RType
+    // RTTI has `scfa::DListItem<RDebugOverlayClass>` as a base. RType
     // holds no noncopyable, so the rule that moves CNetTCPConnection's and
     // CEconomyEvent's nodes does not apply; MSVC8 left these four bytes anyway.
-    // VS2022 puts such a base at +0x64, so the node stays a member behind this
+    // VS2022 puts such a base, so the node stays a member behind this
     // word until the compiler's rule is pinned down.
     std::uint32_t mOverlayClassPad0064;
     TDatListItem<RDebugOverlayClass, void> mOverlayClassLink;

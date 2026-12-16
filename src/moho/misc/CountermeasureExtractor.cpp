@@ -15,7 +15,7 @@ namespace
 {
   constexpr std::int32_t kCountermeasureRangeCategory = std::to_underlying(moho::UWRC_Countermeasure);
 
-  /// , the multiplier applied to `Defense.Shield.ShieldSize`.
+  /// The multiplier applied to `Defense.Shield.ShieldSize`.
   constexpr float kShieldDiameterToRadius = 0.5f;
 } // namespace
 
@@ -60,7 +60,7 @@ namespace moho
     }
 
     // The countermeasure overlay's first ring is the shield bubble -
-    // `Defense.Shield` (+0x38 inside Defense at +0x420) `.ShieldSize` - and
+    // `Defense.Shield.ShieldSize` - and
     // halves it with the 0.5f, a diameter turned into a radius. Only a
     // non-positive result falls through to the weapon ranges. An earlier pass
     // had this branch reading a factory command queue through a layout stand-in

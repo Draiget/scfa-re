@@ -168,7 +168,7 @@ namespace scfa
   }
 
   /**
-   * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`).
+   * Returns the `RIndexed` subobject, or null for a null `this`.
    */
   const scfa::RIndexed* RFastVectorType<moho::SAudioRequest>::IsIndexed() const
   {

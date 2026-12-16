@@ -346,7 +346,7 @@ int moho::TSimConVarInstance<std::uint8_t>::HandleConsoleCommand(
 }
 
 /**
- * Returns pointer to the float value lane stored at offset +0x08.
+ * Returns pointer to the float value lane.
  */
 template <>
 void* moho::TSimConVarInstance<float>::GetValueStorage()
@@ -355,7 +355,7 @@ void* moho::TSimConVarInstance<float>::GetValueStorage()
 }
 
 /**
- * Returns pointer to the bool value lane stored at offset +0x08.
+ * Returns pointer to the bool value lane.
  */
 template <>
 void* moho::TSimConVarInstance<bool>::GetValueStorage()
@@ -364,7 +364,7 @@ void* moho::TSimConVarInstance<bool>::GetValueStorage()
 }
 
 /**
- * Returns pointer to the int value lane stored at offset +0x08.
+ * Returns pointer to the int value lane.
  */
 template <>
 void* moho::TSimConVarInstance<int>::GetValueStorage()

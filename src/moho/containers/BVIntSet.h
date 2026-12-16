@@ -65,8 +65,8 @@ namespace moho
     BVIntSet() = default;
 
     /**
-     * Copies the first-word index (+0x00) and the word storage; +0x04 is not
-     * copied. Formerly `moho::Set::Set(const Set&)`.
+     * Copies the first-word index and the word storage, not the padding word.
+     * Formerly `moho::Set::Set(const Set&)`.
      */
     BVIntSet(const BVIntSet& set);
     BVIntSet& operator=(const BVIntSet& set);

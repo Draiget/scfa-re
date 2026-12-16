@@ -384,12 +384,12 @@ CAiAttackerImpl::~CAiAttackerImpl()
 }
 
 /**
- * Runs both base constructors (the `IAiAttacker` listener ring self-linked, then `CScriptObject` at +0x0C), then the
+ * Runs both base constructors (the `IAiAttacker` listener ring self-linked, then `CScriptObject`), then the
  * members: `mUnit` null, `mStage` constructed, both vectors, `mThread` and `mDesiredTarget` empty.
  */
 CAiAttackerImpl::CAiAttackerImpl() noexcept
 {
-  // CAiTarget mDesiredTarget at +0x80. Its default constructor leaves every
+  // CAiTarget mDesiredTarget. Its default constructor leaves every
   // field zero, which is a real source line and so stays here.
   mDesiredTarget.targetPoint = -1;
 }
@@ -1410,7 +1410,7 @@ void CAiAttackerImpl::Stop()
 }
 
 /**
- * Stores a new targeting state into `mReportingState` (+0xA0) and broadcasts it to the attacker's listeners, but only
+ * Stores a new targeting state into `mReportingState` and broadcasts it to the attacker's listeners, but only
  * when the value actually changes.
  */
 void CAiAttackerImpl::SetState(

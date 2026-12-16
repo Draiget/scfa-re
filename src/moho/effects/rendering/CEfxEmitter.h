@@ -165,19 +165,16 @@ namespace moho
     EmitterType mEmitterType;
     [[maybe_unused]] std::uint8_t mPad194[0x04];
     /**
-     * A `0x10` `{start_, end_, capacity_, originalVec_}`
-     * head at `+0x198` followed immediately by its own `21 * 0x38` inline window
-     * at `+0x1A8`, which ends exactly where `mBlueprint` begins (`+0x640`).
+     * A `{start_, end_, capacity_, originalVec_}` head followed immediately by
+     * its own inline window of 21 curves.
      *
      * Capacity is exactly the fill count, so a well-formed emitter never leaves
      * the inline window -- the destructor's heap arm is dead in practice and stays
      * only because the container cannot know that.
      *
-     * Formerly modelled as a hand-written `CEfxCurveVectorRuntime` four-pointer
-     * head plus a separate `std::uint8_t mInlineCurveStorage[21 * 0x38]` byte
-     * lane, with both constructors writing the four pointers by hand and
-     * `mEnd` spelled `reinterpret_cast<SEfxCurve*>(&mBlueprint)` -- the
-     * capacity-end of the window happens to be the address of the next member.
+     * Formerly modelled as a hand-written four-pointer head plus a separate byte
+     * lane for the inline curves, with both constructors writing the four
+     * pointers by hand.
      */
     SCFA_RETAIL_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves);
     REmitterBlueprint* mBlueprint;

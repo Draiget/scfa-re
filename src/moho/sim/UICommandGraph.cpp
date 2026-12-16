@@ -692,9 +692,8 @@ namespace moho
       ui_WaypointLineScale = static_cast<float>(params["ui_WaypointLineScale"].GetNumber());
     }
 
-    // There is no `ui_CommandClickScale` symbol in the image at all, so
-    // whichever of the two keys the Lua table defines last wins the line scale.
-    // Preserved because the original does it.
+    // There is no `ui_CommandClickScale` variable, so whichever of the two keys
+    // the Lua table defines last wins the line scale, as in the original game.
     if (!params["ui_CommandClickScale"].IsNil()) {
       ui_WaypointLineScale = static_cast<float>(params["ui_CommandClickScale"].GetNumber());
     }
@@ -994,7 +993,7 @@ namespace moho
      * endpoint of each edge is the "far" one and which distribution field
      * records the ribbon offset - so the shared mechanic is lifted here rather
      * than written twice. `lengthSquared` is supplied by the caller because the
-     * binary sums the three squares in a different component order per lane and
+     * three squares are summed in a different component order per lane and
      * float addition is not associative.
      */
     struct DrawNodeOrientationAccumulator
@@ -1345,8 +1344,7 @@ namespace moho
     // `ui_CommandClickScale` is not a real symbol - see the
     // `ui_WaypointLineScale` doc comment in `UICommandGraph::LoadPathParams`
     // above: both the `ui_WaypointLineScale` and `ui_CommandClickScale` Lua
-    // keys write the same global (0x00F57CDC), and that is what this address
-    // reads.
+    // keys write the same global, and that is the one read here.
     if ((ui_WaypointLineScale * scaledTolerance) < scaledDistance) {
       return false;
     }
@@ -1532,17 +1530,9 @@ namespace moho
 
     CHeightField* const heightField = mSession->mWldMap->mTerrainRes->GetHeightField();
     CameraImpl* const camera = CAM_GetCamera(scfa::StrArg("WorldCamera"));
-    //   mov  cl, [edi+1Eh]        ; mIsVisible
-    //   neg  cl                   ; CF set when it is non-zero
-    //   sbb  ecx, ecx             ; ecx = -1 when visible, 0 when not
-    //   and  ecx, 0FF28D800h
-    //   add  ecx, 0D8D80000h
-    //
-    // so a placeable node gets 0xFF28D800 + 0xD8D80000 = 0xD800D800 (ARGB:
-    // 84% alpha, pure green) and a rejected one gets 0xD8D80000 (same alpha,
-    // pure red). The two constants here had lost their colour bytes
-    // entirely - 0xD8000000 is transparent black, which is exactly how the
-    // footprint outline drew under a dragged building: visible, but with no
+    // A placeable node draws 0xD800D800 (ARGB: 84% alpha, pure green) and a
+    // rejected one 0xD8D80000 (same alpha, pure red). With 0xD8000000, which is
+    // transparent black, the footprint outline under a dragged building gave no
     // indication of whether the drop would be accepted.
     const std::uint32_t color = drawNode.mIsVisible ? 0xD800D800u : 0xD8D80000u;
     DrawUnitSkirt(heightField, unitBlueprint, camera->CameraGetView(), anchor, mSession, &batcher, color);
@@ -2126,7 +2116,7 @@ namespace moho
     // `CWldSession::mVizUpdates`, two bare 12-byte `WeakSet<UserEntity>`
     // headers; they were reached through two padded overlays here that laid a
     // 16-byte `WeakSet<UserEntity>` over each. The cursor snapshot at
-    // +0x4B0 is `CWldSession::CursorInfo()`, not a third padded overlay.
+    // Is `CWldSession::CursorInfo()`, not a third padded overlay.
 
     template <typename TNode>
     [[nodiscard]] bool IsSentinelNode(
@@ -2249,8 +2239,8 @@ namespace moho
       }
     }
 
-    // A set with nothing movable in it leaves the seed untouched, and the
-    // binary re-tests both ends of the range before dividing by it.
+    // A set with nothing movable in it leaves the seed untouched, and both ends
+    // of the range are re-tested before dividing by it.
     if (slowestSpeed >= std::numeric_limits<float>::max() || slowestSpeed <= 0.0f) {
       return 0;
     }
@@ -2262,7 +2252,7 @@ namespace moho
 
     /**
      * Resolves the entity `unit` is currently focused on (building, repairing, assisting): reads the replicated focus
-     * id at `unit+0x210` -- `mUnitVarDat` (+0x198) `.mFocusUnit` (+0x78).
+     * id -- `mUnitVarDat` `.mFocusUnit`.
      */
     [[nodiscard]] UserEntity* ResolveUnitFocusEntity(
       const UserUnit* const unit

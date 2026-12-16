@@ -24,7 +24,7 @@ namespace moho
   public:
     /**
      * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
-     * `CCommandTask` base only the completion flag at +0x30 is written.
+     * `CCommandTask` base only the completion flag is written.
      */
     CUnitCarrierRetrieve();
     static scfa::RType* sType;

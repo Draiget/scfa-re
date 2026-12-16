@@ -20,7 +20,7 @@ namespace moho
     constexpr std::int32_t kSilhouetteQuadLastVertexIndex = 3; // four-vertex quad
   } // namespace
 
-  /** Releases the owned vertex sheet at offset +0x04 during destruction. */
+  /** Releases the owned vertex sheet during destruction. */
   Silhouette::~Silhouette() = default;
 
   /**

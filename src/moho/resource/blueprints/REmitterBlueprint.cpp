@@ -76,8 +76,8 @@ namespace moho
   REmitterBlueprint::REmitterBlueprint() = default;
 
   /**
-   * The MSVC8 codegen tears down `RampTextureName` (+0x268), `TextureName` (+0x24C), the 21 `REmitterBlueprintCurve`
-   * subobjects in reverse declaration order (`RampSelectionCurve` +0x208 ...
+   * Tears down `RampTextureName`, `TextureName` and the 21 `REmitterBlueprintCurve` subobjects in reverse declaration
+   * order.
    */
   REmitterBlueprint::~REmitterBlueprint() = default;
 

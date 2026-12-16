@@ -322,7 +322,7 @@ namespace moho
   }
 
   /**
-   * Stores one per-decal flat-optimization enable flag at +0x13C.
+   * Stores one per-decal flat-optimization enable flag.
    */
   void CWldTerrainDecal::EnableFlatOptimization(
     const bool enabled

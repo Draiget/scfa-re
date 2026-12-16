@@ -287,13 +287,11 @@ namespace
    * `scfa::HaStar::ClusterInternalCache<T>`: one `ICache` plus one
    * `fa::hash_map<T, Cluster::Data*>`, keyed directly on the build input
    * (`OccupationData` or `SubclusterData`). `ClusterCache::ClusterCache()`
-   * constructs both instantiations in place, `mOccupationData` at `this+0x00`
-   * and `mSubclusterData` at `this+0x2C`, each `sizeof == 0x2C` (vtable + the
-   * 0x28-byte map: `mMask`/`mMaxidx` at `this+0x20`/ `+0x24`).
+   * constructs both instantiations in place, `mOccupationData`
+   * and `mSubclusterData`.
    *
-   * The one binary write not reproduced is `this->mBool = *cacheEnabledFlag` at
-   * the map's `+0x00` traits slot: both construct sites pass the same
-   * uninitialised stack byte and no member ever reads it back.
+   * The constructor does not copy the cache-enabled flag into the map's traits slot: both construct sites pass the
+   * same uninitialised stack byte and no member ever reads it back.
    *
    * Per instantiation:
    */
@@ -439,8 +437,8 @@ namespace
 
   // ------------------------------------------------------------------
   // scfa::HaStar cluster edge-cost search (octile grid label-correcting) tables.
-  // Values extracted byte-for-byte from the `.rdata` blocks (sHaStar_datf8,
-  // step costs), not sqrt(2) (0x3FB504F3). The node distance it is quantised
+  // The step costs are the game's own table values, not sqrt(2). The node
+  // distance it is quantised
   // against uses the sqrt(2)-1 factor, so a straight-plus-diagonal route comes
   // out just under its octile distance and lands in bucket 0 rather than 1.
   constexpr std::array<float, 8> kOctileStepCost = {1.0f, 1.0f, 1.0f, 1.0f, 1.414f, 1.414f, 1.414f, 1.414f};
@@ -701,7 +699,7 @@ namespace scfa::HaStar
       scfa::HandleAssertFailure("invariant broken: nnodes < 256", 58, __FILE__);
     }
 
-    constexpr std::size_t kHeaderBytes = offsetof(Data, mNodes); // 0x0D on x86
+    constexpr std::size_t kHeaderBytes = offsetof(Data, mNodes);
     const std::size_t nodeBytes = static_cast<std::size_t>(nodeCount) * sizeof(Node);
     const std::size_t edgeBytes = TriangularSize(nodeCount) * sizeof(Edge);
 

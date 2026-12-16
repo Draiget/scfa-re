@@ -115,7 +115,7 @@ namespace moho
 
   /**
    * IClientMgrUIInterface::NoteGameSpeedChanged override for the game UI: posts the driver-gated game-speed-changed
-   * notice, tagged with the requesting client's index (`[client+0x20]`, `IClient::mIndex`).
+   * notice, tagged with the requesting client's index (`IClient::mIndex`).
    */
   void CWldUiInterface::NoteGameSpeedChanged(
     const CClientBase* const client,

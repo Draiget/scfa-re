@@ -32,7 +32,7 @@ namespace
 
   /**
    * Registers `CScriptObject` as one reflected base lane for
-   * `CAiPersonality` at offset `+0x00`.
+   * `CAiPersonality`.
    */
   void AddCScriptObjectBaseToCAiPersonalityType(
     scfa::RType* const typeInfo

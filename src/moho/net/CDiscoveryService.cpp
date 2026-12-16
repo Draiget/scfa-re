@@ -274,8 +274,8 @@ scfa::RRef moho::CDiscoveryService::GetDerivedObjectRef()
 }
 
 /**
- * Appends `newRecord` to `mGames`. Real asm is a thin two-branch dispatcher -- the generic `_Insert_n`
- * growth-and-insert core (~1.5x growth, floor `count+1`).
+ * Appends `newRecord` to `mGames` through the generic `_Insert_n` growth-and-insert core (~1.5x growth, floor
+ * `count+1`).
  */
 void moho::CDiscoveryService::AddDiscoveredGame(
   const DiscoveredGameRecord& newRecord

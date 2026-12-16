@@ -38,13 +38,7 @@ namespace moho
 
   struct ArmyPool
   {
-    // fastvector_n header + inline platoon pointer storage
-    // (start_, end_, capacity_, originalVec_, inlineVec_[8]). This is the
-    // whole struct -- what was previously modeled as a trailing `unknown30`
-    // scalar at ArmyPool+0x30 is not part of ArmyPool at all: it is the
-    // `myProxy_` (debug-iterator) lane of the adjacent, separate
-    // `CArmyImpl::UnitCategorySets` real `fa::vector<EntitySetTemplate<Unit>>`
-    // member that starts immediately after this struct (CArmyImpl+0x258).
+    // The army's platoons, with inline storage for the first eight.
     scfa::fastvector_n<CPlatoon*, 8> platoons;
   };
 
@@ -192,9 +186,8 @@ namespace moho
     void SerializePlatoons(scfa::WriteArchive* archive) const;
 
   public:
-    // vfptr (SimArmy), +0x04 alignment padding, +0x08..+0x1E8 the
-    // replicated IArmy payload (mConstDat / mVarDat, see IArmy.h). This class's
-    // own state starts here.
+    // The replicated IArmy payload (mConstDat / mVarDat, see IArmy.h) comes
+    // first. This class's own state starts here.
     SCFA_PACKED_PLACE(Sim* Simulation);
     SCFA_PACKED_PLACE(CAiBrain* AiBrain);
     SCFA_PACKED_PLACE(CAiReconDBImpl* AiReconDb);
@@ -238,8 +231,6 @@ namespace moho
     char pad_0284[4];
   };
 
-  // The IArmy payload ends at +0x1E8 (vfptr + padding + 0x1E0); this pins the
-  // base at +0x08 from the derived side.
 
   /**
    * Allocates one scenario army object and forwards the typed launch, Lua army

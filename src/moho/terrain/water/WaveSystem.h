@@ -277,7 +277,7 @@ namespace moho
     void Update(const GeomCamera3& camera, float elapsedSeconds, std::int32_t tick);
 
   public:
-    // +0x04 is the hole MSVC leaves after the vfptr of an 8-aligned class.
+    // Is the hole MSVC leaves after the vfptr of an 8-aligned class.
     // The wave system's own spatial database, 0x90 bytes inline. It used to
     // be an 8-byte handle plus an opaque mRuntimeBlock10[0x8C] tail -- the
     // same split the mesh renderer carried, because one flat type had to

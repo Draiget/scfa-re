@@ -25,15 +25,6 @@ namespace moho
    * Keeps one watched bone offset between two configured extremes in step with
    * how full its army's mass or energy storage is, so a storage structure's
    * silo visibly fills and empties.
-   *
-   * The layout is read straight off the default constructor, nine `movss` zeroes
-   * covering +0x84 through +0xA4. `sizeof` is pinned independently by
-   * `CStorageManipulatorTypeInfo::Init`.
-   *
-   * The three vectors used to live behind a deleted overlay stand-in -- three bare
-   * floats, converted to and from `moho::math::Vector3f` by a pair of helpers on
-   * every use -- laid over the object together with a `CStorageManipulator` that
-   * carried the whole 0xB0 layout as vtable words and padding.
    */
   class CStorageManipulator : public IAniManipulator
   {

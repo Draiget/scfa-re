@@ -2452,7 +2452,7 @@ int moho::cfunc_SetCurrentFactoryForQueueDisplayL(
 {
   moho::SCR_ExpectExactArgs(state, 1, kSetCurrentFactoryForQueueDisplayHelpText);
 
-  // The link slot is the unit's weak-link head at +0x08. The Lua object is a
+  // The link slot is the unit's weak-link head. The Lua object is a
   // temporary and dies once the pointer is built.
   WeakPtr<UserUnit> factoryLink(GetUserUnitOptional(LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, 1)), state));
 

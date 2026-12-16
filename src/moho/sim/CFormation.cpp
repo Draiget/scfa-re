@@ -48,9 +48,7 @@ namespace
     bool hasAirUnits = false;
     bool hasSurfaceUnits = false;
 
-    // Every entry is a unit; `GetBlueprint` is IUnit slot 7, through the
-    // sub-object at UserUnit+0x148, and the test is `Physics.MotionType`
-    // (+0x290).
+    // Every entry is a unit; the test is its blueprint's `Physics.MotionType`.
     for (; it != selection.end(); ++it) {
       moho::UserUnit* const unit = *it;
       if (unit->GetBlueprint()->Physics.MotionType == moho::RULEUMT_Air) {
@@ -310,8 +308,8 @@ namespace moho
   }
 
   /**
-   * `a1` is the caller's `WeakSet<UserUnit>`. When the trigger flag is clear, or the selection prunes down to no live
-   * entity, this drops the formation (`mReady = false`, `Reset()`).
+   * `selection` is the caller's `WeakSet<UserUnit>`. When the trigger flag is clear, or the selection prunes down to no
+   * live entity, this drops the formation (`mReady = false`, `Reset()`).
    */
   void CFormation::ProcessMouse(
     WeakSet<UserUnit>* const selection,

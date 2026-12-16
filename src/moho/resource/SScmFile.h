@@ -49,12 +49,11 @@ namespace moho
   /**
    * Header of an in-memory `.scm` model file.
    *
-   * Field offsets follow the shipped SupCom SCM header layout and are
-   * byte-verified against the hardware-batch fill path:
-   *   - `mVertexOffset` (+0x10) is the byte offset of the vertex array the
-   *     fill loop reads from (`p + [p+0x10] + i*0x44`).
-   *   - `mVertexCount` (+0x18) is the vertex count.
-   *   - `mIndexDataOffset` (+0x1C) is the byte offset of the 16-bit index
+   * Field offsets follow the SCM file header layout:
+   *   - `mVertexOffset` is the byte offset of the vertex array the
+   *     hardware-batch fill loop reads from.
+   *   - `mVertexCount` is the vertex count.
+   *   - `mIndexDataOffset` is the byte offset of the 16-bit index
    *     buffer the fill path copies verbatim into the GPU index buffer.
    */
   struct SScmFile
@@ -65,8 +64,8 @@ namespace moho
     /// GPU skinning-palette slots one instance of this mesh occupies.
     /// `MeshBatch::Initialize` seeds `mBoneCount` from here, and
     /// `MeshInstance::UpdateInterpolatedFields` passes it to
-    /// `CAniPose::InterpolatePose` (same +0x0C). Distinct from
-    /// `mBoneTotalCount` at +0x2C, which also counts attachment bones; their
+    /// `CAniPose::InterpolatePose`. Distinct from
+    /// `mBoneTotalCount`, which also counts attachment bones; their
     /// difference is `MeshBatch::mAttachCount`.
     std::uint32_t mSkinBoneCount;
     std::uint32_t mVertexOffset; // byte offset of the SScmVertex array
@@ -77,8 +76,7 @@ namespace moho
     /// the signed magic-divide by 3).
     std::uint32_t mIndexCount;
     std::uint8_t mUnknown24[0x08];
-    /// Total bone-table entries, skinned bones plus attachment bones. Named
-    /// `mBoneCount` before the +0x0C lane above was identified.
+    /// Total bone-table entries, skinned bones plus attachment bones.
     std::uint32_t mBoneTotalCount;
   };
 

@@ -296,9 +296,8 @@ void moho::MAUI_SetKeyboardFocus(
   Maui_CurrentFocusControl.ResetFromObject(control);
   Maui_ControlHasFocus = blocksKeyDown;
 
-  // The notification is OnKeyboardFocusChange, not LosingKeyboardFocus. The
-  // binary calls through vtable+0x44, and the CMauiControl vtable has
-  // LosingKeyboardFocus at +0x40 and OnKeyboardFocusChange at +0x44.
+  // The notification is OnKeyboardFocusChange, not LosingKeyboardFocus;
+  // CMauiControl has both.
   //
   // The difference is not cosmetic. This runs unconditionally on the previous
   // owner, including when the previous owner is the control being focused -
@@ -1748,8 +1747,7 @@ moho::CMauiControl::~CMauiControl()
 
   // `mDebugName` and `mRenderedChildren` are destroyed by the compiler after
   // this body. The lazy vars are still raw storage (`CScriptLazyVar_float`),
-  // so their Lua objects are released by hand, last-declared first, as the
-  // binary does.
+  // so their Lua objects are released by hand, last-declared first.
 
   // `mChildrenList` and this control's own parent-list link unlink in their own
   // destructors, then ~CScriptObject() runs: CMauiControl derives from it for

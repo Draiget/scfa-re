@@ -243,7 +243,7 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive, int version);
 
     /**
-     * Clears the recently-searched rect history (`mRecentSearchRects`, +0x68). Inlined into QueueSearch; called out of
+     * Clears the recently-searched rect history (`mRecentSearchRects`). Inlined into QueueSearch; called out of
      * line on `this+68h` by CAiPathNavigator::ResetPathState.
      */
     void ClearRectHistory();

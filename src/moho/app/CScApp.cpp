@@ -1304,7 +1304,7 @@ CScApp::CScApp()
   , curTime()
   , framerates{}
 {
-  // FA ctor calls scfa::time::Timer::Timer/Reset at +0x58 and zeroes ring indexes.
+  // FA ctor calls scfa::time::Timer::Timer/Reset and zeroes ring indexes.
   curTime.Reset();
   framerates.start = 0;
   framerates.end = 0;

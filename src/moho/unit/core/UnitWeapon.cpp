@@ -3300,11 +3300,9 @@ namespace moho
     std::int32_t closestIndex = -1;
     float closestDistance = scfa::pInf;
 
-    // The shipped loop re-reads BOTH `start` and `end` from the container on
-    // every iteration: its continuation test is `index < (a1->end - a1->start)`
-    // and it refreshes the base with `start = a1->start` on every path through
-    // the body, with each post-script field access spelled `a1->start[index]`
-    // rather than reading through a hoisted pointer.
+    // The loop re-reads BOTH `start` and `end` from the container on every
+    // iteration and refreshes the base on every path through the body, rather
+    // than reading through a hoisted pointer.
     //
     // That is not incidental. The body runs the `OnCollisionCheck` script, and
     // this container is a `fastvector_n<EntityLineCollision, 10>` - a script that
@@ -3319,8 +3317,8 @@ namespace moho
       }
 
       if (ignoreAlly && ownerUnit != nullptr) {
-        // 's `v9 = a1->start[v7].entity` - re-read after the script, not the
-        // value loaded ahead of it.
+        // The entity is re-read after the script, not the value loaded ahead of
+        // it.
         Entity* const allyCheckEntity = collisions->begin()[index].entity;
         Unit* const candidateUnit = (allyCheckEntity != nullptr) ? allyCheckEntity->IsUnit() : nullptr;
         if (

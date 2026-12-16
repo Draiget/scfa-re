@@ -22,8 +22,7 @@ namespace fa
   /**
    * Reusable intrusive tree-link base for nodes.
    *
-   * Layout matches common MSVC8-era node prefix used in many engine maps:
-   * left/parent/right at +0x00/+0x04/+0x08.
+   * The left/parent/right prefix that many engine map nodes share.
    */
   template <class Node>
   struct Tree

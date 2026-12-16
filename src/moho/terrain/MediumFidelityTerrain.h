@@ -36,15 +36,8 @@ namespace moho
 
   /**
    * Draw parameters for one terrain technique pass - the argument block of
-   * `IRenTerrain` vtable slot 7 (`CondDrawTerrainTechnique`), shared by every
-   * fidelity class that overrides that slot.
-   *
-   * Those tile exactly: a 28-byte fa::string ends at 0x1C, and 0x1C + 0x40 ==
-   * 0x5C. The low-fidelity override reads the same three offsets.
-   *
-   * Note the offsets coincide with `GeomCamera3` (projection +0x1C, view
-   * +0x5C), because a `VTransform` is also 0x1C bytes. It is not a camera:
-   * +0x18 there is `pos_.z`.
+   * `IRenTerrain::CondDrawTerrainTechnique`, shared by every fidelity class
+   * that overrides it.
    */
   struct STerrainTechniqueDrawParams
   {
@@ -193,12 +186,12 @@ namespace moho
     void DrawTerrainSkirt() override;
 
     /**
-     * Primary vtable slot 7 (+0x1C). Draws one terrain pass under a caller-chosen technique, gated on `ren_Terrain`.
+     * Primary vtable slot 7. Draws one terrain pass under a caller-chosen technique, gated on `ren_Terrain`.
      * Only the params block is modeled; the dead leading argument has no observable effect.
      */
     void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) override;
 
-    /** Primary vtable slot 14 (+0x38). Debug overlay pass (`ren_ShowDirtyTerrain`). */
+    /** Primary vtable slot 14. Debug overlay pass (`ren_ShowDirtyTerrain`). */
     void DrawDirtyTerrain(CD3DPrimBatcher* primBatcher) override;
 
   private:

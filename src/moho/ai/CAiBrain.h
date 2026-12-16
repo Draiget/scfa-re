@@ -52,10 +52,10 @@ namespace moho
   // `SBuildResourceInfoLink` (`{SBuildResourceInfoLink** mOwnerSlot;
   // SBuildResourceInfoLink* mNext;}`) and `SBuildResourceInfo` (two of them)
   // used to stand here. The first is `moho::WeakPtr<T>` field for field -- the
-  // same `{ownerLinkSlot@0x00, nextInOwner@0x04}` node, the same head-insert on
+  // same owner-link-slot/next-in-owner node, the same head-insert on
   // bind and chain-walk on unbind -- and the second is `SBuildReserveInfo`
   // (moho/serialization/SBuildReserveInfo.h), which is what this map already
-  // stores: `{WeakPtr<Unit> mUnit@0x00, WeakPtr<CUnitCommand> mCom@0x08}`.
+  // stores: `{WeakPtr<Unit> mUnit, WeakPtr<CUnitCommand> mCom}`.
   // CAiBrain.cpp reinterpret_cast'ed between the two at every use, and one site
   // cast the "links" straight back to `WeakPtr<Unit>`/`WeakPtr<CUnitCommand>` to
   // call `Set()` on them.
@@ -71,10 +71,10 @@ namespace moho
    */
   using SBuildStructurePositionMap = fa::map<moho::math::Vector2i, SBuildReserveInfo>;
 
-  // `SAiAttackVectorDebug` (`{moho::math::Vector3f mOrigin@0x00, mDirection@0x0C}`,
-  // 0x18) used to stand here too. It is `moho::SPointVector`
-  // (moho/ai/SPointVector.h) under a second name: same two `Vector3<float>` lanes
-  // at the same offsets -- the reflected type this brain registers for
+  // `SAiAttackVectorDebug` (`{moho::math::Vector3f mOrigin, mDirection}`) used
+  // to stand here too. It is `moho::SPointVector` (moho/ai/SPointVector.h)
+  // under a second name: the same two `Vector3<float>` lanes -- the reflected
+  // type this brain registers for
   // `mAttackVectors` is literally named `"std::vector<moho::SPointVector>"`
   // (CAiBrain.cpp's `RVectorType_SPointVector` alias table), and the Lua getter
   // already rebuilt an `SPointVector` field by field from every element before

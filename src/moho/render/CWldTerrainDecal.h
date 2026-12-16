@@ -33,11 +33,10 @@ namespace moho
   /**
    * Terrain-decal base object from the Moho render runtime.
    *
-   * The `WeakObject` base is what every observer of a decal binds to: RTTI
-   * lists it at `mdisp=4`, which is where a polymorphic class puts its first
-   * non-polymorphic base, and the holders (`SelectionDragger3D`'s two highlight
-   * lanes, `ScriptedDecal`'s decal lane) all decode it with the `slot - 4`
-   * downcast `moho::WeakPtr<T>` emits. Because the manager owns decals and
+   * The `WeakObject` base is what every observer of a decal binds to: the
+   * holders (`SelectionDragger3D`'s two highlight lanes, `ScriptedDecal`'s
+   * decal lane) all decode it with the downcast `moho::WeakPtr<T>` emits.
+   * Because the manager owns decals and
    * hands them out, that weak head is how `~CWldTerrainDecal` blanks the
    * observers it leaves behind.
    */
@@ -151,7 +150,7 @@ namespace moho
     static fa::string sTypeDesc[10];
 
   public:
-    // +0x04 is the `WeakObject` base's `weakLinkHead_`.
+    // Is the `WeakObject` base's `weakLinkHead_`.
     IWldTerrainRes* mTerrainRes;
     SpatialDBEntry<CWldTerrainDecal> mEntry;
     std::uint32_t mVecIndex;

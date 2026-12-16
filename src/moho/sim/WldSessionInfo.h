@@ -122,7 +122,7 @@ namespace moho
 
   /**
    * Address evidence:
-   * - callback object placement (+0x28..+0x47)
+   * - callback object placement
    * - bind helper.
    *
    * Stores loader worker entry callback and bound scenario owner.

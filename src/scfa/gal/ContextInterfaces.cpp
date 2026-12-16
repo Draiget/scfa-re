@@ -176,7 +176,7 @@ namespace scfa::gal
   }
 
   /**
-   * Creates one texture on the active device through its slot 10 (`[vtbl+0x28]`). Callers: `RD3DTextureResource` and
+   * Creates one texture on the active device. Callers: `RD3DTextureResource` and
    * `CD3DDynamicTextureSheet`.
    */
   std::shared_ptr<Texture> Texture::Create(
@@ -412,8 +412,7 @@ namespace scfa::gal
   DepthStencilTargetContext::~DepthStencilTargetContext() = default;
 
   /**
-   * Creates one depth/stencil target on the active device through its
-   * slot 13 (`[vtbl+0x34]`).
+   * Creates one depth/stencil target on the active device.
    */
   std::shared_ptr<DepthStencilTarget> DepthStencilTarget::Create(
     const DepthStencilTargetContext& context
@@ -654,8 +653,7 @@ namespace scfa::gal
   IndexBufferContext::~IndexBufferContext() = default;
 
   /**
-   * Creates one index buffer on the active device through its slot 16
-   * (`[vtbl+0x40]`). Caller: `CD3DIndexSheet::CreateBuffer`.
+   * Creates one index buffer on the active device. Caller: `CD3DIndexSheet::CreateBuffer`.
    */
   std::shared_ptr<IndexBuffer> IndexBuffer::Create(
     const IndexBufferContext& context
@@ -675,8 +673,8 @@ namespace scfa::gal
   {}
 
   /**
-   * Binds a 2D colour target and its depth/stencil target: copies the two by-value handles into +0x10 and +0x18,
-   * retaining each, and leaves the cube handle at +0x04 empty.
+   * Binds a 2D colour target and its depth/stencil target: copies the two by-value handles, retaining each, and
+   * leaves the cube handle empty.
    */
   OutputContext::OutputContext(
     const std::shared_ptr<RenderTarget> surface,
@@ -755,8 +753,7 @@ namespace scfa::gal
   RenderTargetContext::~RenderTargetContext() = default;
 
   /**
-   * Creates one render target on the active device through its slot 11
-   * (`[vtbl+0x2C]`).
+   * Creates one render target on the active device.
    */
   std::shared_ptr<RenderTarget> RenderTarget::Create(
     const RenderTargetContext& context
@@ -793,8 +790,7 @@ namespace scfa::gal
   VertexBufferContext::~VertexBufferContext() = default;
 
   /**
-   * Creates one vertex buffer on the active device through its slot 15
-   * (`[vtbl+0x3C]`). Caller: `CD3DVertexStream::CreateBuffer`.
+   * Creates one vertex buffer on the active device. Caller: `CD3DVertexStream::CreateBuffer`.
    */
   std::shared_ptr<VertexBuffer> VertexBuffer::Create(
     const VertexBufferContext& context
@@ -804,8 +800,8 @@ namespace scfa::gal
   }
 
   /**
-   * Creates gal vertex format `formatCode` on the active device through its
-   * slot 14 (`[vtbl+0x38]`). Caller: `CD3DVertexFormat`'s constructor.
+   * Creates gal vertex format `formatCode` on the active device. Caller:
+   * `CD3DVertexFormat`'s constructor.
    */
   std::shared_ptr<VertexFormat> VertexFormat::Create(
     const std::uint32_t formatCode

@@ -16,9 +16,9 @@ namespace scfa
    *
    * That empty base is not layout-neutral: MSVC will not overlap it with an
    * earlier `noncopyable` subobject, so a `DListItem` that follows another one
-   * (`SMsgReceiverLinkage`'s second base, +0x0C instead of +0x08) or follows a
-   * class holding a `DList` (`CNetTCPConnection`'s own `DListItem` at +0x410
-   * after `CMessageDispatcher` ends at +0x40C) starts four bytes later.
+   * (`SMsgReceiverLinkage`'s second base) or follows a
+   * class holding a `DList` (`CNetTCPConnection`'s own `DListItem`
+   * after `CMessageDispatcher`) starts four bytes later.
    */
 #pragma pack(push, 4)
   template <class T, class U = void>

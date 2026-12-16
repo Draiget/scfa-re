@@ -41,7 +41,7 @@ namespace moho
   };
 
   /**
-   * Runtime intel manager owned by Entity at +0x1D8.
+   * Runtime intel manager owned by Entity.
    */
   class CIntel
   {
@@ -51,8 +51,8 @@ namespace moho
 
     /**
      * `CIntel::WriteArchive` walks the toggle block as a flat run of five
-     * `{present, enabled}` pairs from +0x24, so the lanes are one array, not
-     * five unrelated members.
+     * `{present, enabled}` pairs, so the lanes are one array, not five
+     * unrelated members.
      */
     static constexpr std::size_t kToggleCount = 5u;
 
@@ -123,15 +123,9 @@ namespace moho
 
     /**
      * The five toggle lanes sit in `EIntel` order starting at `INTEL_Jammer`,
-     * both indexed by the raw `EIntel` value. That pins Spoof(10) at +0x26 and
-     * Cloak(11) at +0x28, RadarStealth(12) at +0x2A and SonarStealth(13) at
-     * +0x2C.
-     *
-     * The blueprint constructor writes the same lanes by name and agrees:
-     * `Cloak` (blueprint +0x16) lands at +0x28, `SpoofRadius.max` (+0x34) at
-     * +0x26, `RadarStealth` (+0x14) at +0x2A and `SonarStealth` (+0x15) at
-     * +0x2C. So does `ApplyReconCounters`, which suppresses LOS from +0x28,
-     * radar from +0x2A and sonar from +0x2C.
+     * indexed by the raw `EIntel` value. The blueprint constructor writes the
+     * same lanes by name and agrees, and so does `ApplyReconCounters`, which
+     * suppresses LOS, radar and sonar from them.
      */
     union
     {

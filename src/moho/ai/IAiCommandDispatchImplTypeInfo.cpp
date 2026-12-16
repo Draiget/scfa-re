@@ -46,8 +46,7 @@ const char* IAiCommandDispatchImplTypeInfo::GetName() const
 namespace
 {
   /**
-   * Registers `moho::CCommandTask` as a reflected base of `typeInfo` at
-   * subobject offset 0x00.
+   * Registers `moho::CCommandTask` as a reflected base of `typeInfo`.
    */
   void AddBase_CCommandTask(
     scfa::RType* const typeInfo
@@ -57,8 +56,7 @@ namespace
   }
 
   /**
-   * Registers `moho::IAiCommandDispatch` as a reflected base of `typeInfo` at
-   * subobject offset 0x30.
+   * Registers `moho::IAiCommandDispatch` as a reflected base of `typeInfo`.
    */
   void AddBase_IAiCommandDispatch(
     scfa::RType* const typeInfo
@@ -73,7 +71,7 @@ namespace
 
   /**
    * Registers `moho::Listener<EUnitCommandQueueStatus>` as a reflected base of
-   * `typeInfo` at subobject offset 0x34.
+   * `typeInfo`.
    */
   void AddBase_Listener_EUnitCommandQueueStatus(
     scfa::RType* const typeInfo

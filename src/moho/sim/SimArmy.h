@@ -14,7 +14,7 @@ namespace moho
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
-     * Constructs the +0x08 `IArmy` base subobject and installs the
+     * Constructs the `IArmy` base subobject and installs the
      * `SimArmy` vtable on the complete object.
      */
     SimArmy();
@@ -25,22 +25,22 @@ namespace moho
     [[nodiscard]] static scfa::RType* GetPointerType();
 
     /**
-     * Deserializes the `IArmy` base-subobject (offset +0x08) through reflected RTTI.
+     * Deserializes the `IArmy` base-subobject through reflected RTTI.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
-     * Serializes the `IArmy` base-subobject (offset +0x08) through reflected RTTI.
+     * Serializes the `IArmy` base-subobject through reflected RTTI.
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
-     * Restores the SimArmy vtable and tears down the +0x08 IArmy subobject.
+     * Restores the SimArmy vtable and tears down the IArmy subobject.
      */
     virtual ~SimArmy();
 
     // The army interface. SimArmy introduces this vtable; IArmy is a
-    // non-polymorphic data base at +0x08 (see IArmy.h).
+    // non-polymorphic data base (see IArmy.h).
 
     virtual Sim* GetSim() = 0;
     virtual bool IsHuman() = 0;
@@ -108,5 +108,5 @@ namespace moho
 
   // vfptr, four bytes of alignment padding, then the 8-byte-aligned
   // IArmy payload. Together with alignof(IArmy) == 8 this pins
-  // the base at +0x08, which is what every IArmy accessor call site assumes.
+  // the base, which is what every IArmy accessor call site assumes.
 } // namespace moho

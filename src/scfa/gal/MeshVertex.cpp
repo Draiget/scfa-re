@@ -25,8 +25,7 @@ namespace scfa::gal
     HardwareVertexFormatterD3D10 sHardwareVertexFormatterD3D10;
     Float16HardwareVertexFormatterD3D10 sFloat16HardwareVertexFormatterD3D10;
 
-    // Each API's candidates, best first, null-terminated (0x00F2E3D8 for
-    // D3D9, 0x00F2E3E4 for D3D10).
+    // Each API's candidates, best first, null-terminated.
 #if SCFA_PLATFORM_WINDOWS
     MeshFormatter* const sHardwareVertexFormattersD3D9[] = {
       &sFloat16HardwareVertexFormatterD3D9,
@@ -40,7 +39,7 @@ namespace scfa::gal
       nullptr,
     };
 
-    // The formatter in use (0x00F8E288); null until the first request.
+    // The formatter in use; null until the first request.
     MeshFormatter* sCurHardwareVertexFormatter = nullptr;
 
     /**

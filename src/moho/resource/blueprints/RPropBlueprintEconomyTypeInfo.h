@@ -29,7 +29,7 @@ namespace moho
 
     /**
      * Sets `RPropBlueprintEconomy` size to 8 and publishes `ReclaimMassMax`
-     * (+0x00) and `ReclaimEnergyMax` (+0x04), both floats at version 3.
+     * and `ReclaimEnergyMax`, both floats at version 3.
      */
     void Init() override;
   };

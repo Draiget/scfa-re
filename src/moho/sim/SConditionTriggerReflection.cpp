@@ -463,7 +463,7 @@ namespace
 
   /**
    * Writes the root stat item as an owned pointer with no owner, under the stats lock: `RRef_CArmyStatItem`, then
-   * `WriteRawPointer` with state 2. The lock is taken on `+0x08` itself; the load half above locks the same way.
+   * `WriteRawPointer` with state 2. The load half above takes the same lock.
    */
   void SerializeStatsCArmyStatItemOwnedRoot(
     scfa::WriteArchive* const archive,
@@ -640,22 +640,10 @@ namespace
   ETriggerOperatorTypeInfo gETriggerOperatorTypeInfo;
 
   /**
-   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
-   * `PrimitiveSerHelper<ETriggerOperator,int>` vtable -- modeled by the template's own real destructor, no explicit
-   * `atexit` call needed.
-   *
-   * It is a vtable-slot-0 target shared by both the real `PrimitiveSerHelper<ETriggerOperator,int>` vtable and a dead,
-   * zero-writer `SerSaveLoadHelper<ETriggerOperator>` sibling vtable, same shared-body pattern documented on
-   * `PrimitiveSerHelper` for ESquadClass/EThreatType/EScrollType.
-   *
-   * They are not competitors; both belong to this one self-registering `PrimitiveSerHelper<ETriggerOperator,int>`
-   * instantiation, and neither is a dead/unreachable duplicate of the other.
-   *
-   * Ground-truth asm contains no `LookupRType` call, no `typeid` push, and no direct field store at all: it is the
-   * standard `SerHelperBase`-derived ctor shape (base-ctor call, callback fields, vtable install, `atexit`) used by
-   * every other confirmed `PrimitiveSerHelper<T,int>` instantiation in this codebase -- the "fabricated eager register
-   * free-function" anti-pattern the `PrimitiveSerHelper` class comment (Reflection.h) already warns about. Both are
-   * replaced by this self-registering template instantiation, the actual live wiring.
+   * The self-registering `PrimitiveSerHelper<ETriggerOperator,int>` instantiation: it default-constructs
+   * `scfa::SerHelperBase` and installs its vtable, and the template's own destructor covers the `atexit` unlink.
+   * Its vtable slot 0 is shared with a dead `SerSaveLoadHelper<ETriggerOperator>` sibling vtable, the same
+   * shared-body pattern documented on `PrimitiveSerHelper` for ESquadClass/EThreatType/EScrollType.
    */
   scfa::PrimitiveSerHelper<moho::ETriggerOperator, int> gETriggerOperatorPrimitiveSerializer;
 

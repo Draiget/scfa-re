@@ -146,16 +146,13 @@ namespace moho
     // Single-listener impact-event notifier: one intrusive weak node aimed at
     // the `CAcquireTargetTask` that fired this projectile, bound by
     // `CAiAttackerImpl::TransmitProjectileImpactEvent` and read back by
-    // `Impact()`, which virtual-dispatches the chained listener's slot-0 OnEvent
+    // `Impact()`, which dispatches the chained listener's OnEvent
     // with the per-category event code.
     //
-    // RTTI declares this a *base* rather than a member -
-    // `.?AV?$ManyToOneBroadcaster@W4EProjectileImpactEvent@Moho@@@Moho@@` at
-    // mdisp=624 (dumps/rtti_dump_all.hpp:63981), with
-    // `InstanceCounter<Projectile>` at mdisp=632 right after it. Modelling it as
-    // the first member is layout-identical, because `sizeof(Entity)` is 0x270,
-    // so the base would land exactly here. `InstanceCounter<Projectile>` is a
-    // base (declared after `Entity`); it is empty, so it takes no bytes.
+    // RTTI declares this a *base* rather than a member, followed by the empty
+    // `InstanceCounter<Projectile>` base. Modelling it as the first member is
+    // layout-identical; `InstanceCounter<Projectile>` is a base (declared after
+    // `Entity`) and takes no bytes.
     SCFA_PACKED_PLACE(WeakPtr<Entity> mLauncherWeak);
     SCFA_PACKED_PLACE(moho::math::Vector3f mVelocity);
     SCFA_PACKED_PLACE(moho::math::Vector3f mLocalAngularVelocity);
@@ -253,9 +250,6 @@ namespace moho
     std::uint8_t pad_037D_037F[0x03];
   };
 
-  // Offsets read directly by `Projectile::Impact`: [edi+270h], [edi+278h],
-  // [edi+2A4h], [edi+2ECh], [edi+2F0h], [edi+31Ch], [edi+320h], [edi+324h],
-  // [edi+328h] and [edi+364h].
 
   /**
    * Allocates one projectile and forwards launch parameters into the

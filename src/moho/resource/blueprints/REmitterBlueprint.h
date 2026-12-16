@@ -54,17 +54,15 @@ namespace moho
   };
 
   /**
-   * `REmitterBlueprintCurve::Keys`. The field registration at
-   * `REmitterBlueprintCurve + 0x08` uses `std::vector` RTTI, and the 0x10 head
-   * is the ordinary `{proxy, first, last, end}`: the `_Tidy` destroys each
-   * element through its virtual destructor slot at a 0x10 stride, frees the
-   * block, and nulls `+0x04`, `+0x08` and `+0x0C`.
+   * `REmitterBlueprintCurve::Keys`, registered with `std::vector` RTTI. Its
+   * `_Tidy` destroys each element through its virtual destructor, frees the
+   * block and nulls the three pointers.
    */
   using REmitterCurveKeyListStorage = fa::vector<REmitterCurveKey>;
 
   /**
    * Reflection type init for `REmitterBlueprintCurve` (`sizeof = 0x18`) and fields:
-   * `XRange` (+0x04), `Keys` (+0x08).
+   * `XRange`, `Keys`.
    */
   class REmitterBlueprintCurve : public scfa::RObject
   {
@@ -92,10 +90,9 @@ namespace moho
   };
 
   /**
-   * Reflection type init for `REmitterBlueprint` (`sizeof = 0x284`) with
-   * 21 curve blocks (`+0x28..+0x208`), emitter flags (`+0x220..+0x22C`),
-   * timing/render scalars (`+0x230..+0x248`), and texture strings
-   * (`TextureName` +0x24C, `RampTextureName` +0x268).
+   * Reflection type init for `REmitterBlueprint` with 21 curve blocks, emitter
+   * flags, timing/render scalars, and texture strings (`TextureName`,
+   * `RampTextureName`).
    */
   struct REmitterBlueprint : public REffectBlueprint
   {
@@ -189,8 +186,8 @@ namespace moho
     [[nodiscard]] REmitterBlueprint* IsEmitter() override;
 
     /**
-     * Emitter blueprint destructor body. Releases the two emitter texture-name strings (`RampTextureName` at +0x268
-     * then `TextureName` at +0x24C).
+     * Emitter blueprint destructor body. Releases the two emitter texture-name strings (`RampTextureName`
+     * then `TextureName`).
      */
     ~REmitterBlueprint() override;
   };

@@ -183,7 +183,7 @@ namespace moho
     void HandleCommandEvent(ECommandEvent event);
 
     /**
-     * vtable, installed at +0x34 by the constructor.
+     * vtable, installed by the constructor.
      */
     void OnEvent(
       EAiAttackerEvent event
@@ -193,7 +193,7 @@ namespace moho
     }
 
     /**
-     * vtable, installed at +0x44 by the constructor.
+     * vtable, installed by the constructor.
      */
     void OnEvent(
       ECommandEvent event
@@ -203,7 +203,7 @@ namespace moho
     }
 
   public:
-    // +0x00..+0x4F are the bases: `CCommandTask`, the
+    // Are the bases: `CCommandTask`, the
     // attacker-event listener and the command-event listener.
     CCommandTask* mDispatchTask;
     CUnitCommand* mCommand;

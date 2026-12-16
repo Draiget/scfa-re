@@ -291,8 +291,8 @@ namespace moho
     float mElevMaximum;
     float mElevMinimum;
 
-    // Whether the heightfield supplies explicit surface/water elevation bounds
-    // (heightfield+0x1534). Gates the elevation-ramp texture build.
+    // Whether the heightfield supplies explicit surface/water elevation bounds.
+    // Gates the elevation-ramp texture build.
     bool mHasElevationBounds;
     std::uint8_t mPadding35_37[0x03];
 

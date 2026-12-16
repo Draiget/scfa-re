@@ -232,10 +232,7 @@ namespace moho
     void RefreshPublishedCommandEvent(bool forceRefresh, SSyncData* syncData);
 
   public:
-    // +0x3C..+0x3F is the compiler's: `InstanceCounter<CUnitCommand>` sits at
-    // (RTTI), padded away from the `Broadcaster` ring that ends with an
-    // empty `boost::noncopyable`, so the first member lands at +0x40.
-    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0xEC is its tail padding
+    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat);
     SCFA_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
     SCFA_PACKED_PLACE(CmdId mInstanceSerial);
     SCFA_PACKED_PLACE(bool mHasPublishedCommandEvent);
@@ -244,7 +241,7 @@ namespace moho
     SCFA_PACKED_PLACE(bool mUnknownFlag143);
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0xEC is its tail padding
+    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat);
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
     /// `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
     EntitySetTemplate<Unit> mUnitSet;
@@ -260,11 +257,9 @@ namespace moho
     bool mUnknownFlag154;
     /**
      * The ferry beacon this command spawned, held by the engine's intrusive
-     * weak pointer - not `boost::weak_ptr`. Two independent readings agree:
-     * `CreateFerryBeaconUnit` calls `WeakPtr<Unit>::Set` on `this + 0x158` and
-     * then decodes the object back out with the `-4` owner-slot adjustment, and
-     * `MemberSerialize`/`MemberDeserialize` already reflect the field through
-     * `WeakPtr<Unit>::sType`.
+     * weak pointer - not `boost::weak_ptr`: `CreateFerryBeaconUnit` calls
+     * `WeakPtr<Unit>::Set` on it, and `MemberSerialize`/`MemberDeserialize`
+     * reflect the field through `WeakPtr<Unit>::sType`.
      */
     WeakPtr<Unit> mUnit;
     LuaPlus::LuaObject mArgs;
@@ -272,8 +267,7 @@ namespace moho
   };
 
   // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon.
-  // DestroyInternal releases [+0x118] and unlinks the weak node at [+0x120],
-  // which is mTarget's targetEntity (CAiTarget +0x04).
+  // DestroyInternal releases `mFormationInstance` and unlinks `mTarget`'s targetEntity.
 
   /**
    * Writes the command's queue fields into its own script object and appends

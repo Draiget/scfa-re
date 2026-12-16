@@ -51,8 +51,8 @@ namespace
 } // namespace
 
 /**
- * Runs the `CScriptObject` base constructor, installs both vtables (the script-object one at +0x00 and the
- * `IMauiDragger` one at +0x34).
+ * Runs the `CScriptObject` base constructor, installs both vtables (the script-object one and the
+ * `IMauiDragger` one).
  */
 moho::CMauiLuaDragger::CMauiLuaDragger(
   const LuaPlus::LuaObject& luaObject
@@ -353,7 +353,7 @@ void func_OnCommandDragEnd(
   );
 }
 
-// Rows 0x00F5A488: EVT_MOUSE_EVENTS is the thirteen mouse rows, all bound to
+// EVT_MOUSE_EVENTS is the thirteen mouse rows, all bound to
 // OnMouseMove, in the order that macro lists them.
 BEGIN_EVENT_TABLE(
   moho::CMauiEventMapper,

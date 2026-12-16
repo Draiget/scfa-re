@@ -6,7 +6,7 @@ namespace scfa::gal
 {
   /**
    * Installs the base vtable and empties the stride vector (its three
-   * pointers at +0x0C..+0x14). The format code is left for the backend.
+   * pointers). The format code is left for the backend.
    */
   VertexFormat::VertexFormat() = default;
 
