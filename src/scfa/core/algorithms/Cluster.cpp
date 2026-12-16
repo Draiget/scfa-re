@@ -376,7 +376,7 @@ namespace scfa::HaStar
   {
   public:
     /**
-     * Constructs `mOccupationData` then `mSubclusterData` in place - `operator new(0x58)` for the block this lands in
+     * Constructs `mOccupationData` then `mSubclusterData` in place - allocating the block this lands in
      * is the caller's job (`boost::shared_ptr<ClusterCacheImpl>`'s own constructor).
      */
     ClusterCacheImpl() = default;

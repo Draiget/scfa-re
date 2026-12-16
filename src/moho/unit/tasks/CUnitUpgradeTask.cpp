@@ -271,7 +271,7 @@ namespace moho
     // mFixElevation = layer != 0, mComplete = insta build) and Unit::Unit, so
     // the ctor's own values stand.
 
-    // `operator new(0x6A8)` + `Unit::Unit(params)` directly -- no
+    // `operator new` + `Unit::Unit(params)` directly -- no
     // `Sim::CreateUnit` unit-cap gate, so an upgrade always proceeds even when
     // the army is at its cap.
     Unit* const upgradedUnit = new Unit(params);

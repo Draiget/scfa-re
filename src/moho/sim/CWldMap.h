@@ -214,9 +214,7 @@ namespace moho
   using TerrainEditWordBuffer = fa::detail::vector_bool_storage;
 
   /**
-   * The debug dirty-rect list. `{proxy, head, size}` with
-   * `{next, prev, value}` nodes is a VC8 `std::list`, i.e. an `fa::list` of
-   * `scfa::Rect2i`.
+   * The debug dirty-rect list, an `fa::list` of `scfa::Rect2i`.
    */
   // Changed in our engine implementation (64-bit): SyncTerrain walks the rectangles the player has not seen yet on
   // every beat; one block of memory is faster to walk than a chain of nodes.

@@ -1567,7 +1567,7 @@ namespace fa
      * (`InsertNCopies*Vector`) call this method by name through the `fa::vector<T>` API surface.
      */
     /**
-     * `fa::vector<moho::SPickUpInfo>::insert(iterator, const T&)` for the 12-byte intrusive-weak
+     * `fa::vector<moho::SPickUpInfo>::insert(iterator, const T&)` for the intrusive-weak
      * `{WeakPtr<Unit>, float}` element (`CUnitLoadUnits::mPickupQueue`).
      */
     iterator insert(

@@ -633,7 +633,7 @@ namespace moho
 
     friend class Sim;
     // CUnitCommand::CreateFerryBeacon constructs its beacon with this same
-    // private constructor - `operator new(0x6A8)` followed by a direct call,
+    // private constructor - `operator new` followed by a direct call,
     // not through Sim::CreateUnit.
     friend class CUnitCommand;
     // CUnitUpgradeTask does the same for the upgraded unit, bypassing

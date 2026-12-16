@@ -488,8 +488,7 @@ namespace
     }
 
     /**
-     * Sets the reflected object size to the real `map<uint,IdPool>` ABI footprint (12 bytes: `{proxy, head, size}`,
-     * matching `fa::map<std::uint32_t, IdPool>` exactly -- not the unrelated size a modern `std::map<>` local variable.
+     * Sets the reflected object size to that of `fa::map<std::uint32_t, IdPool>`, not of a modern `std::map<>`.
      */
     void Init() override
     {

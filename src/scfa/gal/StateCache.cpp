@@ -11,5 +11,5 @@ namespace scfa::gal
   template class StateCache<_D3DSAMPLERSTATETYPE, unsigned int>;
   template class StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int>;
 
-  // vtable + map {proxy, head, size}; the constructor leaves the proxy unset.
+  // vtable + map.
 } // namespace scfa::gal

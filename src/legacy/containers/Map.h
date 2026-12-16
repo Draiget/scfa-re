@@ -21,8 +21,8 @@ namespace fa
    * the traits' key extractor - `set` extracts the value itself, `map` extracts
    * `value_type::first`.
    *
-   * The container is the 12-byte `{proxy, _Myhead, _Mysize}` triplet with the
-   * comparator empty-base-optimised away.
+   * The container is the `{_Myhead, _Mysize}` pair with the comparator
+   * empty-base-optimised away.
    *
    * Iterator stepping is documented on `detail::rb_increment` /
    * `detail::rb_decrement`.
@@ -430,7 +430,7 @@ namespace fa
    * MSVC8's `std::multimap`: the same `_Tree` as `map`, instantiated with
    * `_Multi = true`, so the only differences are the insert (equivalent keys
    * are allowed and land in insertion order) and the absence of `operator[]`
-   * and `at`. Same 0x0C head, same node.
+   * and `at`. Same head, same node.
    *
    * `CAiReconDBImpl::mBlipMap` (`multimap<moho::SReconKey, moho::ReconBlip*>`,
    * ordered on the key's `sourceEntityId`) is the instantiation this models.

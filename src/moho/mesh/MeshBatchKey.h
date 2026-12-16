@@ -54,9 +54,8 @@ namespace moho
    * - the LOD-key lane is compared **unsigned**. That lane carries a pointer
    *   value, so the unsigned form is the correct one.
    *
-   * The comparator is stateless, which is what keeps the owning map at the
-   * shipped 12-byte `{proxy, _Myhead, _Mysize}` footprint through the
-   * empty-base optimisation in `fa::detail::rb_compare_carrier`.
+   * The comparator is stateless, which keeps it out of the owning map's size
+   * through the empty-base optimisation in `fa::detail::rb_compare_carrier`.
    */
   struct MeshBatchKeyLess
   {

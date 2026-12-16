@@ -51,9 +51,7 @@ namespace moho
   };
 
   /**
-   * The queued silo types. The 0x0C `{proxy, head, size}` head sits over a
-   * 0x0C `{next, prev, ESiloType}` node, which is `fa::list`'s node for a
-   * 4-byte element -- the same instantiation the reflection side
+   * The queued silo types: an `fa::list` of `ESiloType` -- the same instantiation the reflection side
    * (`CAiSiloBuildImplTypeInfo.cpp`) already names.
    */
   using SSiloTypeList = fa::list<ESiloType>;

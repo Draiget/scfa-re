@@ -316,8 +316,7 @@ fa::string scfa::RMultiMapType_EntId_string::GetLexical(
 {
   const fa::string base = scfa::RType::GetLexical(ref);
   // The reflected object is the `EntIdStringMultiMap` this type describes; a
-  // private `{proxy, head, size}` view of it read the third word, which is not
-  // where that container keeps its count.
+  // private view of it read the wrong word for the count.
   const auto* const map = static_cast<const EntIdStringMultiMap*>(ref.mObj);
   const int size = map ? static_cast<int>(map->size()) : 0;
   return scfa::STR_Printf("%s, size=%d", base.c_str(), size);

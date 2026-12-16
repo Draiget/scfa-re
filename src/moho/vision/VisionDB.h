@@ -93,9 +93,8 @@ namespace moho
 
     /**
      * Block allocator for entries: 500 at a time, recycled through a free list,
-     * and released only when the pool dies. Both lists hold one `Entry*` per
-     * node - the `{next, prev, value}` 0x0C node and `{proxy, head, size}` 0x0C
-     * head of `fa::list`.
+     * and released only when the pool dies. Both lists are `fa::list`s holding one
+     * `Entry*` per node.
      */
     class Pool
     {

@@ -522,7 +522,7 @@ namespace moho
    * `buy_node`/`buy_head`/`insert_unique`/`insert_at`/`link_and_rebalance`/
    * `rb_decrement`/`lower_bound_node`/`find_node`/`~rb_tree()` members are all
    * cited to real addresses in `RbTree.h` -- this is the same node/head layout
-   * (12-byte `{proxy, head, size}` header, EBO'd comparator) every other real
+   * (EBO'd comparator) every other real
    * `fa::map`/`fa::set` instantiation in this codebase already uses, matching
    * `MeshBatchBucketTree` (`MeshBatchKey.h`), this file's own sibling
    * batch-bucket tree.

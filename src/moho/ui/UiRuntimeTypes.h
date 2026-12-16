@@ -1404,9 +1404,8 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateEditL` calls `operator new(0x198)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiEdit` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiEdit` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     //
     // Is the IMauiDragger base; the edit's own state follows.
@@ -1512,9 +1511,8 @@ namespace moho
      */
     static void DumpControlsUnder(CMauiFrame* frame, float x, float y);
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateFrameL` calls `operator new(0x134)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiFrame` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiFrame` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
     std::weak_ptr<CMauiFrame> mSelfWeak;
@@ -1740,9 +1738,8 @@ namespace moho
     void Dump() override;
 
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateHistogramL` calls `operator new(0x134)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C and
-    // every access through the old `CMauiHistogram` overlay -- which described exactly
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiHistogram` overlay -- which described exactly
     // this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
     std::int32_t mXIncrement = 0;
@@ -1872,9 +1869,8 @@ namespace moho
      */
     ~CMauiItemList() override;
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateItemListL` calls `operator new(0x158)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C and
-    // every access through the old `CMauiItemList` overlay -- which described exactly
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiItemList` overlay -- which described exactly
     // this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
     CD3DFont* mFont = nullptr;
@@ -2059,9 +2055,8 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateMovieL` calls `operator new(0x168)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiMovie` overlay -- which describes
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiMovie` overlay -- which describes
     // exactly this run -- wrote past the end of the block.
     // ---------------------------------------------------------------------
     CMovie* mMovie = nullptr;
@@ -2211,9 +2206,8 @@ namespace moho
      */
     ~CMauiText() override;
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateTextL` calls `operator new(0x194)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiText` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiText` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
     CD3DFont* mFont = nullptr;
@@ -2285,9 +2279,8 @@ namespace moho
      */
     void DoRender(CD3DPrimBatcher* primBatcher, std::int32_t drawMask) override;
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateBorderL` calls `operator new(0x174)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiBorder` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiBorder` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
     std::shared_ptr<CD3DBatchTexture> mTex1;
@@ -2360,9 +2353,8 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateMapPreviewL` calls `operator new(0x124)`, but this
-    // class declared no data members at all, so it inherited only
-    // `CMauiControl`'s 0x11C and every access through the old `CUIMapPreview`
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CUIMapPreview`
     // overlay wrote past the end of the block. This one draws on the loading
     // screen, which is where it showed up.
     // ---------------------------------------------------------------------

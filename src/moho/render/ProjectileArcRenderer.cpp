@@ -31,8 +31,7 @@ namespace
   constexpr std::uint32_t kTrailVertexColor = 0xFFFFFFFFu;
 
   /**
-   * The arc table. Its head node is the global, so the map object itself starts
-   * (`{proxy, head, size}`).
+   * The arc table. Its head node is the global.
    */
   [[nodiscard]] moho::ProjectileArcTable& ArcTable()
   {

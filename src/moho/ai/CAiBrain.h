@@ -64,8 +64,7 @@ namespace moho
    * `CAiBrain`'s outstanding build reservations, keyed by grid cell.
    *
    * - reflection registers it under exactly that name and `Init()` declares
-   * `size_ = 0x0C`, the MSVC8 `{proxy, _Myhead, _Mysize}` triplet. `fa::map`
-   * is that layout, so the field is the container itself rather than a
+   * the map's size. `fa::map` is that container, so the field is the container itself rather than a
    * hand-rolled node/header pair with the red-black mechanics duplicated
    * alongside the ones in `RbTree.h`.
    */

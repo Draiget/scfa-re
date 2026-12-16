@@ -238,7 +238,7 @@ namespace scfa
    * these two out-of-line Dinkumware `std::_Tree` bodies for this specific
    * `TypeInfoMap` instantiation. `_Insert` performs the `TypeInfoLess`
    * red-black descent (mirroring the `lower_bound` find member above) and
-   * rebalance -- `operator new(0x18)`, then `_Left`/`_Right`/`_Parent`
+   * rebalance -- allocate the node, then `_Left`/`_Right`/`_Parent`
    * pointers, the `pair<const std::type_info*, RType*>` value, and the
    * `_Color`/`_Isnil` byte pair.
    *

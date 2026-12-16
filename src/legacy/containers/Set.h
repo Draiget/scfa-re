@@ -23,8 +23,8 @@ namespace fa
    * container shares with `fa::map`; the key extractor is the identity, so
    * `value_type` is the key itself.
    *
-   * Layout is the shipped 12-byte `{proxy, _Myhead, _Mysize}` triplet with the
-   * comparator empty-base-optimised away.
+   * The container is the `{_Myhead, _Mysize}` pair with the comparator
+   * empty-base-optimised away.
    */
   template <class Key, class Less = std::less<Key>, class Alloc = default_rb_allocator<Key>>
   class set
@@ -321,7 +321,7 @@ namespace fa
    * The same `_Tree` as `set`, instantiated with `_Multi = true`: equivalent
    * keys are allowed and land in insertion order, and the hinted insert takes
    * the non-strict `_Multi` branch that falls back to `insert_equal`. Same
-   * 12-byte `{proxy, _Myhead, _Mysize}` head, same node.
+   * head, same node.
    *
    * Unlike `set`, `iterator` hands out `value_type&`, because VC8's did:
    * Dinkumware's `_Tree::iterator` stayed mutable for the set containers until

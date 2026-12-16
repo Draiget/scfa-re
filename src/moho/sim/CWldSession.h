@@ -567,7 +567,7 @@ namespace moho
 
     /**
      * Locks the session's weak reference to its command graph and, when none is alive and `allowCreate` is set, builds
-     * one (`operator new(0xDDC)`) and points the weak reference at it.
+     * one and points the weak reference at it.
      */
     [[nodiscard]] std::shared_ptr<UICommandGraph> GetCommandGraph(bool allowCreate);
 

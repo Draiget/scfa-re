@@ -598,7 +598,7 @@ namespace moho
     CAiFormationInstance();
 
     /**
-     * No standalone binary address: inlined into `CAiFormationDBImpl::NewFormation` -- `::operator new(0x330)`, the
+     * Inlined into `CAiFormationDBImpl::NewFormation` -- `::operator new`, the
      * base constructor with the sim's rules and Lua state, the `CAiFormationInstance` vtable, then `mSim`.
      */
     CAiFormationInstance(

@@ -45,10 +45,8 @@ namespace moho
   };
 
   /**
-   * The pending decal uploads. The 0x0C `{proxy, head, size}` head
-   * sits over a 0x30 `{next, prev, vertices}` node, and the size guard the
-   * append checks is 107374182 -- `0xFFFFFFFF / 0x28`, this list's own
-   * `max_size`.
+   * The pending decal uploads, an `fa::list`; the size guard the append
+   * checks is 107374182 -- `0xFFFFFFFF / 0x28`, this list's own `max_size`.
    */
   using SkyDomeDecalUploadList = fa::list<SkyDomeDecalVertices>;
 

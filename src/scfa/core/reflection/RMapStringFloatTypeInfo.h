@@ -14,8 +14,7 @@ namespace scfa
    * `fa::map<fa::string, float>*` -- the project's MSVC8-ABI-exact
    * `std::map` reimplementation, not the modern toolchain's real `std::map`
    * (whose layout differs under iterator-debug-enabled Debug builds and
-   * would misinterpret this field's actual 12-byte `{proxy,_Myhead,
-   * _Mysize}` bytes). Every field this descriptor is reached for (currently
+   * would misinterpret this field). Every field this descriptor is reached for (currently
    * only `Unit::ArmorMultipliers`, `moho/unit/core/Unit.h`) is declared as
    * `fa::map<fa::string, float>` for exactly this reason. The
    * `typeid(std::map<std::string, float>)` used for RTTI

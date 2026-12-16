@@ -12,7 +12,7 @@
 namespace fa
 {
   /**
-   * MSVC8-compatible deque: a proxy word, the map of block pointers, the map size (number of map slots), the begin
+   * MSVC8-compatible deque: the map of block pointers, the map size (number of map slots), the begin
    * offset (in elements, modulo capacity) and the current size in elements.
    *
    * Nodes are fixed-size blocks; the map is a circular array of pointers to nodes.
@@ -388,8 +388,7 @@ namespace fa
     }
 
     /**
-     * Swaps the map/mapsize/offset/size storage lanes with another deque of the same type, leaving each object's debug
-     * proxy pointer untouched.
+     * Swaps the map/mapsize/offset/size storage lanes with another deque of the same type.
      */
     void swap(
       deque& other

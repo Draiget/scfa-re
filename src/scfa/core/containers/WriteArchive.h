@@ -170,8 +170,7 @@ namespace scfa
 
   protected:
     /**
-     * Both are the legacy 12-byte `{proxy, head, size}` map heads, not the
-     * modern `std::map`.
+     * Both are the legacy `fa::map`, not the modern `std::map`.
      */
     fa::map<const RType*, int> mRefCounts;
     fa::map<RRef, TrackedPointerRecord, RRefCompare> mObjRefs;
@@ -190,8 +189,7 @@ namespace scfa
   // The size gate holds now. It could not while the two members were
   // `std::map`, whose size depends on the toolchain's iterator-debugging
   // level and so differs between the isolated-TU check and the full Debug
-  // build; `fa::map` is the legacy 0x0C head in both, so the 0x20 base the two
-  // derived archives imply is now something the compiler can check.
+  // build; `fa::map` is the same in both.
 
   /**
    * Creates one file-backed concrete `WriteArchive` for save/load serializers.

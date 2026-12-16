@@ -33,7 +33,7 @@
  * The MSVC8 (VS2005) Dinkumware `std::_Tree` is the single associative-container
  * engine behind `std::set`, `std::multiset`, `std::map` and `std::multimap`.
  *
- *   container: allocator/debug proxy word, header sentinel ("nil") node, element count
+ *   container: header sentinel ("nil") node, element count
  *   node: `_Left`, `_Parent`, `_Right`, the value, then `char` `_Color` (0 = red,
  *         1 = black) and `char` `_Isnil` (1 only for the header)
  *
@@ -299,7 +299,7 @@ namespace fa
      * Empty-base carrier for the key comparator.
      *
      * MSVC8 stores the predicate in an empty base of `_Tree_nod`, so a
-     * stateless comparator adds nothing to the 12-byte container footprint.
+     * stateless comparator adds nothing to the container's size.
      */
     template <class Compare, bool = std::is_empty_v<Compare> && !std::is_final_v<Compare>>
     class rb_compare_carrier;
@@ -424,8 +424,7 @@ namespace fa
      * `operator++`/`operator--`/`operator!=`/the constructor below) compile as
      * the real Dinkumware `_SECURE_SCL=1` *checked* iterator instead: two words
      * wide, `{_Mycont, _Ptr}`, with a validated-but-inert container
-     * back-pointer used only to fail fast on iterator misuse (see the `proxy_`
-     * field's comment on `rb_tree` below for the general policy this follows).
+     * back-pointer used only to fail fast on iterator misuse.
      * The checked shape's validation never alters the computed result on any
      * valid input -- proven per-member below, not assumed -- so this one-word
      * member models both shapes' success-path behavior exactly; only the
@@ -587,7 +586,7 @@ namespace fa
      * Owning red-black tree - the single implementation shared by
      * `fa::set` and `fa::map`.
      *
-     * Layout (x86): `{_Container_proxy*, _Node*, size_type}` = 12 bytes, with
+     * Layout: `{_Node*, size_type}`, with
      * the comparator and the (empty) `std::allocator` empty-base-optimised away.
      * 64-bit trees also carry a 32-byte `local_slab_allocator` (SlabAllocator.h) as a base.
      */
@@ -1635,27 +1634,26 @@ namespace fa
        */
       /**
        * This instantiation's `alloc_raw` half is a value-initializing variant
-       * the compiler fused with the neutral-node init: `operator new(0x18)`,
+       * the compiler fused with the neutral-node init: allocate the node,
        * zero the three link dwords, `color=1` (black), `isNil=0` -- one step
        * further than this member's own plain `operator new`, but the extra
        * stores are exactly what `buy_head()` needs next. Its caller, performs
        * the self-link-to-head and `isNil=1` fixup that finishes the head
-       * sentinel, node 0x18 (8-byte value_type). Owning field/class not yet
-       * pinned down, matching the sibling citation on `buy_head` below.
+       * sentinel (8-byte value_type).
        *
-       * Same value-initializing `alloc_raw` shape: `operator new(0x20)`, zero
-       * the three link dwords, node 0x20 (16-byte value_type). Reached from
+       * Same value-initializing `alloc_raw` shape: allocate, zero the three
+       * link dwords (16-byte value_type). Reached from
        * `moho:: ANI_DumpSkeleton` (partial, CAniSkel.cpp), which builds a dedup
        * tree over skeleton bone data while walking the animation hierarchy.
        *
-       * Same shape again: `operator new(0x18)`, zero the three link dwords,
-       * node 0x18 (4-byte value_type, e.g. a dedup
+       * Same shape again: allocate, zero the three link dwords (4-byte
+       * value_type, e.g. a dedup
        * `set<float>`/`set<uint32_t>`). Reached from
        * `moho:: CDecalManager::RebuildLodHistogram` (CWldSplat.cpp/.h), which
        * dedups the 10-entry decal-area decile histogram.
        *
-       * instantiation of this member, 8-byte value_type (node 0x18=24 bytes) --
-       * `operator new(0x18)`, zero the three link dwords, `color=1`/ `isNil=0`,
+       * instantiation of this member, 8-byte value_type --
+       * allocate, zero the three link dwords, `color=1`/ `isNil=0`,
        * exactly this member's shape.
        *
        * Called by this instantiation's inlined `buy_head()` half at the copy
@@ -1751,9 +1749,8 @@ namespace fa
        * exactly as this member does. Its owning field is not identified yet.
        *
        * An unrelated `<int32, pointer>`-keyed instantiation's `_Buynode`
-       * allocates its 24-byte node with a direct `operator new(0x18)` and sets
-       * the links the same way. Not `EntityDB::mIdPoolTree`; its owning class is
-       * not identified yet.
+       * allocates its node with a direct `operator new` and sets the links the
+       * same way. Not `EntityDB::mIdPoolTree`.
        *
        * Matches this member exactly. Previously mis-tracked
        * `external_dependency` ("all-external-callees thunk... no engine
@@ -2174,13 +2171,12 @@ namespace fa
       /**
        * This project's build targets `_SECURE_SCL=1` (VS2005 default, see this
        * file's opening comment and the `Dbg`/checked-iterator discussion on
-       * `~rb_tree()` above), under which the real Dinkumware `_Container_proxy`
+       * `~rb_tree()` above), under which the real Dinkumware container proxy
        * also anchors a doubly-linked list of every live `_Iterator_base12`
        * pointing into the container (`_Myfirstiter`/`_Mynextiter`/ `_Mycont`),
        * walked to orphan (invalidate) those iterators when the container is
        * cleared, destroyed, or reallocated. This template deliberately does not
-       * model that list -- `proxy_` stays `nullptr` for the object's whole
-       * lifetime (see the constructors below) -- for the same reason the
+       * model that list (the tree has no proxy at all) for the same reason the
        * checked-erase- per-node debug branch documented on `~rb_tree()` above
        * is not modeled: nothing in this codebase holds a live iterator across a
        * clear/destroy in a way whose behavior would differ, so not modeling it

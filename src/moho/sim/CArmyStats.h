@@ -59,10 +59,7 @@ namespace moho
   using ArmyNameIndexTree = fa::map<fa::string, CArmyStatItem*>;
 
   /**
-   * The army's triggers. The 0x0C `{proxy, head, size}` head sits
-   * over a 0x10 `{next, prev, shared_ptr<STrigger>}` node, which is exactly
-   * `fa::list`'s node for an 8-byte element: the sentinel allocator asks for 16
-   * bytes and self-links `{next, prev}`.
+   * The army's triggers, an `fa::list` of `shared_ptr<STrigger>`.
    */
   using ArmyTriggerList = fa::list<std::shared_ptr<STrigger>>;
 
