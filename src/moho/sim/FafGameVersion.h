@@ -6,6 +6,8 @@
 #include <string>
 #include <string_view>
 
+#include "moho/sim/FafGameVersionNumber.h"
+
 namespace moho
 {
   struct SWldSessionInfo;
@@ -20,9 +22,9 @@ namespace moho
    * use (`/lua/version.lua`), which the FAF client gives every player of a game in the same
    * version, together with the exe of that version.
    */
-  inline constexpr int kFafGameVersionOldestSupported = 3835;
-  /// The newest game version whose engine patches this engine carries.
-  inline constexpr int kFafGameVersionLatest = 3841;
+  inline constexpr int kFafGameVersionOldestSupported = SCFA_FAF_GAME_VERSION_OLDEST;
+  /// The newest game version whose engine patches this engine carries; set in FafGameVersionNumber.h.
+  inline constexpr int kFafGameVersionLatest = SCFA_FAF_GAME_VERSION_LATEST;
 
   /**
    * Simulation behaviour that FA-Binary-Patches changed after game version 3835. Each entry is on

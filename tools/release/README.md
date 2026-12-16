@@ -20,7 +20,7 @@ Every release also carries `release.json` ([release_manifest.py](release_manifes
 |---|---|
 | `faf_game_versions.tested` | the game version this release's own parity run played (the parity plan's `game_version`, from its corpus), with that run's counts under `parity` |
 | `faf_game_versions.replay_checked` | the game versions this commit's replay checks cover: one per corpus in [tools/parity-data/corpus](../parity-data/corpus). The exe has the same list built in (`GetEngineInfo().TestedGameVersions`, the version resource's `FafTestedGameVersions`, the log's second line) |
-| `faf_game_versions.oldest`, `latest` | the game versions whose engine patches the engine carries (`src/moho/sim/FafGameVersion.h`) |
+| `faf_game_versions.oldest`, `latest` | the game versions whose engine patches the engine carries (`src/moho/sim/FafGameVersionNumber.h`) |
 
 The notes say the same in one line ("Tested on FAF game version …"). The release job signs `release.json` with the project's Ed25519 key, the repository secret `RELEASE_SIGNING_KEY` ([tools/release-sign](../release-sign)), and publishes the 64-byte signature as `release.json.sig`. The public key is [release-signing.pub.pem](release-signing.pub.pem), compiled once into the game, setup and the signing tool (`src/update/ReleaseSigning.h`); `scfa_setup_tests` checks that the PEM file and the compiled key agree. Without the secret the release goes out unsigned, with a warning.
 
