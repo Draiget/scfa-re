@@ -49,14 +49,14 @@ namespace moho
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
     /**
-     * Initializes CArmyImpl-owned runtime pointer lanes and inline platoon
-     * pool header storage.
+     * An empty army: no sim, brain or other systems yet, and an empty platoon
+     * pool.
      */
     CArmyImpl();
 
     /**
-     * Builds one scenario-launched army from Lua setup data, command-source launch state, and scenario options, then
-     * creates the per-army runtime economy, brain, recon, influence-map, platoon-pool, and path queue lanes.
+     * Builds one army from its Lua setup, launch info and the scenario options, and creates its economy, AI brain,
+     * recon database, influence map, platoon pool and path queue.
      */
     CArmyImpl(
       Sim* sim,
@@ -68,7 +68,7 @@ namespace moho
     );
 
     /**
-     * Destroys CArmyImpl runtime state and releases owned per-army systems.
+     * Destroys the army and the systems it owns.
      */
     ~CArmyImpl() override;
 
@@ -87,25 +87,27 @@ namespace moho
     void SetAlliance(std::uint32_t armyId, int relationIndex) override;
 
     /**
-     * Updates ally-visibility flag from current focused-army sync filter.
+     * Sets the ally flag: whether this army lists the focus army as an ally (with no
+     * focus army, every army counts as allied).
      */
     void SetCanSee(std::int32_t focusArmyIndex);
 
     /**
-     * Emits playable-rect debug contour lines when debug convar is enabled.
+     * Draws the playable area's outline when its debug console variable is on.
      */
     void RenderDebugPlayableRect();
 
     /**
-     * Removes idle/empty platoons and dispatches platoon destroy script hooks.
+     * Disbands idle platoons that disband when idle (their units go back to the
+     * army pool) and unnamed empty platoons, then runs their destroy callbacks.
      */
     void CleanUpPlatoons();
 
     void OnCommandSourceTerminated(std::uint32_t sourceId) override;
 
     /**
-     * Executes this army's per-tick update path (visibility, AI tasks, and
-     * debug/stat refresh lanes).
+     * One sim tick for this army: visibility, platoon clean-up, economy, stats,
+     * the influence map every 30 ticks, and the AI brain's threads.
      */
     void OnTick() override;
     SSTIArmyConstantData* CopyArmyConstantData(SSTIArmyConstantData* outBuffer) override;
@@ -126,12 +128,12 @@ namespace moho
     void DisbandPlatoonUniquelyNamed(const char* platoonName) override;
 
     /**
-     * Removes one platoon pointer from this army and destroys it.
+     * Removes one platoon from this army and destroys it.
      */
     void DisbandPlatoon(CPlatoon* platoon) override;
     /**
-     * Removes all provided units from their current platoons, then appends
-     * that unit set into the unassigned squad of the named platoon.
+     * Moves the units out of their current platoons into the unassigned squad
+     * of the named platoon.
      */
     void AssignUnitsToPlatoon(const EntitySetTemplate<Unit>* units, const char* platoonName) override;
     void RemoveFromPlatoon(Unit* unit) override;
@@ -164,24 +166,22 @@ namespace moho
     std::int32_t GetPathcapBoth() override;
 
     /**
-     * Deserializes CArmyImpl-owned runtime fields and dependent owned pointers.
+     * Loads the army's own fields and the objects it owns from a save.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
-     * Serializes CArmyImpl-owned runtime fields and dependent owned pointers.
+     * Saves the army's own fields and the objects it owns.
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     /**
-     * Reads owned platoon pointers until null terminator and appends them into
-     * the platoon pool.
+     * Loads the army's platoons from a save, up to the null that ends the list.
      */
     void DeserializePlatoons(scfa::ReadArchive* archive);
 
     /**
-     * Writes owned platoon pointers from the platoon pool and emits a null
-     * pointer terminator.
+     * Saves the army's platoons, followed by a null that ends the list.
      */
     void SerializePlatoons(scfa::WriteArchive* archive) const;
 
@@ -229,10 +229,8 @@ namespace moho
     char pad_0284[4];
   };
 
-
   /**
-   * Allocates one scenario army object and forwards the typed launch, Lua army
-   * setup, and scenario option payloads into the full CArmyImpl constructor.
+   * Creates one army with the full CArmyImpl constructor.
    */
   [[nodiscard]] CArmyImpl* AllocateScenarioArmy(
     Sim* sim,
