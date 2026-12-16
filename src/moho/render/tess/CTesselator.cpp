@@ -71,6 +71,75 @@ namespace moho
     /// tessellated, for its bodies.
     const STIMap* sTesselatorMap = nullptr;
 
+    // Added in our engine implementation (shore tessellation vertex budget): active shore-refinement parameters held
+    // uniformly across one Rebuild pass (both terrain TesselateTile and skirt TesselateData) so CollectDataInRect
+    // neighbor queries always match TesselateTile without T-junction cracks. Only scfa-re's extra shore refinement
+    // relaxes, and only when the current pass actually triggered extra shore splits; retail shore settings
+    // (ren_ShoreTessCell <= 0, ren_ShoreTessCoeff >= 1) and dry/inland views run unmodified in one pass.
+    constexpr float kCoarseShoreTessCell = 0.008f;
+
+    struct ActiveShoreTessState
+    {
+      bool active = false;
+      bool abortPass = false;
+      bool usedShoreCell = false;
+      bool usedShoreCoeff = false;
+      float shoreCell = 0.0f;
+      float shoreCoeff = 1.0f;
+
+      [[nodiscard]] bool CanRelaxCurrentPass() const noexcept
+      {
+        return (usedShoreCell && shoreCell > 0.0f) || (usedShoreCoeff && shoreCoeff < 1.0f);
+      }
+
+      void BeginPass() noexcept
+      {
+        abortPass = false;
+        usedShoreCell = false;
+        usedShoreCoeff = false;
+      }
+
+      void StepBack() noexcept
+      {
+        if (usedShoreCell && shoreCell > 0.0f) {
+          shoreCell = (shoreCell < kCoarseShoreTessCell) ? kCoarseShoreTessCell : 0.0f;
+          return;
+        }
+
+        if (usedShoreCoeff && shoreCoeff < 1.0f) {
+          if (ren_ShoreErrorCoeff > 0.0f && ren_ShoreErrorCoeff < 1.0f && shoreCoeff < ren_ShoreErrorCoeff) {
+            shoreCoeff = ren_ShoreErrorCoeff;
+          } else {
+            shoreCoeff = 1.0f;
+          }
+        }
+      }
+    };
+
+    thread_local ActiveShoreTessState sActiveShoreTess{};
+    thread_local std::int32_t sLastRebuildPassCount = 0;
+
+    struct ScopedActiveShoreTess
+    {
+      ActiveShoreTessState saved;
+
+      explicit ScopedActiveShoreTess(
+        const bool enabled
+      ) noexcept
+        : saved(sActiveShoreTess)
+      {
+        sActiveShoreTess = ActiveShoreTessState{};
+        sActiveShoreTess.active = enabled;
+        sActiveShoreTess.shoreCell = ren_ShoreTessCell;
+        sActiveShoreTess.shoreCoeff = ren_ShoreTessCoeff;
+      }
+
+      ~ScopedActiveShoreTess() noexcept
+      {
+        sActiveShoreTess = saved;
+      }
+    };
+
     /**
      * Added in our engine implementation (water bodies): whether a water body's surface crosses the tile
      * `[x0, x1) x [z0, z1)` with terrain in `[minY, maxY]`, and the highest such level in `*highest`.
@@ -885,25 +954,42 @@ namespace moho
       bounds.Max.y = tierBounds.y;
     }
 
+    const float activeShoreTessCoeff = sActiveShoreTess.active ? sActiveShoreTess.shoreCoeff : ren_ShoreTessCoeff;
+    const float activeShoreTessCell = sActiveShoreTess.active ? sActiveShoreTess.shoreCell : ren_ShoreTessCell;
+
     const moho::math::Vector3f testCorner = SelectAabbCornerByMask(bounds, mCornerSelectionMask);
-    float shoreErrorCoeff = crossesWaterSurface ? ren_ShoreErrorCoeff : 1.0f;
+    const float baseShoreErrorCoeff = crossesWaterSurface ? ren_ShoreErrorCoeff : 1.0f;
+    float shoreErrorCoeff = baseShoreErrorCoeff;
     if (nearWaterSurface) {
-      shoreErrorCoeff = std::min(shoreErrorCoeff, ren_ShoreTessCoeff);
+      shoreErrorCoeff = std::min(shoreErrorCoeff, activeShoreTessCoeff);
     }
 
     const Vector4f& row1 = mCam->viewport.r[1];
     const float projectedDepth = (row1.z * testCorner.z) + (row1.y * testCorner.y) + (row1.x * testCorner.x) + row1.w;
+    const float depthError = projectedDepth * ren_maxViewError;
 
     // FAF: see ren_ShoreTessCell
     if (
-      crossesWaterSurface && ren_ShoreTessCell > 0.0f &&
-      static_cast<float>(1 << tier) > std::max(1.0f, projectedDepth * ren_ShoreTessCell)
+      crossesWaterSurface && activeShoreTessCell > 0.0f &&
+      static_cast<float>(1 << tier) > std::max(1.0f, projectedDepth * activeShoreTessCell)
     ) {
+      if (sActiveShoreTess.active && tierMaxError < (baseShoreErrorCoeff * depthError)) {
+        sActiveShoreTess.usedShoreCell = true;
+      }
       return kSplit;
     }
 
-    const float maxAllowedError = shoreErrorCoeff * projectedDepth * ren_maxViewError;
-    return (tierMaxError < maxAllowedError) ? kAccept : kSplit;
+    const float maxAllowedError = shoreErrorCoeff * depthError;
+    if (tierMaxError < maxAllowedError) {
+      return kAccept;
+    }
+    if (
+      sActiveShoreTess.active && shoreErrorCoeff < baseShoreErrorCoeff &&
+      tierMaxError < (baseShoreErrorCoeff * depthError)
+    ) {
+      sActiveShoreTess.usedShoreCoeff = true;
+    }
+    return kSplit;
   }
 
   /**
@@ -1179,6 +1265,11 @@ namespace moho
     }
   } // namespace
 
+  std::int32_t CTesselator::LastRebuildPassCount() noexcept
+  {
+    return sLastRebuildPassCount;
+  }
+
   void CTesselator::MarkTerrainEnd(
     const std::uint64_t revision
   )
@@ -1391,6 +1482,10 @@ namespace moho
     std::uint32_t* const activePlaneMask
   )
   {
+    if (sActiveShoreTess.abortPass) {
+      return -1;
+    }
+
     SplitWorkNode node{};
     node.childTopLeftIndex = -1;
     node.childTopRightIndex = -1;
@@ -1416,6 +1511,10 @@ namespace moho
 
           childMask = *activePlaneMask;
           node.childBottomRightIndex = TesselateTile((2 * x) + 1, (2 * z) + 1, tier - 1, &childMask);
+
+          if (sActiveShoreTess.abortPass) {
+            return -1;
+          }
 
           const std::int32_t children[4] = {
             node.childTopLeftIndex, node.childTopRightIndex, node.childBottomLeftIndex, node.childBottomRightIndex
@@ -1449,6 +1548,14 @@ namespace moho
       node.rangeStart = static_cast<std::int32_t>(mCollisionRectLut.Size());
       TesselateLeafCell(x, z, tier);
       node.rangeCount = static_cast<std::int32_t>(mCollisionRectLut.Size()) - node.rangeStart;
+    }
+
+    if (
+      sActiveShoreTess.active && sActiveShoreTess.CanRelaxCurrentPass() &&
+      GetRectCacheCount() > kTerrainShoreVertexBudget
+    ) {
+      sActiveShoreTess.abortPass = true;
+      return -1;
     }
 
     std::int32_t minValue = std::numeric_limits<std::int32_t>::max();
@@ -1511,7 +1618,6 @@ namespace moho
     IWldTerrainRes* const terrainResource
   )
   {
-    std::fill(std::begin(mLookup), std::end(mLookup), std::uint16_t{0});
     DropTerrainEndMark(this); // Added in our engine implementation (ren_TerrainDecalRefresh): the mesh is made again
 
     CHeightField* const field = terrainResource->GetHeightField();
@@ -1535,8 +1641,6 @@ namespace moho
     mGeomSolid = camera->solid2;
     mActivePlaneMask = (1u << mGeomSolid.planes_.Size()) - 1u;
 
-    mRectCache.ResetStorageToInline();
-
     // the heightfield's own (0, 0) corner, not a clamped far corner.
     const float baselineHeight = static_cast<float>(mField->data[0]) * 0.0078125f;
 
@@ -1545,11 +1649,6 @@ namespace moho
     baselineRect.xSize = static_cast<std::uint16_t>(static_cast<std::int32_t>(baselineHeight * 128.0f));
     baselineRect.zPos = 0;
     baselineRect.zSize = 1;
-    mRectCache.PushBack(baselineRect);
-
-    mCollisionRectLut.ResetStorageToInline();
-    mSplitWorkQueue.ResetStorageToInline();
-    mRectIndices.ResetStorageToInline();
 
     const std::int32_t widthMinusOne = mField->width - 1;
     const std::int32_t heightMinusOne = mField->height - 1;
@@ -1566,13 +1665,40 @@ namespace moho
       gridRows = 1;
     }
 
-    for (std::int32_t blockX = 0; blockX < gridColumns; ++blockX) {
-      for (std::int32_t blockZ = 0; blockZ < gridRows; ++blockZ) {
-        std::uint32_t planeMask = mActivePlaneMask;
-        const std::int32_t tier = HeightFieldTierCount(*mField) - tierBias;
-        const std::int32_t nodeIndex = TesselateTile(blockX, blockZ, tier, &planeMask);
-        mRectIndices.PushBack(nodeIndex);
+    mRectCache.ResetStorageToInline();
+    mCollisionRectLut.ResetStorageToInline();
+    mSplitWorkQueue.ResetStorageToInline();
+    mRectIndices.ResetStorageToInline();
+
+    const bool hasWater =
+      terrainResource->IsWaterEnabled() || (sTesselatorMap != nullptr && sTesselatorMap->HasWaterBodies());
+    const bool trackShoreBudget = hasWater && (ren_ShoreTessCell > 0.0f || ren_ShoreTessCoeff < 1.0f);
+    const ScopedActiveShoreTess activeShoreGuard(trackShoreBudget);
+    sLastRebuildPassCount = 0;
+
+    for (;;) {
+      ++sLastRebuildPassCount;
+      std::fill(std::begin(mLookup), std::end(mLookup), std::uint16_t{0});
+      mRectCache.PushBack(baselineRect);
+      sActiveShoreTess.BeginPass();
+
+      for (std::int32_t blockX = 0; blockX < gridColumns && !sActiveShoreTess.abortPass; ++blockX) {
+        for (std::int32_t blockZ = 0; blockZ < gridRows && !sActiveShoreTess.abortPass; ++blockZ) {
+          std::uint32_t planeMask = mActivePlaneMask;
+          const std::int32_t tier = HeightFieldTierCount(*mField) - tierBias;
+          const std::int32_t nodeIndex = TesselateTile(blockX, blockZ, tier, &planeMask);
+          mRectIndices.PushBack(nodeIndex);
+        }
       }
+
+      if (!sActiveShoreTess.abortPass) {
+        break;
+      }
+      sActiveShoreTess.StepBack();
+      mRectCache.Clear();
+      mCollisionRectLut.Clear();
+      mSplitWorkQueue.Clear();
+      mRectIndices.Clear();
     }
 
     mSkirtIndexStart = GetCollisionIndexCount();

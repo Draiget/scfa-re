@@ -17,6 +17,8 @@ namespace moho
   class Shadow;
   class CD3DPrimBatcher;
   class CD3DDynamicTextureSheet;
+  class CD3DIndexSheet;
+  class CD3DVertexSheet;
   // Slot 7's argument block. Its single owning definition lives in
   // MediumFidelityTerrain.h, which includes this header, so it can only be
   // named here by forward declaration - it is passed by const reference.
@@ -207,4 +209,32 @@ namespace moho
    * (HeightFieldRevision), the first ask answering yes.
    */
   [[nodiscard]] bool TerrainHeightsMoved(const void* terrain);
+
+  /**
+   * Submits one indexed triangle-list draw over terrain vertex/index sheets, clamping its index range against
+   * `indexSheet`'s active capacity and aligning down to whole triangles.
+   */
+  void DrawTerrainIndexedRange(
+    CD3DVertexSheet* vertexSheet,
+    CD3DIndexSheet* indexSheet,
+    std::int32_t startIndex,
+    std::int32_t indexCount,
+    std::int32_t startVertex,
+    std::int32_t endVertex
+  );
+
+  /**
+   * Submits one indexed triangle-list draw for a queued terrain decal command,
+   * clamping its index range against `indexSheet`'s active capacity.
+   */
+  inline void SubmitTerrainDecalDraw(
+    CD3DVertexSheet* const vertexSheet,
+    CD3DIndexSheet* const indexSheet,
+    const TerrainDecalDrawCommand& command
+  )
+  {
+    DrawTerrainIndexedRange(
+      vertexSheet, indexSheet, command.startIndex, command.indexCount, command.startVertex, command.endVertex
+    );
+  }
 } // namespace moho

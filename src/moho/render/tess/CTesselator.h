@@ -14,6 +14,10 @@ namespace moho
 {
   class IWldTerrainRes;
 
+  // Soft vertex budget for CTesselator shore tessellation so skirt and decals retain headroom below kRectLimit
+  // (65000).
+  inline constexpr std::int32_t kTerrainShoreVertexBudget = 58000;
+
   /**
    * The tesselator interface: its destructor in slot 0 and `_purecall` in the other
    * 11. It has no fields, so `CTesselator`'s start right behind the vfptr at +0x04
@@ -160,6 +164,12 @@ namespace moho
      * the decals can be added again over the same terrain mesh.
      */
     [[nodiscard]] bool ReturnToTerrainEnd(std::uint64_t revision);
+
+    /**
+     * Added in our engine implementation (shore tessellation vertex budget): number of tile passes the last `Rebuild`
+     * ran on this thread.
+     */
+    [[nodiscard]] static std::int32_t LastRebuildPassCount() noexcept;
 
     bool CollectClippedCollisionIndicesInRect(
       std::int32_t queryXMin,

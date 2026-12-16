@@ -181,8 +181,8 @@ namespace moho
     void DrawTerrainSkirt() override;
 
     /**
-     * Draws one triangle-list pass using high-fidelity terrain index/vertex
-     * sheets when the legacy index-count lane is positive and divisible by 3.
+     * Draws one triangle-list pass using high-fidelity terrain index/vertex sheets with the index count clamped to
+     * active sheet capacity, aligned down to whole triangles.
      */
     void DrawTriangles();
 
