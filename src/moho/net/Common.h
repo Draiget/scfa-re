@@ -19,6 +19,7 @@
 namespace scfa
 {
   class BinaryReader;
+  class Stream;
 }
 
 namespace moho
@@ -235,6 +236,18 @@ namespace moho
    * Decodes one wire argument (num/string/data) from stream payload.
    */
   [[nodiscard]] SNetCommandArg NET_DecodeSocketArg(scfa::BinaryReader& reader);
+
+  /**
+   * Added in our engine implementation: one launcher link command as GPGNet carries it over its socket: the name's
+   * length and bytes, the argument count, then each argument as a type byte and its value (little-endian).
+   */
+  [[nodiscard]] fa::string NET_EncodeSocketCommand(const char* name, const fa::vector<SNetCommandArg>& args);
+
+  /**
+   * Added in our engine implementation: reads one GPGNet command from `stream`. False when the stream ends cleanly
+   * before a command starts; throws when it ends inside one or an argument's type is unknown.
+   */
+  [[nodiscard]] bool NET_ReadSocketCommand(scfa::Stream& stream, fa::string& name, fa::vector<SNetCommandArg>& args);
 
   bool NET_Init();
 

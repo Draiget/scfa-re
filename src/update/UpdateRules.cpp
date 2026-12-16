@@ -142,6 +142,20 @@ namespace moho
     return std::unexpected("the exe isn't a file of release " + manifest->String("tag") + " beside it");
   }
 
+  bool IsFeaturedModInit(
+    const std::string_view initFileName,
+    const std::string_view initBytes,
+    const std::string_view modInitBytes,
+    const std::string_view mod
+  )
+  {
+    const std::string modInit = "init_" + Lower(mod) + ".lua";
+    if (Lower(initFileName) == modInit) {
+      return true;
+    }
+    return !initBytes.empty() && initBytes == modInitBytes;
+  }
+
   std::optional<std::string> OutsideLaunchRefusal(
     const OutsideLaunchFacts& facts
   )
@@ -151,12 +165,47 @@ namespace moho
         ").\n\nStart it from the official FAF client, or from the game's own shortcut.";
     }
     if (facts.gpgnet) {
-      return std::string(
-        "Another program started the game to run its lobby over GPGNet (/gpgnet), which this engine doesn't have: it "
-        "signs in to FAF and plays over its own network itself.\n\nUse a FAF client that supports this engine, or "
-        "start "
-        "the game from its own shortcut."
-      );
+      if (facts.handoff) {
+        return std::string(
+          "A launcher started the game both over GPGNet (/gpgnet) and with a handoff (/scfahandoff); it can take only "
+          "one.\n\nStart the game from the FAF client again."
+        );
+      }
+      if (!facts.legacyMod) {
+        return std::string(
+          "The FAF client started the game over GPGNet (/gpgnet) for a featured mod other than FAF Develop. This "
+          "engine takes that way of starting, through the client's ICE adapter, only for FAF Develop games for "
+          "now.\n\nPlay other featured mods with FAF's own game, or start this one from its own shortcut."
+        );
+      }
+      if (facts.nativeNet) {
+        return std::string(
+          "The game was started over GPGNet (/gpgnet) with its own network (/nativenet). A game started over GPGNet "
+          "plays through the FAF client's ICE adapter.\n\nStart the game from the FAF client again."
+        );
+      }
+      if (facts.rejoin) {
+        return std::string(
+          "A launcher started the game over GPGNet (/gpgnet) to return to a match (/rejoin), which a game started "
+          "that way can't do.\n\nStart a new game from the FAF client."
+        );
+      }
+      if (facts.serverSession) {
+        return std::string(
+          "A launcher started the game over GPGNet (/gpgnet) and to join a game server (/connectserver); a game "
+          "started over GPGNet plays through the FAF client's ICE adapter only.\n\nStart the game from the FAF "
+          "client again."
+        );
+      }
+      if (facts.testBuild) {
+        return std::nullopt;
+      }
+      if (!facts.release) {
+        return "The FAF client may start only an official release of this engine, and this copy isn't one: " +
+          facts.release.error() +
+          ".\n\nInstall the release with scfa-re-setup, or start the game from its own shortcut.";
+      }
+      return std::nullopt;
     }
     if (facts.handoff && facts.rejoin) {
       return std::string(

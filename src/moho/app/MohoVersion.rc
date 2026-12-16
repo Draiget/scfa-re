@@ -37,9 +37,13 @@ BEGIN
       // tested on the game version FAF plays.
       VALUE "FafTestedGameVersions", SCFA_TESTED_GAME_VERSIONS
       // How a FAF client may start this build (moho/app/OutsideLaunch.h, docs/LAUNCHER_HANDOFF.md): "handoff-signed"
-      // is /scfahandoff, an official signed release only, and no GPGNet. Builds before it say "native-signed" (GPGNet
-      // with /nativenet) or nothing, so a client that hands games over starts none of them.
+      // is /scfahandoff, an official signed release only. Builds before it say "native-signed" (GPGNet with
+      // /nativenet) or nothing, so a client that hands games over starts none of them. Clients compare the whole
+      // value, so the legacy launch has a value of its own below.
       VALUE "ScfaOutsideLaunch", "handoff-signed"
+      // The legacy launch (docs/LEGACY_GPGNET.md): /gpgnet through the FAF client's ICE adapter, taken for the
+      // featured mods listed here (comma-separated), from an official signed release only.
+      VALUE "ScfaLegacyGpgNet", "fafdevelop"
     END
   END
   BLOCK "VarFileInfo"

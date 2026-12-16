@@ -491,10 +491,18 @@ namespace moho
   [[nodiscard]] bool CFG_AcceptsExternalLaunchLink();
 
   /**
-   * Added in our engine implementation: whether CFG_GetArgOption answers `/gpgnet` from the real command line. Set once
-   * by the startup check of how the game was started (moho/app/OutsideLaunch.h); false until then.
+   * Added in our engine implementation: whether CFG_GetArgOption answers `/scfahandoff` from the real command line.
+   * Set once by the startup check of how the game was started (moho/app/OutsideLaunch.h); false until then.
    */
   void CFG_SetExternalLaunchLinkAllowed(bool allowed);
+
+  /**
+   * Added in our engine implementation: whether CFG_GetArgOption answers `/gpgnet` from the real command line, the
+   * legacy launch through the FAF client's ICE adapter (docs/LEGACY_GPGNET.md). Set once by the startup check
+   * (moho/app/OutsideLaunch.h); false until then.
+   */
+  void CFG_SetLegacyGpgNetAllowed(bool allowed);
+  [[nodiscard]] bool CFG_LegacyGpgNetAllowed();
 
   /**
    * Lua C callback thunk that unwraps `lua_State*` to `LuaPlus::LuaState*` and

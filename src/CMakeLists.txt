@@ -8,7 +8,8 @@
 # the same order; so do the engine tests (tests/), against the same code.
 
 include(sources.cmake)
-# `/gpgnet` from the command line, test builds only (top-level CMakeLists.txt, SCFA_EXTERNAL_LAUNCH_LINK).
+# Test builds take a launcher's handoff and the legacy `/gpgnet` without being a signed release (top-level
+# CMakeLists.txt, SCFA_EXTERNAL_LAUNCH_LINK; moho/app/OutsideLaunch.h).
 scfa_apply_external_launch_link()
 
 # The net channel, a library of its own (no engine dependency, see its CMakeLists).

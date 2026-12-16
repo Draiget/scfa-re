@@ -361,6 +361,24 @@ void moho::LAUNCHLINK_AttachInProcess(
 }
 
 /**
+ * Added in our engine implementation (legacy launch): creates the process-global launcher link over a GPGNet socket
+ * to the FAF client's ICE adapter, as the original game did for `/gpgnet <host:port>`.
+ */
+void moho::LAUNCHLINK_AttachSocket(
+  const u_long address,
+  const u_short port
+)
+{
+  if (LAUNCHLINK_GetPtr()) {
+    throw std::runtime_error("Can't attach to a gpg.net when already attached.");
+  }
+
+  std::shared_ptr<CLauncherLink> created = CLauncherLink::CreatePtr(new CLauncherLink{});
+  created->AttachSocket(address, port);
+  LAUNCHLINK_SetPtr(created);
+}
+
+/**
  * Added in our engine implementation: one message of the player's FAF lobby connection for the game ("target":
  * "game"). Nothing without a link.
  */
@@ -612,6 +630,29 @@ bool CLauncherLink::Shutdown()
     mToLauncher = nullptr;
   }
 
+  // Added in our engine implementation (legacy launch): closing the GPGNet socket ends its reader's blocking read.
+  INetTCPSocket* socket = nullptr;
+  {
+    std::lock_guard<std::mutex> write(mSocketWriteLock);
+    mSocketStopping = true;
+    socket = mSocket;
+  }
+  if (socket != nullptr) {
+    socket->VirtClose(scfa::Stream::ModeBoth);
+  }
+  if (mSocketThread.joinable()) {
+    if (mSocketThread.get_id() == std::this_thread::get_id()) {
+      mSocketThread.detach();
+    } else {
+      mSocketThread.join();
+    }
+  }
+  {
+    std::lock_guard<std::mutex> write(mSocketWriteLock);
+    delete mSocket;
+    mSocket = nullptr;
+  }
+
   ClearCommandQueue(mCommands);
 
   mConnectionState = kNetStatePending;
@@ -716,6 +757,98 @@ void CLauncherLink::AttachInProcess(
     mToLauncher = std::move(toLauncher);
   }
   EnqueueCommand0("Connected", kNetStateEstablishing);
+}
+
+/**
+ * Added in our engine implementation (legacy launch): the link's other end is the FAF client's ICE adapter over a
+ * GPGNet socket. "Connected" is queued once the socket is up, as for the in-process link.
+ */
+void CLauncherLink::AttachSocket(
+  const u_long address,
+  const u_short port
+)
+{
+  {
+    fa::mutex::scoped_lock lock(mLock);
+    if (mConnectionState != kNetStatePending || mSocketThread.joinable()) {
+      throw std::runtime_error("Already attached.");
+    }
+    mConnectionState = kNetStateConnecting;
+    mToLauncher = [this](const char* const name, const fa::vector<SNetCommandArg>& args) {
+      WriteToSocket(name, args);
+    };
+  }
+  {
+    std::lock_guard<std::mutex> write(mSocketWriteLock);
+    mSocketStopping = false;
+  }
+  mSocketThread = std::thread([this, address, port]() {
+    SocketThread(address, port);
+  });
+}
+
+void CLauncherLink::SocketThread(
+  const u_long address,
+  const u_short port
+)
+{
+  INetTCPSocket* const connected = NET_TCPConnect(address, port);
+  if (connected == nullptr) {
+    const fa::string ip = NET_GetDottedOctetFromUInt32(address);
+    scfa::Warnf("GPGNET: can't connect to the launcher at %s:%d", ip.c_str(), static_cast<int>(port));
+    EnqueueCommand0("ConnectFailed", kNetStateTimedOut);
+    return;
+  }
+  {
+    std::lock_guard<std::mutex> write(mSocketWriteLock);
+    if (mSocketStopping) {
+      delete connected;
+      return;
+    }
+    mSocket = connected;
+  }
+
+  EnqueueCommand0("Connected", kNetStateEstablishing);
+  const auto stopping = [this]() {
+    std::lock_guard<std::mutex> write(mSocketWriteLock);
+    return mSocketStopping;
+  };
+  try {
+    fa::string name;
+    fa::vector<SNetCommandArg> args;
+    while (NET_ReadSocketCommand(*connected, name, args)) {
+      EnqueueCommand(name.c_str(), args, kNetStateEstablishing);
+    }
+    if (!stopping()) {
+      scfa::Logf("GPGNET: the launcher closed the connection.");
+      EnqueueCommand0("ConnectionShutdown", kNetStateEstablishing);
+    }
+  } catch (const std::exception& ex) {
+    if (!stopping()) {
+      scfa::Warnf("GPGNET: reading from the launcher failed: %s", ex.what());
+      fa::vector<SNetCommandArg> args;
+      args.push_back(SNetCommandArg(fa::string(ex.what() != nullptr ? ex.what() : "communication error")));
+      EnqueueCommand("CommunicationError", args, kNetStateTimedOut);
+    }
+  }
+}
+
+void CLauncherLink::WriteToSocket(
+  const char* const name,
+  const fa::vector<SNetCommandArg>& args
+)
+{
+  const fa::string frame = NET_EncodeSocketCommand(name, args);
+  std::lock_guard<std::mutex> write(mSocketWriteLock);
+  if (mSocket == nullptr || mSocketStopping) {
+    return;
+  }
+  try {
+    mSocket->Write(frame.data(), frame.size());
+    mSocket->VirtFlush();
+  } catch (const std::exception& ex) {
+    scfa::Warnf("GPGNET: writing \"%s\" to the launcher failed: %s", name != nullptr ? name : "", ex.what());
+  }
 }
 
 /**
@@ -897,6 +1030,11 @@ void CLauncherLink::PullTask()
         // Added in our engine implementation (issue #274): native mode's own
         // messages. The lobby server's JoinGame / ConnectToPeer go on below,
         // rewritten.
+      } else if (
+        commandName == "ConnectFailed" || commandName == "ConnectionShutdown" || commandName == "CommunicationError"
+      ) {
+        // Added in our engine implementation (legacy launch): the GPGNet socket's end, logged by its reader; the
+        // state set above keeps the game from writing to it.
       } else if (commandName == "Test") {
         Test(command.mArgs);
       } else if (commandName == "Connected") {

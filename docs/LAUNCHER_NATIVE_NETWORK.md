@@ -2,7 +2,7 @@
 
 Issue #274. The game runs every peer link itself: ICE over libjuice, a link that FAF's Java ICE adapter accepts as one of its own, and WebRTC between two of our builds. No ICE adapter runs beside it.
 
-The engine has no GPGNet. A FAF client doesn't run the game's lobby or relay its messages: it hands the game the player's sign-in and the game to play, and the game signs in to FAF's lobby server and does the rest ([LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md), which also says who may start the game that way). The in-game launcher's own matches run the same way. The lobby server needs no change.
+In native mode a FAF client doesn't run the game's lobby or relay its messages: it hands the game the player's sign-in and the game to play, and the game signs in to FAF's lobby server and does the rest ([LAUNCHER_HANDOFF.md](LAUNCHER_HANDOFF.md), which also says who may start the game that way). The in-game launcher's own matches run the same way. The lobby server needs no change.
 
 ## The lobby server's messages for the game
 

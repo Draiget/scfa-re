@@ -607,8 +607,71 @@ namespace
   }
 
   /**
+   * Part of InitializeSessionFromCommandLine, `/gpgnet <host:port>`: the legacy launch (docs/LEGACY_GPGNET.md).
+   * Attaches the launcher link to the FAF client's ICE adapter and starts FAF's lobby screen for it. Every path ends
+   * startup handling; the caller returns after it.
+   */
+  void StartLegacyGpgNetFromCommandLine(
+    fa::vector<fa::string>& args
+  )
+  {
+    const auto fail = [](const fa::string& message) {
+      moho::WIN_OkBox("Ack!", message.c_str());
+      if (gShellApp != nullptr) {
+        gShellApp->ExitMainLoop();
+      }
+    };
+
+    const fa::string endpoint = args[0];
+    u_long address = 0;
+    u_short port = 0;
+    if (!moho::NET_GetAddrInfo(endpoint.c_str(), 0, true, address, port) || port == 0) {
+      fail(scfa::STR_Printf("The FAF client gave the game an address it can't use: \"%s\".", endpoint.c_str()));
+      return;
+    }
+
+    try {
+      moho::LAUNCHLINK_AttachSocket(address, port);
+    } catch (const std::exception& exception) {
+      fail(
+        scfa::STR_Printf("Can't reach the FAF client's ICE adapter at \"%s\":\n%s", endpoint.c_str(), exception.what())
+      );
+      return;
+    }
+    scfa::Logf(
+      "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
+      endpoint.c_str()
+    );
+
+    LuaPlus::LuaState* const state = moho::USER_GetLuaState();
+    moho::IUIManager* const uiManager = moho::UI_GetManager();
+    if (state == nullptr || uiManager == nullptr || !uiManager->SetNewLuaState(state)) {
+      fail("UI_GetManager()->SetNewLuaState(state) failed!");
+      return;
+    }
+
+    // The lobby hooks (data/scfa/lua/ui/lobby) show the legacy launch's notice when they find this.
+    state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+
+    try {
+      const LuaPlus::LuaObject gpgNetModule = moho::SCR_ImportLuaModule(state, "/lua/multiplayer/gpgnet.lua");
+      const LuaPlus::LuaObject createUi = moho::SCR_GetLuaTableField(state, gpgNetModule, "CreateUI");
+      if (createUi.IsNil()) {
+        throw std::runtime_error("Missing CreateUI entrypoint in /lua/multiplayer/gpgnet.lua");
+      }
+
+      LuaPlus::LuaFunction<void> createUiFn(createUi);
+      createUiFn();
+    } catch (const std::exception& exception) {
+      fail(scfa::STR_Printf("Unable to start the FAF lobby screen:\n%s", exception.what()));
+    } catch (...) {
+      fail("Unable to start the FAF lobby screen.");
+    }
+  }
+
+  /**
    * Runs first-frame command-line session bootstrap and chooses one UI/session
-   * startup path (`scenario/map`, lobby host/join, perf, a launcher's handoff, or splash).
+   * startup path (`scenario/map`, lobby host/join, perf, the legacy launch, a launcher's handoff, or splash).
    */
   void InitializeSessionFromCommandLine()
   {
@@ -700,6 +763,14 @@ namespace
       }
 
       (void)moho::UI_StartSplashScreens();
+      return;
+    }
+
+    // The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, allowed by the startup check
+    // (moho/app/OutsideLaunch.h). The in-game launcher's match switches carry `/gpgnet in-process` as FAF's lobby
+    // script's marker; that one never starts this.
+    if (moho::CFG_LegacyGpgNetAllowed() && moho::CFG_GetArgOption("/gpgnet", 1, &args) && !args.empty()) {
+      StartLegacyGpgNetFromCommandLine(args);
       return;
     }
 

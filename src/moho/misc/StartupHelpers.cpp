@@ -1920,9 +1920,12 @@ namespace
   /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/scfahandoff` may be used.
   std::atomic<bool> gExternalLaunchLinkAllowed{false};
 
+  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used (legacy launch).
+  std::atomic<bool> gLegacyGpgNetAllowed{false};
+
   /**
-   * FAF's GPGNet switch: answered only from the in-game launcher's match switches, as FAF's lobby script's marker
-   * (online/LaunchArgs.cpp). The engine has no GPGNet, so the real command line's is never read.
+   * FAF's GPGNet switch: from the in-game launcher's match switches, as FAF's lobby script's marker
+   * (online/LaunchArgs.cpp), or from the real command line when the startup check allowed the legacy launch.
    */
   bool IsGpgNetOption(
     const scfa::StrArg option
@@ -2000,6 +2003,18 @@ void moho::CFG_SetExternalLaunchLinkAllowed(
   gExternalLaunchLinkAllowed.store(allowed, std::memory_order_relaxed);
 }
 
+void moho::CFG_SetLegacyGpgNetAllowed(
+  const bool allowed
+)
+{
+  gLegacyGpgNetAllowed.store(allowed, std::memory_order_relaxed);
+}
+
+bool moho::CFG_LegacyGpgNetAllowed()
+{
+  return gLegacyGpgNetAllowed.load(std::memory_order_relaxed);
+}
+
 bool moho::CFG_GetArgOption(
   const scfa::StrArg option,
   const std::uint32_t requiredArgCount,
@@ -2016,10 +2031,10 @@ bool moho::CFG_GetArgOption(
     return true;
   }
 
-  // Changed in our engine implementation: no GPGNet. `/gpgnet` on the real command line is never answered. A
-  // launcher's handoff is answered only when the startup check allowed it (moho/app/OutsideLaunch.h): an
-  // official signed release, or a test build (build.ps1 -Name) for the test rigs.
-  if (IsGpgNetOption(option)) {
+  // Changed in our engine implementation: `/gpgnet` (the legacy launch) and a launcher's handoff on the real command
+  // line are answered only when the startup check allowed them (moho/app/OutsideLaunch.h): an official signed
+  // release, or a test build (build.ps1 -Name) for the test rigs; `/gpgnet` only for FAF Develop games.
+  if (IsGpgNetOption(option) && !gLegacyGpgNetAllowed.load(std::memory_order_relaxed)) {
     return false;
   }
   if (IsLauncherLinkOption(option) && !gExternalLaunchLinkAllowed.load(std::memory_order_relaxed)) {
