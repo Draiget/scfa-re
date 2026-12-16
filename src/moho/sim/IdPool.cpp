@@ -41,12 +41,6 @@ namespace
     return MakeBVIntSetIndex(&set, value);
   }
 
-  struct IdPoolMapLaneCopy
-  {
-    std::uint32_t mKey;
-    std::uint32_t mReserved04;
-    moho::IdPool mPayload;
-  };
 } // namespace
 
 /**
@@ -102,7 +96,6 @@ SimSubRes2& SimSubRes2::operator=(
  */
 IdPool::IdPool()
   : mNextLowId(0)
-  , mReserved04(0)
   , mReleasedLows()
   , mSubRes2()
 {

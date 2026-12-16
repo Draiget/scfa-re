@@ -83,7 +83,6 @@ namespace moho
     fa::string mTexName1;
     fa::string mTexName2;
     std::uint8_t mIsSplat;
-    std::uint8_t mPad5D[0x03];
     float mLODParam;
     std::uint32_t mStartTick;
     fa::string mType;

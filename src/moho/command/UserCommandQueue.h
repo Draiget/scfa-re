@@ -76,12 +76,9 @@ namespace moho
     explicit UserCommandQueue(UserUnit* owner);
 
     UserUnit* ownerUnit;
-    std::uint32_t mUnknown04;
     scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> primaryLinks;
     fa::deque<UserManagerHelperEntry> issueQueue;
-    std::uint32_t mUnknown3C;
     scfa::fastvector_n<WeakPtr<UserCommandIssueHelper>, 2> resolvedLinks;
     std::uint8_t resolvedLinksDirty;
-    std::uint8_t pad_0061_0068[0x07];
   };
 } // namespace moho

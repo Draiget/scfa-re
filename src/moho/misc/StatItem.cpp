@@ -986,7 +986,6 @@ namespace moho
     , mResolvedLogFilePath()
     , mLogFrameCount(0)
     , mIsLogging(0)
-    , mPad4D{0, 0, 0}
   {}
 
   EngineStats::~EngineStats() = default;

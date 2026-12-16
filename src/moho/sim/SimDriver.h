@@ -120,10 +120,8 @@ namespace moho
   struct SCreateUnitConstantData
   {
     std::uint8_t mBuildStateTag = 0;
-    std::uint8_t pad_01_03[0x03]{};
     std::shared_ptr<Stats<StatItem>> mStatsRoot;
     std::uint8_t mFake = 0;
-    std::uint8_t pad_0D_0F[0x03]{};
   };
 
   /**
@@ -153,8 +151,6 @@ namespace moho
     {
       // the copy constructor zeroes these four bytes, the assignment copies them
       SIM_SharedWrite(mVariableData.mUsingAltFootprintSecondary, data.mUsingAltFootprintSecondary);
-      mVariableData.pad_00A6_00A7[0] = data.pad_00A6_00A7[0];
-      mVariableData.pad_00A6_00A7[1] = data.pad_00A6_00A7[1];
     }
 
     /// Added in our engine implementation (`sim_SyncBuildOnce`): the record of `entityId` whose
@@ -168,7 +164,6 @@ namespace moho
     {}
 
     EntId mEntityId = static_cast<EntId>(0xF0000000u); // EEntityIdSentinel::Invalid
-    std::uint32_t mReserved04 = 0;
     SSTIEntityVariableData mVariableData{};
   };
 
@@ -207,9 +202,7 @@ namespace moho
     int32_t mFocusArmy = -1;
     int32_t mCurTick = 0;
     bool mAdvanced = false;
-    std::uint8_t pad_000D_0010[0x03]{};
     scfa::Stream* mStream = nullptr;
-    std::uint8_t pad_0014_0018[0x04]{};
     /// Inline audio-request queue handed straight to
     /// `IUserSoundManager::UpdateSoundRequests`, with eight inline requests.
     scfa::core::FastVectorN<SAudioRequest, 8> mAudioRequests;
@@ -251,7 +244,6 @@ namespace moho
     fa::string mSubmitArmyStats;
     bool mGameOver = false;
     bool mFogOfWar = false;
-    std::uint8_t pad_0272_0274[0x02]{};
     std::shared_ptr<CHeightField> mTerrainUpdate;
     std::shared_ptr<CSimResources> mSimResources;
     fa::vector<fa::string> mPrintField;
@@ -264,7 +256,6 @@ namespace moho
     fa::vector<SExtraUnitData> mSyncExtraUnitData;
     std::shared_ptr<CDebugCanvas> mTickDebugCanvas;
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;
-    std::uint8_t pad_02B4_02B8[0x04]{};
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_SyncUnitDelta): unit records that carry only what
     /// changes from beat to beat (SUnitHotUpdateEntry, Unit.h); the client applies them after

@@ -190,7 +190,6 @@ namespace moho
     float mFormationDistanceMetric;
     std::int32_t mFormationPriorityOrder;
     bool mHasFormationSpeedData;
-    std::uint8_t mPad11[0x03];
     moho::math::Vector3f mFormationHeadingHint;
   };
 
@@ -221,10 +220,8 @@ namespace moho
     static scfa::RType* sType;
 
     std::uint8_t mBuildStateTag;
-    std::uint8_t pad_01[3];
     std::shared_ptr<Stats<StatItem>> mStatsRoot;
     std::uint8_t mFake;
-    std::uint8_t pad_0D[3];
   };
 
   struct SSTIUnitEconomyPair
@@ -347,20 +344,17 @@ namespace moho
     std::uint32_t mScriptbits;
     bool mDidRefresh;
     bool mOverchargePaused;
-    std::uint8_t mPad222_227[0x06];
     EntId mCreator;
     std::int32_t mCreationTick;
     bool mAutoMode;
     bool mAutoSurfaceMode;
     bool mIsBusy;
-    std::uint8_t mPad00B;
     float mFuelRatio;
     float mShieldRatio;
     std::int32_t mStunTicks;
     bool mIsPaused;
     bool mIsValidTarget;
     bool mRepeatQueue;
-    std::uint8_t mPad01B;
     std::int32_t mJobType;   // EJobType storage lane
     std::int32_t mFireState; // EFireState storage lane
     float mWorkProgress;
@@ -387,7 +381,6 @@ namespace moho
     EntId mFocusUnit;
     EntId mGuardedUnit;
     EntId mTargetBlip;
-    std::uint8_t mPad094_097[0x04];
     // Inline storage for eight commands.
     scfa::fastvector_n<CmdId, 8> mCommands;
     scfa::fastvector_n<CmdId, 8> mBuildQueue;
@@ -428,10 +421,8 @@ namespace moho
     {}
 
     EntId mEntityId = 0;
-    std::uint32_t mReserved04 = 0;
     SSTIUnitVariableData mVariableData{};
     std::int32_t mReconFlags = 0;
-    std::uint32_t mReserved234 = 0;
   };
 
 #if SCFA_ARCH_64BIT
@@ -1353,9 +1344,6 @@ namespace moho
     IAiNavigator* AiNavigator;
     IAiSteering* AiSteering;
     scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange;
-    char pad_053A[2];
-    char pad_068F[1];
-    char pad_0525[0x03];
 
     SSTIUnitConstantData mConstDat;
     /**
@@ -1376,7 +1364,6 @@ namespace moho
     WeakPtr<Unit> AssignedTransportRef;
     WeakPtr<Entity> TargetBlipEntityRef;
     moho::math::Vector3f GuardedPos;
-    char pad_04F4[4];
     /// The units guarding this one: an `EntitySetTemplate<Unit>` (the serializer's type), kept
     /// in entity-id order by the set's `Add` / `Remove`.
     // Tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
@@ -1384,7 +1371,6 @@ namespace moho
     class IAiCommandDispatchImpl* AiCommandDispatch;
     IAiTransport* AiTransport;
     bool FootprintDown;
-    char pad_0561[0x03];
     float TransportLoadFactor;
     /**
      * Per-unit damage-type armor multiplier lookup (modeled here as `fa::map`,
@@ -1393,18 +1379,15 @@ namespace moho
     fa::map<fa::string, float> ArmorMultipliers;
     std::uint8_t CurrentTerrainType;
     bool mDebugAIStates;
-    char pad_057E[2];
     scfa::Rect2i mReservedOgridRect; // serialized as one Rect2i
     /**
      * Initializes the `mBlipsInRange` small-buffer vector to its inline
      * storage window and leaves the lane empty for range updates.
      */
     std::int32_t mBlipLastUpdateTick;
-    std::int32_t mUnknown066C;
     // Returned by Unit::GetReconBlipList.
     scfa::core::FastVectorN<ReconBlip*, 2> mReconBlips;
     std::int32_t CaptorCount;
-    char pad_0694[0x14];
 #if SCFA_ARCH_64BIT
   public:
     /// Added in our engine implementation (sim_PoseLaneMirror): copies `AniActor->mPoseInBinaryLane`

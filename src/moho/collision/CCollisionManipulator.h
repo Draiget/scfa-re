@@ -99,7 +99,6 @@ namespace moho
     Unit* mOwnerUnit;
     bool mCollisionCallbacksEnabled;
     bool mTerrainCollisionCheckEnabled;
-    std::uint8_t mReserved86[2]{};
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseSteadySkip), never saved: the world position of each watch
     /// bone the last update tested (bit i of `mSteadyBoneMask` for watch slot i), with `mSteadyWatchCount` watch

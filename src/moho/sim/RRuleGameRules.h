@@ -131,7 +131,6 @@ namespace moho
     void* mBlueprint;
     std::uint8_t mColor;
     std::uint8_t mIsSentinel;
-    std::uint8_t pad_2E[2];
   };
 
   /**
@@ -360,7 +359,6 @@ namespace moho
     RRuleGameRulesBlueprintMap mBeamBlueprints;
     fa::vector<RBlueprint*> mBlueprintsByOrdinal;
     EntityCategoryLookupTable* mEntityCategoryLookup;
-    std::uint32_t mUnknown04;
     CDiskWatchListener mDiskWatchListener; // watches "*.bp"
     fa::mutex mLock;                       // 8 bytes on x86, larger on x64
     /**

@@ -194,7 +194,7 @@ namespace scfa::remote::client
     const moho::SSTIUnitVariableData& b
   ) const
   {
-    // Every field but the poses (still the packet's) and the pad bytes.
+    // Every field but the poses (still the packet's).
     const moho::UnitAttributes& x = a.mAttributes;
     const moho::UnitAttributes& y = b.mAttributes;
     bool same = a.mCreator == b.mCreator && a.mCreationTick == b.mCreationTick && a.mAutoMode == b.mAutoMode &&
@@ -1129,7 +1129,6 @@ namespace scfa::remote::client
       entry.mVariableData = held.data;
       moho::SSTIEntityVariableData& data = entry.mVariableData;
       if (fromPacket) {
-        entry.mReserved04 = packetIt->second->mReserved04;
         ++mStats.entityDataBorrowed;
       }
       UnpackAppearance(record.appearance, data);
@@ -1330,8 +1329,6 @@ namespace scfa::remote::client
           const moho::SSTIUnitVariableData& sim = packetIt->second->mVariableData;
           data.mPriorSharedPose = sim.mPriorSharedPose;
           data.mSharedPose = sim.mSharedPose;
-          entry.mReserved04 = packetIt->second->mReserved04;
-          entry.mReserved234 = packetIt->second->mReserved234;
           ++mStats.unitPosesBorrowed;
           mStats.unitDataMismatches +=
             SameUnitData(data, sim) && entry.mReconFlags == packetIt->second->mReconFlags ? 0u : 1u;

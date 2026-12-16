@@ -88,7 +88,6 @@ public:
    */
   void OnSystemCommand(int command) override;
 
-  std::uint8_t mUnknown178;
   std::uint8_t mPendingMaximizeSync;
   std::uint8_t mPersistedMaximizeSync;
   std::uint8_t mIsApplicationActive;

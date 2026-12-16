@@ -356,7 +356,6 @@ size_t RWeakPtrType<STaskEventLinkage>::GetCount(
 
 CTaskEvent::CTaskEvent()
   : mTriggered(false)
-  , mAlignmentPad05{}
   , mWaitLinks()
 {}
 

@@ -46,7 +46,6 @@ namespace moho
     std::uint32_t mRadius;
     std::int32_t mLastTickUpdated;
     std::uint8_t mEnabled;
-    std::uint8_t mPad19[3];
   };
 
 } // namespace moho

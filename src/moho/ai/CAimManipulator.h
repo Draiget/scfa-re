@@ -323,12 +323,10 @@ namespace moho
     fa::string mLabel{};
     RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr;
     bool mEnabled = false;
-    std::uint8_t mPadB5ToB7[0x3]{};
     float mHeading = 0.0f;
     float mPitch = 0.0f;
     std::int32_t mMuzzleBone = 0;
     bool mIsTracking = false;
-    std::uint8_t mPadC5ToC7[0x3]{};
     float mMinHeading = 0.0f;
     float mMaxHeading = 0.0f;
     float mHeadingMaxSlew = 0.0f;
@@ -337,7 +335,6 @@ namespace moho
     float mPitchMaxSlew = 0.0f;
     bool mOnTarget = false;
     bool mUnknownBoolE1 = false;
-    std::uint8_t mPadE2ToE3[0x2]{};
     std::int32_t mResetPoseTime = 0;
     std::int32_t mResetTime = 0;
     moho::math::Quaternionf mHeadingRot{};

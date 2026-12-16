@@ -31,9 +31,6 @@ namespace moho
 
   class MOHO_EMPTY_BASES CTask : public scfa::NonCopyable, public InstanceCounter<CTask>
   {
-    // Preserve the legacy base-subobject slot when empty bases are collapsed.
-    MOHO_EBO_PADDING_FIELD(1);
-
   public:
     /**
      * Saves this object's members. Inlined into
@@ -76,7 +73,6 @@ namespace moho
   public:
     CTaskThread* mOwnerThread{nullptr};
     bool mAutoDelete{false};
-    std::uint8_t mAlignmentPad15[3]{};
     bool* mDestroyFlag{nullptr};
     CTask* mSubtask{nullptr}; // task stack link
   };
@@ -122,7 +118,6 @@ namespace moho
     }
 
   private:
-    int32_t padding0_;
   };
   // Sizes are asserted next to each owner (CMatchLobby.h, CLauncherLink.h):
   // `Execute` calls into the owner, so `CPushTask<void>` no longer compiles.

@@ -45,7 +45,6 @@ namespace moho
     std::uint8_t mNeedsFlush;
     // Changed in our engine implementation: what every refresh reads and writes, first.
     std::uint8_t mMaybeDead;
-    std::uint8_t pad_01_03[0x02];
     std::uint32_t mReconFlags;
     union
     {
@@ -537,7 +536,6 @@ namespace moho
     // every step's Refresh reads the offset.
     moho::math::Vector3f mJamOffset;
     std::uint8_t mDeleteWhenStale;
-    std::uint8_t mPad279[0x03];
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
     // record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and

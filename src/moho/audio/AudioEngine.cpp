@@ -1491,12 +1491,10 @@ namespace moho
     , mEngines{}
     , mGlobalSettingsBuffer{}
     , mNoSound(0u)
-    , mReserved29{}
     , mSpeakerConfiguration(3u)
     , mAudioModule(nullptr)
     , mRuntimeParams{}
     , mAudition(0u)
-    , mReserved59{}
   {}
 
   /**

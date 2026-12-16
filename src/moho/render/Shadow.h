@@ -91,7 +91,6 @@ namespace moho
     // (see the class comment): the constructor never writes it.
     std::int32_t mShadowFidelity;
     bool mShadowBlurEnabled;
-    std::uint8_t mPadding0D_0F[0x03];
     std::int32_t mShadowSize;
 
     // Set to 1 by the light/camera setup immediately after GeomCamera3::Init
@@ -99,7 +98,6 @@ namespace moho
     // means draw the shadow map, clear means only clear the targets for this
     // frame.
     bool mShadowCameraValid;
-    std::uint8_t mPadding15_17[0x03];
 
     GeomCamera3 mCamera;
 

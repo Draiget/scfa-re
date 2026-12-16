@@ -66,7 +66,6 @@ namespace moho
     std::int32_t mDesiredShooterCap;
     SFootprint mAltFootprint;
     std::uint8_t mLifeBarRender;
-    std::uint8_t mLifeBarPadding00F9_00FB[3];
     float mLifeBarOffset;
     float mLifeBarSize;
     float mLifeBarHeight;
@@ -89,11 +88,9 @@ namespace moho
      * it with a single-byte compare against `'A'` (0x41)
      * unit's icon has its own high-priority texture (>= 'A') or falls back
      * to the shared ground/air icon runs. Byte-sized, not the 32-bit word
-     * this lane used to be typed as; the three bytes are
-     * unused padding up to `mStrategicIconRest`.
+     * this lane used to be typed as.
      */
     std::uint8_t mStrategicIconSortPriority;
-    std::uint8_t mStrategicIconSortPriorityPad0159_015B[3];
     /**
      * Four cached strategic-icon textures for this blueprint - rest, selected,
      * mouse-over and selected+mouse-over - read by the icon-texture picker

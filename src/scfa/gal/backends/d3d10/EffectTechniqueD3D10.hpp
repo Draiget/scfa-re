@@ -76,6 +76,5 @@ namespace scfa::gal
     ID3D10Effect* dxEffect_ = nullptr;                 // held (AddRef) while the wrapper lives
     ID3D10EffectTechnique* techniqueHandle_ = nullptr; // owned by the effect
     bool beginEndActive_ = false;
-    std::uint8_t beginEndPadding_[3]{};
   };
 } // namespace scfa::gal

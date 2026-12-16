@@ -44,7 +44,6 @@ namespace moho
     ETriggerOperator mOp;
     BVSet<const RBlueprint*, EntityCategoryHelper> mCat;
     float mVal;
-    std::uint8_t mPad34[0x04];
   };
 
   struct STrigger

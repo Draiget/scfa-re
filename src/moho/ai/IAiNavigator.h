@@ -148,13 +148,6 @@ namespace moho
 
   public:
     static scfa::RType* sType;
-
-    /**
-     * Padding that keeps `CAiNavigatorImpl`'s `CTask` base where MSVC8 put it,
-     * like the `eboPadding` words `CTask` and `CScriptObject` carry. No
-     * `IAiNavigator` code reads or writes it.
-     */
-    std::uint32_t mPad0C;
   };
 
   /**
@@ -181,5 +174,4 @@ namespace moho
    */
   void register_RListenerRType_EAiNavigatorEvent();
 
-  // 0x10, not the 0x0C `IAiNavigatorTypeInfo::Init` registers: see `mPad0C`.
 } // namespace moho

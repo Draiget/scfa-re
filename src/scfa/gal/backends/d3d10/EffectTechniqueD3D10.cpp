@@ -73,7 +73,6 @@ namespace scfa::gal
     , dxEffect_(dxEffect)
     , techniqueHandle_(techniqueHandle)
     , beginEndActive_(false)
-    , beginEndPadding_{}
   {
     name_.assign_owned((name != nullptr) ? name : "");
 

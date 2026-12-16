@@ -91,12 +91,10 @@ namespace scfa::gal
   public:
     DeviceApi mDeviceType = DeviceApi::Unset;
     bool mValidate = false;
-    std::uint8_t padding0x09_[3]{};
     std::int32_t mAdapter = 0;
     bool mVSync = false;
     bool mHWBasedInstancing = false;
     bool mSupportsFloat16 = false;
-    std::uint8_t padding0x13_ = 0;
     std::int32_t mVertexShaderProfile = 0;
     std::int32_t mPixelShaderProfile = 0;
     std::uint32_t mMaxPrimitiveCount = 0;

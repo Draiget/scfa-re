@@ -723,8 +723,7 @@ namespace moho
     const fa::string& activeMods,
     CBackgroundTaskControl* const initHandler
   )
-    : mUnknown04(0u)
-    , mDiskWatchListener("*.bp")
+    : mDiskWatchListener("*.bp")
     , mLock()
     , mLuaState(nullptr)
     , mMaps{}

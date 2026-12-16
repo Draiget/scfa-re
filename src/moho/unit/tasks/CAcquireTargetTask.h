@@ -109,6 +109,5 @@ namespace moho
     Unit* mUnit;
     std::int32_t mTargetCooldown;
     std::uint8_t mUpdateAttackerState;
-    std::uint8_t mPad39[3]{};
   };
 } // namespace moho

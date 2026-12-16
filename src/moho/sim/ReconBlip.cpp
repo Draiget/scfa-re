@@ -581,7 +581,6 @@ ReconBlip::ReconBlip(
   Entity(sim, kUnitCollisionBucketFlags)
   , mCreator{}
   , mDeleteWhenStale(0u)
-  , mPad279{0, 0, 0}
   , mJamOffset{}
   , mUnitConstDat{}
   , mUnitVarDat{}
@@ -671,7 +670,6 @@ ReconBlip::ReconBlip(
   Entity(sim, ReserveReconBlipId(sim, sourceUnit), kUnitCollisionBucketFlags)
   , mCreator{}
   , mDeleteWhenStale(static_cast<std::uint8_t>((sourceUnit && sourceUnit->IsMobile()) ? 1u : 0u))
-  , mPad279{0, 0, 0}
   , mJamOffset{}
   , mUnitConstDat{}
   , mUnitVarDat{}

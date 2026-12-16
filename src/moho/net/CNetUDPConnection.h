@@ -244,7 +244,6 @@ namespace moho
     uint32_t mKeepAliveFreqUs{2000000}; // set (~2s)
     char mNonceA[32]{};
     char mNonceB[32]{};
-    uint32_t mReserved494{0};
     int64_t mHandshakeTime{0};
     uint16_t mNextSerialNumber{0};
     uint16_t mInResponseTo{0};

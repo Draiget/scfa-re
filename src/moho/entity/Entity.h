@@ -1087,8 +1087,6 @@ namespace moho
     LuaPlus::LuaObject mLuaPositionCache; // cached `Entity:GetPosition()` vector table
     // Changed in our engine implementation: the owners, the destroy flags and the replicated
     // block's health, layer and mesh, which most per-unit walks read, sit side by side.
-    char pad_01BB[1];
-    char pad_01ED[3];
     /**
      * The replicated variable-data block.
      *
@@ -1109,20 +1107,10 @@ namespace moho
      *   - `mFootprintLayer` was not a footprint layer at all but the visibility
      *     mode, whose default is `MapPlayableRect` rather than zero.
      */
-    // Is the owning army pointer in constructor/init and callsite evidence.
-    // Attachment parent linkage is represented by mAttachInfo.
-    // The transform `AdvanceCoords` commits into `mVarDat.mCurTransform` next
-    // tick. `SetPendingTransform` stores a whole `VTransform` here, and the
-    // serializer moves it through `VTransform`'s RType. The constructors'
-    // identity stores are its default constructor.
     std::int32_t mVizToEnemies;
     std::int32_t mVizToNeutrals;
     SPhysBody* mPhysBody;
     RResId mResId; // serialized resource id
-    char pad_01F9_01FB[0x03];
-    // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`;
-    // serialized through the `moho::math::AxisAlignedBox3<float>` RType.
-    std::uint32_t mReserved74;
     Motor* mMotor;
   };
 

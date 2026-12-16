@@ -330,12 +330,10 @@ namespace moho
     , mAmbientSound(nullptr)
     , mRumbleSound(nullptr)
     , mVisibilityHidden(0)
-    , pad_0099_009B{0, 0, 0}
     , mVisibilityMode(kDefaultVisibilityMode)
     , mLayerMask(LAYER_None)
     , mUsingAltFootprint(0)
     , mUsingAltFootprintSecondary(0)
-    , pad_00A6_00A7{0, 0}
     , mUnderlayTexture()
     , mIntelAttributes{0, 0, 0, 0, 0, 0, 0, 0}
   {}
@@ -344,7 +342,6 @@ namespace moho
     const SUnfilled
   )
     : mDestroyedByKill(0)
-    , pad_0099_009B{0, 0, 0}
   {}
 
   /**
@@ -373,12 +370,10 @@ namespace moho
     , mAmbientSound(rhs.mAmbientSound)
     , mRumbleSound(rhs.mRumbleSound)
     , mVisibilityHidden(rhs.mVisibilityHidden)
-    , pad_0099_009B{0, 0, 0}
     , mVisibilityMode(rhs.mVisibilityMode)
     , mLayerMask(rhs.mLayerMask)
     , mUsingAltFootprint(rhs.mUsingAltFootprint)
     , mUsingAltFootprintSecondary(0)
-    , pad_00A6_00A7{0, 0}
     , mUnderlayTexture(rhs.mUnderlayTexture)
     , mIntelAttributes(rhs.mIntelAttributes)
   {}
@@ -417,10 +412,8 @@ namespace moho
     mLayerMask = rhs.mLayerMask;
     SIM_SharedWrite(mUsingAltFootprint, rhs.mUsingAltFootprint);
     // FAF FA-Binary-Patches #134: the copy moves the whole footprint-flags word, so
-    // FAF's forced-alt-footprint byte (and the pad) reach the copy too.
+    // FAF's forced-alt-footprint byte reaches the copy too.
     SIM_SharedWrite(mUsingAltFootprintSecondary, rhs.mUsingAltFootprintSecondary);
-    pad_00A6_00A7[0] = rhs.pad_00A6_00A7[0];
-    pad_00A6_00A7[1] = rhs.pad_00A6_00A7[1];
     mUnderlayTexture = rhs.mUnderlayTexture;
     mIntelAttributes = rhs.mIntelAttributes;
     return *this;
@@ -546,15 +539,13 @@ namespace moho
 
     if (UsesFootprintWord()) {
       // FAF FA-Binary-Patches #134 (Serialize add patched entity var dat fields, game version 3840):
-      // the footprint flags are one `int`, read over the whole word -- the alt-footprint
-      // byte, FAF's forced-alt-footprint byte and the two pad bytes, low byte first.
+      // the footprint flags are one `int`: the alt-footprint byte, then FAF's forced-alt-footprint
+      // byte. No writer puts anything in the upper two bytes.
       int footprintFlags = 0;
       archive->ReadInt(&footprintFlags);
       const auto footprintWord = static_cast<std::uint32_t>(footprintFlags);
       SIM_SharedWrite(mUsingAltFootprint, static_cast<std::uint8_t>(footprintWord));
       SIM_SharedWrite(mUsingAltFootprintSecondary, static_cast<std::uint8_t>(footprintWord >> 8));
-      pad_00A6_00A7[0] = static_cast<std::uint8_t>(footprintWord >> 16);
-      pad_00A6_00A7[1] = static_cast<std::uint8_t>(footprintWord >> 24);
     } else {
       // Game version 3835: the alt-footprint byte alone, as a bool.
       bool usingAltFootprint = false;
@@ -681,8 +672,6 @@ namespace moho
     mVisibilityHidden = data.mVisibilityHidden;
     SIM_SharedWrite(mUsingAltFootprint, data.mUsingAltFootprint);
     SIM_SharedWrite(mUsingAltFootprintSecondary, data.mUsingAltFootprintSecondary);
-    mPad00A6[0] = data.pad_00A6_00A7[0];
-    mPad00A6[1] = data.pad_00A6_00A7[1];
   }
 
   void SSTIEntityHotData::ApplyTo(
@@ -707,8 +696,6 @@ namespace moho
     data.mVisibilityHidden = mVisibilityHidden;
     SIM_SharedWrite(data.mUsingAltFootprint, mUsingAltFootprint);
     SIM_SharedWrite(data.mUsingAltFootprintSecondary, mUsingAltFootprintSecondary);
-    data.pad_00A6_00A7[0] = mPad00A6[0];
-    data.pad_00A6_00A7[1] = mPad00A6[1];
   }
 #endif
 

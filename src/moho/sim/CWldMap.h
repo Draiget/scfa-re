@@ -251,7 +251,6 @@ namespace moho
     float mColorB;
     float mStart;
     float mEnd;
-    std::uint8_t mUnknown14_2F[0x1C]{};
   };
 
   /**

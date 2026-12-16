@@ -105,22 +105,18 @@ namespace moho
     platform::net::Socket mSocket{platform::net::kInvalidSocket};
     u_long mAddr{0};
     u_short mPort{0};
-    std::uint16_t mPad0x426{0};
     ENetConnectionState mState{kNetStatePending};
-    std::uint32_t mPad0x42C{0};
     scfa::time::Timer mTimer;
     scfa::PipeStream mInputStream;
     scfa::PipeStream mOutputStream;
     char mSendBuffer[kNetIoBufferSize]{};
     std::uint32_t mSendBufferSize{0};
     std::uint8_t mHasShutdownOutput{0};
-    std::uint8_t mPad0xCCD[3]{};
     CMessage mDatagram;
     std::uint8_t mPushFailed{0};
     std::uint8_t mPullFailed{0};
     std::uint8_t mScheduleDestroy{0};
     // Set once the locally injected LOBMSG_ConnMade has been dispatched.
     std::uint8_t mDispatchedConnMade{0};
-    std::uint8_t mPad0xD2C[4]{};
   };
 } // namespace moho

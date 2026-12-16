@@ -307,19 +307,6 @@ namespace
     return childOrParent;
   }
 
-  struct BackRefListNode
-  {
-    BackRefListNode* next;
-    BackRefListNode** backRef;
-  };
-
-  struct BackRefListOwner
-  {
-    std::uint32_t iteratorProxy;
-    BackRefListNode* head;
-    std::uint32_t size;
-  };
-
   void PurgeRegisteredEntitySets(
     moho::EntityDB& entityDb
   )

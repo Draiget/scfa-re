@@ -237,7 +237,6 @@ namespace moho
     bool mHasPublishedCommandEvent;
     bool mNeedsUpdate;
     bool mUnknownFlag142;
-    bool mUnknownFlag143;
     Sim* mSim;
     SSTICommandConstantData mConstDat;
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
@@ -255,7 +254,6 @@ namespace moho
      */
     WeakPtr<Unit> mUnit;
     LuaPlus::LuaObject mArgs;
-    int32_t mUnknownTailInt;
   };
 
   // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon.

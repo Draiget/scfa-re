@@ -200,7 +200,6 @@ namespace moho
 
   public:
     Sim* mSim;
-    std::uint32_t mPad_0x04; // binary leaves this uninitialised; reserved/unused slot
     EntitySetTemplate<Unit> mUnits;
     ESquadClass mSquadClass;
     fa::string mName;

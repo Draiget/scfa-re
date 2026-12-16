@@ -162,7 +162,6 @@ namespace moho
     float mTotalEmissions;
     std::uint32_t mLife;
     EmitterType mEmitterType;
-    [[maybe_unused]] std::uint8_t mPad194[0x04];
     /**
      * A `{start_, end_, capacity_, originalVec_}` head followed immediately by
      * its own inline window of 21 curves.
@@ -178,11 +177,9 @@ namespace moho
     REmitterBlueprint* mBlueprint;
     SWorldParticle mParticle;
     bool mValid;
-    [[maybe_unused]] std::uint8_t mPad6D9[0x03];
     std::uint32_t mZCurveMask;
     std::int32_t mMaxLifetime;
     bool mVisible;
-    [[maybe_unused]] std::uint8_t mPad6E5[0x03];
     std::uint32_t mLastUpdate;
     moho::math::Vector3f mPos;
   };

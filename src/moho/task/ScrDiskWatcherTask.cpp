@@ -142,7 +142,6 @@ ScrDiskWatcherTask::ScrDiskWatcherTask(
   LuaPlus::LuaState* const luaState
 )
   : CTask(nullptr, false)
-  , mReserved18(0)
   , mLuaState(luaState)
   , mListener(nullptr)
 {

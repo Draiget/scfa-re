@@ -90,26 +90,6 @@ namespace
     return transform;
   }
 
-  struct PoseDualTransformTailLane
-  {
-    float lane00;
-    float lane04;
-    float lane08;
-    float lane0C;
-    float lane10;
-    float lane14;
-    float lane18;
-    float lane1C;
-    float lane20;
-    float lane24;
-    float lane28;
-    float lane2C;
-    float lane30;
-    float lane34;
-    float lane38;
-    float lane3C;
-  };
-
   /**
    * Initializes one pose-bone array runtime lane set to use its inline storage
    * block: begin/end/original point at inline, capacity points one element past.

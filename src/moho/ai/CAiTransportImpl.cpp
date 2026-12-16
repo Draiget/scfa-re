@@ -47,7 +47,6 @@ STransportPickUpInfo::STransportPickUpInfo()
   : mFallbackPos{0.0f, 0.0f}
   , mOri(0.0f, 0.0f, 0.0f, 0.0f)
   , mPos(0.0f, 0.0f, 0.0f)
-  , mReserved24(0)
   , mUnits()
   , mHasSpace(0)
 {
@@ -347,12 +346,10 @@ CAiTransportImpl::CAiTransportImpl(
   , mTeleportBeacon()
   , mStagingPlatform(0)
   , mTeleportation(0)
-  , mUnknown1A{0, 0}
   , mAttachpoints(0)
   , mNextGeneric(0)
   , mLaunchAttachIndex(0)
   , mGenericOverflow(0)
-  , mUnknown2C{0, 0, 0, 0}
   , mUnitSet30()
   , mStoredUnits()
   , mUnitSet80()

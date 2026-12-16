@@ -60,7 +60,6 @@ namespace moho
     fa::string mArmyName;
     fa::string mPlayerName;
     std::uint8_t mIsCivilian;
-    std::uint8_t mPad3D[3];
     std::shared_ptr<CIntelGrid> mVisionReconGrid;
     std::shared_ptr<CIntelGrid> mWaterReconGrid;
     std::shared_ptr<CIntelGrid> mRadarReconGrid;

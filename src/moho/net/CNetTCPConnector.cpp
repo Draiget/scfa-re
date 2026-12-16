@@ -29,7 +29,6 @@ namespace moho
     platform::net::Socket mSocket;
     u_long mAddr;
     u_short mPort;
-    std::uint16_t mPad0x16;
     scfa::PipeStream mStream;
     CMessage mMessage;
 
@@ -44,7 +43,6 @@ namespace moho
       , mSocket(socket)
       , mAddr(address)
       , mPort(port)
-      , mPad0x16(0)
       , mStream()
       , mMessage()
     {}

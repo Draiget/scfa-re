@@ -21,11 +21,9 @@ namespace moho
     , mTransform(transform)
     , mUseLayerOverride(1)
     , mFixElevation(1)
-    , pad_26{0, 0}
     , mLayer(layer)
     , mLinkSourceUnit(linkSourceUnit)
     , mComplete(complete ? 1u : 0u)
-    , pad_31{0, 0, 0}
   {
     if (layer == 0) {
       mFixElevation = 0;
@@ -49,11 +47,9 @@ namespace moho
     , mTransform{}
     , mUseLayerOverride(0)
     , mFixElevation(1)
-    , pad_26{0, 0}
     , mLayer(layer)
     , mLinkSourceUnit(linkSourceUnit)
     , mComplete(complete ? 1u : 0u)
-    , pad_31{0, 0, 0}
   {
     mTransform.orient_ = moho::math::Quaternionf::Identity();
     mTransform.pos_ = position;

@@ -52,7 +52,6 @@ namespace moho
     , mRallyPointUnit{}
     , mBuildCount(0)
     , mHasCommand(false)
-    , mPad89{}
     , mCommand{}
   {}
 
@@ -73,7 +72,6 @@ namespace moho
     , mRallyPointUnit(rallyPointUnit)
     , mBuildCount(0)
     , mHasCommand(false)
-    , mPad89{}
     , mCommand(command)
   {
     // If the command object exists (non-null, non-sentinel), mark that we have one.

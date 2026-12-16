@@ -725,7 +725,6 @@ IAiCommandDispatchImpl::IAiCommandDispatchImpl()
   , IAiCommandDispatch()
   , Listener<EUnitCommandQueueStatus>()
   , mState(0)
-  , mPadding41{}
   , mCommandQueue(nullptr)
 {}
 
@@ -736,7 +735,6 @@ IAiCommandDispatchImpl::IAiCommandDispatchImpl(
   , IAiCommandDispatch()
   , Listener<EUnitCommandQueueStatus>()
   , mState(0)
-  , mPadding41{}
   , mCommandQueue(unit ? unit->CommandQueue : nullptr)
 {
   if (mSim != nullptr) {

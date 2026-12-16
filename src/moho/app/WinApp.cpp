@@ -378,12 +378,6 @@ namespace
   }
 
   [[maybe_unused]] constexpr WORD kCrashDialogTemplateId = 0x7A;
-  struct CrashDialogInitData
-  {
-    scfa::StrArg caption;
-    scfa::StrArg body;
-  };
-
   /**
    * Suspends every thread of this process except the calling one, so a crash report can walk their stacks without them
    * moving. Counterpart to `ResumeSiblingThreads` semantics: callers must terminate the process afterwards.

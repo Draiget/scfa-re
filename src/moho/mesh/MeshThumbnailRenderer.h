@@ -101,7 +101,6 @@ namespace moho
 
   public:
     std::uint8_t mRenderResourcesInitialized;
-    std::uint8_t mPad05_07[0x03]{};
     /** The read-back copy of the colour target, 512 x 512 (EnsureTargets). */
     std::shared_ptr<scfa::gal::Texture> mThumbnailTexture;
     std::shared_ptr<ID3DRenderTarget> mColorTarget;

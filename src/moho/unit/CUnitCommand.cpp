@@ -372,12 +372,10 @@ CUnitCommand::CUnitCommand()
   , mHasPublishedCommandEvent(false)
   , mNeedsUpdate(true)
   , mUnknownFlag142(false)
-  , mUnknownFlag143(false)
   , mCoordinatingOrders{}
   , mUnknownFlag154(false)
   , mUnit()
   , mArgs()
-  , mUnknownTailInt(0)
 {
   mConstDat.cmd = -1;
   mConstDat.mFormationScriptIndex = -1;
@@ -434,12 +432,10 @@ CUnitCommand::CUnitCommand(
   , mHasPublishedCommandEvent(false)
   , mNeedsUpdate(true)
   , mUnknownFlag142(false)
-  , mUnknownFlag143(false)
   , mCoordinatingOrders{}
   , mUnknownFlag154(false)
   , mUnit()
   , mArgs(issueData.mObject)
-  , mUnknownTailInt(0)
 {
   (void)InitializePublishedCommandDescriptorFromIssueData(&mConstDat, &issueData);
   mConstDat.cmd = resolvedCommandId;

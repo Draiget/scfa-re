@@ -273,7 +273,6 @@ namespace
     BVIntSet& outSelectionIds
   )
   {
-    outSelectionIds.mReservedMetaWord = 0u;
     outSelectionIds.mFirstWordIndex = sim.mSyncFilter.maskB.mFirstWordIndex;
     outSelectionIds.mWords.ResetFrom(sim.mSyncFilter.maskB.mWords);
   }

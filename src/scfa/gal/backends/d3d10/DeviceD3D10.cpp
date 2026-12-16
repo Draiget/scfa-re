@@ -812,8 +812,8 @@ namespace scfa::gal
   }
 
   /**
-   * Validates one head index against the device context's head count (`sizeof(Head)` is 0x80, the `>> 7` of `size()`)
-   * and returns that head's output context from `mHeadOutputContexts`.
+   * Validates one head index against the device context's head count and returns that head's output context from
+   * `mHeadOutputContexts`.
    */
   OutputContext* DeviceD3D10::GetHeadOutputContext(
     const unsigned int headIndex

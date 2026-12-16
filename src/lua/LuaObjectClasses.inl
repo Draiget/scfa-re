@@ -1455,18 +1455,6 @@ void LuaObject::SetObject(
 
 namespace
 {
-  struct OwnerWordLaneAt68
-  {
-    std::byte pad00[68];
-    std::uint32_t lane44;
-  };
-
-  struct OwnerWordWritePair
-  {
-    OwnerWordLaneAt68* owner;
-    std::uint32_t value;
-  };
-
   /**
    * Assigns one metatable object to a tagged Lua value: table/userdata instances store direct metatable pointers while
    * all other tag lanes update `global_State::_defaultmetatypes[tt]`.

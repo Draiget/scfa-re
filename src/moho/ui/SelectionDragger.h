@@ -147,7 +147,6 @@ namespace moho
 
   public:
     std::uint8_t mStretch;
-    std::uint8_t pad_0025[3];
     float mX1;
     float mY1;
   };
@@ -219,7 +218,6 @@ namespace moho
 
   public:
     std::uint8_t mStretch;
-    std::uint8_t pad_0025[3];
     moho::math::Vector3f mDragEndPos;
 
     /**

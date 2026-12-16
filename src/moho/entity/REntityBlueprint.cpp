@@ -52,7 +52,6 @@ namespace moho
     , mFootprint{0, 0, static_cast<EOccupancyCaps>(0), EFootprintFlags::FPFLAG_None, 0.0f, 0.0f, 0.0f}
     , mAltFootprint{0, 0, static_cast<EOccupancyCaps>(0), EFootprintFlags::FPFLAG_None, 0.0f, 0.0f, 0.0f}
     , mLifeBarRender(0)
-    , mLifeBarPadding00F9_00FB{0, 0, 0}
     , mLifeBarOffset(0.0f)
     , mLifeBarSize(1.0f)
     , mLifeBarHeight(0.1f)
@@ -71,7 +70,6 @@ namespace moho
     , mUseOOBTestZoom(0.0f)
     , mStrategicIconName()
     , mStrategicIconSortPriority(0)
-    , mStrategicIconSortPriorityPad0159_015B{}
     , mStrategicIconRest()
     , mStrategicIconSelected()
     , mStrategicIconOver()

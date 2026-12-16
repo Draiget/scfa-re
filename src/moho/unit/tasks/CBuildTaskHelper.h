@@ -90,10 +90,8 @@ namespace moho
     fa::string mActionName;
     float mFractionComplete;
     bool mIsSilo;
-    std::uint8_t mPad41_43[3];
     Sim* mSim;
     bool mBeingBuilt;
-    std::uint8_t mPad11_13[3];
     float mUnknown14;
     float mUnknown18;
     float mDelta;

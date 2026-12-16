@@ -26,7 +26,6 @@ namespace moho
     std::uint8_t LowFidelity{1};
     RRuleGameRules* mOwnerRules;
     RResId BlueprintId;
-    std::uint8_t pad_0027{0};
 
     /**
      * Initializes the base effect-blueprint lane with null owner, empty

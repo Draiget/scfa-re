@@ -207,7 +207,6 @@ namespace moho
   public:
     // The vptr and the node come from the Listener base above.
     std::uint8_t mPlaybackEnabled = 0;
-    std::uint8_t mReserved11_13[0x3]{};
     TextureSheetHandle mTextureSheet{};
     scfa::MemBuffer<char> mSubtitleBuffer{};
     std::shared_ptr<void> mWorkbuffer{}; // Sofdec work buffer shared owner
@@ -218,7 +217,6 @@ namespace moho
     fa::string mMovieName{};
     fa::string mSubtitleText{};
     std::uint8_t mFrameAdvanceBlocked = 0;
-    std::uint8_t mReserved7D_7F[0x03]{};
     MwsfdPlaybackStateSubobj* mPly = nullptr;
   };
 } // namespace moho

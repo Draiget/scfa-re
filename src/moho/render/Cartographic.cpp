@@ -641,7 +641,6 @@ namespace moho
     , mInstanceVertexBuffer(other.mInstanceVertexBuffer)
     , mIndexBuffer(other.mIndexBuffer)
     , mNeedsVertexUpload(other.mNeedsVertexUpload)
-    , mPadding65_67{}
     , mDecals{}
   {
     mTechniqueName.reset_and_assign(other.mTechniqueName);
@@ -665,7 +664,6 @@ namespace moho
     , mInstanceVertexBuffer()
     , mIndexBuffer()
     , mNeedsVertexUpload(true)
-    , mPadding65_67{}
     , mDecals{}
   {
     // The member-init list above already places both fa::string lanes in

@@ -315,12 +315,10 @@ namespace moho
     fa::vector<std::shared_ptr<AudioEngine>> mEngines;
     scfa::MemBuffer<char> mGlobalSettingsBuffer;
     std::uint8_t mNoSound;
-    std::uint8_t mReserved29[0x03];
     std::uint32_t mSpeakerConfiguration;
     void* mAudioModule; // `HMODULE`
     AudioRuntimeParams mRuntimeParams;
     std::uint8_t mAudition;
-    std::uint8_t mReserved59[0x07];
 
     /**
      * Tears down engine implementation lanes, unloads optional runtime module,

@@ -49,7 +49,6 @@ namespace moho
     CArmyStatItem* value;
     std::uint8_t color;
     std::uint8_t isNil;
-    std::uint8_t pad_002E[2];
   };
 
   /**

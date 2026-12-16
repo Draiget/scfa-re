@@ -154,7 +154,6 @@ namespace moho
   )
     : byte0(source.byte0)
     , byte1(source.byte1)
-    , pad02_03{0, 0}
     , mShaderName(source.mShaderName)
     , mStratumMaskWidth(source.mStratumMaskWidth)
     , mStratumMaskHeight(source.mStratumMaskHeight)

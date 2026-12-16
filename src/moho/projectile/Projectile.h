@@ -202,17 +202,14 @@ namespace moho
      */
     moho::math::Vector3f mCachedAimPoint;
     bool mKeepLastAimLatch;
-    std::uint8_t pad_0319_031B[0x03];
 
     /** Earliest hit found this tick, and what it hit; both reset by `Impact()`. */
     moho::math::Vector3f mImpactPosition;
 
-    std::uint8_t pad_0335_0337[0x03];
     std::int32_t mBounceLimit;
 
     /** Terrain-bounce state: the tick the projectile met the ground, and the bounce normal. */
     std::int32_t mGroundTick;
-    std::uint8_t pad_0341_0343[0x03];
     float mBounceVelocityDamping;
 
     /** Zig-zag jitter applied by `UpdateTracking`, re-rolled when the tick is reached. */
@@ -221,7 +218,6 @@ namespace moho
 
     EImpactType mImpactType;
     bool mIsChildProjectile;
-    std::uint8_t pad_037D_037F[0x03];
   };
 
 

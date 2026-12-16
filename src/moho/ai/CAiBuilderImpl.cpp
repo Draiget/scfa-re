@@ -203,7 +203,6 @@ CAiBuilderImpl::CAiBuilderImpl()
   , mIsFactory(0)
   , mIsOnTarget(1)
   , mFactoryQueueDirty(1)
-  , mPad0B(0)
   , mAimTarget(moho::math::Vector3f::Zero())
   , mRebuildStructures{}
   , mFactoryCommands()
@@ -216,7 +215,6 @@ CAiBuilderImpl::CAiBuilderImpl(
   , mIsFactory(0)
   , mIsOnTarget(1)
   , mFactoryQueueDirty(0)
-  , mPad0B(0)
   , mAimTarget(moho::math::Vector3f::Zero())
   , mRebuildStructures{}
   , mFactoryCommands()

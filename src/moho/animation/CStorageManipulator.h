@@ -111,6 +111,5 @@ namespace moho
     /// The offset actually applied this tick, eased toward the target.
     moho::math::Vector3f mCur;
     EEconResource mResourceType;
-    std::uint32_t mUnknown_0x0AC;
   };
 } // namespace moho

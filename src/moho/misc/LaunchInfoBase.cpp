@@ -575,7 +575,6 @@ namespace moho
     , mCommandSources()
     , mLanguage()
     , mCheatsEnabled(false)
-    , pad_89{0, 0, 0}
   {}
 
   /**

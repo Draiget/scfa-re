@@ -243,7 +243,5 @@ namespace moho
     SSendStampBuffer mSendStampBuffer;
     // Optional packet-log stream (.pktlog).
     FILE* mPacketLogFile{nullptr};
-    // Tail alignment slot.
-    uint32_t mTailPadding{0};
   };
 } // namespace moho

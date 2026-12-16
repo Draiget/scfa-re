@@ -118,24 +118,21 @@ namespace moho
   }
 
   /**
-   * Default-constructs one emitter on top of the freshly-constructed `CEffectImpl` base. - zeros `mEmitterType` and the
-   * `mPad194` reserved gap; - arms `mCurves` empty on its own inline window; - resets blueprint pointer, lifetime.
+   * Default-constructs one emitter on top of the freshly-constructed `CEffectImpl` base. - zeros `mEmitterType`; - arms
+   * `mCurves` empty on its own inline window; - resets blueprint pointer, lifetime.
    */
   CEfxEmitter::CEfxEmitter()
     : CEffectImpl()
     , mEmitterType(static_cast<EmitterType>(0))
-    , mPad194{}
     , mCurves{}
     , mBlueprint(nullptr)
     , mTotalEmissions(0.0f)
     , mLife(0u)
     , mParticle()
     , mValid(false)
-    , mPad6D9{}
     , mZCurveMask(0u)
     , mMaxLifetime(0)
     , mVisible(false)
-    , mPad6E5{}
     , mLastUpdate(0u)
     , mPos{0.0f, 0.0f, 0.0f}
   {}
@@ -152,18 +149,15 @@ namespace moho
   )
     : CEffectImpl(manager, scriptObjectToken)
     , mEmitterType(static_cast<EmitterType>(0))
-    , mPad194{}
     , mCurves{}
     , mBlueprint(nullptr)
     , mTotalEmissions(0.0f)
     , mLife(0u)
     , mParticle()
     , mValid(false)
-    , mPad6D9{}
     , mZCurveMask(0u)
     , mMaxLifetime(0)
     , mVisible(false)
-    , mPad6E5{}
     , mLastUpdate(0u)
     , mPos{0.0f, 0.0f, 0.0f}
   {

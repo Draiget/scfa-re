@@ -69,7 +69,6 @@ namespace scfa::gal
     VertexBufferContext context_{};
     IDirect3DVertexBuffer9* d3dVertexBuffer_ = nullptr;
     bool locked_ = false;
-    std::uint8_t lockPadding_[3]{};
     void* mappedData_ = nullptr;
   };
 } // namespace scfa::gal

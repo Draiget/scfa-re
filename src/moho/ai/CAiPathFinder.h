@@ -288,7 +288,6 @@ namespace moho
     std::uint8_t mGoalBoundaryFits;
     std::uint8_t mIsQueuedOnPathQueue;
     std::uint8_t mUseGoalBoundaryProbe;
-    std::uint8_t mPad17;
     Unit* mUnit;
     const SFootprint* mFootprint;
     Sim* mSim;
@@ -299,13 +298,9 @@ namespace moho
     EAiPathSearchType mSearchType;
     std::uint8_t mHasOccupancyMask;
     std::uint8_t mHasPathResult;
-    std::uint8_t mPad66;
-    std::uint8_t mPad67;
     SRectList mRecentSearchRects;
     std::uint8_t mUseWholeMap;
     std::uint8_t mInsidePlayableRect;
-    std::uint8_t mPad76;
-    std::uint8_t mPad77;
     std::uint32_t mMaxFootprintSpan;
     const SFootprint* mAltFootprint;
     std::int32_t mPathLayerSelector; // RUnitBlueprintPhysics::MotionType

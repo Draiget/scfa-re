@@ -68,7 +68,6 @@ namespace scfa
       ID3D10Buffer* stagingBuffer_ = nullptr; // what Lock maps; Unlock copies it into nativeBuffer_
       ID3D10Device* nativeDevice_ = nullptr;  // held (AddRef) for that copy
       bool locked_ = false;
-      std::uint8_t lockPadding_[3]{};
       void* mappedData_ = nullptr;
     };
   } // namespace gal

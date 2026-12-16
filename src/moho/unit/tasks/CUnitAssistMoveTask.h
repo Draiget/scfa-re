@@ -96,7 +96,6 @@ namespace moho
     SNavGoal mMoveGoal;
     moho::math::Vector3f mMoveGoalWorldPosition;
     std::uint8_t mHasPathFindingPickupCandidate;
-    std::uint8_t mPad65_67[3];
   };
 } // namespace moho
 

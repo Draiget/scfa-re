@@ -72,7 +72,6 @@ namespace moho
     : mParticipants{}
     , mCurInstance(nullptr)
     , mReady(false)
-    , mPad11{0u, 0u, 0u}
     , mType(0)
     , mStart()
     , mFinish()

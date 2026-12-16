@@ -140,7 +140,6 @@ namespace moho
     , mScrolling(0)
     , mOcclude(0)
     , mSilhouette(0)
-    , mPadCB(0)
   {}
 
   /**
@@ -161,7 +160,6 @@ namespace moho
     , mScrolling(other.mScrolling)
     , mOcclude(other.mOcclude)
     , mSilhouette(other.mSilhouette)
-    , mPadCB(other.mPadCB)
   {}
 
   /**

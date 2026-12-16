@@ -225,30 +225,6 @@ namespace
     (void)gSndParamsHashCache.insert({hash, params});
   }
 
-  struct TwoWordState
-  {
-    std::uint32_t mFirst;
-    std::uint32_t mSecond;
-  };
-
-  struct IntrusiveLinkNode
-  {
-    IntrusiveLinkNode* mNext;
-    IntrusiveLinkNode* mPrev;
-  };
-
-  struct PairHeadTail
-  {
-    std::uint32_t mHeadValue;
-    std::uint32_t mTailValue;
-  };
-
-  struct HeaderPointerOwner
-  {
-    std::uint32_t mReserved00;
-    std::uint32_t* mHeaderSlot;
-  };
-
   /**
    * Looks up one `CSndParams` by hashed `SParamKey` and creates/registers a new
    * descriptor when no matching key is cached.

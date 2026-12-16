@@ -175,7 +175,6 @@ namespace moho
     /// the constructor seeds -1.
     std::int32_t mArmy;
     std::uint8_t mUnknownA0;
-    std::uint8_t mPadA1_A3[0x03];
     CountedPtr<CountedObject> mResourceRefs[2];
     VMatrix4 mTexMatrix;
     VMatrix4 mTangentMatrix;
@@ -186,7 +185,6 @@ namespace moho
     std::uint8_t mFlatOptimizationEnabled;
     std::uint8_t mFlatnessCacheValid;
     std::uint8_t mCachedFlatResult;
-    std::uint8_t mPad13F;
     Quad mCachedFlatQuad;
   };
 } // namespace moho

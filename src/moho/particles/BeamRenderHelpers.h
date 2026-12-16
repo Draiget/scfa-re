@@ -128,7 +128,6 @@ namespace moho
   {
     float sortScalar = 0.0f;
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
-    std::uint8_t statePadding[0x03]{};
     TextureSheetHandle texture0;
     TextureSheetHandle texture1;
     fa::string tag;

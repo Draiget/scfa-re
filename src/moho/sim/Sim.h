@@ -1105,7 +1105,6 @@ namespace moho
     bool mSingleStep;
     bool mAdvancedThisTick;
     bool mCheatsEnabled;
-    bool mReserved8E7;
     fa::vector<int> mCheaters;
     uint32_t mCurBeat;
     // Set in AdvanceBeat, cleared in Sync.
@@ -1129,7 +1128,6 @@ namespace moho
     EntityDB* mEntityDB;
     CCommandDB* mCommandDB;
     uint32_t mReserved98C;
-    uint32_t mReserved990;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_UnitFlagLists): the units the two per-tick flag passes need,

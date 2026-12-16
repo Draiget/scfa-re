@@ -123,7 +123,6 @@ namespace moho
     , mDynTexSheet()
     , mMap()
     , mDirty(0)
-    , mPad2D{0, 0, 0}
     , mPixels()
   {
     if (CD3DDevice* const device = D3D_GetDevice(); device != nullptr) {

@@ -579,8 +579,7 @@ namespace moho
    */
   Projectile::~Projectile()
   {
-    // Unlink the collided-entity weak ref. It lives in the opaque
-    // mUnknown030C region and WeakPtr's destructor is trivial, so nothing unlinks it
+    // Unlink the collided-entity weak ref. WeakPtr's destructor is trivial, so nothing unlinks it
     // automatically -- without this it dangles in the collided entity's weak-ref
     // chain and faults when that entity later traverses/destroys the chain. It is
     // unlinked first (reverse-declaration order), before the CAiTarget ref.

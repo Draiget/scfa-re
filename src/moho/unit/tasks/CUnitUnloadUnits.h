@@ -85,7 +85,6 @@ namespace moho
     SNavGoal mUnloadGoal;
     bool mIsStagingPlatform;
     bool mHasEligibleLoadedUnits;
-    std::uint8_t mPad56_57[2];
     WeakPtr<CUnitCommand> mOwnerCommandLinkLane;
   };
 } // namespace moho

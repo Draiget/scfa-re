@@ -108,7 +108,6 @@ namespace moho
   public:
     HFONT mFont;
     bool mIsTruetype;
-    std::uint8_t mPad0D[0x03];
     float mHeight;
     float mAscent;
     float mDescent;

@@ -37,7 +37,6 @@ LuaTableIterator::LuaTableIterator(
   , m_keyObj(tableObj != nullptr ? tableObj->m_state : nullptr)
   , m_valueObj(tableObj != nullptr ? tableObj->m_state : nullptr)
   , m_isDone(false)
-  , m_pad2D{0, 0, 0}
 {
   if (m_tableObj == nullptr || !m_tableObj->IsTable()) {
     if (m_tableObj != nullptr) {

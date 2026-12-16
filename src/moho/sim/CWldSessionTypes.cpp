@@ -12,7 +12,6 @@ namespace moho
 
   MouseInfo::MouseInfo()
     : mHitValid(0u)
-    , pad_01{0u, 0u, 0u}
     , mMouseWorldPos(0.0f, 0.0f, 0.0f)
     , mUnitHover()
     , mIsDragger(-1)
@@ -26,7 +25,6 @@ namespace moho
     const MouseInfo& other
   )
     : mHitValid(other.mHitValid)
-    , pad_01{0u, 0u, 0u}
     , mMouseWorldPos(other.mMouseWorldPos)
     , mUnitHover(other.mUnitHover)
     , mIsDragger(other.mIsDragger)
@@ -76,7 +74,6 @@ namespace moho
     , mMouseDragEnd(other.mMouseDragEnd)
     , mModifiers(other.mModifiers)
     , mIsDragged(other.mIsDragged)
-    , mReserved5C(other.mReserved5C)
   {}
 
   /**
@@ -94,7 +91,6 @@ namespace moho
     , mMouseDragEnd()
     , mModifiers(modifiers)
     , mIsDragged(-1)
-    , mReserved5C(-1)
   {
     mMouseDragEnd.mHitValid = 0u;
     mMouseDragEnd.mMouseWorldPos = moho::math::Vector3f(0.0f, 0.0f, 0.0f);
@@ -124,7 +120,6 @@ namespace moho
     mMouseDragEnd = other.mMouseDragEnd;
     mModifiers = other.mModifiers;
     mIsDragged = other.mIsDragged;
-    mReserved5C = other.mReserved5C;
     return *this;
   }
 } // namespace moho

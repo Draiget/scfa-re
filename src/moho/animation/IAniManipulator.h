@@ -135,14 +135,12 @@ namespace moho
     // own code, kPoseWriteUnknown when not known).
     std::uint8_t mPoseRunIndex = 0u;
     std::uint8_t mPoseWriteKind = kPoseWriteUnknown;
-    std::uint8_t mEnabledPad[1]{};
     std::uint32_t mPoseRunStamp = 0u;
 #endif
     CAniActor* mOwnerActor;
     scfa::fastvector_n<SAniManipBinding, 2> mWatchBones;
     Sim* mOwnerSim;
     std::int32_t mPrecedence;
-    std::uint32_t mUnknown5C;
   };
 
   class CFootPlantManipulator : public IAniManipulator
@@ -205,7 +203,6 @@ namespace moho
     WeakPtr<Unit> mGoalUnit;
     std::int32_t mHipBoneIndex;
     bool mStraightLegs;
-    std::uint8_t mPad95_97[0x3]{};
     float mMaxFootFall;
     float mHalfLegSpan;
     std::int32_t mFootBoneIndex;

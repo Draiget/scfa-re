@@ -30,7 +30,6 @@ namespace moho
    */
   SWorldParticle::SWorldParticle()
     : mDragEnabled(false)
-    , mPadding01{}
     , mResistance(0.07f)
     , mPos{0.0f, 0.0f, 0.0f}
     , mDir{0.0f, 0.0f, 0.0f}

@@ -54,7 +54,6 @@ namespace moho
      * particle shader's drag-enabled variable.
      */
     bool mDragEnabled = false;
-    std::uint8_t mPadding01[3]{};
     float mResistance = 0.0f;
     moho::math::Vector3<float> mPos;
     moho::math::Vector3<float> mDir;

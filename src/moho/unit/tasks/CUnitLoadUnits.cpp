@@ -155,7 +155,6 @@ namespace moho
     , mIsStagingPlatform(false)
     , mIsTeleporter(false)
     , mCompletedSuccessfully(false)
-    , mPadding83_87{}
   {}
 
   /**
@@ -176,7 +175,6 @@ namespace moho
     , mIsStagingPlatform(false)
     , mIsTeleporter(false)
     , mCompletedSuccessfully(false)
-    , mPadding83_87{}
   {
     if (mUnit == nullptr) {
       return;

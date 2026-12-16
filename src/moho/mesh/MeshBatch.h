@@ -72,7 +72,6 @@ namespace moho
 
   public:
     std::uint8_t mUseBoneRemap;
-    std::uint8_t pad_05_07[0x03]{};
     std::shared_ptr<RScmResource> mCurrentResource;
     std::int32_t mVertexCount;
     std::int32_t mIndexCount;
@@ -83,7 +82,6 @@ namespace moho
     std::int32_t mActiveInstanceBudget;
     fa::vector<std::int32_t> mBoneRemapIndices;
     std::uint8_t mUseSecondaryData;
-    std::uint8_t pad_3D_3F[0x03]{};
     std::int32_t mParameterAnnotation;
     std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat; // the batch's vertex declaration
     std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;   // the batch's static index buffer

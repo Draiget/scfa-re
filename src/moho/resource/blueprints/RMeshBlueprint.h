@@ -40,7 +40,6 @@ namespace moho
     std::uint8_t mScrolling{0};
     std::uint8_t mOcclude{0};
     std::uint8_t mSilhouette{0};
-    std::uint8_t mPadCB{0};
 
     /**
      * Default-initializes one mesh LOD descriptor with empty string lanes,
@@ -106,7 +105,6 @@ namespace moho
     float mSortOrder{0.0f};
     float mUniformScale{1.0f};
     std::uint8_t mStraddleWater{0};
-    std::uint8_t mPad7D[3]{0, 0, 0};
     static scfa::RType* sType;
 
     /**

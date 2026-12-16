@@ -566,7 +566,6 @@ namespace moho
     std::uint8_t mIsOrtho = 0;
     std::uint8_t mIsRotated = 0;
     std::uint8_t mRevertRotation = 0;
-    std::uint8_t mPadding0x33F_ = 0;
     float mFarFov = 0.0f;
     float mFarPitch = 0.0f;
     float mCurrentPitch = 0.0f;
@@ -589,12 +588,10 @@ namespace moho
     fa::list<WeakPtr<UserEntity>>::iterator mActiveTarget;
     float mTargetTimeLeft = 0.0f;
     std::uint8_t mTargetTime = 0;
-    std::uint8_t mPadding0x3B9_[3]{};
     std::int32_t mTimeSource = 0;
     CameraTimeSource* mTimeSources[2]{}; // System=0, Game=1
     float mLastFrameTime = 0.0f;
     std::uint8_t mEnableEaseInOut = 0;
-    std::uint8_t mPadding0x3CD_[3]{};
     float mNoseCamPitchAdjust = 0.0f;
     moho::math::Vector3f mTimedMoveOffset{};
     float mTimedMoveZoom = 0.0f;
@@ -613,11 +610,9 @@ namespace moho
     float mHermiteZoomEndDelta = 0.0f;
     SCamShakeState mCamShakeParams{};
     std::uint8_t mCanShake = 0;
-    std::uint8_t mPadding0x44D_[3]{};
     std::int32_t mAccType = 0;
     float mFrustumCacheTimer = 0.0f;
     float mFrustumCacheZoomMark = 0.0f;
-    std::uint8_t mPadding0x45C_[4]{};
 
     // The three frustum weak-entity lanes. The constructor points each lane's
     // `mView` at its own `mInlineStorage[0]` sentinel; the destructor walks
@@ -629,7 +624,6 @@ namespace moho
     scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mFrustumLaneB;
     scfa::core::FastVectorN<WeakPtr<UserEntity>, 40> mArmyUnitsInFrustum;
     float mMaxZoomMult = 0.0f;
-    std::uint8_t mPadding0x854_[4]{};
   };
 
   template <>

@@ -122,7 +122,6 @@ namespace moho
     WeakPtr<Unit> mUnit;
     std::int32_t mThrustBoneIndex;
     bool mThrusting;
-    std::uint8_t mPadA9_AB[3]{};
     moho::math::Vector3f mCapMin;
     moho::math::Vector3f mCapMax;
     float mTurnForceMult;

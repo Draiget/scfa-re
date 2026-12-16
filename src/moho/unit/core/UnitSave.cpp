@@ -248,14 +248,12 @@ SSTIUnitVariableData::SSTIUnitVariableData()
   , mAutoMode(false)
   , mAutoSurfaceMode(false)
   , mIsBusy(false)
-  , mPad00B(0)
   , mFuelRatio(-1.0f)
   , mShieldRatio(0.0f)
   , mStunTicks(0)
   , mIsPaused(false)
   , mIsValidTarget(true)
   , mRepeatQueue(false)
-  , mPad01B(0)
   , mJobType(0)
   , mFireState(0)
   , mWorkProgress(0.0f)
@@ -275,7 +273,6 @@ SSTIUnitVariableData::SSTIUnitVariableData()
   , mTargetBlip(static_cast<EntId>(0xF0000000u))
   , mPriorSharedPose()
   , mSharedPose()
-  , mPad094_097{}
   , mCommands()
   , mBuildQueue()
   , mWeaponInfo(0)
@@ -284,7 +281,6 @@ SSTIUnitVariableData::SSTIUnitVariableData()
   , mUnitStates(0)
   , mDidRefresh(true)
   , mOverchargePaused(false)
-  , mPad222_227{}
 #pragma clang diagnostic pop
 {
   mCustomName.tidy(false, 0U);
@@ -371,14 +367,12 @@ SSTIUnitVariableData& SSTIUnitVariableData::AssignFrom(
   mAutoMode = other.mAutoMode;
   mAutoSurfaceMode = other.mAutoSurfaceMode;
   mIsBusy = other.mIsBusy;
-  mPad00B = other.mPad00B;
   mFuelRatio = other.mFuelRatio;
   mShieldRatio = other.mShieldRatio;
   mStunTicks = other.mStunTicks;
   mIsPaused = other.mIsPaused;
   mIsValidTarget = other.mIsValidTarget;
   mRepeatQueue = other.mRepeatQueue;
-  mPad01B = other.mPad01B;
   mJobType = other.mJobType;
   mFireState = other.mFireState;
   mWorkProgress = other.mWorkProgress;
@@ -398,8 +392,6 @@ SSTIUnitVariableData& SSTIUnitVariableData::AssignFrom(
   mTargetBlip = other.mTargetBlip;
   mPriorSharedPose = other.mPriorSharedPose;
   mSharedPose = other.mSharedPose;
-  // Opaque layout pad bytes: preserved bit-for-bit, no typed meaning to copy.
-  std::copy_n(other.mPad094_097, std::size(other.mPad094_097), mPad094_097);
   CopyUnitCommandSnapshotVector(mCommands, other.mCommands);
   CopyUnitCommandSnapshotVector(mBuildQueue, other.mBuildQueue);
   CopyFastVectorN(mWeaponInfo, other.mWeaponInfo);
@@ -408,8 +400,6 @@ SSTIUnitVariableData& SSTIUnitVariableData::AssignFrom(
   moho::SIM_SharedWrite(mUnitStates, other.mUnitStates);
   mDidRefresh = other.mDidRefresh;
   mOverchargePaused = other.mOverchargePaused;
-  // Opaque layout pad bytes: preserved bit-for-bit, no typed meaning to copy.
-  std::copy_n(other.mPad222_227, std::size(other.mPad222_227), mPad222_227);
   return *this;
 }
 
@@ -528,14 +518,12 @@ void SSTIUnitVariableData::AssignInlineMembersFrom(
   mAutoMode = other.mAutoMode;
   mAutoSurfaceMode = other.mAutoSurfaceMode;
   mIsBusy = other.mIsBusy;
-  mPad00B = other.mPad00B;
   mFuelRatio = other.mFuelRatio;
   mShieldRatio = other.mShieldRatio;
   mStunTicks = other.mStunTicks;
   mIsPaused = other.mIsPaused;
   mIsValidTarget = other.mIsValidTarget;
   mRepeatQueue = other.mRepeatQueue;
-  mPad01B = other.mPad01B;
   mJobType = other.mJobType;
   mFireState = other.mFireState;
   mWorkProgress = other.mWorkProgress;
@@ -554,7 +542,6 @@ void SSTIUnitVariableData::AssignInlineMembersFrom(
   mTargetBlip = other.mTargetBlip;
   mPriorSharedPose = other.mPriorSharedPose;
   mSharedPose = other.mSharedPose;
-  std::copy_n(other.mPad094_097, std::size(other.mPad094_097), mPad094_097);
 
   // CopyUnitAttributesSnapshot without the restriction category (AssignHeapMembersFrom's).
   UnitAttributes& attributes = mAttributes;
@@ -584,7 +571,6 @@ void SSTIUnitVariableData::AssignInlineMembersFrom(
   SIM_SharedWrite(mUnitStates, other.mUnitStates);
   mDidRefresh = other.mDidRefresh;
   mOverchargePaused = other.mOverchargePaused;
-  std::copy_n(other.mPad222_227, std::size(other.mPad222_227), mPad222_227);
 }
 
 /**

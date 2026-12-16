@@ -209,13 +209,11 @@ namespace moho
     void RebuildSpatialBounds();
 
   private:
-    [[maybe_unused]] std::uint32_t mReserved04;
     SpatialDBEntry<WaveGenerator> mSpatialEntry;
     moho::math::AxisAlignedBox3f mBounds;
     moho::math::Vector3f mBoundsCenter;
     VAxes3 mBoundsAxes;
     moho::math::Vector3f mBoundsHalfExtents;
-    [[maybe_unused]] std::uint32_t mReserved64;
     double mCurrentTime;
     double mUpdateInterval;
     fa::string mPrimaryTexturePath;
@@ -235,7 +233,6 @@ namespace moho
     float mMinFramerate;
     float mMaxFramerate;
     float mTextureSelectionRange;
-    [[maybe_unused]] std::uint8_t mTailPaddingFC[0x04];
   };
 
   class WaveSystem
@@ -283,7 +280,6 @@ namespace moho
     // same split the mesh renderer carried, because one flat type had to
     // serve as both the database and the per-object entry.
     SpatialDB<WaveGenerator> mSpatialMeshInstance;
-    std::uint32_t mReserved98;
     scfa::core::FastVector<WaveGenerator*> mWaveGenerators;
     scfa::fastvector_n<WaveGenerator*, 100> mGeneratorCache;
   };

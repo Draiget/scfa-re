@@ -42,7 +42,6 @@ namespace moho
     CMersenneTwister twister; // mTwister
     float marsagliaPair;      // mMarsagliaPair
     bool hasMarsagliaPair;    // mHasMarsagliaPair
-    std::uint8_t pad_09C9_09CC[3];
 
     /**
      * Returns one uniform random sample in [0,1) from the embedded twister.

@@ -151,8 +151,6 @@ namespace moho
   {
     mDir[0] = 0u;
     mDir[1] = 0u;
-    mPad32[0] = 0u;
-    mPad32[1] = 0u;
     mSpeed[0] = 0;
     mSpeed[1] = 0;
   }

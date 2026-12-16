@@ -126,7 +126,6 @@ CNetUDPConnector::CNetUDPConnector(
   , mSelectedEvent{nullptr}
   , mSendStampBuffer{}
   , mPacketLogFile{nullptr}
-  , mTailPadding{0}
 {
   FILETIME systemTime{};
   ::GetSystemTimeAsFileTime(&systemTime);

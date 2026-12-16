@@ -128,7 +128,6 @@ namespace moho
     std::uint8_t mIsFactory;
     std::uint8_t mIsOnTarget;
     std::uint8_t mFactoryQueueDirty;
-    std::uint8_t mPad0B;
     moho::math::Vector3f mAimTarget;
     Unit* mOwnerUnit;
     SBuilderRebuildMap mRebuildStructures;

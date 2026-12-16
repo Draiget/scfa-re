@@ -77,26 +77,6 @@ namespace
     return false;
   }
 
-  struct DamageShieldListSentinelNode
-  {
-    DamageShieldListSentinelNode* next;
-    DamageShieldListSentinelNode* prev;
-    std::uint32_t valueLane;
-  };
-
-  struct DamagePairSeed
-  {
-    std::uint32_t first;
-    std::uint32_t second;
-  };
-
-  struct DamageLinkedPairNode
-  {
-    DamageLinkedPairNode* next;
-    DamageLinkedPairNode* prev;
-    std::uint32_t payload0;
-    std::uint32_t payload1;
-  };
 } // namespace
 
 namespace moho

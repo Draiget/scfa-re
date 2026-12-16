@@ -41,7 +41,6 @@ NetPacketTime::NetPacketTime()
 
 NetSpeeds::NetSpeeds()
   : vals{}
-  , mReserved0(0)
   , head(0)
   , tail(0)
 {}

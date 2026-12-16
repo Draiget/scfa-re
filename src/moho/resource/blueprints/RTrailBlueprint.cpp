@@ -28,7 +28,6 @@ namespace moho
     , LODCutoff(100.0f)
     , EmitIfVisible(1)
     , CatchupEmit(1)
-    , pad_0042_0044{0, 0}
     , TextureRepeatRate(0.0f)
     , RepeatTexture()
     , RampTexture()

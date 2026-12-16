@@ -56,7 +56,6 @@ namespace moho
 
   public:
     CTimeBarSection* mPreviousSection;
-    std::uint32_t mStartCycleAlignPad; // aligns original 64-bit start-cycle slot
     std::uint32_t mStartCycleLo;
     std::uint32_t mStartCycleHi;
     const char* mName;

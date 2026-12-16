@@ -250,7 +250,6 @@ namespace moho
     CSndVar mZoomPercentVar;
     float mCurrentCameraDistanceMetric;
     std::uint8_t mWorldSoundsEnabled;
-    std::uint8_t mReserved29C9[0x03];
     fa::string mLanguageTag;
 
     CSndVar mDuckLengthVar;
@@ -258,7 +257,6 @@ namespace moho
     std::int32_t mDuckMode;
     float mDuckElapsedSeconds;
     std::int32_t mActiveDuckingSounds;
-    std::uint32_t mReserved2A34;
   };
 
   static_assert(std::is_polymorphic<CUserSoundManager>::value, "CUserSoundManager must remain polymorphic");

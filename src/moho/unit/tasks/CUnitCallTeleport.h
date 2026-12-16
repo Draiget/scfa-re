@@ -75,7 +75,6 @@ namespace moho
     WeakPtr<Unit> mTargetTransportUnit;
     bool mCompletedSuccessfully;
     bool mIsOccupying;
-    std::uint8_t mPadding3A[2];
   };
 
   class CUnitTeleportTask : public CCommandTask

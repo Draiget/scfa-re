@@ -116,13 +116,11 @@ namespace moho
     , MaxZigZag(0.0f)
     , ZigZagFrequency(0.0f)
     , DestroyOnWater(0)
-    , pad_0079_007C{0, 0, 0}
     , MinBounceCount(0)
     , MaxBounceCount(0)
     , BounceVelDamp(0.5f)
     , RealisticOrdinance(0)
     , StraightDownOrdinance(0)
-    , pad_008A_008C{0, 0}
   {}
 
   /**

@@ -606,9 +606,6 @@ StreamLogTarget::StreamLogTarget(
   : LogTarget((flags & 0x1U) != 0)
   , mStream(&stream)
   , mOwnStream(static_cast<std::uint8_t>((flags >> 1U) & 0x1U))
-  , mPad0(0)
-  , mPad1(0)
-  , mPad2(0)
 {}
 
 /**

@@ -389,7 +389,6 @@ namespace moho
     CWeaponAttributes mAttributes;
     Unit* mUnit;
     std::uint8_t mEnabled;
-    std::uint8_t mPadAD[3];
     fa::string mLabel;
     CAiTarget mTarget;
     EntityCategorySet mCat1;
@@ -402,13 +401,11 @@ namespace moho
     std::int32_t mBone;
     CFireWeaponTask* mFireWeaponTask;
     std::uint8_t mCanFire;
-    std::uint8_t mPadF1ToF7[7];
     EntityCategorySet mCat2;
     fa::vector<EntityCategorySet> mTargetPriorities;
     fa::vector<SBlackListInfo> mBlacklist;
     std::int32_t mUnknown170;
     std::uint8_t mUnknown174;
-    std::uint8_t mPad175To177[3];
     moho::math::Vector3f mAimingAt;
     std::int32_t mShotsAtTarget;
   };

@@ -1606,7 +1606,6 @@ namespace moho
     : CountedObject()
     , mFont(font)
     , mIsTruetype(false)
-    , mPad0D{}
     , mHeight(0.0f)
     , mAscent(0.0f)
     , mDescent(0.0f)

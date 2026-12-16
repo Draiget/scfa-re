@@ -288,7 +288,6 @@ namespace moho
     , mDecalHandle(0)
     , mArmy(-1)
     , mUnknownA0(0)
-    , mPadA1_A3{0, 0, 0}
     , mResourceRefs{}
     , mTexMatrix{}
     , mTangentMatrix{}
@@ -299,7 +298,6 @@ namespace moho
     , mFlatOptimizationEnabled(1)
     , mFlatnessCacheValid(0)
     , mCachedFlatResult(0)
-    , mPad13F(0)
     , mCachedFlatQuad{}
   {
     mEntry.Register(spatialDbOwner, this, 0x800);

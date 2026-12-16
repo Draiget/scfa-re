@@ -46,7 +46,6 @@ namespace scfa
     std::uint8_t flushOnce{0};
     std::uint8_t busy{0};
     std::uint8_t pendingRemove{0};
-    std::uint8_t pad{0};
   };
 
   class LogTarget
@@ -120,9 +119,6 @@ namespace scfa
   private:
     std::ostream* mStream{};
     std::uint8_t mOwnStream{};
-    [[maybe_unused]] std::uint8_t mPad0{};
-    [[maybe_unused]] std::uint8_t mPad1{};
-    [[maybe_unused]] std::uint8_t mPad2{};
   };
 
   class PipeBuf : public std::streambuf

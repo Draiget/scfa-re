@@ -96,14 +96,12 @@ namespace moho
     , mSim(nullptr)
     , mFocus{}
     , mBeingBuilt(false)
-    , mPad11_13{0, 0, 0}
     , mUnknown14(0.0f)
     , mUnknown18(0.0f)
     , mDelta(0.0f)
     , mActionName()
     , mFractionComplete(0.0f)
     , mIsSilo(false)
-    , mPad41_43{0, 0, 0}
   {}
 
   CBuildTaskHelper::CBuildTaskHelper(

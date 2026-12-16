@@ -439,7 +439,6 @@ namespace moho
     std::uint8_t mClearEnabled;
     /// Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
     std::uint8_t mInitialized;
-    std::uint8_t mReserved0E[0x02];
     /// The viewport bound by `SetRenViewport`; `Paint` renders through it.
     WRenViewport* mViewport;
     /// Last state handed to `ShowCursor`.
@@ -452,7 +451,6 @@ namespace moho
     std::uint8_t mDirectDebug;
     /// Guard so `BeginScene`/`EndScene` run at most once per scene.
     std::uint8_t mSceneStarted;
-    std::uint8_t mReserved19[0x03];
     CD3DDeviceResources mResources;
     /// Render-target writer locks, one per head (`GetWriterLock1`).
     std::shared_ptr<ID3DRenderTarget> mRenderTargetLocks[2];

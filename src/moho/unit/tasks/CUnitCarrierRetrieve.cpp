@@ -57,7 +57,6 @@ namespace moho
   )
     : CCommandTask(parentTask)
     , mRetrievalComplete(false)
-    , mPad31_37{}
     , mTrackedUnits(trackedUnits)
   {
     if (mUnit == nullptr) {

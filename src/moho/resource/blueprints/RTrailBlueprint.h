@@ -65,7 +65,6 @@ namespace moho
     float LODCutoff;
     std::uint8_t EmitIfVisible;
     std::uint8_t CatchupEmit;
-    std::uint8_t pad_0042_0044[0x02];
     float TextureRepeatRate;
     fa::string RepeatTexture;
     fa::string RampTexture;

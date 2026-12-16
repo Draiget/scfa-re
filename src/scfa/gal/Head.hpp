@@ -88,7 +88,6 @@ namespace scfa::gal
     void* mHandle = nullptr;
     void* mWindow = nullptr;
     bool mWindowed = false;
-    std::uint8_t padding0x0D_[3]{};
     std::uint32_t mWidth = 0;
     std::uint32_t mHeight = 0;
     std::uint32_t framesPerSecond = 0;

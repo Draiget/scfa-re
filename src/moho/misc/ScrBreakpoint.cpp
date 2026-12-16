@@ -10,20 +10,6 @@
 
 #include "scfa/core/containers/String.h"
 
-namespace
-{
-  struct DwordLane
-  {
-    std::uint32_t lane0;
-    std::uint32_t lane1;
-    std::uint32_t lane2;
-    std::uint32_t lane3;
-    std::uint32_t lane4;
-    std::uint32_t lane5;
-    std::uint32_t lane6;
-  };
-} // namespace
-
 /**
  * Initializes one breakpoint with enabled-state lane set true, copies the
  * name string, and stores the line lane.

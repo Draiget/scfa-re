@@ -130,9 +130,7 @@ namespace moho
     float mReclaimMass;
     float mReclaimEnergy;
     bool mTracksReclaimArea; // set when reclaim mass/energy > 0
-    bool mReclaimTerminated;
-    // the mEraseIds-vs-mDeleteIds selector
-    std::uint8_t pad_027A[0x02];
+    bool mReclaimTerminated; // a destroyed prop goes to the sync's mEraseIds when set, mDeleteIds otherwise
     SPropPriorityInfo mPriorityInfo;
     std::int32_t mHandleIndex;
   };

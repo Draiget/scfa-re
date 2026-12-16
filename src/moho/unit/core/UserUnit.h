@@ -437,10 +437,6 @@ namespace moho
 
     /// The create packet's constant data, as the sim publishes it.
     SCreateUnitConstantData mUnitConstDat;
-    /// Zeroed by the constructor, just before the replicated variable-data
-    /// payload is constructed.
-    std::uint8_t mReserved0194{};
-    std::uint8_t pad_0195_0198[0x0198 - 0x0195]{};
     /// The replicated per-beat payload the sim publishes for this unit.
     /// `CWldSession::DoBeat` hands one of these to `UserUnit::UpdateUnitData`,
     /// which assigns it over this member, so every live-state field the UI
@@ -460,7 +456,6 @@ namespace moho
     bool mIsFactory;
     bool mPlannedFactoryChecked{false}; // Added in our engine implementation (`ui_FactoryPreOrders`)
     std::uint32_t mIntelStateFlags;
-    std::uint8_t pad_03E4_03E8[0x3E8 - 0x03E4]{};
   };
   // Enforced unconditionally: the whole sim->UI unit handoff writes through
   // these offsets, and the class only reaches them because `UserEntity`,

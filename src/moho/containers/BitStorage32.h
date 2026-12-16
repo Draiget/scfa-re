@@ -12,13 +12,11 @@ namespace moho
    *
    * Layout matches multiple binary-facing containers that store:
    * - bit count
-   * - reserved base-word metadata
    * - begin/end/capacity word pointers
    */
   struct SBitStorage32
   {
     std::uint32_t mBitCount;
-    std::uint32_t mReservedWordBase;
     std::uint32_t* mWords;
     std::uint32_t* mWordsEnd;
     std::uint32_t* mWordsCapacityEnd;

@@ -876,7 +876,6 @@ namespace LuaPlus
       moho::CTaskStage* m_taskStage; // Root state: the stage for forked threads.
     };
     uint8_t m_ownState; // 1 when wrapper owns/destroys lua_State.
-    uint8_t m_pad9[3];
     LuaObject m_threadObj;                 // LuaObject representing this thread in parent/root state.
     LuaState* m_rootState;                 // Root wrapper for shared LuaObject tracking.
     LuaObject::MiniLuaObject m_headObject; // Sentinel head for live LuaObject intrusive list.

@@ -89,7 +89,6 @@ namespace scfa::gal
     TextureContext context_{};
     IDirect3DBaseTexture9* texture_ = nullptr; // 2D, volume or cube by `context_.type_`
     bool locking_ = false;
-    std::uint8_t lockPadding_[3]{};
     int level_ = 0;
   };
 } // namespace scfa::gal

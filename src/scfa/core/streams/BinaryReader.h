@@ -33,8 +33,6 @@ namespace scfa
     )
       : mStream(s)
       , mPort(port)
-      , mReserved0(0)
-      , mReserved1(0)
     {}
 
     /**
@@ -126,7 +124,5 @@ namespace scfa
   private:
     Stream* mStream = nullptr;
     [[maybe_unused]] uint32_t mPort = 0;
-    [[maybe_unused]] uint32_t mReserved0 = 0;
-    [[maybe_unused]] uint32_t mReserved1 = 0;
   };
 } // namespace scfa

@@ -43,7 +43,6 @@ namespace moho
     , mArmyName()
     , mPlayerName()
     , mIsCivilian(0)
-    , mPad3D{0, 0, 0}
     , mVisionReconGrid()
     , mWaterReconGrid()
     , mRadarReconGrid()
@@ -65,7 +64,6 @@ namespace moho
     , mArmyName(other.mArmyName)
     , mPlayerName(other.mPlayerName)
     , mIsCivilian(other.mIsCivilian)
-    , mPad3D{other.mPad3D[0], other.mPad3D[1], other.mPad3D[2]}
     , mVisionReconGrid(other.mVisionReconGrid)
     , mWaterReconGrid(other.mWaterReconGrid)
     , mRadarReconGrid(other.mRadarReconGrid)

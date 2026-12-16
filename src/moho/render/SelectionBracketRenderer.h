@@ -26,7 +26,6 @@ namespace moho
   {
     WeakPtr<UserEntity> mUnit;
     std::uint8_t mIsOn;
-    std::uint8_t pad_11_13[3]{};
     float mCurDuration;
     float mCurCycleTime;
     float mOnTime;

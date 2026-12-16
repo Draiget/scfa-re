@@ -119,6 +119,5 @@ namespace moho
     moho::math::Vector3f mCurrentTargetPos;
     moho::math::Vector3f mGoalPos;
     std::uint8_t mTrackFormationTarget;
-    std::uint8_t mPad89[3];
   };
 } // namespace moho

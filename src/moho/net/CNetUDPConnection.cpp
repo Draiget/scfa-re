@@ -301,7 +301,6 @@ CNetUDPConnection::CNetUDPConnection(
       std::memcpy(mNonceA + i, &word, sizeof(word));
     }
   }
-  mReserved494 = 0;
   mHandshakeTime = 0;
   mNextSerialNumber = 1;
   mInResponseTo = 0;

@@ -565,7 +565,6 @@ namespace moho
   public:
     std::uint8_t mBool;
     std::uint8_t mEditMode;
-    std::uint8_t mUnknown00A_00B[0x02];
     Cartographic mCartographic;
     SkyDome mSkyDome;
     float mLightingMultiplier;
@@ -600,7 +599,6 @@ namespace moho
 
     CWaterShaderProperties mWaterShaderProperties;
     StratumMaterial mStrata;
-    std::uint8_t mUnknown944_947[0x04];
     TerrainNormalMapHandleArray mNormalMap;
     std::int32_t mNormalMapWidth;
     std::int32_t mNormalMapHeight;
@@ -616,10 +614,8 @@ namespace moho
     std::uint8_t* mWaterDepthBias;
     scfa::BitArray2D* mDebugDirtyTerrain;
     TerrainDirtyRectList mDebugDirtyRects;
-    std::uint8_t mUnknown9E4_9E7[0x04];
     WaveSystem mWaveSystem;
     CDecalManager* mDecalManager;
-    std::uint8_t mUnknownC34_C37[0x04];
   };
 
 } // namespace moho

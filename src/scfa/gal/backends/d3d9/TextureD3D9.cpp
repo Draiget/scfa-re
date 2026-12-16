@@ -52,7 +52,6 @@ namespace scfa::gal
     : context_()
     , texture_(nullptr)
     , locking_(false)
-    , lockPadding_{}
     , level_(0)
   {
     SetTexture(context, texture);

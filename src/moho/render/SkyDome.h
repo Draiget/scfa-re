@@ -265,7 +265,6 @@ namespace moho
     std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf1;
     std::shared_ptr<scfa::gal::IndexBuffer> mDecalIndexBuf;
     bool mNeedsRebuild = true;
-    std::uint8_t mPad1C9[0x03];
     std::shared_ptr<scfa::gal::Texture> mAtmosphereTex;  // decal albedo lane
     std::shared_ptr<scfa::gal::Texture> mAtmosphereTex2; // decal glow lane
     std::shared_ptr<CD3DVertexFormat> mDecalFormat1;

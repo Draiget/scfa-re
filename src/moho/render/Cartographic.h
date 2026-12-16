@@ -130,7 +130,6 @@ namespace moho
     std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;
     std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;
     bool mNeedsVertexUpload;
-    std::uint8_t mPadding65_67[0x03];
     CartographicDecalList mDecals;
   };
 
@@ -272,7 +271,6 @@ namespace moho
     // Runtime-initialized flag. Cleared by the ctor and Shutdown, set by
     // Initialize once terrain textures/buffers exist.
     bool mInitialized;
-    std::uint8_t mPadding05_07[0x03];
 
     // Reciprocal grid dimensions used by the cartographic shader, bound to the
     // "gridSizeCoeff" effect variable. InitializeTerrain writes
@@ -294,7 +292,6 @@ namespace moho
     // Whether the heightfield supplies explicit surface/water elevation bounds.
     // Gates the elevation-ramp texture build.
     bool mHasElevationBounds;
-    std::uint8_t mPadding35_37[0x03];
 
     // Surface/water/default elevations. Surface is the RenderCartographic 1st
     // arg; Shutdown zeros all three.
@@ -305,10 +302,6 @@ namespace moho
     // Hypsometric tint palette (ARGB), initialized to opaque black (0xFF000000)
     // by the ctor and filled from GetHypsometricColor(0..4) in InitializeTerrain.
     std::int32_t mHypsometricColors[5];
-
-    // Not written by the ctor (constructor skips this lane); kept as a named
-    // placeholder to preserve layout.
-    std::int32_t mUnknownLane58;
 
     // Intrusive decal-batch list sentinel + node count.
     CartographicListNode* mListSentinel;

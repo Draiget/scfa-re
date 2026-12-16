@@ -62,7 +62,6 @@ namespace moho
   struct NetSpeeds
   {
     float vals[25]{};
-    int mReserved0{0};
     int head{0};
     int tail{0};
 

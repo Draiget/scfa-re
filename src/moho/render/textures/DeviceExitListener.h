@@ -17,7 +17,6 @@ namespace moho
   {
     std::uint32_t mEventType;
     bool mShouldReleaseTextures;
-    std::uint8_t mPad05[0x03];
   };
 
   // `final`: nothing derives from it, and sDeviceExitListener (std::unique_ptr) deletes it without a virtual

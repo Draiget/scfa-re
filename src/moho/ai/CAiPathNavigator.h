@@ -156,7 +156,6 @@ namespace moho
     std::uint8_t mRepathRequested;
     std::uint8_t mUseExtendedPathProbe;
     std::uint8_t mTargetWithinOneCell;
-    std::uint8_t mPad97;
     std::int32_t mPathRequestMode;
     std::int32_t mPathRequestCountdown;
     std::int32_t mTickBucket7;

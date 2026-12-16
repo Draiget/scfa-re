@@ -161,7 +161,6 @@ BVIntSet& BVIntSet::operator=(
   }
 
   mFirstWordIndex = set.mFirstWordIndex;
-  mReservedMetaWord = set.mReservedMetaWord;
   mWords.ResetFrom(set.mWords);
   return *this;
 }

@@ -125,7 +125,6 @@ CCommandTask::CCommandTask(
   Sim* const sim
 )
   : CTask(nullptr, false)
-  , mReserved18(0)
   , mUnit(unit)
   , mSim(sim)
   , mTaskState(TASKSTATE_Preparing)
@@ -138,7 +137,6 @@ CCommandTask::CCommandTask(
  */
 CCommandTask::CCommandTask()
   : CTask(nullptr, false)
-  , mReserved18(0)
   , mUnit(nullptr)
   , mSim(nullptr)
   , mTaskState(TASKSTATE_Preparing)
@@ -154,7 +152,6 @@ CCommandTask::CCommandTask(
   CCommandTask* const parent
 )
   : CTask(parent ? parent->mOwnerThread : nullptr, parent != nullptr && parent->mOwnerThread != nullptr)
-  , mReserved18(0)
   , mUnit(parent ? parent->mUnit : nullptr)
   , mSim(parent ? parent->mSim : nullptr)
   , mTaskState(TASKSTATE_Preparing)

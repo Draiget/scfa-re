@@ -38,7 +38,6 @@ namespace scfa::gal
     : context_()
     , d3dVertexBuffer_(nullptr)
     , locked_(false)
-    , lockPadding_{}
     , mappedData_(nullptr)
   {}
 

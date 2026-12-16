@@ -77,7 +77,6 @@ namespace moho
 {
   RDebugOverlayClass::RDebugOverlayClass()
     : scfa::RType()
-    , mOverlayClassPad0064(0)
     , mOverlayClassLink()
     , mOverlayToken()
     , mOverlayDescription()

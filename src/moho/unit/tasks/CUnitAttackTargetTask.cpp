@@ -197,7 +197,6 @@ namespace moho
     mHasMobileTarget = 0u;
     mIgnoreFormationUpdates = 0u;
     mIsGrounded = 1u;
-    mPad008F = 0u;
   }
 
   /**
@@ -232,7 +231,6 @@ namespace moho
     mHasMobileTarget = 0u;
     mIgnoreFormationUpdates = ignoreFormation ? 1u : 0u;
     mIsGrounded = 1u;
-    mPad008F = 0u;
 
     CCommandTask* const commandTask = static_cast<CCommandTask*>(this);
     Unit* const unit = commandTask->mUnit;

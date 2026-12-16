@@ -229,13 +229,6 @@ namespace
   // The record's three tracked-entity lanes *are* the set object; keep the
   // aliasing view pinned to them so a layout change fails loudly here.
 
-  struct SelfLinkedDwordNode12
-  {
-    SelfLinkedDwordNode12* mNext;
-    SelfLinkedDwordNode12* mPrev;
-    std::uint32_t mLane08;
-  };
-
   /**
    * Inserts one entity id into a loop-handle tracked-entity tree and returns
    * whether this was a new key.
@@ -613,14 +606,12 @@ namespace moho
     , mZoomPercentVar("ZoomPercent")
     , mCurrentCameraDistanceMetric(0.0f)
     , mWorldSoundsEnabled(1u)
-    , mReserved29C9{0u, 0u, 0u}
     , mLanguageTag()
     , mDuckLengthVar("DuckLength")
     , mDuckVar("Duck")
     , mDuckMode(0)
     , mDuckElapsedSeconds(0.0f)
     , mActiveDuckingSounds(0)
-    , mReserved2A34(0u)
   {
     mSoundHandles.resize(0x100u, SoundHandleRecord());
     snd_SpewSound = CFG_GetArgOption("/spewsound", 0, nullptr);

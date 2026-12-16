@@ -107,7 +107,6 @@ namespace moho
     float mAcceleration = 0.0f;
     float mDeceleration = 0.0f;
     std::uint8_t mWorldUnits = 0;
-    std::uint8_t mPadA9[0x07]{};
   };
 
   struct CSlideManipulatorSerializer : scfa::SerSaveLoadHelper<CSlideManipulator>

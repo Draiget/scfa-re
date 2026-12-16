@@ -109,21 +109,18 @@ namespace moho
     : CScriptObject()
     , mSim(nullptr)
     , mArmy(nullptr)
-    , mUnknown_0x03C(0u)
     , mSquadList()
     , mName()
     , mPlan()
     , mUniqueName()
     , mFormation()
     , mDisbandOnIdle(false)
-    , mPad_0x0E1{0u, 0u, 0u}
     , mKills(0)
     , mLosses(0)
     , mDamageDealt(0.0f)
     , mDamageReceived(0.0f)
     , mLuaUnitList()
     , mHasLuaList(false)
-    , mPad_0x109{0u, 0u, 0u, 0u, 0u, 0u, 0u}
   {}
   namespace
   {
@@ -151,21 +148,18 @@ namespace moho
       )
     , mSim(sim)
     , mArmy(army)
-    , mUnknown_0x03C(0u)
     , mSquadList()
     , mName()
     , mPlan()
     , mUniqueName()
     , mFormation()
     , mDisbandOnIdle(false)
-    , mPad_0x0E1{0u, 0u, 0u}
     , mKills(0)
     , mLosses(0)
     , mDamageDealt(0.0f)
     , mDamageReceived(0.0f)
     , mLuaUnitList()
     , mHasLuaList(false)
-    , mPad_0x109{0u, 0u, 0u, 0u, 0u, 0u, 0u}
   {
     if (platoonName != nullptr) {
       mName.assign(platoonName);

@@ -63,7 +63,6 @@ namespace moho
   public:
     WeakPtr<Unit> mTargetTransportUnit;
     bool mHasBeamupDestination;
-    std::uint8_t mPadding39[3];
     float mBeamupTime;
     VTransform mSourceTransform;
     VTransform mDestinationTransform;

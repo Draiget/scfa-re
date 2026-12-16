@@ -153,7 +153,6 @@ namespace moho
     float mPitch;
     std::int32_t mReferenceBoneIdx;
     bool mTrackingScriptActive;
-    std::uint8_t mPad95_97[0x03]{};
     float mHeadingCenter;
     float mHeadingHalfArc;
     float mHeadingMaxSlew;
@@ -161,7 +160,6 @@ namespace moho
     float mPitchHalfArc;
     float mPitchMaxSlew;
     bool mOnTarget;
-    std::uint8_t mPadB1_B7[0x07]{};
   };
 
   /**

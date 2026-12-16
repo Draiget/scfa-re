@@ -160,22 +160,18 @@ CNetTCPConnection::CNetTCPConnection(
   , mSocket(socket)
   , mAddr(address)
   , mPort(port)
-  , mPad0x426(0)
   , mState(state)
-  , mPad0x42C(0)
   , mTimer()
   , mInputStream()
   , mOutputStream()
   , mSendBuffer{}
   , mSendBufferSize(0)
   , mHasShutdownOutput(0)
-  , mPad0xCCD{}
   , mDatagram()
   , mPushFailed(0)
   , mPullFailed(0)
   , mScheduleDestroy(0)
   , mDispatchedConnMade(0)
-  , mPad0xD2C{}
 {
   mConnector->mConnections.push_back(this);
   const HANDLE connectorEvent = mConnector->GetSelectedEventHandle();

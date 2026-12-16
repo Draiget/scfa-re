@@ -37,7 +37,6 @@ namespace moho
     void* unitListNode; // points to intrusive unit list node
     std::uint8_t color;
     std::uint8_t isNil;
-    std::uint8_t pad_16[2];
   };
 
   /**

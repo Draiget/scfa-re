@@ -143,7 +143,6 @@ namespace moho
     // FERRYBEACON). When set, route commands come from `mRouteUnit` (or the
     // transport ferrying to the same beacon) instead of the owner queue.
     bool mFollowsExistingRoute;
-    std::uint8_t mPadding39[3];
     moho::math::Vector3f mPos;
     // The unit the ferry command targeted; when `mFollowsExistingRoute`
     // is set its command queue defines the route.

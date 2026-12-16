@@ -66,7 +66,6 @@ namespace scfa::gal
     , stagingTexture_(nullptr)
     , shaderResourceView_(nullptr)
     , lockActive_(false)
-    , lockPadding_{}
     , lockLevel_(0)
     , lockHistory_(nullptr)
     , contextFormatBackup_(0)
@@ -86,7 +85,6 @@ namespace scfa::gal
     , stagingTexture_(nullptr)
     , shaderResourceView_(nullptr)
     , lockActive_(false)
-    , lockPadding_{}
     , lockLevel_(0)
     , lockHistory_(nullptr)
     , contextFormatBackup_(0)

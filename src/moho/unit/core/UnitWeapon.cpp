@@ -2409,12 +2409,10 @@ namespace moho
     , mWeaponIndex(0)
     , mBone(-1)
     , mEnabled(0u)
-    , mPadAD{0u, 0u, 0u}
     , mLabel()
     , mTarget()
     , mFireWeaponTask(nullptr)
     , mCanFire(0u)
-    , mPadF1ToF7{0u, 0u, 0u, 0u, 0u, 0u, 0u}
     , mCat1{}
     , mCat2{}
     , mFireTargetLayerCaps(LAYER_None)
@@ -2423,7 +2421,6 @@ namespace moho
     , mBlacklist()
     , mUnknown170(0)
     , mUnknown174(1u)
-    , mPad175To177{0u, 0u, 0u}
     , mAimingAt(GetRecoveredInvalidAimingVector())
     , mShotsAtTarget(0)
   {
@@ -2454,12 +2451,10 @@ namespace moho
     , mWeaponIndex(weaponIndex)
     , mBone(-1)
     , mEnabled(1u)
-    , mPadAD{0u, 0u, 0u}
     , mLabel("Default")
     , mTarget()
     , mFireWeaponTask(nullptr)
     , mCanFire(1u)
-    , mPadF1ToF7{0u, 0u, 0u, 0u, 0u, 0u, 0u}
     , mCat1{}
     , mCat2{}
     , mFireTargetLayerCaps(LAYER_None)
@@ -2468,7 +2463,6 @@ namespace moho
     , mBlacklist()
     , mUnknown170(0)
     , mUnknown174(1u)
-    , mPad175To177{0u, 0u, 0u}
     , mAimingAt(GetRecoveredInvalidAimingVector())
     , mShotsAtTarget(0)
   {

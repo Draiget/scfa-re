@@ -33,7 +33,6 @@ namespace moho
     float MeshScaleVelocity{0.0f};
     float MeshScaleVelocityRange{0.0f};
     std::uint8_t CameraFollowsProjectile{0};
-    std::uint8_t pad_002D_0030[0x03]{0, 0, 0};
     float CameraFollowTimeout{1.0f};
     float StrategicIconSize{1.0f};
   };
@@ -90,13 +89,11 @@ namespace moho
     float MaxZigZag;
     float ZigZagFrequency;
     std::uint8_t DestroyOnWater;
-    std::uint8_t pad_0079_007C[0x03];
     std::int32_t MinBounceCount;
     std::int32_t MaxBounceCount;
     float BounceVelDamp;
     std::uint8_t RealisticOrdinance;
     std::uint8_t StraightDownOrdinance;
-    std::uint8_t pad_008A_008C[0x02];
 
     /**
      * Initializes projectile physics defaults used by blueprint construction.

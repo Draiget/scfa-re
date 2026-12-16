@@ -293,7 +293,6 @@ namespace moho
     , mPreferTransportRefuel(false)
     , mAllowFerryBeaconRedirect(false)
     , mUnknown7A(false)
-    , mPad007B(0)
     , mSecondaryUnit{}
     , mGuardDirection(moho::math::Vector3f::Zero())
     , mGuardMoveAnchorPosition(moho::math::Vector3f::Zero())
@@ -337,7 +336,6 @@ namespace moho
     , mPreferTransportRefuel(false)
     , mAllowFerryBeaconRedirect(false)
     , mUnknown7A(false)
-    , mPad007B(0)
     , mSecondaryUnit{}
     , mGuardDirection(moho::math::Vector3f::Zero())
     , mGuardMoveAnchorPosition(moho::math::Vector3f::Zero())

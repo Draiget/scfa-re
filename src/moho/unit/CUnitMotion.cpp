@@ -651,7 +651,6 @@ namespace moho
     , mFuelUseTime(0.0f)
     , mStopRequested(false)
     , mSlavedWeaponHint(0u)
-    , mPad12{0u, 0u}
     , mTargetPosition{}
     , mFormationVec{}
     , mPos{}
@@ -676,7 +675,6 @@ namespace moho
     , mUnknownBool8F(false)
     , mProcessSurfaceCollision(true)
     , mUnknownBool91(false)
-    , mPad92{0u, 0u}
     , mUnknownFloat94(0.0f)
     , mUnknownFloat98(1.0f)
     , mRandomElevation(0.0f)
@@ -699,7 +697,6 @@ namespace moho
     , mCurTrans{}
     , mReservation{}
     , mHasDoneCallback(false)
-    , mPad169{0u, 0u, 0u}
     , mEconomyRequest(nullptr)
     , mRepairConsumption{}
   {

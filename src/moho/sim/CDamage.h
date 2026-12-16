@@ -67,7 +67,6 @@ namespace moho
     std::uint8_t mDamageFriendly;
     std::uint8_t mDamageNeutral;
     std::uint8_t mDamageSelf;
-    std::uint8_t pad_7F;
     moho::math::Vector3f mVector;
   };
 

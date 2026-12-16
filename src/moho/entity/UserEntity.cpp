@@ -197,7 +197,6 @@ namespace moho
     , mLastInterpAmt(-1.0f)
     , mHasInitialUpdate(0)
     , mMarkedForDeletion(0)
-    , pad_0146_0147{0, 0}
   {
     mTransform.orient_.w = 1.0f;
     mTransform.orient_.x = 0.0f;

@@ -237,7 +237,6 @@ namespace moho
     CD3DVertexSheet* mDynamicVertexSheet = nullptr;
     CD3DIndexSheet* mDynamicIndexSheet = nullptr;
     VTransform mTerrainTransform;
-    std::uint32_t mUnknown475E4;
   };
 
   /**

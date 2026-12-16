@@ -72,7 +72,6 @@ namespace moho
     WeakPtr<Unit> mTargetUnit;
     bool mHasTransportReservation;
     bool mIsCarrier;
-    std::uint8_t mPad3A[0x02];
   };
 } // namespace moho
 

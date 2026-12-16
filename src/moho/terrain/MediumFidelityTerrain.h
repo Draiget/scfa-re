@@ -234,12 +234,10 @@ namespace moho
     CTesselator* mTesselator;
     CD3DVertexSheet* mTerrainVertexSheet;
     CD3DIndexSheet* mTerrainIndexSheet;
-    std::uint32_t mPad2F3C = 0u;
     scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;
     CD3DVertexSheet* mOverlayVertexSheet;
     CD3DIndexSheet* mOverlayIndexSheet;
     VTransform mOverlayTransform;
-    std::uint32_t mUnknown47534;
   };
 
   /**

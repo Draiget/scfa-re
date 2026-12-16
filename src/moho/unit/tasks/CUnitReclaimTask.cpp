@@ -184,10 +184,8 @@ namespace moho
     , mCommand(nullptr)
     , mTargetEntity{}
     , mTargetHasNoMotor(false)
-    , mPad4D{0, 0, 0}
     , mTargetPosition{}
     , mHasStarted(false)
-    , mPad5D{0, 0, 0}
     , mConsumptionData(nullptr)
     , mReclaimRate(0.0f)
     , mReclaimPerSecond{}
@@ -213,10 +211,8 @@ namespace moho
     , mCommand(nullptr)
     , mTargetEntity{}
     , mTargetHasNoMotor(false)
-    , mPad4D{0, 0, 0}
     , mTargetPosition(targetPos)
     , mHasStarted(false)
-    , mPad5D{0, 0, 0}
     , mConsumptionData(nullptr)
     , mReclaimRate(0.0f)
     , mReclaimPerSecond{}

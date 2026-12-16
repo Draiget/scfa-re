@@ -238,7 +238,6 @@ namespace moho
 
     std::int32_t mBeatsSincePause = 0;
     bool mInstantiated = false;
-    [[maybe_unused]] std::uint8_t mPaddingC9_CB[0x03]{};
     SBeamBucketContainer mBeams;
   };
 

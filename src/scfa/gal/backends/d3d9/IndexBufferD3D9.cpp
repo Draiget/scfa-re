@@ -34,7 +34,6 @@ namespace scfa::gal
     : context_()
     , d3dIndexBuffer_(nullptr)
     , locked_(false)
-    , lockPadding_{}
     , indexData_(nullptr)
   {}
 
@@ -49,7 +48,6 @@ namespace scfa::gal
     : context_()
     , d3dIndexBuffer_(nullptr)
     , locked_(false)
-    , lockPadding_{}
     , indexData_(nullptr)
   {
     static_cast<void>(SetBuffer(context, d3dIndexBuffer));

@@ -2332,7 +2332,6 @@ namespace moho
     , mTerrainType{}
     , mBlocking{}
     , mWaterEnabled(0u)
-    , pad_1535{}
     , mWaterElevation(0.0f)
     , mWaterElevationDeep(0.0f)
     , mWaterElevationAbyss(0.0f)
@@ -2371,7 +2370,6 @@ namespace moho
     , mTerrainType{}
     , mBlocking{}
     , mWaterEnabled(0u)
-    , pad_1535{}
     , mWaterElevation(0.0f)
     , mWaterElevationDeep(0.0f)
     , mWaterElevationAbyss(0.0f)

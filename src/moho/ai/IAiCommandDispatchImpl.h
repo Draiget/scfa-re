@@ -141,7 +141,6 @@ namespace moho
     static scfa::RType* sType;
 
     std::uint8_t mState;
-    std::uint8_t mPadding41[3]{};
     CUnitCommandQueue* mCommandQueue;
   };
 

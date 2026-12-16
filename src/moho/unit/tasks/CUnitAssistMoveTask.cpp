@@ -88,7 +88,6 @@ namespace moho
     , mMoveGoal{}
     , mMoveGoalWorldPosition{0.0f, 0.0f, 0.0f}
     , mHasPathFindingPickupCandidate(0)
-    , mPad65_67{0, 0, 0}
   {}
 
   /**
@@ -104,7 +103,6 @@ namespace moho
     , mMoveGoal(moveGoal)
     , mMoveGoalWorldPosition{0.0f, 0.0f, 0.0f}
     , mHasPathFindingPickupCandidate(0)
-    , mPad65_67{0, 0, 0}
   {
     if (mUnit == nullptr || mUnit->SimulationRef == nullptr) {
       mTaskState = TASKSTATE_Complete;

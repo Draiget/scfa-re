@@ -477,7 +477,6 @@ namespace moho
     // Added in our engine implementation (sim_MotionSleep): whether the attacker has a weapon slaved to the
     // body: 0 not known yet, 1 none, 2 one or more.
     mutable std::uint8_t mSlavedWeaponHint;
-    std::uint8_t mPad12[0x02];
     moho::math::Vector3f mTargetPosition;
     moho::math::Vector3f mFormationVec;
     moho::math::Vector3f mPos;
@@ -502,7 +501,6 @@ namespace moho
     bool mUnknownBool8F;
     bool mProcessSurfaceCollision;
     bool mUnknownBool91;
-    std::uint8_t mPad92[0x02];
     float mUnknownFloat94;
     float mUnknownFloat98;
     float mRandomElevation;
@@ -558,7 +556,6 @@ namespace moho
       };
     };
     bool mHasDoneCallback;
-    std::uint8_t mPad169[0x03];
     CEconRequest* mEconomyRequest;
     SEconValue mRepairConsumption;
     scfa::core::FastVectorN<WeakPtr<Entity>, 10> mRaisedPlatformCandidates;

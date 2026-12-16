@@ -448,7 +448,6 @@ namespace moho
   )
     : SelectionDragger(camera, session)
     , mStretch(0)
-    , pad_0025{0, 0, 0}
     , mX1(InvalidSelectionScreenCoord())
     , mY1(InvalidSelectionScreenCoord())
   {}
@@ -549,7 +548,6 @@ namespace moho
   )
     : SelectionDragger(camera, session)
     , mStretch(0)
-    , pad_0025{0, 0, 0}
     , mDragEndPos(Invalid<moho::math::Vector3f>())
     , mAlbedoDecal()
     , mWaterAlbedoDecal()

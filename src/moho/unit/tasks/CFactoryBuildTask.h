@@ -96,7 +96,6 @@ namespace moho
     CBuildTaskHelper mBuildHelper;
     std::int32_t mBuildCount;
     bool mHasCommand;
-    std::uint8_t mPad89[3];
     WeakPtr<CUnitCommand> mCommand;
     IAiCommandDispatchImpl* mDispatch;
     const RUnitBlueprint* mBlueprint;

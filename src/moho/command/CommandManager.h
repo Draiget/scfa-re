@@ -34,7 +34,6 @@ namespace moho
     IdPool mIdPool;
     /// Command-source byte; ids whose source matches are recycled locally.
     std::uint8_t mSourceId;
-    std::uint8_t pad_0CB1_0CB4[0x03];
 
     /// Live commands by id. Entries are owned by the manager.
     fa::map<CmdId, UserCommandIssueHelper*> mCommands;

@@ -111,7 +111,6 @@ namespace moho
     DynamicTextureSheetHandle mDynTexSheet;
     TextureAtlasSet mMap;
     std::uint8_t mDirty;
-    std::uint8_t mPad2D[0x03];
     PixelByteVector mPixels;
   };
 } // namespace moho

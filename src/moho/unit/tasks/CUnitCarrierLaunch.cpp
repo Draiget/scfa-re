@@ -43,7 +43,6 @@ namespace moho
     : CCommandTask()
     , mLaunchGoal()
     , mHasCarrierTransportedUnit(false)
-    , mPad55{}
     , mCarriedUnits()
   {}
 
@@ -59,7 +58,6 @@ namespace moho
     : CCommandTask(parentTask)
     , mLaunchGoal(launchGoal)
     , mHasCarrierTransportedUnit(false)
-    , mPad55{}
     , mCarriedUnits()
   {
     for (Entity* const entry : commandUnits.mVec) {

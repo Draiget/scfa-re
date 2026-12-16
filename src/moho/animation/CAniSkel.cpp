@@ -65,6 +65,7 @@ namespace
     std::int32_t mParentBoneIndex;
     std::uint8_t mUnknown64[8];
   };
+  static_assert(sizeof(SScmBoneRecord) == 0x6C, "SCM bone record is read in place from the file");
 
   void DefaultAniSkelNoDelete(
     void*

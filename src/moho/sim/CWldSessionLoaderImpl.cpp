@@ -388,7 +388,6 @@ namespace moho
     : mCreated(false)
     , mLoaded(false)
     , mFinalized(false)
-    , mPad07(0)
     , mScenarioHead{}
     , mGameData(nullptr)
     , mActiveLoadScenario(nullptr)

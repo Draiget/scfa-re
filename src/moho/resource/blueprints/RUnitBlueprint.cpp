@@ -150,7 +150,6 @@ namespace moho
     : CanFly(0)
     , Winged(0)
     , FlyInWater(0)
-    , pad_0003_0004{0}
     , AutoLandTime(0.0f)
     , MaxAirspeed(0.0f)
     , MinAirspeed(0.0f)
@@ -162,12 +161,10 @@ namespace moho
     , LiftFactor(5.0f)
     , BankFactor(0.5f)
     , BankForward(0)
-    , pad_002D_0030{0, 0, 0}
     , EngageDistance(0.0f)
     , BreakOffTrigger(0.0f)
     , BreakOffDistance(0.0f)
     , BreakOffIfNearNewTarget(0)
-    , pad_003D_0040{0, 0, 0}
     , KMove(1.0f)
     , KMoveDamping(1.0f)
     , KLift(1.0f)
@@ -184,7 +181,6 @@ namespace moho
     , CirclingFlightChangeFrequency(2.0f)
     , CirclingDirChange(1)
     , HoverOverAttack(0)
-    , pad_007A_007C{0, 0}
     , RandomBreakOffDistanceMult(1.5f)
     , RandomMinChangeCombatStateTime(3.0f)
     , RandomMaxChangeCombatStateTime(6.0f)
@@ -198,7 +194,6 @@ namespace moho
    */
   RUnitBlueprintPhysics::RUnitBlueprintPhysics()
     : FlattenSkirt(0)
-    , pad_0001_0004{0, 0, 0}
     , SkirtOffsetX(0.0f)
     , SkirtOffsetZ(0.0f)
     , SkirtSizeX(0.0f)
@@ -209,7 +204,6 @@ namespace moho
     , StandUpright(0)
     , SinkLower(0)
     , RotateBodyWhileMoving(0)
-    , pad_0023_0024{0}
     , DiveSurfaceSpeed(1.0f)
     , MaxSpeed(0.0f)
     , MaxSpeedReverse(-1.0f)
@@ -225,7 +219,6 @@ namespace moho
     , TurnRate(0.0f)
     , TurnFacingRate(0.0f)
     , RotateOnSpot(0)
-    , pad_005D_0060{0, 0, 0}
     , RotateOnSpotThreshold(0.5f)
     , Elevation(0.0f)
     , AttackElevation(0.0f)
@@ -310,7 +303,6 @@ namespace moho
     , StorageEnergy(0.0f)
     , StorageMass(0.0f)
     , NaturalProducer(0)
-    , pad_0019_001C{0, 0, 0}
     , BuildableCategories()
     , RebuildBonusIds()
     , UnresolvedWord3C(0)
@@ -318,7 +310,6 @@ namespace moho
     , InitialRallyX(0.0f)
     , InitialRallyZ(5.0f)
     , NeedToFaceTargetToBuild(0)
-    , pad_0071_0074{0, 0, 0}
     , SacrificeMassMult(0.0f)
     , SacrificeEnergyMult(0.0f)
     , MaxBuildDistance(5.0f)
@@ -710,10 +701,8 @@ namespace moho
     , SlavedToBody(0)
     , SlavedToBodyArcRange(1.0f)
     , AutoInitiateAttackCommand(0)
-    , pad_004D_0050{}
     , TargetCheckInterval(3.0f)
     , AlwaysRecheckTarget(1)
-    , pad_0055_0058{}
     , MinRadius(0.0f)
     , MaxRadius(0.0f)
     , MaximumBeamLength(0.0f)
@@ -730,7 +719,6 @@ namespace moho
     , MuzzleVelocityRandom(0.0f)
     , MuzzleVelocityReduceDistance(0.0f)
     , LeadTarget(1)
-    , pad_0095_0098{}
     , ProjectileLifetime(0.0f)
     , ProjectileLifetimeUsesMultiplier(0.0f)
     , Damage(0.0f)
@@ -746,10 +734,8 @@ namespace moho
     , OverChargeWeapon(0)
     , NeedPrep(0)
     , CountedProjectile(0)
-    , pad_0125_0128{}
     , MaxProjectileStorage(0)
     , IgnoresAlly(1)
-    , pad_012D_0130{}
     ,
     // TargetType = 0 (RULEWTT_Unit), AttackGroundTries = 3.
     TargetType(RULEWTT_Unit)
@@ -763,12 +749,10 @@ namespace moho
     , BelowWaterTargetsOnly(0)
     , ReTargetOnMiss(0)
     , NeedToComputeBombDrop(0)
-    , pad_0141_0144{}
     , BombDropThreshold(1.5f)
     , UseFiringSolutionInsteadOfAimBone(0)
     , IgnoreIfDisabled(0)
     , CannotAttackGround(0)
-    , pad_014B_014C{}
     , UIMinRangeVisualId()
     , UIMaxRangeVisualId()
   {}

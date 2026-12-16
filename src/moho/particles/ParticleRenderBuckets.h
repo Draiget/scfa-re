@@ -55,7 +55,6 @@ namespace moho
     void SelectTechnique(bool lowResolution = false) const;
 
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
-    std::uint8_t statePadding01_03[0x03]{};
     CParticleTexture::TextureResourceHandle texture0;
     CParticleTexture::TextureResourceHandle texture1;
     fa::string tag;

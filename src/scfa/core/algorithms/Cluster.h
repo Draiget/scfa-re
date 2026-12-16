@@ -397,7 +397,6 @@ namespace scfa::HaStar
     Subcluster mLevels[4];
     scfa::BitArray2D mCheckLevels[4];
     std::uint8_t mIsDone;
-    std::uint8_t pad_89[3];
     std::uint32_t mProgress;
     scfa::Rect2i mArea;
   };

@@ -261,7 +261,6 @@ namespace moho
     mOverlayTransform.pos_.x = 0.0f;
     mOverlayTransform.pos_.y = 0.0f;
     mOverlayTransform.pos_.z = 0.0f;
-    mUnknown47534 = 0U;
   }
 
   /**

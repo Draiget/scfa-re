@@ -98,7 +98,6 @@ namespace moho
     Entity* mEntity;
     SScroller mScroller;
     std::uint8_t mDir[2];
-    std::uint8_t mPad32[2];
     std::int32_t mSpeed[2];
   };
 

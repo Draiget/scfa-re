@@ -15,7 +15,6 @@ namespace scfa::gal
     , stagingBuffer_(nullptr)
     , nativeDevice_(nullptr)
     , locked_(false)
-    , lockPadding_{}
     , mappedData_(nullptr)
   {}
 
@@ -33,7 +32,6 @@ namespace scfa::gal
     , stagingBuffer_(nullptr)
     , nativeDevice_(nullptr)
     , locked_(false)
-    , lockPadding_{}
     , mappedData_(nullptr)
   {
     DestroyState();

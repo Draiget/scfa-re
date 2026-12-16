@@ -42,7 +42,6 @@ namespace moho
     , mTexture()
     , mContext()
     , mArchiveTextureMode(archiveTextureMode)
-    , mPad6D{}
   {
     mContext.source_ = kTextureSourceDevice;
     mContext.width_ = width;

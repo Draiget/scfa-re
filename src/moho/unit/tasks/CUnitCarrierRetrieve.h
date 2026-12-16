@@ -67,7 +67,6 @@ namespace moho
 
   public:
     bool mRetrievalComplete;
-    std::uint8_t mPad31_37[0x07];
     EntitySetTemplate<Unit> mTrackedUnits;
   };
 } // namespace moho

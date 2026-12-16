@@ -372,10 +372,8 @@ namespace moho
     scfa::fastvector_n<CSquad*, 8> mSquadList;
     fa::string mUniqueName;
     bool mDisbandOnIdle;
-    std::uint8_t mPad_0x0E1[3];
     std::int32_t mKills; // enemy units killed (Unit.cpp death path)
     Sim* mSim;
-    std::uint32_t mUnknown_0x03C;
     fa::string mName;
     fa::string mPlan;
     fa::string mFormation;
@@ -384,7 +382,6 @@ namespace moho
     float mDamageReceived;                  // CDamage, `Units_TotalDamageReceive`
     LuaPlus::LuaObject mLuaUnitList;        // cached `GetPlatoonUnits` table
     bool mHasLuaList;                       // whether mLuaUnitList is current
-    std::uint8_t mPad_0x109[7];
   };
 
   /**

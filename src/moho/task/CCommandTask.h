@@ -14,7 +14,7 @@ namespace moho
   class Unit;
   class Sim;
 
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT CCommandTask : public CTask, public InstanceCounter<CCommandTask>
+  class CCommandTask : public CTask, public InstanceCounter<CCommandTask>
   {
   public:
     /**
@@ -64,7 +64,6 @@ namespace moho
 
     Unit* mUnit;
     ETaskState mTaskState;
-    std::uint32_t mReserved18;
     Sim* mSim;
     EAiResult* mDispatchResult;
     EAiResult mLinkResult;
