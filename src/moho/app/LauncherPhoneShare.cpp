@@ -28,6 +28,7 @@
 #include "online/PhoneShare.h"
 #include "online/QrCode.h"
 #include "online/link/LinkSocket.h"
+#include "scfa/core/containers/String.h"
 #include "update/FafGameFiles.h"
 #include "update/Utf8Path.h"
 
@@ -127,6 +128,13 @@ namespace
   /** The computer's network name for the app's list; "Computer" when it has none. */
   std::string ComputerName()
   {
+#if SCFA_PLATFORM_WINDOWS // gethostname's name is in the ANSI code page: a non-ASCII one wouldn't be UTF-8 in the JSON
+    wchar_t wide[256] = {};
+    DWORD size = static_cast<DWORD>(std::size(wide));
+    if (::GetComputerNameExW(ComputerNameDnsHostname, wide, &size) != FALSE && size > 0) {
+      return scfa::STR_WideToUtf8(wide).to_std();
+    }
+#endif
     char name[256] = {};
     if (gethostname(name, sizeof(name) - 1) != 0 || name[0] == '\0') {
       return "Computer";
