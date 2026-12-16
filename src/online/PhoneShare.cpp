@@ -429,7 +429,7 @@ std::optional<scfa::online::PhoneShareRequest> scfa::online::ParsePhoneShareRequ
     const std::string name = Lower(std::string(Trim(header.substr(0, colon))));
     const std::string_view value = Trim(header.substr(colon + 1));
     if (name == "host" && !value.empty()) {
-      // "[::1]:53318" keeps its brackets; "192.168.1.20:53318" loses its port.
+      // "[::1]:53318" keeps its brackets; "198.51.100.20:53318" loses its port.
       request.host =
         std::string(value.front() == '[' ? value.substr(0, value.find(']') + 1) : value.substr(0, value.find(':')));
     } else if (name == "user-agent") {

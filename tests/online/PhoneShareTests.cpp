@@ -272,7 +272,7 @@ TEST(
 {
   const auto request = scfa::online::ParsePhoneShareRequest(
     "GET /api/localsend/v2/download?sessionId=ab%20c%2bd&fileId=3&flag&name=Test+PC HTTP/1.1\r\n"
-    "host:  192.168.1.20:53318 \r\n"
+    "host:  198.51.100.20:53318 \r\n"
     "Range: bytes=100-\r\n"
     "User-Agent: Mozilla/5.0 (Linux; Android 10; K)\r\n"
     "\r\n"
@@ -284,7 +284,7 @@ TEST(
   EXPECT_EQ(request->query.at("fileId"), "3");
   EXPECT_EQ(request->query.at("flag"), "");
   EXPECT_EQ(request->query.at("name"), "Test PC");
-  EXPECT_EQ(request->host, "192.168.1.20");
+  EXPECT_EQ(request->host, "198.51.100.20");
   EXPECT_EQ(request->userAgent, "Mozilla/5.0 (Linux; Android 10; K)");
   ASSERT_TRUE(request->rangeFrom.has_value());
   EXPECT_EQ(*request->rangeFrom, 100u);
@@ -453,7 +453,7 @@ TEST_F(
 {
   settings.alias = "Test PC <1>";
   Start();
-  const std::string android = "User-Agent: Mozilla/5.0 (Linux; Android 10; K) Chrome/133.0.0.0 Mobile\r\n";
+  const std::string android = "User-Agent: Mozilla/5.0 (Linux; Android 10; K) Chrome/133.0.6943.49 Mobile\r\n";
   const std::string link = "intent://share?host=127.0.0.1&port=" + std::to_string(port) +
     "&pin=123456&name=Test%20PC%20%3C1%3E#Intent;scheme=scfare;package=dev.draiget.scfare;"
     "S.browser_fallback_url=http%3A%2F%2F127.0.0.1%3A" +
