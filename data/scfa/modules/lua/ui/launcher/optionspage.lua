@@ -181,9 +181,15 @@ function Build(launcher, page)
         end
     end
     table.insert(tabs, { 'keys', 'Key bindings' })
+    local PhonePage = import('/scfa/modules/lua/ui/launcher/phonepage.lua')
+    local sharing = PhonePage.Available()
+    if sharing then
+        table.insert(tabs, { 'phone', 'Share to phone' })
+    end
     table.insert(tabs, { 'profile', 'Profile' })
     -- The tab last shown, while it still exists (Menu Settings is there only when its options are).
-    local known = lastTab == 'keys' or lastTab == 'profile' or (lastTab and view.data[lastTab] ~= nil)
+    local known = lastTab == 'keys' or lastTab == 'profile' or (lastTab == 'phone' and sharing) or
+        (lastTab and view.data[lastTab] ~= nil)
     view.tab = known and lastTab or view.sections[1] or 'profile'
     view.tabs = Widgets.Tabs(page, tabs, function(key)
         lastTab = key
@@ -279,6 +285,13 @@ function Build(launcher, page)
     end)
     if not keysBuilt then
         WARN('LAUNCHER: the key bindings tab failed to build: ' .. tostring(keysWhy))
+    end
+    -- The Share to phone tab (phonepage.lua), on builds that share.
+    if sharing then
+        local phoneBuilt, phoneWhy = pcall(function() PhonePage.Build(launcher, page, view) end)
+        if not phoneBuilt then
+            WARN('LAUNCHER: the share to phone tab failed to build: ' .. tostring(phoneWhy))
+        end
     end
 
     -- -------------------------------------------------------------------------------------------------------------
@@ -724,16 +737,26 @@ function Build(launcher, page)
         FitTabs()
         self.tabs:Set(self.tab, {})
         self.search:Refresh()
-        -- Key bindings: their own view in place of the options' rows and Apply, Revert and Defaults.
+        -- Key bindings: their own view in place of the options' rows and Apply, Revert and Defaults. Share to phone
+        -- takes the search field's place too.
         local keys = self.tab == 'keys' and self.keysView
+        local phone = self.tab == 'phone' and self.phoneView
         for _, control in { self.panel, self.help, self.apply, self.revert, self.defaults, self.changes } do
-            Theme.SetVisible(control, not keys)
+            Theme.SetVisible(control, not keys and not phone)
         end
+        Theme.SetVisible(self.search, not phone)
         if self.keysView then
             Theme.SetVisible(self.keysView.root, keys and true or false)
         end
+        if self.phoneView then
+            Theme.SetVisible(self.phoneView.root, phone and true or false)
+        end
         if keys then
             self.keysView:Refresh()
+            return
+        end
+        if phone then
+            self.phoneView:Refresh()
             return
         end
         self.entries = self:Entries()

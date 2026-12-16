@@ -32,7 +32,8 @@ import java.util.zip.ZipFile;
  * FAF's updater publishes them (tools/parity-data/common.py: {@code <package>.<version>.nx2}, {@code
  * init_faf_<version>.lua}), put into FAF's data folder in FAF's own layout (bin/init_faf.lua, gamedata/, fa_path.lua),
  * as scfa-re-setup lays them out on a computer (tools/cmd/scfa-re-setup/gamefiles.go). One request at a time, a second
- * apart, as tools/parity-data asks of FAF's servers.
+ * apart, as tools/parity-data asks of FAF's servers. A package a computer's share has at FAF's size comes from the
+ * computer instead (PcShare), unpaced.
  */
 final class FafFiles {
     private static final String GAME_URL = "https://content.faforever.com/faf/updaterNew/updates_faf_files/";
@@ -111,11 +112,17 @@ final class FafFiles {
         throw new IOException("FAF's updater has no files of version " + latest + " or the ones below it yet");
     }
 
+    GameFiles.Result download(Context context, int version, GameFiles.Progress progress, AtomicBoolean cancelled) {
+        return download(context, version, null, progress, cancelled);
+    }
+
     /**
      * Downloads `version` into FAF's data folder: into a ".part" folder first, which a download that was stopped goes
-     * on from, renamed over the folder when every file is in.
+     * on from, renamed over the folder when every file is in. A package the computer's share `pc` (or null) has at the
+     * size FAF publishes comes from the computer; FAF still names the version and the sizes, and gives the init file.
      */
-    GameFiles.Result download(Context context, int version, GameFiles.Progress progress, AtomicBoolean cancelled) {
+    GameFiles.Result download(Context context, int version, PcShare.Offer pc, GameFiles.Progress progress,
+                              AtomicBoolean cancelled) {
         File target = GameFiles.faf(context);
         File part = new File(target.getPath() + ".part");
         File gamedata = new File(part, "gamedata");
@@ -164,8 +171,12 @@ final class FafFiles {
                 if (!(file.isFile() && file.length() == size)) {
                     long before = done;
                     long all = total;
-                    downloadPackage(GAME_URL + entry.getKey() + "." + version + ".nx2", file, size,
-                        bytes -> progress.copied(before + bytes, all), cancelled);
+                    String url = GAME_URL + entry.getKey() + "." + version + ".nx2";
+                    PcShare.Shared shared = pc != null ? pc.find("faf/gamedata/" + entry.getKey() + ".nx2") : null;
+                    if (shared != null && shared.size == size) {
+                        url = pc.url(shared);
+                    }
+                    downloadPackage(url, file, size, bytes -> progress.copied(before + bytes, all), cancelled);
                 }
                 done += size;
                 progress.copied(done, total);
@@ -242,7 +253,9 @@ final class FafFiles {
     }
 
     private HttpURLConnection open(String url, String method, long from) throws IOException {
-        pace();
+        if (url.startsWith("https://")) {
+            pace(); // FAF's servers and GitHub's; a computer's share on this network needn't be spared
+        }
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         connection.setRequestMethod(method);
         connection.setConnectTimeout(30_000);

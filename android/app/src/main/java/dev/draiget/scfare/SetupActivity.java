@@ -1,26 +1,38 @@
 package dev.draiget.scfare;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.text.InputFilter;
+import android.text.InputType;
 import android.text.format.Formatter;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.io.IOException;
+import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.SocketTimeoutException;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The app's first page. On the first start it asks for the game files: Forged Alliance's, copied onto the phone from
- * its folder or unpacked from a zip, rar or 7z of it, and FAF's game files, downloaded from FAF (GameFiles, FafFiles).
+ * its folder or unpacked from a zip, rar or 7z of it, and FAF's game files, downloaded from FAF (GameFiles, FafFiles);
+ * or both from a computer on the same network that shares them (PcShare), chosen here or by the link its QR code opens.
  * Every start after that goes on into the game at once.
  */
 public class SetupActivity extends Activity {
@@ -46,6 +58,7 @@ public class SetupActivity extends Activity {
         findViewById(R.id.fa_archive).setOnClickListener(view -> startActivityForResult(
             new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), CHOSE_ARCHIVE));
         button(GameFiles.Kind.FAF).setOnClickListener(view -> download());
+        findViewById(R.id.pc_choose).setOnClickListener(view -> askComputer());
         for (GameFiles.Kind kind : GameFiles.Kind.values()) {
             boolean ready = GameFiles.ready(this, kind);
             say(kind, getText(ready ? R.string.ready : hint(kind)), ready ? R.color.good : R.color.muted);
@@ -55,6 +68,16 @@ public class SetupActivity extends Activity {
             play();
         });
         update();
+        offerLink(getIntent());
+    }
+
+    /** A link from a computer's page while the page is open (the activity is singleTask). */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (findViewById(R.id.pc_choose) != null) {
+            offerLink(intent);
+        }
     }
 
     /**
@@ -82,15 +105,21 @@ public class SetupActivity extends Activity {
         }
         if (requestCode == CHOSE_ARCHIVE) {
             run(GameFiles.Kind.FA, R.string.unpacking, R.string.unpack_failed,
-                progress -> GameFiles.unpack(this, chosen, progress, cancelled));
+                progress -> GameFiles.unpack(this, chosen, progress, cancelled), null);
         } else {
             run(GameFiles.Kind.FA, R.string.copying, R.string.copy_failed,
-                progress -> GameFiles.copy(this, chosen, progress, cancelled));
+                progress -> GameFiles.copy(this, chosen, progress, cancelled), null);
         }
     }
 
     /** FAF's newest game files, from FAF's servers. */
     private void download() {
+        run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed, progress -> fromFaf(null, progress),
+            null);
+    }
+
+    /** FAF's newest game files, each package from the computer's share `pc` when it has FAF's (null: none). */
+    private GameFiles.Result fromFaf(PcShare.Offer pc, GameFiles.Progress progress) {
         String version;
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -98,21 +127,164 @@ public class SetupActivity extends Activity {
             throw new IllegalStateException(e);
         }
         FafFiles faf = new FafFiles(version);
-        run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed, progress -> {
+        try {
+            return faf.download(this, faf.newest(), pc, progress, cancelled);
+        } catch (IOException e) {
+            return GameFiles.Result.failed(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /**
+     * Asks which computer to take the files from: the ones that share on this network, as they announce themselves,
+     * or an address entered by hand; and the PIN the computer's screen shows.
+     */
+    private void askComputer() {
+        if (busy) {
+            return;
+        }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(8), dp(24), 0);
+        TextView looking = new TextView(this);
+        looking.setText(R.string.share_looking);
+        looking.setTextColor(getColor(R.color.muted));
+        box.addView(looking);
+        LinearLayout found = new LinearLayout(this);
+        found.setOrientation(LinearLayout.VERTICAL);
+        box.addView(found);
+        EditText address = new EditText(this);
+        address.setHint(R.string.share_address);
+        address.setSingleLine();
+        address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(address);
+        EditText pin = new EditText(this);
+        pin.setHint(R.string.share_pin);
+        pin.setSingleLine();
+        pin.setInputType(InputType.TYPE_CLASS_NUMBER);
+        pin.setFilters(new InputFilter[] {new InputFilter.LengthFilter(6)});
+        box.addView(pin);
+        TextView problem = new TextView(this);
+        problem.setTextColor(getColor(R.color.bad));
+        problem.setVisibility(View.GONE);
+        box.addView(problem);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle(R.string.share_title)
+            .setView(box)
+            .setPositiveButton(R.string.share_take, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+        PcShare.Finder finder = new PcShare.Finder(this, pcs -> runOnUiThread(() -> list(found, pcs, address, pin)));
+        dialog.setOnDismissListener(shown -> finder.close());
+        dialog.setOnShowListener(shown -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String where = address.getText().toString().trim();
+            int colon = where.lastIndexOf(':');
+            String host = colon >= 0 ? where.substring(0, colon) : where;
+            int port = colon >= 0 ? PcShare.parsePort(where.substring(colon + 1)) : PcShare.PORT;
+            String code = pin.getText().toString();
+            if (host.isEmpty() || port <= 0 || host.contains("/")) {
+                problem.setText(R.string.share_bad_address);
+                problem.setVisibility(View.VISIBLE);
+            } else if (code.length() != 6) {
+                problem.setText(R.string.share_bad_pin);
+                problem.setVisibility(View.VISIBLE);
+            } else {
+                dialog.dismiss();
+                receive(host, port, code);
+            }
+        }));
+        dialog.show();
+    }
+
+    /** The computers found, a button each that fills in its address; the PIN is still the player's to enter. */
+    private void list(LinearLayout found, List<PcShare.Pc> pcs, EditText address, EditText pin) {
+        found.removeAllViews();
+        for (PcShare.Pc pc : pcs) {
+            Button button = new Button(this);
+            button.setAllCaps(false);
+            button.setText(getString(R.string.share_found, pc.name, pc.host));
+            button.setOnClickListener(view -> {
+                address.setText(pc.host + ":" + pc.port);
+                pin.requestFocus();
+            });
+            found.addView(button);
+        }
+    }
+
+    /**
+     * A link from a computer's share (scfare://share: its QR code's address leads here): takes the game files that
+     * aren't on the phone yet at once, and only from an address on a local network. With all of them there it does
+     * nothing, so a link can't replace files the phone has.
+     */
+    private void offerLink(Intent intent) {
+        Uri link = intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) ? intent.getData() : null;
+        PcShare.Pc pc = PcShare.fromLink(link);
+        if (pc == null || busy) {
+            return;
+        }
+        setIntent(new Intent()); // once: not again when the page is made anew
+        if (!PcShare.isLocal(pc.host)) {
+            new AlertDialog.Builder(this)
+                .setTitle(R.string.share_title)
+                .setMessage(getString(R.string.share_not_local, pc.host))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+            return;
+        }
+        if (ready()) {
+            Toast.makeText(this, R.string.share_have_all, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String pin = link.getQueryParameter("pin");
+        receive(pc.host, pc.port, pin != null ? pin : "");
+    }
+
+    /**
+     * Both kinds of game files from a computer's share, each that isn't on the phone yet: Forged Alliance's, then FAF's
+     * (FafFiles takes each package from the computer that has FAF's newest).
+     */
+    private void receive(String host, int port, String pin) {
+        boolean fa = !GameFiles.ready(this, GameFiles.Kind.FA);
+        boolean faf = !GameFiles.ready(this, GameFiles.Kind.FAF);
+        if (busy || (!fa && !faf)) {
+            return;
+        }
+        AtomicReference<PcShare.Offer> offer = new AtomicReference<>();
+        Job fafJob = progress -> fromFaf(offer.get(), progress);
+        Job first = progress -> {
             try {
-                return faf.download(this, faf.newest(), progress, cancelled);
+                offer.set(PcShare.prepare(host, port, pin));
+            } catch (PcShare.WrongPin e) {
+                return GameFiles.Result.failed(getString(R.string.wrong_pin));
+            } catch (ConnectException | NoRouteToHostException | SocketTimeoutException e) {
+                return GameFiles.Result.failed(getString(R.string.no_answer, host + ":" + port));
             } catch (IOException e) {
                 return GameFiles.Result.failed(String.valueOf(e.getMessage()));
             }
-        });
+            return fa ? GameFiles.receive(this, offer.get(), progress, cancelled) : fafJob.run(progress);
+        };
+        if (fa) {
+            run(GameFiles.Kind.FA, R.string.receiving, R.string.receive_failed, first,
+                faf ? () -> run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed, fafJob, null)
+                    : null);
+        } else {
+            run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed, first, null);
+        }
+    }
+
+    private int dp(int units) {
+        return Math.round(units * getResources().getDisplayMetrics().density);
     }
 
     private interface Job {
         GameFiles.Result run(GameFiles.Progress progress);
     }
 
-    /** Runs `job` on a thread of its own, its progress in `kind`'s row; `failed` says why it failed. */
-    private void run(GameFiles.Kind kind, int working, int failed, Job job) {
+    /**
+     * Runs `job` on a thread of its own, its progress in `kind`'s row; `failed` says why it failed, `then` (or null)
+     * runs once it went well.
+     */
+    private void run(GameFiles.Kind kind, int working, int failed, Job job, Runnable then) {
         ProgressBar bar = progress(kind);
         TextView status = status(kind);
         busy = true;
@@ -137,11 +309,11 @@ public class SetupActivity extends Activity {
                     });
                 }
             });
-            runOnUiThread(() -> done(kind, failed, result));
+            runOnUiThread(() -> done(kind, failed, result, then));
         }, "setup " + kind).start();
     }
 
-    private void done(GameFiles.Kind kind, int failed, GameFiles.Result result) {
+    private void done(GameFiles.Kind kind, int failed, GameFiles.Result result, Runnable then) {
         busy = false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (isDestroyed()) {
@@ -158,6 +330,9 @@ public class SetupActivity extends Activity {
             case CANCELLED -> say(kind, getText(hint(kind)), R.color.muted);
         }
         update();
+        if (result.status == GameFiles.Result.Status.OK && then != null) {
+            then.run();
+        }
     }
 
     /** `kind`'s row says `text`, in the launcher's colour for how it stands (ready, a problem, or neither). */
@@ -179,6 +354,7 @@ public class SetupActivity extends Activity {
             button(kind).setEnabled(!busy);
         }
         findViewById(R.id.fa_archive).setEnabled(!busy);
+        findViewById(R.id.pc_choose).setEnabled(!busy && !ready());
         findViewById(R.id.play).setEnabled(!busy && ready());
     }
 

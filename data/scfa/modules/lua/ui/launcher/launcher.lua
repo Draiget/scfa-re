@@ -5213,6 +5213,63 @@ function TestWalk()
             Step('preset: done')
             return
         end
+        -- /launcherphonesharetest <seconds>: Options > Share to phone (phonepage.lua) on the real page: sharing started
+        -- with its button, its state and QR code logged, then every 10 s while it shares for <seconds> (a phone may
+        -- take the files meanwhile, docs/PHONE_SHARE.md), stopped with its button. Then the game quits.
+        local phoneShareTest = GetCommandLineArg('/launcherphonesharetest', 1)
+        if phoneShareTest and phoneShareTest[1] and current and current.optionsView then
+            -- FAF's lobby sign-in rebuilds the launcher's pages: the page is taken once it is in.
+            for i = 1, 90 do
+                local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status()
+                if status and status.lobby == 'signedin' then
+                    break
+                end
+                Wait(1)
+            end
+            Wait(3)
+            current:ShowPage('options')
+            Wait(2)
+            local options = current.optionsView
+            local phone = options.phoneView
+            if not phone then
+                Step('phone share: this build has no Share to phone tab')
+                ExitApplication()
+                return
+            end
+            -- The launcher made anew over the menu battle destroys this page: the walk then starts again in the new Lua
+            -- state, and a share already started (it lives in the engine) goes on without a second start.
+            options.tab = 'phone'
+            if not pcall(function() options:Refresh() end) then
+                return
+            end
+            if not ScfaPhoneShare_State().running then
+                phone:Toggle()
+            end
+            Wait(2)
+            local function Log()
+                local state = ScfaPhoneShare_State()
+                Step(string.format('phone share: running %s, port %s, %s files, %.0f bytes, announcing %s, ' ..
+                    'addresses [%s], phone %s, sent %.0f bytes, %s files whole%s', tostring(state.running),
+                    tostring(state.port), tostring(state.files), state.total, tostring(state.announcing),
+                    table.concat(state.addresses, ' '), state.phone ~= '' and state.phone or 'none', state.sent,
+                    tostring(state.filesSent), phone.problem and ('; problem: ' .. phone.problem) or ''))
+            end
+            Log()
+            Step('phone share: QR code of ' .. tostring(phone.qrText) .. ' in ' .. table.getn(phone.modules) .. ' runs')
+            local seconds = tonumber(phoneShareTest[1]) or 0
+            while seconds > 0 and ScfaPhoneShare_State().running do
+                Wait(math.min(10, seconds))
+                seconds = seconds - 10
+                Log()
+            end
+            if ScfaPhoneShare_State().running then
+                phone:Update()
+                phone:Toggle()
+            end
+            Step('phone share: stopped, running ' .. tostring(ScfaPhoneShare_State().running))
+            ExitApplication()
+            return
+        end
         -- /launcherservercardtest: the first listed lobby of our control services (FafOnline_ServerGames(), waited for
         -- up to 20 s), else a made-up one as it gives them (its host asks 165 KB/s down of each player, one of two
         -- seats taken), made into the games list's item and drawn in the list's own details panel; its lines are
