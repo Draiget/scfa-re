@@ -39,7 +39,7 @@ namespace
       Str("local t = {} function t.m() return debug.getinfo(1, 'n').namewhat end local r = t.m() return r"), "field"
     );
     EXPECT_TRUE(Run("return debug.getinfo(100)").IsNil());
-    EXPECT_TRUE(Contains(ErrorOf("return debug.getinfo('x')"), "a function or level needed"));
+    EXPECT_TRUE(Contains(ErrorOf("return debug.getinfo('x')"), "function or level expected"));
     // A tail call leaves a "tail" record in the caller's place.
     EXPECT_EQ(
       Str(
@@ -64,7 +64,7 @@ namespace
     );
     EXPECT_EQ(Num("local up = 5 local function f() return up end debug.setupvalue(f, 1, 6) return f()"), 6.0);
     EXPECT_TRUE(Run("local function f() end return debug.getupvalue(f, 1)").IsNil());
-    EXPECT_TRUE(Contains(ErrorOf("debug.getlocal(100, 1)"), "level beyond range"));
+    EXPECT_TRUE(Contains(ErrorOf("debug.getlocal(100, 1)"), "level out of range"));
   }
 
   TEST_F(
@@ -73,11 +73,11 @@ namespace
   )
   {
     const std::string plain = Str("return debug.traceback()");
-    EXPECT_TRUE(Contains(plain, "call stack dump:")) << plain;
+    EXPECT_TRUE(Contains(plain, "stack traceback:")) << plain;
     const std::string withMessage =
       Str("local function inner() return debug.traceback('msg') end local r = inner() return r");
     EXPECT_EQ(withMessage.rfind("msg", 0), 0u) << withMessage;
-    EXPECT_TRUE(Contains(withMessage, "call stack dump:")) << withMessage;
+    EXPECT_TRUE(Contains(withMessage, "stack traceback:")) << withMessage;
     EXPECT_TRUE(Contains(withMessage, "test(")) << withMessage;
     EXPECT_TRUE(Contains(Str("return _TRACEBACK('via global')"), "via global"));
   }
@@ -142,6 +142,6 @@ namespace
       end
       return sawString and sawNumber)"));
     EXPECT_EQ(Str("local a, b = debug.listlocals(function(x, y) local z = 1 return z end, 1) return a .. b"), "xy");
-    EXPECT_TRUE(Contains(ErrorOf("debug.listcode(print)"), "Lua function required"));
+    EXPECT_TRUE(Contains(ErrorOf("debug.listcode(print)"), "Lua function expected"));
   }
 } // namespace

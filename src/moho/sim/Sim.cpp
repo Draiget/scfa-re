@@ -237,12 +237,12 @@ namespace
 {
   constexpr const char* kFlattenMapRectOutsideBoundaryWarning =
     "Tried to flatten terrain outside the map boundary! Operation Failed!";
-  constexpr const char* kSetArmyColorSyntaxText = "use as: SetArmyColor(army,r,g,b)";
+  constexpr const char* kSetArmyColorSyntaxText = "syntax: SetArmyColor(army,r,g,b)";
   constexpr const char* kSetArmyColorInvalidArmyText = "Unknown army %i";
-  constexpr const char* kDbgUsageText = "syntax: %s [arg]";
+  constexpr const char* kDbgUsageText = "usage: %s [name]";
 
   /// , pushed to Sim::Printf when fewer than five tokens are given.
-  constexpr const char* kDebugSetPlayableRectUsageText = "input: DebugSetPlayableRect x0 y0 x1 y1";
+  constexpr const char* kDebugSetPlayableRectUsageText = "usage: DebugSetPlayableRect x0 y0 x1 y1";
   /// , pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
   /// rect.
   constexpr const char* kDebugSetPlayableRectInvalidText = "Tried to set an invalid playable rectangle";
@@ -250,12 +250,12 @@ namespace
   constexpr const char* kDebugSetPlayableRectSyncFormat = "SyncPlayableRect({ x0=%s, x1=%s, y0=%s, y1=%s })";
 
   /// , pushed to Sim::Printf when the amount argument is missing.
-  constexpr const char* kDamageUnitUsageText = "Format: DamageUnit <amount>";
+  constexpr const char* kDamageUnitUsageText = "Syntax: DamageUnit <amount>";
   constexpr const char* kDamageUnitDamageType = "Debug";
-  constexpr const char* kDbgAvailableOverlaysText = "Supported overlays";
+  constexpr const char* kDbgAvailableOverlaysText = "Available overlays";
   constexpr const char* kDbgUnknownOverlayText = "No such debug overlay: %s";
   constexpr const char* kDbgAmbiguousOverlayText = "Debug overlay %s is unclear.";
-  constexpr const char* kDbgCouldBeAnyOfText = "Matches include:";
+  constexpr const char* kDbgCouldBeAnyOfText = "Could be any of:";
   constexpr const char* kUnknownArmyMessage = "No such army: %s";
   constexpr const char* kUnexpectedArmyTypeMessage = "Wrong data type for army object";
 

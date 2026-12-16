@@ -307,7 +307,7 @@ void moho::CWinLogTarget::OnMessage(
  * geometry (Windows.Log.*), and the output is filled from the target's committed lines.
  */
 moho::WWinLogWindow::WWinLogWindow()
-  : platform::tools::ToolWindow("Engine Log", kLogWindowDefaultWidth, kLogWindowDefaultHeight)
+  : platform::tools::ToolWindow("Moho Log", kLogWindowDefaultWidth, kLogWindowDefaultHeight)
   , mOwnerTarget(&sLogWindowTarget)
 {
   IUserPrefs* const preferences = USER_GetPreferences();

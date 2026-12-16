@@ -35,15 +35,15 @@ namespace
 {
   constexpr const char* kCollisionManipulatorLuaClassName = "CCollisionManipulator";
   constexpr const char* kCollisionManipulatorCreateCollisionDetectorHelpText =
-    "CreateCollisionDetector(unit) -- set up a collision detection manipulator";
+    "CreateCollisionDetector(unit) -- create a collision detection manipulator";
   constexpr const char* kCollisionManipulatorEnableTerrainCheckHelpText =
-    "Make the manipulator test for terrain height collision";
+    "Make manipulator check for terrain height intersection";
   constexpr const char* kCollisionManipulatorEnableHelpText =
-    "Fixme: this should only use base manipulator enable/disable";
+    "Fixme: this should just use base manipulator enable/disable";
   constexpr const char* kCollisionManipulatorDisableHelpText =
-    "Fixme: this should only use base manipulator enable/disable";
+    "Fixme: this should just use base manipulator enable/disable";
   constexpr const char* kCollisionManipulatorWatchBoneHelpText =
-    "CollisionDetector:WatchBone(bone) -- add the chosen bone to this manipulator's watched bones";
+    "CollisionDetector:WatchBone(bone) -- add the given bone to those watched by this manipulator";
   constexpr std::uint32_t kWatchBoneActiveMask = 0x8000u;
   constexpr std::uint32_t kAnimCollisionNotifiedMask = 0x00010000u;
   constexpr std::uint32_t kTerrainCollisionNotifiedMask = 0x00020000u;

@@ -16,30 +16,30 @@
 
 namespace
 {
-  constexpr const char* kVectorHelpText = "Return a vector (x,y,z)";
-  constexpr const char* kVector2HelpText = "Return a vector (x,y)";
-  constexpr const char* kPointVectorHelpText = "Return a point vector(px,py,pz, vx,vy,vz)";
-  constexpr const char* kOrientFromDirHelpText = "quaternion OrientFromDir(dirvec)";
+  constexpr const char* kVectorHelpText = "Create a vector (x,y,z)";
+  constexpr const char* kVector2HelpText = "Create a vector (x,y)";
+  constexpr const char* kPointVectorHelpText = "Create a point vector(px,py,pz, vx,vy,vz)";
+  constexpr const char* kOrientFromDirHelpText = "quaternion OrientFromDir(vector)";
   constexpr const char* kEulerToQuaternionHelpText =
-    "quaternion EulerToQuaternion(float roll, float pitch, float yaw) - maps the euler angles to a quaternion";
+    "quaternion EulerToQuaternion(float roll, float pitch, float yaw) - converts euler angles to a quaternion";
   constexpr const char* kMinLerpHelpText =
-    "quaternion MinLerp(float alpha, quaternion L, quaternion R) - returns the shortest lerp of L and R";
+    "quaternion MinLerp(float alpha, quaternion L, quaternion R) - returns minimal lerp between L and R";
   constexpr const char* kMinSlerpHelpText =
-    "quaternion MinSlerp(float alpha, quaternion L, quaternion R) - returns the shortest slerp of L and R";
-  constexpr const char* kRectHelpText = "Return a 2d Rectangle (x0,y0,x1,y1)";
-  constexpr const char* kVDist3HelpText = "Interval between two 3d points (v1,v2)";
-  constexpr const char* kVDist3SqHelpText = "Square of Interval between two 3d points (v1,v2)";
-  constexpr const char* kVDist2HelpText = "Interval between two 2d points (x1,y1,x2,y2)";
-  constexpr const char* kVDist2SqHelpText = "Square of Interval between two 2d points (x1,y1,x2,y2)";
-  constexpr const char* kVDotHelpText = "Dot product on two vectors";
-  constexpr const char* kVDiffHelpText = "Difference on two vectors";
-  constexpr const char* kVAddHelpText = "Addition on two vectors";
-  constexpr const char* kVMultHelpText = "Multiplication of a vector by scalar";
-  constexpr const char* kVPerpDotHelpText = "Perp dot product on two vectors";
-  constexpr const char* kMathIRoundHelpText = "Round a number to the closest integer";
+    "quaternion MinSlerp(float alpha, quaternion L, quaternion R) - returns minimal slerp between L and R";
+  constexpr const char* kRectHelpText = "Create a 2d Rectangle (x0,y0,x1,y1)";
+  constexpr const char* kVDist3HelpText = "Distance between two 3d points (v1,v2)";
+  constexpr const char* kVDist3SqHelpText = "Square of Distance between two 3d points (v1,v2)";
+  constexpr const char* kVDist2HelpText = "Distance between two 2d points (x1,y1,x2,y2)";
+  constexpr const char* kVDist2SqHelpText = "Square of Distance between two 2d points (x1,y1,x2,y2)";
+  constexpr const char* kVDotHelpText = "Dot product of two vectors";
+  constexpr const char* kVDiffHelpText = "Difference of two vectors";
+  constexpr const char* kVAddHelpText = "Addition of two vectors";
+  constexpr const char* kVMultHelpText = "Multiplication of vector with scalar";
+  constexpr const char* kVPerpDotHelpText = "Perp dot product of two vectors";
+  constexpr const char* kMathIRoundHelpText = "Round a number to the nearest integer";
   constexpr const char* kMathLerpHelpText =
-    "MATH_Lerp(s, a, b) or MATH_Lerp(s, sMin, sMax, a, b) -> number -- linear interpolation from a (if s=0 or "
-    "s=sMin) to b (if s=1 or s=sMax)";
+    "MATH_Lerp(s, a, b) or MATH_Lerp(s, sMin, sMax, a, b) -> number -- linear interpolation from a (at s=0 or "
+    "s=sMin) to b (at s=1 or s=sMax)";
 
   /**
    * Leaves the stack as found. FAF hot-patch reader for a Lua vector argument: a non-table value is the zero vector; a

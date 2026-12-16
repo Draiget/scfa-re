@@ -49,7 +49,7 @@ namespace
   constexpr const char* kCreateSliderName = "CreateSlider";
   constexpr const char* kCreateSliderClassName = "<global>";
   constexpr const char* kCreateSliderHelpText =
-    "CreateSlider(unit, bone, [dest_x, dest_y, dest_z, [speed, [world_space]]])";
+    "CreateSlider(unit, bone, [goal_x, goal_y, goal_z, [speed, [world_space]]])";
 
   constexpr const char* kSetWorldUnitsName = "SetWorldUnits";
   constexpr const char* kSetWorldUnitsHelpText = "CSlideManipulator:SetWorldUnits(bool)";
@@ -60,7 +60,7 @@ namespace
   constexpr const char* kSetDecelerationName = "SetDeceleration";
   constexpr const char* kSetDecelerationHelpText = "CSlideManipulator:SetDeceleration(dec)";
   constexpr const char* kSetGoalName = "SetGoal";
-  constexpr const char* kSetGoalHelpText = "CSlideManipulator:SetGoal(dest_x, dest_y, dest_z)";
+  constexpr const char* kSetGoalHelpText = "CSlideManipulator:SetGoal(goal_x, goal_y, goal_z)";
   constexpr const char* kBeenDestroyedName = "BeenDestroyed";
   constexpr const char* kBeenDestroyedHelpText = "CSlideManipulator:BeenDestroyed()";
 

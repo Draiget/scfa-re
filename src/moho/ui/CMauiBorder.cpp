@@ -5,9 +5,9 @@
 namespace
 {
   constexpr const char* kInternalCreateBorderHelpText =
-    "InternalCreateBorder(luaobj,parent) -- used internally by CreateBorder()";
+    "InternalCreateBorder(luaobj,parent) -- for internal use by CreateBorder()";
   constexpr const char* kCMauiBorderSetNewTexturesHelpText =
-    "SetNewTextures(vert, horiz, upperLeft, upperRight, lowerLeft, lowerRight)";
+    "SetNewTextures(vertical, horizontal, upperLeft, upperRight, lowerLeft, lowerRight)";
   constexpr const char* kCMauiBorderSetSolidColorHelpText = "SetSolidColor(color)";
 } // namespace
 

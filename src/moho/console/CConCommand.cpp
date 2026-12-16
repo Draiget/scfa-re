@@ -106,10 +106,10 @@ float moho::ai_InitialMassCurrencyMax = 0.0f;
 namespace
 {
   constexpr std::size_t kSavedConsoleCommandLimit = 0x64u;
-  constexpr const char* kConTextMatchesHelpText = "strings ContextMatches(prefix)";
-  constexpr const char* kConExecuteHelpText = "ConExecute('command string') -- Execute a console command";
+  constexpr const char* kConTextMatchesHelpText = "strings ContextMatches(string)";
+  constexpr const char* kConExecuteHelpText = "ConExecute('command string') -- Perform a console command";
   constexpr const char* kConExecuteSaveHelpText =
-    "ConExecuteSave('command string') -- Run a console command, saved to the stack";
+    "ConExecuteSave('command string') -- Perform a console command, saved to stack";
 
   /**
    * Saved console-command history, newest first.
@@ -1206,7 +1206,7 @@ void moho::CON_p4_Edit(
   SCFA_ASSERT(commandToken != nullptr);
 
   if (commandToken != nullptr && args.size() >= 2u) {
-    CON_Printf("This build lacks P4 support.");
+    CON_Printf("No P4 support in this build.");
     return;
   }
 
@@ -1225,7 +1225,7 @@ void moho::CON_p4_IsOpenedForEdit(
   SCFA_ASSERT(commandToken != nullptr);
 
   if (commandToken != nullptr && args.size() >= 2u) {
-    CON_Printf("This build lacks P4 support.");
+    CON_Printf("No P4 support in this build.");
     return;
   }
 
@@ -1535,30 +1535,30 @@ void moho::TConVar<fa::string>::Handle(
 
 namespace
 {
-  constexpr const char* kConsoleStartupTestVarDescription = "Test flag - not used yet.";
-  constexpr const char* kConsoleStartupSndExtraDoWorkCallsDescription = "Permit mid-frame DoWork calls.";
-  constexpr const char* kConsoleStartupConEchoDescription = "Echo input to the function.";
-  constexpr const char* kConsoleStartupConListCommandsDescription = "Show all console commands and variables.";
-  constexpr const char* kConsoleStartupConLuaDocDescription = "Show documentation for all Lua functions";
-  constexpr const char* kConsoleStartupConGetVersionDescription = "Fetch game build";
-  constexpr const char* kConsoleStartupConExecuteLastCommandDescription = "Replay the last command.";
-  constexpr const char* kConsoleStartupConPrintStatsDescription = "Test the stat engine";
-  constexpr const char* kConsoleStartupConClearStatsDescription = "Clear all stats below the given parent";
-  constexpr const char* kConsoleStartupConBeginLoggingStatsDescription = "Start logging stats";
-  constexpr const char* kConsoleStartupConEndLoggingStatsDescription = "Stop stat logging";
-  constexpr const char* kConsoleStartupConLogDescription = "Log a string (intended for debugging)";
-  constexpr const char* kConsoleStartupConDebugWarnDescription = "Log a warning string (intended for debugging)";
-  constexpr const char* kConsoleStartupConDebugErrorDescription = "Log an error string (intended for debugging)";
-  constexpr const char* kConsoleStartupConDebugAssertDescription = "Fail an assertion (intended for debugging)";
-  constexpr const char* kConsoleStartupConDebugCrashDescription = "Cause a crash (intended for debugging)";
-  constexpr const char* kConsoleStartupConDebugThrowDescription = "Raise a std::exception.";
-  constexpr const char* kConsoleStartupConP4EditDescription = "Check out file(s) via Perforce";
-  constexpr const char* kConsoleStartupConP4IsOpenedForEditDescription = "Is the selected file open for editing?";
-  constexpr const char* kConsoleStartupReconDebugDescription = "Show debug recon info for the given army index";
+  constexpr const char* kConsoleStartupTestVarDescription = "Test variable - not used.";
+  constexpr const char* kConsoleStartupSndExtraDoWorkCallsDescription = "Enable mid-frame DoWork calls.";
+  constexpr const char* kConsoleStartupConEchoDescription = "Echo out input to function.";
+  constexpr const char* kConsoleStartupConListCommandsDescription = "List all console commands and variables.";
+  constexpr const char* kConsoleStartupConLuaDocDescription = "Dump out documentation for Lua functions";
+  constexpr const char* kConsoleStartupConGetVersionDescription = "Get game version";
+  constexpr const char* kConsoleStartupConExecuteLastCommandDescription = "Repeat the last command.";
+  constexpr const char* kConsoleStartupConPrintStatsDescription = "Test the stat system";
+  constexpr const char* kConsoleStartupConClearStatsDescription = "Clear stats starting with given parent";
+  constexpr const char* kConsoleStartupConBeginLoggingStatsDescription = "Begin logging stats";
+  constexpr const char* kConsoleStartupConEndLoggingStatsDescription = "End logging stats";
+  constexpr const char* kConsoleStartupConLogDescription = "Log a string (for debugging purposes)";
+  constexpr const char* kConsoleStartupConDebugWarnDescription = "Log a warning string (for debugging purposes)";
+  constexpr const char* kConsoleStartupConDebugErrorDescription = "Log an error string (for debugging purposes)";
+  constexpr const char* kConsoleStartupConDebugAssertDescription = "Fail an assertion (for debugging purposes)";
+  constexpr const char* kConsoleStartupConDebugCrashDescription = "Cause a crash (for debugging purposes)";
+  constexpr const char* kConsoleStartupConDebugThrowDescription = "Throw a std::exception.";
+  constexpr const char* kConsoleStartupConP4EditDescription = "Check out file(s) from perfoce";
+  constexpr const char* kConsoleStartupConP4IsOpenedForEditDescription = "Is the specified file opened for edit?";
+  constexpr const char* kConsoleStartupReconDebugDescription = "Show debug recon info for specified army index";
   constexpr const char* kConsoleStartupRuleParanoidDescription =
-    "Paranoid mode for the RULE system, show all error texts.";
+    "Paranoid mode for RULE system, print all error messages.";
   constexpr const char* kConsoleStartupRuleBlueprintReloadDelayDescription =
-    "seconds to wait before reloading a blueprint after we notice that it has changed.";
+    "seconds to delay before reloading a blueprint once we notice that it has changed.";
 
   CConFunc gCConFunc_CON_Echo("CON_Echo", kConsoleStartupConEchoDescription, &moho::CON_Echo);
 
@@ -1693,8 +1693,8 @@ namespace
 
 namespace
 {
-  constexpr const char* kConsoleStartupAiInitialEnergyCurrencyDescription = "Initial currency in energy economy.";
-  constexpr const char* kConsoleStartupAiInitialEnergyCurrencyMaxDescription = "Initial currency in energy economy.";
+  constexpr const char* kConsoleStartupAiInitialEnergyCurrencyDescription = "Initial currency of energy economy.";
+  constexpr const char* kConsoleStartupAiInitialEnergyCurrencyMaxDescription = "Initial currency of energy economy.";
 } // namespace
 
 namespace moho
@@ -1715,7 +1715,7 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kConsoleStartupNetLagDescription = "Lag measured in msec.";
+  constexpr const char* kConsoleStartupNetLagDescription = "Lag, in milliseconds.";
 } // namespace
 
 // The other net_* convars are registered once, in net/NetConVars.cpp.
@@ -1727,18 +1727,18 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kConsoleStartupSimDebugCheatsDescription = "Log a backtrace upon detecting a cheat.";
+  constexpr const char* kConsoleStartupSimDebugCheatsDescription = "Log a backtrace when we detect a cheat.";
   constexpr const char* kConsoleStartupSimDebugDelayDescription =
-    "Milliseconds of delay for each sim tick to fake a slow sim.";
+    "Milliseconds to delay each sim tick to simulate a slow sim.";
   constexpr const char* kConsoleStartupSimInterlockedDescription =
-    "If true, force the sim and UI threads to run in lockstep.";
+    "If true, force the sim and UI threads to run interlocked.";
   constexpr const char* kConsoleStartupSimIssueThreadDebugLevelDescription =
-    "How much debug spam to emit from the issue thread.";
+    "How much debug spam to spew from the issue thread.";
   constexpr const char* kConsoleStartupSimKeepAllLogFilesDescription =
-    "If true, keep all log files rather than just the ones for beats that appear out-of-sync.";
-  constexpr const char* kConsoleStartupSimLogSizeDescription = "Count of ticks to log before flushing files.";
-  constexpr const char* kConsoleStartupSimReportCheatsDescription = "Report cheating once cheats are enabled.";
-  constexpr const char* kConsoleStartupSimShowDamageDescription = "Show debug damage data";
+    "If true, keep all long files instead of just the ones for beats that appear out-of-sync.";
+  constexpr const char* kConsoleStartupSimLogSizeDescription = "How many ticks to log before flushing files.";
+  constexpr const char* kConsoleStartupSimReportCheatsDescription = "Report cheating when cheats are enabled.";
+  constexpr const char* kConsoleStartupSimShowDamageDescription = "Show debug damage info";
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
@@ -1787,25 +1787,25 @@ namespace moho
 namespace
 {
   constexpr const char* kConsoleStartupCamEntityBoxExpandDescription =
-    "How much to expand the entity box when picking an entity";
+    "How much to expand the entity box when targetting entity";
   constexpr const char* kConsoleStartupCamFarFOVDescription =
-    "FOV to use for the perspective camera at farthest zoom, in deg";
-  constexpr const char* kConsoleStartupCamFarPitchDescription = "Pitch of the camera at farthest zoom, in deg";
-  constexpr const char* kConsoleStartupCamMinSpinPitchDescription = "The minimum pitch allowed by a spin";
+    "FOV to use for perspective camera at farthest zoom, in degrees";
+  constexpr const char* kConsoleStartupCamFarPitchDescription = "Pitch of camera at farthest zoom, in degrees";
+  constexpr const char* kConsoleStartupCamMinSpinPitchDescription = "The min pitch resulting from a spin";
   constexpr const char* kConsoleStartupCamNearFOVDescription =
-    "FOV to use for the perspective camera at nearest zoom, in deg";
-  constexpr const char* kConsoleStartupCamNearPitchDescription = "Pitch of the camera at nearest zoom, in deg";
-  constexpr const char* kConsoleStartupCamNearZoomDescription = "Closest mouse can zoom in on terrain";
-  constexpr const char* kConsoleStartupCamPanSpeedDescription = "The camera panning speed.";
-  constexpr const char* kConsoleStartupCamShakeMultDescription = "Allowed amount of camera shake.";
+    "FOV to use for perspective camera at nearest zoom, in degrees";
+  constexpr const char* kConsoleStartupCamNearPitchDescription = "Pitch of camera at nearest zoom, in degrees";
+  constexpr const char* kConsoleStartupCamNearZoomDescription = "Closest mouse can zoom in to terrain";
+  constexpr const char* kConsoleStartupCamPanSpeedDescription = "How fast the camera pans.";
+  constexpr const char* kConsoleStartupCamShakeMultDescription = "How much camera shake to allow.";
   constexpr const char* kConsoleStartupCamSpinSpeedDescription =
-    "How fast the mouse spins the camera, in degrees per screen";
-  constexpr const char* kConsoleStartupCamTrackProjectileTimeoutDescription = "Pause after tracking a projectile.";
-  constexpr const char* kConsoleStartupCamZoomAmountDescription = "How far to zoom when the mouse wheel is turned.";
+    "How fast mouse spins camera, in degrees across screen size";
+  constexpr const char* kConsoleStartupCamTrackProjectileTimeoutDescription = "Delay after tracking a projectile.";
+  constexpr const char* kConsoleStartupCamZoomAmountDescription = "How far to zoom in response to the mouse wheel.";
   constexpr const char* kConsoleStartupCamZoomSpeedLargeDescription =
-    "How fast the camera actually moves in reaction to a large zoom.";
+    "How fast the camera actually moves in response to a large zoom.";
   constexpr const char* kConsoleStartupCamZoomSpeedSmallDescription =
-    "How fast the camera actually moves in reaction to a small zoom.";
+    "How fast the camera actually moves in response to a small zoom.";
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
@@ -1877,25 +1877,25 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kConsoleStartupDbgMetronomeDescription = "Click a metronome each tick.";
-  constexpr const char* kConsoleStartupDbgMonitorAddressSpaceDescription = "If true, observe address space usage.";
-  constexpr const char* kConsoleStartupDebugMovieDescription = "debug video output";
-  constexpr const char* kConsoleStartupDumpRateDescription = "Frame rate to use for video dumps";
+  constexpr const char* kConsoleStartupDbgMetronomeDescription = "Tick a metronome every tick.";
+  constexpr const char* kConsoleStartupDbgMonitorAddressSpaceDescription = "If true, monitor address space usage.";
+  constexpr const char* kConsoleStartupDebugMovieDescription = "debug movie output";
+  constexpr const char* kConsoleStartupDumpRateDescription = "Frame rate to use for movie dumps";
   constexpr const char* kConsoleStartupEdEnableHookDescription = "";
-  constexpr const char* kConsoleStartupEfxWaveCutoffDescription = "Coastline LOD cutoff";
-  constexpr const char* kConsoleStartupFogDistanceFogDescription = "Is distance fog used?";
+  constexpr const char* kConsoleStartupEfxWaveCutoffDescription = "Shoreline LOD cutoff";
+  constexpr const char* kConsoleStartupFogDistanceFogDescription = "Distance fog enabled?";
   constexpr const char* kConsoleStartupFogOffsetMultiplierDescription =
-    "amount to nudge the offset by to hide the fog as we zoom out";
-  constexpr const char* kConsoleStartupScFrameTimeClampDescription = "Shortest time between frames in milliseconds";
-  constexpr const char* kConsoleStartupScSkipIntroDescription = "Skip intro videos";
-  constexpr const char* kConsoleStartupSndCheckDistanceDescription = "Do distance checks for sound removal.";
-  constexpr const char* kConsoleStartupSndCheckLOSDescription = "Do LOS checks for sound removal.";
-  constexpr const char* kConsoleStartupSndSpewSoundDescription = "Show debug sound info";
-  constexpr const char* kConsoleStartupWldRunWithTheWindDescription = "If set, play beats as fast as we can.";
+    "amount to fudge offset by to make fog go away as we zoom out";
+  constexpr const char* kConsoleStartupScFrameTimeClampDescription = "Minimum time between frames, in milliseconds";
+  constexpr const char* kConsoleStartupScSkipIntroDescription = "Skip intro movies";
+  constexpr const char* kConsoleStartupSndCheckDistanceDescription = "Do distance checks for sound culling.";
+  constexpr const char* kConsoleStartupSndCheckLOSDescription = "Do LOS checks for sound culling.";
+  constexpr const char* kConsoleStartupSndSpewSoundDescription = "Spew debug sound info";
+  constexpr const char* kConsoleStartupWldRunWithTheWindDescription = "If true, run beats as fast as we can.";
   constexpr const char* kConsoleStartupWldSkewRateAdjustBaseDescription =
-    "How much to change the sim rate based on one beat of skew.";
+    "How much to adjust the sim rate based on one beat of skew.";
   constexpr const char* kConsoleStartupWldSkewRateAdjustMaxDescription =
-    "Max amount to adjust the sim rate when skewed.";
+    "Max amount to adjust the sim rate due to skew.";
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
@@ -1986,13 +1986,13 @@ namespace moho
 namespace
 {
   constexpr const char* kConsoleStartupUIShowControlUnderMouseDescription =
-    "Highlights the control currently below the mouse";
+    "Highlights the control currently under the mouse";
   constexpr const char* kConsoleStartupUiBuildPlaceTarmacAlphaDescription =
-    "Tarmac transparency under buildings about to be placed";
+    "Tarmac alpha for buildings that are about to be placed";
   constexpr const char* kConsoleStartupUiCommandClickScaleDescription =
-    "Scaling applied to the click distance size of command markers";
+    "Scale applied to the click distance size of command waypoints";
   constexpr const char* kConsoleStartupUiFuelbarHeightDescription =
-    "size of the fuel bar in proportion to the bar height";
+    "size of the fuel bar as a fraction of the bar height";
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
@@ -2029,80 +2029,80 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kConsoleStartupRenBandwidthDisplayKernelDescription = "Width of the bandwidth filter (in sec).";
+  constexpr const char* kConsoleStartupRenBandwidthDisplayKernelDescription = "Width of bandwidth filter (in seconds).";
   constexpr const char* kConsoleStartupRenBandwidthDisplaySecondsDescription =
-    "Number of seconds of bandwidth data on display.";
-  constexpr const char* kConsoleStartupRenBloomDescription = "Enable Blooms?";
-  constexpr const char* kConsoleStartupRenBloomBlurCountDescription = "Bloom Blur Steps";
-  constexpr const char* kConsoleStartupRenBorderSizeDescription = "Size of edge margin";
+    "Number of seconds of bandwidth data to display.";
+  constexpr const char* kConsoleStartupRenBloomDescription = "Render Blooms?";
+  constexpr const char* kConsoleStartupRenBloomBlurCountDescription = "Bloom Blur Count";
+  constexpr const char* kConsoleStartupRenBorderSizeDescription = "Size of edge border";
   constexpr const char* kConsoleStartupRenClipDecalLevelDescription =
-    "Level at which we clip decals for a very fast reject";
-  constexpr const char* kConsoleStartupRenClipDecalsDescription = "Clip Decals vertex total";
-  constexpr const char* kConsoleStartupRenClutterDescription = "Enable clutter";
+    "Level at which we clip decals for super quick reject";
+  constexpr const char* kConsoleStartupRenClipDecalsDescription = "Clip Decals vertex count";
+  constexpr const char* kConsoleStartupRenClutterDescription = "Render clutter";
   constexpr const char* kConsoleStartupRenDecalAlbedoLodCutoffDescription =
-    "Fudge factor for decal cutoff at zoom out for albedos";
+    "Fudge factor for decal cutoff on zoom out for albedos";
   constexpr const char* kConsoleStartupRenDecalFadeFractionDescription =
-    "fraction (0..1) of their range when decals start to fade";
+    "fraction (0..1) of their range that decals start to fade";
   constexpr const char* kConsoleStartupRenDecalFidelityDescription = "";
-  constexpr const char* kConsoleStartupRenDecalFlatTolDescription = "flatness threshold";
+  constexpr const char* kConsoleStartupRenDecalFlatTolDescription = "flatness tolerance";
   constexpr const char* kConsoleStartupRenDecalNormalLodCutoffDescription =
-    "Fudge factor for decal cutoff at zoom out for normals";
-  constexpr const char* kConsoleStartupRenDecalOverDrawDescription = "Render overdraw overlay for decals";
-  constexpr const char* kConsoleStartupRenDecalsDescription = "Show Landscape Decals.";
-  constexpr const char* kConsoleStartupRenErrorCacheDescription = "use error tolerance cache?";
-  constexpr const char* kConsoleStartupRenFogIntensityDescription = "thickness of gray fog";
-  constexpr const char* kConsoleStartupRenFogOfWarDescription = "Show terrain with fog-of-war.";
+    "Fudge factor for decal cutoff on zoom out for normals";
+  constexpr const char* kConsoleStartupRenDecalOverDrawDescription = "Render overdraw display for decals";
+  constexpr const char* kConsoleStartupRenDecalsDescription = "Render Terrain Decals.";
+  constexpr const char* kConsoleStartupRenErrorCacheDescription = "use error threshold cache?";
+  constexpr const char* kConsoleStartupRenFogIntensityDescription = "intensity of gray fog";
+  constexpr const char* kConsoleStartupRenFogOfWarDescription = "Draw terrain with fog-of-war.";
   constexpr const char* kConsoleStartupRenForceUpdateMinimapTerrainDescription =
-    "Update terrain tesselation/decals when it's the minimap";
-  constexpr const char* kConsoleStartupRenFrameTimeSecondsDescription = "Number of seconds on display.";
-  constexpr const char* kConsoleStartupRenFxDescription = "Enable FX?";
-  constexpr const char* kConsoleStartupRenGenerateMeshDescription = "Regenerate the mesh or use the old one?";
-  constexpr const char* kConsoleStartupRenHideSecondaryDescription = "Hide the extra views";
-  constexpr const char* kConsoleStartupRenIgnoreDecalLODDescription = "Force decals to render no matter the LOD";
-  constexpr const char* kConsoleStartupRenNewFogUpdateDescription = "Run new fog update code";
+    "Update the terrain tesselation/decals if it's a minimap";
+  constexpr const char* kConsoleStartupRenFrameTimeSecondsDescription = "Number of seconds to display.";
+  constexpr const char* kConsoleStartupRenFxDescription = "Render FX?";
+  constexpr const char* kConsoleStartupRenGenerateMeshDescription = "Generate a new mesh or use the old one?";
+  constexpr const char* kConsoleStartupRenHideSecondaryDescription = "Hide secondary views";
+  constexpr const char* kConsoleStartupRenIgnoreDecalLODDescription = "Force decals to render regardless of LOD";
+  constexpr const char* kConsoleStartupRenNewFogUpdateDescription = "Use new fog update code";
   constexpr const char* kConsoleStartupRenNewPipelineDescription = "";
-  constexpr const char* kConsoleStartupRenNormalDecalsDescription = "Enable Normal Decals";
+  constexpr const char* kConsoleStartupRenNormalDecalsDescription = "Render Normal Decals";
   constexpr const char* kConsoleStartupRenOblivionDescription = "";
-  constexpr const char* kConsoleStartupRenOnlyFirstViewDescription = "Render only the first view of the list";
+  constexpr const char* kConsoleStartupRenOnlyFirstViewDescription = "Render only the first view in the list";
   constexpr const char* kConsoleStartupRenPlayableBoundaryDescription = "";
-  constexpr const char* kConsoleStartupRenReflectionDescription = "Enable reflection?";
-  constexpr const char* kConsoleStartupRenRefractionDescription = "Enable refraction?";
-  constexpr const char* kConsoleStartupRenRegenShoreDescription = "Regenerate coastline (editor only)";
-  constexpr const char* kConsoleStartupRenRenderNothingDescription = "Skip rendering?";
-  constexpr const char* kConsoleStartupRenSelectDescription = "Render chosen meshes?";
-  constexpr const char* kConsoleStartupRenShadowBlurDescription = "Switch shadow blurring";
+  constexpr const char* kConsoleStartupRenReflectionDescription = "Render reflection?";
+  constexpr const char* kConsoleStartupRenRefractionDescription = "Render refraction?";
+  constexpr const char* kConsoleStartupRenRegenShoreDescription = "Regenerate shoreline (editor only)";
+  constexpr const char* kConsoleStartupRenRenderNothingDescription = "Render nothing?";
+  constexpr const char* kConsoleStartupRenSelectDescription = "Render select meshes?";
+  constexpr const char* kConsoleStartupRenShadowBlurDescription = "Toggle shadow blurring";
   constexpr const char* kConsoleStartupRenShadowCoeffDescription = "";
-  constexpr const char* kConsoleStartupRenShadowLODDescription = "At what LODMetric do we quit rendering shadows";
-  constexpr const char* kConsoleStartupRenShadowSizeDescription = "Size of shadow buffer";
-  constexpr const char* kConsoleStartupRenShadowsDescription = "Enable Shadows?";
+  constexpr const char* kConsoleStartupRenShadowLODDescription = "At what LODMetric do we stop rendering shadows";
+  constexpr const char* kConsoleStartupRenShadowSizeDescription = "Sizeof shadow texture";
+  constexpr const char* kConsoleStartupRenShadowsDescription = "Render Shadows?";
   constexpr const char* kConsoleStartupRenShoreErrorCoeffDescription = "";
   constexpr const char* kConsoleStartupRenShowBandwidthUsageDescription =
-    "Report the amount of network bandwidth being used.";
-  constexpr const char* kConsoleStartupRenShowBoneNamesDescription = "List bone names";
-  constexpr const char* kConsoleStartupRenShowDirtyTerrainDescription = "Draw or hide the dirty terrain bits.";
-  constexpr const char* kConsoleStartupRenShowFrameTimesDescription = "Graphically show all frame times.";
-  constexpr const char* kConsoleStartupRenShowNetworkStatsDescription = "Show several network stats.";
-  constexpr const char* kConsoleStartupRenShowNormalsDescription = "Variable to track on/off of normals rendering.";
-  constexpr const char* kConsoleStartupRenShowWireframeDescription = "Variable to track on/off of wireframe rendering.";
-  constexpr const char* kConsoleStartupRenSkirtDescription = "Run new fog update code";
-  constexpr const char* kConsoleStartupRenSkyDomeDescription = "Enable sky";
-  constexpr const char* kConsoleStartupRenSplatsDescription = "Show Landscape splats.";
+    "Show the amount of network bandwidth we are using.";
+  constexpr const char* kConsoleStartupRenShowBoneNamesDescription = "Show bone names";
+  constexpr const char* kConsoleStartupRenShowDirtyTerrainDescription = "Show or hide the dirty terrain bits.";
+  constexpr const char* kConsoleStartupRenShowFrameTimesDescription = "Graphically show the frame times.";
+  constexpr const char* kConsoleStartupRenShowNetworkStatsDescription = "Show various network stats.";
+  constexpr const char* kConsoleStartupRenShowNormalsDescription = "Variable to track show/hide normals rendering.";
+  constexpr const char* kConsoleStartupRenShowWireframeDescription = "Variable to track show/hide wireframe rendering.";
+  constexpr const char* kConsoleStartupRenSkirtDescription = "Use new fog update code";
+  constexpr const char* kConsoleStartupRenSkyDomeDescription = "Render sky";
+  constexpr const char* kConsoleStartupRenSplatsDescription = "Render Terrain splats.";
   constexpr const char* kConsoleStartupRenSyncTerrainLODDescription =
-    "Distance at which to start showing terrain sync changes";
-  constexpr const char* kConsoleStartupRenTTerrainGlowDescription = "Render the terrain with TTerrainGlow.";
+    "Distance at which to start display terrain sync changes";
+  constexpr const char* kConsoleStartupRenTTerrainGlowDescription = "Render the terrain using TTerrainGlow";
   constexpr const char* kConsoleStartupRenTeamColorLookupCountDescription =
-    "Number of 'channels' of team color lookup texture.";
-  constexpr const char* kConsoleStartupRenTerrainDescription = "Show or hide all terrain.";
-  constexpr const char* kConsoleStartupRenTreesDescription = "Show or hide all trees.";
-  constexpr const char* kConsoleStartupRenUiDescription = "Enable UI?";
+    "Number of 'channels' in team color lookup texture.";
+  constexpr const char* kConsoleStartupRenTerrainDescription = "Show or hide the terrain.";
+  constexpr const char* kConsoleStartupRenTreesDescription = "Show or hide the trees.";
+  constexpr const char* kConsoleStartupRenUiDescription = "Render UI?";
   constexpr const char* kConsoleStartupRenUnitSilhouetteDescription = "";
   constexpr const char* kConsoleStartupRenViewErrorDescription = "";
-  constexpr const char* kConsoleStartupRenWaterDescription = "Show or hide the ocean.";
-  constexpr const char* kConsoleStartupRenWorldBorderDescription = "Render UI world border panel?";
-  constexpr const char* kConsoleStartupRenBicubicnormalsDescription = "Sample normal map basis via a bicubic filter";
+  constexpr const char* kConsoleStartupRenWaterDescription = "Show or hide the water.";
+  constexpr const char* kConsoleStartupRenWorldBorderDescription = "Render UI world border frame?";
+  constexpr const char* kConsoleStartupRenBicubicnormalsDescription = "Sample normal map basis using bicubic filter";
   constexpr const char* kConsoleStartupRenFogDescription =
-    "Do we render fog of war (render only) with no database effect.";
-  constexpr const char* kConsoleStartupRenGlowingDecalsDescription = "Render shining decals";
+    "Do we render fog of war, rendering only no effect on database.";
+  constexpr const char* kConsoleStartupRenGlowingDecalsDescription = "Render glowing decals";
 } // namespace
 
 // New console-tunable storage with no other subsystem owner.
@@ -2471,8 +2471,8 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kConsoleStartupAiInitialMassCurrencyDescription = "Initial currency in mass economy.";
-  constexpr const char* kConsoleStartupAiInitialMassCurrencyMaxDescription = "Initial currency in mass economy.";
+  constexpr const char* kConsoleStartupAiInitialMassCurrencyDescription = "Initial currency of mass economy.";
+  constexpr const char* kConsoleStartupAiInitialMassCurrencyMaxDescription = "Initial currency of mass economy.";
 } // namespace
 
 namespace moho

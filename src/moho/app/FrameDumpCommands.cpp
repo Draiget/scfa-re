@@ -20,11 +20,11 @@
 namespace
 {
   /// , the `.data` initializer of `moho::CConFunc_dump_Frames` (+0x08).
-  constexpr const char* kConsoleStartupConDumpFramesDescription = "Switch video frame dumping on or off.";
+  constexpr const char* kConsoleStartupConDumpFramesDescription = "Toggle dumping of video frames.";
 
   /// , the `.data` initializer of `moho::CConFunc_dump_Frame` (+0x08).
   constexpr const char* kConsoleStartupConDumpFrameDescription =
-    "Save one video frame. A directory may be given; if not, you will be asked for one.";
+    "Dump a single video frame. A directory can be specified, otherwise it will prompt for one.";
 
   // 0x00F5A8F8 and 0x00F5A908.
   moho::CConFunc gCConFunc_dump_Frames("dump_Frames", kConsoleStartupConDumpFramesDescription, &moho::DUMP_Frames);
@@ -66,7 +66,7 @@ namespace moho
     bool accepted = false;
 
     std::string folder = defaultDirectory.c_str();
-    if (platform::window::PickFolder("Save frames to", folder)) {
+    if (platform::window::PickFolder("Dump frames to", folder)) {
       dump_frameDumpName.assign(folder.c_str(), 0, fa::string::npos);
       accepted = true;
     }

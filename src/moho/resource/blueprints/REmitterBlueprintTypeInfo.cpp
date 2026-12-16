@@ -126,9 +126,9 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<moho::RResId>("BlueprintId", offsetof(REmitterBlueprint, BlueprintId), 3, "Blueprint nr");
+    typeInfo->AddField<moho::RResId>("BlueprintId", offsetof(REmitterBlueprint, BlueprintId), 3, "Blueprint ID");
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
-      "SizeCurve", offsetof(REmitterBlueprint, SizeCurve), 3, "Size of emitter with time"
+      "SizeCurve", offsetof(REmitterBlueprint, SizeCurve), 3, "Size of emitter over time"
     );
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
       "XDirectionCurve", offsetof(REmitterBlueprint, XDirectionCurve), 3, "X direction"
@@ -161,7 +161,7 @@ namespace moho
       "ResistanceCurve",
       offsetof(REmitterBlueprint, ResistanceCurve),
       3,
-      "drag coefficient (in fact, the drag coefficient divided by the mass)"
+      "drag coefficient (actually, the drag coefficient divied by the mass)"
     );
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
       "StartSizeCurve", offsetof(REmitterBlueprint, StartSizeCurve), 3, "StartSizeCurve"
@@ -182,93 +182,93 @@ namespace moho
       "TextureSelectionCurve", offsetof(REmitterBlueprint, TextureSelectionCurve), 3, "TextureSelectionCurve"
     );
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
-      "XPosCurve", offsetof(REmitterBlueprint, XPosCurve), 3, "X Offset Graph"
+      "XPosCurve", offsetof(REmitterBlueprint, XPosCurve), 3, "X Offset Curve"
     );
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
-      "YPosCurve", offsetof(REmitterBlueprint, YPosCurve), 3, "Y Offset Graph"
+      "YPosCurve", offsetof(REmitterBlueprint, YPosCurve), 3, "Y Offset Curve"
     );
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
-      "ZPosCurve", offsetof(REmitterBlueprint, ZPosCurve), 3, "Z Offset Graph"
+      "ZPosCurve", offsetof(REmitterBlueprint, ZPosCurve), 3, "Z Offset Curve"
     );
     typeInfo->AddField<moho::REmitterBlueprintCurve>(
       "RampSelectionCurve", offsetof(REmitterBlueprint, RampSelectionCurve), 3, "RampSelectionCurve"
     );
     typeInfo->AddField<bool>(
-      "LocalVelocity", offsetof(REmitterBlueprint, LocalVelocity), 3, "Is velocity anchored to bone"
+      "LocalVelocity", offsetof(REmitterBlueprint, LocalVelocity), 3, "Is velocity attached to bone"
     );
     typeInfo->AddField<bool>(
-      "LocalAcceleration", offsetof(REmitterBlueprint, LocalAcceleration), 3, "Is acceleration anchored to bone"
+      "LocalAcceleration", offsetof(REmitterBlueprint, LocalAcceleration), 3, "Is acceleration attached to bone"
     );
-    typeInfo->AddField<bool>("Gravity", offsetof(REmitterBlueprint, Gravity), 3, "Gravity applies?");
+    typeInfo->AddField<bool>("Gravity", offsetof(REmitterBlueprint, Gravity), 3, "Gravity enabled?");
     typeInfo->AddField<bool>(
       "AlignRotation",
       offsetof(REmitterBlueprint, AlignRotation),
       3,
-      "Match the rotation of the particle with direction?"
+      "Align the rotation of the particle with direction?"
     );
     typeInfo->AddField<bool>(
       "AlignToBone",
       offsetof(REmitterBlueprint, AlignToBone),
       3,
-      "Match the initial rotation of the particles to the bone"
+      "Align the intitial rotation of the particle to the bone"
     );
     typeInfo->AddField<bool>(
       "EmitIfVisible",
       offsetof(REmitterBlueprint, EmitIfVisible),
       3,
-      "Emit particles ONLY when this emitter is visible."
+      "Emit particles ONLY if this is emitter is visible"
     );
     typeInfo->AddField<bool>(
       "ParticleResistance",
       offsetof(REmitterBlueprint, ParticleResistance),
       3,
-      "true to permit the use of drag on a particle"
+      "true to enable the use of drag on a particle"
     );
     typeInfo->AddField<bool>(
       "CatchupEmit",
       offsetof(REmitterBlueprint, CatchupEmit),
       3,
-      "catchup particles for the ticks when we weren't visible"
+      "catchup particles for the ticks that we weren't visible"
     );
     typeInfo->AddField<bool>(
       "CreateIfVisible",
       offsetof(REmitterBlueprint, CreateIfVisible),
       3,
-      "when this emitter is initially created, only spawn and emit if visible"
+      "when this emitter is initially created only create and emit if visible"
     );
-    typeInfo->AddField<bool>("Flat", offsetof(REmitterBlueprint, Flat), 3, "Keep the particles flat in world space.");
+    typeInfo->AddField<bool>("Flat", offsetof(REmitterBlueprint, Flat), 3, "Make the particles flat in world space.");
     typeInfo->AddField<bool>(
-      "InterpolateEmission", offsetof(REmitterBlueprint, InterpolateEmission), 3, "Spread emission over each tick"
-    );
-    typeInfo->AddField<bool>(
-      "SnapToWaterline", offsetof(REmitterBlueprint, SnapToWaterline), 3, "Pull underwater emission to the waterline"
+      "InterpolateEmission", offsetof(REmitterBlueprint, InterpolateEmission), 3, "Interpolate emission over tick"
     );
     typeInfo->AddField<bool>(
-      "OnlyEmitOnWater", offsetof(REmitterBlueprint, OnlyEmitOnWater), 3, "Only emit if atop water"
+      "SnapToWaterline", offsetof(REmitterBlueprint, SnapToWaterline), 3, "Snap underwater emission to the waterline"
+    );
+    typeInfo->AddField<bool>(
+      "OnlyEmitOnWater", offsetof(REmitterBlueprint, OnlyEmitOnWater), 3, "Only emit if over water"
     );
     typeInfo->AddField<float>(
-      "TextureStripcount", offsetof(REmitterBlueprint, TextureStripCount), 3, "Number of stripes in the animated bitmap"
+      "TextureStripcount", offsetof(REmitterBlueprint, TextureStripCount), 3, "Number of strips in the animated texture"
     );
     typeInfo->AddField<float>(
-      "SortOrder", offsetof(REmitterBlueprint, SortOrder), 3, "Draw order of particles emitted"
+      "SortOrder", offsetof(REmitterBlueprint, SortOrder), 3, "Sort order of particles emitted"
     );
-    typeInfo->AddField<float>("Lifetime", offsetof(REmitterBlueprint, Lifetime), 3, "Lifespan of emitter in ticks");
-    typeInfo->AddField<float>("LODCutoff", offsetof(REmitterBlueprint, LODCutoff), 3, "Distance emission cuts off.");
+    typeInfo->AddField<float>("Lifetime", offsetof(REmitterBlueprint, Lifetime), 3, "Lifetime of emitter in ticks");
+    typeInfo->AddField<float>("LODCutoff", offsetof(REmitterBlueprint, LODCutoff), 3, "Distance emission cuts out.");
     typeInfo->AddField<float>(
-      "Repeattime", offsetof(REmitterBlueprint, RepeatTime), 3, "Cycle time of emitter in ticks"
+      "Repeattime", offsetof(REmitterBlueprint, RepeatTime), 3, "Repeattime of emitter in ticks"
     );
     typeInfo->AddField<float>(
       "TextureFramecount",
       offsetof(REmitterBlueprint, TextureFrameCount),
       3,
-      "amount of frames in texture we are using."
+      "number of frames in texture we are using."
     );
     typeInfo->AddField<std::int32_t>(
-      "Blendmode", offsetof(REmitterBlueprint, BlendMode), 3, "Blendmode for each emitter."
+      "Blendmode", offsetof(REmitterBlueprint, BlendMode), 3, "Blendmode for this emitter."
     );
 
     scfa::RField* const textureNameField = typeInfo->AddField<fa::string>(
-      "TextureName", offsetof(REmitterBlueprint, TextureName), 3, "Name of bitmap we are using for this particle."
+      "TextureName", offsetof(REmitterBlueprint, TextureName), 3, "Name of texture we are using for this particle"
     );
     textureNameField->mName = "Texture";
 
@@ -276,7 +276,7 @@ namespace moho
       "RampTextureName",
       offsetof(REmitterBlueprint, RampTextureName),
       3,
-      "Name of ramp bitmap we are using for this particle."
+      "Name of ramp texture we are using for this particle"
     );
     rampTextureNameField->mName = "RampTexture";
   }

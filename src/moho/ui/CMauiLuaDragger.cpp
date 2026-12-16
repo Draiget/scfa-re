@@ -43,10 +43,10 @@ namespace
 
 namespace
 {
-  constexpr const char* kCMauiLuaDraggerDestroyHelpText = "Dragger:Destroy() -- discards this dragger";
+  constexpr const char* kCMauiLuaDraggerDestroyHelpText = "Dragger:Destroy() -- destroy this dragger";
   constexpr const char* kPostDraggerHelpText =
-    "PostDragger(sourceFrame, keycode, dragger)\n"
-    "Makes 'dragger' the active dragger for a given frame. Pass nil to cancel the current dragger.";
+    "PostDragger(originFrame, keycode, dragger)\n"
+    "Make 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger.";
   constexpr const char* kPostDraggerInvalidKeyError = "Key not valid. It has to be LBUTTON, RBUTTON or MBUTTON";
 } // namespace
 

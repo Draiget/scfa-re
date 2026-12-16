@@ -873,7 +873,7 @@ void moho::WIN_AppExecute(
 
   if (!HasCorrectPlatform()) {
     WIN_OkBox(
-      "Outdated OS Version",
+      "Old OS Version",
       "This program needs Windows NT, 2000, XP or a later version to run.\n"
       "Windows 95, 98 and ME cannot be used."
     );

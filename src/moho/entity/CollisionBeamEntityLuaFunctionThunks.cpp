@@ -65,18 +65,18 @@ namespace
   constexpr const char* kCollisionBeamEntityEnableName = "Enable";
   constexpr const char* kCollisionBeamEntityIsEnabledName = "IsEnabled";
   constexpr const char* kCollisionBeamEntityGetLauncherName = "GetLauncher";
-  constexpr const char* kCollisionBeamEntityInitHelpText = "item = CreateCollisionBeam(spec)\n"
-                                                           "spec is a table in which these fields are defined:\n"
-                                                           "    spec.Weapon = <weapon to fasten to>\n"
-                                                           "    spec.OtherBone = <bone of weapon's unit to fasten to>\n"
-                                                           "    spec.CollisionCheckInterval = <ticks in each gap>\n"
-                                                           "    spec.BeamBone = <beam end that gets attached>";
+  constexpr const char* kCollisionBeamEntityInitHelpText = "beam = CreateCollisionBeam(spec)\n"
+                                                           "spec is a table with the following fields defined:\n"
+                                                           "    spec.Weapon = <weapon to attach to>\n"
+                                                           "    spec.OtherBone = <bone of weapon's unit to attach to>\n"
+                                                           "    spec.CollisionCheckInterval = <interval in ticks>\n"
+                                                           "    spec.BeamBone = <which end of beam to attach>";
   constexpr const char* kCollisionBeamEntitySetBeamFxHelpText =
-    "CollisionBeamEntity:SetBeamFx(beamEmitter, checkCollision) -- let an emitter be driven by this beam entity. "
-    "Its length parameter is set from the collision distance of the beam entity.";
+    "CollisionBeamEntity:SetBeamFx(beamEmitter, checkCollision) -- set an emitter to be controlled by this beam. "
+    "Its length parameter will be set from the beam entity's collision distance.";
   constexpr const char* kCollisionBeamEntityDisableHelpText = "CollisionBeamEntity:Disable()";
   constexpr const char* kCollisionBeamEntityEnableHelpText = "CollisionBeamEntity:Enable()";
-  constexpr const char* kCollisionBeamEntityIsEnabledHelpText = "flag = CollisionBeamEntity:IsEnabled()";
+  constexpr const char* kCollisionBeamEntityIsEnabledHelpText = "bool = CollisionBeamEntity:IsEnabled()";
   constexpr const char* kCollisionBeamEntityGetLauncherHelpText = "CollisionBeamEntity:GetLauncher()";
   constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
 

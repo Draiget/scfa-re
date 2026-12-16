@@ -5,11 +5,11 @@
 namespace
 {
   constexpr const char* kInternalCreateScrollbarHelpText =
-    "InternalCreateScrollbar(luaobj,parent,axis) -- helper used only by CreateScrollBar()";
+    "InternalCreateScrollbar(luaobj,parent,axis) -- for internal use by CreateScrollBar()";
   constexpr const char* kCMauiScrollbarSetNewTexturesHelpText =
     "SetNewTextures(backgroundTexture, thumbMiddleTexture, thumbTopTexture, thumbBottomTexture)";
   constexpr const char* kCMauiScrollbarSetScrollableHelpText =
-    "Scrollbar:SetScrollable(target) -- choose the scrollable object this scrollbar drives";
+    "Scrollbar:SetScrollable(scrollable) -- set the scrollable object connected to this scrollbar";
   constexpr const char* kCMauiScrollbarDoScrollLinesHelpText = "DoScrollLines(float)";
   constexpr const char* kCMauiScrollbarDoScrollPagesHelpText = "DoScrollPages(float)";
 

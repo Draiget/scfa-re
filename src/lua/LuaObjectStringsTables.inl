@@ -148,7 +148,7 @@ void push_onecapture(
   MatchState::Capture& capture = matchState->captures[captureIndex];
   const int captureLength = capture.len;
   if (captureLength == CAP_UNFINISHED) {
-    luaL_error(matchState->state, "capture not closed");
+    luaL_error(matchState->state, "unfinished capture");
     return;
   }
 
@@ -171,7 +171,7 @@ void push_onecapture(
   MatchState* const ms
 )
 {
-  luaL_checkstack(ms->state, ms->level, "captures overflow");
+  luaL_checkstack(ms->state, ms->level, "too many captures");
   if (ms->level == 0 && sourceStart != nullptr) {
     lua_pushlstring(ms->state, sourceStart, static_cast<size_t>(sourceEnd - sourceStart));
     return 1;
@@ -209,7 +209,7 @@ void push_onecapture(
 
     do {
       if (*p == '\0') {
-        luaL_error(ms->state, "faulty pattern (`]' is missing)");
+        luaL_error(ms->state, "malformed pattern (missing `]')");
         return nullptr;
       }
 
@@ -336,7 +336,7 @@ void push_onecapture(
 )
 {
   if (*p == '\0' || p[1] == '\0') {
-    luaL_error(ms->state, "pattern not paired");
+    luaL_error(ms->state, "unbalanced pattern");
     return nullptr;
   }
 
@@ -467,7 +467,7 @@ void push_onecapture(
 {
   const int captureIndex = l - '1';
   if (captureIndex < 0 || captureIndex >= ms->level || ms->captures[captureIndex].len == CAP_UNFINISHED) {
-    luaL_error(ms->state, "illegal capture index");
+    luaL_error(ms->state, "invalid capture index");
     return nullptr;
   }
 
@@ -496,7 +496,7 @@ void push_onecapture(
 {
   const int level = ms->level;
   if (level >= MAXCAPTURES) {
-    luaL_error(ms->state, "captures overflow");
+    luaL_error(ms->state, "too many captures");
     return nullptr;
   }
 
@@ -522,14 +522,14 @@ void push_onecapture(
 {
   int level = ms->level - 1;
   if (level < 0) {
-    luaL_error(ms->state, "illegal pattern capture");
+    luaL_error(ms->state, "invalid pattern capture");
     return nullptr;
   }
 
   while (ms->captures[level].len != CAP_UNFINISHED) {
     --level;
     if (level < 0) {
-      luaL_error(ms->state, "illegal pattern capture");
+      luaL_error(ms->state, "invalid pattern capture");
       return nullptr;
     }
   }
@@ -587,7 +587,7 @@ void push_onecapture(
 
       p += 2;
       if (*p != '[') {
-        luaL_error(ms->state, "`[' lacking after `%%f' in pattern");
+        luaL_error(ms->state, "missing `[' after `%%f' in pattern");
         return nullptr;
       }
 
@@ -865,7 +865,7 @@ int luaH_index(
 
   const TObject* const slot = luaH_get(table, key);
   if (slot == &luaO_nilobject) {
-    luaG_runerror(state, "illegal key for `next'");
+    luaG_runerror(state, "invalid key for `next'");
   }
 
   const auto nodeBase = reinterpret_cast<std::uintptr_t>(static_cast<Node*>(table->node));

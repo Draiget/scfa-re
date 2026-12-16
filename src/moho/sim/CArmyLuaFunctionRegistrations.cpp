@@ -29,15 +29,15 @@ namespace
 {
   constexpr const char* kGlobalLuaClassName = "<global>";
   constexpr const char* kCreateInitialArmyUnitName = "CreateInitialArmyUnit";
-  constexpr const char* kCreateInitialArmyUnitHelpText = "CreateInitialArmyUnit(armyName, startingUnitId)";
+  constexpr const char* kCreateInitialArmyUnitHelpText = "CreateInitialArmyUnit(armyName, initialUnitName";
   constexpr const char* kSetArmyColorIndexName = "SetArmyColorIndex";
   constexpr const char* kSetArmyColorIndexHelpText = "SetArmyColorIndex(army,index)";
   constexpr const char* kAddBuildRestrictionName = "AddBuildRestriction";
   constexpr const char* kAddBuildRestrictionHelpText =
-    "AddBuildRestriction(army,category) - Put a category on the restricted list";
+    "AddBuildRestriction(army,category) - Add a category to the restricted list";
   constexpr const char* kRemoveBuildRestrictionName = "RemoveBuildRestriction";
   constexpr const char* kRemoveBuildRestrictionHelpText =
-    "RemoveBuildRestriction(army,category) - Take a category off of the restricted list";
+    "RemoveBuildRestriction(army,category) - Remove a category from the restricted list";
   constexpr const char* kGameColorsScriptPath = "/lua/gameColors.lua";
   constexpr const char* kGameColorsTableName = "GameColors";
   constexpr const char* kPlayerColorsTableName = "PlayerColors";

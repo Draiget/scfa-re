@@ -40,8 +40,8 @@ namespace moho
   {
     size_ = sizeof(RPropBlueprintDefense);
     scfa::RType::Init();
-    AddField<float>("MaxHealth", offsetof(RPropBlueprintDefense, MaxHealth), 3, "Top health value for the prop");
-    AddField<float>("Health", offsetof(RPropBlueprintDefense, Health), 3, "Starting health value for any prop");
+    AddField<float>("MaxHealth", offsetof(RPropBlueprintDefense, MaxHealth), 3, "Max health value for the prop");
+    AddField<float>("Health", offsetof(RPropBlueprintDefense, Health), 3, "Starting health value for the prop");
     Finish();
   }
 

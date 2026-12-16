@@ -368,8 +368,8 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<float>("XRange", offsetof(REmitterBlueprintCurve, XRange), 3, "Range of X for this graph.");
-    typeInfo->AddField<CurveKeyVector>("Keys", offsetof(REmitterBlueprintCurve, Keys), 3, "Keys for this graph.");
+    typeInfo->AddField<float>("XRange", offsetof(REmitterBlueprintCurve, XRange), 3, "Range of X for this curve.");
+    typeInfo->AddField<CurveKeyVector>("Keys", offsetof(REmitterBlueprintCurve, Keys), 3, "Keys for this curve.");
   }
 
   /**
@@ -425,9 +425,9 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<float>("x", offsetof(REmitterCurveKey, X), 3, "X pos of this graph.");
-    typeInfo->AddField<float>("y", offsetof(REmitterCurveKey, Y), 3, "Y pos of this graph.");
-    typeInfo->AddField<float>("z", offsetof(REmitterCurveKey, Z), 3, "Z size of this graph.");
+    typeInfo->AddField<float>("x", offsetof(REmitterCurveKey, X), 3, "X pos of this curve.");
+    typeInfo->AddField<float>("y", offsetof(REmitterCurveKey, Y), 3, "Y pos of this curve.");
+    typeInfo->AddField<float>("z", offsetof(REmitterCurveKey, Z), 3, "Z size of this curve.");
   }
 
   /**

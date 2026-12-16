@@ -41,10 +41,10 @@ namespace moho
     size_ = sizeof(RPropBlueprintEconomy);
     scfa::RType::Init();
     AddField<float>(
-      "ReclaimMassMax", offsetof(RPropBlueprintEconomy, ReclaimMassMax), 3, "Top Reclaimable mass resource."
+      "ReclaimMassMax", offsetof(RPropBlueprintEconomy, ReclaimMassMax), 3, "Max Reclaimable mass resource."
     );
     AddField<float>(
-      "ReclaimEnergyMax", offsetof(RPropBlueprintEconomy, ReclaimEnergyMax), 3, "Top Reclaimable Energy resource."
+      "ReclaimEnergyMax", offsetof(RPropBlueprintEconomy, ReclaimEnergyMax), 3, "Max Reclaimable Energy resource."
     );
     Finish();
   }

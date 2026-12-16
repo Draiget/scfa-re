@@ -2111,7 +2111,7 @@ namespace scfa::editor
     ImGui::InputText("##newbuilder", newName, sizeof(newName));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(Em(120.0f));
-    ImGui::InputTextWithHint("##newtemplate", "platoon layout", newTemplate, sizeof(newTemplate));
+    ImGui::InputTextWithHint("##newtemplate", "platoon template", newTemplate, sizeof(newTemplate));
     ImGui::SameLine();
     ImGui::SetNextItemWidth(Em(80.0f));
     ImGui::InputTextWithHint("##newlocation", "base", newLocation, sizeof(newLocation));

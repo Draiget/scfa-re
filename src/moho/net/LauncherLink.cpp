@@ -64,7 +64,7 @@ using namespace moho;
 namespace
 {
   constexpr const char* kLuaExpectedAtLeastArgsWarning = "%s\n  needs at least %d args, but received %d";
-  constexpr const char* kLauncherLinkActiveHelpText = "boolean GpgNetActive()";
+  constexpr const char* kLauncherLinkActiveHelpText = "bool GpgNetActive()";
   constexpr const char* kLauncherLinkSendHelpText = "GpgNetSend(cmd,args...)";
 
   std::shared_ptr<CLauncherLink> sLauncherLink;

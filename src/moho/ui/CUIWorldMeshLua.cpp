@@ -6,26 +6,27 @@ namespace
 {
   constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kInternalCreateWorldMeshHelpText =
-    "InternalCreateWorldMesh(luaobj) -- helper used only by WorldMesh()";
-  constexpr const char* kCUIWorldMeshDestroyHelpText = "WorldMesh:Destroy() -- discards this world mesh";
+    "InternalCreateWorldMesh(luaobj) -- for internal use by WorldMesh()";
+  constexpr const char* kCUIWorldMeshDestroyHelpText = "WorldMesh:Destroy() -- destroy this world mesh";
   constexpr const char* kCUIWorldMeshSetMeshHelpText = "WorldMesh:SetMesh(meshDesc)";
-  constexpr const char* kCUIWorldMeshSetStanceHelpText = "WorldMesh:SetStance(vector pos, [quaternion rotation])";
-  constexpr const char* kCUIWorldMeshSetHiddenHelpText = "WorldMesh:SetHidden(bool isHidden)";
-  constexpr const char* kCUIWorldMeshIsHiddenHelpText = "hidden = WorldMesh:IsHidden()";
-  constexpr const char* kCUIWorldMeshSetAuxiliaryParameterHelpText = "WorldMesh:SetAuxiliaryParameter(float value)";
+  constexpr const char* kCUIWorldMeshSetStanceHelpText =
+    "WorldMesh:SetStance(vector position, [quaternion orientation])";
+  constexpr const char* kCUIWorldMeshSetHiddenHelpText = "WorldMesh:SetHidden(bool hidden)";
+  constexpr const char* kCUIWorldMeshIsHiddenHelpText = "bool WorldMesh:IsHidden()";
+  constexpr const char* kCUIWorldMeshSetAuxiliaryParameterHelpText = "WorldMesh:SetAuxiliaryParameter(float param)";
   constexpr const char* kCUIWorldMeshSetFractionCompleteParameterHelpText =
-    "WorldMesh:SetFractionCompleteParameter(float value)";
+    "WorldMesh:SetFractionCompleteParameter(float param)";
   constexpr const char* kCUIWorldMeshSetFractionHealthParameterHelpText =
-    "WorldMesh:SetFractionHealthParameter(float value)";
-  constexpr const char* kCUIWorldMeshSetLifetimeParameterHelpText = "WorldMesh:SetLifetimeParameter(float value)";
-  constexpr const char* kCUIWorldMeshSetColorHelpText = "WorldMesh:SetColor(bool isHidden)";
-  constexpr const char* kCUIWorldMeshSetScaleHelpText = "WorldMesh:SetScale(vector size)";
-  constexpr const char* kCUIWorldMeshGetInterpolatedPositionHelpText = "vec = WorldMesh:GetInterpolatedPosition()";
-  constexpr const char* kCUIWorldMeshGetInterpolatedSphereHelpText = "vec = WorldMesh:GetInterpolatedSphere()";
-  constexpr const char* kCUIWorldMeshGetInterpolatedAlignedBoxHelpText = "vec = WorldMesh:GetInterpolatedAlignedBox()";
+    "WorldMesh:SetFractionHealthParameter(float param)";
+  constexpr const char* kCUIWorldMeshSetLifetimeParameterHelpText = "WorldMesh:SetLifetimeParameter(float param)";
+  constexpr const char* kCUIWorldMeshSetColorHelpText = "WorldMesh:SetColor(bool hidden)";
+  constexpr const char* kCUIWorldMeshSetScaleHelpText = "WorldMesh:SetScale(vector scale)";
+  constexpr const char* kCUIWorldMeshGetInterpolatedPositionHelpText = "Vector WorldMesh:GetInterpolatedPosition()";
+  constexpr const char* kCUIWorldMeshGetInterpolatedSphereHelpText = "Vector WorldMesh:GetInterpolatedSphere()";
+  constexpr const char* kCUIWorldMeshGetInterpolatedAlignedBoxHelpText = "Vector WorldMesh:GetInterpolatedAlignedBox()";
   constexpr const char* kCUIWorldMeshGetInterpolatedOrientedBoxHelpText =
-    "vec = WorldMesh:GetInterpolatedOrientedBox()";
-  constexpr const char* kCUIWorldMeshGetInterpolatedScrollHelpText = "vec = WorldMesh:GetInterpolatedScroll()";
+    "Vector WorldMesh:GetInterpolatedOrientedBox()";
+  constexpr const char* kCUIWorldMeshGetInterpolatedScrollHelpText = "Vector WorldMesh:GetInterpolatedScroll()";
 
   [[nodiscard]] scfa::RType* CachedCUIWorldMeshType()
   {

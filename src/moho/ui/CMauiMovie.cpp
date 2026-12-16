@@ -5,14 +5,16 @@
 namespace
 {
   constexpr const char* kInternalCreateMovieHelpText =
-    "InternalCreateMovie(luaobj,parent) -- helper used only by CreateMovie()";
-  constexpr const char* kCMauiMovieInternalSetHelpText = "bool Movie:InternalSet(path)";
+    "InternalCreateMovie(luaobj,parent) -- for internal use by CreateMovie()";
+  constexpr const char* kCMauiMovieInternalSetHelpText = "bool Movie:InternalSet(filename)";
   constexpr const char* kCMauiMovieLoopHelpText = "Loop(bool)";
   constexpr const char* kCMauiMoviePlayHelpText = "Play()";
   constexpr const char* kCMauiMovieStopHelpText = "Stop()";
   constexpr const char* kCMauiMovieIsLoadedHelpText = "IsLoaded()";
-  constexpr const char* kCMauiMovieGetNumFramesHelpText = "int GetNumFrames() - gives the frame count of the movie";
-  constexpr const char* kCMauiMovieGetFrameRateHelpText = "number GetFrameRate() - gives the movie's frames per second";
+  constexpr const char* kCMauiMovieGetNumFramesHelpText =
+    "int GetNumFrames() - returns the number of frames in the movie";
+  constexpr const char* kCMauiMovieGetFrameRateHelpText =
+    "number GetFrameRate() - returns the frame rate of the movie in FPS";
 } // namespace
 
 scfa::RType* moho::CMauiMovie::sType = nullptr;

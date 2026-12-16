@@ -39,7 +39,7 @@ namespace moho
 
 namespace
 {
-  moho::TConVar<bool> gTConVar_ren_Beams("ren_Beams", "Draw the beam effect.", &moho::ren_Beams);
+  moho::TConVar<bool> gTConVar_ren_Beams("ren_Beams", "Render the beam fx.", &moho::ren_Beams);
 
   constexpr const char* kParticleRendererSourcePath = __FILE__;
   constexpr const char* kUnreachableAssertText = "Entered the supposedly unreachable.";

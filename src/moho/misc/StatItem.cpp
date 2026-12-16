@@ -47,9 +47,9 @@ namespace
   using StatTreeNode = moho::TDatTreeItem<moho::StatItem>::Node;
 
   constexpr const char* kRootStatName = "Root";
-  constexpr const char* kBeginLoggingStatsLuaHelpText = "Start logging stats";
+  constexpr const char* kBeginLoggingStatsLuaHelpText = "Begin logging stats";
   constexpr const char* kEndLoggingStatsLuaHelpText =
-    "EndLoggingStats(bool exit) - End logging stats and optionally quit app";
+    "EndLoggingStats(bool exit) - End logging stats and optionally exit app";
   char gCTimeStampStringBuffer[32]{};
 
   moho::EStatTypeTypeInfo gEStatTypeTypeInfo;
@@ -1063,7 +1063,7 @@ namespace moho
 
     scfa::FileStream logFile(mResolvedLogFilePath.c_str(), scfa::Stream::ModeSend, 0u, 0x1000);
     scfa::TextWriter writer(&logFile, 2);
-    writer.WriteCString("Stats Log Digest \n\n");
+    writer.WriteCString("Stats Log Report \n\n");
     writer.Printf("Recorded frames        : %d\n", mLogFrameCount);
 
     const CTimeStamp timestamp{};

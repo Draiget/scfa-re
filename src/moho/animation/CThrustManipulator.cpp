@@ -352,7 +352,7 @@ namespace moho
   )
   {
     lua_State* const rawState = state->m_state;
-    moho::SCR_ExpectExactArgs(state, 3, "CreateThrustController(unit, title, thrustBone)");
+    moho::SCR_ExpectExactArgs(state, 3, "CreateThrustController(unit, label, thrustBone)");
 
     const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
     Unit* const unit = SCR_FromLua_Unit(unitObject);

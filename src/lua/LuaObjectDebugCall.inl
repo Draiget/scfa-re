@@ -589,14 +589,14 @@ const char* addinfo(
       const int stackIndex = static_cast<int>(object - state->base);
       const char* const objectClass = getobjname(stackIndex, callInfo, &objectName);
       if (objectClass != nullptr) {
-        luaG_runerror(state, "attempt to %s %s `%s' (it is a %s)", operation, objectClass, objectName, valueType);
+        luaG_runerror(state, "attempt to %s %s `%s' (a %s value)", operation, objectClass, objectName, valueType);
       }
       break;
     }
     ++stackSlot;
   }
 
-  luaG_runerror(state, "%s needed but found %s", operation, valueType);
+  luaG_runerror(state, "%s expected but got %s", operation, valueType);
 }
 
 /**
@@ -633,7 +633,7 @@ const char* addinfo(
     errorOperand = rightOperand;
   }
 
-  luaG_typeerror(state, errorOperand, "execute arithmetic on");
+  luaG_typeerror(state, errorOperand, "perform arithmetic on");
   std::abort();
 }
 
@@ -647,12 +647,12 @@ void luaD_growCI(
 {
   const std::uint16_t currentFrameCapacity = state->size_ci;
   if (currentFrameCapacity > kLuaMaxCallInfoFrames) {
-    luaG_runerror(state, "fault in Lua error handling");
+    luaG_runerror(state, "error in Lua error handling");
   }
 
   luaD_reallocCI(state, static_cast<int>(currentFrameCapacity) * 2);
   if (state->size_ci > kLuaMaxCallInfoFrames) {
-    luaG_runerror(state, "stack exceeded");
+    luaG_runerror(state, "stack overflow");
   }
 }
 
@@ -1048,7 +1048,7 @@ constexpr int kLuaIoReadlineFileUpvalueIndex = lua_upvalueindex(2);
 constexpr int kLuaIoReadlineCloseOnEofUpvalueIndex = lua_upvalueindex(3);
 constexpr std::size_t kLuaIoReadChunkSize = 0x200;
 constexpr const char* kLuaDebugHookRegistryKey = "h";
-constexpr const char* kLuaDebugExternalHookLabel = "hook from C++";
+constexpr const char* kLuaDebugExternalHookLabel = "external hook";
 constexpr const char* kLuaDebugPrompt = "lua_debug> ";
 constexpr const char* kLuaDebugContinueToken = "cont\n";
 constexpr int kLuaDebugInputBufferSize = 0xFC;

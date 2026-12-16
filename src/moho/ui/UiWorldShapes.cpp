@@ -293,7 +293,7 @@ moho::CScrLuaInitForm* moho::func_UI_DrawRect_LuaFuncDef()
     &moho::cfunc_UI_DrawRect,
     nullptr,
     kGlobalLuaClassName,
-    "UI_DrawRect(pos:vector, size:float, color:string, width?=0.15:float)"
+    "UI_DrawRect(pos:vector, size:float, color:string, thickness?=0.15:float)"
   );
   return &binder;
 }
@@ -343,7 +343,7 @@ moho::CScrLuaInitForm* moho::func_UI_DrawCircle_LuaFuncDef()
     &moho::cfunc_UI_DrawCircle,
     nullptr,
     kGlobalLuaClassName,
-    "UI_DrawCircle(pos:vector, radius:float, color:string, width?=0.15:float)"
+    "UI_DrawCircle(pos:vector, radius:float, color:string, thickness?=0.15:float)"
   );
   return &binder;
 }
@@ -397,7 +397,7 @@ moho::CScrLuaInitForm* moho::func_UI_DrawLine_LuaFuncDef()
     &moho::cfunc_UI_DrawLine,
     nullptr,
     kGlobalLuaClassName,
-    "UI_DrawLine(from:vector, to:vector, color:string, width?=0.15:float)"
+    "UI_DrawLine(pos1:vector, pos2:vector, color:string, thickness?=0.15:float)"
   );
   return &binder;
 }

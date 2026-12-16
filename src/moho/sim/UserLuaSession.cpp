@@ -14,62 +14,62 @@
 
 namespace
 {
-  constexpr const char* kAddToSessionExtraSelectListHelpText = "Add a unit to the session extra select list";
-  constexpr const char* kClearSessionExtraSelectListHelpText = "Empty the session extra select list";
-  constexpr const char* kCurrentTimeHelpText =
-    "Get the current time in seconds, counted from 0 when the application started. "
-    "This is wall-clock time and gameplay does not affect it.";
+  constexpr const char* kAddToSessionExtraSelectListHelpText = "Add unit to the session extra select list";
+  constexpr const char* kClearSessionExtraSelectListHelpText = "Clear the session extra select list";
+  constexpr const char* kCurrentTimeHelpText = "Get the current time in seconds, counting from 0 at application start. "
+                                               "This is wall-clock time and is unaffected by gameplay.";
   constexpr const char* kEjectSessionClientHelpText =
-    "EjectSessionClient(int clientIndex) -- kick another client out of your session";
-  constexpr const char* kExitGameHelpText = "ExitGame() - Ends the sim, but leaves the app running";
+    "EjectSessionClient(int clientIndex) -- eject another client from your session";
+  constexpr const char* kExitGameHelpText = "ExitGame() - Quits the sim, but not the app";
   constexpr const char* kFormatTimeHelpText =
-    "string FormatTime(seconds) - format a string showing the time given in seconds";
+    "string FormatTime(seconds) - format a string displaying the time specified in seconds";
   constexpr const char* kGameTickUserHelpText =
-    "Get the present game time in ticks. The game time is the simulation time, that stops when the game is paused.";
+    "Get the current game time in ticks. The game time is the simulation time, that stops when the game is paused.";
   constexpr const char* kGameTimeUserHelpText =
-    "Get the present game time in seconds. The game time is the simulation time, that stops when the game is paused.";
-  constexpr const char* kGetGameSpeedHelpText = "Give the current game speed";
+    "Get the current game time in seconds. The game time is the simulation time, that stops when the game is paused.";
+  constexpr const char* kGetGameSpeedHelpText = "Return the current game speed";
   constexpr const char* kGetGameTimeHelpText =
-    "string GetGameTime() - gives a formatted string showing how long the game has been played";
-  constexpr const char* kGetGameTimeSecondsUserHelpText = "float GetGameTimeSeconds() - gives game time in seconds";
-  constexpr const char* kGetSimRateHelpText = "float GetSimRate()";
-  constexpr const char* kGetSimTicksPerSecondHelpText = "integer GetSimTicksPerSecond()";
+    "string GetGameTime() - returns a formatted string displaying the time the game has been played";
+  constexpr const char* kGetGameTimeSecondsUserHelpText = "float GetGameTimeSeconds() - returns game time in seconds";
+  constexpr const char* kGetSimRateHelpText = "number GetSimRate()";
+  constexpr const char* kGetSimTicksPerSecondHelpText = "int GetSimTicksPerSecond()";
   constexpr const char* kGetSystemTimeHelpText =
-    "string GetSystemTime() - gives a formatted string showing the System time";
-  constexpr const char* kGetSystemTimeSecondsHelpText = "float GetSystemTimeSeconds() - gives System time in seconds";
+    "string GetSystemTime() - returns a formatted string displaying the System time";
+  constexpr const char* kGetSystemTimeSecondsHelpText = "float GetSystemTimeSeconds() - returns System time in seconds";
   constexpr CommandSourceId kInvalidCommandSource = 0xFF;
   constexpr const char* kNoActiveSessionPeriodText = "There is no active session.";
   constexpr const char* kNoActiveSessionText = "No session in use";
-  constexpr const char* kRandomUserHelpText = "Random([[from,] to])";
-  constexpr const char* kRemoveFromSessionExtraSelectListHelpText = "Take a unit off the session extra select list";
-  constexpr const char* kRestartSessionHelpText = "RestartSession() - Start the current mission/skirmish/etc over";
-  constexpr const char* kSessionCanRestartHelpText = "Return true iff the active session is restartable.";
+  constexpr const char* kRandomUserHelpText = "Random([[min,] max])";
+  constexpr const char* kRemoveFromSessionExtraSelectListHelpText = "Remove unit from the session extra select list";
+  constexpr const char* kRestartSessionHelpText = "RestartSession() - Restart the current mission/skirmish/etc";
+  constexpr const char* kSessionCanRestartHelpText = "Return true iff the active session can be restarted.";
   constexpr const char* kSessionEndGameHelpText =
-    "End the current game session.  The session stays active, we just disconnect from all other peers and freeze play.";
+    "End the current game session.  The session says active, we just disconnect from everyone else and freeze play.";
   constexpr const char* kSessionGetLocalCommandSourceHelpText =
-    "Give the local command source.  Gives 0 if the local client cannot issue commands.";
+    "Return the local command source.  Returns 0 if the local client can't issue commands.";
   constexpr const char* kSessionGetLocalCommandSourceNoActiveSessionText =
     "SessionGetLocalCommandSource(): there is no active session.";
   constexpr const char* kSessionGetScenarioInfoHelpText =
-    "Give the table of scenario info that was originally passed to the sim at launch.";
+    "Return the table of scenario info that was originally passed to the sim on launch.";
   constexpr const char* kSessionGetScenarioInfoNoActiveSessionText = "there is no active session.";
-  constexpr const char* kSessionIsActiveHelpText = "Return true iff a session is currently running";
-  constexpr const char* kSessionIsBeingRecordedHelpText = "Return true iff the active session is being recorded.";
-  constexpr const char* kSessionIsGameOverHelpText = "Return true iff the session has already been won or lost.";
+  constexpr const char* kSessionIsActiveHelpText = "Return true iff there is a session currently running";
+  constexpr const char* kSessionIsBeingRecordedHelpText = "Return true iff the active session is a being recorded.";
+  constexpr const char* kSessionIsGameOverHelpText = "Return true iff the session has been won or lost yet.";
   constexpr const char* kSessionIsGameOverNoActiveSessionText = "SessionIsGameOver(): there is no active session.";
-  constexpr const char* kSessionIsMultiplayerHelpText = "Return true iff the active session is multiplayer.";
-  constexpr const char* kSessionIsObservingAllowedHelpText = "Return true iff the active session permits observing.";
-  constexpr const char* kSessionIsPausedHelpText = "Return true iff the session is currently paused.";
+  constexpr const char* kSessionIsMultiplayerHelpText = "Return true iff the active session is a multiplayer session.";
+  constexpr const char* kSessionIsObservingAllowedHelpText =
+    "Return true iff observing is allowed in the active session.";
+  constexpr const char* kSessionIsPausedHelpText = "Return true iff the session is paused.";
   constexpr const char* kSessionIsPausedNoActiveSessionText = "SessionIsPaused(): there is no active session.";
-  constexpr const char* kSessionIsReplayUserHelpText = "Return true if the current session is a replay session.";
-  constexpr const char* kSessionRequestPauseHelpText = "Pause the world sim.";
+  constexpr const char* kSessionIsReplayUserHelpText = "Return true iff the active session is a replay session.";
+  constexpr const char* kSessionRequestPauseHelpText = "Pause the world simulation.";
   constexpr const char* kSessionRequestPauseNoActiveSessionText = "SessionRequestPause(): there is no active session.";
-  constexpr const char* kSessionResumeHelpText = "Resume the world sim.";
+  constexpr const char* kSessionResumeHelpText = "Resume the world simulation.";
   constexpr const char* kSessionResumeNoActiveSessionText = "SessionResume(): there is no active session.";
-  constexpr const char* kSetGameSpeedHelpText = "Set the requested game speed";
+  constexpr const char* kSetGameSpeedHelpText = "Set the desired game speed";
   constexpr const char* kSyncPlayableRectHelpText = "SyncPlayableRect(region)";
-  constexpr const char* kWorldIsLoadingHelpText = "flag = WorldIsLoading()";
-  constexpr const char* kWorldIsPlayingHelpText = "flag = WorldIsPlaying()";
+  constexpr const char* kWorldIsLoadingHelpText = "bool = WorldIsLoading()";
+  constexpr const char* kWorldIsPlayingHelpText = "bool = WorldIsPlaying()";
   constexpr const char* kWrongLuaStateText = "incorrect lua state.";
 } // namespace
 

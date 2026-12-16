@@ -15,26 +15,26 @@ namespace
 namespace moho
 {
   moho::CConAlias
-    gConAlias_sim_TestVarBool("sim_TestVarBool", "Test flag - not used yet.", "DoSimCommand sim_TestVarBool");
+    gConAlias_sim_TestVarBool("sim_TestVarBool", "Test variable - not used.", "DoSimCommand sim_TestVarBool");
 
   TSimConVar<bool> gSimConVar_sim_TestVarBool(false, "sim_TestVarBool", false);
 
-  moho::CConAlias gConAlias_sim_TestVar("sim_TestVar", "Test flag - not used yet.", "DoSimCommand sim_TestVar");
+  moho::CConAlias gConAlias_sim_TestVar("sim_TestVar", "Test variable - not used.", "DoSimCommand sim_TestVar");
 
   TSimConVar<int> gSimConVar_sim_TestVar(false, "sim_TestVar", 0);
 
   moho::CConAlias
-    gConAlias_sim_TestVarUByte("sim_TestVarUByte", "Test flag - not used yet.", "DoSimCommand sim_TestVarUByte");
+    gConAlias_sim_TestVarUByte("sim_TestVarUByte", "Test variable - not used.", "DoSimCommand sim_TestVarUByte");
 
   TSimConVar<std::uint8_t> gSimConVar_sim_TestVarUByte(false, "sim_TestVarUByte", 0);
 
   moho::CConAlias
-    gConAlias_sim_TestVarFloat("sim_TestVarFloat", "Test flag - not used yet.", "DoSimCommand sim_TestVarFloat");
+    gConAlias_sim_TestVarFloat("sim_TestVarFloat", "Test variable - not used.", "DoSimCommand sim_TestVarFloat");
 
   TSimConVar<float> gSimConVar_sim_TestVarFloat(false, "sim_TestVarFloat", 0.0f);
 
   moho::CConAlias
-    gConAlias_sim_TestVarStr("sim_TestVarStr", "Test flag - not used yet.", "DoSimCommand sim_TestVarStr");
+    gConAlias_sim_TestVarStr("sim_TestVarStr", "Test variable - not used.", "DoSimCommand sim_TestVarStr");
 
   TSimConVar<fa::string> gSimConVar_sim_TestVarStr(false, "sim_TestVarStr", fa::string("yea!"));
 
@@ -42,31 +42,31 @@ namespace moho
 
   CSimConFunc gSimConFunc_sim_TestFunc(false, "sim_TestFunc", &Sim::sim_TestFunc);
 
-  moho::CConAlias gConAlias_SimLog("SimLog", "Log a string (intended for debugging)", "DoSimCommand SimLog");
+  moho::CConAlias gConAlias_SimLog("SimLog", "Log a string (for debugging purposes)", "DoSimCommand SimLog");
 
   CSimConFunc gSimConFunc_SimLog(false, "SimLog", &Sim::Log);
 
-  moho::CConAlias gConAlias_SimWarn("SimWarn", "Log a warning string (intended for debugging)", "DoSimCommand SimWarn");
+  moho::CConAlias gConAlias_SimWarn("SimWarn", "Log a warning string (for debugging purposes)", "DoSimCommand SimWarn");
 
   CSimConFunc gSimConFunc_SimWarn(false, "SimWarn", &Sim::SimWarn);
 
   moho::CConAlias
-    gConAlias_SimError("SimError", "Log an error string (intended for debugging)", "DoSimCommand SimError");
+    gConAlias_SimError("SimError", "Log an error string (for debugging purposes)", "DoSimCommand SimError");
 
   CSimConFunc gSimConFunc_SimError(false, "SimError", &Sim::SimError);
 
   moho::CConAlias
-    gConAlias_SimAssert("SimAssert", "Fail an assertion (intended for debugging)", "DoSimCommand SimAssert");
+    gConAlias_SimAssert("SimAssert", "Fail an assertion (for debugging purposes)", "DoSimCommand SimAssert");
 
   CSimConFunc gSimConFunc_SimAssert(false, "SimAssert", &Sim::SimAssert);
 
-  moho::CConAlias gConAlias_SimCrash("SimCrash", "Cause a crash (intended for debugging)", "DoSimCommand SimCrash");
+  moho::CConAlias gConAlias_SimCrash("SimCrash", "Cause a crash (for debugging purposes)", "DoSimCommand SimCrash");
 
   CSimConFunc gSimConFunc_SimCrash(false, "SimCrash", &Sim::SimCrash);
 
   moho::CConAlias gConAlias_path_BackgroundUpdate(
     "path_BackgroundUpdate",
-    "Revise pathfinding tables in background",
+    "Update pathfinding tables in background",
     "DoSimCommand path_BackgroundUpdate"
   );
 
@@ -74,7 +74,7 @@ namespace moho
 
   moho::CConAlias gConAlias_path_BackgroundBudget(
     "path_BackgroundBudget",
-    "Maximum amount of steps to run pathfinder in background",
+    "Maximum number of steps to run pathfinder in background",
     "DoSimCommand path_BackgroundBudget"
   );
 
@@ -82,23 +82,23 @@ namespace moho
 
   moho::CConAlias gConAlias_sim_ChecksumPeriod(
     "sim_ChecksumPeriod",
-    "Number of beats between checksums",
+    "How many beats between checksums.",
     "DoSimCommand sim_ChecksumPeriod"
   );
 
   TSimConVar<int> gSimConVar_sim_ChecksumPeriod(false, "sim_ChecksumPeriod", 50);
 
-  moho::CConAlias gConAlias_sim_DebugCrash("sim_DebugCrash", "Break the sim.", "DoSimCommand sim_DebugCrash");
+  moho::CConAlias gConAlias_sim_DebugCrash("sim_DebugCrash", "Crash the sim.", "DoSimCommand sim_DebugCrash");
 
   CSimConFunc gSimConFunc_sim_DebugCrash(false, "sim_DebugCrash", &Sim::sim_DebugCrash);
 
-  moho::CConAlias gConAlias_SimLua("SimLua", "Run a lua snippet in the sim's Lua.", "DoSimCommand SimLua");
+  moho::CConAlias gConAlias_SimLua("SimLua", "Run some lua code in the sim's Lua.", "DoSimCommand SimLua");
 
   CSimConFunc gSimConFunc_SimLua(false, "SimLua", &Sim::SimLua);
 
   moho::CConAlias gConAlias_DebugMoveCamera(
     "DebugMoveCamera",
-    "Debug helper for moving the camera from sim script.",
+    "Debug function for moving the camera in sim script.",
     "DoSimCommand DebugMoveCamera"
   );
 
@@ -106,7 +106,7 @@ namespace moho
 
   moho::CConAlias gConAlias_path_TimeoutPreview(
     "path_TimeoutPreview",
-    "Maximum count of ticks to let the pathfinder preview use up",
+    "Maximum number of ticks to allow pathfinder preview to take",
     "DoSimCommand path_TimeoutPreview"
   );
 
@@ -114,34 +114,34 @@ namespace moho
 
   moho::CConAlias gConAlias_path_GeneratePreview(
     "path_GeneratePreview",
-    "Run a pathfind for the UI's view",
+    "Do a pathfind for the UI preview",
     "DoSimCommand path_GeneratePreview"
   );
 
   CSimConFunc gSimConFunc_path_GeneratePreview(true, "path_GeneratePreview", &Sim::path_GeneratePreview);
 
-  moho::CConAlias gConAlias_dbg("dbg", "Turn debug overlay on or off", "DoSimCommand dbg");
+  moho::CConAlias gConAlias_dbg("dbg", "Enable/Disable debug overlay", "DoSimCommand dbg");
 
   CSimConFunc gSimConFunc_dbg(false, "dbg", &Sim::dbg);
 
-  moho::CConAlias gConAlias_SallyShears("SallyShears", "Uncover whole map.", "DoSimCommand SallyShears");
+  moho::CConAlias gConAlias_SallyShears("SallyShears", "Reveal entire map.", "DoSimCommand SallyShears");
 
   CSimConFunc gSimConFunc_SallyShears(false, "SallyShears", &Sim::SallyShears);
 
-  moho::CConAlias gConAlias_BlingBling("BlingBling", "Give me money", "DoSimCommand BlingBling");
+  moho::CConAlias gConAlias_BlingBling("BlingBling", "Cash money yo", "DoSimCommand BlingBling");
 
   CSimConFunc gSimConFunc_BlingBling(false, "BlingBling", &Sim::BlingBling);
 
   moho::CConAlias gConAlias_ZeroExtraStorage(
     "ZeroExtraStorage",
-    "Set bonus energy and mass storage to 0",
+    "Set energy and mass extra storage to 0",
     "DoSimCommand ZeroExtraStorage"
   );
 
   CSimConFunc gSimConFunc_ZeroExtraStorage(false, "ZeroExtraStorage", &Sim::ZeroExtraStorage);
 
   moho::CConAlias
-    gConAlias_DamageUnit("DamageUnit", "Hurt the chosen unit (negative amounts heal it)", "DoSimCommand DamageUnit");
+    gConAlias_DamageUnit("DamageUnit", "Damage the selected unit (negative values heal)", "DoSimCommand DamageUnit");
 
   CSimConFunc gSimConFunc_DamageUnit(false, "DamageUnit", &Sim::DamageUnit);
 
@@ -151,7 +151,7 @@ namespace moho
 
   moho::CConAlias gConAlias_NeedRefuelThresholdRatio(
     "NeedRefuelThresholdRatio",
-    "Begin looking for refueling platform when fuel ratio falls below this point",
+    "Start looking for refueling platform when fuel ratio drops below this point",
     "DoSimCommand NeedRefuelThresholdRatio"
   );
 
@@ -159,24 +159,24 @@ namespace moho
 
   moho::CConAlias gConAlias_NeedRepairThresholdRatio(
     "NeedRepairThresholdRatio",
-    "Begin looking for refueling platform when health ratio falls below this point",
+    "Start looking for refueling platform when health ratio drops below this point",
     "DoSimCommand NeedRepairThresholdRatio"
   );
 
   TSimConVar<float> gSimConVar_NeedRepairThresholdRatio(false, "NeedRepairThresholdRatio", 0.75f);
 
-  moho::CConAlias gConAlias_NoDamage("NoDamage", "Prevents all damage to units when set.", "DoSimCommand NoDamage");
+  moho::CConAlias gConAlias_NoDamage("NoDamage", "Disables all damage to units when set.", "DoSimCommand NoDamage");
 
   TSimConVar<bool> gSimConVar_NoDamage(false, "NoDamage", false);
 
   moho::CConAlias
-    gConAlias_AI_RunOpponentAI("AI_RunOpponentAI", "Starts or stops Opponent AI", "DoSimCommand AI_RunOpponentAI");
+    gConAlias_AI_RunOpponentAI("AI_RunOpponentAI", "Turns on or off Opponent AI", "DoSimCommand AI_RunOpponentAI");
 
   TSimConVar<bool> gSimConVar_AI_RunOpponentAI(true, "AI_RunOpponentAI", true);
 
   moho::CConAlias gConAlias_AI_DebugArmyIndex(
     "AI_DebugArmyIndex",
-    "Pick an army index for debugging purposes.",
+    "Set up a army index for debugging purposes",
     "DoSimCommand AI_DebugArmyIndex"
   );
 
@@ -184,7 +184,7 @@ namespace moho
 
   moho::CConAlias gConAlias_AI_RenderDebugAttackVectors(
     "AI_RenderDebugAttackVectors",
-    "Switch on/off rendering of debug base attack vectors",
+    "Toggle on/off rendering of debug base attack vectors",
     "DoSimCommand AI_RenderDebugAttackVectors"
   );
 
@@ -192,7 +192,7 @@ namespace moho
 
   moho::CConAlias gConAlias_AI_RenderDebugPlayableRect(
     "AI_RenderDebugPlayableRect",
-    "Switch on/off rendering of debug playable rect",
+    "Toggle on/off rendering of debug playable rect",
     "DoSimCommand AI_RenderDebugPlayableRect"
   );
 
@@ -200,7 +200,7 @@ namespace moho
 
   moho::CConAlias gConAlias_AI_DebugCollision(
     "AI_DebugCollision",
-    "Switch on/off collision detection",
+    "Toggle on/off collision detection",
     "DoSimCommand AI_DebugCollision"
   );
 
@@ -208,23 +208,23 @@ namespace moho
 
   moho::CConAlias gConAlias_AI_DebugIgnorePlayableRect(
     "AI_DebugIgnorePlayableRect",
-    "Switch on/off ignore playable rect",
+    "Toggle on/off ignore playable rect",
     "DoSimCommand AI_DebugIgnorePlayableRect"
   );
 
   TSimConVar<bool> gSimConVar_AI_DebugIgnorePlayableRect(false, "AI_DebugIgnorePlayableRect", false);
 
-  moho::CConAlias gConAlias_ai_InstaBuild("ai_InstaBuild", "Units build in a flash", "DoSimCommand ai_InstaBuild");
+  moho::CConAlias gConAlias_ai_InstaBuild("ai_InstaBuild", "Units build instantly.", "DoSimCommand ai_InstaBuild");
 
   TSimConVar<bool> gSimConVar_ai_InstaBuild(false, "ai_InstaBuild", false);
 
-  moho::CConAlias gConAlias_ai_FreeBuild("ai_FreeBuild", "Unit build costs now 0", "DoSimCommand ai_FreeBuild");
+  moho::CConAlias gConAlias_ai_FreeBuild("ai_FreeBuild", "Unit build costs are 0", "DoSimCommand ai_FreeBuild");
 
   TSimConVar<bool> gSimConVar_ai_FreeBuild(false, "ai_FreeBuild", false);
 
   moho::CConAlias gConAlias_ai_SteeringAirTolerance(
     "ai_SteeringAirTolerance",
-    "Tolerance used to decide whether an aircraft has reached its destination.",
+    "Tolerance used to detect whether an aircraft has reached its destination.",
     "DoSimCommand ai_SteeringAirTolerance"
   );
 
@@ -232,7 +232,7 @@ namespace moho
 
   moho::CConAlias gConAlias_WeaponTerrainBlockageTest(
     "WeaponTerrainBlockageTest",
-    "Switch on/off weapon collision tests against terrain blockages",
+    "Toggle on/off wepaon collision tests against terrain blockages",
     "DoSimCommand WeaponTerrainBlockageTest"
   );
 
@@ -240,7 +240,7 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugAIStatesOff(
     "DebugAIStatesOff",
-    "debug function to list some AI states",
+    "debug function to show some AI states",
     "DoSimCommand DebugAIStatesOff"
   );
 
@@ -248,24 +248,24 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugAIStatesOn(
     "DebugAIStatesOn",
-    "debug function to list some AI states",
+    "debug function to show some AI states",
     "DoSimCommand DebugAIStatesOn"
   );
 
   CSimConFunc gSimConFunc_DebugAIStatesOn(false, "DebugAIStatesOn", &Sim::DebugAIStatesOn);
 
   moho::CConAlias
-    gConAlias_TrackStats("TrackStats", "Start/End tracking stats of selected units.", "DoSimCommand TrackStats");
+    gConAlias_TrackStats("TrackStats", "Begin/End tracking stats of selected units.", "DoSimCommand TrackStats");
 
   CSimConFunc gSimConFunc_TrackStats(false, "TrackStats", &Sim::TrackStats);
 
-  moho::CConAlias gConAlias_DumpUnits("DumpUnits", "Print all units in play", "DoSimCommand DumpUnits");
+  moho::CConAlias gConAlias_DumpUnits("DumpUnits", "Print out units in play", "DoSimCommand DumpUnits");
 
   CSimConFunc gSimConFunc_DumpUnits(false, "DumpUnits", &Sim::DumpUnits);
 
   moho::CConAlias gConAlias_DebugSetPlayableRect(
     "DebugSetPlayableRect",
-    "Set the playable area of the map (minX, minZ, maxX, maxZ).",
+    "Set the playable rect of the map (minX, minZ, maxX, maxZ).",
     "DoSimCommand DebugSetPlayableRect"
   );
 
@@ -273,7 +273,7 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugDumpArmyStats(
     "DebugDumpArmyStats",
-    "Dump present stats for army index.",
+    "Dump current stats for army index.",
     "DoSimCommand DebugDumpArmyStats"
   );
 
@@ -281,7 +281,7 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugSetProductionInActive(
     "DebugSetProductionInActive",
-    "debug helper to switch selected units production of resources into inactive state",
+    "debug function to turn selected units production of resources into inactive state",
     "DoSimCommand DebugSetProductionInActive"
   );
 
@@ -290,7 +290,7 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugSetProductionActive(
     "DebugSetProductionActive",
-    "debug helper to switch selected units production of resources into active state",
+    "debug function to turn selected units production of resources into active state",
     "DoSimCommand DebugSetProductionActive"
   );
 
@@ -298,7 +298,7 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugSetConsumptionInActive(
     "DebugSetConsumptionInActive",
-    "debug helper to switch selected units consumption of resources into inactive state",
+    "debug function to turn selected units consumption of resources into inactive state",
     "DoSimCommand DebugSetConsumptionInActive"
   );
 
@@ -307,7 +307,7 @@ namespace moho
 
   moho::CConAlias gConAlias_DebugSetConsumptionActive(
     "DebugSetConsumptionActive",
-    "debug helper to switch selected units consumption of resources into active state",
+    "debug function to turn selected units consumption of resources into active state",
     "DoSimCommand DebugSetConsumptionActive"
   );
 
@@ -316,20 +316,20 @@ namespace moho
 
   moho::CConAlias gConAlias_Purge(
     "Purge",
-    "Remove all entities of a specific type <shield|projectile|unit|all>.  If any optional army indices are supplied, "
-    "delete those armies' entities.",
+    "Purge all entities of a specified type <shield|projectile|unit|all>.  If any optional army indices are supplied, "
+    "destroy those army's entities.",
     "DoSimCommand Purge"
   );
 
   CSimConFunc gSimConFunc_Purge(false, "Purge", &Sim::Purge);
 
-  moho::CConAlias gConAlias_KillAll("KillAll", "Wipe all units", "DoSimCommand KillAll");
+  moho::CConAlias gConAlias_KillAll("KillAll", "Kill all units", "DoSimCommand KillAll");
 
   CSimConFunc gSimConFunc_KillAll(false, "KillAll", &Sim::KillAll);
 
   moho::CConAlias gConAlias_DestroyAll(
     "DestroyAll",
-    "Remove all units.  If any optional army indices are supplied, wipe out those army's units.",
+    "Destroy all units.  If any optional army indices are supplied, destroy those army's units.",
     "DoSimCommand DestroyAll"
   );
 

@@ -34,9 +34,9 @@ namespace
   constexpr const char* kCreateEconomyEventHelp = "CreateEconomyEvent";
   constexpr const char* kRemoveEconomyEventHelp = "RemoveEconomyEvent";
   constexpr const char* kEconomyEventIsDoneHelp = "EconomyEventIsDone";
-  constexpr const char* kCreateEconomyEventLuaHelp = "event = CreateEconomyEvent(unit, energy, mass, durationInSec)";
-  constexpr const char* kRemoveEconomyEventLuaHelp = "RemoveEconomyEvent(unit, token)";
-  constexpr const char* kEconomyEventIsDoneLuaHelp = "flag = EconomyEventIsDone(event)";
+  constexpr const char* kCreateEconomyEventLuaHelp = "event = CreateEconomyEvent(unit, energy, mass, timeInSeconds)";
+  constexpr const char* kRemoveEconomyEventLuaHelp = "RemoveEconomyEvent(unit, event)";
+  constexpr const char* kEconomyEventIsDoneLuaHelp = "bool = EconomyEventIsDone(event)";
   constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
   constexpr const char* kIncorrectGameObjectTypeError =

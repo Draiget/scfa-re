@@ -16,9 +16,9 @@
 
 namespace
 {
-  constexpr const char* kCreatePrefetchSetHelpText = "build an empty prefetch set.";
+  constexpr const char* kCreatePrefetchSetHelpText = "create an empty prefetch set";
   constexpr const char* kPrefetchSetUpdateHelpText =
-    "CPrefetchSet:Update({d3d_textures=tbl, batch_textures=tbl, models=tbl, anims=tbl})";
+    "CPrefetchSet:Update({d3d_textures=..., batch_textures=..., models=..., anims=...})";
   constexpr const char* kPrefetchSetResetHelpText = "CPrefetchSet:Reset()";
 
   template <moho::CScrLuaInitForm* (*Target)()>

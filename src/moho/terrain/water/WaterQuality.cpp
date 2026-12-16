@@ -26,7 +26,7 @@ namespace moho::water
     "size, 4-tap filtered reflection and refraction lookups), 3 high (1.5 times the screen size, 8-tap reflection). -1 "
     "(the default) takes the "
     "default of the graphics API (low on Direct3D 11, 12 and Vulkan). Direct3D 9 always draws the shipped water. "
-    "Draw only "
+    "Render only "
     "(docs/WATER_SIMULATION.md).",
     &ren_WaterQuality
   );

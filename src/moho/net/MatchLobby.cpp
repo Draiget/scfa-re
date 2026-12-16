@@ -70,7 +70,7 @@ namespace moho
    */
   TConVar<fa::string> gTConVar_lob_IgnoreNames(
     "lob_IgnoreNames",
-    "Comma separated list of player names whose messages are ignored.  Debugging aid.",
+    "Comma seperated list of names of people to ignore.  For debugging purposes.",
     &lob_IgnoreNames
   );
 
@@ -105,29 +105,29 @@ namespace moho
 namespace
 {
   constexpr const char* kInternalCreateDiscoveryServiceHelp = "InternalCreateDiscoveryService(class)";
-  constexpr const char* kInternalCreateLobbyHelp = "InternalCreateLobby(object, string protocol, int localPort, int "
-                                                   "maxPeers, string playerName, string playerUID, "
-                                                   "Boxed<weak_ptr<INetNATTraversalProvider> > natProvider)";
+  constexpr const char* kInternalCreateLobbyHelp = "InternalCreateLobby(class, string protocol, int localPort, int "
+                                                   "maxConnections, string playerName, string playerUID, "
+                                                   "Boxed<weak_ptr<INetNATTraversalProvider> > natTraversalProvider)";
   constexpr const char* kCMatchLobbyDestroyHelp = "CLobby.Destroy(self)";
-  constexpr const char* kCMatchLobbyMakeValidGameNameHelp = "CLobby.MakeValidGameName(self,origName) -> text";
-  constexpr const char* kCMatchLobbyMakeValidPlayerNameHelp = "CLobby.MakeValidPlayerName(self,uid,origName) -> text";
-  constexpr const char* kCMatchLobbyHostGameHelp = "CLobby.HostGame(self) -> nil";
-  constexpr const char* kCMatchLobbyJoinGameHelp = "CLobby.JoinGame(self, string-or-boxedInt32 address, string-or-nil "
-                                                   "remotePlayerName, string remotePlayerUID) -> nil";
-  constexpr const char* kCMatchLobbyBroadcastDataHelp = "CLobby.BradcastData(self,table) -> nil";
-  constexpr const char* kCMatchLobbyGetPeersHelp = "CLobby.GetPeers(self) -> list";
-  constexpr const char* kCMatchLobbyGetPeerHelp = "CLobby.GetPeer(self,uid) -> record";
-  constexpr const char* kCMatchLobbyGetLocalPlayerNameHelp = "CLobby.GetLocalPlayerName(self) -> text";
-  constexpr const char* kCMatchLobbyGetLocalPlayerIdHelp = "CLobby.GetLocalPlayerID(self) -> integer";
-  constexpr const char* kCMatchLobbyIsHostHelp = "CLobby.IsHost(self) -> boolean";
-  constexpr const char* kCMatchLobbyGetLocalPortHelp = "CLobby.GetLocalPort(self) -> integer-or-nil";
-  constexpr const char* kCMatchLobbyConnectToPeerHelp = "CLobby.ConnectToPeer(self,address,name,uid) -> nil";
-  constexpr const char* kCMatchLobbyLaunchGameHelp = "CLobby.LaunchGame(self,gameConfig) -> nil";
-  constexpr const char* kCMatchLobbyDebugDumpHelp = "CLobby.DebugDump() -> nil";
-  constexpr const char* kCMatchLobbySendDataHelp = "CLobby.SendData(self,targetID,table) -> nil";
-  constexpr const char* kCMatchLobbyEjectPeerHelp = "CLobby.EjectPeer(self,targetID,reason) -> nil";
-  constexpr const char* kCMatchLobbyDisconnectFromPeerHelp = "CLobby.DisconnectFromPeer(self,uid) -> nil";
-  constexpr const char* kValidateIPAddressHelp = "ValidateIPAddress(ipaddr) -> str";
+  constexpr const char* kCMatchLobbyMakeValidGameNameHelp = "string CLobby.MakeValidGameName(self,origName)";
+  constexpr const char* kCMatchLobbyMakeValidPlayerNameHelp = "string CLobby.MakeValidPlayerName(self,uid,origName)";
+  constexpr const char* kCMatchLobbyHostGameHelp = "void CLobby.HostGame(self)";
+  constexpr const char* kCMatchLobbyJoinGameHelp = "void CLobby.JoinGame(self, string-or-boxedInt32 address, "
+                                                   "string-or-nil remotePlayerName, string remotePlayerUID)";
+  constexpr const char* kCMatchLobbyBroadcastDataHelp = "void CLobby.BradcastData(self,table)";
+  constexpr const char* kCMatchLobbyGetPeersHelp = "table CLobby.GetPeers(self)";
+  constexpr const char* kCMatchLobbyGetPeerHelp = "table CLobby.GetPeer(self,uid)";
+  constexpr const char* kCMatchLobbyGetLocalPlayerNameHelp = "string CLobby.GetLocalPlayerName(self)";
+  constexpr const char* kCMatchLobbyGetLocalPlayerIdHelp = "int CLobby.GetLocalPlayerID(self)";
+  constexpr const char* kCMatchLobbyIsHostHelp = "bool CLobby.IsHost(self)";
+  constexpr const char* kCMatchLobbyGetLocalPortHelp = "int-or-nil CLobby.GetLocalPort(self)";
+  constexpr const char* kCMatchLobbyConnectToPeerHelp = "void CLobby.ConnectToPeer(self,address,name,uid";
+  constexpr const char* kCMatchLobbyLaunchGameHelp = "void CLobby.LaunchGame(self,gameConfig)";
+  constexpr const char* kCMatchLobbyDebugDumpHelp = "void CLobby.DebugDump()";
+  constexpr const char* kCMatchLobbySendDataHelp = "void CLobby.SendData(self,targetID,table)";
+  constexpr const char* kCMatchLobbyEjectPeerHelp = "void CLobby.EjectPeer(self,targetID,reason)";
+  constexpr const char* kCMatchLobbyDisconnectFromPeerHelp = "void CLobby.DisconnectFromPeer(self,uid";
+  constexpr const char* kValidateIPAddressHelp = "str = ValidateIPAddress(ipaddr)";
 
   /**
    * Builds the delimiter set used to split `lob_IgnoreNames`; this is that same

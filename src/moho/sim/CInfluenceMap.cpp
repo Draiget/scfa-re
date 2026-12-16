@@ -917,13 +917,13 @@ namespace moho
     return sType;
   }
 
-  moho::CConAlias gConAlias_imap_debug("imap_debug", "Switch influence map debug view.", "DoSimCommand imap_debug");
+  moho::CConAlias gConAlias_imap_debug("imap_debug", "Toggle influence map debug info.", "DoSimCommand imap_debug");
 
   TSimConVar<bool> gSimConVar_imap_debug(false, "imap_debug", false);
 
   moho::CConAlias gConAlias_imap_debug_grid(
     "imap_debug_grid",
-    "Switch influence map debug grid view.",
+    "Toggle influence map debug grid info.",
     "DoSimCommand imap_debug_grid"
   );
 
@@ -931,7 +931,7 @@ namespace moho
 
   moho::CConAlias gConAlias_imap_debug_path_graph(
     "imap_debug_path_graph",
-    "Switch map hints path graph.",
+    "Toggle map hints path graph.",
     "DoSimCommand imap_debug_path_graph"
   );
 
@@ -939,7 +939,7 @@ namespace moho
 
   moho::CConAlias gConAlias_imap_debug_grid_type(
     "imap_debug_grid_type",
-    "Set influence map debug grid threat kind.",
+    "Set influence map debug grid threat type.",
     "DoSimCommand imap_debug_grid_type"
   );
 
@@ -947,7 +947,7 @@ namespace moho
 
   moho::CConAlias gConAlias_imap_debug_grid_army(
     "imap_debug_grid_army",
-    "Set influence map debug grid for which army threat kind.",
+    "Set influence map debug grid for which army threat type.",
     "DoSimCommand imap_debug_grid_army"
   );
 

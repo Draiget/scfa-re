@@ -6,13 +6,13 @@ namespace
 {
   constexpr const char* kIsKeyDownHelpText = "IsKeyDown(keyCode)";
   constexpr const char* kKeycodeMauiToMSWHelpText =
-    "int KeycodeMauiToMSW(int) - converts a key event char code to the MS Windows char code";
+    "int KeycodeMauiToMSW(int) - given a char code from a key event, returns the MS Windows char code";
   constexpr const char* kKeycodeMSWToMauiHelpText =
-    "int KeycodeMSWToMaui(int) - converts a MS Windows char code to the Maui char code";
-  constexpr const char* kINAddKeyMapTableHelpText = "IN_AddKeyMapTable(mappings) - registers a set of key mappings";
+    "int KeycodeMSWToMaui(int) - given a MS Windows char code, returns the Maui char code";
+  constexpr const char* kINAddKeyMapTableHelpText = "IN_AddKeyMapTable(keyMapTable) - add a set of key mappings";
   constexpr const char* kINRemoveKeyMapTableHelpText =
-    "IN_RemoveKeyMapTable(mappings) - unregisters these keys from the key map";
-  constexpr const char* kINClearKeyMapHelpText = "IN_ClearKeyMap() - drops every key mapping";
+    "IN_RemoveKeyMapTable(keyMapTable) - removes the keys from the key map";
+  constexpr const char* kINClearKeyMapHelpText = "IN_ClearKeyMap() - clears all key mappings";
 
   UiKeyActionMap::~UiKeyActionMap()
   {
@@ -637,7 +637,7 @@ void moho::IN_BindKey(
 )
 {
   if (args.size() < 3u) {
-    CON_Printf("Usage: IN_BindKey [key sequence] [console command]");
+    CON_Printf("Syntax: IN_BindKey [key sequence] [console command]");
     return;
   }
 
@@ -664,7 +664,7 @@ void moho::IN_SetKeyName(
 )
 {
   if (args.size() < 3u) {
-    CON_Printf("Usage: IN_SetKeyName keyCodeHex nameString");
+    CON_Printf("Syntax: IN_SetKeyName keyCodeHex nameString");
     return;
   }
 

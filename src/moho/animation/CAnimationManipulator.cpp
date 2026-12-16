@@ -247,7 +247,7 @@ namespace
   constexpr const char* kLuaExpectedRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kCreateAnimatorName = "CreateAnimator";
   constexpr const char* kCreateAnimatorClassName = "<global>";
-  constexpr const char* kCreateAnimatorHelpText = "CreateAnimator(unit) -- creates a manipulator that plays animations";
+  constexpr const char* kCreateAnimatorHelpText = "CreateAnimator(unit) -- create a manipulator for playing animations";
   constexpr const char* kPlayAnimName = "PlayAnim";
   constexpr const char* kSetRateName = "SetRate";
   constexpr const char* kGetRateName = "GetRate";
@@ -262,20 +262,20 @@ namespace
   constexpr const char* kSetDirectionalAnimName = "SetDirectionalAnim";
   constexpr const char* kAnimationLuaClassName = "CAnimationManipulator";
   constexpr const char* kSetRateHelpText = "AnimationManipulator:SetRate(rate)\n"
-                                           "Set the relative rate at which this anim runs; 1.0 is regular speed.\n"
-                                           "Rate can be negative to run backwards or 0 to freeze.";
-  constexpr const char* kGetRateHelpText = "pace = AnimationManipulator:GetRate()";
-  constexpr const char* kGetAnimationFractionHelpText = "progress = AnimationManipulator:GetAnimationFraction()";
+                                           "Set the relative rate at which this anim plays; 1.0 is normal speed.\n"
+                                           "Rate can be negative to play backwards or 0 to pause.";
+  constexpr const char* kGetRateHelpText = "rate = AnimationManipulator:GetRate()";
+  constexpr const char* kGetAnimationFractionHelpText = "fraction = AnimationManipulator:GetAnimationFraction()";
   constexpr const char* kSetAnimationFractionHelpText = "AnimationManipulator:SetAnimationFraction(fraction)";
-  constexpr const char* kGetAnimationTimeHelpText = "secs = AnimationManipulator:GetAnimationTime()";
+  constexpr const char* kGetAnimationTimeHelpText = "time = AnimationManipulator:GetAnimationTime()";
   constexpr const char* kSetAnimationTimeHelpText = "AnimationManipulator:SetAnimationTime(fraction)";
-  constexpr const char* kGetAnimationDurationHelpText = "playtime = AnimationManipulator:GetAnimationDuration()";
+  constexpr const char* kGetAnimationDurationHelpText = "duration = AnimationManipulator:GetAnimationDuration()";
   constexpr const char* kSetBoneEnabledHelpText =
-    "AnimationManipulator:SetBoneEnabled(bone, enable, include_descendants=true)";
+    "AnimationManipulator:SetBoneEnabled(bone, value, include_decscendants=true)";
   constexpr const char* kSetOverwriteModeHelpText = "AnimationManipulator:SetOverwriteMode(bool)";
   constexpr const char* kSetDisableOnSignalHelpText = "AnimationManipulator:SetDisableOnSignal(bool)";
   constexpr const char* kSetDirectionalAnimHelpText = "AnimationManipulator:SetDirectionalAnim(bool)";
-  constexpr const char* kPlayAnimHelpText = "AnimManipulator:PlayAnim(entity, animName, cycling=false)";
+  constexpr const char* kPlayAnimHelpText = "AnimManipulator:PlayAnim(entity, animName, looping=false)";
 
   // The SCA file header record, read in place from the loaded file bytes
   // (pointer-free on-disk data, so the same layout on every architecture).

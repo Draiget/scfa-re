@@ -261,15 +261,15 @@ namespace
     BadBinaryChunksFailToLoad
   )
   {
-    EXPECT_TRUE(Contains(ErrorOf("string.dump(print)"), "bad argument #1 of `dump'"));
+    EXPECT_TRUE(Contains(ErrorOf("string.dump(print)"), "bad argument #1 to `dump'"));
     const std::string truncated = Str(R"(
       local s = string.dump(function(a) return a + 1 end)
       local f, e = loadstring(string.sub(s, 1, string.len(s) - 5))
       return tostring(f) .. ' ' .. tostring(e))");
     EXPECT_TRUE(Contains(truncated, "nil")) << truncated;
-    EXPECT_TRUE(Contains(truncated, "file ends unexpectedly")) << truncated;
+    EXPECT_TRUE(Contains(truncated, "unexpected end of file")) << truncated;
     const std::string header = Str("local f, e = loadstring('\\27Lua') return tostring(e)");
-    EXPECT_TRUE(Contains(header, "file ends unexpectedly")) << header;
+    EXPECT_TRUE(Contains(header, "unexpected end of file")) << header;
     // Every prefix of a dump fails cleanly.
     EXPECT_TRUE(Bool(R"(
       local s = string.dump(function(a, b) local t = {a = a} return t.a .. b end)

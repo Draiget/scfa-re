@@ -43,15 +43,15 @@ namespace
   constexpr const char* kIAniManipulatorDisableName = "Disable";
   constexpr const char* kIAniManipulatorDestroyName = "Destroy";
   constexpr const char* kIAniManipulatorSetPrecedenceHelpText =
-    "Manipulator:SetPrecedence(integer) -- modify the precedence of this manipulator. "
-    "Manipulators of higher precedence run earlier.";
+    "Manipulator:SetPrecedence(integer) -- change the precedence of this manipulator. "
+    "Manipulators with higher precedence run first.";
   constexpr const char* kIAniManipulatorEnableHelpText =
-    "Manipulator:Enable() -- re-enable a manipulator. Manipulators begin enabled, so you only need this after "
-    "running Disable().";
+    "Manipulator:Enable() -- enable a manipulator. Manipulators start out enabled so you only need this after "
+    "calling Disable().";
   constexpr const char* kIAniManipulatorDisableHelpText =
-    "Manipulator:Disable() -- turn off a manipulator. This immediately removes it from the bone evaluation, which "
-    "may result in the bone's placement jumping.";
-  constexpr const char* kIAniManipulatorDestroyHelpText = "Manipulator:Destroy() -- discard a manipulator.";
+    "Manipulator:Disable() -- disable a manipulator. This immediately removes it from the bone computation, which "
+    "may result in the bone's position snapping.";
+  constexpr const char* kIAniManipulatorDestroyHelpText = "Manipulator:Destroy() -- destroy a manipulator.";
 
   /**
    * Cubic arccos approximation shared by the foot-plant leg solve. Coefficients are read straight from `.rdata`:

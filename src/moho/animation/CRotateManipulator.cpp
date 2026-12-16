@@ -44,7 +44,7 @@ namespace
   constexpr const char* kCreateRotatorMethodName = "CreateRotator";
   constexpr const char* kCreateRotatorClassName = "<global>";
   constexpr const char* kCreateRotatorHelpText =
-    "manip = CreateRotator(unit, bone, axis, [angle], [speed], [ramp], [goalspeed])";
+    "manip = CreateRotator(unit, bone, axis, [goal], [speed], [accel], [goalspeed])";
   constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
 
   constexpr const char* kInvalidAxisError =
@@ -63,9 +63,9 @@ namespace
   constexpr const char* kInvalidGetCurrentAngleError = "CSpinManipulator:GetCurrentAngle: illegal rotator";
   constexpr const char* kCouldNotSetCurrentAngleError = "CSpinManipulator:SetCurrentAngle: Can't change current angle";
 
-  constexpr const char* kSetSpinDownHelpText = "RotateManipulator:SetSpinDown(self, bool)";
-  constexpr const char* kSetGoalHelpText = "RotateManipulator:SetGoal(self, goalDeg)";
-  constexpr const char* kSetSpeedHelpText = "RotateManipulator:SetSpeed(self, angleDegreesPerSec)";
+  constexpr const char* kSetSpinDownHelpText = "RotateManipulator:SetSpinDown(self, flag)";
+  constexpr const char* kSetGoalHelpText = "RotateManipulator:SetGoal(self, degrees)";
+  constexpr const char* kSetSpeedHelpText = "RotateManipulator:SetSpeed(self, degrees_per_second)";
   constexpr const char* kSetTargetSpeedHelpText = "RotateManipulator:SetTargetSpeed(degrees_per_second)";
   constexpr const char* kSetAccelHelpText = "RotateManipulator:SetAccel(degrees_per_second_squared)";
   constexpr const char* kClearFollowBoneHelpText = "RotateManipulator:ClearFollowBone()";

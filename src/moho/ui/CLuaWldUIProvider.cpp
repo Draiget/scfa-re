@@ -4,7 +4,7 @@
 
 namespace
 {
-  constexpr const char* kCLuaWldUIProviderDestroyHelpText = "WldUIProvider:Destroy() - tear down the wldUIProvider";
+  constexpr const char* kCLuaWldUIProviderDestroyHelpText = "WldUIProvider:Destroy() - destroy the wldUIProvider";
 
   [[nodiscard]] scfa::RType* CachedCLuaWldUIProviderType()
   {

@@ -14,7 +14,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Drawing weapon ranges", "Weapons");
+    typeInfo->RegisterOverlayClass("Display weapon ranges", "Weapons");
   }
 } // namespace
 

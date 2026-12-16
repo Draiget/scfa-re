@@ -71,43 +71,43 @@ namespace moho
       "MeshBlueprint",
       offsetof(RProjectileBlueprintDisplay, MeshBlueprint),
       3,
-      "Mesh to use as the visuals of this projectile"
+      "Mesh to use as the display of this projectile"
     );
     typeInfo->AddField<float>(
-      "UniformScale", offsetof(RProjectileBlueprintDisplay, UniformScale), 3, "Uniform scale to apply on mesh"
+      "UniformScale", offsetof(RProjectileBlueprintDisplay, UniformScale), 3, "Uniform scale to apply to mesh"
     );
     typeInfo->AddField<float>(
       "MeshScaleRange",
       offsetof(RProjectileBlueprintDisplay, MeshScaleRange),
       3,
-      "range uniform scale of that projectile"
+      "range uniform scale of this projectile"
     );
     typeInfo->AddField<float>(
-      "MeshScaleVelocity", offsetof(RProjectileBlueprintDisplay, MeshScaleVelocity), 3, "rate by which scale changes"
+      "MeshScaleVelocity", offsetof(RProjectileBlueprintDisplay, MeshScaleVelocity), 3, "rate at which scale changes"
     );
     typeInfo->AddField<float>(
       "MeshScaleVelocityRange",
       offsetof(RProjectileBlueprintDisplay, MeshScaleVelocityRange),
       3,
-      "range rate by which scale changes"
+      "range rate at which scale changes"
     );
     typeInfo->AddField<bool>(
       "CameraFollowsProjectile",
       offsetof(RProjectileBlueprintDisplay, CameraFollowsProjectile),
       3,
-      "Set if tracking camera should follow this projectile when it's spawned."
+      "Set if tracking camera should follow this projectile when it's created."
     );
     typeInfo->AddField<float>(
       "CameraFollowTimeout",
       offsetof(RProjectileBlueprintDisplay, CameraFollowTimeout),
       3,
-      "After I die, how long until we move the camera back to the launcher?"
+      "After I die, how long until we snap the camera back to the launcher?"
     );
     typeInfo->AddField<float>(
       "StrategicIconSize",
       offsetof(RProjectileBlueprintDisplay, StrategicIconSize),
       3,
-      "How wide is the strategic icon square for each projectile"
+      "How large is the strategic icon square for the projectile"
     );
   }
 
@@ -147,13 +147,13 @@ namespace moho
       "BuildCostEnergy",
       offsetof(RProjectileBlueprintEconomy, BuildCostEnergy),
       3,
-      "Energy cost to build each projectile"
+      "Energy cost to build this projectile"
     );
     typeInfo->AddField<float>(
-      "BuildCostMass", offsetof(RProjectileBlueprintEconomy, BuildCostMass), 3, "Mass cost to build each projectile"
+      "BuildCostMass", offsetof(RProjectileBlueprintEconomy, BuildCostMass), 3, "Mass cost to build this projectile"
     );
     typeInfo->AddField<float>(
-      "BuildTime", offsetof(RProjectileBlueprintEconomy, BuildTime), 3, "Time in seconds to build each projectile"
+      "BuildTime", offsetof(RProjectileBlueprintEconomy, BuildTime), 3, "Time in seconds to build this projectile"
     );
   }
 
@@ -193,194 +193,194 @@ namespace moho
       "CollideSurface",
       offsetof(RProjectileBlueprintPhysics, CollideSurface),
       3,
-      "Whether to test the projectile for collisions against terrain/water."
+      "Whether to check the projectile for collisions against terrain/water"
     );
     typeInfo->AddField<bool>(
       "CollideEntity",
       offsetof(RProjectileBlueprintPhysics, CollideEntity),
       3,
-      "Whether to test the projectile for collisions against other entities."
+      "Whether to check the projectile for collisions against other entities"
     );
     typeInfo->AddField<bool>(
       "TrackTarget",
       offsetof(RProjectileBlueprintPhysics, TrackTarget),
       3,
-      "True if projectile should turn to chase its target"
+      "True if projectile should turn to track its target"
     );
     typeInfo->AddField<bool>(
       "VelocityAlign",
       offsetof(RProjectileBlueprintPhysics, VelocityAlign),
       3,
-      "True if projectile must always face the direction it is moving"
+      "True if projectile should always face the direction its moving"
     );
     typeInfo->AddField<bool>(
       "StayUpright",
       offsetof(RProjectileBlueprintPhysics, StayUpright),
       3,
-      "True if projectile has to always remain upright"
+      "True if projectile should always remain upright"
     );
     typeInfo->AddField<bool>(
       "LeadTarget",
       offsetof(RProjectileBlueprintPhysics, LeadTarget),
       3,
-      "Whether projectiles ought to lead their target. Applies only to homing projectiles."
+      "Whether projectiles should lead their target. Applies only to tracking projectiles."
     );
     typeInfo->AddField<bool>(
       "StayUnderwater",
       offsetof(RProjectileBlueprintPhysics, StayUnderwater),
       3,
-      "Whether projectiles ought to try to stay underwater. Applies only to homing projectiles."
+      "Whether projectiles should try to stay underwater. Applies only to tracking projectiles."
     );
     typeInfo->AddField<bool>(
       "UseGravity",
       offsetof(RProjectileBlueprintPhysics, UseGravity),
       3,
-      "True if the projectile is initially governed by gravity."
+      "True if the projectile is initially affected by gravity."
     );
     typeInfo->AddField<float>(
       "DetonateAboveHeight",
       offsetof(RProjectileBlueprintPhysics, DetonateAboveHeight),
       3,
-      "Projectile will explode when rising above this height above ground."
+      "Projectile will detonate when going above this height above ground."
     );
     typeInfo->AddField<float>(
       "DetonateBelowHeight",
       offsetof(RProjectileBlueprintPhysics, DetonateBelowHeight),
       3,
-      "Projectile will explode when dropping below this height above ground."
+      "Projectile will detonate when dipping under this height above ground."
     );
     typeInfo->AddField<float>(
       "TurnRate",
       offsetof(RProjectileBlueprintPhysics, TurnRate),
       3,
-      "Max turn rate for the projectile, in degrees per second. Applies solely to homing and velocity-aligned "
+      "Max turn rate for the projectile, in degrees per second. Applies only to tracking and velocity-aligned "
       "projectiles."
     );
     typeInfo->AddField<float>(
-      "TurnRateRange", offsetof(RProjectileBlueprintPhysics, TurnRateRange), 3, "Random deviation around TurnRate"
+      "TurnRateRange", offsetof(RProjectileBlueprintPhysics, TurnRateRange), 3, "Random variation around TurnRate"
     );
     typeInfo->AddField<float>(
-      "Lifetime", offsetof(RProjectileBlueprintPhysics, Lifetime), 3, "Amount of seconds I'm alive."
+      "Lifetime", offsetof(RProjectileBlueprintPhysics, Lifetime), 3, "Numbers of seconds I'm alive"
     );
     typeInfo->AddField<float>(
-      "LifetimeRange", offsetof(RProjectileBlueprintPhysics, LifetimeRange), 3, "Random deviation around Lifetime"
+      "LifetimeRange", offsetof(RProjectileBlueprintPhysics, LifetimeRange), 3, "Random variation around Lifetime"
     );
     typeInfo->AddField<float>(
-      "InitialSpeed", offsetof(RProjectileBlueprintPhysics, InitialSpeed), 3, "Starting speed of the projectile."
+      "InitialSpeed", offsetof(RProjectileBlueprintPhysics, InitialSpeed), 3, "Initial speed for the projectile."
     );
     typeInfo->AddField<float>(
       "InitialSpeedRange",
       offsetof(RProjectileBlueprintPhysics, InitialSpeedRange),
       3,
-      "Random deviation around InitialSpeed"
+      "Random variation around InitialSpeed"
     );
     typeInfo->AddField<float>(
-      "MaxSpeed", offsetof(RProjectileBlueprintPhysics, MaxSpeed), 3, "Highest speed for the Projectile"
+      "MaxSpeed", offsetof(RProjectileBlueprintPhysics, MaxSpeed), 3, "Maximum speed for the Projectile"
     );
     typeInfo->AddField<float>(
-      "MaxSpeedRange", offsetof(RProjectileBlueprintPhysics, MaxSpeedRange), 3, "Random deviation around MaxSpeed"
+      "MaxSpeedRange", offsetof(RProjectileBlueprintPhysics, MaxSpeedRange), 3, "Random variation around MaxSpeed"
     );
     typeInfo->AddField<float>(
-      "Acceleration", offsetof(RProjectileBlueprintPhysics, Acceleration), 3, "Forward acceleration on the Projectile"
+      "Acceleration", offsetof(RProjectileBlueprintPhysics, Acceleration), 3, "Forward acceleration of the Projectile"
     );
     typeInfo->AddField<float>(
       "AccelerationRange",
       offsetof(RProjectileBlueprintPhysics, AccelerationRange),
       3,
-      "Random deviation around Acceleration"
+      "Random variation around Acceleration"
     );
     typeInfo->AddField<float>(
-      "PositionX", offsetof(RProjectileBlueprintPhysics, PositionX), 3, "Initial Position shift X coordinate"
+      "PositionX", offsetof(RProjectileBlueprintPhysics, PositionX), 3, "Initial Position offset X component"
     );
     typeInfo->AddField<float>(
-      "PositionXRange", offsetof(RProjectileBlueprintPhysics, PositionXRange), 3, "Random deviation around PositionX"
+      "PositionXRange", offsetof(RProjectileBlueprintPhysics, PositionXRange), 3, "Random variation around PositionX"
     );
     typeInfo->AddField<float>(
-      "PositionY", offsetof(RProjectileBlueprintPhysics, PositionY), 3, "Initial Position shift Y coordinate"
+      "PositionY", offsetof(RProjectileBlueprintPhysics, PositionY), 3, "Initial Position offset Y component"
     );
     typeInfo->AddField<float>(
-      "PositionYRange", offsetof(RProjectileBlueprintPhysics, PositionYRange), 3, "Random deviation around PositionY"
+      "PositionYRange", offsetof(RProjectileBlueprintPhysics, PositionYRange), 3, "Random variation around PositionY"
     );
     typeInfo->AddField<float>(
-      "PositionZ", offsetof(RProjectileBlueprintPhysics, PositionZ), 3, "Initial Position shift Z coordinate"
+      "PositionZ", offsetof(RProjectileBlueprintPhysics, PositionZ), 3, "Initial Position offset Z component"
     );
     typeInfo->AddField<float>(
-      "PositionZRange", offsetof(RProjectileBlueprintPhysics, PositionZRange), 3, "Random deviation around PositionZ"
+      "PositionZRange", offsetof(RProjectileBlueprintPhysics, PositionZRange), 3, "Random variation around PositionZ"
     );
     typeInfo->AddField<float>(
-      "DirectionX", offsetof(RProjectileBlueprintPhysics, DirectionX), 3, "Starting Heading X coordinate"
+      "DirectionX", offsetof(RProjectileBlueprintPhysics, DirectionX), 3, "Initial Direction X component"
     );
     typeInfo->AddField<float>(
-      "DirectionXRange", offsetof(RProjectileBlueprintPhysics, DirectionXRange), 3, "Random deviation around DirectionX"
+      "DirectionXRange", offsetof(RProjectileBlueprintPhysics, DirectionXRange), 3, "Random variation around DirectionX"
     );
     typeInfo->AddField<float>(
-      "DirectionY", offsetof(RProjectileBlueprintPhysics, DirectionY), 3, "Starting Heading Y coordinate"
+      "DirectionY", offsetof(RProjectileBlueprintPhysics, DirectionY), 3, "Initial Direction Y component"
     );
     typeInfo->AddField<float>(
-      "DirectionYRange", offsetof(RProjectileBlueprintPhysics, DirectionYRange), 3, "Random deviation around DirectionY"
+      "DirectionYRange", offsetof(RProjectileBlueprintPhysics, DirectionYRange), 3, "Random variation around DirectionY"
     );
     typeInfo->AddField<float>(
-      "DirectionZ", offsetof(RProjectileBlueprintPhysics, DirectionZ), 3, "Starting Heading Z coordinate"
+      "DirectionZ", offsetof(RProjectileBlueprintPhysics, DirectionZ), 3, "Initial Direction Z component"
     );
     typeInfo->AddField<float>(
-      "DirectionZRange", offsetof(RProjectileBlueprintPhysics, DirectionZRange), 3, "Random deviation around DirectionZ"
+      "DirectionZRange", offsetof(RProjectileBlueprintPhysics, DirectionZRange), 3, "Random variation around DirectionZ"
     );
     typeInfo->AddField<float>(
       "RotationalVelocity",
       offsetof(RProjectileBlueprintPhysics, RotationalVelocity),
       3,
-      "rotation speed in random headings"
+      "rotation rate in random direction"
     );
     typeInfo->AddField<float>(
       "RotationalVelocityRange",
       offsetof(RProjectileBlueprintPhysics, RotationalVelocityRange),
       3,
-      "range rotation speed in random headings"
+      "range rotation rate in random direction"
     );
     typeInfo->AddField<int>(
       "MinBounceCount",
       offsetof(RProjectileBlueprintPhysics, MinBounceCount),
       3,
-      "Fewest times to rebound on terrain before impact"
+      "Minimum times to bounce on terrain before impact"
     );
     typeInfo->AddField<int>(
       "MaxBounceCount",
       offsetof(RProjectileBlueprintPhysics, MaxBounceCount),
       3,
-      "Highest times to rebound on ground before impact"
+      "Maximum times to bounce on terrain before impact"
     );
     typeInfo->AddField<float>(
       "BounceVelDamp",
       offsetof(RProjectileBlueprintPhysics, BounceVelDamp),
       3,
-      "Bounce velocity dampening. .75 drops 75% velocity, def: 0.5f"
+      "Bounce velocity dampening. .75 loses 75% velocity, def: 0.5f"
     );
     typeInfo->AddField<bool>(
       "DestroyOnWater",
       offsetof(RProjectileBlueprintPhysics, DestroyOnWater),
       3,
-      "Remove this entity if it contacts water"
+      "Destroy this entity if it touches water"
     );
     typeInfo->AddField<float>(
-      "MaxZigZag", offsetof(RProjectileBlueprintPhysics, MaxZigZag), 3, "Top amount of zig-zag deflection"
+      "MaxZigZag", offsetof(RProjectileBlueprintPhysics, MaxZigZag), 3, "Max amount of zig-zag deflection"
     );
     typeInfo->AddField<float>(
       "ZigZagFrequency",
       offsetof(RProjectileBlueprintPhysics, ZigZagFrequency),
       3,
-      "Interval of zig-zag directional changes in seconds."
+      "Frequency of zig-zag directional changes in seconds"
     );
     typeInfo->AddField<bool>(
       "RealisticOrdinance",
       offsetof(RProjectileBlueprintPhysics, RealisticOrdinance),
       3,
-      "Realistic free fall munitions type weapon"
+      "Realistic free fall ordinance type weapon"
     );
     typeInfo->AddField<bool>(
       "StraightDownOrdinance",
       offsetof(RProjectileBlueprintPhysics, StraightDownOrdinance),
       3,
-      "bombs always dropping straight down"
+      "bombs that always drop stright down"
     );
   }
 

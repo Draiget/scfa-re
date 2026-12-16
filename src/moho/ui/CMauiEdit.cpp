@@ -8,39 +8,39 @@
 
 namespace
 {
-  constexpr const char* kCMauiEditSetNewFontHelpText = "Edit:SetNewFont(family, size)";
+  constexpr const char* kCMauiEditSetNewFontHelpText = "Edit:SetNewFont(family, pointsize)";
   constexpr const char* kCMauiEditSetNewForegroundColorHelpText = "Edit:SetNewForegroundColor(color)";
-  constexpr const char* kCMauiEditGetForegroundColorHelpText = "rgb Edit:GetForegroundColor()";
+  constexpr const char* kCMauiEditGetForegroundColorHelpText = "color Edit:GetForegroundColor()";
   constexpr const char* kCMauiEditSetNewBackgroundColorHelpText = "Edit:SetNewBackgroundColor(color)";
-  constexpr const char* kCMauiEditGetBackgroundColorHelpText = "rgb Edit:GetBackgroundColor()";
+  constexpr const char* kCMauiEditGetBackgroundColorHelpText = "color Edit:GetBackgroundColor()";
   constexpr const char* kCMauiEditShowBackgroundHelpText = "Edit:ShowBackground(bool)";
-  constexpr const char* kCMauiEditIsBackgroundVisibleHelpText = "boolean Edit:IsBackgroundVisible()";
+  constexpr const char* kCMauiEditIsBackgroundVisibleHelpText = "bool Edit:IsBackgroundVisible()";
   constexpr const char* kCMauiEditClearTextHelpText = "Edit:ClearText()";
-  constexpr const char* kCMauiEditSetTextHelpText = "Edit:SetText(string str)";
-  constexpr const char* kCMauiEditGetTextHelpText = "text Edit:GetText()";
+  constexpr const char* kCMauiEditSetTextHelpText = "Edit:SetText(string text)";
+  constexpr const char* kCMauiEditGetTextHelpText = "string Edit:GetText()";
   constexpr const char* kCMauiEditSetCaretPositionHelpText = "SetCaretPosition(int)";
-  constexpr const char* kCMauiEditGetCaretPositionHelpText = "integer GetCaretPosition";
+  constexpr const char* kCMauiEditGetCaretPositionHelpText = "int GetCaretPosition";
   constexpr const char* kCMauiEditShowCaretHelpText = "Edit:ShowCaret(bool)";
-  constexpr const char* kCMauiEditIsCaretVisibleHelpText = "boolean Edit:IsCaretVisible()";
+  constexpr const char* kCMauiEditIsCaretVisibleHelpText = "bool Edit:IsCaretVisible()";
   constexpr const char* kCMauiEditSetNewCaretColorHelpText = "Edit:SetNewCaretColor(color)";
-  constexpr const char* kCMauiEditGetCaretColorHelpText = "rgb Edit:GetCaretColor()";
+  constexpr const char* kCMauiEditGetCaretColorHelpText = "color Edit:GetCaretColor()";
   constexpr const char* kCMauiEditSetCaretCycleHelpText =
-    "edit:SetCaretCycle(float secs, uint32 alphaLow, uint32 alphaHigh)";
-  constexpr const char* kCMauiEditIsEnabledHelpText = "boolean Edit:IsEnabled()";
+    "edit:SetCaretCycle(float seconds, uint32 minAlpha, uint32 maxAlpha)";
+  constexpr const char* kCMauiEditIsEnabledHelpText = "bool Edit:IsEnabled()";
   constexpr const char* kCMauiEditEnableInputHelpText = "Edit:EnableInput()";
   constexpr const char* kCMauiEditDisableInputHelpText = "Edit:Disable()";
   constexpr const char* kCMauiEditSetNewHighlightForegroundColorHelpText = "SetNewHightlightForegroundColor(color)";
-  constexpr const char* kCMauiEditGetHighlightForegroundColorHelpText = "rgb GetHighlightForegroundColor()";
+  constexpr const char* kCMauiEditGetHighlightForegroundColorHelpText = "color GetHighlightForegroundColor()";
   constexpr const char* kCMauiEditSetNewHighlightBackgroundColorHelpText = "SetNewHighlightBackgroundColor(color)";
-  constexpr const char* kCMauiEditGetHighlightBackgroundColorHelpText = "rgb GetHighlightBackgroundColor()";
-  constexpr const char* kCMauiEditGetFontHeightHelpText = "integer GetFontHeight()";
-  constexpr const char* kCMauiEditSetMaxCharsHelpText = "Edit:SetMaxChars(int count)";
-  constexpr const char* kCMauiEditGetMaxCharsHelpText = "integer Edit:GetMaxChars()";
+  constexpr const char* kCMauiEditGetHighlightBackgroundColorHelpText = "color GetHighlightBackgroundColor()";
+  constexpr const char* kCMauiEditGetFontHeightHelpText = "int GetFontHeight()";
+  constexpr const char* kCMauiEditSetMaxCharsHelpText = "Edit:SetMaxChars(int size)";
+  constexpr const char* kCMauiEditGetMaxCharsHelpText = "int Edit:GetMaxChars()";
   constexpr const char* kCMauiEditAcquireFocusHelpText = "AcquireFocus()";
   constexpr const char* kCMauiEditAbandonFocusHelpText = "AbandonFocus()";
   constexpr const char* kCMauiEditSetDropShadowHelpText = "SetDropShadow(bool)";
   constexpr const char* kCMauiEditGetStringAdvanceHelpText =
-    "number Edit:GetAdvance(string) - get the advance of a string using the control's font";
+    "number Edit:GetAdvance(string) - get the advance of a string using the same font as the control";
   constexpr const char* kInternalCreateEditHelpText = "InternalCreateEdit(luaobj,parent)";
 
   /**

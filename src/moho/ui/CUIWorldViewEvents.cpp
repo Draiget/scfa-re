@@ -257,30 +257,30 @@ namespace
 {
   // FAF community binary-patch addition (see CMauiControl::SetCustomRender).
   constexpr const char* kCUIWorldViewSetCustomRenderHelpText = "WorldView:SetCustomRender(bool)";
-  constexpr const char* kCUIWorldViewGetScreenPosHelpText = "(vector2f|nil) = GetScreenPos(target)";
-  constexpr const char* kAddBlinkyBoxHelpText = "AddBlinkyBox(entId, onDuration, offDuration, overallDuration)";
-  constexpr const char* kAddCommandFeedbackBlipHelpText = "AddCommandFeedbackBlip(meshData, lifetime)";
+  constexpr const char* kCUIWorldViewGetScreenPosHelpText = "(vector2f|nil) = GetScreenPos(unit)";
+  constexpr const char* kAddBlinkyBoxHelpText = "AddBlinkyBox(entityId, onTime, offTime, totalTime)";
+  constexpr const char* kAddCommandFeedbackBlipHelpText = "AddCommandFeedbackBlip(meshInfoTable, duration)";
   constexpr const char* kCUIWorldViewCameraResetHelpText = "moho.UIWorldView:Reset()";
   constexpr const char* kCUIWorldViewGetsGlobalCameraCommandsHelpText =
-    "moho.UIWorldView:GetsGlobalCameraCommands(bool enabled)";
+    "moho.UIWorldView:GetsGlobalCameraCommands(bool getsCommands)";
   constexpr const char* kCUIWorldViewGetRightMouseButtonOrderHelpText =
-    "order = moho.UIWorldView:GetRightMouseButtonOrder()";
+    "string moho.UIWorldView:GetRightMouseButtonOrder()";
   constexpr const char* kCUIWorldViewSetCartographicHelpText = "SetCartographic(bool)";
-  constexpr const char* kCUIWorldViewIsCartographicHelpText = "flag = IsCartographic()";
+  constexpr const char* kCUIWorldViewIsCartographicHelpText = "bool IsCartographic()";
   constexpr const char* kCUIWorldViewEnableResourceRenderingHelpText = "EnableResourceRendering(bool)";
-  constexpr const char* kCUIWorldViewIsResourceRenderingEnabledHelpText = "flag = IsResourceRenderingEnabled()";
+  constexpr const char* kCUIWorldViewIsResourceRenderingEnabledHelpText = "bool IsResourceRenderingEnabled()";
   constexpr const char* kCUIWorldViewUnlockInputHelpText = "UnlockInput(camera)";
   constexpr const char* kCUIWorldViewLockInputHelpText = "LockInput(camera)";
   constexpr const char* kCUIWorldViewIsInputLockedHelpText = "IsInputLocked(camera)";
   constexpr const char* kCUIWorldViewSetHighlightEnabledHelpText = "SetHighlightEnabled(bool)";
   constexpr const char* kCUIWorldViewZoomScaleHelpText =
-    "ZoomScale(px, py, scrollRot, scrollDelta) - zooms the world according to a mouse wheel rotation event";
-  constexpr const char* kUnProjectHelpText = "VECTOR3 UnProject(view,VECTOR2)";
+    "ZoomScale(x, y, wheelRot, wheelDelta) - cause the world to zoom based on wheel rotation event";
+  constexpr const char* kUnProjectHelpText = "VECTOR3 UnProject(self,VECTOR2)";
   constexpr const char* kCUIWorldViewProjectHelpText =
-    "VECTOR2 Project(view,VECTOR3) - takes a world space point and projects it into control space";
-  constexpr const char* kCUIWorldViewHasHighlightCommandHelpText = "flag = moho.UIWorldView:HasHighlightCommand()";
+    "VECTOR2 Project(self,VECTOR3) - given a point in world space, projects the point to control space";
+  constexpr const char* kCUIWorldViewHasHighlightCommandHelpText = "bool moho.UIWorldView:HasHighlightCommand()";
   constexpr const char* kCUIWorldShowConvertToPatrolCursorHelpText =
-    "flag = moho.UIWorldView:ShowConvertToPatrolCursor()";
+    "bool moho.UIWorldView:ShowConvertToPatrolCursor()";
 
   /**
    * Converts one normalized device coordinate point into viewport pixel space
@@ -1862,7 +1862,7 @@ int moho::cfunc_CUIWorldViewProjectL(
 namespace
 {
   constexpr const char* kCUIWorldViewInitHelpText =
-    "moho.UIWorldView:__init(parentControl, cameraId, zOrder, isMinimap, followCamera)";
+    "moho.UIWorldView:__init(parent_control, cameraName, depth, isMiniMap, trackCamera)";
 }
 
 /**

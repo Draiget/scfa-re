@@ -974,7 +974,7 @@ int Sim::DebugDumpArmyStats(
   (void)selectedUnits;
 
   if (commandArgs == nullptr || commandArgs->size() < 2u) {
-    sim->Printf("input: DebugDumpArmyStats armyIndex");
+    sim->Printf("usage: DebugDumpArmyStats armyIndex");
     return 0;
   }
 

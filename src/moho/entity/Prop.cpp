@@ -41,8 +41,8 @@ namespace
   constexpr const char* kPropAddBoundedPropHelpText = "Prop:AddBoundedProp(priority)";
   constexpr const char* kSplitPropName = "SplitProp";
   constexpr const char* kSplitPropHelpText =
-    "SplitProp(original, blueprint_name) -- break a prop into multiple child props, one per bone; "
-    "gives back every prop created";
+    "SplitProp(original, blueprint_name) -- split a prop into multiple child props, one per bone; "
+    "returns all the created props";
   constexpr const char* kCreatePropHPRName = "CreatePropHPR";
   constexpr const char* kCreatePropHPRHelpText = "CreatePropHPR(blueprint, x, y, z, heading, pitch, roll)";
   constexpr float kDegreesToRadians = 0.017453292f;

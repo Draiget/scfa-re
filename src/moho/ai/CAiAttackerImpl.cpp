@@ -117,44 +117,44 @@ namespace
 {
   constexpr const char* kAiAttackerImplLuaClassName = "CAiAttackerImpl";
   constexpr const char* kAiAttackerImplGetUnitName = "GetUnit";
-  constexpr const char* kAiAttackerImplGetUnitHelpText = "Gives the unit the attacker is attached to.";
+  constexpr const char* kAiAttackerImplGetUnitHelpText = "Returns the unit this attacker is bound to.";
   constexpr const char* kAiAttackerImplAttackerWeaponsBusyName = "AttackerWeaponsBusy";
   constexpr const char* kAiAttackerImplAttackerWeaponsBusyHelpText =
-    "Tells if the attacker has some weapon that is presently shooting at any enemy.";
+    "Returns if the attacker has any weapon that is currently attacking any enemies";
   constexpr const char* kAiAttackerImplGetWeaponCountName = "GetWeaponCount";
-  constexpr const char* kAiAttackerImplGetWeaponCountHelpText = "Give back the weapons count";
+  constexpr const char* kAiAttackerImplGetWeaponCountHelpText = "Return the count of weapons";
   constexpr const char* kAiAttackerImplSetDesiredTargetName = "SetDesiredTarget";
-  constexpr const char* kAiAttackerImplSetDesiredTargetHelpText = "Store the aimed target";
+  constexpr const char* kAiAttackerImplSetDesiredTargetHelpText = "Set the desired target";
   constexpr const char* kAiAttackerImplGetDesiredTargetName = "GetDesiredTarget";
-  constexpr const char* kAiAttackerImplGetDesiredTargetHelpText = "Give the wanted target";
+  constexpr const char* kAiAttackerImplGetDesiredTargetHelpText = "Get the desired target";
   constexpr const char* kAiAttackerImplStopName = "Stop";
-  constexpr const char* kAiAttackerImplStopHelpText = "Halt the attacker";
+  constexpr const char* kAiAttackerImplStopHelpText = "Stop the attacker";
   constexpr const char* kAiAttackerImplCanAttackTargetName = "CanAttackTarget";
   constexpr const char* kAiAttackerImplCanAttackTargetHelpText =
-    "Walk the weapons to learn whether the target can be attacked.";
+    "Loop through the weapons to see if the target can be attacked";
   constexpr const char* kAiAttackerImplFindBestEnemyName = "FindBestEnemy";
-  constexpr const char* kAiAttackerImplFindBestEnemyHelpText = "Pick the best enemy target for a weapon";
+  constexpr const char* kAiAttackerImplFindBestEnemyHelpText = "Find the best enemy target for a weapon";
   constexpr const char* kAiAttackerImplGetTargetWeaponName = "GetTargetWeapon";
   constexpr const char* kAiAttackerImplGetTargetWeaponHelpText =
-    "Walk the weapons to find one that we can use for attacking the target";
+    "Loop through the weapons to find one that we can use to attack target";
   constexpr const char* kAiAttackerImplGetPrimaryWeaponName = "GetPrimaryWeapon";
-  constexpr const char* kAiAttackerImplGetPrimaryWeaponHelpText = "Walk the weapons to find the primary weapon of ours";
+  constexpr const char* kAiAttackerImplGetPrimaryWeaponHelpText = "Loop through the weapons to find our primary weapon";
   constexpr const char* kAiAttackerImplGetMaxWeaponRangeName = "GetMaxWeaponRange";
   constexpr const char* kAiAttackerImplGetMaxWeaponRangeHelpText =
-    "Walk the weapons and pick the one with the longest reach that is not on manual fire at all";
+    "Loop through the weapons to find the weapon with the longest range that is not manual fire";
   constexpr const char* kAiAttackerImplIsTooCloseName = "IsTooClose";
-  constexpr const char* kAiAttackerImplIsTooCloseHelpText = "Test whether the target is too near our weapons";
+  constexpr const char* kAiAttackerImplIsTooCloseHelpText = "Check if the target is too close to our weapons";
   constexpr const char* kAiAttackerImplIsWithinAttackRangeName = "IsWithinAttackRange";
-  constexpr const char* kAiAttackerImplIsWithinAttackRangeHelpText = "Test if the target lies in range of any weapon";
+  constexpr const char* kAiAttackerImplIsWithinAttackRangeHelpText = "Check if the target is within any weapon range";
   constexpr const char* kAiAttackerImplIsTargetExemptName = "IsTargetExempt";
-  constexpr const char* kAiAttackerImplIsTargetExemptHelpText = "Test whether target is exempt from being attacked";
+  constexpr const char* kAiAttackerImplIsTargetExemptHelpText = "Check if the target is exempt from being attacked";
   constexpr const char* kAiAttackerImplHasSlavedTargetName = "HasSlavedTarget";
   constexpr const char* kAiAttackerImplHasSlavedTargetHelpText =
-    "Test whether the attacker has a slaved weapon that has a target now";
+    "Check if the attack has a slaved weapon that currently has a target";
   constexpr const char* kAiAttackerImplResetReportingStateName = "ResetReportingState";
-  constexpr const char* kAiAttackerImplResetReportingStateHelpText = "Clear reporting state";
+  constexpr const char* kAiAttackerImplResetReportingStateHelpText = "Reset reporting state";
   constexpr const char* kAiAttackerImplForceEngageName = "ForceEngage";
-  constexpr const char* kAiAttackerImplForceEngageHelpText = "Order it to fight the target";
+  constexpr const char* kAiAttackerImplForceEngageHelpText = "Force to engage enemy target";
   constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
 
   constexpr EAiAttackerEvent kAiAttackerEventCanTarget = static_cast<EAiAttackerEvent>(0x9);

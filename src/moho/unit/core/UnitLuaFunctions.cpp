@@ -9,25 +9,25 @@ namespace
 {
   constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kUnitAlterArmorName = "AlterArmor";
-  constexpr const char* kUnitAlterArmorHelpText = "Unit:AlterArmor(damageTypeName, scaleValue)";
+  constexpr const char* kUnitAlterArmorHelpText = "Unit:AlterArmor(damageTypeName, multiplier)";
   constexpr const char* kNotifyUpgradeName = "NotifyUpgrade";
   constexpr const char* kNotifyUpgradeGlobalClassName = "<global>";
   constexpr const char* kNotifyUpgradeHelpText = "NotifyUpgrade(from,to)";
   constexpr const char* kCreateUnit2Name = "CreateUnit2";
   constexpr const char* kCreateUnit2GlobalClassName = "<global>";
-  constexpr const char* kCreateUnit2HelpText = "bp, army, layer, posX, posZ, rotation";
+  constexpr const char* kCreateUnit2HelpText = "blueprint, army, layer, x, z, heading";
   constexpr const char* kCreateUnitName = "CreateUnit";
   constexpr const char* kCreateUnitGlobalClassName = "<global>";
-  constexpr const char* kCreateUnitHelpText = "blueprint, army, px, py, pz, qx, qy, qz, qw, [layer]";
+  constexpr const char* kCreateUnitHelpText = "blueprint, army, tx, ty, tz, qx, qy, qz, qw, [layer]";
   constexpr const char* kCreateUnitHPRName = "CreateUnitHPR";
   constexpr const char* kCreateUnitHPRGlobalClassName = "<global>";
-  constexpr const char* kCreateUnitHPRHelpText = "blueprint, army, x, y, z, rotx, roty, rotz";
+  constexpr const char* kCreateUnitHPRHelpText = "blueprint, army, x, y, z, pitch, yaw, roll";
   constexpr const char* kUnitKillManipulatorName = "KillManipulator";
-  constexpr const char* kUnitKillManipulatorHelpText = "Kill a specific manipulator kept by a script object";
+  constexpr const char* kUnitKillManipulatorHelpText = "Kill a specific manipulator held by a script object";
   constexpr const char* kUnitKillManipulatorsName = "KillManipulators";
   constexpr const char* kUnitKillManipulatorsHelpText = "Unit:KillManipulators([boneName|boneIndex])";
   constexpr const char* kUnitScaleGetBuiltEmitterName = "ScaleGetBuiltEmitter";
-  constexpr const char* kUnitScaleGetBuiltEmitterHelpText = "ScaleGetBuiltEmitter(unit, emitter)";
+  constexpr const char* kUnitScaleGetBuiltEmitterHelpText = "ScaleGetBuiltEmitter(self, emitter)";
   constexpr const char* kUnitPrintCommandQueueName = "PrintCommandQueue";
   constexpr const char* kUnitPrintCommandQueueHelpText = "Unit:PrintCommandQueue()";
   constexpr const char* kUnitPrintCommandQueueHeaderLogFormat = "*AI DEBUG: Command Queue of %s: \n";
@@ -41,12 +41,12 @@ namespace
   constexpr const char* kUnitGiveTacticalSiloAmmoName = "GiveTacticalSiloAmmo";
   constexpr const char* kUnitGiveTacticalSiloAmmoHelpText = "Unit:GiveTacticalSiloAmmo(num)";
   constexpr const char* kUnitRevertRegenRateName = "RevertRegenRate";
-  constexpr const char* kUnitRevertRegenRateHelpText = "Put the regen rate of the unit back to blueprint spec.";
+  constexpr const char* kUnitRevertRegenRateHelpText = "Restore regen rate of the unit back to blueprint spec.";
   constexpr const char* kUnitRevertElevationName = "RevertElevation";
-  constexpr const char* kUnitRevertElevationHelpText = "Revert the elevation of the unit back to the blueprint value";
+  constexpr const char* kUnitRevertElevationHelpText = "Revert the elevation of the unit back to the blueperint spec";
   constexpr const char* kUnitRestoreBuildRestrictionsName = "RestoreBuildRestrictions";
   constexpr const char* kUnitRestoreBuildRestrictionsHelpText =
-    "Reset the buildable categories to those defined in the blueprint";
+    "Restore buildable categories to that as defined in the blueprint";
   constexpr const char* kUnitStopSiloBuildName = "StopSiloBuild";
   constexpr const char* kUnitStopSiloBuildHelpText = "StopSiloBuild(unit)";
   constexpr const char* kUnitTransportHasSpaceForName = "TransportHasSpaceFor";
@@ -59,19 +59,19 @@ namespace
     "Unit:TransportDetachAllUnits can only be invoked on transports";
   constexpr const char* kUnitRestoreCommandCapsName = "RestoreCommandCaps";
   constexpr const char* kUnitRestoreCommandCapsHelpText =
-    "Restore the command caps of the unit back at blueprint spec.";
+    "Restore the command caps of the unit back to blueprint spec.";
   constexpr const char* kUnitRestoreToggleCapsName = "RestoreToggleCaps";
-  constexpr const char* kUnitRestoreToggleCapsHelpText = "Restore the toggle caps of the unit back at blueprint spec.";
+  constexpr const char* kUnitRestoreToggleCapsHelpText = "Restore the toggle caps of the unit back to blueprint spec.";
   constexpr const char* kUnitTestCommandCapsName = "TestCommandCaps";
   constexpr const char* kUnitTestCommandCapsHelpText =
-    "Test if a unit has this specified flag set to true in its blueprint.";
+    "Test if a unit has this specified set to true in the blueprint spec.";
   constexpr const char* kUnitTestToggleCapsName = "TestToggleCaps";
   constexpr const char* kUnitTestToggleCapsHelpText =
-    "Test if a unit has this specified flag set to true in its blueprint.";
+    "Test if a unit has this specified set to true in the blueprint spec.";
   constexpr const char* kUnitRecoilImpulseName = "RecoilImpulse";
-  constexpr const char* kUnitRecoilImpulseHelpText = "RecoilImpulse(unit, x, y, z)";
+  constexpr const char* kUnitRecoilImpulseHelpText = "RecoilImpulse(self, x, y, z)";
   constexpr const char* kUnitRevertCollisionShapeName = "RevertCollisionShape";
-  constexpr const char* kUnitRevertCollisionShapeHelpText = "Revert the collision shape to the blueprint data";
+  constexpr const char* kUnitRevertCollisionShapeHelpText = "Revert the collision shape to the blueprint spec";
 
   [[nodiscard]] const char* UnitCommandTypeDebugName(
     const EUnitCommandType commandType

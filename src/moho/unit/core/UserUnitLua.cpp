@@ -11,52 +11,52 @@ namespace
 
   constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kUserUnitCanAttackTargetName = "CanAttackTarget";
-  constexpr const char* kUserUnitCanAttackTargetHelpText = "UserUnit:CanAttackTarget(victim, checkRange)";
+  constexpr const char* kUserUnitCanAttackTargetHelpText = "UserUnit:CanAttackTarget(target, rangeCheck)";
   constexpr const char* kUserUnitGetFootPrintSizeName = "GetFootPrintSize";
   constexpr const char* kUserUnitGetFootPrintSizeHelpText = "UserUnit:GetFootPrintSize()";
   constexpr const char* kUserUnitGetUnitIdName = "GetUnitId";
   constexpr const char* kUserUnitGetUnitIdHelpText = "UserUnit:GetUnitId()";
   constexpr const char* kUserUnitGetBlueprintName = "GetBlueprint";
-  constexpr const char* kUserUnitGetBlueprintHelpText = "bp = UserUnit:GetBlueprint()";
+  constexpr const char* kUserUnitGetBlueprintHelpText = "blueprint = UserUnit:GetBlueprint()";
   constexpr const char* kUserUnitIsAutoModeName = "IsAutoMode";
-  constexpr const char* kUserUnitIsAutoModeHelpText = "flag = UserUnit:IsAutoMode()";
+  constexpr const char* kUserUnitIsAutoModeHelpText = "bool = UserUnit:IsAutoMode()";
   constexpr const char* kUserUnitIsAutoSurfaceModeName = "IsAutoSurfaceMode";
-  constexpr const char* kUserUnitIsAutoSurfaceModeHelpText = "flag = UserUnit:IsAutoSurfaceMode()";
+  constexpr const char* kUserUnitIsAutoSurfaceModeHelpText = "bool = UserUnit:IsAutoSurfaceMode()";
   constexpr const char* kUserUnitIsRepeatQueueName = "IsRepeatQueue";
-  constexpr const char* kUserUnitIsRepeatQueueHelpText = "flag = UserUnit:IsRepeatQueue()";
+  constexpr const char* kUserUnitIsRepeatQueueHelpText = "bool = UserUnit:IsRepeatQueue()";
   constexpr const char* kUserUnitIsInCategoryName = "IsInCategory";
   constexpr const char* kUserUnitLuaClassName = "UserUnit";
-  constexpr const char* kUserUnitIsInCategoryHelpText = "flag = UserUnit:IsInCategory(cat)";
+  constexpr const char* kUserUnitIsInCategoryHelpText = "bool = UserUnit:IsInCategory(category)";
   constexpr const char* kUserUnitProcessInfoName = "ProcessInfo";
   constexpr const char* kUserUnitProcessInfoHelpText = "UserUnit:ProcessInfoPair()";
   constexpr const char* kUserUnitGetEntityIdName = "GetEntityId";
   constexpr const char* kUserUnitGetEntityIdHelpText = "Entity:GetEntityId()";
   constexpr const char* kUserUnitHasUnloadCommandQueuedUpName = "HasUnloadCommandQueuedUp";
   constexpr const char* kUserUnitHasUnloadCommandQueuedUpHelpText =
-    "Checks whether this unit already has an unload from transport queued";
+    "See if this unit already has an unload from transport queued up";
   constexpr const char* kUserUnitSetCustomNameName = "SetCustomName";
-  constexpr const char* kUserUnitSetCustomNameHelpText = "SetCustomName(text) -- gives the unit a custom name";
+  constexpr const char* kUserUnitSetCustomNameHelpText = "SetCustomName(string) -- Set a custom name for the unit";
   constexpr const char* kUserUnitSetCustomNameInfoKey = "CustomName";
   constexpr const char* kUserUnitAddSelectionSetName = "AddSelectionSet";
   constexpr const char* kUserUnitAddSelectionSetHelpText =
-    "AddSelectionSet(text) -- attaches a selection set name to a unit";
+    "AddSelectionSet(string) -- add a selection set name to a unit";
   constexpr const char* kUserUnitRemoveSelectionSetName = "RemoveSelectionSet";
   constexpr const char* kUserUnitRemoveSelectionSetHelpText =
-    "RemoveSelectionSet(text) -- detaches a selection set name from a unit";
+    "RemoveSelectionSet(string) -- remove a selection set name from a unit";
   constexpr const char* kUserUnitGetSelectionSetsName = "GetSelectionSets";
   constexpr const char* kUserUnitGetSelectionSetsHelpText =
-    "table GetSelectionSets() -- gives a table of every selection set the unit is part of";
+    "table GetSelectionSets() -- get table of all selection sets unit belongs to";
   constexpr const char* kUserUnitGetHealthName = "GetHealth";
-  constexpr const char* kUserUnitGetHealthHelpText = "GetHealth() -- gives the present health";
+  constexpr const char* kUserUnitGetHealthHelpText = "GetHealth() -- return current health";
   constexpr const char* kUserUnitGetMaxHealthName = "GetMaxHealth";
-  constexpr const char* kUserUnitGetMaxHealthHelpText = "GetMaxHealth() -- gives the maximum health";
+  constexpr const char* kUserUnitGetMaxHealthHelpText = "GetMaxHealth() -- return max health";
   constexpr const char* kUserUnitGetBuildRateName = "GetBuildRate";
-  constexpr const char* kUserUnitGetBuildRateHelpText = "GetBuildRate() -- gives the present build rate of the unit";
+  constexpr const char* kUserUnitGetBuildRateHelpText = "GetBuildRate() -- return current unit build rate";
   constexpr const char* kUserUnitIsOverchargePausedName = "IsOverchargePaused";
   constexpr const char* kUserUnitIsOverchargePausedHelpText =
-    "IsOverchargePaused() -- gives whether overcharge is currently paused";
+    "IsOverchargePaused() -- return current overcharge paused status";
   constexpr const char* kUserUnitIsDeadName = "IsDead";
-  constexpr const char* kUserUnitIsDeadHelpText = "IsDead() -- gives true once the unit has been destroyed";
+  constexpr const char* kUserUnitIsDeadHelpText = "IsDead() -- return true if the unit has been destroyed";
   constexpr const char* kUserUnitGetFuelRatioName = "GetFuelRatio";
   constexpr const char* kUserUnitGetFuelRatioHelpText = "GetFuelRatio()";
   constexpr const char* kUserUnitGetShieldRatioName = "GetShieldRatio";
@@ -66,32 +66,32 @@ namespace
   constexpr const char* kUserUnitGetStatName = "GetStat";
   constexpr const char* kUserUnitGetStatHelpText = "GetStat(Name[,defaultVal])";
   constexpr const char* kUserUnitIsStunnedName = "IsStunned";
-  constexpr const char* kUserUnitIsStunnedHelpText = "stunned = UserUnit:IsStunned()";
+  constexpr const char* kUserUnitIsStunnedHelpText = "flag = UserUnit:IsStunned()";
   constexpr const char* kUserUnitGetCustomNameName = "GetCustomName";
   constexpr const char* kUserUnitGetCustomNameHelpText =
-    "string GetCustomName() -- gives the custom name now set, nil when there is none";
+    "string GetCustomName() -- get the current custom name, nil if none";
   constexpr const char* kUserUnitHasSelectionSetName = "HasSelectionSet";
   constexpr const char* kUserUnitHasSelectionSetHelpText =
-    "bool HasSelectionSet(text) -- checks whether a unit is part of a given selection set";
+    "bool HasSelectionSet(string) -- see if a unit belongs to a given selection set";
   constexpr const char* kUserUnitIsIdleName = "IsIdle";
-  constexpr const char* kUserUnitIsIdleHelpText = "IsIdle() -- gives true when the unit has nothing to do";
+  constexpr const char* kUserUnitIsIdleHelpText = "IsIdle() -- return true if the unit is idle";
   constexpr const char* kUserUnitGetFocusName = "GetFocus";
   constexpr const char* kUserUnitGetFocusHelpText =
-    "GetFocus() -- gives the unit this unit is presently focused on, or nil";
+    "GetFocus() -- returns the unit this unit is currently focused on, or nil";
   constexpr const char* kUserUnitGetGuardedEntityName = "GetGuardedEntity";
   constexpr const char* kUserUnitGetGuardedEntityHelpText =
-    "GetGuardedEntity() -- gives the entity this unit guards, or nil";
+    "GetGuardedEntity() -- returns the units guard target, or nil";
   constexpr const char* kUserUnitGetCreatorName = "GetCreator";
-  constexpr const char* kUserUnitGetCreatorHelpText = "GetCreator() -- gives the unit that created this one, or nil";
+  constexpr const char* kUserUnitGetCreatorHelpText = "GetCreator() -- returns the units creator, or nil";
   constexpr const char* kUserUnitGetPositionName = "GetPosition";
   constexpr const char* kUserUnitGetPositionHelpText =
-    "VECTOR3 GetPosition() - gives the present world location of the unit";
+    "VECTOR3 GetPosition() - returns the current world posititon of the unit";
   constexpr const char* kUserUnitGetArmyName = "GetArmy";
-  constexpr const char* kUserUnitGetArmyHelpText = "GetArmy() -- gives the army index";
+  constexpr const char* kUserUnitGetArmyHelpText = "GetArmy() -- returns the army index";
   constexpr const char* kUserUnitGetEconDataName = "GetEconData";
-  constexpr const char* kUserUnitGetEconDataHelpText = "GetEconData() - gives a table with economy data";
+  constexpr const char* kUserUnitGetEconDataHelpText = "GetEconData() - returns a table of economy data";
   constexpr const char* kUserUnitGetCommandQueueName = "GetCommandQueue";
-  constexpr const char* kUserUnitGetCommandQueueHelpText = "table GetCommandQueue() - gives table of queued commands ";
+  constexpr const char* kUserUnitGetCommandQueueHelpText = "table GetCommandQueue() - returns table of commands ";
   constexpr const char* kUserUnitSetSelectionBracketPositionOverrideName = "SetSelectionBracketPositionOverride";
   constexpr const char* kUserUnitSetSelectionBracketPositionOverrideHelpText =
     "UserUnit:SetSelectionBracketPositionOverride(position) -- override selection bracket center position";
@@ -100,11 +100,12 @@ namespace
     "UserUnit:ClearSelectionBracketPositionOverride() -- clear selection bracket center position override";
   constexpr const char* kUserUnitGetMissileInfoName = "GetMissileInfo";
   constexpr const char* kUserUnitGetMissileInfoHelpText =
-    "table GetMissileInfo() - gives a table with the missile details of this unit";
+    "table GetMissileInfo() - returns a table of the missile info for this unit";
   constexpr const char* kSetCurrentFactoryForQueueDisplayName = "SetCurrentFactoryForQueueDisplay";
-  constexpr const char* kSetCurrentFactoryForQueueDisplayHelpText = "queueTable SetCurrentFactoryForQueueDisplay(unit)";
+  constexpr const char* kSetCurrentFactoryForQueueDisplayHelpText =
+    "currentQueueTable SetCurrentFactoryForQueueDisplay(unit)";
   constexpr const char* kGetBlueprintUserName = "GetBlueprint";
-  constexpr const char* kGetBlueprintUserHelpText = "bp = GetBlueprint()";
+  constexpr const char* kGetBlueprintUserHelpText = "blueprint = GetBlueprint()";
   constexpr const char* kCommandQueueIdKey = "ID";
   constexpr const char* kCommandQueueTypeKey = "type";
   constexpr const char* kCommandQueuePositionKey = "position";

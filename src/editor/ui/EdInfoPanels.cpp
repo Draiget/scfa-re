@@ -910,7 +910,7 @@ namespace scfa::editor
           fallback.maxSlope = footprint.mMaxSlope;
           fallback.minWaterDepth = footprint.mMinWaterDepth;
           fallback.maxWaterDepth = footprint.mMaxWaterDepth;
-          from = "the blueprint of it";
+          from = "its blueprint";
         }
       }
       scfa::Logf(

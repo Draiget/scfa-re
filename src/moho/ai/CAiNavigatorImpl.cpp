@@ -85,26 +85,26 @@ namespace
   constexpr const char* kNavigatorLuaClassName = "Navigator";
   constexpr const char* kNavigatorImplLuaClassName = "CAiNavigatorImpl";
   constexpr const char* kNavigatorSetGoalMethodName = "SetGoal";
-  constexpr const char* kNavigatorSetGoalHelpText = "Use a particular position as the navigator's destination";
+  constexpr const char* kNavigatorSetGoalHelpText = "Set the navigator's destination as a particular position";
   constexpr const char* kNavigatorSetDestUnitMethodName = "SetDestUnit";
   constexpr const char* kNavigatorSetDestUnitHelpText =
-    "Choose another unit as navigator destination (chase or follow)";
+    "Set the navigator's destination as another unit (chase/follow)";
   constexpr const char* kNavigatorAbortMoveMethodName = "AbortMove";
   constexpr const char* kNavigatorAbortMoveHelpText =
-    "Stop the move in progress and put the navigator back to being idle";
+    "Abort the current move and put the navigator back to an idle state";
   constexpr const char* kNavigatorBroadcastResumeTaskEventMethodName = "BroadcastResumeTaskEvent";
   constexpr const char* kNavigatorBroadcastResumeTaskEventHelpText =
-    "Signal the event so any listening task that is currently suspended wakes";
+    "Broadcast event to resume any listening task that is currently suspended";
   constexpr const char* kNavigatorSetSpeedThroughGoalMethodName = "SetSpeedThroughGoal";
   constexpr const char* kNavigatorSetSpeedThroughGoalHelpText =
-    " Sets a navigator flag deciding whether the unit halts at the final goal  or keeps running through it. This is "
+    " Set flag in navigator so the unit will know whether to stop at final goal  or speed through it. This would be "
     "set "
-    "set to True on patrols or a series  of waypoints in a complex route.";
+    "to True during a patrol or a series  of waypoints in a complex path.";
   constexpr const char* kNavigatorGetCurrentTargetPosMethodName = "GetCurrentTargetPos";
   constexpr const char* kNavigatorGetCurrentTargetPosHelpText =
-    "Gives the present target position of the navigator of this unit";
+    "This returns the current navigator target position for the unit";
   constexpr const char* kNavigatorGetGoalPosMethodName = "GetGoalPos";
-  constexpr const char* kNavigatorGetGoalPosHelpText = "Gives the position our navigator presently heads toward";
+  constexpr const char* kNavigatorGetGoalPosHelpText = "This returns the current goal position of our navigator";
   constexpr const char* kNavigatorGetStatusMethodName = "GetStatus";
   constexpr const char* kNavigatorHasGoodPathMethodName = "HasGoodPath";
   constexpr const char* kNavigatorFollowingLeaderMethodName = "FollowingLeader";

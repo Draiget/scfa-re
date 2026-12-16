@@ -335,15 +335,15 @@ namespace
   constexpr char kAntiAliasingKey[] = "antialiasing";
   constexpr char kCommandLineOverrideModeKey[] = "overridden";
   constexpr char kDebugFacilitiesEnabledHelpText[] =
-    "bool DebugFacilitiesEnabled() - yields true when debug facilities are turned on.";
+    "bool DebugFacilitiesEnabled() - returns true if debug facilities are enabled.";
   constexpr char kDisabledModeKey[] = "disabled";
   constexpr char kFidelityKey[] = "fidelity";
-  constexpr char kGetAntiAliasingOptionsHelpText[] = "table GetAntiAliasingOptions()";
-  constexpr char kGetCommandLineArgHelpText[] = "CommandArgTable GetCommandLineArg(option, index)";
+  constexpr char kGetAntiAliasingOptionsHelpText[] = "obj GetAntiAliasingOptions()";
+  constexpr char kGetCommandLineArgHelpText[] = "CommandArgTable GetCommandLineArg(option, number)";
   constexpr char kGetMovieVolumeHelpText[] = "GetMovieVolume()";
-  constexpr char kGetOptionsHelpText[] = "table GetOptions()";
-  constexpr char kGetPreferenceHelpText[] = "obj GetPreference(name, [fallback])";
-  constexpr char kGetTextureDimensionsHelpText[] = "width, height GetTextureDimensions(path, border = 1)";
+  constexpr char kGetOptionsHelpText[] = "obj GetOptions()";
+  constexpr char kGetPreferenceHelpText[] = "obj GetPreference(string, [default])";
+  constexpr char kGetTextureDimensionsHelpText[] = "width, height GetTextureDimensions(filename, border = 1)";
   constexpr char kHasCommandLineArgHelpText[] = "HasCommandLineArg(option)";
   constexpr char kLuaExpectedArgRangeWarning[] = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr float kMovieSofdecVideoRefreshHz = 59.939999f;
@@ -352,8 +352,8 @@ namespace
   constexpr char kPrimaryAdapterKey[] = "primary_adapter";
   constexpr char kSavePreferencesHelpText[] = "SavePreferences()";
   constexpr char kSecondaryAdapterKey[] = "secondary_adapter";
-  constexpr char kSetMovieVolumeHelpText[] = "SetMovieVolume(level): 0.0 - 2.0";
-  constexpr char kSetPreferenceHelpText[] = "SetPreference(name, value)";
+  constexpr char kSetMovieVolumeHelpText[] = "SetMovieVolume(volume): 0.0 - 2.0";
+  constexpr char kSetPreferenceHelpText[] = "SetPreference(string, obj)";
   constexpr char kShadowQualityKey[] = "shadow_quality";
   constexpr char kWindowedModeKey[] = "windowed";
   constexpr char kBorderlessModeKey[] = "borderless";
@@ -826,7 +826,7 @@ int moho::cfunc_GetOptions(
 moho::CScrLuaInitForm* moho::func_GetOptions_LuaFuncDef()
 {
   static CScrLuaBinder binder(
-    moho::SCR_UserLuaInitSet(), "GetOptions", &moho::cfunc_GetOptions, nullptr, "<global>", "table GetOptions()"
+    moho::SCR_UserLuaInitSet(), "GetOptions", &moho::cfunc_GetOptions, nullptr, "<global>", "obj GetOptions()"
   );
   return &binder;
 }
@@ -1481,7 +1481,7 @@ namespace moho
 
   void PrintExecutableTimestampToConsole()
   {
-    CON_Printf("Executable timestamp: %s", "Monday 22 June 2009 14:06:14");
+    CON_Printf("Executable timestamp: %s", "Mon Jun 22 14:06:14 2009");
   }
 } // namespace moho
 

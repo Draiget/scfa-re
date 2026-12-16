@@ -8,8 +8,8 @@ namespace
 {
   constexpr const char* kCreateCursorName = "_c_CreateCursor";
   constexpr const char* kCreateCursorHelpText = "_c_CreateCursor(luaobj,spec)";
-  constexpr const char* kCursorSetDefaultTextureHelpText = "Cursor:SetDefaultTexture(file, hotX, hotY)";
-  constexpr const char* kCursorSetNewTextureHelpText = "Cursor:SetTexture(file, hotX, hotY)";
+  constexpr const char* kCursorSetDefaultTextureHelpText = "Cursor:SetDefaultTexture(filename, hotspotX, hotspotY)";
+  constexpr const char* kCursorSetNewTextureHelpText = "Cursor:SetTexture(filename, hotspotX, hotspotY)";
   constexpr const char* kCursorResetToDefaultHelpText = "Cursor:ResetToDefault()";
   constexpr const char* kCursorShowHelpText = "Cursor:Show()";
 

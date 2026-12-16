@@ -114,7 +114,7 @@ namespace
     kWindowedAliases,
     sizeof(kWindowedAliases) / sizeof(kWindowedAliases[0])
   };
-  constexpr char kSHGetFolderPathHelpText[] = "(name, create?) -- Wrapper of Windows SHGetFolderPath api";
+  constexpr char kSHGetFolderPathHelpText[] = "(name, create?) -- Interface to Win32 SHGetFolderPath api";
   constexpr char kGetMovieDurationHelpText[] = "GetMovieDuration(localFileName)";
   constexpr char kUnknownShGetFolderPathIdErrorText[] = "Invalid id for SHGetFolderPath: %s";
   constexpr char kShGetFolderPathFailedErrorText[] = "SHGetFolderPath errors: %x";

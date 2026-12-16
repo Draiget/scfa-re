@@ -115,7 +115,7 @@ namespace moho
     )
     {
       {
-        const std::string marker(" World Loader Stage 2", 21u);
+        const std::string marker(" World Session Load 2", 21u);
         (void)marker;
       }
 
@@ -132,7 +132,7 @@ namespace moho
       lua::NameLuaVm(createdState->m_state, "Lobby"); // diagnostics label only
 
       {
-        const std::string marker(" World Loader Stage 3", 21u);
+        const std::string marker(" World Session Load 3", 21u);
         (void)marker;
       }
 
@@ -237,7 +237,7 @@ namespace moho
       const ScriptChunkCacheBatch scriptChunks;
 
       {
-        const std::string marker(" World Loader Stage 1", 21u);
+        const std::string marker(" World Session Load 1", 21u);
         (void)marker;
       }
 
@@ -269,7 +269,7 @@ namespace moho
       }
 
       {
-        const std::string marker(" World Loader Stage 4", 21u);
+        const std::string marker(" World Session Load 4", 21u);
         (void)marker;
       }
 
@@ -299,7 +299,7 @@ namespace moho
       AdvanceLoadingProgress(loadControl);
 
       {
-        const std::string marker(" World Loader Stage 5", 21u);
+        const std::string marker(" World Session Load 5", 21u);
         (void)marker;
       }
 
@@ -316,7 +316,7 @@ namespace moho
       AdvanceLoadingProgress(loadControl);
 
       {
-        const std::string marker(" World Loader Stage 6", 21u);
+        const std::string marker(" World Session Load 6", 21u);
         (void)marker;
       }
 
@@ -333,7 +333,7 @@ namespace moho
       }
 
       {
-        const std::string marker(" World Loader Stage 7", 21u);
+        const std::string marker(" World Session Load 7", 21u);
         (void)marker;
       }
     }

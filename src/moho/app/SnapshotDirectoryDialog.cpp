@@ -25,7 +25,7 @@ namespace
       return true;
     }
     std::string folder = directory.c_str();
-    if (!platform::window::PickFolder("Save snapshot data to", folder)) {
+    if (!platform::window::PickFolder("Dump snap shot data to", folder)) {
       return false;
     }
     directory.assign(folder.c_str(), 0, fa::string::npos);

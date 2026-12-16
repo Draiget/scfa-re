@@ -182,7 +182,7 @@ namespace
   constexpr const char* kUnknownColorFmt = "Invalid color: %s";
   constexpr const char* kInvalidColorTypeText = "Illegal color, must be a string.";
   constexpr const char* kEnumColorNamesHelpText =
-    "table EnumColorNames() - yields a table filled with strings of all the color names";
+    "table EnumColorNames() - returns a table containing strings of all the color names";
 
   [[nodiscard]] const ColorNameMap& GetColorNameMap()
   {

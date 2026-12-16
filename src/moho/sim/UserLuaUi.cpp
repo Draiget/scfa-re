@@ -18,19 +18,19 @@ namespace
   }
   constexpr const char* kAudioSetLanguageUserHelpText = "AudioSetLanguage(name)";
   constexpr const char* kClearFrameHelpText =
-    "ClearFrame(int head) - destroy every control in the frame, a nil head clears all frames";
+    "ClearFrame(int head) - destroy all controls in frame, nil head will clear all frames";
   constexpr const char* kEngineStartFrontEndUIHelpText =
-    "EngineStartFrontEndUI() - tear down the current UI and start the main menu afresh";
+    "EngineStartFrontEndUI() - kill current UI and start main menu from top";
   constexpr const char* kEngineStartSplashScreensHelpText =
-    "EngineStartSplashScreens() - tear down the current UI and start the splash screens";
-  constexpr const char* kExitApplicationHelpText = "ExitApplication - ask the application to shut down";
+    "EngineStartSplashScreens() - kill current UI and start splash screens";
+  constexpr const char* kExitApplicationHelpText = "ExitApplication - request that the application shut down";
   constexpr const char* kGetCurrentUIStateHelpText =
-    "state GetCurrentUIState() - gives 'splash', 'frontend' or 'game' according to the current state of the ui";
-  constexpr const char* kGetFrameHelpText = "frame GetFrame(int head) - gives the root UI frame of a given head";
-  constexpr const char* kGetMouseScreenPosHelpText = "vec2 GetMouseScreenPos()";
-  constexpr const char* kGetMouseWorldPosUserHelpText = "vec3 = GetMouseWorldPos()";
+    "state GetCurrentUIState() - returns 'splash', 'frontend' or 'game' depending on the current state of the ui";
+  constexpr const char* kGetFrameHelpText = "frame GetFrame(int head) - return the root UI frame for a given head";
+  constexpr const char* kGetMouseScreenPosHelpText = "vector GetMouseScreenPos()";
+  constexpr const char* kGetMouseWorldPosUserHelpText = "vector GetMouseWorldPos()";
   constexpr const char* kGetNumRootFramesHelpText =
-    "int GetNumRootFrames() - gives the current count of root frames (typically one per head";
+    "int GetNumRootFrames() - returns the current number of root frames (typically one per head";
   constexpr const char* kHasLocalizedVOUserHelpText = "HasLocalizedVO(languageCode)";
   constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kLuaInvalidBoolWarning = "%s\n  argument %d is invalid, use as boolean";
@@ -43,7 +43,7 @@ namespace
 
   // Help texts of the sim functions the user state registers too (moho/sim/Sim.cpp).
   constexpr const char* kGetTimeForProfileHelpText = "(OriginTime)";
-  constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Kind)";
+  constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Type)";
 
   /**
    * FA-Binary-Patches section/TeamColorMode.cpp (`TeamColorMode` stub): reads hex colours separated by any non-hex

@@ -579,7 +579,7 @@ namespace scfa::editor
         weaponNumber("##minrange", w.minRange, 0.0f, 500.0f, "Minimum range %.1f");
         weaponNumber("##rof", w.rof, 0.01f, 20.0f, "Rate of fire %.2f");
         weaponNumber("##radius", w.damageRadius, 0.0f, 50.0f, "Damage radius %.1f");
-        text("##proj", "blueprint of projectile", w.projectile);
+        text("##proj", "projectile blueprint", w.projectile);
         if (ImGui::SmallButton("Remove weapon")) {
           remove = static_cast<int>(i);
         }

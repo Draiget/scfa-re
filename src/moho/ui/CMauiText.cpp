@@ -13,17 +13,17 @@
 namespace
 {
   constexpr const char* kInternalCreateTextHelpText = "InternalCreateText(luaobj,parent)";
-  constexpr const char* kCMauiTextSetNewFontHelpText = "Text:SetNewFont(fontFamily, size)";
-  constexpr const char* kCMauiTextGetTextHelpText = "text = Text:GetText()";
+  constexpr const char* kCMauiTextSetNewFontHelpText = "Text:SetNewFont(family, pointsize)";
+  constexpr const char* kCMauiTextGetTextHelpText = "string Text:GetText()";
   constexpr const char* kCMauiTextSetNewColorHelpText = "Text:SetNewColor(color)";
   constexpr const char* kCMauiTextSetDropShadowHelpText = "Text:SetDropShadow(bool)";
   constexpr const char* kCMauiTextSetCenteredHorizontallyHelpText = "Text:SetCenteredHorizontally(bool)";
   constexpr const char* kCMauiTextSetCenteredVerticallyHelpText = "Text:SetCenteredVertically(bool)";
   constexpr const char* kCMauiTextSetNewClipToWidthHelpText =
-    "SetNewClipToWidth(flag) - makes the control draw only the characters that fit inside its width";
+    "SetNewClipToWidth(bool) - will cause the control to only render as many charachters as fit in its width";
   constexpr const char* kCMauiTextSetTextHelpText = "CMauiText:SetText(text)";
   constexpr const char* kCMauiTextGetStringAdvanceHelpText =
-    "number Text:GetAdvance(text) - measure the advance of a text using this text control's font";
+    "number Text:GetAdvance(string) - get the advance of a string using the same font as the text control";
   constexpr const char* kCMauiTextSetTextScaleHelpText =
     "Text:SetTextScale(scale[, pivotX, pivotY]) - draw the text larger or smaller without moving the layout. The "
     "pivots say which point of the control stays put, 0 to 1 across it; the middle by default";

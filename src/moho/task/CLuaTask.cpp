@@ -35,21 +35,21 @@ using namespace moho;
 
 namespace
 {
-  constexpr const char* kWaitForHelpText = "WaitFor(event) -- suspend this thread until event is flagged";
+  constexpr const char* kWaitForHelpText = "WaitFor(event) -- suspend this thread until the event is set";
   constexpr const char* kWaitForForkOnlyError = "Can't suspend a thread that wasn't spawned with ForkThread.";
   constexpr const char* kForkThreadHelpText =
-    "thread = ForkThread(function, ...)\nStarts a new thread running the given function with the given args.";
-  constexpr const char* kKillThreadHelpText = "KillThread(thread) -- terminate a thread created by ForkThread()";
+    "thread = ForkThread(function, ...)\nSpawns a new thread running the given function with the given args.";
+  constexpr const char* kKillThreadHelpText = "KillThread(thread) -- destroy a thread started with ForkThread()";
   constexpr const char* kKillThreadForkOnlyError =
     "KillThread: Can't stop a thread that wasn't created with ForkThread.";
   constexpr const char* kSuspendCurrentThreadHelpText =
-    "SuspendCurrentThread() -- pause this thread indefinitely. Some external event must eventually invoke "
-    "ResumeThread() to revive it.";
+    "SuspendCurrentThread() -- suspend this thread indefinitely. Some external event must eventually call "
+    "ResumeThread() to resume it.";
   constexpr const char* kResumeThreadHelpText =
-    "ResumeThread(thread) -- revive a thread that had been suspended with SuspendCurrentThread(). Does nothing if "
+    "ResumeThread(thread) -- resume a thread that had been suspended with SuspendCurrentThread(). Does nothing if "
     "the thread was never paused.";
   constexpr const char* kCurrentThreadHelpText =
-    "thread=CurrentThread() -- get a handle on the running thread for later use with ResumeThread() or KillThread()";
+    "thread=CurrentThread() -- get a handle to the running thread for later use with ResumeThread() or KillThread()";
   constexpr const char* kResumeThreadKilledTraceback = "Tried to resume a thread that was already terminated";
   constexpr const char* kResumeThreadTypeError = "thread";
   constexpr const char* kResumeThreadForkOnlyError = "Can't resume a thread that wasn't spawned with ForkThread.";

@@ -15,27 +15,27 @@ namespace scfa::editor
   namespace
   {
     const EmitterCurveInfo kCurves[kEmitterCurveCount] = {
-      {"XDirectionCurve", "Heading, Rate, Life", "X Direction", -1.0f, 1.0f, 0.0f, 0.0f},
+      {"XDirectionCurve", "Direction, Rate, Lifetime", "X Direction", -1.0f, 1.0f, 0.0f, 0.0f},
       {"YDirectionCurve", "", "Y Direction", -1.0f, 1.0f, 0.5f, 0.0f},
       {"ZDirectionCurve", "", "Z Direction", -1.0f, 1.0f, 0.0f, 0.0f},
-      {"EmitRateCurve", "", "Spawn Rate", -0.5f, 30.0f, 1.0f, 0.0f},
+      {"EmitRateCurve", "", "Emit Rate", -0.5f, 30.0f, 1.0f, 0.0f},
       {"LifetimeCurve", "", "Lifetime", 0.0f, 30.0f, 10.0f, 0.0f},
       {"VelocityCurve", "Forces", "Velocity", 0.0f, 5.0f, 1.0f, 0.0f},
       {"XAccelCurve", "", "X Acceleration", -0.5f, 0.5f, 0.0f, 0.0f},
       {"YAccelCurve", "", "Y Acceleration", -0.5f, 0.5f, 0.0f, 0.0f},
       {"ZAccelCurve", "", "Z Acceleration", -0.5f, 0.5f, 0.0f, 0.0f},
       {"ResistanceCurve", "", "Resistance", 0.0f, 1.0f, 0.0f, 0.0f},
-      {"SizeCurve", "Spacial", "Emitter Extent", 0.0f, 5.0f, 0.0f, 0.0f},
+      {"SizeCurve", "Spacial", "Emitter Size", 0.0f, 5.0f, 0.0f, 0.0f},
       {"XPosCurve", "", "X Position", -5.0f, 5.0f, 0.0f, 0.0f},
       {"YPosCurve", "", "Y Position", -5.0f, 5.0f, 0.0f, 0.0f},
       {"ZPosCurve", "", "Z Position", -5.0f, 5.0f, 0.0f, 0.0f},
-      {"StartSizeCurve", "Scale and Spin", "Initial Particle Size", 0.0f, 2.0f, 1.0f, 0.0f},
-      {"EndSizeCurve", "", "Final Particle Size", 0.0f, 2.0f, 1.0f, 0.1f},
-      {"InitialRotationCurve", "", "Particle Spin", 0.0f, 360.0f, 180.0f, 360.0f},
-      {"RotationRateCurve", "", "Particle Spin Rate", -90.0f, 90.0f, 0.0f, 10.0f},
-      {"FrameRateCurve", "Animation and Picking", "Particle Animation Speed", 0.0f, 5.0f, 1.0f, 0.0f},
-      {"TextureSelectionCurve", "", "Particle Texture Choice", 0.0f, 5.0f, 0.0f, 0.0f},
-      {"RampSelectionCurve", "", "Color/Alpha Ramp Choice", 0.0f, 1.0f, 0.0f, 0.0f},
+      {"StartSizeCurve", "Size and Rotation", "Particle Start Size", 0.0f, 2.0f, 1.0f, 0.0f},
+      {"EndSizeCurve", "", "Particle End Size", 0.0f, 2.0f, 1.0f, 0.1f},
+      {"InitialRotationCurve", "", "Particle Rotation", 0.0f, 360.0f, 180.0f, 360.0f},
+      {"RotationRateCurve", "", "Particle Rotation Rate", -90.0f, 90.0f, 0.0f, 10.0f},
+      {"FrameRateCurve", "Animation and Selection", "Particle Frame Rate", 0.0f, 5.0f, 1.0f, 0.0f},
+      {"TextureSelectionCurve", "", "Particle Texture Selection", 0.0f, 5.0f, 0.0f, 0.0f},
+      {"RampSelectionCurve", "", "Color/Alpha Ramp Selection", 0.0f, 1.0f, 0.0f, 0.0f},
     };
 
     const char* const kFlags[kEmitterFlagCount] = {

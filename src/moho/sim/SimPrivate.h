@@ -1274,7 +1274,7 @@ namespace
       state,
       rules,
       rules->mTrailBlueprints,
-      "trail spawner",
+      "trail emitter",
       [](scfa::RRef* const out, RTrailBlueprint* const trailBlueprint) {
       *out = scfa::MakeRRef<moho::RTrailBlueprint>(trailBlueprint);
       return out;
@@ -1300,7 +1300,7 @@ namespace
       state,
       rules,
       rules->mEmitterBlueprints,
-      "particle spawner",
+      "particle emitter",
       [](scfa::RRef* const out, REmitterBlueprint* const emitterBlueprint) {
       *out = scfa::MakeRRef<moho::REmitterBlueprint>(emitterBlueprint);
       return out;
@@ -1326,7 +1326,7 @@ namespace
       state,
       rules,
       rules->mBeamBlueprints,
-      "beam visual",
+      "beam effect",
       [](scfa::RRef* const out, RBeamBlueprint* const beamBlueprint) {
       *out = scfa::MakeRRef<moho::RBeamBlueprint>(beamBlueprint);
       return out;

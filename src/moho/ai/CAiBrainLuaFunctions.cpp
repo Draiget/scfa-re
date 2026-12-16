@@ -95,10 +95,10 @@ namespace
 {
   constexpr const char* kAiBrainSetResourceSharingHelpText = "SetResourceSharing(bool)";
   constexpr const char* kAiBrainSetResourceSharingName = "SetResourceSharing";
-  constexpr const char* kAiBrainCreateUnitNearSpotHelpText = "brain:CreateUnitNearSpot(unitType, posX, posY)";
+  constexpr const char* kAiBrainCreateUnitNearSpotHelpText = "brain:CreateUnitNearSpot(unitName, posX, posY)";
   constexpr const char* kAiBrainCreateUnitNearSpotName = "CreateUnitNearSpot";
   constexpr const char* kAiBrainCreateResourceBuildingNearestHelpText =
-    "brain:CreateResourceBuildingNearest(structureType, posX, posY)";
+    "brain:CreateResourceBuildingNearest(structureName, posX, posY)";
   constexpr const char* kAiBrainCreateResourceBuildingNearestName = "CreateResourceBuildingNearest";
   constexpr const char* kAiBrainSetArmyStatHelpText = "SetArmyStat(statname,val)";
   constexpr const char* kAiBrainSetArmyStatName = "SetArmyStat";
@@ -106,12 +106,12 @@ namespace
   constexpr const char* kAiBrainAddArmyStatName = "AddArmyStat";
   constexpr const char* kAiBrainSetGreaterOfHelpText = "SetGreaterOf(statname,val)";
   constexpr const char* kAiBrainSetGreaterOfName = "SetGreaterOf";
-  constexpr const char* kAiBrainSetArmyStatsTriggerHelpText = "Adds an army stat trigger";
+  constexpr const char* kAiBrainSetArmyStatsTriggerHelpText = "Sets an army stat trigger";
   constexpr const char* kAiBrainSetArmyStatsTriggerName = "SetArmyStatsTrigger";
-  constexpr const char* kAiBrainRemoveArmyStatsTriggerHelpText = "Delete an army stats trigger";
+  constexpr const char* kAiBrainRemoveArmyStatsTriggerHelpText = "Remove an army stats trigger";
   constexpr const char* kAiBrainRemoveArmyStatsTriggerName = "RemoveArmyStatsTrigger";
   constexpr const char* kAiBrainCheckBlockingTerrainHelpText =
-    "CAiBrain:CheckBlockingTerrain( startPos, endPos, arcKind )";
+    "CAiBrain:CheckBlockingTerrain( startPos, endPos, arcType )";
   constexpr const char* kAiBrainCheckBlockingTerrainName = "CheckBlockingTerrain";
   constexpr const char* kAiBrainCheckBlockingTerrainArcNone = "none";
   constexpr const char* kAiBrainCheckBlockingTerrainArcLow = "low";
@@ -127,11 +127,11 @@ namespace
   constexpr const char* kAiBrainGiveResourceName = "GiveResource";
   constexpr const char* kAiBrainGiveStorageHelpText = "GiveStorage(type,amount)";
   constexpr const char* kAiBrainGiveStorageName = "GiveStorage";
-  constexpr const char* kAiBrainTakeResourceHelpText = "taken = TakeResource(type,volume)";
+  constexpr const char* kAiBrainTakeResourceHelpText = "taken = TakeResource(type,amount)";
   constexpr const char* kAiBrainTakeResourceName = "TakeResource";
-  constexpr const char* kAiBrainDecideWhatToBuildHelpText = "brain:DecideWhatToBuild(builder, kind, buildingTypes)";
+  constexpr const char* kAiBrainDecideWhatToBuildHelpText = "brain:DecideWhatToBuild(builder, type, buildingTypes)";
   constexpr const char* kAiBrainDecideWhatToBuildName = "DecideWhatToBuild";
-  constexpr const char* kAiBrainBuildStructureHelpText = "brain:BuildStructure(builder, structureType, locationInfo)";
+  constexpr const char* kAiBrainBuildStructureHelpText = "brain:BuildStructure(builder, structureName, locationInfo)";
   constexpr const char* kAiBrainBuildStructureName = "BuildStructure";
   constexpr const char* kAiBrainAssignThreatAtPositionName = "AssignThreatAtPosition";
   constexpr const char* kAiBrainAssignThreatAtPositionHelpText =
@@ -146,9 +146,9 @@ namespace
   constexpr const char* kAiBrainDisbandPlatoonName = "DisbandPlatoon";
   constexpr const char* kAiBrainDisbandPlatoonUniquelyNamedHelpText = "CAiBrain:DisbandPlatoonUniquelyNamed()";
   constexpr const char* kAiBrainDisbandPlatoonUniquelyNamedName = "DisbandPlatoonUniquelyNamed";
-  constexpr const char* kAiBrainSetCurrentPlanHelpText = "Choose the plan this brain should execute.";
+  constexpr const char* kAiBrainSetCurrentPlanHelpText = "Set the current plan for this brain to run";
   constexpr const char* kAiBrainSetCurrentPlanName = "SetCurrentPlan";
-  constexpr const char* kAiBrainSetCurrentEnemyHelpText = "Choose the enemy that this brain should attack";
+  constexpr const char* kAiBrainSetCurrentEnemyHelpText = "Set the current enemy for this brain to attack";
   constexpr const char* kAiBrainSetCurrentEnemyName = "SetCurrentEnemy";
   constexpr const char* kAiBrainSetUpAttackVectorsToArmyName = "SetUpAttackVectorsToArmy";
   constexpr const char* kAiBrainSetUpAttackVectorsToArmyHelpText = "CAiBrain:SetUpAttackVectorsToArmy()";

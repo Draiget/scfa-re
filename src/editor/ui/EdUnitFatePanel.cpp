@@ -164,7 +164,7 @@ namespace scfa::editor
       }
       ImGui::TextDisabled(
         "Click to change where %s %s in a game (Ctrl+Z undoes it)",
-        names.size() == 1 ? "it" : "the chosen units",
+        names.size() == 1 ? "it" : "the selected units",
         names.size() == 1 ? "is" : "are"
       );
       ImGui::PopTextWrapPos();

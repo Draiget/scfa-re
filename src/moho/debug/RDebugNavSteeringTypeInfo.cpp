@@ -15,7 +15,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Render the navigator steering.", "NavSteering");
+    typeInfo->RegisterOverlayClass("Display the navigator steering", "NavSteering");
   }
 } // namespace
 

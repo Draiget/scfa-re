@@ -303,43 +303,43 @@ namespace moho
   )
   {
     typeInfo->AddField<fa::string>(
-      "MeshName", offsetof(RMeshBlueprintLOD, mMeshName), 3, "Name of mesh to use for that LOD"
+      "MeshName", offsetof(RMeshBlueprintLOD, mMeshName), 3, "Name of mesh to use for this LOD"
     );
     typeInfo->AddField<fa::string>(
-      "AlbedoName", offsetof(RMeshBlueprintLOD, mAlbedoName), 3, "Name of the albedo to use for that LOD"
+      "AlbedoName", offsetof(RMeshBlueprintLOD, mAlbedoName), 3, "Name of the albedo to use for this LOD"
     );
     typeInfo->AddField<fa::string>(
-      "NormalsName", offsetof(RMeshBlueprintLOD, mNormalsName), 3, "Name of the normal map to use for that LOD"
+      "NormalsName", offsetof(RMeshBlueprintLOD, mNormalsName), 3, "Name of the normal map to use for this LOD"
     );
     typeInfo->AddField<fa::string>(
-      "SpecularName", offsetof(RMeshBlueprintLOD, mSpecularName), 3, "Name of the specular map to use for that LOD"
+      "SpecularName", offsetof(RMeshBlueprintLOD, mSpecularName), 3, "Name of the specular map to use for this LOD"
     );
     typeInfo->AddField<fa::string>(
-      "LookupName", offsetof(RMeshBlueprintLOD, mLookupName), 3, "Name of the lookup map to use for that LOD"
+      "LookupName", offsetof(RMeshBlueprintLOD, mLookupName), 3, "Name of the lookup map to use for this LOD"
     );
     typeInfo->AddField<fa::string>(
-      "SecondaryName", offsetof(RMeshBlueprintLOD, mSecondaryName), 3, "Name of the secondary map to use for that LOD"
+      "SecondaryName", offsetof(RMeshBlueprintLOD, mSecondaryName), 3, "Name of the secondary map to use for this LOD"
     );
     typeInfo->AddField<fa::string>(
-      "ShaderName", offsetof(RMeshBlueprintLOD, mShaderName), 3, "Name of the shader group to use for that LOD"
+      "ShaderName", offsetof(RMeshBlueprintLOD, mShaderName), 3, "Name of the shader group to use for this LOD"
     );
     typeInfo->AddField<float>(
-      "LODCutoff", offsetof(RMeshBlueprintLOD, mLodCutoff), 3, "Zoom level at which this guy begins fading out"
+      "LODCutoff", offsetof(RMeshBlueprintLOD, mLodCutoff), 3, "Zoom level at which this guy starts fading out"
     );
     typeInfo->AddField<bool>(
-      "Scrolling", offsetof(RMeshBlueprintLOD, mScrolling), 3, "True if this needs UV texture scrolling in the shader"
+      "Scrolling", offsetof(RMeshBlueprintLOD, mScrolling), 3, "True if this requires texture scrolling in the shader"
     );
     typeInfo->AddField<bool>(
       "Occlude",
       offsetof(RMeshBlueprintLOD, mOcclude),
       3,
-      "True if this can occlude other meshes (for silhouette generation)"
+      "True if this may occlude other meshes (for silhouette generation)"
     );
     typeInfo->AddField<bool>(
       "Silhouette",
       offsetof(RMeshBlueprintLOD, mSilhouette),
       3,
-      "True if this can generate a silhouette if covered by an occluder"
+      "True if this can generate a silhouette if blocked by an occluder"
     );
   }
 

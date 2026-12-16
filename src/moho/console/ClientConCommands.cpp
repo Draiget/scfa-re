@@ -103,33 +103,33 @@ namespace
 {
   // ---- UISelectionByCategory support ----
 
-  constexpr const char* kConsoleStartupShowArmyStatsDescription = "Print engine statistics";
-  constexpr const char* kConsoleStartupShowStatsDescription = "Print engine statistics";
+  constexpr const char* kConsoleStartupShowArmyStatsDescription = "Show engine statistics";
+  constexpr const char* kConsoleStartupShowStatsDescription = "Show engine statistics";
 
   constexpr const char* kConsoleStartupConFindUnitDescription =
-    "Locate a unit by matching text (ignoring case) inside its description.";
-  constexpr const char* kConsoleStartupSCLuaDebuggerDescription = "Open the Lua debugger window";
-  constexpr const char* kConsoleStartupWLDAdvanceBeatDescription = "Advance the simulation by a single beat.";
+    "Find a unit by a (case insensitive) string contained in its description.";
+  constexpr const char* kConsoleStartupSCLuaDebuggerDescription = "Open Lua debugger window";
+  constexpr const char* kConsoleStartupWLDAdvanceBeatDescription = "Advance the sim one beat.";
 
   /// , the `.data` initializer of `moho::CConFunc_AddSplat` (matching this
   /// file's established `.data`-readback convention for these description
   /// constants).
-  constexpr const char* kConsoleStartupConAddSplatDescription = "Place a splat on the terrain below the cursor";
+  constexpr const char* kConsoleStartupConAddSplatDescription = "Add a splat to the world underneath the cursor";
   constexpr const char* kConsoleStartupConDebugClearBuildTemplatesDescription =
-    "debug: clear and turn off the build templates.";
-  constexpr const char* kConsoleStartupConDestroySelectedUnitsDescription = "remove the selected units from the game.";
-  constexpr const char* kConsoleStartupConKillSelectedUnitsDescription = "kill the selected units.";
+    "debug clear and disable the build templates.";
+  constexpr const char* kConsoleStartupConDestroySelectedUnitsDescription = "destroy selected units.";
+  constexpr const char* kConsoleStartupConKillSelectedUnitsDescription = "kill selected units.";
   constexpr const char* kConsoleStartupConRenameUnitDescription =
-    "Assign a custom name to the selected unit; with no arguments, print its current name";
-  constexpr const char* kConsoleStartupConUITrackUnitDescription = "follow the selected units.";
-  constexpr const char* kConsoleStartupDoSimCommandDescription = "run a simulation command.";
-  constexpr const char* kConsoleStartupPathDebugDescription = "Debug the pathfinder";
-  constexpr const char* kConsoleStartupSkipUIChecksDescription = "Skip all command validation in the UI";
+    "Give selected unit a custom name, or with no parameters print name";
+  constexpr const char* kConsoleStartupConUITrackUnitDescription = "track selected units.";
+  constexpr const char* kConsoleStartupDoSimCommandDescription = "do a sim command.";
+  constexpr const char* kConsoleStartupPathDebugDescription = "Debug the path finder";
+  constexpr const char* kConsoleStartupSkipUIChecksDescription = "Don't perform any command validation in UI";
   constexpr const char* kConsoleStartupUIDumpControlsUnderCursorDescription =
-    "Write every control under the cursor to the debug log";
-  constexpr const char* kConsoleStartupWLDGameSpeedDescription = "Change the game speed";
-  constexpr const char* kConsoleStartupWLDRestartBeatDescription = "Start rendering the current beat over again.";
-  constexpr const char* kConsoleStartupWLDSingleStepDescription = "Step the simulation forward by one tick.";
+    "Dumps all controls under the cursor to the debug log";
+  constexpr const char* kConsoleStartupWLDGameSpeedDescription = "Set a new game speed";
+  constexpr const char* kConsoleStartupWLDRestartBeatDescription = "Restart rendering the current beat.";
+  constexpr const char* kConsoleStartupWLDSingleStepDescription = "Single-step the sim one tick.";
   constexpr const char* kPathDebuggerCreateUiMethodName = "CreateUI";
   constexpr const char* kPathDebuggerDestroyUiMethodName = "DestroyUI";
   constexpr const char* kPathDebuggerLoadErrorText = "could not load the \"/lua/debug/pathdebugger.lua\" module";
@@ -290,164 +290,167 @@ namespace
 
     return AppendJoinedStringRange(args.data() + firstTokenIndex, args.data() + count, " ");
   }
-  constexpr const char* kConsoleStartupCamDefaultMiniLODDescription = "Initial LOD used by the mini-map";
-  constexpr const char* kConsoleStartupCamFreeDescription = "Let the camera stay rotated";
-  constexpr const char* kConsoleStartupCamSetLODDescription = "Set the LOD scale factor of a camera";
+  constexpr const char* kConsoleStartupCamDefaultMiniLODDescription = "Default LOD for mini-map";
+  constexpr const char* kConsoleStartupCamFreeDescription = "Allow the camera to remain rotated";
+  constexpr const char* kConsoleStartupCamSetLODDescription = "Set the lod scale factor for a camera";
   constexpr const char* kConsoleStartupConCopySelectedUnitsToClipboardDescription =
-    "Copy every selected unit to the clipboard.";
-  constexpr const char* kConsoleStartupConCreatePropDescription = "Spawn a prop below the mouse cursor";
+    "Copy all the selected units to the clipboard.";
+  constexpr const char* kConsoleStartupConCreatePropDescription = "Spawn a prop underneath the mouse cursor";
   constexpr const char* kConsoleStartupConCreateUnitDescription =
-    "spawn a unit by its id at the mouse cursor or a given location (id is case sensitive)";
+    "spawn a unit by id at the mouse cursor or specified location, case sensitive";
   constexpr const char* kConsoleStartupConD3DAntiAliasingSamplesDescription = "";
   constexpr const char* kConsoleStartupConDebugGenerateBuildTemplateDescription =
-    "debug: build and turn on build templates from the current selection.";
-  constexpr const char* kConsoleStartupConDumpPreloadedTexturesDescription = "Print debug texture information";
+    "debug generate and enable build templates from the current selection.";
+  constexpr const char* kConsoleStartupConDumpPreloadedTexturesDescription = "Dump debug texture info";
   /// 0x00F59EDC, the `.data` initializer of
   /// `moho::CConFunc_EFX_CreateEmitterWindow`.
-  constexpr const char* kConsoleStartupConEfxCreateEmitterWindowDescription = "Open the emitter control window";
-  constexpr const char* kConsoleStartupConExecutePasteBufferDescription = "Run the contents of the clipboard.";
-  constexpr const char* kConsoleStartupConExitDescription = "Close the application.";
+  constexpr const char* kConsoleStartupConEfxCreateEmitterWindowDescription = "Create emitter control window";
+  constexpr const char* kConsoleStartupConExecutePasteBufferDescription = "Execute paste buffer in clipboard.";
+  constexpr const char* kConsoleStartupConExitDescription = "Exit the application.";
   constexpr const char* kConsoleStartupConInBindKeyDescription =
-    "Bind a console command to a key combination (give the combination, then the command)";
-  constexpr const char* kConsoleStartupConInDumpKeyBindingsDescription = "List every key binding";
-  constexpr const char* kConsoleStartupConInDumpKeyNamesDescription = "List every key name";
-  constexpr const char* kConsoleStartupConInSetKeyNameDescription = "Map a key name to a key code";
+    "Specify a key combo and a console command, binds console command to key";
+  constexpr const char* kConsoleStartupConInDumpKeyBindingsDescription = "Shows all the key bindings";
+  constexpr const char* kConsoleStartupConInDumpKeyNamesDescription = "Shows all the key names";
+  constexpr const char* kConsoleStartupConInSetKeyNameDescription = "Set a key name to map to a key code";
   constexpr const char* kConsoleStartupConIssueCommandDescription =
-    "Send the buildSilo/dive/stop command to the selected units.";
+    "Issue the buildSilo/dive/stop command to the selected units.";
   constexpr const char* kConsoleStartupConLotsOfPropsDescription =
-    "spawn 100 props at random places on the map; the second argument is the prop name";
-  constexpr const char* kConsoleStartupConLuaDescription = "Execute a snippet of Lua code.";
-  constexpr const char* kConsoleStartupConMeshRebatchDescription = "Override the mesh batching settings";
+    "spawn 100 props all over the map 2nd Arg = name of prop";
+  constexpr const char* kConsoleStartupConLuaDescription = "Run a bit of lua code.";
+  constexpr const char* kConsoleStartupConMeshRebatchDescription = "Override mesh batch settings";
   constexpr const char* kConsoleStartupConProcessInfoPairDescription =
-    "turn on the assist mode flag for the selected units.";
+    "set the assist mode flag for the selected units.";
   constexpr const char* kConsoleStartupConRenMipSkipLevelsDescription = "";
-  constexpr const char* kConsoleStartupConStartCommandModeDescription = "Choose the UI context used by some commands.";
-  constexpr const char* kConsoleStartupConUiResetViewDescription = "Return a named camera to its default view";
-  constexpr const char* kConsoleStartupConWinShowLogDialogDescription = "Show or hide the log window explicitly";
-  constexpr const char* kConsoleStartupConWinToggleLogDialogDescription = "Toggle the log window";
+  constexpr const char* kConsoleStartupConStartCommandModeDescription = "Set the UI context for some commands.";
+  constexpr const char* kConsoleStartupConUiResetViewDescription = "Reset a named camera to the default view";
+  constexpr const char* kConsoleStartupConWinShowLogDialogDescription = "Explicit show/hide log dialog box";
+  constexpr const char* kConsoleStartupConWinToggleLogDialogDescription = "Show/hide log dialog box";
   constexpr const char* kConsoleStartupConInputBoxDescription = "Test the input box dialog.";
   constexpr const char* kConsoleStartupD3DForceDirect3DDebugDescription =
-    "Turn off shader optimization so D3D debugging works.";
-  constexpr const char* kConsoleStartupD3DForceSoftwareVPDescription = "Make D3D process vertices in software.";
-  constexpr const char* kConsoleStartupD3DNoPureDeviceDescription = "Use a D3D hardware device that is not pure.";
-  constexpr const char* kConsoleStartupD3DUseRefRastDescription = "Make D3D rasterize in software.";
+    "Disable shader optimization and allow D3D debugging.";
+  constexpr const char* kConsoleStartupD3DForceSoftwareVPDescription = "Force D3d to do vertex processing in software.";
+  constexpr const char* kConsoleStartupD3DNoPureDeviceDescription = "Use a non-pure D3D hardware device.";
+  constexpr const char* kConsoleStartupD3DUseRefRastDescription = "Force D3d to do rasterization in software.";
   constexpr const char* kConsoleStartupD3DWindowsCursorDescription = "";
-  constexpr const char* kConsoleStartupDumpActiveLoopsDescription = "List every running entity loop";
-  constexpr const char* kConsoleStartupDumpCameraDescription = "Write the camera position data out for the editor";
-  constexpr const char* kConsoleStartupDumpOutputFrameNumberDescription = "Frame at which dumping starts";
-  constexpr const char* kConsoleStartupGraphicsFidelityDescription = "graphics fidelity level currently set";
-  constexpr const char* kConsoleStartupGraphicsFidelitySupportedDescription =
-    "highest graphics fidelity level available";
-  constexpr const char* kConsoleStartupPopupCreateUnitMenuDescription = "Open the create-unit popup menu.";
-  constexpr const char* kConsoleStartupQuitDescription = "Leave the session.";
+  constexpr const char* kConsoleStartupDumpActiveLoopsDescription = "List all active entity loops";
+  constexpr const char* kConsoleStartupDumpCameraDescription = "Dump out camera position data for the editor";
+  constexpr const char* kConsoleStartupDumpOutputFrameNumberDescription = "Starting frame to dump on";
+  constexpr const char* kConsoleStartupGraphicsFidelityDescription = "current graphics fidelity setting";
+  constexpr const char* kConsoleStartupGraphicsFidelitySupportedDescription = "maximum graphics fidelity supported";
+  constexpr const char* kConsoleStartupPopupCreateUnitMenuDescription = "Popup the create unit menu.";
+  constexpr const char* kConsoleStartupQuitDescription = "Quit the session.";
   constexpr const char* kConsoleStartupRenBgLowerBoundDescription = "";
-  constexpr const char* kConsoleStartupRenBloomBlurKernelScaleDescription = "Factor applied to the amount of blur.";
+  constexpr const char* kConsoleStartupRenBloomBlurKernelScaleDescription = "Amount to scale blurred amount by.";
   constexpr const char* kConsoleStartupRenBloomGlowCopyScaleDescription =
-    "Factor applied while copying glowing pixels into the glow buffer, before blurring";
+    "Scale when copying glowing stuff to glow buffer before blur";
   constexpr const char* kConsoleStartupRenClutterRadiusDescription = "";
-  constexpr const char* kConsoleStartupRenMapBorderAddDescription = "Append a mesh to the map border list";
-  constexpr const char* kConsoleStartupRenMapBorderClearDescription = "Remove every map border mesh";
+  constexpr const char* kConsoleStartupRenMapBorderAddDescription = "Add a mesh to the map border list";
+  constexpr const char* kConsoleStartupRenMapBorderClearDescription = "Clear all map border meshes";
   constexpr const char* kConsoleStartupRenMeshDissolveCutoffDescription = "";
-  constexpr const char* kConsoleStartupRenMeshDissolveDescription = "Fade the mesh alpha from 1.0 down to 0.0";
-  constexpr const char* kConsoleStartupRenMeshSkinnedDescription = "toggle drawing of meshes that use skeletons";
+  constexpr const char* kConsoleStartupRenMeshDissolveDescription = "Fade mesh alpha from 1.0 to 0.0";
+  constexpr const char* kConsoleStartupRenMeshSkinnedDescription =
+    "toggle rendering of meshes which have and use skeletons";
   constexpr const char* kConsoleStartupRenMeshStaticDescription =
-    "toggle drawing of meshes that have no skeleton or ignore it";
-  constexpr const char* kConsoleStartupRenSelectBoxesDescription = "Toggle drawing of selection boxes";
+    "toggle rendering of meshes which do not have or ignore skeletons";
+  constexpr const char* kConsoleStartupRenSelectBoxesDescription = "Toggle selection box rendering";
   constexpr const char* kConsoleStartupRenSelectBracketMinPixelSizeDescription =
-    "Smallest thickness of the selection bracket, in pixels.";
-  constexpr const char* kConsoleStartupRenSelectBracketSizeDescription = "Standard thickness of the selection bracket";
-  constexpr const char* kConsoleStartupRenSelectColorDescription = "Colour used for the selection box?";
+    "Minimum selection bracket thickness in pixels.";
+  constexpr const char* kConsoleStartupRenSelectBracketSizeDescription = "Default selection bracket thickness";
+  constexpr const char* kConsoleStartupRenSelectColorDescription = "What color do we want the selection box?";
   constexpr const char* kConsoleStartupRenSelectionHeightFudgeDescription =
-    "Height above the ground at which selection boxes are nudged";
+    "How far off the ground selection boxes are fudged";
   constexpr const char* kConsoleStartupRenSelectionSizeFudgeDescription =
-    "Multiplier by which selection box extents are nudged";
-  constexpr const char* kConsoleStartupRenShadowBiasDescription = "Fixed shadow bias";
-  constexpr const char* kConsoleStartupRenShorelineCutoffDescription = "Coastline LOD cutoff";
-  constexpr const char* kConsoleStartupRenShorelineDescription = "Draw the shoreline";
-  constexpr const char* kConsoleStartupRenShowSkeletonsDescription = "Display mesh skeletons";
+    "How much selection box extents are fudged (multiplier)";
+  constexpr const char* kConsoleStartupRenShadowBiasDescription = "Constant shadow bias";
+  constexpr const char* kConsoleStartupRenShorelineCutoffDescription = "Shoreline LOD cutoff";
+  constexpr const char* kConsoleStartupRenShorelineDescription = "Render shoreline";
+  constexpr const char* kConsoleStartupRenShowSkeletonsDescription = "Show mesh skeletons";
   constexpr const char* kConsoleStartupRenUnitSelectionScaleDescription =
-    "Multiplier by which unit selection box extents are scaled";
+    "How much unit selection box extents are scaled (multiplier)";
   constexpr const char* kConsoleStartupSCCreateEntityDialogDescription =
-    "Open an object editing box for the main selected unit";
-  constexpr const char* kConsoleStartupSetFocusArmyDescription = "Give an army index, or -1";
-  constexpr const char* kConsoleStartupShadowFidelityDescription = "shadow fidelity level currently set";
-  constexpr const char* kConsoleStartupShadowFidelitySupportedDescription = "highest shadow fidelity level available";
-  constexpr const char* kConsoleStartupTeleportSelectedUnitsDescription = "teleport the selected units.";
-  constexpr const char* kConsoleStartupTimestampDescription = "Print the executable timestamp";
+    "Create object editing box for the primary selected unit";
+  constexpr const char* kConsoleStartupSetFocusArmyDescription = "Pass in army index or -1";
+  constexpr const char* kConsoleStartupShadowFidelityDescription = "current shadow fidelity setting";
+  constexpr const char* kConsoleStartupShadowFidelitySupportedDescription = "maximum shadow fidelity supported";
+  constexpr const char* kConsoleStartupTeleportSelectedUnitsDescription = "teleport selected units.";
+  constexpr const char* kConsoleStartupTimestampDescription = "Dump out EXE timestamp";
   constexpr const char* kConsoleStartupUiAlwaysRenderStrategicIconsDescription =
-    "When true, strategic icons are always drawn, even when zoomed in";
+    "When true, strategic icons always render, even when zoomed in";
   constexpr const char* kConsoleStartupUIApplySelectionSetDescription =
-    "Takes the name of a selection set and selects it";
+    "Takes a selection set name and applies the selection";
   constexpr const char* kConsoleStartupUiArrowKeysScrollViewDescription =
-    "Switch whether the arrow keys scroll the main view";
-  constexpr const char* kConsoleStartupUiCommandGraphMaxNodeUnitsDescription = "Restricts how large waypoints can get";
+    "Toggle if the arrow keys scroll the main view";
+  constexpr const char* kConsoleStartupUiCommandGraphMaxNodeUnitsDescription = "Limits the size of the waypoints";
   constexpr const char* kConsoleStartupUICreateHead1MapDescription =
-    "Removes everything on head 1 and puts a full screen map there";
-  constexpr const char* kConsoleStartupUiCurveSegmentsDescription = "Number of segments a curve is split into";
+    "Destroys anything on head 1 and shows a full screen map in its place";
+  constexpr const char* kConsoleStartupUiCurveSegmentsDescription = "How many segments to subdivide curves into";
   constexpr const char* kConsoleStartupUiCurveSmoothnessDescription =
-    "Size of the curves used when drawing command previews";
-  constexpr const char* kConsoleStartupUiCustomNameColorDescription = "Colour of the custom name text";
-  constexpr const char* kConsoleStartupUiCustomNameFontDescription = "Font family of the custom name text";
-  constexpr const char* kConsoleStartupUiCustomNameFontSizeDescription = "Point size of the custom name text";
-  constexpr const char* kConsoleStartupUiDebugAltClickDescription =
-    "Turn on the ALT+Click debug command that switches armies";
+    "How big to make curves when drawing command previews";
+  constexpr const char* kConsoleStartupUiCustomNameColorDescription = "Color of the custom name display";
+  constexpr const char* kConsoleStartupUiCustomNameFontDescription = "Font family name of the custom name display";
+  constexpr const char* kConsoleStartupUiCustomNameFontSizeDescription = "Point size of the custom name display";
+  constexpr const char* kConsoleStartupUiDebugAltClickDescription = "Enable ALT+Click debug command to switch armies";
   constexpr const char* kConsoleStartupUiDisableCursorFixingDescription =
-    "Switch the cursor fixing feature used by the mouse-driven camera on or off "
+    "Allows you to toggle the cursor fixing functionality that is used for the mouse-controlled camera "
     "spinning/scrolling";
-  constexpr const char* kConsoleStartupUiDragSelect2DDescription = "Use a 2D (screen-space) box for drag selection";
-  constexpr const char* kConsoleStartupUiDrawPathPreviewDescription = "Switch the arrow line on or off";
+  constexpr const char* kConsoleStartupUiDragSelect2DDescription = "Use a 2D (screen-space) drag-selection box";
+  constexpr const char* kConsoleStartupUiDrawPathPreviewDescription = "Turns on/off the arrow line";
   constexpr const char* kConsoleStartupUIDumpControlsDescription =
-    "Writes information about every control to the current log target.";
+    "Dumps information about all controls to current log target.";
   constexpr const char* kConsoleStartupUiExtractSnapToleranceDescription =
-    "Sets the 'snap-to' tolerance (in meters) for placing extraction units.  Raise it so that it is easier to "
-    "snap onto extraction sites.";
+    "Sets the extraction unit 'snap-to' tolerance (in meters) for building.  Increase this to make it easier to "
+    "auto-snap to extraction sites.";
   constexpr const char* kConsoleStartupUiFootprintMinThicknessDescription =
-    "Smallest drawn size of the footprint outline.";
-  constexpr const char* kConsoleStartupUiForceLifbarsOnEnemyDescription = "show lifebars for enemy units at all times";
-  constexpr const char* kConsoleStartupUIForceWeaponsToYellowDescription = "Draw all minimap weapon fire in yellow";
-  constexpr const char* kConsoleStartupUiFuelBarColorDescription = "Colour of the second fuel bar";
-  constexpr const char* kConsoleStartupUiFuelEmptyBlinkRateDescription = "Blink timer factor for empty fuel";
-  constexpr const char* kConsoleStartupUiFuelWarningColorDescription = "Colour of the fuel warning flash";
+    "Mimimum render size for the footprint outline.";
+  constexpr const char* kConsoleStartupUiForceLifbarsOnEnemyDescription = "force lifebars on for enemy units";
+  constexpr const char* kConsoleStartupUIForceWeaponsToYellowDescription = "Force all minimap weapon fire to yellow";
+  constexpr const char* kConsoleStartupUiFuelBarColorDescription = "The color of the secondary Fuel bar";
+  constexpr const char* kConsoleStartupUiFuelEmptyBlinkRateDescription = "Blink timer scale for empty fuel";
+  constexpr const char* kConsoleStartupUiFuelWarningColorDescription = "The color of the feul warning flash";
   constexpr const char* kConsoleStartupUiKeyboardPanAccelerateMultiplierDescription =
-    "Extra camera pan speed while accelerating";
-  constexpr const char* kConsoleStartupUiKeyboardPanSpeedDescription = "Camera pan speed for the arrow keys";
+    "How much faster the camera pans when accelerated";
+  constexpr const char* kConsoleStartupUiKeyboardPanSpeedDescription = "How fast arrow keys pans camera";
   constexpr const char* kConsoleStartupUiKeyboardRotateAccelerateMultiplierDescription =
-    "Extra camera rotation speed while accelerating";
-  constexpr const char* kConsoleStartupUiKeyboardRotateSpeedDescription = "Camera rotation speed for ins/del";
-  constexpr const char* kConsoleStartupUiLifeBarBadColorDescription = "Lifebar colour for low health";
+    "How much faster the camera rotates when accelerated";
+  constexpr const char* kConsoleStartupUiKeyboardRotateSpeedDescription = "How fast ins/del rotate camera";
+  constexpr const char* kConsoleStartupUiLifeBarBadColorDescription =
+    "The color of the lifebar when there is poor health";
   constexpr const char* kConsoleStartupUiLifeBarBadCutoffDescription =
-    "Health percentage at which the life bar goes from bad to medium";
-  constexpr const char* kConsoleStartupUiLifeBarGoodColorDescription = "Lifebar colour for high health";
+    "The percent of health where the life bar changes from bad to medium";
+  constexpr const char* kConsoleStartupUiLifeBarGoodColorDescription =
+    "The color of the lifebar when there is good health";
   constexpr const char* kConsoleStartupUiLifeBarGoodCutoffDescription =
-    "Health percentage at which the life bar goes from medium to good";
-  constexpr const char* kConsoleStartupUiLifebarHeightDescription = "health/fuel bar height in ogrids";
-  constexpr const char* kConsoleStartupUiLifebarLODDescription = "LOD limit for health bars";
-  constexpr const char* kConsoleStartupUiLifeBarMedColorDescription = "Lifebar colour for medium health";
-  constexpr const char* kConsoleStartupUiLifebarOffsetDescription = "Vertical offset of every lifebar, in ogrids";
-  constexpr const char* kConsoleStartupUiLifebarWidthDescription = "health/fuel bar width in ogrids";
-  constexpr const char* kConsoleStartupUILuaDescription = "Execute Lua code in the matching UI Lua state.";
+    "The percent of health where the life bar changes from medium to good";
+  constexpr const char* kConsoleStartupUiLifebarHeightDescription = "height of health/fuel bar in ogrids";
+  constexpr const char* kConsoleStartupUiLifebarLODDescription = "LOD Cutoff for health bars";
+  constexpr const char* kConsoleStartupUiLifeBarMedColorDescription =
+    "The color of the lifebar when there is medium health";
+  constexpr const char* kConsoleStartupUiLifebarOffsetDescription = "Y Offset in ogrids of all lifebars";
+  constexpr const char* kConsoleStartupUiLifebarWidthDescription = "width of health/fuel bar in ogrids";
+  constexpr const char* kConsoleStartupUILuaDescription = "Run lua code in the appropriate UI lua state.";
   constexpr const char* kConsoleStartupUIMakeSelectionSetDescription =
-    "Takes a name and stores the current selection as a named selection set";
+    "Takes a name, and makes a named selection set from the current selection";
   constexpr const char* kConsoleStartupUiMaxExtractSnapPixelsDescription =
-    "Lets us cap the snap tolerance in pixels (for when the view is zoomed in close.";
-  constexpr const char* kConsoleStartupUiMaxTextLODDescription = "LOD level at which timer text disappears";
-  constexpr const char* kConsoleStartupUiMaxWaypointSizeDescription = "Set the largest pixel size of a waypoint";
+    "Allows us to put a pixel cap on the snap tolerance (in case we are zoomed in close.";
+  constexpr const char* kConsoleStartupUiMaxTextLODDescription = "LOD level that timer text dissapears";
+  constexpr const char* kConsoleStartupUiMaxWaypointSizeDescription = "Set the maximum pixel size of a waypoint";
   constexpr const char* kConsoleStartupUiMinExtractSnapPixelsDescription =
-    "Lets us cap the snap tolerance in pixels (for when the view is zoomed far out.";
-  constexpr const char* kConsoleStartupUiMinWaypointSizeDescription = "Set the smallest pixel size of a waypoint";
+    "Allows us to put a pixel cap on the snap tolerance (in case we are zoomed out relatively far.";
+  constexpr const char* kConsoleStartupUiMinWaypointSizeDescription = "Set the minimum pixel size of a waypoint";
   constexpr const char* kConsoleStartupUiNisRenderIconsDescription =
-    "nis toggle for strat icons, which also hides pause and disabled icons";
-  constexpr const char* kConsoleStartupUiPathPreviewDescription = "Switch the pathfinding preview line on or off";
-  constexpr const char* kConsoleStartupUiPathSmoothnessDescription =
-    "Size of the curves used when drawing the path preview";
-  constexpr const char* kConsoleStartupUiProgressBarColorDescription = "Colour of the second construction progress bar";
-  constexpr const char* kConsoleStartupUIQuitDescription = "Controls how the game quits, depending on the UI state";
-  constexpr const char* kConsoleStartupUiRenderCustomNamesDescription = "switch the custom name display on or off";
-  constexpr const char* kConsoleStartupUiRenderIconsDescription = "switch strategic icons on or off";
-  constexpr const char* kConsoleStartupUiRenderSelectionSetNamesDescription = "switch selection set names on or off";
-  constexpr const char* kConsoleStartupUiRenderUnitBarsDescription = "draw unit life/fuel bars?";
+    "nis toggle for strat icons, also removes pause and diabled icons";
+  constexpr const char* kConsoleStartupUiPathPreviewDescription = "Turns on/off the pathfinding preview line";
+  constexpr const char* kConsoleStartupUiPathSmoothnessDescription = "How big to make curves when drawing path preview";
+  constexpr const char* kConsoleStartupUiProgressBarColorDescription =
+    "The color of the secondary Construction Progress bar";
+  constexpr const char* kConsoleStartupUIQuitDescription =
+    "Drives quit behavior of the game depending on the state of the UI";
+  constexpr const char* kConsoleStartupUiRenderCustomNamesDescription = "toggle custom name display";
+  constexpr const char* kConsoleStartupUiRenderIconsDescription = "toggle strategic icons on/off";
+  constexpr const char* kConsoleStartupUiRenderSelectionSetNamesDescription = "toggle selection set names on/off";
+  constexpr const char* kConsoleStartupUiRenderUnitBarsDescription = "render unit life/fuel bars?";
   constexpr const char* kConsoleStartupUIRenProectileTrailWidthDescription =
-    "Half of the projectile trail width, in pixels";
+    "The half width, in pixels, of the projectile trail";
   // Unlike every other description string in this block, the two raw string
   // pointers this convar's registrar carries in its own .data image resolve
   // into an unbacked/zero-filled region of .rdata rather than real string
@@ -461,51 +464,52 @@ namespace
   // convention, not byte-verified.
   constexpr const char* kConsoleStartupUIRenProjectileArcsDescription = "toggle projectile trails on/off";
   constexpr const char* kConsoleStartupUIRenProjectileArcsSampleIntervalDescription =
-    "Interval between position updates of the projectile trail";
-  constexpr const char* kConsoleStartupUIRenProjectileGlowDescription = "Switch the projectile icon glow on or off";
-  constexpr const char* kConsoleStartupUIRenProjectileGlowMaxDescription = "Highest glow alpha of the projectile icon";
-  constexpr const char* kConsoleStartupUIRenProjectileGlowMinDescription = "Lowest glow alpha of the projectile icon";
+    "How often the position is updated for the projectile trail";
+  constexpr const char* kConsoleStartupUIRenProjectileGlowDescription = "Toggle projectile icon glow";
+  constexpr const char* kConsoleStartupUIRenProjectileGlowMaxDescription = "Maximum glow alpha on projecile icon";
+  constexpr const char* kConsoleStartupUIRenProjectileGlowMinDescription = "Minimum glow alpha on projectile icon";
   constexpr const char* kConsoleStartupUIRenProjectileGlowPeriodDescription =
-    "Length of the cycle in which the projectile icon glow pulses from minimum to maximum and back";
-  constexpr const char* kConsoleStartupUIRenProjectileIconsDescription = "switch projectile icons on or off";
-  constexpr const char* kConsoleStartupUIRenProjectileTrailColorDescription = "ARGB colour of the projectile trail";
-  constexpr const char* kConsoleStartupUIRenResourcesDescription = "switch resource icons on or off";
+    "The period in which the projectile icon glow will pulse from min to max to min";
+  constexpr const char* kConsoleStartupUIRenProjectileIconsDescription = "toggle projectile icons on/off";
+  constexpr const char* kConsoleStartupUIRenProjectileTrailColorDescription = "ARGB value of the projectile trail";
+  constexpr const char* kConsoleStartupUIRenResourcesDescription = "toggle resource icons on/off";
   constexpr const char* kConsoleStartupUIResourceLODCutoffDescription =
-    "Threshold at which icons replace resource deposit textures";
-  constexpr const char* kConsoleStartupUIRotateLayoutDescription = "Steps through every available layout";
-  constexpr const char* kConsoleStartupUIRotateSkinDescription = "Steps through every available skin";
+    "When to draw icons instead of resource deposit textures";
+  constexpr const char* kConsoleStartupUIRotateLayoutDescription = "Cycles through all available layouts";
+  constexpr const char* kConsoleStartupUIRotateSkinDescription = "Cycles through all available skins";
   constexpr const char* kConsoleStartupUiScreenEdgeScrollViewDescription =
-    "Switch whether the mouse at the window edges scrolls the view (fullscreen only)";
-  constexpr const char* kConsoleStartupUISelectAnythingDescription = "Debug option that lets the UI select anything";
-  constexpr const char* kConsoleStartupUiSelectionSetNamesColorDescription = "Colour used for selection set names";
+    "Toggle if the mouse on the sides of the main window will scroll the view (fullscreen only)";
+  constexpr const char* kConsoleStartupUISelectAnythingDescription = "Debug to allow UI to select anything";
+  constexpr const char* kConsoleStartupUiSelectionSetNamesColorDescription = "Color of the selection set names";
   constexpr const char* kConsoleStartupUiSelectToleranceDescription =
-    "Sets the unit click tolerance (in pixels) for selection.  Raise it to give units a bigger selection "
+    "Sets the unit click tolerance (in pixels) for selection.  Increase this to make units have a larger selection "
     "box.";
-  constexpr const char* kConsoleStartupUISetSkinDescription = "Choose a new skin";
-  constexpr const char* kConsoleStartupUiShieldBarColorDescription = "Colour of the second shield bar";
-  constexpr const char* kConsoleStartupUIShowRenameDialogDescription = "Show the rename unit dialog while playing";
+  constexpr const char* kConsoleStartupUISetSkinDescription = "Sets a new skin";
+  constexpr const char* kConsoleStartupUiShieldBarColorDescription = "The color of the secondary Shield bar";
+  constexpr const char* kConsoleStartupUIShowRenameDialogDescription = "Display the rename unit dialog during a game";
   constexpr const char* kConsoleStartupUiStrategicIconBlinkDurationDescription =
-    "Duration of the icon blink when a unit is damaged";
+    "How long to blink icon when unit is damage";
   constexpr const char* kConsoleStartupUiStrategicIconBlinkRateDescription =
-    "Blink timer factor for strategic icons when damaged";
+    "Blink timer scale for strategic icons on damage";
   constexpr const char* kConsoleStartupUIStrategicProjectileLODDescription =
-    "LODMetric value from which projectile pixels are drawn in strategic view";
+    "At what LODMetric do we draw projectile pixels on strategic view";
   constexpr const char* kConsoleStartupUIToggleGamePanelsDescription =
-    "Hide or show the UI panels during a game; the world view grows to fill the screen while panels are hidden.";
+    "Hide/show the UI panels in game, and expands the world view to fill the screen when panels are hidden.";
   constexpr const char* kConsoleStartupUiWaypointLineScaleDescription =
-    "Factor applied to the computed waypoint line size";
+    "Scale applied to the calculated waypoint line size";
   constexpr const char* kConsoleStartupUiWindowedAlwaysShowsCursorDescription =
-    "Keep the cursor visible in windowed mode, whatever the show/hide setting";
-  constexpr const char* kConsoleStartupWldClientDebugDumpDescription = "Write debug details of the network connections";
-  constexpr const char* kConsoleStartupWLDDecreaseSimRateDescription = "Lower the game speed.";
-  constexpr const char* kConsoleStartupWLDIncreaseSimRateDescription = "Raise the game speed.";
-  constexpr const char* kConsoleStartupWLDResetSimRateDescription = "Raise the game speed.";
-  constexpr const char* kConsoleStartupWndDefaultCreateHeightDescription = "Smallest starting window height";
-  constexpr const char* kConsoleStartupWndDefaultCreateWidthDescription = "Smallest starting window width";
-  constexpr const char* kConsoleStartupWndMinCmdLineHeightDescription = "Smallest command line height";
-  constexpr const char* kConsoleStartupWndMinCmdLineWidthDescription = "Smallest command line width";
-  constexpr const char* kConsoleStartupWndMinDragHeightDescription = "Smallest height when drag-resizing";
-  constexpr const char* kConsoleStartupWndMinDragWidthDescription = "Smallest width when drag-resizing";
+    "Always show cursor in windowed mode, regardless of show/hide";
+  constexpr const char* kConsoleStartupWldClientDebugDumpDescription =
+    "Dump out debug info about the network connections";
+  constexpr const char* kConsoleStartupWLDDecreaseSimRateDescription = "Decrease the game speed.";
+  constexpr const char* kConsoleStartupWLDIncreaseSimRateDescription = "Increase the game speed.";
+  constexpr const char* kConsoleStartupWLDResetSimRateDescription = "Increase the game speed.";
+  constexpr const char* kConsoleStartupWndDefaultCreateHeightDescription = "Minimum initial window height";
+  constexpr const char* kConsoleStartupWndDefaultCreateWidthDescription = "Minimum initial window width";
+  constexpr const char* kConsoleStartupWndMinCmdLineHeightDescription = "Minimum command line height";
+  constexpr const char* kConsoleStartupWndMinCmdLineWidthDescription = "Minimum command line width";
+  constexpr const char* kConsoleStartupWndMinDragHeightDescription = "Minimum drag-resize height";
+  constexpr const char* kConsoleStartupWndMinDragWidthDescription = "Minimum drag-resize width";
   constexpr const char* kCreateUnitErrorSoundBank = "Interface";
   constexpr const char* kCreateUnitErrorSoundCue = "UI_Menu_Error_01";
   constexpr const char* kCreateUnitInvalidArmyFormat = "Army index (%d) is invalid -- it has to be below %d";
@@ -521,9 +525,9 @@ namespace
   constexpr const char* kRenameUnitSingleSelectionLocToken =
     "<LOC Engine0022>Naming a unit requires you only have one unit selected.";
   constexpr const char* kUIApplySelectionSetUsageText =
-    "USAGE: UI_ApplySelectionSet [name] - select the named selection set";
+    "USAGE: UI_ApplySelectionSet [name] - apply a named selections et";
   constexpr const char* kUIMakeSelectionSetUsageText =
-    "USAGE: UI_MakeSelectionSet [name] - store the current selection as a named selection set";
+    "USAGE: UI_MakeSelectionSet [name] - create a named selection set based on the current selection";
   constexpr const char* kUIRenameSelectionRequiredLocToken = "<LOC Engine0024>You must have a unit selected to rename.";
   constexpr const char* kUIRenameSingleSelectionLocToken =
     "<LOC Engine0025>You may only name one unit at a time, please limit your selection to one unit.";
@@ -1719,7 +1723,7 @@ void moho::WLD_GameSpeed(
 )
 {
   if (args.size() != 2u) {
-    CON_Printf("WLD_GameSpeed <int> - change the current game speed");
+    CON_Printf("WLD_GameSpeed <int> - set current game speed");
     return;
   }
 
@@ -1749,7 +1753,7 @@ void moho::DoSimCommand(
 )
 {
   if (args.size() <= 1u) {
-    CON_Printf("Usage: DoSimCommand command arguments...");
+    CON_Printf("usage: DoSimCommand command args...");
     return;
   }
 
@@ -1848,7 +1852,7 @@ void moho::CON_mesh_Rebatch(
 )
 {
   if (args.size() != 3u) {
-    CON_Printf("Usage: mesh_Rebatch [allowInstancing] [allowFloat16] (both optional)");
+    CON_Printf("usage: mesh_Rebatch [allowInstancing] [allowFloat16]");
     return;
   }
 
@@ -1930,7 +1934,7 @@ void moho::CON_AddSplat(
 {
   CWldSession* const session = WLD_GetActiveSession();
   if (session == nullptr) {
-    CON_Printf("There is no session.");
+    CON_Printf("No session.");
     return;
   }
 
@@ -3224,7 +3228,7 @@ namespace moho
     }
 
     if (selectedEntity == nullptr) {
-      CON_Printf("No unit is selected.");
+      CON_Printf("There is no selected unit.");
       return;
     }
 
@@ -3249,7 +3253,7 @@ namespace moho
 namespace
 {
   /// , the `.data` initializer of `moho::CConFunc_ANI_DumpSkeleton` (+0x08).
-  constexpr const char* kConsoleStartupConAniDumpSkeletonDescription = "Write out the skeleton of the selected entity";
+  constexpr const char* kConsoleStartupConAniDumpSkeletonDescription = "Dump the skeleton for the selected entity";
 
   CConFunc gCConFunc_ANI_DumpSkeleton(
     "ANI_DumpSkeleton",

@@ -8,7 +8,7 @@ namespace
   constexpr const char* kCMauiHistogramSetYIncrementHelpText = "CMauiHistogram:SetYIncrement(increment)";
   constexpr const char* kCMauiHistogramSetDataHelpText = "SetData(dataTable)";
   constexpr const char* kInternalCreateHistogramHelpText =
-    "InternalCreateHistogram(luaobj,parent) -- helper used only by CreateHistogram()";
+    "InternalCreateHistogram(luaobj,parent) -- For internal use by CreateHistogram()";
 } // namespace
 
 scfa::RType* moho::CMauiHistogram::sType = nullptr;

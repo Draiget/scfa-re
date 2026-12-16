@@ -41,9 +41,9 @@ using namespace moho;
 namespace
 {
   constexpr const char* kGetUnitName = "GetUnit";
-  constexpr const char* kGetUnitHelpText = "Return the unit running the task";
+  constexpr const char* kGetUnitHelpText = "Get the unit performing the task";
   constexpr const char* kSetAIResultName = "SetAIResult";
-  constexpr const char* kSetAIResultHelpText = "Set AI outcome, success or failure";
+  constexpr const char* kSetAIResultHelpText = "Set the AI result, success or fail";
   constexpr const char* kUnitScriptTaskLuaClassName = "CUnitScriptTask";
   constexpr const char* kLUnitMoveName = "LUnitMove";
   constexpr const char* kLUnitMoveHelpText = "ScriptTask.LUnitMove(self,target)";

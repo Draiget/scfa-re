@@ -281,7 +281,7 @@ namespace scfa::headless
       };
       bytes("map name", recordedMap, build.mapName);
       lua("game mods", recorded.mGameMods, built.mGameMods);
-      lua("scenario data", recorded.mScenarioInfo, built.mScenarioInfo);
+      lua("scenario info", recorded.mScenarioInfo, built.mScenarioInfo);
       if (recorded.mCheatsEnabled != built.mCheatsEnabled) {
         differ("cheats differ");
       }

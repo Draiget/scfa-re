@@ -145,11 +145,11 @@ namespace
     ++site.calls;
   }
 
-  constexpr const char* kCMauiFrameGetTopmostDepthHelpText = "number GetTopmostDepth()";
-  constexpr const char* kCMauiFrameGetTargetHeadHelpText = "number GetTargetHead()";
+  constexpr const char* kCMauiFrameGetTopmostDepthHelpText = "float GetTopmostDepth()";
+  constexpr const char* kCMauiFrameGetTargetHeadHelpText = "int GetTargetHead()";
   constexpr const char* kCMauiFrameSetTargetHeadHelpText = "CMauiFrame:SetTargetHead(targetHead)";
   constexpr const char* kInternalCreateFrameHelpText =
-    "InternalCreateFrame(luaobj) -- helper used only by CreateFrame()";
+    "InternalCreateFrame(luaobj) -- For internal use by CreateFrame()";
 
   [[nodiscard]] moho::CMauiFrame* ResolveFrameFromLuaObjectOrError(
     const LuaPlus::LuaObject& object,

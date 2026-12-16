@@ -308,22 +308,22 @@ namespace
     return Target();
   }
   constexpr const char* kConsoleStartupUIExpandCurrentSelectionDescription =
-    "Widen the selection to every unit in view that belongs to our current selection group";
-  constexpr const char* kConsoleStartupUISelectByCategoryDescription = "Select units from a category";
-  constexpr const char* kDecreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIdx, amount)";
+    "Expand selection to all units in view that is found in our current selection group";
+  constexpr const char* kConsoleStartupUISelectByCategoryDescription = "Select a set of units by category";
+  constexpr const char* kDecreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIndex, count)";
   constexpr const char* kDecreaseBuildCountInQueueName = "DecreaseBuildCountInQueue";
-  constexpr const char* kGetActiveBuildTemplateHelpText = "fetch the active build template for lua.";
+  constexpr const char* kGetActiveBuildTemplateHelpText = "get active build template back to lua.";
   constexpr const char* kGetActiveBuildTemplateName = "GetActiveBuildTemplate";
-  constexpr const char* kGetRolloverInfoHelpText = "table GetRolloverInfo()";
+  constexpr const char* kGetRolloverInfoHelpText = "rolloverInfo GetRolloverInfo()";
   constexpr const char* kGetRolloverInfoName = "GetRolloverInfo";
   constexpr const char* kGetUnitCommandDataHelpText =
-    "orders, buildableCategories, GetUnitCommandData(unitSet) -- for a set of units, gives the union of orders and "
-    "unit categories (used to decide builds)";
+    "orders, buildableCategories, GetUnitCommandData(unitSet) -- given a set of units, gets the union of orders and "
+    "unit categories (for determining builds)";
   constexpr const char* kGetUnitCommandDataName = "GetUnitCommandData";
-  constexpr const char* kIncreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIdx, amount)";
+  constexpr const char* kIncreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIndex, count)";
   constexpr const char* kIncreaseBuildCountInQueueName = "IncreaseBuildCountInQueue";
   constexpr const char* kIssueBlueprintCommandHelpText =
-    "IssueBlueprintCommand(command, blueprintid, amount, clear = false)";
+    "IssueBlueprintCommand(command, blueprintid, count, clear = false)";
   constexpr const char* kIssueBlueprintCommandName = "IssueBlueprintCommand";
   constexpr const char* kIssueCommandHelpText = "IssueCommand(command,[string],[clear])";
   constexpr const char* kIssueCommandName = "IssueCommand";
@@ -334,9 +334,9 @@ namespace
   constexpr const char* kIsTransportPreOrdersEnabledName = "IsTransportPreOrdersEnabled";
   constexpr const char* kIsTransportPreOrdersEnabledHelpText =
     "IsTransportPreOrdersEnabled() -> bool - returns whether transport cargo pre-orders and drop ghosts are enabled";
-  constexpr const char* kOpenURLHelpText = "OpenURL(string) - open the default web browser at the given URL";
+  constexpr const char* kOpenURLHelpText = "OpenURL(string) - open the default browser window to the specified URL";
   constexpr const char* kOpenURLName = "OpenURL";
-  constexpr const char* kSetActiveBuildTemplateHelpText = "make this the active build template.";
+  constexpr const char* kSetActiveBuildTemplateHelpText = "set this as an active build template.";
   constexpr const char* kSetActiveBuildTemplateName = "SetActiveBuildTemplate";
   constexpr const char* kSetCursorHelpText = "SetCursor(cursor)";
   constexpr const char* kSetCursorName = "SetCursor";
@@ -345,9 +345,8 @@ namespace
   constexpr const char* kUISelectAndZoomToHelpText = "UISelectAndZoomTo(userunit,[seconds])";
   constexpr const char* kUISelectAndZoomToName = "UISelectAndZoomTo";
   constexpr const char* kUISelectionByCategoryHelpText =
-    "UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle) - selects units "
-    "according "
-    "to a category expression";
+    "UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle) - selects units based "
+    "on a category expression";
   constexpr const char* kUISelectionByCategoryName = "UISelectionByCategory";
   constexpr const char* kUIZoomToHelpText = "UIZoomTo(units,[seconds])";
   constexpr const char* kUIZoomToName = "UIZoomTo";
@@ -555,14 +554,14 @@ namespace
 
     if (args.size() < 2u) {
       moho::CON_Printf(
-        "UI_SelectByCategory [+add] [+nearest] [+idle] [+goto] categoryExpr\n"
-        "Select units using the following parameters....\n"
-        "+add : add to the current selection\n"
-        "+nearest : select just the nearest matching unit\n"
-        "+idle : select just idle units\n"
-        "+inview: select just units in the present view\n"
-        "+goto: go to the unit if it is already selected\n"
-        "categoryExpr uses the format CAT1 CAT2, CAT3 CAT4 where a space is an intersection and a comma is a "
+        "UI_SelectByCategory [+add] [+nearest] [+idle] [+goto] categoryExpression\n"
+        "Select a set of units with the following parameters....\n"
+        "+add : add to current selection\n"
+        "+nearest : select only nearest unit matching category\n"
+        "+idle : select only idle units\n"
+        "+inview: select only units in the current view\n"
+        "+goto: goto the unit if it's already selected\n"
+        "categoryExpression uses the format CAT1 CAT2, CAT3 CAT4 where a space means intersection and a comma means "
         "union\n"
       );
       return;
@@ -1937,7 +1936,7 @@ namespace moho
     RCamManager* const cameraManager = CAM_GetManager();
     CameraImpl* const camera = (cameraManager != nullptr) ? cameraManager->GetCamera("WorldCamera") : nullptr;
     if (camera == nullptr) {
-      CON_Printf("UISelectAndZoomTo: world camera not found.");
+      CON_Printf("UISelectAndZoomTo: No world camera found.");
       return 0;
     }
 
@@ -1995,7 +1994,7 @@ namespace moho
     RCamManager* const cameraManager = CAM_GetManager();
     CameraImpl* const camera = cameraManager->GetCamera("WorldCamera");
     if (camera == nullptr) {
-      CON_Printf("UISelectAndZoomTo: world camera not found.");
+      CON_Printf("UISelectAndZoomTo: No world camera found.");
       return 0;
     }
 

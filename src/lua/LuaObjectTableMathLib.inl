@@ -25,7 +25,7 @@ int LuaTableConcat(
   for (; first <= last; ++first) {
     lua_rawgeti(state, 1, first);
     if (lua_isstring(state, -1) == 0) {
-      luaL_argerror(state, 1, "table has non-string items");
+      luaL_argerror(state, 1, "table contains non-strings");
     }
     luaL_addvalue(&buffer);
     if (first != last) {
@@ -127,7 +127,7 @@ void LuaTableAuxSort(
       lua_rawgeti(state, 1, ++i);
       while (LuaSortCompare(state, -1, -2)) {
         if (i > upper) {
-          luaL_error(state, "illegal order function for sorting");
+          luaL_error(state, "invalid order function for sorting");
         }
         lua_settop(state, -2);
         lua_rawgeti(state, 1, ++i);
@@ -136,7 +136,7 @@ void LuaTableAuxSort(
       lua_rawgeti(state, 1, --j);
       while (LuaSortCompare(state, -3, -1)) {
         if (j < lower) {
-          luaL_error(state, "illegal order function for sorting");
+          luaL_error(state, "invalid order function for sorting");
         }
         lua_settop(state, -2);
         lua_rawgeti(state, 1, --j);
@@ -280,7 +280,7 @@ int LuaTableUnpack(
   }
 
   const int count = last - index + 1;
-  luaL_checkstack(state, count, "too many returns to unpack");
+  luaL_checkstack(state, count, "too many results to unpack");
   for (; index <= last; ++index) {
     lua_rawgeti(state, 1, index);
   }
@@ -808,7 +808,7 @@ int math_random(
   if (argumentCount == 1) {
     const int upper = static_cast<int>(luaL_checknumber(state, 1));
     if (upper < 1) {
-      luaL_argerror(state, 1, "an empty interval");
+      luaL_argerror(state, 1, "interval is empty");
     }
     const float scaled = fa::MultiplyIntegerX87(upper, sample);
     const float picked = std::floor(scaled);
@@ -817,13 +817,13 @@ int math_random(
   }
 
   if (argumentCount != 2) {
-    luaL_error(state, "wrong amount of arguments");
+    luaL_error(state, "wrong number of arguments");
   }
 
   const int lower = static_cast<int>(luaL_checknumber(state, 1));
   const int upper = static_cast<int>(luaL_checknumber(state, 2));
   if (lower > upper) {
-    luaL_argerror(state, 2, "an empty interval");
+    luaL_argerror(state, 2, "interval is empty");
   }
   const auto span =
     static_cast<std::int32_t>(static_cast<std::uint32_t>(upper) - static_cast<std::uint32_t>(lower) + 1u);
@@ -911,7 +911,7 @@ void PushLastSystemError(
   ) {
     lua_pushstring(state, buffer);
   } else {
-    lua_pushfstring(state, "system fault %d\n", lastError);
+    lua_pushfstring(state, "system error %d\n", lastError);
   }
 }
 
@@ -988,15 +988,15 @@ void getfunc(
   ::lua_Debug activationRecord{};
   const int level = static_cast<int>(luaL_optnumber(state, 1, 1.0f));
   if (level < 0) {
-    luaL_argerror(state, 1, "level must not be negative");
+    luaL_argerror(state, 1, "level must be non-negative");
   }
   if (lua_getstack(state, level, &activationRecord) == 0) {
-    luaL_argerror(state, 1, "unknown level");
+    luaL_argerror(state, 1, "invalid level");
   }
 
   lua_getinfo(state, "f", &activationRecord);
   if (lua_isnil(state, -1) != 0) {
-    luaL_error(state, "tail call at level %d has no function environment", level);
+    luaL_error(state, "no function environment for tail call at level %d", level);
   }
 }
 

@@ -19,29 +19,29 @@ namespace
 
     return neutralSet.Contains(targetArmyIndex);
   }
-  constexpr const char* kIsGameOverHelpText = "Return true once the game ended (i.e. EndGame() has been called).";
+  constexpr const char* kIsGameOverHelpText = "Return true if the game is over (i.e. EndGame() has been called).";
   constexpr const char* kGetGameTimeSecondsSimHelpText =
-    "Get the present game time in seconds. The game time is the simulation time, that stops when the game is paused.";
+    "Get the current game time in seconds. The game time is the simulation time, that stops when the game is paused.";
   constexpr const char* kGetGameTickHelpText =
-    "Get the present game time in ticks. The game time is the simulation time, that stops when the game is paused.";
+    "Get the current game time in ticks. The game time is the simulation time, that stops when the game is paused.";
   constexpr const char* kGetSystemTimeSecondsOnlyForProfileUseHelpText =
-    "float GetSystemTimeSecondsOnlyForProfileUse() - reports System time in seconds";
+    "float GetSystemTimeSecondsOnlyForProfileUse() - returns System time in seconds";
   constexpr const char* kGetTimeForProfileSimHelpText = "(OriginTime)";
-  constexpr const char* kGetMouseWorldPosHelpText = "vec3 = GetMouseWorldPos()";
+  constexpr const char* kGetMouseWorldPosHelpText = "vector GetMouseWorldPos()";
   constexpr const char* kGetMouseWorldPosArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kGetMouseWorldPosNoSessionText = "No session running.";
-  constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Kind)";
-  constexpr const char* kIsEntityHelpText = "bool = IsEntity(thing_)";
-  constexpr const char* kIsUnitHelpText = "Unit = IsUnit(object)";
-  constexpr const char* kIsPropHelpText = "Prop = IsProp(object)";
-  constexpr const char* kIsBlipHelpText = "Blip = IsBlip(object)";
-  constexpr const char* kIsProjectileHelpText = "Projectile = IsProjectile(object)";
-  constexpr const char* kIsCollisionBeamHelpText = "CollisionBeam = IsCollisionBeam(object)";
-  constexpr const char* kGetCurrentCommandSourceHelpText = "Return the (1 based) index of the present command source.";
-  constexpr const char* kGetEntitiesInRectHelpText = "Returns the entities within the given rectangle";
-  constexpr const char* kGetUnitsInRectHelpText = "Return the units within the given rectangle";
-  constexpr const char* kGetReclaimablesInRectHelpText = "Gives the reclaimable things inside the given rectangle";
-  constexpr const char* kGetMapSizeHelpText = "width, depth = GetMapSize()";
+  constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Type)";
+  constexpr const char* kIsEntityHelpText = "bool = IsEntity(object)";
+  constexpr const char* kIsUnitHelpText = "Unit = IsUnit(entity)";
+  constexpr const char* kIsPropHelpText = "Prop = IsProp(entity)";
+  constexpr const char* kIsBlipHelpText = "Blip = IsBlip(entity)";
+  constexpr const char* kIsProjectileHelpText = "Projectile = IsProjectile(entity)";
+  constexpr const char* kIsCollisionBeamHelpText = "CollisionBeam = IsCollisionBeam(entity)";
+  constexpr const char* kGetCurrentCommandSourceHelpText = "Return the (1 based) index of the current command source.";
+  constexpr const char* kGetEntitiesInRectHelpText = "Return the enitities inside the given rectangle";
+  constexpr const char* kGetUnitsInRectHelpText = "Return the units inside the given rectangle";
+  constexpr const char* kGetReclaimablesInRectHelpText = "Return the reclamable things inside the given rectangle";
+  constexpr const char* kGetMapSizeHelpText = "sizeX, sizeZ = GetMapSize()";
   constexpr const char* kGetFocusArmySimHelpText = "GetFocusArmy()";
   constexpr const char* kHasLocalizedVOSimHelpText = "HasLocalizedVO(language)";
   constexpr const char* kGetArmyBrainHelpText = "army";
@@ -50,14 +50,14 @@ namespace
   constexpr const char* kIsNeutralSimHelpText = "IsNeutral(army1,army2)";
   constexpr const char* kGetArmyUnitCostTotalHelpText = "army";
   constexpr const char* kGetArmyUnitCapHelpText = "army";
-  constexpr const char* kGetEntityByIdHelpText = "Get entity using its id";
-  constexpr const char* kGetUnitByIdSimHelpText = "Get entity using its id";
-  constexpr const char* kGetTerrainHeightHelpText = "type = GetTerrainHeight(a,b)";
-  constexpr const char* kGetSurfaceHeightHelpText = "type = GetSurfaceHeight(a,b)";
-  constexpr const char* kGetTerrainTypeOffsetHelpText = "type = GetTerrainTypeOffset(a,b)";
-  constexpr const char* kGetTerrainTypeLuaDefHelpText = "type = GetTerrainType(a,b)";
+  constexpr const char* kGetEntityByIdHelpText = "Get entity by entity id";
+  constexpr const char* kGetUnitByIdSimHelpText = "Get entity by entity id";
+  constexpr const char* kGetTerrainHeightHelpText = "type = GetTerrainHeight(x,z)";
+  constexpr const char* kGetSurfaceHeightHelpText = "type = GetSurfaceHeight(x,z)";
+  constexpr const char* kGetTerrainTypeOffsetHelpText = "type = GetTerrainTypeOffset(x,z)";
+  constexpr const char* kGetTerrainTypeLuaDefHelpText = "type = GetTerrainType(x,z)";
   constexpr const char* kGetTerrainTypeHelpText = "GetTerrainType( x, z )";
-  constexpr const char* kGetUnitBlueprintByNameLuaDefHelpText = "blueprint = GetUnitBlueprintByName(unitBp)";
+  constexpr const char* kGetUnitBlueprintByNameLuaDefHelpText = "blueprint = GetUnitBlueprintByName(bpName)";
   constexpr const char* kGetUnitBlueprintByNameHelpText = "GetUnitBlueprintByName(blueprint_name)";
 
   [[nodiscard]] Entity* ResolveRequiredEntityLuaArg(
@@ -1657,7 +1657,7 @@ moho::CScrLuaInitForm* moho::func_IsGameOver_LuaFuncDef()
     &moho::cfunc_IsGameOver,
     nullptr,
     "<global>",
-    "Return true once the game ended (i.e. EndGame() has been called)."
+    "Return true if the game is over (i.e. EndGame() has been called)."
   );
   return &binder;
 }

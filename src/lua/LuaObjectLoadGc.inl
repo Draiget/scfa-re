@@ -18,7 +18,7 @@
 
   char* const scratch = luaZ_openspace(loadState->state, loadState->scratchBuffer, byteCount);
   if (luaZ_read(loadState->stream, scratch, byteCount) != 0) {
-    luaG_runerror(loadState->state, "file ends unexpectedly in %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "unexpected end of file in %s", loadState->chunkName);
   }
 
   return luaS_newlstr(loadState->state, scratch, static_cast<size_t>(byteCount - 1u));
@@ -36,7 +36,7 @@ void LuaLoadProtoCode(
   int count = 0;
   LuaLoadBlock(4u, &count, loadState);
   if (count < 0) {
-    luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
   }
 
   proto->code = luaM_newvector<Instruction>(loadState->state, static_cast<lu_mem>(count));
@@ -56,7 +56,7 @@ void LuaLoadProtoLineInfo(
   int count = 0;
   LuaLoadBlock(4u, &count, loadState);
   if (count < 0) {
-    luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
   }
 
   proto->lineinfo = luaM_newvector<int>(loadState->state, static_cast<lu_mem>(count));
@@ -74,7 +74,7 @@ void LuaLoadProtoLineInfo(
 {
   const int byteValue = ReadZioByte(loadState->stream);
   if (byteValue == -1) {
-    luaG_runerror(loadState->state, "file ends unexpectedly in %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "unexpected end of file in %s", loadState->chunkName);
   }
   return byteValue;
 }
@@ -96,7 +96,7 @@ void LuaLoadProtoLocalVariableDebugInfo(
   int count = 0;
   LuaLoadBlock(4u, &count, loadState);
   if (count < 0) {
-    luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
   }
 
   proto->locvars = luaM_newvector<LocVar>(loadState->state, static_cast<lu_mem>(count));
@@ -113,14 +113,14 @@ void LuaLoadProtoLocalVariableDebugInfo(
     int startPc = 0;
     LuaLoadBlock(4u, &startPc, loadState);
     if (startPc < 0) {
-      luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+      luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
     }
     lane.startpc = startPc;
 
     int endPc = 0;
     LuaLoadBlock(4u, &endPc, loadState);
     if (endPc < 0) {
-      luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+      luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
     }
     lane.endpc = endPc;
   }
@@ -138,13 +138,13 @@ void LuaLoadProtoUpvalueNames(
   int count = 0;
   LuaLoadBlock(4u, &count, loadState);
   if (count < 0) {
-    luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
   }
 
   if (count != 0 && count != static_cast<int>(proto->nups)) {
     luaG_runerror(
       loadState->state,
-      "wrong nupvalues in %s: %d read; %d needed",
+      "bad nupvalues in %s: read %d; expected %d",
       loadState->chunkName,
       count,
       static_cast<int>(proto->nups)
@@ -176,7 +176,7 @@ void LuaLoadProtoConstantsAndNestedProtos(
   int constantCount = 0;
   LuaLoadBlock(4u, &constantCount, loadState);
   if (constantCount < 0) {
-    luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
   }
 
   proto->k = luaM_newvector<LuaPlus::TObject>(loadState->state, static_cast<lu_mem>(constantCount));
@@ -212,13 +212,13 @@ void LuaLoadProtoConstantsAndNestedProtos(
       continue;
     }
 
-    luaG_runerror(loadState->state, "bad constant kind (%d) in %s", static_cast<int>(typeTag), loadState->chunkName);
+    luaG_runerror(loadState->state, "bad constant type (%d) in %s", static_cast<int>(typeTag), loadState->chunkName);
   }
 
   int childCount = 0;
   LuaLoadBlock(4u, &childCount, loadState);
   if (childCount < 0) {
-    luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
   }
 
   proto->p = luaM_newvector<Proto*>(loadState->state, static_cast<lu_mem>(childCount));
@@ -952,9 +952,9 @@ static_assert(
   (sizeof(kLuaOpcodeModes) / sizeof(kLuaOpcodeModes[0])) == (sizeof(kLuaOpcodeNames) / sizeof(kLuaOpcodeNames[0])),
   "Lua opcode mode/name table sizes must match"
 );
-constexpr const char* kLuaDebugLevelOutOfRange = "level beyond range";
-constexpr const char* kLuaDebugFunctionOrLevelExpected = "a function or level needed";
-constexpr const char* kLuaDebugInvalidOption = "unknown option";
+constexpr const char* kLuaDebugLevelOutOfRange = "level out of range";
+constexpr const char* kLuaDebugFunctionOrLevelExpected = "function or level expected";
+constexpr const char* kLuaDebugInvalidOption = "invalid option";
 
 /**
  * Resolves debug info for either stack level arg-1 or function arg-1 and

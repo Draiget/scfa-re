@@ -398,7 +398,7 @@ int LuaDebugListCode(
 )
 {
   if (lua_type(state, 1) != LUA_TFUNCTION) {
-    luaL_argerror(state, 1, "Lua function required");
+    luaL_argerror(state, 1, "Lua function expected");
   }
 
   auto* const stackValueObject = static_cast<GCObject*>(state->ci->base->value.p);
@@ -433,7 +433,7 @@ int LuaDebugListConstants(
 )
 {
   if (lua_type(state, 1) != LUA_TFUNCTION) {
-    luaL_argerror(state, 1, "Lua function required");
+    luaL_argerror(state, 1, "Lua function expected");
   }
 
   auto* const closureObject = static_cast<GCObject*>(state->ci->base->value.p);
@@ -460,7 +460,7 @@ int LuaDebugListLocals(
 
   const int functionType = lua_type(state, 1);
   if ((functionType | 1) != LUA_TFUNCTION) {
-    luaL_argerror(state, 1, "Lua function required");
+    luaL_argerror(state, 1, "Lua function expected");
   }
 
   auto* const closureObject = static_cast<GCObject*>(state->ci->base->value.p);
@@ -599,7 +599,7 @@ int LuaDebugTrackAllocations(
 )
 {
   if (lua_type(state, 1) != LUA_TBOOLEAN) {
-    luaL_argerror(state, 1, "a boolean needed");
+    luaL_argerror(state, 1, "boolean expected");
   }
 
   state->l_G->allocationTrackingEnabled = static_cast<lu_byte>(lua_toboolean(state, 1));

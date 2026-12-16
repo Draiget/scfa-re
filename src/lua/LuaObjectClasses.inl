@@ -496,7 +496,7 @@ void LuaObject::AssignThread(
 {
   if (state->m_rootState == state) {
     LuaState* const activeState = state->GetActiveState();
-    luaG_runerror(activeState->m_state, "main lua state cannot be used as a thread");
+    luaG_runerror(activeState->m_state, "attempt to use main lua state as a thread");
   }
 
   if (state->m_rootState != m_state) {
@@ -639,7 +639,7 @@ scfa::RRef LuaObject::GetUserData() const
   Ensure(m_state != nullptr, "m_state");
 
   if (m_object.tt != LUA_TUSERDATA) {
-    luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "read a UserData");
+    luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as UserData");
   }
 
   auto* const userdata = static_cast<Udata*>(m_object.value.p);
@@ -734,7 +734,7 @@ const char* LuaObject::TypeName() const
 
   const int type = m_object.tt;
   if (type == LUA_TNONE) {
-    return "nothing!";
+    return "no value";
   }
   return luaT_typenames[type];
 }
@@ -2042,7 +2042,7 @@ int32_t LuaObject::GetCount() const
   Ensure(m_state != nullptr, "m_state");
 
   LuaState* const activeState = GetActiveState();
-  Ensure(activeState != nullptr, "state in use");
+  Ensure(activeState != nullptr, "active state");
   Ensure(activeState->m_state != nullptr, "active lua state");
 
   const int oldTop = lua_gettop(activeState->m_state);
@@ -2262,7 +2262,7 @@ namespace
         LuaObject key;
         const bool haveKey = ReadScrValue(key, state, reader, tablesLeft - 1);
         if (haveKey && key.IsNil()) {
-          ThrowMalformedScrStream("key holds nil");
+          ThrowMalformedScrStream("nil table key");
         }
         // A NaN key makes luaH_set raise a Lua error, which unwinds with
         // the error message still pushed on the Lua stack.
@@ -2273,7 +2273,7 @@ namespace
         LuaObject value;
         const bool haveValue = ReadScrValue(value, state, reader, tablesLeft - 1);
         if (haveValue && value.IsNil()) {
-          ThrowMalformedScrStream("value holds nil");
+          ThrowMalformedScrStream("nil table value");
         }
 
         // An entry with a key or value nested too deeply is left out.
@@ -2313,7 +2313,7 @@ bool LuaObject::GetBoolean() const
 
   lua_State* const lstate = GetActiveCState();
   if (m_object.tt != LUA_TNIL && m_object.tt != LUA_TBOOLEAN) {
-    luaG_typeerror(lstate, &m_object, "read a boolean");
+    luaG_typeerror(lstate, &m_object, "get as boolean");
   }
 
   return m_object.tt != LUA_TNIL && (m_object.tt != LUA_TBOOLEAN || m_object.value.b != 0);
@@ -2331,7 +2331,7 @@ const char* LuaObject::GetString() const
 
   lua_State* const lstate = GetActiveCState();
   if (m_object.tt != LUA_TSTRING) {
-    luaG_typeerror(lstate, &m_object, "read a string");
+    luaG_typeerror(lstate, &m_object, "get as string");
   }
 
   const auto* ts = static_cast<const TString*>(m_object.value.p);
@@ -2408,7 +2408,7 @@ double LuaObject::GetNumber() const
 {
   Ensure(m_state != nullptr, "m_state");
   if (m_object.tt != LUA_TNUMBER) {
-    luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "read a number");
+    luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as number");
   }
   return static_cast<double>(m_object.value.n);
 }
@@ -2420,7 +2420,7 @@ int32_t LuaObject::GetInteger() const
 {
   Ensure(m_state != nullptr, "m_state");
   if (m_object.tt != LUA_TNUMBER) {
-    luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get an int");
+    luaG_typeerror(m_state->m_state->l_G->lstate, &m_object, "get as int");
   }
   return static_cast<int32_t>(m_object.value.n);
 }

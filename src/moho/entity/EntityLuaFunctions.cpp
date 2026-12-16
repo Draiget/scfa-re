@@ -16,7 +16,7 @@ namespace
   using moho::CArmyStats;
   using moho::StatItem;
 
-  constexpr const char* kEntityAttachBoneToHelpText = "Entity:AttachBoneTo(selfbone, object, bone)";
+  constexpr const char* kEntityAttachBoneToHelpText = "Entity:AttachBoneTo(selfbone, entity, bone)";
   constexpr const char* kEntityAttachFailureError = "Could not attach entity %s to %s at bone %d";
   constexpr const char* kEntityCreateProjectileName = "CreateProjectile";
   constexpr const char* kEntityCreateProjectileAtBoneName = "CreateProjectileAtBone";
@@ -66,28 +66,28 @@ namespace
   constexpr const char* kEntityFallDownName = "FallDown";
   constexpr const char* kEntitySinkAwayName = "SinkAway";
   constexpr const char* kEntitySetCollisionShapeHelpText =
-    "Entity:SetCollisionShape(['Box'|'Sphere'|'None'], originX, Y, Z, size) -- size is radius for sphere, x,y,z extent "
+    "Entity:SetCollisionShape(['Box'|'Sphere'|'None'], centerX, Y, Z, size) -- size is radius for sphere, x,y,z extent "
     "for box";
-  constexpr const char* kEntityAddLocalImpulseHelpText = "AddLocalImpulse(this, Ix, Iy, Iz, Px, Py, Pz)";
-  constexpr const char* kEntityAddWorldImpulseHelpText = "AddWorldImpulse(this, Ix, Iy, Iz, Px, Py, Pz)";
+  constexpr const char* kEntityAddLocalImpulseHelpText = "AddLocalImpulse(self, Ix, Iy, Iz, Px, Py, Pz)";
+  constexpr const char* kEntityAddWorldImpulseHelpText = "AddWorldImpulse(self, Ix, Iy, Iz, Px, Py, Pz)";
   constexpr const char* kEntityReachedMaxShootersHelpText = "ReachedMaxShooters()";
   constexpr const char* kEntityGetOrientationHelpText = "Entity:GetOrientation()";
   constexpr const char* kEntityGetHeadingHelpText = "Entity:GetHeading()";
-  constexpr const char* kEntitySetMeshHelpText = "Entity:SetMesh(meshBp, bool keepActor): Switch mesh on the fly";
+  constexpr const char* kEntitySetMeshHelpText = "Entity:SetMesh(meshBp, bool keepActor): Change mesh on the fly";
   constexpr const char* kEntityGetScaleHelpText =
-    "Entity:GetScale() -> sx,sy,sz -- gives the draw scale this entity has now";
-  constexpr const char* kEntitySetScaleHelpText = "Entity:SetScale(k) or Entity:SetScale(sx,sy,sz)";
-  constexpr const char* kEntityAddManualScrollerHelpText = "Entity:AddManualScroller(scrollRate_U, scrollRate_V)";
-  constexpr const char* kEntityAddThreadScrollerHelpText = "Entity:AddThreadScroller(sideways, scrollMult)";
+    "Entity:GetScale() -> sx,sy,sz -- return current draw scale of this entity";
+  constexpr const char* kEntitySetScaleHelpText = "Entity:SetScale(s) or Entity:SetScale(sx,sy,sz)";
+  constexpr const char* kEntityAddManualScrollerHelpText = "Entity:AddManualScroller(scrollSpeed1, scrollSpeed2)";
+  constexpr const char* kEntityAddThreadScrollerHelpText = "Entity:AddThreadScroller(sideDist, scrollMult)";
   constexpr const char* kEntityAddPingPongScrollerHelpText =
-    "Entity:AddPingPongScroller(ping1, pingRate_1, pong1, pongRate_1, ping2, pingRate_2, pong2, pongRate_2)";
+    "Entity:AddPingPongScroller(ping1, pingSpeed1, pong1, pongSpeed1, ping2, pingSpeed2, pong2, pongSpeed2)";
   constexpr const char* kEntityRemoveScrollerHelpText = "Entity:RemoveScroller()";
   constexpr const char* kEntityDestroyHelpText = "Entity:Destroy()";
   constexpr const char* kEntityBeenDestroyedHelpText = "Entity:BeenDestroyed()";
   constexpr const char* kEntityKillHelpText = "Entity:Kill(instigator,type,excessDamageRatio)";
-  constexpr const char* kEntityPushOverHelpText = "Entity:PushOver(nx, ny, nz, reach)";
-  constexpr const char* kEntityFallDownHelpText = "Entity:FallDown(dx,dy,dz,force) -- begin to fall over";
-  constexpr const char* kEntitySinkAwayHelpText = "Entity:SinkAway(vy) -- drop into the ground";
+  constexpr const char* kEntityPushOverHelpText = "Entity:PushOver(nx, ny, nz, depth)";
+  constexpr const char* kEntityFallDownHelpText = "Entity:FallDown(dx,dy,dz,force) -- start falling down";
+  constexpr const char* kEntitySinkAwayHelpText = "Entity:SinkAway(vy) -- sink into the ground";
   constexpr const char* kEntityGetEntityIdName = "GetEntityId";
   constexpr const char* kEntityDetachAllName = "DetachAll";
   constexpr const char* kEntitySetDrawScaleName = "SetDrawScale";
@@ -98,16 +98,16 @@ namespace
   constexpr const char* kEntitySetVizToEnemiesHelpText = "SetVizToEnemies(type)";
   constexpr const char* kEntitySetVizToAlliesHelpText = "SetVizToAllies(type)";
   constexpr const char* kEntitySetVizToNeutralsHelpText = "SetVizToNeutrals(type)";
-  constexpr const char* kGetBlueprintSimHelpText = "blueprint = GetBlueprint(object)";
+  constexpr const char* kGetBlueprintSimHelpText = "blueprint = GetBlueprint(entity)";
   constexpr const char* kEntityGetAIBrainHelpText = "GetAIBrain(self)";
-  constexpr const char* kEntityGetBlueprintHelpText = "bp_object = Entity:GetBlueprint()";
+  constexpr const char* kEntityGetBlueprintHelpText = "blueprint = Entity:GetBlueprint()";
   constexpr const char* kEntityGetArmyHelpText = "GetArmy(self)";
   constexpr const char* kEntityGetBoneDirectionHelpText = "Entity:GetBoneDirection(bone_name)";
   constexpr const char* kEntityIsValidBoneHelpText = "Entity:IsValidBone(nameOrIndex,allowNil=false)";
   constexpr const char* kEntityGetBoneCountHelpText =
-    "Entity:GetBoneCount() -- reports number of bones in this entity's skeleton";
+    "Entity:GetBoneCount() -- returns number of bones in this entity's skeleton";
   constexpr const char* kEntityGetBoneNameHelpText =
-    "Entity:GetBoneName(i) -- yields the name of the i'th bone of this entity (counting from 0)";
+    "Entity:GetBoneName(i) -- return the name of the i'th bone of this entity (counting from 0)";
   constexpr const char* kEntityRequestRefreshUIHelpText = "Entity:RequestRefreshUI()";
   constexpr const char* kEntitySetParentOffsetHelpText = "Entity:SetParentOffset(vector)";
   constexpr const char* kEntityDetachFromHelpText = "Entity:DetachFrom([skipBallistic])";
@@ -116,27 +116,27 @@ namespace
   constexpr const char* kEntityPlaySoundHelpText = "Entity:PlaySound(params)";
   constexpr const char* kEntitySetAmbientSoundHelpText = "Entity:SetAmbientSound(paramTableDetail,paramTableRumble)";
   constexpr const char* kEntityGetFractionCompleteHelpText = "Entity:GetFractionComplete()";
-  constexpr const char* kEntityAdjustHealthHelpText = "Entity:AdjustHealth(originator, delta)";
+  constexpr const char* kEntityAdjustHealthHelpText = "Entity:AdjustHealth(instigator, delta)";
   constexpr const char* kEntityGetHealthHelpText = "Entity:GetHealth()";
   constexpr const char* kEntityGetMaxHealthHelpText = "Entity:GetMaxHealth()";
   constexpr const char* kEntitySetHealthHelpText = "Entity:SetHealth(instigator,health)";
   constexpr const char* kEntitySetMaxHealthHelpText = "Entity:SetMaxHealth(maxhealth)";
   constexpr const char* kEntityGetEntityIdHelpText = "Entity:GetEntityId()";
   constexpr const char* kEntityDetachAllHelpText = "Entity:DetachAll(bone,[skipBallistic])";
-  constexpr const char* kEntitySetDrawScaleHelpText = "Entity:SetDrawScale(size): Adjust mesh scale at runtime";
-  constexpr const char* kEntityCreateProjectileHelpText = "Entity:CreateProjectile(proj_id, [ox, oy, oz], [dx, dy, dz]";
+  constexpr const char* kEntitySetDrawScaleHelpText = "Entity:SetDrawScale(size): Change mesh scale on the fly";
+  constexpr const char* kEntityCreateProjectileHelpText = "Entity:CreateProjectile(proj_bp, [ox, oy, oz], [dx, dy, dz]";
   constexpr const char* kEntityCreateProjectileAtBoneHelpText =
-    "Entity:CreateProjectileAtBone(projectile_blueprint, node)";
+    "Entity:CreateProjectileAtBone(projectile_blueprint, bone)";
   constexpr const char* kEntityShakeCameraName = "ShakeCamera";
   constexpr const char* kEntityShakeCameraHelpText =
-    "Entity:ShakeCamera(radius, max, min, lifetime)\n"
-    "Shake the camera. This is a method on entities rather than a global function\n"
-    "since it takes the position of the entity as the centre where shaking is stronger.\n"
+    "Entity:ShakeCamera(radius, max, min, duration)\n"
+    "Shake the camera. This is a method of entities rather than a global function\n"
+    "because it takes the position of the entity as the epicenter where it shakes more.\n"
     "\n"
-    "    radius - distance from the centre at which shaking subsides to 'min'\n"
-    "    max - size of shaking in world units, when aiming at the centre\n"
-    "    min - size of shaking in world units, once at 'radius' distance or farther\n"
-    "    duration - how long the shaking lasts, in seconds.";
+    "    radius - distance from epicenter at which shaking falls off to 'min'\n"
+    "    max - size of shaking in world units, when looking at epicenter\n"
+    "    min - size of shaking in world units, when at 'radius' distance or farther\n"
+    "    duration - length of time to shake for, in seconds";
   constexpr const char* kEntityLuaClassName = "Entity";
 
   [[nodiscard]] float ReadLuaNumberArgument(

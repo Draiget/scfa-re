@@ -53,21 +53,21 @@ namespace
     }
   }
   constexpr const char* kInternalCreateDraggerHelpText =
-    "InternalCreateDragger(luaobj) -- helper used only by CreateDragger()";
+    "InternalCreateDragger(luaobj) -- for internal use by CreateDragger()";
   constexpr const char* kInternalCreateMapPreviewHelpText = "InternalCreateMapPreview(luaobj,parent)";
   constexpr const char* kInternalCreateWldUIProviderHelpText =
-    "InternalCreateWldUIProvider(luaobj) - builds the C++ script object";
+    "InternalCreateWldUIProvider(luaobj) - create the C++ script object";
   constexpr const char* kCMauiListItemScrollToBottomHelpText = "ItemList:ScrollToBottom()";
   constexpr const char* kCMauiBitMapGetNumFramesHelpText = "GetNumFrames()";
   constexpr const char* kAnyInputCaptureHelpText =
-    "bool AnyInputCapture() - gives true while something sits on the capture stack";
-  constexpr const char* kSetFrontEndDataHelpText = "SetFrontEndData(name, value)";
+    "bool AnyInputCapture() - returns true if there is anything currently on the capture stack";
+  constexpr const char* kSetFrontEndDataHelpText = "SetFrontEndData(key, data)";
   constexpr const char* kGetCursorHelpText = "GetCursor()";
   constexpr const char* kSetUIControlsAlphaHelpText =
-    "SetUIControlsAlpha(float alpha) -- sets the alpha multiplier of 2d UI controls";
+    "SetUIControlsAlpha(float alpha) -- set the alpha multiplier for 2d UI controls";
   constexpr const char* kGetUIControlsAlphaHelpText =
-    "float GetUIControlsAlpha() -- reads the alpha multiplier of 2d UI controls";
-  constexpr const char* kFlushEventsHelpText = "FlushEvents() -- drops pending mouse/keyboard events";
+    "float GetUIControlsAlpha() -- get the alpha multiplier for 2d UI controls";
+  constexpr const char* kFlushEventsHelpText = "FlushEvents() -- flush mouse/keyboard events";
   constexpr const char* kClearCurrentFactoryForQueueDisplayHelpText = "ClearCurrentFactoryForQueueDisplay()";
 
 } // namespace
@@ -1766,7 +1766,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiBitmap>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiBitmap",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1782,7 +1782,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiBorder>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiBorder",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1798,7 +1798,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiEdit>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiEdit",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1814,7 +1814,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiFrame>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiFrame",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1830,7 +1830,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiGroup>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiGroup",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1846,7 +1846,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiHistogram>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiHistogram",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1862,7 +1862,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiItemList>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiItemList",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1878,7 +1878,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiMesh>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiMesh",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1894,7 +1894,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiMovie>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiMovie",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1910,7 +1910,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiScrollbar>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiScrollbar",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1926,7 +1926,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CMauiText>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CMauiText",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1942,7 +1942,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CUIMapPreview>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CUIMapPreview",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }
@@ -1958,7 +1958,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::CUIWorldView>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::CMauiControl>::Instance(),
       "CUIWorldView",
-      "inherits from CMauiControl"
+      "derived from CMauiControl"
     );
     return &spec;
   }

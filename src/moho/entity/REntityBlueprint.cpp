@@ -167,7 +167,7 @@ namespace moho
     mStrategicIconSelected = LoadStrategicIconTexture(iconBasePath + "_selected.dds", fa::string("'selected'"));
     mStrategicIconOver = LoadStrategicIconTexture(iconBasePath + "_over.dds", fa::string("'over'"));
     mStrategicIconSelectedOver =
-      LoadStrategicIconTexture(iconBasePath + "_selectedover.dds", fa::string("'selected atop'"));
+      LoadStrategicIconTexture(iconBasePath + "_selectedover.dds", fa::string("'selected over'"));
   }
 
   /**

@@ -11,24 +11,24 @@
 
 namespace
 {
-  constexpr const char* kAiBrainGetUnitBlueprintHelpText = "blueprint = brain:GetUnitBlueprint(bpType)";
+  constexpr const char* kAiBrainGetUnitBlueprintHelpText = "blueprint = brain:GetUnitBlueprint(bpName)";
   constexpr const char* kAiBrainGetListOfUnitsHelpText =
-    "brain:GetListOfUnits(entityCategory, needToBeIdle, onlyFinished)";
+    "brain:GetListOfUnits(entityCategory, needToBeIdle, requireBuilt)";
   constexpr const char* kAiBrainGetListOfUnitsName = "GetListOfUnits";
   constexpr const char* kAiBrainGetArmyStartPosHelpText = "brain:GetArmyStartPos()";
   constexpr const char* kAiBrainGetArmyStartPosName = "GetArmyStartPos";
   constexpr const char* kAiBrainFindPlaceToBuildHelpText =
-    "brain:FindPlaceToBuild(type, structureType, buildingTypes, relative, builder, "
-    "optIgnoreAlliance, optSetPositionX, optSetPositionZ, optIgnoreThreatOver)";
+    "brain:FindPlaceToBuild(type, structureName, buildingTypes, relative, builder, "
+    "optIgnoreAlliance, optOverridePosX, optOverridePosZ, optIgnoreThreatOver)";
   constexpr const char* kAiBrainFindPlaceToBuildName = "FindPlaceToBuild";
-  constexpr const char* kAiBrainGetCurrentEnemyHelpText = "Give this brain's enemy right now";
+  constexpr const char* kAiBrainGetCurrentEnemyHelpText = "Return this brain's current enemy";
   constexpr const char* kAiBrainGetCurrentEnemyName = "GetCurrentEnemy";
   constexpr const char* kAiBrainGetUnitBlueprintName = "GetUnitBlueprint";
   constexpr const char* kAiBrainGetArmyStatHelpText = "brain:GetArmyStat(StatName,defaultValue)";
   constexpr const char* kAiBrainGetArmyStatName = "GetArmyStat";
-  constexpr const char* kAiBrainGetBlueprintStatHelpText = "Yields a blueprint stat filtered by category";
+  constexpr const char* kAiBrainGetBlueprintStatHelpText = "Return a blueprint stat filtered by category";
   constexpr const char* kAiBrainGetBlueprintStatName = "GetBlueprintStat";
-  constexpr const char* kAiBrainGetCurrentUnitsHelpText = "Counts the units that exist in the given categories";
+  constexpr const char* kAiBrainGetCurrentUnitsHelpText = "Return how many units of the given categories exist";
   constexpr const char* kAiBrainGetCurrentUnitsName = "GetCurrentUnits";
   constexpr const char* kAiBrainActiveUnitsStatPath = "Units_Active";
   constexpr const char* kAiBrainGetAttackVectorsHelpText = "CAiBrain:GetAttackVectors()";
@@ -52,13 +52,13 @@ namespace
   constexpr const char* kAiBrainGetEconomyStoredRatioHelpText = "brain:GetEconomyStoredRatio(resourceType)";
   constexpr const char* kAiBrainGetEconomyStoredRatioName = "GetEconomyStoredRatio";
   constexpr const char* kAiBrainFindUnitHelpText =
-    "brain:FindUnit(unitCategory, needToBeIdle) -- Gives a unit matching the unit name (idle can be requested, or not)";
+    "brain:FindUnit(unitCategory, needToBeIdle) -- Return an unit that matches the unit name (can specify idle or not)";
   constexpr const char* kAiBrainFindUnitName = "FindUnit";
   constexpr const char* kAiBrainFindUpgradeBPHelpText =
-    "brain:FindUpgradeBP(unitName, upgradeList) -- Gives back an upgrade blueprint for the unit given";
+    "brain:FindUpgradeBP(unitName, upgradeList) -- Return an upgrade blueprint for the unit passed in";
   constexpr const char* kAiBrainFindUpgradeBPName = "FindUpgradeBP";
   constexpr const char* kAiBrainFindUnitToUpgradeHelpText =
-    "brain:FindUnitToUpgrade(upgradeList) -- Gives one unit and its upgrade blueprint";
+    "brain:FindUnitToUpgrade(upgradeList) -- Return a unit and it's upgrade blueprint";
   constexpr const char* kAiBrainFindUnitToUpgradeName = "FindUnitToUpgrade";
   constexpr const char* kAiBrainGetAvailableFactoriesName = "GetAvailableFactories";
   constexpr const char* kAiBrainGetAvailableFactoriesHelpText =
@@ -81,7 +81,7 @@ namespace
     "Army index passed to GetThreatBetweenPositions is invalid";
   constexpr const char* kAiBrainGetThreatsAroundPositionName = "GetThreatsAroundPosition";
   constexpr const char* kAiBrainGetThreatsAroundPositionHelpText =
-    "CAiBrain:GetThreatsAroundPosition( location, ring, restriction, [threatType], [armyIndex] )";
+    "CAiBrain:GetThreatsAroundPosition( position, ring, restriction, [threatType], [armyIndex] )";
   constexpr const char* kAiBrainGetThreatsAroundPositionInvalidArmyError =
     "Army index passed to GetThreatsAroundPosition is invalid";
   constexpr const char* kAiBrainGetHighestThreatPositionName = "GetHighestThreatPosition";
@@ -92,7 +92,7 @@ namespace
   constexpr const char* kAiBrainGetHighestThreatPositionInvalidArmyError =
     "Army index passed to GetHighestThreatPosition is invalid";
   constexpr const char* kAiBrainNumCurrentlyBuildingHelpText =
-    "brain:NumCurrentlyBuilding( entityCategoryOfProduct, entityCategoryOfBuilder )";
+    "brain:NumCurrentlyBuilding( entityCategoryOfBuildee, entityCategoryOfBuilder )";
   constexpr const char* kAiBrainNumCurrentlyBuildingName = "NumCurrentlyBuilding";
   constexpr const char* kAiBrainIsAnyEngineerBuildingHelpText = "brain:IsAnyEngineerBuilding(category)";
   constexpr const char* kAiBrainIsAnyEngineerBuildingName = "IsAnyEngineerBuilding";
@@ -106,16 +106,16 @@ namespace
   constexpr const char* kAiBrainGetPlatoonUniquelyNamedName = "GetPlatoonUniquelyNamed";
   constexpr const char* kAiBrainGetNoRushTicksHelpText = "CAiBrain:GetNoRushTicks()";
   constexpr const char* kAiBrainGetNoRushTicksName = "GetNoRushTicks";
-  constexpr const char* kAiBrainIsOpponentAIRunningHelpText = "Gives true while the opponent AI ought to run";
+  constexpr const char* kAiBrainIsOpponentAIRunningHelpText = "Returns true if opponent AI should be running";
   constexpr const char* kAiBrainIsOpponentAIRunningName = "IsOpponentAIRunning";
-  constexpr const char* kAiBrainGetArmyIndexHelpText = "Yields the ArmyIndex of the army that this brain represents";
+  constexpr const char* kAiBrainGetArmyIndexHelpText = "Returns the ArmyIndex of the army represented by this brain";
   constexpr const char* kAiBrainGetArmyIndexName = "GetArmyIndex";
-  constexpr const char* kAiBrainGetFactionIndexHelpText = "Yields the faction of the army that this brain represents";
+  constexpr const char* kAiBrainGetFactionIndexHelpText = "Returns the faction of the army represented by this brain";
   constexpr const char* kAiBrainGetFactionIndexName = "GetFactionIndex";
-  constexpr const char* kAiBrainGetPersonalityHelpText = "Yields the personality this brain should use";
+  constexpr const char* kAiBrainGetPersonalityHelpText = "Return the personality for this brain to use";
   constexpr const char* kAiBrainGetPersonalityName = "GetPersonality";
   constexpr const char* kAiBrainCanBuildStructureAtName = "CanBuildStructureAt";
-  constexpr const char* kAiBrainCanBuildStructureAtHelpText = "brain:CanBuildStructureAt(blueprint, position)";
+  constexpr const char* kAiBrainCanBuildStructureAtHelpText = "brain:CanBuildStructureAt(blueprint, location)";
   constexpr const char* kAiBrainFindClosestArmyWithBaseName = "FindClosestArmyWithBase";
   constexpr const char* kAiBrainFindClosestArmyWithBaseHelpText =
     "CAiBrain:FindClosestArmyWithBase(allianceState) - returns the brain of the closest "

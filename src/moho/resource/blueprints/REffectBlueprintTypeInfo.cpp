@@ -78,10 +78,10 @@ namespace moho
    */
   void REffectBlueprintTypeInfo::AddFields()
   {
-    AddField<moho::RResId>("BlueprintId", offsetof(REffectBlueprint, BlueprintId), 3, "Blueprint nr");
-    AddField<bool>("HighFidelity", offsetof(REffectBlueprint, HighFidelity), 3, "Enabled in high fidelity");
-    AddField<bool>("MedFidelity", offsetof(REffectBlueprint, MedFidelity), 3, "Enabled in medium fidelity");
-    AddField<bool>("LowFidelity", offsetof(REffectBlueprint, LowFidelity), 3, "Enabled in low fidelity");
+    AddField<moho::RResId>("BlueprintId", offsetof(REffectBlueprint, BlueprintId), 3, "Blueprint ID");
+    AddField<bool>("HighFidelity", offsetof(REffectBlueprint, HighFidelity), 3, "Allowed in high fidelity");
+    AddField<bool>("MedFidelity", offsetof(REffectBlueprint, MedFidelity), 3, "Allowed in medium fidelity");
+    AddField<bool>("LowFidelity", offsetof(REffectBlueprint, LowFidelity), 3, "Allowed in low fidelity");
   }
 
   void register_REffectBlueprintTypeInfo()

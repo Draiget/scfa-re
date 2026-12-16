@@ -59,8 +59,8 @@ namespace
   constexpr const char* kCalculatePlatoonThreatAroundPositionHelpText =
     "CPlatoon:CalculatePlatoonThreatAroundPosition()";
   constexpr const char* kPlatoonCategoryCountAroundPositionHelpText =
-    "Count how many units fall in the given category around a position";
-  constexpr const char* kPlatoonCategoryCountHelpText = "Count how many units fall in the given category";
+    "Count how many units fit the specified category around a position";
+  constexpr const char* kPlatoonCategoryCountHelpText = "Count how many units fit the specified category";
   constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
     "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";

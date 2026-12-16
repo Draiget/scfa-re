@@ -999,7 +999,7 @@ namespace
 
     (void)::AppendMenuW(systemMenu, MF_SEPARATOR, 0u, nullptr);
     (void)::AppendMenuW(systemMenu, MF_STRING, 1u, L"New Item");
-    return ::AppendMenuW(systemMenu, MF_STRING, 2u, L"Launch Lua Debugger");
+    return ::AppendMenuW(systemMenu, MF_STRING, 2u, L"Open Lua Debugger");
 #endif
   }
 

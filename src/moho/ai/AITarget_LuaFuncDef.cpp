@@ -10,7 +10,7 @@
 
 namespace
 {
-  constexpr const char* kAITargetLuaHelpText = "Makes a target object.";
+  constexpr const char* kAITargetLuaHelpText = "Create a target object";
   constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
 
 } // namespace

@@ -133,25 +133,25 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<float>("Length", offsetof(RBeamBlueprint, Length), 3, "Whole length of beam");
-    typeInfo->AddField<float>("Lifetime", offsetof(RBeamBlueprint, Lifetime), 3, "Lifespan of the emitter");
-    typeInfo->AddField<float>("Thickness", offsetof(RBeamBlueprint, Thickness), 3, "Thickness of one beam");
-    typeInfo->AddField<float>("LODCutoff", offsetof(RBeamBlueprint, LODCutoff), 3, "range of cutoff");
-    typeInfo->AddField<fa::string>("TextureName", offsetof(RBeamBlueprint, TextureName), 3, "Pathname of texture");
+    typeInfo->AddField<float>("Length", offsetof(RBeamBlueprint, Length), 3, "Total length of beam");
+    typeInfo->AddField<float>("Lifetime", offsetof(RBeamBlueprint, Lifetime), 3, "Lifetime of the emitter");
+    typeInfo->AddField<float>("Thickness", offsetof(RBeamBlueprint, Thickness), 3, "Thickness of the beam");
+    typeInfo->AddField<float>("LODCutoff", offsetof(RBeamBlueprint, LODCutoff), 3, "cutoff distance");
+    typeInfo->AddField<fa::string>("TextureName", offsetof(RBeamBlueprint, TextureName), 3, "Filename of texture");
     scfa::RField* const startColorField =
       typeInfo->AddField<moho::Vector4f>("StartColor", offsetof(RBeamBlueprint, StartColor));
     startColorField->mFlags = 3;
-    startColorField->mDesc = "RGBA begin color of beam";
+    startColorField->mDesc = "RGBA start color of beam";
     scfa::RField* const endColorField =
       typeInfo->AddField<moho::Vector4f>("EndColor", offsetof(RBeamBlueprint, EndColor));
     endColorField->mFlags = 3;
-    endColorField->mDesc = "RGBA end shade of beam";
-    typeInfo->AddField<float>("UShift", offsetof(RBeamBlueprint, UShift), 3, "U Texture drift of beam texture");
-    typeInfo->AddField<float>("VShift", offsetof(RBeamBlueprint, VShift), 3, "V Texture drift of beam texture");
+    endColorField->mDesc = "RGBA end color of beam";
+    typeInfo->AddField<float>("UShift", offsetof(RBeamBlueprint, UShift), 3, "U Texture shift of beam texture");
+    typeInfo->AddField<float>("VShift", offsetof(RBeamBlueprint, VShift), 3, "V Texture shift of beam texture");
     typeInfo->AddField<float>(
-      "RepeatRate", offsetof(RBeamBlueprint, RepeatRate), 3, "How often the pattern repeats per ogrid"
+      "RepeatRate", offsetof(RBeamBlueprint, RepeatRate), 3, "How often the texture repeats per ogrid"
     );
-    typeInfo->AddField<std::int32_t>("Blendmode", offsetof(RBeamBlueprint, BlendMode), 3, "blendmode of each beam");
+    typeInfo->AddField<std::int32_t>("Blendmode", offsetof(RBeamBlueprint, BlendMode), 3, "blendmode of this beam");
   }
 
   void register_RBeamBlueprintTypeInfo()

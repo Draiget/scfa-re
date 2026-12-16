@@ -15,7 +15,7 @@ extern "C" void luaK_fixjump(
   const int offset = to - (from + 1);
   constexpr int kMaxArgSBx = 0x1FFFF;
   if (offset > kMaxArgSBx || offset < -kMaxArgSBx) {
-    luaX_syntaxerror(fs->ls, "control structure overlong");
+    luaX_syntaxerror(fs->ls, "control structure too long");
   }
   *jmp = (*jmp & ~(static_cast<Instruction>(0x3FFFFu) << 6)) | ((static_cast<Instruction>(offset) + kMaxArgSBx) << 6);
 }
@@ -75,7 +75,7 @@ int addk(
 
   Proto* const functionProto = functionState->f;
   luaM_growvector<TObject>(
-    functionState->L, functionProto->k, functionState->nk, functionProto->sizek, 0x3FFFF, "constant table ran over"
+    functionState->L, functionProto->k, functionState->nk, functionProto->sizek, 0x3FFFF, "constant table overflow"
   );
 
   functionProto->k[functionState->nk] = *valueObject;
@@ -454,7 +454,7 @@ Node* setnodevector(
 {
   constexpr int kLuaTableMaxHashBits = 0x18;
   if (lsize > kLuaTableMaxHashBits) {
-    luaG_runerror(state, "table ran over");
+    luaG_runerror(state, "table overflow");
   }
 
   const int size = 1 << lsize;
@@ -747,11 +747,11 @@ TObject* luaH_set(
   scfa_lua51_gc_barrier_back(state, table);
   if (slot == &luaO_nilobject) {
     if (key->tt == LUA_TNIL) {
-      luaG_runerror(state, "nil as table index");
+      luaG_runerror(state, "table index is nil");
     } else if (key->tt == LUA_TNUMBER) {
       const float numericKey = key->value.n;
       if (numericKey != numericKey) {
-        luaG_runerror(state, "NaN as table index");
+        luaG_runerror(state, "table index is NaN");
       }
     }
 
@@ -804,7 +804,7 @@ void discharge2anyreg(
   const int requiredRegisterCount = fs->freereg + 1;
   if (requiredRegisterCount > static_cast<int>(fs->f->maxstacksize)) {
     if (requiredRegisterCount >= kLuaMaxFunctionRegisterSlots) {
-      luaX_syntaxerror(fs->ls, "function or expression overcomplex");
+      luaX_syntaxerror(fs->ls, "function or expression too complex");
     }
     fs->f->maxstacksize = static_cast<lu_byte>(requiredRegisterCount);
   }
@@ -943,7 +943,7 @@ extern "C" Udata* luaS_newudata(
 )
 {
   if (type->ctorRefFunc_ == nullptr) {
-    luaG_runerror(state, "type %s lacks a default constructor.", type->GetName());
+    luaG_runerror(state, "type %s is not default constructible", type->GetName());
   }
 
   const LuaBlockSize userdataSize = sizeudata(type);
@@ -985,7 +985,7 @@ namespace
   {
     scfa::RType* const sourceType = sourceRef->mType;
     if (sourceType->movRefFunc_ == nullptr) {
-      luaG_runerror(state, "type %s lacks a copy constructor.", sourceType->GetName());
+      luaG_runerror(state, "type %s is not copy constructible", sourceType->GetName());
     }
 
     const LuaBlockSize userdataSize = sizeudata(sourceType);

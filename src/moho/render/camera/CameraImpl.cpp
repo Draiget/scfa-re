@@ -109,7 +109,7 @@ namespace
   constexpr const char* kCameraImplResetName = "Reset";
   constexpr const char* kCameraImplResetHelpText = "Camera:Reset()";
   constexpr const char* kCameraImplSnapToName = "SnapTo";
-  constexpr const char* kCameraImplSnapToHelpText = "Camera:SnapTo(position, hprOrientation, zoom)";
+  constexpr const char* kCameraImplSnapToHelpText = "Camera:SnapTo(position, orientationHPR, zoom)";
   constexpr const char* kCameraImplTrackEntitiesName = "TrackEntities";
   constexpr const char* kCameraImplTrackEntitiesHelpText = "Camera:TrackEntities(ents,zoom,seconds)";
   constexpr const char* kCameraImplTargetEntitiesName = "TargetEntities";
@@ -121,7 +121,7 @@ namespace
   constexpr const char* kCameraImplRevertRotationName = "RevertRotation";
   constexpr const char* kCameraImplRevertRotationHelpText = "Camera:RevertRotation()";
   constexpr const char* kCameraImplMoveToName = "MoveTo";
-  constexpr const char* kCameraImplMoveToHelpText = "Camera:MoveTo(position, hprOrientation, zoom, duration)";
+  constexpr const char* kCameraImplMoveToHelpText = "Camera:MoveTo(position, orientationHPR, zoom, seconds)";
   constexpr const char* kCameraImplMoveToRegionName = "MoveToRegion";
   constexpr const char* kCameraImplMoveToRegionHelpText = "Camera:MoveTo(region[,seconds])";
   constexpr const char* kCameraImplGetZoomName = "GetZoom";
@@ -143,8 +143,7 @@ namespace
   constexpr const char* kCameraImplSetTargetZoomHelpText = "Camera:SetTargetZoom(zoom)";
   constexpr const char* kCameraImplSetMaxZoomMultName = "SetMaxZoomMult";
   constexpr const char* kCameraImplSetMaxZoomMultHelpText =
-    "Camera:SetMaxZoomMult() - sets the zoom scale so that zooming may go beyond or short of the point where the map "
-    "fills the control";
+    "Camera:SetMaxZoomMult() - set zoom scale to allow zooming past or before the point where map fills control";
   constexpr const char* kCameraImplUseGameClockName = "UseGameClock";
   constexpr const char* kCameraImplUseGameClockHelpText = "Camera:UseGameClock()";
   constexpr const char* kCameraImplUseSystemClockName = "UseSystemClock";

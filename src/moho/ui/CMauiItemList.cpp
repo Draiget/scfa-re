@@ -32,35 +32,35 @@ namespace
 
   constexpr moho::EMauiScrollAxis kVerticalScrollAxis = static_cast<moho::EMauiScrollAxis>(0);
   constexpr const char* kInternalCreateItemListHelpText =
-    "InternalCreateItemList(luaobj,parent) -- helper used only by CreateItemList()";
+    "InternalCreateItemList(luaobj,parent) -- for internal use by CreateItemList()";
   constexpr const char* kCMauiItemListSetNewFontHelpText =
-    "ItemList:SetNewFont(fontFamily, size) -- choose the font this ItemList control draws with";
+    "ItemList:SetNewFont(family, pointsize) -- set the font to use in this ItemList control";
   constexpr const char* kCMauiItemListAddItemHelpText =
-    "list = ItemList:AddItem('entry')\n"
-    "Appends a new entry to an itemlist. The entry has to be a string.\n"
-    "Gives back the itemlist itself, so calls can be chained.";
-  constexpr const char* kCMauiItemListModifyItemHelpText = "list = ItemList:ModifyItem(slot, text)";
-  constexpr const char* kCMauiItemListDeleteItemHelpText = "list = ItemList:DeleteItem(slot)";
-  constexpr const char* kCMauiItemListDeleteAllItemsHelpText = "chain = ItemList:DeleteAllItems()";
-  constexpr const char* kCMauiItemListGetSelectionHelpText = "slot = ItemList:GetSelection()";
+    "itemlist = ItemList:AddItem('newitem')\n"
+    "Add an new item to an itemlist. The new item must be a string.\n"
+    "Returns the itemlist itself so you can chain calls.";
+  constexpr const char* kCMauiItemListModifyItemHelpText = "itemlist = ItemList:ModifyItem(index, string)";
+  constexpr const char* kCMauiItemListDeleteItemHelpText = "itemlist = ItemList:DeleteItem(index)";
+  constexpr const char* kCMauiItemListDeleteAllItemsHelpText = "itemlist = ItemList:DeleteAllItems()";
+  constexpr const char* kCMauiItemListGetSelectionHelpText = "index = ItemList:GetSelection()";
   constexpr const char* kCMauiItemListSetNewColorsHelpText =
     "CMauiItemList:SetNewColors(foreground, background, selectedForeground, selectedBackground, highlightForeground, "
     "highlightBackground)";
   constexpr const char* kCMauiItemListSetSelectionHelpText = "CMauiItemList:SetSelection(index)";
   constexpr const char* kCMauiItemListGetItemHelpText = "CMauiItemList:GetItem(index)";
-  constexpr const char* kCMauiItemListGetItemCountHelpText = "count = ItemList:GetItemCount()";
-  constexpr const char* kCMauiItemListEmptyHelpText = "empty = ItemList:Empty()";
+  constexpr const char* kCMauiItemListGetItemCountHelpText = "int ItemList:GetItemCount()";
+  constexpr const char* kCMauiItemListEmptyHelpText = "bool ItemList:Empty()";
   constexpr const char* kCMauiItemListScrollToTopHelpText = "ItemList:ScrollToTop()";
   constexpr const char* kCMauiItemListShowItemHelpText = "ItemList:ShowItem(index)";
-  constexpr const char* kCMauiItemListGetRowHeightHelpText = "height = ItemList:GetRowHeight()";
+  constexpr const char* kCMauiItemListGetRowHeightHelpText = "float ItemList:GetRowHeight()";
   constexpr const char* kCMauiItemListShowMouseoverItemHelpText =
-    "ShowMouseoverItem(flag) - turn the display of the item under the mouse on or off";
+    "ShowMouseoverItem(bool) - enable or disable the showing of the mouseover item";
   constexpr const char* kCMauiItemListShowSelectionHelpText =
-    "ShowSelection(flag) - turn the highlight on the selected item on or off";
+    "ShowSelection(bool) - enable or disable the highlighting of the selected item";
   constexpr const char* kCMauiItemListNeedsScrollBarHelpText =
-    "bool NeedsScrollBar() - gives true when a scrollbar is required, otherwise false";
+    "bool NeedsScrollBar() - returns true if a scrollbar is needed, else false";
   constexpr const char* kCMauiItemListGetStringAdvanceHelpText =
-    "number ItemList:GetAdvance(text) - measure the advance of a text using this control's font";
+    "number ItemList:GetAdvance(string) - get the advance of a string using the same font as the control";
 
   /**
    * Removes one item-list entry, compacts the tail left by one slot, and keeps

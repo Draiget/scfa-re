@@ -6616,7 +6616,7 @@ namespace scfa::editor
               fit.marker.c_str(),
               static_cast<double>(fit.x),
               static_cast<double>(fit.z),
-              fit.problem.empty() ? "is buildable" : fit.problem.c_str(),
+              fit.problem.empty() ? "can be built" : fit.problem.c_str(),
               fit.props
             );
           }
@@ -16153,7 +16153,7 @@ namespace scfa::editor
           (out ? scfa::Logf : scfa::Warnf)(
             "editor: %zu markers (%s) exported to %s",
             count,
-            names.empty() ? "all" : "only the chosen",
+            names.empty() ? "all" : "the selected",
             exportFile.string().c_str()
           );
         }
@@ -16214,7 +16214,7 @@ namespace scfa::editor
           (out ? scfa::Logf : scfa::Warnf)(
             "editor: %zu units (%s) exported to %s",
             units.size(),
-            mScene.UnitSelectionCount() > 0 ? "only the chosen" : tools.UnitArmy().c_str(),
+            mScene.UnitSelectionCount() > 0 ? "the selected" : tools.UnitArmy().c_str(),
             exportFile.string().c_str()
           );
         }

@@ -110,9 +110,9 @@ namespace
   using moho::ELinkStreamMode;
 
   constexpr std::uint8_t kInvalidSourceIndex = 255u;
-  constexpr const char* kSessionSendChatMessageHelpText = "SessionSendChatMessage([recipient-or-recipients,] text)";
+  constexpr const char* kSessionSendChatMessageHelpText = "SessionSendChatMessage([client-or-clients,] message)";
   constexpr const char* kLaunchReplaySessionHelpText =
-    "bool LaunchReplaySession(filename) - begins playing the given replay file, gives false when it cannot start";
+    "bool LaunchReplaySession(filename) - starts a replay of a given file, returns false if unable to launch";
   constexpr const char* kLaunchSinglePlayerSessionHelpText = "LaunchSinglePlayerSession(launchData)";
   constexpr const char* kLaunchSinglePlayerSessionBusyMessage =
     "Can't start a session while another one is starting or running.";
@@ -124,13 +124,14 @@ namespace
   constexpr const char* kChatEncodeFailureMessage = "Can't encode the message.";
   constexpr const char* kChatMessageTooLongMessage = "Message is too long.";
   constexpr const char* kInternalSaveGameHelpText = "InternalSaveGame";
-  constexpr const char* kSessionGetCommandSourceNamesHelpText = "Gives a table of  command sources.";
-  constexpr const char* kLoadSavedGameHelpText = "boolean LoadSavedGame(filename)";
-  constexpr const char* kPrefetchSessionHelpText = "PrefetchSession(mapname, mods, hipri) -- begin loading in the "
-                                                   "background using the given map and mods. When hipri is true, "
-                                                   "it cancels any earlier loads still running.";
+  constexpr const char* kSessionGetCommandSourceNamesHelpText = "Return a table of  command sources.";
+  constexpr const char* kLoadSavedGameHelpText = "bool LoadSavedGame(filename)";
+  constexpr const char* kPrefetchSessionHelpText =
+    "PrefetchSession(mapname, mods, hipri) -- start a background load with the given map and mods. "
+    "If hipri is true, this will interrupt any previous loads in "
+    "progress.";
   constexpr const char* kGetSessionClientsHelpText =
-    "GetSessionClients() -- gives a table of every client in the running session.";
+    "GetSessionClients() -- return a table of the various clients in the current session.";
 
   [[nodiscard]] LuaPlus::LuaState* ResolveBindingLuaState(
     lua_State* const luaContext
@@ -436,7 +437,7 @@ namespace moho
       &moho::cfunc_LaunchSinglePlayerSession,
       nullptr,
       "<global>",
-      "LaunchSinglePlayerSession(sessionInfo) -- start a new single player session."
+      "LaunchSinglePlayerSession(sessionInfo) -- launch a new single player session."
     );
     return &binder;
   }
@@ -917,7 +918,7 @@ namespace moho
       &moho::cfunc_InternalSaveGame,
       nullptr,
       "<global>",
-      "InternalSaveGame(filename, friendlyname, oncompletion) -- store the running session."
+      "InternalSaveGame(filename, friendlyname, oncompletion) -- save the current session."
     );
     return &binder;
   }

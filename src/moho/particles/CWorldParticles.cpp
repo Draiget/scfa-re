@@ -161,7 +161,7 @@ namespace
 
   moho::TConVar<float> gTConVar_efx_ParticleWaterSurface(
     "efx_ParticleWaterSurface",
-    "Sort order from which particles begin drawing below water",
+    "Sort order at which particles start rendering under water",
     &moho::efx_ParticleWaterSurface
   );
 

@@ -66,7 +66,7 @@ namespace
 
   constexpr const char* kCAimManipulatorSetFiringArcName = "SetFiringArc";
   constexpr const char* kCAimManipulatorSetFiringArcHelpText =
-    "AimManipulator:SetFiringArc(headingMin, headingMax, headingMaxSlew, pitchMin, pitchMax, pitchMaxSlew)";
+    "AimManipulator:SetFiringArc(minHeading, maxHeading, headingMaxSlew, minPitch, maxPitch, pitchMaxSlew)";
 
   constexpr const char* kCAimManipulatorSetResetPoseTimeName = "SetResetPoseTime";
   constexpr const char* kCAimManipulatorSetResetPoseTimeHelpText = "AimManipulator:SetResetPoseTime(resetTime)";
@@ -81,10 +81,10 @@ namespace
   constexpr const char* kCAimManipulatorGetHeadingPitchHelpText = "AimManipulator:GetHeadingPitch()";
 
   constexpr const char* kCAimManipulatorSetHeadingPitchName = "SetHeadingPitch";
-  constexpr const char* kCAimManipulatorSetHeadingPitchHelpText = "AimManipulator:SetHeadingPitch( heading, angle )";
+  constexpr const char* kCAimManipulatorSetHeadingPitchHelpText = "AimManipulator:SetHeadingPitch( heading, pitch )";
 
   constexpr const char* kCAimManipulatorSetAimHeadingOffsetName = "SetAimHeadingOffset";
-  constexpr const char* kCAimManipulatorSetAimHeadingOffsetHelpText = "AimManipulator:SetAimHeadingOffset( amount )";
+  constexpr const char* kCAimManipulatorSetAimHeadingOffsetHelpText = "AimManipulator:SetAimHeadingOffset( offset )";
 
   constexpr float kDegreesToRadians = 0.017453292f;
   constexpr float kSlewScale = 0.1f;

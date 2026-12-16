@@ -458,158 +458,158 @@ namespace moho
     scfa::RField* const categoriesField =
       typeInfo->AddField<fa::vector<fa::string>>("Categories", offsetof(REntityBlueprint, mCategories));
     categoriesField->mFlags = 3;
-    categoriesField->mDesc = "Named categories that this entity is part of";
+    categoriesField->mDesc = "Named categories that this entity belongs to";
     typeInfo->AddField<fa::string>(
-      "ScriptModule", offsetof(REntityBlueprint, mScriptModule), 3, "Script defining entity's class."
+      "ScriptModule", offsetof(REntityBlueprint, mScriptModule), 3, "Module defining entity's class."
     );
     typeInfo->AddField<fa::string>(
-      "ScriptClass", offsetof(REntityBlueprint, mScriptClass), 3, "Class name of an entity"
+      "ScriptClass", offsetof(REntityBlueprint, mScriptClass), 3, "Name of entity's class."
     );
     scfa::RField* const collisionShapeField =
       typeInfo->AddField<moho::ECollisionShape>("CollisionShape", offsetof(REntityBlueprint, mCollisionShape));
     collisionShapeField->mFlags = 3;
-    collisionShapeField->mDesc = "Shape the collision db uses, 'None' means no collision.";
-    typeInfo->AddField<float>("SizeX", offsetof(REntityBlueprint, mSizeX), 3, "Unit span X");
-    typeInfo->AddField<float>("SizeY", offsetof(REntityBlueprint, mSizeY), 3, "Unit span Y");
-    typeInfo->AddField<float>("SizeZ", offsetof(REntityBlueprint, mSizeZ), 3, "Unit span Z");
+    collisionShapeField->mDesc = "Shape to use for collision db, 'None' for no collision.";
+    typeInfo->AddField<float>("SizeX", offsetof(REntityBlueprint, mSizeX), 3, "Unit size X");
+    typeInfo->AddField<float>("SizeY", offsetof(REntityBlueprint, mSizeY), 3, "Unit size Y");
+    typeInfo->AddField<float>("SizeZ", offsetof(REntityBlueprint, mSizeZ), 3, "Unit size Z");
     typeInfo->AddField<float>(
       "AverageDensity",
       offsetof(REntityBlueprint, mAverageDensity),
       3,
-      "Mean unit density in tons per m^3. (Default is 0.490)"
+      "Unit average density in tons / m^3. (Default is 0.49)"
     );
     typeInfo->AddField<float>(
-      "InertiaTensorX", offsetof(REntityBlueprint, mInertiaTensorX), 3, "Part X,X of the inertia tensor."
+      "InertiaTensorX", offsetof(REntityBlueprint, mInertiaTensorX), 3, "Component X,X of inertia tensor"
     );
     typeInfo->AddField<float>(
-      "InertiaTensorY", offsetof(REntityBlueprint, mInertiaTensorY), 3, "Part Y,Y of the inertia tensor."
+      "InertiaTensorY", offsetof(REntityBlueprint, mInertiaTensorY), 3, "Component Y,Y of inertia tensor"
     );
     typeInfo->AddField<float>(
-      "InertiaTensorZ", offsetof(REntityBlueprint, mInertiaTensorZ), 3, "Part Z,Z of the inertia tensor."
+      "InertiaTensorZ", offsetof(REntityBlueprint, mInertiaTensorZ), 3, "Component Z,Z of inertia tensor"
     );
     typeInfo->AddField<float>(
       "CollisionOffsetX",
       offsetof(REntityBlueprint, mCollisionOffsetX),
       3,
-      "Adjust collision by this much on the X Axis"
+      "Offset collision by this much on the X Axis"
     );
     typeInfo->AddField<float>(
       "CollisionOffsetY",
       offsetof(REntityBlueprint, mCollisionOffsetY),
       3,
-      "Adjust collision by this much on the Y Axis"
+      "Offset collision by this much on the Y Axis"
     );
     typeInfo->AddField<float>(
       "CollisionOffsetZ",
       offsetof(REntityBlueprint, mCollisionOffsetZ),
       3,
-      "Adjust collision by this much on the Z Axis"
+      "Offset collision by this much on the Z Axis"
     );
     scfa::RField* const footprintField =
       typeInfo->AddField<moho::SFootprint>("Footprint", offsetof(REntityBlueprint, mFootprint));
     footprintField->mFlags = 3;
-    footprintField->mDesc = "Unit foot area";
+    footprintField->mDesc = "Unit footprint";
     scfa::RField* const altFootprintField =
       typeInfo->AddField<moho::SFootprint>("AltFootprint", offsetof(REntityBlueprint, mAltFootprint));
     altFootprintField->mFlags = 3;
-    altFootprintField->mDesc = "Second footprint of unit";
+    altFootprintField->mDesc = "Alternate Unit footprint";
     typeInfo->AddField<int>(
       "DesiredShooterCap",
       offsetof(REntityBlueprint, mDesiredShooterCap),
       3,
-      "Set the wanted cap on the number of shooters which fire at me"
+      "Set the desired maximum number of shooters taking shots at me"
     );
     typeInfo->AddField<moho::RResId>(
       "StrategicIconName",
       offsetof(REntityBlueprint, mStrategicIconName),
       3,
-      "Name of strategic icon this unit should use"
+      "Name of strategic icon to use for this unit"
     );
     typeInfo->AddField<bool>(
-      "LifeBarRender", offsetof(REntityBlueprint, mLifeBarRender), 3, "Say whether to draw a lifebar."
+      "LifeBarRender", offsetof(REntityBlueprint, mLifeBarRender), 3, "Should render life bar or not."
     );
     typeInfo->AddField<float>(
-      "LifeBarOffset", offsetof(REntityBlueprint, mLifeBarOffset), 3, "Vertical shift from unit for life bar."
+      "LifeBarOffset", offsetof(REntityBlueprint, mLifeBarOffset), 3, "Vertical offset from unit for lifebar."
     );
-    typeInfo->AddField<float>("LifeBarSize", offsetof(REntityBlueprint, mLifeBarSize), 3, "Life bar width, in OGrids.");
+    typeInfo->AddField<float>("LifeBarSize", offsetof(REntityBlueprint, mLifeBarSize), 3, "size of lifebar in OGrids.");
     typeInfo->AddField<float>(
-      "LifeBarHeight", offsetof(REntityBlueprint, mLifeBarHeight), 3, "Lifebar thickness in OGrids."
-    );
-    typeInfo->AddField<float>(
-      "SelectionSizeX", offsetof(REntityBlueprint, mSelectionSizeX), 3, "Selection box size on X"
+      "LifeBarHeight", offsetof(REntityBlueprint, mLifeBarHeight), 3, "height of lifebar in OGrids."
     );
     typeInfo->AddField<float>(
-      "SelectionSizeY", offsetof(REntityBlueprint, mSelectionSizeY), 3, "Selection box size on Y"
+      "SelectionSizeX", offsetof(REntityBlueprint, mSelectionSizeX), 3, "X Size of selection box"
     );
     typeInfo->AddField<float>(
-      "SelectionSizeZ", offsetof(REntityBlueprint, mSelectionSizeZ), 3, "Selection box size on Z"
+      "SelectionSizeY", offsetof(REntityBlueprint, mSelectionSizeY), 3, "Y Size of selection box"
+    );
+    typeInfo->AddField<float>(
+      "SelectionSizeZ", offsetof(REntityBlueprint, mSelectionSizeZ), 3, "Z Size of selection box"
     );
     typeInfo->AddField<float>(
       "SelectionCenterOffsetX",
       offsetof(REntityBlueprint, mSelectionCenterOffsetX),
       3,
-      "X centre shift for selection box"
+      "X center offset of selection box"
     );
     typeInfo->AddField<float>(
       "SelectionCenterOffsetY",
       offsetof(REntityBlueprint, mSelectionCenterOffsetY),
       3,
-      "Y centre shift for selection box"
+      "Y center offset of selection box"
     );
     typeInfo->AddField<float>(
       "SelectionCenterOffsetZ",
       offsetof(REntityBlueprint, mSelectionCenterOffsetZ),
       3,
-      "Z centre shift for selection box"
+      "Z center offset of selection box"
     );
     typeInfo->AddField<float>(
       "SelectionYOffset",
       offsetof(REntityBlueprint, mSelectionYOffset),
       3,
-      "How far to lower the collision box top for selection (default 0.5 (half))"
+      "How far to reduce top of collision box for selection (default 0.5 (half))"
     );
     typeInfo->AddField<float>(
       "SelectionMeshScaleX",
       offsetof(REntityBlueprint, mSelectionMeshScaleX),
       3,
-      "Multiply the mesh on the X axis by this much when running our mouse over entity test"
+      "Scale the mesh on the X axis by this much when we perform our mouse over entity test"
     );
     typeInfo->AddField<float>(
       "SelectionMeshScaleY",
       offsetof(REntityBlueprint, mSelectionMeshScaleY),
       3,
-      "Multiply the mesh on the Y axis by this much when running our mouse over entity test"
+      "Scale the mesh on the Y axis by this much when we perform our mouse over entity test"
     );
     typeInfo->AddField<float>(
       "SelectionMeshScaleZ",
       offsetof(REntityBlueprint, mSelectionMeshScaleZ),
       3,
-      "Multiply the mesh on the Z axis by this much when running our mouse over entity test"
+      "Scale the mesh on the Z axis by this much when we perform our mouse over entity test"
     );
     typeInfo->AddField<float>(
       "SelectionMeshUseTopAmount",
       offsetof(REntityBlueprint, mSelectionMeshUseTopAmount),
       3,
-      "Use this much of the top part of our mesh for the intersection test. Good for naval structures that go deep "
+      "Use this much of the top portion of our mesh for intersection test. Useful for naval stuctures that go deep "
       "into water"
     );
     typeInfo->AddField<float>(
       "SelectionThickness",
       offsetof(REntityBlueprint, mSelectionThickness),
       3,
-      "Use this to adjust the thickness of the selection indicator rendered for the unit"
+      "Use this to modify the thickness of the rendered selection indicator for the unit"
     );
     typeInfo->AddField<float>(
       "UseOOBTestZoom",
       offsetof(REntityBlueprint, mUseOOBTestZoom),
       3,
-      "Use OOB hit test for this unit when camera is under this zoom level"
+      "Use OOB hit test for this unit when camera is below this zoom level"
     );
     scfa::RField* const strategicIconSortPriorityField = typeInfo->AddField<unsigned char>(
       "StrategicIconSortPriority", offsetof(REntityBlueprint, mStrategicIconSortPriority)
     );
     strategicIconSortPriorityField->mFlags = 3;
-    strategicIconSortPriorityField->mDesc = "0 renders on top, 255 at bottom";
+    strategicIconSortPriorityField->mDesc = "0 renders on top, 255 on bottom";
   }
 
   /**

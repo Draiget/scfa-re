@@ -67,22 +67,22 @@ namespace
   constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kSetDamageHelpText =
-    "Projectile:SetDamage(amount, radius) -- adjust how much damage this projectile will"
-    " do. Either amount or radius may be nil to leave unchanged.";
-  constexpr const char* kGetLauncherHelpText = "Ask who launched this projectile";
+    "Projectile:SetDamage(amount, radius) -- change how much damage this projectile will"
+    " do. Either amount or radius can be nil to leave unchanged.";
+  constexpr const char* kGetLauncherHelpText = "Get who launched this projectile";
   constexpr const char* kGetTrackingTargetHelpText = "Projectile:GetTrackingTarget()";
   constexpr const char* kGetCurrentTargetPositionHelpText = "Projectile:GetCurrentTargetPosition()";
-  constexpr const char* kSetNewTargetHelpText = "Projectile:SetNewTarget( target )";
-  constexpr const char* kSetNewTargetGroundHelpText = "Projectile:SetNewTargetGround( position )";
+  constexpr const char* kSetNewTargetHelpText = "Projectile:SetNewTarget( entity )";
+  constexpr const char* kSetNewTargetGroundHelpText = "Projectile:SetNewTargetGround( location )";
   constexpr const char* kProjectileLuaClassName = "Projectile";
   constexpr const char* kGetMaxZigZagName = "GetMaxZigZag";
-  constexpr const char* kGetMaxZigZagHelpText = "amount = Projectile:GetMaxZigZag()";
+  constexpr const char* kGetMaxZigZagHelpText = "zigzag = Projectile:GetMaxZigZag()";
   constexpr const char* kGetZigZagFrequencyName = "GetZigZagFrequency";
-  constexpr const char* kGetZigZagFrequencyHelpText = "variation = Projectile:GetZigZagFrequency()";
+  constexpr const char* kGetZigZagFrequencyHelpText = "frequency = Projectile:GetZigZagFrequency()";
   constexpr const char* kGetCurrentTargetPositionXYZName = "GetCurrentTargetPositionXYZ";
-  constexpr const char* kGetCurrentTargetPositionXYZHelpText = "a, b, c = Projectile:GetCurrentTargetPositionXYZ";
+  constexpr const char* kGetCurrentTargetPositionXYZHelpText = "x, y, z = Projectile:GetCurrentTargetPositionXYZ";
   constexpr const char* kSetNewTargetGroundXYZName = "SetNewTargetGroundXYZ";
-  constexpr const char* kSetNewTargetGroundXYZHelpText = "Projectile:SetNewTargetGroundXYZ(a, b, c)";
+  constexpr const char* kSetNewTargetGroundXYZHelpText = "Projectile:SetNewTargetGroundXYZ(x, y, z)";
   constexpr const char* kSetLifetimeHelpText = "Projectile:SetLifetime(seconds)";
   constexpr const char* kSetMaxSpeedHelpText = "Projectile:SetMaxSpeed(speed)";
   constexpr const char* kSetAccelerationHelpText = "Projectile:SetAcceleration(accel)";
@@ -90,13 +90,13 @@ namespace
     "Invalid number of arguments to Projectile:SetAccelerationVector(), wanted 1, 2, or 4 but got %d";
   constexpr const char* kSetDestroyOnWaterHelpText = "Projectile:SetDestroyOnWater(flag)";
   constexpr const char* kSetTurnRateHelpText = "Projectile:SetTurnRate(radians_per_second)";
-  constexpr const char* kGetCurrentSpeedHelpText = "Projectile:GetCurrentSpeed() -> num";
-  constexpr const char* kGetVelocityHelpText = "Projectile:GetVelocity() -> a,b,c";
-  constexpr const char* kSetVelocityHelpText = "Projectile:SetVelocity(value) or Projectile:SetVelocity(vx,vy,vz)";
+  constexpr const char* kGetCurrentSpeedHelpText = "Projectile:GetCurrentSpeed() -> val";
+  constexpr const char* kGetVelocityHelpText = "Projectile:GetVelocity() -> x,y,z";
+  constexpr const char* kSetVelocityHelpText = "Projectile:SetVelocity(speed) or Projectile:SetVelocity(vx,vy,vz)";
   constexpr const char* kSetVelocityArgCountError =
     "Invalid number of arguments to Projectile:SetVelocity(x,y,z), wanted 2 or 4 but got %d";
   constexpr const char* kSetScaleVelocityHelpText =
-    "Projectile:SetScaleVelocity(sv) or Projectile:SetScaleVelocity(svx, svy, svz)";
+    "Projectile:SetScaleVelocity(vs) or Projectile:SetScaleVelocity(vsx, vsy, vsz)";
   constexpr const char* kSetScaleVelocityArgCountError =
     "Invalid number of arguments to Projectile:SetScaleVelocity, wanted 2 or 4 but got %d";
   constexpr const char* kSetLocalAngularVelocityHelpText = "Projectile:SetLocalAngularVelocity(x,y,z)";
@@ -109,10 +109,10 @@ namespace
   constexpr const char* kSetVelocityAlignHelpText = "Projectile:SetVelocityAlign(truefalse)";
   constexpr const char* kCreateChildProjectileHelpText = "Projectile:CreateChildProjectile(blueprint)";
   constexpr const char* kSetVelocityRandomUpVectorHelpText = "SetVelocityRandomUpVector(self)";
-  constexpr const char* kChangeMaxZigZagHelpText = "Adjust the amount of zig zag";
-  constexpr const char* kChangeZigZagFrequencyHelpText = "Adjust the frequency of the zig zag";
-  constexpr const char* kChangeDetonateAboveHeightHelpText = "Adjust the detonate above height for the projectile";
-  constexpr const char* kChangeDetonateBelowHeightHelpText = "Adjust the detonate below height for the projectile";
+  constexpr const char* kChangeMaxZigZagHelpText = "Change the amount of zig zag";
+  constexpr const char* kChangeZigZagFrequencyHelpText = "Change the frequency of the zig zag";
+  constexpr const char* kChangeDetonateAboveHeightHelpText = "Change the detonate above height for the projectile";
+  constexpr const char* kChangeDetonateBelowHeightHelpText = "Change the detonate below height for the projectile";
   constexpr const char* kMissingProjectileBlueprintError =
     "Blueprint for projectile %s not found!, will return nil object instead";
 

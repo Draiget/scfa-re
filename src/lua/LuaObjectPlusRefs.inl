@@ -2301,7 +2301,7 @@ void* luaM_realloc(
     global_State* const globalState = state->l_G;
     globalState->freeFunc(block, static_cast<int>(oldsize), globalState->memData);
   } else if (size >= kMaxBlockSize) {
-    luaG_runerror(state, "memory allocation fault: block too big");
+    luaG_runerror(state, "memory allocation error: block too big");
     result = block;
   } else {
     global_State* const globalState = state->l_G;
@@ -2388,7 +2388,7 @@ int luaB_print(
 
     const char* const text = lua_tostring(state, -1);
     if (text == nullptr) {
-      return luaL_error(state, "`tostring' has to give a string to `print'");
+      return luaL_error(state, "`tostring' must return a string to `print'");
     }
 
     if (argument > 1) {

@@ -39,7 +39,7 @@ namespace
     EXPECT_EQ(Str("return type(print)"), "cfunction");
     EXPECT_EQ(Str("return type(coroutine.create(function() end))"), "thread");
     EXPECT_EQ(Str("return type(newproxy())"), "userdata");
-    EXPECT_TRUE(Contains(ErrorOf("return type()"), "bad argument #1 of `type' (value required)"));
+    EXPECT_TRUE(Contains(ErrorOf("return type()"), "bad argument #1 to `type' (value expected)"));
   }
 
   TEST_F(
@@ -65,8 +65,8 @@ namespace
     EXPECT_EQ(Num("return tonumber(' 11 ', 2)"), 3.0);
     EXPECT_TRUE(Run("return tonumber('8', 8)").IsNil());
     EXPECT_TRUE(Run("return tonumber('12', 2)").IsNil());
-    EXPECT_TRUE(Contains(ErrorOf("return tonumber('1', 1)"), "base not in range"));
-    EXPECT_TRUE(Contains(ErrorOf("return tonumber('1', 37)"), "base not in range"));
+    EXPECT_TRUE(Contains(ErrorOf("return tonumber('1', 1)"), "base out of range"));
+    EXPECT_TRUE(Contains(ErrorOf("return tonumber('1', 37)"), "base out of range"));
   }
 
   TEST_F(
@@ -94,8 +94,8 @@ namespace
     EXPECT_EQ(Num("return assert(5, 'unused')"), 5.0);
     EXPECT_EQ(Num("local a, b = assert(1, 2) return b == nil and 1 or 0"), 1.0); // only the first comes back
     EXPECT_EQ(scfa_lua_tests::FirstLine(Str("local ok, e = pcall(assert, false, 'custom') return e")), "custom");
-    EXPECT_EQ(scfa_lua_tests::FirstLine(Str("local ok, e = pcall(assert, nil) return e")), "assertion broken!");
-    EXPECT_TRUE(Contains(Str("local ok, e = pcall(function() assert(false) end) return e"), "assertion broken!"));
+    EXPECT_EQ(scfa_lua_tests::FirstLine(Str("local ok, e = pcall(assert, nil) return e")), "assertion failed!");
+    EXPECT_TRUE(Contains(Str("local ok, e = pcall(function() assert(false) end) return e"), "assertion failed!"));
   }
 
   TEST_F(
@@ -110,8 +110,8 @@ namespace
       Bool("local t = {} return rawequal(t, t) and not rawequal(t, {}) and rawequal(1, 1) and not rawequal('1', 1)")
     );
     EXPECT_EQ(Num("local t = {} return rawget(rawset(t, 'k', 9), 'k')"), 9.0); // rawset returns the table
-    EXPECT_TRUE(Contains(ErrorOf("rawset({}, nil, 1)"), "nil as table index"));
-    EXPECT_TRUE(Contains(ErrorOf("rawget(1, 1)"), "bad argument #1 of `rawget' (wanted table, found number)"));
+    EXPECT_TRUE(Contains(ErrorOf("rawset({}, nil, 1)"), "table index is nil"));
+    EXPECT_TRUE(Contains(ErrorOf("rawget(1, 1)"), "bad argument #1 to `rawget' (table expected, got number)"));
   }
 
   TEST_F(
@@ -143,8 +143,8 @@ namespace
       return next(t) == nil and 1 or 0)"),
       1.0
     );
-    EXPECT_TRUE(Contains(ErrorOf("next({}, 'missing')"), "illegal key for `next'"));
-    EXPECT_TRUE(Contains(ErrorOf("for k in pairs(nil) do end"), "bad argument #1 of `pairs'"));
+    EXPECT_TRUE(Contains(ErrorOf("next({}, 'missing')"), "invalid key for `next'"));
+    EXPECT_TRUE(Contains(ErrorOf("for k in pairs(nil) do end"), "bad argument #1 to `pairs'"));
   }
 
   TEST_F(
@@ -159,12 +159,12 @@ namespace
       "local gf = getfenv local function f() local r = gf(1) return r end local e = {} setfenv(f, e) return f() == e"
     ));
     EXPECT_TRUE(Contains(ErrorOf("setfenv(1, 2)"), "bad argument #2"));
-    EXPECT_TRUE(Contains(ErrorOf("getfenv(-1)"), "level must not be negative"));
-    EXPECT_TRUE(Contains(ErrorOf("getfenv(50)"), "unknown level"));
+    EXPECT_TRUE(Contains(ErrorOf("getfenv(-1)"), "level must be non-negative"));
+    EXPECT_TRUE(Contains(ErrorOf("getfenv(50)"), "invalid level"));
     // A `__fenv` field protects an environment from setfenv.
     EXPECT_TRUE(Contains(
       ErrorOf("local function f() end setfenv(f, {__fenv = true}) setfenv(f, {})"),
-      "may not alter a protected environment"
+      "cannot change a protected environment"
     ));
     // ... and getfenv answers that field instead of the table.
     EXPECT_EQ(Str("local function f() end setfenv(f, {__fenv = 'hidden'}) return getfenv(f)"), "hidden");
@@ -257,7 +257,7 @@ namespace
       "12}) == 86400"
     ));
     EXPECT_TRUE(Check(
-      "local ok, e = pcall(os.time, {year = 2000}) return not ok and string.find(e, 'lacking in date table', 1, true) "
+      "local ok, e = pcall(os.time, {year = 2000}) return not ok and string.find(e, 'missing in date table', 1, true) "
       "~= nil"
     ));
     EXPECT_TRUE(

@@ -173,7 +173,7 @@ namespace moho
       LuaPlus::LuaState::Error(
         state,
         "%s\n  accepts %d to %d arguments, but received %d",
-        "CreateStorageManip(unit, bone, resourceKey, minX, minY, minZ, maxX, maxY, maxZ)",
+        "CreateStorageManip(unit, bone, resouceName, minX, minY, minZ, maxX, maxY, maxZ)",
         2,
         9,
         argumentCount

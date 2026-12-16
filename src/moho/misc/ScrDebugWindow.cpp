@@ -430,10 +430,10 @@ void moho::ScrDebugWindow::DrawMenuBar()
     if (ImGui::MenuItem("Close", "Ctrl+F4")) {
       OnCloseFile();
     }
-    if (ImGui::MenuItem("Close Everything")) {
+    if (ImGui::MenuItem("Close All")) {
       OnCloseAllFiles();
     }
-    if (ImGui::MenuItem("Reload Everything", "Ctrl+R")) {
+    if (ImGui::MenuItem("Reload All", "Ctrl+R")) {
       OnReloadAll();
     }
     ImGui::EndMenu();
@@ -452,14 +452,14 @@ void moho::ScrDebugWindow::DrawMenuBar()
       OnResume();
     }
     ImGui::Separator();
-    if (ImGui::MenuItem("Turn on breakpoints")) {
+    if (ImGui::MenuItem("Enable breakpoints")) {
       OnEnableBreakpoints();
     }
-    if (ImGui::MenuItem("Turn off breakpoints")) {
+    if (ImGui::MenuItem("Disable breakpoints")) {
       OnDisableBreakpoints();
     }
     ImGui::Separator();
-    if (ImGui::MenuItem("Remove breakpoints", "Ctrl+Shift+F9")) {
+    if (ImGui::MenuItem("Clear breakpoints", "Ctrl+Shift+F9")) {
       OnClearBreakpoints();
     }
     ImGui::EndMenu();
@@ -477,7 +477,7 @@ void moho::ScrDebugWindow::DrawToolBar()
     ImGui::SameLine();
     return pressed;
   };
-  if (tool("Resume", "Continue running")) {
+  if (tool("Resume", "Resume execution")) {
     OnResume();
   }
   if (tool("Step", "Step into")) {
@@ -485,15 +485,15 @@ void moho::ScrDebugWindow::DrawToolBar()
   }
   ImGui::TextDisabled("|");
   ImGui::SameLine();
-  if (tool("Enable", "Turn on all breakpoints")) {
+  if (tool("Enable", "Enable all breakpoints")) {
     OnEnableBreakpoints();
   }
-  if (tool("Disable", "Turn off all breakpoints")) {
+  if (tool("Disable", "Disable all breakpoints")) {
     OnDisableBreakpoints();
   }
   ImGui::TextDisabled("|");
   ImGui::SameLine();
-  if (tool("Clear", "Remove breakpoints")) {
+  if (tool("Clear", "Clear breakpoints")) {
     OnClearBreakpoints();
   }
   ImGui::TextDisabled("|");
@@ -506,14 +506,14 @@ void moho::ScrDebugWindow::DrawToolBar()
   if (tool("Find", "Find")) {
     OnFind();
   }
-  if (tool("Next", "Search Forward")) {
+  if (tool("Next", "Find Next")) {
     OnFindNext();
   }
   if (ImGui::Button("Previous")) {
     OnFindPrevious();
   }
   if (ImGui::IsItemHovered()) {
-    ImGui::SetTooltip("Search Backward");
+    ImGui::SetTooltip("Find Previous");
   }
 }
 

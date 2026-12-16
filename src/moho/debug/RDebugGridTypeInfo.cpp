@@ -14,7 +14,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Render the world grid.", "Grid");
+    typeInfo->RegisterOverlayClass("Display the world grid", "Grid");
   }
 } // namespace
 

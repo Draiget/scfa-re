@@ -6,47 +6,47 @@
 
 namespace
 {
-  constexpr const char* kCMauiControlDestroyHelpText = "Control:Destroy() -- remove a control.\n";
+  constexpr const char* kCMauiControlDestroyHelpText = "Control:Destroy() -- destroy a control.\n";
   constexpr const char* kCMauiControlClearChildrenHelpText = "ClearChildren()";
   constexpr const char* kCMauiControlSetParentHelpText =
-    "Control:SetParent(newParentControl) -- switch the control's parent";
+    "Control:SetParent(newParentControl) -- change the control's parent";
   constexpr const char* kCMauiControlDisableHitTestHelpText =
-    "Control:DisableHitTest([recursive]) -- hit testing will be bypassed for this control";
+    "Control:DisableHitTest([recursive]) -- hit testing will be skipped for this control";
   constexpr const char* kCMauiControlEnableHitTestHelpText =
-    "Control:EnableHitTest([recursive]) -- hit testing will be applied to this control";
+    "Control:EnableHitTest([recursive]) -- hit testing will be checked for this control";
   constexpr const char* kCMauiControlIsHitTestDisabledHelpText =
-    "Control:IsHitTestDisabled() -- find out whether hit testing is disabled";
+    "Control:IsHitTestDisabled() -- determine if hit testing is disabled";
   constexpr const char* kCMauiControlApplyFunctionHelpText =
-    "ApplyFunction(func) - applies a function to this control and all children, the function receives the control "
+    "ApplyFunction(func) - applys a function to this control and all children, function will recieve the control "
     "object "
-    "as its only parameter";
+    "as the only parameter";
   constexpr const char* kCMauiControlHitTestHelpText =
-    "bool HitTest(x, y) - given x,y coordinates, says whether the control is under them";
+    "bool HitTest(x, y) - given x,y coordinates, tells you if the control is under the coordinates";
   constexpr const char* kCMauiControlGetParentHelpText =
-    "Control:GetParent() -- gives the parent of this control, or nil if there is none.";
-  constexpr const char* kCMauiControlHideHelpText = "Control:Hide() -- stop drawing and hit testing the control";
-  constexpr const char* kCMauiControlShowHelpText = "Control:Show() -- begin rendering and hit testing the control";
-  constexpr const char* kCMauiControlSetHiddenHelpText = "Control:SetHidden() -- set whether the control is hidden";
-  constexpr const char* kCMauiControlIsHiddenHelpText = "Control:IsHidden() -- find out whether the control is hidden";
-  constexpr const char* kCMauiControlGetRootFrameHelpText = "root GetRootFrame()";
+    "Control:GetParent() -- return the parent of this control, or nil if it doesn't have one.";
+  constexpr const char* kCMauiControlHideHelpText = "Control:Hide() -- stop rendering and hit testing the control";
+  constexpr const char* kCMauiControlShowHelpText = "Control:Show() -- start rendering and hit testing the control";
+  constexpr const char* kCMauiControlSetHiddenHelpText = "Control:SetHidden() -- set the hidden state of the control";
+  constexpr const char* kCMauiControlIsHiddenHelpText = "Control:IsHidden() -- determine if the control is hidden";
+  constexpr const char* kCMauiControlGetRootFrameHelpText = "Frame GetRootFrame()";
   constexpr const char* kCMauiControlSetAlphaHelpText =
-    "SetAlpha(float, children) - Set the alpha of a control, if children is true, the alpha of its children is set too";
-  constexpr const char* kCMauiControlGetAlphaHelpText = "number GetAlpha()";
-  constexpr const char* kCMauiControlGetRenderPassHelpText = "integer GetRenderPass()";
-  constexpr const char* kCMauiControlSetRenderPassHelpText = "integer SetRenderPass()";
-  constexpr const char* kCMauiControlGetNameHelpText = "text GetName()";
+    "SetAlpha(float, children) - Set the alpha of a given control, if children is true, also sets childrens alpha";
+  constexpr const char* kCMauiControlGetAlphaHelpText = "float GetAlpha()";
+  constexpr const char* kCMauiControlGetRenderPassHelpText = "int GetRenderPass()";
+  constexpr const char* kCMauiControlSetRenderPassHelpText = "int SetRenderPass()";
+  constexpr const char* kCMauiControlGetNameHelpText = "string GetName()";
   constexpr const char* kCMauiControlSetNameHelpText = "SetName(string)";
   constexpr const char* kCMauiControlDumpHelpText = "Dump";
   constexpr const char* kCMauiControlGetCurrentFocusControlHelpText = "GetCurrentFocusControl()";
-  constexpr const char* kCMauiControlAcquireKeyboardFocusHelpText = "AcquireKeyboardFocus(bool swallowsKeyDown)";
+  constexpr const char* kCMauiControlAcquireKeyboardFocusHelpText = "AcquireKeyboardFocus(bool blocksKeyDown)";
   constexpr const char* kCMauiControlAbandonKeyboardFocusHelpText = "AbandonKeyboardFocus()";
-  constexpr const char* kCMauiControlNeedsFrameUpdateHelpText = "boolean NeedsFrameUpdate()";
-  constexpr const char* kCMauiControlSetNeedsFrameUpdateHelpText = "SetNeedsFrameUpdate(bool needed)";
+  constexpr const char* kCMauiControlNeedsFrameUpdateHelpText = "bool NeedsFrameUpdate()";
+  constexpr const char* kCMauiControlSetNeedsFrameUpdateHelpText = "SetNeedsFrameUpdate(bool needsIt)";
   constexpr const char* kGetInputCaptureHelpText =
-    "control GetInputCapture() - gives the current capture control, or nil if there is none";
-  constexpr const char* kAddInputCaptureHelpText = "AddInputCapture(control) - make a control the current capture";
+    "control GetInputCapture() - returns the current capture control, or nil if none";
+  constexpr const char* kAddInputCaptureHelpText = "AddInputCapture(control) - set a control as the current capture";
   constexpr const char* kRemoveInputCaptureHelpText =
-    "RemoveInputCapture(control) - take the control out of the capture array (always starting from the back)";
+    "RemoveInputCapture(control) - remove the control from the capture array (always first from back)";
   constexpr const char* kGetFrontEndDataHelpText = "GetFrontEndData(key)";
   constexpr const char* kGetScrollValuesResultWarning =
     "GetScrollValues must give back 4 values, minRange, maxRange, minVisible, maxVisible)";

@@ -13,7 +13,7 @@
 
 namespace
 {
-  constexpr const char* kAddConOutputReceiverHelp = "monitor AddConsoleOutputReciever(func(text))";
+  constexpr const char* kAddConOutputReceiverHelp = "handler AddConsoleOutputReciever(func(text))";
   constexpr const char* kRemoveConOutputReceiverHelp = "RemoveConsoleOutputReciever(handler)";
 
   /**

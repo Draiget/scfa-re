@@ -82,13 +82,13 @@ namespace
   constexpr const char* kUnitWeaponCreateProjectileHelpText = "UnitWeapon:CreateProjectile(muzzlebone)";
   constexpr const char* kUnitWeaponDoInstaHitName = "DoInstaHit";
   constexpr const char* kUnitWeaponDoInstaHitHelpText =
-    "UnitWeapon:DoInstaHit(bone, r,g,b, glow, width, texture, duration)";
+    "UnitWeapon:DoInstaHit(bone, r,g,b, glow, width, texture, lifetime)";
   constexpr const char* kUnitWeaponGetProjectileBlueprintName = "GetProjectileBlueprint";
-  constexpr const char* kUnitWeaponGetProjectileBlueprintHelpText = "projectBp = UnitWeapon:GetProjectileBlueprint()";
+  constexpr const char* kUnitWeaponGetProjectileBlueprintHelpText = "blueprint = UnitWeapon:GetProjectileBlueprint()";
   constexpr const char* kUnitWeaponHasTargetName = "WeaponHasTarget";
-  constexpr const char* kUnitWeaponHasTargetHelpText = "flag = UnitWeapon:HasTarget()";
+  constexpr const char* kUnitWeaponHasTargetHelpText = "bool = UnitWeapon:HasTarget()";
   constexpr const char* kUnitWeaponFireWeaponName = "FireWeapon";
-  constexpr const char* kUnitWeaponFireWeaponHelpText = "flag = UnitWeapon:FireWeapon()";
+  constexpr const char* kUnitWeaponFireWeaponHelpText = "bool = UnitWeapon:FireWeapon()";
   constexpr const char* kUnitWeaponIsFireControlName = "IsFireControl";
   constexpr const char* kUnitWeaponIsFireControlHelpText = "UnitWeapon:IsFireControl(label)";
   constexpr const char* kUnitWeaponGetCurrentTargetName = "GetCurrentTarget";
@@ -98,19 +98,19 @@ namespace
   constexpr const char* kUnitWeaponCanFireName = "CanFire";
   constexpr const char* kUnitWeaponCanFireHelpText = "UnitWeapon:CanFire()";
   constexpr const char* kUnitWeaponSetTargetingPrioritiesName = "SetTargetingPriorities";
-  constexpr const char* kUnitWeaponSetTargetingPrioritiesHelpText = "Set the target priority list for the unit";
+  constexpr const char* kUnitWeaponSetTargetingPrioritiesHelpText = "Set the targeting priorities for the unit";
   constexpr const char* kUnitWeaponGetFiringRandomnessName = "GetFiringRandomness";
-  constexpr const char* kUnitWeaponGetFiringRandomnessHelpText = "Get the shooting variance";
+  constexpr const char* kUnitWeaponGetFiringRandomnessHelpText = "Get the firing randomness";
   constexpr const char* kUnitWeaponGetFireClockPctName = "GetFireClockPct";
-  constexpr const char* kUnitWeaponGetFireClockPctHelpText = "Get the shooting clock ratio (0 - 1)";
+  constexpr const char* kUnitWeaponGetFireClockPctHelpText = "Get the firing clock percent (0 - 1)";
   constexpr const char* kUnitWeaponChangeProjectileBlueprintName = "ChangeProjectileBlueprint";
-  constexpr const char* kUnitWeaponChangeProjectileBlueprintHelpText = "Change the projectile blueprint on a weapon";
+  constexpr const char* kUnitWeaponChangeProjectileBlueprintHelpText = "Change the projectile blueprint of a weapon";
   constexpr const char* kUnitWeaponTransferTargetName = "TransferTarget";
-  constexpr const char* kUnitWeaponTransferTargetHelpText = "Move the target from 1 weapon to another";
+  constexpr const char* kUnitWeaponTransferTargetHelpText = "Transfer target from 1 weapon to another";
   constexpr const char* kUnitWeaponBeenDestroyedName = "BeenDestroyed";
   constexpr const char* kUnitWeaponBeenDestroyedHelpText = "UnitWeapon:BeenDestroyed()";
   constexpr const char* kUnitWeaponGetBlueprintName = "GetBlueprint";
-  constexpr const char* kUnitWeaponGetBlueprintHelpText = "weaponDef = UnitWeapon:GetBlueprint()";
+  constexpr const char* kUnitWeaponGetBlueprintHelpText = "blueprint = UnitWeapon:GetBlueprint()";
   constexpr const char* kUnitWeaponSetFireControlName = "SetFireControl";
   constexpr const char* kUnitWeaponSetFireControlHelpText = "UnitWeapon:SetFireControl(label)";
   constexpr const char* kUnitWeaponChangeFiringToleranceName = "ChangeFiringTolerance";
@@ -130,7 +130,7 @@ namespace
   constexpr const char* kUnitWeaponChangeDamageName = "ChangeDamage";
   constexpr const char* kUnitWeaponChangeDamageHelpText = "UnitWeapon:ChangeDamage(value)";
   constexpr const char* kUnitWeaponSetFiringRandomnessName = "SetFiringRandomness";
-  constexpr const char* kUnitWeaponSetFiringRandomnessHelpText = "Set the shooting variance";
+  constexpr const char* kUnitWeaponSetFiringRandomnessHelpText = "Set the firing randomness";
   constexpr const char* kUnitWeaponSetFireTargetLayerCapsName = "SetFireTargetLayerCaps";
   constexpr const char* kUnitWeaponSetFireTargetLayerCapsHelpText = "UnitWeapon:SetFireTargetLayerCaps(mask)";
 

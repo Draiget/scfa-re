@@ -86,56 +86,56 @@ namespace
 
     return session->LookupEntityId(entityId);
   }
-  constexpr const char* kAddSelectUnitsHelpText = "Append these units to the currently selected lists";
-  constexpr const char* kClearBuildTemplatesHelpText = "clear and turn off the build templates.";
+  constexpr const char* kAddSelectUnitsHelpText = "Add these units to the currently Selected lists";
+  constexpr const char* kClearBuildTemplatesHelpText = "clear and disable the build templates.";
   constexpr const char* kCreateUnitAtMouseHelpText = "CreateUnitAtMouse";
   constexpr const char* kDeleteCommandHelpText = "DeleteCommand(id)";
-  constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category includes this unit";
+  constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category contains this unit";
   constexpr const char* kEntityCategoryContainsUserNoSessionText = "EntityCategoryContains: no session is loaded";
   constexpr const char* kEntityCategoryFilterDownUserHelpText =
-    "Reduce a list of units to only those found in the category";
+    "Filter a list of units to only those found in the category";
   constexpr const char* kEntityCategoryFilterDownUserInvalidCategoryText =
     "EntityCategoryFilterDown: expected an entity category object";
   constexpr const char* kEntityCategoryFilterDownUserNoSessionText = "EntityCategoryFilterDown: no session is loaded";
   constexpr const char* kEntityCategoryFilterOutHelpText =
-    "Filter a list of units to remove those present in the category";
+    "Filter a list of units to exclude those found in the category";
   constexpr const char* kEntityCategoryFilterOutInvalidCategoryText =
     "EntityCategoryFilterOut: expected an entity category object";
   constexpr const char* kEntityCategoryFilterOutNoSessionText = "EntityCategoryFilterOut: no session is loaded";
-  constexpr const char* kExecLuaInSimHelpText = "Run lua code inside the sim";
+  constexpr const char* kExecLuaInSimHelpText = "Execute some lua code in the sim";
   constexpr const char* kGenerateBuildTemplateFromSelectionHelpText =
-    "create and turn on build templates from the current selection.";
-  constexpr const char* kGetAssistingUnitsListHelpText = "Get a list of units that are assisting me";
-  constexpr const char* kGetAttachedUnitsListHelpText = "Get a list of unit blueprints that are attached to transports";
+    "generate and enable build templates from the current selection.";
+  constexpr const char* kGetAssistingUnitsListHelpText = "Get a list of units assisting me";
+  constexpr const char* kGetAttachedUnitsListHelpText = "Get a list of units blueprint attached to transports";
   constexpr const char* kGetIdleEngineersHelpText =
-    "table GetIdleEngineers() - gives a table of idle engineer units for the army";
+    "table GetIdleEngineers() - return a table of idle engineer units for the army";
   constexpr const char* kGetIdleFactoriesHelpText =
-    "table GetIdleFactories() - gives a table of idle factory units for the army";
+    "table GetIdleFactories() - return a table of idle factory units for the army";
   constexpr const char* kGetSelectedUnitsHelpText =
-    "table GetSelectedUnits() - gives a table of the currently selected units";
+    "table GetSelectedUnits() - return a table of the currently selected units";
   constexpr const char* kGetUnitByIdUserHelpText = "GetUnitById(id)";
-  constexpr const char* kGetUnitCommandFromCommandCapErrorHelpText = "string GetUnitCommandFromCommandCap(cap)";
+  constexpr const char* kGetUnitCommandFromCommandCapErrorHelpText = "string GetUnitCommandFromCommandCap(string)";
   constexpr const char* kGetUnitCommandFromCommandCapHelpText =
-    "string GetUnitCommandFromCommandCap(string) - given a RULEUCC type command, gives the equivalent UNITCOMMAND "
+    "string GetUnitCommandFromCommandCap(string) - given a RULEUCC type command, return the equivalent UNITCOMMAND "
     "command";
   constexpr const char* kGetValidAttackingUnitsHelpText =
-    "table GetValidAttackingUnits() - gives a table of the currently selected units";
-  constexpr const char* kParseEntityCategoryUserHelpText = "parse some text to produce a new entity category";
+    "table GetValidAttackingUnits() - return a table of the currently selected units";
+  constexpr const char* kParseEntityCategoryUserHelpText = "parse a string to generate a new entity category";
   constexpr const char* kParseEntityCategoryUserNoSessionText = "ParseEntityCategory: no session is loaded";
-  constexpr const char* kSelectUnitsHelpText = "Select the given units";
-  constexpr const char* kSetAutoModeHelpText = "Ask if anyone in the list is auto building";
-  constexpr const char* kSetAutoSurfaceModeHelpText = "Ask if anyone in the list is auto surfacing";
-  constexpr const char* kSetPausedHelpText = "Pause the builders in this list";
+  constexpr const char* kSelectUnitsHelpText = "Select the specified units";
+  constexpr const char* kSetAutoModeHelpText = "See if anyone in the list is auto building";
+  constexpr const char* kSetAutoSurfaceModeHelpText = "See if anyone in the list is auto surfacing";
+  constexpr const char* kSetPausedHelpText = "Pause builders in this list";
   constexpr const char* kSimCallbackHelpText =
-    "SimCallback(callback[,bool]): Run a lua function in the sim\n"
+    "SimCallback(callback[,bool]): Execute a lua function in sim\n"
     "callback = {\n"
-    "   Func    =   name of the function (in the SimCallbacks.lua module) to call\n"
-    "   Args    =   Arguments given as a lua object\n"
+    "   Func    =   function name (in the SimCallbacks.lua module) to call\n"
+    "   Args    =   Arguments as a lua object\n"
     "}\n"
-    "If bool is given and true, sends the current selection along with the command\n";
-  constexpr const char* kToggleScriptBitExpectedArgsText = "ToggleScriptBit(units, bit, newState)";
-  constexpr const char* kToggleScriptBitHelpText = "Set the right fire mode for the units passed in.";
-  constexpr const char* kValidateUnitsListHelpText = "Check a list of units ";
+    "If bool is specified and true, sends the current selection with the command\n";
+  constexpr const char* kToggleScriptBitExpectedArgsText = "ToggleScriptBit(units, bit, curState)";
+  constexpr const char* kToggleScriptBitHelpText = "Set the right fire state for the units passed in";
+  constexpr const char* kValidateUnitsListHelpText = "Validate a list of units ";
   /**
    * Queues one local "decrease count" edit of `deltaCount`.
    */
@@ -1906,7 +1906,7 @@ moho::CScrLuaInitForm* moho::func_GetHighlightCommand_LuaFuncDef()
     &moho::cfunc_GetHighlightCommand,
     nullptr,
     "<global>",
-    "GetHighlightCommand() - gives a table of command or nil"
+    "GetHighlightCommand() - return table of command or nil"
   );
   return &binder;
 }
@@ -1980,7 +1980,7 @@ int moho::cfunc_DecreaseBuildCountInQueueL(
   LuaPlus::LuaState* const state
 )
 {
-  constexpr const char* kDecreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIdx, amount)";
+  constexpr const char* kDecreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIndex, count)";
 
   moho::SCR_ExpectExactArgs(state, 2, kDecreaseBuildCountInQueueHelpText);
 
@@ -2062,7 +2062,7 @@ int moho::cfunc_IncreaseBuildCountInQueueL(
 )
 {
   // Binary reuses the Decrease help string verbatim here.
-  constexpr const char* kIncreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIdx, amount)";
+  constexpr const char* kIncreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIndex, count)";
 
   moho::SCR_ExpectExactArgs(state, 2, kIncreaseBuildCountInQueueHelpText);
 

@@ -239,14 +239,14 @@ namespace
 
   /// , the `.data` initializer of `moho::CConFunc_SC_StartMemoryLog` (+0x08),
   /// read directly from the shipped PE.
-  constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Begin memory logging into the named file";
+  constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
 
   moho::CConFunc
     gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
 
   /// , the `.data` initializer of `moho::CConFunc_SC_StopMemoryLog` (+0x08),
   /// read directly from the shipped PE.
-  constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "End memory logging";
+  constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
 
   moho::CConFunc
     gCConFunc_SC_StopMemoryLog("SC_StopMemoryLog", kConsoleStartupSCStopMemoryLogDescription, &SC_StopMemoryLog);

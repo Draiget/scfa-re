@@ -534,7 +534,7 @@ int Sim::sim_Gravity(
   if (sim == nullptr || commandArgs == nullptr || commandArgs->empty()) {
     if (sim != nullptr) {
       sim->Printf("input: %s [new-value]", "sim_Gravity");
-      sim->Printf("    new-value is given in ogrids/(second^2)");
+      sim->Printf("    where new-value is in ogrids/(second^2)");
     }
     return 0;
   }
@@ -562,7 +562,7 @@ int Sim::sim_Gravity(
   }
 
   sim->Printf("input: %s [new-value]", commandArgs->front().c_str());
-  sim->Printf("    new-value is given in ogrids/(second^2)");
+  sim->Printf("    where new-value is in ogrids/(second^2)");
   return 0;
 }
 
@@ -808,7 +808,7 @@ int Sim::DebugMoveCamera(
   }
 
   if (commandArgs == nullptr || commandArgs->size() < 5u) {
-    sim->Printf("input: DebugMoveCamera x0 y0 x1 y1");
+    sim->Printf("usage: DebugMoveCamera x0 y0 x1 y1");
     return 0;
   }
 

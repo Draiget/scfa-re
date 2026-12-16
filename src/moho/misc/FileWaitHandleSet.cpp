@@ -54,22 +54,22 @@ namespace
   std::mutex sAccessTraceLock;
 
   constexpr const char* kDiskFindFilesHelpText =
-    "files = DiskFindFiles(directory, pattern)\nreports a list of files in a directory";
+    "files = DiskFindFiles(directory, pattern)\nreturns a list of files in a directory";
   constexpr const char* kDiskGetFileInfoHelpText =
-    "stat = DiskGetFileInfo(filepath)\n"
-    "gives back a table that describes the file, or false when no such file exists.\n"
-    "    info.IsFolder -- true when the filename denotes a folder\n"
-    "    info.IsReadOnly -- true if file is protected\n"
-    "    info.SizeBytes -- file length, in bytes\n"
-    "    info.LastWriteTime -- time when file was last written";
-  constexpr const char* kDiskToLocalHelpText = "localName = DiskToLocal(SysOrLocalPath)\n"
-                                               "Turns a system path into a local path. Retains\n"
-                                               "path as is if already local.";
+    "info = DiskGetFileInfo(filename)\n"
+    "returns a table describing the given file, or false if the file doesn't exist.\n"
+    "    info.IsFolder -- true if the filename refers to a folder\n"
+    "    info.IsReadOnly -- true if file is read-only\n"
+    "    info.SizeBytes -- size of file in bytes\n"
+    "    info.LastWriteTime -- timestamp of last write to file";
+  constexpr const char* kDiskToLocalHelpText = "localPath = DiskToLocal(SysOrLocalPath)\n"
+                                               "Converts a system path to a local path. Leaves\n"
+                                               "path alone if already local.";
   constexpr const char* kBasenameHelpText =
-    "base = Basename(fullPath,stripExtension?) -- yields the last component of a path";
-  constexpr const char* kDirnameHelpText = "base = Dirname(fullPath) -- gives a path with the final filename removed";
+    "base = Basename(fullPath,stripExtension?) -- return the last component of a path";
+  constexpr const char* kDirnameHelpText = "base = Dirname(fullPath) -- return a path with trailing filename removed";
   constexpr const char* kFileCollapsePathHelpText =
-    "path = FileCollapsePath(fullPath) -- get rid of every intermediate /./ or /../ directory names from a path";
+    "path = FileCollapsePath(fullPath) -- collapse out any intermediate /./ or /../ directory names from a path";
 
   [[nodiscard]] LuaPlus::LuaState* ResolveBindingState(
     lua_State* const luaContext

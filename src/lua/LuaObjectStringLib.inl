@@ -217,7 +217,7 @@ void add_s(
             captureIndex < 0 || captureIndex >= matchState->level ||
             matchState->captures[captureIndex].len == CAP_UNFINISHED
           ) {
-            luaL_error(matchState->state, "illegal capture index");
+            luaL_error(matchState->state, "invalid capture index");
           }
 
           push_onecapture(captureIndex, matchState);
@@ -271,7 +271,7 @@ int str_gsub(
 
   int substitutionCount = 0;
   if (lua_gettop(state) < 3 || (lua_isstring(state, 3) == 0 && (lua_type(state, 3) | 1) != LUA_TFUNCTION)) {
-    luaL_argerror(state, 3, "a string or function needed");
+    luaL_argerror(state, 3, "string or function expected");
   }
 
   luaL_Buffer buffer{};
@@ -331,7 +331,7 @@ int str_char(
   for (int argumentIndex = 1; argumentIndex <= argumentCount; ++argumentIndex) {
     const int value = static_cast<int>(luaL_checknumber(state, argumentIndex));
     if (static_cast<int>(static_cast<unsigned char>(value)) != value) {
-      luaL_argerror(state, argumentIndex, "unknown value");
+      luaL_argerror(state, argumentIndex, "invalid value");
     }
 
     if (buffer.p >= reinterpret_cast<char*>(&buffer + 1)) {
@@ -358,7 +358,7 @@ int str_dump(
   luaL_Buffer buffer{};
   luaL_buffinit(state, &buffer);
   if (lua_dump(state, writer, &buffer) == 0) {
-    luaL_error(state, "the function cannot be dumped");
+    luaL_error(state, "unable to dump given function");
   }
 
   luaL_pushresult(&buffer);
@@ -499,12 +499,12 @@ const char* scanformat(
   }
 
   if (std::isdigit(static_cast<unsigned char>(*cursor)) != 0) {
-    luaL_error(state, "illegal format (width or precision too long)");
+    luaL_error(state, "invalid format (width or precision too long)");
   }
 
   const int scannedLength = static_cast<int>(cursor - specifier);
   if (scannedLength + 2 > kMaxFormatSpecifier) {
-    luaL_error(state, "illegal format (too long)");
+    luaL_error(state, "invalid format (too long)");
   }
 
   form[0] = '%';
@@ -550,7 +550,7 @@ int str_format_helper(
 
     int hasPrecision = 0;
     if (std::isdigit(static_cast<unsigned char>(*specifier)) != 0 && specifier[1] == '$') {
-      luaL_error(state, "removed option (d$) for `format'");
+      luaL_error(state, "obsolete option (d$) to `format'");
     }
 
     ++argumentIndex;
@@ -673,7 +673,7 @@ int str_format_helper(
     }
 
     default:
-      luaL_error(state, "faulty option for `format'");
+      luaL_error(state, "invalid option to `format'");
       return 0;
     }
 

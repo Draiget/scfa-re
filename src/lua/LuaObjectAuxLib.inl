@@ -12,7 +12,7 @@ int luaB_costatus(
 {
   lua_State* const coroutine = lua_tothread(state, 1);
   if (coroutine == nullptr) {
-    luaL_argerror(state, 1, "coroutine required");
+    luaL_argerror(state, 1, "coroutine expected");
   }
 
   if (state == coroutine) {
@@ -53,7 +53,7 @@ int luaB_tonumber(
   } else {
     const char* const text = luaL_checklstring(state, 1, nullptr);
     if (base < kMinBase || base > kMaxBase) {
-      luaL_argerror(state, 2, "base not in range");
+      luaL_argerror(state, 2, "base out of range");
     }
 
     char* end = nullptr;
@@ -114,7 +114,7 @@ int luaB_setfenv(
   lua_pushlstring(state, "__fenv", 6u);
   lua_rawget(state, -2);
   if (lua_type(state, -1) != LUA_TNIL) {
-    luaL_error(state, "`setfenv' may not alter a protected environment");
+    luaL_error(state, "`setfenv' cannot change a protected environment");
   }
 
   lua_settop(state, -3);
@@ -126,7 +126,7 @@ int luaB_setfenv(
   }
 
   if (lua_setfenv(state, -2) == 0) {
-    luaL_error(state, "`setfenv' cannot modify environment of given function");
+    luaL_error(state, "`setfenv' cannot change environment of given function");
   }
 
   return 0;
@@ -185,7 +185,7 @@ int luaB_tostring(
     GetRRefFromUserdata(&reference, state, 1);
     const fa::string lexical = reference.GetLexical();
     std::snprintf(
-      rendered, sizeof(rendered), "userdata: %.80s @ %p == %.80s", reference.GetName(), reference.mObj, lexical.c_str()
+      rendered, sizeof(rendered), "userdata: %.80s at %p = %.80s", reference.GetName(), reference.mObj, lexical.c_str()
     );
     break;
   }
@@ -220,7 +220,7 @@ int luaB_require(
   lua_pushstring(state, "_LOADED");
   lua_gettable(state, LUA_GLOBALSINDEX);
   if (lua_type(state, 2) != LUA_TTABLE) {
-    luaL_error(state, "`_LOADED' is no table...");
+    luaL_error(state, "`_LOADED' is not a table");
   }
 
   const char* path = getpath(state);
@@ -257,11 +257,11 @@ int luaB_require(
     if (status != 0) {
       if (status != kFileNotFound) {
         const char* const reason = lua_tostring(state, -1);
-        luaL_error(state, "package `%s' failed to load: %s", lua_tostring(state, 1), reason);
+        luaL_error(state, "error loading package `%s' (%s)", lua_tostring(state, 1), reason);
       }
 
       const char* const searched = getpath(state);
-      luaL_error(state, "unable to load package `%s' from path `%s'", lua_tostring(state, 1), searched);
+      luaL_error(state, "could not load package `%s' from path `%s'", lua_tostring(state, 1), searched);
     }
 
     lua_pushstring(state, "_REQUIREDNAME");
@@ -567,14 +567,14 @@ int luaL_argerror(
   (void)lua_getinfo(state, "n", &ar);
 
   if (std::strcmp(ar.namewhat, "method") == 0 && --narg == 0) {
-    luaL_error(state, "call to `%s' on bad self (%s)", ar.name, extramsg);
+    luaL_error(state, "calling `%s' on bad self (%s)", ar.name, extramsg);
   }
 
   if (ar.name == nullptr) {
     ar.name = "?";
   }
 
-  luaL_error(state, "bad argument #%d of `%s' (%s)", narg, ar.name, extramsg);
+  luaL_error(state, "bad argument #%d to `%s' (%s)", narg, ar.name, extramsg);
 }
 
 /**
@@ -978,7 +978,7 @@ int errfile(
 )
 {
   const char* const filename = lua_tostring(state, fnameindex) + 1;
-  lua_pushfstring(state, "cannot load %s: %s", filename, std::strerror(errno));
+  lua_pushfstring(state, "cannot read %s: %s", filename, std::strerror(errno));
   lua_remove(state, fnameindex);
   return LUA_ERRFILE;
 }
@@ -1098,7 +1098,7 @@ void luaL_checkstack(
 )
 {
   if (lua_checkstack(state, space) == 0) {
-    luaL_error(state, "stack exceeded (%s)", message);
+    luaL_error(state, "stack overflow (%s)", message);
   }
 }
 

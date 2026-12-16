@@ -6,17 +6,17 @@
 namespace
 {
   constexpr const char* kInternalCreateBitmapHelpText =
-    "InternalCreateBitmap(luaobj,parent) -- used internally by CreateBitmap()";
-  constexpr const char* kCMauiBitmapSetNewTextureHelpText = "Bitmap:SetNewTexture(file(s), border=1)";
+    "InternalCreateBitmap(luaobj,parent) -- for internal use by CreateBitmap()";
+  constexpr const char* kCMauiBitmapSetNewTextureHelpText = "Bitmap:SetNewTexture(filename(s), border=1)";
   constexpr const char* kCMauiBitmapInternalSetSolidColorHelpText = "Bitmap:InternalSetSolidColor(color)";
-  constexpr const char* kCMauiBitmapSetUVHelpText = "Bitmap:SetUV(float uMin, float vMin, float uMax, float vMax)";
+  constexpr const char* kCMauiBitmapSetUVHelpText = "Bitmap:SetUV(float u0, float v0, float u1, float v1)";
   constexpr const char* kCMauiBitmapUseAlphaHitTestHelpText = "UseAlphaHitTest(bool)";
   constexpr const char* kCMauiBitmapSetTiledHelpText = "SetTiled(bool)";
   constexpr const char* kCMauiBitmapLoopHelpText = "Loop(bool)";
   constexpr const char* kCMauiBitmapPlayHelpText = "Play()";
   constexpr const char* kCMauiBitmapStopHelpText = "Stop()";
   constexpr const char* kCMauiBitmapSetFrameHelpText = "SetFrame(int)";
-  constexpr const char* kCMauiBitmapGetFrameHelpText = "integer GetFrame()";
+  constexpr const char* kCMauiBitmapGetFrameHelpText = "int GetFrame()";
   constexpr const char* kCMauiBitmapSetFrameRateHelpText = "CMauiBitmap:SetFrameRate(frameRate)";
   constexpr const char* kCMauiBitmapSetForwardPatternHelpText = "SetForwardPattern()";
   constexpr const char* kCMauiBitmapSetBackwardPatternHelpText = "SetBackwardPattern()";
@@ -24,7 +24,7 @@ namespace
   constexpr const char* kCMauiBitmapSetLoopPingPongPatternHelpText = "SetLoopPingPongPattern()";
   constexpr const char* kCMauiBitmapSetFramePatternHelpText = "SetFramePattern(pattern)";
   constexpr const char* kCMauiBitmapShareTexturesHelpText =
-    "ShareTextures(bitmap) - lets two bitmaps use the same textures";
+    "ShareTextures(bitmap) - allows two bitmaps to use the same textures";
 
   /**
    * Appends one texture batch entry to the bitmap's legacy vector lane.

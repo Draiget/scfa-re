@@ -70,13 +70,13 @@ namespace
   constexpr float kEntityLoopListenerCutoff = 200.0f;
   constexpr const char* kAngleVariableName = "Angle";
   constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
-  constexpr const char* kPlaySoundHelpText = "handle = PlaySound(sound,prepareOnly)";
+  constexpr const char* kPlaySoundHelpText = "handle = PlaySound(sndParams,prepareOnly)";
   constexpr const char* kPauseSoundHelpText = "PauseSound(categoryString,bPause)";
   constexpr const char* kPauseVoiceHelpText = "PauseVoice(categoryString,bPause)";
-  constexpr const char* kSoundIsPreparedHelpText = "bool = SoundIsPrepared(hnd)";
+  constexpr const char* kSoundIsPreparedHelpText = "bool = SoundIsPrepared(handle)";
   constexpr const char* kStartSoundHelpText = "StartSound(handle)";
-  constexpr const char* kSetVolumeHelpText = "SetVolume(category, level)";
-  constexpr const char* kGetVolumeHelpText = "float GetVolume(cat)";
+  constexpr const char* kSetVolumeHelpText = "SetVolume(category, volume)";
+  constexpr const char* kGetVolumeHelpText = "float GetVolume(category)";
   constexpr const char* kStopSoundHelpText = "StopSound(handle,[immediate=false])";
   constexpr const char* kStopAllSoundsHelpText = "StopAllSounds";
   constexpr const char* kDisableWorldSoundsHelpText = "DisableWorldSounds";

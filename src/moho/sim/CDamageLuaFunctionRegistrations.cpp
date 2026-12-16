@@ -21,7 +21,7 @@ namespace
   constexpr const char* kCDamageSetInstigatorHelpText = "CDamage:SetInstigator()";
   constexpr const char* kCDamageGetTargetHelpText = "CDamage:GetTarget()";
   constexpr const char* kCDamageSetTargetHelpText = "CDamage:SetTarget()";
-  constexpr const char* kDamageHelpText = "Damage(sourceUnit, victim, amount, damageType)";
+  constexpr const char* kDamageHelpText = "Damage(instigator, target, amount, damageType)";
   constexpr const char* kDamageAreaHelpText =
     "DamageArea(instigator,location,radius,amount,damageType,damageFriendly,[damageSelf])";
   constexpr const char* kDamageRingHelpText =

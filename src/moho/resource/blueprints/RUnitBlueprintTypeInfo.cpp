@@ -78,51 +78,51 @@ namespace moho
     scfa::RField* const generalField =
       typeInfo->AddField<moho::RUnitBlueprintGeneral>("General", offsetof(RUnitBlueprint, General));
     generalField->mFlags = 3;
-    generalField->mDesc = "Standard parameters for the unit";
+    generalField->mDesc = "General information for the unit";
 
     scfa::RField* const displayField =
       typeInfo->AddField<moho::RUnitBlueprintDisplay>("Display", offsetof(RUnitBlueprint, Display));
     displayField->mFlags = 3;
-    displayField->mDesc = "Visuals information for the unit";
+    displayField->mDesc = "Display information for the unit";
 
     scfa::RField* const physicsField =
       typeInfo->AddField<moho::RUnitBlueprintPhysics>("Physics", offsetof(RUnitBlueprint, Physics));
     physicsField->mFlags = 3;
-    physicsField->mDesc = "Physical parameters for the unit";
+    physicsField->mDesc = "Physics information for the unit";
 
     scfa::RField* const airField = typeInfo->AddField<moho::RUnitBlueprintAir>("Air", offsetof(RUnitBlueprint, Air));
     airField->mFlags = 3;
-    airField->mDesc = "Flight control settings for the unit";
+    airField->mDesc = "Air control information for the unit";
 
     scfa::RField* const transportField =
       typeInfo->AddField<moho::RUnitBlueprintTransport>("Transport", offsetof(RUnitBlueprint, Transport));
     transportField->mFlags = 3;
-    transportField->mDesc = "Transport specific parameters for the unit";
+    transportField->mDesc = "Transport related information for the unit";
 
     scfa::RField* const defenseField =
       typeInfo->AddField<moho::RUnitBlueprintDefense>("Defense", offsetof(RUnitBlueprint, Defense));
     defenseField->mFlags = 3;
-    defenseField->mDesc = "Defense information on this unit";
+    defenseField->mDesc = "Defense information for the unit";
 
     scfa::RField* const aiField = typeInfo->AddField<moho::RUnitBlueprintAI>("AI", offsetof(RUnitBlueprint, AI));
     aiField->mFlags = 3;
-    aiField->mDesc = "AI tuning data for the unit";
+    aiField->mDesc = "AI information for the unit";
 
     scfa::RField* const intelField =
       typeInfo->AddField<moho::RUnitBlueprintIntel>("Intel", offsetof(RUnitBlueprint, Intel));
     intelField->mFlags = 3;
-    intelField->mDesc = "Sensor parameters for the unit";
+    intelField->mDesc = "Intel information for the unit";
 
     scfa::RField* const weaponField =
       typeInfo->AddField<fa::vector<moho::RUnitBlueprintWeapon>>("Weapons", offsetof(RUnitBlueprint, Weapons));
     weaponField->mName = "Weapon";
     weaponField->mFlags = 3;
-    weaponField->mDesc = "Weapon definitions for the unit";
+    weaponField->mDesc = "Weapon information for the unit";
 
     scfa::RField* const economyField =
       typeInfo->AddField<moho::RUnitBlueprintEconomy>("Economy", offsetof(RUnitBlueprint, Economy));
     economyField->mFlags = 3;
-    economyField->mDesc = "Economic information of the unit";
+    economyField->mDesc = "Economy information for the unit";
   }
 
   /**

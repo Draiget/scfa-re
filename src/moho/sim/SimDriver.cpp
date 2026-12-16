@@ -994,7 +994,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
   SSyncData* syncData = nullptr;
   {
     SCFA_PROFILE_ZONE_NAMED("SyncDispatch::SimSync");
-    CTimeBarSection timebar("Sim - Send");
+    CTimeBarSection timebar("Sim - Sync");
     if (gEngineStatSimSync == nullptr) {
       gEngineStatSimSync = GetEngineStats()->GetItem3("Sim_Sync");
       if (gEngineStatSimSync != nullptr) {

@@ -913,7 +913,7 @@ namespace scfa::editor
       case EditKind::Waves:
         return "waves";
       case EditKind::TerrainTypes:
-        return "terrain kinds";
+        return "terrain types";
       case EditKind::LayerConversion:
         return "layer conversion";
       case EditKind::Look:

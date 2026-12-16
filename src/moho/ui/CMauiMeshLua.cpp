@@ -5,7 +5,7 @@
 namespace
 {
   constexpr const char* kInternalCreateMeshHelpText =
-    "InternalCreateMesh(luaobj,parent) -- helper used only by CreateMesh()";
+    "InternalCreateMesh(luaobj,parent) -- for internal use by CreateMesh()";
   constexpr const char* kCMauiMeshSetMeshHelpText = "SetMesh(meshBPName)";
   constexpr const char* kCMauiMeshSetOrientationHelpText = "SetOrientation(quaternion)";
 } // namespace

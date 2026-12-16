@@ -569,7 +569,7 @@ namespace
   )
   {
     if (val > limit) {
-      luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "%s overflow (limit=%d)", msg, limit));
+      luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "too many %s (limit=%d)", msg, limit));
     }
   }
 
@@ -643,7 +643,7 @@ namespace
     nextchar(ls); // skip the '\n'
     ++ls->linenumber;
     if (ls->linenumber > MAX_INT) {
-      luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "%s overflow (limit=%d)", "lines on a chunk", MAX_INT));
+      luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "too many %s (limit=%d)", "lines in a chunk", MAX_INT));
     }
   }
 
@@ -708,7 +708,7 @@ namespace
         lexbuffer(ls)[l++] = '.';
         nextchar(ls);
         lexbuffer(ls)[l] = '\0';
-        luaX_errorline(ls, "confusing syntax (decimal point x string concatenation)", lexbuffer(ls), ls->linenumber);
+        luaX_errorline(ls, "ambiguous syntax (decimal point x string concatenation)", lexbuffer(ls), ls->linenumber);
       }
     }
 
@@ -735,7 +735,7 @@ namespace
 
     lexbuffer(ls)[l] = '\0';
     if (luaO_str2d(lexbuffer(ls), &seminfo->r) == 0) {
-      luaX_errorline(ls, isReal ? "incorrect number" : "incorrect integer", lexbuffer(ls), ls->linenumber);
+      luaX_errorline(ls, isReal ? "malformed number" : "malformed integer", lexbuffer(ls), ls->linenumber);
     }
     return TK_NUMBER;
   }
@@ -766,7 +766,7 @@ namespace
       case kLuaEndOfStream:
         lexbuffer(ls)[l] = '\0';
         luaX_errorline(
-          ls, (seminfo != nullptr) ? "long string not closed" : "long comment not closed", "<eof>", ls->linenumber
+          ls, (seminfo != nullptr) ? "unfinished long string" : "unfinished long comment", "<eof>", ls->linenumber
         );
         break;
 
@@ -837,12 +837,12 @@ namespace
       switch (ls->current) {
       case kLuaEndOfStream:
         lexbuffer(ls)[l] = '\0';
-        luaX_errorline(ls, "string not closed", "<eof>", ls->linenumber);
+        luaX_errorline(ls, "unfinished string", "<eof>", ls->linenumber);
         break;
 
       case '\n':
         lexbuffer(ls)[l] = '\0';
-        luaX_errorline(ls, "string not closed", lexbuffer(ls), ls->linenumber);
+        luaX_errorline(ls, "unfinished string", lexbuffer(ls), ls->linenumber);
         break;
 
       case '\\': {
@@ -927,7 +927,7 @@ namespace
 
           if (value > UCHAR_MAX) {
             lexbuffer(ls)[l] = '\0';
-            luaX_errorline(ls, "escape sequences too long", lexbuffer(ls), ls->linenumber);
+            luaX_errorline(ls, "escape sequence too large", lexbuffer(ls), ls->linenumber);
           }
           lexbuffer(ls)[l++] = static_cast<char>(value);
           break;
@@ -1029,7 +1029,7 @@ namespace
       case '!':
         nextchar(ls);
         if (ls->current != '=') {
-          luaX_errorline(ls, "unknown character", "!", ls->linenumber);
+          luaX_errorline(ls, "invalid character", "!", ls->linenumber);
         }
         nextchar(ls);
         return TK_NE;
@@ -1090,7 +1090,7 @@ namespace
               }
             }
           }
-          luaX_errorline(ls, "unknown character", luaO_pushfstring(ls->L, "char(%d)", ls->current), ls->linenumber);
+          luaX_errorline(ls, "invalid character", luaO_pushfstring(ls->L, "char(%d)", ls->current), ls->linenumber);
           continue;
         }
 
@@ -1116,7 +1116,7 @@ namespace
         {
           const std::int32_t c = ls->current;
           if (std::iscntrl(c) != 0) {
-            luaX_errorline(ls, "unknown control char", luaO_pushfstring(ls->L, "char(%d)", c), ls->linenumber);
+            luaX_errorline(ls, "invalid control char", luaO_pushfstring(ls->L, "char(%d)", c), ls->linenumber);
           }
           nextchar(ls);
           return c; // single-char tokens (+ - / ...)
@@ -1362,7 +1362,7 @@ namespace
   )
   {
     if (ls->t.token != TK_NAME) {
-      luaX_syntaxerror(ls, "a <name> needed");
+      luaX_syntaxerror(ls, "<name> expected");
     }
 
     TString* const ts = ls->t.seminfo.ts;
@@ -1525,7 +1525,7 @@ namespace
     FuncState* const fs = ls->fs;
     Proto* const parentProto = fs->f;
     luaM_growvector<Proto*>(
-      ls->L, parentProto->p, fs->np, parentProto->sizep, LUA_MAXARG_Bx, "constant table ran over"
+      ls->L, parentProto->p, fs->np, parentProto->sizep, LUA_MAXARG_Bx, "constant table overflow"
     );
 
     parentProto->p[fs->np++] = childFunction->f;
@@ -1890,10 +1890,10 @@ namespace
     // `pc` will change, so resolve everything still waiting on it first.
     luaK_dischargejpc(fs);
 
-    luaM_growvector<Instruction>(fs->L, f->code, fs->pc, f->sizecode, MAX_INT, "code size exceeded");
+    luaM_growvector<Instruction>(fs->L, f->code, fs->pc, f->sizecode, MAX_INT, "code size overflow");
     f->code[fs->pc] = i;
 
-    luaM_growvector<int>(fs->L, f->lineinfo, fs->pc, f->sizelineinfo, MAX_INT, "code size exceeded");
+    luaM_growvector<int>(fs->L, f->lineinfo, fs->pc, f->sizelineinfo, MAX_INT, "code size overflow");
     f->lineinfo[fs->pc] = line;
 
     return fs->pc++;
@@ -2016,7 +2016,7 @@ namespace
     const std::int32_t newstack = fs->freereg + n;
     if (newstack > fs->f->maxstacksize) {
       if (newstack >= MAXSTACK) {
-        luaX_syntaxerror(lexState, "function or expression overcomplex");
+        luaX_syntaxerror(lexState, "function or expression too complex");
       }
       fs->f->maxstacksize = static_cast<lu_byte>(newstack);
     }
@@ -2621,7 +2621,7 @@ namespace
     luaX_syntaxerror(
       ls,
       luaO_pushfstring(
-        ls->L, "`%s' required (to close `%s' at line %d)", luaX_token2str(ls, what), luaX_token2str(ls, who), where
+        ls->L, "`%s' expected (to close `%s' at line %d)", luaX_token2str(ls, what), luaX_token2str(ls, who), where
       )
     );
   }
@@ -2656,7 +2656,7 @@ namespace
     expdesc val;
 
     if (ls->t.token == TK_NAME) {
-      luaX_checklimit(ls, cc->nh, MAX_INT, "items of a constructor");
+      luaX_checklimit(ls, cc->nh, MAX_INT, "items in a constructor");
       ++cc->nh;
       codestring(str_checkname(ls), ls, &key);
     } else {
@@ -2757,7 +2757,7 @@ namespace
         recfield(ls, &cc);
       } else {
         subexpr(ls, &cc.v, -1);
-        luaX_checklimit(ls, cc.na++, LUA_MAXARG_Bx, "items of a constructor");
+        luaX_checklimit(ls, cc.na++, LUA_MAXARG_Bx, "items in a constructor");
         ++cc.tostore;
       }
 
@@ -2803,7 +2803,7 @@ namespace
     }
 
     if (ls->t.token != TK_NAME) {
-      luaX_syntaxerror(ls, "unforeseen symbol");
+      luaX_syntaxerror(ls, "unexpected symbol");
     }
     singlevaraux(ls->fs, str_checkname(ls), v, 1);
   }
@@ -2826,7 +2826,7 @@ namespace
       // A call whose '(' opens on the next line reads as a fresh statement to
       // a human, so refuse it rather than silently pairing them up.
       if (line != ls->lastline) {
-        luaX_syntaxerror(ls, "confusing syntax (function call x new statement)");
+        luaX_syntaxerror(ls, "ambiguous syntax (function call x new statement)");
       }
       next(ls);
       if (ls->t.token == ')') { // arg list is empty?
@@ -2848,7 +2848,7 @@ namespace
       break;
 
     default:
-      luaX_syntaxerror(ls, "function arguments required");
+      luaX_syntaxerror(ls, "function arguments expected");
       break;
     }
 
@@ -2990,7 +2990,7 @@ namespace
   )
   {
     if (++ls->nestlevel > 200) {
-      luaX_syntaxerror(ls, "syntax levels exceeded");
+      luaX_syntaxerror(ls, "too many syntax levels");
     }
 
     std::int32_t unaryOperator = OPR_NOUNOPR;
@@ -3473,7 +3473,7 @@ namespace
       }
 
       if (ls->t.token != TK_DOTS) {
-        luaX_syntaxerror(ls, "<name> or `...' required");
+        luaX_syntaxerror(ls, "<name> or `...' expected");
       }
       dots = 1;
       next(ls);
@@ -3570,7 +3570,7 @@ namespace
 
     const std::int32_t sizeexp = fs->pc - expinit; // size of expression code
     if (sizeexp > MAXEXPWHILE) {
-      luaX_syntaxerror(ls, "`while' condition overcomplex");
+      luaX_syntaxerror(ls, "`while' condition too complex");
     }
     for (std::int32_t i = 0; i < sizeexp; ++i) { // save `exp' code
       codeexp[i] = fs->f->code[expinit + i];
@@ -3753,7 +3753,7 @@ namespace
       break;
 
     default:
-      luaX_syntaxerror(ls, "`=' or `in' required");
+      luaX_syntaxerror(ls, "`=' or `in' expected");
       break;
     }
 
@@ -3939,7 +3939,7 @@ namespace
 
     const LoopExitTarget target = FindEnclosingLoop(fs, levels);
     if (target.loop == nullptr) {
-      luaX_syntaxerror(ls, "no loop to leave");
+      luaX_syntaxerror(ls, "no loop to break");
     }
 
     if (target.upvalAtLevel != 0) {
@@ -3983,7 +3983,7 @@ namespace
     expdesc e;
 
     if (lh->v.k < VLOCAL || lh->v.k > VINDEXED) {
-      luaX_syntaxerror(ls, "syntax fault");
+      luaX_syntaxerror(ls, "syntax error");
     }
 
     if (testnext(ls, ',')) { // assignment -> `,' primaryexp assignment
@@ -4091,7 +4091,7 @@ namespace
   )
   {
     if (++ls->nestlevel > LUA_MAXPARSERLEVEL) {
-      luaX_syntaxerror(ls, "syntax levels exceeded");
+      luaX_syntaxerror(ls, "too many syntax levels");
     }
 
     while (!block_follow(ls->t.token)) {
@@ -4158,7 +4158,7 @@ namespace
     next(&lexstate); // read first token
     chunk(&lexstate);
     if (lexstate.t.token != TK_EOS) {
-      luaX_syntaxerror(&lexstate, "<eof> required");
+      luaX_syntaxerror(&lexstate, "<eof> expected");
     }
     close_func(&lexstate);
 
@@ -4183,7 +4183,7 @@ Proto* luaU_undump(
   if (firstChar == '@' || firstChar == '=') {
     ++sourceName;
   } else if (firstChar == '\x1B') {
-    sourceName = "bytecode data";
+    sourceName = "binary string";
   }
 
   LoadState loadState{};

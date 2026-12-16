@@ -103,7 +103,7 @@ namespace scfa::editor
     };
     const auto what = [](const Point& p) {
       return std::string(
-        p.type == "Blank Marker" ? "spawn location"
+        p.type == "Blank Marker" ? "start position"
           : p.type == "Mass"     ? "mass point"
                                  : "hydrocarbon point"
       );

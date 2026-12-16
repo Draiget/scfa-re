@@ -698,7 +698,7 @@ namespace
     );
 #endif
     LogLine(
-      "updates: starting " + moho::PathToUtf8(setup) + " to apply " + ready->String("tag") + " when the game ends"
+      "updates: starting " + moho::PathToUtf8(setup) + " to install " + ready->String("tag") + " when the game ends"
     );
     const auto started = platform::process::Start(moho::PathToUtf8(setup), args);
     gSetupStarted = started.has_value();

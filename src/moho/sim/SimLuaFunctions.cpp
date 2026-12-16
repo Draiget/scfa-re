@@ -5,9 +5,9 @@
 
 namespace
 {
-  constexpr const char* kEndGameHelpText = "Declare the end of the match.  Acts like a lasting pause.";
-  constexpr const char* kEntityAttachToHelpText = "Entity:AttachTo(parent, bone)";
-  constexpr const char* kEntitySetOrientationHelpText = "Entity:SetOrientation(rotationQ, instantaneous )";
+  constexpr const char* kEndGameHelpText = "Signal the end of the game.  Acts like a permanent pause.";
+  constexpr const char* kEntityAttachToHelpText = "Entity:AttachTo(entity, bone)";
+  constexpr const char* kEntitySetOrientationHelpText = "Entity:SetOrientation(orientation, immediately )";
   constexpr const char* kEntitySetPositionHelpText = "Entity:SetPosition(vector,[immediate])";
   constexpr const char* kEntityGetPositionHelpText = "Entity:GetPosition([bone_name])";
   constexpr const char* kEntityGetPositionXYZHelpText = "Entity:GetPositionXYZ([bone_name])";
@@ -30,65 +30,65 @@ namespace
   constexpr const char* kEntityRemoveShooterHelpText = "RemoveShooter(shooter)";
   constexpr const char* kCreatePropHelpText = "CreateProp(location,prop_blueprint_id)";
   constexpr const char* kEntityCreatePropAtBoneHelpText = "Entity:CreatePropAtBone(boneindex,prop_blueprint_id)";
-  constexpr const char* kCreateResourceDepositHelpText = "kind, x, y, z, size";
+  constexpr const char* kCreateResourceDepositHelpText = "type, x, y, z, size";
   constexpr const char* kUnknownResourceDepositTypeMessage = "unknown resource deposit kind: %s";
-  constexpr const char* kSessionIsReplayUserHelpText = "Return true if the current session is a replay session.";
-  constexpr const char* kRandomSimHelpText = "Random([[from,] to])";
-  constexpr const char* kSelectedUnitHelpText = "unit = SelectedUnit() -- Gives the unit selected right now. Meant for "
-                                                "in the lua console, so you may call Lua methods on a unit.";
-  constexpr const char* kSimConExecuteHelpText = "SimConExecute('command string') -- Execute a console command";
+  constexpr const char* kSessionIsReplayUserHelpText = "Return true iff the active session is a replay session.";
+  constexpr const char* kRandomSimHelpText = "Random([[min,] max])";
+  constexpr const char* kSelectedUnitHelpText = "unit = SelectedUnit() -- Returns the currently selected unit. For use "
+                                                "at the lua console, so you can call Lua methods on a unit.";
+  constexpr const char* kSimConExecuteHelpText = "SimConExecute('command string') -- Perform a console command";
   constexpr const char* kTryCopyPoseHelpText = "TryCopyPose(unitFrom,entityTo,bCopyWorldTransform)";
   constexpr const char* kFlattenMapRectName = "FlattenMapRect";
-  constexpr const char* kFlattenMapRectHelpText = "FlattenRect(x, z, sizex, sizez, altitude )";
-  constexpr const char* kParseEntityCategorySimHelpText = "parse some text to produce a new entity category";
-  constexpr const char* kFlushIntelInRectHelpText = "FlushIntelInRect( xMin, zMin, xMax, zMax )";
+  constexpr const char* kFlattenMapRectHelpText = "FlattenRect(x, z, sizex, sizez, elevation)";
+  constexpr const char* kParseEntityCategorySimHelpText = "parse a string to generate a new entity category";
+  constexpr const char* kFlushIntelInRectHelpText = "FlushIntelInRect( minX, minZ, maxX, maxZ )";
   constexpr const char* kEntityCategoryCountAroundPositionHelpText =
-    "Count how many units fall in the given category around a position";
-  constexpr const char* kDebugGetSelectionHelpText = "Get DEBUG data for UI selection";
-  constexpr const char* kPrintSimHelpText = "Write a log message";
+    "Count how many units fit the specified category around a position";
+  constexpr const char* kDebugGetSelectionHelpText = "Get DEBUG info for UI selection";
+  constexpr const char* kPrintSimHelpText = "Print a log message";
   constexpr const char* kCheatsEnabledHelpText =
-    "Return true if cheats are enabled.  Logs each cheat attempt no matter what.";
+    "Return true iff cheats are enabled.  Logs the cheat attempt no matter what.";
   constexpr const char* kAudioSetLanguageSimHelpText = "AudioSetLanguage(name)";
-  constexpr const char* kSubmitXMLArmyStatsHelpText = "Request that we upload xml army stats to gpg.net.";
+  constexpr const char* kSubmitXMLArmyStatsHelpText = "Request that we submit xml army stats to gpg.net.";
   constexpr const char* kShouldCreateInitialArmyUnitsHelpText = "";
   constexpr const char* kListArmiesHelpText = "";
   constexpr const char* kGenerateArmyStartHelpText = "army";
   constexpr const char* kArmyInitializePrebuiltUnitsHelpText = "army";
   constexpr const char* kArmyIsCivilianHelpText = "ArmyIsCivilian(army)";
   constexpr const char* kOkayToMessWithArmyHelpText =
-    "Return true if the current command source is authorized to modify the chosen army.  Or when cheats are enabled.";
+    "Return true if the current command source is authorized to mess with the given army.  Or if cheats are enabled.";
   constexpr const char* kArmyIsOutOfGameHelpText =
-    "ArmyIsOutOfGame(army) -- returns true if the specified army has been defeated.";
+    "ArmyIsOutOfGame(army) -- return true iff the indicated army has been defeated.";
   constexpr const char* kArmyGetHandicapHelpText = "army";
   constexpr const char* kInitializeArmyAIHelpText = "army";
-  constexpr const char* kWarpHelpText = "Warp( unit, position, [orientation] )";
-  constexpr const char* kChangeUnitArmyHelpText = "ChangeUnitArmy(unit,armyIndex) Switch a unit's army";
-  constexpr const char* kGenerateRandomOrientationHelpText = "randQuat = GenerateRandomOrientation()";
-  constexpr const char* kDrawLineHelpText = "Render a 3d line from a to b in color c";
+  constexpr const char* kWarpHelpText = "Warp( unit, location, [orientation] )";
+  constexpr const char* kChangeUnitArmyHelpText = "ChangeUnitArmy(unit,armyIndex) Change a unit's army";
+  constexpr const char* kGenerateRandomOrientationHelpText = "rotation = GenerateRandomOrientation()";
+  constexpr const char* kDrawLineHelpText = "Draw a 3d line from a to b with color c";
   constexpr const char* kDrawLinePopHelpText =
-    "Render a 3d line from a to b in color c with a circle at the end of the target line";
-  constexpr const char* kDrawCircleHelpText = "Render a 3d circle at a of size s and color c";
-  constexpr const char* kPlayLoopHelpText = "sndRef = PlayLoop(self,sndParams)";
+    "Draw a 3d line from a to b with color c with a circle at the end of the target line";
+  constexpr const char* kDrawCircleHelpText = "Draw a 3d circle at a with size s and color c";
+  constexpr const char* kPlayLoopHelpText = "handle = PlayLoop(self,sndParams)";
   constexpr const char* kStopLoopHelpText = "StopLoop(self,handle)";
   constexpr const char* kSpecFootprintsHelpText =
-    "SpecFootprints { spec } -- set up the footprint types for pathfinding";
-  constexpr const char* kRegisterUnitBlueprintHelpText = "UnitBlueprint { spec } - set up a type of unit";
-  constexpr const char* kRegisterPropBlueprintHelpText = "PropBlueprint { spec } - set up a type of prop";
+    "SpecFootprints { spec } -- define the footprint types for pathfinding";
+  constexpr const char* kRegisterUnitBlueprintHelpText = "UnitBlueprint { spec } - define a type of unit";
+  constexpr const char* kRegisterPropBlueprintHelpText = "PropBlueprint { spec } - define a type of prop";
   constexpr const char* kRegisterProjectileBlueprintHelpText =
-    "ProjectileBlueprint { spec } - set up a type of projectile";
-  constexpr const char* kRegisterMeshBlueprintHelpText = "MeshBlueprint { spec } - set up mesh properties";
+    "ProjectileBlueprint { spec } - define a type of projectile";
+  constexpr const char* kRegisterMeshBlueprintHelpText = "MeshBlueprint { spec } - define mesh properties";
   constexpr const char* kRegisterTrailEmitterBlueprintHelpText =
-    "TrailEmitterBlueprint { spec } - set up a polytrail emitter";
-  constexpr const char* kRegisterEmitterBlueprintHelpText = "EmitterBlueprint { spec } - set up a particle emitter";
-  constexpr const char* kRegisterBeamBlueprintHelpText = "BeamBlueprint { spec } - set up a beam effect";
+    "TrailEmitterBlueprint { spec } - define a polytrail emitter";
+  constexpr const char* kRegisterEmitterBlueprintHelpText = "EmitterBlueprint { spec } - define a particle emitter";
+  constexpr const char* kRegisterBeamBlueprintHelpText = "BeamBlueprint { spec } - define a beam effect";
   constexpr const char* kBlueprintLoaderUpdateProgressHelpText = "";
   constexpr const char* kNoActiveSessionText = "No session in use";
-  constexpr const char* kEntityCategoryCountHelpText = "Count how many units fall in the given category";
-  constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category includes this unit";
+  constexpr const char* kEntityCategoryCountHelpText = "Count how many units fit the specified category";
+  constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category contains this unit";
   constexpr const char* kEntityCategoryCountInvalidTableText =
     "Invalid table of units passed in to EntityCategoryFilterDown.";
   constexpr const char* kEntityCategoryFilterDownUserHelpText =
-    "Reduce a list of units to only those found in the category";
+    "Filter a list of units to only those found in the category";
 
   [[nodiscard]] constexpr moho::EEntityAttribute IntelAttributeLane(
     const moho::EIntel intelType
@@ -3760,7 +3760,7 @@ moho::CScrLuaInitForm* moho::func_EndGame_LuaFuncDef()
     &moho::cfunc_EndGame,
     nullptr,
     "<global>",
-    "Declare the end of the match.  Acts like a lasting pause."
+    "Signal the end of the game.  Acts like a permanent pause."
   );
   return &binder;
 }

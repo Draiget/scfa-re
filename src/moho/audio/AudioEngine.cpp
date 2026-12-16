@@ -1335,7 +1335,7 @@ namespace moho
     case 0x8AC70002u:
       return "The engine was never set up";
     case 0x8AC70003u:
-      return "The engine is out of date (demo or pre-release build)";
+      return "The engine has expired (demo or pre-release version)";
     case 0x8AC70004u:
       return "Missing notification callback";
     case 0x8AC70005u:

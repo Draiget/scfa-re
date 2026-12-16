@@ -256,39 +256,39 @@ namespace
   constexpr const char* kGlobalLuaFactoryClassName = "<global>";
   constexpr const char* kCreateStorageManipName = "CreateStorageManip";
   constexpr const char* kCreateStorageManipHelpText =
-    "CreateStorageManip(unit, bone, resourceKey, minX, minY, minZ, maxX, maxY, maxZ)";
+    "CreateStorageManip(unit, bone, resouceName, minX, minY, minZ, maxX, maxY, maxZ)";
   constexpr const char* kCreateAimControllerName = "CreateAimController";
   constexpr const char* kCreateAimControllerHelpText =
-    "CreateAimController(weapon, title, turretBone, [barrelBone], [muzzleBone])";
+    "CreateAimController(weapon, label, turretBone, [barrelBone], [muzzleBone])";
   constexpr const char* kCreateBuilderArmControllerName = "CreateBuilderArmController";
   constexpr const char* kCreateBuilderArmControllerHelpText =
-    "CreateBuilderArmController(unit,turretBone, [barrelBone], [endBone])";
+    "CreateBuilderArmController(unit,turretBone, [barrelBone], [aimBone])";
   constexpr const char* kCreateFootPlantControllerName = "CreateFootPlantController";
   constexpr const char* kCreateFootPlantControllerHelpText =
-    "CreateFootPlantController(host, footBone, kneeBone, hipBone, [straightLegs], [maxFootFall])";
+    "CreateFootPlantController(unit, footBone, kneeBone, hipBone, [straightLegs], [maxFootFall])";
   constexpr const char* kCreateThrustControllerName = "CreateThrustController";
-  constexpr const char* kCreateThrustControllerHelpText = "CreateThrustController(unit, title, thrustBone)";
+  constexpr const char* kCreateThrustControllerHelpText = "CreateThrustController(unit, label, thrustBone)";
 
   constexpr const char* kCBoneEntityManipulatorSetPivotName = "SetPivot";
   constexpr const char* kCBoneEntityManipulatorSetPivotClassName = "CBoneEntityManipulator";
   constexpr const char* kCBoneEntityManipulatorSetPivotHelpText =
-    "manip:SetPivot(x,y,z) -- Set the pivot position of the bound bone";
+    "manip:SetPivot(x,y,z) -- Set the pivot point of the attached bone";
 
   constexpr const char* kEntityAttachBoneToEntityBoneName = "AttachBoneToEntityBone";
   constexpr const char* kEntityAttachBoneToEntityBoneClassName = "Entity";
   constexpr const char* kEntityAttachBoneToEntityBoneHelpText =
-    "Anchor a unit bone position to an entity bone position";
+    "Attach a unit bone position to an entity bone position";
 
   constexpr const char* kCBuilderArmManipulatorSetAimingArcName = "SetAimingArc";
   constexpr const char* kCBuilderArmManipulatorClassName = "CBuilderArmManipulator";
   constexpr const char* kCBuilderArmManipulatorSetAimingArcHelpText =
-    "BuilderArmManipulator:SetAimingArc(minAzimuth, maxAzimuth, azimuthMaxSlew, minPitch, maxPitch, pitchMaxSlew)";
+    "BuilderArmManipulator:SetAimingArc(minHeading, maxHeading, headingMaxSlew, minPitch, maxPitch, pitchMaxSlew)";
 
   constexpr const char* kCBuilderArmManipulatorGetHeadingPitchName = "GetHeadingPitch";
   constexpr const char* kCBuilderArmManipulatorGetHeadingPitchHelpText = "CBuilderArmManipulator:GetHeading()";
   constexpr const char* kCBuilderArmManipulatorSetHeadingPitchName = "SetHeadingPitch";
   constexpr const char* kCBuilderArmManipulatorSetHeadingPitchHelpText =
-    "CBuilderArmManipulator:SetHeadingPitch( azimuth, pitch )";
+    "CBuilderArmManipulator:SetHeadingPitch( heading, pitch )";
   constexpr float kDegreesToRadians = 0.017453292f;
 
   constexpr const char* kCRotateManipulatorSetSpinDownName = "SetSpinDown";
@@ -303,10 +303,10 @@ namespace
   constexpr const char* kCRotateManipulatorSetCurrentAngleName = "SetCurrentAngle";
   constexpr const char* kCRotateManipulatorClassName = "CRotateManipulator";
 
-  constexpr const char* kCRotateManipulatorSetSpinDownHelpText = "RotateManipulator:SetSpinDown(self, bool)";
-  constexpr const char* kCRotateManipulatorSetGoalHelpText = "RotateManipulator:SetGoal(self, goalDeg)";
+  constexpr const char* kCRotateManipulatorSetSpinDownHelpText = "RotateManipulator:SetSpinDown(self, flag)";
+  constexpr const char* kCRotateManipulatorSetGoalHelpText = "RotateManipulator:SetGoal(self, degrees)";
   constexpr const char* kCRotateManipulatorClearGoalHelpText = "RotateManipulator:ClearGoal()";
-  constexpr const char* kCRotateManipulatorSetSpeedHelpText = "RotateManipulator:SetSpeed(self, angleDegreesPerSec)";
+  constexpr const char* kCRotateManipulatorSetSpeedHelpText = "RotateManipulator:SetSpeed(self, degrees_per_second)";
   constexpr const char* kCRotateManipulatorSetTargetSpeedHelpText =
     "RotateManipulator:SetTargetSpeed(degrees_per_second)";
   constexpr const char* kCRotateManipulatorSetAccelHelpText = "RotateManipulator:SetAccel(degrees_per_second_squared)";
@@ -323,7 +323,7 @@ namespace
   constexpr const char* kCThrustManipulatorSetThrustingParamName = "SetThrustingParam";
   constexpr const char* kCThrustManipulatorClassName = "CThrustManipulator";
   constexpr const char* kCThrustManipulatorSetThrustingParamHelpText =
-    "ThrustManipulator:SetThrustingParam(xCapMin, xCapMax, yCapMin, yCapMax, zCapMin, zCapMax, yawForceScale, "
+    "ThrustManipulator:SetThrustingParam(xCapMin, xCapMax, yCapMin, yCapMax, zCapMin, zCapMax, turnForceMult, "
     "turnSpeed)";
 
   [[nodiscard]] scfa::RType* CachedCRotateManipulatorType()
