@@ -44,6 +44,11 @@ public class GameActivity extends SDLActivity {
         return true;
     }
 
+    /** What goes on once the player has left the app (src/platform/Background.h, from the engine's thread). */
+    public void keepRunning(int need) {
+        runOnUiThread(() -> KeepRunning.need(this, KeepRunning.Need.values()[need]));
+    }
+
     /** The touch layer's buzz (WindowSdlPosix.cpp, from the engine's thread): a hold, a rest, a group stored. */
     public void buzz() {
         runOnUiThread(() -> {
@@ -86,6 +91,18 @@ public class GameActivity extends SDLActivity {
                 event.getSource());
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        KeepRunning.entered(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        KeepRunning.left(this);
     }
 
     @Override

@@ -121,6 +121,7 @@ public class SetupActivity extends Activity {
         bar.setVisibility(ProgressBar.VISIBLE);
         say(kind, getString(working, 0), R.color.muted);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        KeepRunning.need(this, KeepRunning.Need.WORK);
         update();
 
         new Thread(() -> {
@@ -144,6 +145,7 @@ public class SetupActivity extends Activity {
     private void done(GameFiles.Kind kind, int failed, GameFiles.Result result) {
         busy = false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        KeepRunning.need(this, KeepRunning.Need.NOTHING);
         if (isDestroyed()) {
             return;
         }
@@ -165,6 +167,18 @@ public class SetupActivity extends Activity {
         TextView status = status(kind);
         status.setText(text);
         status.setTextColor(getColor(color));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        KeepRunning.entered(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        KeepRunning.left(this);
     }
 
     @Override
