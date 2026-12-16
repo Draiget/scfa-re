@@ -69,7 +69,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Display collision boxes for all units", "Collision");
+    typeInfo->RegisterOverlayClass("Display collision boxes on every unit", "Collision");
   }
 
   [[nodiscard]] moho::RDebugCollisionTypeInfo& GetRDebugCollisionTypeInfo()

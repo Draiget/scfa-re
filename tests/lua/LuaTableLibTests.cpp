@@ -29,7 +29,7 @@ namespace
     EXPECT_EQ(Num("local t = {1, 2, 3} table.setn(t, 10) return table.getn(t)"), 10.0);      // sizes table
     EXPECT_TRUE(Run("local t = {1, 2, 3} table.setn(t, 10) return rawget(t, 'n')").IsNil()); // the table is left alone
     EXPECT_EQ(Num("local t = {n = 2} table.setn(t, 7) return t.n"), 7.0);                    // n is updated
-    EXPECT_TRUE(Contains(ErrorOf("table.getn(5)"), "bad argument #1 to `getn' (table expected, got number)"));
+    EXPECT_TRUE(Contains(ErrorOf("table.getn(5)"), "bad argument #1 of `getn' (wanted table, found number)"));
   }
 
   TEST_F(
@@ -47,7 +47,7 @@ namespace
     // Insert keeps the sizes table up to date, so a hole does not shorten the count.
     EXPECT_EQ(Num("local t = {} for i = 1, 5 do table.insert(t, i) end t[3] = nil return table.getn(t)"), 5.0);
     EXPECT_EQ(Num("local t = {n = 0} table.insert(t, 'x') return t.n"), 1.0);
-    EXPECT_TRUE(Contains(ErrorOf("table.insert(nil, 1)"), "bad argument #1 to `insert'"));
+    EXPECT_TRUE(Contains(ErrorOf("table.insert(nil, 1)"), "bad argument #1 of `insert'"));
   }
 
   TEST_F(
@@ -111,11 +111,11 @@ namespace
     // A comparator that is always true walks off the range.
     EXPECT_TRUE(Contains(
       ErrorOf("local t = {} for i = 1, 20 do t[i] = i end table.sort(t, function() return true end)"),
-      "invalid order function for sorting"
+      "illegal order function for sorting"
     ));
     // Mixed types order by tag (LuaLanguage.MixedTypesOrderByTag): numbers before strings.
     EXPECT_EQ(Str(kJoin + "local t = {'b', 2, 'a', 1} table.sort(t) return join(t)"), "1,2,a,b");
-    EXPECT_TRUE(Contains(ErrorOf("table.sort({{}, {}})"), "attempt to compare two table values"));
+    EXPECT_TRUE(Contains(ErrorOf("table.sort({{}, {}})"), "attempt to compare two table things"));
   }
 
   TEST_F(
@@ -126,11 +126,11 @@ namespace
     EXPECT_EQ(Str("return table.concat({'1', '2', '3'}, ', ')"), "1, 2, 3");
     // Fork: numbers are refused - the check is lua_isstring, true for strings only in this
     // build.
-    EXPECT_TRUE(Contains(ErrorOf("return table.concat({1, 2, 3})"), "table contains non-strings"));
+    EXPECT_TRUE(Contains(ErrorOf("return table.concat({1, 2, 3})"), "table has non-string items"));
     EXPECT_EQ(Str("return table.concat({'a', 'b', 'c'})"), "abc");
     EXPECT_EQ(Str("return table.concat({'a', 'b', 'c', 'd'}, '-', 2, 3)"), "b-c");
     EXPECT_EQ(Str("return table.concat({})"), "");
-    EXPECT_TRUE(Contains(ErrorOf("return table.concat({1, {}, 3})"), "table contains non-strings"));
+    EXPECT_TRUE(Contains(ErrorOf("return table.concat({1, {}, 3})"), "table has non-string items"));
     EXPECT_EQ(
       Str("local out = '' table.foreachi({'x', 'y', 'z'}, function(i, v) out = out .. i .. v end) return out"), "1x2y3z"
     );

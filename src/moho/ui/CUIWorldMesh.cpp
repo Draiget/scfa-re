@@ -151,7 +151,7 @@ namespace moho
       const LuaPlus::LuaObject shaderNameObject = meshDescriptor["ShaderName"];
       const LuaPlus::LuaObject textureNameObject = meshDescriptor["TextureName"];
       if (shaderNameObject.IsNil() || textureNameObject.IsNil()) {
-        scfa::Warnf("WorldMesh:SetMesh - MeshName specified, but ShaderName or TextureName were not specified");
+        scfa::Warnf("WorldMesh:SetMesh - a MeshName was given without ShaderName or TextureName");
         return;
       }
 
@@ -173,7 +173,7 @@ namespace moho
     } else {
       const LuaPlus::LuaObject blueprintIdObject = meshDescriptor["BlueprintID"];
       if (blueprintIdObject.IsNil()) {
-        scfa::Warnf("WorldMesh:SetMesh - no mesh specified");
+        scfa::Warnf("WorldMesh:SetMesh - no mesh given");
         return;
       }
 
@@ -227,7 +227,7 @@ namespace moho
     if (mMeshInstance != nullptr) {
       mMeshInstance->isHidden = 1;
     } else {
-      scfa::Warnf("WorldMesh:SetMesh - unable to create MeshInsance");
+      scfa::Warnf("WorldMesh:SetMesh - MeshInsance could not be created");
     }
   }
 

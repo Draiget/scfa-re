@@ -75,10 +75,10 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kInvalidUnitSetError = "Invalid unit set in %s; expected a table but got a %s";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kInvalidUnitSetError = "Invalid unit set in %s; wanted a table but found a %s";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
   constexpr const char* kIsCommandDoneName = "IsCommandDone";
   constexpr const char* kIsCommandDoneHelpText = "IsCommandDone";
   constexpr const char* kIssueClearCommandsName = "IssueClearCommands";
@@ -128,29 +128,29 @@ namespace
   constexpr const char* kIssueBuildFactoryHelpText = "IssueBuildFactory";
   // Used by the build-count argument parser shared by IssueBuildFactory (and
   // sibling Lua build callbacks).
-  constexpr const char* kLuaInvalidCountWarning = "Invalid count in %s; expected a number but got a %s";
+  constexpr const char* kLuaInvalidCountWarning = "Invalid count in %s; wanted a number but found a %s";
   constexpr const char* kIssueMoveOffFactoryInvalidTargetError =
-    "IssueMoveOffFactory: Passed in an invalid target point.";
-  constexpr const char* kIssueMoveInvalidTargetError = "IssueMove: Passed in an invalid target point.";
-  constexpr const char* kIssueFormMoveInvalidTargetError = "IssueFormMove: Passed in an invalid target point.";
-  constexpr const char* kIssueGuardInvalidTargetError = "IssueMoveOffFactory: Passed in an invalid target point.";
-  constexpr const char* kIssuePatrolInvalidTargetError = "IssuePatrol: Passed in an invalid target point.";
-  constexpr const char* kIssueFerryInvalidTargetError = "IssueFerry: Passed in an invalid target point.";
+    "IssueMoveOffFactory: The given target point is invalid.";
+  constexpr const char* kIssueMoveInvalidTargetError = "IssueMove: The given target point is invalid.";
+  constexpr const char* kIssueFormMoveInvalidTargetError = "IssueFormMove: The given target point is invalid.";
+  constexpr const char* kIssueGuardInvalidTargetError = "IssueMoveOffFactory: The given target point is invalid.";
+  constexpr const char* kIssuePatrolInvalidTargetError = "IssuePatrol: The given target point is invalid.";
+  constexpr const char* kIssueFerryInvalidTargetError = "IssueFerry: The given target point is invalid.";
   constexpr const char* kIssueAggressiveMoveInvalidTargetError =
-    "IssueAggressiveMove: Passed in an invalid target point.";
+    "IssueAggressiveMove: The given target point is invalid.";
   constexpr const char* kIssueFormAggressiveMoveInvalidTargetError =
-    "IssueFormAggressiveMove: Passed in an invalid target point.";
+    "IssueFormAggressiveMove: The given target point is invalid.";
   constexpr const char* kIssueFormAttackInvalidTargetError = "IssueFormAttack: Passed in an invalid target point.";
-  constexpr const char* kIssueFormPatrolInvalidTargetError = "IssueFormPatrol: Passed in an invalid target point.";
+  constexpr const char* kIssueFormPatrolInvalidTargetError = "IssueFormPatrol: The given target point is invalid.";
   constexpr const char* kIssueTransportLoadAttachedError =
-    "IssueTransportLoad: One or more units are already attached to something.";
-  constexpr const char* kIssueTransportLoadNoUnitsError = "IssueTransportLoad: Couldn't find any units to load.";
+    "IssueTransportLoad: Some of the units are already attached to something.";
+  constexpr const char* kIssueTransportLoadNoUnitsError = "IssueTransportLoad: Unable to find any units to load";
   constexpr float kDegreesToRadians = 0.017453292f;
   constexpr const char* kIssueTransportUnloadSpecificHelpText = "IssueTransportUnloadSpecific";
   constexpr std::int32_t kGroundTargetEntitySentinel = -0x10000000;
   constexpr const char* kIssueBuildMobileName = "IssueBuildMobile";
-  constexpr const char* kInvalidCellListError = "Invalid list of cells in %s; expected a table but got a %s";
-  constexpr const char* kInvalidCellError = "Invalid cell in %s; expected a two element table but got a %s";
+  constexpr const char* kInvalidCellListError = "Invalid list of cells in %s; wanted a table but found a %s";
+  constexpr const char* kInvalidCellError = "Invalid cell in %s; wanted a two element table but found a %s";
 
   [[nodiscard]] moho::Unit* GetUnitOptionalForIssue(
     const LuaPlus::LuaObject& unitObject,
@@ -2590,7 +2590,7 @@ namespace moho
 
       if (!cellObject.IsTable() || cellObject.GetCount() != 2) {
         if (cellObject.IsTable()) {
-          const fa::string describe = scfa::STR_Printf("%d element table", cellObject.GetCount());
+          const fa::string describe = scfa::STR_Printf("table (%d items)", cellObject.GetCount());
           LuaPlus::LuaState::Error(state, kInvalidCellError, kIssueBuildMobileName, describe.c_str());
         } else {
           const LuaPlus::LuaObject listObject(cellListArg);

@@ -947,7 +947,7 @@ namespace
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "Sim",
       actual ? actual : "null"
@@ -2582,7 +2582,7 @@ namespace moho
       if (indexed != nullptr) {
         return indexed;
       }
-      scfa::Warnf("unit %s not part of formation.", unit->GetBlueprint()->mBlueprintId.c_str());
+      scfa::Warnf("unit %s not in this formation.", unit->GetBlueprint()->mBlueprintId.c_str());
       return nullptr;
     }
     for (SOffsetInfo& info : mOffsetInfo[layer]) {
@@ -2594,7 +2594,7 @@ namespace moho
       }
     }
 
-    scfa::Warnf("unit %s not part of formation.", unit->GetBlueprint()->mBlueprintId.c_str());
+    scfa::Warnf("unit %s not in this formation.", unit->GetBlueprint()->mBlueprintId.c_str());
     return nullptr;
   }
 
@@ -2878,7 +2878,7 @@ namespace moho
       }
 
       scfa::Warnf(
-        "Failed to assaign unit %s a slot in the formation %s (units=%d, formation slots=%d)",
+        "Slot assignment failed for unit %s in formation %s - (units=%d, formation slots=%d)",
         desc.unit->GetBlueprint()->mBlueprintId.c_str(),
         mScriptName.c_str(),
         static_cast<int>(units.size()),

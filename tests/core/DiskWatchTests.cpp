@@ -112,7 +112,7 @@ TEST(
   try {
     (void)Wild("", "*");
   } catch (const moho::XFileError& error) {
-    EXPECT_NE(std::string(error.what()).find("Moho::FILE_Wild: Null argument."), std::string::npos) << error.what();
+    EXPECT_NE(std::string(error.what()).find("Moho::FILE_Wild: Void argument."), std::string::npos) << error.what();
   }
 }
 

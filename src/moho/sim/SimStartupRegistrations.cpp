@@ -69,7 +69,7 @@ namespace moho
 {
   moho::CConAlias gConAlias_tree_AccelFactor(
     "tree_AccelFactor",
-    "How quickly falling trees accelerate",
+    "Rate at which falling trees speed up",
     "DoSimCommand tree_AccelFactor"
   );
 
@@ -77,20 +77,20 @@ namespace moho
 
   moho::CConAlias gConAlias_tree_SpringFactor(
     "tree_SpringFactor",
-    "How quickly swaying trees spring back",
+    "How quickly swaying trees bounce back",
     "DoSimCommand tree_SpringFactor"
   );
 
   TSimConVar<float> gSimConVar_tree_SpringFactor(false, "tree_SpringFactor", 0.5f);
 
   moho::CConAlias
-    gConAlias_tree_DampFactor("tree_DampFactor", "Damping on swaying trees (0 to 1)", "DoSimCommand tree_DampFactor");
+    gConAlias_tree_DampFactor("tree_DampFactor", "Damping of swaying trees (0 to 1)", "DoSimCommand tree_DampFactor");
 
   TSimConVar<float> gSimConVar_tree_DampFactor(false, "tree_DampFactor", 0.5f);
 
   moho::CConAlias gConAlias_tree_UprootFactor(
     "tree_UprootFactor",
-    "How far to raise falling trees up out of the ground",
+    "How high falling trees are lifted out of the ground",
     "DoSimCommand tree_UprootFactor"
   );
 
@@ -98,7 +98,7 @@ namespace moho
 
   moho::CConAlias gConAlias_ShowRaisedPlatforms(
     "ShowRaisedPlatforms",
-    "Turns on or off rendering of raised platform for tweaking and setting up purposes",
+    "Flips on or off rendering of the raised platform for tweaking and set-up purposes",
     "DoSimCommand ShowRaisedPlatforms"
   );
 
@@ -106,7 +106,7 @@ namespace moho
 
   moho::CConAlias gConAlias_RandomElevationOffset(
     "RandomElevationOffset",
-    "Alter random non-combat elevation offset so plane don't all stick on the same plane",
+    "Alter random non-combat elevation offset so planes don't all stay on the same plane",
     "DoSimCommand RandomElevationOffset"
   );
 
@@ -114,7 +114,7 @@ namespace moho
 
   moho::CConAlias gConAlias_AirLookAheadMult(
     "AirLookAheadMult",
-    "Alter the air units look ahead distance",
+    "Alter the air units scan ahead distance",
     "DoSimCommand AirLookAheadMult"
   );
 
@@ -131,7 +131,7 @@ namespace moho
       &CScrLuaMetatableFactory<CollisionBeamEntity>::Instance(),
       &CScrLuaMetatableFactory<Entity>::Instance(),
       "CollisionBeamEntity",
-      "derived from Entity"
+      "a subtype of Entity"
     );
     return &spec;
   }
@@ -189,7 +189,7 @@ namespace moho
       &CScrLuaMetatableFactory<Projectile>::Instance(),
       &CScrLuaMetatableFactory<Entity>::Instance(),
       "Projectile",
-      "derived from Entity"
+      "a subtype of Entity"
     );
     return &spec;
   }
@@ -217,7 +217,7 @@ namespace moho
       &CScrLuaMetatableFactory<Unit>::Instance(),
       &CScrLuaMetatableFactory<Entity>::Instance(),
       "Unit",
-      "derived from Entity"
+      "a subtype of Entity"
     );
     return &spec;
   }
@@ -248,7 +248,7 @@ namespace moho
       &CScrLuaMetatableFactory<Prop>::Instance(),
       &CScrLuaMetatableFactory<Entity>::Instance(),
       "Prop",
-      "derived from Entity"
+      "a subtype of Entity"
     );
     return &spec;
   }
@@ -523,7 +523,7 @@ namespace moho
 
   moho::CConAlias gConAlias_path_ArmyBudget(
     "path_ArmyBudget",
-    "Budget for each army to do pathfinding each tick",
+    "Amount of pathfinding each army may do each tick",
     "DoSimCommand path_ArmyBudget"
   );
 
@@ -531,7 +531,7 @@ namespace moho
 
   moho::CConAlias gConAlias_path_MaxInstantWorkUnits(
     "path_MaxInstantWorkUnits",
-    "Budget for instant pathfinds by the AI",
+    "Budget for instant pathfinds of the AI",
     "DoSimCommand path_MaxInstantWorkUnits"
   );
 
@@ -539,7 +539,7 @@ namespace moho
 
   moho::CConAlias gConAlias_path_UnreachableTimeoutSearchSteps(
     "path_UnreachableTimeoutSearchSteps",
-    "Maximum number of ticks to allow a single pathfind to take for an unreachable path",
+    "Highest number of ticks to allow a single pathfind to take for an unreachable path",
     "DoSimCommand path_UnreachableTimeoutSearchSteps"
   );
 
@@ -547,7 +547,7 @@ namespace moho
 
   moho::CConAlias gConAlias_AI_RenderBombDropZone(
     "AI_RenderBombDropZone",
-    "Toggle on/off rendering of bomb drop zone",
+    "Switch on/off rendering of bomb drop zone",
     "DoSimCommand AI_RenderBombDropZone"
   );
 
@@ -591,7 +591,7 @@ namespace moho
       &CScrLuaMetatableFactory<ReconBlip>::Instance(),
       &CScrLuaMetatableFactory<Entity>::Instance(),
       "ReconBlip",
-      "derived from Entity"
+      "a subtype of Entity"
     );
     return &spec;
   }
@@ -687,12 +687,12 @@ namespace moho
   }
 
   moho::CConAlias
-    gConAlias_ReconFlush("ReconFlush", "Flush all recon databases (destroys all blips)", "DoSimCommand ReconFlush");
+    gConAlias_ReconFlush("ReconFlush", "Clear all recon databases (destroys all blips)", "DoSimCommand ReconFlush");
 
   CSimConFunc gSimConFunc_ReconFlush(false, "ReconFlush", &Sim::ReconFlush);
 
   moho::CConAlias
-    gConAlias_ScenarioMethod("ScenarioMethod", "Run a scenario-specific command", "DoSimCommand ScenarioMethod");
+    gConAlias_ScenarioMethod("ScenarioMethod", "Run a scenario-specific routine", "DoSimCommand ScenarioMethod");
 
   CSimConFunc gSimConFunc_ScenarioMethod(true, "ScenarioMethod", &Sim::ScenarioMethod);
 

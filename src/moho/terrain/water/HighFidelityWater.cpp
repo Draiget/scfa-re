@@ -181,7 +181,7 @@ namespace moho
       std::uint32_t pitchBytes = 0U;
       void* lockBits = nullptr;
       if (!lookupTexture || !lookupTexture->Lock(&pitchBytes, &lockBits)) {
-        scfa::Die("Warning, Couldn't lock fresnel lookup texture.  Make sure your video drivers are up to date");
+        scfa::Die("Warning, could not lock fresnel lookup texture.  Check that your video drivers are up to date");
       }
 
       const std::uint32_t rowAdvanceBytes = 8U * (pitchBytes >> 3U);
@@ -300,7 +300,7 @@ namespace moho
 
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kHighFidelityWaterVertexFormatToken);
     if (vertexFormat == nullptr) {
-      scfa::Die("CRenWater::InitVerts: Unable to create vertex format");
+      scfa::Die("CRenWater::InitVerts: Could not create vertex format");
     }
 
     CD3DVertexSheet* const nextVertexSheet =
@@ -310,7 +310,7 @@ namespace moho
       mVertexSheet = nextVertexSheet;
     }
     if (mVertexSheet == nullptr) {
-      scfa::Die("CRenWater::InitVerts: Unable to create vertex sheet");
+      scfa::Die("CRenWater::InitVerts: Could not create vertex sheet");
     }
 
     const WaterExtents2D mapExtents = GetWaterMapExtents(*terrainResource);

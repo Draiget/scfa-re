@@ -6,17 +6,17 @@
 namespace
 {
   constexpr const char* kInternalCreateBitmapHelpText =
-    "InternalCreateBitmap(luaobj,parent) -- for internal use by CreateBitmap()";
-  constexpr const char* kCMauiBitmapSetNewTextureHelpText = "Bitmap:SetNewTexture(filename(s), border=1)";
+    "InternalCreateBitmap(luaobj,parent) -- used internally by CreateBitmap()";
+  constexpr const char* kCMauiBitmapSetNewTextureHelpText = "Bitmap:SetNewTexture(file(s), border=1)";
   constexpr const char* kCMauiBitmapInternalSetSolidColorHelpText = "Bitmap:InternalSetSolidColor(color)";
-  constexpr const char* kCMauiBitmapSetUVHelpText = "Bitmap:SetUV(float u0, float v0, float u1, float v1)";
+  constexpr const char* kCMauiBitmapSetUVHelpText = "Bitmap:SetUV(float uMin, float vMin, float uMax, float vMax)";
   constexpr const char* kCMauiBitmapUseAlphaHitTestHelpText = "UseAlphaHitTest(bool)";
   constexpr const char* kCMauiBitmapSetTiledHelpText = "SetTiled(bool)";
   constexpr const char* kCMauiBitmapLoopHelpText = "Loop(bool)";
   constexpr const char* kCMauiBitmapPlayHelpText = "Play()";
   constexpr const char* kCMauiBitmapStopHelpText = "Stop()";
   constexpr const char* kCMauiBitmapSetFrameHelpText = "SetFrame(int)";
-  constexpr const char* kCMauiBitmapGetFrameHelpText = "int GetFrame()";
+  constexpr const char* kCMauiBitmapGetFrameHelpText = "integer GetFrame()";
   constexpr const char* kCMauiBitmapSetFrameRateHelpText = "CMauiBitmap:SetFrameRate(frameRate)";
   constexpr const char* kCMauiBitmapSetForwardPatternHelpText = "SetForwardPattern()";
   constexpr const char* kCMauiBitmapSetBackwardPatternHelpText = "SetBackwardPattern()";
@@ -24,7 +24,7 @@ namespace
   constexpr const char* kCMauiBitmapSetLoopPingPongPatternHelpText = "SetLoopPingPongPattern()";
   constexpr const char* kCMauiBitmapSetFramePatternHelpText = "SetFramePattern(pattern)";
   constexpr const char* kCMauiBitmapShareTexturesHelpText =
-    "ShareTextures(bitmap) - allows two bitmaps to use the same textures";
+    "ShareTextures(bitmap) - lets two bitmaps use the same textures";
 
   /**
    * Appends one texture batch entry to the bitmap's legacy vector lane.
@@ -78,7 +78,7 @@ int moho::cfunc_CMauiBitmapSetNewTextureL(
   const int argumentCount = lua_gettop(state->m_state);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCMauiBitmapSetNewTextureHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCMauiBitmapSetNewTextureHelpText, 2, 3, argumentCount
     );
   }
 
@@ -113,7 +113,7 @@ int moho::cfunc_CMauiBitmapSetNewTextureL(
       bitmap->SetTexture(CD3DBatchTexture::FromSolidColor(0xFFAAAA00u));
     }
 
-    bitmap->SetDebugName(scfa::STR_Printf("Bitmap file = %s", texturePath));
+    bitmap->SetDebugName(scfa::STR_Printf("Bitmap path = %s", texturePath));
   } else if (lua_type(state->m_state, 2) == LUA_TTABLE) {
     LuaPlus::LuaObject frameTableObject(LuaPlus::LuaStackObject(state, 2));
     const int frameCount = frameTableObject.GetCount();
@@ -197,7 +197,7 @@ int moho::cfunc_CMauiBitmapInternalSetSolidColorL(
     colorText = "";
   }
 
-  fa::string debugName("Bitmap is solid color ");
+  fa::string debugName("Bitmap is a solid color ");
   debugName += colorText;
   bitmap->SetDebugName(debugName);
 
@@ -921,7 +921,7 @@ int moho::cfunc_CMauiBitmapSetFramePatternL(
 
     bitmap->SetFramePattern(framePattern);
   } else {
-    scfa::Warnf("Bitmap:SetFramePattern requires an array of integers!");
+    scfa::Warnf("Bitmap:SetFramePattern needs an array of integers!");
   }
 
   lua_settop(state->m_state, 1);
@@ -1016,7 +1016,7 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
   const char* const colorText = lua_tostring(state->m_state, 2);
   std::uint32_t color = 0u;
   if (colorText == nullptr || !SCR_ParseColor(colorText, &color)) {
-    luaL_error(state->m_state, "Unknown color: %s", colorText != nullptr ? colorText : "nil");
+    luaL_error(state->m_state, "Invalid color: %s", colorText != nullptr ? colorText : "nil");
   }
 
   // The colour replaces the vertex colour's RGB; its alpha (SetAlpha) stays.
@@ -1325,7 +1325,7 @@ void moho::CMauiBitmap::SetTexture(
   const CD3DBatchTexture* const addedTexture = texture.get();
   if (addedTexture->mWidth != (*parentTexture)->mWidth || addedTexture->mHeight != (*parentTexture)->mHeight) {
     scfa::Warnf(
-      "CMauiBitmap:SetTexture - bitmap #%d in sequence does not have same width and height as parent.",
+      "CMauiBitmap:SetTexture - bitmap #%d in the sequence differs in width or height from the parent.",
       GetBitmapTextureBatchCount(this)
     );
   }
@@ -1353,13 +1353,13 @@ void moho::CMauiBitmap::SetFramePattern(
     if (requestedFrame >= 0) {
       if (requestedFrame > textureCount - 1) {
         scfa::Warnf(
-          "Bitmap:SetFramePattern - Frame index %d found in frame pattern which is larger than number of textures(%d).",
+          "Bitmap:SetFramePattern - Frame index %d in the frame pattern exceeds the number of textures(%d).",
           requestedFrame,
           textureCount
         );
       }
     } else {
-      scfa::Warnf("Bitmap:SetFramePattern - Negative frame index %d found in frame pattern.", requestedFrame);
+      scfa::Warnf("Bitmap:SetFramePattern - Frame pattern contains negative frame index %d.", requestedFrame);
     }
 
     std::int32_t clampedFrame = textureCount - 1;
@@ -1574,16 +1574,16 @@ void moho::CMauiBitmap::Dump()
 
   const float bitmapHeight = CScriptLazyVar_float::GetValue(&mBitmapHeightLV);
   const float bitmapWidth = CScriptLazyVar_float::GetValue(&mBitmapWidthLV);
-  scfa::Logf("Num Textures = %d Width = %.3f Height = %.3f", textureCount, bitmapWidth, bitmapHeight);
+  scfa::Logf("Texture count = %d Width = %.3f Height = %.3f", textureCount, bitmapWidth, bitmapHeight);
   scfa::Logf("uv = %.3f,%.3f %.3f,%.3f", mU0, mV0, mU1, mV1);
 
   const char* const alphaHitTest = mUseAlphaHitTest ? "true" : "false";
-  scfa::Logf("Alpha Hit Test = %s", alphaHitTest);
+  scfa::Logf("Alpha Hit Test is %s", alphaHitTest);
 
   const char* const playing = mIsPlaying ? "true" : "false";
   const int frameCount = static_cast<int>(mFrames.size());
   scfa::Logf(
-    "Num frames = %d Frame rate = %.3f Playing = %s Current Frame = %d",
+    "Frames = %d Frame rate = %.3f Playing = %s Current Frame = %d",
     frameCount,
     mFrameDurationSeconds,
     playing,

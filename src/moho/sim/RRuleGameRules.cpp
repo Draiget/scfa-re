@@ -786,7 +786,7 @@ namespace moho
     LuaPlus::LuaObject globals = mLuaState->GetGlobals();
     globals.SetObject("__active_mods", activeModsValue);
 
-    scfa::LogScopeEntry ruleMemoryScope(fa::string("MEM: %i bytes RULE"));
+    scfa::LogScopeEntry ruleMemoryScope(fa::string("MEM: %i bytes used"));
     {
       // Everything /lua/RuleInit.lua registers lands on this rules object, and
       // its progress callbacks report to the load control that asked for it.
@@ -812,7 +812,7 @@ namespace moho
       const LuaPlus::LuaFunction<LuaPlus::LuaObject> getDefaultPlayerOptions(lobbyComm["GetDefaultPlayerOptions"]);
       defaultOptions = getDefaultPlayerOptions();
     } catch (const lua_RuntimeError& error) {
-      scfa::Warnf("Error running GetDefaultPlayerOptions in LobbyComm.lua: %s", error.what());
+      scfa::Warnf("Fault running GetDefaultPlayerOptions in LobbyComm.lua: %s", error.what());
     }
     return defaultOptions;
   }
@@ -1455,7 +1455,7 @@ namespace moho
     auto* const file = static_cast<std::FILE*>(fileHandle);
 
     if (file) {
-      std::fprintf(file, "Named Footprints:\n");
+      std::fprintf(file, "Known footprints:\n");
     }
 
     scfa::RRef footprintsRef{};

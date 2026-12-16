@@ -514,7 +514,7 @@ namespace scfa::editor
             continue;
           }
           const std::vector<std::string>& wanted = table.hydro ? selectedHydro : selectedMass;
-          if (ImGui::MenuItem(table.label, wanted.empty() ? nullptr : "the selected")) {
+          if (ImGui::MenuItem(table.label, wanted.empty() ? nullptr : "only the chosen")) {
             AdaptiveTables changed = tables;
             for (auto& [name, groups] : changed.options) {
               TakeOut(groups, wanted);

@@ -282,7 +282,7 @@ namespace scfa::editor
       std::ofstream out(file, std::ios::binary);
       out.write(text.data(), static_cast<std::streamsize>(text.size()));
       if (!out) {
-        return std::unexpected("can't write " + file.string());
+        return std::unexpected("unwritable: " + file.string());
       }
       return {};
     }
@@ -523,7 +523,7 @@ namespace scfa::editor
       std::ofstream out(file, std::ios::binary | std::ios::trunc);
       out.write(text.data(), static_cast<std::streamsize>(text.size()));
       if (!out) {
-        return std::unexpected("can't write " + file.string());
+        return std::unexpected("unwritable: " + file.string());
       }
     }
     return {};
@@ -863,7 +863,7 @@ namespace scfa::editor
       std::ofstream out(file, std::ios::binary);
       out.write(text.data(), static_cast<std::streamsize>(text.size()));
       if (!out) {
-        return std::unexpected("can't write " + file.string());
+        return std::unexpected("unwritable: " + file.string());
       }
       return {};
     };
@@ -2285,7 +2285,7 @@ namespace scfa::editor
       std::ofstream out(destination, std::ios::binary);
       out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
       if (!out) {
-        return std::unexpected("Can't write " + destination.string());
+        return std::unexpected("Failed to write " + destination.string());
       }
       ++copied;
     }
@@ -2504,7 +2504,7 @@ namespace scfa::editor
     std::ofstream out(written, std::ios::binary | std::ios::trunc);
     out.write(zip.data(), static_cast<std::streamsize>(zip.size()));
     if (!out) {
-      return std::unexpected("can't write " + written.string());
+      return std::unexpected("unwritable: " + written.string());
     }
     return "packaged " + std::to_string(entries.size()) + " files, " + std::to_string(zip.size()) + " bytes, as " +
       written.string();

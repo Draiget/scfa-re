@@ -93,7 +93,7 @@ namespace scfa::gal
   ID3D10DepthStencilView* DepthStencilTargetD3D10::GetDepthStencilViewOrThrow()
   {
     if (depthStencilView_ == nullptr) {
-      ThrowGalError("DepthStencilTargetD3D10.cpp", 76, "invalid depth stencil view");
+      ThrowGalError("DepthStencilTargetD3D10.cpp", 76, "depth stencil view not valid");
     }
 
     return depthStencilView_;
@@ -105,7 +105,7 @@ namespace scfa::gal
   ID3D10ShaderResourceView* DepthStencilTargetD3D10::GetShaderResourceViewOrThrow()
   {
     if (shaderResourceView_ == nullptr) {
-      ThrowGalError("DepthStencilTargetD3D10.cpp", 82, "invalid shader resource view");
+      ThrowGalError("DepthStencilTargetD3D10.cpp", 82, "shader resource view not valid");
     }
 
     return shaderResourceView_;

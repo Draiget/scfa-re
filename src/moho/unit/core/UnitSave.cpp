@@ -668,7 +668,7 @@ namespace moho
   )
   {
     if (version < 1) {
-      throw scfa::SerializationError("unsupported version.");
+      throw scfa::SerializationError("unrecognized version");
     }
 
     const scfa::RRef ownerRef{};
@@ -809,7 +809,7 @@ namespace moho
   )
   {
     if (version < 1) {
-      throw scfa::SerializationError("unsupported version.");
+      throw scfa::SerializationError("unrecognized version");
     }
 
     const scfa::RRef ownerRef{};

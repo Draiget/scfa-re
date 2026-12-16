@@ -334,7 +334,7 @@ namespace
       &moho::CScrLuaMetatableFactory<moho::Shield>::Instance(),
       &moho::CScrLuaMetatableFactory<moho::Entity>::Instance(),
       "Shield",
-      "derived from Entity"
+      "a subtype of Entity"
     );
     return &spec;
   }

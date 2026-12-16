@@ -63,8 +63,8 @@ using namespace moho;
 
 namespace
 {
-  constexpr const char* kLuaExpectedAtLeastArgsWarning = "%s\n  expected at least %d args, but got %d";
-  constexpr const char* kLauncherLinkActiveHelpText = "bool GpgNetActive()";
+  constexpr const char* kLuaExpectedAtLeastArgsWarning = "%s\n  needs at least %d args, but received %d";
+  constexpr const char* kLauncherLinkActiveHelpText = "boolean GpgNetActive()";
   constexpr const char* kLauncherLinkSendHelpText = "GpgNetSend(cmd,args...)";
 
   std::shared_ptr<CLauncherLink> sLauncherLink;
@@ -125,7 +125,7 @@ namespace
     const fa::string& commandName
   )
   {
-    scfa::Warnf("GPGNET: Ignoring unknown gpg.net command \"%s\".", commandName.c_str());
+    scfa::Warnf("GPGNET: Dropping unrecognized gpg.net command \"%s\".", commandName.c_str());
   }
 
   /**
@@ -352,7 +352,7 @@ void moho::LAUNCHLINK_AttachInProcess(
 )
 {
   if (LAUNCHLINK_GetPtr()) {
-    throw std::runtime_error("Can't attach to a gpg.net if we already are.");
+    throw std::runtime_error("Can't attach to a gpg.net when already attached.");
   }
 
   std::shared_ptr<CLauncherLink> created = CLauncherLink::CreatePtr(new CLauncherLink{});
@@ -505,7 +505,7 @@ int moho::cfunc_LauncherLinkSendL(
       continue;
     }
 
-    LuaPlus::LuaState::Error(state, "invalid kind of argument to GpgNetSend(): can only deal with ints and strings.");
+    LuaPlus::LuaState::Error(state, "bad kind of argument to GpgNetSend(): only ints and strings are accepted.");
   }
 
   if (const std::shared_ptr<CLauncherLink> active = LAUNCHLINK_GetPtr(); active) {
@@ -645,7 +645,7 @@ void CLauncherLink::ReceivePacket(
 {
   const auto ip = NET_GetDottedOctetFromUInt32(address);
   if (ConsumeNatPacketLogBudget()) {
-    scfa::Logf("GPGNET: received nat packet from %s:%d", ip.c_str(), port);
+    scfa::Logf("GPGNET: got nat packet from %s:%d", ip.c_str(), port);
   }
 
   const fa::string connStr = scfa::STR_Printf("%s:%d", ip.c_str(), static_cast<int>(port));
@@ -663,7 +663,7 @@ void CLauncherLink::ExpectedInt() noexcept(
   false
 )
 {
-  throw std::runtime_error("incorrect argument type, expected int");
+  throw std::runtime_error("wrong argument type, wanted int");
 }
 
 /**
@@ -672,7 +672,7 @@ void CLauncherLink::ExpectedInt() noexcept(
 const fa::string& CLauncherLink::ExpectedString(const SNetCommandArg* arg) noexcept(false)
 {
   if (arg->mType != SNetCommandArg::NETARG_String) {
-    throw std::runtime_error("incorrect argument type, expected string");
+    throw std::runtime_error("wrong argument type, wanted string");
   }
   return arg->mStr;
 }
@@ -684,7 +684,7 @@ void CLauncherLink::ExpectedData() noexcept(
   false
 )
 {
-  throw std::runtime_error("incorrect argument type, expected data");
+  throw std::runtime_error("wrong argument type, wanted data");
 }
 
 /**
@@ -710,7 +710,7 @@ void CLauncherLink::AttachInProcess(
   {
     fa::mutex::scoped_lock lock(mLock);
     if (mConnectionState != kNetStatePending) {
-      throw std::runtime_error("Already connected.");
+      throw std::runtime_error("Already attached.");
     }
     mConnectionState = kNetStateConnecting;
     mToLauncher = std::move(toLauncher);
@@ -759,7 +759,7 @@ void CLauncherLink::WriteCommand(
   fa::mutex::scoped_lock lock(mLock);
 
   if (mConnectionState != kNetStateEstablishing) {
-    throw std::runtime_error("Gpg.net not connected");
+    throw std::runtime_error("Gpg.net is not connected");
   }
   const InProcessSink sink = mToLauncher;
   lock.unlock();
@@ -778,7 +778,7 @@ void CLauncherLink::SendBottleneckCleared()
   fa::mutex::scoped_lock lock(mLock);
 
   if (mConnectionState != kNetStateEstablishing) {
-    throw std::runtime_error("Gpg.net not connected");
+    throw std::runtime_error("Gpg.net is not connected");
   }
   const InProcessSink sink = mToLauncher;
   lock.unlock();
@@ -796,7 +796,7 @@ void CLauncherLink::WriteCommandWith1Arg(
   fa::mutex::scoped_lock lock(mLock);
 
   if (mConnectionState != kNetStateEstablishing) {
-    throw std::runtime_error("Gpg.net not connected");
+    throw std::runtime_error("Gpg.net is not connected");
   }
   const InProcessSink sink = mToLauncher;
   lock.unlock();
@@ -815,7 +815,7 @@ void CLauncherLink::WriteCommandWith2Args(
   fa::mutex::scoped_lock lock(mLock);
 
   if (mConnectionState != kNetStateEstablishing) {
-    throw std::runtime_error("Gpg.net not connected");
+    throw std::runtime_error("Gpg.net is not connected");
   }
   const InProcessSink sink = mToLauncher;
   lock.unlock();
@@ -835,7 +835,7 @@ void CLauncherLink::WriteCommandWith3Args(
   fa::mutex::scoped_lock lock(mLock);
 
   if (mConnectionState != kNetStateEstablishing) {
-    throw std::runtime_error("Gpg.net not connected");
+    throw std::runtime_error("Gpg.net is not connected");
   }
   const InProcessSink sink = mToLauncher;
   lock.unlock();
@@ -856,7 +856,7 @@ void CLauncherLink::WriteCommandWith4Args(
   fa::mutex::scoped_lock lock(mLock);
 
   if (mConnectionState != kNetStateEstablishing) {
-    throw std::runtime_error("Gpg.net not connected");
+    throw std::runtime_error("Gpg.net is not connected");
   }
   const InProcessSink sink = mToLauncher;
   lock.unlock();
@@ -938,16 +938,16 @@ void CLauncherLink::Test(
 )
 {
   const std::size_t argCount = GetCommandArgCount(args);
-  scfa::Logf("GPGNET: test message, %d args", static_cast<int>(argCount));
+  scfa::Logf("GPGNET: probe message, %d args", static_cast<int>(argCount));
 
   for (std::size_t i = 0; i < argCount; ++i) {
     const SNetCommandArg& arg = args[i];
     switch (arg.mType) {
     case SNetCommandArg::NETARG_Num:
-      scfa::Logf(" arg[%d]=%d [int]", static_cast<int>(i), arg.mNum);
+      scfa::Logf(" arg[%d]=%d [integer]", static_cast<int>(i), arg.mNum);
       break;
     case SNetCommandArg::NETARG_String:
-      scfa::Logf(" arg[%d]=\"%s\" [str]", static_cast<int>(i), arg.mStr.c_str());
+      scfa::Logf(" arg[%d]=\"%s\" [string]", static_cast<int>(i), arg.mStr.c_str());
       break;
     case SNetCommandArg::NETARG_Data: {
       fa::string hexDump;
@@ -962,7 +962,7 @@ void CLauncherLink::Test(
       break;
     }
     default:
-      scfa::Logf(" arg[%d]=? [unknown type %d]", static_cast<int>(i), static_cast<int>(arg.mType));
+      scfa::Logf(" arg[%d]=? [unrecognized type %d]", static_cast<int>(i), static_cast<int>(arg.mType));
       break;
     }
   }
@@ -976,7 +976,7 @@ void CLauncherLink::Connected(
 )
 {
   if (!args.empty()) {
-    throw std::runtime_error("Wrong number of arguments to Connected command, expected 0");
+    throw std::runtime_error("Bad count of arguments to Connected command, wanted 0");
   }
 
   // Added in our engine implementation (issue #285, plan WP12.2): a launcher that asks with /gpgnetfeatures gets
@@ -1012,7 +1012,7 @@ void CLauncherLink::Connected(
     return;
   }
 
-  scfa::Logf("GPGNET: entering idle state.");
+  scfa::Logf("GPGNET: going into idle state.");
   SNetCommandArg stateArg(fa::string("Idle"));
   WriteCommandWith1Arg("GameState", &stateArg);
   // Added in our engine implementation (issue #274): with net_NativeNet 1 there
@@ -1047,14 +1047,14 @@ void CLauncherLink::CreateLobby(
 )
 {
   if (args.size() != 5) {
-    throw std::runtime_error("Wrong number of arguments to CreateLobby command, expected 5");
+    throw std::runtime_error("Bad count of arguments to CreateLobby command, wanted 5");
   }
 
   // A lobby exists once the object is bound to a Lua state; the never-assigned
   // member has none. (IsNil() is false for an unbound object, so testing it
   // here refused every CreateLobby.)
   if (mLobbyObject.m_state != nullptr) {
-    throw std::runtime_error("Lobby already exists.");
+    throw std::runtime_error("Lobby already created.");
   }
 
   // The user Lua state is handed to the UI manager as its new state, the UI
@@ -1063,13 +1063,13 @@ void CLauncherLink::CreateLobby(
   LuaPlus::LuaState* const state = USER_GetLuaState();
   sUIState = UIS_lobby;
   if (!UI_GetManager()->SetNewLuaState(state)) {
-    throw std::runtime_error("UI_GetManager()->SetNewLuaState() failed.");
+    throw std::runtime_error("UI_GetManager()->SetNewLuaState() did not succeed.");
   }
 
   constexpr const char* kOnlineProviderModule = "/lua/multiplayer/onlineprovider.lua";
   const LuaPlus::LuaObject providerModule = SCR_Import(state, scfa::StrArg(kOnlineProviderModule));
   if (!providerModule.IsTable()) {
-    throw std::runtime_error(scfa::STR_Printf("Failed to load \"%s\".", kOnlineProviderModule).c_str());
+    throw std::runtime_error(scfa::STR_Printf("Could not load \"%s\".", kOnlineProviderModule).c_str());
   }
 
   // The entry point is looked up on the module.
@@ -1093,7 +1093,7 @@ void CLauncherLink::CreateLobby(
   LuaPlus::LuaFunction<LuaPlus::LuaObject> createLobbyFn(createLobby);
   mLobbyObject = createLobbyFn.Call_UDP(useUdp, localPort, playerName, playerUidText.c_str(), &natTraversal, natPort);
 
-  scfa::Logf("GPGNET: entering lobby state.");
+  scfa::Logf("GPGNET: going into lobby state.");
   SNetCommandArg stateArg(fa::string("Lobby"));
   WriteCommandWith1Arg("GameState", &stateArg);
 }
@@ -1106,11 +1106,12 @@ void CLauncherLink::HostGame(
 )
 {
   if (args.size() > 1) {
-    throw std::runtime_error("Wrong number of arguments to HostGame command, expected 0 or 1");
+    throw std::runtime_error("Bad count of arguments to HostGame command, wanted 0 or 1");
   }
 
-  LuaPlus::LuaObject hostGameObj =
-    moho::SCR_GetLuaTableFieldOrThrow(mLobbyObject, "HostGame", "No lobby.", "Lobby method \"%s\" is unavailable.");
+  LuaPlus::LuaObject hostGameObj = moho::SCR_GetLuaTableFieldOrThrow(
+    mLobbyObject, "HostGame", "Lobby is missing.", "Lobby method \"%s\" is unavailable."
+  );
   LuaPlus::LuaFunction<void> hostGame(hostGameObj);
 
   fa::string scenarioPath;
@@ -1132,11 +1133,12 @@ void CLauncherLink::JoinGame(
 )
 {
   if (args.size() != 3) {
-    throw std::runtime_error("Wrong number of arguments to JoinGame command, expected 3");
+    throw std::runtime_error("Bad count of arguments to JoinGame command, wanted 3");
   }
 
-  LuaPlus::LuaObject joinGameObj =
-    moho::SCR_GetLuaTableFieldOrThrow(mLobbyObject, "JoinGame", "No lobby.", "Lobby method \"%s\" is unavailable.");
+  LuaPlus::LuaObject joinGameObj = moho::SCR_GetLuaTableFieldOrThrow(
+    mLobbyObject, "JoinGame", "Lobby is missing.", "Lobby method \"%s\" is unavailable."
+  );
   LuaPlus::LuaFunction<void> joinGame(joinGameObj);
 
   const fa::string& hostAddress = ExpectedString(&args[0]);
@@ -1155,11 +1157,11 @@ void CLauncherLink::ConnectToPeer(
 )
 {
   if (args.size() != 3) {
-    throw std::runtime_error("Wrong number of arguments to ConnectToPeer command, expected 3");
+    throw std::runtime_error("Bad count of arguments to ConnectToPeer command, wanted 3");
   }
 
   LuaPlus::LuaObject connectToPeerObj = moho::SCR_GetLuaTableFieldOrThrow(
-    mLobbyObject, "ConnectToPeer", "No lobby.", "Lobby method \"%s\" is unavailable."
+    mLobbyObject, "ConnectToPeer", "Lobby is missing.", "Lobby method \"%s\" is unavailable."
   );
   LuaPlus::LuaFunction<void> connectToPeer(connectToPeerObj);
 
@@ -1179,11 +1181,11 @@ void CLauncherLink::DisconnectFromPeer(
 )
 {
   if (args.size() != 1) {
-    throw std::runtime_error("Wrong number of arguments to DisconnectFromPeer command, expected 1");
+    throw std::runtime_error("Bad count of arguments to DisconnectFromPeer command, wanted 1");
   }
 
   LuaPlus::LuaObject disconnectObj = moho::SCR_GetLuaTableFieldOrThrow(
-    mLobbyObject, "DisconnectFromPeer", "No lobby.", "Lobby method \"%s\" is unavailable."
+    mLobbyObject, "DisconnectFromPeer", "Lobby is missing.", "Lobby method \"%s\" is unavailable."
   );
   LuaPlus::LuaFunction<void> disconnectFromPeer(disconnectObj);
 
@@ -1200,11 +1202,12 @@ void CLauncherLink::HasSupCom(
 )
 {
   if (args.size() != 1) {
-    throw std::runtime_error("Wrong number of arguments to SetHasSupcom command, expected 1");
+    throw std::runtime_error("Bad count of arguments to SetHasSupcom command, wanted 1");
   }
 
-  LuaPlus::LuaObject hasSupComObj =
-    moho::SCR_GetLuaTableFieldOrThrow(mLobbyObject, "SetHasSupcom", "No lobby.", "Lobby method \"%s\" is unavailable.");
+  LuaPlus::LuaObject hasSupComObj = moho::SCR_GetLuaTableFieldOrThrow(
+    mLobbyObject, "SetHasSupcom", "Lobby is missing.", "Lobby method \"%s\" is unavailable."
+  );
   LuaPlus::LuaFunction<void> setHasSupCom(hasSupComObj);
   setHasSupCom(ExpectIntArg(*this, &args[0]));
 }
@@ -1217,11 +1220,11 @@ void CLauncherLink::HasForgedAlliance(
 )
 {
   if (args.size() != 1) {
-    throw std::runtime_error("Wrong number of arguments to SetHasForgedAlliance command, expected 1");
+    throw std::runtime_error("Bad count of arguments to SetHasForgedAlliance command, wanted 1");
   }
 
   LuaPlus::LuaObject hasFaObj = moho::SCR_GetLuaTableFieldOrThrow(
-    mLobbyObject, "SetHasForgedAlliance", "No lobby.", "Lobby method \"%s\" is unavailable."
+    mLobbyObject, "SetHasForgedAlliance", "Lobby is missing.", "Lobby method \"%s\" is unavailable."
   );
   LuaPlus::LuaFunction<void> setHasFa(hasFaObj);
   setHasFa(ExpectIntArg(*this, &args[0]));
@@ -1236,12 +1239,12 @@ void CLauncherLink::SendNatPacket(
 )
 {
   if (args.size() != 2) {
-    throw std::runtime_error("Wrong number of arguments to SendNatPacket command, expected 2");
+    throw std::runtime_error("Bad count of arguments to SendNatPacket command, wanted 2");
   }
 
   const auto natHandler = mNATHandler.lock();
   if (!natHandler) {
-    throw std::runtime_error("Can't send nat packets if we don't have a nat handler.");
+    throw std::runtime_error("Can't send nat packets without a nat handler.");
   }
 
   const fa::string& endpoint = ExpectedString(&args[0]);
@@ -1249,7 +1252,7 @@ void CLauncherLink::SendNatPacket(
   u_long remoteAddress = 0;
   u_short remotePort = 0;
   if (!NET_GetAddrInfo(endpoint.c_str(), 0, false, remoteAddress, remotePort) || remotePort == 0) {
-    throw std::runtime_error("Invalid remote address");
+    throw std::runtime_error("Bad remote address");
   }
 
   const auto& payloadArg = args[1];
@@ -1258,7 +1261,7 @@ void CLauncherLink::SendNatPacket(
   }
 
   const auto remoteHost = NET_GetDottedOctetFromUInt32(remoteAddress);
-  scfa::Logf("GPGNET: sending nat packet to %s:%d", remoteHost.c_str(), static_cast<int>(remotePort));
+  scfa::Logf("GPGNET: sending a nat packet to %s:%d", remoteHost.c_str(), static_cast<int>(remotePort));
 
   natHandler->ReceivePacket(remoteAddress, remotePort, payloadArg.mStr.data(), payloadArg.mStr.size());
 }
@@ -1272,19 +1275,19 @@ void CLauncherLink::EjectPlayer(
 )
 {
   if (args.size() != 1) {
-    throw std::runtime_error("Wrong number of arguments to EjectPlayer, expected 1");
+    throw std::runtime_error("Bad count of arguments to EjectPlayer, wanted 1");
   }
 
   ISTIDriver* const activeDriver = WLD_GetDriver();
   if (activeDriver == nullptr) {
-    throw std::runtime_error("No active session.");
+    throw std::runtime_error("There is no active session.");
   }
 
   const int playerUid = ExpectIntArg(*this, &args[0]);
   CClientManagerImpl* const clientManager = activeDriver->GetClientManager();
   IClient* const targetClient = clientManager->GetClientWithData(playerUid);
   if (targetClient == nullptr) {
-    throw std::runtime_error(scfa::STR_Printf("No client with uid %d", playerUid).c_str());
+    throw std::runtime_error(scfa::STR_Printf("There is no client with uid %d", playerUid).c_str());
   }
 
   if (targetClient == clientManager->GetLocalClient()) {

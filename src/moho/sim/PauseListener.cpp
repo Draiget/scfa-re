@@ -52,7 +52,7 @@ namespace moho
       LuaPlus::LuaFunction onUserPauseFn(SCR_Import(luaState, "/lua/ui/game/gamemain.lua")["OnUserPause"]);
       onUserPauseFn.Call_Bool(event.mPaused);
     } catch (const fa::runtime_error& error) {
-      scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnUserPause': %s", error.what());
+      scfa::Warnf("Failure while running '/lua/ui/game/gamemain.lua:OnUserPause': %s", error.what());
     }
   }
 

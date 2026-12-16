@@ -31,7 +31,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Display the navigator paths", "NavPath");
+    typeInfo->RegisterOverlayClass("Display the navigator trail", "NavPath");
   }
 } // namespace
 

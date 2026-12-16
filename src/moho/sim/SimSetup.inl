@@ -85,7 +85,7 @@ void Sim::Setup(
     try {
       setupSession.Call();
     } catch (const fa::runtime_error& error) {
-      scfa::Warnf("Error running SetupSession in SimInit.lua: %s", error.what());
+      scfa::Warnf("Error calling SetupSession in SimInit.lua: %s", error.what());
     }
   }
 
@@ -169,7 +169,7 @@ void Sim::Setup(
         (void)PROP_Create(this, entry->mTransform, entry->mBlueprintPath.c_str());
       }
     }
-    scfa::Warnf(" NUM PROPS = %d", propCount);
+    scfa::Warnf(" PROPS NUM = %d", propCount);
   }
 
   // Added in our engine implementation (dedicated-server plan WPL.18): the Lua pairs()
@@ -184,7 +184,7 @@ void Sim::Setup(
     const LuaPlus::LuaFunction<> beginSession(mLuaState->GetGlobal("BeginSession"));
     beginSession.Call();
   } catch (const std::exception& error) {
-    scfa::Warnf("BeginSession() failed: %s", error.what());
+    scfa::Warnf("BeginSession() choked: %s", error.what());
   }
 
   // Final post-initialization pass (prebuilt units, etc.).
@@ -215,7 +215,7 @@ Sim* Sim::Create(
     return sim;
   }
 
-  const fa::string message = scfa::STR_Printf("Unknown subclass of LaunchInfoBase: %s", typeid(*info).name());
+  const fa::string message = scfa::STR_Printf("Foreign subclass of LaunchInfoBase: %s", typeid(*info).name());
   throw std::runtime_error(message.c_str());
 }
 
@@ -317,7 +317,7 @@ Sim::~Sim()
     const fa::string logFile = mDesyncLogLines.front();
     (void)mDesyncLogLines.erase(mDesyncLogLines.begin());
     if (!::DeleteFileA(logFile.c_str())) {
-      scfa::Warnf("Error deleting sim log file: %s", logFile.c_str());
+      scfa::Warnf("Error removing sim log file: %s", logFile.c_str());
     }
   }
 
@@ -391,7 +391,7 @@ void Sim::CreateArmies(
         army->mConstDat.mPlayerName.c_str()
       );
     } catch (const std::exception& ex) {
-      scfa::Warnf("Error running OnCreateArmyBrain: %s", ex.what());
+      scfa::Warnf("Error calling OnCreateArmyBrain: %s", ex.what());
     }
   }
 }
@@ -424,7 +424,7 @@ void Sim::PostInitialize(
     try {
       initializePrebuiltUnits(army->mConstDat.mArmyName.c_str());
     } catch (const std::exception& ex) {
-      scfa::Warnf("Error running InitializePrebuiltUnits: %s", ex.what());
+      scfa::Warnf("Error calling InitializePrebuiltUnits: %s", ex.what());
     }
   }
 }

@@ -357,7 +357,7 @@ namespace scfa::gal
     )
     {
       if (formatCode >= kVertexFormatCount) {
-        ThrowGalError("VertexFormatD3D9.cpp", 389, "invalid vertex format specified");
+        ThrowGalError("VertexFormatD3D9.cpp", 389, "vertex format not valid");
       }
 
       return kVertexFormatsByCode[formatCode];

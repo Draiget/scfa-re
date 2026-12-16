@@ -24,7 +24,7 @@ fa::string SNetPacket::ToString() const
   if (header.mType < PT_NATTraversal) {
     out.append(
       scfa::STR_Printf(
-        " mask=%x ser=%d irt=%d seq=%d expected=%d",
+        " mask=%x ser=%d irt=%d seq=%d required=%d",
         static_cast<unsigned>(header.mEarlyMask),
         static_cast<int>(header.mSerialNumber),
         static_cast<int>(header.mInResponseTo),
@@ -61,9 +61,9 @@ void SNetPacket::LogPacket(
   const int64_t receiveOrSentTime
 ) const
 {
-  scfa::Logf("      %s %7dusec ago:", dirType, static_cast<int64_t>(receiveOrSentTime - mSentTime));
-  scfa::Logf("        length=%d bytes", mSize);
-  scfa::Logf("        resend count=%d", mResendCount);
+  scfa::Logf("      %s %7dusec old:", dirType, static_cast<int64_t>(receiveOrSentTime - mSentTime));
+  scfa::Logf("        sizeof=%d bytes", mSize);
+  scfa::Logf("        resend total=%d", mResendCount);
 
   fa::string buf;
   if (header.mType >= PT_NumTypes) {
@@ -73,10 +73,10 @@ void SNetPacket::LogPacket(
   }
 
   scfa::Logf("        type=%s", buf.c_str());
-  scfa::Logf("        early mask=%08x", header.mEarlyMask);
-  scfa::Logf("        serial number=%d", header.mSerialNumber);
-  scfa::Logf("        in response to=%d", header.mInResponseTo);
-  scfa::Logf("        sequence number=%d", header.mSequenceNumber);
-  scfa::Logf("        expected sequence number=%d", header.mExpectedSequenceNumber);
-  scfa::Logf("        payload length=%d", header.mPayloadLength);
+  scfa::Logf("        ahead mask=%08x", header.mEarlyMask);
+  scfa::Logf("        packet serial=%d", header.mSerialNumber);
+  scfa::Logf("        in reply to id=%d", header.mInResponseTo);
+  scfa::Logf("        packet sequence=%d", header.mSequenceNumber);
+  scfa::Logf("        required sequence number=%d", header.mExpectedSequenceNumber);
+  scfa::Logf("        content length=%d", header.mPayloadLength);
 }

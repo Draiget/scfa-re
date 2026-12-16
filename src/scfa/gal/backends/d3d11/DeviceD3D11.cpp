@@ -343,7 +343,7 @@ namespace scfa::gal
     )
     {
       if (errors == nullptr) {
-        return "unknown error";
+        return "error not known";
       }
       std::string text(static_cast<const char*>(errors->GetBufferPointer()), errors->GetBufferSize());
       while (!text.empty() && (text.back() == '\0' || text.back() == '\n' || text.back() == '\r')) {
@@ -638,7 +638,7 @@ namespace scfa::gal
           std::fclose(file);
         }
       }
-      const std::string message = std::string("unable to create effect: ") +
+      const std::string message = std::string("failed to create the effect: ") +
         ((sourceName != nullptr) ? sourceName : "(built-in)") + " reason: " + TrimCompilerMessage(errors.Get());
       ThrowError("DeviceD3D11.cpp", __LINE__, message.c_str());
     }
@@ -868,7 +868,7 @@ namespace scfa::gal
     CheckHresult("DeviceD3D11.cpp", __LINE__, mFactory.Create());
     mFactory.EnumerateAdapters(DXGI_FORMAT_B8G8R8A8_UNORM);
     if (mFactory.Adapters().empty()) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "unable to enumerate adapters");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "adapters could not be enumerated");
     }
     mAdapterIndex = mFactory.ChooseAdapter(context->mAdapter);
 
@@ -944,7 +944,7 @@ namespace scfa::gal
   )
   {
     if (headIndex >= mHeadOutputContexts.size()) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid head index specified");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "head index given is not valid");
     }
     return &mHeadOutputContexts[headIndex];
   }
@@ -954,7 +954,7 @@ namespace scfa::gal
   ) const
   {
     if (headIndex >= mHeadOutputContexts.size()) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid head index specified");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "head index given is not valid");
     }
     return &mHeadOutputContexts[headIndex];
   }
@@ -969,7 +969,7 @@ namespace scfa::gal
   )
   {
     if (context.mSourceType != 2U) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid source defined for effect");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "effect source is not valid");
     }
 
     EffectContext localContext(context);
@@ -1071,7 +1071,7 @@ namespace scfa::gal
       contentsFromEngine = true;
     } else if (context->source_ == 1U) {
       if (context->dataBuffer_.mEnd == context->dataBuffer_.mBegin) {
-        ThrowError("DeviceD3D11.cpp", __LINE__, "attempt to create texture from uninitialized memory");
+        ThrowError("DeviceD3D11.cpp", __LINE__, "texture creation from uninitialised memory was attempted");
       }
 
       const char* const data = context->dataBuffer_.mBegin;
@@ -1131,7 +1131,7 @@ namespace scfa::gal
         }
       }
     } else {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid source specified for texture data");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "texture data source is not valid");
     }
 
     ComPtr<ID3D11ShaderResourceView> view;
@@ -1375,7 +1375,7 @@ namespace scfa::gal
   )
   {
     if (formatCode >= d3d11::kVertexFormatCount || mInputLayouts[formatCode] == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid vertex format specified");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "vertex format not valid");
     }
     return std::shared_ptr<VertexFormat>(new VertexFormatD3D11(formatCode, mInputLayouts[formatCode].Get()));
   }
@@ -1400,10 +1400,10 @@ namespace scfa::gal
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "Dest   texture is missing");
     }
     auto* const target = static_cast<TextureD3D11*>(destination.get());
     if (mTracing) {
@@ -1421,10 +1421,10 @@ namespace scfa::gal
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "Dest   texture is missing");
     }
 
     auto* const sourceTarget = static_cast<RenderTargetD3D11*>(source.get());
@@ -1585,10 +1585,10 @@ namespace scfa::gal
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "Dest   texture is missing");
     }
 
     auto* const sourceTexture = static_cast<TextureD3D11*>(source.get());
@@ -2760,7 +2760,7 @@ namespace scfa::gal
     }
     const auto token = static_cast<std::uint32_t>(context->topology_);
     if (token == 0U || token >= std::size(kTopologyByToken)) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid topology specified");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "topology not valid");
     }
     mImmediate->IASetPrimitiveTopology(kTopologyByToken[token]);
 
@@ -2794,7 +2794,7 @@ namespace scfa::gal
     }
     const auto token = static_cast<std::uint32_t>(context->topology_);
     if (token == 0U || token >= std::size(kTopologyByToken)) {
-      ThrowError("DeviceD3D11.cpp", __LINE__, "invalid topology specified");
+      ThrowError("DeviceD3D11.cpp", __LINE__, "topology not valid");
     }
     mImmediate->IASetPrimitiveTopology(kTopologyByToken[token]);
 

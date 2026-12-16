@@ -65,7 +65,7 @@ namespace scfa::gal
   ID3DXEffect* EffectD3D9::GetDxEffect()
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D9.cpp", 137, "attempt to retrieve invalid effect");
+      ThrowGalError("EffectD3D9.cpp", 137, "tried to fetch an effect that is not valid");
     }
 
     return dxEffect_;
@@ -80,7 +80,7 @@ namespace scfa::gal
   )
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D9.cpp", 58, "invalid effect");
+      ThrowGalError("EffectD3D9.cpp", 58, "effect not valid");
     }
 
     D3DXHANDLE technique = nullptr;
@@ -108,7 +108,7 @@ namespace scfa::gal
   )
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D9.cpp", 76, "invalid effect");
+      ThrowGalError("EffectD3D9.cpp", 76, "effect not valid");
     }
 
     const D3DXHANDLE parameterHandle = dxEffect_->GetParameterByName(nullptr, variableName);
@@ -132,7 +132,7 @@ namespace scfa::gal
   )
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D9.cpp", 86, "invalid effect");
+      ThrowGalError("EffectD3D9.cpp", 86, "effect not valid");
     }
 
     const D3DXHANDLE techniqueHandle = dxEffect_->GetTechniqueByName(techniqueName);
@@ -158,7 +158,7 @@ namespace scfa::gal
   void EffectD3D9::OnReset()
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D9.cpp", 96, "invalid effect");
+      ThrowGalError("EffectD3D9.cpp", 96, "effect not valid");
     }
 
     const std::shared_ptr<PipelineState> pipelineState = Device::GetInstance()->GetPipelineState();
@@ -174,7 +174,7 @@ namespace scfa::gal
   void EffectD3D9::OnLost()
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D9.cpp", 108, "invalid effect");
+      ThrowGalError("EffectD3D9.cpp", 108, "effect not valid");
     }
 
     static_cast<void>(dxEffect_->OnLostDevice());

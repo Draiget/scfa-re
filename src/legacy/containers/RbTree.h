@@ -1482,7 +1482,7 @@ namespace fa
       {
         assert(erased != nullptr && "fa tree: erasing a null node");
         if (rb_is_nil(erased)) {
-          throw std::out_of_range("invalid map/set<T> iterator");
+          throw std::out_of_range("bad iterator for map/set<T>");
         }
 
         node_type* const next = rb_increment(erased);
@@ -1722,7 +1722,7 @@ namespace fa
 
       [[noreturn]] static void throw_too_long()
       {
-        throw std::length_error("map/set<T> too long");
+        throw std::length_error("map/set<T> overlong");
       }
 
       /**

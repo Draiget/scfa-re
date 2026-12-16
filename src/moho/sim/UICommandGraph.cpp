@@ -431,7 +431,7 @@ namespace moho
   )
   {
     if (0xAAAAAA9u <= tree.mSize) {
-      EngineThrowContainerTooLong("map/set<T> too long");
+      EngineThrowContainerTooLong("map/set<T> overlong");
     }
 
     auto* const fresh = static_cast<CommandGraphTreeNode*>(::operator new(sizeof(CommandGraphTreeNode)));
@@ -613,7 +613,7 @@ namespace moho
       const LuaPlus::LuaFunction<> onShow{commandGraph["OnCommandGraphShow"]};
       onShow.Call_Bool(visible);
     } catch (const std::exception& error) {
-      scfa::Warnf("Error running '/lua/ui/game/commandgraph.lua:OnCommandGraphShow': %s", error.what());
+      scfa::Warnf("Failed running '/lua/ui/game/commandgraph.lua:OnCommandGraphShow': %s", error.what());
     }
   }
 
@@ -2356,7 +2356,7 @@ namespace moho
             combinedBuildRate += 1.0f / buildRate;
           }
         } catch (const std::exception& exception) {
-          scfa::Warnf("Error estimating work time: %s", exception.what());
+          scfa::Warnf("Failed to estimate work time: %s", exception.what());
         }
       }
     }

@@ -179,10 +179,10 @@ namespace
 
   using ColorNameMap = std::map<fa::string, std::uint32_t, Msvc8StringLess>;
 
-  constexpr const char* kUnknownColorFmt = "Unknown color: %s";
-  constexpr const char* kInvalidColorTypeText = "Invalid color, must be a string.";
+  constexpr const char* kUnknownColorFmt = "Invalid color: %s";
+  constexpr const char* kInvalidColorTypeText = "Illegal color, must be a string.";
   constexpr const char* kEnumColorNamesHelpText =
-    "table EnumColorNames() - returns a table containing strings of all the color names";
+    "table EnumColorNames() - yields a table filled with strings of all the color names";
 
   [[nodiscard]] const ColorNameMap& GetColorNameMap()
   {

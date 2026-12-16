@@ -299,7 +299,7 @@ namespace scfa::editor
     std::filesystem::create_directories(file.parent_path(), ec);
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
     if (!out) {
-      mStatus = "Can't write " + file.string();
+      mStatus = "Failed to write " + file.string();
       return false;
     }
     const std::string text = mFlatMode ? WriteFlatBlueprint(mFlat) : WriteEmitter(mEmitter);

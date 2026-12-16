@@ -62,7 +62,7 @@ const char* XException::what() const noexcept
   if (mMsg.empty()) {
     mMsg = std::runtime_error::what();
     if (mTopStack != 0) {
-      mMsg.append("\n\nOriginal callstack:\n\n");
+      mMsg.append("\n\nOriginal backtrace:\n\n");
       const fa::string formatted =
         moho::PLAT_FormatCallstack(0, static_cast<std::int32_t>(mTopStack), mCallstack.data());
       mMsg.append(formatted.c_str());

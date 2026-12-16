@@ -13,7 +13,7 @@
 
 namespace
 {
-  constexpr const char* kAddConOutputReceiverHelp = "handler AddConsoleOutputReciever(func(text))";
+  constexpr const char* kAddConOutputReceiverHelp = "monitor AddConsoleOutputReciever(func(text))";
   constexpr const char* kRemoveConOutputReceiverHelp = "RemoveConsoleOutputReciever(handler)";
 
   /**
@@ -53,7 +53,7 @@ namespace
   {
     const int actualCount = lua_gettop(state->m_state);
     if (actualCount != expectedCount) {
-      luaL_error(state->m_state, "%s\n  expected %d args, but got %d", help, expectedCount, actualCount);
+      luaL_error(state->m_state, "%s\n  requires %d args, but got %d", help, expectedCount, actualCount);
     }
   }
 
@@ -321,7 +321,7 @@ int moho::cfunc_AddConsoleOutputRecieverL(
 {
   ValidateLuaArgCount(state, kAddConOutputReceiverHelp, 1);
   if (!IsLuaFunctionLike(state, 1)) {
-    scfa::Warnf("AddConsoleOutputReciever received an object that was not a function!");
+    scfa::Warnf("AddConsoleOutputReciever was handed an object that isn't a function!");
     return 0;
   }
 

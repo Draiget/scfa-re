@@ -55,7 +55,7 @@ void CMessageStream::VirtWrite(
 )
 {
   if (mWriteStart == nullptr) {
-    throw std::logic_error("Can't write to a read-only message.");
+    throw std::logic_error("Can't write on a read-only message.");
   }
 
   size_t writeSize = static_cast<size_t>(mWriteEnd - mWriteHead);

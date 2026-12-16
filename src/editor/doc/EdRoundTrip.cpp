@@ -92,7 +92,7 @@ namespace scfa::editor
       const moho::StratumMaterial& sa = a.mTerrainRes->GetStratumMaterial();
       const moho::StratumMaterial& sb = b.mTerrainRes->GetStratumMaterial();
       if (std::strcmp(sa.mShaderName.c_str(), sb.mShaderName.c_str()) != 0) {
-        Note(differences, "terrain shader");
+        Note(differences, "terrain's shader");
       }
       using Layer = moho::CStratumMaterial moho::StratumMaterial::*;
       static constexpr Layer kLayers[] = {

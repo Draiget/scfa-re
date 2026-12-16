@@ -563,7 +563,7 @@ namespace
       // Added in our engine implementation: the second line says why the replay
       // was refused.
       const fa::string message = failureReason.empty()
-        ? scfa::STR_Printf("Unable to load game replay from %s", args[0].c_str())
+        ? scfa::STR_Printf("Could not load the replay from %s", args[0].c_str())
         : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", args[0].c_str(), failureReason.c_str());
       moho::WIN_OkBox("Ack!", message.c_str());
     } else {
@@ -590,11 +590,11 @@ namespace
           return;
         }
 
-        const fa::string message = scfa::STR_Printf("Unable to load saved game from %s", loadPath.c_str());
+        const fa::string message = scfa::STR_Printf("Could not load the saved game from %s", loadPath.c_str());
         moho::WIN_OkBox("Ack!", message.c_str());
       } catch (const std::exception& exception) {
         const fa::string message =
-          scfa::STR_Printf("Failed to load saved game from \"%s\":\n%s", loadPath.c_str(), exception.what());
+          scfa::STR_Printf("Could not load the saved game from \"%s\":\n%s", loadPath.c_str(), exception.what());
         moho::WIN_OkBox("Ack!", message.c_str());
       } catch (...) {
         const fa::string message = scfa::STR_Printf("Failed to load saved game from \"%s\".", loadPath.c_str());
@@ -999,7 +999,7 @@ namespace
 
     (void)::AppendMenuW(systemMenu, MF_SEPARATOR, 0u, nullptr);
     (void)::AppendMenuW(systemMenu, MF_STRING, 1u, L"New Item");
-    return ::AppendMenuW(systemMenu, MF_STRING, 2u, L"Open Lua Debugger");
+    return ::AppendMenuW(systemMenu, MF_STRING, 2u, L"Launch Lua Debugger");
 #endif
   }
 
@@ -1347,7 +1347,7 @@ bool CScApp::Init()
   }
 
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, 0, nullptr, 0)) {
-    scfa::Warnf("unable to suppress screensaver");
+    scfa::Warnf("could not disable the screensaver");
   }
 
   scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -1590,7 +1590,7 @@ void CScApp::Main()
 void CScApp::Destroy()
 {
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, usingScreensaver, nullptr, 0)) {
-    scfa::Warnf("unable to reset screensaver");
+    scfa::Warnf("could not restore the screensaver");
   }
 
   moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
@@ -2115,7 +2115,7 @@ bool CScApp::CreateAppFrame(
     while (gShellApp->ProcessIdle()) {}
 
     if (reason != nullptr && reason[0] != '\0') {
-      scfa::Warnf("GAL Exception: %s", reason);
+      scfa::Warnf("GAL failure: %s", reason);
     }
     return false;
   };
@@ -2144,7 +2144,9 @@ bool CScApp::CreateAppFrame(
         int appliedHeight = 0;
         supcomFrame->GetClientSize(&appliedWidth, &appliedHeight);
         if (appliedWidth != primarySize.x || appliedHeight != primarySize.y) {
-          scfa::Warnf("Unable to set requested size %i,%i. Results are undefined.", primarySize.x, primarySize.y);
+          scfa::Warnf(
+            "Could not apply the requested size %i,%i. The outcome is undefined.", primarySize.x, primarySize.y
+          );
         }
       }
 

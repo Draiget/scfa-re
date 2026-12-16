@@ -70,7 +70,7 @@ namespace
   )
   {
     if (size == std::numeric_limits<std::uint32_t>::max()) {
-      throw std::length_error("list<T> too long");
+      throw std::length_error("list<T> overlong");
     }
 
     ++size;

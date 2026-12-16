@@ -388,40 +388,40 @@ namespace moho
     scfa::RField* const commandCapsField =
       typeInfo->AddField<moho::ERuleBPUnitCommandCaps>("CommandCaps", offsetof(RUnitBlueprintGeneral, CommandCaps));
     commandCapsField->mFlags = 3;
-    commandCapsField->mDesc = "Command capability flags for this unit";
+    commandCapsField->mDesc = "Command capability flags for that unit";
 
     scfa::RField* const toggleCapsField =
       typeInfo->AddField<moho::ERuleBPUnitToggleCaps>("ToggleCaps", offsetof(RUnitBlueprintGeneral, ToggleCaps));
     toggleCapsField->mFlags = 3;
-    toggleCapsField->mDesc = "Command capability flags for this unit";
+    toggleCapsField->mDesc = "Command capability flags for that unit";
 
     typeInfo->AddField<moho::RResId>(
-      "UpgradesTo", offsetof(RUnitBlueprintGeneral, UpgradesTo), 3, "What unit, if any, does this unit upgrade to."
+      "UpgradesTo", offsetof(RUnitBlueprintGeneral, UpgradesTo), 3, "What unit, if any, will this unit upgrade to."
     );
     typeInfo->AddField<moho::RResId>(
-      "UpgradesFrom", offsetof(RUnitBlueprintGeneral, UpgradesFrom), 3, "What unit, if any, was this unit upgrade from."
+      "UpgradesFrom", offsetof(RUnitBlueprintGeneral, UpgradesFrom), 3, "What unit, if any, did this unit upgrade from."
     );
     typeInfo->AddField<moho::RResId>(
       "UpgradesFromBase",
       offsetof(RUnitBlueprintGeneral, UpgradesFromBase),
       3,
-      "What unit, if any, was this unit upgrade from base."
+      "What unit, if any, did this unit upgrade from base."
     );
     typeInfo->AddField<moho::RResId>(
-      "SeedUnit", offsetof(RUnitBlueprintGeneral, SeedUnit), 3, "What unit, if any, was this unit seeded from."
+      "SeedUnit", offsetof(RUnitBlueprintGeneral, SeedUnit), 3, "What unit, if any, was this unit cloned from."
     );
     typeInfo->AddField<std::int32_t>(
       "QuickSelectPriority",
       offsetof(RUnitBlueprintGeneral, QuickSelectPriority),
       3,
-      "Indicates unit has it's own avatar button in the quick select interface, and it's sorting priority"
+      "Indicates a unit has its own avatar button in the quick select interface, and its sorting priority"
     );
-    typeInfo->AddField<float>("CapCost", offsetof(RUnitBlueprintGeneral, CapCost), 3, "Cost of unit towards unit cap");
+    typeInfo->AddField<float>("CapCost", offsetof(RUnitBlueprintGeneral, CapCost), 3, "Cost of unit against unit cap");
     typeInfo->AddField<std::int32_t>(
       "SelectionPriority",
       offsetof(RUnitBlueprintGeneral, SelectionPriority),
       3,
-      "Determines if a unit will be selected in a drag selection, only the highest priority units will get selected (1 "
+      "Determines whether a unit is selected in a drag selection, only the highest priority units will get selected (1 "
       "is highest)"
     );
   }
@@ -458,30 +458,30 @@ namespace moho
   )
   {
     typeInfo->AddField<fa::string>(
-      "DisplayName", offsetof(RUnitBlueprintDisplay, DisplayName), 3, "Displayed name of unit"
+      "DisplayName", offsetof(RUnitBlueprintDisplay, DisplayName), 3, "Shown name of the unit"
     );
     typeInfo->AddField<moho::RResId>(
-      "MeshBlueprint", offsetof(RUnitBlueprintDisplay, MeshBlueprint), 3, "Mesh blueprint we use for display"
+      "MeshBlueprint", offsetof(RUnitBlueprintDisplay, MeshBlueprint), 3, "Mesh blueprint we use for drawing"
     );
     typeInfo->AddField<fa::string>(
       "PlaceholderMeshName",
       offsetof(RUnitBlueprintDisplay, PlaceholderMeshName),
       3,
-      "Name of placeholder mesh to use for the unit when normal mesh isn't available"
+      "Name of stand-in mesh to use for the unit whenever normal mesh is unavailable"
     );
     typeInfo->AddField<moho::RResId>(
-      "IconName", offsetof(RUnitBlueprintDisplay, IconName), 3, "Name of icon to use for the unit"
+      "IconName", offsetof(RUnitBlueprintDisplay, IconName), 3, "Name of icon we use for the unit"
     );
     typeInfo->AddField<float>(
-      "UniformScale", offsetof(RUnitBlueprintDisplay, UniformScale), 3, "Uniform scale to be applied to mesh"
+      "UniformScale", offsetof(RUnitBlueprintDisplay, UniformScale), 3, "Uniform scale to be applied on mesh"
     );
     typeInfo->AddField<bool>(
       "SpawnRandomRotation",
       offsetof(RUnitBlueprintDisplay, SpawnRandomRotation),
       3,
-      "Spawn with a small random rotation"
+      "Start with a small random rotation"
     );
-    typeInfo->AddField<bool>("HideLifebars", offsetof(RUnitBlueprintDisplay, HideLifebars), 3, "Hide lifebars if true");
+    typeInfo->AddField<bool>("HideLifebars", offsetof(RUnitBlueprintDisplay, HideLifebars), 3, "Hide lifebars on true");
   }
 
   /**
@@ -560,185 +560,185 @@ namespace moho
       "FlattenSkirt",
       offsetof(RUnitBlueprintPhysics, FlattenSkirt),
       3,
-      "If true, terrain under building's skirt will be flattened."
+      "If true, terrain beneath building's skirt will be leveled."
     );
     typeInfo->AddField<float>(
       "SkirtOffsetX",
       offsetof(RUnitBlueprintPhysics, SkirtOffsetX),
       3,
-      "Offset of left edge of skirt from left edge of footprint. Should be <= 0."
+      "Offset of left edge of skirt from left edge of footprint. Has to be <= 0."
     );
     typeInfo->AddField<float>(
       "SkirtOffsetZ",
       offsetof(RUnitBlueprintPhysics, SkirtOffsetZ),
       3,
-      "Offset of top edge of skirt from top edge of footprint. Should be <= 0."
+      "Offset of top edge of skirt from top edge of footprint. Has to be <= 0."
     );
     typeInfo->AddField<float>(
-      "SkirtSizeX", offsetof(RUnitBlueprintPhysics, SkirtSizeX), 3, "Unit construction pad Size X for building"
+      "SkirtSizeX", offsetof(RUnitBlueprintPhysics, SkirtSizeX), 3, "Unit construction pad Span X for building"
     );
     typeInfo->AddField<float>(
-      "SkirtSizeZ", offsetof(RUnitBlueprintPhysics, SkirtSizeZ), 3, "Unit construction pad Size Z for building"
+      "SkirtSizeZ", offsetof(RUnitBlueprintPhysics, SkirtSizeZ), 3, "Unit construction pad Span Z for building"
     );
     typeInfo->AddField<float>(
       "MaxGroundVariation",
       offsetof(RUnitBlueprintPhysics, MaxGroundVariation),
       3,
-      "Maximum elevation difference across skirt for build site"
+      "Highest elevation difference across skirt for build site"
     );
     scfa::RField* const motionTypeField =
       AddFieldMovementType(typeInfo, "MotionType", offsetof(RUnitBlueprintPhysics, MotionType));
     motionTypeField->mFlags = 3;
-    motionTypeField->mDesc = "Method of locomotion";
+    motionTypeField->mDesc = "Manner of locomotion";
     scfa::RField* const altMotionTypeField =
       AddFieldMovementType(typeInfo, "AltMotionType", offsetof(RUnitBlueprintPhysics, AltMotionType));
     altMotionTypeField->mFlags = 3;
-    altMotionTypeField->mDesc = "Alternate method of locomotion";
+    altMotionTypeField->mDesc = "Alternate manner of locomotion";
     typeInfo->AddField<bool>(
-      "StandUpright", offsetof(RUnitBlueprintPhysics, StandUpright), 3, "Stands upright regardless of terrain"
+      "StandUpright", offsetof(RUnitBlueprintPhysics, StandUpright), 3, "Stays upright regardless of terrain."
     );
     typeInfo->AddField<bool>(
-      "SinkLower", offsetof(RUnitBlueprintPhysics, SinkLower), 3, "Stands upright regardless of terrain"
+      "SinkLower", offsetof(RUnitBlueprintPhysics, SinkLower), 3, "Stays upright regardless of terrain."
     );
     typeInfo->AddField<bool>(
       "RotateBodyWhileMoving",
       offsetof(RUnitBlueprintPhysics, RotateBodyWhileMoving),
       3,
-      "Ability to rotate body to aim weapon slaved to body while in still in motion"
+      "Ability to rotate the body to aim weapon bound to body while still in motion"
     );
     typeInfo->AddField<float>(
-      "DiveSurfaceSpeed", offsetof(RUnitBlueprintPhysics, DiveSurfaceSpeed), 3, "Dive/surface speed for the sub units"
+      "DiveSurfaceSpeed", offsetof(RUnitBlueprintPhysics, DiveSurfaceSpeed), 3, "Dive/surface speed for any sub units"
     );
-    typeInfo->AddField<float>("MaxSpeed", offsetof(RUnitBlueprintPhysics, MaxSpeed), 3, "Maximum speed for the unit");
+    typeInfo->AddField<float>("MaxSpeed", offsetof(RUnitBlueprintPhysics, MaxSpeed), 3, "Highest speed for the unit");
     typeInfo->AddField<float>(
-      "MaxSpeedReverse", offsetof(RUnitBlueprintPhysics, MaxSpeedReverse), 3, "Maximum speed for the unit in reverse"
-    );
-    typeInfo->AddField<float>(
-      "MaxAcceleration", offsetof(RUnitBlueprintPhysics, MaxAcceleration), 3, "Maximum acceleration for the unit"
+      "MaxSpeedReverse", offsetof(RUnitBlueprintPhysics, MaxSpeedReverse), 3, "Highest speed for the unit in reverse"
     );
     typeInfo->AddField<float>(
-      "MaxBrake", offsetof(RUnitBlueprintPhysics, MaxBrake), 3, "Maximum braking acceleration for the unit"
+      "MaxAcceleration", offsetof(RUnitBlueprintPhysics, MaxAcceleration), 3, "Highest acceleration for the unit"
+    );
+    typeInfo->AddField<float>(
+      "MaxBrake", offsetof(RUnitBlueprintPhysics, MaxBrake), 3, "Highest braking acceleration for the unit"
     );
     typeInfo->AddField<float>(
       "MaxSteerForce",
       offsetof(RUnitBlueprintPhysics, MaxSteerForce),
       3,
-      "Maximum steer force magnitude that can be applied to acceleration"
+      "Highest steer force magnitude that can be applied to acceleration"
     );
     typeInfo->AddField<float>(
       "BankingSlope",
       offsetof(RUnitBlueprintPhysics, BankingSlope),
       3,
-      "How much the unit banks in corners (negative to lean outwards)"
+      "How much the unit leans in corners (negative to lean outwards)"
     );
     typeInfo->AddField<float>(
       "RollStability",
       offsetof(RUnitBlueprintPhysics, RollStability),
       3,
-      "How stable the unit is against rolling (0 to 1)"
+      "How steady the unit is against rolling (0 to 1)"
     );
     typeInfo->AddField<float>(
       "RollDamping",
       offsetof(RUnitBlueprintPhysics, RollDamping),
       3,
-      "How much damping there is against rolling motion (1 = no motion at all)"
+      "How much damping exists against rolling movement (1 = no motion at all)"
     );
     typeInfo->AddField<float>(
-      "WobbleFactor", offsetof(RUnitBlueprintPhysics, WobbleFactor), 3, "How much wobbling for the unit while hovering"
+      "WobbleFactor", offsetof(RUnitBlueprintPhysics, WobbleFactor), 3, "How much shaking for the unit whilst hovering"
     );
     typeInfo->AddField<float>(
       "WobbleSpeed",
       offsetof(RUnitBlueprintPhysics, WobbleSpeed),
       3,
-      "How fast is the wobble. The faster the less stable looking"
+      "How fast is the wobbling. Faster wobble looks less stable."
     );
     typeInfo->AddField<float>(
-      "TurnRadius", offsetof(RUnitBlueprintPhysics, TurnRadius), 3, "Turn radius for the unit, in world units"
+      "TurnRadius", offsetof(RUnitBlueprintPhysics, TurnRadius), 3, "Turn circle for the unit, in world units"
     );
     typeInfo->AddField<float>(
-      "TurnRate", offsetof(RUnitBlueprintPhysics, TurnRate), 3, "Turn rate for the unit, in degrees per second"
+      "TurnRate", offsetof(RUnitBlueprintPhysics, TurnRate), 3, "Turn speed of the unit, in degrees per second"
     );
     typeInfo->AddField<float>(
       "TurnFacingRate",
       offsetof(RUnitBlueprintPhysics, TurnFacingRate),
       3,
-      "Turn facing damping for the unit, usually used for hover units only"
+      "Turn facing damping for each unit, mostly used for hover units only"
     );
     typeInfo->AddField<bool>(
-      "RotateOnSpot", offsetof(RUnitBlueprintPhysics, RotateOnSpot), 3, "This unit can tries to rotate on the spot."
+      "RotateOnSpot", offsetof(RUnitBlueprintPhysics, RotateOnSpot), 3, "This unit might try to rotate on the spot."
     );
     typeInfo->AddField<float>(
       "RotateOnSpotThreshold",
       offsetof(RUnitBlueprintPhysics, RotateOnSpotThreshold),
       3,
-      "Threshold for rotate on spot to take effect when moving."
+      "Threshold for rotate on spot to become active if moving."
     );
     typeInfo->AddField<float>(
       "Elevation",
       offsetof(RUnitBlueprintPhysics, Elevation),
       3,
-      "Preferred height above (-below) land or water surface"
+      "Desired height above (-below) ground or water surface"
     );
     typeInfo->AddField<float>(
       "AttackElevation",
       offsetof(RUnitBlueprintPhysics, AttackElevation),
       3,
-      "Preferred attack height when attacking ground targets... used by dive bombers"
+      "Desired attack altitude when attacking ground targets... used by dive bombers"
     );
     scfa::RField* const buildOnLayerCapsField =
       typeInfo->AddField<moho::ELayer>("BuildOnLayerCaps", offsetof(RUnitBlueprintPhysics, BuildOnLayerCapsMask));
     buildOnLayerCapsField->mFlags = 3;
-    buildOnLayerCapsField->mDesc = "Unit may be built on these layers (only applies to structures";
+    buildOnLayerCapsField->mDesc = "Unit can be built on these layers (only applies to buildings)";
     scfa::RField* const buildRestrictionField = typeInfo->AddField<moho::ERuleBPUnitBuildRestriction>(
       "BuildRestriction", offsetof(RUnitBlueprintPhysics, BuildRestriction)
     );
     buildRestrictionField->mFlags = 3;
-    buildRestrictionField->mDesc = "Special build restrictions (mass deposit, thermal vent, etc)";
+    buildRestrictionField->mDesc = "Special build constraints (mass deposit, thermal vent, etc.)";
     typeInfo->AddField<float>(
       "CatchUpAcc",
       offsetof(RUnitBlueprintPhysics, CatchUpAcc),
       3,
-      "Acceleration to allow unit to catch up to the target when it starts to drift"
+      "Acceleration to allow unit to catch up to the target when it begins to drift"
     );
     typeInfo->AddField<float>(
       "BackUpDistance",
       offsetof(RUnitBlueprintPhysics, BackUpDistance),
       3,
-      "Distance that the unit will just back up if it's easier to do so"
+      "Distance that the unit will just reverse if it's easier to do so"
     );
     typeInfo->AddField<float>(
       "LayerChangeOffsetHeight",
       offsetof(RUnitBlueprintPhysics, LayerChangeOffsetHeight),
       3,
-      "An offset to the layer change height used during the transition between seabed/water and land"
+      "An offset to the layer switch height used during the transition between seabed/water and land"
     );
     typeInfo->AddField<float>(
       "LayerTransitionDuration",
       offsetof(RUnitBlueprintPhysics, LayerTransitionDuration),
       3,
-      "Transition time in seconds when going from water/land and land/water"
+      "Transit time in seconds when crossing from water/land and land/water"
     );
     typeInfo->AddField<float>(
-      "FuelUseTime", offsetof(RUnitBlueprintPhysics, FuelUseTime), 3, "Unit has fuel for this number of seconds"
+      "FuelUseTime", offsetof(RUnitBlueprintPhysics, FuelUseTime), 3, "Unit has fuel for that number of seconds"
     );
     typeInfo->AddField<float>(
-      "FuelRechargeRate", offsetof(RUnitBlueprintPhysics, FuelRechargeRate), 3, "Unit fuels up at this rate per second"
+      "FuelRechargeRate", offsetof(RUnitBlueprintPhysics, FuelRechargeRate), 3, "Unit refuels at this rate each second"
     );
     typeInfo->AddField<float>(
-      "GroundCollisionOffset", offsetof(RUnitBlueprintPhysics, GroundCollisionOffset), 3, "Collision with ground offset"
+      "GroundCollisionOffset", offsetof(RUnitBlueprintPhysics, GroundCollisionOffset), 3, "Contact with terrain offset."
     );
 
     scfa::RField* const raisedPlatformsField =
       AddFieldVectorFloat(typeInfo, "RaisedPlatforms", offsetof(RUnitBlueprintPhysics, RaisedPlatforms));
     raisedPlatformsField->mName = "RaisedPlatforms";
     raisedPlatformsField->mFlags = 3;
-    raisedPlatformsField->mDesc = "Raised platoform definition for ground units to move on";
+    raisedPlatformsField->mDesc = "Raised platform definition for ground units to walk on.";
 
     scfa::RField* const occupyRectsField =
       AddFieldVectorFloat(typeInfo, "OccupyRects", offsetof(RUnitBlueprintPhysics, OccupyRects));
     occupyRectsField->mName = "OccupyRects";
     occupyRectsField->mFlags = 3;
-    occupyRectsField->mDesc = "Set up the occupy rectangles of the unit that will override the footprint.";
+    occupyRectsField->mDesc = "Define the occupy rectangles of the unit that will override the footprint.";
   }
 
   /**
@@ -771,183 +771,183 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<bool>("CanFly", offsetof(RUnitBlueprintAir, CanFly), 3, "Is the unit capable of flight?");
+    typeInfo->AddField<bool>("CanFly", offsetof(RUnitBlueprintAir, CanFly), 3, "Is the unit capable of flying?");
     typeInfo->AddField<bool>(
-      "Winged", offsetof(RUnitBlueprintAir, Winged), 3, "Does the unit use wings for forward flight?"
+      "Winged", offsetof(RUnitBlueprintAir, Winged), 3, "Does the unit use wings for forward flying?"
     );
     typeInfo->AddField<bool>(
-      "FlyInWater", offsetof(RUnitBlueprintAir, FlyInWater), 3, "Can this unit fly under water?"
+      "FlyInWater", offsetof(RUnitBlueprintAir, FlyInWater), 3, "Can this unit fly below water?"
     );
     typeInfo->AddField<float>(
       "AutoLandTime",
       offsetof(RUnitBlueprintAir, AutoLandTime),
       3,
-      "Timer to automatically initate landing on ground if idle"
+      "Timer to automatically start landing on ground when idle"
     );
-    typeInfo->AddField<float>("MaxAirspeed", offsetof(RUnitBlueprintAir, MaxAirspeed), 3, "Maximum airspeed");
-    typeInfo->AddField<float>("MinAirspeed", offsetof(RUnitBlueprintAir, MinAirspeed), 3, "Minimum combat airspeed");
-    typeInfo->AddField<float>("TurnSpeed", offsetof(RUnitBlueprintAir, TurnSpeed), 3, "Regular turn speed of the unit");
+    typeInfo->AddField<float>("MaxAirspeed", offsetof(RUnitBlueprintAir, MaxAirspeed), 3, "Highest airspeed");
+    typeInfo->AddField<float>("MinAirspeed", offsetof(RUnitBlueprintAir, MinAirspeed), 3, "Slowest combat airspeed");
+    typeInfo->AddField<float>("TurnSpeed", offsetof(RUnitBlueprintAir, TurnSpeed), 3, "Normal turn speed for the unit");
     typeInfo->AddField<float>(
       "CombatTurnSpeed",
       offsetof(RUnitBlueprintAir, CombatTurnSpeed),
       3,
-      "Maximum combat turn speed of the unit for special manuvers"
+      "Highest combat turn rate of the unit for special maneuvers"
     );
     typeInfo->AddField<float>(
       "StartTurnDistance",
       offsetof(RUnitBlueprintAir, StartTurnDistance),
       3,
-      "Distance from target at which to start turning to align with it"
+      "Distance from target at which to begin turning to align with it"
     );
     typeInfo->AddField<float>(
       "TightTurnMultiplier",
       offsetof(RUnitBlueprintAir, TightTurnMultiplier),
       3,
-      "Additional turning multiplier ability during a tight turn manuver"
+      "Additional turning multiplier ability during a hard turn maneuver"
     );
     typeInfo->AddField<float>(
       "SustainedTurnThreshold",
       offsetof(RUnitBlueprintAir, SustainedTurnThreshold),
       3,
-      "Length of time allowed for sustained turn before we re-try a different approach"
+      "Length of time allowed for sustained turns before we retry a different approach"
     );
     typeInfo->AddField<float>(
-      "LiftFactor", offsetof(RUnitBlueprintAir, LiftFactor), 3, "How much altitude the unit can gain/loose per second"
+      "LiftFactor", offsetof(RUnitBlueprintAir, LiftFactor), 3, "How much altitude the unit can gain/shed per second."
     );
     typeInfo->AddField<float>(
-      "BankFactor", offsetof(RUnitBlueprintAir, BankFactor), 3, "How much aircraft banks in turns; negative to lean out"
+      "BankFactor", offsetof(RUnitBlueprintAir, BankFactor), 3, "How far aircraft banks in turns; negative to lean away"
     );
     typeInfo->AddField<bool>(
       "BankForward",
       offsetof(RUnitBlueprintAir, BankForward),
       3,
-      "True if aircraft banks forward/back as well as sideways"
+      "True if aircraft tilts forward/back as well as sideways"
     );
     typeInfo->AddField<float>(
       "EngageDistance",
       offsetof(RUnitBlueprintAir, EngageDistance),
       3,
-      "Distance to being engaging enemy target in attack task"
+      "Distance to begin engaging enemy target in attack task"
     );
     typeInfo->AddField<float>(
       "BreakOffTrigger",
       offsetof(RUnitBlueprintAir, BreakOffTrigger),
       3,
-      "Distance to target to trigger the breaking off attack"
+      "Distance to target to set off the breaking off attack"
     );
     typeInfo->AddField<float>(
       "BreakOffDistance",
       offsetof(RUnitBlueprintAir, BreakOffDistance),
       3,
-      "Distnace to break off before turning around for another attack run"
+      "Distance to disengage before turning around for another attack run"
     );
     typeInfo->AddField<bool>(
       "BreakOffIfNearNewTarget",
       offsetof(RUnitBlueprintAir, BreakOffIfNearNewTarget),
       3,
-      "If our new target is close by then perform break off first to increase distance between the 2"
+      "If our new target is nearby then perform break off first to increase distance between the two"
     );
     typeInfo->AddField<float>(
-      "KMove", offsetof(RUnitBlueprintAir, KMove), 3, "Controller proportional parameter for horizontal motion"
+      "KMove", offsetof(RUnitBlueprintAir, KMove), 3, "Controller proportional setting for horizontal movement"
     );
     typeInfo->AddField<float>(
-      "KMoveDamping", offsetof(RUnitBlueprintAir, KMoveDamping), 3, "Controller damping parameter for horizontal motion"
+      "KMoveDamping", offsetof(RUnitBlueprintAir, KMoveDamping), 3, "Controller damping setting for horizontal movement"
     );
     typeInfo->AddField<float>(
-      "KLift", offsetof(RUnitBlueprintAir, KLift), 3, "Controller proportional parameter for vertical motion"
+      "KLift", offsetof(RUnitBlueprintAir, KLift), 3, "Controller proportional setting for vertical movement"
     );
     typeInfo->AddField<float>(
-      "KLiftDamping", offsetof(RUnitBlueprintAir, KLiftDamping), 3, "Controller damping parameter for vertical motion"
+      "KLiftDamping", offsetof(RUnitBlueprintAir, KLiftDamping), 3, "Controller damping setting for vertical movement"
     );
     typeInfo->AddField<float>(
-      "KTurn", offsetof(RUnitBlueprintAir, KTurn), 3, "Controller proportional parameter for heading changes"
+      "KTurn", offsetof(RUnitBlueprintAir, KTurn), 3, "Controller proportional setting for steering changes."
     );
     typeInfo->AddField<float>(
-      "KTurnDamping", offsetof(RUnitBlueprintAir, KTurnDamping), 3, "Controller damping parameter for heading changes"
+      "KTurnDamping", offsetof(RUnitBlueprintAir, KTurnDamping), 3, "Controller damping setting for steering changes."
     );
     typeInfo->AddField<float>(
-      "KRoll", offsetof(RUnitBlueprintAir, KRoll), 3, "Controller proportional parameter for roll changes"
+      "KRoll", offsetof(RUnitBlueprintAir, KRoll), 3, "Controller proportional parameter for roll updates"
     );
     typeInfo->AddField<float>(
-      "KRollDamping", offsetof(RUnitBlueprintAir, KRollDamping), 3, "Controller damping parameter for roll changes"
+      "KRollDamping", offsetof(RUnitBlueprintAir, KRollDamping), 3, "Controller damping parameter for roll updates"
     );
     typeInfo->AddField<float>(
       "CirclingTurnMult",
       offsetof(RUnitBlueprintAir, CirclingTurnMult),
       3,
-      "Adjust turning ability when in circling mode"
+      "Modify turning ability when in circling mode"
     );
     typeInfo->AddField<float>(
       "CirclingRadiusChangeMinRatio",
       offsetof(RUnitBlueprintAir, CirclingRadiusChangeMinRatio),
       3,
-      "Min circling radius ratio for unit"
+      "Min orbiting radius ratio for unit"
     );
     typeInfo->AddField<float>(
       "CirclingRadiusChangeMaxRatio",
       offsetof(RUnitBlueprintAir, CirclingRadiusChangeMaxRatio),
       3,
-      "Max circling radius ratio for unit"
+      "Max orbiting radius ratio for unit"
     );
     typeInfo->AddField<float>(
       "CirclingRadiusVsAirMult",
       offsetof(RUnitBlueprintAir, CirclingRadiusVsAirMult),
       3,
-      "Multiplier to the circling radius when targetting another air unit"
+      "Multiplier for the orbiting radius when targeting another air unit"
     );
     typeInfo->AddField<float>(
       "CirclingElevationChangeRatio",
       offsetof(RUnitBlueprintAir, CirclingElevationChangeRatio),
       3,
-      "Elevation change ratio of unit when circling"
+      "Elevation change ratio of unit when orbiting"
     );
     typeInfo->AddField<float>(
       "CirclingFlightChangeFrequency",
       offsetof(RUnitBlueprintAir, CirclingFlightChangeFrequency),
       3,
-      "Frequency of flight pattern change for unit"
+      "Frequency of flight pattern change per unit"
     );
     typeInfo->AddField<bool>(
       "CirclingDirChange",
       offsetof(RUnitBlueprintAir, CirclingDirChange),
       3,
-      "Whether unit should ever change flight direction while circling"
+      "Whether unit should ever change flight direction while orbiting"
     );
     typeInfo->AddField<bool>(
       "HoverOverAttack",
       offsetof(RUnitBlueprintAir, HoverOverAttack),
       3,
-      "Whether unit should hover over the target directly to attack... used for cases like the C.Z.A.R"
+      "Whether unit should hover above the target directly to attack... used in cases like the C.Z.A.R"
     );
     typeInfo->AddField<float>(
       "RandomBreakOffDistanceMult",
       offsetof(RUnitBlueprintAir, RandomBreakOffDistanceMult),
       3,
-      "Random multiplier applied to the break off distance for winged aircrafts"
+      "Random multiplier applied to the break off distance for winged airplanes"
     );
     typeInfo->AddField<float>(
       "RandomMinChangeCombatStateTime",
       offsetof(RUnitBlueprintAir, RandomMinChangeCombatStateTime),
       3,
-      "Random min time to switch combat state in seconds for winged aircrafts"
+      "Random min time to switch combat state in seconds for winged airplanes"
     );
     typeInfo->AddField<float>(
       "RandomMaxChangeCombatStateTime",
       offsetof(RUnitBlueprintAir, RandomMaxChangeCombatStateTime),
       3,
-      "Random max time to switch combat state in seconds for winged aircrafts"
+      "Random max time to switch combat state in seconds for winged airplanes"
     );
     typeInfo->AddField<float>(
       "TransportHoverHeight",
       offsetof(RUnitBlueprintAir, TransportHoverHeight),
       3,
-      "This transport will stay at this height when picking up and dropping off units"
+      "This transport will hold at this height when picking up and dropping off units"
     );
     typeInfo->AddField<float>(
       "PredictAheadForBombDrop",
       offsetof(RUnitBlueprintAir, PredictAheadForBombDrop),
       3,
-      "Time to predict ahead for moving targets?"
+      "Time to predict ahead for moving enemies?"
     );
   }
 
@@ -986,61 +986,61 @@ namespace moho
       "TransportClass",
       offsetof(RUnitBlueprintTransport, TransportClass),
       3,
-      "Type of attach points required on transports"
+      "Kind of attach points required on transports"
     );
     typeInfo->AddField<std::int32_t>(
       "ClassGenericUpTo",
       offsetof(RUnitBlueprintTransport, ClassGenericUpTo),
       3,
-      "Generic slots up to the specified class"
+      "Generic slots up to the specified level"
     );
     typeInfo->AddField<std::int32_t>(
       "Class2AttachSize",
       offsetof(RUnitBlueprintTransport, Class2AttachSize),
       3,
-      "Number of class 1 attach points this affects"
+      "Amount of class 1 attach points this affects"
     );
     typeInfo->AddField<std::int32_t>(
       "Class3AttachSize",
       offsetof(RUnitBlueprintTransport, Class3AttachSize),
       3,
-      "Number of class 1 attach points this affects"
+      "Amount of class 1 attach points this affects"
     );
     typeInfo->AddField<std::int32_t>(
       "Class4AttachSize",
       offsetof(RUnitBlueprintTransport, Class4AttachSize),
       3,
-      "Number of class 1 attach points this affects"
+      "Amount of class 1 attach points this affects"
     );
     typeInfo->AddField<std::int32_t>(
       "ClassSAttachSize",
       offsetof(RUnitBlueprintTransport, ClassSAttachSize),
       3,
-      "Number of class 1 attach points this affects"
+      "Amount of class 1 attach points this affects"
     );
     typeInfo->AddField<bool>(
       "AirClass",
       offsetof(RUnitBlueprintTransport, AirClass),
       3,
-      "These define that the unit can only land on air staging platforms"
+      "These state that the unit can only land on air staging platforms."
     );
     typeInfo->AddField<std::int32_t>(
       "StorageSlots",
       offsetof(RUnitBlueprintTransport, StorageSlots),
       3,
-      "How many internal storage slots available for the transport on top of the attach points"
+      "How many internal storage slots does the transport provide on top of the attach points."
     );
     typeInfo->AddField<std::int32_t>(
       "DockingSlots",
       offsetof(RUnitBlueprintTransport, DockingSlots),
       3,
-      "How many external docking slots available for air staging platforms"
+      "How many external docking bays available for air staging platforms."
     );
     typeInfo->AddField<float>(
       "RepairRate",
       offsetof(RUnitBlueprintTransport, RepairRate),
       3,
-      "Repairs units attached to me at this % of max health per second"
+      "Heals units attached to me at this % of max health every second"
     );
   }
 
@@ -1076,83 +1076,83 @@ namespace moho
   )
   {
     typeInfo->AddField<float>(
-      "GuardScanRadius", offsetof(RUnitBlueprintAI, GuardScanRadius), 3, "Guard range for the unit"
+      "GuardScanRadius", offsetof(RUnitBlueprintAI, GuardScanRadius), 3, "Guard reach for the unit"
     );
     typeInfo->AddField<float>(
       "GuardReturnRadius",
       offsetof(RUnitBlueprintAI, GuardReturnRadius),
       3,
-      "Maximum range from the guarded unit before initiating return"
+      "Highest range from the guarded unit before initiating return"
     );
     typeInfo->AddField<float>(
       "StagingPlatformScanRadius",
       offsetof(RUnitBlueprintAI, StagingPlatformScanRadius),
       3,
-      "Range for staging platforms to look for planes to repair and refuel when they are on patrol"
+      "Range for staging platforms to look for aircraft to repair and refuel whenever they patrol."
     );
     typeInfo->AddField<bool>(
       "ShowAssistRangeOnSelect",
       offsetof(RUnitBlueprintAI, ShowAssistRangeOnSelect),
       3,
-      "Show assist range for the unit if selected"
+      "Draw assist range for the unit if selected"
     );
     typeInfo->AddField<fa::string>(
       "GuardFormationName",
       offsetof(RUnitBlueprintAI, GuardFormationName),
       3,
-      "The formation name used for guarding this unit"
+      "The formation name used for guarding that unit"
     );
     typeInfo->AddField<bool>(
-      "NeedUnpack", offsetof(RUnitBlueprintAI, NeedUnpack), 3, "Unit should unpack before firing weapon"
+      "NeedUnpack", offsetof(RUnitBlueprintAI, NeedUnpack), 3, "Unit should deploy before firing weapon"
     );
     typeInfo->AddField<bool>(
-      "InitialAutoMode", offsetof(RUnitBlueprintAI, InitialAutoMode), 3, "Initial auto mode behavior for the unit"
+      "InitialAutoMode", offsetof(RUnitBlueprintAI, InitialAutoMode), 3, "Initial auto mode handling for the unit"
     );
     typeInfo->AddField<fa::string>(
       "BeaconName",
       offsetof(RUnitBlueprintAI, BeaconName),
       3,
-      "Thie is the beacon that this unit will create under some circumstances"
+      "This is the beacon that this unit will place under some circumstances."
     );
     scfa::RField* const targetBonesField =
       typeInfo->AddField<fa::vector<fa::string>>("TargetBones", offsetof(RUnitBlueprintAI, TargetBones));
     targetBonesField->mFlags = 3;
-    targetBonesField->mDesc = "Some target bones setup for other units to aim at instead of the default center pos";
+    targetBonesField->mDesc = "More target bones setup for other units to aim at instead of the default middle pos";
     typeInfo->AddField<float>(
       "RefuelingMultiplier",
       offsetof(RUnitBlueprintAI, RefuelingMultiplier),
       3,
-      "This multiplier is applied when a staging platform is refueling an air unit"
+      "This multiplier is applied when a staging platform is refueling an aircraft"
     );
     typeInfo->AddField<float>(
       "RefuelingRepairAmount",
       offsetof(RUnitBlueprintAI, RefuelingRepairAmount),
       3,
-      "This amount of repair per second offered to refueling air units"
+      "This amount of repairs per second offered to refueling aircraft"
     );
     typeInfo->AddField<float>(
       "RepairConsumeEnergy",
       offsetof(RUnitBlueprintAI, RepairConsumeEnergy),
       3,
-      "This amount of energy per second required to repair air unit"
+      "This amount of energy per second consumed to repair air unit"
     );
     typeInfo->AddField<float>(
       "RepairConsumeMass",
       offsetof(RUnitBlueprintAI, RepairConsumeMass),
       3,
-      "This amount of mass per second require to repair air unit"
+      "This amount of mass per second needed to repair air units"
     );
     typeInfo->AddField<bool>(
       "AutoSurfaceToAttack",
       offsetof(RUnitBlueprintAI, AutoSurfaceToAttack),
       3,
-      "Automatically surface to attack ground targets"
+      "Automatically surface to strike ground targets"
     );
     typeInfo->AddField<float>(
       "AttackAngle",
       offsetof(RUnitBlueprintAI, AttackAngle),
       3,
-      "Desired angle to face target to maximize the number of guns able to hit the targets"
+      "Wanted angle to face target to maximize the number of guns able to hit the targets."
     );
   }
 
@@ -1188,43 +1188,43 @@ namespace moho
   )
   {
     typeInfo->AddField<float>(
-      "MaxHealth", offsetof(RUnitBlueprintDefense, MaxHealth), 3, "Max health value for the unit"
+      "MaxHealth", offsetof(RUnitBlueprintDefense, MaxHealth), 3, "Top health value for the unit"
     );
     typeInfo->AddField<float>(
-      "Health", offsetof(RUnitBlueprintDefense, Health), 3, "Starting health value for the unit"
+      "Health", offsetof(RUnitBlueprintDefense, Health), 3, "Starting health value for any unit"
     );
     typeInfo->AddField<float>(
-      "RegenRate", offsetof(RUnitBlueprintDefense, RegenRate), 3, "Amount of health to regenerate per second"
+      "RegenRate", offsetof(RUnitBlueprintDefense, RegenRate), 3, "Amount of health we regenerate per second"
     );
     typeInfo->AddField<float>(
       "AirThreatLevel",
       offsetof(RUnitBlueprintDefense, AirThreatLevel),
       3,
-      "Amount of threat this poses to the enemy air units"
+      "Amount of danger this poses to the enemy air units"
     );
     typeInfo->AddField<float>(
       "SurfaceThreatLevel",
       offsetof(RUnitBlueprintDefense, SurfaceThreatLevel),
       3,
-      "Amount of threat this poses to the enemy air units"
+      "Amount of danger this poses to the enemy air units"
     );
     typeInfo->AddField<float>(
       "SubThreatLevel",
       offsetof(RUnitBlueprintDefense, SubThreatLevel),
       3,
-      "Amount of threat this poses to the enemy air units"
+      "Amount of danger this poses to the enemy air units"
     );
     typeInfo->AddField<float>(
       "EconomyThreatLevel",
       offsetof(RUnitBlueprintDefense, EconomyThreatLevel),
       3,
-      "Amount of threat this poses to the enemy air units"
+      "Amount of danger this poses to the enemy air units"
     );
-    typeInfo->AddField<fa::string>("ArmorType", offsetof(RUnitBlueprintDefense, ArmorType), 3, "The Armor type name");
+    typeInfo->AddField<fa::string>("ArmorType", offsetof(RUnitBlueprintDefense, ArmorType), 3, "The Armor kind name");
     scfa::RField* const shieldField =
       typeInfo->AddField<moho::RUnitBlueprintDefenseShield>("Shield", offsetof(RUnitBlueprintDefense, Shield));
     shieldField->mFlags = 3;
-    shieldField->mDesc = "Shield information";
+    shieldField->mDesc = "Shield description";
   }
 
   /**
@@ -1276,57 +1276,57 @@ namespace moho
   )
   {
     typeInfo->AddField<std::uint32_t>(
-      "VisionRadius", offsetof(RUnitBlueprintIntel, VisionRadius), 3, "How far we can see above water"
+      "VisionRadius", offsetof(RUnitBlueprintIntel, VisionRadius), 3, "How far we can see over water."
     );
     typeInfo->AddField<std::uint32_t>(
-      "WaterVisionRadius", offsetof(RUnitBlueprintIntel, WaterVisionRadius), 3, "How far we can see underwater"
+      "WaterVisionRadius", offsetof(RUnitBlueprintIntel, WaterVisionRadius), 3, "How far we can see submerged."
     );
     typeInfo->AddField<std::uint32_t>(
-      "RadarRadius", offsetof(RUnitBlueprintIntel, RadarRadius), 3, "How far our radar coverage goes"
+      "RadarRadius", offsetof(RUnitBlueprintIntel, RadarRadius), 3, "How far our radar range reaches"
     );
     typeInfo->AddField<std::uint32_t>(
-      "SonarRadius", offsetof(RUnitBlueprintIntel, SonarRadius), 3, "How far our radar coverage goes"
+      "SonarRadius", offsetof(RUnitBlueprintIntel, SonarRadius), 3, "How far our radar range reaches"
     );
     typeInfo->AddField<std::uint32_t>(
-      "OmniRadius", offsetof(RUnitBlueprintIntel, OmniRadius), 3, "How far our radar coverage goes"
+      "OmniRadius", offsetof(RUnitBlueprintIntel, OmniRadius), 3, "How far our radar range reaches"
     );
     typeInfo->AddField<bool>(
-      "RadarStealth", offsetof(RUnitBlueprintIntel, RadarStealth), 3, "Single unit radar stealth"
+      "RadarStealth", offsetof(RUnitBlueprintIntel, RadarStealth), 3, "Single unit radar masking"
     );
     typeInfo->AddField<bool>(
-      "SonarStealth", offsetof(RUnitBlueprintIntel, SonarStealth), 3, "Single unit sonar stealth"
+      "SonarStealth", offsetof(RUnitBlueprintIntel, SonarStealth), 3, "Single unit sonar masking"
     );
-    typeInfo->AddField<bool>("Cloak", offsetof(RUnitBlueprintIntel, Cloak), 3, "Single unit cloaking");
+    typeInfo->AddField<bool>("Cloak", offsetof(RUnitBlueprintIntel, Cloak), 3, "One unit's cloaking.");
     typeInfo->AddField<bool>(
-      "ShowIntelOnSelect", offsetof(RUnitBlueprintIntel, ShowIntelOnSelect), 3, "Show intel radius of unit if selected"
+      "ShowIntelOnSelect", offsetof(RUnitBlueprintIntel, ShowIntelOnSelect), 3, "Draw intel radius of unit if selected"
     );
     typeInfo->AddField<std::uint32_t>(
       "RadarStealthFieldRadius",
       offsetof(RUnitBlueprintIntel, RadarStealthFieldRadius),
       3,
-      "How far our radar stealth goes"
+      "How far our radar masking goes"
     );
     typeInfo->AddField<std::uint32_t>(
       "SonarStealthFieldRadius",
       offsetof(RUnitBlueprintIntel, SonarStealthFieldRadius),
       3,
-      "How far our sonar stealth goes"
+      "How far our sonar masking goes"
     );
     typeInfo->AddField<std::uint32_t>(
-      "CloakFieldRadius", offsetof(RUnitBlueprintIntel, CloakFieldRadius), 3, "How far our cloaking goes"
+      "CloakFieldRadius", offsetof(RUnitBlueprintIntel, CloakFieldRadius), 3, "How far our cloak reaches"
     );
     scfa::RField* const jamRadiusField =
       AddFieldSMinMaxUInt(typeInfo, "JamRadius", offsetof(RUnitBlueprintIntel, JamRadius));
     jamRadiusField->mFlags = 3;
-    jamRadiusField->mDesc = "How far we create fake blips";
+    jamRadiusField->mDesc = "How far we spawn false blips";
     scfa::RField* const spoofRadiusField =
       AddFieldSMinMaxUInt(typeInfo, "SpoofRadius", offsetof(RUnitBlueprintIntel, SpoofRadius));
     spoofRadiusField->mFlags = 3;
-    spoofRadiusField->mDesc = "How far off to displace blip";
+    spoofRadiusField->mDesc = "How far off to relocate blip";
     scfa::RField* const jammerBlipsField =
       typeInfo->AddField<unsigned char>("JammerBlips", offsetof(RUnitBlueprintIntel, JammerBlips));
     jammerBlipsField->mFlags = 3;
-    jammerBlipsField->mDesc = "How many blips does a jammer produce?";
+    jammerBlipsField->mDesc = "How many blips will a jammer produce?";
   }
 
   /**
@@ -1361,75 +1361,75 @@ namespace moho
   )
   {
     typeInfo->AddField<float>(
-      "BuildCostEnergy", offsetof(RUnitBlueprintEconomy, BuildCostEnergy), 3, "Energy cost to build this unit"
+      "BuildCostEnergy", offsetof(RUnitBlueprintEconomy, BuildCostEnergy), 3, "Energy cost to build each unit"
     );
     typeInfo->AddField<float>(
-      "BuildCostMass", offsetof(RUnitBlueprintEconomy, BuildCostMass), 3, "Mass cost to build this unit"
+      "BuildCostMass", offsetof(RUnitBlueprintEconomy, BuildCostMass), 3, "Mass cost to build each unit"
     );
     typeInfo->AddField<float>(
-      "BuildRate", offsetof(RUnitBlueprintEconomy, BuildRate), 3, "How efficient a unit is at building"
+      "BuildRate", offsetof(RUnitBlueprintEconomy, BuildRate), 3, "How effective a unit is at building"
     );
     typeInfo->AddField<float>(
-      "BuildTime", offsetof(RUnitBlueprintEconomy, BuildTime), 3, "How long it takes to build this unit (in seconds)"
+      "BuildTime", offsetof(RUnitBlueprintEconomy, BuildTime), 3, "How long it takes to build each unit (in seconds)"
     );
     typeInfo->AddField<float>(
       "StorageEnergy",
       offsetof(RUnitBlueprintEconomy, StorageEnergy),
       3,
-      "Energy storage capacity provided by this unit"
+      "Energy storage capacity provided by each unit"
     );
     typeInfo->AddField<float>(
-      "StorageMass", offsetof(RUnitBlueprintEconomy, StorageMass), 3, "Mass storage capacity provided by this unit"
+      "StorageMass", offsetof(RUnitBlueprintEconomy, StorageMass), 3, "Mass storage capacity provided by each unit"
     );
     typeInfo->AddField<bool>(
       "NaturalProducer",
       offsetof(RUnitBlueprintEconomy, NaturalProducer),
       3,
-      "Produces resouce naturally and does not consume anything"
+      "Produces resource naturally and doesn't consume anything"
     );
 
     scfa::RField* const buildableCategoriesField = typeInfo->AddField<fa::vector<fa::string>>(
       "BuildableCategories", offsetof(RUnitBlueprintEconomy, BuildableCategories)
     );
     buildableCategoriesField->mFlags = 3;
-    buildableCategoriesField->mDesc = "One of the unit categories that can be built by this unit";
+    buildableCategoriesField->mDesc = "One of the unit categories that can be built by each unit";
     SetLastFieldName(typeInfo, "BuildableCategory");
 
     scfa::RField* const rebuildBonusIdsField =
       typeInfo->AddField<fa::vector<fa::string>>("RebuildBonusIds", offsetof(RUnitBlueprintEconomy, RebuildBonusIds));
     rebuildBonusIdsField->mFlags = 3;
-    rebuildBonusIdsField->mDesc = "You will get bonus if you rebuild this unit over the wreckage of these wreckages";
+    rebuildBonusIdsField->mDesc = "You will get a bonus if you rebuild this unit over the wreckage of these wrecks.";
 
     typeInfo->AddField<float>(
-      "InitialRallyX", offsetof(RUnitBlueprintEconomy, InitialRallyX), 3, "default rally point Xfor the factory"
+      "InitialRallyX", offsetof(RUnitBlueprintEconomy, InitialRallyX), 3, "default rally spot X for the factory"
     );
     typeInfo->AddField<float>(
-      "InitialRallyZ", offsetof(RUnitBlueprintEconomy, InitialRallyZ), 3, "default rally point Z for the factory"
+      "InitialRallyZ", offsetof(RUnitBlueprintEconomy, InitialRallyZ), 3, "default rally point Z for any factory"
     );
     typeInfo->AddField<bool>(
       "NeedToFaceTargetToBuild",
       offsetof(RUnitBlueprintEconomy, NeedToFaceTargetToBuild),
       3,
-      "builder needs to face target before it can build/repair"
+      "builder has to face a target before it can build/repair"
     );
     typeInfo->AddField<float>(
       "SacrificeMassMult",
       offsetof(RUnitBlueprintEconomy, SacrificeMassMult),
       3,
-      "builder will kill self but provide this amount of mass based on builder's mass cost to the unit it is helping"
+      "builder will kill itself but grant this amount of mass based on builder's mass cost to the unit it is helping"
     );
     typeInfo->AddField<float>(
       "SacrificeEnergyMult",
       offsetof(RUnitBlueprintEconomy, SacrificeEnergyMult),
       3,
-      "builder will kill self but provide this amount of energy based on the builder's energy cost to the unit it is "
+      "builder will kill itself but grant this amount of energy based on the builder's energy cost to the unit it is "
       "helping"
     );
     typeInfo->AddField<float>(
       "MaxBuildDistance",
       offsetof(RUnitBlueprintEconomy, MaxBuildDistance),
       3,
-      "Maximum build range of the unit. The target must be within this range before the builder can perform operation"
+      "Highest build range of the unit. The target must be within this range before the builder can perform operation"
     );
   }
 
@@ -1464,317 +1464,317 @@ namespace moho
   )
   {
     typeInfo->AddField<fa::string>(
-      "Label", offsetof(RUnitBlueprintWeapon, Label), 3, "The label to pass to scripts to id this weapon."
+      "Label", offsetof(RUnitBlueprintWeapon, Label), 3, "The label to hand to scripts to id this weapon."
     );
     typeInfo->AddField<fa::string>(
-      "DisplayName", offsetof(RUnitBlueprintWeapon, DisplayName), 3, "The display name of this weapon."
+      "DisplayName", offsetof(RUnitBlueprintWeapon, DisplayName), 3, "The visible name of this weapon."
     );
     scfa::RField* const rangeCategoryField =
       typeInfo->AddField<moho::UnitWeaponRangeCategory>("RangeCategory", offsetof(RUnitBlueprintWeapon, RangeCategory));
     rangeCategoryField->mFlags = 3;
-    rangeCategoryField->mDesc = "The range category this weapon satisfies.";
+    rangeCategoryField->mDesc = "The range brackets this weapon satisfies.";
     typeInfo->AddField<bool>(
       "DummyWeapon",
       offsetof(RUnitBlueprintWeapon, DummyWeapon),
       3,
-      "True if the engine should not create an actual weapon for this blueprint. This is used for special damage like "
-      "the Spiderbot's feet, where no real weapon exists, but we still want a consistent way to spec damage types etc."
+      "True if the engine should not create a genuine weapon for this blueprint. This is used for special damage like "
+      "the Spiderbot's feet, where no real weapon exists, but we still want a consistent way to spec damage kinds etc."
     );
     typeInfo->AddField<float>(
       "TargetCheckInterval",
       offsetof(RUnitBlueprintWeapon, TargetCheckInterval),
       3,
-      "Interval between checks for a new weapon target. Default is three seconds."
+      "Interval between scans for a new weapon target. Defaults to three seconds."
     );
     typeInfo->AddField<bool>(
       "AlwaysRecheckTarget",
       offsetof(RUnitBlueprintWeapon, AlwaysRecheckTarget),
       3,
-      "Always recheck for better target regardless of whether you already have one or not."
+      "Always recheck for better target regardless of whether you already hold one or not."
     );
     typeInfo->AddField<bool>(
       "PrefersPrimaryWeaponTarget",
       offsetof(RUnitBlueprintWeapon, PrefersPrimaryWeaponTarget),
       3,
-      "Flag to specify if the weapon prefers to target what the primary weapon is currently targetting."
+      "Flag to indicate if the weapon prefers to target what the primary weapon is right now targeting."
     );
     typeInfo->AddField<bool>(
       "StopOnPrimaryWeaponBusy",
       offsetof(RUnitBlueprintWeapon, StopOnPrimaryWeaponBusy),
       3,
-      "Flag to specify to not make weapon active if the primary weapon has a current target."
+      "Flag to indicate to not make weapon active if the primary weapon has a current target"
     );
     typeInfo->AddField<bool>(
       "SlavedToBody",
       offsetof(RUnitBlueprintWeapon, SlavedToBody),
       3,
-      "Flag to specify if the weapon is slaved to the unit body, thus requiring unit to face target to fire."
+      "Flag to indicate if the weapon is slaved to the unit body, thus requiring unit to face target to fire"
     );
     typeInfo->AddField<float>(
       "SlavedToBodyArcRange",
       offsetof(RUnitBlueprintWeapon, SlavedToBodyArcRange),
       3,
-      "Range of arc to be considered slaved to a target."
+      "Width of arc to be considered slaved to a target."
     );
     typeInfo->AddField<bool>(
       "AutoInitiateAttackCommand",
       offsetof(RUnitBlueprintWeapon, AutoInitiateAttackCommand),
       3,
-      "Flag to specify if the unit will initate an attack command when idle if an enemy target comes within "
-      "firing/tracking range."
+      "Flag to indicate if the unit will initiate an attack command when idle if an enemy unit comes within "
+      "firing/tracking reach."
     );
     typeInfo->AddField<float>(
-      "MinRadius", offsetof(RUnitBlueprintWeapon, MinRadius), 3, "The minimum range we must be to fire at our target."
+      "MinRadius", offsetof(RUnitBlueprintWeapon, MinRadius), 3, "The shortest range we must be to fire at our target"
     );
     typeInfo->AddField<float>(
-      "MaxRadius", offsetof(RUnitBlueprintWeapon, MaxRadius), 3, "The maximum range we can be to fire at our target."
+      "MaxRadius", offsetof(RUnitBlueprintWeapon, MaxRadius), 3, "The longest range we can be to fire at our target."
     );
     typeInfo->AddField<float>(
       "EffectiveRadius",
       offsetof(RUnitBlueprintWeapon, EffectiveRadius),
       3,
-      "The effective range that this weapon really is."
+      "The practical range that this weapon really is."
     );
     typeInfo->AddField<float>(
       "MaxHeightDiff",
       offsetof(RUnitBlueprintWeapon, MaxHeightDiff),
       3,
-      "The maximum height diff range for the weapon. Keep in mind weapons are now cylinder in nature."
+      "The maximum height diff range for the weapon. Bear in mind weapons are now cylinder in nature."
     );
     typeInfo->AddField<float>(
       "TrackingRadius",
       offsetof(RUnitBlueprintWeapon, TrackingRadius),
       3,
-      "The range where we begin tracking a unit but will not fire yet; multiplier of the weapon's MaxRadius"
+      "The range where we start tracking a unit but will not fire yet; multiplier of the weapon's MaxRadius"
     );
     typeInfo->AddField<float>(
       "HeadingArcCenter",
       offsetof(RUnitBlueprintWeapon, HeadingArcCenter),
       3,
-      "Center of firing arc for this weapon, in degrees. Default is 0"
+      "Middle of firing arc for this weapon, in degrees. Default is 0"
     );
     typeInfo->AddField<float>(
       "HeadingArcRange",
       offsetof(RUnitBlueprintWeapon, HeadingArcRange),
       3,
-      "Maximum angle from HeadingArcCenter, in degrees. Default is 180, meaning weapon can aim anywhere."
+      "Highest angle from HeadingArcCenter, in degrees. Default is 180, meaning weapon can aim anywhere."
     );
     typeInfo->AddField<float>(
       "FiringTolerance",
       offsetof(RUnitBlueprintWeapon, FiringTolerance),
       3,
-      "How accurate do we have to be aimed before we take a shot.  In degrees."
+      "How accurate do we have to be aimed before we fire a shot.  In degrees."
     );
     typeInfo->AddField<float>(
       "FiringRandomness",
       offsetof(RUnitBlueprintWeapon, FiringRandomness),
       3,
-      "How many degrees of arc can we randomly be off by (gaussian)"
+      "How many degrees of arc may we randomly be off by (gaussian)"
     );
     typeInfo->AddField<bool>(
       "IgnoreIfDisabled",
       offsetof(RUnitBlueprintWeapon, IgnoreIfDisabled),
       3,
-      "Does not consider weapon when attacking targets if it is disabled"
+      "Does not consider weapon when selecting targets if it is disabled"
     );
     typeInfo->AddField<bool>(
       "CannotAttackGround",
       offsetof(RUnitBlueprintWeapon, CannotAttackGround),
       3,
-      "Weapon cannot attack ground positions"
+      "Weapon cannot attack ground locations"
     );
     typeInfo->AddField<float>(
       "RequiresEnergy",
       offsetof(RUnitBlueprintWeapon, RequiresEnergy),
       3,
-      "Weapon requires this much available energy to fire"
+      "Weapon needs this much available energy for firing"
     );
     typeInfo->AddField<float>(
       "RequiresMass",
       offsetof(RUnitBlueprintWeapon, RequiresMass),
       3,
-      "Weapon requires this much available mass to fire"
+      "Weapon needs this much available mass for firing"
     );
     typeInfo->AddField<float>(
-      "MuzzleVelocity", offsetof(RUnitBlueprintWeapon, MuzzleVelocity), 3, "Weapon's muzzle velocity"
+      "MuzzleVelocity", offsetof(RUnitBlueprintWeapon, MuzzleVelocity), 3, "Weapon's barrel velocity"
     );
     typeInfo->AddField<float>(
       "MuzzleVelocityRandom",
       offsetof(RUnitBlueprintWeapon, MuzzleVelocityRandom),
       3,
-      "Random variation for muzzle velocity (gaussian)"
+      "Random deviation for muzzle velocity (gaussian)"
     );
     typeInfo->AddField<float>(
       "MuzzleVelocityReduceDistance",
       offsetof(RUnitBlueprintWeapon, MuzzleVelocityReduceDistance),
       3,
-      "Target distance at which weapon will start reducing muzzle velocity to maintain a higher firing arc."
+      "Target distance at which weapon will begin reducing muzzle velocity to maintain a higher firing arc."
     );
     typeInfo->AddField<bool>(
-      "LeadTarget", offsetof(RUnitBlueprintWeapon, LeadTarget), 3, "True if weapon should lead its target when aiming."
+      "LeadTarget", offsetof(RUnitBlueprintWeapon, LeadTarget), 3, "True if weapon should lead its target while aiming"
     );
     typeInfo->AddField<float>(
       "ProjectileLifetime",
       offsetof(RUnitBlueprintWeapon, ProjectileLifetime),
       3,
-      "Lifetime for projectile in seconds. If 0, the projectile will use the lifetime from its own blueprint."
+      "Lifespan for projectile in seconds. If 0, the projectile will use the lifetime from its own blueprint."
     );
     typeInfo->AddField<float>(
       "ProjectileLifetimeUsesMultiplier",
       offsetof(RUnitBlueprintWeapon, ProjectileLifetimeUsesMultiplier),
       3,
-      "Lifetime for projectile based on lifetime equation of Multiplier * (MaxRadius/MuzzleVelocity)"
+      "Lifespan for projectile based on lifetime equation of Multiplier * (MaxRadius/MuzzleVelocity)"
     );
-    typeInfo->AddField<float>("Damage", offsetof(RUnitBlueprintWeapon, Damage), 3, "How much damage to cause.");
+    typeInfo->AddField<float>("Damage", offsetof(RUnitBlueprintWeapon, Damage), 3, "How much damage to apply.");
     typeInfo->AddField<float>(
-      "DamageRadius", offsetof(RUnitBlueprintWeapon, DamageRadius), 3, "Radius to inflict damage in."
+      "DamageRadius", offsetof(RUnitBlueprintWeapon, DamageRadius), 3, "Radius to deal damage within"
     );
     typeInfo->AddField<fa::string>(
-      "DamageType", offsetof(RUnitBlueprintWeapon, DamageType), 3, "Type of damage this weapon deals"
+      "DamageType", offsetof(RUnitBlueprintWeapon, DamageType), 3, "Kind of damage this weapon deals"
     );
     typeInfo->AddField<float>(
-      "RateOfFire", offsetof(RUnitBlueprintWeapon, RateOfFire), 3, "How many shots/second we can fire."
+      "RateOfFire", offsetof(RUnitBlueprintWeapon, RateOfFire), 3, "How many shots/second we may fire."
     );
     typeInfo->AddField<moho::RResId>(
-      "ProjectileId", offsetof(RUnitBlueprintWeapon, ProjectileId), 3, "Blueprint Id for projectile, if any."
+      "ProjectileId", offsetof(RUnitBlueprintWeapon, ProjectileId), 3, "Blueprint no for projectile, if any."
     );
     scfa::RField* const ballisticArcField = typeInfo->AddField<moho::ERuleBPUnitWeaponBallisticArc>(
       "BallisticArc", offsetof(RUnitBlueprintWeapon, BallisticArc)
     );
     ballisticArcField->mFlags = 3;
-    ballisticArcField->mDesc = "High or low arc for projectiles";
+    ballisticArcField->mDesc = "High or low arc of projectiles.";
     typeInfo->AddField<fa::string>(
       "TargetRestrictOnlyAllow",
       offsetof(RUnitBlueprintWeapon, TargetRestrictOnlyAllow),
       3,
-      "Comma separated list of Entity Category that are the only valid targets."
+      "Comma separated list of Entity Category that are the sole valid targets."
     );
     typeInfo->AddField<fa::string>(
       "TargetRestrictDisallow",
       offsetof(RUnitBlueprintWeapon, TargetRestrictDisallow),
       3,
-      "Comma separated list of Entity Category that are always invalid targets."
+      "Comma separated list of Entity Category that are always illegal targets."
     );
     scfa::RField* const targetTypeField =
       typeInfo->AddField<moho::ERuleBPUnitWeaponTargetType>("TargetType", offsetof(RUnitBlueprintWeapon, TargetType));
     targetTypeField->mFlags = 3;
-    targetTypeField->mDesc = "The type of entity this unit can target.";
-    typeInfo->AddField<bool>("ManualFire", offsetof(RUnitBlueprintWeapon, ManualFire), 3, "Never fires automaticly.");
-    typeInfo->AddField<bool>("NukeWeapon", offsetof(RUnitBlueprintWeapon, NukeWeapon), 3, "Nuke weapon flag.");
+    targetTypeField->mDesc = "The kind of entity this unit can target.";
+    typeInfo->AddField<bool>("ManualFire", offsetof(RUnitBlueprintWeapon, ManualFire), 3, "Does not fire by itself.");
+    typeInfo->AddField<bool>("NukeWeapon", offsetof(RUnitBlueprintWeapon, NukeWeapon), 3, "Nuke weapon mark.");
     typeInfo->AddField<bool>(
-      "OverChargeWeapon", offsetof(RUnitBlueprintWeapon, OverChargeWeapon), 3, "Overcharge weapon flag."
+      "OverChargeWeapon", offsetof(RUnitBlueprintWeapon, OverChargeWeapon), 3, "Overcharge weapon mark."
     );
     typeInfo->AddField<bool>(
-      "NeedPrep", offsetof(RUnitBlueprintWeapon, NeedPrep), 3, "Weapon needs prep time (applies to most Aeon units)."
+      "NeedPrep", offsetof(RUnitBlueprintWeapon, NeedPrep), 3, "Weapon needs prep time (applies to many Aeon units)."
     );
     typeInfo->AddField<bool>(
       "CountedProjectile",
       offsetof(RUnitBlueprintWeapon, CountedProjectile),
       3,
-      "This projectile needs to be built and stored before the weapon can fire"
+      "This projectile has to be built and stocked before the weapon can shoot"
     );
     typeInfo->AddField<std::int32_t>(
       "MaxProjectileStorage",
       offsetof(RUnitBlueprintWeapon, MaxProjectileStorage),
       3,
-      "This weapon can only hold this many counted projectiles"
+      "This weapon can only hold this many tracked projectiles"
     );
     typeInfo->AddField<bool>(
       "IgnoreIfDisabled",
       offsetof(RUnitBlueprintWeapon, IgnoreIfDisabled),
       3,
-      "Ignore trying to use the weapon if it's disabled."
+      "Skip trying to use the weapon if it's turned off."
     );
     typeInfo->AddField<bool>(
       "IgnoresAlly",
       offsetof(RUnitBlueprintWeapon, IgnoresAlly),
       3,
-      "This determines whether the weapon affect ally units or not"
+      "This determines whether the weapon hits allied units or not"
     );
     typeInfo->AddField<std::int32_t>(
       "AttackGroundTries",
       offsetof(RUnitBlueprintWeapon, AttackGroundTries),
       3,
-      "This determines the number of shots at a ground target before moving on to the enxt target"
+      "This determines the amount of shots at a ground target before moving on to the next target"
     );
     typeInfo->AddField<bool>(
       "AimsStraightOnDisable",
       offsetof(RUnitBlueprintWeapon, AimsStraightOnDisable),
       3,
-      "This weapon will aim straight ahead when disabled"
+      "This weapon will aim directly ahead when disabled"
     );
-    typeInfo->AddField<bool>("Turreted", offsetof(RUnitBlueprintWeapon, Turreted), 3, "This weapon is on a turret");
+    typeInfo->AddField<bool>("Turreted", offsetof(RUnitBlueprintWeapon, Turreted), 3, "This weapon is in a turret");
     typeInfo->AddField<bool>(
       "YawOnlyOnTarget",
       offsetof(RUnitBlueprintWeapon, YawOnlyOnTarget),
       3,
-      "This weapon is considered on target if the yaw is facing the target"
+      "This weapon is treated as on target if the yaw is facing the target"
     );
     typeInfo->AddField<bool>(
       "AboveWaterFireOnly",
       offsetof(RUnitBlueprintWeapon, AboveWaterFireOnly),
       3,
-      "This weapon will only fire if it is above water"
+      "This weapon will only fire if it is over water."
     );
     typeInfo->AddField<bool>(
       "BelowWaterFireOnly",
       offsetof(RUnitBlueprintWeapon, BelowWaterFireOnly),
       3,
-      "This weapon will only fire if it is below water"
+      "This weapon will only fire if it is under water"
     );
     typeInfo->AddField<bool>(
       "AboveWaterTargetsOnly",
       offsetof(RUnitBlueprintWeapon, AboveWaterTargetsOnly),
       3,
-      "This weapon will only at targets above water"
+      "This weapon only fires at targets over water"
     );
     typeInfo->AddField<bool>(
       "BelowWaterTargetsOnly",
       offsetof(RUnitBlueprintWeapon, BelowWaterTargetsOnly),
       3,
-      "This weapon will only at targets below water"
+      "This weapon only fires at targets underwater"
     );
     typeInfo->AddField<bool>(
       "NeedToComputeBombDrop",
       offsetof(RUnitBlueprintWeapon, NeedToComputeBombDrop),
       3,
-      "This to compute when to drop bomb?"
+      "Used to compute when to drop bomb?"
     );
     typeInfo->AddField<float>(
       "BombDropThreshold",
       offsetof(RUnitBlueprintWeapon, BombDropThreshold),
       3,
-      "Threshold to release point before releasing ordinance?"
+      "Tolerance to release points before releasing ordnance?"
     );
     typeInfo->AddField<bool>(
       "ReTargetOnMiss",
       offsetof(RUnitBlueprintWeapon, ReTargetOnMiss),
       3,
-      "This weapon will find new target on miss events"
+      "This weapon will pick new target on miss events"
     );
     typeInfo->AddField<bool>(
       "UseFiringSolutionInsteadOfAimBone",
       offsetof(RUnitBlueprintWeapon, UseFiringSolutionInsteadOfAimBone),
       3,
-      "This weapon uses the recent firing solution to create projectile istead of the aim bone transform"
+      "This weapon uses the recent firing solution to spawn projectile instead of the aim bone transform"
     );
     typeInfo->AddField<fa::string>(
       "UIMinRangeVisualId",
       offsetof(RUnitBlueprintWeapon, UIMinRangeVisualId),
       3,
-      "Allows the UI to know what kind of minimum range indicator to draw for this weapon."
+      "Allows the UI to know what sort of minimum range indicator to draw for this weapon."
     );
     typeInfo->AddField<fa::string>(
       "UIMaxRangeVisualId",
       offsetof(RUnitBlueprintWeapon, UIMaxRangeVisualId),
       3,
-      "Allows the UI to know what kind of maximum range indicator to draw for this weapon."
+      "Allows the UI to know what sort of maximum range indicator to draw for this weapon."
     );
     typeInfo->AddField<float>(
       "MaximumBeamLength",
       offsetof(RUnitBlueprintWeapon, MaximumBeamLength),
       3,
-      "Allows the setting of the Maximum Beam length so beams and radius can be different. Default to MaxRadius."
+      "Allows the setting of the Maximum Beam length so beams and radius can be distinct. Defaults to MaxRadius."
     );
   }
 

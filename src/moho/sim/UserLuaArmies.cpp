@@ -4,20 +4,19 @@
 
 namespace
 {
-  constexpr const char* kGetArmiesTableHelpText = "armyInfo GetArmiesTable()";
-  constexpr const char* kGetArmyAvatarsHelpText =
-    "table GetArmyAvatars() - return a table of avatar units for the army";
-  constexpr const char* kGetArmyScoreHelpText = "int GetArmyScore(armyIndex)";
-  constexpr const char* kGetEconomyTotalsHelpText = "table GetEconomyTotals()";
+  constexpr const char* kGetArmiesTableHelpText = "armyInfoList GetArmiesTable()";
+  constexpr const char* kGetArmyAvatarsHelpText = "table GetArmyAvatars() - gives a table of avatar units for the army";
+  constexpr const char* kGetArmyScoreHelpText = "int GetArmyScore(armyNo)";
+  constexpr const char* kGetEconomyTotalsHelpText = "totals = GetEconomyTotals()";
   constexpr const char* kGetEconomyTotalsMissingSessionWarning =
-    "Attempt to call GetEconomyTotals before world sessions exists.";
+    "GetEconomyTotals called before a world session exists.";
   constexpr const char* kGetFocusArmyUserHelpText = "GetFocusArmy()";
-  constexpr const char* kGetResourceSharingHelpText = "bool GetResourceSharing()";
+  constexpr const char* kGetResourceSharingHelpText = "flag = GetResourceSharing()";
   constexpr const char* kIsAllyUserHelpText = "IsAlly(army1,army2)";
   constexpr const char* kIsEnemyUserHelpText = "IsEnemy(army1,army2)";
   constexpr const char* kIsNeutralUserHelpText = "IsNeutral(army1,army2)";
   constexpr const char* kIsObserverHelpText = "IsObserver()";
-  constexpr const char* kSetFocusArmyUserHelpText = "SetFocusArmy(armyIndex or -1)";
+  constexpr const char* kSetFocusArmyUserHelpText = "SetFocusArmy(armyIdNum or -1)";
 } // namespace
 
 /**
@@ -456,7 +455,7 @@ int moho::cfunc_SetFocusArmyUserL(
     const int maxArmyIndexOneBased = static_cast<int>(session->userArmies.size());
     if (focusArmyIndex < 1 || focusArmyIndex > maxArmyIndexOneBased) {
       LuaPlus::LuaState::Error(
-        state, "Invalid army index of %d; must be between 1 and %d inclusive.", focusArmyIndex, maxArmyIndexOneBased
+        state, "Army index %d is invalid; it must lie between 1 and %d inclusive.", focusArmyIndex, maxArmyIndexOneBased
       );
     }
 

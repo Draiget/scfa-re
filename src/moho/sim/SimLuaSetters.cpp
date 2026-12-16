@@ -4,21 +4,21 @@
 
 namespace
 {
-  constexpr const char* kSetFocusArmySimHelpText = "SetFocusArmy(armyIndex or -1)";
-  constexpr const char* kSetCommandSourceSimHelpText = "(targetArmyIndex, sourceHumanIndex, Set or Unset)";
+  constexpr const char* kSetFocusArmySimHelpText = "SetFocusArmy(armyIdNum or -1)";
+  constexpr const char* kSetCommandSourceSimHelpText = "(targetArmyIndex, sourceHumanIndex, Set or Clear)";
   constexpr const char* kSetArmyStartHelpText = "army, x, z";
-  constexpr const char* kSetIgnoreArmyUnitCapHelpText = "army, flag";
-  constexpr const char* kSetIgnorePlayableRectHelpText = "army, flag";
+  constexpr const char* kSetIgnoreArmyUnitCapHelpText = "army, mode";
+  constexpr const char* kSetIgnorePlayableRectHelpText = "army, mode";
   constexpr const char* kSetArmyFactionIndexHelpText = "SetArmyFactionIndex(army,index)";
   constexpr const char* kSetArmyOutOfGameHelpText =
-    "SetArmyOutOfGame(army) -- indicate that the supplied army has been defeated.";
-  constexpr const char* kSetArmyEconomyHelpText = "army, mass, energy";
-  constexpr const char* kSetArmyUnitCapHelpText = "army, unitCap";
+    "SetArmyOutOfGame(army) -- announce that the supplied army has been defeated.";
+  constexpr const char* kSetArmyEconomyHelpText = "side, mass, energy";
+  constexpr const char* kSetArmyUnitCapHelpText = "army, ceiling";
   constexpr const char* kSetArmyAIPersonalityHelpText = "SetArmyAIPersonality(army,personality)";
   constexpr const char* kSetArmyShowScoreHelpText =
-    "SetArmyColor(army, bool) - determines if the user should be able to see the army score";
-  constexpr const char* kSetArmyStatsSyncArmyHelpText = "Set the army index for which to sync army stats (-1 for none)";
-  constexpr const char* kSetArmyPlansHelpText = "army, plans";
+    "SetArmyColor(army, flag) - determines if the user should be able to see the army score";
+  constexpr const char* kSetArmyStatsSyncArmyHelpText = "Use the army index for which to sync army stats (-1 for none)";
+  constexpr const char* kSetArmyPlansHelpText = "army, goals";
   constexpr const char* kSetArmyColorHelpText = "SetArmyColor(army,r,g,b)";
   constexpr const char* kSetAlliedVictoryHelpText = "SetAlliedVictory(army,bool)";
   constexpr const char* kSetAllianceHelpText = "SetAlliance(army1,army2,<Neutral|Enemy|Ally>";
@@ -27,7 +27,7 @@ namespace
   constexpr const char* kSetTerrainTypeRectLuaDefHelpText = "SetTerrainType(rect,type)";
   constexpr const char* kSetTerrainTypeHelpText = "SetTerrainType( x, z, terrainTypeTable )";
   constexpr const char* kSetTerrainTypeRectHelpText = "SetTerrainTypeRect( rect, terrainTypeTable )";
-  constexpr const char* kSetPlayableRectHelpText = "SetPlayableRect( minX, minZ, maxX, maxZ )";
+  constexpr const char* kSetPlayableRectHelpText = "SetPlayableRect( xMin, zMin, xMax, zMax )";
 
   [[nodiscard]] scfa::RRef MakeEAllianceRef(
     moho::EAlliance* const allianceType
@@ -348,7 +348,7 @@ int moho::cfunc_SetPlayableRectL(
   playableRect.x1 = maxX;
   playableRect.z1 = maxZ;
   if (!map->SetPlayableMapRect(playableRect)) {
-    LuaPlus::LuaState::Error(state, "Attempted to set an invalid playable rect.");
+    LuaPlus::LuaState::Error(state, "Tried to set an invalid playable rectangle");
   }
 
   return 0;

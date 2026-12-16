@@ -44,28 +44,28 @@ namespace
   constexpr const char* kCreateRotatorMethodName = "CreateRotator";
   constexpr const char* kCreateRotatorClassName = "<global>";
   constexpr const char* kCreateRotatorHelpText =
-    "manip = CreateRotator(unit, bone, axis, [goal], [speed], [accel], [goalspeed])";
-  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  expected between %d and %d args, but got %d";
+    "manip = CreateRotator(unit, bone, axis, [angle], [speed], [ramp], [goalspeed])";
+  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
 
   constexpr const char* kInvalidAxisError =
-    "CreateRotator: Invalid axis, should be \"[+|-]x\", \"[+|-]y\", or \"[+|-]z\" but got \"%s\".";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    "CreateRotator: Illegal axis, should be \"[+|-]x\", \"[+|-]y\", or \"[+|-]z\" but got \"%s\".";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
-  constexpr const char* kInvalidSpinDownError = "CSpinManipulator:SetSpinDown: invalid rotator";
-  constexpr const char* kInvalidGoalError = "CSpinManipulator:SetGoal: invalid rotator";
-  constexpr const char* kInvalidSpeedError = "CSpinManipulator:SetSpeed: invalid rotator";
-  constexpr const char* kInvalidTargetSpeedError = "CSpinManipulator:SetTargetSpeed: invalid rotator";
-  constexpr const char* kInvalidAccelError = "CSpinManipulator:SetAccel: invalid rotator";
-  constexpr const char* kInvalidClearFollowBoneError = "CSpinManipulator:ClearFollowBone: invalid rotator";
-  constexpr const char* kInvalidSetFollowBoneError = "CSpinManipulator:SetFollowBone: invalid rotator";
-  constexpr const char* kInvalidGetCurrentAngleError = "CSpinManipulator:GetCurrentAngle: invalid rotator";
-  constexpr const char* kCouldNotSetCurrentAngleError = "CSpinManipulator:SetCurrentAngle: Couldn't set current angle";
+  constexpr const char* kInvalidSpinDownError = "CSpinManipulator:SetSpinDown: illegal rotator";
+  constexpr const char* kInvalidGoalError = "CSpinManipulator:SetGoal: illegal rotator";
+  constexpr const char* kInvalidSpeedError = "CSpinManipulator:SetSpeed: illegal rotator";
+  constexpr const char* kInvalidTargetSpeedError = "CSpinManipulator:SetTargetSpeed: illegal rotator";
+  constexpr const char* kInvalidAccelError = "CSpinManipulator:SetAccel: illegal rotator";
+  constexpr const char* kInvalidClearFollowBoneError = "CSpinManipulator:ClearFollowBone: illegal rotator";
+  constexpr const char* kInvalidSetFollowBoneError = "CSpinManipulator:SetFollowBone: illegal rotator";
+  constexpr const char* kInvalidGetCurrentAngleError = "CSpinManipulator:GetCurrentAngle: illegal rotator";
+  constexpr const char* kCouldNotSetCurrentAngleError = "CSpinManipulator:SetCurrentAngle: Can't change current angle";
 
-  constexpr const char* kSetSpinDownHelpText = "RotateManipulator:SetSpinDown(self, flag)";
-  constexpr const char* kSetGoalHelpText = "RotateManipulator:SetGoal(self, degrees)";
-  constexpr const char* kSetSpeedHelpText = "RotateManipulator:SetSpeed(self, degrees_per_second)";
+  constexpr const char* kSetSpinDownHelpText = "RotateManipulator:SetSpinDown(self, bool)";
+  constexpr const char* kSetGoalHelpText = "RotateManipulator:SetGoal(self, goalDeg)";
+  constexpr const char* kSetSpeedHelpText = "RotateManipulator:SetSpeed(self, angleDegreesPerSec)";
   constexpr const char* kSetTargetSpeedHelpText = "RotateManipulator:SetTargetSpeed(degrees_per_second)";
   constexpr const char* kSetAccelHelpText = "RotateManipulator:SetAccel(degrees_per_second_squared)";
   constexpr const char* kClearFollowBoneHelpText = "RotateManipulator:ClearFollowBone()";
@@ -833,7 +833,7 @@ int moho::cfunc_CRotateManipulatorSetFollowBoneL(
   LuaPlus::LuaStackObject boneArg(state, 2);
   const int followBone = manipulator->mOwnerActor ? manipulator->mOwnerActor->ResolveBoneIndex(boneArg) : -1;
   if (followBone < 0) {
-    LuaPlus::LuaState::Error(state, "A valid bone is required");
+    LuaPlus::LuaState::Error(state, "A legal bone is required");
   }
 
   manipulator->SetFollowBoneTarget(followBone);

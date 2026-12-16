@@ -65,7 +65,7 @@ namespace scfa::gal
   )
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D10.cpp", 52, "invalid effect");
+      ThrowGalError("EffectD3D10.cpp", 52, "effect not valid");
     }
 
     D3D10_EFFECT_DESC effectDesc{};
@@ -101,7 +101,7 @@ namespace scfa::gal
   )
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D10.cpp", 79, "invalid effect");
+      ThrowGalError("EffectD3D10.cpp", 79, "effect not valid");
     }
 
     ID3D10EffectVariable* const variableHandle = dxEffect_->GetVariableByName(variableName);
@@ -125,7 +125,7 @@ namespace scfa::gal
   )
   {
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectD3D10.cpp", 89, "invalid effect");
+      ThrowGalError("EffectD3D10.cpp", 89, "effect not valid");
     }
 
     ID3D10EffectTechnique* const techniqueHandle = dxEffect_->GetTechniqueByName(techniqueName);

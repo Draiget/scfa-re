@@ -56,7 +56,7 @@ namespace
   constexpr const char* kFactoryQueueChangedCallback = "OnQueueChanged";
   // Preserved verbatim rather than regenerated from the import path.
   constexpr const char* kFactoryQueueChangedWarning =
-    "Error running '/lua/ui/game/construction.lua:OnQueueChanged': %s";
+    "Failure while running '/lua/ui/game/construction.lua:OnQueueChanged': %s";
 
   constexpr std::uint32_t kFactoryQueueMaxCapacity = 0x5555555u;
 
@@ -172,7 +172,7 @@ namespace
   )
   {
     if (capacity > kFactoryQueueMaxCapacity) {
-      throw std::length_error("vector<T> too long");
+      throw std::length_error("vector<T> overlong");
     }
 
     // VC8 _Buy(n): drop to empty, then one exact-size allocation with

@@ -2543,7 +2543,7 @@ namespace scfa::gal
   )
   {
     if (headIndex >= mHeadOutputContexts.size()) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "invalid head index specified");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "head index given is not valid");
     }
     return &mHeadOutputContexts[headIndex];
   }
@@ -2553,7 +2553,7 @@ namespace scfa::gal
   ) const
   {
     if (headIndex >= mHeadOutputContexts.size()) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "invalid head index specified");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "head index given is not valid");
     }
     return &mHeadOutputContexts[headIndex];
   }
@@ -2568,7 +2568,7 @@ namespace scfa::gal
   )
   {
     if (context.mSourceType != 2U) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "invalid source defined for effect");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "effect source is not valid");
     }
     SettlePipelines(); // ren_PipelineSettle: the effect's draws all need new pipelines
     EffectContext localContext(context);
@@ -2633,7 +2633,8 @@ namespace scfa::gal
         std::string_view(context.mSourceBuffer.mBegin, sourceBytes)
       );
     } catch (const std::exception& error) {
-      const std::string message = std::string("unable to create effect: ") + sourceName + " reason: " + error.what();
+      const std::string message =
+        std::string("failed to create the effect: ") + sourceName + " reason: " + error.what();
       ThrowError("DeviceVulkan.cpp", __LINE__, message.c_str());
     }
     if (
@@ -2678,7 +2679,7 @@ namespace scfa::gal
       contentsFromEngine = true;
     } else if (context->source_ == 1U) {
       if (context->dataBuffer_.mEnd == context->dataBuffer_.mBegin) {
-        ThrowError("DeviceVulkan.cpp", __LINE__, "attempt to create texture from uninitialized memory");
+        ThrowError("DeviceVulkan.cpp", __LINE__, "texture creation from uninitialised memory was attempted");
       }
       imaging::DecodeOptions options;
       options.skipMipLevels = context->reserved0x44_ & 0x1FU;
@@ -2703,7 +2704,7 @@ namespace scfa::gal
       layers = image.volume ? 1U : image.arraySize;
       cube = image.cube;
     } else {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "invalid source specified for texture data");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "texture data source is not valid");
     }
     // A device without BC textures (CreateLogicalDevice) holds BC1 to BC3 as R8G8B8A8, which the uploads
     // decode into (UploadImageLevel); the engine still sees the BC format and its bytes.
@@ -2882,7 +2883,7 @@ namespace scfa::gal
   )
   {
     if (formatCode >= d3d11::kVertexFormatCount || d3d11::VertexLayoutElements(formatCode).empty()) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "invalid vertex format specified");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "vertex format not valid");
     }
     return std::shared_ptr<VertexFormat>(new VertexFormatVulkan(formatCode));
   }
@@ -3019,10 +3020,10 @@ namespace scfa::gal
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     auto* const target = static_cast<TextureVulkan*>(destination.get());
@@ -3040,10 +3041,10 @@ namespace scfa::gal
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     auto* const from = static_cast<RenderTargetVulkan*>(source.get());
@@ -3075,10 +3076,10 @@ namespace scfa::gal
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     auto* const from = static_cast<TextureVulkan*>(source.get());
@@ -4736,7 +4737,7 @@ namespace scfa::gal
   )
   {
     if (topologyToken == 0U || topologyToken >= std::size(kTopologyByToken)) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "invalid topology specified");
+      ThrowError("DeviceVulkan.cpp", __LINE__, "topology not valid");
     }
     if (!mPass.valid) {
       ++mSkippedDraws;

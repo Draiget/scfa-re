@@ -59,11 +59,11 @@ namespace
   constexpr const char* kCalculatePlatoonThreatAroundPositionHelpText =
     "CPlatoon:CalculatePlatoonThreatAroundPosition()";
   constexpr const char* kPlatoonCategoryCountAroundPositionHelpText =
-    "Count how many units fit the specified category around a position";
-  constexpr const char* kPlatoonCategoryCountHelpText = "Count how many units fit the specified category";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    "Count how many units fall in the given category around a position";
+  constexpr const char* kPlatoonCategoryCountHelpText = "Count how many units fall in the given category";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
   enum class PlatoonThreatType : std::int32_t
   {
@@ -226,7 +226,7 @@ namespace moho
     }
 
     if (outObject->IsNil()) {
-      scfa::Logf(" can't find Platoon, using CPlatoon directly");
+      scfa::Logf(" Platoon is missing, using CPlatoon directly");
       LuaPlus::LuaObject fallbackFactory;
       (void)func_GetCPlatoonFactory(&fallbackFactory, state);
       *outObject = fallbackFactory;
@@ -1255,7 +1255,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 3 || argumentCount > 5) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kCanFormPlatoonHelpText, 3, 5, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kCanFormPlatoonHelpText, 3, 5, argumentCount
       );
     }
 
@@ -1275,7 +1275,7 @@ namespace moho
     (void)platoonPlan;
 
     if (!templatesObject.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Attempted to pass in a non table as a platoon template");
+      LuaPlus::LuaState::Error(state, "A non-table value was passed in as a platoon template.");
       lua_pushboolean(state->m_state, 0);
       (void)lua_gettop(state->m_state);
       return 1;
@@ -1373,7 +1373,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 3 || argumentCount > 5) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kFormPlatoonHelpText, 3, 5, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kFormPlatoonHelpText, 3, 5, argumentCount
       );
     }
 
@@ -2098,7 +2098,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kStopHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kStopHelpText, 1, 2, argumentCount
       );
     }
 
@@ -2150,7 +2150,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kAttackTargetHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kAttackTargetHelpText, 2, 3, argumentCount
       );
     }
 
@@ -2232,7 +2232,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 2 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kMoveToTargetHelpText, 2, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kMoveToTargetHelpText, 2, 4, argumentCount
       );
     }
 
@@ -2317,7 +2317,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 2 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kMoveToLocationHelpText, 2, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kMoveToLocationHelpText, 2, 4, argumentCount
       );
     }
 
@@ -2331,7 +2331,7 @@ namespace moho
     const bool useTransports = useTransportsArg.GetBoolean();
 
     if (!IsValidVector3f(targetPoint)) {
-      LuaPlus::LuaState::Error(state, "Platoon:MoveToTarget Passed in an invalid target point");
+      LuaPlus::LuaState::Error(state, "Platoon:MoveToTarget The given target point is invalid");
     }
 
     ESquadClass squadClass = kAllSquadClasses;
@@ -2407,7 +2407,7 @@ namespace moho
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
         state,
-        "%s\n  expected between %d and %d args, but got %d",
+        "%s\n  accepts %d to %d arguments, but received %d",
         kAggressiveMoveToLocationHelpText,
         2,
         3,
@@ -2421,7 +2421,7 @@ namespace moho
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
     moho::math::Vector3f targetPoint = SCR_FromLuaCopy<moho::math::Vector3<float>>(locationObject);
     if (!IsValidVector3f(targetPoint)) {
-      LuaPlus::LuaState::Error(state, "Platoon:AggressiveMoveToLocation Passed in an invalid target point");
+      LuaPlus::LuaState::Error(state, "Platoon:AggressiveMoveToLocation The given target point is invalid");
     }
 
     ESquadClass squadClass = kAllSquadClasses;
@@ -2501,7 +2501,7 @@ namespace moho
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
     moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
     if (!IsValidVector3f(targetPos)) {
-      LuaPlus::LuaState::Error(state, "Platoon:FerryToLocation Passed in an invalid target point");
+      LuaPlus::LuaState::Error(state, "Platoon:FerryToLocation The given target point is invalid");
     }
 
     fa::vector<WeakPtr<CUnitCommand>> issuedCommands = platoon->FerryToLocation(targetPos);
@@ -2635,7 +2635,7 @@ namespace moho
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 3));
     moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
     if (!IsValidVector3f(targetPos)) {
-      LuaPlus::LuaState::Error(state, "Platoon:UnloadUnitsAtLocation Passed in an invalid target point");
+      LuaPlus::LuaState::Error(state, "Platoon:UnloadUnitsAtLocation The given target point is invalid");
     }
 
     fa::vector<WeakPtr<CUnitCommand>> issuedCommands = platoon->UnloadUnitsAtLocation(category, targetPos);
@@ -2702,7 +2702,7 @@ namespace moho
     const LuaPlus::LuaObject locationObject(LuaPlus::LuaStackObject(state, 2));
     const moho::math::Vector3f targetPos = SCR_FromLuaCopy<moho::math::Vector3f>(locationObject);
     if (!IsValidVector3f(targetPos)) {
-      LuaPlus::LuaState::Error(state, "Platoon:UnloadAllAtLocation Passed in an invalid target point");
+      LuaPlus::LuaState::Error(state, "Platoon:UnloadAllAtLocation The given target point is invalid");
     }
 
     fa::vector<WeakPtr<CUnitCommand>> issuedCommands = platoon->UnloadAllAtLocation(targetPos);
@@ -2764,7 +2764,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kPatrolHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kPatrolHelpText, 2, 3, argumentCount
       );
     }
 
@@ -2774,7 +2774,7 @@ namespace moho
     const LuaPlus::LuaObject targetObject(LuaPlus::LuaStackObject(state, 2));
     moho::math::Vector3f targetPoint = SCR_FromLuaCopy<moho::math::Vector3<float>>(targetObject);
     if (!IsValidVector3f(targetPoint)) {
-      LuaPlus::LuaState::Error(state, "Platoon:Patrol Passed in an invalid target point");
+      LuaPlus::LuaState::Error(state, "Platoon:Patrol The given target point is invalid");
     }
 
     ESquadClass squadClass = kAllSquadClasses;
@@ -2831,7 +2831,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kGuardTargetHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kGuardTargetHelpText, 2, 3, argumentCount
       );
     }
 
@@ -2914,7 +2914,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kDestroyHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kDestroyHelpText, 1, 2, argumentCount
       );
     }
 
@@ -3105,7 +3105,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kUseTeleporterHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kUseTeleporterHelpText, 2, 3, argumentCount
       );
     }
 

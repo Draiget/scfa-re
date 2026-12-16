@@ -833,7 +833,7 @@ namespace moho
     if (owner.mBatchCount == kMaxNodeCountBeforeOverflow) {
       node->mBatch.~CartographicDecalBatch();
       ::operator delete(node);
-      throw std::length_error("list<T> too long");
+      throw std::length_error("list<T> overlong");
     }
 
     const std::int32_t newCount = owner.mBatchCount + 1;

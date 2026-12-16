@@ -805,13 +805,13 @@ op_ForLoop:
   {
     if (ra->tt != LUA_TNUMBER) {
       SCFA_LEAN_SAVEPC();
-      luaG_runerror(L, "`for' initial value must be a number");
+      luaG_runerror(L, "`for' start value has to be a number");
     }
     if (ra[1].tt != LUA_TNUMBER) {
       float parsed = 0.0f;
       if (ra[1].tt != LUA_TSTRING || luaO_str2d(static_cast<const TString*>(ra[1].value.p)->str, &parsed) == 0) {
         SCFA_LEAN_SAVEPC();
-        luaG_runerror(L, "`for' limit must be a number");
+        luaG_runerror(L, "`for' limit is not a numeral");
       }
       ra[1].value.n = parsed;
       ra[1].tt = LUA_TNUMBER;
@@ -820,7 +820,7 @@ op_ForLoop:
       float parsed = 0.0f;
       if (ra[2].tt != LUA_TSTRING || luaO_str2d(static_cast<const TString*>(ra[2].value.p)->str, &parsed) == 0) {
         SCFA_LEAN_SAVEPC();
-        luaG_runerror(L, "`for' step must be a number");
+        luaG_runerror(L, "`for' step is not a numeral");
       }
       ra[2].value.n = parsed;
       ra[2].tt = LUA_TNUMBER;
@@ -875,7 +875,7 @@ op_TForPrep:
     *ra = *luaH_getstr(static_cast<Table*>(L->_gt.value.p), nextName);
   } else if (!IsCallableTag(ra->tt)) {
     SCFA_LEAN_SAVEPC();
-    luaG_typeerror(L, ra, "loop over");
+    luaG_typeerror(L, ra, "walk over");
   }
   pc += LuaGetArgSBx(i);
   SCFA_LEAN_NEXT();

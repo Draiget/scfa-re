@@ -929,7 +929,7 @@ void CAiReconDBImpl::ReconTick(
   // The per-army readout the `recon_debug` convar selects.
   if (recon_debug == mArmy->mConstDat.mArmyIndex) {
     scfa::Logf(
-      "BlipMap: %i, Orphans: %i, BlipList: %i",
+      "BlipMap: %i, Orphans: %i, Blip set: %i",
       static_cast<int>(mBlipMap.size()),
       static_cast<int>(mTempBlips.size()),
       static_cast<int>(mBblips.size())

@@ -499,7 +499,7 @@ namespace moho
         ResolveCachedType<TObject>() ? ResolveCachedType<TObject>()->GetName() : fallbackName;
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
       const fa::string message = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : fallbackName,
         actualName ? actualName : "null"
@@ -535,7 +535,7 @@ namespace moho
       }
 
       if (tracked.state != scfa::TrackedPointerState::Unowned) {
-        throw scfa::SerializationError("Ownership conflict while loading archive");
+        throw scfa::SerializationError("Ownership clash while loading an archive");
       }
 
       TObject* const object = UpcastTrackedPointer<TObject>(tracked, fallbackName);
@@ -1218,7 +1218,7 @@ namespace moho
     const float pendingVelocityScale = 1.0f / timeStep;
     const float orientationNormDelta = std::fabs(moho::math::Quaternionf::LengthSq(transform.orient_) - 1.0f);
     if (!IsValidVector3f(transform.pos_) || orientationNormDelta >= kMoveToQuatUnitTolerance) {
-      scfa::Logf("Unit %s is attempting to move to an invalid coord", mUnit->GetBlueprint()->mBlueprintId.c_str());
+      scfa::Logf("Unit %s is trying to go to a nonexistent position", mUnit->GetBlueprint()->mBlueprintId.c_str());
     }
 
     Entity& entity = *static_cast<Entity*>(mUnit);

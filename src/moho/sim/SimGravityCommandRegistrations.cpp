@@ -8,7 +8,7 @@ namespace moho
 {
   moho::CConAlias gConAlias_sim_Gravity(
     "sim_Gravity",
-    "Show or change the current gravity.  Units are ogrids/(second^2)",
+    "Show or change the active gravity.  Units are: ogrids/(second^2)",
     "DoSimCommand sim_Gravity"
   );
 

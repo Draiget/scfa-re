@@ -500,7 +500,7 @@ namespace
     case EXCEPTION_STACK_OVERFLOW:
       return "EXCEPTION_STACK_OVERFLOW";
     default:
-      return "Unknown structured exception";
+      return "Unrecognised structured exception";
     }
   }
 
@@ -873,9 +873,9 @@ void moho::WIN_AppExecute(
 
   if (!HasCorrectPlatform()) {
     WIN_OkBox(
-      "Old OS Version",
-      "This application requires Windows NT, 2000, XP, or newer, to operate.\n"
-      "Windows 95, 98, and ME are not supported."
+      "Outdated OS Version",
+      "This program needs Windows NT, 2000, XP or a later version to run.\n"
+      "Windows 95, 98 and ME cannot be used."
     );
     sSupComApp = nullptr;
     return;
@@ -1037,7 +1037,7 @@ void moho::PLAT_CreateGameLogForReport()
     const fa::string errorText = WIN_GetLastError();
     const fa::string utf8Path = scfa::STR_WideToUtf8(logFilePath.c_str());
     scfa::Warnf(
-      "PLAT_CreateGameLogForReport(\"%s\") log file creation failed: %s", utf8Path.c_str(), errorText.c_str()
+      "PLAT_CreateGameLogForReport(\"%s\") could not create the log file: %s", utf8Path.c_str(), errorText.c_str()
     );
     return;
   }
@@ -1050,7 +1050,9 @@ void moho::PLAT_CreateGameLogForReport()
   ) {
     const fa::string errorText = WIN_GetLastError();
     const fa::string utf8Path = scfa::STR_WideToUtf8(logFilePath.c_str());
-    scfa::Warnf("PLAT_CreateGameLogForReport(\"%s\") log file writing failed: %s", utf8Path.c_str(), errorText.c_str());
+    scfa::Warnf(
+      "PLAT_CreateGameLogForReport(\"%s\") could not write the log file: %s", utf8Path.c_str(), errorText.c_str()
+    );
     (void)::CloseHandle(logFileHandle);
     return;
   }
@@ -1076,7 +1078,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
 
 #if !SCFA_PLATFORM_WINDOWS
   // No registry: nothing to read, as for a key Windows doesn't have (the Linux client, issue #255).
-  scfa::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
+  scfa::Logf("PLAT_GetRegistryValue: Could not open registry key \"%s\"", keyPath);
   return 0;
 #else
   fa::vector<std::uint8_t, false> keyBuffer{};
@@ -1088,7 +1090,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
 
   HKEY openedKey = nullptr;
   if (::RegOpenKeyExA(parsedPath.rootKey, parsedPath.subKey, 0, 0x20019u, &openedKey) != ERROR_SUCCESS) {
-    scfa::Logf("PLAT_GetRegistryValue: Unable to open registry key \"%s\"", keyPath);
+    scfa::Logf("PLAT_GetRegistryValue: Could not open registry key \"%s\"", keyPath);
     return 0;
   }
 
@@ -1098,7 +1100,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
     ERROR_SUCCESS
   ) {
     (void)::RegCloseKey(openedKey);
-    scfa::Logf("PLAT_GetRegistryValue: Unable to read registry key \"%s\"", keyPath);
+    scfa::Logf("PLAT_GetRegistryValue: Could not read registry key \"%s\"", keyPath);
     return 0;
   }
 

@@ -435,7 +435,7 @@ namespace scfa::editor
       }
       out << crlf; // the game's own files have Windows line ends
       if (!out) {
-        mStatus = "Can't write " + file.string();
+        mStatus = "Failed to write " + file.string();
         return false;
       }
       if (!mMapFolderName.empty()) {

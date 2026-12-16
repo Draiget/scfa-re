@@ -138,27 +138,27 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<moho::RResId>("BlueprintId", offsetof(RTrailBlueprint, BlueprintId), 3, "Blueprint ID");
-    typeInfo->AddField<float>("Lifetime", offsetof(RTrailBlueprint, Lifetime), 3, "Lifetime of emitter");
-    typeInfo->AddField<float>("TrailLength", offsetof(RTrailBlueprint, TrailLength), 3, "Trail Length");
+    typeInfo->AddField<moho::RResId>("BlueprintId", offsetof(RTrailBlueprint, BlueprintId), 3, "Blueprint nr");
+    typeInfo->AddField<float>("Lifetime", offsetof(RTrailBlueprint, Lifetime), 3, "Lifespan of emitter");
+    typeInfo->AddField<float>("TrailLength", offsetof(RTrailBlueprint, TrailLength), 3, "Trail Extent");
     typeInfo->AddField<float>("Size", offsetof(RTrailBlueprint, StartSize), 3, "Startsize");
-    typeInfo->AddField<float>("SortOrder", offsetof(RTrailBlueprint, SortOrder), 3, "Sort Order");
+    typeInfo->AddField<float>("SortOrder", offsetof(RTrailBlueprint, SortOrder), 3, "Draw Order");
     typeInfo->AddField<std::int32_t>("BlendMode", offsetof(RTrailBlueprint, BlendMode), 3, "BlendMode");
     typeInfo->AddField<float>(
-      "TextureRepeatRate", offsetof(RTrailBlueprint, TextureRepeatRate), 3, "Texture repeat rate in units"
+      "TextureRepeatRate", offsetof(RTrailBlueprint, TextureRepeatRate), 3, "Texture tiling rate in units"
     );
-    typeInfo->AddField<float>("LODCutoff", offsetof(RTrailBlueprint, LODCutoff), 3, "cutoff distance");
+    typeInfo->AddField<float>("LODCutoff", offsetof(RTrailBlueprint, LODCutoff), 3, "range of cutoff");
     typeInfo->AddField<bool>(
-      "EmitIfVisible", offsetof(RTrailBlueprint, EmitIfVisible), 3, "Emit particles ONLY if this is emitter is visible"
+      "EmitIfVisible", offsetof(RTrailBlueprint, EmitIfVisible), 3, "Emit particles ONLY when this emitter is visible."
     );
     typeInfo->AddField<bool>(
       "CatchupEmit",
       offsetof(RTrailBlueprint, CatchupEmit),
       3,
-      "catchup particles for the ticks that we weren't visible"
+      "catchup particles for the ticks when we weren't visible"
     );
     typeInfo->AddField<fa::string>(
-      "RepeatTexture", offsetof(RTrailBlueprint, RepeatTexture), 3, "name of texture that repeats"
+      "RepeatTexture", offsetof(RTrailBlueprint, RepeatTexture), 3, "name of bitmap that repeats."
     );
     typeInfo->AddField<fa::string>("RampTexture", offsetof(RTrailBlueprint, RampTexture), 3, "RampTextureName");
   }

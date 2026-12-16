@@ -912,7 +912,7 @@ namespace
       s.mapJob = 0;
       return MapNotHad(
         s,
-        "The map " + s.matchMap + " couldn't be " + (generated ? "made" : "downloaded") + ": " +
+        "The map " + s.matchMap + " was not " + (generated ? "made" : "downloaded") + ": " +
           (job.message.empty() ? std::string("no reason given") : job.message) + "."
       );
     }
@@ -2537,7 +2537,7 @@ namespace
       std::ofstream out(ResumeFile(), std::ios::binary | std::ios::trunc);
       out << text;
       if (!out) {
-        PushResult(L, std::unexpected("can't write " + moho::PathToUtf8(ResumeFile())));
+        PushResult(L, std::unexpected("unwritable: " + moho::PathToUtf8(ResumeFile())));
         return 2;
       }
     }
@@ -2639,7 +2639,7 @@ namespace
         {"action", JsonObject({{"kind", JsonString("watch")}, {"path", JsonString(replay)}})},
       }));
       if (!out) {
-        PushResult(L, std::unexpected("can't write " + moho::PathToUtf8(ResumeFile())));
+        PushResult(L, std::unexpected("unwritable: " + moho::PathToUtf8(ResumeFile())));
         return 2;
       }
     }

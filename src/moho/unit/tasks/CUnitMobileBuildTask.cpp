@@ -344,7 +344,7 @@ namespace moho
         // After the warning the failure path falls into the common exit, which
         // returns the nearest prop, so a builder without GetRebuildBonus (a
         // build drone's DummyUnit class) reclaims the wreck.
-        scfa::Warnf("Failed to get valid rebuild bonus from the script");
+        scfa::Warnf("Could not get valid rebuild bonus from the script");
         return nearest;
       }
       const float fractionComplete = nearest->mVarDat.mFractionComplete;
@@ -601,9 +601,7 @@ namespace moho
     }
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 856, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 856, __FILE__);
       return -1;
     }
   }

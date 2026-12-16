@@ -6,13 +6,13 @@ namespace
 {
   constexpr const char* kIsKeyDownHelpText = "IsKeyDown(keyCode)";
   constexpr const char* kKeycodeMauiToMSWHelpText =
-    "int KeycodeMauiToMSW(int) - given a char code from a key event, returns the MS Windows char code";
+    "int KeycodeMauiToMSW(int) - converts a key event char code to the MS Windows char code";
   constexpr const char* kKeycodeMSWToMauiHelpText =
-    "int KeycodeMSWToMaui(int) - given a MS Windows char code, returns the Maui char code";
-  constexpr const char* kINAddKeyMapTableHelpText = "IN_AddKeyMapTable(keyMapTable) - add a set of key mappings";
+    "int KeycodeMSWToMaui(int) - converts a MS Windows char code to the Maui char code";
+  constexpr const char* kINAddKeyMapTableHelpText = "IN_AddKeyMapTable(mappings) - registers a set of key mappings";
   constexpr const char* kINRemoveKeyMapTableHelpText =
-    "IN_RemoveKeyMapTable(keyMapTable) - removes the keys from the key map";
-  constexpr const char* kINClearKeyMapHelpText = "IN_ClearKeyMap() - clears all key mappings";
+    "IN_RemoveKeyMapTable(mappings) - unregisters these keys from the key map";
+  constexpr const char* kINClearKeyMapHelpText = "IN_ClearKeyMap() - drops every key mapping";
 
   UiKeyActionMap::~UiKeyActionMap()
   {
@@ -65,7 +65,7 @@ namespace
   )
   {
     if (!keyMapTable.IsTable()) {
-      scfa::Warnf("CUIKeyHandler::AddKeyMapTable requires a table");
+      scfa::Warnf("CUIKeyHandler::AddKeyMapTable needs a table");
       return;
     }
 
@@ -94,7 +94,7 @@ namespace
   )
   {
     if (!keyMapTable.IsTable()) {
-      scfa::Warnf("CUIKeyHandler::RemoveKeyMapTable requires a table");
+      scfa::Warnf("CUIKeyHandler::RemoveKeyMapTable needs a table");
       return;
     }
 
@@ -485,7 +485,7 @@ void moho::CUIKeyHandlerSetKeyNameTable(
 )
 {
   if (!keyNamesTable.IsTable()) {
-    scfa::Warnf("CUIKeyHandler::SetKeyNameTable wasn't passed a table");
+    scfa::Warnf("CUIKeyHandler::SetKeyNameTable did not receive a table");
     return;
   }
 
@@ -497,7 +497,7 @@ void moho::CUIKeyHandlerSetKeyNameTable(
 
     const unsigned int keyCode = scfa::STR_Xtoi(keyText);
     if (keyCode > 0xFFu) {
-      scfa::Warnf("CUIKeyHandler::SetKeyNameTable found incorrect key code in key names: %s", keyText);
+      scfa::Warnf("CUIKeyHandler::SetKeyNameTable met a wrong key code in the key names: %s", keyText);
       continue;
     }
 
@@ -524,7 +524,7 @@ void moho::CUIKeyHandlerLoadKeyMappings()
 
   const LuaPlus::LuaObject keyNamesModule = SCR_Import(state, "/lua/keymap/keyNames.lua");
   if (!keyNamesModule.IsTable()) {
-    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to open default key names file.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings could not open the default key names file.");
     return;
   }
 
@@ -538,7 +538,7 @@ void moho::CUIKeyHandlerLoadKeyMappings()
   if (keyMapTable.IsTable()) {
     AddUiKeyMapEntries(keyMapTable);
   } else {
-    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to map keys, requires table.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings cannot map keys, a table is needed.");
   }
 }
 
@@ -621,7 +621,7 @@ int moho::IN_ParseKeyModifiers(
     } else if (_stricmp(modifier.c_str(), altModifier.c_str()) == 0) {
       keyMask |= static_cast<int>(0x20000000u);
     } else {
-      scfa::Warnf("Key map contains unrecognized modifier string: %s\n", modifier.c_str());
+      scfa::Warnf("Key map has a modifier string that is not recognized: %s\n", modifier.c_str());
     }
   }
 
@@ -637,14 +637,14 @@ void moho::IN_BindKey(
 )
 {
   if (args.size() < 3u) {
-    CON_Printf("Syntax: IN_BindKey [key sequence] [console command]");
+    CON_Printf("Usage: IN_BindKey [key sequence] [console command]");
     return;
   }
 
   const fa::string* const keyBindingSpec = ConCommandArg(args, 1u);
   const int parsedKeyMask = IN_ParseKeyModifiers(*keyBindingSpec);
   if (parsedKeyMask == 0) {
-    CON_Printf("Unrecognized key sequence: %s", keyBindingSpec->c_str());
+    CON_Printf("Key sequence not recognized: %s", keyBindingSpec->c_str());
     return;
   }
 
@@ -664,23 +664,23 @@ void moho::IN_SetKeyName(
 )
 {
   if (args.size() < 3u) {
-    CON_Printf("Syntax: IN_SetKeyName keyCodeHex nameString");
+    CON_Printf("Usage: IN_SetKeyName keyCodeHex nameString");
     return;
   }
 
   const fa::string* const keyCodeArg = ConCommandArg(args, 1u);
   const unsigned int keyCode = scfa::STR_Xtoi(keyCodeArg->c_str());
   if (keyCode > 0xFFu) {
-    CON_Printf("Invalid key code %02X, must be between 0x00 and 0xFF", keyCode);
+    CON_Printf("Key code %02X not valid, it has to lie within 0x00 and 0xFF", keyCode);
     return;
   }
 
   const fa::string* const nameArg = ConCommandArg(args, 2u);
   if (IN_FindKeyNameIndexCi(*nameArg) == -1) {
     in_keyNames[keyCode].assign_owned(std::string_view{nameArg->c_str(), nameArg->size()});
-    CON_Printf("Key code %02X name is %s", keyCode, in_keyNames[keyCode].c_str());
+    CON_Printf("Name of key code %02X is %s", keyCode, in_keyNames[keyCode].c_str());
   } else {
-    CON_Printf("Key name must be unique, %s already used", nameArg->c_str());
+    CON_Printf("A key name has to be unique, %s is taken already", nameArg->c_str());
   }
 }
 

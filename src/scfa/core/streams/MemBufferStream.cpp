@@ -50,21 +50,20 @@ namespace
     void Init() override;
   };
 
-  constexpr const char* kInitialLengthTooLarge = "initial length is too large for the supplied buffer.";
-  constexpr const char* kTellInvalidMode = "invalid mode for MemBufferStream::Tell()";
-  constexpr const char* kSeekInvalidOrigin = "invalid origin for MemBufferStream::Seek()";
-  constexpr const char* kSeekBeforeBegin = "attempt to seek to before the beginning of a stream.";
-  constexpr const char* kSeekOutputReadOnly = "can't seek the output position on a read-only MemBufferStream.";
-  constexpr const char* kSeekPastEndReadOnly = "Can't seek past the end of a read-only MemBufferStream.";
-  constexpr const char* kWriteReadOnly = "Can't write to a read-only MemBufferStream.";
-  constexpr const char* kGetBufferReadOnly = "Can't return a mutable buffer from an immutable stream.";
-  constexpr const char* kUngetBeyondStart = "Attempt to UnGetByte() beyond the start of the buffer.";
-  constexpr const char* kSeekBufferTooLarge = "invalid position for MemBufferStream::Seek() -- buffer too large";
+  constexpr const char* kInitialLengthTooLarge = "starting length is too long for the supplied buffer.";
+  constexpr const char* kTellInvalidMode = "bad mode used in MemBufferStream::Tell()";
+  constexpr const char* kSeekInvalidOrigin = "bad origin used in MemBufferStream::Seek()";
+  constexpr const char* kSeekBeforeBegin = "tried to seek to a spot before the head of a stream.";
+  constexpr const char* kSeekOutputReadOnly = "can't move the output position of a read-only MemBufferStream.";
+  constexpr const char* kSeekPastEndReadOnly = "Can't seek over the end of a read-only MemBufferStream.";
+  constexpr const char* kWriteReadOnly = "Can't write on a read-only MemBufferStream.";
+  constexpr const char* kGetBufferReadOnly = "Can't return a writable buffer from a read-only stream.";
+  constexpr const char* kUngetBeyondStart = "Tried to UnGetByte() ahead of the start of the buffer.";
+  constexpr const char* kSeekBufferTooLarge = "bad position used in MemBufferStream::Seek() -- buffer too large";
 
-  constexpr const char* kWriteWindowAssertExpr = "size_t(mWriteEnd - mWritePtr) >= bytes";
+  constexpr const char* kWriteWindowAssertExpr = "space (mWriteEnd - mWritePtr) >= bytes";
   constexpr int kWriteWindowAssertLine = 185;
-  constexpr const char* kWriteWindowAssertSource =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\streams\\MemBufferStream.cpp";
+  constexpr const char* kWriteWindowAssertSource = __FILE__;
 
   constexpr std::uint64_t kMaxStreamPosition = 0x7FFFFFFFULL;
 

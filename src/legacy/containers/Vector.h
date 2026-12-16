@@ -922,7 +922,7 @@ namespace fa
      */
     [[noreturn]] inline void ThrowVectorBoolTooLong()
     {
-      throw std::length_error("vector<bool> too long");
+      throw std::length_error("vector<bool> overlong");
     }
   } // namespace detail
 
@@ -2016,7 +2016,7 @@ namespace fa
 
     [[noreturn]] static void throw_too_long()
     {
-      throw std::length_error("vector<T> too long");
+      throw std::length_error("vector<T> overlong");
     }
 
   private:
@@ -2788,7 +2788,7 @@ namespace fa
     )
     {
       if (max_size() - _Mysize < count) {
-        throw std::length_error("list<T> too long");
+        throw std::length_error("list<T> overlong");
       }
       _Mysize += count;
     }

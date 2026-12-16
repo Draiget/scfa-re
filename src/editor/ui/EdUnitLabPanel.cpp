@@ -502,7 +502,7 @@ namespace scfa::editor
         float step;
       };
       const Row rows[] = {
-        {"Physics.InitialSpeed", "Initial speed", bp->Physics.InitialSpeed, 0.5f},
+        {"Physics.InitialSpeed", "Starting speed", bp->Physics.InitialSpeed, 0.5f},
         {"Physics.MaxSpeed", "Max speed", bp->Physics.MaxSpeed, 0.5f},
         {"Physics.Acceleration", "Acceleration", bp->Physics.Acceleration, 0.5f},
         {"Physics.TurnRate", "Turn rate", bp->Physics.TurnRate, 1.0f},

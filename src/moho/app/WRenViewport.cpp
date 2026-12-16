@@ -385,7 +385,7 @@ void moho::REN_MaybeDumpFrame(
     try {
       device9->SaveTexture(texture, dest, 0, nullptr);
     } catch (const std::exception& error) {
-      scfa::Warnf("Error saving file %s: %s", dest.c_str(), error.what());
+      scfa::Warnf("Failed to save file %s: %s", dest.c_str(), error.what());
     }
   }
 }

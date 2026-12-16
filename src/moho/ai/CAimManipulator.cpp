@@ -66,7 +66,7 @@ namespace
 
   constexpr const char* kCAimManipulatorSetFiringArcName = "SetFiringArc";
   constexpr const char* kCAimManipulatorSetFiringArcHelpText =
-    "AimManipulator:SetFiringArc(minHeading, maxHeading, headingMaxSlew, minPitch, maxPitch, pitchMaxSlew)";
+    "AimManipulator:SetFiringArc(headingMin, headingMax, headingMaxSlew, pitchMin, pitchMax, pitchMaxSlew)";
 
   constexpr const char* kCAimManipulatorSetResetPoseTimeName = "SetResetPoseTime";
   constexpr const char* kCAimManipulatorSetResetPoseTimeHelpText = "AimManipulator:SetResetPoseTime(resetTime)";
@@ -81,10 +81,10 @@ namespace
   constexpr const char* kCAimManipulatorGetHeadingPitchHelpText = "AimManipulator:GetHeadingPitch()";
 
   constexpr const char* kCAimManipulatorSetHeadingPitchName = "SetHeadingPitch";
-  constexpr const char* kCAimManipulatorSetHeadingPitchHelpText = "AimManipulator:SetHeadingPitch( heading, pitch )";
+  constexpr const char* kCAimManipulatorSetHeadingPitchHelpText = "AimManipulator:SetHeadingPitch( heading, angle )";
 
   constexpr const char* kCAimManipulatorSetAimHeadingOffsetName = "SetAimHeadingOffset";
-  constexpr const char* kCAimManipulatorSetAimHeadingOffsetHelpText = "AimManipulator:SetAimHeadingOffset( offset )";
+  constexpr const char* kCAimManipulatorSetAimHeadingOffsetHelpText = "AimManipulator:SetAimHeadingOffset( amount )";
 
   constexpr float kDegreesToRadians = 0.017453292f;
   constexpr float kSlewScale = 0.1f;
@@ -110,7 +110,7 @@ namespace
   constexpr float kInterceptIterationDeltaEpsilon = 0.1f;
   constexpr std::int32_t kInterceptIterationLimit = 10;
   constexpr const char* kInvalidMuzzleBoneWarningFormat =
-    "Using non-existant muzzle bone in aim manipulator for unit %s";
+    "Aim manipulator for unit %s uses a nonexistent muzzle bone!!!";
 
   // ---------------------------------------------------------------------
   // The two big bodies in this file are where they went -- `Aim` is 1896 bytes

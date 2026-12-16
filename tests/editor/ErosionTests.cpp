@@ -2290,7 +2290,7 @@ namespace
     GoldenChecksums
   )
   {
-    ASSERT_TRUE(LoadCases(SCFA_EROSION_CASES)) << "cannot read " << SCFA_EROSION_CASES;
+    ASSERT_TRUE(LoadCases(SCFA_EROSION_CASES)) << "unreadable: " << SCFA_EROSION_CASES;
     TestGoldens(false);
   }
 

@@ -1314,17 +1314,17 @@ bool CAiTransportImpl::TransportDetachUnit(
   Entity* const expectedParent = static_cast<Entity*>(mUnit);
   Entity* const actualParent = unit->mAttachInfo.GetAttachTargetEntity();
   if (actualParent != expectedParent) {
-    scfa::Logf("Transport attemping to detach unit that is not attached");
+    scfa::Logf("Transport tried to detach a unit which is not attached.");
 
     const RUnitBlueprint* const unitBlueprint = unit->GetBlueprint();
     const RUnitBlueprint* const transportBlueprint = mUnit->GetBlueprint();
     const char* const unitName = unitBlueprint ? unitBlueprint->mBlueprintId.c_str() : "<unknown-unit>";
     const char* const transportName =
       transportBlueprint ? transportBlueprint->mBlueprintId.c_str() : "<unknown-transport>";
-    scfa::Logf("Transport = %s, unit = %s", transportName, unitName);
+    scfa::Logf("Transport: %s, unit is %s", transportName, unitName);
 
     if (unit->IsDead()) {
-      scfa::Logf("Attempted to detach a dead unit");
+      scfa::Logf("Trying to detach a dead unit!!!");
     }
   }
 

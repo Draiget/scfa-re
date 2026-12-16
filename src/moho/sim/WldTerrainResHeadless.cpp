@@ -540,7 +540,7 @@ namespace
         return false;
       }
       if (!map->SetPlayableMapRect(rect)) {
-        scfa::Warnf("Attempting to set an invalid playable rect");
+        scfa::Warnf("Attempting to set an invalid playable area");
         return false;
       }
       return true;

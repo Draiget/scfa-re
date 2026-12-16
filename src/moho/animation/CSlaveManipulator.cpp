@@ -33,13 +33,13 @@ namespace
 {
   constexpr const char* kSlaveLuaClassName = "CSlaveManipulator";
   constexpr const char* kSetMaxRateName = "SetMaxRate";
-  constexpr const char* kSetMaxRateHelpText = "SlaveManipulator:SetMaxRate(self, degrees_per_second)";
+  constexpr const char* kSetMaxRateHelpText = "SlaveManipulator:SetMaxRate(self, angleDegreesPerSec)";
   constexpr const char* kCreateSlaverMethodName = "CreateSlaver";
   constexpr const char* kCreateSlaverClassName = "<global>";
   constexpr const char* kCreateSlaverHelpText =
-    "manip = CreateSlaver(unit, dest_bone, src_bone)\n"
+    "manip = CreateSlaver(unit, tgt_bone, from_bone)\n"
     "Create a manipulator which copies the motion of src_bone onto dst_bone. Priority matters! Only manipulators "
-    "which come before the slave manipulator will be copied.";
+    "which come before the slave manipulator are duplicated.";
   constexpr float kDegreesPerSecondToRadians = 0.0017453292f;
 
   /**
@@ -343,13 +343,13 @@ int moho::cfunc_CreateSlaverL(
   LuaPlus::LuaStackObject destBoneArg(state, 2);
   const int destBoneIndex = unit->AniActor->ResolveBoneIndex(destBoneArg);
   if (destBoneIndex < 0) {
-    LuaPlus::LuaState::Error(destBoneArg.m_state, "A valid bone is required");
+    LuaPlus::LuaState::Error(destBoneArg.m_state, "A legal bone is required");
   }
 
   LuaPlus::LuaStackObject sourceBoneArg(state, 3);
   const int sourceBoneIndex = unit->AniActor->ResolveBoneIndex(sourceBoneArg);
   if (sourceBoneIndex < 0) {
-    LuaPlus::LuaState::Error(sourceBoneArg.m_state, "A valid bone is required");
+    LuaPlus::LuaState::Error(sourceBoneArg.m_state, "A legal bone is required");
   }
 
   moho::CSlaveManipulator* const manipulator =

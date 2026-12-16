@@ -41,14 +41,14 @@ using namespace moho;
 namespace
 {
   constexpr const char* kGetUnitName = "GetUnit";
-  constexpr const char* kGetUnitHelpText = "Get the unit performing the task";
+  constexpr const char* kGetUnitHelpText = "Return the unit running the task";
   constexpr const char* kSetAIResultName = "SetAIResult";
-  constexpr const char* kSetAIResultHelpText = "Set the AI result, success or fail";
+  constexpr const char* kSetAIResultHelpText = "Set AI outcome, success or failure";
   constexpr const char* kUnitScriptTaskLuaClassName = "CUnitScriptTask";
   constexpr const char* kLUnitMoveName = "LUnitMove";
   constexpr const char* kLUnitMoveHelpText = "ScriptTask.LUnitMove(self,target)";
   constexpr const char* kLUnitMoveGroupName = "<global>";
-  constexpr const char* kLUnitMoveCannotDeduceTarget = "Could not deduce target from lua object.";
+  constexpr const char* kLUnitMoveCannotDeduceTarget = "Unable to find a target from lua object.";
   constexpr const char* kLUnitMoveNearName = "LUnitMoveNear";
   constexpr const char* kLUnitMoveNearHelpText = "ScriptTask.LUnitMoveNear(self,target,range)";
 
@@ -98,7 +98,7 @@ namespace
     }
 
     if (taskClass.IsNil()) {
-      scfa::Logf("Can't find task %s, using ScriptTask directly", taskName);
+      scfa::Logf("Task %s is missing, using ScriptTask directly", taskName);
       const LuaPlus::LuaObject scriptTaskModule = SCR_Import(state, "/lua/sim/ScriptTask.lua");
       taskClass = scriptTaskModule.GetByName("ScriptTask");
     }
@@ -171,7 +171,7 @@ namespace
       scfa::RTypeOf<CUnitCommand>() ? scfa::RTypeOf<CUnitCommand>()->GetName() : "CUnitCommand";
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "CUnitCommand",
       actual ? actual : "null"
@@ -587,7 +587,7 @@ void CUnitScriptTask::MemberDeserialize(
 )
 {
   if (version < 1) {
-    throw scfa::SerializationError("unsupported version of CUnitScriptTask");
+    throw scfa::SerializationError("unsupported release of CUnitScriptTask");
   }
 
   scfa::RRef owner{};
@@ -610,7 +610,7 @@ void CUnitScriptTask::MemberSerialize(
 )
 {
   if (version < 1) {
-    throw scfa::SerializationError("unsupported version of CUnitScriptTask");
+    throw scfa::SerializationError("unsupported release of CUnitScriptTask");
   }
 
   scfa::RRef owner{};

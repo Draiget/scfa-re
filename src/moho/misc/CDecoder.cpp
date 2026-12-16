@@ -279,7 +279,7 @@ namespace moho
       break;
     }
 
-    ThrowDecoderError(scfa::STR_Printf("Unexpected opcode in command stream: 0x%02x", std::to_underlying(opcode)));
+    ThrowDecoderError(scfa::STR_Printf("Invalid opcode in the command queue: 0x%02x", std::to_underlying(opcode)));
   }
 
   void CDecoder::DecodeAdvance(
@@ -440,7 +440,7 @@ namespace moho
     if (clearQueue >= 2u) {
       ThrowDecoderError(
         scfa::STR_Printf(
-          "Invalid value for ClearQueue flag in CDecoder::DecodeIssueCommand(): %d", static_cast<int>(clearQueue)
+          "Illegal value for ClearQueue flag in CDecoder::DecodeIssueCommand(): %d", static_cast<int>(clearQueue)
         )
       );
     }
@@ -461,7 +461,7 @@ namespace moho
     if (clearQueue >= 2u) {
       ThrowDecoderError(
         scfa::STR_Printf(
-          "Invalid value for ClearQueue flag in CDecoder::DecodeIssueCommand(): %d", static_cast<int>(clearQueue)
+          "Illegal value for ClearQueue flag in CDecoder::DecodeIssueCommand(): %d", static_cast<int>(clearQueue)
         )
       );
     }
@@ -621,7 +621,7 @@ namespace moho
       if ((lastEntityId >> 28) != firstType) {
         ThrowDecoderError(
           scfa::STR_Printf(
-            "Attempt to construct EntIdSet with different types of IDs (%d and %d) in DecodeEntIdSet",
+            "Attempt to construct EntIdSet from different kinds of IDs (%d and %d) in DecodeEntIdSet",
             static_cast<int>(firstType),
             static_cast<int>(lastEntityId >> 28)
           )
@@ -635,7 +635,7 @@ namespace moho
         if (entityType != firstType) {
           ThrowDecoderError(
             scfa::STR_Printf(
-              "Attempt to construct EntIdSet with different types of IDs (%d and %d) in DecodeEntIdSet",
+              "Attempt to construct EntIdSet from different kinds of IDs (%d and %d) in DecodeEntIdSet",
               static_cast<int>(firstType),
               static_cast<int>(entityType)
             )
@@ -665,7 +665,7 @@ namespace moho
     reader.ReadExact(commandType);
     if (commandType >= 0x28u) {
       ThrowDecoderError(
-        scfa::STR_Printf("Invalid command type in %s/DecodeCommandData()", decodeContext ? decodeContext : "")
+        scfa::STR_Printf("Illegal command type in %s/DecodeCommandData()", decodeContext ? decodeContext : "")
       );
     }
     commandData.mCommandType = static_cast<EUnitCommandType>(commandType);
@@ -691,7 +691,7 @@ namespace moho
 
       commandData.mBlueprint = mRules ? static_cast<RUnitBlueprint*>(mRules->GetEntityBlueprint(lookupId)) : nullptr;
       if (!commandData.mBlueprint) {
-        ThrowDecoderError(scfa::STR_Printf("Invalid blueprint ID in %s", targetContext.c_str()));
+        ThrowDecoderError(scfa::STR_Printf("Illegal blueprint ID in %s", targetContext.c_str()));
       }
     } else {
       commandData.mBlueprint = nullptr;
@@ -731,7 +731,7 @@ namespace moho
       break;
     }
 
-    ThrowDecoderError(scfa::STR_Printf("Invalid target type in %s/DecodeTarget()", decodeContext ? decodeContext : ""));
+    ThrowDecoderError(scfa::STR_Printf("Illegal target type in %s/DecodeTarget()", decodeContext ? decodeContext : ""));
   }
 
   /**

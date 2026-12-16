@@ -27,14 +27,14 @@
 namespace
 {
   constexpr const char* kEntityCategoryLuaClassName = "EntityCategory";
-  constexpr const char* kEntityCategoryAddHelpText = "Generate a category list that is the sum of both categories";
+  constexpr const char* kEntityCategoryAddHelpText = "Build a category list that is the union of both categories.";
   constexpr const char* kEntityCategorySubHelpText =
-    "Generate a category list of units that is of cat1 but not of cat2";
+    "Build a category list of the units from cat1 that are not in cat2";
   constexpr const char* kEntityCategoryMulHelpText =
-    "Generate a category list that is an intersection of cat1 and cat2";
-  constexpr const char* kEntityCategoryEmptyHelpText = "Test for an empty category";
-  constexpr const char* kSecondsPerTickHelpText = "SecondsPerTick() - Return how many seconds in a tick";
-  constexpr const char* kEntityCategoryGetUnitListHelpText = "Get a list of units blueprint names from a category";
+    "Build a category list that is the overlap shared by cat1 and cat2";
+  constexpr const char* kEntityCategoryEmptyHelpText = "Check if category is empty";
+  constexpr const char* kSecondsPerTickHelpText = "SecondsPerTick() - Gives how many seconds a tick has";
+  constexpr const char* kEntityCategoryGetUnitListHelpText = "Fetch a list of units blueprint names of a category";
 
   [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {

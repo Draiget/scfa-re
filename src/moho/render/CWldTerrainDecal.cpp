@@ -444,7 +444,7 @@ namespace moho
       return static_cast<EWldTerrainDecalType>(found - begin);
     }
 
-    scfa::Warnf("unknown decal type: %s", typeDescription.c_str());
+    scfa::Warnf("unrecognized decal type: %s", typeDescription.c_str());
     return WldTerrainDecalType_Undefined;
   }
 

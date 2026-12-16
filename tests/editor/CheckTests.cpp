@@ -89,7 +89,7 @@ namespace
     );
     EXPECT_EQ(line, 10);
     EXPECT_EQ(message, "<name> or `...' expected near `<eof>'");
-    EXPECT_FALSE(scfa::editor::ParseLuaError("not enough memory", line, message));
+    EXPECT_FALSE(scfa::editor::ParseLuaError("memory is lacking", line, message));
   }
 
   TEST(

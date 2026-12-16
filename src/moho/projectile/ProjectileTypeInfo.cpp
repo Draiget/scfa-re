@@ -21,12 +21,12 @@ namespace
   {
     scfa::RField* const damageField = typeInfo->AddField<float>("Damage", offsetof(moho::Projectile, mDamage));
     damageField->mFlags = 1;
-    damageField->mDesc = "Damage per hit (configured by weapon)";
+    damageField->mDesc = "Damage per hit (specified by weapons)";
 
     scfa::RField* const damageRadiusField =
       typeInfo->AddField<float>("DamageRadius", offsetof(moho::Projectile, mDamageRadius));
     damageRadiusField->mFlags = 1;
-    damageRadiusField->mDesc = "Radius to inflict damage within (configured by weapon)";
+    damageRadiusField->mDesc = "Radius to inflict damage within (specified by weapons)";
     return damageRadiusField;
   }
 } // namespace

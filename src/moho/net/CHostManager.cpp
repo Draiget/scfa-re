@@ -130,7 +130,7 @@ bool moho::NET_GetAddrInfo(
     }
 
     scfa::Logf(
-      "getaddrinfo(%s,%s) failed: %s [ret=%d]",
+      "getaddrinfo(%s,%s) errors: %s [ret=%d]",
       nodeName.c_str(),
       serviceName.c_str(),
       narrowError[0] != '\0' ? narrowError : "UNKNOWN",
@@ -272,7 +272,7 @@ fa::string CHostManager::ResolveHostName(
   );
 
   if (rc != 0) {
-    scfa::Logf("NET_GetHostName: getnameinfo() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_GetHostName: getnameinfo() errors: %s", NET_GetWinsockErrorString());
     return NET_GetDottedOctetFromUInt32(host);
   }
 

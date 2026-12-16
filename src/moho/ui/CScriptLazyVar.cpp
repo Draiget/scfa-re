@@ -36,7 +36,7 @@ moho::CScriptLazyVar_float::CScriptLazyVar_float(
       errorStack.TypeError("string");
       errorText = "<non-string>";
     }
-    scfa::Warnf("Error in lazyvar.Create(): %s", errorText);
+    scfa::Warnf("Failure inside lazyvar.Create(): %s", errorText);
   } else {
     LuaPlus::LuaObject created(state, -1);
     lazyVarObject = created;
@@ -92,7 +92,7 @@ float moho::CScriptLazyVar_float::GetValue(
         errorStack.TypeError("string");
         errorText = "<non-string>";
       }
-      scfa::Warnf("Evaluating LazyVar failed: %s", errorText);
+      scfa::Warnf("Could not evaluate LazyVar: %s", errorText);
       const_cast<LuaPlus::LuaObject&>(lazyVarObject).SetNumber(1, 0.0f);
       lua_settop(rawState, savedTop);
       return 0.0f;
@@ -107,7 +107,7 @@ float moho::CScriptLazyVar_float::GetValue(
   }
 
   const_cast<LuaPlus::LuaObject&>(lazyVarObject).SetNumber(1, 0.0f);
-  scfa::Warnf("LazyVar has non-number value.");
+  scfa::Warnf("LazyVar holds a value that is not a number.");
   return 0.0f;
 }
 
@@ -145,7 +145,7 @@ void moho::CScriptLazyVar_float::SetValue(
       errorStack.TypeError("string");
       errorText = "<non-string>";
     }
-    scfa::Warnf("Setting LazyVar value failed: %s", errorText);
+    scfa::Warnf("Assigning the LazyVar value failed: %s", errorText);
   }
 
   lua_settop(rawState, savedTop);

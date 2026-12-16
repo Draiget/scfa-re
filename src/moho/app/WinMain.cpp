@@ -239,14 +239,14 @@ namespace
 
   /// , the `.data` initializer of `moho::CConFunc_SC_StartMemoryLog` (+0x08),
   /// read directly from the shipped PE.
-  constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
+  constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Begin memory logging into the named file";
 
   moho::CConFunc
     gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
 
   /// , the `.data` initializer of `moho::CConFunc_SC_StopMemoryLog` (+0x08),
   /// read directly from the shipped PE.
-  constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
+  constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "End memory logging";
 
   moho::CConFunc
     gCConFunc_SC_StopMemoryLog("SC_StopMemoryLog", kConsoleStartupSCStopMemoryLogDescription, &SC_StopMemoryLog);
@@ -484,7 +484,7 @@ int WINAPI WinMain(
   }
 
   if (moho::CFG_GetArgOption("/waitfordebugger", 0, nullptr)) {
-    ::MessageBoxW(nullptr, L"Attach the debugger and click OK.", L"Waiting", 0);
+    ::MessageBoxW(nullptr, L"Attach a debugger, then press OK.", L"Waiting", 0);
   }
 
   if (moho::CFG_GetArgOption("/aqtime", 0, nullptr)) {
@@ -544,14 +544,14 @@ int WINAPI WinMain(
     }
 
     const int totalSeconds = static_cast<int>(runTimer.ElapsedSeconds());
-    scfa::Logf("Run time: %dh%02dm%02ds", totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60);
+    scfa::Logf("Elapsed time: %dh%02dm%02ds", totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60);
   } catch (const scfa::gal::Error& galError) {
     std::ostringstream formatted;
     formatted << "file : " << galError.GetFile() << "(" << galError.GetLine() << ")\n";
     formatted << "error: " << galError.what();
-    scfa::Die("GAL Exception: %s", formatted.str().c_str());
+    scfa::Die("GAL failure: %s", formatted.str().c_str());
   } catch (const std::exception& ex) {
-    scfa::Die("Unhandled exception:\n\n%s", ex.what());
+    scfa::Die("Unhandled C++ error:\n\n%s", ex.what());
   }
 
   ConfigureAccessibilitySystemParameters(true);

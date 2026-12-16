@@ -198,15 +198,15 @@ namespace moho
   {
     scfa::RField* field = typeInfo->AddField<fa::string>("BlueprintId", offsetof(RBlueprint, mBlueprintId));
     field->mFlags = 1;
-    field->mDesc = "Blueprint Id";
+    field->mDesc = "Blueprint no";
 
     field = typeInfo->AddField<fa::string>("Description", offsetof(RBlueprint, mDescription));
     field->mFlags = 3;
-    field->mDesc = "Generic type of unit (non-display name)";
+    field->mDesc = "Generic kind of unit (non-display name)";
 
     field = typeInfo->AddField<fa::string>("Source", offsetof(RBlueprint, mSource));
     field->mFlags = 1;
-    field->mDesc = "File this blueprint was defined in";
+    field->mDesc = "File that blueprint was defined in";
 
     return typeInfo->AddField<int>("BlueprintOrdinal", offsetof(RBlueprint, mBlueprintOrdinal));
   }

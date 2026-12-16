@@ -519,57 +519,57 @@ namespace moho
       &net_DebugAlterOrdersTo
     );
 
-    TConVar<bool> gTConVar_net_DebugCrash("net_DebugCrash", "If true, crash.", &net_DebugCrash);
+    TConVar<bool> gTConVar_net_DebugCrash("net_DebugCrash", "If true, abort.", &net_DebugCrash);
 
-    TConVar<int32_t> gTConVar_net_DebugLevel("net_DebugLevel", "Amount of network debug spew", &net_DebugLevel);
-
-    TConVar<int32_t>
-      gTConVar_net_AckDelay("net_AckDelay", "Number of milliseconds to delay before sending ACKs", &net_AckDelay);
+    TConVar<int32_t> gTConVar_net_DebugLevel("net_DebugLevel", "Amount of network debug logs", &net_DebugLevel);
 
     TConVar<int32_t>
-      gTConVar_net_SendDelay("net_SendDelay", "Number of milliseconds to delay before sending Data", &net_SendDelay);
+      gTConVar_net_AckDelay("net_AckDelay", "Number of milliseconds to pause before sending ACKs", &net_AckDelay);
 
-    TConVar<bool> gTConVar_net_LogPackets("net_LogPackets", "Log all incomming/outgoing packets.", &net_LogPackets);
+    TConVar<int32_t>
+      gTConVar_net_SendDelay("net_SendDelay", "Number of milliseconds to pause before sending Data", &net_SendDelay);
+
+    TConVar<bool> gTConVar_net_LogPackets("net_LogPackets", "Log every incoming/outgoing packet.", &net_LogPackets);
 
     TConVar<int32_t> gTConVar_net_MinResendDelay(
       "net_MinResendDelay",
-      "Minimum number of milliseconds to delay before resending a packet.",
+      "Minimum number of milliseconds to pause before resending a packet.",
       &net_MinResendDelay
     );
 
     TConVar<int32_t> gTConVar_net_MaxResendDelay(
       "net_MaxResendDelay",
-      "Maximum number of milliseconds to delay before resending a packet.",
+      "Maximum number of milliseconds to pause before resending a packet.",
       &net_MaxResendDelay
     );
 
     TConVar<int32_t> gTConVar_net_MaxSendRate(
       "net_MaxSendRate",
-      "Maximum number of bytes to send per second to any one client.",
+      "Maximum number of bytes to push per second to any one client.",
       &net_MaxSendRate
     );
 
     TConVar<int32_t> gTConVar_net_MaxBacklog(
       "net_MaxBacklog",
-      "Maximum number of bytes to backlog to any one client.",
+      "Maximum number of bytes to buffer for any one client.",
       &net_MaxBacklog
     );
 
     TConVar<int32_t> gTConVar_net_CompressionMethod(
       "net_CompressionMethod",
-      "Compression method, 0=none, 1=deflate.  Only takes effect when connections are first established.",
+      "Compression scheme, 0=none, 1=deflate.  Only takes effect when connections are first established.",
       &net_CompressionMethod
     );
 
     TConVar<float> gTConVar_net_ResendPingMultiplier(
       "net_ResendPingMultiplier",
-      "The resend delay is ping*new_ResendPingMultiplier+net_ResendDelayBias.",
+      "The resend pause is ping*new_ResendPingMultiplier+net_ResendDelayBias.",
       &net_ResendPingMultiplier
     );
 
     TConVar<int32_t> gTConVar_net_ResendDelayBias(
       "net_ResendDelayBias",
-      "The resend delay is ping*new_ResendPingMultiplier+net_ResendDelayBias.",
+      "The resend pause is ping*new_ResendPingMultiplier+net_ResendDelayBias.",
       &net_ResendDelayBias
     );
   } // namespace

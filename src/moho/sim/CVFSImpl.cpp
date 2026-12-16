@@ -879,7 +879,7 @@ namespace moho
       (void)mountedPath.mMountpoint.push_back('/');
     }
 
-    scfa::Logf("DISK: AddSearchPath: '%s', mounted as '%s'", mountedPath.mDir.c_str(), mountedPath.mMountpoint.c_str());
+    scfa::Logf("DISK: AddSearchPath: '%s', exposed as '%s'", mountedPath.mDir.c_str(), mountedPath.mMountpoint.c_str());
 
     MountedFileLookups()
       .Invalidate(); // Added in our engine implementation: the mounts change, see MountedFileLookupCache
@@ -894,7 +894,7 @@ namespace moho
 
     mountedPath.mZipHandle = DISK_MountZipFile(mountedPath.mDir.c_str());
     if (mountedPath.mZipHandle == nullptr) {
-      scfa::Warnf("Search path element \"%s\" is not a valid .zip file.", mountedPath.mDir.c_str());
+      scfa::Warnf("Search path entry \"%s\" is not a valid zip archive.", mountedPath.mDir.c_str());
       return;
     }
 

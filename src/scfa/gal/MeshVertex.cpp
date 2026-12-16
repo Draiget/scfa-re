@@ -95,11 +95,7 @@ namespace scfa::gal
     case DeviceApi::Vulkan:
       return ChooseHardwareVertexFormatter(sHardwareVertexFormattersD3D10);
     default:
-      throw Error(
-        fa::string("c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\MeshVertex.cpp"),
-        92,
-        fa::string("unknown graphics API")
-      );
+      throw Error(fa::string(__FILE__), 92, fa::string("graphics API not recognised"));
     }
   }
 } // namespace scfa::gal

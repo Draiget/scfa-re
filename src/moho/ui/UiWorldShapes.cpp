@@ -26,7 +26,7 @@
 namespace
 {
   constexpr const char* kGlobalLuaClassName = "<global>";
-  constexpr const char* kUnknownColorFmt = "Unknown color: %s";
+  constexpr const char* kUnknownColorFmt = "Invalid color: %s";
   constexpr lua_Number kDefaultThickness = 0.15f;
   /// The patch's lower bound on a shape's thickness, in LOD units (`std::max(thickness / lod, 2.f)`).
   constexpr float kMinimumThicknessLodUnits = 2.0f;
@@ -258,7 +258,7 @@ int moho::cfunc_UI_DrawRect(
   lua_State* const L
 )
 {
-  if (!EnterShapeCall(L, "Attempt to call DrawRect outside of OnRenderWorld")) {
+  if (!EnterShapeCall(L, "DrawRect was called outside of OnRenderWorld")) {
     return 0;
   }
 
@@ -293,7 +293,7 @@ moho::CScrLuaInitForm* moho::func_UI_DrawRect_LuaFuncDef()
     &moho::cfunc_UI_DrawRect,
     nullptr,
     kGlobalLuaClassName,
-    "UI_DrawRect(pos:vector, size:float, color:string, thickness?=0.15:float)"
+    "UI_DrawRect(pos:vector, size:float, color:string, width?=0.15:float)"
   );
   return &binder;
 }
@@ -306,7 +306,7 @@ int moho::cfunc_UI_DrawCircle(
   lua_State* const L
 )
 {
-  if (!EnterShapeCall(L, "Attempt to call DrawCircle outside of OnRenderWorld")) {
+  if (!EnterShapeCall(L, "DrawCircle was called outside of OnRenderWorld")) {
     return 0;
   }
 
@@ -343,7 +343,7 @@ moho::CScrLuaInitForm* moho::func_UI_DrawCircle_LuaFuncDef()
     &moho::cfunc_UI_DrawCircle,
     nullptr,
     kGlobalLuaClassName,
-    "UI_DrawCircle(pos:vector, radius:float, color:string, thickness?=0.15:float)"
+    "UI_DrawCircle(pos:vector, radius:float, color:string, width?=0.15:float)"
   );
   return &binder;
 }
@@ -356,7 +356,7 @@ int moho::cfunc_UI_DrawLine(
   lua_State* const L
 )
 {
-  if (!EnterShapeCall(L, "Attempt to call DrawLine outside of OnRenderWorld")) {
+  if (!EnterShapeCall(L, "DrawLine was called outside of OnRenderWorld")) {
     return 0;
   }
 
@@ -397,7 +397,7 @@ moho::CScrLuaInitForm* moho::func_UI_DrawLine_LuaFuncDef()
     &moho::cfunc_UI_DrawLine,
     nullptr,
     kGlobalLuaClassName,
-    "UI_DrawLine(pos1:vector, pos2:vector, color:string, thickness?=0.15:float)"
+    "UI_DrawLine(from:vector, to:vector, color:string, width?=0.15:float)"
   );
   return &binder;
 }

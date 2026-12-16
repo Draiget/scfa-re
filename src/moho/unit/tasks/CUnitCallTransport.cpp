@@ -365,7 +365,7 @@ namespace moho
       return;
     }
 
-    scfa::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(transportUnit));
+    scfa::Warnf("Tried to call an invalid transport %s", BlueprintIdOrUnknown(transportUnit));
   }
 } // namespace moho
 

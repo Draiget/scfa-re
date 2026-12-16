@@ -254,7 +254,7 @@ namespace moho
     ID3DDeviceResources* const resources = device->GetResources();
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kRenFrameVertexFormatToken);
     if (vertexFormat == nullptr) {
-      scfa::Die("CRenFrame::InitVerts: Unable to create vertex format");
+      scfa::Die("CRenFrame::InitVerts: Could not create vertex format");
     }
 
     if (mVertexSheet != nullptr) {
@@ -266,7 +266,7 @@ namespace moho
     }
 
     if (mVertexSheet == nullptr) {
-      scfa::Die("CRenFrame::InitVerts: Unable to create vertex sheet");
+      scfa::Die("CRenFrame::InitVerts: Could not create vertex sheet");
     }
 
     const float maxX = width - kHalfPixelOffset;

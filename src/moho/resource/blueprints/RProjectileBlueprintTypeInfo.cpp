@@ -64,21 +64,21 @@ namespace moho
     scfa::RType* const typeInfo
   )
   {
-    typeInfo->AddField<fa::string>("DevStatus", offsetof(RProjectileBlueprint, DevStatus), 3, "Development Status");
+    typeInfo->AddField<fa::string>("DevStatus", offsetof(RProjectileBlueprint, DevStatus), 3, "Development Stages");
     scfa::RField* const displayField =
       typeInfo->AddField<moho::RProjectileBlueprintDisplay>("Display", offsetof(RProjectileBlueprint, Display));
     displayField->mFlags = 3;
-    displayField->mDesc = "Display information for the Projectile";
+    displayField->mDesc = "Visuals information for the Projectile";
 
     scfa::RField* const economyField =
       typeInfo->AddField<moho::RProjectileBlueprintEconomy>("Economy", offsetof(RProjectileBlueprint, Economy));
     economyField->mFlags = 3;
-    economyField->mDesc = "Economy information for the unit";
+    economyField->mDesc = "Economic information of the unit";
 
     scfa::RField* const physicsField =
       typeInfo->AddField<moho::RProjectileBlueprintPhysics>("Physics", offsetof(RProjectileBlueprint, Physics));
     physicsField->mFlags = 3;
-    physicsField->mDesc = "Physics information for the Projectile";
+    physicsField->mDesc = "Physical information of the Projectile";
   }
 
   /**

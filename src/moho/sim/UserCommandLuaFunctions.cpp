@@ -308,22 +308,22 @@ namespace
     return Target();
   }
   constexpr const char* kConsoleStartupUIExpandCurrentSelectionDescription =
-    "Expand selection to all units in view that is found in our current selection group";
-  constexpr const char* kConsoleStartupUISelectByCategoryDescription = "Select a set of units by category";
-  constexpr const char* kDecreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIndex, count)";
+    "Widen the selection to every unit in view that belongs to our current selection group";
+  constexpr const char* kConsoleStartupUISelectByCategoryDescription = "Select units from a category";
+  constexpr const char* kDecreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIdx, amount)";
   constexpr const char* kDecreaseBuildCountInQueueName = "DecreaseBuildCountInQueue";
-  constexpr const char* kGetActiveBuildTemplateHelpText = "get active build template back to lua.";
+  constexpr const char* kGetActiveBuildTemplateHelpText = "fetch the active build template for lua.";
   constexpr const char* kGetActiveBuildTemplateName = "GetActiveBuildTemplate";
-  constexpr const char* kGetRolloverInfoHelpText = "rolloverInfo GetRolloverInfo()";
+  constexpr const char* kGetRolloverInfoHelpText = "table GetRolloverInfo()";
   constexpr const char* kGetRolloverInfoName = "GetRolloverInfo";
   constexpr const char* kGetUnitCommandDataHelpText =
-    "orders, buildableCategories, GetUnitCommandData(unitSet) -- given a set of units, gets the union of orders and "
-    "unit categories (for determining builds)";
+    "orders, buildableCategories, GetUnitCommandData(unitSet) -- for a set of units, gives the union of orders and "
+    "unit categories (used to decide builds)";
   constexpr const char* kGetUnitCommandDataName = "GetUnitCommandData";
-  constexpr const char* kIncreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIndex, count)";
+  constexpr const char* kIncreaseBuildCountInQueueHelpText = "DecreaseBuildCountInQueue(queueIdx, amount)";
   constexpr const char* kIncreaseBuildCountInQueueName = "IncreaseBuildCountInQueue";
   constexpr const char* kIssueBlueprintCommandHelpText =
-    "IssueBlueprintCommand(command, blueprintid, count, clear = false)";
+    "IssueBlueprintCommand(command, blueprintid, amount, clear = false)";
   constexpr const char* kIssueBlueprintCommandName = "IssueBlueprintCommand";
   constexpr const char* kIssueCommandHelpText = "IssueCommand(command,[string],[clear])";
   constexpr const char* kIssueCommandName = "IssueCommand";
@@ -334,9 +334,9 @@ namespace
   constexpr const char* kIsTransportPreOrdersEnabledName = "IsTransportPreOrdersEnabled";
   constexpr const char* kIsTransportPreOrdersEnabledHelpText =
     "IsTransportPreOrdersEnabled() -> bool - returns whether transport cargo pre-orders and drop ghosts are enabled";
-  constexpr const char* kOpenURLHelpText = "OpenURL(string) - open the default browser window to the specified URL";
+  constexpr const char* kOpenURLHelpText = "OpenURL(string) - open the default web browser at the given URL";
   constexpr const char* kOpenURLName = "OpenURL";
-  constexpr const char* kSetActiveBuildTemplateHelpText = "set this as an active build template.";
+  constexpr const char* kSetActiveBuildTemplateHelpText = "make this the active build template.";
   constexpr const char* kSetActiveBuildTemplateName = "SetActiveBuildTemplate";
   constexpr const char* kSetCursorHelpText = "SetCursor(cursor)";
   constexpr const char* kSetCursorName = "SetCursor";
@@ -345,8 +345,9 @@ namespace
   constexpr const char* kUISelectAndZoomToHelpText = "UISelectAndZoomTo(userunit,[seconds])";
   constexpr const char* kUISelectAndZoomToName = "UISelectAndZoomTo";
   constexpr const char* kUISelectionByCategoryHelpText =
-    "UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle) - selects units based "
-    "on a category expression";
+    "UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle) - selects units "
+    "according "
+    "to a category expression";
   constexpr const char* kUISelectionByCategoryName = "UISelectionByCategory";
   constexpr const char* kUIZoomToHelpText = "UIZoomTo(units,[seconds])";
   constexpr const char* kUIZoomToName = "UIZoomTo";
@@ -554,14 +555,14 @@ namespace
 
     if (args.size() < 2u) {
       moho::CON_Printf(
-        "UI_SelectByCategory [+add] [+nearest] [+idle] [+goto] categoryExpression\n"
-        "Select a set of units with the following parameters....\n"
-        "+add : add to current selection\n"
-        "+nearest : select only nearest unit matching category\n"
-        "+idle : select only idle units\n"
-        "+inview: select only units in the current view\n"
-        "+goto: goto the unit if it's already selected\n"
-        "categoryExpression uses the format CAT1 CAT2, CAT3 CAT4 where a space means intersection and a comma means "
+        "UI_SelectByCategory [+add] [+nearest] [+idle] [+goto] categoryExpr\n"
+        "Select units using the following parameters....\n"
+        "+add : add to the current selection\n"
+        "+nearest : select just the nearest matching unit\n"
+        "+idle : select just idle units\n"
+        "+inview: select just units in the present view\n"
+        "+goto: go to the unit if it is already selected\n"
+        "categoryExpr uses the format CAT1 CAT2, CAT3 CAT4 where a space is an intersection and a comma is a "
         "union\n"
       );
       return;
@@ -598,7 +599,7 @@ namespace
         } else {
           // Reading past the format string's %s would be undefined behavior
           // here.
-          moho::CON_Printf("Unknown modifier %s", tokenText);
+          moho::CON_Printf("Unrecognized modifier %s", tokenText);
         }
         continue;
       }
@@ -983,13 +984,13 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kIssueCommandHelpText, 1, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kIssueCommandHelpText, 1, 3, argumentCount
       );
     }
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("IssueCommand called before a world session exists.");
       return 0;
     }
 
@@ -1066,13 +1067,13 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 3 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kIssueBlueprintCommandHelpText, 3, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kIssueBlueprintCommandHelpText, 3, 4, argumentCount
       );
     }
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueBlueprintCommand before world sessions exists.");
+      scfa::Warnf("IssueBlueprintCommand called before a world session exists.");
       return 0;
     }
 
@@ -1193,13 +1194,13 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kIssueUnitCommandHelpText, 1, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kIssueUnitCommandHelpText, 1, 4, argumentCount
       );
     }
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("IssueCommand called before a world session exists.");
       return 0;
     }
 
@@ -1212,7 +1213,7 @@ namespace moho
     }
 
     if (lua_type(rawState, 1) != LUA_TTABLE) {
-      LuaPlus::LuaState::Error(state, "Unit list expected as first argument");
+      LuaPlus::LuaState::Error(state, "First argument must be a unit list");
     }
 
     // Binary walks the explicit unit table with a LuaTableIterator and pushes every
@@ -1314,7 +1315,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call GetUnitCommands before world sessions exists.");
+      scfa::Warnf("GetUnitCommands called before a world session exists.");
       return 0;
     }
 
@@ -1455,7 +1456,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("IssueCommand called before a world session exists.");
       return 0;
     }
 
@@ -1916,7 +1917,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kUISelectAndZoomToHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kUISelectAndZoomToHelpText, 1, 2, argumentCount
       );
     }
 
@@ -1936,7 +1937,7 @@ namespace moho
     RCamManager* const cameraManager = CAM_GetManager();
     CameraImpl* const camera = (cameraManager != nullptr) ? cameraManager->GetCamera("WorldCamera") : nullptr;
     if (camera == nullptr) {
-      CON_Printf("UISelectAndZoomTo: No world camera found.");
+      CON_Printf("UISelectAndZoomTo: world camera not found.");
       return 0;
     }
 
@@ -1981,7 +1982,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kUIZoomToHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kUIZoomToHelpText, 1, 2, argumentCount
       );
     }
 
@@ -1994,7 +1995,7 @@ namespace moho
     RCamManager* const cameraManager = CAM_GetManager();
     CameraImpl* const camera = cameraManager->GetCamera("WorldCamera");
     if (camera == nullptr) {
-      CON_Printf("UISelectAndZoomTo: No world camera found.");
+      CON_Printf("UISelectAndZoomTo: world camera not found.");
       return 0;
     }
 
@@ -2213,7 +2214,7 @@ namespace moho
 
     const LuaPlus::LuaObject buildTemplate(LuaPlus::LuaStackObject(state, 1));
     if (!buildTemplate.IsTable() || buildTemplate.GetCount() < 3) {
-      scfa::Warnf("Build template error! Not a table or insufficient members");
+      scfa::Warnf("Build template error! Not a table, or too few members");
       return 0;
     }
 
@@ -2226,7 +2227,7 @@ namespace moho
     for (int entryIndex = 3; entryIndex <= entryCount; ++entryIndex) {
       const LuaPlus::LuaObject entryObject = buildTemplate[entryIndex];
       if (!entryObject.IsTable() || entryObject.GetCount() < 4) {
-        scfa::Warnf("Template info error! Not a table or insufficient members");
+        scfa::Warnf("Template info error! Not a table, or too few members");
         continue;
       }
 

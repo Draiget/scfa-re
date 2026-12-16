@@ -113,7 +113,7 @@ int main(
   std::ofstream file(out, std::ios::binary | std::ios::trunc);
   file.write(signature.data(), static_cast<std::streamsize>(signature.size()));
   if (!file) {
-    return Fail("can't write " + out);
+    return Fail("unwritable: " + out);
   }
   std::printf("%s: signed into %s\n", in.c_str(), out.c_str());
   return 0;

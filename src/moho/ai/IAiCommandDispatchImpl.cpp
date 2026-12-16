@@ -114,7 +114,7 @@ namespace
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "CUnitCommandQueue",
       actual ? actual : "null"
@@ -308,7 +308,7 @@ namespace
     }
 
     case EUnitCommandType::UNITCOMMAND_BuildAssist: {
-      scfa::Logf("UNITCOMMAND_BuildAssist not implemented");
+      scfa::Logf("UNITCOMMAND_BuildAssist isn't supported");
       return;
     }
 
@@ -847,7 +847,7 @@ void IAiCommandDispatchImpl::IssueCarrierLandTask(
   }
 
   if (unit->AiTransport == nullptr) {
-    scfa::Die("Attepted to load on illegal carrier %s", BlueprintIdOrUnknown(unit));
+    scfa::Die("Tried to load on an invalid carrier %s", BlueprintIdOrUnknown(unit));
   }
 
   (void)new (std::nothrow) CUnitCarrierLand(parentTask, unit);
@@ -977,7 +977,7 @@ void IAiCommandDispatchImpl::IssueCallTeleportTask(
   }
 
   if (!unit->IsInCategory("TELEPORTATION")) {
-    scfa::Warnf("Attepted to call illegal teleport %s", BlueprintIdOrUnknown(unit));
+    scfa::Warnf("Tried to call an invalid teleport %s", BlueprintIdOrUnknown(unit));
     return;
   }
 
@@ -993,7 +993,7 @@ void IAiCommandDispatchImpl::IssueCallAirStagingPlatformTask(
   }
 
   if (!unit->IsInCategory("AIRSTAGINGPLATFORM")) {
-    scfa::Warnf("Attepted to call illegal air staging platform %s", BlueprintIdOrUnknown(unit));
+    scfa::Warnf("Tried to call an invalid air staging platform %s", BlueprintIdOrUnknown(unit));
     return;
   }
 
@@ -1013,7 +1013,7 @@ void IAiCommandDispatchImpl::IssueCallLandTransportTask(
     return;
   }
 
-  scfa::Warnf("Attepted to call illegal transport %s", BlueprintIdOrUnknown(unit));
+  scfa::Warnf("Tried to call an invalid transport %s", BlueprintIdOrUnknown(unit));
 }
 
 void IAiCommandDispatchImpl::IssueRefuelTask(
@@ -1028,7 +1028,7 @@ void IAiCommandDispatchImpl::IssueRefuelTask(
   if (!transport || !transport->TransportIsAirStagingPlatform()) {
     const RUnitBlueprint* const blueprint = unit->GetBlueprint();
     const char* const blueprintId = (blueprint != nullptr) ? blueprint->mBlueprintId.c_str() : "<unknown>";
-    scfa::Die("Attepted to call illegal refuel on non-air staging platform %s", blueprintId);
+    scfa::Die("Tried to call an invalid refuel on non-air staging platform %s", blueprintId);
   }
 
   (void)new (std::nothrow) CUnitRefuel(unit, this);

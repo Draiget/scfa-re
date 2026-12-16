@@ -129,13 +129,13 @@ namespace scfa::gal
   )
   {
     if (mTexture2D == nullptr) {
-      ThrowError("TextureD3D11.cpp", __LINE__, "attempt to map invalid texture");
+      ThrowError("TextureD3D11.cpp", __LINE__, "tried to map a texture that is not valid");
     }
     if (level < 0 || level >= static_cast<int>(mDesc.MipLevels)) {
-      ThrowError("TextureD3D11.cpp", __LINE__, "attempt to map invalid texture level");
+      ThrowError("TextureD3D11.cpp", __LINE__, "tried to map a texture level that is not valid");
     }
     if (mLocked) {
-      ThrowError("TextureD3D11.cpp", __LINE__, "texture map/unmap mismatch");
+      ThrowError("TextureD3D11.cpp", __LINE__, "texture map and unmap do not match");
     }
 
     const std::uint32_t levelIndex = static_cast<std::uint32_t>(level);
@@ -189,7 +189,7 @@ namespace scfa::gal
   )
   {
     if (!mLocked || level != mLockedLevel) {
-      ThrowError("TextureD3D11.cpp", __LINE__, "texture lock/unlock mismatch");
+      ThrowError("TextureD3D11.cpp", __LINE__, "texture lock and unlock do not match");
     }
 
     const std::uint32_t levelIndex = static_cast<std::uint32_t>(level);
@@ -249,7 +249,7 @@ namespace scfa::gal
   ID3D11ShaderResourceView* TextureD3D11::GetShaderResourceView() const
   {
     if (mShaderResourceView == nullptr) {
-      ThrowError("TextureD3D11.cpp", __LINE__, "invalid shader resource view");
+      ThrowError("TextureD3D11.cpp", __LINE__, "shader resource view not valid");
     }
     return mShaderResourceView.Get();
   }
@@ -257,7 +257,7 @@ namespace scfa::gal
   ID3D11Texture2D* TextureD3D11::GetTexture2D() const
   {
     if (mTexture2D == nullptr) {
-      ThrowError("TextureD3D11.cpp", __LINE__, "invalid texture");
+      ThrowError("TextureD3D11.cpp", __LINE__, "texture not valid");
     }
     return mTexture2D.Get();
   }
@@ -296,7 +296,7 @@ namespace scfa::gal
   ID3D11Texture2D* RenderTargetD3D11::GetTexture() const
   {
     if (mTexture == nullptr) {
-      ThrowError("RenderTargetD3D11.cpp", __LINE__, "invalid render target");
+      ThrowError("RenderTargetD3D11.cpp", __LINE__, "render target not valid");
     }
     return mTexture.Get();
   }
@@ -304,7 +304,7 @@ namespace scfa::gal
   ID3D11RenderTargetView* RenderTargetD3D11::GetRenderTargetView() const
   {
     if (mRenderTargetView == nullptr) {
-      ThrowError("RenderTargetD3D11.cpp", __LINE__, "invalid render target view");
+      ThrowError("RenderTargetD3D11.cpp", __LINE__, "render target view not valid");
     }
     return mRenderTargetView.Get();
   }
@@ -312,7 +312,7 @@ namespace scfa::gal
   ID3D11ShaderResourceView* RenderTargetD3D11::GetShaderResourceView() const
   {
     if (mShaderResourceView == nullptr) {
-      ThrowError("RenderTargetD3D11.cpp", __LINE__, "invalid shader resource view");
+      ThrowError("RenderTargetD3D11.cpp", __LINE__, "shader resource view not valid");
     }
     return mShaderResourceView.Get();
   }
@@ -339,7 +339,7 @@ namespace scfa::gal
   ID3D11DepthStencilView* DepthStencilTargetD3D11::GetDepthStencilView() const
   {
     if (mDepthStencilView == nullptr) {
-      ThrowError("DepthStencilTargetD3D11.cpp", __LINE__, "invalid depth stencil view");
+      ThrowError("DepthStencilTargetD3D11.cpp", __LINE__, "depth stencil view not valid");
     }
     return mDepthStencilView.Get();
   }
@@ -347,7 +347,7 @@ namespace scfa::gal
   ID3D11ShaderResourceView* DepthStencilTargetD3D11::GetShaderResourceView() const
   {
     if (mShaderResourceView == nullptr) {
-      ThrowError("DepthStencilTargetD3D11.cpp", __LINE__, "invalid shader resource view");
+      ThrowError("DepthStencilTargetD3D11.cpp", __LINE__, "shader resource view not valid");
     }
     return mShaderResourceView.Get();
   }
@@ -400,7 +400,7 @@ namespace scfa::gal
   )
   {
     if (mLocked) {
-      ThrowError(mKind, __LINE__, "buffer lock/unlock mismatch");
+      ThrowError(mKind, __LINE__, "buffer lock and unlock do not match");
     }
     if (offset >= mByteWidth) {
       ThrowError(mKind, __LINE__, "buffer lock offset out of range");
@@ -436,7 +436,7 @@ namespace scfa::gal
   void BufferStorageD3D11::Unlock()
   {
     if (!mLocked) {
-      ThrowError(mKind, __LINE__, "buffer lock/unlock mismatch");
+      ThrowError(mKind, __LINE__, "buffer lock and unlock do not match");
     }
 
     if (mLockWrites) {
@@ -561,7 +561,7 @@ namespace scfa::gal
   ID3D11InputLayout* VertexFormatD3D11::GetInputLayout() const
   {
     if (mInputLayout == nullptr) {
-      ThrowError("VertexFormatD3D11.cpp", __LINE__, "invalid vertex layout");
+      ThrowError("VertexFormatD3D11.cpp", __LINE__, "vertex layout not valid");
     }
     return mInputLayout.Get();
   }
@@ -863,7 +863,7 @@ namespace scfa::gal
   HCURSOR CursorD3D11::InitCursor()
   {
     if (mCursorIcon == nullptr) {
-      ThrowError("CursorD3D11.cpp", __LINE__, "attempt to use uninitialized cursor");
+      ThrowError("CursorD3D11.cpp", __LINE__, "cursor used before initialisation");
     }
     return ::SetCursor(mCursorIcon);
   }
@@ -873,7 +873,7 @@ namespace scfa::gal
   )
   {
     if (mCursorIcon == nullptr) {
-      ThrowError("CursorD3D11.cpp", __LINE__, "attempt to use uninitialized cursor");
+      ThrowError("CursorD3D11.cpp", __LINE__, "cursor used before initialisation");
     }
 
     int count = 0;

@@ -36,27 +36,27 @@ namespace
     return fa::string{};
   }
   constexpr const char* kCopyCurrentReplayHelpText =
-    "CopyCurrentReplay(string profile, string newFilename) - copy the current replay to another file";
-  constexpr const char* kGetSpecialFileInfoHelpText =
-    "table GetSpecialFileInfo(string profileName, string basename, string type) - get information on a profile based "
-    "file, nil if unable to find";
+    "CopyCurrentReplay(string profile, string newFilename) - duplicate the current replay into another file";
+  constexpr const char* kGetSpecialFileInfoHelpText = "table GetSpecialFileInfo(string profileName, string basename, "
+                                                      "string type) - fetch information about a profile based "
+                                                      "file, nil if it cannot be found";
   constexpr const char* kGetSpecialFilePathHelpText =
-    "string GetSpecialFilePath(string profilename, string filename, string type) - Given the base name of a special "
-    "file, retuns the complete path";
+    "string GetSpecialFilePath(string profileId, string filename, string kind) - Given the base name of a special "
+    "file, returns the full path";
   constexpr const char* kGetSpecialFilesHelpText =
-    "table GetSpecialFiles(string type)- returns a table of strings which are the names of files in special locations "
-    "(currently SaveFile, Replay)";
-  constexpr const char* kGetSpecialFolderHelpText = "string GetSpecialFolder(string type)";
+    "table GetSpecialFiles(string type)- gives a table of strings that name the files in special locations "
+    "(for now SaveFile, Replay)";
+  constexpr const char* kGetSpecialFolderHelpText = "string GetSpecialFolder(string kind)";
   constexpr const char* kRemoveProfileDirectoriesHelpText =
-    "RemoveProfileDirectories(string profile) - Removes the profile directory and all special files";
+    "RemoveProfileDirectories(string profile) - Deletes the profile directory and every special file";
   constexpr const char* kRemoveSpecialFileHelpText =
-    "RemoveSpecialFile(string profilename, string basename, string type) - remove a profile based file from the disc";
+    "RemoveSpecialFile(string profilename, string basename, string type) - delete a profile based file from the disc";
   [[noreturn]] void ThrowInvalidSpecialFileType(
     const char* const lexical
   )
   {
     throw std::runtime_error(
-      scfa::STR_Printf("Invalid special file type %s", lexical != nullptr ? lexical : "").to_std()
+      scfa::STR_Printf("Unsupported special file type %s", lexical != nullptr ? lexical : "").to_std()
     );
   }
   [[nodiscard]] bool TryParseSpecialFileType(
@@ -648,7 +648,7 @@ int moho::cfunc_CopyCurrentReplayL(
   const std::wstring sourceWide = scfa::STR_Utf8ToWide(sourcePath.c_str());
   if (::CopyFileW(sourceWide.c_str(), destinationWide.c_str(), FALSE) == FALSE) {
     const fa::string lastError = WIN_GetLastError();
-    scfa::Logf("Unable to copy replay file: %s", lastError.c_str());
+    scfa::Logf("Could not copy replay file: %s", lastError.c_str());
   }
   return 0;
 }

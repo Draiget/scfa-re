@@ -65,8 +65,7 @@ namespace
     }
   };
 
-  constexpr const char* kSerializationHeaderPath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\serialization.h";
+  constexpr const char* kSerializationHeaderPath = __FILE__;
 
   // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
   // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
@@ -144,14 +143,14 @@ namespace
       }
 
       if (type->serLoadFunc_ != nullptr) {
-        scfa::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerLoadFunc", 84, kSerializationHeaderPath);
       }
 
       const bool saveWasNull = type->serSaveFunc_ == nullptr;
       type->serLoadFunc_ = mLoadCallback;
 
       if (!saveWasNull) {
-        scfa::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerSaveFunc", 87, kSerializationHeaderPath);
       }
 
       type->serSaveFunc_ = mSaveCallback;
@@ -516,7 +515,7 @@ namespace moho
   )
   {
     if (version < 2) {
-      throw scfa::SerializationError("Unsupported version.");
+      throw scfa::SerializationError("Unsupported release.");
     }
 
     const scfa::RRef ownerRef{};
@@ -598,7 +597,7 @@ namespace moho
   )
   {
     if (version < 2) {
-      throw scfa::SerializationError("Unsupported version.");
+      throw scfa::SerializationError("Unsupported release.");
     }
 
     const scfa::RRef ownerRef{};

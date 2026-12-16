@@ -369,10 +369,10 @@ namespace
     return cached;
   }
 
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
-  constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
+  constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
   [[nodiscard]]
   scfa::RRef CreateScriptEventRefOwned()

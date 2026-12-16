@@ -355,13 +355,13 @@ void moho::CUIManager::DeleteDtor()
 bool moho::CUIManager::Init()
 {
   if (!mFrames.Empty()) {
-    scfa::Warnf("CUIManager::Init - attempt to initialize before UI manager cleaned up.");
+    scfa::Warnf("CUIManager::Init - called before the UI manager was cleaned up.");
     return false;
   }
 
   SetFrameLuaState(USER_GetLuaState());
   if (!UI_InitKeyHandler()) {
-    scfa::Die("CUIManager::Init - unable to initialize key handler.");
+    scfa::Die("CUIManager::Init - key handler could not be set up.");
   }
 
   return true;
@@ -449,7 +449,7 @@ bool moho::CUIManager::SetNewLuaState(
   for (std::size_t head = 0; head < mInputWindows.Size(); ++head) {
     std::shared_ptr<CMauiFrame> frame = CMauiFrame::Create(mLuaState);
     if (!frame) {
-      scfa::Die("CUIManager::Init - unable to create root frame for head %d.", static_cast<int>(head));
+      scfa::Die("CUIManager::Init - root frame could not be created for head %d.", static_cast<int>(head));
     }
 
     mFrames.PushBack(frame);
@@ -478,7 +478,7 @@ bool moho::CUIManager::SetNewLuaState(
   }
 
   if (!MAUI_StartMainScript()) {
-    scfa::Die("CUIManager::Init - unable to start main UI script.");
+    scfa::Die("CUIManager::Init - main UI script could not be started.");
   }
 
   return true;
@@ -840,16 +840,14 @@ void moho::CUIManager::DumpControlsUnderMouse()
     int localY = mouse.y;
     mInputWindows[head]->ScreenToClient(&localX, &localY);
 
-    scfa::Logf(
-      "\n\n--- Dumping controls for head #%d at cursor position %d, %d", static_cast<int>(head), localX, localY
-    );
+    scfa::Logf("\n\n--- Control dump for head #%d at cursor %d, %d", static_cast<int>(head), localX, localY);
 
     if (head < mFrames.Size() && mFrames[head]) {
       CMauiFrame::DumpControlsUnder(mFrames[head].get(), static_cast<float>(localX), static_cast<float>(localY));
     }
   }
 
-  scfa::Logf("\n**** Mouse input is going to:");
+  scfa::Logf("\n**** Mouse input goes to:");
   UI_DumpCurrentInputCapture();
 }
 

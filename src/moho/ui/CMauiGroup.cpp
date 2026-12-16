@@ -5,7 +5,7 @@
 namespace
 {
   constexpr const char* kInternalCreateGroupHelpText =
-    "InternalCreateGroup(luaobj,parent) -- For internal use by CreateGroup()";
+    "InternalCreateGroup(luaobj,parent) -- helper used only by CreateGroup()";
 }
 
 scfa::RType* moho::CMauiGroup::sType = nullptr;

@@ -53,10 +53,10 @@ void CNetDatagramSocketImpl::Send(
   const int sent = platform::net::SendTo(mSocket, payloadStart, payloadSize, to);
   if (sent >= 0) {
     if (sent < payloadSize) {
-      scfa::Logf("CNetDatagramSocketImpl::Send: msg truncated, only %d of %d bytes sent.", sent, payloadSize);
+      scfa::Logf("CNetDatagramSocketImpl::Send: msg cut short, only %d of %d bytes sent.", sent, payloadSize);
     }
   } else {
-    scfa::Logf("CNetDatagramSocketImpl::Send: send() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetDatagramSocketImpl::Send: send() errors: %s", NET_GetWinsockErrorString());
   }
 }
 
@@ -126,7 +126,7 @@ void CNetDatagramSocketImpl::Pull()
   }
 
   if (platform::net::LastError() != platform::net::error::kWouldBlock) {
-    scfa::Logf("CNetBroadcastSocketImpl::Pull: recv() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetBroadcastSocketImpl::Pull: recv() errors: %s", NET_GetWinsockErrorString());
   }
 }
 

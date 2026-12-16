@@ -182,20 +182,20 @@ void CSimDriver::DrawNetworkStatsPanel(
     const int inflight = (mNextIssueBeat - 1) - availableBeat;
     const int available = availableBeat - (mDispatchBeat - 1);
     const int queued = static_cast<int>(mSyncDataQueue.Size());
-    summary.push_back(scfa::STR_Printf("inflight: %d, available: %d, queued: %d", inflight, available, queued));
+    summary.push_back(scfa::STR_Printf("pending: %d, ready: %d, queued: %d", inflight, available, queued));
   }
 
   {
     const float medianDispatchMs = mSimSpeedSamples.Median();
     summary.push_back(
-      scfa::STR_Printf("sim time: %.3f, max speed=%+d", static_cast<double>(medianDispatchMs), mCurrentSimRate)
+      scfa::STR_Printf("sim step: %.3f, top speed=%+d", static_cast<double>(medianDispatchMs), mCurrentSimRate)
     );
   }
 
   {
     const int desiredSpeed = mClientManager->GetSimRateRequested();
     const int actualSpeed = mClientManager->GetSimRate();
-    summary.push_back(scfa::STR_Printf("desired speed: %+d, actual speed: %+d", desiredSpeed, actualSpeed));
+    summary.push_back(scfa::STR_Printf("wanted speed: %+d, real speed: %+d", desiredSpeed, actualSpeed));
   }
 
   {

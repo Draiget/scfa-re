@@ -71,7 +71,7 @@ namespace
     }
 
     std::ostringstream message{};
-    message << "Trying to destroy the sim's command database, but it isn't empty.\n\n";
+    message << "Tried to destroy the sim's command database, but it is not empty.\n\n";
 
     for (const auto& entry : commands) {
       WriteCommandEntryDump(message, entry.first, entry.second);

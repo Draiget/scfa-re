@@ -479,7 +479,7 @@ namespace scfa::diag
           sink,
           "AV target : 0x%016llX (%s)",
           static_cast<unsigned long long>(record.ExceptionInformation[1]),
-          (kind < 3) ? kAccessKinds[kind] : "unknown kind"
+          (kind < 3) ? kAccessKinds[kind] : "unknown mode"
         );
       }
     }

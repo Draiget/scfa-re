@@ -546,7 +546,7 @@ fa::string moho::WIN_GetLastError()
   );
 
   if (formatResult == 0 || messageBuffer == nullptr) {
-    return scfa::STR_Printf("Unknown error 0x%08x", errorCode);
+    return scfa::STR_Printf("Unnamed error 0x%08x", errorCode);
   }
 
   const fa::string message = scfa::STR_WideToUtf8(messageBuffer);

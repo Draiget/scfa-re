@@ -39,9 +39,9 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
   constexpr const char* kSlideLuaClassName = "CSlideManipulator";
   constexpr float kSlideRateScale = 0.1f;
@@ -49,7 +49,7 @@ namespace
   constexpr const char* kCreateSliderName = "CreateSlider";
   constexpr const char* kCreateSliderClassName = "<global>";
   constexpr const char* kCreateSliderHelpText =
-    "CreateSlider(unit, bone, [goal_x, goal_y, goal_z, [speed, [world_space]]])";
+    "CreateSlider(unit, bone, [dest_x, dest_y, dest_z, [speed, [world_space]]])";
 
   constexpr const char* kSetWorldUnitsName = "SetWorldUnits";
   constexpr const char* kSetWorldUnitsHelpText = "CSlideManipulator:SetWorldUnits(bool)";
@@ -60,7 +60,7 @@ namespace
   constexpr const char* kSetDecelerationName = "SetDeceleration";
   constexpr const char* kSetDecelerationHelpText = "CSlideManipulator:SetDeceleration(dec)";
   constexpr const char* kSetGoalName = "SetGoal";
-  constexpr const char* kSetGoalHelpText = "CSlideManipulator:SetGoal(goal_x, goal_y, goal_z)";
+  constexpr const char* kSetGoalHelpText = "CSlideManipulator:SetGoal(dest_x, dest_y, dest_z)";
   constexpr const char* kBeenDestroyedName = "BeenDestroyed";
   constexpr const char* kBeenDestroyedHelpText = "CSlideManipulator:BeenDestroyed()";
 
@@ -552,7 +552,7 @@ int moho::cfunc_CreateSliderL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 2 || argumentCount > 7) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCreateSliderHelpText, 2, 7, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCreateSliderHelpText, 2, 7, argumentCount
     );
   }
 
@@ -563,7 +563,7 @@ int moho::cfunc_CreateSliderL(
   LuaPlus::LuaStackObject boneArg(state, 2);
   const int boneIndex = unit->AniActor->ResolveBoneIndex(boneArg);
   if (boneIndex < 0) {
-    LuaPlus::LuaState::Error(boneArg.m_state, "A valid bone is required");
+    LuaPlus::LuaState::Error(boneArg.m_state, "A legal bone is required");
   }
 
   moho::CSlideManipulator* const manipulator =

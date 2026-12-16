@@ -445,7 +445,7 @@ namespace moho
 
       if (gameData.mGameRules == nullptr) {
         DropEarlySim();
-        scfa::Warnf("map %s failed.  aborting session.", sessionInfo->mMapName.c_str());
+        scfa::Warnf("map %s failed.  abandoning session.", sessionInfo->mMapName.c_str());
         if (gWldFrameAction != EWldFrameAction::Inactive) {
           gWldFrameAction = EWldFrameAction::Exit;
         }

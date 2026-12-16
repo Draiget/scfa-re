@@ -4,29 +4,28 @@
 
 namespace
 {
-  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kInternalCreateWorldMeshHelpText =
-    "InternalCreateWorldMesh(luaobj) -- for internal use by WorldMesh()";
-  constexpr const char* kCUIWorldMeshDestroyHelpText = "WorldMesh:Destroy() -- destroy this world mesh";
+    "InternalCreateWorldMesh(luaobj) -- helper used only by WorldMesh()";
+  constexpr const char* kCUIWorldMeshDestroyHelpText = "WorldMesh:Destroy() -- discards this world mesh";
   constexpr const char* kCUIWorldMeshSetMeshHelpText = "WorldMesh:SetMesh(meshDesc)";
-  constexpr const char* kCUIWorldMeshSetStanceHelpText =
-    "WorldMesh:SetStance(vector position, [quaternion orientation])";
-  constexpr const char* kCUIWorldMeshSetHiddenHelpText = "WorldMesh:SetHidden(bool hidden)";
-  constexpr const char* kCUIWorldMeshIsHiddenHelpText = "bool WorldMesh:IsHidden()";
-  constexpr const char* kCUIWorldMeshSetAuxiliaryParameterHelpText = "WorldMesh:SetAuxiliaryParameter(float param)";
+  constexpr const char* kCUIWorldMeshSetStanceHelpText = "WorldMesh:SetStance(vector pos, [quaternion rotation])";
+  constexpr const char* kCUIWorldMeshSetHiddenHelpText = "WorldMesh:SetHidden(bool isHidden)";
+  constexpr const char* kCUIWorldMeshIsHiddenHelpText = "hidden = WorldMesh:IsHidden()";
+  constexpr const char* kCUIWorldMeshSetAuxiliaryParameterHelpText = "WorldMesh:SetAuxiliaryParameter(float value)";
   constexpr const char* kCUIWorldMeshSetFractionCompleteParameterHelpText =
-    "WorldMesh:SetFractionCompleteParameter(float param)";
+    "WorldMesh:SetFractionCompleteParameter(float value)";
   constexpr const char* kCUIWorldMeshSetFractionHealthParameterHelpText =
-    "WorldMesh:SetFractionHealthParameter(float param)";
-  constexpr const char* kCUIWorldMeshSetLifetimeParameterHelpText = "WorldMesh:SetLifetimeParameter(float param)";
-  constexpr const char* kCUIWorldMeshSetColorHelpText = "WorldMesh:SetColor(bool hidden)";
-  constexpr const char* kCUIWorldMeshSetScaleHelpText = "WorldMesh:SetScale(vector scale)";
-  constexpr const char* kCUIWorldMeshGetInterpolatedPositionHelpText = "Vector WorldMesh:GetInterpolatedPosition()";
-  constexpr const char* kCUIWorldMeshGetInterpolatedSphereHelpText = "Vector WorldMesh:GetInterpolatedSphere()";
-  constexpr const char* kCUIWorldMeshGetInterpolatedAlignedBoxHelpText = "Vector WorldMesh:GetInterpolatedAlignedBox()";
+    "WorldMesh:SetFractionHealthParameter(float value)";
+  constexpr const char* kCUIWorldMeshSetLifetimeParameterHelpText = "WorldMesh:SetLifetimeParameter(float value)";
+  constexpr const char* kCUIWorldMeshSetColorHelpText = "WorldMesh:SetColor(bool isHidden)";
+  constexpr const char* kCUIWorldMeshSetScaleHelpText = "WorldMesh:SetScale(vector size)";
+  constexpr const char* kCUIWorldMeshGetInterpolatedPositionHelpText = "vec = WorldMesh:GetInterpolatedPosition()";
+  constexpr const char* kCUIWorldMeshGetInterpolatedSphereHelpText = "vec = WorldMesh:GetInterpolatedSphere()";
+  constexpr const char* kCUIWorldMeshGetInterpolatedAlignedBoxHelpText = "vec = WorldMesh:GetInterpolatedAlignedBox()";
   constexpr const char* kCUIWorldMeshGetInterpolatedOrientedBoxHelpText =
-    "Vector WorldMesh:GetInterpolatedOrientedBox()";
-  constexpr const char* kCUIWorldMeshGetInterpolatedScrollHelpText = "Vector WorldMesh:GetInterpolatedScroll()";
+    "vec = WorldMesh:GetInterpolatedOrientedBox()";
+  constexpr const char* kCUIWorldMeshGetInterpolatedScrollHelpText = "vec = WorldMesh:GetInterpolatedScroll()";
 
   [[nodiscard]] scfa::RType* CachedCUIWorldMeshType()
   {
@@ -49,9 +48,9 @@ namespace
     LuaPlus::LuaState* const state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {
@@ -453,7 +452,7 @@ int moho::cfunc_CUIWorldMeshSetMeshL(
   moho::SCR_ExpectExactArgs(state, 2, kCUIWorldMeshSetMeshHelpText);
 
   if (lua_type(state->m_state, 2) != LUA_TTABLE) {
-    scfa::Warnf("WorldMesh: Expected second parameter to be table");
+    scfa::Warnf("WorldMesh: the second parameter has to be a table");
     return 0;
   }
 

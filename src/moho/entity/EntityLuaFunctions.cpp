@@ -16,8 +16,8 @@ namespace
   using moho::CArmyStats;
   using moho::StatItem;
 
-  constexpr const char* kEntityAttachBoneToHelpText = "Entity:AttachBoneTo(selfbone, entity, bone)";
-  constexpr const char* kEntityAttachFailureError = "Failed to attach entity %s to %s on bone %d";
+  constexpr const char* kEntityAttachBoneToHelpText = "Entity:AttachBoneTo(selfbone, object, bone)";
+  constexpr const char* kEntityAttachFailureError = "Could not attach entity %s to %s at bone %d";
   constexpr const char* kEntityCreateProjectileName = "CreateProjectile";
   constexpr const char* kEntityCreateProjectileAtBoneName = "CreateProjectileAtBone";
   constexpr const char* kGetBlueprintSimName = "GetBlueprint";
@@ -66,28 +66,28 @@ namespace
   constexpr const char* kEntityFallDownName = "FallDown";
   constexpr const char* kEntitySinkAwayName = "SinkAway";
   constexpr const char* kEntitySetCollisionShapeHelpText =
-    "Entity:SetCollisionShape(['Box'|'Sphere'|'None'], centerX, Y, Z, size) -- size is radius for sphere, x,y,z extent "
+    "Entity:SetCollisionShape(['Box'|'Sphere'|'None'], originX, Y, Z, size) -- size is radius for sphere, x,y,z extent "
     "for box";
-  constexpr const char* kEntityAddLocalImpulseHelpText = "AddLocalImpulse(self, Ix, Iy, Iz, Px, Py, Pz)";
-  constexpr const char* kEntityAddWorldImpulseHelpText = "AddWorldImpulse(self, Ix, Iy, Iz, Px, Py, Pz)";
+  constexpr const char* kEntityAddLocalImpulseHelpText = "AddLocalImpulse(this, Ix, Iy, Iz, Px, Py, Pz)";
+  constexpr const char* kEntityAddWorldImpulseHelpText = "AddWorldImpulse(this, Ix, Iy, Iz, Px, Py, Pz)";
   constexpr const char* kEntityReachedMaxShootersHelpText = "ReachedMaxShooters()";
   constexpr const char* kEntityGetOrientationHelpText = "Entity:GetOrientation()";
   constexpr const char* kEntityGetHeadingHelpText = "Entity:GetHeading()";
-  constexpr const char* kEntitySetMeshHelpText = "Entity:SetMesh(meshBp, bool keepActor): Change mesh on the fly";
+  constexpr const char* kEntitySetMeshHelpText = "Entity:SetMesh(meshBp, bool keepActor): Switch mesh on the fly";
   constexpr const char* kEntityGetScaleHelpText =
-    "Entity:GetScale() -> sx,sy,sz -- return current draw scale of this entity";
-  constexpr const char* kEntitySetScaleHelpText = "Entity:SetScale(s) or Entity:SetScale(sx,sy,sz)";
-  constexpr const char* kEntityAddManualScrollerHelpText = "Entity:AddManualScroller(scrollSpeed1, scrollSpeed2)";
-  constexpr const char* kEntityAddThreadScrollerHelpText = "Entity:AddThreadScroller(sideDist, scrollMult)";
+    "Entity:GetScale() -> sx,sy,sz -- gives the draw scale this entity has now";
+  constexpr const char* kEntitySetScaleHelpText = "Entity:SetScale(k) or Entity:SetScale(sx,sy,sz)";
+  constexpr const char* kEntityAddManualScrollerHelpText = "Entity:AddManualScroller(scrollRate_U, scrollRate_V)";
+  constexpr const char* kEntityAddThreadScrollerHelpText = "Entity:AddThreadScroller(sideways, scrollMult)";
   constexpr const char* kEntityAddPingPongScrollerHelpText =
-    "Entity:AddPingPongScroller(ping1, pingSpeed1, pong1, pongSpeed1, ping2, pingSpeed2, pong2, pongSpeed2)";
+    "Entity:AddPingPongScroller(ping1, pingRate_1, pong1, pongRate_1, ping2, pingRate_2, pong2, pongRate_2)";
   constexpr const char* kEntityRemoveScrollerHelpText = "Entity:RemoveScroller()";
   constexpr const char* kEntityDestroyHelpText = "Entity:Destroy()";
   constexpr const char* kEntityBeenDestroyedHelpText = "Entity:BeenDestroyed()";
   constexpr const char* kEntityKillHelpText = "Entity:Kill(instigator,type,excessDamageRatio)";
-  constexpr const char* kEntityPushOverHelpText = "Entity:PushOver(nx, ny, nz, depth)";
-  constexpr const char* kEntityFallDownHelpText = "Entity:FallDown(dx,dy,dz,force) -- start falling down";
-  constexpr const char* kEntitySinkAwayHelpText = "Entity:SinkAway(vy) -- sink into the ground";
+  constexpr const char* kEntityPushOverHelpText = "Entity:PushOver(nx, ny, nz, reach)";
+  constexpr const char* kEntityFallDownHelpText = "Entity:FallDown(dx,dy,dz,force) -- begin to fall over";
+  constexpr const char* kEntitySinkAwayHelpText = "Entity:SinkAway(vy) -- drop into the ground";
   constexpr const char* kEntityGetEntityIdName = "GetEntityId";
   constexpr const char* kEntityDetachAllName = "DetachAll";
   constexpr const char* kEntitySetDrawScaleName = "SetDrawScale";
@@ -98,16 +98,16 @@ namespace
   constexpr const char* kEntitySetVizToEnemiesHelpText = "SetVizToEnemies(type)";
   constexpr const char* kEntitySetVizToAlliesHelpText = "SetVizToAllies(type)";
   constexpr const char* kEntitySetVizToNeutralsHelpText = "SetVizToNeutrals(type)";
-  constexpr const char* kGetBlueprintSimHelpText = "blueprint = GetBlueprint(entity)";
+  constexpr const char* kGetBlueprintSimHelpText = "blueprint = GetBlueprint(object)";
   constexpr const char* kEntityGetAIBrainHelpText = "GetAIBrain(self)";
-  constexpr const char* kEntityGetBlueprintHelpText = "blueprint = Entity:GetBlueprint()";
+  constexpr const char* kEntityGetBlueprintHelpText = "bp_object = Entity:GetBlueprint()";
   constexpr const char* kEntityGetArmyHelpText = "GetArmy(self)";
   constexpr const char* kEntityGetBoneDirectionHelpText = "Entity:GetBoneDirection(bone_name)";
   constexpr const char* kEntityIsValidBoneHelpText = "Entity:IsValidBone(nameOrIndex,allowNil=false)";
   constexpr const char* kEntityGetBoneCountHelpText =
-    "Entity:GetBoneCount() -- returns number of bones in this entity's skeleton";
+    "Entity:GetBoneCount() -- reports number of bones in this entity's skeleton";
   constexpr const char* kEntityGetBoneNameHelpText =
-    "Entity:GetBoneName(i) -- return the name of the i'th bone of this entity (counting from 0)";
+    "Entity:GetBoneName(i) -- yields the name of the i'th bone of this entity (counting from 0)";
   constexpr const char* kEntityRequestRefreshUIHelpText = "Entity:RequestRefreshUI()";
   constexpr const char* kEntitySetParentOffsetHelpText = "Entity:SetParentOffset(vector)";
   constexpr const char* kEntityDetachFromHelpText = "Entity:DetachFrom([skipBallistic])";
@@ -116,27 +116,27 @@ namespace
   constexpr const char* kEntityPlaySoundHelpText = "Entity:PlaySound(params)";
   constexpr const char* kEntitySetAmbientSoundHelpText = "Entity:SetAmbientSound(paramTableDetail,paramTableRumble)";
   constexpr const char* kEntityGetFractionCompleteHelpText = "Entity:GetFractionComplete()";
-  constexpr const char* kEntityAdjustHealthHelpText = "Entity:AdjustHealth(instigator, delta)";
+  constexpr const char* kEntityAdjustHealthHelpText = "Entity:AdjustHealth(originator, delta)";
   constexpr const char* kEntityGetHealthHelpText = "Entity:GetHealth()";
   constexpr const char* kEntityGetMaxHealthHelpText = "Entity:GetMaxHealth()";
   constexpr const char* kEntitySetHealthHelpText = "Entity:SetHealth(instigator,health)";
   constexpr const char* kEntitySetMaxHealthHelpText = "Entity:SetMaxHealth(maxhealth)";
   constexpr const char* kEntityGetEntityIdHelpText = "Entity:GetEntityId()";
   constexpr const char* kEntityDetachAllHelpText = "Entity:DetachAll(bone,[skipBallistic])";
-  constexpr const char* kEntitySetDrawScaleHelpText = "Entity:SetDrawScale(size): Change mesh scale on the fly";
-  constexpr const char* kEntityCreateProjectileHelpText = "Entity:CreateProjectile(proj_bp, [ox, oy, oz], [dx, dy, dz]";
+  constexpr const char* kEntitySetDrawScaleHelpText = "Entity:SetDrawScale(size): Adjust mesh scale at runtime";
+  constexpr const char* kEntityCreateProjectileHelpText = "Entity:CreateProjectile(proj_id, [ox, oy, oz], [dx, dy, dz]";
   constexpr const char* kEntityCreateProjectileAtBoneHelpText =
-    "Entity:CreateProjectileAtBone(projectile_blueprint, bone)";
+    "Entity:CreateProjectileAtBone(projectile_blueprint, node)";
   constexpr const char* kEntityShakeCameraName = "ShakeCamera";
   constexpr const char* kEntityShakeCameraHelpText =
-    "Entity:ShakeCamera(radius, max, min, duration)\n"
-    "Shake the camera. This is a method of entities rather than a global function\n"
-    "because it takes the position of the entity as the epicenter where it shakes more.\n"
+    "Entity:ShakeCamera(radius, max, min, lifetime)\n"
+    "Shake the camera. This is a method on entities rather than a global function\n"
+    "since it takes the position of the entity as the centre where shaking is stronger.\n"
     "\n"
-    "    radius - distance from epicenter at which shaking falls off to 'min'\n"
-    "    max - size of shaking in world units, when looking at epicenter\n"
-    "    min - size of shaking in world units, when at 'radius' distance or farther\n"
-    "    duration - length of time to shake for, in seconds";
+    "    radius - distance from the centre at which shaking subsides to 'min'\n"
+    "    max - size of shaking in world units, when aiming at the centre\n"
+    "    min - size of shaking in world units, once at 'radius' distance or farther\n"
+    "    duration - how long the shaking lasts, in seconds.";
   constexpr const char* kEntityLuaClassName = "Entity";
 
   [[nodiscard]] float ReadLuaNumberArgument(
@@ -406,7 +406,7 @@ namespace
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityDetachAllHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityDetachAllHelpText, 2, 3, argumentCount
       );
     }
 
@@ -517,7 +517,7 @@ namespace moho
     RProjectileBlueprint* const projectileBlueprint =
       (sim && sim->mRules) ? RULE_FindProjectileBlueprintByName(sim->mRules, projectileBlueprintName) : nullptr;
     if (!projectileBlueprint) {
-      LuaPlus::LuaState::Error(state, "CreateProjectile: Invalid blueprint %s", projectileBlueprintName);
+      LuaPlus::LuaState::Error(state, "CreateProjectile: Unknown blueprint %s", projectileBlueprintName);
     }
 
     moho::math::Vector3f launchOffset{};
@@ -643,7 +643,7 @@ namespace moho
       : nullptr;
     if (!projectileBlueprint) {
       const fa::string message =
-        scfa::STR_Printf("CreateProjectileAtBone: Invalid blueprint %s", projectileBlueprintName);
+        scfa::STR_Printf("CreateProjectileAtBone: Unknown blueprint %s", projectileBlueprintName);
       lua_pushstring(rawState, message.c_str());
       (void)lua_gettop(rawState);
       lua_error(rawState);
@@ -819,7 +819,7 @@ namespace moho
       } else if (lua_type(rawState, armyObject.m_stackIndex) != LUA_TNIL) {
         armyIndex = armyObject.GetInteger() - 1;
         if (armyIndex < 0) {
-          LuaPlus::LuaState::Error(state, "Army < 0 passed in");
+          LuaPlus::LuaState::Error(state, "Army passed is < 0");
         }
       }
     }
@@ -1137,7 +1137,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityIsValidBoneHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityIsValidBoneHelpText, 2, 3, argumentCount
       );
     }
 
@@ -1164,10 +1164,10 @@ namespace moho
       isValid = (entity->ResolveBoneIndex(boneName) != -1);
     } else if (allowNil) {
       if (lua_type(rawState, 2) != LUA_TNIL) {
-        LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string or integer");
+        LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string or integer.");
       }
     } else {
-      LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string, integer, or nil");
+      LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string, integer, or nil.");
     }
 
     lua_pushboolean(rawState, isValid ? 1 : 0);
@@ -1376,7 +1376,7 @@ namespace moho
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
     if (entity->mAttachInfo.GetAttachTargetEntity() == nullptr) {
-      LuaPlus::LuaState::Error(state, "SetParentOffset: Entity has no parent.");
+      LuaPlus::LuaState::Error(state, "SetParentOffset: Entity is parentless.");
     }
 
     const LuaPlus::LuaObject parentOffsetObject(LuaPlus::LuaStackObject(state, 2));
@@ -1425,7 +1425,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityDetachFromHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityDetachFromHelpText, 1, 2, argumentCount
       );
     }
 
@@ -2237,7 +2237,7 @@ namespace moho
     if (argumentCount < 2 || argumentCount > 8) {
       LuaPlus::LuaState::Error(
         state,
-        "%s\n  expected between %d and %d args, but got %d",
+        "%s\n  accepts %d to %d arguments, but received %d",
         kEntitySetCollisionShapeHelpText,
         2,
         8,
@@ -2257,7 +2257,7 @@ namespace moho
     ECollisionShape shape = COLSHAPE_None;
     if (!TryParseCollisionShapeName(shapeName, &shape)) {
       LuaPlus::LuaState::Error(
-        state, "Unknown shape type %s; should be None, Box, or Sphere", shapeName ? shapeName : ""
+        state, "Shape type %s unknown; pick from None, Box, or Sphere", shapeName ? shapeName : ""
       );
     }
 
@@ -2622,7 +2622,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntitySetMeshHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntitySetMeshHelpText, 2, 3, argumentCount
       );
     }
 
@@ -2652,7 +2652,7 @@ namespace moho
       entity->SetMesh(meshResourceId, nullptr, allowExplicitPlaceholder);
 
       if (!meshResourcePath.empty() && entity->mVarDat.mScmResource.get() == nullptr) {
-        LuaPlus::LuaState::Error(state, "SetMesh failed with %s", meshResourcePath.raw_data_unsafe());
+        LuaPlus::LuaState::Error(state, "SetMesh gave error: %s", meshResourcePath.raw_data_unsafe());
       }
     }
 
@@ -2696,7 +2696,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount != 2 && argumentCount != 4) {
       LuaPlus::LuaState::Error(
-        state, "Wrong number of arguments to Entity:SetScale, expected 2 or 4 but got %d", argumentCount
+        state, "Wrong argument count for Entity:SetScale expected 2 or 4 but received %d", argumentCount
       );
     }
 
@@ -3064,7 +3064,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityKillHelpText, 1, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityKillHelpText, 1, 4, argumentCount
       );
     }
 

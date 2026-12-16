@@ -750,7 +750,7 @@ SSyncData* moho::PopFrontSSyncDataPtrDeque(
 )
 {
   if (queue.Empty()) {
-    throw scfa::BadPtrContainerOperation("'pop_front()' on empty container");
+    throw scfa::BadPtrContainerOperation("pop_front() called on empty list");
   }
 
   return queue.PopFront();
@@ -994,7 +994,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
   SSyncData* syncData = nullptr;
   {
     SCFA_PROFILE_ZONE_NAMED("SyncDispatch::SimSync");
-    CTimeBarSection timebar("Sim - Sync");
+    CTimeBarSection timebar("Sim - Send");
     if (gEngineStatSimSync == nullptr) {
       gEngineStatSimSync = GetEngineStats()->GetItem3("Sim_Sync");
       if (gEngineStatSimSync != nullptr) {
@@ -1276,7 +1276,7 @@ void CSimDriver::ThreadCreateSim()
     const CZipFileReadScope archives;
     mSim.reset(Sim_Create_exxt(mLaunchInfo));
   } catch (const std::exception& error) {
-    scfa::Logf("Sim::Create() crashed: %s", error.what());
+    scfa::Logf("Sim::Create() blew up: %s", error.what());
   }
 
   // The launch info was only needed to build the sim; the sim owns whatever it
@@ -1332,7 +1332,7 @@ void CSimDriver::ThreadCreateSim()
     try {
       ExecuteDispatchStepLocked(lock);
     } catch (const std::exception& error) {
-      scfa::Logf("Sim crashed hard in DoSimBeat(): %s", error.what());
+      scfa::Logf("Sim blew up hard in DoSimBeat(): %s", error.what());
       if (!lock.owns_lock()) {
         lock.lock();
       }
@@ -1360,11 +1360,11 @@ void CSimDriver::ThreadRun()
   (void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
   TIME_SetTimeBarColor(kIssueThreadTimeBarColor);
 
-  CTimeBarSection runningSection("IssueThread -- running");
+  CTimeBarSection runningSection("IssueThread -- active.");
   fa::mutex::scoped_lock lock(mLock);
 
   if (sim_IssueThreadDebugLevel >= 1) {
-    scfa::Debugf("ISSUE: thread running.");
+    scfa::Debugf("ISSUE: worker running.");
   }
 
   sAdaptiveLagExtraMs = 0.0f;
@@ -1515,16 +1515,16 @@ void CSimDriver::ThreadRun()
     if (waitMilliseconds != 0) {
       lock.unlock();
       if (sim_IssueThreadDebugLevel >= 2) {
-        scfa::Debugf("ISSUE: thread waiting, timeout=%d.", waitMilliseconds);
+        scfa::Debugf("ISSUE: worker waiting, timeout=%d.", waitMilliseconds);
       }
       {
-        CTimeBarSection waitingSection("IssueThread -- waiting");
+        CTimeBarSection waitingSection("IssueThread -- paused.");
         (void)WaitForSingleObject(mConnectionEvent, static_cast<DWORD>(waitMilliseconds));
       }
       if (sim_IssueThreadDebugLevel >= 2) {
         const std::int64_t elapsedMicroseconds = scfa::time::CyclesToMicroseconds(mTimer.ElapsedCycles() - now);
         scfa::Debugf(
-          "ISSUE: thread awaking, elapsed=%d.%03dms.",
+          "ISSUE: worker awaking, elapsed=%d.%03dms.",
           static_cast<int>(elapsedMicroseconds / 1000),
           static_cast<int>(elapsedMicroseconds % 1000)
         );
@@ -1534,7 +1534,7 @@ void CSimDriver::ThreadRun()
   }
 
   if (sim_IssueThreadDebugLevel >= 1) {
-    scfa::Debugf("ISSUE: thread exiting.");
+    scfa::Debugf("ISSUE: worker exiting.");
   }
 }
 

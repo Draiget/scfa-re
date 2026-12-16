@@ -39,7 +39,7 @@ INetTCPSocket* CNetTCPServerImpl::Accept()
   sockaddr_in addr{};
   const platform::net::Socket acceptedSocket = platform::net::Accept(mSocket, &addr);
   if (acceptedSocket == platform::net::kInvalidSocket) {
-    scfa::Logf("CNetTCPServerImpl::Accept(): accept() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetTCPServerImpl::Accept(): accept() errors: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
 

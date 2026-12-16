@@ -455,7 +455,7 @@ void Sim::ExecuteLuaInSim(
     function.Call_Object(args);
     lua_settop(state, savedTop);
   } catch (const std::exception& error) {
-    scfa::Warnf("Error running global lua function '%s':\n%s", functionName, error.what());
+    scfa::Warnf("Failed to run global lua function '%s':\n%s", functionName, error.what());
   }
 }
 
@@ -505,7 +505,7 @@ void Sim::LuaSimCallback(
     doCallback(callbackName, args, selectedUnits);
     lua_settop(state, oldTop);
   } catch (const lua_RuntimeError& error) {
-    scfa::Warnf("Error running sim lua callback function '%s':\n%s", callbackName, error.what());
+    scfa::Warnf("Failed to run sim lua callback function '%s':\n%s", callbackName, error.what());
   }
 }
 
@@ -836,7 +836,7 @@ int Sim::TrackStats(
     const char* const commandName =
       (commandArgs != nullptr && !commandArgs->empty()) ? commandArgs->front().c_str() : "TrackStats";
     if (sim != nullptr) {
-      sim->Printf("usage: %s <true|false|reset>", commandName);
+      sim->Printf("input: %s <true|false|reset>", commandName);
     }
     return 0;
   }
@@ -974,7 +974,7 @@ int Sim::DebugDumpArmyStats(
   (void)selectedUnits;
 
   if (commandArgs == nullptr || commandArgs->size() < 2u) {
-    sim->Printf("usage: DebugDumpArmyStats armyIndex");
+    sim->Printf("input: DebugDumpArmyStats armyIndex");
     return 0;
   }
 

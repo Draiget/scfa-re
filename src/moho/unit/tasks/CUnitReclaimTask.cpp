@@ -52,8 +52,8 @@ namespace
   constexpr const char* kReclaimableCategoryName = "RECLAIMABLE";
   constexpr const char* kOnReclaimedScript = "OnReclaimed";
   constexpr const char* kGetReclaimCostsScript = "GetReclaimCosts";
-  constexpr const char* kFailedReclaimCostWarning = "Failed to get valid reclaim costs from the target";
-  constexpr const char* kInvalidReclaimCostWarning = "Invalid reclaim costs from the target";
+  constexpr const char* kFailedReclaimCostWarning = "Could not get valid reclaim costs from the target";
+  constexpr const char* kInvalidReclaimCostWarning = "Reclaim costs from target are invalid";
 
   constexpr moho::EAiResult kAiResultInvalidTarget = static_cast<moho::EAiResult>(1);
   constexpr moho::EAiResult kAiResultRetryOrRetarget = static_cast<moho::EAiResult>(2);
@@ -625,9 +625,7 @@ namespace moho
     }
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 427, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitReclaim.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 427, __FILE__);
       return 1;
     }
   }

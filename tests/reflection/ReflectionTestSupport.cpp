@@ -74,7 +74,7 @@ namespace scfa_reflection_tests
       std::string bytes;
       std::FILE* file = nullptr;
       if (fopen_s(&file, path.c_str(), "rb") != 0 || file == nullptr) {
-        ADD_FAILURE() << "cannot open " << path;
+        ADD_FAILURE() << "failed to open " << path;
         return bytes;
       }
       char chunk[4096];

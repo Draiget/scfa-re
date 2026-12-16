@@ -180,7 +180,7 @@ namespace moho
   SaveLoadError::SaveLoadError(
     const char* const message
   )
-    : std::runtime_error(scfa::STR_Printf("Save/Load error %s", message != nullptr ? message : "").c_str())
+    : std::runtime_error(scfa::STR_Printf("Save/Load fault %s", message != nullptr ? message : "").c_str())
     , mRawMessage(message != nullptr ? message : "")
   {}
 
@@ -269,14 +269,14 @@ namespace moho
 
       if (!RewriteSaveHeader(file, fileHeader)) {
         completedSuccessfully = false;
-        completionText = scfa::STR_Printf("IO error writing header");
+        completionText = scfa::STR_Printf("Write failure on header");
       }
 
       ReleaseSharedFileHandle(&mFile);
       if (completedSuccessfully && !MoveTempFileIntoSavePath(tempPath, mSavePath)) {
         completedSuccessfully = false;
         scfa::Logf(
-          "SAVE: MoveFileEx(\"%s\", \"%s\", MOVEFILE_REPLACE_EXISTING) failed.", tempPath.c_str(), mSavePath.c_str()
+          "SAVE: MoveFileEx(\"%s\", \"%s\", MOVEFILE_REPLACE_EXISTING) errors.", tempPath.c_str(), mSavePath.c_str()
         );
       }
     }
@@ -284,7 +284,7 @@ namespace moho
     if (!completedSuccessfully) {
       ReleaseSharedFileHandle(&mFile);
       if (!DeleteTempFile(tempPath)) {
-        scfa::Logf("SAVE: DeleteFile(\"%s\") failed.", tempPath.c_str());
+        scfa::Logf("SAVE: DeleteFile(\"%s\") errors.", tempPath.c_str());
       }
     }
 
@@ -292,9 +292,9 @@ namespace moho
       LuaPlus::LuaFunction<void> onCompletion(mCompletionCallback);
       onCompletion(completedSuccessfully, completionText);
     } catch (const std::exception& ex) {
-      scfa::Warnf("SaveRequest's OnCompletion() method failed: %s", ex.what());
+      scfa::Warnf("SaveRequest's OnCompletion() action failed: %s", ex.what());
     } catch (...) {
-      scfa::Warnf("SaveRequest's OnCompletion() method failed: %s", "unknown exception");
+      scfa::Warnf("SaveRequest's OnCompletion() action failed: %s", "unknown exception");
     }
 
     delete this;

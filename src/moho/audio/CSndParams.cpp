@@ -137,9 +137,9 @@ namespace
     gSndParamsRegistry.push_back(params);
   }
 
-  constexpr const char* kSoundHelpText = "Sound( {cue,bank,cutoff} ) - Make a sound parameters object";
-  constexpr const char* kRpcSoundHelpText = "RPCSound( {cue,bank,cutoff} ) - Make a sound parameters object";
-  constexpr const char* kGetCueBankHelpText = "cue,bank = GetCueBank(params)";
+  constexpr const char* kSoundHelpText = "Sound( {cue,bank,cutoff} ) - Build a sound parameter object";
+  constexpr const char* kRpcSoundHelpText = "RPCSound( {cue,bank,cutoff} ) - Build a sound parameter object";
+  constexpr const char* kGetCueBankHelpText = "cue,bank = GetCueBank(sndobj)";
 
   [[nodiscard]] fa::string SndVarNameOrEmpty(
     const moho::CSndVar* const value

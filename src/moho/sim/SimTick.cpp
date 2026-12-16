@@ -374,7 +374,7 @@ void Sim::Sync(
       const LuaPlus::LuaFunction<> noteFocusArmyChanged(mLuaState->GetGlobal("NoteFocusArmyChanged"));
       noteFocusArmyChanged.Call_Int2(toLuaArmyIndex(filter.focusArmy), toLuaArmyIndex(previousFocusArmy));
     } catch (const std::exception& error) {
-      scfa::Warnf("NoteFocusArmyChanged() puked:\n%s", error.what());
+      scfa::Warnf("NoteFocusArmyChanged() threw:\n%s", error.what());
     }
   }
 

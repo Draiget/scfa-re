@@ -340,7 +340,7 @@ namespace
   )
   {
     auto throwTooLong = []() {
-      throw std::length_error("vector<bool> too long");
+      throw std::length_error("vector<bool> overlong");
     };
 
     auto allocateWords = [](const unsigned int wordCount) -> void* {
@@ -846,7 +846,7 @@ namespace
 
     if (notComposite) {
       scfa::Warnf(
-        "terrain shader '%s' is not specified as 'composite,' defaulting to TTerrain", strata.mShaderName.c_str()
+        "terrain shader '%s' is not marked as 'composite,' falling back to TTerrain", strata.mShaderName.c_str()
       );
       strata.byte1 = 0;
       strata.mShaderName.tidy(false, 0U);
@@ -1371,7 +1371,7 @@ namespace moho
 
     const bool setOk = map->SetPlayableMapRect(rect);
     if (!setOk) {
-      scfa::Warnf("Attempting to set an invalid playable rect");
+      scfa::Warnf("Attempting to set an invalid playable area");
       return false;
     }
 

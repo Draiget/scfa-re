@@ -377,9 +377,9 @@ namespace
       (void)scfa::LookupRType(typeid(ReflNeverRegistered));
       FAIL() << "no throw";
     } catch (const std::runtime_error& error) {
-      EXPECT_NE(std::string(error.what()).find("Attempting to lookup the RType for"), std::string::npos)
+      EXPECT_NE(std::string(error.what()).find("The RType for"), std::string::npos) << error.what();
+      EXPECT_NE(std::string(error.what()).find("was requested before registration took place."), std::string::npos)
         << error.what();
-      EXPECT_NE(std::string(error.what()).find("before it is registered."), std::string::npos) << error.what();
     }
   }
 
@@ -486,7 +486,7 @@ namespace
       (void)floatType->NewRef();
       FAIL() << "no throw";
     } catch (const scfa::BadRefCast& error) {
-      EXPECT_STREQ(error.what(), "NewRef() on a type without a registered constructor");
+      EXPECT_STREQ(error.what(), "NewRef() needs a type with a registered constructor");
     }
   }
 
@@ -650,7 +650,7 @@ namespace
       (void)diamond->IsDerivedFrom(base, &offset);
       FAIL() << "no throw";
     } catch (const std::runtime_error& error) {
-      EXPECT_STREQ(error.what(), "Ambiguous base class");
+      EXPECT_STREQ(error.what(), "Unclear base classes");
     }
     EXPECT_TRUE(diamond->IsDerivedFrom(base, nullptr));
     offset = -1;

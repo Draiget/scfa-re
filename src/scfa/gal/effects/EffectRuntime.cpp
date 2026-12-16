@@ -649,7 +649,7 @@ namespace scfa::gal
         sampler = sampler || candidate.name == wanted;
       }
       if (!sampler) {
-        Throw(__LINE__, "invalid effect variable requested: " + std::string(wanted));
+        Throw(__LINE__, "effect variable requested is not valid: " + std::string(wanted));
       }
     }
     return std::shared_ptr<EffectVariable>(new ProgramEffectVariable(mProgram, parameter, name));
@@ -667,7 +667,7 @@ namespace scfa::gal
         );
       }
     }
-    Throw(__LINE__, std::string("invalid effect technique requested: ") + ((name != nullptr) ? name : ""));
+    Throw(__LINE__, std::string("effect technique requested is not valid: ") + ((name != nullptr) ? name : ""));
   }
 
   void ProgramEffect::OnReset() {}
@@ -750,7 +750,7 @@ namespace scfa::gal
   void ProgramEffectTechnique::EndTechnique()
   {
     if (!mBegun) {
-      Throw(__LINE__, "effect technique begin/end mismatch");
+      Throw(__LINE__, "effect technique begin and end do not match");
     }
     Device::GetInstance()->EndTechnique();
     mBegun = false;
@@ -761,7 +761,7 @@ namespace scfa::gal
   )
   {
     if (!mBegun) {
-      Throw(__LINE__, "effect technique begin/end mismatch");
+      Throw(__LINE__, "effect technique begin and end do not match");
     }
     if (pass < 0 || static_cast<std::size_t>(pass) >= mProgram->Description().techniques[mTechnique].passes.size()) {
       Throw(__LINE__, "invalid effect pass requested");
@@ -772,7 +772,7 @@ namespace scfa::gal
   void ProgramEffectTechnique::EndPass()
   {
     if (!mBegun) {
-      Throw(__LINE__, "effect technique begin/end mismatch");
+      Throw(__LINE__, "effect technique begin and end do not match");
     }
     mBinder.UnbindPass();
   }

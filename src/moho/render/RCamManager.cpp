@@ -45,7 +45,7 @@ namespace
 
   moho::TConVar<float> gTConVar_cam_DefaultLOD(
     "cam_DefaultLOD",
-    "default value for camera level-of-detail scaling factor",
+    "initial value of the camera level-of-detail scale factor",
     &moho::cam_DefaultLOD
   );
 

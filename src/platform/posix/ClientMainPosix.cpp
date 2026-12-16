@@ -127,7 +127,7 @@ namespace
     } catch (const scfa::gal::Error& galError) {
       scfa::Die("GAL Exception: %s (%s:%d)", galError.what(), galError.GetFile(), galError.GetLine());
     } catch (const std::exception& exception) {
-      scfa::Die("Unhandled exception:\n\n%s", exception.what());
+      scfa::Die("Unhandled C++ error:\n\n%s", exception.what());
     }
     platform::window::Shutdown();
     return exitCode;

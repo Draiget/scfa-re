@@ -45,7 +45,7 @@ namespace moho
 
     const scfa::RRef upcast = scfa::REF_UpcastPtr(source, overlayType);
     if (upcast.mObj == nullptr) {
-      scfa::HandleAssertFailure("result", 540, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/reflection.h");
+      scfa::HandleAssertFailure("invariant broken: result", 540, __FILE__);
       return nullptr;
     }
 

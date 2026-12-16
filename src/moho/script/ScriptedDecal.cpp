@@ -37,10 +37,10 @@ using namespace moho;
 // functions came from.
 namespace
 {
-  constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 } // namespace
 
 namespace moho
@@ -71,21 +71,20 @@ namespace
   constexpr const char* kScriptedDecalLuaClassName = "ScriptedDecal";
 
   constexpr const char* kScriptedDecalSetTextureName = "SetTexture";
-  constexpr const char* kScriptedDecalSetTextureHelpText = "Set the texture and add it to the decal manager";
+  constexpr const char* kScriptedDecalSetTextureHelpText = "Assign the texture and register it with the decal manager";
   constexpr const char* kScriptedDecalSetScaleName = "SetScale";
-  constexpr const char* kScriptedDecalSetScaleHelpText = "Scale the text";
+  constexpr const char* kScriptedDecalSetScaleHelpText = "Resize the decal";
   constexpr const char* kScriptedDecalSetPositionByScreenName = "SetPositionByScreen";
-  constexpr const char* kScriptedDecalSetPositionByScreenHelpText =
-    "Set the position based on screen space mouse coords";
+  constexpr const char* kScriptedDecalSetPositionByScreenHelpText = "Place using screen-space mouse position";
   constexpr const char* kScriptedDecalSetPositionName = "SetPosition";
-  constexpr const char* kScriptedDecalSetPositionHelpText = "Set the position based on wolrd coords";
+  constexpr const char* kScriptedDecalSetPositionHelpText = "Place using world coordinates";
   constexpr const char* kScriptedDecalSetOrientationName = "SetOrientation";
   constexpr const char* kScriptedDecalSetOrientationHelpText =
     "Set the heading in radians about +y; the decal stays centred on its position";
   constexpr const char* kScriptedDecalDestroyName = "Destroy";
   constexpr const char* kScriptedDecalDestroyHelpText = "Kill it";
   constexpr const char* kScriptedDecalCreateDecalName = "_c_CreateDecal";
-  constexpr const char* kScriptedDecalCreateDecalHelpText = "Create a decal in the user layer";
+  constexpr const char* kScriptedDecalCreateDecalHelpText = "Spawn a decal in the user layer";
 
   [[nodiscard]] scfa::RRef MakeScriptedDecalRef(
     ScriptedDecal* object

@@ -103,7 +103,7 @@ void moho::UI_Init()
 {
   CUIManager* const manager = IUIManager::Create();
   if (manager == nullptr || !manager->Init()) {
-    scfa::Die("UI_Init - Unable to create UI manager.");
+    scfa::Die("UI_Init - could not create the UI manager.");
   }
 }
 
@@ -224,11 +224,11 @@ void moho::UI_ActivateChat(
     callback.Call_Object(modifierTable);
   } catch (const std::exception& exception) {
     scfa::Warnf(
-      "Error running '/lua/ui/game/chat.lua:ActivateChat': %s",
+      "Failure while running '/lua/ui/game/chat.lua:ActivateChat': %s",
       exception.what() != nullptr ? exception.what() : "<unknown>"
     );
   } catch (...) {
-    scfa::Warnf("Error running '/lua/ui/game/chat.lua:ActivateChat': %s", "<unknown>");
+    scfa::Warnf("Failure while running '/lua/ui/game/chat.lua:ActivateChat': %s", "<unknown>");
   }
 }
 
@@ -274,11 +274,11 @@ void moho::func_ReceiveChat(
     callback.Call_StrObject(senderName.c_str(), payloadObject);
   } catch (const std::exception& exception) {
     scfa::Warnf(
-      "Error running '/lua/ui/game/gamemain.lua:ReceiveChat': %s",
+      "Failure while running '/lua/ui/game/gamemain.lua:ReceiveChat': %s",
       exception.what() != nullptr ? exception.what() : "<unknown>"
     );
   } catch (...) {
-    scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:ReceiveChat': %s", "<unknown>");
+    scfa::Warnf("Failure while running '/lua/ui/game/gamemain.lua:ReceiveChat': %s", "<unknown>");
   }
 }
 
@@ -371,7 +371,7 @@ bool moho::ShowEscapeDialog(
     (void)showEscapeDialogFn(showDialog);
     return true;
   } catch (const fa::runtime_error& error) {
-    scfa::Warnf("Error running '/lua/ui/uimain.lua:ShowEscapeDialog': %s", error.what());
+    scfa::Warnf("Failure while running '/lua/ui/uimain.lua:ShowEscapeDialog': %s", error.what());
   }
   return false;
 }
@@ -396,7 +396,7 @@ bool moho::UI_UpdateDisconnectDialogCallback()
     updateDisconnectDialogFn();
     return true;
   } catch (const fa::runtime_error& error) {
-    scfa::Warnf("Error running '/lua/ui/uimain.lua:UpdateDisconnectDialog': %s", error.what());
+    scfa::Warnf("Failure while running '/lua/ui/uimain.lua:UpdateDisconnectDialog': %s", error.what());
   }
   return false;
 }
@@ -465,7 +465,7 @@ void moho::UI_GetCommandMode(
       outCommandModeData.mPayload = payloadField;
     }
   } catch (const fa::runtime_error& error) {
-    scfa::Warnf("Error running '/lua/ui/game/commandmode.lua:GetCommandMode': %s", error.what());
+    scfa::Warnf("Failure while running '/lua/ui/game/commandmode.lua:GetCommandMode': %s", error.what());
   }
 }
 
@@ -516,7 +516,7 @@ void moho::UI_EndCommandMode()
     (void)endCommandModeFn();
   } catch (const std::exception& exception) {
     scfa::Warnf(
-      "Error running '/lua/ui/game/commandmode.lua:EndCommandMode': %s",
+      "Failure while running '/lua/ui/game/commandmode.lua:EndCommandMode': %s",
       exception.what() != nullptr ? exception.what() : ""
     );
   }
@@ -594,7 +594,8 @@ void moho::UI_ShowDesyncDialog(
     showDesyncDialogFn(sessionTick, payloadTable);
   } catch (const std::exception& exception) {
     scfa::Warnf(
-      "Error running '/lua/ui/uimain.lua:ShowDesyncDialog': %s", exception.what() != nullptr ? exception.what() : ""
+      "Failure while running '/lua/ui/uimain.lua:ShowDesyncDialog': %s",
+      exception.what() != nullptr ? exception.what() : ""
     );
   }
 }

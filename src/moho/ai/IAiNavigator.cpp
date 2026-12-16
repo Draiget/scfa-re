@@ -244,7 +244,7 @@ namespace
    */
   [[noreturn]] void ThrowPathCellVectorTooLong()
   {
-    throw std::length_error("vector<T> too long");
+    throw std::length_error("vector<T> overlong");
   }
 
   /**

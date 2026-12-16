@@ -325,9 +325,7 @@ namespace
       for (auto& entry : mVec) {
         scfa::HaStar::Cluster::Data* const data = entry.second;
         if (data->mReleaseObject != this) {
-          scfa::HandleAssertFailure(
-            "data->mCache == this", 70, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\ClusterCache.cpp"
-          );
+          scfa::HandleAssertFailure("invariant broken: data->mCache == this", 70, __FILE__);
         }
         data->mReleaseObject = nullptr;
         data->mReleaseArg = nullptr;
@@ -350,9 +348,7 @@ namespace
       scfa::HaStar::Cluster built = scfa::HaStar::ClusterBuild(key);
       const auto inserted = mVec.insert(typename Map::value_type(key, built.mData));
       if (!inserted.second) {
-        scfa::HandleAssertFailure(
-          "ins.second", 87, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\ClusterCache.cpp"
-        );
+        scfa::HandleAssertFailure("invariant broken: ins.second", 87, __FILE__);
       } else {
         RetainClusterData(inserted.first->second);
         inserted.first->second->mReleaseObject = this;
@@ -639,16 +635,10 @@ namespace scfa::HaStar
     ioEdges.erase(ioEdges.begin() + edgeWrite, ioEdges.end());
 
     if (reachedCount != static_cast<std::int32_t>(ioNodes.Size())) {
-      scfa::HandleAssertFailure(
-        "nnodes_used == ioNodes.size()", 168, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\Cluster.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: nnodes_used == ioNodes.size()", 168, __FILE__);
     }
     if (ioEdges.Size() != Cluster::TriangularSize(static_cast<std::uint32_t>(reachedCount))) {
-      scfa::HandleAssertFailure(
-        "ioEdges.size() == TriangularSize(nnodes_used)",
-        169,
-        "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\Cluster.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: ioEdges.size() == TriangularSize(nnodes_used)", 169, __FILE__);
     }
   }
 
@@ -735,9 +725,7 @@ namespace scfa::HaStar
   )
   {
     if (nodeCount >= 0x100u) {
-      scfa::HandleAssertFailure(
-        "nnodes < 256", 58, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\Cluster.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: nnodes < 256", 58, __FILE__);
     }
 
     constexpr std::size_t kHeaderBytes = offsetof(Data, mNodes); // 0x0D on x86
@@ -1294,9 +1282,7 @@ namespace scfa::HaStar
     , mArea(area)
   {
     if (mNumLevels >= kClusterSizeCount) {
-      scfa::HandleAssertFailure(
-        "numlevels <= MAX_LEVEL", 29, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\ClusterMap.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: numlevels <= MAX_LEVEL", 29, __FILE__);
       mNumLevels = static_cast<std::uint32_t>(kClusterSizeCount - 1);
     }
 

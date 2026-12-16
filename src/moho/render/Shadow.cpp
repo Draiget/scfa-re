@@ -529,7 +529,7 @@ namespace moho
 
     resources->CreateDepthStencil(mDepthStencil, textureSize, textureSize, kShadowDepthStencilFormat);
     if (!mDepthStencil) {
-      scfa::Warnf("unable to create depth sheet used by the shadow map");
+      scfa::Warnf("could not create the depth sheet the shadow map uses");
       (void)ReleaseRenderResources();
       return 0;
     }
@@ -537,7 +537,7 @@ namespace moho
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kScreenQuadVertexFormatToken);
     mQuadVertexSheet.reset(resources->NewVertexSheet(kScreenQuadStreamUsage, kScreenQuadVertexCount, vertexFormat));
     if (!mQuadVertexSheet) {
-      scfa::Warnf("unable to create the main vertex sheet used by the shadow map");
+      scfa::Warnf("could not create the main vertex sheet the shadow map uses");
       (void)ReleaseRenderResources();
       return 0;
     }

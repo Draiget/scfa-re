@@ -82,13 +82,13 @@ namespace
   constexpr const char* kUnitWeaponCreateProjectileHelpText = "UnitWeapon:CreateProjectile(muzzlebone)";
   constexpr const char* kUnitWeaponDoInstaHitName = "DoInstaHit";
   constexpr const char* kUnitWeaponDoInstaHitHelpText =
-    "UnitWeapon:DoInstaHit(bone, r,g,b, glow, width, texture, lifetime)";
+    "UnitWeapon:DoInstaHit(bone, r,g,b, glow, width, texture, duration)";
   constexpr const char* kUnitWeaponGetProjectileBlueprintName = "GetProjectileBlueprint";
-  constexpr const char* kUnitWeaponGetProjectileBlueprintHelpText = "blueprint = UnitWeapon:GetProjectileBlueprint()";
+  constexpr const char* kUnitWeaponGetProjectileBlueprintHelpText = "projectBp = UnitWeapon:GetProjectileBlueprint()";
   constexpr const char* kUnitWeaponHasTargetName = "WeaponHasTarget";
-  constexpr const char* kUnitWeaponHasTargetHelpText = "bool = UnitWeapon:HasTarget()";
+  constexpr const char* kUnitWeaponHasTargetHelpText = "flag = UnitWeapon:HasTarget()";
   constexpr const char* kUnitWeaponFireWeaponName = "FireWeapon";
-  constexpr const char* kUnitWeaponFireWeaponHelpText = "bool = UnitWeapon:FireWeapon()";
+  constexpr const char* kUnitWeaponFireWeaponHelpText = "flag = UnitWeapon:FireWeapon()";
   constexpr const char* kUnitWeaponIsFireControlName = "IsFireControl";
   constexpr const char* kUnitWeaponIsFireControlHelpText = "UnitWeapon:IsFireControl(label)";
   constexpr const char* kUnitWeaponGetCurrentTargetName = "GetCurrentTarget";
@@ -98,19 +98,19 @@ namespace
   constexpr const char* kUnitWeaponCanFireName = "CanFire";
   constexpr const char* kUnitWeaponCanFireHelpText = "UnitWeapon:CanFire()";
   constexpr const char* kUnitWeaponSetTargetingPrioritiesName = "SetTargetingPriorities";
-  constexpr const char* kUnitWeaponSetTargetingPrioritiesHelpText = "Set the targeting priorities for the unit";
+  constexpr const char* kUnitWeaponSetTargetingPrioritiesHelpText = "Set the target priority list for the unit";
   constexpr const char* kUnitWeaponGetFiringRandomnessName = "GetFiringRandomness";
-  constexpr const char* kUnitWeaponGetFiringRandomnessHelpText = "Get the firing randomness";
+  constexpr const char* kUnitWeaponGetFiringRandomnessHelpText = "Get the shooting variance";
   constexpr const char* kUnitWeaponGetFireClockPctName = "GetFireClockPct";
-  constexpr const char* kUnitWeaponGetFireClockPctHelpText = "Get the firing clock percent (0 - 1)";
+  constexpr const char* kUnitWeaponGetFireClockPctHelpText = "Get the shooting clock ratio (0 - 1)";
   constexpr const char* kUnitWeaponChangeProjectileBlueprintName = "ChangeProjectileBlueprint";
-  constexpr const char* kUnitWeaponChangeProjectileBlueprintHelpText = "Change the projectile blueprint of a weapon";
+  constexpr const char* kUnitWeaponChangeProjectileBlueprintHelpText = "Change the projectile blueprint on a weapon";
   constexpr const char* kUnitWeaponTransferTargetName = "TransferTarget";
-  constexpr const char* kUnitWeaponTransferTargetHelpText = "Transfer target from 1 weapon to another";
+  constexpr const char* kUnitWeaponTransferTargetHelpText = "Move the target from 1 weapon to another";
   constexpr const char* kUnitWeaponBeenDestroyedName = "BeenDestroyed";
   constexpr const char* kUnitWeaponBeenDestroyedHelpText = "UnitWeapon:BeenDestroyed()";
   constexpr const char* kUnitWeaponGetBlueprintName = "GetBlueprint";
-  constexpr const char* kUnitWeaponGetBlueprintHelpText = "blueprint = UnitWeapon:GetBlueprint()";
+  constexpr const char* kUnitWeaponGetBlueprintHelpText = "weaponDef = UnitWeapon:GetBlueprint()";
   constexpr const char* kUnitWeaponSetFireControlName = "SetFireControl";
   constexpr const char* kUnitWeaponSetFireControlHelpText = "UnitWeapon:SetFireControl(label)";
   constexpr const char* kUnitWeaponChangeFiringToleranceName = "ChangeFiringTolerance";
@@ -130,7 +130,7 @@ namespace
   constexpr const char* kUnitWeaponChangeDamageName = "ChangeDamage";
   constexpr const char* kUnitWeaponChangeDamageHelpText = "UnitWeapon:ChangeDamage(value)";
   constexpr const char* kUnitWeaponSetFiringRandomnessName = "SetFiringRandomness";
-  constexpr const char* kUnitWeaponSetFiringRandomnessHelpText = "Set the firing randomness";
+  constexpr const char* kUnitWeaponSetFiringRandomnessHelpText = "Set the shooting variance";
   constexpr const char* kUnitWeaponSetFireTargetLayerCapsName = "SetFireTargetLayerCaps";
   constexpr const char* kUnitWeaponSetFireTargetLayerCapsHelpText = "UnitWeapon:SetFireTargetLayerCaps(mask)";
 
@@ -427,7 +427,7 @@ namespace
     const char* const expectedTypeName = scfa::RTypeOf<T>() ? scfa::RTypeOf<T>()->GetName() : "null";
     const char* const actualTypeName = source.GetTypeName();
     const fa::string errorMessage = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedTypeName ? expectedTypeName : "null",
       actualTypeName ? actualTypeName : "null"
@@ -1522,7 +1522,7 @@ namespace moho
 
     const LuaPlus::LuaObject prioritiesObject(LuaPlus::LuaStackObject(state, 2));
     if (!prioritiesObject.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Passed in an invalid table to priority categories");
+      LuaPlus::LuaState::Error(state, "Handed in an invalid table to priority categories");
       return 0;
     }
 
@@ -1532,7 +1532,7 @@ namespace moho
       const LuaPlus::LuaObject categoryObject = prioritiesObject[index];
       EntityCategorySet* const categorySet = func_GetCObj_EntityCategory(categoryObject);
       if (categorySet == nullptr) {
-        LuaPlus::LuaState::Error(state, "Passed in an invalid table to priority categories");
+        LuaPlus::LuaState::Error(state, "Handed in an invalid table to priority categories");
         return 0;
       }
       moho::PushBackEntityCategorySetVector(weapon->mTargetPriorities, *categorySet);
@@ -2531,7 +2531,7 @@ namespace moho
 
       const RUnitBlueprint* const ownerBlueprint = mUnit->GetBlueprint();
       scfa::Logf(
-        "%s:GetWeaponClass(%s) returned nil, falling back to Weapon",
+        "%s:GetWeaponClass(%s) produced nil, falling back to Weapon",
         ownerBlueprint ? ownerBlueprint->mBlueprintId.c_str() : "<unknown>",
         classNameText.c_str()
       );
@@ -2545,7 +2545,7 @@ namespace moho
       }
 
       if (scriptClass.IsNil()) {
-        scfa::Logf(" can't find Weapon, using UnitWeapon directly");
+        scfa::Logf(" can't locate Weapon, using UnitWeapon itself");
         scriptClass = GetUnitWeaponFactory(state);
       }
     }
@@ -3422,7 +3422,7 @@ namespace moho
         (mWeaponBlueprint != nullptr) ? mWeaponBlueprint->DisplayName.c_str() : "UnknownWeapon";
       const RUnitBlueprint* const unitBlueprint = (mUnit != nullptr) ? mUnit->GetBlueprint() : nullptr;
       const char* const unitName = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "UnknownUnit";
-      scfa::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing instahit instead.", unitName, weaponName);
+      scfa::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing an instahit only.", unitName, weaponName);
       // Width 0.1, lifetime 1, no texture, glow 1 / blue 0.25.
       DoInstaHit(moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.25f}, muzzleBoneIndex, 0.1f, 1.0f, {});
       return nullptr;

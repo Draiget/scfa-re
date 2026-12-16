@@ -512,7 +512,7 @@ namespace fa
     void grow_map()
     {
       if (_Mapsize == kMaxSlots)
-        throw std::length_error("deque<T> too long");
+        throw std::length_error("deque<T> over max");
 
       size_type growth = 1;
       const size_type half = _Mapsize >> 1;

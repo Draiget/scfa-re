@@ -163,7 +163,7 @@ namespace
       (void)stream.VirtTell(scfa::Stream::ModeSend);
       FAIL() << "VirtTell did not throw";
     } catch (const std::logic_error& error) {
-      EXPECT_STREQ(error.what(), "Unsupported stream operation.");
+      EXPECT_STREQ(error.what(), "Stream operation not allowed.");
     }
   }
 

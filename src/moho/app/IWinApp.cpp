@@ -144,7 +144,7 @@ bool IWinApp::AppInitCommonServices()
   const std::filesystem::path launchDirectory = ResolveLaunchDirectory();
   const fa::string dataPathScriptName("SupComDataPath.lua");
   if (!DISK_SetupDataAndSearchPaths(dataPathScriptName, launchDirectory)) {
-    scfa::Die("Failed to setup initial search path.");
+    scfa::Die("Could not set up the initial search path.");
   }
 
   return true;

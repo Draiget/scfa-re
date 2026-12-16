@@ -71,27 +71,27 @@ namespace
   };
 
   const SEmitterCurveEditorDesc kEmitterCurveEditors[moho::EMITTER_LAST_CURVE] = {
-    {"XDirectionCurve", "Direction, Rate, Lifetime", "X Direction", -1.0f, 1.0f, 0.0f, 0.0f},
+    {"XDirectionCurve", "Heading, Rate, Life", "X Direction", -1.0f, 1.0f, 0.0f, 0.0f},
     {"YDirectionCurve", "", "Y Direction", -1.0f, 1.0f, 0.5f, 0.0f},
     {"ZDirectionCurve", "", "Z Direction", -1.0f, 1.0f, 0.0f, 0.0f},
-    {"EmitRateCurve", "", "Emit Rate", -0.5f, 30.0f, 1.0f, 0.0f},
+    {"EmitRateCurve", "", "Spawn Rate", -0.5f, 30.0f, 1.0f, 0.0f},
     {"LifetimeCurve", "", "Lifetime", 0.0f, 30.0f, 10.0f, 0.0f},
     {"VelocityCurve", "Forces", "Velocity", 0.0f, 5.0f, 1.0f, 0.0f},
     {"XAccelCurve", "", "X Acceleration", -0.5f, 0.5f, 0.0f, 0.0f},
     {"YAccelCurve", "", "Y Acceleration", -0.5f, 0.5f, 0.0f, 0.0f},
     {"ZAccelCurve", "", "Z Acceleration", -0.5f, 0.5f, 0.0f, 0.0f},
     {"ResistanceCurve", "", "Resistance", 0.0f, 1.0f, 0.0f, 0.0f},
-    {"SizeCurve", "Spacial", "Emitter Size", 0.0f, 5.0f, 0.0f, 0.0f},
+    {"SizeCurve", "Spacial", "Emitter Extent", 0.0f, 5.0f, 0.0f, 0.0f},
     {"XPosCurve", "", "X Position", -5.0f, 5.0f, 0.0f, 0.0f},
     {"YPosCurve", "", "Y Position", -5.0f, 5.0f, 0.0f, 0.0f},
     {"ZPosCurve", "", "Z Position", -5.0f, 5.0f, 0.0f, 0.0f},
-    {"StartSizeCurve", "Size and Rotation", "Particle Start Size", 0.0f, 2.0f, 1.0f, 0.0f},
-    {"EndSizeCurve", "", "Particle End Size", 0.0f, 2.0f, 1.0f, 0.1f},
-    {"InitialRotationCurve", "", "Particle Rotation", 0.0f, 360.0f, 180.0f, 360.0f},
-    {"RotationRateCurve", "", "Particle Rotation Rate", -90.0f, 90.0f, 0.0f, 10.0f},
-    {"FrameRateCurve", "Animation and Selection", "Particle Frame Rate", 0.0f, 5.0f, 1.0f, 0.0f},
-    {"TextureSelectionCurve", "", "Particle Texture Selection", 0.0f, 5.0f, 0.0f, 0.0f},
-    {"RampSelectionCurve", "", "Color/Alpha Ramp Selection", 0.0f, 1.0f, 0.0f, 0.0f},
+    {"StartSizeCurve", "Scale and Spin", "Initial Particle Size", 0.0f, 2.0f, 1.0f, 0.0f},
+    {"EndSizeCurve", "", "Final Particle Size", 0.0f, 2.0f, 1.0f, 0.1f},
+    {"InitialRotationCurve", "", "Particle Spin", 0.0f, 360.0f, 180.0f, 360.0f},
+    {"RotationRateCurve", "", "Particle Spin Rate", -90.0f, 90.0f, 0.0f, 10.0f},
+    {"FrameRateCurve", "Animation and Picking", "Particle Animation Speed", 0.0f, 5.0f, 1.0f, 0.0f},
+    {"TextureSelectionCurve", "", "Particle Texture Choice", 0.0f, 5.0f, 0.0f, 0.0f},
+    {"RampSelectionCurve", "", "Color/Alpha Ramp Choice", 0.0f, 1.0f, 0.0f, 0.0f},
   };
 
   // The curves that open a tab; the others join the tab before them.
@@ -105,11 +105,11 @@ namespace
   }
 
   const char* const kBlendModes[] = {
-    "Alpha Blend",
-    "Modulate Inverse",
-    "Modulate2X Inverse",
+    "Alpha Mix",
+    "Modulate Reversed",
+    "Modulate2X Reversed",
     "Add",
-    "Premodulated Alpha",
+    "Pre-multiplied Alpha",
     "Refract",
   };
 
@@ -705,7 +705,7 @@ void moho::WCurveEditorPanel::Draw(
   const float height
 )
 {
-  static const char* const kFieldLabels[] = {"Tick", "Value", "Range", "Window Min:", "Max:"};
+  static const char* const kFieldLabels[] = {"Tick", "Value", "Range", "Window Lower:", "Max:"};
   ImGui::PushID(index);
   const float rowTop = ImGui::GetCursorPosY();
   for (int field = 0; field < 5; ++field) {
@@ -753,7 +753,7 @@ moho::WEmitterEditor::WEmitterEditor(
   const moho::math::Vector3f& spawnPosition,
   const char* const boneName
 )
-  : platform::tools::ToolWindow("Emitter Editor", 800, 600)
+  : platform::tools::ToolWindow("Emitter Designer", 800, 600)
   , mPendingPick(std::make_shared<PendingPick>())
 {
   gOpenEditors.push_back(this);
@@ -1064,7 +1064,7 @@ void moho::WEmitterEditor::WriteBlueprintScript(
   RefreshPreviewEmitter();
   IEffect* const effect = mPreviewEffect.GetObjectPtr();
   if (effect == nullptr) {
-    scfa::Warnf("Invalid effect. Skip saving blueprint!");
+    scfa::Warnf("Effect is not valid. Blueprint will not be saved!");
     return;
   }
 
@@ -1187,7 +1187,7 @@ void moho::WEmitterEditor::OnMenuCommand(
     fa::string emittersRoot;
     (void)DISK_GetVFS()->FindFile(&emittersRoot, "/effects/Emitters", nullptr);
     mBlueprintDirectory = emittersRoot;
-    ShowFileDialog(FilePick::OpenBlueprint, "Select Blueprint", mBlueprintDirectory.c_str(), false);
+    ShowFileDialog(FilePick::OpenBlueprint, "Choose Blueprint", mBlueprintDirectory.c_str(), false);
     return;
   }
 
@@ -1201,7 +1201,7 @@ void moho::WEmitterEditor::OnMenuCommand(
       fa::string emittersRoot;
       (void)DISK_GetVFS()->FindFile(&emittersRoot, "/effects/Emitters", nullptr);
       mBlueprintDirectory = emittersRoot;
-      ShowFileDialog(FilePick::SaveBlueprint, "Choose a file to save as.", mBlueprintDirectory.c_str(), true);
+      ShowFileDialog(FilePick::SaveBlueprint, "Pick a file name to save to.", mBlueprintDirectory.c_str(), true);
       return;
     }
     WriteBlueprintScript(mBlueprintPath, BeforeLastUnderscore(mBlueprintFileName));
@@ -1217,7 +1217,7 @@ void moho::WEmitterEditor::OnMenuCommand(
     const bool ramp = command == kMenuOpenRamp;
     ShowFileDialog(
       ramp ? FilePick::OpenRamp : FilePick::OpenTexture,
-      ramp ? "Select Ramp Texture" : "Select Particle Texture",
+      ramp ? "Choose Ramp Texture" : "Choose Particle Texture",
       mTextureDirectory.c_str(),
       false
     );
@@ -1262,7 +1262,7 @@ void moho::WEmitterEditor::OnFileChosen(
     SplitPath(path, mBlueprintDirectory, mBlueprintFileName);
     if (!EndsWithBlueprintExtension(mBlueprintFileName)) {
       (void)SDL_ShowSimpleMessageBox(
-        SDL_MESSAGEBOX_INFORMATION, "Bad name!", "You didn't open a valid blueprint", nullptr
+        SDL_MESSAGEBOX_INFORMATION, "Invalid name!", "No valid blueprint is open", nullptr
       );
       return;
     }
@@ -1289,9 +1289,9 @@ void moho::WEmitterEditor::OnFileChosen(
       if (blueprint == nullptr) {
         scfa::Warnf(scfa::STR_Printf("%s: %s", DISK_GetLastError().c_str(), mBlueprintName.c_str()).c_str());
       } else if (blueprint->IsBeam() != nullptr) {
-        scfa::Warnf("Sorry, beams are not supported at the moment");
+        scfa::Warnf("Beams are not supported yet");
       } else if (blueprint->IsTrail() != nullptr) {
-        scfa::Warnf("Sorry, trails are not supported at the moment");
+        scfa::Warnf("Trails are not supported yet");
       } else if (blueprint->IsEmitter() != nullptr) {
         const int bone = mAttachedUnit.GetObjectPtr()->ResolveBoneIndex(mBoneName.c_str());
         mPreviewEffect.Set(
@@ -1304,9 +1304,9 @@ void moho::WEmitterEditor::OnFileChosen(
       } else if (blueprint->IsEmitter() != nullptr) {
         mPreviewEffect.Set(mSim->mEffectManager->CreateEmitter(mSpawnPosition, BlueprintNameOrNull(), -1));
       } else if (blueprint->IsBeam() != nullptr) {
-        scfa::Warnf("Sorry, beams are not supported at the moment");
+        scfa::Warnf("Beams are not supported yet");
       } else if (blueprint->IsTrail() != nullptr) {
-        scfa::Warnf("Sorry, trails are not supported at the moment");
+        scfa::Warnf("Trails are not supported yet");
       }
     }
 
@@ -1331,7 +1331,7 @@ void moho::WEmitterEditor::OnFileChosen(
       mBlueprintFileName = "";
       mBlueprintPath = "";
       (void)SDL_ShowSimpleMessageBox(
-        SDL_MESSAGEBOX_INFORMATION, "Bad name!", "Since this is a blueprint you must save as *.bp", nullptr
+        SDL_MESSAGEBOX_INFORMATION, "Invalid name!", "Because this is a blueprint, it has to be saved as *.bp", nullptr
       );
     }
     WriteBlueprintScript(mBlueprintPath, BeforeLastUnderscore(mBlueprintFileName));
@@ -1418,10 +1418,10 @@ void moho::WEmitterEditor::DrawMenuBar()
     if (ImGui::MenuItem("New", "Ctrl+N")) {
       OnMenuCommand(kMenuNew);
     }
-    if (ImGui::MenuItem("Open Blueprint", "Ctrl+O")) {
+    if (ImGui::MenuItem("Load Blueprint", "Ctrl+O")) {
       OnMenuCommand(kMenuOpen);
     }
-    if (ImGui::MenuItem("Save Blueprint", "Ctrl+S")) {
+    if (ImGui::MenuItem("Store Blueprint", "Ctrl+S")) {
       OnMenuCommand(kMenuSave);
     }
     if (ImGui::MenuItem("Save Blueprint As..", "Alt+S")) {
@@ -1451,15 +1451,15 @@ void moho::WEmitterEditor::DrawMenuBar()
     checkItem("Interpolate Emitter Position", kMenuInterpolateEmission);
     checkItem("Align Initial Rotation To Bone", kMenuAlignToBone);
     checkItem("Particles are flat in world space", kMenuFlat);
-    checkItem("Snap To Waterline", kMenuSnapToWaterline);
-    checkItem("Only Emit On Water", kMenuOnlyEmitOnWater);
-    checkItem("Enable Particle Resistance", kMenuParticleResistance);
+    checkItem("Align To Waterline", kMenuSnapToWaterline);
+    checkItem("Emit Only Over Water", kMenuOnlyEmitOnWater);
+    checkItem("Turn On Particle Resistance", kMenuParticleResistance);
     ImGui::EndMenu();
   }
   if (ImGui::BeginMenu("LOD")) {
-    checkItem("Only Emit If Visible", kMenuEmitIfVisible);
-    checkItem("Catch up when Visible", kMenuCatchupEmit);
-    checkItem("Only Create if Visible", kMenuCreateIfVisible);
+    checkItem("Emit Only While Visible", kMenuEmitIfVisible);
+    checkItem("Catch up while Visible", kMenuCatchupEmit);
+    checkItem("Create Only While Visible", kMenuCreateIfVisible);
     ImGui::EndMenu();
   }
   ImGui::EndMenuBar();
@@ -1483,11 +1483,11 @@ void moho::WEmitterEditor::Draw()
   };
 
   // The top row.
-  bool changed = field("Life Time", "##lifetime", mLifetimeText.data(), mLifetimeText.size());
+  bool changed = field("Lifespan", "##lifetime", mLifetimeText.data(), mLifetimeText.size());
   ImGui::SameLine();
-  changed |= field("Repeat Time", "##repeattime", mRepeatTimeText.data(), mRepeatTimeText.size());
+  changed |= field("Repeat Interval", "##repeattime", mRepeatTimeText.data(), mRepeatTimeText.size());
   ImGui::SameLine();
-  ImGui::TextUnformatted("Blend Mode");
+  ImGui::TextUnformatted("Blending Mode");
   ImGui::SameLine();
   ImGui::SetNextItemWidth(150.0f);
   changed |= ImGui::Combo("##blendmode", &mBlendModeSelection, kBlendModes, IM_ARRAYSIZE(kBlendModes));
@@ -1500,13 +1500,13 @@ void moho::WEmitterEditor::Draw()
   ImGui::Text("Texture: %s", mTexturePath.c_str());
 
   // The bottom row.
-  changed |= field("Frame Count", "##framecount", mTextureFrameCountText.data(), mTextureFrameCountText.size());
+  changed |= field("Number of Frames", "##framecount", mTextureFrameCountText.data(), mTextureFrameCountText.size());
   ImGui::SameLine();
-  (void)field("Strip Count", "##stripcount", mTextureStripCountText.data(), mTextureStripCountText.size());
+  (void)field("Number of Strips", "##stripcount", mTextureStripCountText.data(), mTextureStripCountText.size());
   ImGui::SameLine();
-  (void)field("Sort Order", "##sortorder", mSortOrderText.data(), mSortOrderText.size());
+  (void)field("Draw Order", "##sortorder", mSortOrderText.data(), mSortOrderText.size());
   ImGui::SameLine();
-  changed |= field("LOD Cutoff Distance", "##lodcutoff", mLodCutoffText.data(), mLodCutoffText.size());
+  changed |= field("LOD Cutoff Range", "##lodcutoff", mLodCutoffText.data(), mLodCutoffText.size());
   ImGui::SameLine();
   if (ImGui::Checkbox("Playing", &mPlaying)) {
     OnPlayingToggled();

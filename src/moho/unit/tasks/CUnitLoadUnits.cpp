@@ -422,7 +422,7 @@ namespace moho
     if (mIsTeleporter) {
       const moho::math::Vector3f teleportDestination = transport->TransportGetTeleportDest();
       if (teleportDestination.x == 0.0f && teleportDestination.y == 0.0f && teleportDestination.z == 0.0f) {
-        scfa::Logf("No teleport destination set for this teleporter. Cancelling teleportation task.");
+        scfa::Logf("This teleporter has no teleport destination set. Cancelling teleportation task.");
         return -1;
       }
     }

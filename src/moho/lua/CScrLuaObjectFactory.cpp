@@ -475,7 +475,7 @@ namespace
       scfa::Warnf("hook probe verify: the listing misses %s", candidatePath.c_str());
     }
 
-    scfa::Logf("Hooked %s with %s", scriptPath != nullptr ? scriptPath : "", candidatePath.c_str());
+    scfa::Logf("Linked %s with %s", scriptPath != nullptr ? scriptPath : "", candidatePath.c_str());
     outFiles.push_back(resolvedPath);
   }
 
@@ -584,7 +584,7 @@ namespace
 
       data->currentChunk = moho::DISK_MemoryMapFile(filePath.c_str());
       if (data->currentChunk.mBegin == nullptr) {
-        scfa::Warnf("Can't open lua file \"%s\"", filePath.c_str());
+        scfa::Warnf("Can\'t read lua file \"%s\"", filePath.c_str());
         continue;
       }
 
@@ -633,7 +633,7 @@ namespace
       LuaPlus::LuaObject keyObject(iter.GetKey());
       std::string keyText;
       if (!LuaObjectTryToString(keyObject, keyText)) {
-        scfa::Die("Bad key for lua enum, expected string, got %s", LuaObjectTypeName(keyObject));
+        scfa::Die("Bad key for lua enum, needed a string, got %s", LuaObjectTypeName(keyObject));
       }
 
       LuaPlus::LuaObject valueObject(iter.GetValue());
@@ -694,7 +694,7 @@ namespace moho
   {
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount != expectedArgs) {
-      LuaPlus::LuaState::Error(state, "%s\n  expected %d args, but got %d", helpText, expectedArgs, argumentCount);
+      LuaPlus::LuaState::Error(state, "%s\n  requires %d args, but got %d", helpText, expectedArgs, argumentCount);
     }
   }
 
@@ -716,7 +716,7 @@ namespace moho
       lua_call(lstate, 1, 1);
       return LuaPlus::LuaObject(state, -1);
     } catch (const fa::runtime_error& error) {
-      scfa::Warnf("Error importing %s:\n%s", modulePath, error.what());
+      scfa::Warnf("Fault importing %s:\n%s", modulePath, error.what());
       return LuaPlus::LuaObject(state);
     }
   }
@@ -1054,7 +1054,7 @@ namespace moho
         const scfa::RRef userDataRef = source.GetUserData();
 
         if (userDataRef.mType->movRefFunc_ == nullptr) {
-          scfa::Die("Can't clone %s userdata.", userDataRef.mType->GetName());
+          scfa::Die("Cannot copy %s userdata.", userDataRef.mType->GetName());
         }
 
         (void)out.AssignNewUserData(state, userDataRef);
@@ -1063,7 +1063,7 @@ namespace moho
 
     default:
       if (source.m_state != state->m_rootState) {
-        scfa::Die("Can't copy lua objects of type %s from one state to another.", source.TypeName());
+        scfa::Die("Can't pass lua objects of type %s from one state to another.", source.TypeName());
       }
 
       out = source;
@@ -1226,7 +1226,7 @@ namespace moho
         errorText = lua_tostring(rawState, -1);
       }
 
-      scfa::Warnf("Error running lua command: %s", errorText != nullptr ? errorText : "<unknown>");
+      scfa::Warnf("Fault running lua command: %s", errorText != nullptr ? errorText : "<unknown>");
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1255,7 +1255,7 @@ namespace moho
     // Map the script source into memory.
     scfa::MemBuffer<const char> mappedFile = moho::DISK_MemoryMapFile(filename);
     if (mappedFile.mBegin == nullptr) {
-      scfa::Warnf("Can't open lua file \"%s\"", filename);
+      scfa::Warnf("Can\'t read lua file \"%s\"", filename);
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1278,7 +1278,7 @@ namespace moho
         LuaPlus::LuaStackObject::TypeError(&errorObject, "string");
       }
 
-      scfa::Warnf("Loading \"%s\" failed: %s", filename, errorText);
+      scfa::Warnf("Opening \"%s\" failed: %s", filename, errorText);
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1297,7 +1297,7 @@ namespace moho
       errorStackObject.m_state = state;
       errorStackObject.m_stackIndex = -1;
       const char* const errorText = errorStackObject.GetString();
-      scfa::Warnf("Running \"%s\" failed: %s", filename, errorText);
+      scfa::Warnf("Calling \"%s\" failed: %s", filename, errorText);
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1327,11 +1327,11 @@ namespace moho
     try {
       func_LuaDoScript(state, filePath, outEnvironment);
     } catch (const std::exception& exception) {
-      scfa::Warnf("Error in file %s : %s", filePath, exception.what() != nullptr ? exception.what() : "");
+      scfa::Warnf("Fault in file %s : %s", filePath, exception.what() != nullptr ? exception.what() : "");
       lua_settop(rawState, savedTop);
       return false;
     } catch (...) {
-      scfa::Warnf("Error in file %s : %s", filePath, "<unknown>");
+      scfa::Warnf("Fault in file %s : %s", filePath, "<unknown>");
       lua_settop(rawState, savedTop);
       return false;
     }
@@ -1351,7 +1351,7 @@ namespace moho
   )
   {
     if (files.empty()) {
-      scfa::Warnf("SCR_LuaDoFileConcat: No files specified");
+      scfa::Warnf("SCR_LuaDoFileConcat: No files supplied.");
       return;
     }
 
@@ -1384,7 +1384,7 @@ namespace moho
         LuaPlus::LuaStackObject::TypeError(&errorObject, "string");
       }
 
-      scfa::Warnf("SCR_LuaDoFileConcat: Loading \"%s\" failed: %s", files.front().c_str(), errorText);
+      scfa::Warnf("SCR_LuaDoFileConcat: Opening \"%s\" failed: %s", files.front().c_str(), errorText);
       return;
     }
 
@@ -1415,7 +1415,7 @@ namespace moho
 
     fa::string resolvedPath{};
     if (!ResolveMountedScriptPath(scriptPath, resolvedPath) || resolvedPath.empty()) {
-      const fa::string errorText = scfa::STR_Printf("Unable to find file %s", scriptPath);
+      const fa::string errorText = scfa::STR_Printf("Could not find file %s", scriptPath);
       LuaPlus::LuaState::Error(state, "%s", errorText.c_str());
     }
 

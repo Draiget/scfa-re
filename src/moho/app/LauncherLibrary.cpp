@@ -130,13 +130,13 @@ namespace
       std::ofstream out(part, std::ios::binary | std::ios::trunc);
       out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
       if (!out) {
-        return std::unexpected("can't write " + moho::PathToUtf8(part));
+        return std::unexpected("unwritable: " + moho::PathToUtf8(part));
       }
     }
     std::filesystem::rename(part, path, error);
     if (error) {
       std::filesystem::remove(part, error);
-      return std::unexpected("can't write " + moho::PathToUtf8(path));
+      return std::unexpected("unwritable: " + moho::PathToUtf8(path));
     }
     return {};
   }
@@ -1487,7 +1487,7 @@ namespace
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
         std::filesystem::remove_all(part, error);
-        return std::unexpected("can't write " + moho::PathToUtf8(file));
+        return std::unexpected("unwritable: " + moho::PathToUtf8(file));
       }
     }
     const std::filesystem::path target = modsFolder / moho::PathFromUtf8(root);
@@ -1495,7 +1495,7 @@ namespace
     std::filesystem::rename(part, target, error);
     if (error) {
       std::filesystem::remove_all(part, error);
-      return std::unexpected("can't write " + moho::PathToUtf8(target));
+      return std::unexpected("unwritable: " + moho::PathToUtf8(target));
     }
     return root;
   }
@@ -1581,7 +1581,7 @@ namespace
     std::filesystem::remove_all(path, error);
     if (error) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("can't delete " + moho::PathToUtf8(path) + ": " + error.message()).c_str());
+      lua_pushstring(L, ("cannot remove " + moho::PathToUtf8(path) + ": " + error.message()).c_str());
       return 2;
     }
     LogLine("removed the mod " + moho::PathToUtf8(path));
@@ -1654,7 +1654,7 @@ namespace
       out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
       if (!out) {
         std::filesystem::remove_all(part, error);
-        return std::unexpected("can't write " + moho::PathToUtf8(file));
+        return std::unexpected("unwritable: " + moho::PathToUtf8(file));
       }
     }
     const std::filesystem::path target = mapsFolder / moho::PathFromUtf8(root);
@@ -1662,7 +1662,7 @@ namespace
     std::filesystem::rename(part, target, error);
     if (error) {
       std::filesystem::remove_all(part, error);
-      return std::unexpected("can't write " + moho::PathToUtf8(target));
+      return std::unexpected("unwritable: " + moho::PathToUtf8(target));
     }
     return root;
   }
@@ -1838,14 +1838,14 @@ namespace
           std::ofstream out(part, std::ios::binary | std::ios::trunc);
           out.write(body.data(), static_cast<std::streamsize>(body.size()));
           if (!out) {
-            job.Fail("can't write " + moho::PathToUtf8(part));
+            job.Fail("unwritable: " + moho::PathToUtf8(part));
             return;
           }
         }
         std::filesystem::rename(part, generator, error);
         if (error) {
           std::filesystem::remove(part, error);
-          job.Fail("can't write " + moho::PathToUtf8(generator));
+          job.Fail("unwritable: " + moho::PathToUtf8(generator));
           return;
         }
         LogLine("downloaded FAF's map generator " + version + " to " + moho::PathToUtf8(generator));
@@ -1934,7 +1934,7 @@ namespace
     std::filesystem::remove_all(path, error);
     if (error) {
       lua_pushboolean(L, 0);
-      lua_pushstring(L, ("can't delete " + moho::PathToUtf8(path) + ": " + error.message()).c_str());
+      lua_pushstring(L, ("cannot remove " + moho::PathToUtf8(path) + ": " + error.message()).c_str());
       return 2;
     }
     LogLine("removed the map " + moho::PathToUtf8(path));

@@ -11,24 +11,24 @@
 
 namespace
 {
-  constexpr const char* kAiBrainGetUnitBlueprintHelpText = "blueprint = brain:GetUnitBlueprint(bpName)";
+  constexpr const char* kAiBrainGetUnitBlueprintHelpText = "blueprint = brain:GetUnitBlueprint(bpType)";
   constexpr const char* kAiBrainGetListOfUnitsHelpText =
-    "brain:GetListOfUnits(entityCategory, needToBeIdle, requireBuilt)";
+    "brain:GetListOfUnits(entityCategory, needToBeIdle, onlyFinished)";
   constexpr const char* kAiBrainGetListOfUnitsName = "GetListOfUnits";
   constexpr const char* kAiBrainGetArmyStartPosHelpText = "brain:GetArmyStartPos()";
   constexpr const char* kAiBrainGetArmyStartPosName = "GetArmyStartPos";
   constexpr const char* kAiBrainFindPlaceToBuildHelpText =
-    "brain:FindPlaceToBuild(type, structureName, buildingTypes, relative, builder, "
-    "optIgnoreAlliance, optOverridePosX, optOverridePosZ, optIgnoreThreatOver)";
+    "brain:FindPlaceToBuild(type, structureType, buildingTypes, relative, builder, "
+    "optIgnoreAlliance, optSetPositionX, optSetPositionZ, optIgnoreThreatOver)";
   constexpr const char* kAiBrainFindPlaceToBuildName = "FindPlaceToBuild";
-  constexpr const char* kAiBrainGetCurrentEnemyHelpText = "Return this brain's current enemy";
+  constexpr const char* kAiBrainGetCurrentEnemyHelpText = "Give this brain's enemy right now";
   constexpr const char* kAiBrainGetCurrentEnemyName = "GetCurrentEnemy";
   constexpr const char* kAiBrainGetUnitBlueprintName = "GetUnitBlueprint";
   constexpr const char* kAiBrainGetArmyStatHelpText = "brain:GetArmyStat(StatName,defaultValue)";
   constexpr const char* kAiBrainGetArmyStatName = "GetArmyStat";
-  constexpr const char* kAiBrainGetBlueprintStatHelpText = "Return a blueprint stat filtered by category";
+  constexpr const char* kAiBrainGetBlueprintStatHelpText = "Yields a blueprint stat filtered by category";
   constexpr const char* kAiBrainGetBlueprintStatName = "GetBlueprintStat";
-  constexpr const char* kAiBrainGetCurrentUnitsHelpText = "Return how many units of the given categories exist";
+  constexpr const char* kAiBrainGetCurrentUnitsHelpText = "Counts the units that exist in the given categories";
   constexpr const char* kAiBrainGetCurrentUnitsName = "GetCurrentUnits";
   constexpr const char* kAiBrainActiveUnitsStatPath = "Units_Active";
   constexpr const char* kAiBrainGetAttackVectorsHelpText = "CAiBrain:GetAttackVectors()";
@@ -52,13 +52,13 @@ namespace
   constexpr const char* kAiBrainGetEconomyStoredRatioHelpText = "brain:GetEconomyStoredRatio(resourceType)";
   constexpr const char* kAiBrainGetEconomyStoredRatioName = "GetEconomyStoredRatio";
   constexpr const char* kAiBrainFindUnitHelpText =
-    "brain:FindUnit(unitCategory, needToBeIdle) -- Return an unit that matches the unit name (can specify idle or not)";
+    "brain:FindUnit(unitCategory, needToBeIdle) -- Gives a unit matching the unit name (idle can be requested, or not)";
   constexpr const char* kAiBrainFindUnitName = "FindUnit";
   constexpr const char* kAiBrainFindUpgradeBPHelpText =
-    "brain:FindUpgradeBP(unitName, upgradeList) -- Return an upgrade blueprint for the unit passed in";
+    "brain:FindUpgradeBP(unitName, upgradeList) -- Gives back an upgrade blueprint for the unit given";
   constexpr const char* kAiBrainFindUpgradeBPName = "FindUpgradeBP";
   constexpr const char* kAiBrainFindUnitToUpgradeHelpText =
-    "brain:FindUnitToUpgrade(upgradeList) -- Return a unit and it's upgrade blueprint";
+    "brain:FindUnitToUpgrade(upgradeList) -- Gives one unit and its upgrade blueprint";
   constexpr const char* kAiBrainFindUnitToUpgradeName = "FindUnitToUpgrade";
   constexpr const char* kAiBrainGetAvailableFactoriesName = "GetAvailableFactories";
   constexpr const char* kAiBrainGetAvailableFactoriesHelpText =
@@ -71,28 +71,28 @@ namespace
     "samples the army influence map around `position` (as cell coordinates) and returns the aggregate "
     "threat value for the given threat type, optionally filtered to one army";
   constexpr const char* kAiBrainGetThreatAtPositionInvalidArmyError =
-    "Invalid army index passed in to GetThreatAtPosition";
+    "Army index passed to GetThreatAtPosition is invalid";
   constexpr const char* kAiBrainGetThreatBetweenPositionsName = "GetThreatBetweenPositions";
   constexpr const char* kAiBrainGetThreatBetweenPositionsHelpText =
     "CAiBrain:GetThreatBetweenPositions(positionA, positionB, useRingMode, restrictToOnMap[, threatTypeName[, "
     "armyIndex]]) - "
     "samples threat along a grid-aligned path between two world positions and returns the aggregated value";
   constexpr const char* kAiBrainGetThreatBetweenPositionsInvalidArmyError =
-    "Invalid army index passed in to GetThreatBetweenPositions";
+    "Army index passed to GetThreatBetweenPositions is invalid";
   constexpr const char* kAiBrainGetThreatsAroundPositionName = "GetThreatsAroundPosition";
   constexpr const char* kAiBrainGetThreatsAroundPositionHelpText =
-    "CAiBrain:GetThreatsAroundPosition( position, ring, restriction, [threatType], [armyIndex] )";
+    "CAiBrain:GetThreatsAroundPosition( location, ring, restriction, [threatType], [armyIndex] )";
   constexpr const char* kAiBrainGetThreatsAroundPositionInvalidArmyError =
-    "Invalid army index passed in to GetThreatsAroundPosition";
+    "Army index passed to GetThreatsAroundPosition is invalid";
   constexpr const char* kAiBrainGetHighestThreatPositionName = "GetHighestThreatPosition";
   constexpr const char* kAiBrainGetHighestThreatPositionHelpText =
     "CAiBrain:GetHighestThreatPosition(radius, restrictToOnMap[, threatTypeName[, armyIndex]]) - "
     "returns `(position, threat)` for the cell with the highest threat across this brain's "
     "influence map. Ties are broken by closeness to the army start position";
   constexpr const char* kAiBrainGetHighestThreatPositionInvalidArmyError =
-    "Invalid army index passed in to GetHighestThreatPosition";
+    "Army index passed to GetHighestThreatPosition is invalid";
   constexpr const char* kAiBrainNumCurrentlyBuildingHelpText =
-    "brain:NumCurrentlyBuilding( entityCategoryOfBuildee, entityCategoryOfBuilder )";
+    "brain:NumCurrentlyBuilding( entityCategoryOfProduct, entityCategoryOfBuilder )";
   constexpr const char* kAiBrainNumCurrentlyBuildingName = "NumCurrentlyBuilding";
   constexpr const char* kAiBrainIsAnyEngineerBuildingHelpText = "brain:IsAnyEngineerBuilding(category)";
   constexpr const char* kAiBrainIsAnyEngineerBuildingName = "IsAnyEngineerBuilding";
@@ -106,16 +106,16 @@ namespace
   constexpr const char* kAiBrainGetPlatoonUniquelyNamedName = "GetPlatoonUniquelyNamed";
   constexpr const char* kAiBrainGetNoRushTicksHelpText = "CAiBrain:GetNoRushTicks()";
   constexpr const char* kAiBrainGetNoRushTicksName = "GetNoRushTicks";
-  constexpr const char* kAiBrainIsOpponentAIRunningHelpText = "Returns true if opponent AI should be running";
+  constexpr const char* kAiBrainIsOpponentAIRunningHelpText = "Gives true while the opponent AI ought to run";
   constexpr const char* kAiBrainIsOpponentAIRunningName = "IsOpponentAIRunning";
-  constexpr const char* kAiBrainGetArmyIndexHelpText = "Returns the ArmyIndex of the army represented by this brain";
+  constexpr const char* kAiBrainGetArmyIndexHelpText = "Yields the ArmyIndex of the army that this brain represents";
   constexpr const char* kAiBrainGetArmyIndexName = "GetArmyIndex";
-  constexpr const char* kAiBrainGetFactionIndexHelpText = "Returns the faction of the army represented by this brain";
+  constexpr const char* kAiBrainGetFactionIndexHelpText = "Yields the faction of the army that this brain represents";
   constexpr const char* kAiBrainGetFactionIndexName = "GetFactionIndex";
-  constexpr const char* kAiBrainGetPersonalityHelpText = "Return the personality for this brain to use";
+  constexpr const char* kAiBrainGetPersonalityHelpText = "Yields the personality this brain should use";
   constexpr const char* kAiBrainGetPersonalityName = "GetPersonality";
   constexpr const char* kAiBrainCanBuildStructureAtName = "CanBuildStructureAt";
-  constexpr const char* kAiBrainCanBuildStructureAtHelpText = "brain:CanBuildStructureAt(blueprint, location)";
+  constexpr const char* kAiBrainCanBuildStructureAtHelpText = "brain:CanBuildStructureAt(blueprint, position)";
   constexpr const char* kAiBrainFindClosestArmyWithBaseName = "FindClosestArmyWithBase";
   constexpr const char* kAiBrainFindClosestArmyWithBaseHelpText =
     "CAiBrain:FindClosestArmyWithBase(allianceState) - returns the brain of the closest "
@@ -125,7 +125,7 @@ namespace
     "CAiBrain:CanBuildPlatoon(platoonTemplate, suggestedFactories?) - returns either nil "
     "(cannot build) or a table of concrete factory units that can collectively build every "
     "row of the template; optionally restricted to `suggestedFactories`";
-  constexpr const char* kAiBrainSuggestedFactoryListNotTable = "Suggested factory list is not a table!";
+  constexpr const char* kAiBrainSuggestedFactoryListNotTable = "Factory suggestion list isn't a table!";
   constexpr const char* kEngineerCategoryName = "ENGINEER";
   constexpr std::int32_t kBuildingStateTag = 5;
 
@@ -631,7 +631,7 @@ int moho::cfunc_CAiBrainGetArmyStatL(
     (void)defaultValueArg.GetNumber();
     statItem = ResolveArmyStatPathAsFloat(armyStats, statName);
   } else {
-    LuaPlus::LuaState::Error(state, "Could not deduce default type for stat.");
+    LuaPlus::LuaState::Error(state, "Unable to infer a default type of stat.");
   }
 
   LuaPlus::LuaObject statValue;
@@ -912,21 +912,21 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
   const int numArgs = lua_gettop(state->m_state);
   if (numArgs < 6 || numArgs > 10) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kAiBrainFindPlaceToBuildHelpText, 6, 10, numArgs
+      state, "%s\n  accepts %d to %d arguments, but received %d", kAiBrainFindPlaceToBuildHelpText, 6, 10, numArgs
     );
   }
 
   // Arg types: 2 = type (string), 3 = structureName (string), 4 = buildingTypes (table).
   if (lua_type(state->m_state, 2) == 0 || !lua_isstring(state->m_state, 2)) {
-    LuaPlus::LuaState::Error(state, "Invalid Type name passed in");
+    LuaPlus::LuaState::Error(state, "Type name passed is invalid");
   }
   if (lua_type(state->m_state, 3) == 0 || !lua_isstring(state->m_state, 3)) {
-    LuaPlus::LuaState::Error(state, "Invalid Structure name passed in");
+    LuaPlus::LuaState::Error(state, "Structure name passed is invalid");
   }
   {
     const LuaPlus::LuaObject buildingTypesArg(LuaPlus::LuaStackObject(state, 4));
     if (lua_type(state->m_state, 4) == 0 || !buildingTypesArg.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Invalid buildingTypes passed in. Not a lua table!");
+      LuaPlus::LuaState::Error(state, "buildingTypes passed is invalid, not a lua table!");
     }
   }
 
@@ -1114,9 +1114,9 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
     LuaPlus::LuaObject buildingGroup = buildingTypes[groupIndex];
     LuaPlus::LuaObject typeNameList = buildingGroup[1];
     if (buildingGroup.IsNil() || !buildingGroup.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Error parsing building types. Missing type list lua table!");
+      LuaPlus::LuaState::Error(state, "Building types parse error. Type list lua table is absent!");
     } else if (typeNameList.IsNil() || !typeNameList.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Error parsing building types. Missing type match lua table!");
+      LuaPlus::LuaState::Error(state, "Building types parse error. Type match lua table is absent!");
     }
 
     // Does this group's type-name list contain the requested type?

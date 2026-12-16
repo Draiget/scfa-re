@@ -110,9 +110,9 @@ namespace
       entity.mVarDat.mCurTransform.pos_.z != entity.mVarDat.mLastTransform.pos_.z;
   }
 
-  constexpr const char* kAttackTaskAssertText = "Reached the supposably unreachable.";
+  constexpr const char* kAttackTaskAssertText = "Entered the supposedly unreachable.";
   constexpr const int kAttackTaskAssertLine = 683;
-  constexpr const char* kAttackTaskSourcePath = "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitAttack.cpp";
+  constexpr const char* kAttackTaskSourcePath = __FILE__;
 } // namespace
 
 namespace moho
@@ -589,7 +589,7 @@ namespace moho
         mFormation->SetCoords(formationCenter);
       } else {
         if (!mFormation->Contains(unit, true)) {
-          scfa::Warnf(" formation does not contain attackin unit! ");
+          scfa::Warnf(" formation doesn't contain attacking unit! ");
           scfa::Warnf(" -- Unit id = (%d) -- ", unit->id_);
         }
 

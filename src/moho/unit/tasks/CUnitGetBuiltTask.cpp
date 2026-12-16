@@ -18,7 +18,7 @@ namespace moho
 {
   namespace
   {
-    constexpr const char* kAiUnitCommandsPath = "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitCommands.cpp";
+    constexpr const char* kAiUnitCommandsPath = __FILE__;
   }
 
   /**
@@ -38,7 +38,7 @@ namespace moho
 
       mTaskState = TASKSTATE_Waiting;
     } else if (mTaskState != TASKSTATE_Waiting) {
-      scfa::HandleAssertFailure("Reached the supposably unreachable.", 557, kAiUnitCommandsPath);
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 557, kAiUnitCommandsPath);
     }
 
     return (mUnit->mAttachInfo.GetAttachTargetEntity() != nullptr) ? 1 : -1;

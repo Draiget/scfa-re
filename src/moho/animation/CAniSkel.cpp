@@ -405,10 +405,10 @@ namespace moho
       const SScmVertex& vertex = vertices[vertexIndex];
       const std::uint32_t boneIndex = vertex.mBoneIndex;
       if (boneIndex >= boneCount) {
-        scfa::Warnf("Encoutered bad SCM file. Dumping out data");
+        scfa::Warnf("Encountered a bad SCM file. Printing data");
         for (std::uint32_t dumpIndex = 0; dumpIndex < boneCount; ++dumpIndex) {
           const char* const boneName = boneStart[dumpIndex].mBoneName ? boneStart[dumpIndex].mBoneName : "";
-          scfa::Warnf(" dumping bone %d name = %s", dumpIndex, boneName);
+          scfa::Warnf(" showing bone %d name = %s", dumpIndex, boneName);
         }
 
         SCFA_ASSERT(!"Invalid bone index in SCM vertex");

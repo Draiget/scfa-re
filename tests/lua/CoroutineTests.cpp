@@ -88,13 +88,13 @@ namespace
       local ok2, err2 = pcall(coroutine.create, "string")
       local ok3, err3 = pcall(coroutine.create, print)
       local ok4, co = pcall(coroutine.create, function() end)
-      if ok1 or string.find(tostring(err1), "Lua function expected", 1, true) == nil then
+      if ok1 or string.find(tostring(err1), "Lua function required", 1, true) == nil then
         return "number not rejected"
       end
-      if ok2 or string.find(tostring(err2), "Lua function expected", 1, true) == nil then
+      if ok2 or string.find(tostring(err2), "Lua function required", 1, true) == nil then
         return "string not rejected"
       end
-      if ok3 or string.find(tostring(err3), "Lua function expected", 1, true) == nil then
+      if ok3 or string.find(tostring(err3), "Lua function required", 1, true) == nil then
         return "cfunction not rejected"
       end
       if not ok4 or type(co) ~= "thread" then
@@ -165,7 +165,7 @@ namespace
       end
 
       local ok3, deadErr = coroutine.resume(co, 1)
-      if ok3 or string.find(tostring(deadErr), "cannot resume dead coroutine", 1, true) == nil then
+      if ok3 or string.find(tostring(deadErr), "a dead coroutine can't go on", 1, true) == nil then
         return "resuming dead coroutine not rejected properly: " .. tostring(deadErr)
       end
 

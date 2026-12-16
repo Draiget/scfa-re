@@ -444,7 +444,7 @@ namespace scfa::gal
     )
     {
       if (format >= 24U) {
-        ThrowGalError("VertexFormatD3D10.cpp", 426, "invalid vertex format specified");
+        ThrowGalError("VertexFormatD3D10.cpp", 426, "vertex format not valid");
       }
 
       return kVertexLayoutElementsByFormat[format];
@@ -458,7 +458,7 @@ namespace scfa::gal
     )
     {
       if (format >= 24U) {
-        ThrowGalError("VertexFormatD3D10.cpp", 432, "invalid vertex format specified");
+        ThrowGalError("VertexFormatD3D10.cpp", 432, "vertex format not valid");
       }
 
       return kVertexLayoutElementCountByFormat[format];

@@ -6,54 +6,54 @@
 
 namespace
 {
-  constexpr const char* kCMauiControlDestroyHelpText = "Control:Destroy() -- destroy a control.\n";
+  constexpr const char* kCMauiControlDestroyHelpText = "Control:Destroy() -- remove a control.\n";
   constexpr const char* kCMauiControlClearChildrenHelpText = "ClearChildren()";
   constexpr const char* kCMauiControlSetParentHelpText =
-    "Control:SetParent(newParentControl) -- change the control's parent";
+    "Control:SetParent(newParentControl) -- switch the control's parent";
   constexpr const char* kCMauiControlDisableHitTestHelpText =
-    "Control:DisableHitTest([recursive]) -- hit testing will be skipped for this control";
+    "Control:DisableHitTest([recursive]) -- hit testing will be bypassed for this control";
   constexpr const char* kCMauiControlEnableHitTestHelpText =
-    "Control:EnableHitTest([recursive]) -- hit testing will be checked for this control";
+    "Control:EnableHitTest([recursive]) -- hit testing will be applied to this control";
   constexpr const char* kCMauiControlIsHitTestDisabledHelpText =
-    "Control:IsHitTestDisabled() -- determine if hit testing is disabled";
+    "Control:IsHitTestDisabled() -- find out whether hit testing is disabled";
   constexpr const char* kCMauiControlApplyFunctionHelpText =
-    "ApplyFunction(func) - applys a function to this control and all children, function will recieve the control "
+    "ApplyFunction(func) - applies a function to this control and all children, the function receives the control "
     "object "
-    "as the only parameter";
+    "as its only parameter";
   constexpr const char* kCMauiControlHitTestHelpText =
-    "bool HitTest(x, y) - given x,y coordinates, tells you if the control is under the coordinates";
+    "bool HitTest(x, y) - given x,y coordinates, says whether the control is under them";
   constexpr const char* kCMauiControlGetParentHelpText =
-    "Control:GetParent() -- return the parent of this control, or nil if it doesn't have one.";
-  constexpr const char* kCMauiControlHideHelpText = "Control:Hide() -- stop rendering and hit testing the control";
-  constexpr const char* kCMauiControlShowHelpText = "Control:Show() -- start rendering and hit testing the control";
-  constexpr const char* kCMauiControlSetHiddenHelpText = "Control:SetHidden() -- set the hidden state of the control";
-  constexpr const char* kCMauiControlIsHiddenHelpText = "Control:IsHidden() -- determine if the control is hidden";
-  constexpr const char* kCMauiControlGetRootFrameHelpText = "Frame GetRootFrame()";
+    "Control:GetParent() -- gives the parent of this control, or nil if there is none.";
+  constexpr const char* kCMauiControlHideHelpText = "Control:Hide() -- stop drawing and hit testing the control";
+  constexpr const char* kCMauiControlShowHelpText = "Control:Show() -- begin rendering and hit testing the control";
+  constexpr const char* kCMauiControlSetHiddenHelpText = "Control:SetHidden() -- set whether the control is hidden";
+  constexpr const char* kCMauiControlIsHiddenHelpText = "Control:IsHidden() -- find out whether the control is hidden";
+  constexpr const char* kCMauiControlGetRootFrameHelpText = "root GetRootFrame()";
   constexpr const char* kCMauiControlSetAlphaHelpText =
-    "SetAlpha(float, children) - Set the alpha of a given control, if children is true, also sets childrens alpha";
-  constexpr const char* kCMauiControlGetAlphaHelpText = "float GetAlpha()";
-  constexpr const char* kCMauiControlGetRenderPassHelpText = "int GetRenderPass()";
-  constexpr const char* kCMauiControlSetRenderPassHelpText = "int SetRenderPass()";
-  constexpr const char* kCMauiControlGetNameHelpText = "string GetName()";
+    "SetAlpha(float, children) - Set the alpha of a control, if children is true, the alpha of its children is set too";
+  constexpr const char* kCMauiControlGetAlphaHelpText = "number GetAlpha()";
+  constexpr const char* kCMauiControlGetRenderPassHelpText = "integer GetRenderPass()";
+  constexpr const char* kCMauiControlSetRenderPassHelpText = "integer SetRenderPass()";
+  constexpr const char* kCMauiControlGetNameHelpText = "text GetName()";
   constexpr const char* kCMauiControlSetNameHelpText = "SetName(string)";
   constexpr const char* kCMauiControlDumpHelpText = "Dump";
   constexpr const char* kCMauiControlGetCurrentFocusControlHelpText = "GetCurrentFocusControl()";
-  constexpr const char* kCMauiControlAcquireKeyboardFocusHelpText = "AcquireKeyboardFocus(bool blocksKeyDown)";
+  constexpr const char* kCMauiControlAcquireKeyboardFocusHelpText = "AcquireKeyboardFocus(bool swallowsKeyDown)";
   constexpr const char* kCMauiControlAbandonKeyboardFocusHelpText = "AbandonKeyboardFocus()";
-  constexpr const char* kCMauiControlNeedsFrameUpdateHelpText = "bool NeedsFrameUpdate()";
-  constexpr const char* kCMauiControlSetNeedsFrameUpdateHelpText = "SetNeedsFrameUpdate(bool needsIt)";
+  constexpr const char* kCMauiControlNeedsFrameUpdateHelpText = "boolean NeedsFrameUpdate()";
+  constexpr const char* kCMauiControlSetNeedsFrameUpdateHelpText = "SetNeedsFrameUpdate(bool needed)";
   constexpr const char* kGetInputCaptureHelpText =
-    "control GetInputCapture() - returns the current capture control, or nil if none";
-  constexpr const char* kAddInputCaptureHelpText = "AddInputCapture(control) - set a control as the current capture";
+    "control GetInputCapture() - gives the current capture control, or nil if there is none";
+  constexpr const char* kAddInputCaptureHelpText = "AddInputCapture(control) - make a control the current capture";
   constexpr const char* kRemoveInputCaptureHelpText =
-    "RemoveInputCapture(control) - remove the control from the capture array (always first from back)";
+    "RemoveInputCapture(control) - take the control out of the capture array (always starting from the back)";
   constexpr const char* kGetFrontEndDataHelpText = "GetFrontEndData(key)";
   constexpr const char* kGetScrollValuesResultWarning =
-    "GetScrollValues must return 4 values, minRange, maxRange, minVisible, maxVisible)";
+    "GetScrollValues must give back 4 values, minRange, maxRange, minVisible, maxVisible)";
   constexpr const char* kCMauiControlNegativeAlphaWarning =
-    "Attempting to set a negative alpha value (%d) on control %s, setting to 0";
+    "Tried to set a negative alpha value (%d) on control %s, using 0 instead";
   constexpr const char* kCMauiControlAboveOneAlphaWarning =
-    "Attempting to set an alpha value higher than 1.0 (%d) on control %s, are you sure you wan to do that?";
+    "Tried to set an alpha value above 1.0 (%d) on control %s, are you sure you want that?";
 
   [[nodiscard]] moho::CMauiControl* FirstChildControl(
     moho::CMauiControl* const control
@@ -219,9 +219,9 @@ namespace
     LuaPlus::LuaState* state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {
@@ -356,7 +356,7 @@ int moho::cfunc_CMauiControlDestroyL(
   CMauiControl* const control = ResolveControlFromLuaObjectOptionalOrError(controlObject, state);
   if (control != nullptr) {
     if (control == control->mRootFrame) {
-      LuaPlus::LuaState::Error(state, "Cannot destroy the root frame");
+      LuaPlus::LuaState::Error(state, "The root frame cannot be destroyed");
     }
     control->Destroy();
   }
@@ -545,7 +545,7 @@ int moho::cfunc_CMauiControlDisableHitTestL(
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
       state,
-      "%s\n  expected between %d and %d args, but got %d",
+      "%s\n  accepts %d to %d arguments, but received %d",
       kCMauiControlDisableHitTestHelpText,
       1,
       2,
@@ -607,7 +607,7 @@ int moho::cfunc_CMauiControlEnableHitTestL(
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
       state,
-      "%s\n  expected between %d and %d args, but got %d",
+      "%s\n  accepts %d to %d arguments, but received %d",
       kCMauiControlEnableHitTestHelpText,
       1,
       2,
@@ -1394,7 +1394,7 @@ int moho::cfunc_CMauiControlSetAlphaL(
   const int argumentCount = lua_gettop(state->m_state);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCMauiControlSetAlphaHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCMauiControlSetAlphaHelpText, 2, 3, argumentCount
     );
   }
 
@@ -2419,20 +2419,20 @@ void moho::CMauiControl::Dump()
 {
   scfa::Logf("--");
 
-  const char* parentName = "no parent";
+  const char* parentName = "no parent control";
   fa::string parentNameStorage{};
   if (mParent != nullptr) {
     parentNameStorage = mParent->GetDebugName();
     parentName = parentNameStorage.c_str();
   }
 
-  scfa::Logf("CMauiControl name = %s, parent = %s", mDebugName.c_str(), parentName);
+  scfa::Logf("CMauiControl name is %s, parent is %s", mDebugName.c_str(), parentName);
 
   const char* const frameUpdateLabel = mNeedsFrameUpdate ? "true" : "false";
   const char* const hiddenLabel = mIsHidden ? "true" : "false";
   const char* const disabledHitTestLabel = mDisableHitTest ? "true" : "false";
   scfa::Logf(
-    "Disabled hit test = %s Hidden = %s Frame Update = %s Render Pass = %d Alpha = %.3f",
+    "Hit test disabled = %s Hidden = %s Frame Update = %s Render Pass = %d Alpha = %.3f",
     disabledHitTestLabel,
     hiddenLabel,
     frameUpdateLabel,
@@ -2449,7 +2449,7 @@ void moho::CMauiControl::Dump()
     const float right = CScriptLazyVar_float::GetValue(&mRightLV);
     const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
     scfa::Logf(
-      "Left = %f Right = %.3f Top = %.3f Bottom = %.3f Width = %.3f Height = %.3f Depth = %.3f",
+      "Left edge = %f Right edge = %.3f Top edge = %.3f Bottom edge = %.3f Width = %.3f Height = %.3f Depth = %.3f",
       left,
       right,
       top,

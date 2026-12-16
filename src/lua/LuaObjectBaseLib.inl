@@ -179,7 +179,7 @@ int LoadMountedFile(
 
   const scfa::MemBuffer<const char> contents = moho::DISK_MemoryMapFile(diskPath.c_str());
   if (contents.mBegin == nullptr) {
-    lua_pushfstring(state, "cannot read %s", path);
+    lua_pushfstring(state, "unreadable: %s", path);
     return LUA_ERRFILE;
   }
   const fa::string chunkName = scfa::STR_Printf("@%s", path);
@@ -230,7 +230,7 @@ int luaB_unpack(
 {
   luaL_checktype(state, 1, LUA_TTABLE);
   const int elementCount = luaL_getn(state, 1);
-  luaL_checkstack(state, elementCount, "table too big to unpack");
+  luaL_checkstack(state, elementCount, "table too big to expand");
   for (int index = 1; index <= elementCount; ++index) {
     lua_rawgeti(state, 1, index);
   }
@@ -264,7 +264,7 @@ void pushcomposename(
   int segmentCount = 1;
   const char* wildcard = std::strchr(path, '?');
   while (wildcard != nullptr) {
-    luaL_checkstack(state, 3, "too many marks in a path component");
+    luaL_checkstack(state, 3, "path component with too many marks");
     lua_pushlstring(state, path, static_cast<size_t>(wildcard - path));
     lua_pushvalue(state, 1);
     path = wildcard + 1;
@@ -286,7 +286,7 @@ int luaB_cocreate(
 {
   lua_State* const newThread = lua_newthread(state);
   if (lua_type(state, 1) != LUA_TFUNCTION) {
-    luaL_argerror(state, 1, "Lua function expected");
+    luaL_argerror(state, 1, "Lua function required");
   }
 
   lua_pushvalue(state, 1);
@@ -446,7 +446,7 @@ extern "C" int lua_yield(
   CallInfo* const ci = state->ci;
 
   if (state->nCcalls != 0) {
-    luaG_runerror(state, "attempt to yield across metamethod/C-call boundary");
+    luaG_runerror(state, "yield through metamethod/C-call boundary attempted");
   }
 
   if (ci->state < kCallInfoStateRunningLuaFrame) {
@@ -455,7 +455,7 @@ extern "C" int lua_yield(
   }
 
   if (ci[-1].state != 0) {
-    luaG_runerror(state, "cannot yield a C function");
+    luaG_runerror(state, "C functions may not yield");
   }
 
   // Only move anything when the results are not already sitting at the frame
@@ -484,10 +484,10 @@ extern "C" int lua_resume(
 
   if (ci == state->base_ci) {
     if (nargs >= state->top - state->base) {
-      return resume_error(state, "cannot resume dead coroutine");
+      return resume_error(state, "a dead coroutine can't go on");
     }
   } else if (ci->state != kCallInfoStateYielded && ci->state != kCallInfoStateInC) {
-    return resume_error(state, "cannot resume non-suspended coroutine");
+    return resume_error(state, "coroutine is not suspended; can't run");
   }
 
   const lu_byte savedAllowHook = state->l_G->allowhook;
@@ -534,7 +534,7 @@ int auxresume(
 {
   BindCoroutineState(coroutineState); // Added in our engine implementation
   if (lua_checkstack(coroutineState, argumentCount) == 0) {
-    luaL_error(callerState, "too many arguments to resume");
+    luaL_error(callerState, "too many arguments in resume");
   }
 
   lua_xmove(callerState, coroutineState, argumentCount);
@@ -545,7 +545,7 @@ int auxresume(
 
   const int resultCount = lua_gettop(coroutineState);
   if (lua_checkstack(callerState, resultCount) == 0) {
-    luaL_error(callerState, "too many results to resume");
+    luaL_error(callerState, "excess results from resume");
   }
 
   lua_xmove(coroutineState, callerState, resultCount);
@@ -562,7 +562,7 @@ int luaB_coresume(
 {
   lua_State* const coroutineState = lua_tothread(state, 1);
   if (coroutineState == nullptr) {
-    luaL_argerror(state, 1, "coroutine expected");
+    luaL_argerror(state, 1, "coroutine required");
   }
 
   const int resumeResultCount = auxresume(lua_gettop(state) - 1, state, coroutineState);
@@ -608,7 +608,7 @@ int luaB_cowrap(
 {
   lua_State* const newThread = lua_newthread(state);
   if (lua_type(state, 1) != LUA_TFUNCTION) {
-    luaL_argerror(state, 1, "Lua function expected");
+    luaL_argerror(state, 1, "Lua function required");
   }
 
   lua_pushvalue(state, 1);
@@ -627,7 +627,7 @@ int luaB_assert(
 {
   luaL_checkany(state, 1);
   if (lua_toboolean(state, 1) == 0) {
-    const char* const message = luaL_optlstring(state, 2, "assertion failed!", nullptr);
+    const char* const message = luaL_optlstring(state, 2, "assertion broken!", nullptr);
     luaL_error(state, "%s", message);
   }
 
@@ -647,11 +647,11 @@ int luaB_setmetatable(
   luaL_checktype(state, 1, LUA_TTABLE);
 
   if (metatableType != LUA_TNIL && metatableType != LUA_TTABLE) {
-    luaL_argerror(state, 2, "nil or table expected");
+    luaL_argerror(state, 2, "nil or a table needed");
   }
 
   if (luaL_getmetafield(state, 1, "__metatable") != 0) {
-    luaL_error(state, "cannot change a protected metatable");
+    luaL_error(state, "protected metatable is unchangeable");
   }
 
   lua_settop(state, 2);
@@ -691,7 +691,7 @@ int luaB_newproxy(
     }
 
     if (!hasMetaTable || !isKnownProxy) {
-      luaL_argerror(state, 1, "boolean or proxy expected");
+      luaL_argerror(state, 1, "needs a boolean or proxy!");
     }
 
     (void)lua_getmetatable(state, 1);
@@ -723,7 +723,7 @@ int LS_LOG(
 
     const char* const convertedText = lua_tostring(state, -1);
     if (convertedText == nullptr) {
-      luaL_error(state, "`tostring' must return a string to `print'");
+      luaL_error(state, "`tostring' has to give a string to `print'");
       return 0;
     }
 
@@ -1034,7 +1034,7 @@ int lua_getinfo(
   if (*what == '>') {
     StkId const functionSlot = state->top - 1;
     if ((functionSlot->tt | 1) != LUA_TFUNCTION) {
-      luaG_runerror(state, "value for `lua_getinfo' is not a function");
+      luaG_runerror(state, "`lua_getinfo' argument must be a function");
     }
 
     status = auxgetinfo(what + 1, functionSlot, activationRecord, state, nullptr);
@@ -1078,7 +1078,7 @@ namespace LuaPlus
     }
 
     if (*expected != '\0') {
-      luaG_runerror(loadState->state, "bad signature in %s", loadState->chunkName);
+      luaG_runerror(loadState->state, "bad signature of %s", loadState->chunkName);
     }
   }
 
@@ -1096,7 +1096,7 @@ namespace LuaPlus
     if (static_cast<unsigned char>(readSize) != expectedSize) {
       luaG_runerror(
         loadState->state,
-        "virtual machine mismatch in %s: size of %s is %d but read %d",
+        "virtual machine differs in %s: %s size is %d but %d was read",
         loadState->chunkName,
         typeName,
         expectedSize,
@@ -1130,7 +1130,7 @@ namespace LuaPlus
     if (versionWord > 0x0501) {
       luaG_runerror(
         loadState->state,
-        "%s too new: read version %d.%d; expected at most %d.%d",
+        "%s is too new: read version %d.%d; up to %d.%d allowed",
         loadState->chunkName,
         versionWord / 16,
         versionWord & 0xF,
@@ -1141,7 +1141,7 @@ namespace LuaPlus
     if (versionWord < 0x0501) {
       luaG_runerror(
         loadState->state,
-        "%s too old: read version %d.%d; expected at least %d.%d",
+        "%s is too old: read version %d.%d; needs %d.%d or later",
         loadState->chunkName,
         versionWord / 16,
         versionWord % 16,
@@ -1165,7 +1165,7 @@ namespace LuaPlus
     float numberFormat = 0.0f;
     LuaLoadBlock(4u, &numberFormat, loadState);
     if (static_cast<int>(numberFormat) != 31415926) {
-      luaG_runerror(loadState->state, "unknown number format in %s", loadState->chunkName);
+      luaG_runerror(loadState->state, "number format of %s unknown", loadState->chunkName);
     }
   }
 
@@ -1191,7 +1191,7 @@ namespace LuaPlus
     int lineDefined = 0;
     LuaLoadBlock(4u, &lineDefined, loadState);
     if (lineDefined < 0) {
-      luaG_runerror(loadState->state, "bad integer in %s", loadState->chunkName);
+      luaG_runerror(loadState->state, "bad integer at %s", loadState->chunkName);
     }
     proto->lineDefined = lineDefined;
 
@@ -1207,7 +1207,7 @@ namespace LuaPlus
     LuaLoadProtoCode(loadState, proto);
 
     if (luaG_checkcode(proto) == 0) {
-      luaG_runerror(loadState->state, "bad code in %s", loadState->chunkName);
+      luaG_runerror(loadState->state, "bad opcode: %s", loadState->chunkName);
     }
 
     return proto;
@@ -1306,7 +1306,7 @@ extern "C" void luaV_settable(
     target = &chainedHandler;
   }
 
-  luaG_runerror(state, "loop in settable");
+  luaG_runerror(state, "settable looping");
 }
 
 namespace moho

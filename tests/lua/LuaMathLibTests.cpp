@@ -31,7 +31,7 @@ namespace
     EXPECT_EQ(Num("return math.mod(-7, 3)"), -1.0); // fmod keeps the dividend's sign
     EXPECT_EQ(Num("return math.mod(7.5, 2)"), 1.5);
     EXPECT_TRUE(
-      Contains(ErrorOf("return math.floor('x')"), "bad argument #1 to `floor' (number expected, got string)")
+      Contains(ErrorOf("return math.floor('x')"), "bad argument #1 of `floor' (wanted number, found string)")
     );
   }
 
@@ -43,8 +43,8 @@ namespace
     EXPECT_EQ(Num("return math.max(1, 5, 3)"), 5.0);
     EXPECT_EQ(Num("return math.min(4, -2, 8)"), -2.0);
     EXPECT_EQ(Num("return math.max(7)"), 7.0);
-    EXPECT_TRUE(Contains(ErrorOf("return math.max()"), "bad argument #1 to `max' (number expected, got no value)"));
-    EXPECT_TRUE(Contains(ErrorOf("return math.min(1, {})"), "bad argument #2 to `min'"));
+    EXPECT_TRUE(Contains(ErrorOf("return math.max()"), "bad argument #1 of `max' (wanted number, found nothing!)"));
+    EXPECT_TRUE(Contains(ErrorOf("return math.min(1, {})"), "bad argument #2 of `min'"));
   }
 
   TEST_F(
@@ -117,9 +117,9 @@ namespace
       local b = {math.random(1000), math.random(), math.random(5, 9)}
       return a[1] == b[1] and a[2] == b[2] and a[3] == b[3])"));
     EXPECT_EQ(Num("return math.random(5, 5)"), 5.0);
-    EXPECT_TRUE(Contains(ErrorOf("return math.random(0)"), "interval is empty"));
-    EXPECT_TRUE(Contains(ErrorOf("return math.random(3, 1)"), "interval is empty"));
-    EXPECT_TRUE(Contains(ErrorOf("return math.random(1, 2, 3)"), "wrong number of arguments"));
+    EXPECT_TRUE(Contains(ErrorOf("return math.random(0)"), "an empty interval"));
+    EXPECT_TRUE(Contains(ErrorOf("return math.random(3, 1)"), "an empty interval"));
+    EXPECT_TRUE(Contains(ErrorOf("return math.random(1, 2, 3)"), "wrong amount of arguments"));
   }
 
   // luaopen_math puts __pow into the globals, not into math; nothing in the VM calls it here

@@ -514,26 +514,26 @@ namespace scfa::gal
       return count;
     case TOPOLOGY_LINELIST:
       if ((count & 1U) != 0U) {
-        throw Error("DrawContext.cpp", 35, "invalid number of vertices in line list");
+        throw Error("DrawContext.cpp", 35, "vertex count not valid for a line list");
       }
       return count >> 1U;
     case TOPOLOGY_LINESTRIP:
       if (count <= 1U) {
-        throw Error("DrawContext.cpp", 39, "invalid number of vertices in line strip");
+        throw Error("DrawContext.cpp", 39, "vertex count not valid for a line strip");
       }
       return count - 1U;
     case TOPOLOGY_TRIANGLELIST:
       if ((count % 3U) != 0U) {
-        throw Error("DrawContext.cpp", 43, "invalid number of vertices in triangle list");
+        throw Error("DrawContext.cpp", 43, "vertex count not valid for a triangle list");
       }
       return count / 3U;
     case TOPOLOGY_TRIANGLESTRIP:
       if (count <= 2U) {
-        throw Error("DrawContext.cpp", 47, "invalid number of vertices in triangle list");
+        throw Error("DrawContext.cpp", 47, "vertex count not valid for a triangle list");
       }
       return count - 2U;
     default:
-      throw Error("DrawContext.cpp", 51, "unknown topology specified");
+      throw Error("DrawContext.cpp", 51, "topology is not recognised");
     }
   }
 
@@ -642,9 +642,7 @@ namespace scfa::gal
     }
 
     if (isDuplicate) {
-      ThrowEffectContextError(
-        "c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\Effect.cpp", 76, "duplicate effect macro definition"
-      );
+      ThrowEffectContextError(__FILE__, 76, "effect macro defined twice");
     }
 
     const EffectMacro newMacro(nameText, valueText);

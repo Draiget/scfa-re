@@ -58,7 +58,7 @@ namespace
     const char* const expected = expectedType ? expectedType->GetName() : "<unknown>";
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "<unknown>",
       actual ? actual : "null"
@@ -174,7 +174,7 @@ namespace
     const char* const expected = scfa::RTypeOf<CTaskStage>() ? scfa::RTypeOf<CTaskStage>()->GetName() : "<unknown>";
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "<unknown>",
       actual ? actual : "null"
@@ -209,7 +209,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     scfa::RRef source{};
@@ -220,7 +220,7 @@ namespace
       const char* const expected = scfa::RTypeOf<CTaskThread>()->GetName();
       const char* const actual = source.GetTypeName();
       const fa::string msg = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "CTaskThread",
         actual ? actual : "null"
@@ -336,10 +336,10 @@ namespace
         SCFA_PROFILE_ZONE_TRANSIENT(typeid(*task).name());
         executeResult = task->Execute();
       } catch (const std::exception& ex) {
-        scfa::Warnf("Unhandled error -- aborting thread: %s", ex.what());
+        scfa::Warnf("Unhandled error -- stopping thread: %s", ex.what());
         executeResult = -3;
       } catch (...) {
-        scfa::Warnf("Unhandled error -- aborting thread: %s", "<unknown>");
+        scfa::Warnf("Unhandled error -- stopping thread: %s", "<unknown>");
         executeResult = -3;
       }
 

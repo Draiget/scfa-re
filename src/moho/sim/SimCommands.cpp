@@ -93,7 +93,7 @@ void Sim::SetCommandSource(
     return;
   }
 
-  scfa::Warnf("Sim::SetCommandSource(%d): invalid source -- ignoring following commands.", sourceId);
+  scfa::Warnf("Sim::SetCommandSource(%d): invalid source -- subsequent commands dropped.", sourceId);
   mCurCommandSource = static_cast<int32_t>(kInvalidCommandSource);
 }
 
@@ -133,7 +133,7 @@ bool Sim::ValidateNewCommandId(
   const char* callsite = callsiteName ? callsiteName : "Sim";
 
   if (mCurCommandSource == kInvalidCommandSource) {
-    scfa::Warnf("%s: ignoring issue of cmd id 0x%08x because there is no command source active.", callsite, cmdId);
+    scfa::Warnf("%s: dropping issue of cmd id 0x%08x because there is no command source active.", callsite, cmdId);
     return false;
   }
 
@@ -157,7 +157,7 @@ bool Sim::ValidateNewCommandId(
   }
 
   scfa::Warnf(
-    "%s: ignoring issue of cmd id 0x%08x from %s because it is already in use.",
+    "%s: dropping issue of cmd id 0x%08x from %s because it is already in use.",
     callsite,
     cmdId,
     GetCurrentCommandSourceName()
@@ -414,7 +414,7 @@ void Sim::TryParseSimCommand(
       CSimConCommand* const simCommand = FindSimConCommand(parsedCommand.front());
       if (!simCommand) {
         Printf(
-          "Unknown sim command '%s' [invoked by %s]", parsedCommand.front().c_str(), GetCurrentCommandSourceName()
+          "No such sim command '%s' [invoked by %s]", parsedCommand.front().c_str(), GetCurrentCommandSourceName()
         );
       } else {
         const bool requiresCheat = simCommand->mAllowWithoutCheats == 0;
@@ -431,10 +431,10 @@ void Sim::TryParseSimCommand(
           (void)simCommand->Run(this, &parsedCommand, mutableWorldPos, focusArmy, &selectedUnits);
         } catch (const std::exception& ex) {
           const char* const errorText = ex.what() ? ex.what() : "<unknown>";
-          scfa::Warnf("error running sim console command %s: %s", rawCommandText, errorText);
+          scfa::Warnf("failed to run sim console command %s: %s", rawCommandText, errorText);
 
           if (requiresCheat) {
-            Printf("error running sim console command %s: %s", rawCommandText, errorText);
+            Printf("failed to run sim console command %s: %s", rawCommandText, errorText);
           }
         }
       }

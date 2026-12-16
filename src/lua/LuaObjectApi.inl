@@ -127,7 +127,7 @@ const char* lua_typename(
 )
 {
   if (t == LUA_TNONE) {
-    return "no value";
+    return "nothing!";
   }
 
   return luaT_typenames[t];
@@ -626,7 +626,7 @@ static int tag_error(
   const char* const expectedName = lua_typename(state, expectedTag);
   const int gotTag = lua_type(state, argumentIndex);
   const char* const gotName = lua_typename(state, gotTag);
-  const char* const message = lua_pushfstring(state, "%s expected, got %s", expectedName, gotName);
+  const char* const message = lua_pushfstring(state, "wanted %s, found %s", expectedName, gotName);
   return luaL_argerror(state, argumentIndex, message);
 }
 
@@ -909,7 +909,7 @@ void luaL_checkany(
 )
 {
   if (lua_type(state, narg) == LUA_TNONE) {
-    (void)luaL_argerror(state, narg, "value expected");
+    (void)luaL_argerror(state, narg, "value required");
   }
 }
 

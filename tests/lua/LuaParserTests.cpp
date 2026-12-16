@@ -83,8 +83,8 @@ namespace
     EXPECT_FALSE(Bool("return 'a' != 'a'"));
     EXPECT_EQ(Num("# a hash comment\nreturn 5 # another"), 5.0);
     EXPECT_EQ(Num("\xEF\xBB\xBFreturn 6"), 6.0);
-    EXPECT_TRUE(Contains(LoadError("return 1 ! 2"), "invalid character"));
-    EXPECT_TRUE(Contains(LoadError("\xEF\xBBreturn 1"), "invalid character"));
+    EXPECT_TRUE(Contains(LoadError("return 1 ! 2"), "unknown character"));
+    EXPECT_TRUE(Contains(LoadError("\xEF\xBBreturn 1"), "unknown character"));
   }
 
   // Fork: `0x` literals of up to eight hex digits, read as an integer and
@@ -115,8 +115,8 @@ namespace
     EXPECT_EQ(Num("local t = {&4&8 10, 20} return t[1] + t[2]"), 30.0);
     EXPECT_EQ(Num("local t = {&16} t.a = 1 t.b = 2 return t.a + t.b"), 3.0);
     EXPECT_EQ(Num("local t = {&2 x = 5} return t.x"), 5.0);
-    EXPECT_TRUE(Contains(LoadError("local t = {& 'x'}"), "size expected following & (line 1)"));
-    EXPECT_TRUE(Contains(LoadError("local t = {&1& }"), "size expected following &"));
+    EXPECT_TRUE(Contains(LoadError("local t = {& 'x'}"), "a size must follow & here (line 1)"));
+    EXPECT_TRUE(Contains(LoadError("local t = {&1& }"), "a size must follow &"));
   }
 
   TEST_F(
@@ -143,39 +143,39 @@ namespace
   )
   {
     const std::vector<SyntaxCase> cases = {
-      {"x = ", "test(1): unexpected symbol near `<eof>'"},
+      {"x = ", "test(1): unforeseen symbol near `<eof>'"},
       {"if x then", "`end' expected near `<eof>'"},
-      {"if x then\nelse\n", "`end' expected (to close `if' at line 1) near `<eof>'"},
-      {"while true do\n\n", "`end' expected (to close `while' at line 1)"},
+      {"if x then\nelse\n", "`end' required (to close `if' at line 1) near `<eof>'"},
+      {"while true do\n\n", "`end' required (to close `while' at line 1)"},
       {"for i = 1 do end", "`,' expected near `do'"},
-      {"for i do end", "`=' or `in' expected near `do'"},
-      {"f(", "unexpected symbol near `<eof>'"},
-      {"local function end", "<name> expected near `end'"},
-      {"local 1 = 2", "<name> expected near `1'"},
-      {"function f(a, ) end", "<name> or `...' expected near `)'"},
-      {"x = 'abc", "unfinished string"},
-      {"x = 'abc\ny'", "unfinished string"},
-      {"x = [[abc", "unfinished long string"},
-      {"--[[ never closed", "unfinished long comment"},
-      {"x = 3e", "malformed number near `3e'"},
-      {"x = 1..2", "ambiguous syntax (decimal point x string concatenation)"},
-      {"x = 1 2", "unexpected symbol near `2'"},
-      {"break", "no loop to break"},
-      {"return return", "unexpected symbol near `return'"},
-      {"return 1 x = 2", "<eof> expected near `x'"},
-      {"x = }", "unexpected symbol near `}'"},
-      {"a.b:c = 1", "function arguments expected near `='"},
+      {"for i do end", "`=' or `in' required near `do'"},
+      {"f(", "unforeseen symbol near `<eof>'"},
+      {"local function end", "a <name> needed near `end'"},
+      {"local 1 = 2", "a <name> needed near `1'"},
+      {"function f(a, ) end", "<name> or `...' required near `)'"},
+      {"x = 'abc", "string not closed"},
+      {"x = 'abc\ny'", "string not closed"},
+      {"x = [[abc", "long string not closed"},
+      {"--[[ never closed", "long comment not closed"},
+      {"x = 3e", "incorrect number near `3e'"},
+      {"x = 1..2", "confusing syntax (decimal point x string concatenation)"},
+      {"x = 1 2", "unforeseen symbol near `2'"},
+      {"break", "no loop to leave"},
+      {"return return", "unforeseen symbol near `return'"},
+      {"return 1 x = 2", "<eof> required near `x'"},
+      {"x = }", "unforeseen symbol near `}'"},
+      {"a.b:c = 1", "function arguments required near `='"},
       {"local t = {1, 2", "`}' expected near `<eof>'"},
-      {"x = = 1", "unexpected symbol near `='"},
+      {"x = = 1", "unforeseen symbol near `='"},
       {"goto x", "`=' expected near `x'"},
-      {"x = '\\300'", "escape sequence too large"},
-      {"x = \x01", "invalid control char"},
-      {"x = \xC3", "invalid character"},
-      {"local x = f\n(g)()", "ambiguous syntax (function call x new statement)"},
+      {"x = '\\300'", "escape sequences too long"},
+      {"x = \x01", "unknown control char"},
+      {"x = \xC3", "unknown character"},
+      {"local x = f\n(g)()", "confusing syntax (function call x new statement)"},
       {"\n\n\nx = ", "test(4):"},
       {"repeat x = 1", "`until' expected near `<eof>'"},
       {"function a.b:c.d() end", "`(' expected near `.'"},
-      {"local a, = 1", "<name> expected near `='"},
+      {"local a, = 1", "a <name> needed near `='"},
       {"x = function", "`(' expected near `<eof>'"},
       {"x = {[1] 2}", "`=' expected near `2'"},
     };
@@ -191,20 +191,22 @@ namespace
   )
   {
     EXPECT_TRUE(Bool("local f, e = loadstring('x =') return f == nil and type(e) == 'string'"));
-    EXPECT_TRUE(Contains(Str("local f, e = loadstring('x =') return e"), "[string \"x =\"](1): unexpected symbol"));
+    EXPECT_TRUE(Contains(Str("local f, e = loadstring('x =') return e"), "[string \"x =\"](1): unforeseen symbol"));
     EXPECT_TRUE(Contains(Str("local f, e = loadstring('x =', '=named') return e"), "named(1):"));
     EXPECT_EQ(Num("return loadstring('return 1 + 1')()"), 2.0);
   }
 
   // Nesting past LUA_MAXPARSERLEVEL (200) and past the 200 locals / 32 upvalues of one function
-  // fails with a "too many" message instead of overflowing anything.
+  // fails with an "overflow" or "exceeded" message instead of overflowing anything.
   TEST_F(
     LuaParser,
     CompileLimits
   )
   {
-    EXPECT_TRUE(Contains(LoadError("x = " + std::string(300, '(') + "1" + std::string(300, ')')), "too many"));
-    EXPECT_TRUE(Contains(LoadError("x = " + std::string(300, '{') + std::string(300, '}')), "too many"));
+    EXPECT_TRUE(
+      Contains(LoadError("x = " + std::string(300, '(') + "1" + std::string(300, ')')), "syntax levels exceeded")
+    );
+    EXPECT_TRUE(Contains(LoadError("x = " + std::string(300, '{') + std::string(300, '}')), "syntax levels exceeded"));
     std::string deepBlocks;
     for (int i = 0; i < 300; ++i) {
       deepBlocks += "do ";
@@ -212,13 +214,13 @@ namespace
     for (int i = 0; i < 300; ++i) {
       deepBlocks += "end ";
     }
-    EXPECT_TRUE(Contains(LoadError(deepBlocks), "too many"));
+    EXPECT_TRUE(Contains(LoadError(deepBlocks), "syntax levels exceeded"));
 
     std::string manyLocals;
     for (int i = 0; i < 210; ++i) {
       manyLocals += "local v" + std::to_string(i) + " = " + std::to_string(i) + "\n";
     }
-    EXPECT_TRUE(Contains(LoadError(manyLocals), "too many local variables (limit=200)"));
+    EXPECT_TRUE(Contains(LoadError(manyLocals), "local variables overflow (limit=200)"));
 
     std::string manyUpvalues;
     for (int i = 0; i < 40; ++i) {
@@ -229,7 +231,7 @@ namespace
       manyUpvalues += " + u" + std::to_string(i);
     }
     manyUpvalues += " end";
-    EXPECT_TRUE(Contains(LoadError(manyUpvalues), "too many upvalues (limit=32)"));
+    EXPECT_TRUE(Contains(LoadError(manyUpvalues), "upvalues overflow (limit=32)"));
 
     // Just under the limits loads and runs.
     std::string fewLocals;

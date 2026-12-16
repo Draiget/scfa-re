@@ -12,8 +12,7 @@ namespace scfa
 {
   namespace detail
   {
-    inline constexpr char kReflectSharedPtrHeaderPath[] =
-      "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/reflect_shared_ptr.h";
+    inline constexpr char kReflectSharedPtrHeaderPath[] = __FILE__;
   }
 
   /**
@@ -87,7 +86,7 @@ namespace scfa
     ) const override
     {
       if (ind != 0) {
-        HandleAssertFailure("index == 0", 65, detail::kReflectSharedPtrHeaderPath);
+        HandleAssertFailure("invariant broken: index == 0", 65, detail::kReflectSharedPtrHeaderPath);
       }
       return MakeRRef(static_cast<pointer_type*>(obj)->get());
     }

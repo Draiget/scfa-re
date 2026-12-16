@@ -80,31 +80,31 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kNavigatorLuaModulePath = "/lua/sim/Navigator.lua";
   constexpr const char* kNavigatorLuaClassName = "Navigator";
   constexpr const char* kNavigatorImplLuaClassName = "CAiNavigatorImpl";
   constexpr const char* kNavigatorSetGoalMethodName = "SetGoal";
-  constexpr const char* kNavigatorSetGoalHelpText = "Set the navigator's destination as a particular position";
+  constexpr const char* kNavigatorSetGoalHelpText = "Use a particular position as the navigator's destination";
   constexpr const char* kNavigatorSetDestUnitMethodName = "SetDestUnit";
   constexpr const char* kNavigatorSetDestUnitHelpText =
-    "Set the navigator's destination as another unit (chase/follow)";
+    "Choose another unit as navigator destination (chase or follow)";
   constexpr const char* kNavigatorAbortMoveMethodName = "AbortMove";
   constexpr const char* kNavigatorAbortMoveHelpText =
-    "Abort the current move and put the navigator back to an idle state";
+    "Stop the move in progress and put the navigator back to being idle";
   constexpr const char* kNavigatorBroadcastResumeTaskEventMethodName = "BroadcastResumeTaskEvent";
   constexpr const char* kNavigatorBroadcastResumeTaskEventHelpText =
-    "Broadcast event to resume any listening task that is currently suspended";
+    "Signal the event so any listening task that is currently suspended wakes";
   constexpr const char* kNavigatorSetSpeedThroughGoalMethodName = "SetSpeedThroughGoal";
   constexpr const char* kNavigatorSetSpeedThroughGoalHelpText =
-    " Set flag in navigator so the unit will know whether to stop at final goal  or speed through it. This would be "
+    " Sets a navigator flag deciding whether the unit halts at the final goal  or keeps running through it. This is "
     "set "
-    "to True during a patrol or a series  of waypoints in a complex path.";
+    "set to True on patrols or a series  of waypoints in a complex route.";
   constexpr const char* kNavigatorGetCurrentTargetPosMethodName = "GetCurrentTargetPos";
   constexpr const char* kNavigatorGetCurrentTargetPosHelpText =
-    "This returns the current navigator target position for the unit";
+    "Gives the present target position of the navigator of this unit";
   constexpr const char* kNavigatorGetGoalPosMethodName = "GetGoalPos";
-  constexpr const char* kNavigatorGetGoalPosHelpText = "This returns the current goal position of our navigator";
+  constexpr const char* kNavigatorGetGoalPosHelpText = "Gives the position our navigator presently heads toward";
   constexpr const char* kNavigatorGetStatusMethodName = "GetStatus";
   constexpr const char* kNavigatorHasGoodPathMethodName = "HasGoodPath";
   constexpr const char* kNavigatorFollowingLeaderMethodName = "FollowingLeader";
@@ -1079,7 +1079,7 @@ void CAiNavigatorImpl::MemberDeserialize(
   }
 
   if (version < 1) {
-    throw scfa::SerializationError("obsolete version.");
+    throw scfa::SerializationError("version is stale.");
   }
 
   const scfa::RRef ownerRef{};
@@ -1114,7 +1114,7 @@ void CAiNavigatorImpl::MemberSerialize(
   }
 
   if (version < 1) {
-    throw scfa::SerializationError("obsolete version.");
+    throw scfa::SerializationError("version is stale.");
   }
 
   const scfa::RRef ownerRef{};

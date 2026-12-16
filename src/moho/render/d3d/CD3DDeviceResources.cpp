@@ -124,7 +124,7 @@ namespace moho
 
       const PrefetchHandleBase handle = RES_PrefetchResource(path, RD3DTextureResource::sType);
       if (!handle.mPtr) {
-        const fa::string errorText = scfa::STR_Printf("Prefetch couldn't find file %s", path != nullptr ? path : "");
+        const fa::string errorText = scfa::STR_Printf("Prefetch could not locate file %s", path != nullptr ? path : "");
         throw std::runtime_error(errorText.c_str());
       }
 
@@ -367,7 +367,7 @@ namespace moho
   {
     CD3DIndexSheet* const indexSheet = new CD3DIndexSheet(mDevice, static_cast<std::uint32_t>(size), dynamicUsage);
     if (indexSheet == nullptr) {
-      scfa::Die("CD3DDeviceResource: Unable to create index sheet");
+      scfa::Die("CD3DDeviceResource: Could not create index sheet");
     }
 
     LinkIndexSheet(indexSheet);
@@ -388,7 +388,7 @@ namespace moho
     GetD3DTextureResourceFromPath(outTexture, path, resourceWatcher);
 
     if (!outTexture && allowFallback) {
-      scfa::Logf("Can't find texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
+      scfa::Logf("Cannot locate texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
       GetD3DTextureResourceFromPath(outTexture, kFallbackTexturePath, nullptr);
     }
 
@@ -419,7 +419,7 @@ namespace moho
       LoadD3DTextureResourceFromFactory(outTexture, path, textureFactory);
 
       if (!outTexture) {
-        scfa::Logf("Can't find texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
+        scfa::Logf("Cannot locate texture \"%s\" -- trying fallback.", path != nullptr ? path : "");
         GetD3DTextureResourceFromPath(outTexture, kFallbackTexturePath, nullptr);
       }
     } else {
@@ -629,14 +629,14 @@ namespace moho
     const char* const eventPath = event.mPath.c_str();
     const char* const extension = FILE_Ext(eventPath);
     if (extension != nullptr && _stricmp(extension, "fx") == 0) {
-      scfa::Logf("Reloading shader: %s", eventPath);
+      scfa::Logf("Refreshing shader: %s", eventPath);
       ReloadEffectFile(event.mPath);
       return;
     }
 
     for (auto* textureResource : mTextureList.owners_member<RD3DTextureResource, &RD3DTextureResource::mResources>()) {
       if (_stricmp(eventPath, textureResource->mContext.location_.c_str()) == 0) {
-        scfa::Logf("Reloading texture: %s", eventPath);
+        scfa::Logf("Refreshing texture: %s", eventPath);
         textureResource->ReloadTexture();
       }
     }
@@ -705,13 +705,13 @@ namespace moho
     FILE_EnsureWaitHandleSet();
     FWaitHandleSet* const waitHandleSet = FILE_GetWaitHandleSet();
     if (waitHandleSet == nullptr || waitHandleSet->mHandle == nullptr) {
-      scfa::Die("Unable to load FX files at local store [/effects/*.fx]");
+      scfa::Die("Could not load FX files from local store [/effects/*.fx]");
     }
 
     fa::vector<fa::string> effectPaths{};
     waitHandleSet->mHandle->EnumerateFiles(kEffectsDirectory, kEffectsPattern, true, &effectPaths);
     if (effectPaths.empty()) {
-      scfa::Die("Unable to load FX files at local store [/effects/*.fx]");
+      scfa::Die("Could not load FX files from local store [/effects/*.fx]");
     }
 
     for (const fa::string& effectPath : effectPaths) {
@@ -721,14 +721,14 @@ namespace moho
       waitHandleSet->mHandle->FindFile(&mountedPath, effectPath.c_str(), nullptr);
       if (!effect->InitEffectFromFile(mountedPath.c_str())) {
         delete effect;
-        scfa::Die("CD3DDeviceResources::DevResInitResources: Unable to load effect file %s", effectPath.c_str());
+        scfa::Die("CD3DDeviceResources::DevResInitResources: Could not load effect file %s", effectPath.c_str());
       }
 
-      scfa::Logf("Compiled shader: %s", effectPath.c_str());
+      scfa::Logf("Built shader: %s", effectPath.c_str());
       mEffects.push_back(effect);
     }
 
-    scfa::Logf("SHADERS COMPILED");
+    scfa::Logf("ALL SHADERS BUILT");
   }
 
   /**

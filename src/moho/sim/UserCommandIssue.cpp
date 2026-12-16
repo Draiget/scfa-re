@@ -212,7 +212,7 @@ namespace moho
       const std::uint32_t entityType = entityId >> 28u;
       if (firstType != entityType) {
         scfa::Die(
-          "Attempt to construct EntIdSet with different types of IDs (%d and %d) in DecodeEntIdSet",
+          "Attempt to construct EntIdSet from different kinds of IDs (%d and %d) in DecodeEntIdSet",
           firstType,
           entityType
         );

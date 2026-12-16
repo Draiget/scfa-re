@@ -67,8 +67,7 @@
 
 namespace
 {
-  constexpr const char* kSerializationHeaderPath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\serialization.h";
+  constexpr const char* kSerializationHeaderPath = __FILE__;
 
   /**
    * Orders cell keys by their packed 32-bit representation, which is how the
@@ -1072,14 +1071,14 @@ namespace moho
       }
 
       if (type->serLoadFunc_ != nullptr) {
-        scfa::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerLoadFunc", 84, kSerializationHeaderPath);
       }
 
       const bool saveWasNull = type->serSaveFunc_ == nullptr;
       type->serLoadFunc_ = mLoadCallback;
 
       if (!saveWasNull) {
-        scfa::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerSaveFunc", 87, kSerializationHeaderPath);
       }
 
       type->serSaveFunc_ = mSaveCallback;
@@ -3720,7 +3719,7 @@ namespace moho
     for (const SNamedFootprint& entry : footprints.mFootprints) {
       SNamedFootprint& footprint = const_cast<SNamedFootprint&>(entry);
       if (index != footprint.mIndex) {
-        scfa::HandleAssertFailure("i == fp.mIndex", 113, "c:\\work\\rts\\main\\code\\src\\sim\\PathTables.cpp");
+        scfa::HandleAssertFailure("invariant broken: i == fp.mIndex", 113, __FILE__);
       }
 
       OccupySourceBinding& source = mImpl->mSources[index];

@@ -26,7 +26,7 @@ namespace
   constexpr std::uint32_t kResolvePolicyMissingEngine = 2u;
   constexpr std::uint32_t kResolvePolicyResolved = 1u;
   constexpr std::uint32_t kResolvePolicyUnresolved = 0u;
-  constexpr const char* kSndParamsSourcePath = "c:\\work\\rts\\main\\code\\src\\core\\SndParams.cpp";
+  constexpr const char* kSndParamsSourcePath = __FILE__;
   constexpr int kSndParamsUnreachableLine = 387;
   /*
    * Promotes one weak `AudioEngine` handle to a shared handle when the engine
@@ -84,7 +84,9 @@ namespace moho
       break;
 
     default:
-      scfa::HandleAssertFailure("Reached the supposably unreachable.", kSndParamsUnreachableLine, kSndParamsSourcePath);
+      scfa::HandleAssertFailure(
+        "invariant broken: Reached the supposably unreachable.", kSndParamsUnreachableLine, kSndParamsSourcePath
+      );
       *outEngine = {};
       break;
     }
@@ -104,20 +106,20 @@ namespace moho
       mEngine = resolvedEngine;
 
       if (resolvedEngine.get() == nullptr) {
-        scfa::Warnf("Error resolving bank '%s' to audio engine", mBank.c_str());
+        scfa::Warnf("Failed to resolve bank '%s' to audio engine", mBank.c_str());
         mResolvePolicy = kResolvePolicyMissingEngine;
         return {};
       }
     }
 
     if (!resolvedEngine->GetBankIndex(mBank.c_str(), &mBankId)) {
-      scfa::Warnf("Error resolving bank '%s'", mBank.c_str());
+      scfa::Warnf("Failed to resolve bank '%s'", mBank.c_str());
       mResolvePolicy = kResolvePolicyMissingBank;
       return {};
     }
 
     if (!resolvedEngine->GetCueIndex(mCue.c_str(), mBankId, &mCueId)) {
-      scfa::Warnf("Error resolving cue '%s' in bank '%s'", mCue.c_str(), mBank.c_str());
+      scfa::Warnf("Failed to resolve cue '%s' in bank '%s'", mCue.c_str(), mBank.c_str());
       mResolvePolicy = kResolvePolicyMissingCue;
       return {};
     }
@@ -150,7 +152,7 @@ namespace moho
 
     const SoundConfiguration* const configuration = sSoundConfiguration.get();
     if (configuration != nullptr && !configuration->mEngines.empty() && configuration->mNoSound == 0u) {
-      scfa::Warnf("SND: Couldn't find variable %s", mName.c_str());
+      scfa::Warnf("SND: Variable %s was not found", mName.c_str());
     }
 
     return false;

@@ -566,7 +566,7 @@ namespace
   ) noexcept
   {
     const char* const message = exception.what() != nullptr ? exception.what() : "";
-    scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnFocusArmyUnitDamaged': %s", message);
+    scfa::Warnf("Failure while running '/lua/ui/game/gamemain.lua:OnFocusArmyUnitDamaged': %s", message);
   }
 } // namespace
 
@@ -1829,11 +1829,11 @@ bool UserUnit::DoOnDetectAdjacencyBonusFor(
     return callbackResult.GetBoolean();
   } catch (const std::exception& exception) {
     scfa::Warnf(
-      "Error running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s",
+      "Failure while running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s",
       exception.what() != nullptr ? exception.what() : "<unknown>"
     );
   } catch (...) {
-    scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s", "<unknown>");
+    scfa::Warnf("Failure while running '/lua/ui/game/gamemain.lua:OnDetectAdjacencyBonus': %s", "<unknown>");
   }
 
   return false;

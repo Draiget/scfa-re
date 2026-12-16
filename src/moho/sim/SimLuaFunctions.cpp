@@ -5,90 +5,90 @@
 
 namespace
 {
-  constexpr const char* kEndGameHelpText = "Signal the end of the game.  Acts like a permanent pause.";
-  constexpr const char* kEntityAttachToHelpText = "Entity:AttachTo(entity, bone)";
-  constexpr const char* kEntitySetOrientationHelpText = "Entity:SetOrientation(orientation, immediately )";
+  constexpr const char* kEndGameHelpText = "Declare the end of the match.  Acts like a lasting pause.";
+  constexpr const char* kEntityAttachToHelpText = "Entity:AttachTo(parent, bone)";
+  constexpr const char* kEntitySetOrientationHelpText = "Entity:SetOrientation(rotationQ, instantaneous )";
   constexpr const char* kEntitySetPositionHelpText = "Entity:SetPosition(vector,[immediate])";
   constexpr const char* kEntityGetPositionHelpText = "Entity:GetPosition([bone_name])";
   constexpr const char* kEntityGetPositionXYZHelpText = "Entity:GetPositionXYZ([bone_name])";
-  constexpr const char* kEntityAttachFailureError = "Failed to attach entity %s to %s on bone %d";
+  constexpr const char* kEntityAttachFailureError = "Could not attach entity %s to %s at bone %d";
   constexpr const char* kEntityGetCollisionExtentsHelpText = "Entity:GetCollisionExtents()";
   constexpr const char* kEntityIsIntelEnabledHelpText = "IsIntelEnabled(type)";
-  constexpr const char* kEntityIsIntelEnabledInitWarning = "EnableIntel called before InitIntel";
+  constexpr const char* kEntityIsIntelEnabledInitWarning = "EnableIntel used ahead of InitIntel";
   constexpr const char* kEntityEnableIntelHelpText = "EnableIntel(type)";
-  constexpr const char* kEntityEnableIntelInitWarning = "EnableIntel called before InitIntel";
+  constexpr const char* kEntityEnableIntelInitWarning = "EnableIntel used ahead of InitIntel";
   constexpr const char* kEntityDisableIntelHelpText = "Intel:DisableIntel(type)";
-  constexpr const char* kEntityDisableIntelInitWarning = "DisableIntel called before InitIntel";
+  constexpr const char* kEntityDisableIntelInitWarning = "DisableIntel used ahead of InitIntel";
   constexpr const char* kEntitySetIntelRadiusHelpText = "SetRadius(type,radius)";
-  constexpr const char* kEntitySetIntelRadiusInitWarning = "SetIntelRadius called before InitIntel";
+  constexpr const char* kEntitySetIntelRadiusInitWarning = "SetIntelRadius used ahead of InitIntel";
   constexpr const char* kEntityGetIntelRadiusHelpText = "GetIntelRadius(type)";
-  constexpr const char* kEntityGetIntelRadiusInitWarning = "GetIntelRadius called before InitIntel";
+  constexpr const char* kEntityGetIntelRadiusInitWarning = "GetIntelRadius used ahead of InitIntel";
   constexpr const char* kEntityInitIntelHelpText = "InitIntel(army,type,<radius>)";
-  constexpr const char* kEntityInitIntelRadiusWarning = "Intel type requires a radius > 0.";
-  constexpr const char* kEntityInitIntelUnknownArmyWarning = "Unknown army";
+  constexpr const char* kEntityInitIntelRadiusWarning = "Intel type needs a radius above 0";
+  constexpr const char* kEntityInitIntelUnknownArmyWarning = "No such army";
   constexpr const char* kEntityAddShooterHelpText = "AddShooter(shooter)";
   constexpr const char* kEntityRemoveShooterHelpText = "RemoveShooter(shooter)";
   constexpr const char* kCreatePropHelpText = "CreateProp(location,prop_blueprint_id)";
   constexpr const char* kEntityCreatePropAtBoneHelpText = "Entity:CreatePropAtBone(boneindex,prop_blueprint_id)";
-  constexpr const char* kCreateResourceDepositHelpText = "type, x, y, z, size";
-  constexpr const char* kUnknownResourceDepositTypeMessage = "unknown resource deposit type: %s";
-  constexpr const char* kSessionIsReplayUserHelpText = "Return true iff the active session is a replay session.";
-  constexpr const char* kRandomSimHelpText = "Random([[min,] max])";
-  constexpr const char* kSelectedUnitHelpText = "unit = SelectedUnit() -- Returns the currently selected unit. For use "
-                                                "at the lua console, so you can call Lua methods on a unit.";
-  constexpr const char* kSimConExecuteHelpText = "SimConExecute('command string') -- Perform a console command";
+  constexpr const char* kCreateResourceDepositHelpText = "kind, x, y, z, size";
+  constexpr const char* kUnknownResourceDepositTypeMessage = "unknown resource deposit kind: %s";
+  constexpr const char* kSessionIsReplayUserHelpText = "Return true if the current session is a replay session.";
+  constexpr const char* kRandomSimHelpText = "Random([[from,] to])";
+  constexpr const char* kSelectedUnitHelpText = "unit = SelectedUnit() -- Gives the unit selected right now. Meant for "
+                                                "in the lua console, so you may call Lua methods on a unit.";
+  constexpr const char* kSimConExecuteHelpText = "SimConExecute('command string') -- Execute a console command";
   constexpr const char* kTryCopyPoseHelpText = "TryCopyPose(unitFrom,entityTo,bCopyWorldTransform)";
   constexpr const char* kFlattenMapRectName = "FlattenMapRect";
-  constexpr const char* kFlattenMapRectHelpText = "FlattenRect(x, z, sizex, sizez, elevation)";
-  constexpr const char* kParseEntityCategorySimHelpText = "parse a string to generate a new entity category";
-  constexpr const char* kFlushIntelInRectHelpText = "FlushIntelInRect( minX, minZ, maxX, maxZ )";
+  constexpr const char* kFlattenMapRectHelpText = "FlattenRect(x, z, sizex, sizez, altitude )";
+  constexpr const char* kParseEntityCategorySimHelpText = "parse some text to produce a new entity category";
+  constexpr const char* kFlushIntelInRectHelpText = "FlushIntelInRect( xMin, zMin, xMax, zMax )";
   constexpr const char* kEntityCategoryCountAroundPositionHelpText =
-    "Count how many units fit the specified category around a position";
-  constexpr const char* kDebugGetSelectionHelpText = "Get DEBUG info for UI selection";
-  constexpr const char* kPrintSimHelpText = "Print a log message";
+    "Count how many units fall in the given category around a position";
+  constexpr const char* kDebugGetSelectionHelpText = "Get DEBUG data for UI selection";
+  constexpr const char* kPrintSimHelpText = "Write a log message";
   constexpr const char* kCheatsEnabledHelpText =
-    "Return true iff cheats are enabled.  Logs the cheat attempt no matter what.";
+    "Return true if cheats are enabled.  Logs each cheat attempt no matter what.";
   constexpr const char* kAudioSetLanguageSimHelpText = "AudioSetLanguage(name)";
-  constexpr const char* kSubmitXMLArmyStatsHelpText = "Request that we submit xml army stats to gpg.net.";
+  constexpr const char* kSubmitXMLArmyStatsHelpText = "Request that we upload xml army stats to gpg.net.";
   constexpr const char* kShouldCreateInitialArmyUnitsHelpText = "";
   constexpr const char* kListArmiesHelpText = "";
   constexpr const char* kGenerateArmyStartHelpText = "army";
   constexpr const char* kArmyInitializePrebuiltUnitsHelpText = "army";
   constexpr const char* kArmyIsCivilianHelpText = "ArmyIsCivilian(army)";
   constexpr const char* kOkayToMessWithArmyHelpText =
-    "Return true if the current command source is authorized to mess with the given army.  Or if cheats are enabled.";
+    "Return true if the current command source is authorized to modify the chosen army.  Or when cheats are enabled.";
   constexpr const char* kArmyIsOutOfGameHelpText =
-    "ArmyIsOutOfGame(army) -- return true iff the indicated army has been defeated.";
+    "ArmyIsOutOfGame(army) -- returns true if the specified army has been defeated.";
   constexpr const char* kArmyGetHandicapHelpText = "army";
   constexpr const char* kInitializeArmyAIHelpText = "army";
-  constexpr const char* kWarpHelpText = "Warp( unit, location, [orientation] )";
-  constexpr const char* kChangeUnitArmyHelpText = "ChangeUnitArmy(unit,armyIndex) Change a unit's army";
-  constexpr const char* kGenerateRandomOrientationHelpText = "rotation = GenerateRandomOrientation()";
-  constexpr const char* kDrawLineHelpText = "Draw a 3d line from a to b with color c";
+  constexpr const char* kWarpHelpText = "Warp( unit, position, [orientation] )";
+  constexpr const char* kChangeUnitArmyHelpText = "ChangeUnitArmy(unit,armyIndex) Switch a unit's army";
+  constexpr const char* kGenerateRandomOrientationHelpText = "randQuat = GenerateRandomOrientation()";
+  constexpr const char* kDrawLineHelpText = "Render a 3d line from a to b in color c";
   constexpr const char* kDrawLinePopHelpText =
-    "Draw a 3d line from a to b with color c with a circle at the end of the target line";
-  constexpr const char* kDrawCircleHelpText = "Draw a 3d circle at a with size s and color c";
-  constexpr const char* kPlayLoopHelpText = "handle = PlayLoop(self,sndParams)";
+    "Render a 3d line from a to b in color c with a circle at the end of the target line";
+  constexpr const char* kDrawCircleHelpText = "Render a 3d circle at a of size s and color c";
+  constexpr const char* kPlayLoopHelpText = "sndRef = PlayLoop(self,sndParams)";
   constexpr const char* kStopLoopHelpText = "StopLoop(self,handle)";
   constexpr const char* kSpecFootprintsHelpText =
-    "SpecFootprints { spec } -- define the footprint types for pathfinding";
-  constexpr const char* kRegisterUnitBlueprintHelpText = "UnitBlueprint { spec } - define a type of unit";
-  constexpr const char* kRegisterPropBlueprintHelpText = "PropBlueprint { spec } - define a type of prop";
+    "SpecFootprints { spec } -- set up the footprint types for pathfinding";
+  constexpr const char* kRegisterUnitBlueprintHelpText = "UnitBlueprint { spec } - set up a type of unit";
+  constexpr const char* kRegisterPropBlueprintHelpText = "PropBlueprint { spec } - set up a type of prop";
   constexpr const char* kRegisterProjectileBlueprintHelpText =
-    "ProjectileBlueprint { spec } - define a type of projectile";
-  constexpr const char* kRegisterMeshBlueprintHelpText = "MeshBlueprint { spec } - define mesh properties";
+    "ProjectileBlueprint { spec } - set up a type of projectile";
+  constexpr const char* kRegisterMeshBlueprintHelpText = "MeshBlueprint { spec } - set up mesh properties";
   constexpr const char* kRegisterTrailEmitterBlueprintHelpText =
-    "TrailEmitterBlueprint { spec } - define a polytrail emitter";
-  constexpr const char* kRegisterEmitterBlueprintHelpText = "EmitterBlueprint { spec } - define a particle emitter";
-  constexpr const char* kRegisterBeamBlueprintHelpText = "BeamBlueprint { spec } - define a beam effect";
+    "TrailEmitterBlueprint { spec } - set up a polytrail emitter";
+  constexpr const char* kRegisterEmitterBlueprintHelpText = "EmitterBlueprint { spec } - set up a particle emitter";
+  constexpr const char* kRegisterBeamBlueprintHelpText = "BeamBlueprint { spec } - set up a beam effect";
   constexpr const char* kBlueprintLoaderUpdateProgressHelpText = "";
-  constexpr const char* kNoActiveSessionText = "No active session";
-  constexpr const char* kEntityCategoryCountHelpText = "Count how many units fit the specified category";
-  constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category contains this unit";
+  constexpr const char* kNoActiveSessionText = "No session in use";
+  constexpr const char* kEntityCategoryCountHelpText = "Count how many units fall in the given category";
+  constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category includes this unit";
   constexpr const char* kEntityCategoryCountInvalidTableText =
-    "Pass in invalid table of units to EntityCategoryFilterDown!!.";
+    "Invalid table of units passed in to EntityCategoryFilterDown.";
   constexpr const char* kEntityCategoryFilterDownUserHelpText =
-    "Filter a list of units to only those found in the category";
+    "Reduce a list of units to only those found in the category";
 
   [[nodiscard]] constexpr moho::EEntityAttribute IntelAttributeLane(
     const moho::EIntel intelType
@@ -301,7 +301,7 @@ int moho::cfunc_SpecFootprintsL(
     return 0;
   }
 
-  scfa::ScopedLogContext footprintScope("Initializing footprint groups");
+  scfa::ScopedLogContext footprintScope("Preparing footprint groupings");
 
   fa::list<SNamedFootprint>& footprints = rules->mFootprints.mFootprints;
   lua_State* const rawState = state->m_state;
@@ -353,7 +353,7 @@ int moho::cfunc_SpecFootprintsL(
     for (const SNamedFootprint& existing : footprints) {
       if (existing.mName == footprint.mName) {
         isDuplicate = true;
-        scfa::Warnf("Ignoring duplicate footprint spec %s", footprint.mName.c_str());
+        scfa::Warnf("Skipping duplicate footprint spec %s", footprint.mName.c_str());
       }
     }
 
@@ -877,13 +877,13 @@ int moho::cfunc_RandomSimL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kRandomSimHelpText, 0, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kRandomSimHelpText, 0, 2, argumentCount
     );
   }
 
   Sim* const sim = ResolveGlobalSim(rawState);
   if (!sim) {
-    LuaPlus::LuaState::Error(state, "Random(): can only be called as part of the sim.");
+    LuaPlus::LuaState::Error(state, "Random(): may only be called as part of the sim.");
   }
 
   if (argumentCount == 0) {
@@ -1491,7 +1491,7 @@ int moho::cfunc_WarpL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kWarpHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kWarpHelpText, 2, 3, argumentCount
     );
   }
 
@@ -1552,11 +1552,11 @@ int moho::cfunc_ChangeUnitArmyL(
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    LuaPlus::LuaState::Error(state, "Invalid army %d", static_cast<int>(lua_tonumber(rawState, 2)));
+    LuaPlus::LuaState::Error(state, "Unknown army %d", static_cast<int>(lua_tonumber(rawState, 2)));
   }
 
   if (unit->ArmyRef == army) {
-    LuaPlus::LuaState::Error(state, "Unit already belongs to army %d", army->mConstDat.mArmyIndex);
+    LuaPlus::LuaState::Error(state, "Unit is already part of army %d", army->mConstDat.mArmyIndex);
   }
 
   // Preserved for fidelity.
@@ -1747,7 +1747,7 @@ int moho::cfunc_EndGameL(
   lua_State* const rawState = state->m_state;
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount != 0) {
-    luaL_error(rawState, "%s\n  expected %d args, but got %d", kEndGameHelpText, 0, argumentCount);
+    luaL_error(rawState, "%s\n  requires %d args, but got %d", kEndGameHelpText, 0, argumentCount);
   }
 
   if (Sim* const sim = ResolveGlobalSim(rawState)) {
@@ -2271,7 +2271,7 @@ int moho::cfunc_EntitySetPositionL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntitySetPositionHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntitySetPositionHelpText, 2, 3, argumentCount
     );
   }
 
@@ -2333,7 +2333,7 @@ int moho::cfunc_EntityGetPositionL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntityGetPositionHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntityGetPositionHelpText, 1, 2, argumentCount
     );
   }
 
@@ -2413,7 +2413,7 @@ int moho::cfunc_EntityGetPositionXYZL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntityGetPositionXYZHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntityGetPositionXYZHelpText, 1, 2, argumentCount
     );
   }
 
@@ -2902,7 +2902,7 @@ int moho::cfunc_EntityInitIntelL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 3 || argumentCount > 4) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntityInitIntelHelpText, 3, 4, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntityInitIntelHelpText, 3, 4, argumentCount
     );
   }
 
@@ -3121,7 +3121,7 @@ int moho::cfunc_CreatePropL(
   Sim* const sim = ResolveGlobalSim(rawState);
   Prop* const prop = PROP_Create(sim, transform, blueprintId);
   if (!prop) {
-    LuaPlus::LuaState::Error(state, "Unable to create prop '%s'", blueprintId ? blueprintId : "");
+    LuaPlus::LuaState::Error(state, "Could not create prop '%s'", blueprintId ? blueprintId : "");
   }
 
   prop->mLuaObj.PushStack(state);
@@ -3180,7 +3180,7 @@ int moho::cfunc_EntityCreatePropAtBoneL(
   Sim* const sim = entity->SimulationRef;
   Prop* const prop = PROP_Create(sim, entityBoneTransform, blueprintId);
   if (!prop) {
-    LuaPlus::LuaState::Error(state, "Unable to create prop '%s'", blueprintId ? blueprintId : "");
+    LuaPlus::LuaState::Error(state, "Could not create prop '%s'", blueprintId ? blueprintId : "");
   }
 
   const VTransform propBoneInverse = prop->GetBoneLocalTransform(0).Inverse();
@@ -3760,7 +3760,7 @@ moho::CScrLuaInitForm* moho::func_EndGame_LuaFuncDef()
     &moho::cfunc_EndGame,
     nullptr,
     "<global>",
-    "Signal the end of the game.  Acts like a permanent pause."
+    "Declare the end of the match.  Acts like a lasting pause."
   );
   return &binder;
 }

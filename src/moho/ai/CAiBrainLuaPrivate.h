@@ -11,7 +11,7 @@
 namespace
 {
   constexpr const char* kAiBrainLuaClassName = "CAiBrain";
-  constexpr const char* kLuaExpectedArgRangeWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedArgRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
 
   // a deleted overlay (0x10 pad bytes then `void** mUnitSlotsStart/End`
   // at +0x10/+0x14) and a deleted overlay (`mLuaObj` at +0x20, a squad

@@ -208,13 +208,13 @@ TEST(
     ErrorMessage([&] {
     static_cast<void>(effect.GetTechnique("Missing"));
   }),
-    "invalid effect technique requested: Missing"
+    "effect technique requested is not valid: Missing"
   );
   EXPECT_EQ(
     ErrorMessage([&] {
     static_cast<void>(effect.GetTechnique(nullptr));
   }),
-    "invalid effect technique requested: "
+    "effect technique requested is not valid: "
   );
 
   const std::shared_ptr<EffectVariable> tint = effect.GetVariable("Tint");
@@ -230,7 +230,7 @@ TEST(
     ErrorMessage([&] {
     static_cast<void>(effect.GetVariable("Nope"));
   }),
-    "invalid effect variable requested: Nope"
+    "effect variable requested is not valid: Nope"
   );
 }
 
@@ -280,19 +280,19 @@ TEST(
     ErrorMessage([&] {
     draw->BeginPass(0);
   }),
-    "effect technique begin/end mismatch"
+    "effect technique begin and end do not match"
   );
   EXPECT_EQ(
     ErrorMessage([&] {
     draw->EndPass();
   }),
-    "effect technique begin/end mismatch"
+    "effect technique begin and end do not match"
   );
   EXPECT_EQ(
     ErrorMessage([&] {
     draw->EndTechnique();
   }),
-    "effect technique begin/end mismatch"
+    "effect technique begin and end do not match"
   );
   EXPECT_TRUE(binder.bound.empty());
   EXPECT_EQ(binder.unbound, 0);

@@ -100,7 +100,7 @@ namespace scfa
     {
       type* const result = &mBegin[start];
       if (&result[len] > mEnd) {
-        throw std::range_error("Out of bound access in MemBuffer<>::GetPtr()");
+        throw std::range_error("Out of range access in MemBuffer<>::GetPtr()");
       }
       return result;
     }

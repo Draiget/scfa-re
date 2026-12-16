@@ -761,7 +761,7 @@ namespace
   {
     ASSERT_NE(path, nullptr) << "Golden file path must be provided";
     std::map<std::string, std::string> golden;
-    ASSERT_TRUE(ReadCaseFile(path, golden)) << "cannot read " << path;
+    ASSERT_TRUE(ReadCaseFile(path, golden)) << "unreadable: " << path;
 
     // The simulation thread's floating-point environment.
 #if defined(_PC_24)
@@ -775,7 +775,7 @@ namespace
     int known = 0;
     if (knownPath != nullptr) {
       std::map<std::string, std::string> overlay;
-      ASSERT_TRUE(ReadCaseFile(knownPath, overlay)) << "cannot read " << knownPath;
+      ASSERT_TRUE(ReadCaseFile(knownPath, overlay)) << "unreadable: " << knownPath;
       for (const auto& [key, value] : overlay) {
         golden[key] = value;
         ++known;

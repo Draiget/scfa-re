@@ -137,7 +137,7 @@ namespace
       // Asked with the file gone: the room it took is free again, and a next run writes all of it.
       const std::uint64_t room = hooks.room();
       return room < *refused ? Ended(FaUnpack::End::kNoRoom, {}, *refused - room)
-                             : Ended(FaUnpack::End::kFailed, "can't write " + moho::PathToUtf8(file));
+                             : Ended(FaUnpack::End::kFailed, "unwritable: " + moho::PathToUtf8(file));
     }
     return end;
   }

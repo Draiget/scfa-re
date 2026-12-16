@@ -52,7 +52,7 @@ int LuaFileFlush(
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 
   if (wrapFile->stream == nullptr) {
-    luaL_error(state, "attempt to use a closed file");
+    luaL_error(state, "use of a file that is closed");
   }
 
   if (std::fflush(wrapFile->stream) == 0) {
@@ -176,7 +176,7 @@ int LuaReadFromFile(
     readSucceeded = ReadLine(stream, state) ? 1 : 0;
     argumentIndex = firstArgumentIndex + 1;
   } else {
-    luaL_checkstack(state, remainingOptions + 20, "too many arguments");
+    luaL_checkstack(state, remainingOptions + 20, "unneeded arguments");
     while (remainingOptions > 0) {
       --remainingOptions;
       if (readSucceeded == 0) {
@@ -198,7 +198,7 @@ int LuaReadFromFile(
       } else if (lua_type(state, argumentIndex) == LUA_TSTRING) {
         const char* const option = lua_tostring(state, argumentIndex);
         if (option == nullptr || option[0] != '*') {
-          luaL_argerror(state, argumentIndex, "invalid option");
+          luaL_argerror(state, argumentIndex, "unknown option");
         }
 
         switch (option[1]) {
@@ -213,10 +213,10 @@ int LuaReadFromFile(
           readSucceeded = ReadNumberFromFile(stream, state);
           break;
         case 'w':
-          luaL_error(state, "obsolete option `*w' to 'read'");
+          luaL_error(state, "outdated option `*w' in 'read'");
           break;
         default:
-          luaL_argerror(state, argumentIndex, "invalid format");
+          luaL_argerror(state, argumentIndex, "unknown format");
           break;
         }
       }
@@ -277,12 +277,12 @@ int LuaIoReadline(
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
 
   if (wrapFile->stream == nullptr) {
-    luaL_error(state, "attempt to use a closed file");
+    luaL_error(state, "use of a file that is closed");
   }
 
   std::FILE* const stream = wrapFile->stream;
   if (stream == nullptr) {
-    luaL_error(state, "file is already closed");
+    luaL_error(state, "file was closed before");
   }
 
   if (ReadLine(stream, state)) {
@@ -310,7 +310,7 @@ int LuaAuxLines(
   GetRRefFromUserdata(&reference, state, 1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
   if (wrapFile->stream == nullptr) {
-    luaL_error(state, "attempt to use a closed file");
+    luaL_error(state, "use of a file that is closed");
   }
 
   lua_pushlstring(state, "FILE*", 5u);
@@ -525,7 +525,7 @@ std::FILE* ToFile(
   GetRRefFromUserdata(&reference, state, index);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
   if (wrapFile->stream == nullptr) {
-    luaL_error(state, "attempt to use a closed file");
+    luaL_error(state, "use of a file that is closed");
   }
 
   return wrapFile->stream;
@@ -547,7 +547,7 @@ std::FILE* GetIoFileFromGlobal(
   GetRRefFromUserdata(&reference, state, -1);
   WrapFile* const wrapFile = TryUpcastWrapFile(&reference);
   if (wrapFile->stream == nullptr) {
-    luaL_error(state, "attempt to use a closed file");
+    luaL_error(state, "use of a file that is closed");
   }
 
   return wrapFile->stream;
@@ -607,11 +607,11 @@ int io_setloc(
 
   if (locale == nullptr) {
     if (lua_type(state, 1) > LUA_TNONE) {
-      luaL_argerror(state, 1, "string expected");
+      luaL_argerror(state, 1, "string required");
     }
   }
   if (categoryIndex == -1) {
-    luaL_argerror(state, 2, "invalid option");
+    luaL_argerror(state, 2, "unknown option");
   }
 
   const char* const localeResult = std::setlocale(kLuaLocaleCategories[categoryIndex], locale);
@@ -830,7 +830,7 @@ int io_tmpname(
 #if SCFA_PLATFORM_WINDOWS
   char tempName[L_tmpnam]{};
   if (std::tmpnam(tempName) != tempName) {
-    return luaL_error(state, "unable to generate a unique filename in `tmpname'");
+    return luaL_error(state, "unable to make a unique filename inside `tmpname'");
   }
 #else
   // POSIX names a temporary file with mkstemp, which also creates it so no other process can take
@@ -838,7 +838,7 @@ int io_tmpname(
   char tempName[] = "/tmp/lua_XXXXXX";
   const int descriptor = ::mkstemp(tempName);
   if (descriptor == -1) {
-    return luaL_error(state, "unable to generate a unique filename in `tmpname'");
+    return luaL_error(state, "unable to make a unique filename inside `tmpname'");
   }
   (void)::close(descriptor);
 #endif
@@ -1074,7 +1074,7 @@ int LuaOsDate(
 
   char formatted[256];
   if (std::strftime(formatted, sizeof(formatted), format, brokenDown) == 0) {
-    luaL_error(state, "`date' format too long");
+    luaL_error(state, "`date' format overlong");
   }
 
   lua_pushstring(state, formatted);
@@ -1098,7 +1098,7 @@ int GetDateTableField(
   if (lua_isnumber(state, -1)) {
     value = static_cast<int>(lua_tonumber(state, -1));
   } else if (defaultValue < 0) {
-    luaL_error(state, "field `%s' missing in date table", key);
+    luaL_error(state, "field `%s' lacking in date table", key);
   }
 
   lua_settop(state, -2);
@@ -1226,7 +1226,7 @@ int LuaFileSeek(
   const long offset = static_cast<long>(luaL_optnumber(state, 3, 0.0f));
 
   if (whenceIndex == -1) {
-    luaL_argerror(state, 2, "invalid mode");
+    luaL_argerror(state, 2, "unknown mode");
   }
 
   if (std::fseek(stream, offset, kLuaFileSeekModes[whenceIndex]) != 0) {
@@ -1371,7 +1371,7 @@ void LuaLoadBlock(
       --writeCursor;
       const int byteValue = ReadZioByte(loadState->stream);
       if (byteValue == -1) {
-        luaG_runerror(loadState->state, "unexpected end of file in %s", loadState->chunkName);
+        luaG_runerror(loadState->state, "file ends unexpectedly in %s", loadState->chunkName);
       }
       *writeCursor = static_cast<std::uint8_t>(byteValue);
     }
@@ -1379,7 +1379,7 @@ void LuaLoadBlock(
   }
 
   if (luaZ_read(loadState->stream, destination, size) != 0) {
-    luaG_runerror(loadState->state, "unexpected end of file in %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "file ends unexpectedly in %s", loadState->chunkName);
   }
 }
 
@@ -1406,7 +1406,7 @@ void LuaLoadElementArray(
             --bytesRemainingInLane;
             const int byteValue = ReadZioByte(loadState->stream);
             if (byteValue == -1) {
-              luaG_runerror(loadState->state, "unexpected end of file in %s", loadState->chunkName);
+              luaG_runerror(loadState->state, "file ends unexpectedly in %s", loadState->chunkName);
             }
             *writeCursor-- = static_cast<char>(byteValue);
           } while (bytesRemainingInLane != 0);
@@ -1422,6 +1422,6 @@ void LuaLoadElementArray(
 
   const int byteCount = elementSize * elementCount;
   if (luaZ_read(loadState->stream, destination, static_cast<size_t>(byteCount)) != 0) {
-    luaG_runerror(loadState->state, "unexpected end of file in %s", loadState->chunkName);
+    luaG_runerror(loadState->state, "file ends unexpectedly in %s", loadState->chunkName);
   }
 }

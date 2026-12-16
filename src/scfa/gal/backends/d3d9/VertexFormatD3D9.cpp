@@ -139,7 +139,7 @@ namespace scfa::gal
   IDirect3DVertexDeclaration9* VertexFormatD3D9::GetDeclaration()
   {
     if (vertexDeclaration_ == nullptr) {
-      ThrowGalError("VertexFormatD3D9.cpp", 120, "invalid vertex format");
+      ThrowGalError("VertexFormatD3D9.cpp", 120, "vertex format not valid");
     }
 
     return vertexDeclaration_;

@@ -84,25 +84,25 @@ namespace
 
   moho::TConVar<bool> gTConVar_res_SpewLoadSpam(
     "res_SpewLoadSpam",
-    "If true, spew spam with each resource load.",
+    "If true, print noise on each resource load.",
     &moho::res_SpewLoadSpam
   );
 
   moho::TConVar<bool> gTConVar_res_EnablePrefetching(
     "res_EnablePrefetching",
-    "If true, enable prefetching.",
+    "If true, permit prefetching.",
     &moho::res_EnablePrefetching
   );
 
   moho::TConVar<int> gTConVar_res_PrefetcherActivityDelay(
     "res_PrefetcherActivityDelay",
-    "Number of seconds to delay prefetching after there is foreground disk activity.",
+    "Number of seconds to pause prefetching after there is foreground disk activity.",
     &moho::res_PrefetcherActivityDelay
   );
 
   moho::TConVar<int> gTConVar_res_AfterPrefetchDelay(
     "res_AfterPrefetchDelay",
-    "Number of milliseconds to nap after prefetching something.  So the prefetcher thread doesn't bog us down too "
+    "Number of milliseconds to nap after prefetching a thing.  Thus the prefetcher thread doesn't bog us down too "
     "much.",
     &moho::res_AfterPrefetchDelay
   );
@@ -342,7 +342,7 @@ namespace moho
    */
   void ResourceManager::PrefetchThread()
   {
-    scfa::SetThreadName(0xFFFFFFFFu, "Prefetcher thread.");
+    scfa::SetThreadName(0xFFFFFFFFu, "Prefetcher worker.");
     (void)::SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_IDLE);
 
     fa::recursive_mutex::scoped_lock lock(mLock);
@@ -388,7 +388,7 @@ namespace moho
       record->mLoading = true;
       lock.unlock();
       if (res_SpewLoadSpam) {
-        scfa::Debugf("Prefetching %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
+        scfa::Debugf("Pre-loading %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
       }
       std::shared_ptr<void> preloaded = factory->Preload(record->mId.name.c_str(), factory->mPrefetchType);
       lock.lock();
@@ -571,7 +571,7 @@ namespace moho
         return std::shared_ptr<void>();
       }
     } else {
-      scfa::Warnf("GetResource: Invalid name \"%s\"", path);
+      scfa::Warnf("GetResource: Illegal name \"%s\"", path);
       return std::shared_ptr<void>();
     }
 
@@ -617,14 +617,14 @@ namespace moho
       lock.unlock();
       if (prefetch && prefetch->mPrefetchData) {
         if (res_SpewLoadSpam) {
-          scfa::Debugf("Finishing %s resource prefetched from %s", record.mType->GetName(), record.mId.name.c_str());
+          scfa::Debugf("Completed %s resource prefetched from %s", record.mType->GetName(), record.mId.name.c_str());
         }
         resource =
           factory->LoadFrom(record.mId.name.c_str(), record.mType, prefetch->mPrefetchData, factory->mPrefetchType);
         prefetch->mPrefetchData.reset();
       } else {
         if (res_SpewLoadSpam) {
-          scfa::Debugf("Loading %s resource from %s", record.mType->GetName(), record.mId.name.c_str());
+          scfa::Debugf("Pulling %s resource from %s", record.mType->GetName(), record.mId.name.c_str());
         }
         resource = factory->Load(record.mId.name.c_str(), record.mType);
       }

@@ -5,9 +5,9 @@
 namespace
 {
   constexpr const char* kInternalCreateBorderHelpText =
-    "InternalCreateBorder(luaobj,parent) -- for internal use by CreateBorder()";
+    "InternalCreateBorder(luaobj,parent) -- used internally by CreateBorder()";
   constexpr const char* kCMauiBorderSetNewTexturesHelpText =
-    "SetNewTextures(vertical, horizontal, upperLeft, upperRight, lowerLeft, lowerRight)";
+    "SetNewTextures(vert, horiz, upperLeft, upperRight, lowerLeft, lowerRight)";
   constexpr const char* kCMauiBorderSetSolidColorHelpText = "SetSolidColor(color)";
 } // namespace
 
@@ -283,7 +283,7 @@ void moho::CMauiBorder::Dump()
 
   const double borderHeight = static_cast<double>(CScriptLazyVar_float::GetValue(&mBorderHeightLV));
   const double borderWidth = static_cast<double>(CScriptLazyVar_float::GetValue(&mBorderWidthLV));
-  scfa::Logf("BorderWidth = %.3f BorderHeight = %.3f", borderWidth, borderHeight);
+  scfa::Logf("Border W = %.3f Border H = %.3f", borderWidth, borderHeight);
 }
 
 /**

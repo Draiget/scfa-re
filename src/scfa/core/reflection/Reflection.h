@@ -1758,8 +1758,7 @@ namespace scfa
 
   namespace detail
   {
-    inline constexpr char kSerializationHeaderPath[] =
-      "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/serialization.h";
+    inline constexpr char kSerializationHeaderPath[] = __FILE__;
   } // namespace detail
 
   /**
@@ -1818,11 +1817,11 @@ namespace scfa
     {
       RType* const type = RTypeOf<T>();
       if (type->serLoadFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerLoadFunc", 84, detail::kSerializationHeaderPath);
+        HandleAssertFailure("invariant broken: !type->mSerLoadFunc", 84, detail::kSerializationHeaderPath);
       }
       type->serLoadFunc_ = mLoadCallback;
       if (type->serSaveFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerSaveFunc", 87, detail::kSerializationHeaderPath);
+        HandleAssertFailure("invariant broken: !type->mSerSaveFunc", 87, detail::kSerializationHeaderPath);
       }
       type->serSaveFunc_ = mSaveCallback;
     }
@@ -1904,7 +1903,7 @@ namespace scfa
     {
       RType* const type = RTypeOf<T>();
       if (type->serConstructFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerConstructFunc", 231, detail::kSerializationHeaderPath);
+        HandleAssertFailure("invariant broken: !type->mSerConstructFunc", 231, detail::kSerializationHeaderPath);
       }
       type->serConstructFunc_ = mConstructFunc;
       type->deleteFunc_ = mDeleteFunc;
@@ -1954,7 +1953,9 @@ namespace scfa
     {
       RType* const type = RTypeOf<T>();
       if (type->serSaveConstructArgsFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerSaveConstructArgsFunc", 189, detail::kSerializationHeaderPath);
+        HandleAssertFailure(
+          "invariant broken: !type->mSerSaveConstructArgsFunc", 189, detail::kSerializationHeaderPath
+        );
       }
       type->serSaveConstructArgsFunc_ = mSaveConstructArgsFunc;
     }
@@ -3007,7 +3008,7 @@ namespace scfa
     if (*outValue == nullptr) {
       throw SerializationError(
         STR_Printf(
-          "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+          "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
           "instead",
           RTypeOf<T>()->GetName(),
           source.GetTypeName()
@@ -3035,7 +3036,7 @@ namespace scfa
     }
 
     if (tracked.state != TrackedPointerState::Unowned) {
-      throw SerializationError("Ownership conflict while loading archive");
+      throw SerializationError("Ownership clash while loading an archive");
     }
 
     const RRef source{tracked.object, tracked.type};
@@ -3043,7 +3044,7 @@ namespace scfa
     if (*outValue == nullptr) {
       throw SerializationError(
         STR_Printf(
-          "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+          "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
           "instead",
           RTypeOf<T>()->GetName(),
           source.GetTypeName()
@@ -3076,21 +3077,23 @@ namespace scfa
 
     if (tracked.state == TrackedPointerState::Unowned) {
       if (tracked.type->deleteFunc_ == nullptr) {
-        HandleAssertFailure("ptrinfo.mObj.GetRType()->mDelete", 392, detail::kSerializationHeaderPath);
+        HandleAssertFailure(
+          "invariant broken: ptrinfo.mObj.GetRType()->mDelete", 392, detail::kSerializationHeaderPath
+        );
       }
       tracked.sharedPtr = std::shared_ptr<void>(tracked.object, tracked.type->deleteFunc_);
       tracked.state = TrackedPointerState::Shared;
     } else if (tracked.state != TrackedPointerState::Shared) {
-      throw SerializationError("Ownership conflict while loading archive");
+      throw SerializationError("Ownership clash while loading an archive");
     } else if (!tracked.sharedPtr) {
-      throw SerializationError("Can't mix boost::shared_ptr with other shared pointers.");
+      throw SerializationError("Can't tie boost::shared_ptr with other shared pointers.");
     }
 
     const RRef source{tracked.object, tracked.type};
     if (source.Upcast<Object>() == nullptr) {
       throw SerializationError(
         STR_Printf(
-          "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+          "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
           "instead",
           RTypeOf<Object>()->GetName(),
           source.GetTypeName()
@@ -3523,7 +3526,7 @@ namespace scfa
 
         std::int32_t baseOffset = 0;
         if (!runtime->IsDerivedFrom(declared, &baseOffset)) {
-          HandleAssertFailure("isDer", 458, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\reflection.h");
+          HandleAssertFailure("invariant broken: isDer", 458, __FILE__);
         }
         return RRef{CompleteObject(object, baseOffset), runtime};
       }

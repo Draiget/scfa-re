@@ -348,10 +348,10 @@ void Table::MemberConstruct(
       ? luaH_getstr(static_cast<Table*>(objectsByName->value.p), name)
       : &luaO_nilobject;
     if (named->tt == LUA_TNIL) {
-      throw scfa::SerializationError("Named script object not found");
+      throw scfa::SerializationError("No script object of that name");
     }
     if (named->tt != LUA_TTABLE) {
-      throw scfa::SerializationError("Named script object was a table on save but isn't on load.");
+      throw scfa::SerializationError("Named script object was a table when saved but is not now.");
     }
 
     result.SetOwned(scfa::MakeRRef(static_cast<Table*>(named->value.p)), 1u);
@@ -498,7 +498,7 @@ void lua_State::MemberSaveConstructArgs(
 {
   lua_State* const state = ownerRef.TryUpcastLuaThreadState();
   if (l_G->mainthread != state) {
-    throw scfa::SerializationError("Consistency check failed: value.l_G->mainthread == &state");
+    throw scfa::SerializationError("State check did not pass: value.l_G->mainthread == &state");
   }
 
   const bool isMainThread = (this == state);
@@ -509,7 +509,7 @@ void lua_State::MemberSaveConstructArgs(
   }
 
   if (nCcalls != 0u) {
-    throw scfa::SerializationError("cannot save a Lua thread with active C calls");
+    throw scfa::SerializationError("Lua thread with live C calls cannot be saved");
   }
   result.SetOwned(0u);
 }

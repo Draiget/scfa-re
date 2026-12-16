@@ -96,7 +96,7 @@ namespace moho
   {
     const auto connectionStr = connection->ToString();
     const auto peerStr = ToString();
-    scfa::Logf("LOBBY: sending info on peer %s to %s", peerStr.c_str(), connectionStr.c_str());
+    scfa::Logf("LOBBY: sending data on peer %s to %s", peerStr.c_str(), connectionStr.c_str());
 
     CMessage msg(EMatchLobbyMsg::LOBMSG_NewPeer);
     CMessageStream stream(msg, CMessageStream::Access::kReadWrite);

@@ -5,41 +5,41 @@
 
 namespace
 {
-  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kUnitGetCargoName = "GetCargo";
   constexpr const char* kUnitGetCargoHelpText = "GetCargo(self)";
   constexpr const char* kUnitGetArmorMultName = "GetArmorMult";
-  constexpr const char* kUnitGetArmorMultHelpText = "mult = Unit:GetArmorMult(damageTypeName)";
+  constexpr const char* kUnitGetArmorMultHelpText = "mult = Unit:GetArmorMult(damageCategory)";
   constexpr const char* kUnitGetFocusUnitName = "GetFocusUnit";
   constexpr const char* kUnitGetFocusUnitHelpText = "GetFocusUnit(self)";
   constexpr const char* kUnitGetWeaponName = "GetWeapon";
-  constexpr const char* kUnitGetWeaponHelpText = "GetWeapon(self,index) -- return the index'th weapon of this unit. "
-                                                 "Index must be between 1 and self:GetWeaponCount(), inclusive.";
+  constexpr const char* kUnitGetWeaponHelpText = "GetWeapon(self,index) -- return the index'th weapon on this unit. "
+                                                 "Valid indexes run from 1 to self:GetWeaponCount(), inclusive.";
   constexpr const char* kUnitGetWeaponInvalidIndexError =
-    "Invalid weapon index %d; must be between 1 and %d (inclusive)";
+    "Weapon index %d invalid; it must be from 1 to %d (inclusive).";
   constexpr const char* kUnitGetWeaponCountName = "GetWeaponCount";
   constexpr const char* kUnitGetWeaponCountHelpText =
-    "GetWeaponCount(self) -- return the number of weapons on this unit. Note that dummy weapons are not included in "
-    "the count, so this may differ from the number of weapons defined in the unit's blueprint.";
+    "GetWeaponCount(self) -- return the number of weapons of this unit. Note that dummy weapons are not included in "
+    "the count, so this can differ from the number of weapons defined in the unit's blueprint.";
   constexpr const char* kUnitGetTargetEntityName = "GetTargetEntity";
-  constexpr const char* kUnitGetTargetEntityHelpText = "Return our target unit if we have one";
+  constexpr const char* kUnitGetTargetEntityHelpText = "Return our target unit if we have any";
   constexpr const char* kUnitGetHealthName = "GetHealth";
   constexpr const char* kUnitGetHealthHelpText = "GetHealth(self)";
   constexpr const char* kUnitGetAttackerName = "GetAttacker";
   constexpr const char* kUnitGetAttackerHelpText =
-    "GetAttacker() - get the tactical attack manager object of this unit";
+    "GetAttacker() - grab the tactical attack manager object of the unit";
   constexpr const char* kGetFireStateName = "GetFireState";
   constexpr const char* kGetFireStateArgsHelpText = "GetFireState(units)";
-  constexpr const char* kGetFireStateBindHelpText = "Get the right fire state for the units passed in";
+  constexpr const char* kGetFireStateBindHelpText = "Get the right fire state for the units handed in";
   constexpr const char* kGetIsPausedGlobalName = "GetIsPaused";
-  constexpr const char* kGetIsPausedGlobalHelpText = "Is anyone ins this list builder paused?";
+  constexpr const char* kGetIsPausedGlobalHelpText = "Is anybody in this list builder paused?";
   constexpr const char* kGetIsAutoModeGlobalName = "GetIsAutoMode";
-  constexpr const char* kGetIsAutoModeGlobalHelpText = "See if anyone in the list is auto building";
+  constexpr const char* kGetIsAutoModeGlobalHelpText = "Ask if anyone in the list is auto building";
   constexpr const char* kGetIsSubmergedGlobalName = "GetIsSubmerged";
   constexpr const char* kGetIsSubmergedGlobalHelpText =
-    "Determine if units are submerged (-1), not submerged(1) or unable to tell (0)";
+    "Determine whether units are submerged (-1), not submerged (1) or unknown (0).";
   constexpr const char* kGetIsAutoSurfaceModeGlobalName = "GetIsAutoSurfaceMode";
-  constexpr const char* kGetIsAutoSurfaceModeGlobalHelpText = "See if anyone in the list is auto surfacing";
+  constexpr const char* kGetIsAutoSurfaceModeGlobalHelpText = "Ask if anyone in the list is auto surfacing";
   constexpr const char* kUnitGetCommandQueueName = "GetCommandQueue";
   constexpr const char* kUnitGetCommandQueueHelpText = "Unit:GetCommandQueue()";
   constexpr const char* kUnitGetGuardedUnitName = "GetGuardedUnit";
@@ -55,7 +55,7 @@ namespace
   constexpr const char* kUnitGetCurrentMoveLocationName = "GetCurrentMoveLocation";
   constexpr const char* kUnitGetCurrentMoveLocationHelpText = "Unit:GetCurrentMoveLocation()";
   constexpr const char* kUnitGetCurrentMoveLocationInvalidUnitError =
-    "UnitScript:GetCurrentMoveLocation Passed in an invalid unit";
+    "UnitScript:GetCurrentMoveLocation was given an invalid unit";
   constexpr const char* kUnitGetNukeSiloAmmoCountName = "GetNukeSiloAmmoCount";
   constexpr const char* kUnitGetNukeSiloAmmoCountHelpText = "Unit:GetNukeSiloAmmoCount()";
   constexpr const char* kUnitGetTacticalSiloAmmoCountName = "GetTacticalSiloAmmoCount";
@@ -70,74 +70,74 @@ namespace
   constexpr const char* kUnitIsPausedHelpText = "Unit:IsPaused()";
   constexpr const char* kUnitGetBuildRateName = "GetBuildRate";
   constexpr const char* kUnitGetBuildRateHelpText =
-    "unit:GetBuildRate() -- returns the build rate of a unit: what fraction of target unit it builds per second.";
+    "unit:GetBuildRate() -- returns the build rate of a unit: what part of the target unit it builds per second.";
   constexpr const char* kUnitGetConsumptionPerSecondEnergyName = "GetConsumptionPerSecondEnergy";
-  constexpr const char* kUnitGetConsumptionPerSecondEnergyHelpText = "Get the consumption of energy of the unit";
+  constexpr const char* kUnitGetConsumptionPerSecondEnergyHelpText = "Get the consumption of energy by the unit";
   constexpr const char* kUnitGetConsumptionPerSecondMassName = "GetConsumptionPerSecondMass";
-  constexpr const char* kUnitGetConsumptionPerSecondMassHelpText = "Get the consumption of mass of the unit";
+  constexpr const char* kUnitGetConsumptionPerSecondMassHelpText = "Get the consumption of mass by the unit";
   constexpr const char* kUnitGetProductionPerSecondEnergyName = "GetProductionPerSecondEnergy";
-  constexpr const char* kUnitGetProductionPerSecondEnergyHelpText = "Get the production of energy of the unit";
+  constexpr const char* kUnitGetProductionPerSecondEnergyHelpText = "Get the production of energy by the unit";
   constexpr const char* kUnitGetProductionPerSecondMassName = "GetProductionPerSecondMass";
-  constexpr const char* kUnitGetProductionPerSecondMassHelpText = "Get the production of mass of the unit";
+  constexpr const char* kUnitGetProductionPerSecondMassHelpText = "Get the production of mass by the unit";
   constexpr const char* kUnitGetResourceConsumedName = "GetResourceConsumed";
   constexpr const char* kUnitGetResourceConsumedHelpText =
-    "Return the fraction of requested resources this unit consumed last tick. Normally 1, but can be fractional if "
-    "economy is struggling.";
+    "Return the fraction of requested resources this unit consumed last tick. Normally 1, but can be a fraction if "
+    "the economy gets weak.";
   constexpr const char* kUnitIsUnitStateName = "IsUnitState";
-  constexpr const char* kUnitIsUnitStateHelpText = "IsUnitState(unit, stateName)";
+  constexpr const char* kUnitIsUnitStateHelpText = "IsUnitState(unit, stateCode)";
   constexpr const char* kUnitGetFireStateName = "GetFireState";
-  constexpr const char* kUnitGetFireStateHelpText = "Get the fire state for the unit";
+  constexpr const char* kUnitGetFireStateHelpText = "Read the fire state of the unit";
   constexpr const char* kUnitIsValidTargetName = "IsValidTarget";
-  constexpr const char* kUnitIsValidTargetHelpText = "bool = IsValidTarget(self)";
+  constexpr const char* kUnitIsValidTargetHelpText = "bool = IsValidTarget(unit)";
   constexpr const char* kUnitGetNumBuildOrdersName = "GetNumBuildOrders";
   constexpr const char* kUnitGetNumBuildOrdersHelpText =
-    "Get number of factory/engineer build orders that fit in the specified category";
+    "Get the number of factory/engineer build orders that fit in the given category";
   constexpr const char* kUnitCalculateWorldPositionFromRelativeName = "CalculateWorldPositionFromRelative";
   constexpr const char* kUnitCalculateWorldPositionFromRelativeHelpText =
-    "Calculate the desired world position from the supplied relative vector from the center of the unit";
+    "Calculate the desired world position from the passed relative vector around the center of the unit";
   constexpr const char* kUnitCanBuildName = "CanBuild";
-  constexpr const char* kUnitCanBuildHelpText = "CanBuild(self, blueprint";
-  constexpr const char* kUnitCanBuildUnknownBlueprintError = "Unknown unit blueprint id: %s";
+  constexpr const char* kUnitCanBuildHelpText = "CanBuild(unit, blueprint";
+  constexpr const char* kUnitCanBuildUnknownBlueprintError = "No such unit blueprint id: %s";
   constexpr const char* kUnitGetRallyPointName = "GetRallyPoint";
-  constexpr const char* kUnitGetRallyPointHelpText = "Get the rally point for the factory";
+  constexpr const char* kUnitGetRallyPointHelpText = "Read the rally point of the factory";
   constexpr const char* kUnitGetFuelUseTimeName = "GetFuelUseTime";
-  constexpr const char* kUnitGetFuelUseTimeHelpText = "Get the fuel use time";
+  constexpr const char* kUnitGetFuelUseTimeHelpText = "Get the fuel use span";
   constexpr const char* kUnitGetFuelRatioName = "GetFuelRatio";
-  constexpr const char* kUnitGetFuelRatioHelpText = "Get the fuel ratio";
+  constexpr const char* kUnitGetFuelRatioHelpText = "Get the fuel level";
   constexpr const char* kUnitGetShieldRatioName = "GetShieldRatio";
-  constexpr const char* kUnitGetShieldRatioHelpText = "Get the shield ratio";
+  constexpr const char* kUnitGetShieldRatioHelpText = "Get the shield level";
   constexpr const char* kUnitGetBlipName = "GetBlip";
   constexpr const char* kUnitGetBlipHelpText =
-    "blip = GetBlip(armyIndex) - returns a blip (if any) that the given army has for the unit";
-  constexpr const char* kUnitGetScriptBitHelpText = "GetScriptBit(units, bit)";
+    "blip = GetBlip(army) - gives a blip (if one exists) that the given army has for the unit";
+  constexpr const char* kUnitGetScriptBitHelpText = "GetScriptBit(group, bit)";
   constexpr const char* kUnitGetScriptBitName = "GetScriptBit";
   constexpr const char* kUnitGetScriptBitMethodHelpText =
-    "Get the current toggle state of the script bit that matches the string";
+    "Get the present toggle state of the script bit that matches the string";
   constexpr const char* kUnitGetUnitIdName = "GetUnitId";
   constexpr const char* kUnitGetUnitIdHelpText = "GetUnitId(self)";
   constexpr const char* kUnitGetCurrentLayerName = "GetCurrentLayer";
   constexpr const char* kUnitGetCurrentLayerHelpText = "GetUnitId(self)";
   constexpr const char* kUnitCanPathToName = "CanPathTo";
-  constexpr const char* kUnitCanPathToHelpText = "See if the unit can path to the goal";
+  constexpr const char* kUnitCanPathToHelpText = "Check if a unit can path to the goal";
   constexpr const char* kUnitCanPathToRectName = "CanPathToRect";
-  constexpr const char* kUnitCanPathToRectHelpText = "See if the unit can path to the goal rectangle";
+  constexpr const char* kUnitCanPathToRectHelpText = "See whether the unit can path to the goal area";
   constexpr const char* kUnitIsCapturableName = "IsCapturable";
-  constexpr const char* kUnitIsCapturableHelpText = "Returns if this unit can be captured or not";
+  constexpr const char* kUnitIsCapturableHelpText = "Returns whether this unit can be captured..";
   constexpr const char* kUnitIsOverchargePausedName = "IsOverchargePaused";
-  constexpr const char* kUnitIsOverchargePausedHelpText = "Returns if this unit has its overcharge paused";
+  constexpr const char* kUnitIsOverchargePausedHelpText = "Reports if this unit has its overcharge paused";
   constexpr const char* kUnitIsMobileName = "IsMobile";
-  constexpr const char* kUnitIsMobileHelpText = "bool IsMobile() - Is this a mobile unit?";
+  constexpr const char* kUnitIsMobileHelpText = "bool IsMobile() - Is this a moving unit?";
   constexpr const char* kUnitIsMovingName = "IsMoving";
-  constexpr const char* kUnitIsMovingHelpText = "bool IsMoving() - Is this unit moving?";
+  constexpr const char* kUnitIsMovingHelpText = "bool IsMoving() - Does this unit move?";
   constexpr const char* kUnitGetNavigatorName = "GetNavigator";
-  constexpr const char* kUnitGetNavigatorHelpText = "GetNavigator() - get the navigator object of this unit";
+  constexpr const char* kUnitGetNavigatorHelpText = "GetNavigator() - retrieve the navigator from this unit";
   constexpr const char* kUnitGetVelocityName = "GetVelocity";
   constexpr const char* kUnitGetVelocityHelpText = "GetVelocity() -> x,y,z";
   constexpr const char* kUnitGetStatName = "GetStat";
   constexpr const char* kUnitGetStatHelpText = "GetStat(Name[,defaultVal])";
   constexpr const char* kUnitGetWorkProgressName = "GetWorkProgress";
   constexpr const char* kUnitGetWorkProgressHelpText = "GetWorkProgress()";
-  constexpr const char* kUnitGetCargoTransportOnlyText = "Unit:GetCargo only valid for transport units";
+  constexpr const char* kUnitGetCargoTransportOnlyText = "Unit:GetCargo only works for transport units";
 
   [[nodiscard]] moho::math::Vector3f& InvalidNavigatorTargetLane() noexcept
   {
@@ -1537,7 +1537,7 @@ CScrLuaInitForm* moho::func_GetScriptBit_LuaFuncDef()
     &moho::cfunc_GetScriptBit,
     nullptr,
     kGlobalLuaClassName,
-    "Get the state for the script big"
+    "Get the state for the script bit"
   );
   return &binder;
 }
@@ -2662,7 +2662,7 @@ int moho::cfunc_UnitGetFuelUseTimeL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (unit->UnitMotion == nullptr) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   lua_pushnumber(rawState, unit->UnitMotion->mFuelUseTime);
@@ -2709,7 +2709,7 @@ int moho::cfunc_UnitGetFuelRatioL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (unit->UnitMotion == nullptr) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   lua_pushnumber(rawState, unit->mUnitVarDat.mFuelRatio);

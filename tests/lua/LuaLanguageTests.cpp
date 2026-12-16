@@ -79,7 +79,7 @@ namespace
   {
     EXPECT_EQ(Num("return -'2'"), -2.0);
     EXPECT_EQ(Num("return -' 2.5 '"), -2.5);
-    EXPECT_TRUE(Contains(ErrorOf("return -'abc'"), "perform arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("return -'abc'"), "execute arithmetic on"));
   }
 
   // Suspected bug: numeric strings are read with the current C runtime's strtod, which takes hex
@@ -92,7 +92,7 @@ namespace
     EXPECT_TRUE(Run("return tonumber('0x10')").IsNil());
     EXPECT_TRUE(Run("return tonumber('inf')").IsNil());
     EXPECT_TRUE(Run("return tonumber('nan')").IsNil());
-    EXPECT_TRUE(Contains(ErrorOf("return -'0x10'"), "perform arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("return -'0x10'"), "execute arithmetic on"));
   }
 
   // Stock 5.0's Arith calls luaV_tonumber - its arithmetic fallback is
@@ -102,23 +102,23 @@ namespace
     BinaryArithmeticDoesNotConvertStrings
   )
   {
-    EXPECT_TRUE(Contains(ErrorOf("return '10' + 1"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf("return 2 * '3'"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf("return {} - 1"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf("local x return x / 2"), "attempt to perform arithmetic on local `x' (a nil value)"));
+    EXPECT_TRUE(Contains(ErrorOf("return '10' + 1"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("return 2 * '3'"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("return {} - 1"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("local x return x / 2"), "attempt to execute arithmetic on local `x' (it is a nil)"));
   }
 
-  // Fork: a value with no name gets "<operation> expected but got <type>" where stock 5.0 says
+  // Fork: a value with no name gets "<operation> needed but found <type>" where stock 5.0 says
   // "attempt to <operation> a <type> value"; a named one keeps the stock wording.
   TEST_F(
     LuaLanguage,
     TypeErrorWording
   )
   {
-    EXPECT_TRUE(Contains(ErrorOf("return {} .. 'a'"), "concatenate expected but got table"));
-    EXPECT_TRUE(Contains(ErrorOf("return ({}) - 1"), "perform arithmetic on expected but got table"));
-    EXPECT_TRUE(Contains(ErrorOf("local t = {} return t .. 'a'"), "attempt to concatenate local `t' (a table value)"));
-    EXPECT_TRUE(Contains(ErrorOf("gt = {} return gt.missing()"), "attempt to call field `missing' (a nil value)"));
+    EXPECT_TRUE(Contains(ErrorOf("return {} .. 'a'"), "concatenate needed but found table"));
+    EXPECT_TRUE(Contains(ErrorOf("return ({}) - 1"), "execute arithmetic on needed but found table"));
+    EXPECT_TRUE(Contains(ErrorOf("local t = {} return t .. 'a'"), "attempt to concatenate local `t' (it is a table)"));
+    EXPECT_TRUE(Contains(ErrorOf("gt = {} return gt.missing()"), "attempt to call field `missing' (it is a nil)"));
   }
 
   // Fork: every type has a metatable (lua_open gives each tag its own empty default table), and
@@ -134,7 +134,7 @@ namespace
     EXPECT_TRUE(Run("local x = 5 return x.y").IsNil());
     EXPECT_TRUE(Run("local x = true return x[1]").IsNil());
     EXPECT_TRUE(Run("gt = {} return gt.a.b.c").IsNil());
-    EXPECT_TRUE(Contains(ErrorOf("local x x()"), "attempt to call local `x' (a nil value)"));
+    EXPECT_TRUE(Contains(ErrorOf("local x x()"), "attempt to call local `x' (it is a nil)"));
   }
 
   // Fork: values of different types order by type tag instead of raising - luaV_lessthan
@@ -173,7 +173,7 @@ namespace
     EXPECT_EQ(Num("return -1 >> 0"), 4294967296.0); // 0xFFFFFFFF as a float rounds up to 2^32
     EXPECT_EQ(Num("return -1 >> 28"), 15.0);
     EXPECT_EQ(Num("return 0xFF00 | 0x00FF"), 65535.0);
-    EXPECT_TRUE(Contains(ErrorOf("return 'a' | 1"), "perform arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("return 'a' | 1"), "execute arithmetic on"));
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -190,9 +190,9 @@ namespace
     EXPECT_EQ(Str("return 'a' .. 'b' .. 'c' .. 'd'"), "abcd");
     EXPECT_EQ(Str("return 'a' .. 1 + 2"), "a3"); // + binds tighter than ..
     EXPECT_EQ(Str("local s = '' for i = 1, 5 do s = s .. i end return s"), "12345");
-    EXPECT_TRUE(Contains(ErrorOf("return 'a' .. {}"), "concatenate expected but got table"));
-    EXPECT_TRUE(Contains(ErrorOf("return 'a' .. nil"), "concatenate expected but got nil"));
-    EXPECT_TRUE(Contains(ErrorOf("return true .. 'a'"), "concatenate expected but got boolean"));
+    EXPECT_TRUE(Contains(ErrorOf("return 'a' .. {}"), "concatenate needed but found table"));
+    EXPECT_TRUE(Contains(ErrorOf("return 'a' .. nil"), "concatenate needed but found nil"));
+    EXPECT_TRUE(Contains(ErrorOf("return true .. 'a'"), "concatenate needed but found boolean"));
   }
 
   TEST_F(
@@ -224,7 +224,7 @@ namespace
     EXPECT_FALSE(Bool("return nil == false"));
     EXPECT_TRUE(Bool("return 1 ~= 2"));
     EXPECT_TRUE(Bool("return print == print"));
-    EXPECT_TRUE(Contains(ErrorOf("return {} < {}"), "attempt to compare two table values"));
+    EXPECT_TRUE(Contains(ErrorOf("return {} < {}"), "attempt to compare two table things"));
   }
 
   TEST_F(
@@ -299,8 +299,8 @@ namespace
     EXPECT_EQ(Str("local k = {} local t = {} t[k] = 'obj' return t[k]"), "obj");
     EXPECT_EQ(Str("local t = {} t[true] = 'yes' return t[true]"), "yes");
     EXPECT_EQ(Str("local f = function() end local t = {[f] = 'fn'} return t[f]"), "fn");
-    EXPECT_TRUE(Contains(ErrorOf("local t = {} t[nil] = 1"), "table index is nil"));
-    EXPECT_TRUE(Contains(ErrorOf("local t = {} t[0/0] = 1"), "table index is NaN"));
+    EXPECT_TRUE(Contains(ErrorOf("local t = {} t[nil] = 1"), "nil as table index"));
+    EXPECT_TRUE(Contains(ErrorOf("local t = {} t[0/0] = 1"), "NaN as table index"));
     // Reading a nil key is allowed and gives nil.
     EXPECT_TRUE(Run("local t = {} return t[nil]").IsNil());
   }
@@ -451,13 +451,13 @@ namespace
     EXPECT_EQ(Num("local n = 0 for i = 0, 1, 0.25 do n = n + 1 end return n"), 5.0);
     EXPECT_EQ(Num("local s = 0 for i = 1, 3 do for j = 1, 3 do s = s + i * j end end return s"), 36.0);
     EXPECT_EQ(Num("local s = 0 for i = 1, '3' do s = s + i end return s"), 6.0); // the limit converts
-    EXPECT_TRUE(Contains(ErrorOf("for i = 1, {} do end"), "`for' limit must be a number"));
+    EXPECT_TRUE(Contains(ErrorOf("for i = 1, {} do end"), "`for' limit is not a numeral"));
     // fornum pre-subtracts the step with OP_SUB before the first OP_FORLOOP (5.0 lparser.c), so a
     // bad start or step value fails as arithmetic - and, as binary arithmetic takes no strings
     // here, so does a numeric-string step.
-    EXPECT_TRUE(Contains(ErrorOf("for i = {}, 2 do end"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf("for i = 1, 2, {} do end"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf("for i = 1, 2, '1' do end"), "perform arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("for i = {}, 2 do end"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("for i = 1, 2, {} do end"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("for i = 1, 2, '1' do end"), "execute arithmetic on"));
   }
 
   TEST_F(
@@ -480,7 +480,7 @@ namespace
       return out)"),
       "1234"
     );
-    EXPECT_TRUE(Contains(ErrorOf("for x in 5 do end"), "loop over"));
+    EXPECT_TRUE(Contains(ErrorOf("for x in 5 do end"), "walk over"));
   }
 
   TEST_F(
@@ -555,7 +555,7 @@ namespace
     EXPECT_FALSE(Bool("return pcall(function() local x = nil; x() end)"));
     EXPECT_EQ(
       FirstLine(Str("local ok, e = pcall(function()\nlocal f = nil\nreturn f()\nend) return e")),
-      "test(3): attempt to call local `f' (a nil value)"
+      "test(3): attempt to call local `f' (it is a nil)"
     );
     // Nested pcall: the inner error does not escape.
     EXPECT_EQ(
@@ -575,9 +575,9 @@ namespace
   {
     const std::string message =
       Str("local function deep() error('where') end\nlocal ok, e = pcall(function() deep() end) return e");
-    EXPECT_TRUE(Contains(message, "test(1): where\nstack traceback:")) << message;
-    EXPECT_TRUE(Contains(message, "in function `error'")) << message;
-    EXPECT_TRUE(Contains(message, "in function `pcall'")) << message;
+    EXPECT_TRUE(Contains(message, "test(1): where\ncall stack dump:")) << message;
+    EXPECT_TRUE(Contains(message, "at function `error'")) << message;
+    EXPECT_TRUE(Contains(message, "at function `pcall'")) << message;
     // Without _TRACEBACK the message stays as raised.
     EXPECT_EQ(Str("_TRACEBACK = nil local ok, e = pcall(error, 'bare') return e"), "bare");
   }
@@ -601,10 +601,10 @@ namespace
     EXPECT_TRUE(Contains(callGlobal, "attempt to call")) << callGlobal;
     EXPECT_TRUE(Contains(callGlobal, "nofunc")) << callGlobal;
     const std::string callLocal = ErrorOf("local fn\nreturn fn()");
-    EXPECT_EQ(scfa_lua_tests::FirstLine(callLocal), "test(2): attempt to call local `fn' (a nil value)");
+    EXPECT_EQ(scfa_lua_tests::FirstLine(callLocal), "test(2): attempt to call local `fn' (it is a nil)");
     const std::string callUpvalue = ErrorOf("local up local function f() return up() end return f()");
     // Fork wording: "upval", not 5.0's "upvalue".
-    EXPECT_TRUE(Contains(callUpvalue, "attempt to call upval `up' (a nil value)")) << callUpvalue;
+    EXPECT_TRUE(Contains(callUpvalue, "attempt to call upval `up' (it is a nil)")) << callUpvalue;
     const std::string callField = ErrorOf("local t = {} t.method()");
     EXPECT_TRUE(Contains(callField, "method")) << callField;
   }
@@ -639,9 +639,9 @@ namespace
       "local function f(n) return 1 + f(n + 1) end local ok, e = pcall(f, 1) return tostring(ok) .. ' ' .. e";
     const std::string first = Str(chunk);
     EXPECT_TRUE(Contains(first, "false")) << first;
-    EXPECT_TRUE(Contains(first, "stack overflow")) << first;
+    EXPECT_TRUE(Contains(first, "stack exceeded")) << first;
     const std::string second = Str(chunk);
-    EXPECT_TRUE(Contains(second, "stack overflow")) << second;
+    EXPECT_TRUE(Contains(second, "stack exceeded")) << second;
     EXPECT_EQ(Num("local function d(n) if n == 0 then return 0 end return 1 + d(n - 1) end return d(1000)"), 1000.0);
   }
 
@@ -659,9 +659,9 @@ namespace
       return tostring(ok) .. ' ' .. e)";
     const std::string first = Str(chunk);
     EXPECT_TRUE(Contains(first, "false")) << first;
-    EXPECT_TRUE(Contains(first, "stack overflow")) << first;
+    EXPECT_TRUE(Contains(first, "stack exceeded")) << first;
     const std::string second = Str(chunk);
-    EXPECT_TRUE(Contains(second, "stack overflow")) << second;
+    EXPECT_TRUE(Contains(second, "stack exceeded")) << second;
     EXPECT_EQ(Num("return 1 + 1"), 2.0);
   }
 

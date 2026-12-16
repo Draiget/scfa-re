@@ -451,7 +451,7 @@ namespace moho
       &CScrLuaMetatableFactory<CAimManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CAimManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -498,7 +498,7 @@ namespace moho
       &CScrLuaMetatableFactory<CBoneEntityManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CBoneEntityManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -536,7 +536,7 @@ namespace moho
       &CScrLuaMetatableFactory<CBuilderArmManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CBuilderArmManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -574,7 +574,7 @@ namespace moho
       &CScrLuaMetatableFactory<CCollisionManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CCollisionManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -612,7 +612,7 @@ namespace moho
       &CScrLuaMetatableFactory<CFootPlantManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CFootPlantManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -672,7 +672,7 @@ namespace moho
       &CScrLuaMetatableFactory<CAnimationManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CAnimationManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -719,7 +719,7 @@ namespace moho
       &CScrLuaMetatableFactory<CRotateManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CRotateManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -757,7 +757,7 @@ namespace moho
       &CScrLuaMetatableFactory<CSlaveManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CSlaveManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -795,7 +795,7 @@ namespace moho
       &CScrLuaMetatableFactory<CSlideManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CSlideManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -835,7 +835,7 @@ namespace moho
       &CScrLuaMetatableFactory<CStorageManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CStorageManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }
@@ -873,7 +873,7 @@ namespace moho
       &CScrLuaMetatableFactory<CThrustManipulator>::Instance(),
       &CScrLuaMetatableFactory<IAniManipulator>::Instance(),
       "CThrustManipulator",
-      "derived from IAniManipulator"
+      "extends base IAniManipulator"
     );
     return &spec;
   }

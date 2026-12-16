@@ -37,19 +37,19 @@ scfa::RType* CScriptObject::sPointerType = nullptr;
 namespace
 {
   constexpr const char* kIsDestroyedName = "IsDestroyed";
-  constexpr const char* kIsDestroyedHelpText = "Has the c++ object been destroyed?";
+  constexpr const char* kIsDestroyedHelpText = "Is the native object already gone?";
   constexpr const char* kPrintUserName = "print";
-  constexpr const char* kPrintUserHelpText = "Print a log message";
+  constexpr const char* kPrintUserHelpText = "Write a log message";
   constexpr const char* kLogName = "LOG";
-  constexpr const char* kLogHelpText = "Print a log message";
+  constexpr const char* kLogHelpText = "Write a log message";
   constexpr const char* kWarnName = "WARN";
-  constexpr const char* kWarnHelpText = "Pop up a warning dialog";
+  constexpr const char* kWarnHelpText = "Show a warning dialogue";
   constexpr const char* kSpewName = "SPEW";
-  constexpr const char* kSpewHelpText = "Spew to log";
+  constexpr const char* kSpewHelpText = "Dump to log";
   constexpr const char* kDoscriptName = "doscript";
   constexpr const char* kDoscriptHelpText =
-    "doscript(script, [env]) -- run another script. The environment table, if given, will be used for the script's "
-    "global variables.";
+    "doscript(script, [env]) -- execute another script. An environment table, if specified, serves as the script's "
+    "global namespace.";
 
   [[nodiscard]] LuaPlus::LuaState* ResolveBindingState(
     lua_State* const luaContext
@@ -540,7 +540,7 @@ void CScriptObject::CreateLuaObject(
       }
       if (status != 0) {
         const LuaPlus::LuaStackObject err(state, -1);
-        scfa::Warnf("Error in lua: %s", err.GetString());
+        scfa::Warnf("Fault in lua: %s", err.GetString());
         lua_settop(lstate, stackTop);
         return;
       }
@@ -584,14 +584,14 @@ void CScriptObject::LogScriptWarning(
   const char* message
 )
 {
-  const char* where = "<deleted object>";
+  const char* where = "<removed object>";
   fa::string description;
   if (obj) {
     description = obj->GetErrorDescription();
     where = description.c_str();
   }
 
-  scfa::Warnf("Error running %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
+  scfa::Warnf("Failed to run %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
   if (IsSimThread()) {
     scfa::diag::NoteSimLuaError(
       message
@@ -963,7 +963,7 @@ int moho::cfunc_doscriptL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kDoscriptHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kDoscriptHelpText, 1, 2, argumentCount
     );
   }
 

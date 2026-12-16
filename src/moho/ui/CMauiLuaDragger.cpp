@@ -43,11 +43,11 @@ namespace
 
 namespace
 {
-  constexpr const char* kCMauiLuaDraggerDestroyHelpText = "Dragger:Destroy() -- destroy this dragger";
+  constexpr const char* kCMauiLuaDraggerDestroyHelpText = "Dragger:Destroy() -- discards this dragger";
   constexpr const char* kPostDraggerHelpText =
-    "PostDragger(originFrame, keycode, dragger)\n"
-    "Make 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger.";
-  constexpr const char* kPostDraggerInvalidKeyError = "Invalid key specified. Must be LBUTTON or RBUTTON or MBUTTON";
+    "PostDragger(sourceFrame, keycode, dragger)\n"
+    "Makes 'dragger' the active dragger for a given frame. Pass nil to cancel the current dragger.";
+  constexpr const char* kPostDraggerInvalidKeyError = "Key not valid. It has to be LBUTTON, RBUTTON or MBUTTON";
 } // namespace
 
 /**
@@ -175,9 +175,9 @@ namespace
     LuaPlus::LuaState* const state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {

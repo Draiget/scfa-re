@@ -445,8 +445,7 @@ namespace scfa
 
 namespace
 {
-  constexpr const char* kSerializationCppPath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\serialization.cpp";
+  constexpr const char* kSerializationCppPath = __FILE__;
 
   [[noreturn]] void ThrowSerializationError(
     const char* const message
@@ -481,7 +480,7 @@ void scfa::SerConstructResult::SetOwned(
 )
 {
   if (mInfo.state != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mInfo.mState == RESERVED", 196, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mInfo.mState == RESERVED", 196, kSerializationCppPath);
   }
 
   mInfo.object = ref.mObj;
@@ -502,7 +501,7 @@ void scfa::SerConstructResult::SetUnowned(
 )
 {
   if (mInfo.state != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mInfo.mState == RESERVED", 204, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mInfo.mState == RESERVED", 204, kSerializationCppPath);
   }
 
   mInfo.object = ref.mObj;
@@ -523,7 +522,7 @@ void scfa::SerConstructResult::SetShared(
 )
 {
   if (mInfo.state != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mInfo.mState == RESERVED", 212, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mInfo.mState == RESERVED", 212, kSerializationCppPath);
   }
 
   mInfo.object = ref.mObj;
@@ -545,7 +544,7 @@ void scfa::SerConstructResult::SetShared(
 )
 {
   if (mInfo.state != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mInfo.mState == RESERVED", 220, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mInfo.mState == RESERVED", 220, kSerializationCppPath);
   }
 
   mInfo.sharedPtr = object;
@@ -566,7 +565,7 @@ void scfa::SerSaveConstructArgsResult::SetOwned(
 )
 {
   if (mOwnership != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mOwnership == RESERVED", 402, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mOwnership == RESERVED", 402, kSerializationCppPath);
   }
 
   mOwnership = TrackedPointerState::Owned;
@@ -584,7 +583,7 @@ void scfa::SerSaveConstructArgsResult::SetUnowned(
 )
 {
   if (mOwnership != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mOwnership == RESERVED", 409, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mOwnership == RESERVED", 409, kSerializationCppPath);
   }
 
   mOwnership = TrackedPointerState::Unowned;
@@ -602,7 +601,7 @@ void scfa::SerSaveConstructArgsResult::SetShared(
 )
 {
   if (mOwnership != TrackedPointerState::Reserved) {
-    scfa::HandleAssertFailure("mOwnership == RESERVED", 416, kSerializationCppPath);
+    scfa::HandleAssertFailure("invariant broken: mOwnership == RESERVED", 416, kSerializationCppPath);
   }
 
   mOwnership = TrackedPointerState::Shared;
@@ -662,8 +661,8 @@ void scfa::WriteRawPointer(
     RType* const objectType = objectRef.mType;
     if (!objectType || (!objectType->serConstructFunc_ && !objectType->newRefFunc_)) {
       ThrowSerializationError(STR_Printf(
-        "Error while creating archive: encounted a pointer to an object of type \"%s\", but we don't have a "
-        "constructor for it.",
+        "Error while writing out the archive: found a raw pointer to an object of type \"%s\", and there is "
+        "no creation method.",
         SafeTypeName(objectType)
       ));
     }
@@ -683,21 +682,23 @@ void scfa::WriteRawPointer(
         archive, objectRef.mObj, objectType->version_, const_cast<RRef*>(&ownerRef), &saveResult
       );
       if (saveResult.mOwnership == TrackedPointerState::Reserved) {
-        scfa::HandleAssertFailure("saveConstructArgsResult.mOwnership != RESERVED", 319, kSerializationCppPath);
+        scfa::HandleAssertFailure(
+          "invariant broken: saveConstructArgsResult.mOwnership != RESERVED", 319, kSerializationCppPath
+        );
       }
     } else {
       saveResult.mOwnership = TrackedPointerState::Unowned;
     }
 
     if (record->ownership != TrackedPointerState::Reserved) {
-      scfa::HandleAssertFailure("iter->second.mOwnership == RESERVED", 321, kSerializationCppPath);
+      scfa::HandleAssertFailure("invariant broken: iter->second.mOwnership == RESERVED", 321, kSerializationCppPath);
     }
     record->ownership = saveResult.mOwnership;
 
     if (saveResult.mWriteMembers != 0u) {
       if (!objectType->serSaveFunc_) {
         ThrowSerializationError(STR_Printf(
-          "Error while creating archive: encounted an object of type \"%s\", but we don't have a save function for it.",
+          "Error while writing the archive: found an object of type \"%s\", and there is no save function to write it.",
           SafeTypeName(objectType)
         ));
       }
@@ -709,8 +710,8 @@ void scfa::WriteRawPointer(
   } else {
     if (record->ownership == TrackedPointerState::Reserved) {
       ThrowSerializationError(
-        "Error while creating archive: recursively encountered a pointer to an object for which construction data is "
-        "still being written"
+        "Error while writing out an archive: recursively found a pointer to an object for which construction data is "
+        "already being saved"
       );
     }
 
@@ -761,8 +762,8 @@ TrackedPointerInfo& scfa::ReadRawPointer(
 
     if (index < 0 || static_cast<size_t>(index) >= archive->mTrackedPtrs.size()) {
       ThrowSerializationError(STR_Printf(
-        "Error detected in archive: found a reference to an existing pointer of index %d, but only %d pointers have "
-        "been created.",
+        "Error while reading the archive: found a reference to a prior pointer, index %d, yet only %d pointers were "
+        "made already.",
         index,
         static_cast<int>(archive->mTrackedPtrs.size())
       ));
@@ -771,7 +772,7 @@ TrackedPointerInfo& scfa::ReadRawPointer(
     TrackedPointerInfo& tracked = archive->mTrackedPtrs[static_cast<size_t>(index)];
     if (tracked.state == TrackedPointerState::Reserved) {
       ThrowSerializationError(
-        "Error detected in archive: found a reference to an existing pointer that has not been constructed yet."
+        "Error while reading the archive: found a reference to an existing pointer that was not created so far."
       );
     }
     return tracked;
@@ -779,7 +780,7 @@ TrackedPointerInfo& scfa::ReadRawPointer(
 
   if (token != ArchiveToken::NewObject) {
     ThrowSerializationError(
-      STR_Printf("Error detected in archive: found an invalid token value of %d", std::to_underlying(token))
+      STR_Printf("Error while reading in the archive: hit a bad token value: %d", std::to_underlying(token))
     );
   }
 
@@ -801,7 +802,9 @@ TrackedPointerInfo& scfa::ReadRawPointer(
   if (handle.type->serConstructFunc_) {
     handle.type->serConstructFunc_(archive, handle.version, const_cast<RRef*>(&ownerRef), &constructResult);
     if (constructResult.mInfo.state == TrackedPointerState::Reserved) {
-      scfa::HandleAssertFailure("constructResult.mInfo.mState != RESERVED", 156, kSerializationCppPath);
+      scfa::HandleAssertFailure(
+        "invariant broken: constructResult.mInfo.mState != RESERVED", 156, kSerializationCppPath
+      );
     }
   } else {
     if (!handle.type->newRefFunc_) {
@@ -826,7 +829,7 @@ TrackedPointerInfo& scfa::ReadRawPointer(
   if (constructResult.mLoadMembers) {
     if (!handle.type->serLoadFunc_) {
       ThrowSerializationError(STR_Printf(
-        "Error detected in archive: found an object of type \"%s\", but we don't have a loader for it.",
+        "Archive read error: found an object of type \"%s\", and there is no loader registered for it.",
         SafeTypeName(handle.type)
       ));
     }
@@ -836,7 +839,7 @@ TrackedPointerInfo& scfa::ReadRawPointer(
 
   if (archive->NextMarker() != std::to_underlying(ArchiveToken::ObjectTerminator)) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: data for object of type \"%s\" did not terminate properly.", SafeTypeName(handle.type)
+      "Error while reading the archive: data for the object of type \"%s\" ended improperly.", SafeTypeName(handle.type)
     ));
   }
 

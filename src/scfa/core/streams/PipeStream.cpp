@@ -89,7 +89,7 @@ void PipeStream::VirtWrite(
 
   if (mClosed) {
     // Matches engine semantics: throw on write-after-close.
-    throw std::runtime_error("Can't write to a pipe stream after output has been closed.");
+    throw std::runtime_error("Can't write to a pipe stream since output has been closed.");
   }
 
   const size_t available = static_cast<size_t>(mWriteEnd - mWriteHead);
@@ -135,7 +135,7 @@ void PipeStream::VirtFlush()
   fa::mutex::scoped_lock lock(mLock);
 
   if (mClosed) {
-    throw std::runtime_error("Can't write to a pipe stream after output has been closed.");
+    throw std::runtime_error("Can't write to a pipe stream since output has been closed.");
   }
 
   // In our implementation writes are immediately published; still keep parity:

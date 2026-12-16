@@ -57,57 +57,57 @@ namespace moho
 namespace
 {
   std::int32_t gRecoveredCScrLuaMetatableFactoryIEffectIndex = 0;
-  constexpr const char* kCreateBeamEmitterHelpText = "emitter = CreateBeamEmitter(blueprint,army)";
+  constexpr const char* kCreateBeamEmitterHelpText = "newbeam = CreateBeamEmitter(blueprint,army)";
   constexpr const char* kCreateEmitterAtEntityHelpText = "CreateEmitterAtEntity(entity,army,emitter_bp_name)";
   constexpr const char* kCreateEmitterOnEntityHelpText = "CreateEmitterOnEntity(entity,army,emitter_bp_name)";
-  constexpr const char* kCreateEmitterAtBoneHelpText = "CreateEmitterAtBone(entity, bone, army, emitter_blueprint)";
-  constexpr const char* kCreateAttachedEmitterHelpText = "CreateAttachedEmitter(entity, bone, army, emitter_blueprint)";
-  constexpr const char* kCreateTrailHelpText = "CreateTrail(entity, bone, army, trail_blueprint)";
+  constexpr const char* kCreateEmitterAtBoneHelpText = "CreateEmitterAtBone(object, bone, army, emitter_blueprint)";
+  constexpr const char* kCreateAttachedEmitterHelpText = "CreateAttachedEmitter(object, bone, army, emitter_blueprint)";
+  constexpr const char* kCreateTrailHelpText = "CreateTrail(object, bone, army, trail_blueprint)";
   constexpr const char* kCreateDecalHelpText =
-    "handle = CreateDecal(position, heading, textureName1, textureName2, type, sizeX, sizeZ, lodParam, duration, "
-    "army, fidelity)";
+    "result = CreateDecal(position, heading, textureName1, textureName2, type, sizeX, sizeZ, lodParam, duration, "
+    "team, fidelity)";
   constexpr const char* kCreateSplatHelpText =
-    "CreateSplat(position, heading, textureName, sizeX, sizeZ, lodParam, duration, army, fidelity)";
+    "CreateSplat(position, heading, textureName, sizeX, sizeZ, lodParam, lifetime, army, fidelity)";
   constexpr const char* kCreateSplatOnBoneHelpText =
-    "CreateSplatOnBone(boneName, offset, textureName, sizeX, sizeZ, lodParam, duration, army)\n"
-    "Add a splat to the game at an entity bone position and heading.";
+    "CreateSplatOnBone(boneName, offset, textureName, sizeX, sizeZ, lodParam, lifetime, army)\n"
+    "Put a splat in the game at an entity bone position and heading.";
   constexpr const char* kCreateBeamEmitterOnEntityHelpText =
-    "emitter = CreateBeamEmitterOnEntity(entity, tobone, army, blueprint )";
+    "newbeam = CreateBeamEmitterOnEntity(entity, tobone, army, blueprint )";
   constexpr const char* kCreateBeamEntityToEntityHelpText =
-    "CreateBeamEntityToEntity(entity, bone, other, bone, army, blueprint)";
+    "CreateBeamEntityToEntity(object, bone, other, bone, army, blueprint)";
   constexpr const char* kCreateAttachedBeamHelpText =
-    "CreateAttachedBeam(entity, bone, army, length, thickness, texture_filename)";
+    "CreateAttachedBeam(object, bone, army, length, thickness, texture_filename)";
   constexpr const char* kCreateBeamToEntityBoneHelpText =
-    "CreateBeamToEntityBone(entity, bone, other, bone, army, thickness, texture_filename)";
+    "CreateBeamToEntityBone(object, bone, other, bone, army, thickness, texture_filename)";
   constexpr const char* kAttachBeamEntityToEntityHelpText =
-    "AttachBeamEntityToEntity(self, bone, other, bone, army, blueprint)";
-  constexpr const char* kAttachBeamToEntityHelpText = "AttachBeamToEntity(emitter, entity, tobone, army )";
+    "AttachBeamEntityToEntity(this, bone, other, bone, army, blueprint)";
+  constexpr const char* kAttachBeamToEntityHelpText = "AttachBeamToEntity(emitter, object, tobone, army )";
   constexpr const char* kCreateLightParticleHelpText =
-    "CreateLightParticle(entity, bone, army, size, lifetime, textureName, rampName)";
+    "CreateLightParticle(object, bone, army, size, lifetime, textureName, rampName)";
   constexpr const char* kCreateLightParticleIntelHelpText =
-    "CreateLightParticle(entity, bone, army, size, lifetime, textureName, rampName)";
-  constexpr const char* kIEffectSetBeamParamHelpText = "effect:SetBeamParam('name', value)";
+    "CreateLightParticle(object, bone, army, size, lifetime, textureName, rampName)";
+  constexpr const char* kIEffectSetBeamParamHelpText = "effect:SetBeamParam('attr', value)";
   constexpr const char* kIEffectSetEmitterParamHelpText =
-    "effect:SetEmitterParam('name', value)returns the effect so you can chain calls like:\n"
-    "    effect:SetEmitterParam('x',1):ScaleEmitter(3.7)";
-  constexpr const char* kIEffectScaleEmitterHelpText = "effect:ScaleEmitter(param, scale)\n"
-                                                       "returns the effect so you can chain calls like:\n"
-                                                       "    effect:SetEmitterParam('x',1):ScaleEmitter(3.7)";
+    "effect:SetEmitterParam('attr', value)returns the effect so you can chain calls like:\n"
+    "    effect:SetEmitterParam('x',1):ScaleEmitter(2.5)";
+  constexpr const char* kIEffectScaleEmitterHelpText = "effect:ScaleEmitter(param, ratio)\n"
+                                                       "gives the effect back so calls can chain, like:\n"
+                                                       "    effect:SetEmitterParam('x',1):ScaleEmitter(2.5)";
   constexpr const char* kIEffectResizeEmitterCurveHelpText =
-    "Effect:ResizeEmitterCurve(parameter, time_in_ticks)Resize the emitter curve to the number of ticks passed in.\n"
-    "This is so if we change the lifetime of the emitter we can rescale some of the curves to match if needed.\n"
-    "Arguably this should happen automatically to all curves but the original design was screwed up.\n"
+    "Effect:ResizeEmitterCurve(parameter, time_in_ticks)Adjust the emitter curve to the number of ticks passed in.\n"
+    "That way, if the lifetime of the emitter is changed, some of the curves can be rescaled to fit if needed.\n"
+    "Ideally this would happen on its own for all of the curves but the first design got that wrong.\n"
     "\n"
-    "returns the effect so you can chain calls like:\n"
-    "    effect:SetEmitterParam('x',1):ScaleEmitter(3.7)";
-  constexpr const char* kIEffectSetEmitterCurveParamHelpText = "Effect:SetEmitterCurveParam(param_name, height, size)";
+    "gives the effect back so calls can chain, like:\n"
+    "    effect:SetEmitterParam('x',1):ScaleEmitter(2.5)";
+  constexpr const char* kIEffectSetEmitterCurveParamHelpText = "Effect:SetEmitterCurveParam(param_text, height, size)";
   constexpr const char* kIEffectOffsetEmitterHelpText = "Effect:OffsetEmitter(x,y,z)";
   constexpr const char* kIEffectDestroyHelpText = "Effect:Destroy()";
   constexpr const char* kCDecalHandleDestroyHelpText = "DecalHandle:Destroy()";
-  constexpr const char* kLuaExpectedArgRangeWarning = "%s\n  expected between %d and %d args, but got %d";
-  constexpr const char* kInvalidEffectParameterErrorText = "Invalid Effect Parameter %s";
-  constexpr const char* kInvalidEmitterCurveParameterErrorText = "Invalid Emitter Curve Parameter %s";
-  constexpr const char* kUnknownBeamKindErrorText = "Unknown beam kind: %s";
+  constexpr const char* kLuaExpectedArgRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
+  constexpr const char* kInvalidEffectParameterErrorText = "Unknown Effect Parameter %s";
+  constexpr const char* kInvalidEmitterCurveParameterErrorText = "Unknown Emitter Curve Parameter %s";
+  constexpr const char* kUnknownBeamKindErrorText = "Unknown beam type: %s";
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormPrevious = nullptr;
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormAnchor = nullptr;
   moho::math::Vector3f gAddBeamStartPoint{};
@@ -372,7 +372,7 @@ namespace
 
   moho::TConVar<float> gTConVar_efx_WaterOffset(
     "efx_WaterOffset",
-    "Amount that particles which are clamped to the waters surfaces are offset from it.",
+    "Height by which particles that are bound to the water surface are lifted above it.",
     &moho::efx_WaterOffset
   );
 
@@ -2190,7 +2190,7 @@ namespace moho
       return 1;
     }
 
-    scfa::Warnf("Failed to create a %s decal", textureNamePrimary.raw_data_unsafe());
+    scfa::Warnf("Could not create a %s decal", textureNamePrimary.raw_data_unsafe());
     lua_pushnil(rawState);
     return 1;
   }
@@ -2422,7 +2422,7 @@ namespace moho
     return 0;
   }
 
-  moho::CConAlias gConAlias_AddBeam("AddBeam", "Add a test beam into the world", "DoSimCommand AddBeam");
+  moho::CConAlias gConAlias_AddBeam("AddBeam", "Place a test beam in the world", "DoSimCommand AddBeam");
 
   CSimConFunc gSimConFunc_AddBeam(false, "AddBeam", &ExecuteAddBeamSimCommand);
 
@@ -2521,7 +2521,7 @@ namespace moho
 
   moho::CConAlias gConAlias_efx_NewEmitter(
     "efx_NewEmitter",
-    "Create an emitter, must specify blueprint",
+    "Spawn an emitter; a blueprint must be set",
     "DoSimCommand efx_NewEmitter"
   );
 
@@ -2529,7 +2529,7 @@ namespace moho
 
   moho::CConAlias gConAlias_efx_AttachEmitter(
     "efx_AttachEmitter",
-    "Attach an emitter to selected unit, must specify bone name and blueprint",
+    "Attach an emitter to the selected unit; give a bone name and a blueprint",
     "DoSimCommand efx_AttachEmitter"
   );
 
@@ -2537,7 +2537,7 @@ namespace moho
 
   moho::CConAlias gConAlias_AddLightParticle(
     "AddLightParticle",
-    "Add a light to the world under the cursor",
+    "Put a light under the cursor in the world",
     "DoSimCommand AddLightParticle"
   );
 
@@ -2708,7 +2708,7 @@ namespace moho
   //   when it existed; a light also ends when its entity dies
   namespace dynlight_lua
   {
-    constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+    constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
     constexpr const char* kCreateHelp = "id = CreateLight(entity|nil, bone|nil, r, g, b, radius, intensity)";
     constexpr const char* kSetHelp = "ok = SetLight(id, r, g, b, radius, intensity)";
     constexpr const char* kOffsetHelp = "ok = SetLightOffset(id, x, y, z)";

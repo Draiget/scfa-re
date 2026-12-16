@@ -299,9 +299,7 @@ namespace moho
       return unit->IsUnitState(UNITSTATE_Busy) ? 3 : -1;
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 910, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitCommands.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 910, __FILE__);
       return -1;
     }
   }

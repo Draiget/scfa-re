@@ -177,7 +177,7 @@ void Sim::FlushLog()
     mDesyncLogLines.erase(mDesyncLogLines.begin());
 
     if (!DeleteFileA(staleLogPath.c_str())) {
-      scfa::Warnf("Error deleting sim log file: %s", staleLogPath.c_str());
+      scfa::Warnf("Error removing sim log file: %s", staleLogPath.c_str());
     }
   }
 
@@ -646,7 +646,7 @@ namespace
       simSet->RunInits(state);
     }
 
-    scfa::LogScopeEntry luaBpScope(fa::string("MEM: %i bytes LUABP"));
+    scfa::LogScopeEntry luaBpScope(fa::string("RAM: %i bytes LUABP"));
     rules->ExportToLuaState(state);
     luaBpScope.Emit();
     return state;
@@ -872,7 +872,7 @@ Sim::Sim(
 
   // Allocate the occupation grid.
   {
-    scfa::LogScopeEntry ogridScope(fa::string("MEM: %i bytes OGRID"));
+    scfa::LogScopeEntry ogridScope(fa::string("RAM: %i bytes OGRID"));
     auto* const newGrid = new COGrid(this);
     COGrid* const previousGrid = mOGrid;
     mOGrid = newGrid;

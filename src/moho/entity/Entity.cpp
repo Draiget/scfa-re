@@ -296,7 +296,7 @@ namespace
     const ScriptFallbackSpec fallback = GetScriptFallbackSpec(kind);
     if (!fallback.module || !fallback.className) {
       const char* id = (blueprint && !blueprint->mBlueprintId.empty()) ? blueprint->mBlueprintId.c_str() : "<unknown>";
-      scfa::Warnf("Can't tell the type of blueprint id '%s'.  No scripts for you -- one year.", id);
+      scfa::Warnf("Can't find the type of blueprint id '%s'.  No scripts for you -- one year.", id);
       return GetEntityFactory(sim->mLuaState);
     }
 
@@ -361,7 +361,7 @@ namespace
         }
 
         scfa::Logf(
-          "Script module '%s' exists but doesn't define '%s'.\nFalling back to '%s' in module '%s'.",
+          "Script module '%s' exists but '%s' is not defined.\nFalling back on '%s' in module '%s'.",
           requestedModule,
           requestedClass,
           fallback.className,
@@ -369,7 +369,7 @@ namespace
         );
       } else {
         scfa::Logf(
-          "Problems loading module '%s'.  Falling back to '%s' in '%s'.",
+          "Problems loading module '%s'.  Falling back on '%s' in '%s'.",
           requestedModule,
           fallback.className,
           fallback.module
@@ -382,7 +382,7 @@ namespace
     const bool fallbackFileExists = waitHandleSet != nullptr && waitHandleSet->mHandle != nullptr &&
       waitHandleSet->mHandle->GetFileInfo(fallback.module, nullptr);
     if (!fallbackFileExists) {
-      scfa::Logf("Can't find module '%s'.  No scripts for you -- one year.", fallback.module);
+      scfa::Logf("Cannot find module '%s'. No scripts for you -- one year.", fallback.module);
       return defaultFactory;
     }
 
@@ -394,12 +394,12 @@ namespace
       }
 
       scfa::Logf(
-        "Script module '%s' exists but doesn't define '%s'.\nNo scripts for you -- one year.",
+        "Script module '%s' exists but '%s' is not defined.\nNo scripts for you -- one year.",
         fallback.module,
         fallback.className
       );
     } else {
-      scfa::Logf("Problems loading module '%s'.  No scripts for you -- one year.", fallback.module);
+      scfa::Logf("Problems opening module '%s'.  No scripts for you -- one year.", fallback.module);
     }
 
     return defaultFactory;
@@ -1710,11 +1710,11 @@ namespace moho
         return;
       }
 
-      scfa::Warnf("Failed to load ExplicitPlaceholder %s", explicitPlaceholder->mBlueprintId.raw_data_unsafe());
+      scfa::Warnf("Could not load ExplicitPlaceholder %s", explicitPlaceholder->mBlueprintId.raw_data_unsafe());
       return;
     }
 
-    scfa::Warnf("Failed to load mesh for blueprint %s", meshResId.name.raw_data_unsafe());
+    scfa::Warnf("Could not load mesh for blueprint %s", meshResId.name.raw_data_unsafe());
   }
 
   /**
@@ -2848,7 +2848,7 @@ namespace moho
   const SFootprint& Entity::GetFootprint() const
   {
     if (!BluePrint) {
-      throw std::runtime_error("Attempt to get footprint on nameless entity");
+      throw std::runtime_error("Tried to get footprint of an unnamed entity");
     }
 
     // Read by path searches running ahead on sim workers while the sim thread may write it (SimSharedField.h).
@@ -3142,9 +3142,7 @@ namespace moho
         viz = mVizToEnemies;
         break;
       default:
-        scfa::HandleAssertFailure(
-          "Reached the supposably unreachable.", 354, "c:\\work\\rts\\main\\code\\src\\sim\\Entity.cpp"
-        );
+        scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 354, __FILE__);
         viz = mVizToEnemies;
         break;
       }
@@ -3243,7 +3241,7 @@ namespace moho
       if (boneIndex < minBoneIndex || boneIndex >= boneCount) {
         LuaPlus::LuaState::Error(
           state,
-          "Invalid bone index of %d; must be bettern %d (inclusive) and %d (exclusive)",
+          "Bone index %d is invalid; usable from %d (inclusive) up to and excluding %d",
           boneIndex,
           minBoneIndex,
           boneCount
@@ -3261,7 +3259,7 @@ namespace moho
 
       const int boneIndex = entity->ResolveBoneIndex(boneName);
       if (boneIndex < 0) {
-        LuaPlus::LuaState::Error(state, "Invalid bone name \"%s\".", boneIdentifier.GetString());
+        LuaPlus::LuaState::Error(state, "Bone name \"%s\" unknown.", boneIdentifier.GetString());
       }
       return boneIndex;
     }
@@ -3271,11 +3269,11 @@ namespace moho
         return -1;
       }
 
-      LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string or integer");
+      LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string or integer.");
       return -1;
     }
 
-    LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string, integer, or nil");
+    LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string, integer, or nil.");
     return -1;
   }
 

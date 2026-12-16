@@ -36,7 +36,7 @@ namespace
   using WeakPtrIUnitType = moho::RWeakPtrType<moho::IUnit>;
   using FastVectorWeakPtrIUnitType = scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>;
 
-  constexpr const char kReflectWeakPtrHeaderPath[] = "c:\\work\\rts\\main\\code\\src\\core/ReflectWeakPtr.h";
+  constexpr const char kReflectWeakPtrHeaderPath[] = __FILE__;
 
   [[nodiscard]] scfa::RType* CachedIUnitType()
   {
@@ -146,7 +146,7 @@ namespace
       const char* const expected = CachedIUnitType()->GetName();
       const char* const actual = trackedRef.GetTypeName();
       const fa::string msg = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "IUnit",
         actual ? actual : "unknown"
@@ -279,7 +279,7 @@ scfa::RRef moho::RWeakPtrType<moho::IUnit>::SubscriptIndex(
 ) const
 {
   if (ind != 0) {
-    scfa::HandleAssertFailure("index == 0", 64, kReflectWeakPtrHeaderPath);
+    scfa::HandleAssertFailure("invariant broken: index == 0", 64, kReflectWeakPtrHeaderPath);
   }
 
   auto* const weak = static_cast<moho::WeakPtr<moho::IUnit>*>(obj);

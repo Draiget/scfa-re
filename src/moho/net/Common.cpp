@@ -700,7 +700,7 @@ SNetCommandArg moho::NET_DecodeSocketArg(
     return arg;
   }
   default:
-    throw std::runtime_error("invalid arg typecode");
+    throw std::runtime_error("illegal arg typecode");
   }
 }
 
@@ -712,7 +712,7 @@ bool moho::NET_Init()
   static bool sWinsockInitialized = false;
   if (!sWinsockInitialized) {
     if (platform::net::Startup()) {
-      scfa::Logf("Net_Init(): WSAStartup failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("Net_Init(): WSAStartup errors: %s", NET_GetWinsockErrorString());
     } else {
       sWinsockInitialized = true;
     }
@@ -738,11 +738,11 @@ INetConnector* moho::NET_MakeUDPConnector(
   // nothing said why the lobby never opened.
   platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
   if (sock == platform::net::kInvalidSocket) {
-    scfa::Logf("NET_MakeUDPConnector: socket() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeUDPConnector: socket() errors: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
   if (platform::net::SetNonBlocking(sock) == platform::net::kSocketError) {
-    scfa::Logf("NET_MakeUDPConnector: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeUDPConnector: ioctlsocket(FIONBIO) errors: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -751,7 +751,7 @@ INetConnector* moho::NET_MakeUDPConnector(
   name.sin_port = htons(port);
   name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
-    scfa::Logf("NET_MakeUDPConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeUDPConnector: bind(%d) errors: %s", port, NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -786,12 +786,12 @@ INetConnector* moho::NET_MakeTCPConnector(
 
   const platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (sock == platform::net::kInvalidSocket) {
-    scfa::Logf("NET_MakeConnector: socket() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: socket() errors: %s", NET_GetWinsockErrorString());
     return nullptr;
   }
 
   if (platform::net::SetNonBlocking(sock) == platform::net::kSocketError) {
-    scfa::Logf("NET_MakeConnector: ioctlsocket(FIONBIO) failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: ioctlsocket(FIONBIO) errors: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -801,13 +801,13 @@ INetConnector* moho::NET_MakeTCPConnector(
   name.sin_port = htons(port);
   name.sin_addr.s_addr = NET_TestLocalAddress();
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
-    scfa::Logf("NET_MakeConnector: bind(%d) failed: %s", port, NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: bind(%d) errors: %s", port, NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
 
   if (platform::net::Listen(sock, SOMAXCONN) == platform::net::kSocketError) {
-    scfa::Logf("NET_MakeConnector: listen() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("NET_MakeConnector: listen() errors: %s", NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
@@ -1018,7 +1018,7 @@ fa::string moho::NET_GetProtocolName(
     break;
   }
 
-  const fa::string msg = scfa::STR_Printf("invalid protocol (%d)", std::to_underlying(protocol));
+  const fa::string msg = scfa::STR_Printf("illegal protocol (%d)", std::to_underlying(protocol));
   throw std::domain_error(msg.c_str());
 }
 
@@ -1040,7 +1040,7 @@ ENetProtocolType moho::NET_ProtocolFromString(
     return ENetProtocolType::kUdp;
   }
 
-  const fa::string msg = scfa::STR_Printf("invalid protocol (\"%s\")", str);
+  const fa::string msg = scfa::STR_Printf("illegal protocol (\"%s\")", str);
   throw std::domain_error(msg.c_str());
 }
 

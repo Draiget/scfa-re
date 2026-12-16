@@ -1086,7 +1086,7 @@ namespace moho
     {
       constexpr std::size_t kMaxMapSize = 0x071C71C6u;
       if (cache.size() >= kMaxMapSize) {
-        throw std::length_error("map/set<T> too long");
+        throw std::length_error("map/set<T> overlong");
       }
 
       return cache.emplace(lookup, font);
@@ -1206,7 +1206,7 @@ namespace moho
     {
       constexpr std::size_t kGlyphEntriesPerPage = 256u;
       if (kGlyphEntriesPerPage > GetGlyphPageMaxCount()) {
-        throw std::length_error("vector<T> too long");
+        throw std::length_error("vector<T> overlong");
       }
 
       const std::size_t count = GetGlyphPageEntryCount(page);
@@ -1241,7 +1241,7 @@ namespace moho
      */
     [[noreturn]] void ThrowVectorTooLong()
     {
-      throw std::length_error("vector<T> too long");
+      throw std::length_error("vector<T> overlong");
     }
 
     /**
@@ -1796,11 +1796,11 @@ namespace moho
     const int baselineX = static_cast<int>(mAveCharWidth);
 
     if (glyphWidth > kGlyphScratchWidth) {
-      scfa::Warnf("Clamping character u+%04x to MAX_CHAR_WIDTH", static_cast<unsigned int>(chText));
+      scfa::Warnf("Limiting character u+%04x to MAX_CHAR_WIDTH", static_cast<unsigned int>(chText));
       glyphWidth = kGlyphScratchWidth;
     }
     if (glyphHeight > kGlyphScratchHeight) {
-      scfa::Warnf("Clamping character u+%04x to MAX_CHAR_HEIGHT", static_cast<unsigned int>(chText));
+      scfa::Warnf("Limiting character u+%04x to MAX_CHAR_HEIGHT", static_cast<unsigned int>(chText));
       glyphHeight = kGlyphScratchHeight;
     }
 
@@ -1890,21 +1890,21 @@ namespace moho
     };
 
     if (!isRowBlack(0, 0, glyphWidth)) {
-      scfa::Warnf("Top edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+      scfa::Warnf("Upper edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
     }
     if (!isColumnBlack(0, 0, glyphHeight)) {
-      scfa::Warnf("Left edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+      scfa::Warnf("Left side of character u+%04x is not black!", static_cast<unsigned int>(chText));
     }
     {
       const int rightEdgeX = (std::min)(glyphWidth + 1, kGlyphScratchWidth - 1);
       if (!isColumnBlack(rightEdgeX, 0, glyphHeight)) {
-        scfa::Warnf("Right edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+        scfa::Warnf("Right side of character u+%04x is not black!", static_cast<unsigned int>(chText));
       }
     }
     {
       const int bottomEdgeY = (std::min)(glyphHeight, kGlyphScratchHeight - 1);
       if (!isRowBlack(bottomEdgeY, 0, glyphWidth)) {
-        scfa::Warnf("Bottom edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
+        scfa::Warnf("Lower edge of character u+%04x is not black!", static_cast<unsigned int>(chText));
       }
     }
 

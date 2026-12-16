@@ -190,7 +190,7 @@ namespace scfa::setup
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     out << *text;
     if (!out) {
-      return std::unexpected("can't write " + moho::PathToUtf8(path));
+      return std::unexpected("unwritable: " + moho::PathToUtf8(path));
     }
     return {};
   }
@@ -224,7 +224,7 @@ namespace scfa::setup
       std::ofstream mark(unfinished, std::ios::binary | std::ios::trunc);
       mark << version << "\n";
       if (!mark) {
-        return std::unexpected("can't write " + moho::PathToUtf8(unfinished));
+        return std::unexpected("unwritable: " + moho::PathToUtf8(unfinished));
       }
     }
     int fetched = 0;

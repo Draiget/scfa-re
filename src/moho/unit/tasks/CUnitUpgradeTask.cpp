@@ -239,9 +239,7 @@ namespace moho
       return finishOrContinueBuild();
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 1032, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 1032, __FILE__);
       return finishOrContinueBuild();
     }
 

@@ -191,9 +191,9 @@ int ScrDiskWatcherTask::Execute()
 
         LuaCallStrInt(callback, normalizedPath, event.mActionCode);
       } catch (const std::exception& ex) {
-        scfa::Warnf("Error handling disk changes: %s", ex.what());
+        scfa::Warnf("Error applying disk changes: %s", ex.what());
       } catch (...) {
-        scfa::Warnf("Error handling disk changes: %s", "unknown exception");
+        scfa::Warnf("Error applying disk changes: %s", "unknown exception");
       }
 
       iter.Next();

@@ -494,7 +494,7 @@ namespace scfa::remote
       } else if (record.useWholeMap != 0u) {
         field = "use whole map";
       } else if (record.armyStart[0] != 0.0f || record.armyStart[1] != 0.0f) {
-        field = "start position";
+        field = "spawn location";
       } else if (
         record.noRushTimer != 0 || record.noRushRadius != 0.0f || record.noRushOffset[0] != 0.0f ||
         record.noRushOffset[1] != 0.0f

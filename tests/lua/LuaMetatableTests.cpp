@@ -85,7 +85,7 @@ namespace
     EXPECT_EQ(
       Num("local t = setmetatable({}, {__call = function(self, ...) return arg.n end}) return t(1, 2, 3)"), 3.0
     );
-    EXPECT_TRUE(Contains(ErrorOf("local t = {} t()"), "attempt to call local `t' (a table value)"));
+    EXPECT_TRUE(Contains(ErrorOf("local t = {} t()"), "attempt to call local `t' (it is a table)"));
   }
 
   TEST_F(
@@ -114,7 +114,7 @@ namespace
       Num("local m = {__sub = function(a, b) return a.v - b end} local x = setmetatable({v = 10}, m) return x - 3"), 7.0
     );
     // Strings have no __add in their metatable (the string table).
-    EXPECT_TRUE(Contains(ErrorOf("return 'a' + 'b'"), "perform arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf("return 'a' + 'b'"), "execute arithmetic on"));
   }
 
   // Fork: only the left operand's tag method is consulted when the left operand is not a table or
@@ -129,10 +129,10 @@ namespace
     const std::string vec =
       "local v = setmetatable({}, {__add = function() return 'add' end, __mul = function() return 'mul' end, __concat "
       "= function() return 'cat' end, __bor = function() return 'bor' end}) ";
-    EXPECT_TRUE(Contains(ErrorOf(vec + "return 1 + v"), "attempt to perform arithmetic on local `v' (a table value)"));
-    EXPECT_TRUE(Contains(ErrorOf(vec + "return 2 * v"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf(vec + "return 1 | v"), "perform arithmetic on"));
-    EXPECT_TRUE(Contains(ErrorOf(vec + "return 'x' .. v"), "attempt to concatenate local `v' (a table value)"));
+    EXPECT_TRUE(Contains(ErrorOf(vec + "return 1 + v"), "attempt to execute arithmetic on local `v' (it is a table)"));
+    EXPECT_TRUE(Contains(ErrorOf(vec + "return 2 * v"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf(vec + "return 1 | v"), "execute arithmetic on"));
+    EXPECT_TRUE(Contains(ErrorOf(vec + "return 'x' .. v"), "attempt to concatenate local `v' (it is a table)"));
     EXPECT_EQ(Str(vec + "return v .. 'x'"), "cat");
   }
 
@@ -225,7 +225,7 @@ namespace
     EXPECT_TRUE(Bool(ord + "return 2 < n(1)"));
     // No method at all.
     EXPECT_TRUE(
-      Contains(ErrorOf("return setmetatable({}, {}) < setmetatable({}, {})"), "attempt to compare two table values")
+      Contains(ErrorOf("return setmetatable({}, {}) < setmetatable({}, {})"), "attempt to compare two table things")
     );
   }
 
@@ -240,7 +240,7 @@ namespace
     EXPECT_EQ(Str("local t = setmetatable({}, {__metatable = 'locked'}) return getmetatable(t)"), "locked");
     EXPECT_TRUE(Contains(
       ErrorOf("local t = setmetatable({}, {__metatable = 'locked'}) setmetatable(t, {})"),
-      "cannot change a protected metatable"
+      "protected metatable is unchangeable"
     ));
     EXPECT_TRUE(Bool("local mt = {} local t = setmetatable({}, mt) return getmetatable(t) == mt"));
     EXPECT_TRUE(Bool("local mt = {} local t = setmetatable({}, mt) setmetatable(t, nil) return getmetatable(t) ~= mt"));

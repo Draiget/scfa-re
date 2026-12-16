@@ -49,7 +49,7 @@ namespace
   /// , the `.data` initializer of `moho::CConFunc_SC_ToggleCursorClip` (+0x08),
   /// read directly from the shipped PE.
   constexpr const char* kConsoleStartupSCToggleCursorClipDescription =
-    "Set the cursor clip to either the pre-launch clip or the current clip";
+    "Restrict the cursor to the clip it had before launch or to the present clip";
 
   moho::CConFunc gCConFunc_SC_ToggleCursorClip(
     "SC_ToggleCursorClip",

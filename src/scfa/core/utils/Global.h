@@ -3,12 +3,12 @@
 #pragma once
 
 #define SCFA_ERROR(msg) scfa::HandleAssertFailure(msg, __LINE__, __FILE__);
-#define SCFA_ASSERT_UNREACHABLE(...) SCFA_ERROR("Reached the supposably unreachable.");
+#define SCFA_ASSERT_UNREACHABLE(...) SCFA_ERROR("Entered the supposedly unreachable.");
 #include "scfa/core/utils/Unreachable.h" // SCFA_UNREACHABLE
 #define SCFA_ASSERT(x)                                                                                                 \
   do {                                                                                                                 \
     if (!(x)) {                                                                                                        \
-      SCFA_ERROR(#x);                                                                                                  \
+      SCFA_ERROR("invariant broken: " #x);                                                                             \
     }                                                                                                                  \
   } while (false)
 

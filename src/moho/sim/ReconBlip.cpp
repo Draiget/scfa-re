@@ -83,23 +83,23 @@ namespace
 {
   constexpr const char* kReconBlipLuaClassName = "ReconBlip";
   constexpr const char* kReconBlipGetBlueprintName = "GetBlueprint";
-  constexpr const char* kReconBlipGetBlueprintHelpText = "blueprint = ReconBlip:GetBlueprint()";
+  constexpr const char* kReconBlipGetBlueprintHelpText = "blipBpObj = ReconBlip:GetBlueprint()";
   constexpr const char* kReconBlipGetSourceName = "GetSource";
-  constexpr const char* kReconBlipGetSourceHelpText = "unit = ReconBlip:GetSource()";
+  constexpr const char* kReconBlipGetSourceHelpText = "host = ReconBlip:GetSource()";
   constexpr const char* kReconBlipIsSeenEverName = "IsSeenEver";
-  constexpr const char* kReconBlipIsSeenEverHelpText = "bool = ReconBlip:IsSeenEver()";
+  constexpr const char* kReconBlipIsSeenEverHelpText = "flag = ReconBlip:IsSeenEver()";
   constexpr const char* kReconBlipIsSeenNowName = "IsSeenNow";
-  constexpr const char* kReconBlipIsSeenNowHelpText = "bool = ReconBlip:IsSeenNow()";
+  constexpr const char* kReconBlipIsSeenNowHelpText = "flag = ReconBlip:IsSeenNow()";
   constexpr const char* kReconBlipIsMaybeDeadName = "IsMaybeDead";
-  constexpr const char* kReconBlipIsMaybeDeadHelpText = "bool = ReconBlip:IsMaybeDead()";
+  constexpr const char* kReconBlipIsMaybeDeadHelpText = "flag = ReconBlip:IsMaybeDead()";
   constexpr const char* kReconBlipIsOnOmniName = "IsOnOmni";
-  constexpr const char* kReconBlipIsOnOmniHelpText = "bool = ReconBlip:IsOnOmni()";
+  constexpr const char* kReconBlipIsOnOmniHelpText = "flag = ReconBlip:IsOnOmni()";
   constexpr const char* kReconBlipIsOnSonarName = "IsOnSonar";
-  constexpr const char* kReconBlipIsOnSonarHelpText = "bool = ReconBlip:IsOnSonar()";
+  constexpr const char* kReconBlipIsOnSonarHelpText = "flag = ReconBlip:IsOnSonar()";
   constexpr const char* kReconBlipIsOnRadarName = "IsOnRadar";
-  constexpr const char* kReconBlipIsOnRadarHelpText = "bool = ReconBlip:IsOnRadar()";
+  constexpr const char* kReconBlipIsOnRadarHelpText = "flag = ReconBlip:IsOnRadar()";
   constexpr const char* kReconBlipIsKnownFakeName = "IsKnownFake";
-  constexpr const char* kReconBlipIsKnownFakeHelpText = "bool = ReconBlip:IsKnownFake()";
+  constexpr const char* kReconBlipIsKnownFakeHelpText = "flag = ReconBlip:IsKnownFake()";
 
   constexpr std::uint32_t kUnitCollisionBucketFlags = 0x100u;
   constexpr std::uint32_t kReconEntityFamilyPrefix = 0x300u;
@@ -596,7 +596,7 @@ void SPerArmyReconInfo::MemberDeserialize(
 )
 {
   if (version < 1) {
-    throw scfa::SerializationError("unsupported version.");
+    throw scfa::SerializationError("unrecognized version");
   }
 
   archive->ReadUInt(&mReconFlags);
@@ -635,7 +635,7 @@ void SPerArmyReconInfo::MemberSerialize(
 )
 {
   if (version < 1) {
-    throw scfa::SerializationError("unsupported version.");
+    throw scfa::SerializationError("unrecognized version");
   }
 
   archive->WriteUInt(mReconFlags);

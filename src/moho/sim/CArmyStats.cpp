@@ -563,7 +563,7 @@ namespace moho
     fa::mutex::scoped_lock lock(mLock);
     CArmyStatItem* const item = TraverseTables(statPath, false);
     if (item == mItem.get()) {
-      throw std::runtime_error("Don't be doing that, chief.");
+      throw std::runtime_error("Do not be doing that, boss.");
     }
     if (item != nullptr) {
       delete item;
@@ -892,14 +892,14 @@ namespace moho
     }
     scfa::TextWriter writer(snapshotStream, 2);
 
-    scfa::Logf("********** DUMPING ARMY BUILT SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
+    scfa::Logf("********** WRITING ARMY BUILD SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
 
     CArmyStatItem* const unitsActive = GetItem("Units_Active");
     CArmyStatItem* const unitsProduced = GetItem("Units_History");
     CArmyStatItem* const unitsKilled = GetItem("Units_Killed");
 
     scfa::Logf(
-      " Units Produced/Active/Killed: %i/%i/%i",
+      " Units Built/Active/Destroyed: %i/%i/%i",
       unitsProduced->GetInt(false),
       unitsActive->GetInt(false),
       unitsKilled->GetInt(false)
@@ -917,7 +917,7 @@ namespace moho
     DumpCategorySums(writer, rules, unitsProduced, categoryNames, "%s: %d");
     writer.WriteNewline();
 
-    scfa::Logf("********** DUMPING ECONOMY STATS FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
+    scfa::Logf("********** WRITING ECONOMY STATS FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
     for (const char* const* cursor = economyStatPaths; *cursor != nullptr; ++cursor) {
       const char* const statPath = *cursor;
       const float value = ReadRequiredFloatStat(*this, statPath);
@@ -926,9 +926,9 @@ namespace moho
     }
     writer.WriteNewline();
 
-    scfa::Logf("********** DUMPING ENEMY KILLED SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
+    scfa::Logf("********** WRITING ENEMY KILLED SUMMARY FOR ARMY (%d) **********", army->mConstDat.mArmyIndex);
     CArmyStatItem* const enemiesKilled = GetItem("Enemies_Killed");
-    scfa::Logf(" Enemies Killed: %i", enemiesKilled->GetInt(false));
+    scfa::Logf(" Enemies Downed: %i", enemiesKilled->GetInt(false));
     writer.Printf("Enemies Killed, %d\n\n", enemiesKilled->GetInt(false));
 
     {
@@ -1043,13 +1043,13 @@ namespace moho
     std::shared_ptr<STrigger> trigger;
     armyStats->GetTrigger(&trigger, triggerName);
     if (!trigger) {
-      scfa::Warnf("Trigger %s does not exist.", triggerName);
+      scfa::Warnf("Trigger %s is not defined.", triggerName);
       return;
     }
 
     CArmyStatItem* const statItem = armyStats->GetStat(statPath);
     if (statItem == nullptr) {
-      scfa::Warnf("ArmyStatItem %s does not exist.", statPath);
+      scfa::Warnf("ArmyStatItem %s is not defined.", statPath);
       return;
     }
 

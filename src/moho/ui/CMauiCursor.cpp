@@ -8,8 +8,8 @@ namespace
 {
   constexpr const char* kCreateCursorName = "_c_CreateCursor";
   constexpr const char* kCreateCursorHelpText = "_c_CreateCursor(luaobj,spec)";
-  constexpr const char* kCursorSetDefaultTextureHelpText = "Cursor:SetDefaultTexture(filename, hotspotX, hotspotY)";
-  constexpr const char* kCursorSetNewTextureHelpText = "Cursor:SetTexture(filename, hotspotX, hotspotY)";
+  constexpr const char* kCursorSetDefaultTextureHelpText = "Cursor:SetDefaultTexture(file, hotX, hotY)";
+  constexpr const char* kCursorSetNewTextureHelpText = "Cursor:SetTexture(file, hotX, hotY)";
   constexpr const char* kCursorResetToDefaultHelpText = "Cursor:ResetToDefault()";
   constexpr const char* kCursorShowHelpText = "Cursor:Show()";
 
@@ -118,10 +118,10 @@ namespace
     LuaPlus::LuaState* state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
-    constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
+    constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (!scriptObjectSlot) {

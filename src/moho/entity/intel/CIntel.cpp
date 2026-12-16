@@ -372,7 +372,7 @@ namespace moho
       mSonarStealth.present = 1u;
       return;
     default:
-      scfa::Warnf("Unknown intel type %i", intelType);
+      scfa::Warnf("Intel kind %i unknown", intelType);
       return;
     }
   }

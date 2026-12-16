@@ -99,7 +99,7 @@ TEST(
   });
   EXPECT_EQ(hresult.file, "DeviceD3D12.cpp");
   EXPECT_EQ(hresult.line, 42);
-  EXPECT_EQ(hresult.message, "HRESULT 0x8007000E (Ran out of memory)");
+  EXPECT_EQ(hresult.message, "HRESULT 0x8007000E (The system is out of memory (E_OUTOFMEMORY))");
 
   const Thrown plain = Catch([] {
     backend::ThrowError(nullptr, 3, nullptr);
@@ -114,7 +114,7 @@ TEST(
     backend::CheckHresult("x.cpp", 7, E_FAIL);
   });
   EXPECT_EQ(failed.line, 7);
-  EXPECT_EQ(failed.message, "HRESULT 0x80004005 (An undetermined error occurred)");
+  EXPECT_EQ(failed.message, "HRESULT 0x80004005 (The call failed for an unspecified reason (E_FAIL))");
   const Thrown unknown = Catch([] {
     backend::CheckHresult("x.cpp", 8, static_cast<HRESULT>(0x80FF0001UL));
   });
@@ -192,16 +192,16 @@ TEST(
       ASSERT_EQ(shadow.data()[index], kGuard) << index;
     }
 
-    std::uint8_t* const locked = shadow.Map(8U, 16U, "vertex buffer");
+    std::uint8_t* const locked = shadow.Map(8U, 16U, "vertex data buffer");
     EXPECT_EQ(locked, shadow.data() + 8U);
     std::memset(locked, 0x11, 16U);
-    shadow.CheckGuard("vertex buffer");
+    shadow.CheckGuard("vertex data buffer");
     EXPECT_EQ(shadow.data()[32], kGuard);
 
     // A write past the end is found and the band re-armed.
     shadow.data()[33] = 0x00U;
     shadow.data()[40] = 0x00U;
-    shadow.CheckGuard("vertex buffer");
+    shadow.CheckGuard("vertex data buffer");
     EXPECT_EQ(shadow.data()[33], kGuard);
     EXPECT_EQ(shadow.data()[40], kGuard);
 
@@ -215,7 +215,7 @@ TEST(
     }
 
     // A whole-buffer lock moves the band back to the buffer's end.
-    EXPECT_EQ(shadow.Map(0U, 0U, "index buffer"), shadow.data());
+    EXPECT_EQ(shadow.Map(0U, 0U, "index data buffer"), shadow.data());
     EXPECT_EQ(shadow.data()[32], kGuard);
     EXPECT_EQ(shadow.data()[24], 0x22U) << "the data itself is kept";
 

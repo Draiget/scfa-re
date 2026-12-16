@@ -206,7 +206,7 @@ namespace scfa
     const TypeInfoMap::iterator it = FindRTypePreregisteredNode(preregistered, &typeInfo);
     if (it == preregistered.end()) {
       const fa::string msg =
-        STR_Printf("Attempting to lookup the RType for %s before it is registered.", typeInfo.name());
+        STR_Printf("The RType for %s was requested before registration took place.", typeInfo.name());
       throw std::runtime_error(msg.c_str());
     }
 
@@ -728,7 +728,7 @@ namespace scfa
 
     const RRef upcast = REF_UpcastPtr(from, GetPointeeType());
     if (!upcast.mObj) {
-      throw BadRefCast("type error");
+      throw BadRefCast("wrong type");
     }
 
     *slot = upcast.mObj;

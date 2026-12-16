@@ -1815,7 +1815,7 @@ void scfa::HandleAssertFailure(
       tAssertReportPending = outer;
     }
   } const scope;
-  InvokeDieHandler(STR_Printf("Failed assertion: %s\nFile: %s\nLine: %d", msg, file, line).c_str());
+  InvokeDieHandler(STR_Printf("Assertion broken: %s\nFile: %s\nLine: %d", msg, file, line).c_str());
 }
 
 bool scfa::TakeAssertFailureReport()

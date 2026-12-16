@@ -558,7 +558,7 @@ namespace
     return luaObject != nullptr ? luaObject->m_state : nullptr;
   }
 
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
 
   using UiKeyMask = std::uint32_t;
   using UiKeyActionMapBase = fa::map<UiKeyMask, fa::string>;

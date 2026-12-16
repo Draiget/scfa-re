@@ -375,7 +375,7 @@ namespace moho
     std::shared_ptr<SBatchTextureData> textureData = GetD3DTextureData(normalizedPath);
     const std::int64_t loadTicks = keepStats ? scfa::gal::RenderProfiler::NowTicks() - loadStart : 0;
     if (!textureData) {
-      scfa::Logf("Unable to load texture from file: %s", normalizedPath);
+      scfa::Logf("Could not load texture from file: %s", normalizedPath);
       return outTexture;
     }
 

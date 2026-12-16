@@ -130,7 +130,7 @@ namespace scfa::setup
       }
       std::filesystem::remove(probe, error);
       if (error) {
-        return std::unexpected("can't remove " + moho::PathToUtf8(probe) + ": " + error.message());
+        return std::unexpected("unable to remove " + moho::PathToUtf8(probe) + ": " + error.message());
       }
       return {};
     }

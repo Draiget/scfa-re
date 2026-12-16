@@ -79,7 +79,7 @@ namespace
       return std::unique_ptr<scfa::Stream>(openedStream.release());
     }
     default:
-      throw std::runtime_error("unexpected mode in OpenGPGNet.");
+      throw std::runtime_error("bad mode passed to OpenGPGNet.");
     }
   }
   /**
@@ -98,14 +98,14 @@ namespace
     u_long address = 0;
     u_short port = 0;
     if (!moho::NET_GetAddrInfo(host, kDefaultLauncherLinkPort, true, address, port)) {
-      scfa::Logf("NET_GetAddrInfo(%s) failed: %s", host, moho::NET_GetWinsockErrorString());
+      scfa::Logf("NET_GetAddrInfo(%s) errors: %s", host, moho::NET_GetWinsockErrorString());
       return {};
     }
 
     moho::INetTCPSocket* socket = moho::NET_TCPConnect(address, port);
     if (socket == nullptr) {
       const fa::string hostName = moho::NET_GetHostName(address);
-      scfa::Logf("NET_TCPConnect(%s:%d) failed.", hostName.c_str(), static_cast<int>(port));
+      scfa::Logf("NET_TCPConnect(%s:%d) errors.", hostName.c_str(), static_cast<int>(port));
       return {};
     }
 
@@ -118,7 +118,7 @@ namespace
       case ELinkStreamMode::Write:
         return 'P';
       default:
-        throw std::runtime_error("unexpected mode in OpenGPGNet.");
+        throw std::runtime_error("bad mode passed to OpenGPGNet.");
       }
     }();
 

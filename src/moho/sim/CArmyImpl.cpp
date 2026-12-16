@@ -213,7 +213,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     scfa::RRef source{};
@@ -231,7 +231,7 @@ namespace
       const char* const expectedName = expectedType ? expectedType->GetName() : "CPlatoon";
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
       const fa::string message = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : "CPlatoon",
         actualName ? actualName : "null"

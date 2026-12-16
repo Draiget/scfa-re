@@ -15,7 +15,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Display the navigator waypoints", "NavWaypoints");
+    typeInfo->RegisterOverlayClass("Render the navigator waypoints.", "NavWaypoints");
   }
 } // namespace
 

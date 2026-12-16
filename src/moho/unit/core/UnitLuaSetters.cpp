@@ -9,21 +9,21 @@ namespace
   constexpr const char* kUnitClearFocusEntityName = "ClearFocusEntity";
   constexpr const char* kUnitClearFocusEntityHelpText = "ClearFocusEntity(self)";
   constexpr const char* kUnitSetFocusEntityName = "SetFocusEntity";
-  constexpr const char* kUnitSetFocusEntityHelpText = "SetFocusUnit(self, focus)";
+  constexpr const char* kUnitSetFocusEntityHelpText = "SetFocusUnit(unit, focus)";
   constexpr const char* kUnitEnableManipulatorsName = "EnableManipulators";
   constexpr const char* kUnitEnableManipulatorsHelpText =
-    "Unit:EnableManipulators([string boneName | int boneIndex], bool Enable)";
+    "Unit:EnableManipulators([string boneName | int boneIndex], bool Active)";
   constexpr const char* kUnitSetStrategicUnderlayName = "SetStrategicUnderlay";
   constexpr const char* kUnitSetStrategicUnderlayHelpText = "SetStrategicUnderlay(icon)";
   constexpr const char* kSetFireStateName = "SetFireState";
-  constexpr const char* kSetFireStateArgsHelpText = "SetFireState(units, newFireState)";
-  constexpr const char* kSetFireStateBindHelpText = "Set the specific fire state for the units passed in";
+  constexpr const char* kSetFireStateArgsHelpText = "SetFireState(unitList, fireState)";
+  constexpr const char* kSetFireStateBindHelpText = "Set the specific fire state for the units handed in";
   constexpr const char* kToggleFireStateGlobalName = "ToggleFireState";
-  constexpr const char* kToggleFireStateGlobalArgsHelpText = "ToggleFireState(units, currentFireState)";
-  constexpr const char* kToggleFireStateGlobalBindHelpText = "Set the right fire state for the units passed in";
+  constexpr const char* kToggleFireStateGlobalArgsHelpText = "ToggleFireState(group, currentFireState)";
+  constexpr const char* kToggleFireStateGlobalBindHelpText = "Set the right fire mode for the units passed in.";
   constexpr const char* kUnitAddUnitToStorageName = "AddUnitToStorage";
-  constexpr const char* kUnitAddUnitToStorageHelpText = "Unit:AddUnitToStorage( storedUnit )";
-  constexpr const char* kUnitAddUnitToStorageNoRoomWarning = "No more room available in carrier for unit to be stored";
+  constexpr const char* kUnitAddUnitToStorageHelpText = "Unit:AddUnitToStorage(  cargoUnit )";
+  constexpr const char* kUnitAddUnitToStorageNoRoomWarning = "The carrier has no room left for the unit to be stored.";
   constexpr const char* kUnitRemoveNukeSiloAmmoName = "RemoveNukeSiloAmmo";
   constexpr const char* kUnitRemoveNukeSiloAmmoHelpText = "Unit:RemoveNukeSiloAmmo(num)";
   constexpr const char* kUnitRemoveTacticalSiloAmmoName = "RemoveTacticalSiloAmmo";
@@ -34,95 +34,95 @@ namespace
   constexpr const char* kUnitSetConsumptionActiveHelpText = "Unit:SetConsumptionActive(flag)";
   constexpr const char* kUnitSetConsumptionPerSecondEnergyName = "SetConsumptionPerSecondEnergy";
   constexpr const char* kUnitSetConsumptionPerSecondEnergyHelpText =
-    "unit:SetConsumptionPerSecondEnergy(value) -- Set the consumption of energy of a unit";
+    "unit:SetConsumptionPerSecondEnergy(value) -- Set the consumption of energy by a unit";
   constexpr const char* kUnitSetConsumptionPerSecondMassName = "SetConsumptionPerSecondMass";
-  constexpr const char* kUnitSetConsumptionPerSecondMassHelpText = "Set the consumption of mass of the unit";
+  constexpr const char* kUnitSetConsumptionPerSecondMassHelpText = "Assign the mass consumption of the unit";
   constexpr const char* kUnitSetRegenRateName = "SetRegenRate";
-  constexpr const char* kUnitSetRegenRateHelpText = "unit:SetRegenRate(rate) -- Set the regen rate of a unit.";
+  constexpr const char* kUnitSetRegenRateHelpText = "unit:SetRegenRate(rate) -- Set the regen rate on a unit.";
   constexpr const char* kUnitSetBuildRateName = "SetBuildRate";
   constexpr const char* kUnitSetBuildRateHelpText =
-    "unit:SetBuildRate(frac) -- Set the build rate of a unit: what fraction of target unit it builds per second.";
+    "unit:SetBuildRate(rate) -- Set the build rate of a unit: what fraction of a target unit it builds a second.";
   constexpr const char* kUnitSetProductionPerSecondEnergyName = "SetProductionPerSecondEnergy";
-  constexpr const char* kUnitSetProductionPerSecondEnergyHelpText = "Set the production of energy of the unit";
+  constexpr const char* kUnitSetProductionPerSecondEnergyHelpText = "Assign the energy production of the unit";
   constexpr const char* kUnitSetProductionPerSecondMassName = "SetProductionPerSecondMass";
-  constexpr const char* kUnitSetProductionPerSecondMassHelpText = "Set the production of mass of the unit";
+  constexpr const char* kUnitSetProductionPerSecondMassHelpText = "Assign the mass production of the unit";
   constexpr const char* kUnitSetElevationName = "SetElevation";
-  constexpr const char* kUnitSetElevationHelpText = "Set the elevation of the unit";
+  constexpr const char* kUnitSetElevationHelpText = "Set the elevation on the unit";
   constexpr const char* kUnitSetSpeedMultName = "SetSpeedMult";
-  constexpr const char* kUnitSetSpeedMultHelpText = "Set the speed multiplier of the unit";
+  constexpr const char* kUnitSetSpeedMultHelpText = "Set the speed multiplier on the unit";
   constexpr const char* kUnitSetAccMultName = "SetAccMult";
-  constexpr const char* kUnitSetAccMultHelpText = "Set the acceleration multiplier of the unit";
+  constexpr const char* kUnitSetAccMultHelpText = "Set the acceleration multiplier on the unit";
   constexpr const char* kUnitSetTurnMultName = "SetTurnMult";
-  constexpr const char* kUnitSetTurnMultHelpText = "Set the turn multiplier of the unit";
+  constexpr const char* kUnitSetTurnMultHelpText = "Set the turn multiplier on the unit";
   constexpr const char* kUnitSetBreakOffTriggerMultName = "SetBreakOffTriggerMult";
-  constexpr const char* kUnitSetBreakOffTriggerMultHelpText = "Set the break off trigger multiplier of the unit";
+  constexpr const char* kUnitSetBreakOffTriggerMultHelpText = "Set the break off trigger multiplier on the unit";
   constexpr const char* kUnitSetBreakOffDistanceMultName = "SetBreakOffDistanceMult";
-  constexpr const char* kUnitSetBreakOffDistanceMultHelpText = "Set the break off distance multiplier of the unit";
+  constexpr const char* kUnitSetBreakOffDistanceMultHelpText = "Set the break off distance multiplier on the unit";
   constexpr const char* kUnitSetWorkProgressName = "SetWorkProgress";
   constexpr const char* kUnitSetWorkProgressHelpText = "SetWorkProgress(float)";
   constexpr const char* kUnitToggleFireStateName = "ToggleFireState";
-  constexpr const char* kUnitToggleFireStateHelpText = "Toggle the fire state for the retaliation state of the unit";
-  constexpr const char* kUnitSetFireStateHelpText = "Set a specific fire state for the retaliation state of the unit";
+  constexpr const char* kUnitToggleFireStateHelpText = "Toggle the fire state for the retaliation state on the unit";
+  constexpr const char* kUnitSetFireStateHelpText = "Set a specific fire state for the retaliation state on the unit";
   constexpr const char* kUnitSetAutoModeName = "SetAutoMode";
-  constexpr const char* kUnitSetAutoModeHelpText = "Set auto silo build mode to on/off";
+  constexpr const char* kUnitSetAutoModeHelpText = "Switch auto silo build mode on/off";
   constexpr const char* kUnitAddBuildRestrictionName = "AddBuildRestriction";
-  constexpr const char* kUnitAddBuildRestrictionHelpText = "Disallow building of these categories for this unit";
+  constexpr const char* kUnitAddBuildRestrictionHelpText = "Prohibit building of these categories for this unit";
   constexpr const char* kUnitRemoveBuildRestrictionName = "RemoveBuildRestriction";
-  constexpr const char* kUnitRemoveBuildRestrictionHelpText = "Allow building of categories for this unit";
+  constexpr const char* kUnitRemoveBuildRestrictionHelpText = "Permit building of categories on this unit";
   constexpr const char* kUnitSetProductionActiveName = "SetProductionActive";
   constexpr const char* kUnitSetProductionActiveHelpText = "Unit:SetProductionActive(flag)";
   constexpr const char* kUnitSetBusyName = "SetBusy";
-  constexpr const char* kUnitSetBusyHelpText = "SetBusy(unit, flag)";
+  constexpr const char* kUnitSetBusyHelpText = "SetBusy(unit, bool)";
   constexpr const char* kUnitSetBlockCommandQueueName = "SetBlockCommandQueue";
-  constexpr const char* kUnitSetBlockCommandQueueHelpText = "SetBlockCommandQueue(unit, flag)";
+  constexpr const char* kUnitSetBlockCommandQueueHelpText = "SetBlockCommandQueue(obj, flag!)";
   constexpr const char* kUnitSetImmobileName = "SetImmobile";
-  constexpr const char* kUnitSetImmobileHelpText = "SetImmobile(unit, flag)";
+  constexpr const char* kUnitSetImmobileHelpText = "SetImmobile(unit, bool)";
   constexpr const char* kUnitSetUnSelectableName = "SetUnSelectable";
-  constexpr const char* kUnitSetUnSelectableHelpText = "SetUnSelectable(unit, flag)";
+  constexpr const char* kUnitSetUnSelectableHelpText = "SetUnSelectable(unit, bool)";
   constexpr const char* kUnitSetDoNotTargetName = "SetDoNotTarget";
-  constexpr const char* kUnitSetDoNotTargetHelpText = "SetDoNotTarget(unit, flag)";
+  constexpr const char* kUnitSetDoNotTargetHelpText = "SetDoNotTarget(unit, bool)";
   constexpr const char* kUnitSetIsValidTargetName = "SetIsValidTarget";
   constexpr const char* kUnitSetIsValidTargetHelpText = "SetIsValidTarget(self,bool)";
   constexpr const char* kUnitSetStunnedName = "SetStunned";
-  constexpr const char* kUnitSetStunnedHelpText = "SetStunned(unit, time)";
+  constexpr const char* kUnitSetStunnedHelpText = "SetStunned(unit, secs)";
   constexpr const char* kUnitSetUnitStateName = "SetUnitState";
-  constexpr const char* kUnitSetUnitStateHelpText = "SetUnitState(name, bool)";
+  constexpr const char* kUnitSetUnitStateHelpText = "SetUnitState(name, flag)";
   constexpr const char* kUnitShowBoneName = "ShowBone";
   constexpr const char* kUnitShowBoneHelpText = "ShowBone(self,bone,affectChildren)";
   constexpr const char* kUnitHideBoneName = "HideBone";
   constexpr const char* kUnitHideBoneHelpText = "HideBone(self,bone,affectChildren)";
   constexpr const char* kUnitSetFuelUseTimeName = "SetFuelUseTime";
-  constexpr const char* kUnitSetFuelUseTimeHelpText = "Set the fuel use time";
+  constexpr const char* kUnitSetFuelUseTimeHelpText = "Set the fuel use span";
   constexpr const char* kUnitSetFuelRatioName = "SetFuelRatio";
-  constexpr const char* kUnitSetFuelRatioHelpText = "Set the fuel ratio";
+  constexpr const char* kUnitSetFuelRatioHelpText = "Set the fuel level";
   constexpr const char* kUnitSetCustomNameName = "SetCustomName";
   constexpr const char* kUnitSetCustomNameHelpText = "Unit:SetCustomName(name)";
   constexpr const char* kUnitSetShieldRatioName = "SetShieldRatio";
-  constexpr const char* kUnitSetShieldRatioHelpText = "Set the shield ratio";
+  constexpr const char* kUnitSetShieldRatioHelpText = "Set the shield level";
   constexpr const char* kUnitSetScriptBitName = "SetScriptBit";
-  constexpr const char* kUnitSetScriptBitHelpText = "Set the script bit that matches the string to the desired state";
+  constexpr const char* kUnitSetScriptBitHelpText = "Set the script bit that matches the string into the given state";
   constexpr const char* kUnitToggleScriptBitName = "ToggleScriptBit";
-  constexpr const char* kUnitToggleScriptBitHelpText = "Toggle the script bit that matches the string";
+  constexpr const char* kUnitToggleScriptBitHelpText = "Switch the script bit that matches the string";
   constexpr const char* kUnitAddCommandCapName = "AddCommandCap";
-  constexpr const char* kUnitAddCommandCapHelpText = "unit:AddCommandCap(capName) -- Add a command cap to a unit.";
+  constexpr const char* kUnitAddCommandCapHelpText = "unit:AddCommandCap(cap) -- Attach a command cap for a unit.";
   constexpr const char* kUnitRemoveCommandCapName = "RemoveCommandCap";
   constexpr const char* kUnitRemoveCommandCapHelpText =
-    "unit:RemoveCommandCap(capName) -- Remove a command cap to a unit.";
+    "unit:RemoveCommandCap(capName) -- Take a command cap from a unit.";
   constexpr const char* kUnitAddToggleCapName = "AddToggleCap";
-  constexpr const char* kUnitAddToggleCapHelpText = "unit:AddToggleCap(capName) -- Add a toggle cap to a unit.";
+  constexpr const char* kUnitAddToggleCapHelpText = "unit:AddToggleCap(cap) -- Attach a toggle cap for a unit.";
   constexpr const char* kUnitRemoveToggleCapName = "RemoveToggleCap";
   constexpr const char* kUnitRemoveToggleCapHelpText =
-    "unit:RemoveToggleCap(capName) -- Remove a toggle cap to a unit.";
+    "unit:RemoveToggleCap(capName) -- Take a toggle cap from a unit.";
   constexpr const char* kUnitSetCreatorName = "SetCreator";
-  constexpr const char* kUnitSetCreatorHelpText = "Set the creator for this unit";
+  constexpr const char* kUnitSetCreatorHelpText = "Name the creator of this unit";
   constexpr const char* kUnitSetReclaimableName = "SetReclaimable";
-  constexpr const char* kUnitSetReclaimableHelpText = "Set if this unit can be reclaimed or not.";
+  constexpr const char* kUnitSetReclaimableHelpText = "Set if this unit may be reclaimed or not.";
   constexpr const char* kUnitSetCapturableName = "SetCapturable";
-  constexpr const char* kUnitSetCapturableHelpText = "Set if this unit can be captured or not.";
+  constexpr const char* kUnitSetCapturableHelpText = "Set if this unit may be captured or not.";
   constexpr const char* kUnitSetOverchargePausedName = "SetOverchargePaused";
-  constexpr const char* kUnitSetOverchargePausedHelpText = "Set if this unit has an overcharge pasued.";
+  constexpr const char* kUnitSetOverchargePausedHelpText = "Set if this unit has an overcharge paused.";
   constexpr const char* kUnitSetStatName = "SetStat";
-  constexpr const char* kUnitSetStatHelpText = "SetStat(Name, Value)";
+  constexpr const char* kUnitSetStatHelpText = "SetStat(Stat, Value)";
 
   [[nodiscard]] CAniPoseBone* ResolveUnitPoseBone(
     Unit& unit,
@@ -2840,7 +2840,7 @@ int moho::cfunc_UnitSetFuelUseTimeL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (!unit->UnitMotion) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   const LuaPlus::LuaStackObject fuelUseTimeArg(state, 2);
@@ -2892,7 +2892,7 @@ int moho::cfunc_UnitSetFuelRatioL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (!unit->UnitMotion) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   const LuaPlus::LuaStackObject fuelRatioArg(state, 2);

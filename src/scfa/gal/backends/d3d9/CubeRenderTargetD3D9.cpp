@@ -89,7 +89,7 @@ namespace scfa::gal
   ) const
   {
     if (face >= kCubeFaceCount) {
-      ThrowGalError("CubeRenderTargetD3D9.cpp", 104, "invalid cube face index specified");
+      ThrowGalError("CubeRenderTargetD3D9.cpp", 104, "cube face index not valid");
     }
 
     return faceSurfaces_[face];

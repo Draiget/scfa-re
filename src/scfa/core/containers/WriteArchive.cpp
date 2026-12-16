@@ -861,7 +861,7 @@ void WriteArchive::Write(
     }
 
     ThrowSerializationError(STR_Printf(
-      "Error while creating archive: encounted an object of type \"%s\", but we have no serializer for it.",
+      "Error while writing out the archive: found an object of type \"%s\", and no serializer to write it.",
       SafeTypeName(type)
     ));
   }
@@ -881,13 +881,13 @@ WriteArchive& WriteArchive::PreCreatedPtr(
 )
 {
   if (!objectRef.mObj) {
-    ThrowSerializationError("Error while creating archive: NULL pre-created pointers are not allowed.");
+    ThrowSerializationError("Error while writing the archive: pre-created pointers may never be NULL.");
   }
 
   const bool known = mFastObjRefs != nullptr ? mFastObjRefs->Find(objectRef) != nullptr : mObjRefs.contains(objectRef);
   if (known) {
     ThrowSerializationError(
-      "Error while creating archive: can't register pre-created pointer because it has already been serialized."
+      "Error while writing the archive: pre-created pointer can't be registered since it was serialized before."
     );
   }
 

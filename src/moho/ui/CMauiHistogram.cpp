@@ -8,7 +8,7 @@ namespace
   constexpr const char* kCMauiHistogramSetYIncrementHelpText = "CMauiHistogram:SetYIncrement(increment)";
   constexpr const char* kCMauiHistogramSetDataHelpText = "SetData(dataTable)";
   constexpr const char* kInternalCreateHistogramHelpText =
-    "InternalCreateHistogram(luaobj,parent) -- For internal use by CreateHistogram()";
+    "InternalCreateHistogram(luaobj,parent) -- helper used only by CreateHistogram()";
 } // namespace
 
 scfa::RType* moho::CMauiHistogram::sType = nullptr;
@@ -174,7 +174,7 @@ int moho::cfunc_CMauiHistogramSetDataL(
       }
     }
   } else {
-    scfa::Warnf("Histogram:SetData a table of data!");
+    scfa::Warnf("Histogram:SetData needs a table of data!");
   }
 
   lua_settop(state->m_state, 1);

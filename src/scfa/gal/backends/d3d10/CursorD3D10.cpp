@@ -138,7 +138,7 @@ namespace scfa::gal
   HCURSOR CursorD3D10::InitCursor()
   {
     if (cursorIcon_ == nullptr) {
-      ThrowGalError("CursorD3D10.cpp", 70, "attempt to use uninitialized cursor");
+      ThrowGalError("CursorD3D10.cpp", 70, "cursor used before initialisation");
     }
 
     return ::SetCursor(cursorIcon_);
@@ -152,7 +152,7 @@ namespace scfa::gal
   )
   {
     if (cursorIcon_ == nullptr) {
-      ThrowGalError("CursorD3D10.cpp", 76, "attempt to use uninitialized cursor");
+      ThrowGalError("CursorD3D10.cpp", 76, "cursor used before initialisation");
     }
 
     int result = 0;

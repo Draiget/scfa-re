@@ -113,9 +113,9 @@ CArmyImpl* moho::ARMY_FromLuaState(
 
     if (!army) {
       if (zeroBasedArmy >= 0) {
-        LuaPlus::LuaState::Error(state, "Invalid army %d", zeroBasedArmy);
+        LuaPlus::LuaState::Error(state, "Unknown army %d", zeroBasedArmy);
       } else {
-        LuaPlus::LuaState::Error(state, "Invalid army %d. (Use a 1-based index)", requestedArmy);
+        LuaPlus::LuaState::Error(state, "Unknown army %d. (Use a 1-based index)", requestedArmy);
       }
     }
     return army;
@@ -159,7 +159,7 @@ int moho::ARMY_IndexFromLuaState(
     }
 
     if (requestedArmy == 0) {
-      LuaPlus::LuaState::Error(state, "Invalid army %d, (Use a 1-based index)", 0);
+      LuaPlus::LuaState::Error(state, "Unknown army %d, (Use a 1-based index)", 0);
     }
     return -1;
   }

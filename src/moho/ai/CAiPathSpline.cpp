@@ -967,7 +967,7 @@ void CAiPathSpline::Generate(
 )
 {
   if (unit->IsDead()) {
-    scfa::Logf("Attempting to generate path spline for a dead unit!!!");
+    scfa::Logf("Trying to generate a path spline for a killed unit!!!");
     return;
   }
 

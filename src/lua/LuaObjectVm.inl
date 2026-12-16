@@ -242,10 +242,10 @@ void luaG_ordererror(
   const char* const rightName = luaT_typenames[right->tt];
 
   if (leftName[2] == rightName[2]) {
-    luaG_runerror(state, "attempt to compare two %s values", leftName);
+    luaG_runerror(state, "attempt to compare two %s things", leftName);
   }
 
-  luaG_runerror(state, "attempt to compare %s with %s", leftName, rightName);
+  luaG_runerror(state, "attempt to rank %s against %s", leftName, rightName);
 }
 
 /**
@@ -670,7 +670,7 @@ void luaV_concat(
       }
 
       if (joinedLength > kMaxStringSize) {
-        luaG_runerror(state, "string size overflow");
+        luaG_runerror(state, "string size exceeded");
       }
 
       char* const buffer = luaZ_openspace(state, &state->l_G->buff, joinedLength);
@@ -1647,12 +1647,12 @@ retentry: // resuming: the frame is already set up
     op_ForLoop:
       {
         if (ra->tt != LUA_TNUMBER) {
-          luaG_runerror(L, "`for' initial value must be a number");
+          luaG_runerror(L, "`for' start value has to be a number");
         }
         if (ra[1].tt != LUA_TNUMBER) {
           float parsed = 0.0f;
           if (ra[1].tt != LUA_TSTRING || luaO_str2d(static_cast<const TString*>(ra[1].value.p)->str, &parsed) == 0) {
-            luaG_runerror(L, "`for' limit must be a number");
+            luaG_runerror(L, "`for' limit is not a numeral");
           }
           ra[1].value.n = parsed;
           ra[1].tt = LUA_TNUMBER;
@@ -1660,7 +1660,7 @@ retentry: // resuming: the frame is already set up
         if (ra[2].tt != LUA_TNUMBER) {
           float parsed = 0.0f;
           if (ra[2].tt != LUA_TSTRING || luaO_str2d(static_cast<const TString*>(ra[2].value.p)->str, &parsed) == 0) {
-            luaG_runerror(L, "`for' step must be a number");
+            luaG_runerror(L, "`for' step is not a numeral");
           }
           ra[2].value.n = parsed;
           ra[2].tt = LUA_TNUMBER;
@@ -1719,7 +1719,7 @@ retentry: // resuming: the frame is already set up
           *ra = *luaH_getstr(static_cast<Table*>(L->_gt.value.p), nextName);
         } else if (!IsCallableTag(ra->tt)) {
           L->ci->savedpc = pc - 1;
-          luaG_typeerror(L, ra, "loop over");
+          luaG_typeerror(L, ra, "walk over");
         }
         pc += LuaGetArgSBx(i);
         break;
@@ -2299,14 +2299,14 @@ int luaD_call(
   };
 
   try {
-    // Raised outside it, every "C stack overflow" caught by a script callback
+    // Raised outside it, every "C stack exceeded" caught by a script callback
     // left the count one high, and the limit stopped firing once the count had
     // stepped past 200.
     if (state->nCcalls >= kMaxCCalls) {
       if (state->nCcalls == kMaxCCalls) {
-        luaG_runerror(state, "C stack overflow");
+        luaG_runerror(state, "C stack exceeded");
       } else if (state->nCcalls >= kMaxCCallsHandling) {
-        throw lua_ErrorError(lua::lua_Error(state, LUA_ERRERR, "error in Lua error handling"));
+        throw lua_ErrorError(lua::lua_Error(state, LUA_ERRERR, "fault in Lua error handling"));
       }
     }
 
@@ -2777,7 +2777,7 @@ const TObject* luaV_gettable(
   constexpr int kMaxTagMethodChain = 100;
 
   if (loop > kMaxTagMethodChain) {
-    luaG_runerror(state, "loop in gettable");
+    luaG_runerror(state, "gettable looping");
   }
 
   if (t->tt != LUA_TTABLE) {
@@ -3216,7 +3216,7 @@ void f_luaopen(
 
   auto* const globalState = luaM_new<global_State>(&bootstrapState);
   if (globalState == nullptr) {
-    throw lua_MemError(lua::lua_Error(state, LUA_ERRMEM, "out of memory"));
+    throw lua_MemError(lua::lua_Error(state, LUA_ERRMEM, "memory is out"));
   }
 
   state->l_G = globalState;
@@ -3294,7 +3294,7 @@ void f_luaopen(
   luaT_init(state);
   luaX_init(state);
 
-  TString* const outOfMemory = luaS_newlstr(state, "not enough memory", 17u);
+  TString* const outOfMemory = luaS_newlstr(state, "memory is lacking", 17u);
   outOfMemory->marked |= kLuaFixedStringMark;
 
   globalState->GCthreshold = 4u * globalState->nblocks;
@@ -3451,7 +3451,7 @@ extern "C" int _errorfb(
     lua_pushlstring(state, "\n", 1);
   }
 
-  lua_pushlstring(state, "stack traceback:", 16);
+  lua_pushlstring(state, "call stack dump:", 16);
   while (lua_getstack(state, level++, &ar)) {
     if (level > kLevels1 && firstpart) {
       if (!lua_getstack(state, level + kLevels2, &ar)) {
@@ -3479,15 +3479,15 @@ extern "C" int _errorfb(
     case 'l':
     case 'f':
     case 'm':
-      lua_pushfstring(state, " in function `%s'", ar.name);
+      lua_pushfstring(state, " at function `%s'", ar.name);
       break;
     default:
       if (*ar.what == 'm') {
-        lua_pushfstring(state, " in main chunk");
+        lua_pushfstring(state, " at main chunk");
       } else if (*ar.what == 'C' || *ar.what == 't') {
         lua_pushlstring(state, " ?", 2);
       } else {
-        lua_pushfstring(state, " in function <%s:%d>", ar.short_src, ar.linedefined);
+        lua_pushfstring(state, " at function <%s:%d>", ar.short_src, ar.linedefined);
       }
     }
 

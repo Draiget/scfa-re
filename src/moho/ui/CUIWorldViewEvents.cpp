@@ -257,30 +257,30 @@ namespace
 {
   // FAF community binary-patch addition (see CMauiControl::SetCustomRender).
   constexpr const char* kCUIWorldViewSetCustomRenderHelpText = "WorldView:SetCustomRender(bool)";
-  constexpr const char* kCUIWorldViewGetScreenPosHelpText = "(vector2f|nil) = GetScreenPos(unit)";
-  constexpr const char* kAddBlinkyBoxHelpText = "AddBlinkyBox(entityId, onTime, offTime, totalTime)";
-  constexpr const char* kAddCommandFeedbackBlipHelpText = "AddCommandFeedbackBlip(meshInfoTable, duration)";
+  constexpr const char* kCUIWorldViewGetScreenPosHelpText = "(vector2f|nil) = GetScreenPos(target)";
+  constexpr const char* kAddBlinkyBoxHelpText = "AddBlinkyBox(entId, onDuration, offDuration, overallDuration)";
+  constexpr const char* kAddCommandFeedbackBlipHelpText = "AddCommandFeedbackBlip(meshData, lifetime)";
   constexpr const char* kCUIWorldViewCameraResetHelpText = "moho.UIWorldView:Reset()";
   constexpr const char* kCUIWorldViewGetsGlobalCameraCommandsHelpText =
-    "moho.UIWorldView:GetsGlobalCameraCommands(bool getsCommands)";
+    "moho.UIWorldView:GetsGlobalCameraCommands(bool enabled)";
   constexpr const char* kCUIWorldViewGetRightMouseButtonOrderHelpText =
-    "string moho.UIWorldView:GetRightMouseButtonOrder()";
+    "order = moho.UIWorldView:GetRightMouseButtonOrder()";
   constexpr const char* kCUIWorldViewSetCartographicHelpText = "SetCartographic(bool)";
-  constexpr const char* kCUIWorldViewIsCartographicHelpText = "bool IsCartographic()";
+  constexpr const char* kCUIWorldViewIsCartographicHelpText = "flag = IsCartographic()";
   constexpr const char* kCUIWorldViewEnableResourceRenderingHelpText = "EnableResourceRendering(bool)";
-  constexpr const char* kCUIWorldViewIsResourceRenderingEnabledHelpText = "bool IsResourceRenderingEnabled()";
+  constexpr const char* kCUIWorldViewIsResourceRenderingEnabledHelpText = "flag = IsResourceRenderingEnabled()";
   constexpr const char* kCUIWorldViewUnlockInputHelpText = "UnlockInput(camera)";
   constexpr const char* kCUIWorldViewLockInputHelpText = "LockInput(camera)";
   constexpr const char* kCUIWorldViewIsInputLockedHelpText = "IsInputLocked(camera)";
   constexpr const char* kCUIWorldViewSetHighlightEnabledHelpText = "SetHighlightEnabled(bool)";
   constexpr const char* kCUIWorldViewZoomScaleHelpText =
-    "ZoomScale(x, y, wheelRot, wheelDelta) - cause the world to zoom based on wheel rotation event";
-  constexpr const char* kUnProjectHelpText = "VECTOR3 UnProject(self,VECTOR2)";
+    "ZoomScale(px, py, scrollRot, scrollDelta) - zooms the world according to a mouse wheel rotation event";
+  constexpr const char* kUnProjectHelpText = "VECTOR3 UnProject(view,VECTOR2)";
   constexpr const char* kCUIWorldViewProjectHelpText =
-    "VECTOR2 Project(self,VECTOR3) - given a point in world space, projects the point to control space";
-  constexpr const char* kCUIWorldViewHasHighlightCommandHelpText = "bool moho.UIWorldView:HasHighlightCommand()";
+    "VECTOR2 Project(view,VECTOR3) - takes a world space point and projects it into control space";
+  constexpr const char* kCUIWorldViewHasHighlightCommandHelpText = "flag = moho.UIWorldView:HasHighlightCommand()";
   constexpr const char* kCUIWorldShowConvertToPatrolCursorHelpText =
-    "bool moho.UIWorldView:ShowConvertToPatrolCursor()";
+    "flag = moho.UIWorldView:ShowConvertToPatrolCursor()";
 
   /**
    * Converts one normalized device coordinate point into viewport pixel space
@@ -372,7 +372,7 @@ int moho::cfunc_CUIWorldViewProjectMultipleL(
   lua_State* const L = state->m_state;
   moho::SCR_ExpectExactArgs(state, 2, "ProjectMultiple");
   if (!lua_istable(L, 2)) {
-    luaL_argerror(L, 2, "table expected.");
+    luaL_argerror(L, 2, "A table is expected.");
   }
 
   LuaPlus::LuaObject worldViewObject(LuaPlus::LuaStackObject(state, 1));
@@ -1862,7 +1862,7 @@ int moho::cfunc_CUIWorldViewProjectL(
 namespace
 {
   constexpr const char* kCUIWorldViewInitHelpText =
-    "moho.UIWorldView:__init(parent_control, cameraName, depth, isMiniMap, trackCamera)";
+    "moho.UIWorldView:__init(parentControl, cameraId, zOrder, isMinimap, followCamera)";
 }
 
 /**
@@ -1987,7 +1987,7 @@ int moho::cfunc_CUIWorldView__initL(
   const int argumentCount = lua_gettop(state->m_state);
   if (argumentCount < 4 || argumentCount > 6) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCUIWorldViewInitHelpText, 4, 6, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCUIWorldViewInitHelpText, 4, 6, argumentCount
     );
   }
 
@@ -1999,7 +1999,7 @@ int moho::cfunc_CUIWorldView__initL(
 
   if (lua_gettop(state->m_state) == 5) {
     if (LuaPlus::LuaStackObject(state, 5).GetBoolean()) {
-      LuaPlus::LuaState::Error(state, "Minimap view must have a view to track defined");
+      LuaPlus::LuaState::Error(state, "A minimap view needs a view to follow");
       return 0;
     }
   } else if (lua_gettop(state->m_state) == 6) {
@@ -3590,7 +3590,7 @@ int moho::cfunc_AddBlinkyBoxL(
   CWldSession* const session = WLD_GetActiveSession();
   UserEntity* const entity = session != nullptr ? session->LookupEntityId(entityId) : nullptr;
   if (entity == nullptr) {
-    LuaPlus::LuaState::Error(state, "Invalid entity id");
+    LuaPlus::LuaState::Error(state, "Entity id not valid");
     return 0;
   }
 
@@ -3686,12 +3686,12 @@ int moho::cfunc_AddCommandFeedbackBlipL(
 
   CWldSession* const worldSession = moho::WLD_GetSession();
   if (worldSession == nullptr) {
-    scfa::Warnf("AddCommandFeedbackBlip: No user session, unable to add blip");
+    scfa::Warnf("AddCommandFeedbackBlip: no user session, cannot add a blip");
     return 0;
   }
 
   if (lua_type(state->m_state, 1) != LUA_TTABLE) {
-    scfa::Warnf("AddCommandFeedbackBlip: Expecting lua table as argument");
+    scfa::Warnf("AddCommandFeedbackBlip: a lua table argument is required");
     return 0;
   }
 

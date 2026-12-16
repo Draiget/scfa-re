@@ -14,15 +14,15 @@
 
 namespace
 {
-  constexpr const char* kXtoiHelpText = "int STR_xtoi(string) - converts a hexidecimal string to an integer";
-  constexpr const char* kItoxHelpText = "string STR_itox(int) - converts an integer into a hexidecimal string";
+  constexpr const char* kXtoiHelpText = "int STR_xtoi(string) - decodes a hexadecimal string to an integer.";
+  constexpr const char* kItoxHelpText = "string STR_itox(int) - encodes an integer into a hexadecimal string.";
   constexpr const char* kUtf8LenHelpText =
-    "int STR_Utf8Len(string) - return the number of characters in a UTF-8 string";
+    "int STR_Utf8Len(string) - report the number of characters in a UTF-8 string";
   constexpr const char* kUtf8SubStringHelpText =
-    "string STR_Utf8SubString(string, start, count) - return a substring from start to count";
-  constexpr const char* kGetTokensHelpText = "table STR_GetTokens(string,delimiter)";
-  constexpr const char* kExistsHelpText = "exists(name) -> bool -- returns true if the given resource file exists";
-  constexpr const char* kGetVersionHelpText = "GetVersion() -> string";
+    "string STR_Utf8SubString(string, start, count) - report a substring from start to count";
+  constexpr const char* kGetTokensHelpText = "table STR_GetTokens(source,separator)";
+  constexpr const char* kExistsHelpText = "exists(name) -> bool -- reports true if the given resource file exists";
+  constexpr const char* kGetVersionHelpText = "GetVersion() gives str";
 
 } // namespace
 

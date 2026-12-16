@@ -5,16 +5,14 @@
 namespace
 {
   constexpr const char* kInternalCreateMovieHelpText =
-    "InternalCreateMovie(luaobj,parent) -- for internal use by CreateMovie()";
-  constexpr const char* kCMauiMovieInternalSetHelpText = "bool Movie:InternalSet(filename)";
+    "InternalCreateMovie(luaobj,parent) -- helper used only by CreateMovie()";
+  constexpr const char* kCMauiMovieInternalSetHelpText = "bool Movie:InternalSet(path)";
   constexpr const char* kCMauiMovieLoopHelpText = "Loop(bool)";
   constexpr const char* kCMauiMoviePlayHelpText = "Play()";
   constexpr const char* kCMauiMovieStopHelpText = "Stop()";
   constexpr const char* kCMauiMovieIsLoadedHelpText = "IsLoaded()";
-  constexpr const char* kCMauiMovieGetNumFramesHelpText =
-    "int GetNumFrames() - returns the number of frames in the movie";
-  constexpr const char* kCMauiMovieGetFrameRateHelpText =
-    "number GetFrameRate() - returns the frame rate of the movie in FPS";
+  constexpr const char* kCMauiMovieGetNumFramesHelpText = "int GetNumFrames() - gives the frame count of the movie";
+  constexpr const char* kCMauiMovieGetFrameRateHelpText = "number GetFrameRate() - gives the movie's frames per second";
 } // namespace
 
 scfa::RType* moho::CMauiMovie::sType = nullptr;
@@ -115,7 +113,7 @@ bool moho::CMauiMovie::LoadFile(
   mMovie = newMovie;
 
   if (!newMovie->OpenMovie(filename)) {
-    scfa::Warnf("Error opening movie %s", filename);
+    scfa::Warnf("Could not open movie %s", filename);
     if (mMovie != nullptr) {
       delete mMovie;
     }
@@ -124,7 +122,7 @@ bool moho::CMauiMovie::LoadFile(
     return false;
   }
 
-  SetDebugName(scfa::STR_Printf("Movie filename = %s", filename));
+  SetDebugName(scfa::STR_Printf("Movie path = %s", filename));
   moho::CScriptLazyVar_float::SetValue(&mMovieWidthLV, static_cast<float>(newMovie->GetWidth()));
   moho::CScriptLazyVar_float::SetValue(&mMovieHeightLV, static_cast<float>(newMovie->GetHeight()));
   return true;
@@ -357,7 +355,7 @@ void moho::CMauiMovie::Dump()
   scfa::Logf("CMauiMovie");
 
   const char* const isPlaying = mIsPlaying ? "true" : "false";
-  scfa::Logf("Is Playing = %s", isPlaying);
+  scfa::Logf("Movie playing: %s", isPlaying);
 }
 
 /**

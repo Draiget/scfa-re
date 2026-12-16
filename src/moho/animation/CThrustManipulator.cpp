@@ -352,7 +352,7 @@ namespace moho
   )
   {
     lua_State* const rawState = state->m_state;
-    moho::SCR_ExpectExactArgs(state, 3, "CreateThrustController(unit, label, thrustBone)");
+    moho::SCR_ExpectExactArgs(state, 3, "CreateThrustController(unit, title, thrustBone)");
 
     const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
     Unit* const unit = SCR_FromLua_Unit(unitObject);
@@ -365,7 +365,7 @@ namespace moho
 
     CAniActor* const actor = unit->AniActor;
     if (actor == nullptr) {
-      LuaPlus::LuaState::Error(state, "Unit has no skeleton.");
+      LuaPlus::LuaState::Error(state, "Unit lacks a skeleton");
     }
 
     LuaPlus::LuaStackObject boneArg(state, 3);

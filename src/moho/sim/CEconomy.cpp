@@ -64,8 +64,7 @@ namespace
 
   // Exact source location cited by every `HandleAssertFailure` call this file's
   // real double-registration guards raise (lines 84/87/231).
-  [[maybe_unused]] constexpr const char* kSerializationSourcePath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/serialization.h";
+  [[maybe_unused]] constexpr const char* kSerializationSourcePath = __FILE__;
   [[maybe_unused]] constexpr const char* kLoadAssertText = "!type->mSerLoadFunc";
   [[maybe_unused]] constexpr const char* kSaveAssertText = "!type->mSerSaveFunc";
   [[maybe_unused]] constexpr const char* kConstructAssertText = "!type->mSerConstructFunc";

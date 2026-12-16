@@ -145,21 +145,21 @@ namespace
     ++site.calls;
   }
 
-  constexpr const char* kCMauiFrameGetTopmostDepthHelpText = "float GetTopmostDepth()";
-  constexpr const char* kCMauiFrameGetTargetHeadHelpText = "int GetTargetHead()";
+  constexpr const char* kCMauiFrameGetTopmostDepthHelpText = "number GetTopmostDepth()";
+  constexpr const char* kCMauiFrameGetTargetHeadHelpText = "number GetTargetHead()";
   constexpr const char* kCMauiFrameSetTargetHeadHelpText = "CMauiFrame:SetTargetHead(targetHead)";
   constexpr const char* kInternalCreateFrameHelpText =
-    "InternalCreateFrame(luaobj) -- For internal use by CreateFrame()";
+    "InternalCreateFrame(luaobj) -- helper used only by CreateFrame()";
 
   [[nodiscard]] moho::CMauiFrame* ResolveFrameFromLuaObjectOrError(
     const LuaPlus::LuaObject& object,
     LuaPlus::LuaState* state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
-    constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
+    constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (!scriptObjectSlot) {
@@ -608,7 +608,7 @@ std::shared_ptr<moho::CMauiFrame> moho::CMauiFrame::Create(
       errorObject.TypeError("string");
       errorText = "<non-string>";
     }
-    scfa::Warnf("Error in CMauiFrame::Create(): %s", errorText);
+    scfa::Warnf("Failure inside CMauiFrame::Create(): %s", errorText);
     lua_settop(rawState, savedTop);
     return outFrame;
   }

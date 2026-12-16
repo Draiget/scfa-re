@@ -90,7 +90,7 @@ namespace moho
     }
 
     if (dictionary.IsDeprecated(shaderName)) {
-      scfa::Warnf("Use of 'old' shader: %s", shaderName.raw_data_unsafe());
+      scfa::Warnf("Using an 'old' shader: %s", shaderName.raw_data_unsafe());
     }
 
     return fa::string(remapped->view());

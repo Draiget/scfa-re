@@ -584,7 +584,7 @@ namespace moho
     const int maxArmyIndex = static_cast<int>(userArmies.size()) - 1;
     if (index < -1 || index > maxArmyIndex) {
       scfa::Logf(
-        "CWldSession::RequestFocusArmy(): invalid army index %d.  Must be between -1 and %d inclusive",
+        "CWldSession::RequestFocusArmy(): army index %d is invalid; it must lie between -1 and %d inclusive",
         index,
         maxArmyIndex
       );
@@ -1056,7 +1056,7 @@ namespace moho
       LuaPlus::LuaFunction<> resetSelectionSets(selectionModule["ResetSelectionSets"]);
       resetSelectionSets.Call_Object(selectionSetsByName);
     } catch (const std::exception& exception) {
-      scfa::Warnf("Unable to reset selection sets: %s", exception.what() != nullptr ? exception.what() : "");
+      scfa::Warnf("Could not reset selection sets: %s", exception.what() != nullptr ? exception.what() : "");
     }
 
     mPendingSaveData.reset();
@@ -1727,7 +1727,7 @@ namespace moho
     for (const SEntityPoseUpdateEntry& poseUpdate : beat.mPoseUpdates) {
       UserEntity* const entity = LookupEntityId(poseUpdate.mEntityId);
       if (entity == nullptr) {
-        scfa::Logf("CWldSession::DoBeat() unknown entity id (0x%08x) supplied in a pose update.", poseUpdate.mEntityId);
+        scfa::Logf("CWldSession::DoBeat() pose update refers to an unknown entity id (0x%08x).", poseUpdate.mEntityId);
         continue;
       }
       entity->SetPose(poseUpdate.mPose);

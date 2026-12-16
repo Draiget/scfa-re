@@ -73,7 +73,7 @@ namespace
       }
     }
 
-    scfa::Logf("invalid shield or missing collision primitive!");
+    scfa::Logf("invalid shield, or absent collision primitive!");
     return false;
   }
 
@@ -542,7 +542,7 @@ namespace moho
           amount -= entry.absorption;
         }
       } else {
-        scfa::Logf("invalid shield or missing collision primitive!");
+        scfa::Logf("invalid shield, or absent collision primitive!");
       }
     }
     return amount;

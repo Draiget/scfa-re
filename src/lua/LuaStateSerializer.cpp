@@ -57,7 +57,7 @@ namespace LuaPlus
   )
   {
     if (m_rootState == this) {
-      throw scfa::SerializationError("Consistency check failed: !isMainThread");
+      throw scfa::SerializationError("State check did not pass: !isMainThread");
     }
     result.SetUnowned(0u);
   }

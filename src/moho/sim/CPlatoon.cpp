@@ -568,7 +568,7 @@ namespace moho
 
     if (transportUnits.Empty() || unitsToLoad.Empty()) {
       scfa::Logf(
-        "Cannot perform load operation. Attempted to load %d units onto %d transports",
+        "Cannot execute load operation. Attempted to load %d units onto %d transports",
         static_cast<int>(unitsToLoad.Size()),
         static_cast<int>(transportUnits.Size())
       );

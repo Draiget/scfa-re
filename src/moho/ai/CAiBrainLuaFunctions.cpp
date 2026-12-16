@@ -95,10 +95,10 @@ namespace
 {
   constexpr const char* kAiBrainSetResourceSharingHelpText = "SetResourceSharing(bool)";
   constexpr const char* kAiBrainSetResourceSharingName = "SetResourceSharing";
-  constexpr const char* kAiBrainCreateUnitNearSpotHelpText = "brain:CreateUnitNearSpot(unitName, posX, posY)";
+  constexpr const char* kAiBrainCreateUnitNearSpotHelpText = "brain:CreateUnitNearSpot(unitType, posX, posY)";
   constexpr const char* kAiBrainCreateUnitNearSpotName = "CreateUnitNearSpot";
   constexpr const char* kAiBrainCreateResourceBuildingNearestHelpText =
-    "brain:CreateResourceBuildingNearest(structureName, posX, posY)";
+    "brain:CreateResourceBuildingNearest(structureType, posX, posY)";
   constexpr const char* kAiBrainCreateResourceBuildingNearestName = "CreateResourceBuildingNearest";
   constexpr const char* kAiBrainSetArmyStatHelpText = "SetArmyStat(statname,val)";
   constexpr const char* kAiBrainSetArmyStatName = "SetArmyStat";
@@ -106,12 +106,12 @@ namespace
   constexpr const char* kAiBrainAddArmyStatName = "AddArmyStat";
   constexpr const char* kAiBrainSetGreaterOfHelpText = "SetGreaterOf(statname,val)";
   constexpr const char* kAiBrainSetGreaterOfName = "SetGreaterOf";
-  constexpr const char* kAiBrainSetArmyStatsTriggerHelpText = "Sets an army stat trigger";
+  constexpr const char* kAiBrainSetArmyStatsTriggerHelpText = "Adds an army stat trigger";
   constexpr const char* kAiBrainSetArmyStatsTriggerName = "SetArmyStatsTrigger";
-  constexpr const char* kAiBrainRemoveArmyStatsTriggerHelpText = "Remove an army stats trigger";
+  constexpr const char* kAiBrainRemoveArmyStatsTriggerHelpText = "Delete an army stats trigger";
   constexpr const char* kAiBrainRemoveArmyStatsTriggerName = "RemoveArmyStatsTrigger";
   constexpr const char* kAiBrainCheckBlockingTerrainHelpText =
-    "CAiBrain:CheckBlockingTerrain( startPos, endPos, arcType )";
+    "CAiBrain:CheckBlockingTerrain( startPos, endPos, arcKind )";
   constexpr const char* kAiBrainCheckBlockingTerrainName = "CheckBlockingTerrain";
   constexpr const char* kAiBrainCheckBlockingTerrainArcNone = "none";
   constexpr const char* kAiBrainCheckBlockingTerrainArcLow = "low";
@@ -127,11 +127,11 @@ namespace
   constexpr const char* kAiBrainGiveResourceName = "GiveResource";
   constexpr const char* kAiBrainGiveStorageHelpText = "GiveStorage(type,amount)";
   constexpr const char* kAiBrainGiveStorageName = "GiveStorage";
-  constexpr const char* kAiBrainTakeResourceHelpText = "taken = TakeResource(type,amount)";
+  constexpr const char* kAiBrainTakeResourceHelpText = "taken = TakeResource(type,volume)";
   constexpr const char* kAiBrainTakeResourceName = "TakeResource";
-  constexpr const char* kAiBrainDecideWhatToBuildHelpText = "brain:DecideWhatToBuild(builder, type, buildingTypes)";
+  constexpr const char* kAiBrainDecideWhatToBuildHelpText = "brain:DecideWhatToBuild(builder, kind, buildingTypes)";
   constexpr const char* kAiBrainDecideWhatToBuildName = "DecideWhatToBuild";
-  constexpr const char* kAiBrainBuildStructureHelpText = "brain:BuildStructure(builder, structureName, locationInfo)";
+  constexpr const char* kAiBrainBuildStructureHelpText = "brain:BuildStructure(builder, structureType, locationInfo)";
   constexpr const char* kAiBrainBuildStructureName = "BuildStructure";
   constexpr const char* kAiBrainAssignThreatAtPositionName = "AssignThreatAtPosition";
   constexpr const char* kAiBrainAssignThreatAtPositionHelpText =
@@ -146,9 +146,9 @@ namespace
   constexpr const char* kAiBrainDisbandPlatoonName = "DisbandPlatoon";
   constexpr const char* kAiBrainDisbandPlatoonUniquelyNamedHelpText = "CAiBrain:DisbandPlatoonUniquelyNamed()";
   constexpr const char* kAiBrainDisbandPlatoonUniquelyNamedName = "DisbandPlatoonUniquelyNamed";
-  constexpr const char* kAiBrainSetCurrentPlanHelpText = "Set the current plan for this brain to run";
+  constexpr const char* kAiBrainSetCurrentPlanHelpText = "Choose the plan this brain should execute.";
   constexpr const char* kAiBrainSetCurrentPlanName = "SetCurrentPlan";
-  constexpr const char* kAiBrainSetCurrentEnemyHelpText = "Set the current enemy for this brain to attack";
+  constexpr const char* kAiBrainSetCurrentEnemyHelpText = "Choose the enemy that this brain should attack";
   constexpr const char* kAiBrainSetCurrentEnemyName = "SetCurrentEnemy";
   constexpr const char* kAiBrainSetUpAttackVectorsToArmyName = "SetUpAttackVectorsToArmy";
   constexpr const char* kAiBrainSetUpAttackVectorsToArmyHelpText = "CAiBrain:SetUpAttackVectorsToArmy()";
@@ -157,7 +157,7 @@ namespace
   // Binary string literals: the arg-count Warnf and the two user-callback error
   // strings emitted by CAiBrain::PickBestAttackVector.
   constexpr const char* kAiBrainPickBestAttackVectorArgCountWarning =
-    "Error in CAiBrain::PickBestAttackVector: Expected 6 or 8 arguments, got 7 instead.";
+    "CAiBrain::PickBestAttackVector failed: 6 or 8 arguments are expected, but 7 given.";
   constexpr const char* kAiBrainBuildPlatoonName = "BuildPlatoon";
   constexpr const char* kAiBrainBuildPlatoonHelpText =
     "CAiBrain:BuildPlatoon(buildPlanTable, builderTable, countMultiplier) - issues build "
@@ -818,13 +818,13 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
   Sim* const sim = lua_getglobaluserdata_typed(state->m_state);
   moho::SCR_ExpectExactArgs(state, 4, kAiBrainCreateUnitNearSpotHelpText);
   if (lua_type(state->m_state, 2) == 0 || !lua_isstring(state->m_state, 2)) {
-    LuaPlus::LuaState::Error(state, "Invalid unit name passed in");
+    LuaPlus::LuaState::Error(state, "Unit name passed is invalid");
   }
   if (lua_type(state->m_state, 3) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posX passed in");
+    LuaPlus::LuaState::Error(state, "posX passed is invalid");
   }
   if (lua_type(state->m_state, 4) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posY passed in");
+    LuaPlus::LuaState::Error(state, "posY passed is invalid");
   }
 
   CAiBrain* brain = nullptr;
@@ -922,13 +922,13 @@ int moho::cfunc_CAiBrainCreateResourceBuildingNearestL(
   Sim* const sim = lua_getglobaluserdata_typed(state->m_state);
   moho::SCR_ExpectExactArgs(state, 4, kAiBrainCreateResourceBuildingNearestHelpText);
   if (lua_type(state->m_state, 2) == 0 || !lua_isstring(state->m_state, 2)) {
-    LuaPlus::LuaState::Error(state, "Invalid structure name passed in");
+    LuaPlus::LuaState::Error(state, "Structure name passed is invalid");
   }
   if (lua_type(state->m_state, 3) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posX passed in");
+    LuaPlus::LuaState::Error(state, "posX passed is invalid");
   }
   if (lua_type(state->m_state, 4) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posY passed in");
+    LuaPlus::LuaState::Error(state, "posY passed is invalid");
   }
 
   CAiBrain* brain = nullptr;

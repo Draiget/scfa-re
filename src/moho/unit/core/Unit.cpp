@@ -717,13 +717,13 @@ fa::list<fa::string> moho::ARMOR_GetArmorDefinations(
 
   LuaPlus::LuaObject armorModule = SCR_Import(state, "/lua/armordefinition.lua");
   if (armorModule.IsNil()) {
-    scfa::Warnf("can't load the armordefinition module -- no armor for you.");
+    scfa::Warnf("unable to load the armordefinition module - no armor then.");
     return definitions;
   }
 
   LuaPlus::LuaObject armorTable = armorModule.GetByName("armordefinition");
   if (!armorTable.IsTable()) {
-    scfa::Warnf("The armor module didn't define any armors.  Hmm Odd?");
+    scfa::Warnf("The armor module didn't define any armors.  Strange?");
     return definitions;
   }
 

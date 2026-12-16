@@ -65,17 +65,17 @@ namespace moho
     scfa::RField* const displayField =
       AddField<moho::RPropBlueprintDisplay>("Display", offsetof(RPropBlueprint, Display));
     displayField->mFlags = 3;
-    displayField->mDesc = "Display information for the unit";
+    displayField->mDesc = "Visuals information for the unit";
 
     scfa::RField* const defenseField =
       AddField<moho::RPropBlueprintDefense>("Defense", offsetof(RPropBlueprint, Defense));
     defenseField->mFlags = 3;
-    defenseField->mDesc = "Defense information for the unit";
+    defenseField->mDesc = "Defense information on this unit";
 
     scfa::RField* const economyField =
       AddField<moho::RPropBlueprintEconomy>("Economy", offsetof(RPropBlueprint, Economy));
     economyField->mFlags = 3;
-    economyField->mDesc = "Economy information for the unit";
+    economyField->mDesc = "Economic information of the unit";
 
     Finish();
   }

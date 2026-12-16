@@ -10,8 +10,8 @@
 
 namespace
 {
-  constexpr const char* kUnitGetCommandQueueInvalidUnitError = "UnitScript:GetCommandQueue Passed in an invalid unit";
-  constexpr const char* kUnitGetCommandQueueInvalidQueueError = "UnitScript:GetCommandQueue invalid UnitCommandQueue";
+  constexpr const char* kUnitGetCommandQueueInvalidUnitError = "UnitScript:GetCommandQueue was given an invalid unit";
+  constexpr const char* kUnitGetCommandQueueInvalidQueueError = "UnitScript:GetCommandQueue: UnitCommandQueue is bad";
   constexpr const char* kUnitLuaClassName = "Unit";
   constexpr const char* kGlobalLuaClassName = "<global>";
 

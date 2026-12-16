@@ -24,7 +24,7 @@ namespace
   constexpr std::uint32_t kTypeCacheInitMask = 0x1u;
   constexpr std::int32_t kIsDerivedAssertLine = 458;
   constexpr const char* kIsDerivedAssertExpr = "isDer";
-  constexpr const char* kReflectionHeaderPath = "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/reflection.h";
+  constexpr const char* kReflectionHeaderPath = __FILE__;
 
   struct RTypeCacheEntry
   {

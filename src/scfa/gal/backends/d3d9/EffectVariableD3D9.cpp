@@ -17,7 +17,7 @@ namespace scfa::gal
     {
       std::shared_ptr<EffectD3D9> effect = weakEffect.lock();
       if (!effect) {
-        ThrowGalError("EffectVariableD3D9.cpp", line, "attempt to use invalid effect");
+        ThrowGalError("EffectVariableD3D9.cpp", line, "tried to use an effect that is not valid");
       }
 
       return effect;
@@ -38,7 +38,7 @@ namespace scfa::gal
     , handle_(handle)
   {
     if (effect_.expired()) {
-      ThrowGalError("EffectVariableD3D9.cpp", 37, "invalid effect specified");
+      ThrowGalError("EffectVariableD3D9.cpp", 37, "effect given is not valid");
     }
   }
 

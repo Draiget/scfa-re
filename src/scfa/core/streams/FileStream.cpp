@@ -30,8 +30,8 @@ namespace
     FILE_END,
   };
 
-  constexpr const char* kReadModeError = "Attempt to read from a file that isn't open for input.";
-  constexpr const char* kWriteModeError = "Attempt to write to a file that isn't open for output.";
+  constexpr const char* kReadModeError = "Tried reading from a file that isn't opened for input.";
+  constexpr const char* kWriteModeError = "Tried writing to a file which isn't opened for output.";
 
 } // namespace
 
@@ -75,7 +75,7 @@ std::string FileStream::IOError::BuildMessage(
   );
 
   if (length <= 0 || systemText == nullptr) {
-    const fa::string unknownText = scfa::STR_Printf("Unknown error 0x%08x", messageId);
+    const fa::string unknownText = scfa::STR_Printf("Unnamed error 0x%08x", messageId);
     return std::string(unknownText.c_str());
   }
 
@@ -160,7 +160,7 @@ std::uint64_t FileStream::VirtTell(
 )
 {
   if ((mode & mAccessKind) == 0) {
-    throw std::invalid_argument("Invalid mode for Tell()");
+    throw std::invalid_argument("Bad mode used in Tell()");
   }
 
   LARGE_INTEGER distance{};
@@ -190,11 +190,11 @@ std::uint64_t FileStream::VirtSeek(
 )
 {
   if ((mode & mAccessKind) == 0) {
-    throw std::invalid_argument("Invalid mode for Seek()");
+    throw std::invalid_argument("Bad mode used in Seek()");
   }
 
   if (orig > OriginEnd) {
-    throw std::invalid_argument("Invalid origin for Seek()");
+    throw std::invalid_argument("Bad origin used in Seek()");
   }
 
   if (mWriteHead != mWriteStart) {
@@ -430,9 +430,7 @@ void FileStream::DoWrite(
     }
 
     if (written != expectedBytes) {
-      HandleAssertFailure(
-        "written == bytes", 288, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\streams\\FileStream.cpp"
-      );
+      HandleAssertFailure("invariant broken: written == bytes", 288, __FILE__);
     }
   }
 

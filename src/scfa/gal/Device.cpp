@@ -35,7 +35,7 @@ namespace scfa::gal
       const char* const message
     )
     {
-      throw Error(fa::string("c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\Device.cpp"), line, fa::string(message));
+      throw Error(fa::string(__FILE__), line, fa::string(message));
     }
 
     /**
@@ -208,7 +208,7 @@ namespace scfa::gal
     }
 #endif
     default:
-      ThrowDeviceContextError(135, "unknown API requested");
+      ThrowDeviceContextError(135, "graphics API requested is not known");
     }
 
     return sDeviceD3D.get();
@@ -304,7 +304,7 @@ namespace scfa::gal
     const Head* const finish = mHeads.end();
     const std::uint32_t count = (start == nullptr) ? 0U : static_cast<std::uint32_t>(finish - start);
     if ((start == nullptr) || (index >= count)) {
-      ThrowDeviceContextError(91, "invalid head index");
+      ThrowDeviceContextError(91, "head index out of range");
     }
 
     return start[index];
@@ -321,7 +321,7 @@ namespace scfa::gal
     const Head* const finish = mHeads.end();
     const std::uint32_t count = (start == nullptr) ? 0U : static_cast<std::uint32_t>(finish - start);
     if ((start == nullptr) || (index >= count)) {
-      ThrowDeviceContextError(97, "invalid head index");
+      ThrowDeviceContextError(97, "head index out of range");
     }
 
     return start[index];

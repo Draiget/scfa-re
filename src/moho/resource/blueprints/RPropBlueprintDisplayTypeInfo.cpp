@@ -57,9 +57,9 @@ namespace moho
       "MeshBlueprint",
       offsetof(RPropBlueprintDisplay, MeshBlueprint),
       3,
-      "Name of mesh blueprint to use. Leave blank to use default mesh."
+      "Name of mesh blueprint to use. Leave empty to use default mesh."
     );
-    AddField<float>("UniformScale", offsetof(RPropBlueprintDisplay, UniformScale), 3, "Uniform scale to apply to mesh");
+    AddField<float>("UniformScale", offsetof(RPropBlueprintDisplay, UniformScale), 3, "Uniform scale to apply on mesh");
     Finish();
   }
 

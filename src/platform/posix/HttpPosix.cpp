@@ -1154,7 +1154,7 @@ namespace platform::http
       connection = mState->connection;
     }
     if (!connection) {
-      return std::unexpected("not connected");
+      return std::unexpected("no connection");
     }
     std::string frame;
     frame += static_cast<char>(0x80 | (utf8 ? 0x1 : 0x2));
@@ -1215,7 +1215,7 @@ namespace platform::http
       connection = mState->connection;
     }
     if (!connection) {
-      return std::unexpected("not connected");
+      return std::unexpected("no connection");
     }
     std::string& buffer = mState->buffer;
     for (;;) {

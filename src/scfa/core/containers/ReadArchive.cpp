@@ -390,7 +390,7 @@ namespace
         return std::to_underlying(ArchiveToken::ObjectStart);
       default:
         ThrowSerializationError(
-          STR_Printf("Error detected in archive: invalid marker token 0x%02x", static_cast<int>(marker))
+          STR_Printf("Error while reading archive: wrong marker token 0x%02x", static_cast<int>(marker))
         );
       }
     }
@@ -732,13 +732,13 @@ namespace
       std::istream& stream = *mCachedStream;
       stream >> std::ws;
       if (stream.get() != '"') {
-        ThrowSerializationError("Error detected in archive: malformed string primitive.");
+        ThrowSerializationError("Error while reading the archive: bad string primitive.");
       }
 
       std::string decoded;
       int ch = stream.get();
       if (ch == std::char_traits<char>::eof()) {
-        ThrowSerializationError("Error detected in archive: malformed string primitive.");
+        ThrowSerializationError("Error while reading the archive: bad string primitive.");
       }
 
       while (ch != '"') {
@@ -759,7 +759,7 @@ namespace
             break;
           default: {
             if (escape < '0' || escape > '7') {
-              ThrowSerializationError("Error detected in archive: malformed string primitive.");
+              ThrowSerializationError("Error while reading the archive: bad string primitive.");
             }
             int octalValue = escape - '0';
             int extraDigits = 0;
@@ -785,7 +785,7 @@ namespace
 
         ch = stream.get();
         if (ch == std::char_traits<char>::eof()) {
-          ThrowSerializationError("Error detected in archive: malformed string primitive.");
+          ThrowSerializationError("Error while reading the archive: bad string primitive.");
         }
       }
 
@@ -814,7 +814,7 @@ namespace
         return 0;
       default:
         ThrowSerializationError(
-          scfa::STR_Printf("Error detected in archive: invalid marker token 0x%02x", marker).c_str()
+          scfa::STR_Printf("Error while reading archive: wrong marker token 0x%02x", marker).c_str()
         );
       }
     }
@@ -890,7 +890,7 @@ TypeHandle ReadArchive::ReadTypeHandle()
 
     RType* type = REF_FindTypeNamed(typeName.c_str());
     if (!type) {
-      ThrowSerializationError(STR_Printf("No type named \"%s\"", typeName.c_str()));
+      ThrowSerializationError(STR_Printf("Unknown type: \"%s\"", typeName.c_str()));
     }
 
     int version = 0;
@@ -905,7 +905,7 @@ TypeHandle ReadArchive::ReadTypeHandle()
 
   if (index < 0 || static_cast<size_t>(index) >= mTypeHandles.size()) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: found a reference to type index %d, but only %d types have been mentioned.",
+      "Error while reading the archive: found a reference to type number%d, yet only %d types were declared.",
       index,
       static_cast<int>(mTypeHandles.size())
     ));
@@ -935,7 +935,7 @@ void ReadArchive::Read(
     }
 
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: found an object of type \"%s\", but we don't have a loader for it.",
+      "Archive read error: found an object of type \"%s\", and there is no loader registered for it.",
       SafeTypeName(type)
     ));
   }
@@ -946,7 +946,7 @@ void ReadArchive::Read(
     const RRef tokenRef = RRef_ArchiveToken(&tokenCopy);
     const fa::string tokenLexical = tokenRef.mType ? tokenRef.GetLexical() : STR_Printf("%d", marker);
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: expected an OBJECT_START token marking the beginning of a \"%s\", but got a %s "
+      "Error while reading the archive: wanted to see an OBJECT_START token that starts a \"%s\", but found a %s "
       "instead.",
       SafeTypeName(type),
       tokenLexical.c_str()
@@ -956,7 +956,7 @@ void ReadArchive::Read(
   const TypeHandle handle = ReadTypeHandle();
   if (handle.type != type) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: found an object of type \"%s\", but expected one of \"%s\".",
+      "Archive read failed: found an object of type \"%s\", where one of \"%s\" was expected.",
       SafeTypeName(handle.type),
       SafeTypeName(type)
     ));
@@ -966,7 +966,7 @@ void ReadArchive::Read(
 
   if (NextMarker() != std::to_underlying(ArchiveToken::ObjectTerminator)) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: data for object of type \"%s\" did not terminate properly.", SafeTypeName(type)
+      "Error while reading the archive: data for the object of type \"%s\" ended improperly.", SafeTypeName(type)
     ));
   }
 }
@@ -995,7 +995,7 @@ ReadArchive* ReadArchive::ReadPointer_CParticleTexture(
     tracked.state = TrackedPointerState::Shared;
   }
   if (tracked.state != TrackedPointerState::Shared) {
-    ThrowSerializationError("Ownership conflict while loading archive");
+    ThrowSerializationError("Ownership clash while loading an archive");
   }
 
   RRef source{};
@@ -1007,7 +1007,7 @@ ReadArchive* ReadArchive::ReadPointer_CParticleTexture(
     const char* const expectedName = SafeTypeName(scfa::RTypeOf<moho::CParticleTexture>());
     const char* const actualName = source.GetTypeName();
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "CParticleTexture",
       actualName ? actualName : "null"
@@ -1050,7 +1050,7 @@ ReadArchive* ReadArchive::ReadPointer_Listener_NavPath(
   const char* const expectedName = SafeTypeName(CachedListenerNavPathType());
   const char* const actualName = source.GetTypeName();
   ThrowSerializationError(STR_Printf(
-    "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+    "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
     "instead",
     expectedName ? expectedName : "Listener<NavPath const &>",
     actualName ? actualName : "null"
@@ -1106,7 +1106,7 @@ ReadArchive* ReadArchive::ReadPointerWeak_IFormationInstance(
     tracked.state = TrackedPointerState::Shared;
   }
   if (tracked.state != TrackedPointerState::Shared) {
-    ThrowSerializationError("Ownership conflict while loading archive");
+    ThrowSerializationError("Ownership clash while loading an archive");
   }
 
   RRef source{};
@@ -1119,7 +1119,7 @@ ReadArchive* ReadArchive::ReadPointerWeak_IFormationInstance(
     const char* const expectedName = SafeTypeName(scfa::RTypeOf<moho::IFormationInstance>());
     const char* const actualName = source.GetTypeName();
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "IFormationInstance",
       actualName ? actualName : "null"

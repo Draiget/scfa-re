@@ -11,21 +11,21 @@
 #include <utility>
 
 /**
- * Throws std::length_error("string too long"); never returns. See the
+ * Throws std::length_error("string overlong"); never returns. See the
  * declaration in String.h for the full call-site evidence.
  */
 [[noreturn]] void fa::ThrowStringTooLong()
 {
-  throw std::length_error("string too long");
+  throw std::length_error("string overlong");
 }
 
 /**
- * Throws std::out_of_range("invalid string position"); never returns. See
+ * Throws std::out_of_range("string offset not valid"); never returns. See
  * the declaration in String.h for the full call-site evidence.
  */
 [[noreturn]] void fa::ThrowInvalidStringPosition()
 {
-  throw std::out_of_range("invalid string position");
+  throw std::out_of_range("string offset not valid");
 }
 
 // All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the

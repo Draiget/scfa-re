@@ -337,7 +337,7 @@ void CClientBase::Process(
         }
       } else {
         scfa::Logf(
-          "CClientBase::Process(): ignoring out of sequence ACK from client %d for %d (beat=%d, prevack=%d)",
+          "CClientBase::Process(): dropping out of sequence ACK from client %d for %d (beat=%d, prevack=%d)",
           mIndex,
           static_cast<int>(ackClientIndex),
           ackBeat,
@@ -346,7 +346,7 @@ void CClientBase::Process(
       }
     } else {
       scfa::Logf(
-        "CClientBase::Process(): ignoring ACK from client %d for invalid client %d.",
+        "CClientBase::Process(): dropping ACK from client %d for invalid client %d.",
         mIndex,
         static_cast<int>(ackClientIndex)
       );
@@ -386,7 +386,7 @@ void CClientBase::Process(
       mLatestBeatDispatchedRemote = remoteDispatchedBeat;
     } else {
       scfa::Logf(
-        "CClientBase::Process(): ignoring out of sequence DISPATCHED message from client %d (beat=%d, prev=%d)",
+        "CClientBase::Process(): dropping out of sequence DISPATCHED message from client %d (beat=%d, prev=%d)",
         mIndex,
         remoteDispatchedBeat,
         previousBeat
@@ -404,7 +404,7 @@ void CClientBase::Process(
       mAvailableBeatRemote = static_cast<uint32_t>(remoteAvailableBeat);
     } else {
       scfa::Logf(
-        "CClientBase::Process(): ignoring out of sequence AVAILABLE message from client %d (beat=%d, prev=%d)",
+        "CClientBase::Process(): dropping out of sequence AVAILABLE message from client %d (beat=%d, prev=%d)",
         mIndex,
         remoteAvailableBeat,
         previousBeat
@@ -462,7 +462,7 @@ void CClientBase::Process(
     // types at will (58, 59 and the 200..209 connection-event range are routed
     // here from the wire).
     if (sDroppedMessageWarnings.Take(kMaxDroppedMessageWarnings)) {
-      scfa::Logf("CClientBase::Queue(): Ignoring message type %d", static_cast<int>(msgType));
+      scfa::Logf("CClientBase::Queue(): Dropping message type %d", static_cast<int>(msgType));
     }
     return;
   }
@@ -488,7 +488,7 @@ void CClientBase::HandleIncomingEjectRequest(
   }
 
   scfa::Logf(
-    "Ignoring eject request from %s for invalid client index %u",
+    "Dropping eject request from %s for invalid client index %u",
     mNickname.c_str(),
     static_cast<unsigned int>(targetClientIndex)
   );
@@ -594,7 +594,7 @@ void CClientBase::UpdateState(
 
         if (!mValidCommandSources.Contains(claimedSource)) {
           scfa::Logf(
-            "Client %d:%s claiming command source %d, but not authorized for it.",
+            "Client %d:%s claims command source %d, yet lacks permission for it.",
             mIndex,
             mNickname.c_str(),
             claimedSource

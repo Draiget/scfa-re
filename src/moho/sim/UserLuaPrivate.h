@@ -186,5 +186,5 @@
 using namespace moho;
 namespace
 {
-  constexpr const char* kNoSessionStartedText = "No session started.";
+  constexpr const char* kNoSessionStartedText = "No session running.";
 }

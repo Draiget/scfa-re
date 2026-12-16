@@ -53,9 +53,9 @@ namespace moho
   {
     size_ = sizeof(RUnitBlueprintDefenseShield);
     scfa::RType::Init();
-    AddField<float>("ShieldSize", offsetof(RUnitBlueprintDefenseShield, ShieldSize), 3, "Shield diameter");
+    AddField<float>("ShieldSize", offsetof(RUnitBlueprintDefenseShield, ShieldSize), 3, "Shield coverage");
     AddField<float>(
-      "RegenAssistMult", offsetof(RUnitBlueprintDefenseShield, RegenAssistMult), 3, "Regen assist multiplier"
+      "RegenAssistMult", offsetof(RUnitBlueprintDefenseShield, RegenAssistMult), 3, "Regen helper multiplier"
     );
     Finish();
   }

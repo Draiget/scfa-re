@@ -133,7 +133,7 @@ namespace scfa::gal
   )
   {
     if (texture_ == nullptr) {
-      ThrowGalError("TexD3D9.cpp", 62, "lock invalid tex");
+      ThrowGalError("TexD3D9.cpp", 62, "lock tex not valid");
     }
 
     if (level >= static_cast<int>(context_.mipmapLevels_)) {
@@ -179,7 +179,7 @@ namespace scfa::gal
   )
   {
     if (texture_ == nullptr) {
-      ThrowGalError("TexD3D9.cpp", 116, "unlock invalid");
+      ThrowGalError("TexD3D9.cpp", 116, "unlock not valid");
     }
 
     if (level != level_) {
@@ -219,11 +219,11 @@ namespace scfa::gal
   )
   {
     if (texture_ == nullptr) {
-      ThrowGalError("TexD3D9.cpp", 131, "attempt to unlock invalid texture");
+      ThrowGalError("TexD3D9.cpp", 131, "tried to unlock a texture that is not valid");
     }
 
     if (context_.type_ != 1U) {
-      ThrowGalError("TexD3D9.cpp", 132, "currently allowed to only save 2D textures");
+      ThrowGalError("TexD3D9.cpp", 132, "only 2D textures can be saved right now");
     }
 
     // A 2D texture (checked above), used as one directly.

@@ -81,7 +81,7 @@ namespace
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "Sim",
       actual ? actual : "null"
@@ -182,13 +182,13 @@ unsigned int moho::FORMATION_GetNumScripts(
 
   LuaPlus::LuaObject module = SCR_ImportLuaModule(state, kFormationModulePath);
   if (module.IsNil()) {
-    scfa::Warnf("can't load the formations module -- no formations for you.");
+    scfa::Warnf("formations module failed to load -- formations not usable.");
     return 0;
   }
 
   LuaPlus::LuaObject scripts = module.GetByName(bucketName.c_str());
   if (!scripts.IsTable()) {
-    scfa::Warnf("The formations module didn't define formations.  Hmm Odd?");
+    scfa::Warnf("The formations module defined no formations at all.  Odd?");
     return 0;
   }
 
@@ -213,13 +213,13 @@ const char* moho::FORMATION_GetScriptName(
 
   LuaPlus::LuaObject module = SCR_ImportLuaModule(state, kFormationModulePath);
   if (module.IsNil()) {
-    scfa::Warnf("can't load the formations module -- no formations for you.");
+    scfa::Warnf("formations module failed to load -- formations not usable.");
     return nullptr;
   }
 
   LuaPlus::LuaObject scripts = module.GetByName(bucketName.c_str());
   if (!scripts.IsTable()) {
-    scfa::Warnf("The formations module didn't define formations.  Hmm Odd?");
+    scfa::Warnf("The formations module defined no formations at all.  Odd?");
     return nullptr;
   }
 
@@ -243,13 +243,13 @@ int moho::FORMATION_GetScriptIndex(
 
   LuaPlus::LuaObject module = SCR_ImportLuaModule(state, kFormationModulePath);
   if (module.IsNil()) {
-    scfa::Warnf("Couldn't load the formations module -- no formations for you.");
+    scfa::Warnf("Formations module load failed -- no formations are available.");
     return 0;
   }
 
   LuaPlus::LuaObject scripts = module.GetByName(bucketName.c_str());
   if (!scripts.IsTable()) {
-    scfa::Warnf("The formations module didn't define formations.  Hmm Odd?");
+    scfa::Warnf("The formations module defined no formations at all.  Odd?");
     return 0;
   }
 
@@ -402,7 +402,7 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
 
   LuaPlus::LuaObject scriptFunc = module.GetByName(scriptName);
   if (!scriptFunc.IsFunction()) {
-    scfa::Warnf("Could not find lua create formation function %s.", scriptName);
+    scfa::Warnf("Lua function %s to create a formation not found.", scriptName);
     return result;
   }
 
@@ -413,7 +413,7 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
   unitTable.PushStack(state);
   if (LuaCallProtected(rawState, 1, 1) != 0) {
     const LuaPlus::LuaStackObject errorSlot(state, -1);
-    scfa::Warnf("Formation script %s threw an error:\n%s", scriptName, errorSlot.GetString());
+    scfa::Warnf("Formation script %s ran into error:\n%s", scriptName, errorSlot.GetString());
     lua_settop(rawState, savedTop);
     return result;
   }
@@ -422,12 +422,12 @@ moho::SFormationScriptResult moho::FORMATION_RunScript(
     const LuaPlus::LuaStackObject returnedSlot(state, -1);
     LuaPlus::LuaObject slotTable(returnedSlot);
     if (!slotTable.IsTable()) {
-      scfa::Warnf("Formation script did not retuan a table!");
+      scfa::Warnf("Formation script did not return a table!");
     } else {
       for (LuaPlus::LuaTableIterator entryIt(slotTable, 1); entryIt.IsValid(); entryIt.Next()) {
         LuaPlus::LuaObject entry = entryIt.GetValue();
         if (!entry.IsTable() || entry.GetCount() != 5) {
-          scfa::Warnf("Error in the formation slot! Either not a table or num params != 5.");
+          scfa::Warnf("Formation slot is bad! Either not a table or number of params != 5.");
           continue;
         }
 

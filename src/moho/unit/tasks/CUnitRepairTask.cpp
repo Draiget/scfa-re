@@ -235,7 +235,7 @@ namespace moho
   namespace
   {
     constexpr int kRepairTaskAssertLine = 1388;
-    constexpr char kAiUnitBuildSource[] = "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp";
+    constexpr char kAiUnitBuildSource[] = __FILE__;
 
     // Larger XZ footprint extent of the owner unit (max(mSizeX, mSizeZ)).
     [[nodiscard]] float LargerFootprintExtent(
@@ -540,7 +540,9 @@ namespace moho
     }
 
     default:
-      scfa::HandleAssertFailure("Reached the supposably unreachable.", kRepairTaskAssertLine, kAiUnitBuildSource);
+      scfa::HandleAssertFailure(
+        "invariant broken: Reached the supposably unreachable.", kRepairTaskAssertLine, kAiUnitBuildSource
+      );
       return -1;
     }
   }

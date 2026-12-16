@@ -122,7 +122,7 @@ namespace
       callback.Call_Object(payloadTable);
     } catch (const std::exception& exception) {
       const char* const message = exception.what() != nullptr ? exception.what() : "";
-      scfa::Warnf("Error running '/lua/ui/game/construction.lua:OnMouseButtonPress': %s", message);
+      scfa::Warnf("Failure while running '/lua/ui/game/construction.lua:OnMouseButtonPress': %s", message);
     }
   }
 } // namespace

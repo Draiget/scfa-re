@@ -95,7 +95,7 @@ namespace
 
     // _Xlen guard: the legacy count field is 30-bit; refuse to grow past it.
     if (kMaxCount - currentSize < 1u) {
-      throw std::length_error("vector<T> too long");
+      throw std::length_error("vector<T> overlong");
     }
 
     const std::size_t requiredSize = currentSize + 1u;

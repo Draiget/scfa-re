@@ -2237,11 +2237,11 @@ namespace moho
       callback.Call_Object(commandObject);
     } catch (const std::exception& exception) {
       scfa::Warnf(
-        "Error running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s",
+        "Failure while running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      scfa::Warnf("Error running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s", "<unknown>");
+      scfa::Warnf("Failure while running '/lua/ui/game/commandmode.lua:OnCommandIssued': %s", "<unknown>");
     }
   }
 

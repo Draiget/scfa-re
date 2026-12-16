@@ -46,10 +46,10 @@ namespace
   constexpr float kPendingEventDispatchDelayMs = 250.0f;
   constexpr const char* kEnablePrivilegesWarning =
     "CDiskWatch::EnablePrivileges: Unable to enable privilege: %s -- GetLastError(): %d "
-    "Notifications may not work as intended due to insufficient access rights/process privileges.";
+    "Notifications may not work correctly owing to insufficient access rights/process privileges.";
 #if SCFA_PLATFORM_WINDOWS
-  constexpr const char* kReadDirectoryChangesFailedWarning = "CDiskWatch::Read() failed: %s";
-  constexpr const char* kGetOverlappedResultFailedWarning = "CDiskWatch::Check(): GetOverlappedResult() failed: %s";
+  constexpr const char* kReadDirectoryChangesFailedWarning = "CDiskWatch::Read() errors: %s";
+  constexpr const char* kGetOverlappedResultFailedWarning = "CDiskWatch::Check(): GetOverlappedResult() errors: %s";
 #endif
 
 #if SCFA_PLATFORM_WINDOWS
@@ -277,10 +277,10 @@ bool moho::FILE_Wild(
   (void)caseSensitive;
 
   if (path == nullptr || path[0] == '\0') {
-    ThrowFileWildError("Null argument.");
+    ThrowFileWildError("Void argument.");
   }
   if (pattern == nullptr || pattern[0] == '\0') {
-    ThrowFileWildError("Null argument.");
+    ThrowFileWildError("Void argument.");
   }
 
   std::string normalizedPath(path);
@@ -337,11 +337,11 @@ CDiskDirWatch::CDiskDirWatch(
 
   if (watchHandle == INVALID_HANDLE_VALUE) {
     const fa::string errorText = WIN_GetLastError();
-    scfa::Warnf("CDiskWatch(\"%s\") failed: %s", watchPath, errorText.c_str());
+    scfa::Warnf("CDiskWatch(\"%s\") errors: %s", watchPath, errorText.c_str());
     return;
   }
 
-  scfa::Logf("Watching directory \"%s\"", directoryPath != nullptr ? directoryPath : "");
+  scfa::Logf("Tracking directory \"%s\"", directoryPath != nullptr ? directoryPath : "");
   DoRead();
 #else
   // Added in our engine implementation (dedicated-server plan WPL.5): directories are not watched on POSIX; the handle
@@ -616,7 +616,7 @@ bool CDiskWatch::AddDirectory(
   }
 
   if (mDirWatchMap.contains(normalizedPath)) {
-    scfa::Warnf("CDiskWatch::AddDirectory(): Attempting to add \"%s\" multiple times.", normalizedPath.c_str());
+    scfa::Warnf("CDiskWatch::AddDirectory(): Attempting to add \"%s\" more than once.", normalizedPath.c_str());
     scfa::core::func_UnlockShared(&mLock);
     return false;
   }
@@ -646,7 +646,7 @@ bool CDiskWatch::RemoveDirectoryW(
   const fa::string normalizedPath = scfa::STR_ToLower(directoryPath);
   const DiskWatchMap::iterator watched = mDirWatchMap.find(normalizedPath);
   if (watched == mDirWatchMap.end()) {
-    scfa::Warnf("CDiskWatch::RemoveDirectory(): \"%s\" not being watched.", normalizedPath.c_str());
+    scfa::Warnf("CDiskWatch::RemoveDirectory(): \"%s\" was not monitored.", normalizedPath.c_str());
     scfa::core::func_UnlockShared(&mLock);
     return false;
   }

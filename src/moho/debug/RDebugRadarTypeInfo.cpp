@@ -16,7 +16,7 @@ namespace
     moho::RDebugOverlayClass* const typeInfo
   )
   {
-    typeInfo->RegisterOverlayClass("Display the world radar", "Radar");
+    typeInfo->RegisterOverlayClass("Render the world radar.", "Radar");
   }
 
 } // namespace

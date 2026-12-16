@@ -167,7 +167,7 @@ namespace scfa::headless
     {
       std::ifstream file(path, std::ios::binary);
       if (!file) {
-        return std::unexpected("cannot read " + path);
+        return std::unexpected("unreadable: " + path);
       }
       std::stringstream text;
       text << file.rdbuf();
@@ -272,7 +272,7 @@ namespace scfa::headless
       }
       std::FILE* file = std::fopen(path.c_str(), "r");
       if (file == nullptr) {
-        return std::unexpected("cannot read " + path);
+        return std::unexpected("unreadable: " + path);
       }
       char line[256];
       while (std::fgets(line, sizeof(line), file) != nullptr) {

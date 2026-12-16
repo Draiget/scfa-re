@@ -149,7 +149,7 @@ namespace
       std::ofstream out(part, std::ios::binary | std::ios::trunc);
       out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
       if (!out) {
-        return std::unexpected("can't write " + moho::PathToUtf8(part));
+        return std::unexpected("unwritable: " + moho::PathToUtf8(part));
       }
     }
     RenameNewFile(part, path, error);
@@ -698,7 +698,7 @@ namespace
     );
 #endif
     LogLine(
-      "updates: starting " + moho::PathToUtf8(setup) + " to install " + ready->String("tag") + " when the game ends"
+      "updates: starting " + moho::PathToUtf8(setup) + " to apply " + ready->String("tag") + " when the game ends"
     );
     const auto started = platform::process::Start(moho::PathToUtf8(setup), args);
     gSetupStarted = started.has_value();

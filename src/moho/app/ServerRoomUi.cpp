@@ -283,9 +283,9 @@ namespace
   ) const
   {
     if (mLobby == nullptr) {
-      throw std::runtime_error("No lobby.");
+      throw std::runtime_error("Lobby is missing.");
     }
-    return moho::SCR_GetLuaTableFieldOrThrow(*mLobby, name, "No lobby.", "Lobby method \"%s\" is unavailable.");
+    return moho::SCR_GetLuaTableFieldOrThrow(*mLobby, name, "Lobby is missing.", "Lobby method \"%s\" is unavailable.");
   }
 
   void CServerRoomTask::CreateLobby(
@@ -306,7 +306,7 @@ namespace
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::sUIState = moho::UIS_lobby;
     if (state == nullptr || !moho::UI_GetManager()->SetNewLuaState(state)) {
-      throw std::runtime_error("UI_GetManager()->SetNewLuaState() failed.");
+      throw std::runtime_error("UI_GetManager()->SetNewLuaState() did not succeed.");
     }
     // Plan WP17.6: the lobby screen's hook (data/scfa/lua/ui/lobby/lobby.lua) reads who runs this lobby, and
     // (WP2.14) that a game server starts the match, so a launch may be refused.
@@ -319,7 +319,7 @@ namespace
     constexpr const char* kOnlineProviderModule = "/lua/multiplayer/onlineprovider.lua";
     const LuaPlus::LuaObject provider = moho::SCR_Import(state, scfa::StrArg(kOnlineProviderModule));
     if (!provider.IsTable()) {
-      throw std::runtime_error(std::string("Failed to load \"") + kOnlineProviderModule + "\".");
+      throw std::runtime_error(std::string("Unable to load \"") + kOnlineProviderModule + "\".");
     }
     LuaPlus::LuaObject createLobby = provider["CreateLobby"];
     LuaPlus::LuaFunction<LuaPlus::LuaObject> createLobbyFn(createLobby);

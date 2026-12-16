@@ -9,7 +9,7 @@
 
 namespace
 {
-  constexpr const char* kTraceHelpText = "Trace(true) -- turns on debug tracing\nTrace(false) -- turns it off again";
+  constexpr const char* kTraceHelpText = "Trace(true) -- starts debug tracing\nTrace(false) -- switches it back off";
 
 } // namespace
 

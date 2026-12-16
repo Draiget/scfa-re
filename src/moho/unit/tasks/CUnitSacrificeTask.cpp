@@ -52,9 +52,9 @@ namespace
 
   // scfa assert lane taken when `mTaskState` is outside the three sacrifice
   // phases.
-  constexpr const char* kUnreachableStateText = "Reached the supposably unreachable.";
+  constexpr const char* kUnreachableStateText = "Entered the supposedly unreachable.";
   constexpr int kUnreachableStateLine = 1896;
-  constexpr const char* kAiUnitBuildSourcePath = "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp";
+  constexpr const char* kAiUnitBuildSourcePath = __FILE__;
 
   // Fraction substituted whenever a cost divisor is not positive.
   constexpr float kUnknownCostFraction = 0.5f;

@@ -50,10 +50,10 @@ bool Sim::CheatsEnabled()
 {
   if (mCheatsEnabled) {
     if (IsSimReportCheatsEnabled()) {
-      scfa::Warnf("%s is cheating!", GetCurrentCommandSourceName());
+      scfa::Warnf("%s has cheated!", GetCurrentCommandSourceName());
     }
   } else {
-    scfa::Warnf("%s is trying to cheat!", GetCurrentCommandSourceName());
+    scfa::Warnf("%s attempted to cheat!", GetCurrentCommandSourceName());
   }
 
   if (IsSimDebugCheatsEnabled()) {
@@ -214,7 +214,7 @@ void Sim::VerifyChecksum(
   const fa::string simHash = expected->ToString();
 
   scfa::Warnf(
-    "Checksum for beat %d mismatched: %s (sim) != %s (%s).",
+    "Beat %d checksum does not match: %s (sim) != %s (%s).",
     beat,
     simHash.c_str(),
     incomingHash.c_str(),

@@ -119,7 +119,7 @@ namespace
     EXPECT_EQ(gCaptured, "direct");
 
     scfa::HandleAssertFailure("x == y", 42, "c:\\some\\file.cpp");
-    EXPECT_EQ(gCaptured, "Failed assertion: x == y\nFile: c:\\some\\file.cpp\nLine: 42");
+    EXPECT_EQ(gCaptured, "Assertion broken: x == y\nFile: c:\\some\\file.cpp\nLine: 42");
 
     EXPECT_EQ(scfa::SetDieHandler(previous), &Capture);
   }

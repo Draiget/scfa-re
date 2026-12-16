@@ -152,7 +152,7 @@ namespace
 
     if (args.size() < 2u) {
       *value = !*value;
-      CON_Printf("toggled %s is now %s", name ? name : "", *value ? "on" : "off");
+      CON_Printf("toggled %s equals %s", name ? name : "", *value ? "on" : "off");
       return 0;
     }
 
@@ -173,7 +173,7 @@ namespace
       return 0;
     }
     if (TokenEqNoCase(op, "show")) {
-      CON_Printf("bool %s is %s", name ? name : "", *value ? "on" : "off");
+      CON_Printf("flag %s is %s", name ? name : "", *value ? "on" : "off");
       return 0;
     }
     if (TokenEqNoCase(op, "tog")) {

@@ -485,7 +485,7 @@ void LogContext::AddTarget(
   }
 
   if (target->mNode != nullptr) {
-    HandleAssertFailure("!target->mImpl", 286, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\utils\\log.cpp");
+    HandleAssertFailure("invariant broken: !target->mImpl", 286, __FILE__);
     return;
   }
 
@@ -545,7 +545,7 @@ void LogContext::RemoveTarget(
 void LogTarget::Attach()
 {
   if (mNode != nullptr) {
-    HandleAssertFailure("!mImpl", 413, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\utils\\log.cpp");
+    HandleAssertFailure("invariant broken: !mImpl", 413, __FILE__);
     return;
   }
 
@@ -566,7 +566,7 @@ void LogTarget::Detach()
 
   std::call_once(g_LogOnce, &InitLogSingleton);
   if (!g_LogCtx) {
-    HandleAssertFailure("state", 425, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\utils\\log.cpp");
+    HandleAssertFailure("invariant broken: state", 425, __FILE__);
     return;
   }
 
@@ -1121,7 +1121,7 @@ ScopedLogContext::~ScopedLogContext()
 
   std::call_once(g_LogOnce, &InitLogSingleton);
   if (!g_LogCtx) {
-    HandleAssertFailure("state", 323, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\utils\\log.cpp");
+    HandleAssertFailure("invariant broken: state", 323, __FILE__);
     delete mEntry;
     mEntry = nullptr;
     return;

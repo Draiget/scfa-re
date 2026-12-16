@@ -35,15 +35,15 @@ namespace
 {
   constexpr const char* kCollisionManipulatorLuaClassName = "CCollisionManipulator";
   constexpr const char* kCollisionManipulatorCreateCollisionDetectorHelpText =
-    "CreateCollisionDetector(unit) -- create a collision detection manipulator";
+    "CreateCollisionDetector(unit) -- set up a collision detection manipulator";
   constexpr const char* kCollisionManipulatorEnableTerrainCheckHelpText =
-    "Make manipulator check for terrain height intersection";
+    "Make the manipulator test for terrain height collision";
   constexpr const char* kCollisionManipulatorEnableHelpText =
-    "Fixme: this should just use base manipulator enable/disable";
+    "Fixme: this should only use base manipulator enable/disable";
   constexpr const char* kCollisionManipulatorDisableHelpText =
-    "Fixme: this should just use base manipulator enable/disable";
+    "Fixme: this should only use base manipulator enable/disable";
   constexpr const char* kCollisionManipulatorWatchBoneHelpText =
-    "CollisionDetector:WatchBone(bone) -- add the given bone to those watched by this manipulator";
+    "CollisionDetector:WatchBone(bone) -- add the chosen bone to this manipulator's watched bones";
   constexpr std::uint32_t kWatchBoneActiveMask = 0x8000u;
   constexpr std::uint32_t kAnimCollisionNotifiedMask = 0x00010000u;
   constexpr std::uint32_t kTerrainCollisionNotifiedMask = 0x00020000u;
@@ -134,7 +134,7 @@ namespace
       const char* const expected = scfa::RTypeOf<moho::IUnit>()->GetName();
       const char* const actual = source.GetTypeName();
       const fa::string message = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "IUnit",
         actual ? actual : "unknown"
@@ -493,7 +493,7 @@ namespace moho
     CAniActor* const aniActor = static_cast<CAniActor*>(manipulator->mOwnerActor);
     const int boneIndex = aniActor ? aniActor->ResolveBoneIndex(boneArg) : -1;
     if (boneIndex < 0) {
-      LuaPlus::LuaState::Error(boneArg.m_state, "A valid bone is required");
+      LuaPlus::LuaState::Error(boneArg.m_state, "A legal bone is required");
     }
 
     (void)manipulator->WatchBone(boneIndex);

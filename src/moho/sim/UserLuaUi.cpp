@@ -18,22 +18,22 @@ namespace
   }
   constexpr const char* kAudioSetLanguageUserHelpText = "AudioSetLanguage(name)";
   constexpr const char* kClearFrameHelpText =
-    "ClearFrame(int head) - destroy all controls in frame, nil head will clear all frames";
+    "ClearFrame(int head) - destroy every control in the frame, a nil head clears all frames";
   constexpr const char* kEngineStartFrontEndUIHelpText =
-    "EngineStartFrontEndUI() - kill current UI and start main menu from top";
+    "EngineStartFrontEndUI() - tear down the current UI and start the main menu afresh";
   constexpr const char* kEngineStartSplashScreensHelpText =
-    "EngineStartSplashScreens() - kill current UI and start splash screens";
-  constexpr const char* kExitApplicationHelpText = "ExitApplication - request that the application shut down";
+    "EngineStartSplashScreens() - tear down the current UI and start the splash screens";
+  constexpr const char* kExitApplicationHelpText = "ExitApplication - ask the application to shut down";
   constexpr const char* kGetCurrentUIStateHelpText =
-    "state GetCurrentUIState() - returns 'splash', 'frontend' or 'game' depending on the current state of the ui";
-  constexpr const char* kGetFrameHelpText = "frame GetFrame(int head) - return the root UI frame for a given head";
-  constexpr const char* kGetMouseScreenPosHelpText = "vector GetMouseScreenPos()";
-  constexpr const char* kGetMouseWorldPosUserHelpText = "vector GetMouseWorldPos()";
+    "state GetCurrentUIState() - gives 'splash', 'frontend' or 'game' according to the current state of the ui";
+  constexpr const char* kGetFrameHelpText = "frame GetFrame(int head) - gives the root UI frame of a given head";
+  constexpr const char* kGetMouseScreenPosHelpText = "vec2 GetMouseScreenPos()";
+  constexpr const char* kGetMouseWorldPosUserHelpText = "vec3 = GetMouseWorldPos()";
   constexpr const char* kGetNumRootFramesHelpText =
-    "int GetNumRootFrames() - returns the current number of root frames (typically one per head";
+    "int GetNumRootFrames() - gives the current count of root frames (typically one per head";
   constexpr const char* kHasLocalizedVOUserHelpText = "HasLocalizedVO(languageCode)";
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
-  constexpr const char* kLuaInvalidBoolWarning = "%s\n  invalid argument %d, use as boolean";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
+  constexpr const char* kLuaInvalidBoolWarning = "%s\n  argument %d is invalid, use as boolean";
   constexpr const char* kRenderOverlayEconomyHelpText = "RenderOverlayEconomy(bool)";
   constexpr const char* kRenderOverlayIntelHelpText = "RenderOverlayIntel(bool)";
   constexpr const char* kRenderOverlayMilitaryHelpText = "RenderOverlayMilitary(bool)";
@@ -43,7 +43,7 @@ namespace
 
   // Help texts of the sim functions the user state registers too (moho/sim/Sim.cpp).
   constexpr const char* kGetTimeForProfileHelpText = "(OriginTime)";
-  constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Type)";
+  constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Kind)";
 
   /**
    * FA-Binary-Patches section/TeamColorMode.cpp (`TeamColorMode` stub): reads hex colours separated by any non-hex
@@ -77,7 +77,7 @@ namespace
       ++cursor;
     }
   }
-  constexpr const char* kUiLayerNotInitializedText = "UI layer has not been initialized.";
+  constexpr const char* kUiLayerNotInitializedText = "UI layer is not initialized yet.";
 } // namespace
 
 /**
@@ -276,7 +276,7 @@ int moho::cfunc_ClearFrameL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount >= 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kClearFrameHelpText, 0, 1, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kClearFrameHelpText, 0, 1, argumentCount
     );
   }
 
@@ -601,7 +601,7 @@ int moho::cfunc_RenderOverlayMilitary(
 {
   LuaPlus::LuaState* const state = LuaPlus::LuaState::CastState(luaContext);
   moho::SCR_ExpectExactArgs(state, 1, kRenderOverlayMilitaryHelpText);
-  scfa::Warnf("RenderOverlayMilitary is deprecated");
+  scfa::Warnf("RenderOverlayMilitary is obsolete");
   return 0;
 }
 
@@ -631,7 +631,7 @@ int moho::cfunc_RenderOverlayIntel(
 {
   LuaPlus::LuaState* const state = LuaPlus::LuaState::CastState(luaContext);
   moho::SCR_ExpectExactArgs(state, 1, kRenderOverlayIntelHelpText);
-  scfa::Warnf("RenderOverlayIntel is deprecated");
+  scfa::Warnf("RenderOverlayIntel is obsolete");
   return 0;
 }
 

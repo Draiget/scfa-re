@@ -69,21 +69,21 @@ namespace
   // Above this listener metric no entity loop is started.
   constexpr float kEntityLoopListenerCutoff = 200.0f;
   constexpr const char* kAngleVariableName = "Angle";
-  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  expected between %d and %d args, but got %d";
-  constexpr const char* kPlaySoundHelpText = "handle = PlaySound(sndParams,prepareOnly)";
+  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
+  constexpr const char* kPlaySoundHelpText = "handle = PlaySound(sound,prepareOnly)";
   constexpr const char* kPauseSoundHelpText = "PauseSound(categoryString,bPause)";
   constexpr const char* kPauseVoiceHelpText = "PauseVoice(categoryString,bPause)";
-  constexpr const char* kSoundIsPreparedHelpText = "bool = SoundIsPrepared(handle)";
+  constexpr const char* kSoundIsPreparedHelpText = "bool = SoundIsPrepared(hnd)";
   constexpr const char* kStartSoundHelpText = "StartSound(handle)";
-  constexpr const char* kSetVolumeHelpText = "SetVolume(category, volume)";
-  constexpr const char* kGetVolumeHelpText = "float GetVolume(category)";
+  constexpr const char* kSetVolumeHelpText = "SetVolume(category, level)";
+  constexpr const char* kGetVolumeHelpText = "float GetVolume(cat)";
   constexpr const char* kStopSoundHelpText = "StopSound(handle,[immediate=false])";
   constexpr const char* kStopAllSoundsHelpText = "StopAllSounds";
   constexpr const char* kDisableWorldSoundsHelpText = "DisableWorldSounds";
   constexpr const char* kEnableWorldSoundsHelpText = "EnableWorldSounds";
   constexpr const char* kPlayTutorialVOHelpText = "PlayTutorialVO(params)";
   constexpr const char* kPlayVoiceHelpText = "PlayVoice(params,duck)";
-  constexpr const char* kCueStateQueryFailedWarning = "SND: IXACTCUE::GetState failed.";
+  constexpr const char* kCueStateQueryFailedWarning = "SND: IXACTCUE::GetState did not succeed.";
   constexpr std::int32_t kCueStateStoppedBit = 0x02;
 
   moho::CUserSoundManager* gUserSoundManager = nullptr;
@@ -390,7 +390,7 @@ namespace
     }
 
     const char* const xactMessage = moho::func_SoundErrorCodeToMsg(xactResult);
-    scfa::Warnf("SND: Error playing cue %i on bank %i [%s]\nXACT: %s", cueId, bankId, bankName.c_str(), xactMessage);
+    scfa::Warnf("SND: Failed to play cue %i on bank %i [%s]\nXACT: %s", cueId, bankId, bankName.c_str(), xactMessage);
   }
 
   void EnsureSoundCounterStat(
@@ -793,7 +793,9 @@ namespace moho
 
     if (snd_SpewSound) {
       scfa::Debugf(
-        "SND: StopEntityLoop[Cue: %s] [Bank: %s]", record->mParams->mCue.c_str(), record->mParams->mBank.c_str()
+        "SND: StopEntityLoop[Cue name: %s] [Bank name: %s]",
+        record->mParams->mCue.c_str(),
+        record->mParams->mBank.c_str()
       );
     }
 
@@ -814,7 +816,7 @@ namespace moho
 
     if (snd_SpewSound && record->mParams != nullptr) {
       scfa::Debugf(
-        "SND: DestroyEntityLoop    [Cue: %s] [Bank: %s] %i",
+        "SND: DestroyEntityLoop    [Cue name: %s] [Bank name: %s] %i",
         record->mParams->mCue.c_str(),
         record->mParams->mBank.c_str(),
         snd_index
@@ -962,7 +964,7 @@ namespace moho
         HSound* const sound = request.sound;
         IXACTCue* const cue = sound != nullptr ? ReadSoundLoopCue(*sound) : nullptr;
         if (cue == nullptr) {
-          scfa::Warnf("SND: No cue for stop loop request.");
+          scfa::Warnf("SND: No cue given for the stop loop request.");
           break;
         }
 
@@ -1000,7 +1002,9 @@ namespace moho
         mRecentOneShotKeys.PushBack(cueKey);
 
         if (snd_SpewSound) {
-          scfa::Debugf("SND: 1shot   [Cue: %s] [Bank: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index);
+          scfa::Debugf(
+            "SND: 1shot   [Cue name: %s] [Bank name: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index
+          );
         }
 
         IXACTCue* cue = nullptr;
@@ -1212,12 +1216,12 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      scfa::Debugf("SND: Loop    [Cue: %s] [Bank: %s]", params->mCue.c_str(), params->mBank.c_str());
+      scfa::Debugf("SND: Loop    [Cue name: %s] [Bank name: %s]", params->mCue.c_str(), params->mBank.c_str());
     }
 
     std::uint32_t handleIndex = AcquireSoundHandleIndex(&mLoopHandleIdPool);
     if (handleIndex >= mSoundHandles.Size()) {
-      scfa::Warnf("SND: Handles exceeded MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
+      scfa::Warnf("SND: Handle count passed MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
       std::uint32_t expandedCount = static_cast<std::uint32_t>(mSoundHandles.Size()) + 128u;
       if (expandedCount <= handleIndex) {
         expandedCount = handleIndex + 1u;
@@ -1260,12 +1264,12 @@ namespace moho
       }
 
       if (snd_SpewSound) {
-        scfa::Debugf("SND: LoopRPC [Cue: %s] [Bank: %s]", params->mCue.c_str(), params->mBank.c_str());
+        scfa::Debugf("SND: LoopRPC [Cue name: %s] [Bank name: %s]", params->mCue.c_str(), params->mBank.c_str());
       }
 
       std::uint32_t handleIndex = AcquireSoundHandleIndex(&mLoopHandleIdPool);
       if (handleIndex >= mSoundHandles.Size()) {
-        scfa::Warnf("SND: Handles exceeded MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
+        scfa::Warnf("SND: Handle count passed MAX_SOUND_HANDLES [%i/%i]", handleIndex, 256);
         std::uint32_t expandedCount = static_cast<std::uint32_t>(mSoundHandles.Size()) + 128u;
         if (expandedCount <= handleIndex) {
           expandedCount = handleIndex + 1u;
@@ -1416,7 +1420,9 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      scfa::Debugf("SND: Play    [Cue: %s] [Bank: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index);
+      scfa::Debugf(
+        "SND: Play    [Cue name: %s] [Bank name: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index
+      );
     }
 
     const std::uint16_t bankId = ReadSndParamsBankId(params);
@@ -1437,7 +1443,9 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      scfa::Debugf("SND: Play2D  [Cue: %s] [Bank: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index);
+      scfa::Debugf(
+        "SND: Play2D  [Cue name: %s] [Bank name: %s] %i", params.mCue.c_str(), params.mBank.c_str(), snd_index
+      );
     }
 
     const std::uint16_t bankId = ReadSndParamsBankId(params);
@@ -1542,7 +1550,9 @@ namespace moho
 
     IXACTCue* cue = nullptr;
     if (snd_SpewSound) {
-      scfa::Debugf("SND: Play2D  [Cue: %s] [Bank: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index);
+      scfa::Debugf(
+        "SND: Play2D  [Cue name: %s] [Bank name: %s] %i", params->mCue.c_str(), params->mBank.c_str(), snd_index
+      );
     }
 
     if (
@@ -1705,7 +1715,7 @@ namespace moho
       if (IXACTEngine* const xactEngine = engine->mImpl->mInstance; xactEngine != nullptr) {
         const std::uint16_t categoryId = xactEngine->GetCategory("Global");
         if (categoryId == 0xFFFFu) {
-          scfa::Warnf("SND: StopAllSounds - Invalid Category [%s]", "Global");
+          scfa::Warnf("SND: StopAllSounds - Unknown Category [%s]", "Global");
         } else {
           xactEngine->Stop(categoryId, 0);
         }
@@ -1792,7 +1802,7 @@ namespace moho
     }
 
     if (snd_SpewSound) {
-      scfa::Debugf("duck time %f", duckValue);
+      scfa::Debugf("ducking time %f", duckValue);
     }
 
     SND_SetGlobalFloat(mDuckVar.mState, duckValue);

@@ -1138,10 +1138,10 @@ namespace
     const fa::string normalizedId = ResolveNormalizedBlueprintId(blueprintSpec);
 
     const fa::string logContextText =
-      scfa::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::STR_Printf("Constructing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     scfa::ScopedLogContext logScope(logContextText);
     if (CFG_GetArgOption("/spewbp", 0u, nullptr)) {
-      scfa::Logf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::Logf("Constructing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     }
 
     TBlueprint* blueprint = nullptr;
@@ -1191,7 +1191,7 @@ namespace
     const fa::string normalizedId = ResolveNormalizedBlueprintId(blueprintSpec);
 
     const fa::string logContextText =
-      scfa::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::STR_Printf("Constructing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     scfa::ScopedLogContext logScope(logContextText);
 
     TBlueprint* blueprint = nullptr;
@@ -1274,7 +1274,7 @@ namespace
       state,
       rules,
       rules->mTrailBlueprints,
-      "trail emitter",
+      "trail spawner",
       [](scfa::RRef* const out, RTrailBlueprint* const trailBlueprint) {
       *out = scfa::MakeRRef<moho::RTrailBlueprint>(trailBlueprint);
       return out;
@@ -1300,7 +1300,7 @@ namespace
       state,
       rules,
       rules->mEmitterBlueprints,
-      "particle emitter",
+      "particle spawner",
       [](scfa::RRef* const out, REmitterBlueprint* const emitterBlueprint) {
       *out = scfa::MakeRRef<moho::REmitterBlueprint>(emitterBlueprint);
       return out;
@@ -1326,7 +1326,7 @@ namespace
       state,
       rules,
       rules->mBeamBlueprints,
-      "beam effect",
+      "beam visual",
       [](scfa::RRef* const out, RBeamBlueprint* const beamBlueprint) {
       *out = scfa::MakeRRef<moho::RBeamBlueprint>(beamBlueprint);
       return out;

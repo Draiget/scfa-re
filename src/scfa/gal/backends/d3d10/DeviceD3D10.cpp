@@ -150,7 +150,7 @@ namespace scfa::gal
       const int line
     )
     {
-      ThrowGalError("DeviceD3D10.cpp", line, "invalid topology specified");
+      ThrowGalError("DeviceD3D10.cpp", line, "topology not valid");
     }
 
     std::uint32_t ResolvePrimitiveTopology(
@@ -240,12 +240,12 @@ namespace scfa::gal
     {
       ID3D10Effect* const signatureEffect = device->mSignatureEffect;
       if (signatureEffect == nullptr) {
-        ThrowGalError("DeviceD3D10.cpp", 1910, "internal D3D10 SignatureEffect error");
+        ThrowGalError("DeviceD3D10.cpp", 1910, "D3D10 SignatureEffect failed internally");
       }
 
       ID3D10EffectTechnique* const technique = signatureEffect->GetTechniqueByIndex(static_cast<UINT>(formatToken));
       if (technique == nullptr) {
-        ThrowGalError("DeviceD3D10.cpp", 1913, "invalid format/technique combination");
+        ThrowGalError("DeviceD3D10.cpp", 1913, "format and technique cannot be combined");
       }
 
       static_cast<void>(technique->GetPassByIndex(0U)->GetDesc(outPassDesc));
@@ -416,7 +416,7 @@ namespace scfa::gal
 
     mD3D10Module = ::LoadLibraryA("d3d10.dll");
     if (mD3D10Module == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1645, "unable to explicitly link to d3d10.dll");
+      ThrowGalError("DeviceD3D10.cpp", 1645, "could not link d3d10.dll explicitly");
     }
 
     mD3D10CreateDevice = reinterpret_cast<D3D10CreateDeviceFn>(::GetProcAddress(mD3D10Module, "D3D10CreateDevice"));
@@ -424,7 +424,7 @@ namespace scfa::gal
 
     mD3DX10Module = ::LoadLibraryA("d3dx10.dll");
     if (mD3DX10Module == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1650, "unable to explicitly link to d3dx10.dll");
+      ThrowGalError("DeviceD3D10.cpp", 1650, "could not link d3dx10.dll explicitly");
     }
 
     mD3DX10CreateEffectFromMemory =
@@ -439,7 +439,7 @@ namespace scfa::gal
 
     mDXGIModule = ::LoadLibraryA("dxgi.dll");
     if (mDXGIModule == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1657, "unable to explicitly link to dxgi.dll");
+      ThrowGalError("DeviceD3D10.cpp", 1657, "could not link dxgi.dll explicitly");
     }
 
     mCreateDXGIFactory = reinterpret_cast<CreateDXGIFactoryFn>(::GetProcAddress(mDXGIModule, "CreateDXGIFactory"));
@@ -565,7 +565,7 @@ namespace scfa::gal
 
     const std::uint32_t headCount = static_cast<std::uint32_t>(context->GetHeadCount());
     if (headCount > static_cast<std::uint32_t>(mAdapters.size())) {
-      ThrowGalError("DeviceD3D10.cpp", 1695, "invalid head count specified in device context");
+      ThrowGalError("DeviceD3D10.cpp", 1695, "head count in the device context is not valid");
     }
 
     mDeviceContext.mMaxPrimitiveCount = 0x10000U;
@@ -686,7 +686,7 @@ namespace scfa::gal
     const std::uint32_t headCount = static_cast<std::uint32_t>(mDeviceContext.GetHeadCount());
 
     if (mHeadOutputContexts != nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1818, "internal D3D10 device initialization error");
+      ThrowGalError("DeviceD3D10.cpp", 1818, "D3D10 device failed during initialisation");
     }
 
     OutputContext* const outputContexts = NewOutputContexts(headCount);
@@ -758,7 +758,7 @@ namespace scfa::gal
 
     static_cast<void>(SetupDXGIDevice());
     if (mAdapters.empty()) {
-      ThrowGalError("DeviceD3D10.cpp", 620, "unable to enumerate adapters");
+      ThrowGalError("DeviceD3D10.cpp", 620, "adapters could not be enumerated");
     }
 
     const HRESULT createDeviceResult = mD3D10CreateDevice(
@@ -820,7 +820,7 @@ namespace scfa::gal
   )
   {
     if (headIndex >= mDeviceContext.mHeads.size()) {
-      ThrowGalError("DeviceD3D10.cpp", 727, "invalid head index specified");
+      ThrowGalError("DeviceD3D10.cpp", 727, "head index given is not valid");
     }
 
     return &mHeadOutputContexts[headIndex];
@@ -834,7 +834,7 @@ namespace scfa::gal
   ) const
   {
     if (headIndex >= mDeviceContext.mHeads.size()) {
-      ThrowGalError("DeviceD3D10.cpp", 733, "invalid head index specified");
+      ThrowGalError("DeviceD3D10.cpp", 733, "head index given is not valid");
     }
 
     return &mHeadOutputContexts[headIndex];
@@ -881,7 +881,7 @@ namespace scfa::gal
 
       ID3D10Blob* errorBlob = nullptr;
       if (context.mSourceType != 2U) {
-        ThrowGalError("DeviceD3D10.cpp", 818, "invalid source defined for effect");
+        ThrowGalError("DeviceD3D10.cpp", 818, "effect source is not valid");
       }
 
       const char* const sourceData = context.mSourceBuffer.mBegin;
@@ -901,7 +901,7 @@ namespace scfa::gal
         &errorBlob
       );
 
-      fa::string reason("unknown error");
+      fa::string reason("error not known");
       if ((result < 0) && (errorBlob != nullptr)) {
         reason.assign_owned(static_cast<const char*>(errorBlob->GetBufferPointer()));
       }
@@ -909,7 +909,7 @@ namespace scfa::gal
       SafeRelease(errorBlob);
 
       if (result < 0) {
-        fa::string message("unable to create effect: ");
+        fa::string message("failed to create the effect: ");
         message = message + context.mSourcePath;
         message = message + " reason: ";
         message = message + reason;
@@ -933,7 +933,7 @@ namespace scfa::gal
 
     if (context->source_ != 1U) {
       if (context->source_ != 2U) {
-        ThrowGalError("DeviceD3D10.cpp", 890, "invalid source specified for texture data");
+        ThrowGalError("DeviceD3D10.cpp", 890, "texture data source is not valid");
       }
 
       D3D10_TEXTURE2D_DESC textureDesc{};
@@ -943,18 +943,10 @@ namespace scfa::gal
       textureDesc.ArraySize = 1U;
       textureDesc.Format = static_cast<DXGI_FORMAT>(MapGalTextureFormatToDxgi(static_cast<int>(context->format_)));
       if (textureDesc.Format == DXGI_FORMAT_B8G8R8A8_UNORM) {
-        scfa::HandleAssertFailure(
-          "DXGI_FORMAT_B8G8R8A8_UNORM != tex2ddesc.Format",
-          872,
-          "c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\DeviceD3D10.cpp"
-        );
+        scfa::HandleAssertFailure("invariant broken: DXGI_FORMAT_B8G8R8A8_UNORM != tex2ddesc.Format", 872, __FILE__);
       }
       if (textureDesc.Format == DXGI_FORMAT_B8G8R8X8_UNORM) {
-        scfa::HandleAssertFailure(
-          "DXGI_FORMAT_B8G8R8X8_UNORM != tex2ddesc.Format",
-          873,
-          "c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\DeviceD3D10.cpp"
-        );
+        scfa::HandleAssertFailure("invariant broken: DXGI_FORMAT_B8G8R8X8_UNORM != tex2ddesc.Format", 873, __FILE__);
       }
       textureDesc.SampleDesc.Count = 1U;
       textureDesc.SampleDesc.Quality = 0U;
@@ -969,7 +961,7 @@ namespace scfa::gal
       }
     } else {
       if (context->dataBuffer_.mEnd == context->dataBuffer_.mBegin) {
-        ThrowGalError("DeviceD3D10.cpp", 855, "attempt to create texture from uninitialized memory");
+        ThrowGalError("DeviceD3D10.cpp", 855, "texture creation from uninitialised memory was attempted");
       }
 
       ID3D10Resource* textureResource = nullptr;
@@ -1253,11 +1245,11 @@ namespace scfa::gal
   )
   {
     if (source.get() == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1230, "Missing source texture");
+      ThrowGalError("DeviceD3D10.cpp", 1230, "Source texture is missing");
     }
 
     if (destination.get() == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1231, "Missing dest   texture");
+      ThrowGalError("DeviceD3D10.cpp", 1231, "Dest   texture is missing");
     }
 
     ID3D10Texture2D* const sourceResource = static_cast<RenderTargetD3D10*>(source.get())->GetRenderTextureOrThrow();
@@ -1277,11 +1269,11 @@ namespace scfa::gal
   )
   {
     if (source.get() == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1174, "Missing source texture");
+      ThrowGalError("DeviceD3D10.cpp", 1174, "Source texture is missing");
     }
 
     if (destination.get() == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1175, "Missing dest   texture");
+      ThrowGalError("DeviceD3D10.cpp", 1175, "Dest   texture is missing");
     }
 
     auto* const sourceTarget = static_cast<RenderTargetD3D10*>(source.get());
@@ -1392,11 +1384,11 @@ namespace scfa::gal
   )
   {
     if (source.get() == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1091, "Missing source texture");
+      ThrowGalError("DeviceD3D10.cpp", 1091, "Source texture is missing");
     }
 
     if (destination.get() == nullptr) {
-      ThrowGalError("DeviceD3D10.cpp", 1092, "Missing dest   texture");
+      ThrowGalError("DeviceD3D10.cpp", 1092, "Dest   texture is missing");
     }
 
     auto* const sourceTexture = static_cast<TextureD3D10*>(source.get());

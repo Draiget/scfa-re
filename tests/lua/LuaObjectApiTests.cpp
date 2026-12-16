@@ -344,9 +344,9 @@ namespace
     EXPECT_TRUE(Bool("return probe_boolean(true)"));
     EXPECT_TRUE(Bool("return probe_function(print)"));
 
-    EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_string, 5) return e"), "get as string"));
-    EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_number, 'x') return e"), "get as number"));
-    EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_boolean, 1) return e"), "get as boolean"));
+    EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_string, 5) return e"), "read a string"));
+    EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_number, 'x') return e"), "read a number"));
+    EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_boolean, 1) return e"), "read a boolean"));
     EXPECT_TRUE(Contains(Str("local ok, e = pcall(probe_function, {}) return e"), "call"));
     EXPECT_FALSE(Bool("return pcall(probe_function, 3)"));
     EXPECT_EQ(Num("return 1"), 1.0);
@@ -440,10 +440,10 @@ namespace
     EXPECT_EQ(Str("return describe('abc')"), "abc/3/7");
     EXPECT_EQ(Str("return describe('ab', 3)"), "ab/2/3");
     EXPECT_EQ(Str("return describe(12)"), "12/2/7"); // a number is a string to CheckString
-    EXPECT_TRUE(Contains(ErrorOf("return describe({})"), "bad argument #1 to `describe' (string expected, got table)"));
+    EXPECT_TRUE(Contains(ErrorOf("return describe({})"), "bad argument #1 of `describe' (wanted string, found table)"));
     EXPECT_EQ(Num("return needs_number(1)"), 2.0);
     EXPECT_TRUE(
-      Contains(ErrorOf("return needs_number('x')"), "bad argument #1 to `needs_number' (number expected, got string)")
+      Contains(ErrorOf("return needs_number('x')"), "bad argument #1 of `needs_number' (wanted number, found string)")
     );
     EXPECT_TRUE(Contains(ErrorOf("raises_formatted()"), "formatted 5 words"));
   }

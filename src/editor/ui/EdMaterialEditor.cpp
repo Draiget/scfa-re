@@ -479,7 +479,7 @@ namespace scfa::editor
     std::filesystem::create_directories(doc.path.parent_path(), ec);
     std::ofstream out(doc.path, std::ios::binary | std::ios::trunc);
     if (!out) {
-      mStatus = "Can't write " + doc.path.string();
+      mStatus = "Failed to write " + doc.path.string();
       return false;
     }
     out << doc.graph->Save();

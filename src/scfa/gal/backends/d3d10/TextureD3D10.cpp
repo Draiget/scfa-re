@@ -120,17 +120,17 @@ namespace scfa::gal
     static_cast<void>(rect);
 
     if (texture_ == nullptr) {
-      ThrowGalError("TextureD3D10.cpp", 59, "attempt to map invalid texture");
+      ThrowGalError("TextureD3D10.cpp", 59, "tried to map a texture that is not valid");
     }
 
     ID3D10Texture2D* const lockedTexture = texture_;
 
     if (level >= static_cast<int>(context_.mipmapLevels_)) {
-      ThrowGalError("TextureD3D10.cpp", 60, "attempt to map invalid texture level");
+      ThrowGalError("TextureD3D10.cpp", 60, "tried to map a texture level that is not valid");
     }
 
     if (lockActive_) {
-      ThrowGalError("TextureD3D10.cpp", 61, "texture map/unmap mismatch");
+      ThrowGalError("TextureD3D10.cpp", 61, "texture map and unmap do not match");
     }
 
     if (stagingTexture_ != nullptr) {
@@ -175,15 +175,15 @@ namespace scfa::gal
   )
   {
     if (texture_ == nullptr) {
-      ThrowGalError("TextureD3D10.cpp", 137, "attempt to map invalid texture");
+      ThrowGalError("TextureD3D10.cpp", 137, "tried to map a texture that is not valid");
     }
 
     if (level >= static_cast<int>(context_.mipmapLevels_)) {
-      ThrowGalError("TextureD3D10.cpp", 138, "attempt to map invalid texture level");
+      ThrowGalError("TextureD3D10.cpp", 138, "tried to map a texture level that is not valid");
     }
 
     if (lockActive_) {
-      ThrowGalError("TextureD3D10.cpp", 139, "texture map/unmap mismatch");
+      ThrowGalError("TextureD3D10.cpp", 139, "texture map and unmap do not match");
     }
 
     if (stagingTexture_ != nullptr) {
@@ -221,7 +221,7 @@ namespace scfa::gal
   )
   {
     if (texture_ == nullptr) {
-      ThrowGalError("TextureD3D10.cpp", 172, "attempt to unlock invalid texture");
+      ThrowGalError("TextureD3D10.cpp", 172, "tried to unlock a texture that is not valid");
     }
 
     ID3D10Texture2D* const texture = texture_;
@@ -260,7 +260,7 @@ namespace scfa::gal
   ID3D10Texture2D* TextureD3D10::GetTextureOrThrow()
   {
     if (texture_ == nullptr) {
-      ThrowGalError("TextureD3D10.cpp", 224, "invalid texture");
+      ThrowGalError("TextureD3D10.cpp", 224, "texture not valid");
     }
 
     return texture_;
@@ -272,7 +272,7 @@ namespace scfa::gal
   ID3D10ShaderResourceView* TextureD3D10::GetShaderResourceViewOrThrow()
   {
     if (shaderResourceView_ == nullptr) {
-      ThrowGalError("TextureD3D10.cpp", 230, "invalid shader resource view");
+      ThrowGalError("TextureD3D10.cpp", 230, "shader resource view not valid");
     }
 
     return shaderResourceView_;
@@ -320,7 +320,7 @@ namespace scfa::gal
     context_.height_ = textureDesc.Height;
 
     if (context_.mipmapLevels_ < 1U) {
-      ThrowGalError("TextureD3D10.cpp", 205, "invalid texture");
+      ThrowGalError("TextureD3D10.cpp", 205, "texture not valid");
     }
 
     context_.ClearDataBuffer();
@@ -334,7 +334,7 @@ namespace scfa::gal
     static_cast<void>(formatBlockBytes);
     if (context_.format_ == 20U) {
       DestroyState();
-      ThrowGalError("TextureD3D10.cpp", 213, "unsupported texture format");
+      ThrowGalError("TextureD3D10.cpp", 213, "texture format not supported");
     }
   }
 } // namespace scfa::gal

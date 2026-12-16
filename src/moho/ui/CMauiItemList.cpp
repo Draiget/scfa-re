@@ -32,35 +32,35 @@ namespace
 
   constexpr moho::EMauiScrollAxis kVerticalScrollAxis = static_cast<moho::EMauiScrollAxis>(0);
   constexpr const char* kInternalCreateItemListHelpText =
-    "InternalCreateItemList(luaobj,parent) -- for internal use by CreateItemList()";
+    "InternalCreateItemList(luaobj,parent) -- helper used only by CreateItemList()";
   constexpr const char* kCMauiItemListSetNewFontHelpText =
-    "ItemList:SetNewFont(family, pointsize) -- set the font to use in this ItemList control";
+    "ItemList:SetNewFont(fontFamily, size) -- choose the font this ItemList control draws with";
   constexpr const char* kCMauiItemListAddItemHelpText =
-    "itemlist = ItemList:AddItem('newitem')\n"
-    "Add an new item to an itemlist. The new item must be a string.\n"
-    "Returns the itemlist itself so you can chain calls.";
-  constexpr const char* kCMauiItemListModifyItemHelpText = "itemlist = ItemList:ModifyItem(index, string)";
-  constexpr const char* kCMauiItemListDeleteItemHelpText = "itemlist = ItemList:DeleteItem(index)";
-  constexpr const char* kCMauiItemListDeleteAllItemsHelpText = "itemlist = ItemList:DeleteAllItems()";
-  constexpr const char* kCMauiItemListGetSelectionHelpText = "index = ItemList:GetSelection()";
+    "list = ItemList:AddItem('entry')\n"
+    "Appends a new entry to an itemlist. The entry has to be a string.\n"
+    "Gives back the itemlist itself, so calls can be chained.";
+  constexpr const char* kCMauiItemListModifyItemHelpText = "list = ItemList:ModifyItem(slot, text)";
+  constexpr const char* kCMauiItemListDeleteItemHelpText = "list = ItemList:DeleteItem(slot)";
+  constexpr const char* kCMauiItemListDeleteAllItemsHelpText = "chain = ItemList:DeleteAllItems()";
+  constexpr const char* kCMauiItemListGetSelectionHelpText = "slot = ItemList:GetSelection()";
   constexpr const char* kCMauiItemListSetNewColorsHelpText =
     "CMauiItemList:SetNewColors(foreground, background, selectedForeground, selectedBackground, highlightForeground, "
     "highlightBackground)";
   constexpr const char* kCMauiItemListSetSelectionHelpText = "CMauiItemList:SetSelection(index)";
   constexpr const char* kCMauiItemListGetItemHelpText = "CMauiItemList:GetItem(index)";
-  constexpr const char* kCMauiItemListGetItemCountHelpText = "int ItemList:GetItemCount()";
-  constexpr const char* kCMauiItemListEmptyHelpText = "bool ItemList:Empty()";
+  constexpr const char* kCMauiItemListGetItemCountHelpText = "count = ItemList:GetItemCount()";
+  constexpr const char* kCMauiItemListEmptyHelpText = "empty = ItemList:Empty()";
   constexpr const char* kCMauiItemListScrollToTopHelpText = "ItemList:ScrollToTop()";
   constexpr const char* kCMauiItemListShowItemHelpText = "ItemList:ShowItem(index)";
-  constexpr const char* kCMauiItemListGetRowHeightHelpText = "float ItemList:GetRowHeight()";
+  constexpr const char* kCMauiItemListGetRowHeightHelpText = "height = ItemList:GetRowHeight()";
   constexpr const char* kCMauiItemListShowMouseoverItemHelpText =
-    "ShowMouseoverItem(bool) - enable or disable the showing of the mouseover item";
+    "ShowMouseoverItem(flag) - turn the display of the item under the mouse on or off";
   constexpr const char* kCMauiItemListShowSelectionHelpText =
-    "ShowSelection(bool) - enable or disable the highlighting of the selected item";
+    "ShowSelection(flag) - turn the highlight on the selected item on or off";
   constexpr const char* kCMauiItemListNeedsScrollBarHelpText =
-    "bool NeedsScrollBar() - returns true if a scrollbar is needed, else false";
+    "bool NeedsScrollBar() - gives true when a scrollbar is required, otherwise false";
   constexpr const char* kCMauiItemListGetStringAdvanceHelpText =
-    "number ItemList:GetAdvance(string) - get the advance of a string using the same font as the control";
+    "number ItemList:GetAdvance(text) - measure the advance of a text using this control's font";
 
   /**
    * Removes one item-list entry, compacts the tail left by one slot, and keeps
@@ -925,7 +925,7 @@ void moho::CMauiItemList::ModifyItem(
 
   if (itemBase == nullptr || index >= itemCount) {
     throw std::runtime_error(
-      scfa::STR_Printf("ModifyItem: index %u out of range; must be < %u", index, itemCount).c_str()
+      scfa::STR_Printf("ModifyItem: slot %u is out of bounds; it must be below %u", index, itemCount).c_str()
     );
   }
 
@@ -996,7 +996,7 @@ void moho::CMauiItemList::Dump()
 
   scfa::Logf("CMauiItemList");
   scfa::Logf(
-    "FG Color = %#08X BG Color = %#08X HLFG Color = %#08X HLBG Color = %#08X MOFG Color = %#08X MOBG Color = %#08X",
+    "Colors: FG = %#08X BG = %#08X HLFG = %#08X HLBG = %#08X MOFG = %#08X MOBG = %#08X",
     mForegroundColor,
     mBackgroundColor,
     mSelectedForegroundColor,
@@ -1007,13 +1007,13 @@ void moho::CMauiItemList::Dump()
 
   const std::int32_t curSelection = mCurSelection;
   if (curSelection == -1) {
-    scfa::Logf("Current Selection = %d Text = %s", curSelection, "");
+    scfa::Logf("Selected index = %d Text = %s", curSelection, "");
     return;
   }
 
   const fa::string* const itemStorage = mItems.data();
   const fa::string& selectedItem = itemStorage[curSelection];
-  scfa::Logf("Current Selection = %d Text = %s", curSelection, selectedItem.c_str());
+  scfa::Logf("Selected index = %d Text = %s", curSelection, selectedItem.c_str());
 }
 
 /**

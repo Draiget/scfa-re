@@ -95,10 +95,10 @@ namespace
   constexpr char kCreateProfileMethodName[] = "CreateProfile";
   constexpr char kGetCurrentProfileMethodName[] = "GetCurrentProfile";
   constexpr char kGetOptionMethodName[] = "GetOption";
-  constexpr char kOptionsApplyLuaRunErrorPrefix[] = "Error running '/lua/options/optionslogic.lua':Apply %s";
+  constexpr char kOptionsApplyLuaRunErrorPrefix[] = "Failure running '/lua/options/optionslogic.lua':Apply %s";
   constexpr char kOptionsLogicModulePath[] = "/lua/options/optionslogic.lua";
   constexpr char kOptionsSetCustomDataLuaRunErrorPrefix[] =
-    "Error running '/lua/options/optionslogic.lua':OPTIONS_SetCustomData %s";
+    "Failure running '/lua/options/optionslogic.lua':OPTIONS_SetCustomData %s";
   constexpr char kProfileCurrentIndexKey[] = "current";
   constexpr char kProfileNameFieldName[] = "Name";
   constexpr char kProfileNetNameFieldName[] = "NetName";
@@ -305,7 +305,7 @@ namespace
     const char* const message
   )
   {
-    scfa::Warnf("SofDec error: %s", message);
+    scfa::Warnf("SofDec failure: %s", message);
     return 0;
   }
 
@@ -335,25 +335,25 @@ namespace
   constexpr char kAntiAliasingKey[] = "antialiasing";
   constexpr char kCommandLineOverrideModeKey[] = "overridden";
   constexpr char kDebugFacilitiesEnabledHelpText[] =
-    "bool DebugFacilitiesEnabled() - returns true if debug facilities are enabled.";
+    "bool DebugFacilitiesEnabled() - yields true when debug facilities are turned on.";
   constexpr char kDisabledModeKey[] = "disabled";
   constexpr char kFidelityKey[] = "fidelity";
-  constexpr char kGetAntiAliasingOptionsHelpText[] = "obj GetAntiAliasingOptions()";
-  constexpr char kGetCommandLineArgHelpText[] = "CommandArgTable GetCommandLineArg(option, number)";
+  constexpr char kGetAntiAliasingOptionsHelpText[] = "table GetAntiAliasingOptions()";
+  constexpr char kGetCommandLineArgHelpText[] = "CommandArgTable GetCommandLineArg(option, index)";
   constexpr char kGetMovieVolumeHelpText[] = "GetMovieVolume()";
-  constexpr char kGetOptionsHelpText[] = "obj GetOptions()";
-  constexpr char kGetPreferenceHelpText[] = "obj GetPreference(string, [default])";
-  constexpr char kGetTextureDimensionsHelpText[] = "width, height GetTextureDimensions(filename, border = 1)";
+  constexpr char kGetOptionsHelpText[] = "table GetOptions()";
+  constexpr char kGetPreferenceHelpText[] = "obj GetPreference(name, [fallback])";
+  constexpr char kGetTextureDimensionsHelpText[] = "width, height GetTextureDimensions(path, border = 1)";
   constexpr char kHasCommandLineArgHelpText[] = "HasCommandLineArg(option)";
-  constexpr char kLuaExpectedArgRangeWarning[] = "%s\n  expected between %d and %d args, but got %d";
+  constexpr char kLuaExpectedArgRangeWarning[] = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr float kMovieSofdecVideoRefreshHz = 59.939999f;
   /** The top of `SetMovieVolume`'s "0.0 - 2.0" range. */
   constexpr float kMovieVolumeScriptMax = 2.0f;
   constexpr char kPrimaryAdapterKey[] = "primary_adapter";
   constexpr char kSavePreferencesHelpText[] = "SavePreferences()";
   constexpr char kSecondaryAdapterKey[] = "secondary_adapter";
-  constexpr char kSetMovieVolumeHelpText[] = "SetMovieVolume(volume): 0.0 - 2.0";
-  constexpr char kSetPreferenceHelpText[] = "SetPreference(string, obj)";
+  constexpr char kSetMovieVolumeHelpText[] = "SetMovieVolume(level): 0.0 - 2.0";
+  constexpr char kSetPreferenceHelpText[] = "SetPreference(name, value)";
   constexpr char kShadowQualityKey[] = "shadow_quality";
   constexpr char kWindowedModeKey[] = "windowed";
   constexpr char kBorderlessModeKey[] = "borderless";
@@ -826,7 +826,7 @@ int moho::cfunc_GetOptions(
 moho::CScrLuaInitForm* moho::func_GetOptions_LuaFuncDef()
 {
   static CScrLuaBinder binder(
-    moho::SCR_UserLuaInitSet(), "GetOptions", &moho::cfunc_GetOptions, nullptr, "<global>", "obj GetOptions()"
+    moho::SCR_UserLuaInitSet(), "GetOptions", &moho::cfunc_GetOptions, nullptr, "<global>", "table GetOptions()"
   );
   return &binder;
 }
@@ -1121,13 +1121,13 @@ void moho::CMovieManager::CreateDirectSound()
   mDirectSound = platform::posix::MovieSoundDevice();
 #else
   if (FAILED(::DirectSoundCreate(nullptr, &mDirectSound, nullptr))) {
-    scfa::Logf("Failed to create DirectSound.");
+    scfa::Logf("Could not create DirectSound.");
     return;
   }
 
   const HWND mainWindow = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(sMainWindow->GetHandle()));
   if (FAILED(mDirectSound->SetCooperativeLevel(mainWindow, DSSCL_PRIORITY))) {
-    scfa::Warnf("Failed to set cooperative level.");
+    scfa::Warnf("Could not set the cooperative level.");
     mDirectSound->Release();
     mDirectSound = nullptr;
     return;
@@ -1147,7 +1147,7 @@ void moho::CMovieManager::CreateDirectSound()
   bufferDesc.dwBufferBytes = 576000;
   bufferDesc.lpwfxFormat = &waveFormat;
   if (FAILED(mDirectSound->CreateSoundBuffer(&bufferDesc, &mPrimaryBuffer, nullptr))) {
-    scfa::Warnf("Failed to create primary sound buffer.");
+    scfa::Warnf("Could not create the primary sound buffer.");
     mDirectSound->Release();
     mDirectSound = nullptr;
   }
@@ -1481,7 +1481,7 @@ namespace moho
 
   void PrintExecutableTimestampToConsole()
   {
-    CON_Printf("Exe timestamp : %s", "Mon Jun 22 14:06:14 2009");
+    CON_Printf("Executable timestamp: %s", "Monday 22 June 2009 14:06:14");
   }
 } // namespace moho
 
@@ -1680,7 +1680,7 @@ void moho::USER_EnsureDocumentDirectories()
 {
   wchar_t documentsPath[MAX_PATH]{};
   if (::SHGetFolderPathW(nullptr, CSIDL_PERSONAL, nullptr, 0, documentsPath) < 0) {
-    scfa::Warnf("Unable to get My Documents root");
+    scfa::Warnf("Could not get the My Documents root");
     return;
   }
 
@@ -1691,21 +1691,21 @@ void moho::USER_EnsureDocumentDirectories()
   documentPath.append(L"\\");
   documentPath.append(myGamesName);
   if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
+    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
   }
 
   const std::wstring companyNameWide = scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str());
   documentPath.append(L"\\");
   documentPath.append(companyNameWide);
   if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
+    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
   }
 
   const std::wstring productNameWide = scfa::STR_Utf8ToWide(APP_GetProductName().c_str());
   documentPath.append(L"\\");
   documentPath.append(productNameWide);
   if (::CreateDirectoryW(documentPath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    scfa::Warnf("Unable to create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
+    scfa::Warnf("Could not create document path: %s", reinterpret_cast<const char*>(documentPath.c_str()));
   }
 }
 
@@ -1758,7 +1758,7 @@ fa::string moho::USER_GetScreenshotDir()
   fa::string outDir = USER_GetAppDocDir() + ScreenshotDirName() + "\\";
   const std::wstring widePath = scfa::STR_Utf8ToWide(outDir.c_str());
   if (::CreateDirectoryW(widePath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    throw std::runtime_error(scfa::STR_Printf("Unable to create directory %s", outDir.c_str()).to_std());
+    throw std::runtime_error(scfa::STR_Printf("Could not create directory %s", outDir.c_str()).to_std());
   }
   return outDir;
 }
@@ -1793,13 +1793,13 @@ void moho::USER_GetSpecialFiles(
     scfa::RRef enumRef{};
     enumRef = scfa::MakeRRef<moho::ESpecialFileType>(&reflectedType);
     const fa::string lexical = enumRef.GetLexical();
-    throw std::runtime_error(scfa::STR_Printf("Invalid special file type %s", lexical.c_str()).to_std());
+    throw std::runtime_error(scfa::STR_Printf("Unsupported special file type %s", lexical.c_str()).to_std());
   }
   }
 
   const std::wstring wideDirectory = scfa::STR_Utf8ToWide(outDirectory.c_str());
   if (::CreateDirectoryW(wideDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-    throw std::runtime_error(scfa::STR_Printf("Unable to create directory %s", outDirectory.c_str()).to_std());
+    throw std::runtime_error(scfa::STR_Printf("Could not create directory %s", outDirectory.c_str()).to_std());
   }
 
   const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
@@ -1831,7 +1831,7 @@ void moho::USER_GetSpecialFiles(
 
     if (::GetLastError() != ERROR_NO_MORE_FILES) {
       ::FindClose(fileFindHandle);
-      throw std::runtime_error("Error finding files");
+      throw std::runtime_error("Failed while finding files");
     }
 
     ::FindClose(fileFindHandle);
@@ -1839,7 +1839,7 @@ void moho::USER_GetSpecialFiles(
 
   if (::GetLastError() != ERROR_NO_MORE_FILES) {
     ::FindClose(profileFindHandle);
-    throw std::runtime_error("Error finding prefs directories");
+    throw std::runtime_error("Failed while finding prefs directories");
   }
 
   ::FindClose(profileFindHandle);
@@ -2039,7 +2039,7 @@ bool moho::StartCommandLineSession(
     return true;
   } catch (const std::exception& exception) {
     const fa::string message = scfa::STR_Printf(
-      "Unable to launch %s:\n%s", effectiveMapName, exception.what() != nullptr ? exception.what() : ""
+      "Could not launch %s:\n%s", effectiveMapName, exception.what() != nullptr ? exception.what() : ""
     );
     WIN_OkBox("Ack!", message.c_str());
     return false;

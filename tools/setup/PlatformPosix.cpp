@@ -366,7 +366,7 @@ namespace scfa::setup
       std::ofstream out(entry, std::ios::binary | std::ios::trunc);
       out << text;
       if (!out) {
-        return std::unexpected("can't write " + moho::PathToUtf8(entry));
+        return std::unexpected("unwritable: " + moho::PathToUtf8(entry));
       }
     }
     using std::filesystem::perms;

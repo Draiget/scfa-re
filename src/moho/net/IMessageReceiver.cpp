@@ -62,9 +62,7 @@ void CMessageDispatcher::RemoveReceiver(
     }
   }
 
-  scfa::HandleAssertFailure(
-    "Reached the supposably unreachable.", 241, "c:\\work\\rts\\main\\code\\src\\core\\Message.cpp"
-  );
+  scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 241, __FILE__);
 }
 
 /**

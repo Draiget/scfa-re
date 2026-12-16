@@ -1655,7 +1655,7 @@ namespace moho
     waitHandleSet->mHandle->EnumerateFiles("/fonts", "*.ttf", true, &fontFiles);
 
     for (const fa::string& fontFile : fontFiles) {
-      scfa::Logf("adding font file %s", fontFile.c_str());
+      scfa::Logf("loading font file %s", fontFile.c_str());
 
       FILE_EnsureWaitHandleSet();
       waitHandleSet = FILE_GetWaitHandleSet();
@@ -1679,7 +1679,7 @@ namespace moho
       DWORD loadedFontCount = 0;
       const DWORD byteSize = static_cast<DWORD>(fontBytes.mEnd - fontBytes.mBegin);
       if (::AddFontMemResourceEx(fontBytes.mBegin, byteSize, nullptr, &loadedFontCount) == 0) {
-        scfa::Warnf("D3D_InitFonts: Error loading font %s", mountedPath.c_str());
+        scfa::Warnf("D3D_InitFonts: Failed to load font %s", mountedPath.c_str());
       }
       // Added in our engine implementation: the same file can also draw through an
       // MSDF atlas (issue #306).

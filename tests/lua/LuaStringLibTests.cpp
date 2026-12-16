@@ -52,8 +52,8 @@ namespace
     EXPECT_EQ(Str("return string.char(72, 105)"), "Hi");
     EXPECT_EQ(Str("return string.char()"), "");
     EXPECT_EQ(Str("return string.char(0, 65)"), std::string("\0A", 2));
-    EXPECT_TRUE(Contains(ErrorOf("return string.char(256)"), "invalid value"));
-    EXPECT_TRUE(Contains(ErrorOf("return string.char(-1)"), "invalid value"));
+    EXPECT_TRUE(Contains(ErrorOf("return string.char(256)"), "unknown value"));
+    EXPECT_TRUE(Contains(ErrorOf("return string.char(-1)"), "unknown value"));
   }
 
   TEST_F(
@@ -86,12 +86,12 @@ namespace
     FormatErrors
   )
   {
-    EXPECT_TRUE(Contains(ErrorOf("return string.format('%y', 1)"), "invalid option to `format'"));
-    EXPECT_TRUE(Contains(ErrorOf("return string.format('%123d', 1)"), "invalid format (width or precision too long)"));
-    EXPECT_TRUE(Contains(ErrorOf("return string.format('%1$d', 1)"), "obsolete option (d$) to `format'"));
-    EXPECT_TRUE(Contains(ErrorOf("return string.format('%d')"), "bad argument #2 to `format'"));
+    EXPECT_TRUE(Contains(ErrorOf("return string.format('%y', 1)"), "faulty option for `format'"));
+    EXPECT_TRUE(Contains(ErrorOf("return string.format('%123d', 1)"), "illegal format (width or precision too long)"));
+    EXPECT_TRUE(Contains(ErrorOf("return string.format('%1$d', 1)"), "removed option (d$) for `format'"));
+    EXPECT_TRUE(Contains(ErrorOf("return string.format('%d')"), "bad argument #2 of `format'"));
     EXPECT_TRUE(
-      Contains(ErrorOf("return string.format('%d', 'x')"), "bad argument #2 to `format' (number expected, got string)")
+      Contains(ErrorOf("return string.format('%d', 'x')"), "bad argument #2 of `format' (wanted number, found string)")
     );
   }
 
@@ -185,14 +185,14 @@ namespace
     PatternErrors
   )
   {
-    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '[a')"), "malformed pattern (missing `]')"));
+    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '[a')"), "faulty pattern (`]' is missing)"));
     EXPECT_TRUE(Contains(ErrorOf("string.find('a', '%')"), "malformed pattern (ends with `%')"));
-    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '(a')"), "unfinished capture"));
-    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '.)')"), "invalid pattern capture"));
+    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '(a')"), "capture not closed"));
+    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '.)')"), "illegal pattern capture"));
     EXPECT_TRUE(Run("return string.find('a', 'a)')").IsNil()); // no special character: a plain search
-    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '%b')"), "unbalanced pattern"));
-    EXPECT_TRUE(Contains(ErrorOf("string.find('aa', '(a)%2')"), "invalid capture index"));
-    EXPECT_TRUE(Contains(ErrorOf("string.find(string.rep('a', 40), string.rep('(a)', 40))"), "too many captures"));
+    EXPECT_TRUE(Contains(ErrorOf("string.find('a', '%b')"), "pattern not paired"));
+    EXPECT_TRUE(Contains(ErrorOf("string.find('aa', '(a)%2')"), "illegal capture index"));
+    EXPECT_TRUE(Contains(ErrorOf("string.find(string.rep('a', 40), string.rep('(a)', 40))"), "captures overflow"));
   }
 
   TEST_F(
@@ -204,7 +204,7 @@ namespace
     EXPECT_EQ(Str("return (string.gsub('aaaa', 'a', 'b', 2))"), "bbaa");
     EXPECT_EQ(Str("return (string.gsub('hello world', '(%w+)', '<%1>'))"), "<hello> <world>");
     EXPECT_EQ(Str("return (string.gsub('abc', '(%w)', '%1%1'))"), "aabbcc");
-    EXPECT_TRUE(Contains(ErrorOf("string.gsub('abc', '%w', '%0')"), "invalid capture index")); // %0 is 5.1
+    EXPECT_TRUE(Contains(ErrorOf("string.gsub('abc', '%w', '%0')"), "illegal capture index")); // %0 is 5.1
     EXPECT_EQ(Str("return (string.gsub('a', 'a', '%%'))"), "%");
     EXPECT_EQ(
       Str("return (string.gsub('$name is $age', '%$(%w+)', function(k) return k == 'name' and 'Bob' or '42' end))"),
@@ -220,9 +220,9 @@ namespace
     EXPECT_EQ(Str("local s, n = string.gsub('aaa', '^a', 'b') return s .. n"), "baa1");
     EXPECT_EQ(Str("return (string.gsub('  trim me  ', '^%s*(.-)%s*$', '%1'))"), "trim me");
     EXPECT_TRUE(
-      Contains(ErrorOf("string.gsub('a', 'a', {})"), "bad argument #3 to `gsub' (string or function expected)")
+      Contains(ErrorOf("string.gsub('a', 'a', {})"), "bad argument #3 of `gsub' (a string or function needed)")
     );
-    EXPECT_TRUE(Contains(ErrorOf("string.gsub('a', 'a', '%2')"), "invalid capture index"));
+    EXPECT_TRUE(Contains(ErrorOf("string.gsub('a', 'a', '%2')"), "illegal capture index"));
     EXPECT_EQ(Str("return (string.gsub('abc', '.', string.upper))"), "ABC"); // a C function replaces too
   }
 

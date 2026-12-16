@@ -17,7 +17,7 @@ namespace
   constexpr const char* kCreatePathDebuggerHelpText = "_c_CreatePathDebugger(luaobj,spec)";
   constexpr const char* kCPathDebuggerLuaClassName = "CPathDebugger";
   constexpr const char* kCPathDebuggerDestroyName = "Destroy";
-  constexpr const char* kCPathDebuggerDestroyHelpText = "Destroy the path debugger";
+  constexpr const char* kCPathDebuggerDestroyHelpText = "Dismiss the path debugger";
 
 } // namespace
 

@@ -341,7 +341,7 @@ namespace
         (void)pointer.tryUpcast(intRef);
         ADD_FAILURE() << pointer.pointee << ": no throw";
       } catch (const scfa::BadRefCast& error) {
-        EXPECT_EQ(std::string(error.what()), std::string("type error: can't convert int to ") + pointer.pointee + "*");
+        EXPECT_EQ(std::string(error.what()), std::string("type fault: can't convert int to ") + pointer.pointee + "*");
       }
     }
   }
@@ -545,7 +545,7 @@ namespace
         ADD_FAILURE() << "no throw";
       } catch (const scfa::SerializationError& error) {
         EXPECT_NE(
-          std::string(error.what()).find("expected a pointer to an object of type \"Entity\""), std::string::npos
+          std::string(error.what()).find("expected a pointer to some object of type \"Entity\""), std::string::npos
         ) << error.what();
       }
     });
@@ -634,7 +634,7 @@ namespace
         archive.ReadPointerShared(&shared, &owner);
         ADD_FAILURE() << "no throw";
       } catch (const scfa::SerializationError& error) {
-        EXPECT_STREQ(error.what(), "Ownership conflict while loading archive");
+        EXPECT_STREQ(error.what(), "Ownership clash while loading an archive");
       }
       delete owned;
     });

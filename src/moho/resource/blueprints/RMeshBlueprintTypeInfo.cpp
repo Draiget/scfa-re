@@ -67,19 +67,19 @@ namespace moho
     scfa::RField* const lodsField =
       typeInfo->AddField<fa::vector<moho::RMeshBlueprintLOD>>("LODs", offsetof(RMeshBlueprint, mLods));
     lodsField->mFlags = 3;
-    lodsField->mDesc = "List of LOD info";
+    lodsField->mDesc = "List of LOD data";
     typeInfo->AddField<float>(
       "IconFadeInZoom",
       offsetof(RMeshBlueprint, mIconFadeInZoom),
       3,
-      "Zoom level at which to start fading in the strategic icon"
+      "Zoom level at which to begin fading in the strategic icon"
     );
     typeInfo->AddField<float>(
-      "SortOrder", offsetof(RMeshBlueprint, mSortOrder), 3, "Sort order of mesh we render smallest to largest"
+      "SortOrder", offsetof(RMeshBlueprint, mSortOrder), 3, "Draw order of mesh we render smallest to largest"
     );
-    typeInfo->AddField<float>("UniformScale", offsetof(RMeshBlueprint, mUniformScale), 3, "Uniform scale factor");
+    typeInfo->AddField<float>("UniformScale", offsetof(RMeshBlueprint, mUniformScale), 3, "Uniform scale amount");
     typeInfo->AddField<bool>(
-      "StraddleWater", offsetof(RMeshBlueprint, mStraddleWater), 3, "Render both above and below the water."
+      "StraddleWater", offsetof(RMeshBlueprint, mStraddleWater), 3, "Render both above and under the water."
     );
   }
 

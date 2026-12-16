@@ -428,7 +428,8 @@ namespace scfa::editor
       const auto weaponName = [&](const int i) {
         const moho::RUnitBlueprintWeapon& w = weapons[static_cast<std::size_t>(i)];
         std::string name = w.Label.c_str();
-        name += std::string(" (") + (w.ProjectileId.name.empty() ? "no projectile" : w.ProjectileId.name.c_str()) + ")";
+        name +=
+          std::string(" (") + (w.ProjectileId.name.empty() ? "projectile absent" : w.ProjectileId.name.c_str()) + ")";
         return name;
       };
       ImGui::SetNextItemWidth(-1.0f);

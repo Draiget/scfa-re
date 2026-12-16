@@ -116,7 +116,7 @@ namespace moho
       }
       std::shared_ptr<moho::CD3DBatchTexture> icon = moho::sBatchTextureFromFile(iconPath.c_str(), 0u);
       if (!icon) {
-        scfa::Logf("Failed to load %s icon %s", variantLabel.c_str(), iconPath.c_str());
+        scfa::Logf("Could not load %s icon %s", variantLabel.c_str(), iconPath.c_str());
       }
 
       return icon;
@@ -167,7 +167,7 @@ namespace moho
     mStrategicIconSelected = LoadStrategicIconTexture(iconBasePath + "_selected.dds", fa::string("'selected'"));
     mStrategicIconOver = LoadStrategicIconTexture(iconBasePath + "_over.dds", fa::string("'over'"));
     mStrategicIconSelectedOver =
-      LoadStrategicIconTexture(iconBasePath + "_selectedover.dds", fa::string("'selected over'"));
+      LoadStrategicIconTexture(iconBasePath + "_selectedover.dds", fa::string("'selected atop'"));
   }
 
   /**
