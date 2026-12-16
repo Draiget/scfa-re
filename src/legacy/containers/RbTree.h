@@ -1897,13 +1897,12 @@ namespace fa
        *
        * for the same "unidentified `fa::map<K,V>`/`fa::set<T>` instantiation
        * with a 24-byte value_type" the `buy_node` catalog above documents --
-       * standard `result=n->right; n->right=result->left; ...` shape, isNil
-       * check at `+37`(0x25). Reached from `insert_at`'s fixup loop via a
+       * standard `result=n->right; n->right=result->left; ...` shape. Reached from `insert_at`'s fixup loop via a
        * direct `call`.
        *
        * Three left rotates for the `RRuleGameRulesBlueprintMap`
        * (`fa::map<fa::string, void*>`) family already documented on `buy_node`
-       * above -- isNil check at `+45`(0x2D), matching that family's node size:
+       * above, matching that family's node size:
        */
       /**
        * `UiKeyRepeatMap`/`fa::map<UiKeyMask, bool>`'s left rotate --
@@ -1960,7 +1959,7 @@ namespace fa
        * same instantiation.
        *
        * rotate, same "unidentified 24-byte value_type" instantiation
-       * (`result=n->left; n->left=result->right; ...`), isNil check at `+37`.
+       * (`result=n->left; n->left=result->right; ...`).
        * Reached from the same `insert_at` fixup loop.
        */
       /**

@@ -60,7 +60,7 @@ void CAiAttackerImplTypeInfo::AddBase_IAiAttacker(
 }
 
 /**
- * Offset 0x0C: CScriptObject is the second base, after IAiAttacker at 0.
+ * CScriptObject is the second base, after IAiAttacker.
  */
 void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
   scfa::RType* const typeInfo

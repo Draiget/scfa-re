@@ -407,7 +407,7 @@ namespace
       return;
     }
 
-    // Shared body (.c case Capture/SpecialAction @ 344-512): the transport gather.
+    // Shared body with Capture/SpecialAction: the transport gather.
     case EUnitCommandType::UNITCOMMAND_TransportLoadUnits:
     case EUnitCommandType::UNITCOMMAND_Dock: {
       Unit* const target = CUnitCommand::GetTarget(command);

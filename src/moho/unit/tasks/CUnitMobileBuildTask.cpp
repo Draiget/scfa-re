@@ -782,7 +782,7 @@ namespace moho
     archive->ReadPointer(&blueprint, &ownerRef);
     mBlueprint = blueprint;
 
-    // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
+    // 5-7. build transform payloads.
     archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
     archive->Read(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
     archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
@@ -790,11 +790,11 @@ namespace moho
     // 8. placement-retry counter via the virtual ReadInt slot.
     archive->ReadInt(&mPlacementRetryCount);
 
-    // 9-10. runtime weak links (offsets 0xB8 / 0xC0).
+    // 9-10. runtime weak links.
     archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
     archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
 
-    // 11-12. build area / skirt rects (offsets 0xC8 / 0xD8).
+    // 11-12. build area / skirt rects.
     archive->Read(CachedRect2iType(), &mBuildRect, ownerRef);
     archive->Read(scfa::CachedLookup<scfa::Rect2<float>>(scfa::Rect2f::sType), &mBuildSkirt, ownerRef);
   }
@@ -828,7 +828,7 @@ namespace moho
     pointerRef = scfa::MakeRRef<moho::RUnitBlueprint>(const_cast<RUnitBlueprint*>(mBlueprint));
     scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
+    // 5-7. build transform payloads.
     archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
     archive->Write(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
     archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
@@ -836,11 +836,11 @@ namespace moho
     // 8. placement-retry counter via the virtual WriteInt slot.
     archive->WriteInt(mPlacementRetryCount);
 
-    // 9-10. runtime weak links (offsets 0xB8 / 0xC0).
+    // 9-10. runtime weak links.
     archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
     archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
 
-    // 11-12. build area / skirt rects (offsets 0xC8 / 0xD8).
+    // 11-12. build area / skirt rects.
     archive->Write(CachedRect2iType(), &mBuildRect, ownerRef);
     archive->Write(scfa::CachedLookup<scfa::Rect2<float>>(scfa::Rect2f::sType), &mBuildSkirt, ownerRef);
   }

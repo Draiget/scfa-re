@@ -243,7 +243,7 @@ namespace moho
     virtual std::int32_t __stdcall GetGlobalVariable(std::uint16_t variableIndex, float* outValue) = 0;
   };
 
-  // `{proxy, first, last, end}` at 0x10 is `fa::vector<void*>` itself: the
+  // The storage is `fa::vector<void*>` itself: the
   // bank and handle vectors hold opaque loader/handle pointers that the engine
   // destroys through their own vtables before the storage is freed.
   using AudioPointerVectorStorage = fa::vector<void*>;

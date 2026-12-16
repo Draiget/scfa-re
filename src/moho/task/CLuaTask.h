@@ -94,7 +94,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive);
 
   public:
-    // 0x18: reserved/unknown dword.
     SCFA_PACKED_PLACE(LuaPlus::LuaState* mLuaState);
     SCFA_PACKED_PLACE(std::int32_t mResumeArgCount);
     std::uint32_t mReserved18;

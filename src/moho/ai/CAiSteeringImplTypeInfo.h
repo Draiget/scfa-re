@@ -30,7 +30,7 @@ namespace moho
     static void AddBase_IAiSteering(scfa::RType* typeInfo);
 
     /**
-     * Registers `CTask` as a reflected base at offset 4.
+     * Registers `CTask` as the second reflected base.
      */
     static void AddBase_CTask(scfa::RType* typeInfo);
 

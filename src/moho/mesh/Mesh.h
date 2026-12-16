@@ -588,9 +588,7 @@ namespace moho
    * reserve helpers.
    */
   /**
-   * Layout-identical to `fa::vector<SkinPaletteEntry>` -- not a bespoke type. What
-   * looked like an unused leading "reserved header" word is the vector's own
-   * debug-proxy slot.
+   * An `fa::vector<SkinPaletteEntry>`, not a bespoke type.
    */
   struct MeshShaderPaletteBuffer : fa::vector<SkinPaletteEntry>
   {

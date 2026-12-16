@@ -145,7 +145,7 @@ namespace moho
     // starts with an empty `boost::noncopyable` is padded away from a
     // preceding base that ends with one).
 
-    // 0x50: dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
+    // Dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
     SCFA_PACKED_PLACE(SNavGoal mGoal);
     SCFA_PACKED_PLACE(bool mMoving);
     SCFA_PACKED_PLACE(bool mNavStalled);
@@ -155,29 +155,29 @@ namespace moho
     SCFA_PACKED_PLACE(std::int32_t mTickCounter);
     IAiCommandDispatchImpl* mDispatch;
 
-    // 0x54: the patrol command this task is bound to - the queue-head command at
+    // The patrol command this task is bound to - the queue-head command at
     // construction time, and the leg-start reference every search-box rebuild
     // resolves through `CUnitCommand::GetPosition`.
     CUnitCommand* mBoundCommand;
 
-    // 0x58: bound formation instance (null when patrolling without a formation).
+    // Bound formation instance (null when patrolling without a formation).
     IFormationInstance* mFormationInstance;
 
-    // 0x5C: navigator goal rectangle payload (copied from ctor goal argument).
+    // Navigator goal rectangle payload (copied from ctor goal argument).
     SCFA_RETAIL_PLACE(SNavGoal mGoal);
 
-    // 0x80: task has an active navigator move in flight.
+    // Task has an active navigator move in flight.
     SCFA_RETAIL_PLACE(bool mMoving);
-    // 0x81: navigator reported a stall on the current move.
+    // Navigator reported a stall on the current move.
     SCFA_RETAIL_PLACE(bool mNavStalled);
-    // 0x82: task is operating in formation-follow mode.
+    // Task is operating in formation-follow mode.
     SCFA_RETAIL_PLACE(bool mInFormation);
     SCFA_RETAIL_PLACE(std::uint8_t mPad83);
 
-    // 0x84: world-space search box used for the patrol reclaim/attack query.
+    // World-space search box used for the patrol reclaim/attack query.
     SCFA_RETAIL_PLACE(moho::math::Box3f mSearchBox);
 
-    // 0xC0: per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
+    // Per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
     SCFA_RETAIL_PLACE(std::int32_t mTickCounter);
     std::uint8_t mPadC4[4];
 

@@ -139,14 +139,14 @@ namespace moho
     SCFA_PACKED_PLACE(WeakPtr<Unit> mBeacon);
     IAiCommandDispatchImpl* mDispatch;
     std::int32_t mCommandIndex;
-    // 0x38: set only by the (parentTask, targetUnit) constructor when the
+    // Set only by the (parentTask, targetUnit) constructor when the
     // target already belongs to a ferry route (an attached rider or a
     // FERRYBEACON). When set, route commands come from `mRouteUnit` (or the
     // transport ferrying to the same beacon) instead of the owner queue.
     bool mFollowsExistingRoute;
     std::uint8_t mPadding39[3];
     moho::math::Vector3f mPos;
-    // 0x48: the unit the ferry command targeted; when `mFollowsExistingRoute`
+    // The unit the ferry command targeted; when `mFollowsExistingRoute`
     // is set its command queue defines the route.
     WeakPtr<Unit> mRouteUnit;
     WeakPtr<Unit> mFerryUnit;

@@ -1401,7 +1401,7 @@ namespace moho
     /// in entity-id order by the set's `Add` / `Remove`.
     SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> GuardedByList);
     SCFA_RETAIL_PLACE(IFormationInstance* GuardFormation);
-    // 0x0524: tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
+    // Tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
     SCFA_RETAIL_PLACE(bool mNeedsKillCleanup);
     SCFA_RETAIL_PLACE(char pad_0525[0x03]);
     SCFA_RETAIL_PLACE(std::int32_t mCreationTick);  // serialized runtime creation tick

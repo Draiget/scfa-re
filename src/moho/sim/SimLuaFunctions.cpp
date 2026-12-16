@@ -1811,8 +1811,7 @@ int moho::cfunc_GenerateRandomOrientationL(
   Sim* const sim = lua_getglobaluserdata(rawState);
   CRandomStream* const random = sim->mRngState;
 
-  // The four draws fill x, y, z and then w (`[+14h]`, `[+18h]`, `[+0Ch]` of a
-  // {w,x,y,z} quaternion), y, x, then w.
+  // The four draws fill x, y, z and then w, in that order.
   moho::math::Quaternionf orientation{};
   orientation.x = random->FRandGaussian();
   orientation.y = random->FRandGaussian();

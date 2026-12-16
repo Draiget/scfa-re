@@ -5835,9 +5835,6 @@ namespace moho
   using FactoryQueueDisplaySnapshot = fa::vector<FactoryQueueDisplayItem>;
 
   /**
-   * The whole 0x10-byte legacy vector object lives here: the proxy slot the
-   * self-assignment guard compares against.
-   *
    * Defined in `UiRuntimeTypes.cpp`, which owns the queue lane.
    */
   extern FactoryQueueDisplaySnapshot sCurrentBuildQueue;

@@ -63,7 +63,6 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    // 0x18: reserved/unknown dword (all observed constructors clear it to zero).
     SCFA_PACKED_PLACE(Unit* mUnit);
     SCFA_PACKED_PLACE(ETaskState mTaskState);
     std::uint32_t mReserved18;

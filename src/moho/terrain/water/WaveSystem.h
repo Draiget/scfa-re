@@ -284,7 +284,6 @@ namespace moho
     // serve as both the database and the per-object entry.
     SpatialDB<WaveGenerator> mSpatialMeshInstance;
     std::uint32_t mReserved98;
-    // 12-byte scfa-style vector (no proxy lane).
     scfa::core::FastVector<WaveGenerator*> mWaveGenerators;
     scfa::fastvector_n<WaveGenerator*, 100> mGeneratorCache;
   };

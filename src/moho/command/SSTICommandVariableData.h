@@ -25,8 +25,7 @@ namespace moho
    * element types from the other side: it looks up
    * `scfa::fastvector<moho::EntId>` and `scfa::fastvector<moho::SOCellPos>`.
    *
-   * Modelling these as `fa::vector` shifted every lane one word: the debug-proxy
-   * word landed on `start_`, so `func_GetEntitiesUnderCursor` read a null begin
+   * Modelling these as `fa::vector` shifted every lane one word, so `func_GetEntitiesUnderCursor` read a null begin
    * against a live end and walked from address zero.
    */
   struct SSTICommandVariableData

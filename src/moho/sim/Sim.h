@@ -1159,10 +1159,8 @@ namespace moho
     fa::vector<SCamShakeParams> mSyncCamShake;
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
     fa::vector<SPendingPoseCopy> mPendingPoseCopies;
-    // 0x09F8 / 0x0A08: accumulated map-rect lists (each an fa::vector<scfa::Rect2i>, 0x10 bytes:
-    // proxy/first/last/end). FlattenMapRect push_back's the clamped flatten rect into both; the
-    // Sim map-data serializer streams them element-wise (see the deleted SimSerMapData overlay).
-    // Same 0x10 size as a bare Rect2i, so downstream offsets are unaffected.
+    // Accumulated map-rect lists. FlattenMapRect push_back's the clamped flatten rect into both; the
+    // Sim map-data serializer streams them element-wise.
     fa::vector<scfa::Rect2i> mCachedMapRects;
     fa::vector<scfa::Rect2i> mLoadedMapRects;
     fa::vector<fa::string> mPrintField;

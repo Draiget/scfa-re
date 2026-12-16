@@ -66,7 +66,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    // 0x18: reserved/unknown dword.
     SCFA_PACKED_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef);
     SCFA_PACKED_PLACE(LuaPlus::LuaObject mEventObject);
     std::uint32_t mReserved18;

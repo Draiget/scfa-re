@@ -186,7 +186,7 @@ namespace moho
   struct RRuleGameRulesLuaExportBinding
   {
     LuaPlus::LuaState* mRootState;
-    fa::set<std::uint32_t> mPendingBlueprintOrdinals; // proxy_@+04, head_@+08, size_@+0C
+    fa::set<std::uint32_t> mPendingBlueprintOrdinals;
   };
 
 

@@ -979,7 +979,7 @@ void moho::WRenViewport::RenderCameraOutline(
 }
 
 /**
- * The vector is read at +4/+8 only - its first and last element pointers, past fa::vector's leading proxy word. Renders
+ * Only the vector's first and last element pointers are read. Renders
  * the cartographic ("strategic"/top-down) view for every world-view entry that targets `head`.
  */
 unsigned int moho::WRenViewport::RenderCartographic(

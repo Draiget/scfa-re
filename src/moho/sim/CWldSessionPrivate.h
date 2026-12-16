@@ -360,9 +360,7 @@ namespace moho
      * texture: each tree node's `mBucket` holds a
      * `{boost::shared_ptr<ID3DTextureSheet>, fa::vector<CommandGraphEdge*>}`
      * pair, and the render pass walks the bucket's vector once per texture.
-     *
-     * In the original EdgeMap list node, the two pointer keys occupy +8/+12
-     * and this payload begins at +16, giving it a proven x86 size of 0x1C.
+
      */
     struct CommandGraphEdge
     {

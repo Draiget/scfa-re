@@ -992,9 +992,8 @@ int LuaSerializeToString(
 
   const int argumentCount = lua_gettop(L);
 
-  // Operator new(0x88) then basic_stringstream(mode 3). The shared_ptr binds
-  // the ostream sub-object at +8 while the control block owns the whole
-  // stringstream, so `buffer` stays valid for the str() read below.
+  // The shared_ptr binds the ostream sub-object while the control block owns
+  // the whole stringstream, so `buffer` stays valid for the str() read below.
   std::stringstream* const buffer = new std::stringstream(std::ios_base::in | std::ios_base::out);
   const std::shared_ptr<std::ostream> stream(buffer);
 

@@ -39,7 +39,7 @@ const char* IAiNavigatorTypeInfo::GetName() const
 }
 
 /**
- * Registers the navigator-event broadcaster as a reflected base at offset 4.
+ * Registers the navigator-event broadcaster as a reflected base at its subobject offset.
  */
 void IAiNavigatorTypeInfo::AddBase_Broadcaster_EAiNavigatorEvent(
   scfa::RType* const typeInfo

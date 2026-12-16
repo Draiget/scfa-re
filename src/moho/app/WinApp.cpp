@@ -120,8 +120,6 @@ namespace
 #endif // SCFA_PLATFORM_WINDOWS: dxdiag
 
   /**
-   * ??$?H_WU?$char_traits@_W@std@@V?$allocator@_W@1@@std@@YA?AV?$basic_string@_WU?$char_traits@_W@std@@V?$allocator@_W@2@@0@ABV10@PB_W@Z
-   *
    * Builds `lhs + rhs` for one wide-string plus zero-terminated wide literal.
    */
   std::wstring BuildWideStringPlusWideLiteral(
@@ -136,8 +134,6 @@ namespace
   }
 
   /**
-   * ??$?H_WU?$char_traits@_W@std@@V?$allocator@_W@1@@std@@YA?AV?$basic_string@_WU?$char_traits@_W@std@@V?$allocator@_W@2@@0@ABV10@0@Z
-   *
    * Builds `lhs + rhs` for one wide-string plus wide-string pair.
    */
   std::wstring BuildWideStringPlusWideString(

@@ -24,8 +24,8 @@ namespace moho
     void Init() override;
 
     /**
-     * Registers the navigator-event broadcaster as a reflected base at
-     * offset 4 - the only non-zero base offset in this family.
+     * Registers the navigator-event broadcaster as a reflected base at its
+     * subobject offset, the only non-zero base offset in this family.
      */
     static void AddBase_Broadcaster_EAiNavigatorEvent(scfa::RType* typeInfo);
   };

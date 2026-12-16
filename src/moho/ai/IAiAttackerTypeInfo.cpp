@@ -51,7 +51,7 @@ void IAiAttackerTypeInfo::Init()
 
 /**
  * Resolves and caches the `Broadcaster<EAiAttackerEvent>` reflected type, then adds it as a base field of `typeInfo` at
- * the subobject's offset. Unlike the offset-0 AddBase helpers this base lives at +4 inside `IAiAttacker`.
+ * the subobject's offset. Unlike the offset-0 AddBase helpers this base is not at the start of `IAiAttacker`.
  */
 void IAiAttackerTypeInfo::AddBase_Broadcaster_EAiAttackerEvent(
   scfa::RType* const typeInfo

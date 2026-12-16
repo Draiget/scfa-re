@@ -13,10 +13,10 @@ namespace fa
    */
   struct NodeBase
   {
-    NodeBase* parent; // +0
-    NodeBase* left;   // +4
-    NodeBase* right;  // +8
-                      // Note: color/flags and value payload are not modeled here.
+    NodeBase* parent;
+    NodeBase* left;
+    NodeBase* right;
+    // Note: color/flags and value payload are not modeled here.
   };
 
   /**

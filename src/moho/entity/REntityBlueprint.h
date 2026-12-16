@@ -47,9 +47,7 @@ namespace moho
     /**
      * The reflected "Categories" field, registered with an explicit
      * `vector<string>` type descriptor; the next reflected field is
-     * "ScriptModule". The constructor zeroes the vector's begin/end/capacity
-     * and leaves its debug-proxy word, like the following string's
-     * allocator-cookie word, uninitialized: nothing reads either.
+     * "ScriptModule". The constructor zeroes the vector's begin/end/capacity.
      */
     SCFA_PACKED_PLACE(ECollisionShape mCollisionShape);
     SCFA_PACKED_PLACE(float mSizeX);

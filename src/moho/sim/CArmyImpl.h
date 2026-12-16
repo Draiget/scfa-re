@@ -215,9 +215,7 @@ namespace moho
     std::shared_ptr<void> UnknownShared220;
     SCFA_RETAIL_PLACE(ArmyPool PlatoonPool);
     /**
-     * Real `fa::vector<EntitySetTemplate<Unit>>` (0x258: myProxy_, 0x25C:
-     * first_/begin, 0x260: last_/end, 0x264: end_/capacityEnd), one
-     * per-category-bit-index cached unit set.
+     * One cached unit set per category bit index.
      */
     SCFA_RETAIL_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets);
     SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryBaseIndex);

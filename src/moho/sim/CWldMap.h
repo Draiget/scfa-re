@@ -207,8 +207,8 @@ namespace moho
   using TerrainEnvironmentLookupMap = fa::map<fa::string, TerrainEnvironmentLookupEntry>;
 
   /**
-   * The edit-mode word buffer: the `{proxy, begin, end, capacity}`
-   * storage of a VC8 `std::vector<bool>`, which this tree models as
+   * The edit-mode word buffer: the storage of a VC8 `std::vector<bool>`,
+   * which this tree models as
    * `fa::detail::vector_bool_storage`.
    */
   using TerrainEditWordBuffer = fa::detail::vector_bool_storage;
