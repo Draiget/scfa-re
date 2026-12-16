@@ -28,8 +28,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * The game's files on the phone, laid out as tools/release/linux/scfa-launch lays them out on Linux. The engine finds
  * the user's folders under HOME (platform/posix/Win32Shim.cpp; FAF's data folder is ~/.faforever,
  * moho/app/LauncherPaths.h), which the game sets to the app's external files folder: Forged Alliance's files, copied
- * from the folder the player chooses or unpacked from a zip, rar or 7z of it, go into fa/ there, FAF's, downloaded from
- * FAF (FafFiles), into .faforever/, with a fa_path.lua naming fa/. The engine's own files (the scfa folder, scfa-lua.nx2), which it finds next to its
+ * from the folder the player chooses, unpacked from a zip, rar or 7z of it or taken from a computer's share (PcShare),
+ * go into fa/ there, FAF's, downloaded from FAF (FafFiles), into .faforever/, with a fa_path.lua naming fa/. The engine's own files (the scfa folder, scfa-lua.nx2), which it finds next to its
  * executable, come from the app's assets into engine/ of the app's private files, beside the program path the game
  * names.
  */
@@ -242,6 +242,76 @@ final class GameFiles {
         } catch (IOException | RuntimeException | UnsatisfiedLinkError e) {
             return Result.failed(String.valueOf(e.getMessage()));
         }
+    }
+
+    /**
+     * Takes Forged Alliance's files from a computer's share (PcShare): its fa/<folder>/... files into a ".part" folder
+     * first, which a transfer that was stopped goes on from (a file there with the computer's size is kept, one cut
+     * short goes on from where it stopped), renamed into place when everything is in.
+     */
+    static Result receive(Context context, PcShare.Offer offer, Progress progress, AtomicBoolean cancelled) {
+        File target = fa(context);
+        try {
+            List<PcShare.Shared> files = new ArrayList<>();
+            boolean gamedata = false;
+            for (PcShare.Shared file : offer.files) {
+                String path = file.name.startsWith("fa/") ? file.name.substring(3) : null;
+                if (path != null && isSafePath(path)) {
+                    files.add(file);
+                    gamedata |= path.startsWith("gamedata/");
+                }
+            }
+            if (!gamedata) {
+                return Result.of(Result.Status.NOT_GAME_FOLDER);
+            }
+            File part = part(context, "computer " + offer.name);
+
+            long total = 0;
+            long needed = 0;
+            for (PcShare.Shared file : files) {
+                long have = new File(part, file.name.substring(3)).length();
+                total += file.size;
+                needed += have <= file.size ? file.size - have : file.size;
+            }
+            long room = new StatFs(home(context).getPath()).getAvailableBytes() - ROOM_KEPT;
+            if (needed > room) {
+                return Result.noRoom(needed - Math.max(room, 0));
+            }
+
+            long done = 0;
+            for (PcShare.Shared file : files) {
+                long before = done;
+                long all = total;
+                PcShare.fetch(offer, file, new File(part, file.name.substring(3)),
+                    bytes -> progress.copied(before + bytes, all), cancelled);
+                done += file.size;
+                progress.copied(done, total);
+            }
+            new File(part, SOURCE).delete();
+            deleteTree(target);
+            if (!part.renameTo(target)) {
+                throw new IOException("couldn't rename " + part + " to " + target);
+            }
+            return Result.of(Result.Status.OK);
+        } catch (PcShare.Cancelled e) {
+            return Result.of(Result.Status.CANCELLED);
+        } catch (IOException | RuntimeException e) {
+            return Result.failed(String.valueOf(e.getMessage()));
+        }
+    }
+
+    /** A path below one of the game's folders, as the share names it: no step out, no root, no backslash. */
+    private static boolean isSafePath(String path) {
+        if (path.isEmpty() || path.startsWith("/") || path.contains("\\") || path.contains("\0")) {
+            return false;
+        }
+        String[] steps = path.split("/", -1);
+        for (String step : steps) {
+            if (step.isEmpty() || step.equals(".") || step.equals("..")) {
+                return false;
+            }
+        }
+        return steps.length > 1 && isGameFolder(steps[0]) && steps[0].equals(steps[0].toLowerCase(Locale.ROOT));
     }
 
     /** How libscfa_import's unpacking ended (FaUnpack, src/update/FaArchive.h); the native side makes it. */

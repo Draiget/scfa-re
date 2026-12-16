@@ -8,6 +8,8 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- FAF's sign-in, its vaults and the games online. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Hearing a computer's share announce itself (PcShare.Finder): many phones drop multicast without this lock. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application
         android:label="@string/app_name"
@@ -17,18 +19,29 @@
         android:isGame="true"
         android:enableOnBackInvokedCallback="false"
         android:hardwareAccelerated="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/Setup">
 
         <!-- The first start asks for the game files; every start after it goes on into the game. Landscape, as the
-             game is. -->
+             game is. A computer's share is plain HTTP on the local network, behind its PIN (usesCleartextTraffic
+             above); its page's link opens this activity, in the app's own task, so a second page never runs a second
+             copy beside the first. -->
         <activity
             android:name=".SetupActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|density|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The link a computer's share page opens (PcShare.fromLink). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="scfare" android:host="share" />
             </intent-filter>
             <!-- Share log on the app icon's menu, for a game that doesn't start (ShareLogsActivity). -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />

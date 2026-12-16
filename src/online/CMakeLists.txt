@@ -18,6 +18,8 @@ add_library(scfa_online STATIC
   Json.cpp
   LaunchArgs.cpp
   LauncherHandoff.cpp
+  PhoneShare.cpp
+  QrCode.cpp
   ReplayRelay.cpp
   SteamLink.cpp
   "${PROJECT_SOURCE_DIR}/src/online/link/LinkWire.cpp"
@@ -35,8 +37,9 @@ if(SCFA_PLATFORM_WINDOWS)
     "${PROJECT_SOURCE_DIR}/src/platform/windows/ProcessWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/SecretStoreWindows.cpp"
     FafUidMachineWindows.cpp)
-  # oleaut32 and wbemuuid: WMI for the unique_id's computer details; Mbed TLS: its RSA and AES (FafUid.cpp).
-  target_link_libraries(scfa_online PUBLIC winhttp crypt32 ws2_32 shell32 ole32 oleaut32 wbemuuid)
+  # oleaut32 and wbemuuid: WMI for the unique_id's computer details; Mbed TLS: its RSA and AES (FafUid.cpp); iphlpapi:
+  # the networks Share to phone announces itself on (PhoneShare.cpp).
+  target_link_libraries(scfa_online PUBLIC winhttp crypt32 ws2_32 shell32 ole32 oleaut32 wbemuuid iphlpapi)
   target_link_libraries(scfa_online PRIVATE scfa_mbedtls)
 else()
   # Linux and macOS: BSD sockets with Mbed TLS (the build's scfa_mbedtls, cmake/deps/libdatachannel).
