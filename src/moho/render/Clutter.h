@@ -71,7 +71,7 @@ namespace moho
     virtual ~ClutterSurfaceEntry() = default;
 
     std::int32_t density = 0;
-    fa::vector<ClutterSurfaceElement> mSeeds; // 16 bytes: myProxy_/first_/last_/end_
+    fa::vector<ClutterSurfaceElement> mSeeds;
   };
 
   // The three clutter lists are all MSVC8 `list` heads with `{next, prev, value}`

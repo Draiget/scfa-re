@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -232,27 +231,20 @@ namespace moho
     void RefreshPublishedCommandEvent(bool forceRefresh, SSyncData* syncData);
 
   public:
-    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat);
-    SCFA_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
-    SCFA_PACKED_PLACE(CmdId mInstanceSerial);
-    SCFA_PACKED_PLACE(bool mHasPublishedCommandEvent);
-    SCFA_PACKED_PLACE(bool mNeedsUpdate);
-    SCFA_PACKED_PLACE(bool mUnknownFlag142);
-    SCFA_PACKED_PLACE(bool mUnknownFlag143);
+    SSTICommandVariableData mVarDat;
+    CAiFormationInstance* mFormationInstance;
+    CmdId mInstanceSerial;
+    bool mHasPublishedCommandEvent;
+    bool mNeedsUpdate;
+    bool mUnknownFlag142;
+    bool mUnknownFlag143;
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat);
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
     /// `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
     EntitySetTemplate<Unit> mUnitSet;
-    SCFA_RETAIL_PLACE(CAiFormationInstance* mFormationInstance);
     CAiTarget mTarget;
     // Monotonic per-command serial assigned from Sim counter (not mConstDat.cmd).
-    SCFA_RETAIL_PLACE(CmdId mInstanceSerial);
-    SCFA_RETAIL_PLACE(bool mHasPublishedCommandEvent);
-    SCFA_RETAIL_PLACE(bool mNeedsUpdate);
-    SCFA_RETAIL_PLACE(bool mUnknownFlag142);
-    SCFA_RETAIL_PLACE(bool mUnknownFlag143);
     fa::vector<WeakPtr<CUnitCommand>> mCoordinatingOrders;
     bool mUnknownFlag154;
     /**

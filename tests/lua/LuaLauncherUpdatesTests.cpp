@@ -55,7 +55,11 @@ namespace
         installs = {}
         function ScfaUpdate_Install(restart) table.insert(installs, restart) return installOk ~= false, 'no setup' end
         notes = {}
-        launcher = { notify = { Add = function(self, kind, title) table.insert(notes, title) end } }
+        staying = {}
+        launcher = { notify = { Add = function(self, kind, title, text, action, stays)
+          table.insert(notes, title)
+          if stays then table.insert(staying, title) end
+        end } }
         function Signed(tag)
           return { tag_name = tag, assets = { { name = 'release.json' }, { name = 'release.json.sig' } } }
         end
@@ -253,6 +257,46 @@ namespace
     // The launcher made again after a match.
     Run("updates = Create(launcher) updates:Offer(Signed('2026.11.018')) updates:PollStaging()");
     EXPECT_EQ(Str("return updates.staging"), "2026.11.017");
+  }
+
+  // A phone's installer asks the player and closes the game: nothing starts before a tap on the ready notice, which
+  // stays in the bell's list, and a tap after a dialog the player dismissed hands the app over again.
+  TEST_F(
+    LuaLauncherUpdates,
+    APhoneInstallsADownloadedReleaseOnATap
+  )
+  {
+    Run(R"(
+      running = '2026.11.016'
+      system = { canInstall = true, why = '', installer = 'system' }
+      updates = Create(launcher)
+      updates:Offer(Signed('2026.11.017'))
+      state = { state = 'ready', key = '2026.11.017' }
+      updates:PollStaging()
+      updates:PollStaging())");
+    EXPECT_EQ(Num("return table.getn(installs)"), 0.0);
+    EXPECT_EQ(Str("return updates.armed"), "tap");
+    EXPECT_EQ(Num("return table.getn(notes)"), 2.0);
+    EXPECT_EQ(Str("return notes[2]"), "2026.11.017 is ready");
+    EXPECT_EQ(Str("return table.concat(staying, ', ')"), "2026.11.017 is ready");
+    Run("updates:InstallNow() updates:InstallNow()");
+    EXPECT_EQ(Num("return table.getn(installs)"), 2.0);
+    EXPECT_TRUE(Bool("return installs[1]"));
+    EXPECT_EQ(Num("return table.getn(notes)"), 2.0);
+    // The installer didn't take it: the notice says why.
+    Run("installOk = false updates:InstallNow()");
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "Update not installed");
+    // A newer release comes after the one that waits for the tap.
+    Run("updates:Offer(Signed('2026.11.018'))");
+    EXPECT_EQ(Num("return table.getn(started)"), 1.0);
+    EXPECT_EQ(Str("return updates.staging"), "2026.11.017");
+    // The launcher made again after a match shows the waiting one's notice again.
+    Run(R"(
+      updates = Create(launcher)
+      updates:Offer(Signed('2026.11.018'))
+      updates:PollStaging())");
+    EXPECT_EQ(Num("return table.getn(started)"), 1.0);
+    EXPECT_EQ(Str("return notes[table.getn(notes)]"), "2026.11.017 is ready");
   }
 
   // FAF's GetVersion writes a log line on every call, and the launcher's status bar asks for the version on every
@@ -586,7 +630,10 @@ namespace
     EXPECT_TRUE(Bool("return string.find(why, 'is downloaded', 1, true) == nil"));
     // An update of the engine downloaded already: the reason points at it.
     Run("updates.armed = 'exit' updates.staging = '2026.12.002' ok, why = launcher:HostRequest({ title = 'b' })");
-    EXPECT_TRUE(Bool("return string.find(why, '2026.12.002 is downloaded', 1, true) ~= nil"));
+    EXPECT_TRUE(Bool("return string.find(why, '2026.12.002 is downloaded: restart', 1, true) ~= nil"));
+    // On a phone, where a tap on its notice installs it.
+    Run("updates.armed = 'tap' ok, why = launcher:HostRequest({ title = 'b' })");
+    EXPECT_TRUE(Bool("return string.find(why, '2026.12.002 is downloaded: tap its notice', 1, true) ~= nil"));
     // An engine that supports it plays.
     Run("engineLatest = 3842 ok = launcher:HostRequest({ title = 'c' })");
     EXPECT_EQ(Str("return hosted"), "c");

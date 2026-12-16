@@ -944,15 +944,6 @@ namespace moho
     SpatialDB<MeshInstance> meshSpatialDb;
   };
 
-  // MeshRendererMeshCacheTree is fa::map<MeshKey, boost::weak_ptr<Mesh>,
-  // MeshKeyLess> -- the 12-byte {proxy, head, size} header this size guards
-  // is shared by every fa::map/fa::set instantiation regardless of
-  // K/V/Less (comparator EBO'd away), already spot-checked generically in
-  // Map.h (`static_assert(sizeof(map<void*, void*>) == 0x0C, ...)`). Only
-  // the overall size needs re-asserting here, to guard MeshRenderer's own
-  // layout below.
-
-
   /**
    * Per-(T,Deleter) named helper binding the engine-instantiated `boost::shared_ptr<Mesh>::shared_ptr(Mesh*, Deleter)`
    * ctor body.

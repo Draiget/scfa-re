@@ -90,17 +90,6 @@ namespace moho
   };
 
   /**
-   * Byte size of a live `CameraImpl`.
-   *
-   * `CameraImpl` derives from `RCamCamera` (vtable + self-linked broadcaster
-   * node) and `CScriptEvent`, but almost all of its own state is reached
-   * through the runtime views in `CameraImpl.cpp` rather than declared as
-   * ordinary members. Anything allocating a camera must use this size, not
-   * `sizeof(CameraImpl)`; the constructor writes the whole block.
-   */
-  inline constexpr std::size_t kCameraImplRuntimeSize = 0x858u;
-
-  /**
    * The polymorphic camera-manager base `CameraImpl` derives from. Adds nothing but
    * a vtable over its `Broadcaster<SCameraTracking>` base; `CScriptEvent` follows
    * it in every `CameraImpl` instance.

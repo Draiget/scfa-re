@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -40,60 +39,34 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(SEconTotals mEconomyTotals);
-    SCFA_PACKED_PLACE(BVIntSet mNeutrals);
-    SCFA_PACKED_PLACE(BVIntSet mAllies);
-    SCFA_PACKED_PLACE(BVIntSet mEnemies);
-    SCFA_PACKED_PLACE(std::uint8_t mIsAlly);
-    SCFA_PACKED_PLACE(std::uint8_t mPad_00A1_00A8[0x07]{});
-    SCFA_PACKED_PLACE(BVIntSet mValidCommandSources);
-    SCFA_PACKED_PLACE(std::uint32_t mPlayerColorBgra);
-    SCFA_PACKED_PLACE(std::uint32_t mArmyColorBgra);
-    SCFA_PACKED_PLACE(fa::string mArmyType);
-    SCFA_PACKED_PLACE(std::int32_t mFaction);
-    SCFA_PACKED_PLACE(std::uint8_t mUseWholeMap);
-    SCFA_PACKED_PLACE(std::uint8_t mPad_00F1_00F4[0x03]{});
-    SCFA_PACKED_PLACE(SArmyPathPreview mPathPreview);
-    SCFA_PACKED_PLACE(std::uint8_t mShowScore);
-    SCFA_PACKED_PLACE(std::uint8_t mRuntimePad_0109_0110[0x07]{});
-    SCFA_PACKED_PLACE(EntityCategorySet mCategoryFilterSet);
-    SCFA_PACKED_PLACE(std::uint8_t mIsOutOfGame);
-    SCFA_PACKED_PLACE(std::uint8_t mPad_0139_013C[0x03]{});
-    SCFA_PACKED_PLACE(moho::math::Vector2f mArmyStart);
-    SCFA_PACKED_PLACE(std::int32_t mNoRushTimer);
-    SCFA_PACKED_PLACE(float mNoRushRadius);
-    SCFA_PACKED_PLACE(moho::math::Vector2f mNoRushOffset);
-    SCFA_PACKED_PLACE(float mHandicapValue);
-    SCFA_PACKED_PLACE(float mHandicapExtra);
-    SCFA_PACKED_PLACE(std::uint8_t mPad_015C_0160[0x04]{});
-    SCFA_RETAIL_PLACE(SEconTotals mEconomyTotals);
+    SEconTotals mEconomyTotals;
+    BVIntSet mNeutrals;
+    BVIntSet mAllies;
+    BVIntSet mEnemies;
+    std::uint8_t mIsAlly;
+    std::uint8_t mPad_00A1_00A8[0x07]{};
+    BVIntSet mValidCommandSources;
+    std::uint32_t mPlayerColorBgra;
+    std::uint32_t mArmyColorBgra;
+    fa::string mArmyType;
+    std::int32_t mFaction;
+    std::uint8_t mUseWholeMap;
+    std::uint8_t mPad_00F1_00F4[0x03]{};
+    SArmyPathPreview mPathPreview;
+    std::uint8_t mShowScore;
+    std::uint8_t mRuntimePad_0109_0110[0x07]{};
+    EntityCategorySet mCategoryFilterSet;
+    std::uint8_t mIsOutOfGame;
+    std::uint8_t mPad_0139_013C[0x03]{};
+    moho::math::Vector2f mArmyStart;
+    std::int32_t mNoRushTimer;
+    float mNoRushRadius;
+    moho::math::Vector2f mNoRushOffset;
+    float mHandicapValue;
+    float mHandicapExtra;
+    std::uint8_t mPad_015C_0160[0x04]{};
     std::uint8_t mIsResourceSharingEnabled;
     std::uint8_t mPad_0039_0040[0x07]{};
-    SCFA_RETAIL_PLACE(BVIntSet mNeutrals);
-    SCFA_RETAIL_PLACE(BVIntSet mAllies);
-    SCFA_RETAIL_PLACE(BVIntSet mEnemies);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsAlly);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_00A1_00A8[0x07]{});
-    SCFA_RETAIL_PLACE(BVIntSet mValidCommandSources);
-    SCFA_RETAIL_PLACE(std::uint32_t mPlayerColorBgra);
-    SCFA_RETAIL_PLACE(std::uint32_t mArmyColorBgra);
-    SCFA_RETAIL_PLACE(fa::string mArmyType);
-    SCFA_RETAIL_PLACE(std::int32_t mFaction);
-    SCFA_RETAIL_PLACE(std::uint8_t mUseWholeMap);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_00F1_00F4[0x03]{});
-    SCFA_RETAIL_PLACE(SArmyPathPreview mPathPreview);
-    SCFA_RETAIL_PLACE(std::uint8_t mShowScore);
-    SCFA_RETAIL_PLACE(std::uint8_t mRuntimePad_0109_0110[0x07]{});
-    SCFA_RETAIL_PLACE(EntityCategorySet mCategoryFilterSet);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsOutOfGame);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_0139_013C[0x03]{});
-    SCFA_RETAIL_PLACE(moho::math::Vector2f mArmyStart);
-    SCFA_RETAIL_PLACE(std::int32_t mNoRushTimer);
-    SCFA_RETAIL_PLACE(float mNoRushRadius);
-    SCFA_RETAIL_PLACE(moho::math::Vector2f mNoRushOffset);
-    SCFA_RETAIL_PLACE(float mHandicapValue);
-    SCFA_RETAIL_PLACE(float mHandicapExtra);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_015C_0160[0x04]{});
 
     /**
      * Initializes army variable payload defaults (economy zeros, "None" army

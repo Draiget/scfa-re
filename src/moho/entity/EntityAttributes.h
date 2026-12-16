@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -79,19 +78,14 @@ namespace moho
    */
   struct SSTIIntelAttributes
   {
-    SCFA_PACKED_PLACE(std::uint32_t vision);
-    SCFA_PACKED_PLACE(std::uint32_t waterVision);
-    SCFA_PACKED_PLACE(std::uint32_t omni);
-    SCFA_PACKED_PLACE(std::uint32_t radarStealth);
-    SCFA_PACKED_PLACE(std::uint32_t cloak);
-    SCFA_RETAIL_PLACE(std::uint32_t vision);
-    SCFA_RETAIL_PLACE(std::uint32_t waterVision);
+    std::uint32_t vision;
+    std::uint32_t waterVision;
+    std::uint32_t omni;
+    std::uint32_t radarStealth;
+    std::uint32_t cloak;
     std::uint32_t radar;
     std::uint32_t sonar;
-    SCFA_RETAIL_PLACE(std::uint32_t omni);
-    SCFA_RETAIL_PLACE(std::uint32_t radarStealth);
     std::uint32_t sonarStealth;
-    SCFA_RETAIL_PLACE(std::uint32_t cloak);
   };
 
   /**

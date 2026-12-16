@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -44,10 +43,9 @@ namespace moho
    */
   struct RProjectileBlueprintEconomy
   {
-    SCFA_PACKED_PLACE(float BuildTime{10.0f});
+    float BuildTime{10.0f};
     float BuildCostEnergy{0.0f};
     float BuildCostMass{0.0f};
-    SCFA_RETAIL_PLACE(float BuildTime{10.0f});
   };
 
   /**
@@ -135,11 +133,10 @@ namespace moho
       scfa::SerSaveConstructArgsResult& result
     );
 
-    SCFA_PACKED_PLACE(RProjectileBlueprintPhysics Physics);
+    RProjectileBlueprintPhysics Physics;
     fa::string DevStatus;
     RProjectileBlueprintDisplay Display;
     RProjectileBlueprintEconomy Economy;
-    SCFA_RETAIL_PLACE(RProjectileBlueprintPhysics Physics);
     static scfa::RType* sType;
 
     /**

@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -76,11 +75,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(CAiTarget mTarget);
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);
+    CAiTarget mTarget;
+    UnitWeapon* mWeapon;
     IAiCommandDispatchImpl* mDispatch;
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);
     std::int32_t mIsNuclear;
   };
 

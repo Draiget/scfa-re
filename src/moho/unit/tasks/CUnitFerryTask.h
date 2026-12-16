@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -136,7 +135,7 @@ namespace moho
     void ResumeFerryRoute();
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mBeacon);
+    WeakPtr<Unit> mBeacon;
     IAiCommandDispatchImpl* mDispatch;
     std::int32_t mCommandIndex;
     // Set only by the (parentTask, targetUnit) constructor when the
@@ -150,7 +149,6 @@ namespace moho
     // is set its command queue defines the route.
     WeakPtr<Unit> mRouteUnit;
     WeakPtr<Unit> mFerryUnit;
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mBeacon);
   };
 } // namespace moho
 

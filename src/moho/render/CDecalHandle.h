@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -76,21 +75,17 @@ namespace moho
 #endif
 
   public:
-    SCFA_PACKED_PLACE(CDecalHandleListNode mListNode);
-    SCFA_PACKED_PLACE(SDecalInfo mInfo);
+    CDecalHandleListNode mListNode;
+    SDecalInfo mInfo;
     /// Added in our engine implementation (sim_DecalSettledSkip): linked into `CDecalBuffer::mActiveHead` while
     /// the decal's visibility can still change; next to the flags the walk reads, so a visit reads one cache line.
-    SCFA_PACKED_PLACE(CDecalActiveNode mActiveNode);
-    SCFA_PACKED_PLACE(std::uint32_t mArmyVisibilityFlags);
-    SCFA_PACKED_PLACE(std::uint8_t mVisibleInFocus);
-    SCFA_PACKED_PLACE(std::uint8_t mPadD1[0x03]);
-    SCFA_PACKED_PLACE(std::uint32_t mCreatedAtTick);
-    SCFA_RETAIL_PLACE(CDecalHandleListNode mListNode);
-    SCFA_RETAIL_PLACE(SDecalInfo mInfo);
-    SCFA_RETAIL_PLACE(std::uint32_t mArmyVisibilityFlags);
-    SCFA_RETAIL_PLACE(std::uint8_t mVisibleInFocus);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadD1[0x03]);
-    SCFA_RETAIL_PLACE(std::uint32_t mCreatedAtTick);
+#if SCFA_ARCH_64BIT
+    CDecalActiveNode mActiveNode;
+#endif
+    std::uint32_t mArmyVisibilityFlags;
+    std::uint8_t mVisibleInFocus;
+    std::uint8_t mPadD1[0x03];
+    std::uint32_t mCreatedAtTick;
   };
 
   template <>

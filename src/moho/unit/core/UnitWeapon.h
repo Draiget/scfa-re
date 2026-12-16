@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -386,35 +385,25 @@ namespace moho
     void AgeBlacklist();
 
   public:
-    SCFA_PACKED_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint);
-    SCFA_PACKED_PLACE(CWeaponAttributes mAttributes);
-    SCFA_PACKED_PLACE(Unit* mUnit);
-    SCFA_PACKED_PLACE(std::uint8_t mEnabled);
-    SCFA_PACKED_PLACE(std::uint8_t mPadAD[3]);
-    SCFA_PACKED_PLACE(fa::string mLabel);
-    SCFA_PACKED_PLACE(CAiTarget mTarget);
-    SCFA_PACKED_PLACE(EntityCategorySet mCat1);
-    SCFA_PACKED_PLACE(ELayer mFireTargetLayerCaps);
-    SCFA_PACKED_PLACE(float mFiringRandomness);
+    RUnitBlueprintWeapon* mWeaponBlueprint;
+    CWeaponAttributes mAttributes;
+    Unit* mUnit;
+    std::uint8_t mEnabled;
+    std::uint8_t mPadAD[3];
+    fa::string mLabel;
+    CAiTarget mTarget;
+    EntityCategorySet mCat1;
+    ELayer mFireTargetLayerCaps;
+    float mFiringRandomness;
     Sim* mSim;
-    SCFA_RETAIL_PLACE(RUnitBlueprintWeapon* mWeaponBlueprint);
     RProjectileBlueprint* mProjectileBlueprint;
     IAiAttacker* mAttacker;
-    SCFA_RETAIL_PLACE(CWeaponAttributes mAttributes);
-    SCFA_RETAIL_PLACE(Unit* mUnit);
     std::int32_t mWeaponIndex;
     std::int32_t mBone;
-    SCFA_RETAIL_PLACE(std::uint8_t mEnabled);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadAD[3]);
-    SCFA_RETAIL_PLACE(fa::string mLabel);
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);
     CFireWeaponTask* mFireWeaponTask;
     std::uint8_t mCanFire;
     std::uint8_t mPadF1ToF7[7];
-    SCFA_RETAIL_PLACE(EntityCategorySet mCat1);
     EntityCategorySet mCat2;
-    SCFA_RETAIL_PLACE(ELayer mFireTargetLayerCaps);
-    SCFA_RETAIL_PLACE(float mFiringRandomness);
     fa::vector<EntityCategorySet> mTargetPriorities;
     fa::vector<SBlackListInfo> mBlacklist;
     std::int32_t mUnknown170;

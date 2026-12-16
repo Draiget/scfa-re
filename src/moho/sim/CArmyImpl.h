@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -188,44 +187,28 @@ namespace moho
   public:
     // The replicated IArmy payload (mConstDat / mVarDat, see IArmy.h) comes
     // first. This class's own state starts here.
-    SCFA_PACKED_PLACE(Sim* Simulation);
-    SCFA_PACKED_PLACE(CAiBrain* AiBrain);
-    SCFA_PACKED_PLACE(CAiReconDBImpl* AiReconDb);
-    SCFA_PACKED_PLACE(CEconomy* EconomyInfo);
-    SCFA_PACKED_PLACE(CArmyStats* Stats);
-    SCFA_PACKED_PLACE(CInfluenceMap* InfluenceMap);
-    SCFA_PACKED_PLACE(PathQueue* PathFinder);
-    SCFA_PACKED_PLACE(ArmyPool PlatoonPool);
-    SCFA_PACKED_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets);
-    SCFA_PACKED_PLACE(std::uint32_t UnitCategoryBaseIndex);
-    SCFA_PACKED_PLACE(std::uint32_t UnitCategoryMaxIndex);
-    SCFA_PACKED_PLACE(float UnitCapacity);
-    SCFA_PACKED_PLACE(std::uint8_t IgnoreUnitCapFlag);
-    SCFA_PACKED_PLACE(std::int32_t PathCapacityLand);
-    SCFA_PACKED_PLACE(std::int32_t PathCapacitySea);
-    SCFA_PACKED_PLACE(std::int32_t PathCapacityBoth);
-    SCFA_RETAIL_PLACE(Sim* Simulation);
-    SCFA_RETAIL_PLACE(CAiBrain* AiBrain);
-    SCFA_RETAIL_PLACE(CAiReconDBImpl* AiReconDb);
-    SCFA_RETAIL_PLACE(CEconomy* EconomyInfo);
+    Sim* Simulation;
+    CAiBrain* AiBrain;
+    CAiReconDBImpl* AiReconDb;
+    CEconomy* EconomyInfo;
+    CArmyStats* Stats;
+    CInfluenceMap* InfluenceMap;
+    PathQueue* PathFinder;
+    ArmyPool PlatoonPool;
+    fa::vector<EntitySetTemplate<Unit>> UnitCategorySets;
+    std::uint32_t UnitCategoryBaseIndex;
+    std::uint32_t UnitCategoryMaxIndex;
+    float UnitCapacity;
+    std::uint8_t IgnoreUnitCapFlag;
+    std::int32_t PathCapacityLand;
+    std::int32_t PathCapacitySea;
+    std::int32_t PathCapacityBoth;
     fa::string ArmyPlans;
-    SCFA_RETAIL_PLACE(CArmyStats* Stats);
-    SCFA_RETAIL_PLACE(CInfluenceMap* InfluenceMap);
-    SCFA_RETAIL_PLACE(PathQueue* PathFinder);
     std::shared_ptr<void> UnknownShared220;
-    SCFA_RETAIL_PLACE(ArmyPool PlatoonPool);
     /**
      * One cached unit set per category bit index.
      */
-    SCFA_RETAIL_PLACE(fa::vector<EntitySetTemplate<Unit>> UnitCategorySets);
-    SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryBaseIndex);
-    SCFA_RETAIL_PLACE(std::uint32_t UnitCategoryMaxIndex);
-    SCFA_RETAIL_PLACE(float UnitCapacity);
-    SCFA_RETAIL_PLACE(std::uint8_t IgnoreUnitCapFlag);
     char pad_0275[3];
-    SCFA_RETAIL_PLACE(std::int32_t PathCapacityLand);
-    SCFA_RETAIL_PLACE(std::int32_t PathCapacitySea);
-    SCFA_RETAIL_PLACE(std::int32_t PathCapacityBoth);
     char pad_0284[4];
   };
 

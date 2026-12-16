@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -85,20 +84,13 @@ namespace moho
     [[nodiscard]] bool CanRepair();
 
   public:
-    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper);
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mTargetUnit);
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mBuildTargetUnit);
-    SCFA_PACKED_PLACE(bool mInPosition);
-    SCFA_PACKED_PLACE(bool mIsSilo);
-    SCFA_PACKED_PLACE(bool mGuardAssistMode);
-    SCFA_PACKED_PLACE(bool mInheritingWork);
-    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);
+    CBuildTaskHelper mBuildHelper;
+    WeakPtr<Unit> mTargetUnit;
+    WeakPtr<Unit> mBuildTargetUnit;
+    bool mInPosition;
+    bool mIsSilo;
+    bool mGuardAssistMode;
+    bool mInheritingWork;
     CUnitCommand* mCommand;
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mTargetUnit);
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mBuildTargetUnit);
-    SCFA_RETAIL_PLACE(bool mInPosition);
-    SCFA_RETAIL_PLACE(bool mIsSilo);
-    SCFA_RETAIL_PLACE(bool mGuardAssistMode);
-    SCFA_RETAIL_PLACE(bool mInheritingWork);
   };
 } // namespace moho

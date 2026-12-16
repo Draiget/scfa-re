@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -137,60 +136,36 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(EAiPathNavigatorState mState);
-    SCFA_PACKED_PLACE(CAiPathFinder* mPathFinder);
-    SCFA_PACKED_PLACE(SNavPath mPath);
-    SCFA_PACKED_PLACE(SOCellPos mCurrentPos);
-    SCFA_PACKED_PLACE(SOCellPos mTargetPos);
-    SCFA_PACKED_PLACE(Sim* mSim);
-    SCFA_PACKED_PLACE(std::int32_t mPathRetryDelayFrames);
-    SCFA_PACKED_PLACE(std::int32_t mNoForwardDistanceFailCount);
-    SCFA_PACKED_PLACE(float mRepathDistanceThreshold);
-    SCFA_PACKED_PLACE(std::int32_t mLastRepathTick);
-    SCFA_PACKED_PLACE(std::int32_t mNoProgressTickCount);
-    SCFA_PACKED_PLACE(std::int32_t mLastFormationSyncTick);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mLeaderTargetPos);
-    SCFA_PACKED_PLACE(std::uint8_t mIsInFormation);
-    SCFA_PACKED_PLACE(std::uint8_t mLeaderBusy); // leader builder busy gate
-    SCFA_PACKED_PLACE(std::uint8_t mHasLeaderTargetPos);
-    SCFA_PACKED_PLACE(std::uint8_t mHasForwardProbe);
-    SCFA_PACKED_PLACE(std::uint8_t mRepathRequested);
-    SCFA_PACKED_PLACE(std::uint8_t mUseExtendedPathProbe);
-    SCFA_PACKED_PLACE(std::uint8_t mTargetWithinOneCell);
-    SCFA_PACKED_PLACE(std::uint8_t mPad97);
-    SCFA_PACKED_PLACE(std::int32_t mPathRequestMode);
-    SCFA_PACKED_PLACE(std::int32_t mPathRequestCountdown);
-    SCFA_PACKED_PLACE(std::int32_t mTickBucket7);
-    SCFA_RETAIL_PLACE(EAiPathNavigatorState mState);
-    SCFA_RETAIL_PLACE(CAiPathFinder* mPathFinder);
-    SCFA_RETAIL_PLACE(SNavPath mPath);
-    SCFA_RETAIL_PLACE(SOCellPos mCurrentPos);
-    SCFA_RETAIL_PLACE(SOCellPos mTargetPos);
+    EAiPathNavigatorState mState;
+    CAiPathFinder* mPathFinder;
+    SNavPath mPath;
+    SOCellPos mCurrentPos;
+    SOCellPos mTargetPos;
+    Sim* mSim;
+    std::int32_t mPathRetryDelayFrames;
+    std::int32_t mNoForwardDistanceFailCount;
+    float mRepathDistanceThreshold;
+    std::int32_t mLastRepathTick;
+    std::int32_t mNoProgressTickCount;
+    std::int32_t mLastFormationSyncTick;
+    moho::math::Vector3f mLeaderTargetPos;
+    std::uint8_t mIsInFormation;
+    std::uint8_t mLeaderBusy; // leader builder busy gate
+    std::uint8_t mHasLeaderTargetPos;
+    std::uint8_t mHasForwardProbe;
+    std::uint8_t mRepathRequested;
+    std::uint8_t mUseExtendedPathProbe;
+    std::uint8_t mTargetWithinOneCell;
+    std::uint8_t mPad97;
+    std::int32_t mPathRequestMode;
+    std::int32_t mPathRequestCountdown;
+    std::int32_t mTickBucket7;
     std::uint32_t mLastBlockedCell;
     SAiNavigatorGoal mGoal;
     std::uint32_t mLastPathLayerToken;
-    SCFA_RETAIL_PLACE(Sim* mSim);
     std::int32_t mLastPathNodeIndex;
     std::int32_t mPathSearchFailCount;
-    SCFA_RETAIL_PLACE(std::int32_t mPathRetryDelayFrames);
-    SCFA_RETAIL_PLACE(std::int32_t mNoForwardDistanceFailCount);
-    SCFA_RETAIL_PLACE(float mRepathDistanceThreshold);
-    SCFA_RETAIL_PLACE(std::int32_t mLastRepathTick);
-    SCFA_RETAIL_PLACE(std::int32_t mNoProgressTickCount);
-    SCFA_RETAIL_PLACE(std::int32_t mLastFormationSyncTick);
     WeakPtr<Unit> mLeaderLink;
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mLeaderTargetPos);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsInFormation);
-    SCFA_RETAIL_PLACE(std::uint8_t mLeaderBusy); // leader builder busy gate
-    SCFA_RETAIL_PLACE(std::uint8_t mHasLeaderTargetPos);
-    SCFA_RETAIL_PLACE(std::uint8_t mHasForwardProbe);
-    SCFA_RETAIL_PLACE(std::uint8_t mRepathRequested);
-    SCFA_RETAIL_PLACE(std::uint8_t mUseExtendedPathProbe);
-    SCFA_RETAIL_PLACE(std::uint8_t mTargetWithinOneCell);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad97);
-    SCFA_RETAIL_PLACE(std::int32_t mPathRequestMode);
-    SCFA_RETAIL_PLACE(std::int32_t mPathRequestCountdown);
-    SCFA_RETAIL_PLACE(std::int32_t mTickBucket7);
     std::int32_t mTickBucket13;
   };
 

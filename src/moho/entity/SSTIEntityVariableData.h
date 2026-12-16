@@ -6,7 +6,6 @@
 #include <cstdint>
 
 #include <memory>
-#include "platform/FieldOrder.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/entity/EntityAttributes.h"
@@ -120,76 +119,49 @@ namespace moho
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
-    // Changed in our engine implementation (64-bit, platform/FieldOrder.h): every member the short sync record reads
+    // Changed in our engine implementation: every member the short sync record reads
     // (SSTIEntityHotData) in the first 152 bytes. In a unit they then end at the unit's cache line 6, which the
     // field x phase recording (109-mfp) showed only the sync step reading, for the scroll lanes and the
     // attachment-id list: with those moved in front, a step's sync of an unattached entity leaves that line alone.
-    SCFA_PACKED_PLACE(ELayer mLayerMask);
-    SCFA_PACKED_PLACE(std::uint8_t mUsingAltFootprint);
-    SCFA_PACKED_PLACE(std::uint8_t mUsingAltFootprintSecondary);
-    SCFA_PACKED_PLACE(std::uint8_t mVisibilityHidden);
-    SCFA_PACKED_PLACE(VTransform mCurTransform);
-    SCFA_PACKED_PLACE(VTransform mLastTransform);
-    SCFA_PACKED_PLACE(std::uint32_t mAttachmentParentRef);
-    SCFA_PACKED_PLACE(float mHealth);
-    SCFA_PACKED_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture);
-    SCFA_PACKED_PLACE(const RMeshBlueprint* mMeshBlueprint);
-    SCFA_PACKED_PLACE(float mMaxHealth);
-    SCFA_PACKED_PLACE(std::uint8_t mIsBeingBuilt);
-    SCFA_PACKED_PLACE(std::uint8_t mIsDead);
-    SCFA_PACKED_PLACE(std::uint8_t mRequestRefreshUI);
-    SCFA_PACKED_PLACE(std::uint8_t mDestroyedByKill);
-    SCFA_PACKED_PLACE(float mFractionComplete);
-    SCFA_PACKED_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
-    SCFA_PACKED_PLACE(float mCurImpactValue);
-    SCFA_PACKED_PLACE(EUserEntityVisibilityMode mVisibilityMode);
-    SCFA_PACKED_PLACE(std::uint8_t pad_0099_009B[0x03]);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mScale);
-    SCFA_PACKED_PLACE(moho::math::Vector2f mScrollBeatStart);
-    SCFA_PACKED_PLACE(moho::math::Vector2f mScrollBeatEnd);
-    SCFA_PACKED_PLACE(std::shared_ptr<RScmResource> mScmResource);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector);
-    SCFA_PACKED_PLACE(CSndParams* mAmbientSound);
-    SCFA_PACKED_PLACE(CSndParams* mRumbleSound);
-    SCFA_RETAIL_PLACE(std::shared_ptr<RScmResource> mScmResource);
-    SCFA_RETAIL_PLACE(const RMeshBlueprint* mMeshBlueprint);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mScale);
-    SCFA_RETAIL_PLACE(float mHealth);
-    SCFA_RETAIL_PLACE(float mMaxHealth);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsBeingBuilt);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsDead);
-    SCFA_RETAIL_PLACE(std::uint8_t mRequestRefreshUI);
+    ELayer mLayerMask;
+    std::uint8_t mUsingAltFootprint;
+    std::uint8_t mUsingAltFootprintSecondary;
+    std::uint8_t mVisibilityHidden;
+    VTransform mCurTransform;
+    VTransform mLastTransform;
+    std::uint32_t mAttachmentParentRef;
+    float mHealth;
+    std::shared_ptr<CD3DBatchTexture> mUnderlayTexture;
+    const RMeshBlueprint* mMeshBlueprint;
+    float mMaxHealth;
+    std::uint8_t mIsBeingBuilt;
+    std::uint8_t mIsDead;
+    std::uint8_t mRequestRefreshUI;
+    std::uint8_t mDestroyedByKill;
+    float mFractionComplete;
+    std::uint8_t pad_00A6_00A7[0x02];
+    float mCurImpactValue;
+    EUserEntityVisibilityMode mVisibilityMode;
+    std::uint8_t pad_0099_009B[0x03];
+    moho::math::Vector3f mScale;
+    moho::math::Vector2f mScrollBeatStart;
+    moho::math::Vector2f mScrollBeatEnd;
+    std::shared_ptr<RScmResource> mScmResource;
+    scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector;
+    CSndParams* mAmbientSound;
+    CSndParams* mRumbleSound;
     /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
-    SCFA_RETAIL_PLACE(std::uint8_t mDestroyedByKill);
-    SCFA_RETAIL_PLACE(VTransform mCurTransform);
-    SCFA_RETAIL_PLACE(VTransform mLastTransform);
-    SCFA_RETAIL_PLACE(float mCurImpactValue);
-    SCFA_RETAIL_PLACE(float mFractionComplete);
-    SCFA_RETAIL_PLACE(std::uint32_t mAttachmentParentRef);
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector); // one inline attachment id
     /**
      * Texture-scroll UV at the start and at the end of the beat.
      * `UserEntity::GetInterpolatedScroll` renders
      * `start + (end - start) * alpha`, which is why every `Entity` mutator
      * shifts the end lane into the start lane before writing a new end.
      */
-    SCFA_RETAIL_PLACE(moho::math::Vector2f mScrollBeatStart);
-    SCFA_RETAIL_PLACE(moho::math::Vector2f mScrollBeatEnd);
-    SCFA_RETAIL_PLACE(CSndParams* mAmbientSound);
-    SCFA_RETAIL_PLACE(CSndParams* mRumbleSound);
-    SCFA_RETAIL_PLACE(std::uint8_t mVisibilityHidden);
-    SCFA_RETAIL_PLACE(std::uint8_t pad_0099_009B[0x03]);
-    SCFA_RETAIL_PLACE(EUserEntityVisibilityMode mVisibilityMode);
-    SCFA_RETAIL_PLACE(ELayer mLayerMask);
-    SCFA_RETAIL_PLACE(std::uint8_t mUsingAltFootprint);
-    SCFA_RETAIL_PLACE(std::uint8_t mUsingAltFootprintSecondary);
-    SCFA_RETAIL_PLACE(std::uint8_t pad_00A6_00A7[0x02]);
-    SCFA_RETAIL_PLACE(std::shared_ptr<CD3DBatchTexture> mUnderlayTexture);
     EntityAttributes mIntelAttributes;
   };
 
 #if SCFA_ARCH_64BIT
-  // The short record's members end at byte 152 (see the 64-bit order above).
+  // In 64-bit builds the short record's members end at byte 152.
   static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(moho::math::Vector2f) == 152);
 #endif
 

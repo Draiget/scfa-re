@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -82,20 +81,13 @@ namespace moho
     static scfa::RType* StaticGetClass();
 
   public:
-    SCFA_PACKED_PLACE(scfa::fastvector_n<float, 26> mParams);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<CParticleTexture*, 2> mParticleTextures);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<fa::string, 2> mStrings);
-    SCFA_PACKED_PLACE(SEntAttachInfo mEntityInfo);
-    SCFA_PACKED_PLACE(std::uint8_t mNewAttachment);
-    SCFA_PACKED_PLACE(std::uint8_t mPad14D[0x03]);
-    SCFA_PACKED_PLACE(VMatrix4 mMatrix);
+    scfa::fastvector_n<float, 26> mParams;
+    scfa::fastvector_n<CParticleTexture*, 2> mParticleTextures;
+    scfa::fastvector_n<fa::string, 2> mStrings;
+    SEntAttachInfo mEntityInfo;
+    std::uint8_t mNewAttachment;
+    std::uint8_t mPad14D[0x03];
+    VMatrix4 mMatrix;
     std::uint32_t mUnknown44;
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<float, 26> mParams);
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<CParticleTexture*, 2> mParticleTextures);
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<fa::string, 2> mStrings);
-    SCFA_RETAIL_PLACE(SEntAttachInfo mEntityInfo);
-    SCFA_RETAIL_PLACE(std::uint8_t mNewAttachment);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad14D[0x03]);
-    SCFA_RETAIL_PLACE(VMatrix4 mMatrix);
   };
 } // namespace moho

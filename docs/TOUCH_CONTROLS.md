@@ -93,7 +93,7 @@ On FAF's UI the second tap is the game's double click there, within the game's o
 
 ### The rail
 
-Box and Plus (`src/platform/touch/Rail.h`), at the top left in the look of FAF's order buttons, with Groups, which shows and hides [the groups](#the-groups)' icons, and in a replay Time, which pins the replay's timeline bar.
+Box and Plus (`src/platform/touch/Rail.h`), at the top left in the look of FAF's order buttons, with Groups, which shows and hides [the groups](#the-groups)' icons, and in a replay Time, which opens the replay's timeline bar and puts it away. Nothing else opens the bar while Griff plays: at the screen's bottom, where it comes up for the mouse, a finger only moves the map.
 
 - **Box** makes the next drag on the map a selection box, and a tap on one's own unit adds it to the selection or takes it out. In the draft, with an extractor picked, its drag is a box over deposits.
 - **Plus** is Shift: the next order is queued after the selection's orders, and a rest on a group's slot adds to the group.

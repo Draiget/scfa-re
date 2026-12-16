@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -32,11 +31,9 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(EUnitCommandType mCmdType);
-    SCFA_PACKED_PLACE(SSTITarget mTarget1);
+    EUnitCommandType mCmdType;
+    SSTITarget mTarget1;
     scfa::fastvector_n<EntId, 2> mEntIds;
-    SCFA_RETAIL_PLACE(EUnitCommandType mCmdType);
-    SCFA_RETAIL_PLACE(SSTITarget mTarget1);
     SSTITarget mTarget2;
     std::int32_t v14; // ctor leaves this lane unwritten
     scfa::fastvector_n<SOCellPos, 2> mCells;

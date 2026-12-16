@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -105,11 +104,9 @@ namespace moho
     void Tick(std::int32_t tick);
 
   public:
-    SCFA_PACKED_PLACE(std::int32_t mTrailLength);
-    SCFA_PACKED_PLACE(float mTotalTicks);
+    std::int32_t mTrailLength;
+    float mTotalTicks;
     RTrailBlueprint* mTrailBlueprint;
-    SCFA_RETAIL_PLACE(std::int32_t mTrailLength);
-    SCFA_RETAIL_PLACE(float mTotalTicks);
     float mLife;
     float mLength;
     moho::math::Vector3f mSerializedTrailPosition;

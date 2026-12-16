@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -159,9 +158,9 @@ namespace moho
   private:
     friend class CEffectSteps; // Added in our engine implementation (sim_EffectSteps): reads and writes mLife
 
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves);
-    SCFA_PACKED_PLACE(float mTotalEmissions);
-    SCFA_PACKED_PLACE(std::uint32_t mLife);
+    scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves;
+    float mTotalEmissions;
+    std::uint32_t mLife;
     EmitterType mEmitterType;
     [[maybe_unused]] std::uint8_t mPad194[0x04];
     /**
@@ -176,10 +175,7 @@ namespace moho
      * lane for the inline curves, with both constructors writing the four
      * pointers by hand.
      */
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves);
     REmitterBlueprint* mBlueprint;
-    SCFA_RETAIL_PLACE(float mTotalEmissions);
-    SCFA_RETAIL_PLACE(std::uint32_t mLife);
     SWorldParticle mParticle;
     bool mValid;
     [[maybe_unused]] std::uint8_t mPad6D9[0x03];

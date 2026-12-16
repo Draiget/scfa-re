@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -258,11 +257,9 @@ namespace moho
   private:
 
   public:
-    SCFA_PACKED_PLACE(ArmyNameIndexTree mNameIndex);
-    SCFA_PACKED_PLACE(ArmyTriggerList mTriggers);
+    ArmyNameIndexTree mNameIndex;
+    ArmyTriggerList mTriggers;
     CAiBrain* mOwnerArmy;
-    SCFA_RETAIL_PLACE(ArmyNameIndexTree mNameIndex);
-    SCFA_RETAIL_PLACE(ArmyTriggerList mTriggers);
   };
 
   /**

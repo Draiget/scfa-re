@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/EAiAttackerEvent.h"
@@ -220,16 +219,12 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(Unit* mUnit = nullptr);
-    SCFA_PACKED_PLACE(CTaskStage mStage);
-    SCFA_PACKED_PLACE(fa::vector<UnitWeapon*> mWeapons);
-    SCFA_PACKED_PLACE(CAiTarget mDesiredTarget);
-    SCFA_RETAIL_PLACE(Unit* mUnit = nullptr);
-    SCFA_RETAIL_PLACE(CTaskStage mStage);
-    SCFA_RETAIL_PLACE(fa::vector<UnitWeapon*> mWeapons);
+    Unit* mUnit = nullptr;
+    CTaskStage mStage;
+    fa::vector<UnitWeapon*> mWeapons;
+    CAiTarget mDesiredTarget;
     WeakPtr<CTaskThread> mThread;
     fa::vector<CAcquireTargetTask*> mTasks;
-    SCFA_RETAIL_PLACE(CAiTarget mDesiredTarget);
     EAiAttackerEvent mReportingState{};
   };
 

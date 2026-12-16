@@ -212,16 +212,10 @@ namespace moho
     mCompositeTransform = copy.mCompositeTransform;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
-#if !SCFA_ARCH_64BIT
-    pad_1E_1F[0] = copy.pad_1E_1F[0];
-    pad_1E_1F[1] = copy.pad_1E_1F[1];
-    pad_4A_4B[0] = copy.pad_4A_4B[0];
-    pad_4A_4B[1] = copy.pad_4A_4B[1];
-#endif
   }
 
   /**
-   * Copy-assigns one pose-bone lane field-by-field (mirroring the copy-ctor, including the alignment pad bytes),
+   * Copy-assigns one pose-bone lane field-by-field (mirroring the copy-ctor),
    * emitting the FST/FLD per-field copy the release binary uses.
    */
   CAniPoseBone& CAniPoseBone::operator=(
@@ -232,20 +226,12 @@ namespace moho
     mCompositeDirty = LoadCopyableCompositeState(copy);
     mCompositeTransform = copy.mCompositeTransform;
     mCompositeIsLocal = copy.mCompositeIsLocal;
-#if !SCFA_ARCH_64BIT
-    pad_1E_1F[0] = copy.pad_1E_1F[0];
-    pad_1E_1F[1] = copy.pad_1E_1F[1];
-#endif
     mLocalTransform = copy.mLocalTransform;
     mIdx = copy.mIdx;
     mPose = copy.mPose;
     mParent = copy.mParent;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
-#if !SCFA_ARCH_64BIT
-    pad_4A_4B[0] = copy.pad_4A_4B[0];
-    pad_4A_4B[1] = copy.pad_4A_4B[1];
-#endif
     return *this;
   }
 

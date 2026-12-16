@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -126,17 +125,12 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(std::uint8_t mIsFactory);
-    SCFA_PACKED_PLACE(std::uint8_t mIsOnTarget);
-    SCFA_PACKED_PLACE(std::uint8_t mFactoryQueueDirty);
-    SCFA_PACKED_PLACE(std::uint8_t mPad0B);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mAimTarget);
+    std::uint8_t mIsFactory;
+    std::uint8_t mIsOnTarget;
+    std::uint8_t mFactoryQueueDirty;
+    std::uint8_t mPad0B;
+    moho::math::Vector3f mAimTarget;
     Unit* mOwnerUnit;
-    SCFA_RETAIL_PLACE(std::uint8_t mIsFactory);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsOnTarget);
-    SCFA_RETAIL_PLACE(std::uint8_t mFactoryQueueDirty);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad0B);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mAimTarget);
     SBuilderRebuildMap mRebuildStructures;
     fa::vector<WeakPtr<CUnitCommand>> mFactoryCommands;
   };

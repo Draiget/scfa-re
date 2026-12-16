@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -94,11 +93,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive);
 
   public:
-    SCFA_PACKED_PLACE(LuaPlus::LuaState* mLuaState);
-    SCFA_PACKED_PLACE(std::int32_t mResumeArgCount);
+    LuaPlus::LuaState* mLuaState;
+    std::int32_t mResumeArgCount;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(LuaPlus::LuaState* mLuaState);
-    SCFA_RETAIL_PLACE(std::int32_t mResumeArgCount);
     bool* mExecuteDestroyedFlag;
   };
 

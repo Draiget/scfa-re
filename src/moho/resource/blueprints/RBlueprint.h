@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -35,13 +34,11 @@ namespace moho
     static scfa::RType* sPointerType;
 
     // Is scfa::RObject's vptr.
-    SCFA_PACKED_PLACE(fa::string mBlueprintId);
-    SCFA_PACKED_PLACE(std::int32_t mBlueprintOrdinal);
+    fa::string mBlueprintId;
+    std::int32_t mBlueprintOrdinal;
     RRuleGameRules* mOwner;
-    SCFA_RETAIL_PLACE(fa::string mBlueprintId);
     fa::string mDescription;
     fa::string mSource;
-    SCFA_RETAIL_PLACE(std::int32_t mBlueprintOrdinal);
 
     /**
      * Initializes a base `RBlueprint` from a (rules, resource id) pair (its `InstanceCounter` base counts it): captures

@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -219,28 +218,19 @@ namespace moho
   public:
     // 0x30 (mUnknown0030) and 0x34 (Listener<ECommandEvent>) now come from
     // the base-class chain declared above.
-    SCFA_PACKED_PLACE(bool mTrackGuardedUnit);             // v13a
-    SCFA_PACKED_PLACE(bool mRefreshGuardedUnitFromNearby); // v13b
-    SCFA_PACKED_PLACE(bool mDisableBestEnemySearch);       // v13c
-    SCFA_PACKED_PLACE(bool mDisableReactionState);         // v13d
-    SCFA_PACKED_PLACE(bool mPreferTransportRefuel);        // v14a
-    SCFA_PACKED_PLACE(bool mAllowFerryBeaconRedirect);     // v14b
-    SCFA_PACKED_PLACE(bool mUnknown7A);                    // v14c
-    SCFA_PACKED_PLACE(std::uint8_t mPad007B);
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mSecondaryUnit);
+    bool mTrackGuardedUnit;             // v13a
+    bool mRefreshGuardedUnitFromNearby; // v13b
+    bool mDisableBestEnemySearch;       // v13c
+    bool mDisableReactionState;         // v13d
+    bool mPreferTransportRefuel;        // v14a
+    bool mAllowFerryBeaconRedirect;     // v14b
+    bool mUnknown7A;                    // v14c
+    std::uint8_t mPad007B;
+    WeakPtr<Unit> mSecondaryUnit;
     CCommandTask* mCommandTask;
     WeakPtr<CUnitCommand> mPrimaryCommandRef;
     WeakPtr<CUnitCommand> mCommandRef;
     CAiTarget mTarget;
-    SCFA_RETAIL_PLACE(bool mTrackGuardedUnit);             // v13a
-    SCFA_RETAIL_PLACE(bool mRefreshGuardedUnitFromNearby); // v13b
-    SCFA_RETAIL_PLACE(bool mDisableBestEnemySearch);       // v13c
-    SCFA_RETAIL_PLACE(bool mDisableReactionState);         // v13d
-    SCFA_RETAIL_PLACE(bool mPreferTransportRefuel);        // v14a
-    SCFA_RETAIL_PLACE(bool mAllowFerryBeaconRedirect);     // v14b
-    SCFA_RETAIL_PLACE(bool mUnknown7A);                    // v14c
-    SCFA_RETAIL_PLACE(std::uint8_t mPad007B);
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mSecondaryUnit);
     moho::math::Vector3f mGuardDirection;
     moho::math::Vector3f mGuardMoveAnchorPosition;
     SNavGoal mGuardGoal;

@@ -19,12 +19,9 @@ set(SCFA_WARNING_OPTIONS
   -Wno-microsoft-unqualified-friend
   -Wno-deprecated-enum-enum-conversion)
 
-# 64-bit builds declare the members every step reads first (platform/FieldOrder.h). One
-# constructor initializer list serves both orders, so on 64-bit it can't match the declaration
-# order; members are still initialized in declaration order.
-if(SCFA_ARCH_64BIT)
-  list(APPEND SCFA_WARNING_OPTIONS -Wno-reorder-ctor)
-endif()
+# The members every step reads are declared first, while many constructor initializer lists still
+# follow the older member order; members are initialized in declaration order either way.
+list(APPEND SCFA_WARNING_OPTIONS -Wno-reorder-ctor)
 
 # The platform macros (src/platform/PlatformDefines.h) are always defined to 0 or 1: a `#if` on one
 # that isn't defined would read 0 and silently drop that platform's code, so it is an error.

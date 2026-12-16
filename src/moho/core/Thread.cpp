@@ -53,12 +53,14 @@ void moho::THREAD_InvokeAsync(
 }
 
 /**
- * Selects one cpu from the process affinity mask and pins the current thread.
+ * Selects one cpu from the process affinity mask and pins the current thread. Changed in our engine implementation:
+ * not on Linux and Android, where every thread it starts afterwards would inherit the pin.
  */
 void moho::THREAD_SetAffinity(
-  const bool preferLowest
+  [[maybe_unused]] const bool preferLowest
 ) noexcept
 {
+#if !SCFA_PLATFORM_LINUX // _LINUX: macOS has no CPU masks, its stand-in raises the thread's priority instead
   DWORD_PTR procMask = 0;
   DWORD_PTR sysMask = 0;
 
@@ -98,6 +100,7 @@ void moho::THREAD_SetAffinity(
     // Bind current thread to the chosen CPU; return value is previous mask (ignored)
     (void)::SetThreadAffinityMask(::GetCurrentThread(), chosen);
   }
+#endif
 }
 
 /**

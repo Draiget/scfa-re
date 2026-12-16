@@ -996,6 +996,10 @@ struct WrapFile
   std::uint8_t closeEnabled;
   std::uint8_t reserved[3];
 };
+#if SCFA_ARCH_X86
+// Lua memory accounting charges this payload at this size on every build (LuaMemAccounting.cpp).
+static_assert(sizeof(WrapFile) == 0x8);
+#endif
 
 class WrapFileTypeInfo final : public scfa::RType
 {

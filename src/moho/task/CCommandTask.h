@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -63,12 +62,10 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(Unit* mUnit);
-    SCFA_PACKED_PLACE(ETaskState mTaskState);
+    Unit* mUnit;
+    ETaskState mTaskState;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(Unit* mUnit);
     Sim* mSim;
-    SCFA_RETAIL_PLACE(ETaskState mTaskState);
     EAiResult* mDispatchResult;
     EAiResult mLinkResult;
   };

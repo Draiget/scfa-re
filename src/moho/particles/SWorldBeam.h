@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -39,9 +38,9 @@ namespace moho
      */
     SWorldBeam();
 
-    SCFA_PACKED_PLACE(moho::math::Vector3<float> mStart);
-    SCFA_PACKED_PLACE(moho::math::Vector3<float> mEnd);
-    SCFA_PACKED_PLACE(BlendMode mBlendMode = BlendMode::Mode0);
+    moho::math::Vector3<float> mStart;
+    moho::math::Vector3<float> mEnd;
+    BlendMode mBlendMode = BlendMode::Mode0;
     VTransform mCurStart;
     VTransform mLastStart;
     bool mFromStart = false;
@@ -49,8 +48,6 @@ namespace moho
     VTransform mCurEnd;
     VTransform mLastEnd;
     float mLastInterpolation = 0.0f;
-    SCFA_RETAIL_PLACE(moho::math::Vector3<float> mStart);
-    SCFA_RETAIL_PLACE(moho::math::Vector3<float> mEnd);
     float mWidth = 0.0f;
     Vector4f mStartColor;
     Vector4f mEndColor;
@@ -59,7 +56,6 @@ namespace moho
     float mUShift = 0.0f;
     float mVShift = 0.0f;
     float mRepeatRate = 0.0f;
-    SCFA_RETAIL_PLACE(BlendMode mBlendMode = BlendMode::Mode0);
 
     /**
      * Loads one world-beam payload from archive in the original field order.

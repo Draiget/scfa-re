@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -94,18 +93,13 @@ namespace moho
     void InheritQueuedCommandsTo(Entity* builtUnit);
 
   public:
-    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper);
-    SCFA_PACKED_PLACE(std::int32_t mBuildCount);
-    SCFA_PACKED_PLACE(bool mHasCommand);
-    SCFA_PACKED_PLACE(std::uint8_t mPad89[3]);
-    SCFA_PACKED_PLACE(WeakPtr<CUnitCommand> mCommand);
+    CBuildTaskHelper mBuildHelper;
+    std::int32_t mBuildCount;
+    bool mHasCommand;
+    std::uint8_t mPad89[3];
+    WeakPtr<CUnitCommand> mCommand;
     IAiCommandDispatchImpl* mDispatch;
     const RUnitBlueprint* mBlueprint;
-    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);
     WeakPtr<Unit> mRallyPointUnit;
-    SCFA_RETAIL_PLACE(std::int32_t mBuildCount);
-    SCFA_RETAIL_PLACE(bool mHasCommand);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad89[3]);
-    SCFA_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommand);
   };
 } // namespace moho

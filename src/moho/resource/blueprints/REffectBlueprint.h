@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -22,14 +21,11 @@ namespace moho
    */
   struct REffectBlueprint : public scfa::RObject
   {
-    SCFA_PACKED_PLACE(std::uint8_t HighFidelity{1});
-    SCFA_PACKED_PLACE(std::uint8_t MedFidelity{1});
-    SCFA_PACKED_PLACE(std::uint8_t LowFidelity{1});
+    std::uint8_t HighFidelity{1};
+    std::uint8_t MedFidelity{1};
+    std::uint8_t LowFidelity{1};
     RRuleGameRules* mOwnerRules;
     RResId BlueprintId;
-    SCFA_RETAIL_PLACE(std::uint8_t HighFidelity{1});
-    SCFA_RETAIL_PLACE(std::uint8_t MedFidelity{1});
-    SCFA_RETAIL_PLACE(std::uint8_t LowFidelity{1});
     std::uint8_t pad_0027{0};
 
     /**

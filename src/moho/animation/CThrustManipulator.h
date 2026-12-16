@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -120,41 +119,31 @@ namespace moho
     /// The unit whose motion drives the thrust direction. Null on an instance
     /// built by the reflection construction paths, until deserialization
     /// binds one.
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mUnit);
-    SCFA_PACKED_PLACE(std::int32_t mThrustBoneIndex);
-    SCFA_PACKED_PLACE(bool mThrusting);
-    SCFA_PACKED_PLACE(std::uint8_t mPadA9_AB[3]{});
-    SCFA_PACKED_PLACE(moho::math::Vector3f mCapMin);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mCapMax);
-    SCFA_PACKED_PLACE(float mTurnForceMult);
-    SCFA_PACKED_PLACE(float mTurnSpeed);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mRestDirection);
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation);
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mUnit);
+    WeakPtr<Unit> mUnit;
+    std::int32_t mThrustBoneIndex;
+    bool mThrusting;
+    std::uint8_t mPadA9_AB[3]{};
+    moho::math::Vector3f mCapMin;
+    moho::math::Vector3f mCapMax;
+    float mTurnForceMult;
+    float mTurnSpeed;
+    moho::math::Vector3f mRestDirection;
+    moho::math::Quaternionf mOrientation;
     /// Name this manipulator was created under. Written by both constructors
     /// and carried through save/load.
     fa::string mLabel;
     /// Bone this manipulator swivels, and the bone whose world transform the
     /// roll correction is measured at.
-    SCFA_RETAIL_PLACE(std::int32_t mThrustBoneIndex);
     /// Written `false` by both constructors and carried through save/load. Like
     /// `mLabel` -- no code path outside the two serializers touches it.
-    SCFA_RETAIL_PLACE(bool mThrusting);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadA9_AB[3]{});
     /// Per-axis lower bound on the bone-local thrust direction.
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mCapMin);
     /// Per-axis upper bound on the bone-local thrust direction.
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mCapMax);
     /// Scales how much the roll-induced bone displacement adds to the thrust.
-    SCFA_RETAIL_PLACE(float mTurnForceMult);
     /// Largest orientation change allowed per tick, in radians.
-    SCFA_RETAIL_PLACE(float mTurnSpeed);
     /// The watched bone's local +Z axis at construction -- the direction the
     /// nozzle points before any thrust is applied, and the `currentUp` every
     /// shortest-arc delta is measured from.
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mRestDirection);
     /// The delta rotation applied to the watched bone last tick.
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation);
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseSteadySkip), never saved: what the last update read from the
     /// pose -- the thrust bone's world position and the watched bone's composite orientation; `mSteadyValid`

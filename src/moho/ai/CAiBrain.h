@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -190,24 +189,18 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(CArmyImpl* mArmy);
-    SCFA_PACKED_PLACE(SBuildStructurePositionMap mBuildStructureMap);
-    SCFA_PACKED_PLACE(Sim* mSim);
-    SCFA_PACKED_PLACE(CTaskStage* mAiThreadStage);
-    SCFA_PACKED_PLACE(CTaskStage* mAttackerThreadStage);
-    SCFA_PACKED_PLACE(CTaskStage* mReservedThreadStage);
-    SCFA_RETAIL_PLACE(CArmyImpl* mArmy);
+    CArmyImpl* mArmy;
+    SBuildStructurePositionMap mBuildStructureMap;
+    Sim* mSim;
+    CTaskStage* mAiThreadStage;
+    CTaskStage* mAttackerThreadStage;
+    CTaskStage* mReservedThreadStage;
     CArmyImpl* mCurrentEnemy;
     CAiPersonality* mPersonality;
     fa::string mCurrentPlan;
     fa::vector<SPointVector> mAttackVectors;
     std::uint32_t mAttackVectorMeta6C; // unknown; written/used outside scope
     EntityCategorySet mBuildCategoryRange;
-    SCFA_RETAIL_PLACE(SBuildStructurePositionMap mBuildStructureMap);
-    SCFA_RETAIL_PLACE(Sim* mSim);
-    SCFA_RETAIL_PLACE(CTaskStage* mAiThreadStage);
-    SCFA_RETAIL_PLACE(CTaskStage* mAttackerThreadStage);
-    SCFA_RETAIL_PLACE(CTaskStage* mReservedThreadStage);
     std::uint32_t mTailWord;
   };
 
