@@ -519,6 +519,13 @@ set_target_properties(scfa_water_bodies_map_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME water_bodies_map COMMAND scfa_water_bodies_map_tests)
 set_tests_properties(water_bodies_map PROPERTIES TIMEOUT 120 LABELS "Sim")
 
+# Same-walk retries for attached entities.
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/TaskStageTests.cpp)
+target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME task_stage COMMAND scfa_task_stage_tests)
+set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # Lua coroutine tests (coroutine.create / resume / yield / status / wrap).
 add_executable(scfa_coroutine_tests EXCLUDE_FROM_ALL lua/CoroutineTests.cpp)
 target_link_libraries(scfa_coroutine_tests PRIVATE scfa_engine gtest_main)
