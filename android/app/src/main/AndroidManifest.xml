@@ -8,6 +8,8 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- FAF's sign-in, its vaults and the games online. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The engine's updates: a release's APK to the system's installer, which asks the player (SelfUpdate). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Hearing a computer's share announce itself (PcShare.Finder): many phones drop multicast without this lock. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
