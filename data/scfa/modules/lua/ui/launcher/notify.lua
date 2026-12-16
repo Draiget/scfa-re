@@ -35,18 +35,18 @@ local function Enabled(key)
 end
 
 --- One notice: kind ('friend', 'message', 'mention', 'match', 'party', 'discord'), title, text, and what a click does.
+--- `stays`: it waits for the player, so neither newer notices nor Clear take it off the list.
 --- Filtered after polling, so turning a category back on does not replay old events; match and Discord notices
 --- follow only the shared pop-up setting.
-function Notifier:Add(kind, title, text, action)
+function Notifier:Add(kind, title, text, action, stays)
     local setting = noticeSettings[kind]
     if setting and not Enabled(setting) then
         return
     end
-    local notice = { kind = kind, title = title, text = text or '', action = action, at = GetSystemTimeSeconds() }
+    local notice = { kind = kind, title = title, text = text or '', action = action, stays = stays,
+        at = GetSystemTimeSeconds() }
     table.insert(self.notices, 1, notice)
-    while table.getn(self.notices) > kKeep do
-        table.remove(self.notices)
-    end
+    self:Trim(kKeep)
     self.unseen = self.unseen + 1
     if kDesktopKinds[kind] and rawget(_G, 'FafOnline_DesktopNotice')
         and (not Prefs.GetOption or Prefs.GetOption('scfa_menu_desktop') ~= false) then
@@ -62,6 +62,17 @@ function Notifier:Add(kind, title, text, action)
         self:Toast(notice)
     end
     self:PaintBell()
+end
+
+--- Keeps the `count` latest notices, and the ones that stay.
+function Notifier:Trim(count)
+    local kept = {}
+    for i, notice in self.notices do
+        if i <= count or notice.stays then
+            table.insert(kept, notice)
+        end
+    end
+    self.notices = kept
 end
 
 function Notifier:Act(notice)
@@ -177,7 +188,7 @@ function Notifier:OpenList()
     local notifier = self
     self.list = Widgets.Dropdown(self.bell, items, function(item)
         if item.clear then
-            notifier.notices = {}
+            notifier:Trim(0)
         elseif item.notice then
             notifier:Act(item.notice)
         end
