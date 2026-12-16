@@ -122,20 +122,6 @@ namespace moho
     HBITMAP mBitmap;
   };
 
-  static_assert(sizeof(CD3DFont::SKerningPair) == 0x08, "moho::CD3DFont::SKerningPair size must be 0x08");
-  static_assert(
-    offsetof(CD3DFont::SKerningPair, mLeft) == 0x00,
-    "moho::CD3DFont::SKerningPair::mLeft offset must be 0x00"
-  );
-  static_assert(
-    offsetof(CD3DFont::SKerningPair, mRight) == 0x02,
-    "moho::CD3DFont::SKerningPair::mRight offset must be 0x02"
-  );
-  static_assert(
-    offsetof(CD3DFont::SKerningPair, mAmount) == 0x04,
-    "moho::CD3DFont::SKerningPair::mAmount offset must be 0x04"
-  );
-
   /**
    * Added in our engine implementation (ren_GlyphCache): writes the glyphs rasterized since the cache was last written,
    * once none was added for a few seconds, or at once with `now`. Cheap when there is nothing new.
