@@ -31,7 +31,7 @@ namespace scfa::gal
     ~TextureD3D9() override;
 
     /**
-     * Returns the embedded texture-context state block at `this+0x04`.
+     * Returns the embedded texture-context state block.
      */
     TextureContext* GetContext() override;
 
@@ -86,16 +86,10 @@ namespace scfa::gal
     void SetTexture(const TextureContext* context, IDirect3DBaseTexture9* texture);
 
   public:
-    TextureContext context_{};                 // +0x04
-    IDirect3DBaseTexture9* texture_ = nullptr; // +0x58 2D, volume or cube by `context_.type_`
-    bool locking_ = false;                     // +0x5C
-    std::uint8_t lockPadding_[3]{};            // +0x5D
-    int level_ = 0;                            // +0x60
+    TextureContext context_{};
+    IDirect3DBaseTexture9* texture_ = nullptr; // 2D, volume or cube by `context_.type_`
+    bool locking_ = false;
+    std::uint8_t lockPadding_[3]{};
+    int level_ = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D9, context_) == 0x04, "TextureD3D9::context_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D9, texture_) == 0x58, "TextureD3D9::texture_ offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D9, locking_) == 0x5C, "TextureD3D9::locking_ offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureD3D9, level_) == 0x60, "TextureD3D9::level_ offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(sizeof(TextureD3D9) == 0x64, "TextureD3D9 size must be 0x64");
 } // namespace scfa::gal

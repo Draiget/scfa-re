@@ -40,7 +40,7 @@ namespace moho
 
   /**
    * RTTI evidence:
-   * - IAiTransport contains a broadcaster subobject at +0x04
+   * - IAiTransport contains a broadcaster subobject
    *   (`Broadcaster<EAiTransportEvent>` in emitted RTTI).
    */
   class IAiTransport : public Broadcaster<EAiTransportEvent>
@@ -207,6 +207,4 @@ namespace moho
    * cleanup.
    */
   void register_RVectorType_SAttachPoint();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiTransport) == 0x0C, "IAiTransport size must be 0x0C");
 } // namespace moho

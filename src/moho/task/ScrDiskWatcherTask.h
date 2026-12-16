@@ -71,9 +71,9 @@ namespace moho
     static scfa::RType* sType;
 
   public:
-    std::uint32_t mReserved18;    // +0x18
-    LuaPlus::LuaState* mLuaState; // +0x1C
-    CDiskWatchListener mListener; // +0x20
+    std::uint32_t mReserved18;
+    LuaPlus::LuaState* mLuaState;
+    CDiskWatchListener mListener;
   };
 
   class ScrDiskWatcherTaskTypeInfo : public scfa::RType
@@ -92,19 +92,4 @@ namespace moho
      */
     static void AddBase_CTask(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ScrDiskWatcherTask) == 0x50, "ScrDiskWatcherTask size must be 0x50");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScrDiskWatcherTask, mReserved18) == 0x18,
-    "ScrDiskWatcherTask::mReserved18 offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScrDiskWatcherTask, mLuaState) == 0x1C,
-    "ScrDiskWatcherTask::mLuaState offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScrDiskWatcherTask, mListener) == 0x20,
-    "ScrDiskWatcherTask::mListener offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ScrDiskWatcherTaskTypeInfo) == 0x64, "ScrDiskWatcherTaskTypeInfo size must be 0x64");
 } // namespace moho

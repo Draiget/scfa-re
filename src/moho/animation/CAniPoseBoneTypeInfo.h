@@ -21,8 +21,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAniPoseBoneTypeInfo) == 0x64, "CAniPoseBoneTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup RTTI metadata for `CAniPoseBone`.
    */
@@ -73,9 +71,4 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::CAniPoseBone>) == 0x68,
-    "RFastVectorType<CAniPoseBone> size must be 0x68"
-  );
 } // namespace scfa

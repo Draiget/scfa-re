@@ -42,7 +42,7 @@ namespace moho
     [[nodiscard]] static std::uint32_t AllocateSimConVarIndex() noexcept;
 
   public:
-    std::uint32_t mIndex; // +0x0C
+    std::uint32_t mIndex;
   };
 
   /**
@@ -50,14 +50,6 @@ namespace moho
    * far). Used by the Sim load- serializer to grow `mSimVars` to full convar count before indexing.
    */
   [[nodiscard]] std::uint32_t GetSimConVarIndexCounter() noexcept;
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSimConVarBase) == 0x10, "CSimConVarBase size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CSimConVarBase, mName) == 0x04, "CSimConVarBase::mName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSimConVarBase, mAllowWithoutCheats) == 0x08,
-    "CSimConVarBase::mAllowWithoutCheats offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CSimConVarBase, mIndex) == 0x0C, "CSimConVarBase::mIndex offset must be 0x0C");
 
   template <typename T>
   class TSimConVar : public CSimConVarBase
@@ -89,7 +81,7 @@ namespace moho
     }
 
   public:
-    T mDefaultValue; // 0x10
+    T mDefaultValue;
   };
 
   /**
@@ -117,25 +109,4 @@ namespace moho
    */
   template <>
   CSimConVarInstanceBase* TSimConVar<fa::string>::CreateInstance();
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVar<bool>, mDefaultValue) == 0x10,
-    "TSimConVar<bool>::mDefaultValue offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVar<int>, mDefaultValue) == 0x10,
-    "TSimConVar<int>::mDefaultValue offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVar<float>, mDefaultValue) == 0x10,
-    "TSimConVar<float>::mDefaultValue offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVar<std::uint8_t>, mDefaultValue) == 0x10,
-    "TSimConVar<uint8_t>::mDefaultValue offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVar<fa::string>, mDefaultValue) == 0x10,
-    "TSimConVar<string>::mDefaultValue offset must be 0x10"
-  );
 } // namespace moho

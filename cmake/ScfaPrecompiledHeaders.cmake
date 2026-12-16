@@ -11,8 +11,7 @@ set(SCFA_PCH "ENGINE" CACHE STRING "Precompiled header for the engine's sources:
 set_property(CACHE SCFA_PCH PROPERTY STRINGS OFF STD ENGINE)
 
 function(scfa_precompile target)
-  # A syntax-only build (the Layout check) writes no files, so it has no header to share.
-  if(SCFA_PCH STREQUAL "OFF" OR SCFA_SYNTAX_ONLY)
+  if(SCFA_PCH STREQUAL "OFF")
     return()
   endif()
   set(_headers

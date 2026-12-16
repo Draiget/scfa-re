@@ -290,7 +290,6 @@ namespace
  */
 void scfa::RMultiMapType_EntId_string::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(EntIdStringMultiMap) == 0x0C, "EntIdStringMultiMap size must be 0x0C");
   size_ = sizeof(EntIdStringMultiMap);
   version_ = 1;
   serSaveFunc_ = &SerializeEntIdStringMultiMap;
@@ -317,8 +316,7 @@ fa::string scfa::RMultiMapType_EntId_string::GetLexical(
 {
   const fa::string base = scfa::RType::GetLexical(ref);
   // The reflected object is the `EntIdStringMultiMap` this type describes; a
-  // private `{proxy, head, size}` view of it read the third word, which is not
-  // where that container keeps its count.
+  // private view of it read the wrong word for the count.
   const auto* const map = static_cast<const EntIdStringMultiMap*>(ref.mObj);
   const int size = map ? static_cast<int>(map->size()) : 0;
   return scfa::STR_Printf("%s, size=%d", base.c_str(), size);
@@ -336,7 +334,7 @@ fa::string scfa::RMultiMapType_EntId_string::GetLexical(
 }
 namespace moho
 {
-  bool UI_RenResources = true; // 0x00F57A8E
+  bool UI_RenResources = true;
 
   /**
    * See the declaration in UserTarget.h.

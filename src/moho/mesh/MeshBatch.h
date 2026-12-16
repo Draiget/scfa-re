@@ -71,58 +71,34 @@ namespace moho
     virtual std::int32_t FillBatch(MeshInstance**& current, MeshInstance** end, bool reflectedOnly) = 0;
 
   public:
-    std::uint8_t mUseBoneRemap; // +0x04
+    std::uint8_t mUseBoneRemap;
     std::uint8_t pad_05_07[0x03]{};
-    std::shared_ptr<RScmResource> mCurrentResource;   // +0x08
-    std::int32_t mVertexCount;                        // +0x10
-    std::int32_t mIndexCount;                         // +0x14
-    std::int32_t mTriangleCount;                      // +0x18
-    std::int32_t mBoneCount;                          // +0x1C
-    std::int32_t mAttachCount;                        // +0x20
-    std::int32_t mMaxInstancesPerDraw;                // +0x24
-    std::int32_t mActiveInstanceBudget;               // +0x28
-    fa::vector<std::int32_t> mBoneRemapIndices;       // +0x2C
-    std::uint8_t mUseSecondaryData;                   // +0x3C
+    std::shared_ptr<RScmResource> mCurrentResource;
+    std::int32_t mVertexCount;
+    std::int32_t mIndexCount;
+    std::int32_t mTriangleCount;
+    std::int32_t mBoneCount;
+    std::int32_t mAttachCount;
+    std::int32_t mMaxInstancesPerDraw;
+    std::int32_t mActiveInstanceBudget;
+    fa::vector<std::int32_t> mBoneRemapIndices;
+    std::uint8_t mUseSecondaryData;
     std::uint8_t pad_3D_3F[0x03]{};
-    std::int32_t mParameterAnnotation;                       // +0x40
-    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;  // +0x44 the batch's vertex declaration
-    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;    // +0x4C the batch's static index buffer
+    std::int32_t mParameterAnnotation;
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat; // the batch's vertex declaration
+    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;   // the batch's static index buffer
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mUseBoneRemap) == 0x04, "MeshBatch::mUseBoneRemap offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mCurrentResource) == 0x08, "MeshBatch::mCurrentResource offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mVertexCount) == 0x10, "MeshBatch::mVertexCount offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mBoneCount) == 0x1C, "MeshBatch::mBoneCount offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mAttachCount) == 0x20, "MeshBatch::mAttachCount offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshBatch, mBoneRemapIndices) == 0x2C,
-    "MeshBatch::mBoneRemapIndices offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshBatch, mParameterAnnotation) == 0x40,
-    "MeshBatch::mParameterAnnotation offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mVertexFormat) == 0x44, "MeshBatch::mVertexFormat offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatch, mIndexBuffer) == 0x4C, "MeshBatch::mIndexBuffer offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshBatch) == 0x54, "MeshBatch size must be 0x54");
 
   /**
    * Hardware (GPU-instanced) mesh batch backend.
    *
-   * 10 slots; overrides slot 0 (dtor), slot 1 (`Initialize`), slot 5
-   * (`PrepareBatch`), slot 6 (`BindBuffers`), slot 7 (`EndBatch`), slot 8
-   * (`DrawBatch`) and slot 9 (`FillBatch`); inherits slots 2/3/4
-   * (`GetBoneCount`/`GetAttachCount`/ `Render`) from `MeshBatch`.
+   * Overrides the destructor, `Initialize`, `PrepareBatch`, `BindBuffers`,
+   * `EndBatch`, `DrawBatch` and `FillBatch`; inherits `GetBoneCount`,
+   * `GetAttachCount` and `Render` from `MeshBatch`.
    *
-   * Layout (complete-object size 0x68 = base 0x54 + 0x14):
-   *   - `+0x44` / `+0x4C` are the base's vertex format and static index
-   *     buffer, which `Initialize` creates.
-   *   - `+0x54` static (all-instances) vertex buffer.
-   *   - `+0x5C` dynamic (per-instance) vertex buffer.
-   *   - `+0x64` CPU scratch buffer for per-instance vertex staging.
-   *
-   * Field offsets/types byte-verified from the construction path and the
-   * batch-draw path.
+   * Owns a static (all-instances) vertex buffer, a dynamic (per-instance)
+   * vertex buffer and a CPU scratch buffer for per-instance vertex staging.
+   * `Initialize` also creates the base's vertex format and static index buffer.
    */
   class HardwareMeshBatch : public MeshBatch
   {
@@ -207,28 +183,14 @@ namespace moho
     void ReleaseGpuResources() noexcept;
 
   public:
-    // +0x54 static (all-instances) GPU vertex buffer built in Initialize.
+    // Static (all-instances) GPU vertex buffer built in Initialize.
     std::shared_ptr<scfa::gal::VertexBuffer> mStaticVertexBuffer;
-    // +0x5C dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
+    // Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
     // FAF: stays empty; the records go to the shared instance ring buffer.
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
-    // +0x64 CPU scratch buffer for per-instance vertex staging.
+    // CPU scratch buffer for per-instance vertex staging.
     void* mScratchVertexData = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HardwareMeshBatch, mStaticVertexBuffer) == 0x54,
-    "HardwareMeshBatch::mStaticVertexBuffer offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HardwareMeshBatch, mDynamicVertexBuffer) == 0x5C,
-    "HardwareMeshBatch::mDynamicVertexBuffer offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HardwareMeshBatch, mScratchVertexData) == 0x64,
-    "HardwareMeshBatch::mScratchVertexData offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(HardwareMeshBatch) == 0x68, "HardwareMeshBatch size must be 0x68");
 
   class MeshInstance;
   /** ren_RayTracedShadows: `meshInstance`'s world transform per bone under `batch` (HardwareMeshBatch.cpp). */

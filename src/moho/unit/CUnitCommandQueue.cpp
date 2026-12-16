@@ -523,8 +523,8 @@ void CUnitCommandQueue::ClearCommandQueue()
 }
 
 /**
- * Walks `mCommandVec` in order (8-byte `WeakPtr` stride), decodes each command (`p ? p - 4: 0`) and, for
- * `mVarDat.mCmdType == UNITCOMMAND_BuildFactory` (+0x98 == 7).
+ * Walks `mCommandVec` in order, decodes each command and, for
+ * `mVarDat.mCmdType == UNITCOMMAND_BuildFactory`.
  */
 int CUnitCommandQueue::CountFactoryBuildCommands(
   int& totalBuildCount

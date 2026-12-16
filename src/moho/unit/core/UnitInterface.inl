@@ -29,7 +29,7 @@ void Unit::CreateInterface(
 
 /**
  * Rebuilds the per-sim command / build-queue CmdId snapshots when their source queues are marked dirty, then queues a
- * `{ id_, mUnitVarDat }` record onto `SSyncData::mUnitUpdates` (+0x158) with the recon-flag word set to 28.
+ * `{ id_, mUnitVarDat }` record onto `SSyncData::mUnitUpdates` with the recon-flag word set to 28.
  */
 void Unit::SyncInterface(
   SSyncData* const syncData
@@ -204,8 +204,8 @@ void Unit::ToggleScriptBit(
     return;
   }
 
-  // The TRANSPORTATION test is on the attach parent (`mAttachInfo` target at
-  // unit+0x194), not on this unit.
+  // The TRANSPORTATION test is on the attach parent (`mAttachInfo` target),
+  // not on this unit.
   if (IsUnitState(kTransportScriptBitGuardState)) {
     if (
       Entity* const attachParent = mAttachInfo.GetAttachTargetEntity();

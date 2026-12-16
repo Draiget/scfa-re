@@ -314,11 +314,11 @@ namespace
   constexpr const char* kCRotateManipulatorSetFollowBoneHelpText = "RotateManipulator:SetFollowBone(bone)";
   constexpr const char* kCRotateManipulatorGetCurrentAngleHelpText = "RotateManipulator:GetCurrentAngle()";
   constexpr const char* kCRotateManipulatorSetCurrentAngleHelpText = "RotateManipulator:SetCurrentAngle(angle)";
-  constexpr const char* kLuaExpectedRangeWarning = "%s\n  expected between %d and %d args, but got %d";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kLuaExpectedRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
-  constexpr const char* kInvalidRotatorError = "CSpinManipulator:SetGoal: invalid rotator";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
+  constexpr const char* kInvalidRotatorError = "CSpinManipulator:SetGoal: illegal rotator";
 
   constexpr const char* kCThrustManipulatorSetThrustingParamName = "SetThrustingParam";
   constexpr const char* kCThrustManipulatorClassName = "CThrustManipulator";
@@ -828,7 +828,7 @@ namespace moho
 
     CAniActor* const actor = weapon->mUnit->AniActor;
     if (actor == nullptr) {
-      LuaPlus::LuaState::Error(state, "Unit has no skeleton.");
+      LuaPlus::LuaState::Error(state, "Unit lacks a skeleton");
     }
 
     lua_settop(rawState, 5);
@@ -912,7 +912,7 @@ namespace moho
 
     CAniActor* const actor = unit->AniActor;
     if (actor == nullptr) {
-      LuaPlus::LuaState::Error(state, "Unit has no skeleton.");
+      LuaPlus::LuaState::Error(state, "Unit lacks a skeleton");
     }
 
     lua_settop(rawState, 4);
@@ -1025,7 +1025,7 @@ namespace moho
     Unit* const unit = SCR_FromLua_Unit(unitObject);
     CAniActor* const actor = unit != nullptr ? unit->AniActor : nullptr;
     if (actor == nullptr) {
-      LuaPlus::LuaState::Error(state, "Unit has no skeleton.");
+      LuaPlus::LuaState::Error(state, "Unit lacks a skeleton");
     }
 
     LuaPlus::LuaStackObject footArg(state, 2);

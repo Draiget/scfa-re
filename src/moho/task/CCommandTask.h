@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -63,15 +62,12 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    // 0x18: reserved/unknown dword (all observed constructors clear it to zero).
-    SCFA_PACKED_PLACE(Unit* mUnit);           // 0x1C
-    SCFA_PACKED_PLACE(ETaskState mTaskState); // 0x24
+    Unit* mUnit;
+    ETaskState mTaskState;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(Unit* mUnit); // 0x1C
-    Sim* mSim;                  // 0x20
-    SCFA_RETAIL_PLACE(ETaskState mTaskState); // 0x24
-    EAiResult* mDispatchResult; // 0x28
-    EAiResult mLinkResult;      // 0x2C
+    Sim* mSim;
+    EAiResult* mDispatchResult;
+    EAiResult mLinkResult;
   };
 
   class CCommandTaskTypeInfo : public scfa::RType
@@ -90,20 +86,8 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CCommandTask) == 0x30, "CCommandTask size must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandTask, mReserved18) == 0x18, "CCommandTask::mReserved18 offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandTask, mUnit) == 0x1C, "CCommandTask::mUnit offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandTask, mSim) == 0x20, "CCommandTask::mSim offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandTask, mTaskState) == 0x24, "CCommandTask::mTaskState offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CCommandTask, mDispatchResult) == 0x28,
-    "CCommandTask::mDispatchResult offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CCommandTask, mLinkResult) == 0x2C, "CCommandTask::mLinkResult offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(CCommandTaskTypeInfo) == 0x64, "CCommandTaskTypeInfo size must be 0x64");
-
-  // Six command tasks register their `Listener<ECommandEvent>` at +0x34, not
-  // +0x30 where `CCommandTask` ends (CUnitCaptureTask, CUnitGuardTask,
+  // Six command tasks register their `Listener<ECommandEvent>`, not
+  // Where `CCommandTask` ends (CUnitCaptureTask, CUnitGuardTask,
   // CUnitMobileBuildTask, CUnitReclaimTask, CUnitRepairTask,
   // CUnitSacrificeTask). The compiler puts it there: `CCommandTask` ends with
   // an empty base (`InstanceCounter<CCommandTask>`, followed only by scalar

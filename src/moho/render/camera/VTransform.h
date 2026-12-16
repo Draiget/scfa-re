@@ -30,14 +30,13 @@ namespace moho
   {
   public:
     // `VTransform`, lazily resolved and written by
-    // `VTransformSerializer::Init()` (VTransform.cpp). Confirmed via raw asm:
-    // that Init() body reads/writes this static directly
-    // (`Moho__VTransform__sType`), matching the same `T::sType` caching shape
-    // used by `SPointVector::sType`/`ResourceDeposit::sType`.
+    // `VTransformSerializer::Init()` (VTransform.cpp), which reads and writes this
+    // static directly -- the same `T::sType` caching shape used by
+    // `SPointVector::sType`/`ResourceDeposit::sType`.
     static scfa::RType* sType;
 
-    moho::math::Quaternionf orient_; // 0x00 (w,x,y,z)
-    moho::math::Vector3f pos_;       // 0x10
+    moho::math::Quaternionf orient_; // w, x, y, z
+    moho::math::Vector3f pos_;
 
     /// Byte copies of both lanes (`moho::math::System::Memcpy` copies bytes
     /// too, so NaN payloads survive).
@@ -152,10 +151,6 @@ namespace moho
    */
   [[nodiscard]] fa::string ToString(const VTransform& value);
 
-  SCFA_LAYOUT_ASSERT(offsetof(VTransform, orient_) == 0x00, "VTransform::orient_ offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(VTransform, pos_) == 0x10, "VTransform::pos_ offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(VTransform) == 0x1C, "VTransform size must be 0x1C");
-
   class VTransformTypeInfo final : public scfa::RType
   {
   public:
@@ -171,7 +166,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(VTransformTypeInfo) == 0x64, "VTransformTypeInfo size must be 0x64");
   /**
    * Runs `VTransform` type preregistration.
    */

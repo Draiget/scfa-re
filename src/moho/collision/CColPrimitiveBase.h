@@ -31,43 +31,24 @@ namespace moho
    */
   struct CollisionResult
   {
-    std::uint32_t reserved00; // +0x00
-    Entity* sourceEntity;     // +0x04
-    moho::math::Vector3f direction; // +0x08
-    float penetrationDepth;   // +0x14
+    std::uint32_t reserved00;
+    Entity* sourceEntity;
+    moho::math::Vector3f direction;
+    float penetrationDepth;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionResult) == 0x18, "CollisionResult size must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CollisionResult, direction) == 0x08, "CollisionResult::direction offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionResult, penetrationDepth) == 0x14,
-    "CollisionResult::penetrationDepth offset must be 0x14"
-  );
 
   /**
    * Segment-shape collision output, `moho::CollisionSegmentResult` in the
    * `Entity::Intersects(lineStart, lineEnd, ...)` mangling. That call stamps
-   * the owning source entity into `sourceEntity` (+0x00) on hit.
+   * the owning source entity into `sourceEntity` on hit.
    */
   struct CollisionSegmentResult
   {
-    Entity* sourceEntity;        // +0x00
-    moho::math::Vector3f direction; // +0x04
-    moho::math::Vector3f position;  // +0x10
-    float distanceFromLineStart; // +0x1C
+    Entity* sourceEntity;
+    moho::math::Vector3f direction;
+    moho::math::Vector3f position;
+    float distanceFromLineStart;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionSegmentResult) == 0x20, "CollisionSegmentResult size must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionSegmentResult, direction) == 0x04,
-    "CollisionSegmentResult::direction offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionSegmentResult, position) == 0x10,
-    "CollisionSegmentResult::position offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionSegmentResult, distanceFromLineStart) == 0x1C,
-    "CollisionSegmentResult::distanceFromLineStart offset must be 0x1C"
-  );
 
   /**
    * Common virtual interface for collision primitive instances
@@ -231,8 +212,8 @@ namespace moho
     [[nodiscard]] bool PointInShape(const moho::math::Vector3f* point) const override;
 
   public:
-    moho::math::Box3f mShape;          // +0x04
-    moho::math::Vector3f mLocalCenter; // +0x40
+    moho::math::Box3f mShape;
+    moho::math::Vector3f mLocalCenter;
   };
 
   /**
@@ -303,37 +284,8 @@ namespace moho
     [[nodiscard]] bool PointInShape(const moho::math::Vector3f* point) const override;
 
   public:
-    moho::math::Sphere3f mShape;       // +0x04
-    moho::math::Vector3f mLocalCenter; // +0x14
+    moho::math::Sphere3f mShape;
+    moho::math::Vector3f mLocalCenter;
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(CColPrimitiveBase) == 0x04, "CColPrimitiveBase size must be 0x04");
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CColPrimitive<moho::math::Box3f>, mShape) == 0x04,
-    "CColPrimitive<moho::math::Box3f>::mShape offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CColPrimitive<moho::math::Box3f>, mLocalCenter) == 0x40,
-    "CColPrimitive<moho::math::Box3f>::mLocalCenter offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CColPrimitive<moho::math::Box3f>) == 0x4C,
-    "CColPrimitive<moho::math::Box3f> size must be 0x4C"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CColPrimitive<moho::math::Sphere3f>, mShape) == 0x04,
-    "CColPrimitive<moho::math::Sphere3f>::mShape offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CColPrimitive<moho::math::Sphere3f>, mLocalCenter) == 0x14,
-    "CColPrimitive<moho::math::Sphere3f>::mLocalCenter offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CColPrimitive<moho::math::Sphere3f>) == 0x20,
-    "CColPrimitive<moho::math::Sphere3f> size must be 0x20"
-  );
-#endif
 } // namespace moho

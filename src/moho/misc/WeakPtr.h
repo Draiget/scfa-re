@@ -38,9 +38,9 @@ namespace moho
    * A node stores the address of a `WeakObject` sub-object, not the `T*`, and
    * each `WeakPtr<T>` decodes that address with its own cast; so pointers of
    * different `T` share a chain whenever they resolve to the same `WeakObject`.
-   * `WeakPtr<Unit>` (`unit + 4`) and `WeakPtr<IUnit>` both land on the unit's
-   * `IUnit` head, while a `WeakPtr<Entity>` aimed at the same unit lands on the
-   * other one, +0x0C through `Entity`'s `CScriptObject`. The chain is therefore
+   * `WeakPtr<Unit>` and `WeakPtr<IUnit>` both land on the unit's `IUnit` head,
+   * while a `WeakPtr<Entity>` aimed at the same unit lands on the other one,
+   * through `Entity`'s `CScriptObject`. The chain is therefore
    * typed by this base, which every `WeakPtr<T>` shares, and every walk
    * (`WeakPtr`'s link and unlink, `WeakObject::DetachAllWeakReferences`,
    * `WeakPtr::SpliceOutOfChain`) runs over `WeakPtrNode`s; only the conversion
@@ -97,10 +97,10 @@ namespace moho
    * `T` declares one, otherwise `T` itself, i.e. its one `WeakObject` base.
    *
    * A type with more than one `WeakObject` declares which one its weak
-   * references use, without adding storage: `Unit` (`WeakObject`s at +0x04
-   * through `IUnit` and +0x0C through `Entity`'s `CScriptObject`) declares
-   * `using WeakBase = IUnit;`, `UserUnit` (+0x08 through `UserEntity`, +0x14C
-   * through `IUnit`, +0x154 through `CScriptObject`)
+   * references use, without adding storage: `Unit` (`WeakObject`s through
+   * `IUnit` and through `Entity`'s `CScriptObject`) declares
+   * `using WeakBase = IUnit;`, `UserUnit` (through `UserEntity`, `IUnit` and
+   * `CScriptObject`) declares
    * `using WeakBase = UserEntity;`. A type derived from one of them inherits
    * the choice. (The declaration is the compile-time half of 4z0t's CRTP
    * `WeakObject<T>`)
@@ -133,7 +133,7 @@ namespace moho
    * `T` names a chain that is not a base with a pair of static hooks:
    * `WeakLinkHeadOf(T*) -> WeakObject*` (null for a null object) and its
    * inverse `FromWeakLinkHead(WeakObject*) -> T*`. `UserArmy` is the one
-   * owner that needs them: its head is the member `mWeakRefs` at +0x1E0.
+   * owner that needs them: its head is the member `mWeakRefs`.
    */
   template <class T>
   concept HasWeakLinkHeadHooks = requires(T* const object, WeakObject* const head) {
@@ -412,12 +412,6 @@ namespace moho
   };
 
   // `WeakPtr<WeakObject>` stands for every `WeakPtr<T>`: the template adds no data to the node.
-  SCFA_LAYOUT_ASSERT(sizeof(WeakPtr<WeakObject>) == 0x08, "WeakPtr<T> must be 8 bytes");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WeakPtr<WeakObject>, ownerLinkSlot) == 0x00,
-    "WeakPtr<T>::ownerLinkSlot offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WeakPtr<WeakObject>, nextInOwner) == 0x04, "WeakPtr<T>::nextInOwner offset must be 0x04");
 
   // The same layout in pointer units, checked on x64 too.
   static_assert(sizeof(WeakPtrNode) == 2 * sizeof(void*), "WeakPtrNode must be two pointers");

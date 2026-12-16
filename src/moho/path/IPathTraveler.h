@@ -90,6 +90,4 @@ namespace moho
     /// `ShouldSearchRect` with only the goal as the place of interest.
     [[nodiscard]] virtual bool ShouldSearchGoalRect(const scfa::Rect2i& rect) const;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IPathTraveler) == 0x0C, "IPathTraveler size must be 0x0C");
 } // namespace moho

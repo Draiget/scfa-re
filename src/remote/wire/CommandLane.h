@@ -84,11 +84,11 @@ namespace scfa::remote::wire
     std::int32_t type = 0;            // `mCmdType` (EUnitCommandType)
     SCommandTarget target1;
     SCommandTarget target2;
-    std::int32_t extra = 0; // `v14`, the issue's formation selector
+    std::int32_t extra = 0; // the issue's formation selector
     std::vector<SCommandCell> cells;
     std::int32_t maxCount = -1;
     std::int32_t count = -1;
-    std::uint32_t flags = 0; // `v23`
+    std::uint32_t flags = 0;
 
     bool operator==(const SCommandData&) const = default;
   };

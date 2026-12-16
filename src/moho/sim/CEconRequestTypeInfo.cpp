@@ -44,7 +44,6 @@ const char* CEconRequestTypeInfo::GetName() const
 
 void CEconRequestTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CEconRequest) == 0x18, "moho::CEconRequest is 0x18 bytes on x86");
   size_ = sizeof(moho::CEconRequest);
   scfa::RType::Init();
   Finish();

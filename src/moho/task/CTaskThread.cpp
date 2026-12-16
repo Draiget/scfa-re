@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cstddef>
 #include <exception>
+#include <limits>
 #include <new>
 #include <string>
 #include <stdexcept>
@@ -58,7 +59,7 @@ namespace
     const char* const expected = expectedType ? expectedType->GetName() : "<unknown>";
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "<unknown>",
       actual ? actual : "null"
@@ -174,7 +175,7 @@ namespace
     const char* const expected = scfa::RTypeOf<CTaskStage>() ? scfa::RTypeOf<CTaskStage>()->GetName() : "<unknown>";
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "<unknown>",
       actual ? actual : "null"
@@ -209,7 +210,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     scfa::RRef source{};
@@ -220,7 +221,7 @@ namespace
       const char* const expected = scfa::RTypeOf<CTaskThread>()->GetName();
       const char* const actual = source.GetTypeName();
       const fa::string msg = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "CTaskThread",
         actual ? actual : "null"
@@ -305,6 +306,24 @@ namespace
     }
   }
 
+  // A full lap of -4 results means all remaining entities are waiting for attachment targets that cannot
+  // advance in this walk. Skip only complete laps, up to the first counter that would wrap. The normal walk
+  // then retires the waits in their original order, including ties and threads that retried more often.
+  void SkipBlockedLaps(
+    TDatList<CTaskThread, void>& threads
+  )
+  {
+    int lowest = 0;
+    for (auto* node = threads.mNext; node != &threads; node = node->mNext) {
+      lowest = std::min(lowest, static_cast<CTaskThread*>(node)->mPendingFrames);
+    }
+    const auto laps = static_cast<std::int64_t>(lowest) - std::numeric_limits<int>::min();
+    for (auto* node = threads.mNext; node != &threads; node = node->mNext) {
+      auto& pending = static_cast<CTaskThread*>(node)->mPendingFrames;
+      pending = static_cast<int>(pending - laps);
+    }
+  }
+
   /**
    * Per-thread task scheduler step. Executes top task, handles completion/
    * staging return codes, exception fallback, and pending-frame throttling.
@@ -317,7 +336,9 @@ namespace
       return -1;
     }
 
-    if (--thread->mPendingFrames > 0) {
+    // A permanently blocked attachment reaches INT_MIN. Preserve the engine's wrap to INT_MAX without signed overflow.
+    thread->mPendingFrames = static_cast<int>(static_cast<unsigned>(thread->mPendingFrames) - 1u);
+    if (thread->mPendingFrames > 0) {
       return 0;
     }
 
@@ -336,10 +357,10 @@ namespace
         SCFA_PROFILE_ZONE_TRANSIENT(typeid(*task).name());
         executeResult = task->Execute();
       } catch (const std::exception& ex) {
-        scfa::Warnf("Unhandled error -- aborting thread: %s", ex.what());
+        scfa::Warnf("Unhandled error -- stopping thread: %s", ex.what());
         executeResult = -3;
       } catch (...) {
-        scfa::Warnf("Unhandled error -- aborting thread: %s", "<unknown>");
+        scfa::Warnf("Unhandled error -- stopping thread: %s", "<unknown>");
         executeResult = -3;
       }
 
@@ -1143,6 +1164,7 @@ void CTaskStage::UserFrame()
   mWalking = true;
   mWalkKey = 0;
 #endif
+  CTaskThread* firstRetry = nullptr;
   auto* stageNode = mThreads.mNext;
   while (true) {
 #if SCFA_ARCH_64BIT
@@ -1198,7 +1220,24 @@ void CTaskStage::UserFrame()
 #else
       thread->ListLinkBefore(&mThreads);
 #endif
-    } else if (stepResult == -1) {
+      if (!firstRetry) {
+        firstRetry = thread;
+      }
+#if SCFA_ARCH_64BIT
+      if (!mRejoinNow.empty()) {
+        firstRetry = nullptr; // a woken task can still advance the parent
+      }
+#endif
+      if (mThreads.mNext == firstRetry) {
+        SkipBlockedLaps(mThreads);
+        firstRetry = nullptr;
+      }
+      stageNode = mThreads.mNext;
+      continue;
+    }
+
+    firstRetry = nullptr;
+    if (stepResult == -1) {
       delete thread;
     }
 #if SCFA_ARCH_64BIT

@@ -244,7 +244,7 @@ namespace
 
 namespace
 {
-  constexpr const char* kLuaExpectedRangeWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kCreateAnimatorName = "CreateAnimator";
   constexpr const char* kCreateAnimatorClassName = "<global>";
   constexpr const char* kCreateAnimatorHelpText = "CreateAnimator(unit) -- create a manipulator for playing animations";
@@ -285,13 +285,13 @@ namespace
   struct AnimationClipHeader
   {
     std::uint8_t mReserved00[0x08];
-    std::uint32_t mFrameCount;          // +0x08
-    float mDurationSeconds;             // +0x0C
-    std::uint32_t mBoneTrackCount;      // +0x10
-    std::uint32_t mBoneNameTableOffset; // +0x14 (from the header start; NUL-separated names)
+    std::uint32_t mFrameCount;
+    float mDurationSeconds;
+    std::uint32_t mBoneTrackCount;
+    std::uint32_t mBoneNameTableOffset; // from the header start; NUL-separated names
   };
 
-  // The loaded SCA image: `RScaResource::mStart` (+0x2C) is the file header, `RScaResource::mEnd` (+0x30) the animation
+  // The loaded SCA image: `RScaResource::mStart` is the file header, `RScaResource::mEnd` the animation
   // section (a 28-byte root transform, then the frames).
   [[nodiscard]] const AnimationClipHeader* ScaClipHeader(
     const moho::RScaResource& resource
@@ -370,14 +370,14 @@ namespace
         ownerActor ? ownerActor->GetSkeleton() : std::shared_ptr<const moho::CAniSkel>{};
       const int boneIndex = skeleton ? skeleton->FindBoneIndex(boneName) : -1;
       if (boneIndex < 0) {
-        const fa::string msg = scfa::STR_Printf("Unknown bone %s", boneName);
+        const fa::string msg = scfa::STR_Printf("Bone %s missing", boneName);
         RaiseLuaErrorWithMessage(rawState, msg.c_str());
       }
       return boneIndex;
     }
 
     if (lua_type(rawState, boneArg.m_stackIndex) != LUA_TNUMBER) {
-      RaiseLuaErrorWithMessage(rawState, "Could not resolve bone from lua object. Must be string or int.");
+      RaiseLuaErrorWithMessage(rawState, "Unable to resolve bone from lua object. Must be string or int.");
     }
 
     const int boneIndex = boneArg.GetInteger();
@@ -388,7 +388,7 @@ namespace
     const moho::SAniSkelBone* const bone =
       (skeleton != nullptr && boneIndex >= 0) ? skeleton->GetBone(static_cast<std::uint32_t>(boneIndex)) : nullptr;
     if (bone == nullptr) {
-      const fa::string msg = scfa::STR_Printf("Unknown bone %i", boneIndex);
+      const fa::string msg = scfa::STR_Printf("Bone %i missing", boneIndex);
       RaiseLuaErrorWithMessage(rawState, msg.c_str());
     }
 
@@ -546,12 +546,12 @@ namespace moho
     const char* const filename = lua_tostring(rawState, 2);
     if (filename == nullptr) {
       filenameArg.TypeError("string");
-      lua_pushstring(rawState, "PlayAnim: Got empty filename");
+      lua_pushstring(rawState, "PlayAnim: file name is empty");
       (void)lua_gettop(rawState);
       lua_error(rawState);
     }
     if (filename[0] == '\0') {
-      lua_pushstring(rawState, "PlayAnim: Got empty filename");
+      lua_pushstring(rawState, "PlayAnim: file name is empty");
       (void)lua_gettop(rawState);
       lua_error(rawState);
     }
@@ -954,7 +954,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 3 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kSetBoneEnabledHelpText, 3, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kSetBoneEnabledHelpText, 3, 4, argumentCount
       );
     }
 

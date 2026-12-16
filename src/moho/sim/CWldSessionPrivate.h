@@ -150,10 +150,9 @@
  */
 struct SFormationPreviewGhost
 {
-  std::shared_ptr<moho::MeshInstance> mMesh;     // +0x00
-  std::shared_ptr<moho::MeshMaterial> mMaterial; // +0x08
+  std::shared_ptr<moho::MeshInstance> mMesh;
+  std::shared_ptr<moho::MeshMaterial> mMaterial;
 };
-SCFA_LAYOUT_ASSERT(sizeof(SFormationPreviewGhost) == 0x10, "SFormationPreviewGhost size must be 0x10");
 extern fa::vector<SFormationPreviewGhost> gFormationPreviews;
 namespace moho
 {
@@ -167,24 +166,24 @@ namespace moho
 
   struct UICommandGraphNode
   {
-    std::shared_ptr<ID3DTextureSheet> mOrderlineTexture{}; // +0x00
-    float mOrderlineAspectRatio = 0.0f;            // +0x08
-    float mOrderlineAnimRate = 0.0f;               // +0x0C
-    std::uint32_t mOrderlineColor = 0;             // +0x10
-    std::uint32_t mOrderlineSelectedColor = 0;     // +0x14
-    std::uint32_t mOrderlineHighlightColor = 0;    // +0x18
-    float mOrderlineGlow = 0.0f;                   // +0x1C
-    float mOrderlineSelectedGlow = 0.0f;           // +0x20
-    float mOrderlineHighlightGlow = 0.0f;          // +0x24
-    std::uint32_t mWaypointColor = 0;              // +0x28
-    std::uint32_t mWaypointSelectedColor = 0;      // +0x2C
-    std::uint32_t mWaypointHighlightColor = 0;     // +0x30
-    float mWaypointScale = 0.0f;                   // +0x34
-    float mWaypointSelectedScale = 0.0f;           // +0x38
-    float mWaypointHighlightScale = 0.0f;          // +0x3C
-    float mArrowheadCapOffset = 0.0f;              // +0x40
-    std::shared_ptr<CD3DBatchTexture> mWaypointTexture{};  // +0x44
-    std::shared_ptr<CD3DBatchTexture> mArrowheadTexture{}; // +0x4C
+    std::shared_ptr<ID3DTextureSheet> mOrderlineTexture{};
+    float mOrderlineAspectRatio = 0.0f;
+    float mOrderlineAnimRate = 0.0f;
+    std::uint32_t mOrderlineColor = 0;
+    std::uint32_t mOrderlineSelectedColor = 0;
+    std::uint32_t mOrderlineHighlightColor = 0;
+    float mOrderlineGlow = 0.0f;
+    float mOrderlineSelectedGlow = 0.0f;
+    float mOrderlineHighlightGlow = 0.0f;
+    std::uint32_t mWaypointColor = 0;
+    std::uint32_t mWaypointSelectedColor = 0;
+    std::uint32_t mWaypointHighlightColor = 0;
+    float mWaypointScale = 0.0f;
+    float mWaypointSelectedScale = 0.0f;
+    float mWaypointHighlightScale = 0.0f;
+    float mArrowheadCapOffset = 0.0f;
+    std::shared_ptr<CD3DBatchTexture> mWaypointTexture{};
+    std::shared_ptr<CD3DBatchTexture> mArrowheadTexture{};
 
     /**
      * Initializes one command-graph node style payload with default
@@ -210,16 +209,6 @@ namespace moho
      */
     void LoadTextures(LuaPlus::LuaObject rootTable, const char* key, LuaPlus::LuaState* state);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(UICommandGraphNode) == 0x54, "UICommandGraphNode size must be 0x54");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraphNode, mWaypointTexture) == 0x44,
-    "UICommandGraphNode::mWaypointTexture offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraphNode, mArrowheadTexture) == 0x4C,
-    "UICommandGraphNode::mArrowheadTexture offset must be 0x4C"
-  );
 
   class UICommandGraph
   {
@@ -276,42 +265,42 @@ namespace moho
      */
     struct UICommandGraphDrawNode
     {
-      CmdId mCommandId; // +0x00
+      CmdId mCommandId;
       /// The command's issue helper; its chain holds every draw node for it.
-      WeakPtr<UserCommandIssueHelper> mHelperLink; // +0x04
-      moho::math::Vector3f mPositionSum;           // +0x0C
-      float mWeight;                               // +0x18
-      std::uint8_t mHasResolvedPosition;           // +0x1C
-      std::uint8_t mIsChainBoundary;               // +0x1D
-      std::uint8_t mIsVisible;                     // +0x1E
+      WeakPtr<UserCommandIssueHelper> mHelperLink;
+      moho::math::Vector3f mPositionSum;
+      float mWeight;
+      std::uint8_t mHasResolvedPosition;
+      std::uint8_t mIsChainBoundary;
+      std::uint8_t mIsVisible;
       /**
        * The node's drawable mesh, owned strongly. Normal shared_ptr copy,
        * assignment and destruction preserve that ownership, including
        * constructor failure while copying the edge lists.
        */
-      std::shared_ptr<MeshInstance> mMeshInstance; // +0x20
-      moho::math::Vector3f mOrientationHint;  // +0x28
-      moho::math::Vector3f mPreviousCentroid; // +0x34
+      std::shared_ptr<MeshInstance> mMeshInstance;
+      moho::math::Vector3f mOrientationHint;
+      moho::math::Vector3f mPreviousCentroid;
       /**
        * Render scale driven by how busy the node is: `RecomputeDrawNodeOrientation`
        * sets it to `sqrt(units on the busier edge lane)`, and the waypoint and
        * ETA-label passes multiply their style scale by it.
        */
-      float mUnitCountScale; // +0x40
+      float mUnitCountScale;
       /**
        * The game tick this order is estimated to finish on, propagated through
        * the edge graph by `ResolveDrawNodeCompletionTick`. `DisplayCommandNode`
        * subtracts the current tick from it to render "ETA: mm:ss".
        */
-      std::uint32_t mCompletionTick; // +0x44
+      std::uint32_t mCompletionTick;
       /**
        * The two edge lists: `mLaneA` holds the edges arriving here, `mLaneB`
        * the edges leaving. Each holds one inline edge, with 8-byte alignment;
        * growth, copy and release go through the template (`push_back`, the
        * copy constructor, `ResetStorageToInline`).
        */
-      scfa::fastvector_n<CommandGraphEdge*, 1> mLaneA; // +0x48
-      scfa::fastvector_n<CommandGraphEdge*, 1> mLaneB; // +0x60
+      scfa::fastvector_n<CommandGraphEdge*, 1> mLaneA;
+      scfa::fastvector_n<CommandGraphEdge*, 1> mLaneB;
 
       /**
        * A fresh node: no command (`-1`), not linked to any helper, zero position
@@ -330,48 +319,39 @@ namespace moho
      * `mCommandGraphTree`'s value: a texture-keyed bucket of orderline edges.
      * The tree is a real msvc8-shaped red-black tree (`mColorOrAllocated` /
      * `mIsSentinel` at the offsets a real `_Tree` node uses) whose nodes carry
-     * this pair by value at +0x0C.
+     * this pair by value.
      */
     struct CommandGraphTreeBucket
     {
       /// An `ID3DTextureSheet`, not a `CD3DBatchTexture`. `orderline_texture`
       /// is loaded through `ID3DDeviceResources::GetTexture`, which hands back
       /// an `RD3DTextureResource` -- and that derives from `ID3DTextureSheet`.
-      std::shared_ptr<ID3DTextureSheet> mTexture;     // +0x00
-      fa::vector<CommandGraphEdge*> mEdges;           // +0x08
+      std::shared_ptr<ID3DTextureSheet> mTexture;
+      fa::vector<CommandGraphEdge*> mEdges;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(CommandGraphTreeBucket) == 0x18, "CommandGraphTreeBucket size must be 0x18");
 
     /**
-     * One `mCommandGraphTree` node. The bucket used to sit in a 0x18-byte raw
+     * One `mCommandGraphTree` node. The bucket used to sit in a raw
      * payload array and was reinterpreted in place, which only fits on x86. Nodes
      * are still bought raw (`operator new` + `InitCommandGraphTreeBucketValue` for
      * the bucket) and released raw.
      */
     struct CommandGraphTreeNode
     {
-      CommandGraphTreeNode* mLeft;    // +0x00
-      CommandGraphTreeNode* mParent;  // +0x04
-      CommandGraphTreeNode* mRight;   // +0x08
-      CommandGraphTreeBucket mBucket; // +0x0C
-      std::uint8_t mColorOrAllocated; // +0x24
-      std::uint8_t mIsSentinel;       // +0x25
+      CommandGraphTreeNode* mLeft;
+      CommandGraphTreeNode* mParent;
+      CommandGraphTreeNode* mRight;
+      CommandGraphTreeBucket mBucket;
+      std::uint8_t mColorOrAllocated;
+      std::uint8_t mIsSentinel;
       std::uint8_t pad_26[2];
     };
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphTreeNode, mBucket) == 0x0C,
-      "CommandGraphTreeNode::mBucket offset must be 0x0C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphTreeNode, mColorOrAllocated) == 0x24,
-      "CommandGraphTreeNode::mColorOrAllocated offset must be 0x24"
-    );
 
     struct CommandGraphTree
     {
-      void* mAllocProxy;           // +0x00
-      CommandGraphTreeNode* mHead; // +0x04
-      std::uint32_t mSize;         // +0x08
+      void* mAllocProxy;
+      CommandGraphTreeNode* mHead;
+      std::uint32_t mSize;
     };
 
     /**
@@ -380,16 +360,14 @@ namespace moho
      * texture: each tree node's `mBucket` holds a
      * `{boost::shared_ptr<ID3DTextureSheet>, fa::vector<CommandGraphEdge*>}`
      * pair, and the render pass walks the bucket's vector once per texture.
-     *
-     * In the original EdgeMap list node, the two pointer keys occupy +8/+12
-     * and this payload begins at +16, giving it a proven x86 size of 0x1C.
+
      */
     struct CommandGraphEdge
     {
       std::uint32_t mTouchCount{};
       float mBaseWidth{};
-      UICommandGraphDrawNode* mFromNode{}; // +0x08
-      UICommandGraphDrawNode* mToNode{};   // +0x0C
+      UICommandGraphDrawNode* mFromNode{};
+      UICommandGraphDrawNode* mToNode{};
       /**
        * Per-lane bundle-spacing index, `mLaneADistribution` while walking
        * `mToNode->mLaneA` (this edge seen from its "to" endpoint).
@@ -397,37 +375,12 @@ namespace moho
       float mLaneBDistribution{};
       float mLaneADistribution{};
       /**
-       * When set - i.e. this forces the "highlighted" style, it does not carry
-       * a per-edge custom color (an earlier read of this struct assumed
-       * `+0x1C`/`+0x28` held a per-edge override color/alpha, so that guess has
-       * been dropped).
+       * When set, this forces the "highlighted" style; it does not carry
+       * a per-edge custom color.
        */
-      bool mForceHighlightStyle{};        // +0x18
+      bool mForceHighlightStyle{};
       std::uint8_t mUnknown19_1B[0x03]{};
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(CommandGraphEdge) == 0x1C, "CommandGraphEdge size must be 0x1C");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphEdge, mBaseWidth) == 0x04,
-      "CommandGraphEdge::mBaseWidth offset must be 0x04"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphEdge, mFromNode) == 0x08,
-      "CommandGraphEdge::mFromNode offset must be 0x08"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(CommandGraphEdge, mToNode) == 0x0C, "CommandGraphEdge::mToNode offset must be 0x0C");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphEdge, mLaneBDistribution) == 0x10,
-      "CommandGraphEdge::mLaneBDistribution offset must be 0x10"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphEdge, mLaneADistribution) == 0x14,
-      "CommandGraphEdge::mLaneADistribution offset must be 0x14"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CommandGraphEdge, mForceHighlightStyle) == 0x18,
-      "CommandGraphEdge::mForceHighlightStyle offset must be 0x18"
-    );
 
     using DrawNodeMap = fa::hash_map<UserCommandIssueHelper*, UICommandGraphDrawNode>;
     using DrawNodePair = std::pair<UICommandGraphDrawNode*, UICommandGraphDrawNode*>;
@@ -444,18 +397,6 @@ namespace moho
 
     using EdgeMap = fa::hash_map<DrawNodePair, CommandGraphEdge, EdgeKeyHashCompare>;
     using WidthMap = fa::hash_map<std::uint32_t, float>;
-
-    SCFA_LAYOUT_ASSERT(sizeof(CountedPtr<CD3DFont>) == 0x04, "Debug font handle size must be 0x04");
-    SCFA_LAYOUT_ASSERT(sizeof(DrawNodeMap) == 0x28, "DrawNodeMap size must be 0x28");
-    SCFA_LAYOUT_ASSERT(sizeof(DrawNodeMap::value_type) == 0x80, "DrawNodeMap value size must be 0x80");
-    SCFA_LAYOUT_ASSERT(offsetof(DrawNodeMap::value_type, second) == 0x08, "DrawNodeMap payload offset must be 0x08");
-    SCFA_LAYOUT_ASSERT(sizeof(DrawNodePair) == 0x08, "DrawNodePair size must be 0x08");
-    SCFA_LAYOUT_ASSERT(sizeof(EdgeKeyHashCompare) == 0x01, "EdgeKeyHashCompare size must be 0x01");
-    SCFA_LAYOUT_ASSERT(sizeof(EdgeMap) == 0x28, "EdgeMap size must be 0x28");
-    SCFA_LAYOUT_ASSERT(sizeof(EdgeMap::value_type) == 0x24, "EdgeMap value size must be 0x24");
-    SCFA_LAYOUT_ASSERT(offsetof(EdgeMap::value_type, second) == 0x08, "EdgeMap payload offset must be 0x08");
-    SCFA_LAYOUT_ASSERT(sizeof(WidthMap) == 0x28, "WidthMap size must be 0x28");
-    SCFA_LAYOUT_ASSERT(sizeof(WidthMap::value_type) == 0x08, "WidthMap value size must be 0x08");
 
     /**
      * Declared here rather than beside the other friends above because it names
@@ -728,74 +669,21 @@ namespace moho
       float& outScaledDistance
     );
 
-    std::uint8_t mNeedsRebuild; // +0x0000
+    std::uint8_t mNeedsRebuild;
     /// Added in our engine implementation (`ui_TransportPreOrders`).
-    std::uint8_t mPreOrdersOnly; // +0x0001
+    std::uint8_t mPreOrdersOnly;
     std::uint8_t pad_0002[2];
-    CommandGraphNode mNodes[40];        // +0x0004
-    CWldSession* mSession;              // +0x0D24
-    void* mSessionRes1;                 // +0x0D28
-    CountedPtr<CD3DFont> mDebugFont;    // +0x0D2C
-    DrawNodeMap mMapAB0;                // +0x0D30
-    DrawNodeMap mMapAB1;                // +0x0D58
-    EdgeMap mMapC;                      // +0x0D80
-    WidthMap mMapD;                     // +0x0DA8
-    CommandGraphTree mCommandGraphTree; // +0x0DD0
+    CommandGraphNode mNodes[40];
+    CWldSession* mSession;
+    void* mSessionRes1;
+    CountedPtr<CD3DFont> mDebugFont;
+    DrawNodeMap mMapAB0;
+    DrawNodeMap mMapAB1;
+    EdgeMap mMapC;
+    WidthMap mMapD;
+    CommandGraphTree mCommandGraphTree;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(UICommandGraph::CommandGraphNode) == 0x54,
-    "UICommandGraph::CommandGraphNode size must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(UICommandGraph::UICommandGraphDrawNode::mLaneA) == 0x18,
-    "UICommandGraph::UICommandGraphDrawNode::mLaneA size must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(UICommandGraph::UICommandGraphDrawNode) == 0x78,
-    "UICommandGraph::UICommandGraphDrawNode size must be 0x78"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mHelperLink) == 0x04,
-    "UICommandGraphDrawNode::mHelperLink offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mPositionSum) == 0x0C,
-    "UICommandGraphDrawNode::mPositionSum offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mWeight) == 0x18,
-    "UICommandGraphDrawNode::mWeight offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mMeshInstance) == 0x20,
-    "UICommandGraphDrawNode::mMeshInstance offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mOrientationHint) == 0x28,
-    "UICommandGraphDrawNode::mOrientationHint offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mPreviousCentroid) == 0x34,
-    "UICommandGraphDrawNode::mPreviousCentroid offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mLaneA) == 0x48,
-    "UICommandGraphDrawNode::mLaneA offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandGraph::UICommandGraphDrawNode, mLaneB) == 0x60,
-    "UICommandGraphDrawNode::mLaneB offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(UICommandGraph::CommandGraphTreeNode) == 0x28,
-    "UICommandGraph::CommandGraphTreeNode size must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(UICommandGraph::CommandGraphTree) == 0x0C,
-    "UICommandGraph::CommandGraphTree size must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(UICommandGraph) == 0xDDC, "UICommandGraph size must be 0xDDC");
   extern std::unique_ptr<ISTIDriver> sSimDriver;
 
   /**
@@ -840,10 +728,10 @@ namespace moho
     }
 
     // `UserTarget` (UserTarget.h) is what the three padded "anchor" views that
-    // used to live here described: `{kind, weak entity link, position}` at
-    // +0x00/+0x04/+0x0C is `UserTarget` member for member, the "history" was
-    // the whole `UserCommandIssueHelper` (its local event queue at +0xB8, the
-    // replicated entity ids at +0x40 and target at +0x5C), and a "history
+    // used to live here described: `{kind, weak entity link, position}` is
+    // `UserTarget` member for member, the "history" was
+    // the whole `UserCommandIssueHelper` (its local event queue, the
+    // replicated entity ids and target), and a "history
     // entry" was one `UserCommandIssueLocalEvent`.
 
     /**

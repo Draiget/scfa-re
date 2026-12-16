@@ -213,7 +213,7 @@ constexpr unsigned char kLuaOpModes[39] = {
 
 /**
  * Names local `n` of the frame `ar` refers to and, when it exists, pushes its current value. Returns null for C frames
- * and out-of-range indices. The frame is `L->base_ci[ar->i_ci]`, which is the 0x28-byte CallInfo stride.
+ * and out-of-range indices. The frame is `L->base_ci[ar->i_ci]`, which is the CallInfo stride.
  */
 extern "C" const char* lua_getlocal(
   lua_State* const state,
@@ -996,9 +996,10 @@ struct WrapFile
   std::uint8_t closeEnabled;
   std::uint8_t reserved[3];
 };
-SCFA_LAYOUT_ASSERT(sizeof(WrapFile) == 0x8, "WrapFile size must be 0x8");
-SCFA_LAYOUT_ASSERT(offsetof(WrapFile, stream) == 0x0, "WrapFile::stream offset must be 0x0");
-SCFA_LAYOUT_ASSERT(offsetof(WrapFile, closeEnabled) == 0x4, "WrapFile::closeEnabled offset must be 0x4");
+#if SCFA_ARCH_X86
+// Lua memory accounting charges this payload at this size on every build (LuaMemAccounting.cpp).
+static_assert(sizeof(WrapFile) == 0x8);
+#endif
 
 class WrapFileTypeInfo final : public scfa::RType
 {

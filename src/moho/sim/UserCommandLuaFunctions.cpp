@@ -89,13 +89,11 @@ namespace
 {
   // Per-tick economy value → per-second UI rate.
   constexpr float kRolloverEconomyPerSecondToUiRate = 10.0f;
-  // The rollover builders read the UI unit's own members: `mParams.mEntityId`
-  // (+0x44), `mVariableData.mHealth/mMaxHealth` (+0x68/+0x6C), `mArmy`
-  // (+0x120), the replicated `mUnitVarDat` block at +0x198 (fuel +0x1A4, shield
-  // +0x1A8, work +0x1BC, silo counters +0x1C0..+0x1D4, custom name +0x1DC,
-  // produced / spent / maintenance pairs +0x1F8..+0x20C, focus / guarded /
-  // target-blip ids +0x210..+0x218), and `mIntelStateFlags` (+0x3E0; 0x10 = has
-  // unit data, 0x08 = health valid).
+  // The rollover builders read the UI unit's own members: `mParams.mEntityId`,
+  // `mVariableData.mHealth/mMaxHealth`, `mArmy`, the replicated `mUnitVarDat`
+  // block (shield, work, silo counters, custom name, produced / spent /
+  // maintenance pairs, focus / guarded / target-blip ids), and
+  // `mIntelStateFlags` (0x10 = has unit data, 0x08 = health valid).
   constexpr std::uint32_t kRolloverHasUnitDataFlag = 0x10u;
   constexpr std::uint32_t kRolloverHealthValidFlag = 0x08u;
 
@@ -240,9 +238,9 @@ namespace
   }
   struct DockCandidate
   {
-    UserUnit* platform;        // +0x00
-    float distSq;              // +0x04 (squared XZ distance to selection centroid)
-    std::int32_t freeCapacity; // +0x08 (available docking slots)
+    UserUnit* platform;
+    float distSq;              // squared XZ distance to selection centroid
+    std::int32_t freeCapacity; // available docking slots
   };
   constexpr std::uint32_t kDockRejectLayerSeabed = 2u; // LAYER_Seabed
   // Current-layer values that disqualify a platform from being a dock target:
@@ -358,12 +356,12 @@ namespace
     moho::CWldSession* const session,
     moho::CameraImpl* const camera,
     const char* const categoryExpr,
-    const bool addToSelection,        // a4
-    const bool inViewFrustum,         // a5
-    const bool nearestToMouse,        // a6
-    const bool mustBeIdle,            // a7
-    const bool doCameraTarget,        // a8
-    const bool excludeEngineerCommand // a9
+    const bool addToSelection,
+    const bool inViewFrustum,
+    const bool nearestToMouse,
+    const bool mustBeIdle,
+    const bool doCameraTarget,
+    const bool excludeEngineerCommand
   )
   {
     // ---- Gather candidate entities ----
@@ -432,7 +430,7 @@ namespace
         continue;
       }
 
-      // Optional engineer/command exclusion (a9).
+      // Optional engineer/command exclusion.
       if (excludeEngineerCommand) {
         const fa::string engineerCategory("ENGINEER");
         const fa::string commandCategory("COMMAND");
@@ -598,7 +596,7 @@ namespace
         } else {
           // Reading past the format string's %s would be undefined behavior
           // here.
-          moho::CON_Printf("Unknown modifier %s", tokenText);
+          moho::CON_Printf("Unrecognized modifier %s", tokenText);
         }
         continue;
       }
@@ -983,13 +981,13 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kIssueCommandHelpText, 1, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kIssueCommandHelpText, 1, 3, argumentCount
       );
     }
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("IssueCommand called before a world session exists.");
       return 0;
     }
 
@@ -1025,7 +1023,7 @@ namespace moho
         (commandType == EUnitCommandType::UNITCOMMAND_BuildSiloTactical) ? "SiloBuildTactical" : "SiloBuildNuke";
 
       for (UserEntity* const selectedEntity : session->mSelection) {
-        // sSimDriver global read fresh each iteration (asm reloads it in-loop).
+        // sSimDriver global read fresh each iteration.
         if (ISTIDriver* const driver = WLD_GetDriver(); driver != nullptr) {
           driver->ProcessInfoPair(selectedEntity->mParams.mEntityId, commandKey, "add");
         }
@@ -1044,7 +1042,7 @@ namespace moho
     }
 
     // Client-side issue path: forward the current world selection weak-set to
-    // the CWldSession ISSUE_Command(WeakSet) overload (asm 0x841748), NOT the
+    // the CWldSession ISSUE_Command(WeakSet) overload, NOT the
     // sim-side Sim::IssueCommand(BVSet) shortcut.
     ISSUE_Command(session->mSelection, commandIssueData, clearQueue);
     return 0;
@@ -1066,13 +1064,13 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 3 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kIssueBlueprintCommandHelpText, 3, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kIssueBlueprintCommandHelpText, 3, 4, argumentCount
       );
     }
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueBlueprintCommand before world sessions exists.");
+      scfa::Warnf("IssueBlueprintCommand called before a world session exists.");
       return 0;
     }
 
@@ -1193,13 +1191,13 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kIssueUnitCommandHelpText, 1, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kIssueUnitCommandHelpText, 1, 4, argumentCount
       );
     }
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("IssueCommand called before a world session exists.");
       return 0;
     }
 
@@ -1212,7 +1210,7 @@ namespace moho
     }
 
     if (lua_type(rawState, 1) != LUA_TTABLE) {
-      LuaPlus::LuaState::Error(state, "Unit list expected as first argument");
+      LuaPlus::LuaState::Error(state, "First argument must be a unit list");
     }
 
     // Binary walks the explicit unit table with a LuaTableIterator and pushes every
@@ -1314,7 +1312,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call GetUnitCommands before world sessions exists.");
+      scfa::Warnf("GetUnitCommands called before a world session exists.");
       return 0;
     }
 
@@ -1328,8 +1326,8 @@ namespace moho
     std::uint32_t accToggleCaps = 0u;
     bool haveAcc = false;
 
-    // The category universe word is the owning rules object, stored as the
-    // binary stores it (see `RUnitBlueprint`'s CategoryCache).
+    // The category universe word is the owning rules object (see
+    // `RUnitBlueprint`'s CategoryCache).
     EntityCategorySet accCategory{};
     accCategory.ResetToEmpty(EntityCategoryHelper{session->mRules});
 
@@ -1455,7 +1453,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      scfa::Warnf("Attempt to call IssueCommand before world sessions exists.");
+      scfa::Warnf("IssueCommand called before a world session exists.");
       return 0;
     }
 
@@ -1869,12 +1867,12 @@ namespace moho
       session,
       camera,
       categoryExpr,
-      addToSelection, // a4
-      inViewFrustum,  // a5
-      nearestToMouse, // a6
-      mustBeIdle,     // a7
-      false,          // a8 doCameraTarget (no Lua arg)
-      false           // a9 excludeEngineerCommand (no Lua arg)
+      addToSelection,
+      inViewFrustum,
+      nearestToMouse,
+      mustBeIdle,
+      false, // doCameraTarget (no Lua arg)
+      false  // excludeEngineerCommand (no Lua arg)
     );
     return 0;
   }
@@ -1916,7 +1914,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kUISelectAndZoomToHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kUISelectAndZoomToHelpText, 1, 2, argumentCount
       );
     }
 
@@ -1981,7 +1979,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kUIZoomToHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kUIZoomToHelpText, 1, 2, argumentCount
       );
     }
 
@@ -2111,8 +2109,8 @@ namespace moho
     const std::uint32_t selectedColorPacked = moho::SCR_DecodeColor(state, selectedColorObject);
     const std::uint32_t buildColorPacked = moho::SCR_DecodeColor(state, buildColorObject);
 
-    // The profile is applied to the active viewport's own range renderer
-    // (`ren_Viewport + 0x37C`). Passing null here registered every overlay
+    // The profile is applied to the active viewport's own range renderer.
+    // Passing null here registered every overlay
     // profile into nothing, so `mRangeRenderer.mRangeProfiles` stayed empty and
     // no weapon-range ring was ever drawn.
     moho::ApplyRangeProfileFilterToRenderer(
@@ -2213,7 +2211,7 @@ namespace moho
 
     const LuaPlus::LuaObject buildTemplate(LuaPlus::LuaStackObject(state, 1));
     if (!buildTemplate.IsTable() || buildTemplate.GetCount() < 3) {
-      scfa::Warnf("Build template error! Not a table or insufficient members");
+      scfa::Warnf("Build template error! Not a table, or too few members");
       return 0;
     }
 
@@ -2226,7 +2224,7 @@ namespace moho
     for (int entryIndex = 3; entryIndex <= entryCount; ++entryIndex) {
       const LuaPlus::LuaObject entryObject = buildTemplate[entryIndex];
       if (!entryObject.IsTable() || entryObject.GetCount() < 4) {
-        scfa::Warnf("Template info error! Not a table or insufficient members");
+        scfa::Warnf("Template info error! Not a table, or too few members");
         continue;
       }
 

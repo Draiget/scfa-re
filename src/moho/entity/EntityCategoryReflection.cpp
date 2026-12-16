@@ -64,10 +64,6 @@ namespace
       : moho::CScrLuaObjectFactory(moho::CScrLuaObjectFactory::AllocateFactoryObjectIndex())
     {}
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(EntityCategoryLuaMetatableFactory) == 0x8,
-    "EntityCategoryLuaMetatableFactory size must be 0x8"
-  );
 
   /**
    * Allocates the startup factory-object index used by entity-category Lua

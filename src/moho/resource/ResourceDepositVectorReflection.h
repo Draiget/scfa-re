@@ -34,8 +34,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType_ResourceDeposit) == 0x68, "RVectorType_ResourceDeposit size must be 0x68");
 } // namespace scfa
 
 namespace moho

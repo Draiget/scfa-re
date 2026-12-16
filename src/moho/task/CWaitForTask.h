@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -66,12 +65,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    // 0x18: reserved/unknown dword.
-    SCFA_PACKED_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef); // 0x1C
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject mEventObject);          // 0x24
+    WeakPtr<STaskEventLinkage> mEventLinkRef;
+    LuaPlus::LuaObject mEventObject;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef); // 0x1C
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mEventObject);          // 0x24
   };
 
   class CWaitForTaskTypeInfo : public scfa::RType
@@ -84,12 +80,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CWaitForTask) == 0x38, "CWaitForTask size must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CWaitForTask, mReserved18) == 0x18, "CWaitForTask::mReserved18 offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CWaitForTask, mEventLinkRef) == 0x1C, "CWaitForTask::mEventLinkRef offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWaitForTask, mEventObject) == 0x24, "CWaitForTask::mEventObject offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(sizeof(CWaitForTaskTypeInfo) == 0x64, "CWaitForTaskTypeInfo size must be 0x64");
 
   /**
    * Pre-registers `CWaitForTask` reflected type metadata.

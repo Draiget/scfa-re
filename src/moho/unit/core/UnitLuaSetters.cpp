@@ -23,7 +23,7 @@ namespace
   constexpr const char* kToggleFireStateGlobalBindHelpText = "Set the right fire state for the units passed in";
   constexpr const char* kUnitAddUnitToStorageName = "AddUnitToStorage";
   constexpr const char* kUnitAddUnitToStorageHelpText = "Unit:AddUnitToStorage( storedUnit )";
-  constexpr const char* kUnitAddUnitToStorageNoRoomWarning = "No more room available in carrier for unit to be stored";
+  constexpr const char* kUnitAddUnitToStorageNoRoomWarning = "The carrier has no room left for the unit to be stored.";
   constexpr const char* kUnitRemoveNukeSiloAmmoName = "RemoveNukeSiloAmmo";
   constexpr const char* kUnitRemoveNukeSiloAmmoHelpText = "Unit:RemoveNukeSiloAmmo(num)";
   constexpr const char* kUnitRemoveTacticalSiloAmmoName = "RemoveTacticalSiloAmmo";
@@ -510,7 +510,7 @@ int moho::cfunc_SetFireStateL(
       fireStateArg.TypeError("string");
     }
 
-    // Entity id straight from `mParams.mEntityId` (+0x44).
+    // Entity id straight from `mParams.mEntityId`.
     activeDriver->ProcessInfoPair(userUnit->mParams.mEntityId, kSetFireStateName, fireStateValue);
   }
 
@@ -601,7 +601,7 @@ int moho::cfunc_ToggleFireStateL(
 
       // Per unit, the driver is loaded without a null test, the state's lexical
       // name is rebuilt into a temporary, and the entity id comes straight from
-      // `mParams.mEntityId` (+0x44).
+      // `mParams.mEntityId`.
       ISTIDriver* const activeDriver = WLD_GetDriver();
       const scfa::RRef nextFireStateRef = scfa::MakeRRef<moho::EFireState>(&nextFireState);
       activeDriver->ProcessInfoPair(
@@ -2057,7 +2057,7 @@ int moho::cfunc_UnitSetUnitStateL(
       } else {
         moho::SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates & ~mask);
       }
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
       if (unitState == UNITSTATE_NoCost) {
         SIM_NoteUnitCostState(unit); // Added in our engine implementation (sim_SubsetUnitCap)
       }
@@ -2840,7 +2840,7 @@ int moho::cfunc_UnitSetFuelUseTimeL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (!unit->UnitMotion) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   const LuaPlus::LuaStackObject fuelUseTimeArg(state, 2);
@@ -2892,7 +2892,7 @@ int moho::cfunc_UnitSetFuelRatioL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (!unit->UnitMotion) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   const LuaPlus::LuaStackObject fuelRatioArg(state, 2);

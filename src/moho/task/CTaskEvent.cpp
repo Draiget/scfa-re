@@ -105,7 +105,7 @@ namespace
     const char* const expected = scfa::RTypeOf<STaskEventLinkage>()->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "STaskEventLinkage",
       actual ? actual : "null"
@@ -128,7 +128,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     scfa::RRef source{};
@@ -142,7 +142,7 @@ namespace
     const char* const expected = scfa::RTypeOf<STaskEventLinkage>()->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "STaskEventLinkage",
       actual ? actual : "null"
@@ -319,10 +319,6 @@ const scfa::RIndexed* RWeakPtrType<STaskEventLinkage>::IsPointer() const
 
 void RWeakPtrType<STaskEventLinkage>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(moho::WeakPtr<moho::STaskEventLinkage>) == 0x08,
-    "moho::WeakPtr<moho::STaskEventLinkage> is 0x08 bytes on x86"
-  );
   size_ = sizeof(moho::WeakPtr<moho::STaskEventLinkage>);
   version_ = 1;
   serLoadFunc_ = &LoadWeakPtrSTaskEventLinkage;

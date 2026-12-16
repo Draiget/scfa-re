@@ -84,7 +84,7 @@ namespace
     const char* const expected = expectedType ? expectedType->GetName() : fallback;
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : fallback,
       actual ? actual : "null"
@@ -122,7 +122,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     moho::IAniManipulator* const manipulator =
@@ -915,7 +915,7 @@ namespace moho
       }
 
       if (isInvalid) {
-        LuaPlus::LuaState::Error(state, "Arg %d: invalid bone index (%d)", stackIndex, boneIndex);
+        LuaPlus::LuaState::Error(state, "Arg %d: illegal bone index (%d)", stackIndex, boneIndex);
       }
       return boneIndex;
     }
@@ -931,7 +931,7 @@ namespace moho
       const int boneIndex = skeleton ? skeleton->FindBoneIndex(boneName) : -1;
       if (boneIndex < 0) {
         const LuaPlus::LuaObject boneIdentifier(boneArg);
-        LuaPlus::LuaState::Error(state, "Arg %d: unit has no bone \"%s\".", stackIndex, boneIdentifier.ToString());
+        LuaPlus::LuaState::Error(state, "Arg %d: unit misses bone \"%s\".", stackIndex, boneIdentifier.ToString());
       }
       return boneIndex;
     }
@@ -940,7 +940,7 @@ namespace moho
       return -1;
     }
 
-    LuaPlus::LuaState::Error(state, "Arg %d: invalid bone identifier; must be string, integer, or nil", stackIndex);
+    LuaPlus::LuaState::Error(state, "Arg %d: illegal bone identifier; must be string, integer, or nil", stackIndex);
     return -1;
   }
 

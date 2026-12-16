@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -64,7 +63,7 @@ namespace moho
     );
 
     /**
-     * Complete-object destructor. In binary order: (1) unconditionally unlink the command-event listener lane; (2) if
+     * Complete-object destructor. In order: (1) unconditionally unlink the command-event listener lane; (2) if
      * the owner unit still has a navigator, stop honoring its formation.
      */
     ~CUnitPatrolTask() override;
@@ -140,82 +139,44 @@ namespace moho
     void RecomputePatrolSearchBox();
 
   public:
-    // `Listener<ECommandEvent>` is at 0x34 and `Listener<EFormationdStatus>`
-    // at 0x44; the four bytes before each are the compiler's (a base that
-    // starts with an empty `boost::noncopyable` is padded away from a
-    // preceding base that ends with one).
+    // The four bytes before `Listener<ECommandEvent>` and
+    // `Listener<EFormationdStatus>` are the compiler's (a base that starts with
+    // an empty `boost::noncopyable` is padded away from a preceding base that
+    // ends with one).
 
-    // 0x50: dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
-    SCFA_PACKED_PLACE(SNavGoal mGoal);
-    SCFA_PACKED_PLACE(bool mMoving);
-    SCFA_PACKED_PLACE(bool mNavStalled);
-    SCFA_PACKED_PLACE(bool mInFormation);
-    SCFA_PACKED_PLACE(std::uint8_t mPad83);
-    SCFA_PACKED_PLACE(moho::math::Box3f mSearchBox);
-    SCFA_PACKED_PLACE(std::int32_t mTickCounter);
+    // Dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
+    SNavGoal mGoal;
+    bool mMoving;
+    bool mNavStalled;
+    bool mInFormation;
+    std::uint8_t mPad83;
+    moho::math::Box3f mSearchBox;
+    std::int32_t mTickCounter;
     IAiCommandDispatchImpl* mDispatch;
 
-    // 0x54: the patrol command this task is bound to - the queue-head command at
+    // The patrol command this task is bound to - the queue-head command at
     // construction time, and the leg-start reference every search-box rebuild
     // resolves through `CUnitCommand::GetPosition`.
     CUnitCommand* mBoundCommand;
 
-    // 0x58: bound formation instance (null when patrolling without a formation).
+    // Bound formation instance (null when patrolling without a formation).
     IFormationInstance* mFormationInstance;
 
-    // 0x5C: navigator goal rectangle payload (copied from ctor goal argument).
-    SCFA_RETAIL_PLACE(SNavGoal mGoal);
+    // Navigator goal rectangle payload (copied from ctor goal argument).
 
-    // 0x80: task has an active navigator move in flight.
-    SCFA_RETAIL_PLACE(bool mMoving);
-    // 0x81: navigator reported a stall on the current move.
-    SCFA_RETAIL_PLACE(bool mNavStalled);
-    // 0x82: task is operating in formation-follow mode.
-    SCFA_RETAIL_PLACE(bool mInFormation);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad83);
+    // Task has an active navigator move in flight.
+    // Navigator reported a stall on the current move.
+    // Task is operating in formation-follow mode.
 
-    // 0x84: world-space search box used for the patrol reclaim/attack query.
-    SCFA_RETAIL_PLACE(moho::math::Box3f mSearchBox);
+    // World-space search box used for the patrol reclaim/attack query.
 
-    // 0xC0: per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
-    SCFA_RETAIL_PLACE(std::int32_t mTickCounter);
+    // Per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
     std::uint8_t mPadC4[4];
 
-    // 0xC8: per-army entity-membership node (`v29`): an intrusive
+    // Per-army entity-membership node: an intrusive
     // `EntitySetTemplate<Entity>` linked into `mUnit->mSim->mEntityDB`.
-    // (This is the +0xC8..0xF0 union: the default ctor self-links this node and
-    // the arg ctor links it into the sim entity DB; it is NOT a goal-payload
-    // copy — the goal lives at mGoal@0x5C.)
+    // The default ctor self-links this node and the arg ctor links it into the
+    // sim entity DB; it is NOT a goal-payload copy (the goal lives in mGoal).
     EntitySetTemplate<Entity> mMembership;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitPatrolTask) == 0xF0, "CUnitPatrolTask size must be 0xF0");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mDispatch) == 0x50, "CUnitPatrolTask::mDispatch offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mBoundCommand) == 0x54,
-    "CUnitPatrolTask::mBoundCommand offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mFormationInstance) == 0x58,
-    "CUnitPatrolTask::mFormationInstance offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mGoal) == 0x5C, "CUnitPatrolTask::mGoal offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mMoving) == 0x80, "CUnitPatrolTask::mMoving offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mNavStalled) == 0x81,
-    "CUnitPatrolTask::mNavStalled offset must be 0x81"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mInFormation) == 0x82,
-    "CUnitPatrolTask::mInFormation offset must be 0x82"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitPatrolTask, mSearchBox) == 0x84, "CUnitPatrolTask::mSearchBox offset must be 0x84");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mTickCounter) == 0xC0,
-    "CUnitPatrolTask::mTickCounter offset must be 0xC0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPatrolTask, mMembership) == 0xC8,
-    "CUnitPatrolTask::mMembership offset must be 0xC8"
-  );
 } // namespace moho

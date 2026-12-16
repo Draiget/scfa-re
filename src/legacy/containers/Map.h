@@ -21,13 +21,11 @@ namespace fa
    * the traits' key extractor - `set` extracts the value itself, `map` extracts
    * `value_type::first`.
    *
-   * Layout is the shipped 12-byte `{proxy, _Myhead, _Mysize}` triplet with the
-   * comparator empty-base-optimised away. That footprint is confirmed by
-   * `moho::CCommandDB`, whose command map occupies +0x04..+0x0F with the id
-   * pool starting at +0x10 (`CommandDbMapRuntime` in CCommandDb.cpp).
+   * The container is the `{_Myhead, _Mysize}` pair with the comparator
+   * empty-base-optimised away.
    *
-   * Iterator stepping is documented (and address-annotated) on
-   * `detail::rb_increment` / `detail::rb_decrement`.
+   * Iterator stepping is documented on `detail::rb_increment` /
+   * `detail::rb_decrement`.
    *
    * Note: this container used to be a non-owning inspection facade with an
    * `adopt(header, size)` factory. Adopting foreign tree memory is unsound now
@@ -432,7 +430,7 @@ namespace fa
    * MSVC8's `std::multimap`: the same `_Tree` as `map`, instantiated with
    * `_Multi = true`, so the only differences are the insert (equivalent keys
    * are allowed and land in insertion order) and the absence of `operator[]`
-   * and `at`. Same 0x0C head, same node.
+   * and `at`. Same head, same node.
    *
    * `CAiReconDBImpl::mBlipMap` (`multimap<moho::SReconKey, moho::ReconBlip*>`,
    * ordered on the key's `sourceEntityId`) is the instantiation this models.
@@ -683,10 +681,6 @@ namespace fa
   private:
     tree_type tree_;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(map<void*, void*>) == 0x0C, "fa::map size should be 0x0C on x86");
-  SCFA_LAYOUT_ASSERT(sizeof(multimap<void*, void*>) == 0x0C, "fa::multimap size should be 0x0C on x86");
-
 } // namespace fa
 
 #pragma pack(pop)

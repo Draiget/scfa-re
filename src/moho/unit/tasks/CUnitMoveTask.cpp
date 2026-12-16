@@ -197,7 +197,7 @@ namespace moho
   {}
 
   /**
-   * Complete-object destructor. In binary order: (1) if the command weak reference still resolves, unlink the
+   * Complete-object destructor. In order: (1) if the command weak reference still resolves, unlink the
    * command-event listener lane.
    */
   CUnitMoveTask::~CUnitMoveTask()
@@ -344,7 +344,7 @@ namespace moho
       return false;
     }
 
-    // `Unit::IsUnitState` (vtable slot 15, `[vt+3Ch]`) - `TransportLoading`,
+    // `Unit::IsUnitState` - `TransportLoading`,
     // `Teleporting` and `Guarding`. A unit in any of those three is moving
     // under someone else's control, so its goal must not be re-derived from
     // the command it happens to be carrying.
@@ -399,10 +399,8 @@ namespace moho
 
     case AINAVEVENT_ResumeTask:
       // This entry is reached through the `Listener<EAiNavigatorEvent>`
-      // subobject, is `mNextCmdIsInstant` (+0x90, static_assert-backed below),
-      // which pins the guard byte at +0x91 --
-      // `mRequiresTransportCategoryCheck`, not `mTransportDispatchIssued` at
-      // +0x93.
+      // subobject. The guard byte is `mRequiresTransportCategoryCheck`, not
+      // `mTransportDispatchIssued`.
       if (mRequiresTransportCategoryCheck == 0u) {
         return;
       }
@@ -685,9 +683,8 @@ namespace scfa
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitMoveTaskSerializerHelper : public scfa::SerHelperBase
   {
@@ -714,15 +711,6 @@ namespace
     scfa::RType::load_func_t mLoadCallback;
     scfa::RType::save_func_t mSaveCallback;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTaskSerializerHelper, mLoadCallback) == 0x0C,
-    "CUnitMoveTaskSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMoveTaskSerializerHelper, mSaveCallback) == 0x10,
-    "CUnitMoveTaskSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMoveTaskSerializerHelper) == 0x14, "CUnitMoveTaskSerializerHelper size must be 0x14");
 
   CUnitMoveTaskSerializerHelper gCUnitMoveTaskSerializer;
 

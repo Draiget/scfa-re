@@ -11,21 +11,21 @@
 #include <utility>
 
 /**
- * Throws std::length_error("string too long"); never returns. See the
+ * Throws std::length_error("string overlong"); never returns. See the
  * declaration in String.h for the full call-site evidence.
  */
 [[noreturn]] void fa::ThrowStringTooLong()
 {
-  throw std::length_error("string too long");
+  throw std::length_error("string overlong");
 }
 
 /**
- * Throws std::out_of_range("invalid string position"); never returns. See
+ * Throws std::out_of_range("string offset not valid"); never returns. See
  * the declaration in String.h for the full call-site evidence.
  */
 [[noreturn]] void fa::ThrowInvalidStringPosition()
 {
-  throw std::out_of_range("invalid string position");
+  throw std::out_of_range("string offset not valid");
 }
 
 // All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the
@@ -570,8 +570,8 @@ fa::string& fa::string::operator=(
   // caller's pointer and set myRes to its length, which marks the string
   // heap-backed to the rest of the class - so a later tidy() ran
   // ::operator delete over whatever was assigned. Every one of these was a
-  // string literal: the console aliases' exit-time teardown freed .rdata
-  // at process exit and took the engine allocator down with it.
+  // string literal: the console aliases' exit-time teardown freed read-only
+  // data at process exit and took the engine allocator down with it.
   assign_owned(std::string_view(s, n));
   return *this;
 }

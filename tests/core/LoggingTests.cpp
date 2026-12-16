@@ -145,7 +145,7 @@ TEST(
   EXPECT_EQ(Format(scfa::LogSeverity::Info, "plain", {}, 0), "info: plain\n");
   EXPECT_EQ(Format(scfa::LogSeverity::Debug, "d", {}, 0), "debug: d\n");
   EXPECT_EQ(Format(scfa::LogSeverity::Warn, "w", {}, 0), "warning: w\n");
-  EXPECT_EQ(Format(static_cast<scfa::LogSeverity>(7), "x", {}, 0), "info: x\n") << "unknown levels print as info";
+  EXPECT_EQ(Format(static_cast<scfa::LogSeverity>(7), "x", {}, 0), "info: x\n") << "invalid levels print as info";
 
   EXPECT_EQ(
     Format(scfa::LogSeverity::Info, "line1\nline2", {"a", "b"}, 0),

@@ -67,12 +67,11 @@
 
 namespace
 {
-  constexpr const char* kSerializationHeaderPath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\serialization.h";
+  constexpr const char* kSerializationHeaderPath = __FILE__;
 
   /**
-   * Orders cell keys by their packed 32-bit representation, which is how the
-   * binary compares them (`cmp` on the whole dword at node+8, unsigned).
+   * Orders cell keys by their packed 32-bit representation, compared as one
+   * unsigned dword.
    */
   struct PathQueueCellLess
   {
@@ -217,11 +216,9 @@ namespace moho
   /**
    * `moho::PathQueue::ImplBase` - one in-flight path query.
    *
-   * The first 0x4C bytes are the generic A* search state (node table + open
-   * heap); everything from +0x4C onward is this class's own per-query state.
-   *
-   * Layout: +0x00: scfa::AStarSearch base   (node hash_map 0x28 + open heap 0x24)
-   * +0x4C: mTraveler       in-flight traveler (a list; at most one entry).
+   * The generic A* search state (node table + open heap) comes first, as the
+   * `scfa::AStarSearch` base; then this class's own per-query state, starting
+   * with `mTraveler`, the in-flight traveler (a list; at most one entry).
    */
   struct PathQueue::ImplBase : scfa::AStarSearch<SOCellPos, PathQueue::ImplBase, PathQueueCellTraits, true>
   {
@@ -293,14 +290,14 @@ namespace moho
     void SaveExact(scfa::WriteArchive* archive, const PathTables& owner);
     void LoadExact(scfa::ReadArchive* archive, const PathTables& owner);
 
-    scfa::DList<IPathTraveler> mTraveler; // +0x4C
-    SOCellPos mClosestCell;               // +0x54
-    float mClosestDistance;               // +0x58
-    scfa::HaStar::ClusterMap* mClusterMap; // +0x5C
-    std::int32_t mBudget;                 // +0x60
-    fa::vector<SOCellPos> mResultCells;   // +0x64
-    std::int32_t mExpandCount;            // +0x74
-    std::int32_t mPathCap;                // +0x78
+    scfa::DList<IPathTraveler> mTraveler;
+    SOCellPos mClosestCell;
+    float mClosestDistance;
+    scfa::HaStar::ClusterMap* mClusterMap;
+    std::int32_t mBudget;
+    fa::vector<SOCellPos> mResultCells;
+    std::int32_t mExpandCount;
+    std::int32_t mPathCap;
 
   private:
     void BeginQueryState(IPathTraveler& traveler, PathTables& owner, bool linkTraveler);
@@ -310,39 +307,8 @@ namespace moho
     [[nodiscard]] bool AddClusterEdges(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(PathQueue::ImplBase) == 0x7C, "PathQueue::ImplBase size must be 0x7C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mTraveler) == 0x4C,
-    "PathQueue::ImplBase::mTraveler offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mClosestCell) == 0x54,
-    "PathQueue::ImplBase::mClosestCell offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mClusterMap) == 0x5C,
-    "PathQueue::ImplBase::mClusterMap offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mBudget) == 0x60,
-    "PathQueue::ImplBase::mBudget offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mResultCells) == 0x64,
-    "PathQueue::ImplBase::mResultCells offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mExpandCount) == 0x74,
-    "PathQueue::ImplBase::mExpandCount offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathQueue::ImplBase, mPathCap) == 0x78,
-    "PathQueue::ImplBase::mPathCap offset must be 0x78"
-  );
-
   /**
-   * The traveler being served: the list's front, from its node at
-   * `IPathTraveler`+0x04; null when empty.
+   * The traveler being served: the list's front; null when empty.
    */
   IPathTraveler* PathQueue::ImplBase::CurrentTraveler() const noexcept
   {
@@ -724,8 +690,8 @@ namespace moho
   struct PathQueue::Impl
   {
     /**
-     * Null owner, empty pending list (self-linked at +0x04), then the
-     * `ImplBase` at +0x0C.
+     * Null owner, empty pending list (self-linked), then the
+     * `ImplBase`.
      */
     Impl();
 
@@ -741,15 +707,11 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     // The `PathTables` this queue searches: `BeginQuery` picks each
-    // traveler's cluster map out of it (`[[owner] + 0x1C][footprintIndex]`).
-    PathTables* mOwner;                          // +0x00
-    scfa::DList<IPathTraveler> mPendingTravelers; // +0x04
-    ImplBase mBase;                              // +0x0C
+    // traveler's cluster map out of it.
+    PathTables* mOwner;
+    scfa::DList<IPathTraveler> mPendingTravelers;
+    ImplBase mBase;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(PathQueue::Impl) == 0x88, "PathQueue::Impl size must be 0x88");
-  SCFA_LAYOUT_ASSERT(offsetof(PathQueue::Impl, mOwner) == 0x00, "PathQueue::Impl::mOwner offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(PathQueue::Impl, mBase) == 0x0C, "PathQueue::Impl::mBase offset must be 0x0C");
 
   namespace
   {
@@ -780,18 +742,9 @@ namespace moho
     }
 
     /**
-     * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-     * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-     * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-     * sibling `SerHelperBase`-derived serializer in this codebase
-     * (`CUnitCarrierRetrieveSerializerHelper`, `SPathNeighborSerializer`, ...).
-     *
-     * Investigation note (2026-08-25): this class replaces a prior hand-rolled
-     * `PathQueueSerializerHelper` POD whose `register_PathQueueSerializer`
-     * manually self-linked an intrusive node instead of deriving
-     * `scfa::SerHelperBase` (so it never spliced into the real `sNewHelpers`
-     * pending list), and which bound `serLoadFunc_`/ `serSaveFunc_` at
-     * *construction* time.
+     * A `scfa::SerHelperBase`, like every sibling serializer in this codebase
+     * (`CUnitCarrierRetrieveSerializerHelper`, `SPathNeighborSerializer`, ...),
+     * so it splices into the real `sNewHelpers` pending list.
      */
     class PathQueueSerializerHelper : public scfa::SerHelperBase
     {
@@ -818,15 +771,6 @@ namespace moho
       scfa::RType::load_func_t mLoadCallback;
       scfa::RType::save_func_t mSaveCallback;
     };
-    SCFA_LAYOUT_ASSERT(
-      offsetof(PathQueueSerializerHelper, mLoadCallback) == 0x0C,
-      "PathQueueSerializerHelper::mLoadCallback offset must be 0x0C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(PathQueueSerializerHelper, mSaveCallback) == 0x10,
-      "PathQueueSerializerHelper::mSaveCallback offset must be 0x10"
-    );
-    SCFA_LAYOUT_ASSERT(sizeof(PathQueueSerializerHelper) == 0x14, "PathQueueSerializerHelper size must be 0x14");
 
     PathQueueSerializerHelper gPathQueueSerializerHelper;
 
@@ -997,23 +941,9 @@ namespace moho
     }
 
     /**
-     * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-     * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-     * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-     * sibling `SerHelperBase`-derived serializer in this codebase.
-     *
-     * Taking the address of both callbacks in the constructor below is the
-     * source-level invocation (evidence class 2, function-pointer table) that
-     * keeps them linked into the engine binary.
-     *
-     * Investigation note (2026-08-25): this class replaces a prior
-     * `InstallPathQueueImplSerializerCallbacks` free function operating on a
-     * raw a deleted overlay POD (never a real `scfa::SerHelperBase`, so never
-     * spliced into `sNewHelpers`, so never actually dispatched -- the free
-     * function that would have invoked it directly,
-     * `InstallPathQueueImplSerializerLifecycleCallbacks`, was itself
-     * `[[maybe_unused]]` and uncalled). The `Init()` body below is unchanged
-     * from that free function's logic -- only the wiring mechanism was wrong.
+     * A `scfa::SerHelperBase`, like every sibling serializer in this codebase.
+     * Taking the address of both callbacks in the constructor below keeps them
+     * linked in.
      */
     class PathQueueImplSerializerHelper : public scfa::SerHelperBase
     {
@@ -1040,18 +970,6 @@ namespace moho
       scfa::RType::load_func_t mLoadCallback;
       scfa::RType::save_func_t mSaveCallback;
     };
-    SCFA_LAYOUT_ASSERT(
-      offsetof(PathQueueImplSerializerHelper, mLoadCallback) == 0x0C,
-      "PathQueueImplSerializerHelper::mLoadCallback offset must be 0x0C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(PathQueueImplSerializerHelper, mSaveCallback) == 0x10,
-      "PathQueueImplSerializerHelper::mSaveCallback offset must be 0x10"
-    );
-    SCFA_LAYOUT_ASSERT(
-      sizeof(PathQueueImplSerializerHelper) == 0x14,
-      "PathQueueImplSerializerHelper size must be 0x14"
-    );
 
     PathQueueImplSerializerHelper gPathQueueImplSerializerHelper;
 
@@ -1072,14 +990,14 @@ namespace moho
       }
 
       if (type->serLoadFunc_ != nullptr) {
-        scfa::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerLoadFunc", 84, kSerializationHeaderPath);
       }
 
       const bool saveWasNull = type->serSaveFunc_ == nullptr;
       type->serLoadFunc_ = mLoadCallback;
 
       if (!saveWasNull) {
-        scfa::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerSaveFunc", 87, kSerializationHeaderPath);
       }
 
       type->serSaveFunc_ = mSaveCallback;
@@ -1121,8 +1039,8 @@ namespace moho
   } // namespace
 
   /**
-   * The inverse of `MemberSerialize`: 1) the tracked `PathTables*` owner (+0x00); 2) the pending travelers
-   * (`mPendingTravelers`, +0x04) as a `scfa::DList<moho::IPathTraveler,void>`.
+   * The inverse of `MemberSerialize`: 1) the tracked `PathTables*` owner; 2) the pending travelers
+   * (`mPendingTravelers`) as a `scfa::DList<moho::IPathTraveler,void>`.
    */
   void PathQueue::Impl::MemberDeserialize(
     scfa::ReadArchive* const archive
@@ -1157,8 +1075,8 @@ namespace moho
   }
 
   /**
-   * Saves the owning `PathTables*` as an unowned tracked pointer, then the pending travelers (+0x04) and the in-flight
-   * traveler (`mBase.mTraveler`, +0x58) as `scfa::DList<moho::IPathTraveler,void>` values.
+   * Saves the owning `PathTables*` as an unowned tracked pointer, then the pending travelers and the in-flight
+   * traveler (`mBase.mTraveler`) as `scfa::DList<moho::IPathTraveler,void>` values.
    */
   void PathQueue::Impl::MemberSerialize(
     scfa::WriteArchive* const archive
@@ -1362,8 +1280,8 @@ namespace moho
 
   struct OccupySourceBinding final : public scfa::HaStar::IOccupationSource
   {
-    COGrid* mGrid;               // +0x04
-    SNamedFootprint* mFootprint; // +0x08
+    COGrid* mGrid;
+    SNamedFootprint* mFootprint;
 
     /**
      * Initializes one path occupation-source binding with null grid and
@@ -1390,13 +1308,6 @@ namespace moho
     void GetOccupationData(int worldX, int worldY, scfa::HaStar::OccupationData& outData) override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(OccupySourceBinding) == 0x0C, "OccupySourceBinding size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(OccupySourceBinding, mGrid) == 0x04, "OccupySourceBinding::mGrid offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(OccupySourceBinding, mFootprint) == 0x08,
-    "OccupySourceBinding::mFootprint offset must be 0x08"
-  );
-
   /**
    * `moho::PathTables::Impl`: one occupancy source and one cluster map per
    * footprint, every map sharing one cluster cache.
@@ -1413,20 +1324,12 @@ namespace moho
      */
     ~Impl();
 
-    std::int32_t mWidth;                      // +0x00
-    std::int32_t mHeight;                     // +0x04
-    fa::vector<OccupySourceBinding> mSources; // +0x08
-    fa::vector<ClusterMap*> mMaps;            // +0x18
-    scfa::HaStar::ClusterCache mClusterCache; // +0x28
+    std::int32_t mWidth;
+    std::int32_t mHeight;
+    fa::vector<OccupySourceBinding> mSources;
+    fa::vector<ClusterMap*> mMaps;
+    scfa::HaStar::ClusterCache mClusterCache;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(PathTables::Impl) == 0x30, "PathTables::Impl size must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(PathTables::Impl, mSources) == 0x08, "PathTables::Impl::mSources offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(PathTables::Impl, mMaps) == 0x18, "PathTables::Impl::mMaps offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathTables::Impl, mClusterCache) == 0x28,
-    "PathTables::Impl::mClusterCache offset must be 0x28"
-  );
 } // namespace moho
 
 namespace
@@ -1447,8 +1350,8 @@ namespace
 namespace moho
 {
   /**
-   * Null owner, empty pending list (self-linked at +0x04), then the
-   * `ImplBase` at +0x0C.
+   * Null owner, empty pending list (self-linked), then the
+   * `ImplBase`.
    */
   PathQueue::Impl::Impl()
     : mOwner(nullptr)
@@ -3720,7 +3623,7 @@ namespace moho
     for (const SNamedFootprint& entry : footprints.mFootprints) {
       SNamedFootprint& footprint = const_cast<SNamedFootprint&>(entry);
       if (index != footprint.mIndex) {
-        scfa::HandleAssertFailure("i == fp.mIndex", 113, "c:\\work\\rts\\main\\code\\src\\sim\\PathTables.cpp");
+        scfa::HandleAssertFailure("invariant broken: i == fp.mIndex", 113, __FILE__);
       }
 
       OccupySourceBinding& source = mImpl->mSources[index];

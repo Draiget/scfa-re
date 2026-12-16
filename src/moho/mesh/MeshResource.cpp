@@ -4,8 +4,8 @@
 
 namespace moho
 {
-  float ren_MeshDissolve = 20.0f;      // 0x00F57F00 (shipped .data)
-  float ren_MeshDissolveCutoff = 0.2f; // 0x00F57F04
+  float ren_MeshDissolve = 20.0f;
+  float ren_MeshDissolveCutoff = 0.2f;
 
   /**
    * Copies one whole 4x4 transform, element by element, and returns the destination. MSVC emitted the `VMatrix4` copy
@@ -295,7 +295,7 @@ namespace moho
       std::shared_ptr<RScmResource> currentResource
     )
     {
-      // Gate (binary: `a2 && a4.res && (!a1 || result.res)`): need a LOD, a
+      // Gate: need a LOD, a
       // current resource, and — for remapped batches — a reference resource.
       if (lod == nullptr || !currentResource || (remapToReferenceResource && !referenceResource)) {
         return nullptr;

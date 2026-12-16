@@ -206,7 +206,7 @@ TEST(
   }
   ASSERT_NE(moho::sTerrainResFactory, nullptr) << "no client terrain resource linked";
   std::ifstream list(gMapList);
-  ASSERT_TRUE(list) << "cannot read " << gMapList;
+  ASSERT_TRUE(list) << "unreadable: " << gMapList;
 
   int maps = 0;
   int differences = 0;

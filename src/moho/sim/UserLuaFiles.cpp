@@ -37,9 +37,9 @@ namespace
   }
   constexpr const char* kCopyCurrentReplayHelpText =
     "CopyCurrentReplay(string profile, string newFilename) - copy the current replay to another file";
-  constexpr const char* kGetSpecialFileInfoHelpText =
-    "table GetSpecialFileInfo(string profileName, string basename, string type) - get information on a profile based "
-    "file, nil if unable to find";
+  constexpr const char* kGetSpecialFileInfoHelpText = "table GetSpecialFileInfo(string profileName, string basename, "
+                                                      "string type) - get information on a profile based "
+                                                      "file, nil if unable to find";
   constexpr const char* kGetSpecialFilePathHelpText =
     "string GetSpecialFilePath(string profilename, string filename, string type) - Given the base name of a special "
     "file, retuns the complete path";
@@ -56,7 +56,7 @@ namespace
   )
   {
     throw std::runtime_error(
-      scfa::STR_Printf("Invalid special file type %s", lexical != nullptr ? lexical : "").to_std()
+      scfa::STR_Printf("Unsupported special file type %s", lexical != nullptr ? lexical : "").to_std()
     );
   }
   [[nodiscard]] bool TryParseSpecialFileType(
@@ -648,7 +648,7 @@ int moho::cfunc_CopyCurrentReplayL(
   const std::wstring sourceWide = scfa::STR_Utf8ToWide(sourcePath.c_str());
   if (::CopyFileW(sourceWide.c_str(), destinationWide.c_str(), FALSE) == FALSE) {
     const fa::string lastError = WIN_GetLastError();
-    scfa::Logf("Unable to copy replay file: %s", lastError.c_str());
+    scfa::Logf("Could not copy replay file: %s", lastError.c_str());
   }
   return 0;
 }

@@ -32,6 +32,4 @@ namespace moho
    * Constructs the process-global `ID3DTextureSheetTypeInfo` object.
    */
   void register_ID3DTextureSheetTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(ID3DTextureSheetTypeInfo) == 0x64, "ID3DTextureSheetTypeInfo size must be 0x64");
 } // namespace moho

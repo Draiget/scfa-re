@@ -55,8 +55,9 @@ namespace moho
     void Finalize();
 
     /**
-     * `a1` is the caller's `WeakSet<UserUnit>` (built by `CWldSession::GetSelectionUnits`). When the trigger flag is
-     * clear, or the selection prunes down to no live entity, this drops the formation (`mReady = false`, `Reset()`).
+     * `selection` is the caller's `WeakSet<UserUnit>` (built by `CWldSession::GetSelectionUnits`). When the trigger
+     * flag is clear, or the selection prunes down to no live entity, this drops the formation (`mReady = false`,
+     * `Reset()`).
      */
     void ProcessMouse(
       WeakSet<UserUnit>* selection,
@@ -73,38 +74,20 @@ namespace moho
     /// unit it visits (`this` pushed as the set), and `Finalize` walks them to
     /// build the `CFormationInstance`'s unit list. `Reset()` clears it and
     /// `~CFormation()` destroys it as a member.
-    WeakSet<UserUnit> mParticipants;   // +0x00
-    IFormationInstance* mCurInstance;  // +0x0C
-    bool mReady;                       // +0x10
-    std::uint8_t mPad11[0x03];         // +0x11
-    std::int32_t mType;                // +0x14
-    moho::math::Vector3f mStart;       // +0x18
-    moho::math::Vector3f mFinish;      // +0x24
-    moho::math::Vector3f mMousePos;    // +0x30
-    std::int32_t mBestFormation;       // +0x3C
-    std::int32_t mTravelFormation;     // +0x40
-    std::int32_t mNumFormationScripts; // +0x44
-    moho::math::Quaternionf mDirection; // +0x48 (moho::math::Quaternionf layout: w@+0x48, x@+0x4C, y@+0x50, z@+0x54)
-    float mDirectionScale;             // +0x58
-    float mTimeLeft;                   // +0x5C
-    float mLastUpdate;                 // +0x60
+    WeakSet<UserUnit> mParticipants;
+    IFormationInstance* mCurInstance;
+    bool mReady;
+    std::uint8_t mPad11[0x03];
+    std::int32_t mType;
+    moho::math::Vector3f mStart;
+    moho::math::Vector3f mFinish;
+    moho::math::Vector3f mMousePos;
+    std::int32_t mBestFormation;
+    std::int32_t mTravelFormation;
+    std::int32_t mNumFormationScripts;
+    moho::math::Quaternionf mDirection;
+    float mDirectionScale;
+    float mTimeLeft;
+    float mLastUpdate;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CFormation) == 0x64, "CFormation size must be 0x64");
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mParticipants) == 0x00, "CFormation::mParticipants offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mCurInstance) == 0x0C, "CFormation::mCurInstance offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mType) == 0x14, "CFormation::mType offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mBestFormation) == 0x3C, "CFormation::mBestFormation offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFormation, mTravelFormation) == 0x40,
-    "CFormation::mTravelFormation offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFormation, mNumFormationScripts) == 0x44,
-    "CFormation::mNumFormationScripts offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mDirection) == 0x48, "CFormation::mDirection offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(sizeof(moho::math::Quaternionf) == 0x10, "moho::math::Quaternionf size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mTimeLeft) == 0x5C, "CFormation::mTimeLeft offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(CFormation, mLastUpdate) == 0x60, "CFormation::mLastUpdate offset must be 0x60");
 } // namespace moho

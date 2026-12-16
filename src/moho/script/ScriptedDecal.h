@@ -80,38 +80,21 @@ namespace moho
      * manager owns it, and `CWldTerrainDecal`'s own teardown blanks this lane
      * through its `WeakObject` base.
      */
-    WeakPtr<CWldTerrainDecal> mDecal;                       // +0x34
-    std::shared_ptr<RD3DTextureResource> mDynamicTexture;   // +0x3C
-    IDecalManager* mDecalManager;                           // +0x44
-    CameraImpl* mWorldCamera;                               // +0x48
-    moho::math::Vector3f mScale;                            // +0x4C
+    WeakPtr<CWldTerrainDecal> mDecal;
+    std::shared_ptr<RD3DTextureResource> mDynamicTexture;
+    IDecalManager* mDecalManager;
+    CameraImpl* mWorldCamera;
+    moho::math::Vector3f mScale;
     /**
      * The point the decal is centred on. The engine keeps the centre instead
      * and gives the terrain decal the corner.
      */
-    moho::math::Vector3f mWorldPosition; // +0x58
+    moho::math::Vector3f mWorldPosition;
 
     // Added in our engine implementation: the heading `SetOrientation` gave, in
     // radians. Kept here because `SetTexture` replaces the terrain decal.
-    float mHeading; // +0x64
+    float mHeading;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ScriptedDecal) == 0x68, "ScriptedDecal size must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(ScriptedDecal, mDecal) == 0x34, "ScriptedDecal::mDecal offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScriptedDecal, mDynamicTexture) == 0x3C,
-    "ScriptedDecal::mDynamicTexture offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScriptedDecal, mDecalManager) == 0x44,
-    "ScriptedDecal::mDecalManager offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(ScriptedDecal, mWorldCamera) == 0x48, "ScriptedDecal::mWorldCamera offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(ScriptedDecal, mScale) == 0x4C, "ScriptedDecal::mScale offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScriptedDecal, mWorldPosition) == 0x58,
-    "ScriptedDecal::mWorldPosition offset must be 0x58"
-  );
 
   /**
    * Unwraps Lua callback state and forwards to `cfunc__c_CreateDecalL`.

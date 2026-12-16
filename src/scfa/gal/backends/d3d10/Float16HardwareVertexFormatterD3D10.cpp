@@ -29,7 +29,7 @@ namespace scfa::gal
 
   /**
    * Needs both of the active device context's flags, hardware instancing
-   * (+0x11) and float16 (+0x12); ignores the `mesh_Rebatch` switches.
+   * and float16; ignores the `mesh_Rebatch` switches.
    */
   bool Float16HardwareVertexFormatterD3D10::AllowMeshInstancing()
   {

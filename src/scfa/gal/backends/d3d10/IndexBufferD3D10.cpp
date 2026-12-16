@@ -80,15 +80,15 @@ namespace scfa::gal
     static_cast<void>(size);
 
     if (nativeBuffer_ == nullptr) {
-      ThrowGalError("IndexBufferD3D10.cpp", 57, "attempt to map invalid vertex buffer");
+      ThrowGalError("IndexBufferD3D10.cpp", 57, "tried to map a vertex buffer that is not valid");
     }
 
     if (stagingBuffer_ == nullptr) {
-      ThrowGalError("IndexBufferD3D10.cpp", 58, "attempt to map invalid vertex buffer");
+      ThrowGalError("IndexBufferD3D10.cpp", 58, "tried to map a vertex buffer that is not valid");
     }
 
     if (locked_) {
-      ThrowGalError("IndexBufferD3D10.cpp", 59, "vertex buffer map/unmap mismatch");
+      ThrowGalError("IndexBufferD3D10.cpp", 59, "vertex buffer map and unmap do not match");
     }
 
     const auto flags = static_cast<unsigned int>(lockFlags);
@@ -112,11 +112,11 @@ namespace scfa::gal
   void IndexBufferD3D10::Unlock()
   {
     if (nativeBuffer_ == nullptr) {
-      ThrowGalError("IndexBufferD3D10.cpp", 79, "attempt to unlock invalid vertex buffer");
+      ThrowGalError("IndexBufferD3D10.cpp", 79, "tried to unlock a vertex buffer that is not valid");
     }
 
     if (!locked_) {
-      ThrowGalError("IndexBufferD3D10.cpp", 80, "vertex buffer lock/unlock mismatch");
+      ThrowGalError("IndexBufferD3D10.cpp", 80, "vertex buffer lock and unlock do not match");
     }
 
     stagingBuffer_->Unmap();
@@ -149,7 +149,7 @@ namespace scfa::gal
   ID3D10Buffer* IndexBufferD3D10::GetNativeBufferOrThrow()
   {
     if (nativeBuffer_ == nullptr) {
-      ThrowGalError("IndexBufferD3D10.cpp", 115, "invalid index buffer");
+      ThrowGalError("IndexBufferD3D10.cpp", 115, "index buffer not valid");
     }
 
     return nativeBuffer_;

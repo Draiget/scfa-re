@@ -39,6 +39,4 @@ namespace moho
    * `atexit` cleanup.
    */
   void register_CSimSoundManagerTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSimSoundManagerTypeInfo) == 0x64, "CSimSoundManagerTypeInfo size must be 0x64");
 } // namespace moho

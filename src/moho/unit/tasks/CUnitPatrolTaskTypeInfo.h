@@ -20,17 +20,17 @@ namespace moho
     void Init() override;
 
     /**
-     * Registers `CCommandTask` as a reflected base at offset 0x00.
+     * Registers `CCommandTask` as a reflected base.
      */
     static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
-     * Registers `Listener<ECommandEvent>` as a reflected base at offset 0x34.
+     * Registers `Listener<ECommandEvent>` as a reflected base.
      */
     static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     /**
-     * Registers `Listener<EFormationdStatus>` as a reflected base at offset 0x44.
+     * Registers `Listener<EFormationdStatus>` as a reflected base.
      */
     static void AddBase_Listener_EFormationdStatus(scfa::RType* typeInfo);
   };
@@ -40,6 +40,4 @@ namespace moho
    * lane.
    */
   [[nodiscard]] scfa::RType* preregister_CUnitPatrolTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitPatrolTaskTypeInfo) == 0x64, "CUnitPatrolTaskTypeInfo size must be 0x64");
 } // namespace moho

@@ -115,8 +115,8 @@ namespace
     EXPECT_EQ(Num("local t = {&4&8 10, 20} return t[1] + t[2]"), 30.0);
     EXPECT_EQ(Num("local t = {&16} t.a = 1 t.b = 2 return t.a + t.b"), 3.0);
     EXPECT_EQ(Num("local t = {&2 x = 5} return t.x"), 5.0);
-    EXPECT_TRUE(Contains(LoadError("local t = {& 'x'}"), "size expected following & (line 1)"));
-    EXPECT_TRUE(Contains(LoadError("local t = {&1& }"), "size expected following &"));
+    EXPECT_TRUE(Contains(LoadError("local t = {& 'x'}"), "a size must follow & here (line 1)"));
+    EXPECT_TRUE(Contains(LoadError("local t = {&1& }"), "a size must follow &"));
   }
 
   TEST_F(

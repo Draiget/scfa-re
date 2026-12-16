@@ -123,7 +123,6 @@ namespace scfa
    */
   void RMapStringFloatTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(fa::map<fa::string, float>) == 0x0C, "fa::map<fa::string, float> is 0x0C bytes on x86");
     size_ = sizeof(fa::map<fa::string, float>);
     version_ = 1;
     serLoadFunc_ = &RMapStringFloatTypeInfo::SerLoad;

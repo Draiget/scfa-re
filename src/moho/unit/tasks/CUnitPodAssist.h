@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -27,8 +26,8 @@ namespace moho
   {
   public:
     /**
-     * `CUnitPodAssistTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x3C bytes and only the dispatch lane at
-     * +0x30 and the assist link at +0x34 are written. Default-constructs one task for the reflection factory.
+     * `CUnitPodAssistTypeInfo::NewRef` and its `CtrRef` sibling: only the dispatch lane and the assist link are
+     * written. Default-constructs one task for the reflection factory.
      */
     CUnitPodAssist();
     static scfa::RType* sType;
@@ -93,20 +92,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
-    CCommandTask* mDispatchTask; // 0x30
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mAssistTarget); // 0x34
+    WeakPtr<Unit> mAssistTarget;
+    CCommandTask* mDispatchTask;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitPodAssist) == 0x3C, "CUnitPodAssist size must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPodAssist, mDispatchTask) == 0x30,
-    "CUnitPodAssist::mDispatchTask offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitPodAssist, mAssistTarget) == 0x34,
-    "CUnitPodAssist::mAssistTarget offset must be 0x34"
-  );
 } // namespace moho
 
 namespace scfa

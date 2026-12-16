@@ -65,8 +65,7 @@ namespace
     }
   };
 
-  constexpr const char* kSerializationHeaderPath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\serialization.h";
+  constexpr const char* kSerializationHeaderPath = __FILE__;
 
   // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
   // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
@@ -99,23 +98,11 @@ namespace
     scfa::RType::load_func_t mLoadCallback = nullptr;
     scfa::RType::save_func_t mSaveCallback = nullptr;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityAttributesSerializerHelper, mLoadCallback) == 0x0C,
-    "EntityAttributesSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityAttributesSerializerHelper, mSaveCallback) == 0x10,
-    "EntityAttributesSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(EntityAttributesSerializerHelper) == 0x14,
-    "EntityAttributesSerializerHelper size must be 0x14"
-  );
 
   EntityAttributesSerializerHelper gEntityAttributesSerializer;
 
   /**
-   * Same 0x14-byte SerHelperBase-derived shape as `EntityAttributesSerializerHelper`
+   * Same SerHelperBase-derived shape as `EntityAttributesSerializerHelper`
    * above (vtable + `moho::TDatListItem` link pair + load/save callback
    * lanes) but binds a different reflected type, so it needs its own `Init`
    * override -- kept as a distinct type instead of reusing
@@ -144,14 +131,14 @@ namespace
       }
 
       if (type->serLoadFunc_ != nullptr) {
-        scfa::HandleAssertFailure("!type->mSerLoadFunc", 84, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerLoadFunc", 84, kSerializationHeaderPath);
       }
 
       const bool saveWasNull = type->serSaveFunc_ == nullptr;
       type->serLoadFunc_ = mLoadCallback;
 
       if (!saveWasNull) {
-        scfa::HandleAssertFailure("!type->mSerSaveFunc", 87, kSerializationHeaderPath);
+        scfa::HandleAssertFailure("invariant broken: !type->mSerSaveFunc", 87, kSerializationHeaderPath);
       }
 
       type->serSaveFunc_ = mSaveCallback;
@@ -160,18 +147,6 @@ namespace
     scfa::RType::load_func_t mLoadCallback = nullptr;
     scfa::RType::save_func_t mSaveCallback = nullptr;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIEntityAttachInfoSerializerHelper, mLoadCallback) == 0x0C,
-    "SSTIEntityAttachInfoSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIEntityAttachInfoSerializerHelper, mSaveCallback) == 0x10,
-    "SSTIEntityAttachInfoSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SSTIEntityAttachInfoSerializerHelper) == 0x14,
-    "SSTIEntityAttachInfoSerializerHelper size must be 0x14"
-  );
 
   SSTIEntityAttachInfoSerializerHelper gSSTIEntityAttachInfoSerializer;
 
@@ -441,7 +416,7 @@ namespace moho
     mVisibilityMode = rhs.mVisibilityMode;
     mLayerMask = rhs.mLayerMask;
     SIM_SharedWrite(mUsingAltFootprint, rhs.mUsingAltFootprint);
-    // FAF FA-Binary-Patches #134: the copy moves the whole 0xA4..0xA7 word, so
+    // FAF FA-Binary-Patches #134: the copy moves the whole footprint-flags word, so
     // FAF's forced-alt-footprint byte (and the pad) reach the copy too.
     SIM_SharedWrite(mUsingAltFootprintSecondary, rhs.mUsingAltFootprintSecondary);
     pad_00A6_00A7[0] = rhs.pad_00A6_00A7[0];
@@ -516,7 +491,7 @@ namespace moho
   )
   {
     if (version < 2) {
-      throw scfa::SerializationError("Unsupported version.");
+      throw scfa::SerializationError("Unsupported release.");
     }
 
     const scfa::RRef ownerRef{};
@@ -571,7 +546,7 @@ namespace moho
 
     if (UsesFootprintWord()) {
       // FAF FA-Binary-Patches #134 (Serialize add patched entity var dat fields, game version 3840):
-      // the footprint flags are one `int`, read over the whole 0xA4..0xA7 word -- the alt-footprint
+      // the footprint flags are one `int`, read over the whole word -- the alt-footprint
       // byte, FAF's forced-alt-footprint byte and the two pad bytes, low byte first.
       int footprintFlags = 0;
       archive->ReadInt(&footprintFlags);
@@ -598,7 +573,7 @@ namespace moho
   )
   {
     if (version < 2) {
-      throw scfa::SerializationError("Unsupported version.");
+      throw scfa::SerializationError("Unsupported release.");
     }
 
     const scfa::RRef ownerRef{};

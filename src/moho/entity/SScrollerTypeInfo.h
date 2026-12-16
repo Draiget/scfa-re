@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SScrollerTypeInfo) == 0x64, "SScrollerTypeInfo size must be 0x64");
-
   /**
    * Registers the `SScroller` type-info object and installs process-exit cleanup.
    */

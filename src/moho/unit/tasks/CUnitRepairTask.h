@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -85,48 +84,13 @@ namespace moho
     [[nodiscard]] bool CanRepair();
 
   public:
-    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
-    SCFA_PACKED_PLACE(bool mInPosition);               // 0x98
-    SCFA_PACKED_PLACE(bool mIsSilo);                   // 0x99
-    SCFA_PACKED_PLACE(bool mGuardAssistMode);          // 0x9A
-    SCFA_PACKED_PLACE(bool mInheritingWork);           // 0x9B
-    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);  // 0x40
-    CUnitCommand* mCommand;         // 0x84
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mTargetUnit);      // 0x88
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mBuildTargetUnit); // 0x90
-    SCFA_RETAIL_PLACE(bool mInPosition);               // 0x98
-    SCFA_RETAIL_PLACE(bool mIsSilo);                   // 0x99
-    SCFA_RETAIL_PLACE(bool mGuardAssistMode);          // 0x9A
-    SCFA_RETAIL_PLACE(bool mInheritingWork);           // 0x9B
+    CBuildTaskHelper mBuildHelper;
+    WeakPtr<Unit> mTargetUnit;
+    WeakPtr<Unit> mBuildTargetUnit;
+    bool mInPosition;
+    bool mIsSilo;
+    bool mGuardAssistMode;
+    bool mInheritingWork;
+    CUnitCommand* mCommand;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitRepairTask) == 0x9C, "CUnitRepairTask size must be 0x9C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTask, mBuildHelper) == 0x40,
-    "CUnitRepairTask::mBuildHelper offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mCommand) == 0x84, "CUnitRepairTask::mCommand offset must be 0x84");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTask, mTargetUnit) == 0x88,
-    "CUnitRepairTask::mTargetUnit offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTask, mBuildTargetUnit) == 0x90,
-    "CUnitRepairTask::mBuildTargetUnit offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTask, mInPosition) == 0x98,
-    "CUnitRepairTask::mInPosition offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitRepairTask, mIsSilo) == 0x99, "CUnitRepairTask::mIsSilo offset must be 0x99");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTask, mGuardAssistMode) == 0x9A,
-    "CUnitRepairTask::mGuardAssistMode offset must be 0x9A"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTask, mInheritingWork) == 0x9B,
-    "CUnitRepairTask::mInheritingWork offset must be 0x9B"
-  );
 } // namespace moho

@@ -353,9 +353,8 @@ void Sim::Sync(
 )
 {
   // The focus army is compared BEFORE the incoming filter is adopted -
-  // `a3a[0] = mFocusArmy != v4` reads the old value off `mSyncfilter` and the
-  // new one off the argument, then
-  // `SSyncFilter:: SSyncFilter(&this->mSyncfilter, that)` overwrites it.
+  // the old value is read off `mSyncfilter` and the new one off the argument,
+  // then the `SSyncFilter` copy overwrites it.
   // Copying first would make the two always equal and the flag permanently
   // false.
   const std::int32_t previousFocusArmy = mSyncFilter.focusArmy;
@@ -369,12 +368,12 @@ void Sim::Sync(
       return index == -1 ? -1 : index + 1;
     };
     // A script failure, or a missing global (LuaFunction's own "call" type
-    // error), is logged rather than propagated (FuncInfo 0x00F1A0CC).
+    // error), is logged rather than propagated.
     try {
       const LuaPlus::LuaFunction<> noteFocusArmyChanged(mLuaState->GetGlobal("NoteFocusArmyChanged"));
       noteFocusArmyChanged.Call_Int2(toLuaArmyIndex(filter.focusArmy), toLuaArmyIndex(previousFocusArmy));
     } catch (const std::exception& error) {
-      scfa::Warnf("NoteFocusArmyChanged() puked:\n%s", error.what());
+      scfa::Warnf("NoteFocusArmyChanged() threw:\n%s", error.what());
     }
   }
 
@@ -409,7 +408,7 @@ void Sim::Sync(
   }
 
   // The camera-shake requests the beat accumulated, swapped over like the lanes
-  // below. `Sim::mSyncCamShake` (Sim+0x09C8) was declared
+  // below. `Sim::mSyncCamShake` was declared
   // `fa::vector<void*> mSyncSerializeGroup1` and had no users at all; the
   // `ShakeCamera` Lua binding reached the same storage through a
   // `reinterpret_cast<the deleted owner-overlay*>(sim)` whose
@@ -426,22 +425,16 @@ void Sim::Sync(
   mPrintField.swap(outSyncData->mPrintField);
 
   // The two debug canvases, published by shared ownership rather than swapped.
-  // Wired by offset, because the names on the two sides do not line up and only
-  // the offsets are provable:
-  //
-  //   [esi+974h] -> [ebx+2A4h]   mDebugCanvas2 -> SSyncData::mTickDebugCanvas
-  //   [esi+96Ch] -> [ebx+2ACh]   mDebugCanvas1 -> SSyncData::mBeatDebugCanvas
-  //
-  // `Sim+0x096C` is pinned by `GetDebugCanvas`; that is the canvas sim script
-  // draws into. `AdvanceBeat` rolls it into `mDebugCanvas2` and clears slot 1,
-  // so slot 2 holds the finished beat.
+  // `GetDebugCanvas` returns `mDebugCanvas1`, the canvas sim script draws into;
+  // `AdvanceBeat` rolls it into `mDebugCanvas2` and clears slot 1, so slot 2
+  // holds the finished beat.
   outSyncData->mTickDebugCanvas = mDebugCanvas2;
   outSyncData->mBeatDebugCanvas = mDebugCanvas1;
 
   mSyncSerializeGroup0.swap(outSyncData->mFollowCameras);
 
-  // , the same swap idiom for the per-beat extra-unit-data records: Sim+0x0A28
-  // against SSyncData+0x294. `CWldSession::DoBeat` copies the packet side
+  // The same swap idiom for the per-beat extra-unit-data records.
+  // `CWldSession::DoBeat` copies the packet side
   // wholesale onto `CWldSession::mSyncExtraUnitData`, so this lane was being
   // copied every beat and had never been filled.
   mSyncSerializeGroup2.swap(outSyncData->mSyncExtraUnitData);
@@ -711,13 +704,6 @@ void Sim::Sync(
 
   // Drain the entity DB's pending-destroy queue, then publish the command DB's
   // per-beat events.
-  //
-  //     mov  eax, [ebx+984h]   ; mEntityDB
-  //     call EntityDB::Purge
-  //     mov  ecx, [edi]        ; syncData
-  //     mov  edx, [ebp+a3]     ; forceRefresh
-  //     mov  eax, [ebx+988h]   ; mCommandDb  (NOT +0x984 - adjacent to it)
-  //     call CCommandDB::PublishSyncData
   if (mEntityDB != nullptr) {
     mEntityDB->Purge();
   }
@@ -793,12 +779,6 @@ void Sim::Sync(
     // because it is serialised here, so a beat that skips this step publishes
     // an empty payload no matter what the table holds.
     //
-    //     v79 = new MemBufferStream(256);
-    //     if (v79 != dataPtr->mStream && dataPtr->mStream)
-    //         dataPtr->mStream->dtr_Stream(dataPtr->mStream, 1);
-    //     dataPtr->mStream = v79;
-    //     SCR_ToByteStream(&syncTable, dataPtr->mStream);
-    //
     // The serialisation runs on the same object the setters above wrote, and is
     // not guarded by the table check: a non-table `Sync` still emits its tagged
     // payload. The previous stream is released only when it is not the one
@@ -819,9 +799,6 @@ void Sim::Sync(
 
     // The table is emptied the instant it has been published, by running the
     // sim-side Lua helper.
-    //
-    //     *(_DWORD *)esp = "ResetSyncTable()";
-    //     SCR_LuaDoString(this->mLuaState, ...);
     //
     // Nothing in lua/ clears `Sync` per beat - `ResetSyncTable` is called from
     // `SetupSession` exactly once and otherwise only from here. Without this
@@ -844,15 +821,6 @@ void Sim::Sync(
   // `mSimResources` through `ReseatSharedLane` -- but nothing here wrote them,
   // so they were pinned at their default-constructed values for the whole
   // session.
-  //
-  //     (*dataPtr)->mPausedBy = this->mPausedBy;
-  //     (*dataPtr)->mGameOver = this->mGameOver;
-  //     if (mArmiesList non-empty)
-  //         v88 = mArmiesList[0]->GetReconDB()->ReconGetFogOfWar();
-  //     else v88 = 0;
-  //     (*dataPtr)->mFogOfWar = v88;
-  //     ... mTerrainUpdate ...
-  //     (*dataPtr)->mSimResources = this->mSimResources;
   outSyncData->mPausedBy = mPausedByCommandSource;
   outSyncData->mGameOver = mGameOver;
 
@@ -1706,7 +1674,7 @@ void Sim::AdvanceBeat(
     lua_setgcthreshold(mLuaState->m_state, 0);
   }
 
-  // +0x08FC latch: set here in AdvanceBeat, cleared in Sim::Sync.
+  // Latch: set here in AdvanceBeat, cleared in Sim::Sync.
   mDidProcess = true;
 }
 

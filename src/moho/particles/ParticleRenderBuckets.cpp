@@ -46,32 +46,32 @@ namespace
 
   struct SParticleInstance
   {
-    float posX = 0.0f;                // +0x00
-    float posY = 0.0f;                // +0x04
-    float posZ = 0.0f;                // +0x08
-    float angle = 0.0f;               // +0x0C
-    float beginSize = 0.0f;           // +0x10
-    float sizeDeltaPerFrame = 0.0f;   // +0x14
-    float dirX = 0.0f;                // +0x18
-    float dirY = 0.0f;                // +0x1C
-    float dirZ = 0.0f;                // +0x20
-    float rotationCurve = 0.0f;       // +0x24
-    float accelX = 0.0f;              // +0x28
-    float accelY = 0.0f;              // +0x2C
-    float accelZ = 0.0f;              // +0x30
-    float interop = 0.0f;             // +0x34
-    float lifetime = 0.0f;            // +0x38
-    float framerate = 0.0f;           // +0x3C
-    float value1 = 0.0f;              // +0x40
-    float textureSelection = 0.0f;    // +0x44
-    float rampSelection = 0.0f;       // +0x48
-    float value3 = 0.0f;              // +0x4C
-    float resistance = 0.0f;          // +0x50
-    float inverseResistance = 0.0f;   // +0x54
-    float inverseResistanceSq = 0.0f; // +0x58
+    float posX = 0.0f;
+    float posY = 0.0f;
+    float posZ = 0.0f;
+    float angle = 0.0f;
+    float beginSize = 0.0f;
+    float sizeDeltaPerFrame = 0.0f;
+    float dirX = 0.0f;
+    float dirY = 0.0f;
+    float dirZ = 0.0f;
+    float rotationCurve = 0.0f;
+    float accelX = 0.0f;
+    float accelY = 0.0f;
+    float accelZ = 0.0f;
+    float interop = 0.0f;
+    float lifetime = 0.0f;
+    float framerate = 0.0f;
+    float value1 = 0.0f;
+    float textureSelection = 0.0f;
+    float rampSelection = 0.0f;
+    float value3 = 0.0f;
+    float resistance = 0.0f;
+    float inverseResistance = 0.0f;
+    float inverseResistanceSq = 0.0f;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
+  static_assert(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
 
   /**
    * Returns the max trail-segment capacity lane from one pooled trail-segment
@@ -170,18 +170,18 @@ namespace
    */
   struct STrailVertex
   {
-    moho::math::Vector3<float> position; // +0x00  the ribbon end this vertex sits on
-    moho::math::Vector3<float> tangent;  // +0x0C  that end's tangent, negated on one side
-    float age = 0.0f;             // +0x18  that end's age in frames
-    float lifetime = 0.0f;        // +0x1C  SWorldTrail::mLifetime
-    float texU = 0.0f;            // +0x20  that end's texture coordinate
-    float size = 0.0f;            // +0x24  SWorldTrail::mSize
-    float reserved = 0.0f;        // +0x28  always zero
-    float texV = 0.0f;            // +0x2C  1 on the negated side, 0 on the other
-    float emitterAge = 0.0f;      // +0x30  SWorldTrail::mEmitterAge
+    moho::math::Vector3<float> position; // the ribbon end this vertex sits on
+    moho::math::Vector3<float> tangent;  // that end's tangent, negated on one side
+    float age = 0.0f;                    // that end's age in frames
+    float lifetime = 0.0f;               // SWorldTrail::mLifetime
+    float texU = 0.0f;                   // that end's texture coordinate
+    float size = 0.0f;                   // SWorldTrail::mSize
+    float reserved = 0.0f;               // always zero
+    float texV = 0.0f;                   // 1 on the negated side, 0 on the other
+    float emitterAge = 0.0f;             // SWorldTrail::mEmitterAge
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(STrailVertex) == 0x34, "STrailVertex size must be 0x34");
+  static_assert(sizeof(STrailVertex) == 0x34, "STrailVertex size must be 0x34");
 
   /// Vertices emitted per trail segment: two ribbon ends, two sides each.
   inline constexpr std::size_t kTrailSegmentVertexCount = 4U;

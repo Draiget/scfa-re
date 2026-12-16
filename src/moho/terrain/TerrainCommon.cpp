@@ -8,8 +8,11 @@
 
 #include "moho/console/CConCommand.h"
 
+#include "scfa/gal/DrawContext.hpp"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DIndexSheet.h"
+#include "moho/terrain/TerrainIndexBudget.h"
 
 namespace moho
 {
@@ -60,5 +63,44 @@ namespace moho
     }
     it->second = now;
     return true;
+  }
+
+  void DrawTerrainIndexedRange(
+    CD3DVertexSheet* const vertexSheet,
+    CD3DIndexSheet* const indexSheet,
+    const std::int32_t startIndex,
+    const std::int32_t indexCount,
+    const std::int32_t startVertex,
+    const std::int32_t endVertex
+  )
+  {
+    if (vertexSheet == nullptr || indexSheet == nullptr) {
+      return;
+    }
+
+    const std::int32_t clampedIndexCount = ClampTerrainIndexRange(indexSheet, startIndex, indexCount);
+    if (clampedIndexCount <= 0) {
+      return;
+    }
+
+    CD3DDevice* const device = D3D_GetDevice();
+    if (device == nullptr) {
+      return;
+    }
+
+    std::int32_t primitiveType = scfa::gal::DrawContext::TOPOLOGY_TRIANGLELIST;
+
+    SD3DIndexRange indexView{};
+    indexView.sheet = indexSheet;
+    indexView.startIndex = startIndex;
+    indexView.indexCount = clampedIndexCount;
+
+    SD3DVertexRange vertexView{};
+    vertexView.sheet = vertexSheet;
+    vertexView.startVertex = startVertex;
+    vertexView.baseVertex = 0;
+    vertexView.endVertex = endVertex;
+
+    (void)device->DrawTriangleList(&vertexView, &indexView, &primitiveType);
   }
 } // namespace moho

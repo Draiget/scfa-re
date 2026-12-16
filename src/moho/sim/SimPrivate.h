@@ -270,8 +270,6 @@ namespace
     return func_FindArmyWithName(begin, end, armyName);
   }
 
-  SCFA_LAYOUT_ASSERT(sizeof(CommandManager) == 0xCC0, "CommandManager size must be 0xCC0");
-
   /**
    * The `sim->mEntityDB->mAllUnits.find(id)` + end-check that every EntId consumer in the sim (IssueCommand,
    * DestroyEntity, WarpEntity, AdvanceBeat, ProcessInfoPair, ...) open-codes around that one map lookup.
@@ -292,12 +290,6 @@ namespace
 
     return it->second;
   }
-
-  SCFA_LAYOUT_ASSERT(sizeof(EntitySetTemplate<Unit>) == 0x28, "EntitySetTemplate<Unit> size must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(TDatList<EntitySetBase, void>) == 0x08,
-    "EntitySetTemplate<Unit> link-node size must be 0x08"
-  );
 
   /**
    * The guarded shape of `CCommandDB::RemoveCmd` (CCommandDb.cpp) that this file's issue paths need. The retire body
@@ -893,8 +885,7 @@ namespace
   }
 
   /**
-   * `REntityBlueprint::mBlueprintId` (+0x08) of the entity's blueprint:
-   * `[bp+0x20]` capacity test, `[bp+0x0C]` buffer.
+   * `REntityBlueprint::mBlueprintId` of the entity's blueprint.
    */
   [[maybe_unused]] const char* ResolveBlueprintIdCString(
     const Entity* entity
@@ -941,20 +932,6 @@ namespace
 
 namespace
 {
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommandQueue, mCommandVec) == 0x0C,
-    "CUnitCommandQueue::mCommandVec offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommand, mVarDat) + offsetof(SSTICommandVariableData, mCmdType) == 0x98,
-    "CUnitCommand's command type must sit at +0x98 (0x00764C80)"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommand, mTarget) == 0x11C,
-    "CUnitCommand::mTarget offset must be 0x11C (0x00764CCE)"
-  );
-
   [[maybe_unused]] void AdvanceCoords(
     Entity* entity
   )
@@ -975,7 +952,6 @@ namespace
     int count = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(DumpUnitsCountEntry) == 8, "DumpUnitsCountEntry size must be 8");
   static_assert(
     std::is_trivially_copyable_v<DumpUnitsCountEntry>,
     "DumpUnitsCountEntry must be trivially copyable for the msvc8 _Insert_n memmove lane"
@@ -991,28 +967,13 @@ namespace
     return ResolveRulesImpl(state);
   }
 
-  // Helper block for the blueprint registration chain.
-  //
-  // CategoryLookupValue/CategoryLookupMap/EntityCategoryLookupTableView used to
-  // be defined here as a second, per-TU-only copy of the exact same binary
-  // object RRuleGameRules.cpp's `EntityCategoryLookupTable` models
-  // (`RRuleGameRulesImpl::mEntityCategoryLookup`, +0xC4) -- this anonymous
-  // namespace's version reached it read the same live object through
-  // `ResolveEntityCategoryLookupTable`'s `reinterpret_cast` below. Per the
-  // CLAUDE.md duplicate-layout contract ("pick a single owning reconstructed
-  // definition"), that duplication is gone: the real type (identical layout,
-  // identical evidence -- 8-byte-aligned node, value at node+0x10, colour/isNil
-  // at node+0x58/0x59) now lives once, in
-  // `moho::CategoryLookupValue`/`moho::CategoryLookupMap`/
+  // Helper block for the blueprint registration chain. The category lookup
+  // types live once, in `moho::CategoryLookupValue`/`moho::CategoryLookupMap`/
   // `moho::EntityCategoryLookupTable` (RRuleGameRules.h), and this file uses
-  // that shared definition directly instead of a `reinterpret_cast`-punned
-  // twin. `RbTree.h`'s `insert_unique`/`insert_at`/
-  // `buy_node`/`rb_decrement`/`find_node` citations for this instantiation
-  // (below, on `AddCategoryMemberBit`) are unaffected -- same type, same
-  // addresses, just one definition instead of two.
+  // them directly.
 
   /**
-   * Appends one blueprint pointer to the by-ordinal registry at `rules + 0xB4`. The append is the legacy container's
+   * Appends one blueprint pointer to the by-ordinal registry. The append is the legacy container's
    * own `push_back`.
    */
   void AppendBlueprintOrdinal(
@@ -1138,10 +1099,10 @@ namespace
     const fa::string normalizedId = ResolveNormalizedBlueprintId(blueprintSpec);
 
     const fa::string logContextText =
-      scfa::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::STR_Printf("Constructing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     scfa::ScopedLogContext logScope(logContextText);
     if (CFG_GetArgOption("/spewbp", 0u, nullptr)) {
-      scfa::Logf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::Logf("Constructing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     }
 
     TBlueprint* blueprint = nullptr;
@@ -1191,7 +1152,7 @@ namespace
     const fa::string normalizedId = ResolveNormalizedBlueprintId(blueprintSpec);
 
     const fa::string logContextText =
-      scfa::STR_Printf("Initializing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
+      scfa::STR_Printf("Constructing %s blueprint for %s", blueprintTypeName, normalizedId.c_str());
     scfa::ScopedLogContext logScope(logContextText);
 
     TBlueprint* blueprint = nullptr;

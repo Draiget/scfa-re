@@ -151,7 +151,7 @@ namespace moho
 
       SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUpgradeOwnerLowMask);
       SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates & ~kUpgradeOwnerHighMask);
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
       SIM_NoteUnitCostState(mUnit); // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
       mUnit->mUnitVarDat.mWorkProgress = 0.0f;
@@ -239,9 +239,7 @@ namespace moho
       return finishOrContinueBuild();
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 1032, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 1032, __FILE__);
       return finishOrContinueBuild();
     }
 
@@ -257,7 +255,7 @@ namespace moho
     // screen - so the upgrade's placement mesh sat beside the structure it was
     // replacing and read as a second, duplicated building.
     SIM_SharedWrite(mUnit->mUnitVarDat.mUnitStates, mUnit->mUnitVarDat.mUnitStates | kUpgradeOwnerHighMask);
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     SIM_NoteUnitCostState(mUnit); // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
 
@@ -273,7 +271,7 @@ namespace moho
     // mFixElevation = layer != 0, mComplete = insta build) and Unit::Unit, so
     // the ctor's own values stand.
 
-    // `operator new(0x6A8)` + `Unit::Unit(params)` directly -- no
+    // `operator new` + `Unit::Unit(params)` directly -- no
     // `Sim::CreateUnit` unit-cap gate, so an upgrade always proceeds even when
     // the army is at its cap.
     Unit* const upgradedUnit = new Unit(params);

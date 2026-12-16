@@ -306,7 +306,7 @@ namespace scfa::gal::d3d11
   )
   {
     if (format >= kVertexFormatCount) {
-      ThrowError("VertexFormatD3D11.cpp", __LINE__, "invalid vertex format specified");
+      ThrowError("VertexFormatD3D11.cpp", __LINE__, "vertex format not valid");
     }
     const LayoutTable& table = kLayouts[format];
     return std::span<const D3D11_INPUT_ELEMENT_DESC>(table.elements, table.count);

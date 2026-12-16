@@ -65,17 +65,9 @@ namespace moho
     void AppendFrameRef(const FrameRef& frame);
 
   public:
-    fa::vector<FrameRef> mFrames; // +0x08
-    fa::string mBaseTextureName;  // +0x18
+    fa::vector<FrameRef> mFrames;
+    fa::string mBaseTextureName;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAnimTexture::FrameRef) == 0x08, "CAnimTexture::FrameRef size must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CAnimTexture, mFrames) == 0x08, "CAnimTexture::mFrames offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAnimTexture, mBaseTextureName) == 0x18,
-    "CAnimTexture::mBaseTextureName offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAnimTexture) == 0x34, "CAnimTexture size must be 0x34");
 
   /**
    * `fmod(value, range)` through the MSVC8 CRT, shifted by `range` when the remainder's sign differs from the range's.

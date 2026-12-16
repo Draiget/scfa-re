@@ -20,7 +20,7 @@ namespace scfa::gal
     name_.assign_owned((name != nullptr) ? name : "");
 
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectVariableD3D10.cpp", 39, "invalid effect specified");
+      ThrowGalError("EffectVariableD3D10.cpp", 39, "effect given is not valid");
     }
 
     dxEffect_->AddRef();
@@ -222,7 +222,7 @@ namespace scfa::gal
   )
   {
     if (variableHandle_ == nullptr) {
-      ThrowGalError("EffectVariableD3D10.cpp", 154, "invalid effect variable");
+      ThrowGalError("EffectVariableD3D10.cpp", 154, "effect variable not valid");
     }
 
     ID3D10EffectVariable* const annotation = variableHandle_->GetAnnotationByName(annotationName.c_str());
@@ -249,7 +249,7 @@ namespace scfa::gal
   )
   {
     if (variableHandle_ == nullptr) {
-      ThrowGalError("EffectVariableD3D10.cpp", 173, "invalid effect variable");
+      ThrowGalError("EffectVariableD3D10.cpp", 173, "effect variable not valid");
     }
 
     ID3D10EffectVariable* const annotation = variableHandle_->GetAnnotationByName(annotationName.c_str());
@@ -274,7 +274,7 @@ namespace scfa::gal
   )
   {
     if (variableHandle_ == nullptr) {
-      ThrowGalError("EffectVariableD3D10.cpp", 189, "invalid effect variable");
+      ThrowGalError("EffectVariableD3D10.cpp", 189, "effect variable not valid");
     }
 
     ID3D10EffectVariable* const annotation = variableHandle_->GetAnnotationByName(annotationName.c_str());
@@ -299,7 +299,7 @@ namespace scfa::gal
   )
   {
     if (variableHandle_ == nullptr) {
-      ThrowGalError("EffectVariableD3D10.cpp", 205, "invalid effect variable");
+      ThrowGalError("EffectVariableD3D10.cpp", 205, "effect variable not valid");
     }
 
     ID3D10EffectVariable* const annotation = variableHandle_->GetAnnotationByName(annotationName.c_str());

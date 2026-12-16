@@ -39,12 +39,12 @@ namespace
     const moho::Unit& unit
   ) noexcept
   {
-    // Unit+0x154 owns the army; army+0x150 is player color.
+    // The unit's army supplies the player color.
     const std::uint32_t raw = unit.ArmyRef->mVarDat.mPlayerColorBgra;
     return (raw & kWeaponDepthMask) | kWeaponDepthAlpha;
   }
 
-  // It then rotates via `moho::MultQuadVec(&v47, &v41, &v36)`, not
+  // It then rotates via `moho::MultQuadVec`, not
   // `moho::math::MultiplyQuaternionVector`.
   [[nodiscard]] moho::math::Vector3f BuildWeaponLabelOffset(
     const float angle,

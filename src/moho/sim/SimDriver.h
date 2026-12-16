@@ -31,17 +31,6 @@
 #include "SSyncFilter.h"
 #include "moho/sim/SimSharedField.h"
 
-#ifndef SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
-#define SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS 0
-#endif
-
-#ifndef SCFA_RUNTIME_LAYOUT_ASSERT
-#if SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
-#define SCFA_RUNTIME_LAYOUT_ASSERT(...) static_assert(__VA_ARGS__)
-#else
-#define SCFA_RUNTIME_LAYOUT_ASSERT(...)
-#endif
-#endif
 namespace moho
 {
   template <class T>
@@ -57,7 +46,7 @@ namespace moho
 
   /**
    * One replicated unit-variable update record queued by the `Unit` / `ReconBlip`
-   * overrides of `SyncInterface` onto `SSyncData::mUnitUpdates` (+0x158).
+   * overrides of `SyncInterface` onto `SSyncData::mUnitUpdates`.
    *
    * The record embeds a full `SSTIUnitVariableData` payload, so its complete
    * definition (and that of `QueueUnitVariableUpdate`) lives in SimDriver.cpp,
@@ -91,21 +80,21 @@ namespace moho
    * handle on the source pose to apply.
    *
    * This is the single owning definition. `Sim.h` queues these into
-   * `Sim::mPendingPoseCopies` (`+0x09E8`) from `cfunc_TryCopyPoseL` and aliases
+   * `Sim::mPendingPoseCopies` from `cfunc_TryCopyPoseL` and aliases
    * this type as `SPendingPoseCopy`; the two were separate byte-identical
    * declarations until `Sim::Sync`'s swap proved they are one struct -- a
    * three-pointer vector swap is only well-formed between identical types.
    */
   struct SEntityPoseUpdateEntry
   {
-    EntId mEntityId = 0;               // +0x00
-    std::shared_ptr<CAniPose> mPose;   // +0x04
+    EntId mEntityId = 0;
+    std::shared_ptr<CAniPose> mPose;
   };
 
   /**
    * One pending allied-upgrade notification: the pre-upgrade (source) and
    * post-upgrade (destination) unit ids. Accumulated into
-   * `Sim::mAllyUpgradeNotifications` (`+0x09D8`) by the `NotifyUpgrade` Lua
+   * `Sim::mAllyUpgradeNotifications` by the `NotifyUpgrade` Lua
    * binding when the destination army is an ally, and drained into the lane
    * below by `Sim::Sync`.
    *
@@ -114,59 +103,36 @@ namespace moho
    */
   struct SUpgradeNotifyPair
   {
-    std::int32_t mSourceId = 0; // +0x00
-    std::int32_t mDestId = 0;   // +0x04
+    std::int32_t mSourceId = 0;
+    std::int32_t mDestId = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SUpgradeNotifyPair) == 0x08, "SUpgradeNotifyPair size must be 0x08");
 
   struct SSyncPublishedCommandPacket
   {
-    CmdId commandId = 0;                    // +0x00
-    std::int32_t reserved = 0;              // +0x04
-    SSTICommandVariableData variableData{}; // +0x08
+    CmdId commandId = 0;
+    std::int32_t reserved = 0;
+    SSTICommandVariableData variableData{};
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    sizeof(SSyncPublishedCommandPacket) == 0x78,
-    "SSyncPublishedCommandPacket size must be 0x78"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncPublishedCommandPacket, variableData) == 0x08,
-    "SSyncPublishedCommandPacket::variableData offset must be 0x08"
-  );
 
   /**
    * Unit-create constant payload mirrored into `SSyncData::mNewUnits`.
    */
   struct SCreateUnitConstantData
   {
-    std::uint8_t mBuildStateTag = 0;               // +0x00
-    std::uint8_t pad_01_03[0x03]{};                // +0x01
-    std::shared_ptr<Stats<StatItem>> mStatsRoot;   // +0x04
-    std::uint8_t mFake = 0;                        // +0x0C
-    std::uint8_t pad_0D_0F[0x03]{};                // +0x0D
+    std::uint8_t mBuildStateTag = 0;
+    std::uint8_t pad_01_03[0x03]{};
+    std::shared_ptr<Stats<StatItem>> mStatsRoot;
+    std::uint8_t mFake = 0;
+    std::uint8_t pad_0D_0F[0x03]{};
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SCreateUnitConstantData) == 0x10, "SCreateUnitConstantData size must be 0x10");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SCreateUnitConstantData, mStatsRoot) == 0x04,
-    "SCreateUnitConstantData::mStatsRoot offset must be 0x04"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SCreateUnitConstantData, mFake) == 0x0C,
-    "SCreateUnitConstantData::mFake offset must be 0x0C"
-  );
 
   /**
    * One unit/recon create packet queued by `Entity::CreateInterface` overrides.
    */
   struct SCreateUnitParams : SCreateEntityParams
   {
-    SCreateUnitConstantData mConstDat{}; // +0x0C
+    SCreateUnitConstantData mConstDat{};
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SCreateUnitParams) == 0x1C, "SCreateUnitParams size must be 0x1C");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SCreateUnitParams, mConstDat) == 0x0C,
-    "SCreateUnitParams::mConstDat offset must be 0x0C"
-  );
 
   /**
    * One replicated entity-variable update record queued by
@@ -201,18 +167,10 @@ namespace moho
       , mVariableData(unfilled)
     {}
 
-    EntId mEntityId = static_cast<EntId>(0xF0000000u); // +0x00, EEntityIdSentinel::Invalid
-    std::uint32_t mReserved04 = 0;                     // +0x04
-    SSTIEntityVariableData mVariableData{};            // +0x08
+    EntId mEntityId = static_cast<EntId>(0xF0000000u); // EEntityIdSentinel::Invalid
+    std::uint32_t mReserved04 = 0;
+    SSTIEntityVariableData mVariableData{};
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SEntityVariableUpdateEntry, mVariableData) == 0x08,
-    "SEntityVariableUpdateEntry::mVariableData offset must be 0x08"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    sizeof(SEntityVariableUpdateEntry) == 0xD8,
-    "SEntityVariableUpdateEntry size must be 0xD8"
-  );
 
 #if SCFA_ARCH_64BIT
   /// Added in our engine implementation (sim_SyncEntityDelta, 64-bit): one record of
@@ -226,18 +184,17 @@ namespace moho
 
   /**
    * How many elements the last beat's packet carried in each of its five large
-   * lanes. `Sim` keeps one (`mSyncSizes`, +0xA70) and pre-sizes the next packet
+   * lanes. `Sim` keeps one (`mSyncSizes`) and pre-sizes the next packet
    * from it.
    */
   struct SSyncSizes
   {
-    std::int32_t mAudioRequests = 0;  // +0x00
-    std::int32_t mArmyUpdates = 0;    // +0x04
-    std::int32_t mEntityUpdates = 0;  // +0x08
-    std::int32_t mUnitUpdates = 0;    // +0x0C
-    std::int32_t mCommandPackets = 0; // +0x10
+    std::int32_t mAudioRequests = 0;
+    std::int32_t mArmyUpdates = 0;
+    std::int32_t mEntityUpdates = 0;
+    std::int32_t mUnitUpdates = 0;
+    std::int32_t mCommandPackets = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSyncSizes) == 0x14, "SSyncSizes size must be 0x14");
 
   /**
    * Sync publication payload exchanged from sim thread to driver consumers.
@@ -246,69 +203,68 @@ namespace moho
    */
   struct SSyncData
   {
-    int32_t mCurBeat = 0;               // +0x000
-    int32_t mFocusArmy = -1;            // +0x004
-    int32_t mCurTick = 0;               // +0x008
-    bool mAdvanced = false;             // +0x00C
-    std::uint8_t pad_000D_0010[0x03]{}; // +0x00D
-    scfa::Stream* mStream = nullptr;    // +0x010
-    std::uint8_t pad_0014_0018[0x04]{}; // +0x014
+    int32_t mCurBeat = 0;
+    int32_t mFocusArmy = -1;
+    int32_t mCurTick = 0;
+    bool mAdvanced = false;
+    std::uint8_t pad_000D_0010[0x03]{};
+    scfa::Stream* mStream = nullptr;
+    std::uint8_t pad_0014_0018[0x04]{};
     /// Inline audio-request queue handed straight to
-    /// `IUserSoundManager::UpdateSoundRequests`. 0x10 of vector head plus
-    /// eight inline 0x1C-byte requests is the whole 0xF0.
-    scfa::core::FastVectorN<SAudioRequest, 8> mAudioRequests; // +0x018
-    fa::vector<SSTIArmyConstantData> mNewGrids;              // +0x108
-    fa::vector<SSTIArmyVariableData> mArmyUpdates;           // +0x118
-    fa::vector<SCreateEntityParams> mNewEntities;            // +0x128
-    fa::vector<SCreateUnitParams> mNewUnits;                 // +0x138
-    fa::vector<SEntityVariableUpdateEntry> mEntityUpdates;   // +0x148
-    fa::vector<SUnitVariableUpdateEntry> mUnitUpdates;       // +0x158
-    fa::vector<EntId> mDeleteIds;                            // +0x168
-    fa::vector<EntId> mEraseIds;                             // +0x178
+    /// `IUserSoundManager::UpdateSoundRequests`, with eight inline requests.
+    scfa::core::FastVectorN<SAudioRequest, 8> mAudioRequests;
+    fa::vector<SSTIArmyConstantData> mNewGrids;
+    fa::vector<SSTIArmyVariableData> mArmyUpdates;
+    fa::vector<SCreateEntityParams> mNewEntities;
+    fa::vector<SCreateUnitParams> mNewUnits;
+    fa::vector<SEntityVariableUpdateEntry> mEntityUpdates;
+    fa::vector<SUnitVariableUpdateEntry> mUnitUpdates;
+    fa::vector<EntId> mDeleteIds;
+    fa::vector<EntId> mEraseIds;
     /// Consumed by `CWldSession::DoBeat` as the new-command run (60-byte records).
-    fa::vector<SSTICommandConstantData> mPublishedCommandDescriptors; // +0x188
+    fa::vector<SSTICommandConstantData> mPublishedCommandDescriptors;
     /// Consumed by `CWldSession::DoBeat` as the command-update run (120-byte records).
-    fa::vector<SSyncPublishedCommandPacket> mPublishedCommandPackets; // +0x198
+    fa::vector<SSyncPublishedCommandPacket> mPublishedCommandPackets;
     /// Consumed by `CWldSession::DoBeat` as the delete-command id run.
-    fa::vector<CmdId> mPendingCommandEventRemovals; // +0x1A8
+    fa::vector<CmdId> mPendingCommandEventRemovals;
     /// Consumed by `CWldSession::DoBeat` as the erase-command id run.
-    fa::vector<CmdId> mPendingReleasedCommandIds; // +0x1B8
-    std::shared_ptr<void> mParticleBuffer;        // +0x1C8
+    fa::vector<CmdId> mPendingReleasedCommandIds;
+    std::shared_ptr<void> mParticleBuffer;
     /// Handed straight to `CDecalManager::AddDecals` / `RemoveDecals` by
     /// `CWldSession::DoBeat`; the removal run carries decal handles, not
     /// entity ids.
-    fa::vector<SDecalInfo> mAddDecals;           // +0x1D0
-    fa::vector<std::uint32_t> mRemoveDecals;     // +0x1E0
-    fa::vector<SCamShakeParams> mCamShakeParams; // +0x1F0
-    fa::vector<SCamFollowParams> mFollowCameras; // +0x200
+    fa::vector<SDecalInfo> mAddDecals;
+    fa::vector<std::uint32_t> mRemoveDecals;
+    fa::vector<SCamShakeParams> mCamShakeParams;
+    fa::vector<SCamFollowParams> mFollowCameras;
     /// Allied-upgrade notifications for this beat. `Sim::Sync` swaps
-    /// `Sim::mAllyUpgradeNotifications` (`Sim+0x09D8`) into this lane.
+    /// `Sim::mAllyUpgradeNotifications` into this lane.
     /// Previously declared `fa::vector<std::byte> mAuxiliaryVector17` and
     /// described as "untouched by `CWldSession::DoBeat`"; the element type is
     /// pinned by the swap's source, which is a
     /// `fa::vector<SUpgradeNotifyPair>`.
-    fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications; // +0x210
-    fa::vector<SEntityPoseUpdateEntry> mPoseUpdates;          // +0x220
-    fa::vector<scfa::Rect2i> mPlayableRectUpdates;            // +0x230
-    fa::vector<SDesyncInfo> mDesyncs;                         // +0x240
-    int32_t mPausedBy = -1;                                   // +0x250
-    fa::string mSubmitArmyStats;                              // +0x254
-    bool mGameOver = false;                                   // +0x270
-    bool mFogOfWar = false;                                   // +0x271
-    std::uint8_t pad_0272_0274[0x02]{};                       // +0x272
-    std::shared_ptr<CHeightField> mTerrainUpdate;             // +0x274
-    std::shared_ptr<CSimResources> mSimResources;             // +0x27C
-    fa::vector<fa::string> mPrintField;                       // +0x284
+    fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
+    fa::vector<SEntityPoseUpdateEntry> mPoseUpdates;
+    fa::vector<scfa::Rect2i> mPlayableRectUpdates;
+    fa::vector<SDesyncInfo> mDesyncs;
+    int32_t mPausedBy = -1;
+    fa::string mSubmitArmyStats;
+    bool mGameOver = false;
+    bool mFogOfWar = false;
+    std::uint8_t pad_0272_0274[0x02]{};
+    std::shared_ptr<CHeightField> mTerrainUpdate;
+    std::shared_ptr<CSimResources> mSimResources;
+    fa::vector<fa::string> mPrintField;
     /// Copied wholesale onto `CWldSession::mSyncExtraUnitData` by
     /// `CWldSession::DoBeat` via `fa::vector<SExtraUnitData>::operator=`
     /// (`legacy/containers/Vector.h`). Previously mistyped
     /// `fa::vector<SyncInlineVector>`; see the field-level note on
     /// `CWldSession::mSyncExtraUnitData` (`CWldSession.h`) for the full
     /// citation-correction evidence.
-    fa::vector<SExtraUnitData> mSyncExtraUnitData;      // +0x294
-    std::shared_ptr<CDebugCanvas> mTickDebugCanvas;     // +0x2A4
-    std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;     // +0x2AC
-    std::uint8_t pad_02B4_02B8[0x04]{};                 // +0x2B4
+    fa::vector<SExtraUnitData> mSyncExtraUnitData;
+    std::shared_ptr<CDebugCanvas> mTickDebugCanvas;
+    std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;
+    std::uint8_t pad_02B4_02B8[0x04]{};
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_SyncUnitDelta): unit records that carry only what
     /// changes from beat to beat (SUnitHotUpdateEntry, Unit.h); the client applies them after
@@ -332,7 +288,7 @@ namespace moho
     ~SSyncData();
 
     /**
-     * Returns the element counts of the five large lanes: the audio request fastvector (+0x18, 0x1C stride) and the
+     * Returns the element counts of the five large lanes: the audio request fastvector (0x1C stride) and the
      * army (0x160), entity (0xD8), unit (0x238) and published command-packet (0x78) vectors.
      */
     [[nodiscard]] SSyncSizes GetSizes() const;
@@ -345,103 +301,6 @@ namespace moho
 
     void QueuePendingCommandEventRemoval(CmdId commandId);
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SSTICommandConstantData) == 0x3C, "SSTICommandConstantData size must be 0x3C");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSTICommandConstantData, unk2) == 0x20,
-    "SSTICommandConstantData::unk2 offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mFocusArmy) == 0x004, "SSyncData::mFocusArmy offset must be 0x004");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mCurTick) == 0x008, "SSyncData::mCurTick offset must be 0x008");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mAdvanced) == 0x00C, "SSyncData::mAdvanced offset must be 0x00C");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mStream) == 0x010, "SSyncData::mStream offset must be 0x010");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mAudioRequests) == 0x018, "SSyncData::mAudioRequests offset must be 0x018");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mNewGrids) == 0x108, "SSyncData::mNewGrids offset must be 0x108");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mArmyUpdates) == 0x118, "SSyncData::mArmyUpdates offset must be 0x118");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mNewEntities) == 0x128, "SSyncData::mNewEntities offset must be 0x128");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mNewUnits) == 0x138, "SSyncData::mNewUnits offset must be 0x138");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mEntityUpdates) == 0x148, "SSyncData::mEntityUpdates offset must be 0x148");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mUnitUpdates) == 0x158, "SSyncData::mUnitUpdates offset must be 0x158");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mDeleteIds) == 0x168, "SSyncData::mDeleteIds offset must be 0x168");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mEraseIds) == 0x178, "SSyncData::mEraseIds offset must be 0x178");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPublishedCommandDescriptors) == 0x188,
-    "SSyncData::mPublishedCommandDescriptors offset must be 0x188"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPublishedCommandPackets) == 0x198,
-    "SSyncData::mPublishedCommandPackets offset must be 0x198"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPendingCommandEventRemovals) == 0x1A8,
-    "SSyncData::mPendingCommandEventRemovals offset must be 0x1A8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPendingReleasedCommandIds) == 0x1B8,
-    "SSyncData::mPendingReleasedCommandIds offset must be 0x1B8"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mParticleBuffer) == 0x1C8, "SSyncData::mParticleBuffer offset must be 0x1C8");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mAddDecals) == 0x1D0, "SSyncData::mAddDecals offset must be 0x1D0");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mRemoveDecals) == 0x1E0, "SSyncData::mRemoveDecals offset must be 0x1E0");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mCamShakeParams) == 0x1F0, "SSyncData::mCamShakeParams offset must be 0x1F0");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mFollowCameras) == 0x200, "SSyncData::mFollowCameras offset must be 0x200");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mPoseUpdates) == 0x220, "SSyncData::mPoseUpdates offset must be 0x220");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPlayableRectUpdates) == 0x230,
-    "SSyncData::mPlayableRectUpdates offset must be 0x230"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mDesyncs) == 0x240, "SSyncData::mDesyncs offset must be 0x240");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mPausedBy) == 0x250, "SSyncData::mPausedBy offset must be 0x250");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mSubmitArmyStats) == 0x254,
-    "SSyncData::mSubmitArmyStats offset must be 0x254"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mGameOver) == 0x270, "SSyncData::mGameOver offset must be 0x270");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mFogOfWar) == 0x271, "SSyncData::mFogOfWar offset must be 0x271");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mTerrainUpdate) == 0x274, "SSyncData::mTerrainUpdate offset must be 0x274");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mSimResources) == 0x27C, "SSyncData::mSimResources offset must be 0x27C");
-  SCFA_LAYOUT_ASSERT(offsetof(SSyncData, mPrintField) == 0x284, "SSyncData::mPrintField offset must be 0x284");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mTickDebugCanvas) == 0x2A4,
-    "SSyncData::mTickDebugCanvas offset must be 0x2A4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSyncData, mBeatDebugCanvas) == 0x2AC,
-    "SSyncData::mBeatDebugCanvas offset must be 0x2AC"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SSyncData) == 0x2B8, "SSyncData size must be 0x2B8");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mEntityUpdates) == 0x148,
-    "SSyncData::mEntityUpdates offset must be 0x148"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mUnitUpdates) == 0x158,
-    "SSyncData::mUnitUpdates offset must be 0x158"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(SSyncData, mDeleteIds) == 0x168, "SSyncData::mDeleteIds offset must be 0x168");
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(SSyncData, mEraseIds) == 0x178, "SSyncData::mEraseIds offset must be 0x178");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPublishedCommandDescriptors) == 0x188,
-    "SSyncData::mPublishedCommandDescriptors offset must be 0x188"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPublishedCommandPackets) == 0x198,
-    "SSyncData::mPublishedCommandPackets offset must be 0x198"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPendingCommandEventRemovals) == 0x1A8,
-    "SSyncData::mPendingCommandEventRemovals offset must be 0x1A8"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mPendingReleasedCommandIds) == 0x1B8,
-    "SSyncData::mPendingReleasedCommandIds offset must be 0x1B8"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(SSyncData, mPausedBy) == 0x250, "SSyncData::mPausedBy offset must be 0x250");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SSyncData, mSubmitArmyStats) == 0x254,
-    "SSyncData::mSubmitArmyStats offset must be 0x254"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(SSyncData, mGameOver) == 0x270, "SSyncData::mGameOver offset must be 0x270");
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SSyncData) == 0x2B8, "SSyncData size must be 0x2B8");
 
   /**
    * Appends one unit-create sync packet to `syncData->mNewUnits` and returns
@@ -464,26 +323,25 @@ namespace moho
   QueueUnitVariableUpdate(SSyncData* syncData, EntId entityId, const SSTIUnitVariableData& variableData);
 
   /**
-   * Sets the trailing recon-flag word (`SUnitVariableUpdateEntry::mReconFlags`, +0x230) on a queued unit-update record.
+   * Sets the trailing recon-flag word (`SUnitVariableUpdateEntry::mReconFlags`) on a queued unit-update record.
    */
   void SetUnitUpdateReconFlags(SUnitVariableUpdateEntry* entry, std::int32_t reconFlags) noexcept;
 
   /**
-   * 8-byte lock cell used by CSimDriver (matches +0x30..+0x37 layout).
+   * 8-byte lock cell used by CSimDriver.
    */
   /**
    * Paged deque of pending sync-data payload pointers, matching a
    * `boost::ptr_deque<SSyncData>` binding over `std::deque<SSyncData*>`.
    *
-   * Field layout is exactly `fa::deque<SSyncData*>`'s 0x14-byte ABI
-   * (`_Myproxy`/`_Map`/`_Mapsize`/`_Myoff`/`_Mysize`). This is NOT a flat
+   * This is exactly an `fa::deque<SSyncData*>`, NOT a flat
    * single-array ring buffer; every live element sits behind a `_Map`
    * page-pointer lookup, exactly like every other `fa::deque<T>` user in this
    * codebase.
    */
   struct SSyncDataQueue
   {
-    fa::deque<SSyncData*> mSyncdat; // +0x00, binary field name
+    fa::deque<SSyncData*> mSyncdat; // binary field name
 
     ~SSyncDataQueue();
 
@@ -503,7 +361,6 @@ namespace moho
 
     void ClearAndDelete();
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SSyncDataQueue) == 0x14, "SSyncDataQueue size must be 0x14");
 
   /**
    * Pops the front element off the sync-data queue, transfers ownership to the caller, and throws
@@ -528,8 +385,6 @@ namespace moho
    */
   class CSimDriver final : public ISTIDriver
   {
-    friend struct CSimDriverLayoutAssertions;
-
   public:
     /**
      * Initializes driver state, synchronization primitives, marshaller, and startup thread state.
@@ -713,90 +568,52 @@ namespace moho
     // body ends after the two `CloseHandle`s. The constructor's unwind funclets
     // destroy the same members through their smart-pointer destructors when a
     // later initialiser throws.
-    std::unique_ptr<Sim> mSim;                       // +0x04
-    fa::auto_ptr<CClientManagerImpl> mClientManager; // +0x08
-    fa::auto_ptr<scfa::Stream> mStream;              // +0x0C
-    std::shared_ptr<LaunchInfoBase> mLaunchInfo;     // +0x10
-    uint32_t mCommandSourceId = 0;                   // +0x18
-    int32_t mLastDequeuedBeat = -1;                  // +0x1C
-    int32_t mDispatchBeat = 1;                       // +0x20
+    std::unique_ptr<Sim> mSim;
+    fa::auto_ptr<CClientManagerImpl> mClientManager;
+    fa::auto_ptr<scfa::Stream> mStream;
+    std::shared_ptr<LaunchInfoBase> mLaunchInfo;
+    uint32_t mCommandSourceId = 0;
+    int32_t mLastDequeuedBeat = -1;
+    int32_t mDispatchBeat = 1;
     // The next beat the issue thread will hand to the marshaller. The command
     // methods hand this same number back to their caller as the "cookie" for
     // the command they just issued - it is the beat that command lands on.
-    int32_t mNextIssueBeat = 1;                 // +0x24
-    std::unique_ptr<CMarshaller> mMarshaller;   // +0x28
-    std::unique_ptr<CDecoder> mDecoder;         // +0x2C
-    // Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`, both
-    // on `this+0x30`.
-    fa::mutex mLock;                     // +0x30
-    fa::thread* mSimThread = nullptr;    // +0x38
-    int32_t mOutstandingRequests = 1;    // +0x3C
-    scfa::time::Timer mTimer;            // +0x40
-    HANDLE mConnectionEvent = nullptr;   // +0x48
-    // +0x4C..+0x4F: compiler-inserted alignment before 8-byte cycle timestamp.
-    int64_t mLastSyncCycleTime = 0; // +0x50
-    bool mStopSimThread = false;    // +0x58
-    // +0x59..+0x5F: compiler-inserted alignment before 8-byte cycle timestamp.
-    int64_t mFirstCommandCycleTime = 0; // +0x60
-    bool mSimBusy = false;              // +0x68
-    // +0x69..+0x6B: compiler-inserted alignment before pointer.
-    fa::thread* mCreateSimThread = nullptr;    // +0x6C
-    bool mStopCreateSimThread = false;         // +0x70
-    // +0x71..+0x73: compiler-inserted alignment before boost::condition.
-    fa::condition mStateChanged;                 // +0x74
-    EDriverState mState = EDriverState::Startup; // +0x8C
-    SSyncDataQueue mSyncDataQueue;               // +0x90
-    HANDLE mSyncDataAvailableEvent = nullptr;    // +0xA4
-    bool mInterlockedMode = false;               // +0xA8
-    // +0xA9..+0xAB: compiler-inserted alignment before int32.
-    int32_t mInterlockRefCount = 0;           // +0xAC
-    SSyncFilter mPendingSyncFilter;           // +0xB0
-    SSyncFilter mActiveSyncFilter;            // +0x120
-    ISaveRequest* mSaveGameRequest = nullptr; // +0x190
-    bool mWantsToSave = false;                // +0x194
-    // +0x195..+0x197: compiler-inserted alignment before 4-byte aligned flag group.
-    alignas(4) bool mSaveRequestUsesSuggestedName = false; // +0x198
-    // +0x199..+0x19B: compiler-inserted alignment before string.
-    fa::string mPendingSaveName;  // +0x19C
-    NetSpeeds mSimSpeedSamples;   // +0x1B8
-    int32_t mCurrentSimRate = 10; // +0x228
-  };
-
-  struct CSimDriverLayoutAssertions
-  {
-    SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(CSimDriver) == 0x230, "CSimDriver size must be 0x230");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mClientManager) == 0x8, "mClientManager offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mMarshaller) == 0x28, "mMarshaller offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mLastSyncCycleTime) == 0x50, "mLastSyncCycleTime offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mStopSimThread) == 0x58, "mStopSimThread offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(
-      offsetof(CSimDriver, mFirstCommandCycleTime) == 0x60,
-      "mFirstCommandCycleTime offset mismatch"
-    );
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mSimBusy) == 0x68, "mSimBusy offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mCreateSimThread) == 0x6C, "mCreateSimThread offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(
-      offsetof(CSimDriver, mStopCreateSimThread) == 0x70,
-      "mStopCreateSimThread offset mismatch"
-    );
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mState) == 0x8C, "mState offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(
-      offsetof(CSimDriver, mSyncDataAvailableEvent) == 0xA4,
-      "mSyncDataAvailableEvent offset mismatch"
-    );
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mInterlockedMode) == 0xA8, "mInterlockedMode offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mInterlockRefCount) == 0xAC, "mInterlockRefCount offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mPendingSyncFilter) == 0xB0, "mPendingSyncFilter offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mActiveSyncFilter) == 0x120, "mActiveSyncFilter offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mSaveGameRequest) == 0x190, "mSaveGameRequest offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mWantsToSave) == 0x194, "mWantsToSave offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(
-      offsetof(CSimDriver, mSaveRequestUsesSuggestedName) == 0x198,
-      "mSaveRequestUsesSuggestedName offset mismatch"
-    );
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mPendingSaveName) == 0x19C, "mPendingSaveName offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mSimSpeedSamples) == 0x1B8, "mSimSpeedSamples offset mismatch");
-    SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(CSimDriver, mCurrentSimRate) == 0x228, "mCurrentSimRate offset mismatch");
+    int32_t mNextIssueBeat = 1;
+    std::unique_ptr<CMarshaller> mMarshaller;
+    std::unique_ptr<CDecoder> mDecoder;
+    // Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`.
+    fa::mutex mLock;
+    fa::thread* mSimThread = nullptr;
+    int32_t mOutstandingRequests = 1;
+    scfa::time::Timer mTimer;
+    HANDLE mConnectionEvent = nullptr;
+    // Compiler-inserted alignment before 8-byte cycle timestamp.
+    int64_t mLastSyncCycleTime = 0;
+    bool mStopSimThread = false;
+    // Compiler-inserted alignment before 8-byte cycle timestamp.
+    int64_t mFirstCommandCycleTime = 0;
+    bool mSimBusy = false;
+    // Compiler-inserted alignment before pointer.
+    fa::thread* mCreateSimThread = nullptr;
+    bool mStopCreateSimThread = false;
+    // Compiler-inserted alignment before boost::condition.
+    fa::condition mStateChanged;
+    EDriverState mState = EDriverState::Startup;
+    SSyncDataQueue mSyncDataQueue;
+    HANDLE mSyncDataAvailableEvent = nullptr;
+    bool mInterlockedMode = false;
+    // Compiler-inserted alignment before int32.
+    int32_t mInterlockRefCount = 0;
+    SSyncFilter mPendingSyncFilter;
+    SSyncFilter mActiveSyncFilter;
+    ISaveRequest* mSaveGameRequest = nullptr;
+    bool mWantsToSave = false;
+    // Compiler-inserted alignment before 4-byte aligned flag group.
+    alignas(4) bool mSaveRequestUsesSuggestedName = false;
+    // Compiler-inserted alignment before string.
+    fa::string mPendingSaveName;
+    NetSpeeds mSimSpeedSamples;
+    int32_t mCurrentSimRate = 10;
   };
 
   /**

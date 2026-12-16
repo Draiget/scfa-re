@@ -455,7 +455,7 @@ namespace moho
 
   /**
    * Derived-destructor body for `SelectionDragger2D`. The base `~SelectionDragger()` chains automatically afterwards to
-   * unlink the intrusive selection-link list and restore the IMauiDragger base vtable (binary 0x864D67-0x864D84).
+   * unlink the intrusive selection-link list and restore the IMauiDragger base vtable.
    */
   SelectionDragger2D::~SelectionDragger2D()
   {

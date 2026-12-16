@@ -54,8 +54,8 @@ namespace moho
     static void OnClose(CD3DFileBatchTexture* texture);
 
   public:
-    fa::string mFilename;    // +0x28
-    bool mCanDelete = false; // +0x44
+    fa::string mFilename;
+    bool mCanDelete = false;
   };
 
   /**
@@ -67,14 +67,4 @@ namespace moho
    * Startup thunk that materializes the global file-texture retain queue storage.
    */
   void register_sFileTextures();
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFileBatchTexture, mFilename) == 0x28,
-    "CD3DFileBatchTexture::mFilename offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFileBatchTexture, mCanDelete) == 0x44,
-    "CD3DFileBatchTexture::mCanDelete offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DFileBatchTexture) == 0x48, "CD3DFileBatchTexture size must be 0x48");
 } // namespace moho

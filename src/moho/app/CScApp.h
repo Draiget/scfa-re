@@ -75,9 +75,9 @@ class CScApp final : public moho::IWinApp
 public:
   struct RollingFrameRates
   {
-    float vals[10];     // +0x00
-    std::int32_t start; // +0x28
-    std::int32_t end;   // +0x2C
+    float vals[10];
+    std::int32_t start;
+    std::int32_t end;
 
     /**
      * Flushes the ring and resets start/end indexes to zero.
@@ -101,12 +101,6 @@ public:
     /// samples `Median` looks at.
     [[nodiscard]] float Mean() const;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RollingFrameRates) == 0x30, "CScApp::RollingFrameRates size must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RollingFrameRates, start) == 0x28,
-    "CScApp::RollingFrameRates::start offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(RollingFrameRates, end) == 0x2C, "CScApp::RollingFrameRates::end offset must be 0x2C");
 
   /**
    * Initializes core CScApp runtime fields after IWinApp base construction.
@@ -152,43 +146,25 @@ public:
 
   /**
    * Returns whether low-level keyboard suppression should be active.
-   * Binary behavior requires: render device ready + windowed head + live frame.
+   * Requires a ready render device, a windowed head and a live frame.
    */
   bool AppDoSuppressWindowsKeys() const override;
 
 public:
-  // +0x40 in FA complete-object layout. Constructor leaves this slot untouched.
+  // In FA complete-object layout. Constructor leaves this slot untouched.
   std::uint32_t unknown40;
-  // +0x44 (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
+  // (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
   std::uint32_t usingScreensaver;
-  // +0x48
   std::uint8_t initialized;
-  // +0x49
   std::uint8_t isMinimized;
-  // +0x4A..+0x4B
   std::uint8_t reserved4A[2];
-  // +0x4C
   WSupComFrame* supcomFrame;
-  // +0x50: the second head's frame, a WSupComFrame like the first
+  // The second head's frame, a WSupComFrame like the first
   // (CreateAppFrame builds it through the same constructor).
   WSupComFrame* frame;
-  // +0x54 (first-frame timing gate)
+  // First-frame timing gate
   std::uint8_t firstFramePending;
-  // +0x55..+0x57
   std::uint8_t reserved55[3];
-  // +0x58
   scfa::time::Timer curTime;
-  // +0x60
   RollingFrameRates framerates;
 };
-
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, unknown40) == 0x40, "CScApp::unknown40 offset must be 0x40");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, usingScreensaver) == 0x44, "CScApp::usingScreensaver offset must be 0x44");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, initialized) == 0x48, "CScApp::initialized offset must be 0x48");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, isMinimized) == 0x49, "CScApp::isMinimized offset must be 0x49");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, supcomFrame) == 0x4C, "CScApp::supcomFrame offset must be 0x4C");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, frame) == 0x50, "CScApp::frame offset must be 0x50");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, firstFramePending) == 0x54, "CScApp::firstFramePending offset must be 0x54");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, curTime) == 0x58, "CScApp::curTime offset must be 0x58");
-SCFA_LAYOUT_ASSERT(offsetof(CScApp, framerates) == 0x60, "CScApp::framerates offset must be 0x60");
-SCFA_LAYOUT_ASSERT(sizeof(CScApp) == 0x90, "CScApp size must be 0x90");

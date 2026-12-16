@@ -26,8 +26,8 @@ namespace moho
     static constexpr std::uint32_t kStateWordCount = 0x270; // 624
     using StateWords = std::uint32_t[kStateWordCount];
 
-    StateWords state; // +0x0000 (mState)
-    std::uint32_t k;  // +0x09C0 (mPos)
+    StateWords state; // mState
+    std::uint32_t k;  // mPos
 
     /**
      * Default-initializes storage; reflected/new-ref paths seed explicitly.
@@ -76,8 +76,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CMersenneTwister, state) == 0x0000, "CMersenneTwister::state offset must be 0x0000");
-  SCFA_LAYOUT_ASSERT(offsetof(CMersenneTwister, k) == 0x09C0, "CMersenneTwister::k offset must be 0x09C0");
-  SCFA_LAYOUT_ASSERT(sizeof(CMersenneTwister) == 0x9C4, "CMersenneTwister size must be 0x9C4");
 } // namespace moho

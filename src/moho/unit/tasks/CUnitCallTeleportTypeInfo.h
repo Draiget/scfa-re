@@ -43,6 +43,4 @@ namespace moho
    * Constructs the global type-info owner.
    */
   void register_CUnitCallTeleportTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallTeleportTypeInfo) == 0x64, "CUnitCallTeleportTypeInfo size must be 0x64");
 } // namespace moho

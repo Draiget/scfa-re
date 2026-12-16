@@ -17,11 +17,10 @@ namespace moho
 
   /**
    * The session-wide command manager, reached through
-   * `CWldSession::mCommandManager` (+0x3FC).
+   * `CWldSession::mCommandManager`.
    *
-   * Everything below the map is the command-id pool: `IdPool` is exactly
-   * 0xCB0 bytes and the source byte the recycler stamps ids with sits right
-   * after it, which is how the issue path reaches them.
+   * Everything below the map is the command-id pool; the source byte the
+   * recycler stamps ids with follows it, which is how the issue path reaches them.
    */
   struct CommandManager
   {
@@ -32,18 +31,14 @@ namespace moho
     explicit CommandManager(std::uint32_t sourceId);
 
     /// Recycling pool the manager draws command ids from.
-    IdPool mIdPool; // +0x0000
+    IdPool mIdPool;
     /// Command-source byte; ids whose source matches are recycled locally.
-    std::uint8_t mSourceId; // +0x0CB0
+    std::uint8_t mSourceId;
     std::uint8_t pad_0CB1_0CB4[0x03];
 
     /// Live commands by id. Entries are owned by the manager.
-    fa::map<CmdId, UserCommandIssueHelper*> mCommands; // +0x0CB4
+    fa::map<CmdId, UserCommandIssueHelper*> mCommands;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CommandManager, mSourceId) == 0x0CB0, "CommandManager::mSourceId offset must be 0x0CB0");
-  SCFA_LAYOUT_ASSERT(offsetof(CommandManager, mCommands) == 0x0CB4, "CommandManager::mCommands offset must be 0x0CB4");
-  SCFA_LAYOUT_ASSERT(sizeof(CommandManager) == 0x0CC0, "CommandManager size must be 0x0CC0");
 
   /**
    * Returns the live helper for one command id, constructing and inserting one when the manager does not have it yet

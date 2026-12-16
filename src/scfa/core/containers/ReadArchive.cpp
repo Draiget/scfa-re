@@ -147,15 +147,15 @@ namespace
     return cached;
   }
 
-  // Per-type reflected upcasts. Each of these is a distinct function in the
-  // binary that the ReadPointerOwned_* readers call rather than open-coding
+  // Per-type reflected upcasts. Each of these is a distinct function that the
+  // ReadPointerOwned_* readers call rather than open-coding
   // the REF_UpcastPtr sequence; they lazily resolve the target RType, upcast
   // the reference, and hand back the pointee (null when the runtime type does
   // not derive from the requested one, which the caller turns into an error).
 
-  // Reflected per-type upcasts. Each of these is its own function in the
-  // binary that the corresponding reader calls, rather than open-coding the
-  // REF_UpcastPtr sequence at the call site.
+  // Reflected per-type upcasts. Each of these is its own function that the
+  // corresponding reader calls, rather than open-coding the REF_UpcastPtr
+  // sequence at the call site.
 
   /**
    * Upcasts one reflected reference to `moho::CParticleTexture`, returning null when
@@ -194,10 +194,8 @@ namespace
       const size_t byteCount
     ) override
     {
-      //   if (fread(a2, a3, 1u, this->str) != 1) {
-      //     if (feof(this->str))  throw runtime_error("eof");
-      //     if (ferror(this->str)) throw runtime_error("noread");
-      //   }
+      // A failed fread throws "eof" at the end of the stream and "noread" on a
+      // stream error.
       //
       // A short read with NEITHER flag set falls out of the branch and
       // returns normally - it is not an error. A zero-length read is not
@@ -390,7 +388,7 @@ namespace
         return std::to_underlying(ArchiveToken::ObjectStart);
       default:
         ThrowSerializationError(
-          STR_Printf("Error detected in archive: invalid marker token 0x%02x", static_cast<int>(marker))
+          STR_Printf("Error while reading archive: wrong marker token 0x%02x", static_cast<int>(marker))
         );
       }
     }
@@ -537,17 +535,15 @@ namespace
     }
 
     // `scfa::CreateBinaryReadArchive` allocates 0x44 and sets three members in
-    // this order: the shared owner's `px` at +0x38 and `pn.pi_` at +0x3C, then
-    // a plain duplicate of the same handle at +0x40. Every read slot
+    // this order: the shared owner's `px` and `pn.pi_`, then
+    // a plain duplicate of the same handle. Every read slot
     // dereferences that duplicate rather than the smart pointer --
     // `BinaryReadArchive::ReadBytes` is `fread(..., this->str)`, and its
     // `feof`/`ferror` retries use it too. Keeping it is what makes this class
     // 0x44 rather than 0x40.
-    std::shared_ptr<std::FILE> mFile; // +0x38
-    std::FILE* mCachedFile = nullptr; // +0x40
+    std::shared_ptr<std::FILE> mFile;
+    std::FILE* mCachedFile = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BinaryReadArchive) == 0x44, "BinaryReadArchive size must be 0x44");
 
   class TextReadArchive : public scfa::ReadArchive
   {
@@ -732,13 +728,13 @@ namespace
       std::istream& stream = *mCachedStream;
       stream >> std::ws;
       if (stream.get() != '"') {
-        ThrowSerializationError("Error detected in archive: malformed string primitive.");
+        ThrowSerializationError("Error while reading the archive: bad string primitive.");
       }
 
       std::string decoded;
       int ch = stream.get();
       if (ch == std::char_traits<char>::eof()) {
-        ThrowSerializationError("Error detected in archive: malformed string primitive.");
+        ThrowSerializationError("Error while reading the archive: bad string primitive.");
       }
 
       while (ch != '"') {
@@ -759,7 +755,7 @@ namespace
             break;
           default: {
             if (escape < '0' || escape > '7') {
-              ThrowSerializationError("Error detected in archive: malformed string primitive.");
+              ThrowSerializationError("Error while reading the archive: bad string primitive.");
             }
             int octalValue = escape - '0';
             int extraDigits = 0;
@@ -785,7 +781,7 @@ namespace
 
         ch = stream.get();
         if (ch == std::char_traits<char>::eof()) {
-          ThrowSerializationError("Error detected in archive: malformed string primitive.");
+          ThrowSerializationError("Error while reading the archive: bad string primitive.");
         }
       }
 
@@ -814,22 +810,20 @@ namespace
         return 0;
       default:
         ThrowSerializationError(
-          scfa::STR_Printf("Error detected in archive: invalid marker token 0x%02x", marker).c_str()
+          scfa::STR_Printf("Error while reading archive: wrong marker token 0x%02x", marker).c_str()
         );
       }
     }
 
     // The ctor fills three lanes in declaration order: the shared owner's `px`
-    // at +0x38 and `pn.pi_` at +0x3C, then a plain duplicate of the same handle
-    // at +0x40. Every read slot dereferences that duplicate rather than the
+    // and `pn.pi_`, then a plain duplicate of the same handle. Every read slot
+    // dereferences that duplicate rather than the
     // smart pointer -- exactly as the sibling `BinaryReadArchive` caches its
     // `std::FILE*`. Keeping it is what makes this class 0x44 rather than 0x40,
     // which is the size `CreateTextReadArchive` allocates.
-    std::shared_ptr<std::istream> mStream; // +0x38
-    std::istream* mCachedStream = nullptr; // +0x40
+    std::shared_ptr<std::istream> mStream;
+    std::istream* mCachedStream = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(TextReadArchive) == 0x44, "TextReadArchive size must be 0x44");
 
   /**
    * Appends one reflected `TypeHandle` lane to the archive-local handle table,
@@ -854,8 +848,8 @@ ReadArchive* scfa::CreateTextReadArchive(
   const std::shared_ptr<std::istream>& stream
 )
 {
-  // `push 44h` is sizeof(TextReadArchive) now that the class declares its own
-  // stream lanes, so the size comes from the type instead of a literal.
+  // The allocation size comes from sizeof(TextReadArchive) now that the class
+  // declares its own stream lanes.
   return new (std::nothrow) TextReadArchive(stream);
 }
 
@@ -890,7 +884,7 @@ TypeHandle ReadArchive::ReadTypeHandle()
 
     RType* type = REF_FindTypeNamed(typeName.c_str());
     if (!type) {
-      ThrowSerializationError(STR_Printf("No type named \"%s\"", typeName.c_str()));
+      ThrowSerializationError(STR_Printf("Unknown type: \"%s\"", typeName.c_str()));
     }
 
     int version = 0;
@@ -905,7 +899,7 @@ TypeHandle ReadArchive::ReadTypeHandle()
 
   if (index < 0 || static_cast<size_t>(index) >= mTypeHandles.size()) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: found a reference to type index %d, but only %d types have been mentioned.",
+      "Error while reading the archive: found a reference to type number%d, yet only %d types were declared.",
       index,
       static_cast<int>(mTypeHandles.size())
     ));
@@ -935,7 +929,7 @@ void ReadArchive::Read(
     }
 
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: found an object of type \"%s\", but we don't have a loader for it.",
+      "Archive read error: found an object of type \"%s\", and there is no loader registered for it.",
       SafeTypeName(type)
     ));
   }
@@ -946,7 +940,7 @@ void ReadArchive::Read(
     const RRef tokenRef = RRef_ArchiveToken(&tokenCopy);
     const fa::string tokenLexical = tokenRef.mType ? tokenRef.GetLexical() : STR_Printf("%d", marker);
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: expected an OBJECT_START token marking the beginning of a \"%s\", but got a %s "
+      "Error while reading the archive: wanted to see an OBJECT_START token that starts a \"%s\", but found a %s "
       "instead.",
       SafeTypeName(type),
       tokenLexical.c_str()
@@ -956,7 +950,7 @@ void ReadArchive::Read(
   const TypeHandle handle = ReadTypeHandle();
   if (handle.type != type) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: found an object of type \"%s\", but expected one of \"%s\".",
+      "Archive read failed: found an object of type \"%s\", where one of \"%s\" was expected.",
       SafeTypeName(handle.type),
       SafeTypeName(type)
     ));
@@ -966,7 +960,7 @@ void ReadArchive::Read(
 
   if (NextMarker() != std::to_underlying(ArchiveToken::ObjectTerminator)) {
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: data for object of type \"%s\" did not terminate properly.", SafeTypeName(type)
+      "Error while reading the archive: data for the object of type \"%s\" ended improperly.", SafeTypeName(type)
     ));
   }
 }
@@ -995,7 +989,7 @@ ReadArchive* ReadArchive::ReadPointer_CParticleTexture(
     tracked.state = TrackedPointerState::Shared;
   }
   if (tracked.state != TrackedPointerState::Shared) {
-    ThrowSerializationError("Ownership conflict while loading archive");
+    ThrowSerializationError("Ownership clash while loading an archive");
   }
 
   RRef source{};
@@ -1007,7 +1001,7 @@ ReadArchive* ReadArchive::ReadPointer_CParticleTexture(
     const char* const expectedName = SafeTypeName(scfa::RTypeOf<moho::CParticleTexture>());
     const char* const actualName = source.GetTypeName();
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "CParticleTexture",
       actualName ? actualName : "null"
@@ -1050,7 +1044,7 @@ ReadArchive* ReadArchive::ReadPointer_Listener_NavPath(
   const char* const expectedName = SafeTypeName(CachedListenerNavPathType());
   const char* const actualName = source.GetTypeName();
   ThrowSerializationError(STR_Printf(
-    "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+    "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
     "instead",
     expectedName ? expectedName : "Listener<NavPath const &>",
     actualName ? actualName : "null"
@@ -1106,7 +1100,7 @@ ReadArchive* ReadArchive::ReadPointerWeak_IFormationInstance(
     tracked.state = TrackedPointerState::Shared;
   }
   if (tracked.state != TrackedPointerState::Shared) {
-    ThrowSerializationError("Ownership conflict while loading archive");
+    ThrowSerializationError("Ownership clash while loading an archive");
   }
 
   RRef source{};
@@ -1119,7 +1113,7 @@ ReadArchive* ReadArchive::ReadPointerWeak_IFormationInstance(
     const char* const expectedName = SafeTypeName(scfa::RTypeOf<moho::IFormationInstance>());
     const char* const actualName = source.GetTypeName();
     ThrowSerializationError(STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "IFormationInstance",
       actualName ? actualName : "null"

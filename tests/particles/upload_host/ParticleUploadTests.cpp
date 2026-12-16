@@ -25,8 +25,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-// Provide SCFA_LAYOUT_ASSERT / SCFA_ARCH_* for the included engine headers.
-#include "platform/LayoutAsserts.h"
+// Provide SCFA_ARCH_* for the included engine headers.
+#include "platform/PlatformDefines.h"
 #include "legacy/containers/Vector.h"
 #include "legacy/containers/String.h"
 #include "moho/misc/CountedObject.h"

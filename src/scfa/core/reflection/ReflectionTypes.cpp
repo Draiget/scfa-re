@@ -669,7 +669,7 @@ namespace scfa
   RRef RType::NewRef() const
   {
     if (!newRefFunc_) {
-      throw BadRefCast("NewRef() on a type without a registered constructor");
+      throw BadRefCast("NewRef() needs a type with a registered constructor");
     }
 
     return newRefFunc_();
@@ -907,7 +907,7 @@ namespace scfa
     for (const RField* it = first; it != last; ++it) {
       if (it->mType->IsDerivedFrom(baseType, outOffset)) {
         if (found) {
-          throw std::runtime_error("Ambiguous base class");
+          throw std::runtime_error("Unclear base classes");
         }
 
         if (!outOffset) {

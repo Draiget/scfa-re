@@ -566,7 +566,7 @@ namespace moho
 
   /**
    * Loads teleport-execution task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by
-   * reflected type). 2. `CAiTarget mTarget` slot at +0x30 (by reflected type). 3.
+   * reflected type). 2. `CAiTarget mTarget` slot (by reflected type). 3.
    */
   void CUnitTeleportTask::MemberDeserialize(
     scfa::ReadArchive* const archive
@@ -585,7 +585,7 @@ namespace moho
 
   /**
    * Writes teleport-execution task state to an archive in binary lane order: 1. base `CCommandTask` subobject (by
-   * reflected type). 2. `CAiTarget mTarget` slot at +0x30 (by reflected type). 3.
+   * reflected type). 2. `CAiTarget mTarget` slot (by reflected type). 3.
    */
   void CUnitTeleportTask::MemberSerialize(
     scfa::WriteArchive* const archive

@@ -213,7 +213,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     scfa::RRef source{};
@@ -231,7 +231,7 @@ namespace
       const char* const expectedName = expectedType ? expectedType->GetName() : "CPlatoon";
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
       const fa::string message = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : "CPlatoon",
         actualName ? actualName : "null"
@@ -584,17 +584,6 @@ namespace
     unsigned int currentOrdinal;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CategoryRuleCursor) == 0x0C, "CategoryRuleCursor size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CategoryRuleCursor, rules) == 0x00, "CategoryRuleCursor::rules offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CategoryRuleCursor, categoryOrdinals) == 0x04,
-    "CategoryRuleCursor::categoryOrdinals offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CategoryRuleCursor, currentOrdinal) == 0x08,
-    "CategoryRuleCursor::currentOrdinal offset must be 0x08"
-  );
-
   /**
    * Initializes one category-rule traversal cursor with game-rules owner,
    * category ordinal bitset pointer, and first selected ordinal.
@@ -885,12 +874,6 @@ namespace
       return;
     }
 
-    // Each lands in the lane the constructor's own stores name
-    //
-    //   slot +0x20 vision -> +0x48    slot +0x30 omni -> +0x68
-    //   slot +0x24 water  -> +0x50    slot +0x34 RCI  -> +0x70
-    //   slot +0x28 radar  -> +0x58    slot +0x38 SCI  -> +0x78
-    //   slot +0x2C sonar  -> +0x60    slot +0x3C VCI  -> +0x80
     AssignRetainedReconGrid(army.mConstDat.mRadarReconGrid, reconDb->ReconGetRadarGrid());
     AssignRetainedReconGrid(army.mConstDat.mSonarReconGrid, reconDb->ReconGetSonarGrid());
     AssignRetainedReconGrid(army.mConstDat.mVisionReconGrid, reconDb->ReconGetVisionGrid());
@@ -1019,7 +1002,7 @@ namespace
 
   /**
    * Spends this tick's pathfinding allowance on the army's traveller queue.
-   * `CArmyImpl::PathFinder` (+0x21C) holds the `PathQueue`.
+   * `CArmyImpl::PathFinder` holds the `PathQueue`.
    */
   void ProcessArmyPathQueueBudget(
     void* const pathQueue,
@@ -1112,7 +1095,7 @@ namespace moho
 
     mVarDat.mFaction = GetLuaIntegerField(armySetup, "Faction") - 1;
     // The variable data starts as a copy of the new economy's totals (one
-    // 0x38-byte `rep movsd`, so the u64 max-storage pair is copied whole) and
+    // whole-struct copy, so the u64 max-storage pair is copied whole) and
     // its sharing flag -- the same copy `CopyArmyVariableData` takes at every
     // sync.
     mVarDat.mEconomyTotals = EconomyInfo->mTotals;
@@ -1801,7 +1784,7 @@ namespace moho
     const char* const templateName
   )
   {
-    // The template name is the platoon's `mName` (+0x70).
+    // The template name is the platoon's `mName`.
     int count = 0;
     for (const CPlatoon* const platoon : PlatoonPool.platoons) {
       if (::_stricmp(platoon->mName.c_str(), templateName) == 0) {
@@ -1859,8 +1842,7 @@ namespace moho
     SSTIArmyVariableData* outBuffer
   )
   {
-    // The economy's totals block goes into `mVarDat` whole: a 14-dword `rep movsd` from
-    // `EconomyInfo + 0x18` to `this + 0x88`, so the 64-bit max-storage lanes keep their high
+    // The economy's totals block goes into `mVarDat` whole, so the 64-bit max-storage lanes keep their high
     // halves. There is no null test on `EconomyInfo` or `outBuffer`; the army always owns an
     // economy. (This used to copy field by field and truncate max storage to 32 bits, as the
     // constructor's copy also did.)
@@ -1875,7 +1857,7 @@ namespace moho
     return Stats;
   }
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   bool sim_SubsetUnitCap = true;
   TConVar<bool> gTConVar_sim_SubsetUnitCap(
     "sim_SubsetUnitCap",
@@ -1925,7 +1907,7 @@ namespace moho
 
     const std::uint32_t armyIndex = static_cast<std::uint32_t>(mConstDat.mArmyIndex);
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_SubsetUnitCap): the kept list's sum; in check mode the walk
     // below runs too and any difference is logged.
     const bool useList = sim_EntitySubsets && sim_SubsetUnitCap && armyIndex < 256u;
@@ -1954,7 +1936,7 @@ namespace moho
       node = EntityDB::NextAllUnitsNode(node);
     }
 
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
     if (static bool sNoted = false; useList && !sNoted) {
       sNoted = true;
       scfa::Logf("sim_EntitySubsetsCheck: comparing unit-cap totals with the walk\n");
@@ -2123,8 +2105,8 @@ namespace moho
     const fa::string squadClassKey = debugPrefix + "_SquadClass";
     const fa::string aiPlanKey = debugPrefix + "_AIPlan";
 
-    // The platoon-name stat is `mUniqueName` (+0xA8, capacity word at +0xC0)
-    // and the AI-plan stat is `mPlan` (+0x8C, capacity word at +0xA4), each
+    // The platoon-name stat is `mUniqueName` (capacity word)
+    // and the AI-plan stat is `mPlan` (capacity word), each
     // copied through its `c_str()`.
     Stats->SetStringValueByPath(platoonNameKey.data(), fa::string(platoon->mUniqueName.c_str()));
     Stats->SetStringValueByPath(squadClassKey.data(), GetSquadClassLexical(squadClass));

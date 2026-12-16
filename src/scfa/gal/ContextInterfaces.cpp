@@ -176,7 +176,7 @@ namespace scfa::gal
   }
 
   /**
-   * Creates one texture on the active device through its slot 10 (`[vtbl+0x28]`). Callers: `RD3DTextureResource` and
+   * Creates one texture on the active device. Callers: `RD3DTextureResource` and
    * `CD3DDynamicTextureSheet`.
    */
   std::shared_ptr<Texture> Texture::Create(
@@ -412,8 +412,7 @@ namespace scfa::gal
   DepthStencilTargetContext::~DepthStencilTargetContext() = default;
 
   /**
-   * Creates one depth/stencil target on the active device through its
-   * slot 13 (`[vtbl+0x34]`).
+   * Creates one depth/stencil target on the active device.
    */
   std::shared_ptr<DepthStencilTarget> DepthStencilTarget::Create(
     const DepthStencilTargetContext& context
@@ -514,26 +513,26 @@ namespace scfa::gal
       return count;
     case TOPOLOGY_LINELIST:
       if ((count & 1U) != 0U) {
-        throw Error("DrawContext.cpp", 35, "invalid number of vertices in line list");
+        throw Error("DrawContext.cpp", 35, "vertex count not valid for a line list");
       }
       return count >> 1U;
     case TOPOLOGY_LINESTRIP:
       if (count <= 1U) {
-        throw Error("DrawContext.cpp", 39, "invalid number of vertices in line strip");
+        throw Error("DrawContext.cpp", 39, "vertex count not valid for a line strip");
       }
       return count - 1U;
     case TOPOLOGY_TRIANGLELIST:
       if ((count % 3U) != 0U) {
-        throw Error("DrawContext.cpp", 43, "invalid number of vertices in triangle list");
+        throw Error("DrawContext.cpp", 43, "vertex count not valid for a triangle list");
       }
       return count / 3U;
     case TOPOLOGY_TRIANGLESTRIP:
       if (count <= 2U) {
-        throw Error("DrawContext.cpp", 47, "invalid number of vertices in triangle list");
+        throw Error("DrawContext.cpp", 47, "vertex count not valid for a triangle list");
       }
       return count - 2U;
     default:
-      throw Error("DrawContext.cpp", 51, "unknown topology specified");
+      throw Error("DrawContext.cpp", 51, "topology is not recognised");
     }
   }
 
@@ -642,9 +641,7 @@ namespace scfa::gal
     }
 
     if (isDuplicate) {
-      ThrowEffectContextError(
-        "c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\Effect.cpp", 76, "duplicate effect macro definition"
-      );
+      ThrowEffectContextError(__FILE__, 76, "effect macro defined twice");
     }
 
     const EffectMacro newMacro(nameText, valueText);
@@ -656,8 +653,7 @@ namespace scfa::gal
   IndexBufferContext::~IndexBufferContext() = default;
 
   /**
-   * Creates one index buffer on the active device through its slot 16
-   * (`[vtbl+0x40]`). Caller: `CD3DIndexSheet::CreateBuffer`.
+   * Creates one index buffer on the active device. Caller: `CD3DIndexSheet::CreateBuffer`.
    */
   std::shared_ptr<IndexBuffer> IndexBuffer::Create(
     const IndexBufferContext& context
@@ -677,8 +673,8 @@ namespace scfa::gal
   {}
 
   /**
-   * Binds a 2D colour target and its depth/stencil target: copies the two by-value handles into +0x10 and +0x18,
-   * retaining each, and leaves the cube handle at +0x04 empty.
+   * Binds a 2D colour target and its depth/stencil target: copies the two by-value handles, retaining each, and
+   * leaves the cube handle empty.
    */
   OutputContext::OutputContext(
     const std::shared_ptr<RenderTarget> surface,
@@ -757,8 +753,7 @@ namespace scfa::gal
   RenderTargetContext::~RenderTargetContext() = default;
 
   /**
-   * Creates one render target on the active device through its slot 11
-   * (`[vtbl+0x2C]`).
+   * Creates one render target on the active device.
    */
   std::shared_ptr<RenderTarget> RenderTarget::Create(
     const RenderTargetContext& context
@@ -795,8 +790,7 @@ namespace scfa::gal
   VertexBufferContext::~VertexBufferContext() = default;
 
   /**
-   * Creates one vertex buffer on the active device through its slot 15
-   * (`[vtbl+0x3C]`). Caller: `CD3DVertexStream::CreateBuffer`.
+   * Creates one vertex buffer on the active device. Caller: `CD3DVertexStream::CreateBuffer`.
    */
   std::shared_ptr<VertexBuffer> VertexBuffer::Create(
     const VertexBufferContext& context
@@ -806,8 +800,8 @@ namespace scfa::gal
   }
 
   /**
-   * Creates gal vertex format `formatCode` on the active device through its
-   * slot 14 (`[vtbl+0x38]`). Caller: `CD3DVertexFormat`'s constructor.
+   * Creates gal vertex format `formatCode` on the active device. Caller:
+   * `CD3DVertexFormat`'s constructor.
    */
   std::shared_ptr<VertexFormat> VertexFormat::Create(
     const std::uint32_t formatCode

@@ -29,6 +29,4 @@ namespace moho
    * Registers `IAiAttacker` type-info and installs process-exit cleanup.
    */
   void register_IAiAttackerTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiAttackerTypeInfo) == 0x64, "IAiAttackerTypeInfo size must be 0x64");
 } // namespace moho

@@ -17,7 +17,7 @@ namespace
   using moho::StatItem;
 
   constexpr const char* kEntityAttachBoneToHelpText = "Entity:AttachBoneTo(selfbone, entity, bone)";
-  constexpr const char* kEntityAttachFailureError = "Failed to attach entity %s to %s on bone %d";
+  constexpr const char* kEntityAttachFailureError = "Could not attach entity %s to %s at bone %d";
   constexpr const char* kEntityCreateProjectileName = "CreateProjectile";
   constexpr const char* kEntityCreateProjectileAtBoneName = "CreateProjectileAtBone";
   constexpr const char* kGetBlueprintSimName = "GetBlueprint";
@@ -200,7 +200,7 @@ namespace
     }
 
     // Each lane is gated on that entity's own `RealtimeStatsEnabled` byte
-    // (+0x1F8) before its ArmyRef.
+    // before its ArmyRef.
     if (victim->IsRealtimeStatsEnabled() && victim->ArmyRef != nullptr) {
       fa::string statPath = fa::string(kEntityRealtimeStatsPrefix) + victim->GetUniqueName();
       statPath += scfa::STR_Printf("_KilledBy_Army%d_", instigator->GetArmyIndex());
@@ -406,7 +406,7 @@ namespace
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityDetachAllHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityDetachAllHelpText, 2, 3, argumentCount
       );
     }
 
@@ -517,7 +517,7 @@ namespace moho
     RProjectileBlueprint* const projectileBlueprint =
       (sim && sim->mRules) ? RULE_FindProjectileBlueprintByName(sim->mRules, projectileBlueprintName) : nullptr;
     if (!projectileBlueprint) {
-      LuaPlus::LuaState::Error(state, "CreateProjectile: Invalid blueprint %s", projectileBlueprintName);
+      LuaPlus::LuaState::Error(state, "CreateProjectile: Unknown blueprint %s", projectileBlueprintName);
     }
 
     moho::math::Vector3f launchOffset{};
@@ -643,7 +643,7 @@ namespace moho
       : nullptr;
     if (!projectileBlueprint) {
       const fa::string message =
-        scfa::STR_Printf("CreateProjectileAtBone: Invalid blueprint %s", projectileBlueprintName);
+        scfa::STR_Printf("CreateProjectileAtBone: Unknown blueprint %s", projectileBlueprintName);
       lua_pushstring(rawState, message.c_str());
       (void)lua_gettop(rawState);
       lua_error(rawState);
@@ -819,7 +819,7 @@ namespace moho
       } else if (lua_type(rawState, armyObject.m_stackIndex) != LUA_TNIL) {
         armyIndex = armyObject.GetInteger() - 1;
         if (armyIndex < 0) {
-          LuaPlus::LuaState::Error(state, "Army < 0 passed in");
+          LuaPlus::LuaState::Error(state, "Army passed is < 0");
         }
       }
     }
@@ -1137,7 +1137,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityIsValidBoneHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityIsValidBoneHelpText, 2, 3, argumentCount
       );
     }
 
@@ -1164,10 +1164,10 @@ namespace moho
       isValid = (entity->ResolveBoneIndex(boneName) != -1);
     } else if (allowNil) {
       if (lua_type(rawState, 2) != LUA_TNIL) {
-        LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string or integer");
+        LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string or integer.");
       }
     } else {
-      LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string, integer, or nil");
+      LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string, integer, or nil.");
     }
 
     lua_pushboolean(rawState, isValid ? 1 : 0);
@@ -1376,7 +1376,7 @@ namespace moho
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
     if (entity->mAttachInfo.GetAttachTargetEntity() == nullptr) {
-      LuaPlus::LuaState::Error(state, "SetParentOffset: Entity has no parent.");
+      LuaPlus::LuaState::Error(state, "SetParentOffset: Entity is parentless.");
     }
 
     const LuaPlus::LuaObject parentOffsetObject(LuaPlus::LuaStackObject(state, 2));
@@ -1425,7 +1425,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityDetachFromHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityDetachFromHelpText, 1, 2, argumentCount
       );
     }
 
@@ -2237,7 +2237,7 @@ namespace moho
     if (argumentCount < 2 || argumentCount > 8) {
       LuaPlus::LuaState::Error(
         state,
-        "%s\n  expected between %d and %d args, but got %d",
+        "%s\n  accepts %d to %d arguments, but received %d",
         kEntitySetCollisionShapeHelpText,
         2,
         8,
@@ -2257,7 +2257,7 @@ namespace moho
     ECollisionShape shape = COLSHAPE_None;
     if (!TryParseCollisionShapeName(shapeName, &shape)) {
       LuaPlus::LuaState::Error(
-        state, "Unknown shape type %s; should be None, Box, or Sphere", shapeName ? shapeName : ""
+        state, "Shape type %s unknown; pick from None, Box, or Sphere", shapeName ? shapeName : ""
       );
     }
 
@@ -2622,7 +2622,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 2 || argumentCount > 3) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntitySetMeshHelpText, 2, 3, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntitySetMeshHelpText, 2, 3, argumentCount
       );
     }
 
@@ -2652,7 +2652,7 @@ namespace moho
       entity->SetMesh(meshResourceId, nullptr, allowExplicitPlaceholder);
 
       if (!meshResourcePath.empty() && entity->mVarDat.mScmResource.get() == nullptr) {
-        LuaPlus::LuaState::Error(state, "SetMesh failed with %s", meshResourcePath.raw_data_unsafe());
+        LuaPlus::LuaState::Error(state, "SetMesh gave error: %s", meshResourcePath.raw_data_unsafe());
       }
     }
 
@@ -2696,7 +2696,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount != 2 && argumentCount != 4) {
       LuaPlus::LuaState::Error(
-        state, "Wrong number of arguments to Entity:SetScale, expected 2 or 4 but got %d", argumentCount
+        state, "Wrong argument count for Entity:SetScale expected 2 or 4 but received %d", argumentCount
       );
     }
 
@@ -3064,7 +3064,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 4) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEntityKillHelpText, 1, 4, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEntityKillHelpText, 1, 4, argumentCount
       );
     }
 

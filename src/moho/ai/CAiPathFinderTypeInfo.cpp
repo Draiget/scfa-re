@@ -157,7 +157,7 @@ void CAiPathFinderTypeInfo::AddBase_IPathTraveler(
 }
 
 /**
- * Registers the NavPath broadcaster as a reflected base at offset 0x0C - the
+ * Registers the NavPath broadcaster as a reflected base - the
  * path finder's second base, after IPathTraveler at 0.
  */
 void CAiPathFinderTypeInfo::Addbase_Broadcaster_NavPath(

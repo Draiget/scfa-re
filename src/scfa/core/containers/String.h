@@ -14,7 +14,7 @@ namespace scfa
   using StrArg = const char*;
   using WStrArg = const wchar_t*;
 
-  extern fa::string sWhitespaceChars; // 0x00F32308
+  extern fa::string sWhitespaceChars;
 
   /**
    * Returns the byte offset that corresponds to `pos` UTF-8 codepoints into

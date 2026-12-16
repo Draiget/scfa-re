@@ -70,7 +70,7 @@ namespace
     const char* const expected = scfa::RTypeOf<moho::CTaskThread>()->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "CTaskThread",
       actual ? actual : "null"
@@ -119,9 +119,6 @@ const char* moho::RWeakPtrType<moho::CTaskThread>::GetName() const
 
 void moho::RWeakPtrType<moho::CTaskThread>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(moho::WeakPtr<moho::CTaskThread>) == 0x08, "moho::WeakPtr<moho::CTaskThread> is 0x08 bytes on x86"
-  );
   size_ = sizeof(moho::WeakPtr<moho::CTaskThread>);
   version_ = 1;
   serLoadFunc_ = &moho::WeakPtr_CTaskThread::Deserialize;

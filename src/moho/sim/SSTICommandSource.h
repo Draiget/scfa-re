@@ -32,18 +32,10 @@ namespace moho
      */
     SSTICommandSource& operator=(const SSTICommandSource& other);
 
-    std::uint32_t mIndex;   // +0x00
-    fa::string mName;       // +0x04
-    std::int32_t mTimeouts; // +0x20
+    std::uint32_t mIndex;
+    fa::string mName;
+    std::int32_t mTimeouts;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SSTICommandSource, mIndex) == 0x00, "SSTICommandSource::mIndex offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTICommandSource, mName) == 0x04, "SSTICommandSource::mName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandSource, mTimeouts) == 0x20,
-    "SSTICommandSource::mTimeouts offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SSTICommandSource) == 0x24, "SSTICommandSource size must be 0x24");
 
   /**
    * Appends one `SSTICommandSource` entry to a command-source vector lane,

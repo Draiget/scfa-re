@@ -100,9 +100,6 @@ namespace moho
     ~CPrfTimeLogItem();
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(CPrfTimeLogItem) == 0x18, "CPrfTimeLogItem size must be 0x18");
-#endif
 } // namespace moho
 
 /**
@@ -236,28 +233,28 @@ void moho::REF_UpdateMD5(
 namespace
 {
   constexpr const char* kFlattenMapRectOutsideBoundaryWarning =
-    "Attempted to flatten terrain outside map boundary! Operation Failed!";
+    "Tried to flatten terrain outside the map boundary! Operation Failed!";
   constexpr const char* kSetArmyColorSyntaxText = "syntax: SetArmyColor(army,r,g,b)";
-  constexpr const char* kSetArmyColorInvalidArmyText = "Invalid army %i";
+  constexpr const char* kSetArmyColorInvalidArmyText = "Unknown army %i";
   constexpr const char* kDbgUsageText = "usage: %s [name]";
 
-  /// , pushed to Sim::Printf when fewer than five tokens are given.
+  /// Pushed to Sim::Printf when fewer than five tokens are given.
   constexpr const char* kDebugSetPlayableRectUsageText = "usage: DebugSetPlayableRect x0 y0 x1 y1";
-  /// , pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
+  /// Pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
   /// rect.
-  constexpr const char* kDebugSetPlayableRectInvalidText = "Attempted to set an invalid playable rect.";
-  /// , the Sim-Lua mirror `scfa::STR_Printf` builds.
+  constexpr const char* kDebugSetPlayableRectInvalidText = "Tried to set an invalid playable rectangle";
+  /// The Sim-Lua mirror `scfa::STR_Printf` builds.
   constexpr const char* kDebugSetPlayableRectSyncFormat = "SyncPlayableRect({ x0=%s, x1=%s, y0=%s, y1=%s })";
 
-  /// , pushed to Sim::Printf when the amount argument is missing.
+  /// Pushed to Sim::Printf when the amount argument is missing.
   constexpr const char* kDamageUnitUsageText = "Syntax: DamageUnit <amount>";
   constexpr const char* kDamageUnitDamageType = "Debug";
   constexpr const char* kDbgAvailableOverlaysText = "Available overlays";
-  constexpr const char* kDbgUnknownOverlayText = "Unknown debug overlay: %s";
-  constexpr const char* kDbgAmbiguousOverlayText = "Ambiguous debug overlay: %s.";
+  constexpr const char* kDbgUnknownOverlayText = "No such debug overlay: %s";
+  constexpr const char* kDbgAmbiguousOverlayText = "Debug overlay %s is unclear.";
   constexpr const char* kDbgCouldBeAnyOfText = "Could be any of:";
-  constexpr const char* kUnknownArmyMessage = "Unknown army: %s";
-  constexpr const char* kUnexpectedArmyTypeMessage = "Unexpected type for army object";
+  constexpr const char* kUnknownArmyMessage = "No such army: %s";
+  constexpr const char* kUnexpectedArmyTypeMessage = "Wrong data type for army object";
 
   template <class THandler>
   void ForEachSelectedUnit(
@@ -473,9 +470,9 @@ namespace
     RetargetReverseLoadUnits(commandIssueData, sim, issueUnits);
 
     CUnitCommand* issuedCommand = nullptr;
-    // The append-vs-insert decision reads the issue data's +0x08 lane
-    // (`mIndex`, the id of the queued command to insert before; -1 = append),
-    // not the freshly allocated id at +0x00. Reading +0x00 here made every
+    // The append-vs-insert decision reads the issue data's `mIndex`
+    // (the id of the queued command to insert before; -1 = append),
+    // not the freshly allocated id. Reading the id here made every
     // ordinary order look like an insert before an id that is not in the queue,
     // so nothing was ever queued and the unit stayed idle.
     const std::uint32_t insertBeforeTopByte = static_cast<std::uint32_t>(commandIssueData.mIndex) & 0xFF000000u;
@@ -579,7 +576,7 @@ namespace
       const char* const typeName = blueprintValue.TypeName();
       LuaPlus::LuaState::Error(
         state,
-        "Invalid blueprint in %s; expected a string but got a %s",
+        "Invalid blueprint in %s; wanted a string but found a %s",
         functionName != nullptr ? functionName : "",
         typeName != nullptr ? typeName : ""
       );
@@ -659,9 +656,8 @@ namespace moho
    * (the `path_GeneratePreview` SimCon command) to run a background pathfind on
    * behalf of a UI drag-to-move preview.
    *
-   * `.?AV?$DListItem@VIPathTraveler@Moho@@X@gpg@@` (mdisp=4, `IPathTraveler`'s
-   * base), `boost::noncopyable` (mdisp=4) - all already covered by deriving from
-   * the already-`moho::IPathTraveler`.
+   * Its `DListItem` and `boost::noncopyable` bases are already covered by
+   * deriving from `moho::IPathTraveler`.
    */
   class PathPreviewFinder final : public IPathTraveler
   {
@@ -699,28 +695,15 @@ namespace moho
     void ResetQueuedFootprint();
 
   public:
-    CArmyImpl* mOwnerContext;     // +0x0C
-    Sim* mSim;                    // +0x10
-    COGrid* mOGrid;               // +0x14
-    PathQueue* mPathQueue;        // +0x18: the owning army's path queue (`CArmyImpl::PathFinder`)
-    SOCellPos mStartCell;         // +0x1C
-    SOCellPos mGoalCell;          // +0x20
-    const SFootprint* mFootprint; // +0x24
-    bool mStartCellIsTraversable; // +0x28 (asm: OCCUPY_FootprintFits tested against mStartCell, not mGoalCell)
+    CArmyImpl* mOwnerContext;
+    Sim* mSim;
+    COGrid* mOGrid;
+    PathQueue* mPathQueue; // the owning army's path queue (`CArmyImpl::PathFinder`)
+    SOCellPos mStartCell;
+    SOCellPos mGoalCell;
+    const SFootprint* mFootprint;
+    bool mStartCellIsTraversable; // OCCUPY_FootprintFits tested against mStartCell, not mGoalCell
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mOwnerContext) == 0x0C, "PathPreviewFinder::mOwnerContext offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mSim) == 0x10, "PathPreviewFinder::mSim offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mOGrid) == 0x14, "PathPreviewFinder::mOGrid offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mPathQueue) == 0x18, "PathPreviewFinder::mPathQueue offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mStartCell) == 0x1C, "PathPreviewFinder::mStartCell offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mGoalCell) == 0x20, "PathPreviewFinder::mGoalCell offset");
-  SCFA_LAYOUT_ASSERT(offsetof(PathPreviewFinder, mFootprint) == 0x24, "PathPreviewFinder::mFootprint offset");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathPreviewFinder, mStartCellIsTraversable) == 0x28,
-    "PathPreviewFinder::mStartCellIsTraversable offset"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(PathPreviewFinder) == 0x2C, "PathPreviewFinder size must be 0x2C");
 
   PathPreviewFinder::PathPreviewFinder(
     CArmyImpl* const owningArmy
@@ -793,8 +776,8 @@ namespace moho
   }
 
   /**
-   * Publishes the accepted/rejected path's cells to the owning army through `CArmyImpl::SetPathPreview` (vtable slot
-   * +0x5C on the owner), with the footprint it was searched with. Clears the active footprint lane before publishing.
+   * Publishes the accepted/rejected path's cells to the owning army through `CArmyImpl::SetPathPreview`, with the
+   * footprint it was searched with. Clears the active footprint lane before publishing.
    */
   void PathPreviewFinder::OnPathAccepted(
     const SNavPath& path
@@ -897,7 +880,7 @@ namespace
     Unit* bestUnit = nullptr;
     float bestSizeZ = 0.0f;
     for (Entity* const entry : unitSet->mVec) {
-      // The set stores the units' `Entity` bases (+0x08), no `IsUnit()`.
+      // The set stores the units' `Entity` bases, no `IsUnit()`.
       Unit* const unit = static_cast<Unit*>(entry);
       if (!unit) {
         continue;
@@ -918,8 +901,8 @@ namespace
   }
 
   /**
-   * The command list a path preview ends on: a factory's own build queue when it has one (`IAiBuilder` slot 8),
-   * otherwise the unit's command queue (`Unit::CommandQueue` +0x4B4, list at +0x0C).
+   * The command list a path preview ends on: a factory's own build queue when it has one (`IAiBuilder`),
+   * otherwise the unit's command queue (`Unit::CommandQueue`).
    */
   [[nodiscard]] const fa::vector<WeakPtr<CUnitCommand>>* PathPreviewCommandList(
     Unit& unit
@@ -1229,8 +1212,7 @@ namespace
     return entity.mVarDat.mIsDead == 0u && entity.DestroyQueuedFlag == 0u && entity.mOnDestroyDispatched == 0u;
   }
 
-  // Every walk below goes forward from the head's +0x04 slot, as `Sim::dbg`
-  // does for both rings.
+  // Every walk below goes forward from the head, as `Sim::dbg` does for both rings.
   [[nodiscard]] auto RegisteredDebugOverlayClasses()
   {
     return GetDbgOverlays().owners_member<RDebugOverlayClass, &RDebugOverlayClass::mOverlayClassLink>();

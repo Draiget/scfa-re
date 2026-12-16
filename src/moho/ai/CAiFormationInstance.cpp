@@ -124,7 +124,7 @@ namespace
 
   /**
    * Registers `Broadcaster<EFormationdStatus>` as one reflected base of
-   * `IFormationInstance` at offset `+0x08`.
+   * `IFormationInstance`.
    */
   void AddBroadcasterEFormationdStatusBaseToIFormationInstanceType(
     scfa::RType* const typeInfo
@@ -155,8 +155,7 @@ namespace
    * Preregisters `SAssignedLocInfo` RTTI so lookup resolves to this type
    * helper. `GetName`/`Init` follow the same shape as every other scalar
    * `RType` leaf in this file (`SUnitOffsetInfoTypeInfo` above,
-   * `IFormationInstanceTypeInfo` below): no dedicated `FUN_*` addresses were
-   * found for them.
+   * `IFormationInstanceTypeInfo` below).
    */
   class SAssignedLocInfoTypeInfo final : public scfa::RType
   {
@@ -225,18 +224,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfoSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SUnitOffsetInfoSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitOffsetInfoSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SUnitOffsetInfoSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SUnitOffsetInfoSerializerHelperNode) == 0x14,
-    "SUnitOffsetInfoSerializerHelperNode size must be 0x14"
-  );
 
   struct SOffsetInfoSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -269,18 +256,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SOffsetInfoSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SOffsetInfoSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SOffsetInfoSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SOffsetInfoSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SOffsetInfoSerializerHelperNode) == 0x14,
-    "SOffsetInfoSerializerHelperNode size must be 0x14"
-  );
 
   struct IFormationInstanceSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -313,18 +288,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IFormationInstanceSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "IFormationInstanceSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IFormationInstanceSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "IFormationInstanceSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(IFormationInstanceSerializerHelperNode) == 0x14,
-    "IFormationInstanceSerializerHelperNode size must be 0x14"
-  );
 
   struct SAssignedLocInfoSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -357,18 +320,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAssignedLocInfoSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "SAssignedLocInfoSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAssignedLocInfoSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "SAssignedLocInfoSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SAssignedLocInfoSerializerHelperNode) == 0x14,
-    "SAssignedLocInfoSerializerHelperNode size must be 0x14"
-  );
 
   SUnitOffsetInfoSerializerHelperNode gSUnitOffsetInfoSerializer;
   SOffsetInfoSerializerHelperNode gSOffsetInfoSerializer;
@@ -947,7 +898,7 @@ namespace
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "Sim",
       actual ? actual : "null"
@@ -1178,20 +1129,18 @@ namespace
 
   /**
    * One unit's position relative to the formation's mean, built during
-   * `RunScript` phase 4. "Desc32" in the escalation notes; 0x20 bytes.
+   * `RunScript` phase 4.
    */
   struct SFormationRunScriptUnitDesc
   {
-    moho::IUnit* unit;          // +0x00
-    moho::math::Vector3f relative;        // +0x04
-    moho::math::Vector3f relativeRotated; // +0x10
-    float weight;                         // +0x1C
+    moho::IUnit* unit;
+    moho::math::Vector3f relative;
+    moho::math::Vector3f relativeRotated;
+    float weight;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFormationRunScriptUnitDesc) == 0x20, "SFormationRunScriptUnitDesc size must be 0x20");
 
   /**
-   * One formation-slot candidate scored for greedy unit assignment. "Cand72" in
-   * the escalation notes; 0x48 bytes.
+   * One formation-slot candidate scored for greedy unit assignment.
    */
   struct SFormationRunScriptCandidate
   {
@@ -1201,13 +1150,12 @@ namespace
 
     SFormationRunScriptCandidate& operator=(const SFormationRunScriptCandidate&) = default;
 
-    moho::math::Vector3f position;    // +0x00
-    moho::math::Vector3f anchorDelta; // +0x0C
-    float distanceSq;                 // +0x18 (sort key)
-    float weight;                     // +0x1C
-    moho::EntityCategorySet category; // +0x20 (0x28 bytes)
+    moho::math::Vector3f position;
+    moho::math::Vector3f anchorDelta;
+    float distanceSq; // sort key
+    float weight;
+    moho::EntityCategorySet category;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFormationRunScriptCandidate) == 0x48, "SFormationRunScriptCandidate size must be 0x48");
 
   /**
    * Comparator for the `fa::sort(candidates.begin(), candidates.end(), ...)` call in `RunScript` phase 6 below:
@@ -2005,7 +1953,7 @@ namespace moho
   {}
 
   /**
-   * Inlined into `CAiFormationDBImpl::NewFormation`: `::operator new(0x330)`, the base constructor with the sim's rules
+   * Inlined into `CAiFormationDBImpl::NewFormation`: `::operator new`, the base constructor with the sim's rules
    * and Lua state, the `CAiFormationInstance` vtable, then `mSim`.
    */
   CAiFormationInstance::CAiFormationInstance(
@@ -2582,7 +2530,7 @@ namespace moho
       if (indexed != nullptr) {
         return indexed;
       }
-      scfa::Warnf("unit %s not part of formation.", unit->GetBlueprint()->mBlueprintId.c_str());
+      scfa::Warnf("unit %s not in this formation.", unit->GetBlueprint()->mBlueprintId.c_str());
       return nullptr;
     }
     for (SOffsetInfo& info : mOffsetInfo[layer]) {
@@ -2594,7 +2542,7 @@ namespace moho
       }
     }
 
-    scfa::Warnf("unit %s not part of formation.", unit->GetBlueprint()->mBlueprintId.c_str());
+    scfa::Warnf("unit %s not in this formation.", unit->GetBlueprint()->mBlueprintId.c_str());
     return nullptr;
   }
 
@@ -2878,7 +2826,7 @@ namespace moho
       }
 
       scfa::Warnf(
-        "Failed to assaign unit %s a slot in the formation %s (units=%d, formation slots=%d)",
+        "Slot assignment failed for unit %s in formation %s - (units=%d, formation slots=%d)",
         desc.unit->GetBlueprint()->mBlueprintId.c_str(),
         mScriptName.c_str(),
         static_cast<int>(units.size()),
@@ -2932,7 +2880,7 @@ namespace moho
                          static_cast<std::int32_t>(blueprint->mFootprint.mSizeZ)) /
           2;
       } else {
-        // The ground path reads the blueprint footprint bytes at +0xD8/+0xD9
+        // The ground path reads the blueprint footprint bytes
         // off the IUnit::GetBlueprint result and keeps the larger one. It never
         // calls the sim-side Unit::GetMaxFootprintSize - the participants here
         // are IUnit bridges that, on the user side of the formation preview,
@@ -3417,7 +3365,7 @@ namespace moho
   }
 
   /**
-   * The unit's `SUnitOffsetInfo::mDistFromLeader` (node +0x38), zero when
+   * The unit's `SUnitOffsetInfo::mDistFromLeader`, zero when
    * `info` is null or has no slot for the unit.
    */
   float CAiFormationInstance::GetDistFromLeader(

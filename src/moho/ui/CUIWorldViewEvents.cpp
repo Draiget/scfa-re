@@ -372,7 +372,7 @@ int moho::cfunc_CUIWorldViewProjectMultipleL(
   lua_State* const L = state->m_state;
   moho::SCR_ExpectExactArgs(state, 2, "ProjectMultiple");
   if (!lua_istable(L, 2)) {
-    luaL_argerror(L, 2, "table expected.");
+    luaL_argerror(L, 2, "A table is expected.");
   }
 
   LuaPlus::LuaObject worldViewObject(LuaPlus::LuaStackObject(state, 1));
@@ -495,14 +495,14 @@ moho::UIBuildDragger::UIBuildDragger(
 
 /**
  * Resolves the current left-mouse command-mode payload via `CWldSession::GetLeftMouseButtonAction` (using the
- * session-bound cursor MouseInfo at +0x4B0), snapshots the rules "DRAGBUILD" entity-category set locally.
+ * session-bound cursor MouseInfo), snapshots the rules "DRAGBUILD" entity-category set locally.
  */
 void moho::UIBuildDragger::ReleaseDrag(
   const moho::SMauiEventData* const eventData
 )
 {
   // Re-derive the left-mouse command mode from the session's cursor MouseInfo
-  // lane (the MouseInfo nests directly inside `CWldSession` at +0x4B0).
+  // lane (the MouseInfo nests directly inside `CWldSession`).
   CommandModeData commandMode{};
   const MouseInfo& cursorInfo = mWldSession->GetCursorInfo();
   (void)mWldSession->GetLeftMouseButtonAction(&commandMode, &cursorInfo, 0);
@@ -544,8 +544,7 @@ void moho::UIBuildDragger::DragMove(
 }
 
 /**
- * Drops the build dragger when a different dragger takes over. `delete this`, emitted as the usual null test plus a
- * call through vtable slot +0x00 with the scalar-delete flag set.
+ * Drops the build dragger when a different dragger takes over: `delete this`.
  */
 void moho::UIBuildDragger::OnCurrentDraggerReplaced()
 {
@@ -928,7 +927,7 @@ static void IssueBuildDragOrders(
   moho::CWldSession* const session = dragger->mWldSession;
 
   // Copy-construct a local cursor snapshot from the session's own MouseInfo
-  // lane at +0x4B0. The copy relinks the hovered-unit weak-owner chain onto the
+  // lane. The copy relinks the hovered-unit weak-owner chain onto the
   // local; scope exit unlinks it.
   const moho::MouseInfo cursorSnapshot(session->GetCursorInfo());
 
@@ -1373,8 +1372,8 @@ static void func_ProcessMouseScrubbing()
 }
 
 /**
- * Initializes one minimap dragger and copies its camera-name lane from the incoming string payload. The string arrives
- * by value (`retn 20h` == the 4-byte `this` plus the 0x1C-byte `std::string`).
+ * Initializes one minimap dragger and copies its camera-name lane from the incoming string payload, which arrives by
+ * value.
  */
 CMiniMapDragger::CMiniMapDragger(
   fa::string cameraName
@@ -1457,7 +1456,7 @@ static void func_NewUIBuildDragger(
 }
 
 /**
- * Allocates one `UICommandDragger` (the class's own 0x1C bytes), constructs it over the session/camera/dragged-command
+ * Allocates one `UICommandDragger`, constructs it over the session/camera/dragged-command
  * triple and posts it as the world view's active dragger.
  */
 static void func_NewCommandDragger(
@@ -1883,8 +1882,6 @@ moho::CUIWorldView::CUIWorldView(
   , mWldSession(moho::WLD_GetActiveSession())
   , mCameraTrack(cameraTrack)
 {
-  // The +0x11C vtable is written twice: the interface base, then this class.
-  // Every member is constructed by then.
   SetDebugName(fa::string(name));
 
   moho::STIMap* const map = mWldSession->mWldMap->mTerrainRes->mMap;
@@ -1901,7 +1898,7 @@ moho::CUIWorldView::CUIWorldView(
     mCamera->CanShake(false);
   }
 
-  // The root frame's `mTargetHead` (+0x130) picks the viewport head.
+  // The root frame's `mTargetHead` picks the viewport head.
   moho::ren_Viewport->AddWorldView(this, static_cast<moho::CMauiFrame*>(mRootFrame)->mTargetHead, mWorldViewDepth);
 
   mNeedsFrameUpdate = true;
@@ -1987,7 +1984,7 @@ int moho::cfunc_CUIWorldView__initL(
   const int argumentCount = lua_gettop(state->m_state);
   if (argumentCount < 4 || argumentCount > 6) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCUIWorldViewInitHelpText, 4, 6, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCUIWorldViewInitHelpText, 4, 6, argumentCount
     );
   }
 
@@ -1999,7 +1996,7 @@ int moho::cfunc_CUIWorldView__initL(
 
   if (lua_gettop(state->m_state) == 5) {
     if (LuaPlus::LuaStackObject(state, 5).GetBoolean()) {
-      LuaPlus::LuaState::Error(state, "Minimap view must have a view to track defined");
+      LuaPlus::LuaState::Error(state, "A minimap view needs a view to follow");
       return 0;
     }
   } else if (lua_gettop(state->m_state) == 6) {
@@ -2489,7 +2486,7 @@ void moho::CUIWorldView::SetHidden(
   if (hidden) {
     ren_Viewport->RemoveWorldView(renderView);
   } else {
-    // The root frame's `mTargetHead` (+0x130) picks the viewport head.
+    // The root frame's `mTargetHead` picks the viewport head.
     ren_Viewport->AddWorldView(renderView, static_cast<CMauiFrame*>(mRootFrame)->mTargetHead, mWorldViewDepth);
   }
 }
@@ -2515,7 +2512,7 @@ void moho::CUIWorldView::DoRender(
       mCachedViewWidth = width;
       mCachedViewHeight = height;
 
-      // `mCamera` (+0x120) is the world view's own camera. This is the one
+      // `mCamera` is the world view's own camera. This is the one
       // and only place that pushes the
       // Lua-driven on-screen rect (worldview.lua resizes mLeftLV/Top/
       // Right/Bottom as part of its own layout pass) down to the camera;
@@ -2537,7 +2534,7 @@ void moho::CUIWorldView::DoRender(
   }
 
   // Any other pass draws the selection dragger this view posted, if it is still
-  // alive: `ISelectionDragger::Render`, vtable +0x10.
+  // alive: `ISelectionDragger::Render`.
   if (ISelectionDragger* const selectionDragger = mSelectionDragger.GetObjectPtr(); selectionDragger != nullptr) {
     selectionDragger->Render(primBatcher);
   }
@@ -2824,7 +2821,7 @@ void moho::CUIWorldView::UpdateSelection(
             static_cast<std::int16_t>(foundDeposit.x), static_cast<std::int16_t>(foundDeposit.z)
           };
           // The layer argument is the build blueprint's own occupancy caps
-          // (`mFootprint` at +0xD8, `mOccupancyCaps` its third byte), not
+          // (`mFootprint`, `mOccupancyCaps` its third byte), not
           // LAYER_None. It is what decides whether the snapped cursor takes the
           // seabed height or the water plane, so a hydrocarbon/mass structure
           // that builds on the seabed was being snapped to the water surface
@@ -3590,7 +3587,7 @@ int moho::cfunc_AddBlinkyBoxL(
   CWldSession* const session = WLD_GetActiveSession();
   UserEntity* const entity = session != nullptr ? session->LookupEntityId(entityId) : nullptr;
   if (entity == nullptr) {
-    LuaPlus::LuaState::Error(state, "Invalid entity id");
+    LuaPlus::LuaState::Error(state, "Entity id not valid");
     return 0;
   }
 
@@ -3686,12 +3683,12 @@ int moho::cfunc_AddCommandFeedbackBlipL(
 
   CWldSession* const worldSession = moho::WLD_GetSession();
   if (worldSession == nullptr) {
-    scfa::Warnf("AddCommandFeedbackBlip: No user session, unable to add blip");
+    scfa::Warnf("AddCommandFeedbackBlip: no user session, cannot add a blip");
     return 0;
   }
 
   if (lua_type(state->m_state, 1) != LUA_TTABLE) {
-    scfa::Warnf("AddCommandFeedbackBlip: Expecting lua table as argument");
+    scfa::Warnf("AddCommandFeedbackBlip: a lua table argument is required");
     return 0;
   }
 

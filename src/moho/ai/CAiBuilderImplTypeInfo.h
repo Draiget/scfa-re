@@ -25,8 +25,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiBuilderImplTypeInfo) == 0x64, "CAiBuilderImplTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `CAiBuilderImplTypeInfo` storage and installs
    * process-exit cleanup.

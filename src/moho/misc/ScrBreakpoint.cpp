@@ -22,9 +22,6 @@ namespace
     std::uint32_t lane5;
     std::uint32_t lane6;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(DwordLane) == 0x1C, "DwordLane size must be 0x1C");
-
 } // namespace
 
 /**

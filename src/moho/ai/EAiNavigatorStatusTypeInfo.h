@@ -37,8 +37,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EAiNavigatorStatusTypeInfo) == 0x78, "EAiNavigatorStatusTypeInfo size must be 0x78");
-
   /**
    * Preregisters startup construction for the `EAiNavigatorStatus` enum RTTI
    * descriptor and installs exit-time teardown.

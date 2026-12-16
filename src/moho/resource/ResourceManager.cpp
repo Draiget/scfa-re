@@ -24,9 +24,9 @@
 
 namespace moho
 {
-  bool res_EnablePrefetching = true;   // 0x00F58027
-  int res_PrefetcherActivityDelay = 3; // 0x00F58DA4, seconds
-  int res_AfterPrefetchDelay = 250;    // 0x00F58DA8, milliseconds
+  bool res_EnablePrefetching = true;
+  int res_PrefetcherActivityDelay = 3; // seconds
+  int res_AfterPrefetchDelay = 250;    // milliseconds
   bool res_SpewLoadSpam = false;
   // Added in our engine implementation. A 32-bit process has too little address space to keep
   // files nobody uses.
@@ -388,7 +388,7 @@ namespace moho
       record->mLoading = true;
       lock.unlock();
       if (res_SpewLoadSpam) {
-        scfa::Debugf("Prefetching %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
+        scfa::Debugf("Pre-loading %s resource from %s", record->mType->GetName(), record->mId.name.c_str());
       }
       std::shared_ptr<void> preloaded = factory->Preload(record->mId.name.c_str(), factory->mPrefetchType);
       lock.lock();
@@ -571,7 +571,7 @@ namespace moho
         return std::shared_ptr<void>();
       }
     } else {
-      scfa::Warnf("GetResource: Invalid name \"%s\"", path);
+      scfa::Warnf("GetResource: Illegal name \"%s\"", path);
       return std::shared_ptr<void>();
     }
 
@@ -617,14 +617,14 @@ namespace moho
       lock.unlock();
       if (prefetch && prefetch->mPrefetchData) {
         if (res_SpewLoadSpam) {
-          scfa::Debugf("Finishing %s resource prefetched from %s", record.mType->GetName(), record.mId.name.c_str());
+          scfa::Debugf("Completed %s resource prefetched from %s", record.mType->GetName(), record.mId.name.c_str());
         }
         resource =
           factory->LoadFrom(record.mId.name.c_str(), record.mType, prefetch->mPrefetchData, factory->mPrefetchType);
         prefetch->mPrefetchData.reset();
       } else {
         if (res_SpewLoadSpam) {
-          scfa::Debugf("Loading %s resource from %s", record.mType->GetName(), record.mId.name.c_str());
+          scfa::Debugf("Pulling %s resource from %s", record.mType->GetName(), record.mId.name.c_str());
         }
         resource = factory->Load(record.mId.name.c_str(), record.mType);
       }

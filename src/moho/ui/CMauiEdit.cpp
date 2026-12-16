@@ -1867,24 +1867,24 @@ moho::CMauiEdit::CMauiEdit(
   mHighlightBackgroundColor = 0xFFFFFFFFu;
   mDropShadow = false;
   mIsEnabled = true;
-  // mText (+0x140) is already default-constructed (empty) by the runtime-view /
+  // mText is already default-constructed (empty) by the runtime-view /
   // base construction.
 
-  mCaretCycleCurrentAlpha = 255u; // .c mCaretCurColor
-  mCaretCycleSeconds = 1.5f;      // .c mCaretCycleSeconds
-  mCaretCycleOnAlpha = 255u;      // .c mCaretCycleOnColor
+  mCaretCycleCurrentAlpha = 255u;
+  mCaretCycleSeconds = 1.5f;
+  mCaretCycleOnAlpha = 255u;
   mCaretPosition = 0;
   mCaretVisible = false;
-  mCaretColor = 16711422u;   // .c mCaretColor (0xFEFEFE)
-  mCaretCycleOffAlpha = 62u; // .c mCaretCycleOffColor
-  mCaretCycleTime = 0.0f;    // .c mCaretTime
+  mCaretColor = 16711422u; // 0xFEFEFE
+  mCaretCycleOffAlpha = 62u;
+  mCaretCycleTime = 0.0f;
 
   mClipOffset = 0;
   mClipLength = 0;
   mSelectionStart = 0;
   mSelectionEnd = 0;
   mDragStart = 0;
-  mTextChangeCallbackInProgress = false; // .c mDoingCallback
+  mTextChangeCallbackInProgress = false;
   mMaxChars = 1024;
 
   // Create the default "Courier New" 14pt font and apply it. Mirrors the sibling
@@ -2842,7 +2842,7 @@ void moho::CMauiEdit::Dump()
 
   const char* const showBackground = this->mBackgroundVisible ? "true" : "false";
   scfa::Logf(
-    "FG Color = %#08X BG Color = %#08X HLFG Color = %#08X HLBG Color = %#08X Show BG = %s MaxChars = %d",
+    "Foreground = %#08X Background = %#08X Highlight FG = %#08X Highlight BG = %#08X Show BG = %s MaxChars = %d",
     mForegroundColor,
     mBackgroundColor,
     mHighlightForegroundColor,
@@ -2850,7 +2850,7 @@ void moho::CMauiEdit::Dump()
     showBackground,
     mMaxChars
   );
-  scfa::Logf("Current Text = %s", mText.c_str());
+  scfa::Logf("Text now = %s", mText.c_str());
 }
 
 /**

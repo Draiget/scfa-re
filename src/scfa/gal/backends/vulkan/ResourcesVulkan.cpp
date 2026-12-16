@@ -112,13 +112,13 @@ namespace scfa::gal
   )
   {
     if (mImage.image == VK_NULL_HANDLE || IsVolume()) {
-      ThrowError("TextureVulkan.cpp", __LINE__, "attempt to map invalid texture");
+      ThrowError("TextureVulkan.cpp", __LINE__, "tried to map a texture that is not valid");
     }
     if (level < 0 || level >= static_cast<int>(mImage.mipLevels)) {
-      ThrowError("TextureVulkan.cpp", __LINE__, "attempt to map invalid texture level");
+      ThrowError("TextureVulkan.cpp", __LINE__, "tried to map a texture level that is not valid");
     }
     if (mLocked) {
-      ThrowError("TextureVulkan.cpp", __LINE__, "texture map/unmap mismatch");
+      ThrowError("TextureVulkan.cpp", __LINE__, "texture map and unmap do not match");
     }
     const auto levelIndex = static_cast<std::uint32_t>(level);
     const dxgi::LevelLayout layout = dxgi::ComputeLevelLayout(
@@ -166,7 +166,7 @@ namespace scfa::gal
   )
   {
     if (!mLocked || level != mLockedLevel) {
-      ThrowError("TextureVulkan.cpp", __LINE__, "texture lock/unlock mismatch");
+      ThrowError("TextureVulkan.cpp", __LINE__, "texture lock and unlock do not match");
     }
     const auto levelIndex = static_cast<std::uint32_t>(level);
     std::vector<std::uint8_t>& bytes = mLevels[levelIndex];
@@ -341,7 +341,7 @@ namespace scfa::gal
   )
   {
     if (mLocked) {
-      ThrowError(mKind, __LINE__, "buffer lock/unlock mismatch");
+      ThrowError(mKind, __LINE__, "buffer lock and unlock do not match");
     }
     if (offset >= mByteWidth) {
       ThrowError(mKind, __LINE__, "buffer lock offset out of range");
@@ -373,7 +373,7 @@ namespace scfa::gal
   void BufferStorageVulkan::Unlock()
   {
     if (!mLocked) {
-      ThrowError(mKind, __LINE__, "buffer lock/unlock mismatch");
+      ThrowError(mKind, __LINE__, "buffer lock and unlock do not match");
     }
     mLocked = false;
     mShadow.CheckGuard(mKind);

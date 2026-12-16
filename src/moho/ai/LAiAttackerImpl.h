@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -14,10 +13,7 @@ namespace moho
   class CAiAttackerImpl;
 
   /**
-   * RTTI hierarchy evidence:
-   * - Base `CTask` at +0x00.
-   * - Size: 0x20 bytes.
-   * - `CAiAttackerImpl*` lane at +0x1C (serializer/runtime evidence).
+   * A `CTask` that holds its `CAiAttackerImpl*`.
    */
   class MOHO_CLANG_EMPTY_BASE_LAYOUT LAiAttackerImpl : public CTask, public InstanceCounter<LAiAttackerImpl>
   {
@@ -57,11 +53,7 @@ namespace moho
     int Execute() override;
 
   public:
-    SCFA_PACKED_PLACE(CAiAttackerImpl* cImpl); // +0x1C
-    std::uint32_t mReserved18; // +0x18
-    SCFA_RETAIL_PLACE(CAiAttackerImpl* cImpl); // +0x1C
+    CAiAttackerImpl* cImpl;
+    std::uint32_t mReserved18;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(LAiAttackerImpl, cImpl) == 0x1C, "LAiAttackerImpl::cImpl offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(LAiAttackerImpl) == 0x20, "LAiAttackerImpl size must be 0x20");
 } // namespace moho

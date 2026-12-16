@@ -118,10 +118,10 @@ namespace
     LuaPlus::LuaState* state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
-    constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
+    constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (!scriptObjectSlot) {
@@ -246,7 +246,7 @@ int moho::cfunc__c_CreateCursorL(
     new (cursor) CMauiCursor(&luaObjectArgument);
   }
 
-  // CMauiCursor shares the CScriptObject runtime layout (cObject @+0x0C, mLuaObj @+0x20).
+  // Push the cursor's script object (its `CScriptObject::mLuaObj`).
   cursor->mLuaObj.PushStack(state);
   return 1;
 }

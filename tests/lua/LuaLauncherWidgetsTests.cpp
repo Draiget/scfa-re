@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2026 Draiget and contributors. Source-available; see LICENSE.
 // The launcher's shared pieces (data/scfa/modules/lua/ui/launcher/widgets.lua) without the launcher: which picture a
-// mod shows, and a list row's thumbnail that is reused for another mod.
+// mod shows, a list row's thumbnail that is reused for another mod, a dialog moved and resized by the mouse, and what
+// the open dialogs cover.
 
 #include <fstream>
 #include <iterator>
@@ -30,10 +31,47 @@ namespace
         local function Edge()
           return { Set = function(self, value) self.value = value end }
         end
+        -- A layout value as MAUI's: a number or a function of others, read by calling it.
+        function Var(value)
+          local var = { value = value }
+          function var:Set(v) self.value = v end
+          return setmetatable(var, { __call = function(self)
+            if type(self.value) == 'function' then return self.value() end
+            return self.value
+          end })
+        end
+        function Control()
+          local control = { Left = Var(0), Top = Var(0), Width = Var(0), Height = Var(0), Depth = Var(0) }
+          control.Right = Var(function() return control.Left() + control.Width() end)
+          control.Bottom = Var(function() return control.Top() + control.Height() end)
+          function control:DisableHitTest() self.noHits = true end
+          function control:Place(left, top, width, height)
+            self.Left:Set(left) self.Top:Set(top) self.Width:Set(width) self.Height:Set(height)
+          end
+          return control
+        end
+        screen = Control()
+        screen:Place(0, 0, 1920, 1080)
+        function GetFrame() return screen end
+        function IsDestroyed(control) return control.destroyed == true end
+        captures = 0
+        function AddInputCapture() captures = captures + 1 end
+        function RemoveInputCapture() captures = captures - 1 end
+        cursor = 'default'
+        function GetCursor()
+          return { SetTexture = function(self, name) cursor = name end, Reset = function(self) cursor = 'default' end }
+        end
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = {}, Scale = function(n) return n end,
-                     SetVisible = function(control, visible) control.visible = visible end }
+                     SetVisible = function(control, visible) control.visible = visible end,
+                     Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
+                     Panel = function() return Control() end,
+                     SizeFromEdges = function() end, Brackets = function() end }
+          elseif path == '/lua/ui/uiutil.lua' then
+            return { GetCursor = function(name) return name end }
+          elseif path == '/scfa/modules/lua/ui/launcher/anim.lua' then
+            return { DialogIn = function() end }
           elseif path == '/lua/maui/bitmap.lua' then
             return { Bitmap = function()
               local image = { Left = Edge(), Top = Edge(), Depth = Edge(), loads = 0 }
@@ -42,7 +80,8 @@ namespace
               return image
             end }
           elseif path == '/lua/maui/layouthelpers.lua' then
-            return { SetDimensions = function() end, AtVerticalCenterIn = function() end }
+            return { SetDimensions = function() end, AtVerticalCenterIn = function() end, FillParent = function() end,
+                     AtCenterIn = function() end }
           end
           return {}
         end)"
@@ -95,5 +134,159 @@ namespace
     Run("thumb:ShowPath('/mods/hud/hud.png')");
     EXPECT_TRUE(Bool("return thumb.visible == true"));
     EXPECT_EQ(Str("return thumb.texture"), "/mods/hud/hud.png");
+  }
+  // A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+  constexpr const char* kMovablePanel = R"(
+    panel = Control()
+    panel:Place(100, 100, 1000, 600)
+    placed = 0
+    done = 0
+    catcher = Movable(panel, {
+      header = function() return 180 end, minWidth = 940, minHeight = 460,
+      onPlace = function() placed = placed + 1 end, onDone = function() done = done + 1 end,
+    })
+    function Mouse(kind, x, y)
+      return catcher:HandleEvent({ Type = kind, MouseX = x, MouseY = y, Modifiers = { Left = true } })
+    end
+    function Box()
+      return panel.Left() .. ',' .. panel.Top() .. ',' .. panel.Width() .. ',' .. panel.Height()
+    end
+  )";
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ADialogMovesByItsHeaderAndKeepsItOnTheScreen
+  )
+  {
+    Run(kMovablePanel);
+    EXPECT_TRUE(Bool("return Mouse('ButtonPress', 500, 120)"));
+    EXPECT_EQ(Num("return captures"), 1.0);
+    Run("Mouse('MouseMotion', 600, 220)");
+    EXPECT_EQ(Str("return Box()"), "200,200,1000,600");
+    // Far up and to the left: 120 of the header stays on the screen, its top at the screen's top.
+    Run("Mouse('MouseMotion', -5000, -5000)");
+    EXPECT_EQ(Str("return Box()"), "-880,0,1000,600");
+    Run("Mouse('MouseMotion', 9000, 9000)");
+    EXPECT_EQ(Str("return Box()"), "1800,1040,1000,600");
+    Run("Mouse('ButtonRelease', 9000, 9000)");
+    EXPECT_EQ(Num("return captures"), 0.0);
+    EXPECT_EQ(Num("return done"), 1.0);
+    // The mouse let go: moving it no longer moves the dialog.
+    Run("Mouse('MouseMotion', 0, 0)");
+    EXPECT_EQ(Str("return Box()"), "1800,1040,1000,600");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ADialogResizesByACornerBetweenItsSmallestSizeAndTheScreen
+  )
+  {
+    Run(kMovablePanel);
+    Run("Mouse('ButtonPress', 1095, 695)");
+    Run("Mouse('MouseMotion', 1195, 745)");
+    EXPECT_EQ(Str("return Box()"), "100,100,1100,650");
+    Run("Mouse('MouseMotion', 0, 0)");
+    EXPECT_EQ(Str("return Box()"), "100,100,940,460");
+    Run("Mouse('MouseMotion', 5000, 5000)");
+    EXPECT_EQ(Str("return Box()"), "100,100,1820,980");
+    Run("Mouse('ButtonRelease', 5000, 5000)");
+    EXPECT_EQ(Num("return done"), 1.0);
+    EXPECT_TRUE(Bool("return placed > 0"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ADialogsLeftEdgeResizesItAndItsRightEdgeStays
+  )
+  {
+    Run(kMovablePanel);
+    Run("Mouse('ButtonPress', 103, 400)");
+    Run("Mouse('MouseMotion', 53, 400)");
+    EXPECT_EQ(Str("return Box()"), "50,100,1050,600");
+    EXPECT_EQ(Num("return panel.Right()"), 1100.0);
+    Run("Mouse('MouseMotion', 900, 400)");
+    EXPECT_EQ(Str("return Box()"), "160,100,940,600");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    APressInADialogsBodyStaysInTheDialogAndMovesNothing
+  )
+  {
+    Run(kMovablePanel);
+    EXPECT_TRUE(Bool("return Mouse('ButtonPress', 500, 400)"));
+    EXPECT_EQ(Num("return captures"), 0.0);
+    Run("Mouse('MouseMotion', 700, 500)");
+    EXPECT_EQ(Str("return Box()"), "100,100,1000,600");
+    EXPECT_EQ(Num("return placed"), 0.0);
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    TheCursorShowsWhatAPressOnADialogsEdgeOrHeaderDoes
+  )
+  {
+    Run(kMovablePanel);
+    Run("Mouse('MouseMotion', 1097, 400)");
+    EXPECT_EQ(Str("return cursor"), "W_E");
+    Run("Mouse('MouseMotion', 500, 698)");
+    EXPECT_EQ(Str("return cursor"), "N_S");
+    Run("Mouse('MouseMotion', 1095, 695)");
+    EXPECT_EQ(Str("return cursor"), "NW_SE");
+    Run("Mouse('MouseMotion', 1095, 105)");
+    EXPECT_EQ(Str("return cursor"), "NE_SW");
+    Run("Mouse('MouseMotion', 500, 120)");
+    EXPECT_EQ(Str("return cursor"), "MOVE_WINDOW");
+    Run("Mouse('MouseMotion', 500, 400)");
+    EXPECT_EQ(Str("return cursor"), "default");
+    Run("Mouse('MouseMotion', 1097, 400) catcher:HandleEvent({ Type = 'MouseExit' })");
+    EXPECT_EQ(Str("return cursor"), "default");
+    // A dialog closed with the resize cursor showing gives the cursor back.
+    Run("Mouse('MouseMotion', 1097, 400) catcher:OnDestroy()");
+    EXPECT_EQ(Str("return cursor"), "default");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ADimmedDialogCoversTheScreenAndAnUndimmedOneOnlyItsPanel
+  )
+  {
+    Run(R"(
+      root = Control()
+      dimmed = Modal(root, 400, 300)
+      dimmed.panel:Place(760, 390, 400, 300)
+      clear = Modal(root, 1000, 600, { see = true })
+      clear.panel:Place(100, 100, 1000, 600)
+      boxes = ModalBoxes()
+    )");
+    EXPECT_EQ(Num("return table.getn(boxes)"), 8.0);
+    EXPECT_TRUE(Bool("return clear.noHits == true and dimmed.noHits == nil"));
+    EXPECT_TRUE(Bool("return clear.color ~= dimmed.color"));
+    // Either order: the dialogs are kept in a table without one.
+    EXPECT_EQ(
+      Str(
+        "local a = boxes[1] .. ',' .. boxes[2] .. ',' .. boxes[3] .. ',' .. boxes[4] "
+        "local b = boxes[5] .. ',' .. boxes[6] .. ',' .. boxes[7] .. ',' .. boxes[8] "
+        "if a > b then a, b = b, a end return a .. ' ' .. b"
+      ),
+      "0,0,1920,1080 100,100,1100,700"
+    );
+    Run("clear.destroyed = true dimmed.destroyed = true");
+    EXPECT_EQ(Num("return table.getn(ModalBoxes())"), 0.0);
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    TheGameMenuAndTheTouchSchemesListOfOpenedThingsLoad
+  )
+  {
+    for (const char* name : {"/../game/gamemenu.lua", "/../griff/opened.lua"}) {
+      const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + name;
+      std::ifstream in(path, std::ios::binary);
+      ASSERT_TRUE(in.good()) << path;
+      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      std::string message;
+      EXPECT_EQ(Load(source, &message), 0) << path << ": " << message;
+    }
   }
 } // namespace

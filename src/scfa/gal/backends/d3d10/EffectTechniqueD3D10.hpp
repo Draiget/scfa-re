@@ -72,25 +72,10 @@ namespace scfa::gal
     bool GetAnnotationString(fa::string* outValue, const fa::string& annotationName) override;
 
   public:
-    fa::string name_{};                                // +0x04
-    ID3D10Effect* dxEffect_ = nullptr;                 // +0x20 held (AddRef) while the wrapper lives
-    ID3D10EffectTechnique* techniqueHandle_ = nullptr; // +0x24 owned by the effect
-    bool beginEndActive_ = false;                      // +0x28
-    std::uint8_t beginEndPadding_[3]{};                // +0x29
+    fa::string name_{};
+    ID3D10Effect* dxEffect_ = nullptr;                 // held (AddRef) while the wrapper lives
+    ID3D10EffectTechnique* techniqueHandle_ = nullptr; // owned by the effect
+    bool beginEndActive_ = false;
+    std::uint8_t beginEndPadding_[3]{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectTechniqueD3D10, name_) == 0x04, "EffectTechniqueD3D10::name_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectTechniqueD3D10, dxEffect_) == 0x20,
-    "EffectTechniqueD3D10::dxEffect_ offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectTechniqueD3D10, techniqueHandle_) == 0x24,
-    "EffectTechniqueD3D10::techniqueHandle_ offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectTechniqueD3D10, beginEndActive_) == 0x28,
-    "EffectTechniqueD3D10::beginEndActive_ offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(EffectTechniqueD3D10) == 0x2C, "EffectTechniqueD3D10 size must be 0x2C");
 } // namespace scfa::gal

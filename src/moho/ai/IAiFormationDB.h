@@ -48,24 +48,11 @@ namespace moho
    */
   struct SFormationScriptSlot
   {
-    SCoordsVec2 mOffset{};         // +0x00
-    EntityCategorySet mCategory{}; // +0x08
-    float mWeight{0.0f};           // +0x30
-    std::uint32_t mReserved34{0}; // +0x34
+    SCoordsVec2 mOffset{};
+    EntityCategorySet mCategory{};
+    float mWeight{0.0f};
+    std::uint32_t mReserved34{0};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFormationScriptSlot) == 0x38, "SFormationScriptSlot size must be 0x38");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SFormationScriptSlot, mOffset) == 0x00,
-    "SFormationScriptSlot::mOffset offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SFormationScriptSlot, mCategory) == 0x08,
-    "SFormationScriptSlot::mCategory offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SFormationScriptSlot, mWeight) == 0x30,
-    "SFormationScriptSlot::mWeight offset must be 0x30"
-  );
 
   /**
    * The emitted destroy-range for `SFormationScriptSlot`: for every slot in `[first, last)` it releases the category
@@ -76,19 +63,13 @@ namespace moho
   /**
    * The value `FORMATION_RunScript` returns: whether the script reported
    * success, plus the slot table it produced.
-   *
-   * Layout proven from the `FORMATION_RunScript` frame; the capacity lane is set
-   * to `inline + 0x460`, `capacity = dst+0x10+0x460`.
-   *
-   * The four bytes at +0x04 are never written; the vector simply starts at the
-   * next 8-byte boundary.
    */
   struct SFormationScriptResult
   {
-    bool mSuccess{false};                                // +0x00
-    std::uint8_t mPad01[3]{};                            // +0x01
-    std::uint32_t mReserved04{0};                        // +0x04
-    scfa::fastvector_n<SFormationScriptSlot, 20> mObjs{}; // +0x08
+    bool mSuccess{false};
+    std::uint8_t mPad01[3]{};
+    std::uint32_t mReserved04{0};
+    scfa::fastvector_n<SFormationScriptSlot, 20> mObjs{};
 
     SFormationScriptResult() = default;
     SFormationScriptResult(const SFormationScriptResult&) = default;
@@ -100,15 +81,6 @@ namespace moho
      */
     ~SFormationScriptResult();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFormationScriptResult) == 0x478, "SFormationScriptResult size must be 0x478");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SFormationScriptResult, mSuccess) == 0x00,
-    "SFormationScriptResult::mSuccess offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SFormationScriptResult, mObjs) == 0x08,
-    "SFormationScriptResult::mObjs offset must be 0x08"
-  );
 
   /**
    * Loads `/lua/formations.lua`, resolves a formation bucket table, and returns
@@ -201,6 +173,4 @@ namespace moho
       int commandType
     ) = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiFormationDB) == 0x04, "IAiFormationDB size must be 0x04");
 } // namespace moho

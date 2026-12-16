@@ -202,9 +202,9 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    std::shared_ptr<CAniPose> mPose;                           // +0x00
-    std::shared_ptr<CAniPose> mPriorPose;                      // +0x08
-    TDatList<IAniManipulator, void> mManipulatorsByPrecedence; // +0x10
+    std::shared_ptr<CAniPose> mPose;
+    std::shared_ptr<CAniPose> mPriorPose;
+    TDatList<IAniManipulator, void> mManipulatorsByPrecedence;
 #if SCFA_ARCH_64BIT
     /// Kept so that asking does not read the pose, which a worker has just written; every
     /// assignment of `mPose` is followed by RememberPoseLane.
@@ -319,13 +319,4 @@ namespace moho
    * link into the reflection bootstrap sequence.
    */
   void register_CAniActorSerializer();
-
-  SCFA_LAYOUT_ASSERT(offsetof(CAniActor, mPose) == 0x00, "CAniActor::mPose offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CAniActor, mPriorPose) == 0x08, "CAniActor::mPriorPose offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAniActor, mManipulatorsByPrecedence) == 0x10,
-    "CAniActor::mManipulatorsByPrecedence offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAniActor) == 0x18, "CAniActor size must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(CAniActorTypeInfo) == 0x64, "CAniActorTypeInfo size must be 0x64");
 } // namespace moho

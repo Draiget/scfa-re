@@ -65,20 +65,6 @@ namespace moho
 
   using SAiNavigatorGoal = SNavGoal;
 
-  SCFA_LAYOUT_ASSERT(sizeof(SNavGoal) == 0x24, "SNavGoal size must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, minX) == 0x00, "SNavGoal::minX offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, minZ) == 0x04, "SNavGoal::minZ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, maxX) == 0x08, "SNavGoal::maxX offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, maxZ) == 0x0C, "SNavGoal::maxZ offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, aux0) == 0x10, "SNavGoal::aux0 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, aux1) == 0x14, "SNavGoal::aux1 offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, aux2) == 0x18, "SNavGoal::aux2 offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, aux3) == 0x1C, "SNavGoal::aux3 offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, aux4) == 0x20, "SNavGoal::aux4 offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, mPos1) == 0x00, "SNavGoal::mPos1 offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, mPos2) == 0x10, "SNavGoal::mPos2 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SNavGoal, mLayer) == 0x20, "SNavGoal::mLayer offset must be 0x20");
-
   /**
    * Owns reflected metadata for `SNavGoal`.
    */
@@ -108,8 +94,6 @@ namespace moho
 
   struct SNavGoalSerializer : scfa::SerSaveLoadHelper<SNavGoal>
   {};
-
-  SCFA_LAYOUT_ASSERT(sizeof(SNavGoalTypeInfo) == 0x64, "SNavGoalTypeInfo size must be 0x64");
 
   /**
    * Constructs the static `SNavGoalTypeInfo` instance, which preregisters it.

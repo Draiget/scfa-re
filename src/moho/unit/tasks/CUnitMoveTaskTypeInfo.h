@@ -60,17 +60,17 @@ namespace moho
     static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
-     * Registers the `Listener<EAiNavigatorEvent>` sub-object base at +0x34.
+     * Registers the `Listener<EAiNavigatorEvent>` sub-object base.
      */
     static void AddBase_Listener_EAiNavigatorEvent(scfa::RType* typeInfo);
 
     /**
-     * Registers the `Listener<EFormationdStatus>` sub-object base at +0x44.
+     * Registers the `Listener<EFormationdStatus>` sub-object base.
      */
     static void AddBase_Listener_EFormationdStatus(scfa::RType* typeInfo);
 
     /**
-     * Registers the `Listener<ECommandEvent>` sub-object base at +0x54.
+     * Registers the `Listener<ECommandEvent>` sub-object base.
      */
     static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
   };
@@ -80,6 +80,4 @@ namespace moho
    * lane.
    */
   [[nodiscard]] scfa::RType* preregister_CUnitMoveTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMoveTaskTypeInfo) == 0x64, "CUnitMoveTaskTypeInfo size must be 0x64");
 } // namespace moho

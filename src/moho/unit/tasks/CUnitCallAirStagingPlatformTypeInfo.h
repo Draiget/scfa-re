@@ -44,9 +44,4 @@ namespace moho
    * Constructs the global type-info owner.
    */
   void register_CUnitCallAirStagingPlatformTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitCallAirStagingPlatformTypeInfo) == 0x64,
-    "CUnitCallAirStagingPlatformTypeInfo size must be 0x64"
-  );
 } // namespace moho

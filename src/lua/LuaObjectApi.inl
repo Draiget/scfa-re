@@ -882,7 +882,7 @@ int lua_checkstack(
   const int size
 )
 {
-  constexpr int kMaxApiStackSlots = 0x800; // "cmp edx, 800h"
+  constexpr int kMaxApiStackSlots = 0x800;
 
   if (size + (state->top - state->base) > kMaxApiStackSlots) {
     return 0;

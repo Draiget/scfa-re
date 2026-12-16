@@ -92,7 +92,7 @@ namespace
     const char* const expectedName = expectedType ? expectedType->GetName() : "null";
     const char* const actualName = source.GetTypeName();
     const fa::string errorMessage = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "null",
       actualName ? actualName : "null"
@@ -451,7 +451,7 @@ namespace moho
         (instanceMaxRadius < 0.0f) ? mWeapon->mAttributes.mBlueprint->MaxRadius : instanceMaxRadius;
       if (effectiveMaxRadius <= 0.0f) {
         scfa::Warnf(
-          "%s's weapon %s has 0 max radius.",
+          "%s's weapon %s has max range: 0.",
           mUnit->GetBlueprint()->mBlueprintId.c_str(),
           mWeapon->mWeaponBlueprint->Label.c_str()
         );
@@ -496,9 +496,9 @@ namespace moho
       return waitStatus;
     }
 
-    // The reschedule value (waitStatus == v6 == intervalTicks + 1) doubles as the
-    // blip staleness bound: a value of 1 would use the raw cached list, but since
-    // v6 is always >= 2 - 1 (== intervalTicks).
+    // The reschedule value (waitStatus == intervalTicks + 1) doubles as the
+    // blip staleness bound: a value of 1 would use the raw cached list, but it
+    // is always at least 2.
     scfa::core::FastVectorN<WeakPtr<Entity>, 20>* blipsInRange;
     if (waitStatus == 1) {
       blipsInRange = &mUnit->mBlipsInRange;

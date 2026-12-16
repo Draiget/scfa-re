@@ -22,6 +22,4 @@ namespace moho
    * Registers `SAttachPoint` type-info.
    */
   void register_SAttachPointTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(SAttachPointTypeInfo) == 0x64, "SAttachPointTypeInfo size must be 0x64");
 } // namespace moho

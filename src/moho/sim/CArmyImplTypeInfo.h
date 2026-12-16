@@ -61,6 +61,4 @@ namespace moho
      */
     static void AddBase_SimArmy(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CArmyImplTypeInfo) == 0x64, "CArmyImplTypeInfo size must be 0x64");
 } // namespace moho

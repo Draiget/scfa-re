@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include "legacy/containers/Vector.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/EAiAttackerEvent.h"
@@ -51,7 +50,7 @@ namespace moho
   class UnitWeapon;
 
   /**
-   * `CScriptObject` at +0x0C. Both constructors run the two base constructors,
+   * `CScriptObject`. Both constructors run the two base constructors,
    * and the destructor ends in both base destructors.
    */
   class CAiAttackerImpl : public IAiAttacker, public CScriptObject
@@ -61,7 +60,7 @@ namespace moho
     // open sits in the block behind the unit (moho/core/PartSlab.h).
     SCFA_PART_SLAB_ALLOCATED
     /**
-     * Attacker targeting outcome recorded into `mReportingState` (+0xA0) and
+     * Attacker targeting outcome recorded into `mReportingState` and
      * broadcast to listeners by `SetState`. These are the
      * `moho::CAiAttackerImpl::State` values the acquire-target task scheduler
      * feeds to `SetState` each tick.
@@ -80,7 +79,7 @@ namespace moho
     };
 
     /**
-     * The `mReportingState` (`+0xA0`) is left at zero.
+     * The `mReportingState` is left at zero.
      */
     CAiAttackerImpl() noexcept;
 
@@ -211,42 +210,23 @@ namespace moho
 
     // `WeaponExtraData` / `TryGetWeaponExtraData` / `ReadExtraDataValue` used to
     // sit here, reading a weapon through a `WeaponEmitterEntryView` reach-in
-    // whose `extraKey` (+0xA8) and `extraRef` (+0xD0) were `UnitWeapon::mBone`
+    // whose `extraKey` and `extraRef` were `UnitWeapon::mBone`
     // and the first word of `UnitWeapon::mTarget.targetEntity` all along, and
-    // whose `extraValue` (+0x64 off that "ref") was `Entity::id_` reached
+    // whose `extraValue` was `Entity::id_` reached
     // through the weak node's owner-link slot. `Unit::GetExtraData`, their only
     // caller, now reads those two typed fields directly.
 
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(Unit* mUnit = nullptr);            // +0x40
-    SCFA_PACKED_PLACE(CTaskStage mStage);                // +0x44
-    SCFA_PACKED_PLACE(fa::vector<UnitWeapon*> mWeapons); // +0x58
-    SCFA_PACKED_PLACE(CAiTarget mDesiredTarget);         // +0x80
-    SCFA_RETAIL_PLACE(Unit* mUnit = nullptr);            // +0x40
-    SCFA_RETAIL_PLACE(CTaskStage mStage);                // +0x44
-    SCFA_RETAIL_PLACE(fa::vector<UnitWeapon*> mWeapons); // +0x58
-    WeakPtr<CTaskThread> mThread;           // +0x68
-    fa::vector<CAcquireTargetTask*> mTasks; // +0x70
-    SCFA_RETAIL_PLACE(CAiTarget mDesiredTarget); // +0x80
-    EAiAttackerEvent mReportingState{};     // +0xA0
+    Unit* mUnit = nullptr;
+    CTaskStage mStage;
+    fa::vector<UnitWeapon*> mWeapons;
+    CAiTarget mDesiredTarget;
+    WeakPtr<CTaskThread> mThread;
+    fa::vector<CAcquireTargetTask*> mTasks;
+    EAiAttackerEvent mReportingState{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CAiAttackerImpl, mUnit) == 0x40, "CAiAttackerImpl::mUnit offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiAttackerImpl, mStage) == 0x44, "CAiAttackerImpl::mStage offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiAttackerImpl, mWeapons) == 0x58, "CAiAttackerImpl::mWeapons offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiAttackerImpl, mThread) == 0x68, "CAiAttackerImpl::mThread offset must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiAttackerImpl, mTasks) == 0x70, "CAiAttackerImpl::mTasks offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiAttackerImpl, mDesiredTarget) == 0x80,
-    "CAiAttackerImpl::mDesiredTarget offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiAttackerImpl, mReportingState) == 0xA0,
-    "CAiAttackerImpl::mReportingState offset must be 0xA0"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAiAttackerImpl) == 0xA4, "CAiAttackerImpl size must be 0xA4");
 
   /**
    * Allocates one attacker sidecar bound to `unit`. The sibling of `AI_CreateBuilder` / `AI_CreateSiloBuilder` /

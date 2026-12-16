@@ -30,19 +30,14 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    EAiTargetType mType; // +0x00
+    EAiTargetType mType;
     union
     {
-      std::uint32_t mEntityId; // +0x04 (serialized raw id for AITARGET_Entity)
+      std::uint32_t mEntityId; // serialized raw id for AITARGET_Entity
       std::uint32_t mEnt;      // legacy alias used by callsites
     };
-    moho::math::Vector3f mPos; // +0x08
+    moho::math::Vector3f mPos;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SSTITarget, mType) == 0x00, "SSTITarget::mType offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTITarget, mEntityId) == 0x04, "SSTITarget::mEntityId offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTITarget, mPos) == 0x08, "SSTITarget::mPos offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(SSTITarget) == 0x14, "SSTITarget size must be 0x14");
 
   /**
    * `EntIdTypeInfo::Init` sets `size_ = 4`, so the class holds exactly one
@@ -69,10 +64,8 @@ namespace moho
     }
 
   private:
-    std::int32_t mValue = 0; // +0x00
+    std::int32_t mValue = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EntIdValue) == 0x04, "moho::EntIdValue size must be 0x04");
 
   /**
    * Constructs/preregisters RTTI metadata for `EntId`.

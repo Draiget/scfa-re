@@ -47,12 +47,12 @@ namespace
   constexpr const char* kPostDraggerHelpText =
     "PostDragger(originFrame, keycode, dragger)\n"
     "Make 'dragger' the active dragger from a particular frame. You can pass nil to cancel the current dragger.";
-  constexpr const char* kPostDraggerInvalidKeyError = "Invalid key specified. Must be LBUTTON or RBUTTON or MBUTTON";
+  constexpr const char* kPostDraggerInvalidKeyError = "Key not valid. It has to be LBUTTON, RBUTTON or MBUTTON";
 } // namespace
 
 /**
- * Runs the `CScriptObject` base constructor, installs both vtables (the script-object one at +0x00 and the
- * `IMauiDragger` one at +0x34).
+ * Runs the `CScriptObject` base constructor, installs both vtables (the script-object one and the
+ * `IMauiDragger` one).
  */
 moho::CMauiLuaDragger::CMauiLuaDragger(
   const LuaPlus::LuaObject& luaObject
@@ -175,9 +175,9 @@ namespace
     LuaPlus::LuaState* const state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {
@@ -353,7 +353,7 @@ void func_OnCommandDragEnd(
   );
 }
 
-// Rows 0x00F5A488: EVT_MOUSE_EVENTS is the thirteen mouse rows, all bound to
+// EVT_MOUSE_EVENTS is the thirteen mouse rows, all bound to
 // OnMouseMove, in the order that macro lists them.
 BEGIN_EVENT_TABLE(
   moho::CMauiEventMapper,

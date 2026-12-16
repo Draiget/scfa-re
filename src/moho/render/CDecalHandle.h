@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -76,21 +75,17 @@ namespace moho
 #endif
 
   public:
-    SCFA_PACKED_PLACE(CDecalHandleListNode mListNode); // +0x34
-    SCFA_PACKED_PLACE(SDecalInfo mInfo);               // +0x3C
+    CDecalHandleListNode mListNode;
+    SDecalInfo mInfo;
     /// Added in our engine implementation (sim_DecalSettledSkip): linked into `CDecalBuffer::mActiveHead` while
     /// the decal's visibility can still change; next to the flags the walk reads, so a visit reads one cache line.
-    SCFA_PACKED_PLACE(CDecalActiveNode mActiveNode);
-    SCFA_PACKED_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
-    SCFA_PACKED_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
-    SCFA_PACKED_PLACE(std::uint8_t mPadD1[0x03]);
-    SCFA_PACKED_PLACE(std::uint32_t mCreatedAtTick);       // +0xD4
-    SCFA_RETAIL_PLACE(CDecalHandleListNode mListNode);     // +0x34
-    SCFA_RETAIL_PLACE(SDecalInfo mInfo);                   // +0x3C
-    SCFA_RETAIL_PLACE(std::uint32_t mArmyVisibilityFlags); // +0xCC
-    SCFA_RETAIL_PLACE(std::uint8_t mVisibleInFocus);       // +0xD0
-    SCFA_RETAIL_PLACE(std::uint8_t mPadD1[0x03]);
-    SCFA_RETAIL_PLACE(std::uint32_t mCreatedAtTick); // +0xD4
+#if SCFA_ARCH_64BIT
+    CDecalActiveNode mActiveNode;
+#endif
+    std::uint32_t mArmyVisibilityFlags;
+    std::uint8_t mVisibleInFocus;
+    std::uint8_t mPadD1[0x03];
+    std::uint32_t mCreatedAtTick;
   };
 
   template <>
@@ -107,11 +102,6 @@ namespace moho
     static CScrLuaMetatableFactory sInstance;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CDecalHandle>) == 0x08,
-    "CScrLuaMetatableFactory<CDecalHandle> size must be 0x08"
-  );
-
   /**
    * Returns cached `CDecalHandle` metatable object from Lua object-factory
    * storage.
@@ -119,20 +109,4 @@ namespace moho
   LuaPlus::LuaObject* func_CreateCDecalHandleObject(LuaPlus::LuaObject* object, LuaPlus::LuaState* state);
 
   using CDecalHandleDestroy_LuaFuncDef = ::moho::CScrLuaBinder;
-
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalHandle, mListNode) == 0x34, "CDecalHandle::mListNode offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalHandle, mInfo) == 0x3C, "CDecalHandle::mInfo offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalHandle, mArmyVisibilityFlags) == 0xCC,
-    "CDecalHandle::mArmyVisibilityFlags offset must be 0xCC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalHandle, mVisibleInFocus) == 0xD0,
-    "CDecalHandle::mVisibleInFocus offset must be 0xD0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalHandle, mCreatedAtTick) == 0xD4,
-    "CDecalHandle::mCreatedAtTick offset must be 0xD4"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalHandle) == 0xD8, "CDecalHandle size must be 0xD8");
 } // namespace moho

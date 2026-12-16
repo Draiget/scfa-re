@@ -40,6 +40,4 @@ namespace moho
     EFFECT_PARTICLERESISTANCE = 25,
     EFFECT_LASTPARAM = 26,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EEmitterParam) == 0x4, "EEmitterParam size must be 4 bytes");
 } // namespace moho

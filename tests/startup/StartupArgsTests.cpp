@@ -254,7 +254,7 @@ TEST_F(
 
 TEST_F(
   ArgsFixture,
-  NoGpgNetFromTheCommandLineAndAHandoffOnlyWhenTheStartupCheckAllowsIt
+  GpgNetAndAHandoffFromTheCommandLineOnlyWhenTheStartupCheckAllowsThem
 )
 {
   SetArgs(
@@ -272,12 +272,27 @@ TEST_F(
   // Until the startup check (moho/app/OutsideLaunch.cpp) allows it, an outside program can't hand the game over
   // through its command line, in any build. Other switches still work.
   moho::CFG_SetExternalLaunchLinkAllowed(false);
+  moho::CFG_SetLegacyGpgNetAllowed(false);
   EXPECT_FALSE(moho::CFG_GetArgOption("/scfahandoff", 2, nullptr));
   EXPECT_FALSE(moho::CFG_GetArgOption("/SCFAHANDOFF", 0, nullptr));
+  EXPECT_FALSE(moho::CFG_GetArgOption("/gpgnet", 1, nullptr));
+  EXPECT_FALSE(moho::CFG_GetArgOption("/GPGNET", 0, nullptr));
   EXPECT_TRUE(moho::CFG_GetArgOption("/init", 1, nullptr));
   EXPECT_TRUE(moho::CFG_GetArgOption("/nosound", 0, nullptr));
 
-  // Allowed: the handoff, with its address and nonce. The command line's GPGNet never: the engine has none.
+  // The legacy launch allowed: the command line's GPGNet address, and still no handoff.
+  moho::CFG_SetLegacyGpgNetAllowed(true);
+  {
+    fa::vector<fa::string> values;
+    ASSERT_TRUE(moho::CFG_GetArgOption("/gpgnet", 1, &values));
+    ASSERT_EQ(values.size(), 1u);
+    EXPECT_STREQ(values[0].c_str(), "127.0.0.1:7237");
+    EXPECT_TRUE(moho::CFG_LegacyGpgNetAllowed());
+  }
+  EXPECT_FALSE(moho::CFG_GetArgOption("/scfahandoff", 2, nullptr));
+  moho::CFG_SetLegacyGpgNetAllowed(false);
+
+  // The handoff allowed, with its address and nonce; the command line's GPGNet stays unanswered.
   moho::CFG_SetExternalLaunchLinkAllowed(true);
   {
     fa::vector<fa::string> values;

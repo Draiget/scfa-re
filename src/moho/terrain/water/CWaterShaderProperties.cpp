@@ -143,8 +143,8 @@ namespace moho
   {
     const WaterShaderNumericState& state = mNumericState;
 
-    // Mirrors `Load`'s archive order exactly, then the two paths, then +0x2C
-    // +0x30 +0x34 +0x38, then the wave entries.
+    // Mirrors `Load`'s archive order exactly: the header floats, the two paths,
+    // four more floats, then the wave entries.
     WriteFloat(writer, state.mWaterColor[0]);
     WriteFloat(writer, state.mWaterColor[1]);
     WriteFloat(writer, state.mWaterColor[2]);
@@ -200,13 +200,8 @@ namespace moho
 
     WaterShaderNumericState& state = mNumericState;
 
-    //   header, 20 reads -> +0x04 +0x08 +0x0C +0x10 +0x14 +0x18 +0x1C +0x20
-    //                       +0x24 +0x28 +0x5C +0x60 +0x64 +0x68 +0x6C +0x70
-    //                       +0x74 +0x78 +0x7C +0x80
-    //   cubemap string    -> +0xF4       (lea ecx, [ebp+0F4h])
-    //   ramp string       -> +0x110      (lea ecx, [ebp+110h])
-    //   4 reads           -> +0x2C +0x30 +0x34 +0x38
-    //   then 4x { read, read, string } into the wave-texture lanes.
+    // Header: 20 floats, then the cubemap and ramp strings, then 4 floats, then
+    // 4x { read, read, string } into the wave-texture lanes.
     //
     // The counts also match the on-disk map byte-for-byte: in SCMP_009.scmap the
     // water block is exactly 20 floats, then the two paths, then 4 floats, then

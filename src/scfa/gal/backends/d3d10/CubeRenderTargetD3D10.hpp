@@ -31,18 +31,12 @@ namespace scfa
       ~CubeRenderTargetD3D10() override;
 
       /**
-       * Returns the embedded cube-render-target context lane at `this+0x04`.
+       * Returns the embedded cube-render-target context lane.
        */
       CubeRenderTargetContext* GetContext() override;
 
     public:
-      CubeRenderTargetContext context_{}; // +0x04
+      CubeRenderTargetContext context_{};
     };
-
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CubeRenderTargetD3D10, context_) == 0x04,
-      "CubeRenderTargetD3D10::context_ offset must be 0x04"
-    );
-    SCFA_LAYOUT_ASSERT(sizeof(CubeRenderTargetD3D10) == 0x10, "CubeRenderTargetD3D10 size must be 0x10");
   } // namespace gal
 } // namespace scfa

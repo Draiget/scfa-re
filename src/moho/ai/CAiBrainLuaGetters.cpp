@@ -71,26 +71,26 @@ namespace
     "samples the army influence map around `position` (as cell coordinates) and returns the aggregate "
     "threat value for the given threat type, optionally filtered to one army";
   constexpr const char* kAiBrainGetThreatAtPositionInvalidArmyError =
-    "Invalid army index passed in to GetThreatAtPosition";
+    "Army index passed to GetThreatAtPosition is invalid";
   constexpr const char* kAiBrainGetThreatBetweenPositionsName = "GetThreatBetweenPositions";
   constexpr const char* kAiBrainGetThreatBetweenPositionsHelpText =
     "CAiBrain:GetThreatBetweenPositions(positionA, positionB, useRingMode, restrictToOnMap[, threatTypeName[, "
     "armyIndex]]) - "
     "samples threat along a grid-aligned path between two world positions and returns the aggregated value";
   constexpr const char* kAiBrainGetThreatBetweenPositionsInvalidArmyError =
-    "Invalid army index passed in to GetThreatBetweenPositions";
+    "Army index passed to GetThreatBetweenPositions is invalid";
   constexpr const char* kAiBrainGetThreatsAroundPositionName = "GetThreatsAroundPosition";
   constexpr const char* kAiBrainGetThreatsAroundPositionHelpText =
     "CAiBrain:GetThreatsAroundPosition( position, ring, restriction, [threatType], [armyIndex] )";
   constexpr const char* kAiBrainGetThreatsAroundPositionInvalidArmyError =
-    "Invalid army index passed in to GetThreatsAroundPosition";
+    "Army index passed to GetThreatsAroundPosition is invalid";
   constexpr const char* kAiBrainGetHighestThreatPositionName = "GetHighestThreatPosition";
   constexpr const char* kAiBrainGetHighestThreatPositionHelpText =
     "CAiBrain:GetHighestThreatPosition(radius, restrictToOnMap[, threatTypeName[, armyIndex]]) - "
     "returns `(position, threat)` for the cell with the highest threat across this brain's "
     "influence map. Ties are broken by closeness to the army start position";
   constexpr const char* kAiBrainGetHighestThreatPositionInvalidArmyError =
-    "Invalid army index passed in to GetHighestThreatPosition";
+    "Army index passed to GetHighestThreatPosition is invalid";
   constexpr const char* kAiBrainNumCurrentlyBuildingHelpText =
     "brain:NumCurrentlyBuilding( entityCategoryOfBuildee, entityCategoryOfBuilder )";
   constexpr const char* kAiBrainNumCurrentlyBuildingName = "NumCurrentlyBuilding";
@@ -125,7 +125,7 @@ namespace
     "CAiBrain:CanBuildPlatoon(platoonTemplate, suggestedFactories?) - returns either nil "
     "(cannot build) or a table of concrete factory units that can collectively build every "
     "row of the template; optionally restricted to `suggestedFactories`";
-  constexpr const char* kAiBrainSuggestedFactoryListNotTable = "Suggested factory list is not a table!";
+  constexpr const char* kAiBrainSuggestedFactoryListNotTable = "Factory suggestion list isn't a table!";
   constexpr const char* kEngineerCategoryName = "ENGINEER";
   constexpr std::int32_t kBuildingStateTag = 5;
 
@@ -631,7 +631,7 @@ int moho::cfunc_CAiBrainGetArmyStatL(
     (void)defaultValueArg.GetNumber();
     statItem = ResolveArmyStatPathAsFloat(armyStats, statName);
   } else {
-    LuaPlus::LuaState::Error(state, "Could not deduce default type for stat.");
+    LuaPlus::LuaState::Error(state, "Unable to infer a default type of stat.");
   }
 
   LuaPlus::LuaObject statValue;
@@ -912,21 +912,21 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
   const int numArgs = lua_gettop(state->m_state);
   if (numArgs < 6 || numArgs > 10) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kAiBrainFindPlaceToBuildHelpText, 6, 10, numArgs
+      state, "%s\n  accepts %d to %d arguments, but received %d", kAiBrainFindPlaceToBuildHelpText, 6, 10, numArgs
     );
   }
 
   // Arg types: 2 = type (string), 3 = structureName (string), 4 = buildingTypes (table).
   if (lua_type(state->m_state, 2) == 0 || !lua_isstring(state->m_state, 2)) {
-    LuaPlus::LuaState::Error(state, "Invalid Type name passed in");
+    LuaPlus::LuaState::Error(state, "Type name passed is invalid");
   }
   if (lua_type(state->m_state, 3) == 0 || !lua_isstring(state->m_state, 3)) {
-    LuaPlus::LuaState::Error(state, "Invalid Structure name passed in");
+    LuaPlus::LuaState::Error(state, "Structure name passed is invalid");
   }
   {
     const LuaPlus::LuaObject buildingTypesArg(LuaPlus::LuaStackObject(state, 4));
     if (lua_type(state->m_state, 4) == 0 || !buildingTypesArg.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Invalid buildingTypes passed in. Not a lua table!");
+      LuaPlus::LuaState::Error(state, "buildingTypes passed is invalid, not a lua table!");
     }
   }
 
@@ -1114,9 +1114,9 @@ int moho::cfunc_CAiBrainFindPlaceToBuildL(
     LuaPlus::LuaObject buildingGroup = buildingTypes[groupIndex];
     LuaPlus::LuaObject typeNameList = buildingGroup[1];
     if (buildingGroup.IsNil() || !buildingGroup.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Error parsing building types. Missing type list lua table!");
+      LuaPlus::LuaState::Error(state, "Building types parse error. Type list lua table is absent!");
     } else if (typeNameList.IsNil() || !typeNameList.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Error parsing building types. Missing type match lua table!");
+      LuaPlus::LuaState::Error(state, "Building types parse error. Type match lua table is absent!");
     }
 
     // Does this group's type-name list contain the requested type?
@@ -3089,9 +3089,8 @@ int moho::cfunc_CAiBrainGetUnitsAroundPointL(
   LuaPlus::LuaObject resultTable{};
   resultTable.AssignNewTable(state, 0, 0);
   for (Entity* const* it = gatheredUnits.mVec.begin(); it != gatheredUnits.mVec.end(); ++it) {
-    // Entries are Unit-owned Entity* lanes; the Entity subobject sits at +0x8 in
-    // Unit (Unit : IUnit, Entity), so the static_cast recovers the Unit* the
-    // binary reaches via the `-0x8` adjustment before its GetLuaObject vtable call.
+    // Entries are Unit-owned Entity* lanes (Unit : IUnit, Entity), so the
+    // static_cast recovers the Unit* before the GetLuaObject call.
     Unit* const unit = static_cast<Unit*>(*it);
     LuaPlus::LuaObject entryObject = unit->GetLuaObject();
     resultTable.Insert(entryObject);

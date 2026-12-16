@@ -110,6 +110,21 @@ do
     local create = CreateUI
     CreateUI = function(maxPlayers)
         create(maxPlayers)
+        -- A game FAF's Java client started over GPGNet says it plays through the client's ICE adapter
+        -- (/scfa/modules/lua/ui/lobby/legacy_notice.lua). A moment later, over our lobby screen, which the wrapper
+        -- below builds after this one returns.
+        if rawget(_G, 'ScfaLegacyAdapterLink') == true then
+            local lobbyScreen = GUI
+            ForkThread(function()
+                WaitSeconds(0.5)
+                local noticed, why = pcall(function()
+                    import('/scfa/modules/lua/ui/lobby/legacy_notice.lua').Show(lobbyScreen)
+                end)
+                if not noticed then
+                    WARN('scfa-re lobby hook: legacy launch notice: ' .. tostring(why))
+                end
+            end)
+        end
         local screen = GUI
         local button = screen.becomeObserver
         if not button then return end

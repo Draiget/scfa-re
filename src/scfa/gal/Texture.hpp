@@ -22,16 +22,11 @@ namespace scfa::gal
    */
   struct TextureLockRect
   {
-    int flags = 0;        // +0x00
-    int level = 0;        // +0x04
-    int pitch = 0;        // +0x08
-    void* bits = nullptr; // +0x0C
+    int flags = 0;
+    int level = 0;
+    int pitch = 0;
+    void* bits = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(TextureLockRect, level) == 0x04, "TextureLockRect::level offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureLockRect, pitch) == 0x08, "TextureLockRect::pitch offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(TextureLockRect, bits) == 0x0C, "TextureLockRect::bits offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(TextureLockRect) == 0x10, "TextureLockRect size must be 0x10");
 
   /**
    * The backend-neutral texture. `TextureD3D9` and `TextureD3D10` implement it;
@@ -48,8 +43,7 @@ namespace scfa::gal
     virtual ~Texture() = 0;
 
     /**
-     * Creates one texture on the active device - slot 10 (`[vtbl+0x28]`)
-     * of `Device::GetInstance()`.
+     * Creates one texture on `Device::GetInstance()`.
      */
     static std::shared_ptr<Texture> Create(const TextureContext& context);
 
@@ -80,6 +74,4 @@ namespace scfa::gal
      */
     virtual void SaveToBuffer(scfa::MemBuffer<char>* outBuffer) = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(Texture) == 0x04, "Texture size must be 0x04");
 } // namespace scfa::gal

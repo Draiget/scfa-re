@@ -5,7 +5,7 @@
 
 namespace
 {
-  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kUnitGetCargoName = "GetCargo";
   constexpr const char* kUnitGetCargoHelpText = "GetCargo(self)";
   constexpr const char* kUnitGetArmorMultName = "GetArmorMult";
@@ -16,7 +16,7 @@ namespace
   constexpr const char* kUnitGetWeaponHelpText = "GetWeapon(self,index) -- return the index'th weapon of this unit. "
                                                  "Index must be between 1 and self:GetWeaponCount(), inclusive.";
   constexpr const char* kUnitGetWeaponInvalidIndexError =
-    "Invalid weapon index %d; must be between 1 and %d (inclusive)";
+    "Weapon index %d invalid; it must be from 1 to %d (inclusive).";
   constexpr const char* kUnitGetWeaponCountName = "GetWeaponCount";
   constexpr const char* kUnitGetWeaponCountHelpText =
     "GetWeaponCount(self) -- return the number of weapons on this unit. Note that dummy weapons are not included in "
@@ -55,7 +55,7 @@ namespace
   constexpr const char* kUnitGetCurrentMoveLocationName = "GetCurrentMoveLocation";
   constexpr const char* kUnitGetCurrentMoveLocationHelpText = "Unit:GetCurrentMoveLocation()";
   constexpr const char* kUnitGetCurrentMoveLocationInvalidUnitError =
-    "UnitScript:GetCurrentMoveLocation Passed in an invalid unit";
+    "UnitScript:GetCurrentMoveLocation was given an invalid unit";
   constexpr const char* kUnitGetNukeSiloAmmoCountName = "GetNukeSiloAmmoCount";
   constexpr const char* kUnitGetNukeSiloAmmoCountHelpText = "Unit:GetNukeSiloAmmoCount()";
   constexpr const char* kUnitGetTacticalSiloAmmoCountName = "GetTacticalSiloAmmoCount";
@@ -97,7 +97,7 @@ namespace
     "Calculate the desired world position from the supplied relative vector from the center of the unit";
   constexpr const char* kUnitCanBuildName = "CanBuild";
   constexpr const char* kUnitCanBuildHelpText = "CanBuild(self, blueprint";
-  constexpr const char* kUnitCanBuildUnknownBlueprintError = "Unknown unit blueprint id: %s";
+  constexpr const char* kUnitCanBuildUnknownBlueprintError = "No such unit blueprint id: %s";
   constexpr const char* kUnitGetRallyPointName = "GetRallyPoint";
   constexpr const char* kUnitGetRallyPointHelpText = "Get the rally point for the factory";
   constexpr const char* kUnitGetFuelUseTimeName = "GetFuelUseTime";
@@ -137,7 +137,7 @@ namespace
   constexpr const char* kUnitGetStatHelpText = "GetStat(Name[,defaultVal])";
   constexpr const char* kUnitGetWorkProgressName = "GetWorkProgress";
   constexpr const char* kUnitGetWorkProgressHelpText = "GetWorkProgress()";
-  constexpr const char* kUnitGetCargoTransportOnlyText = "Unit:GetCargo only valid for transport units";
+  constexpr const char* kUnitGetCargoTransportOnlyText = "Unit:GetCargo only works for transport units";
 
   [[nodiscard]] moho::math::Vector3f& InvalidNavigatorTargetLane() noexcept
   {
@@ -720,7 +720,7 @@ int moho::cfunc_GetIsPausedL(
     for (int unitIndex = 1; unitIndex <= unitCount; ++unitIndex) {
       const LuaPlus::LuaObject unitObject = unitsObject[unitIndex];
       UserUnit* const userUnit = SCR_FromLua_UserUnit(unitObject, state);
-      // IUnit slot 10 (`IsDead`), then `mUnitVarDat.mIsPaused` at +0x1B0.
+      // IUnit slot 10 (`IsDead`), then `mUnitVarDat.mIsPaused`.
       if (userUnit != nullptr && !userUnit->IsDead() && userUnit->mUnitVarDat.mIsPaused) {
         lua_pushboolean(rawState, 1);
         (void)lua_gettop(rawState);
@@ -835,7 +835,7 @@ int moho::cfunc_GetIsSubmergedL(
     for (int unitIndex = 1; unitIndex <= unitsObject.GetCount(); ++unitIndex) {
       const LuaPlus::LuaObject unitObject = unitsObject[unitIndex];
       UserUnit* const userUnit = SCR_FromLua_UserUnit(unitObject, state);
-      // No null or death test; reads `mVariableData.mLayerMask` (+0xF0)
+      // No null or death test; reads `mVariableData.mLayerMask`
       // directly and maps Sub -> -1, anything else -> 1.
       const std::int32_t unitState = userUnit->mVariableData.mLayerMask != LAYER_Sub ? 1 : -1;
 
@@ -1576,7 +1576,7 @@ int moho::cfunc_GetScriptBitL(
         continue;
       }
 
-      // `mUnitVarDat.mScriptbits` (+0x3A8) sign-extended (`cdq`) and tested
+      // `mUnitVarDat.mScriptbits` sign-extended (`cdq`) and tested
       // against `__allshl(1, cl)`, which reads only the low byte of the count
       // and yields 0 once it reaches 64.
       const std::uint8_t bitShift = static_cast<std::uint8_t>(bitIndex);
@@ -2662,7 +2662,7 @@ int moho::cfunc_UnitGetFuelUseTimeL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (unit->UnitMotion == nullptr) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   lua_pushnumber(rawState, unit->UnitMotion->mFuelUseTime);
@@ -2709,7 +2709,7 @@ int moho::cfunc_UnitGetFuelRatioL(
   const LuaPlus::LuaObject unitObject(LuaPlus::LuaStackObject(state, 1));
   Unit* const unit = SCR_FromLua_Unit(unitObject);
   if (unit->UnitMotion == nullptr) {
-    LuaPlus::LuaState::Error(state, "Unit has not motion object");
+    LuaPlus::LuaState::Error(state, "Unit lacks a motion object");
   }
 
   lua_pushnumber(rawState, unit->mUnitVarDat.mFuelRatio);

@@ -301,8 +301,3 @@ namespace fa
 #endif
 
 } // namespace fa
-
-// Size check for 32-bit builds (x86). Will intentionally fail on x64.
-#if SCFA_ARCH_X86
-SCFA_LAYOUT_ASSERT(sizeof(fa::auto_ptr<int>) == 4, "fa::auto_ptr must stay one pointer on x86");
-#endif

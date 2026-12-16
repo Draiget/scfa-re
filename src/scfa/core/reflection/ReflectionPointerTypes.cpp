@@ -14,7 +14,7 @@ namespace
   {
     auto* const slot = static_cast<TPointee**>(obj);
     if (!slot) {
-      scfa::HandleAssertFailure("void_pptr", 663, kReflectionHeaderPath);
+      scfa::HandleAssertFailure("invariant broken: void_pptr", 663, kReflectionHeaderPath);
     }
 
     scfa::RType* pointeeType = typeCache;
@@ -25,7 +25,7 @@ namespace
 
     const scfa::RRef upcast = scfa::REF_UpcastPtr(from, pointeeType);
     if (from.mObj && !upcast.mObj) {
-      throw scfa::BadRefCast("type error");
+      throw scfa::BadRefCast("wrong type");
     }
 
     *slot = static_cast<TPointee*>(upcast.mObj);
@@ -50,7 +50,7 @@ namespace
   {
     const RRef upcast = scfa::REF_UpcastPtr(source, T::GetPointerType());
     if (!upcast.mObj) {
-      throw scfa::BadRefCast("type error");
+      throw scfa::BadRefCast("wrong type");
     }
 
     return static_cast<T* const*>(upcast.mObj);
@@ -414,7 +414,7 @@ namespace
   {
     moho::CTaskThread** const slot = TryUpcastCTaskThreadPointerSlot(source);
     if (!slot) {
-      throw scfa::BadRefCast("type error");
+      throw scfa::BadRefCast("wrong type");
     }
     return slot;
   }
@@ -518,7 +518,7 @@ namespace
     const RRef upcast = scfa::REF_UpcastPtr(source, moho::CLuaConOutputHandler::GetPointerType());
     auto* const slot = static_cast<moho::CLuaConOutputHandler**>(upcast.mObj);
     if (!slot) {
-      throw scfa::BadRefCast("type error");
+      throw scfa::BadRefCast("wrong type");
     }
     return slot;
   }
@@ -668,7 +668,7 @@ namespace
       const RRef upcast = scfa::REF_UpcastPtr(*sourceRef, moho::CSndParams::GetPointerType());
       auto* const sourceSlot = static_cast<moho::CSndParams**>(upcast.mObj);
       if (!sourceSlot) {
-        throw scfa::BadRefCast("type error");
+        throw scfa::BadRefCast("wrong type");
       }
       *slot = *sourceSlot;
     }
@@ -703,7 +703,7 @@ namespace
       const RRef upcast = scfa::REF_UpcastPtr(*sourceRef, moho::CSndParams::GetPointerType());
       auto* const sourceSlot = static_cast<moho::CSndParams**>(upcast.mObj);
       if (!sourceSlot) {
-        throw scfa::BadRefCast("type error");
+        throw scfa::BadRefCast("wrong type");
       }
       *slot = *sourceSlot;
     } else {
@@ -2030,7 +2030,7 @@ namespace scfa
   {
     auto* const slot = static_cast<moho::CSndParams**>(obj);
     if (!slot) {
-      scfa::HandleAssertFailure("void_pptr", 663, kReflectionHeaderPath);
+      scfa::HandleAssertFailure("invariant broken: void_pptr", 663, kReflectionHeaderPath);
     }
 
     RType* pointeeType = moho::CSndParams::sType2;
@@ -2041,7 +2041,7 @@ namespace scfa
 
     const RRef upcast = scfa::REF_UpcastPtr(from, pointeeType);
     if (from.mObj && !upcast.mObj) {
-      throw BadRefCast("type error");
+      throw BadRefCast("wrong type");
     }
 
     *slot = static_cast<moho::CSndParams*>(upcast.mObj);

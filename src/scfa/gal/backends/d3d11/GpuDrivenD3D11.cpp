@@ -59,7 +59,7 @@ namespace scfa::gal
       if (FAILED(result)) {
         std::string message = errors != nullptr
           ? std::string(static_cast<const char*>(errors->GetBufferPointer()), errors->GetBufferSize())
-          : std::string("unknown error");
+          : std::string("error not known");
         scfa::Warnf("D3D11: GPU program %s, %s %s does not compile: %s", desc.name, profile, entry, message.c_str());
         return nullptr;
       }

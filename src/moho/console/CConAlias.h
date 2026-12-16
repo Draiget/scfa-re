@@ -31,9 +31,6 @@ namespace moho
      */
     void Handle(const fa::vector<fa::string>& args) override;
 
-    fa::string mAliasText; // 0x0C
+    fa::string mAliasText;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CConAlias) == 0x28, "CConAlias size must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(CConAlias, mAliasText) == 0x0C, "CConAlias::mAliasText offset must be 0x0C");
 } // namespace moho

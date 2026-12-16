@@ -186,7 +186,7 @@ namespace scfa::setup
   {
     std::error_code error;
     if (!std::filesystem::is_regular_file(path, error)) {
-      return std::unexpected(moho::PathToUtf8(path) + " can't be read");
+      return std::unexpected(moho::PathToUtf8(path) + " is unreadable");
     }
     std::filesystem::path sigPath = path;
     sigPath += ".sig";
@@ -216,7 +216,7 @@ namespace scfa::setup
       return LocalPackage(system, moho::PathFromUtf8(options.package));
     }
     const Hooks& hooks = CurrentHooks();
-    std::string what = "latest release";
+    std::string what = "newest release";
     std::string endpoint = hooks.githubApi + "/releases/latest";
     if (!options.tag.empty()) {
       what = "release " + options.tag;
@@ -306,7 +306,7 @@ namespace scfa::setup
       if (!p.sha256.empty()) {
         const std::string got = scfa::update::FileSha256(p.file);
         if (got.empty()) {
-          return std::unexpected(moho::PathToUtf8(p.file) + " can't be read");
+          return std::unexpected(moho::PathToUtf8(p.file) + " is unreadable");
         }
         if (got != p.sha256) {
           return std::unexpected(p.name + " doesn't match its checksum (got " + got + ", expected " + p.sha256 + ")");

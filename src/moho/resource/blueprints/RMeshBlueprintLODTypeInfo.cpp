@@ -38,8 +38,6 @@ namespace
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(VectorTypeInfo) == 0x68, "VectorTypeInfo size must be 0x68");
-
   /**
    * Builds one `scfa::RRef` lane for an `RMeshBlueprintLOD*` and writes it
    * into caller-provided storage.
@@ -116,7 +114,7 @@ namespace
   {
     constexpr unsigned int kLegacyMaxCount = 0x1414141u;
     if (requestedCount > kLegacyMaxCount) {
-      throw std::length_error("vector<T> too long");
+      throw std::length_error("vector<T> overlong");
     }
 
     const unsigned int previousCapacity = static_cast<unsigned int>(storage.capacity());

@@ -48,9 +48,9 @@ fa::string moho::Loc(
     const fa::string result(out, std::strlen(out));
     return result;
   } catch (const std::exception& ex) {
-    scfa::Warnf("Error localizing \"%s\": %s", input, ex.what() ? ex.what() : "<unknown>");
+    scfa::Warnf("Fault localizing \"%s\": %s", input, ex.what() ? ex.what() : "<unknown>");
   } catch (...) {
-    scfa::Warnf("Error localizing \"%s\": %s", input, "<unknown>");
+    scfa::Warnf("Fault localizing \"%s\": %s", input, "<unknown>");
   }
 
   return fa::string(input);

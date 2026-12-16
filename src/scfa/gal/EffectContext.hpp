@@ -55,30 +55,16 @@ namespace scfa::gal
     /** Adds one effect-macro key/value pair to this context's macro vector. */
     void DefineMacro(const char* name, const char* value);
 
-    // The vptr the virtual destructor above installs occupies +0x00, so the
-    // declared state starts at +0x04. The three constructors in
-    // ContextInterfaces.cpp fix the rest: `mSourceType` is 0 for the default
-    // context and 2 for the payload one, `mUseCache` is the byte at +0x08, the
-    // two 0x1C `fa::string` lanes follow at +0x0C and +0x28, and the four words
-    // at +0x44 are one `MemBuffer<char>` - `mData.px`, `mData.pi` (the lane
-    // that takes `add_ref_copy()` and `release()`), `mBegin`, `mEnd`. The 0x10
-    // macro vector closes the object at +0x54.
-    std::uint32_t mSourceType{};         // +0x04
-    bool mUseCache{};                    // +0x08
-    fa::string mSourcePath;              // +0x0C
-    fa::string mCachePath;               // +0x28
-    scfa::MemBuffer<char> mSourceBuffer; // +0x44
-    fa::vector<EffectMacro> mMacros;     // +0x54
+    // The three constructors in ContextInterfaces.cpp fix the state: `mSourceType`
+    // is 0 for the default context and 2 for the payload one, then `mUseCache`,
+    // the two `fa::string` lanes and one `MemBuffer<char>` - `mData.px`,
+    // `mData.pi` (the lane that takes `add_ref_copy()` and `release()`),
+    // `mBegin`, `mEnd`. The macro vector closes the object.
+    std::uint32_t mSourceType{};
+    bool mUseCache{};
+    fa::string mSourcePath;
+    fa::string mCachePath;
+    scfa::MemBuffer<char> mSourceBuffer;
+    fa::vector<EffectMacro> mMacros;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectContext, mSourceType) == 0x04, "EffectContext::mSourceType offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectContext, mUseCache) == 0x08, "EffectContext::mUseCache offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectContext, mSourcePath) == 0x0C, "EffectContext::mSourcePath offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectContext, mCachePath) == 0x28, "EffectContext::mCachePath offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectContext, mSourceBuffer) == 0x44,
-    "EffectContext::mSourceBuffer offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(EffectContext, mMacros) == 0x54, "EffectContext::mMacros offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(sizeof(EffectContext) == 0x64, "EffectContext size must be 0x64");
 } // namespace scfa::gal

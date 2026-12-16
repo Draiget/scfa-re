@@ -503,7 +503,7 @@ namespace
         (void)archive.NextMarker();
         FAIL() << "no throw";
       } catch (const scfa::SerializationError& error) {
-        EXPECT_NE(std::string(error.what()).find("invalid marker token 0x58"), std::string::npos) << error.what();
+        EXPECT_NE(std::string(error.what()).find("wrong marker token 0x58"), std::string::npos) << error.what();
       }
     });
   }
@@ -594,7 +594,7 @@ namespace
         archive.Read(PointType(), &point, scfa::RRef{});
         FAIL() << "no throw";
       } catch (const scfa::SerializationError& error) {
-        EXPECT_NE(std::string(error.what()).find("No type named \"scfa_core_tests::NoSuchType\""), std::string::npos)
+        EXPECT_NE(std::string(error.what()).find("Unknown type: \"scfa_core_tests::NoSuchType\""), std::string::npos)
           << error.what();
       }
     });
@@ -608,7 +608,7 @@ namespace
         archive.Read(PointType(), &point, scfa::RRef{});
         FAIL() << "no throw";
       } catch (const scfa::SerializationError& error) {
-        EXPECT_NE(std::string(error.what()).find("but got a OBJECT_TERMINATOR instead"), std::string::npos)
+        EXPECT_NE(std::string(error.what()).find("but found a OBJECT_TERMINATOR instead"), std::string::npos)
           << error.what();
       }
     });

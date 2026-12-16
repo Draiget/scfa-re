@@ -27,7 +27,7 @@ namespace moho
     class Handle;
 
     /**
-     * One 0x28-byte node of the vision tree (also `struct1`). The tree is
+     * One node of the vision tree (also `struct1`). The tree is
      * intrusive: a node points at its parent, at the first node of the chain it
      * contains, and at the next node of its own chain. A node sits under the
      * deepest node whose circles contain both of its own.
@@ -82,33 +82,24 @@ namespace moho
        */
       void PutInChain(Entry* root) noexcept;
 
-      Entry* mParent;            // +0x00
-      Entry* mContained;         // +0x04 first node of the chain this one contains
-      Entry* mNext;              // +0x08 next node in this node's own chain
-      bool mIsReal;              // +0x0C an emitter held by a Handle, not a quadtree node
-      bool mVisible;             // +0x0D the emitter currently grants vision
-      moho::math::Circle2f mPrevCircle; // +0x10
-      moho::math::Circle2f mCurCircle;  // +0x1C
+      Entry* mParent;
+      Entry* mContained; // first node of the chain this one contains
+      Entry* mNext;      // next node in this node's own chain
+      bool mIsReal;      // an emitter held by a Handle, not a quadtree node
+      bool mVisible;     // the emitter currently grants vision
+      moho::math::Circle2f mPrevCircle;
+      moho::math::Circle2f mCurCircle;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Entry) == 0x28, "VisionDB::Entry size must be 0x28");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mParent) == 0x00, "VisionDB::Entry::mParent offset must be 0x00");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mContained) == 0x04, "VisionDB::Entry::mContained offset must be 0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mNext) == 0x08, "VisionDB::Entry::mNext offset must be 0x08");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mIsReal) == 0x0C, "VisionDB::Entry::mIsReal offset must be 0x0C");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mVisible) == 0x0D, "VisionDB::Entry::mVisible offset must be 0x0D");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mPrevCircle) == 0x10, "VisionDB::Entry::mPrevCircle offset must be 0x10");
-    SCFA_LAYOUT_ASSERT(offsetof(Entry, mCurCircle) == 0x1C, "VisionDB::Entry::mCurCircle offset must be 0x1C");
 
     /**
      * Block allocator for entries: 500 at a time, recycled through a free list,
-     * and released only when the pool dies. Both lists hold one `Entry*` per
-     * node - the `{next, prev, value}` 0x0C node and `{proxy, head, size}` 0x0C
-     * head of `fa::list`.
+     * and released only when the pool dies. Both lists are `fa::list`s holding one
+     * `Entry*` per node.
      */
     class Pool
     {
     public:
-      /// `new Entry[500]` (`push 0x4E24` = 4 + 500 * 0x28).
+      /// `new Entry[500]`.
       static constexpr std::size_t kEntriesPerBlock = 500u;
 
       /**
@@ -135,13 +126,10 @@ namespace moho
       void FreeEntry(Entry* entry);
 
       /// One node per block allocated; the value is the block's first entry.
-      fa::list<Entry*> mEntryBlocks; // +0x04
+      fa::list<Entry*> mEntryBlocks;
       /// The entries `NewEntry` hands out next.
-      fa::list<Entry*> mFreeEntries; // +0x10
+      fa::list<Entry*> mFreeEntries;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Pool) == 0x1C, "VisionDB::Pool size must be 0x1C");
-    SCFA_LAYOUT_ASSERT(offsetof(Pool, mEntryBlocks) == 0x04, "VisionDB::Pool::mEntryBlocks offset must be 0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(Pool, mFreeEntries) == 0x10, "VisionDB::Pool::mFreeEntries offset must be 0x10");
 
     /**
      * One user entity's emitter entry in the tree (`UserEntity::mVisionHandle`).
@@ -165,12 +153,9 @@ namespace moho
        */
       void Update(const moho::math::Vector2f& next, const moho::math::Vector2f& previous, float radius, bool visible);
 
-      VisionDB* mDB; // +0x04
-      Entry* mEntry; // +0x08
+      VisionDB* mDB;
+      Entry* mEntry;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Handle) == 0x0C, "VisionDB::Handle size must be 0x0C");
-    SCFA_LAYOUT_ASSERT(offsetof(Handle, mDB) == 0x04, "VisionDB::Handle::mDB offset must be 0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(Handle, mEntry) == 0x08, "VisionDB::Handle::mEntry offset must be 0x08");
 
     /**
      * Constructs the pool and clears the root.
@@ -240,17 +225,7 @@ namespace moho
     virtual ~VisionDB();
 
   public:
-    friend struct VisionDBLayoutAsserts;
-
-    Pool pool_;                // +0x04
-    Entry* rootNode_{nullptr}; // +0x20
+    Pool pool_;
+    Entry* rootNode_{nullptr};
   };
-
-  struct VisionDBLayoutAsserts
-  {
-    SCFA_LAYOUT_ASSERT(offsetof(VisionDB, pool_) == 0x04, "VisionDB::pool_ offset must be 0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(VisionDB, rootNode_) == 0x20, "VisionDB::rootNode_ offset must be 0x20");
-  };
-
-  SCFA_LAYOUT_ASSERT(sizeof(VisionDB) == 0x24, "VisionDB size must be 0x24");
 } // namespace moho

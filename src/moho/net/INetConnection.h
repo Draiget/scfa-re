@@ -64,9 +64,8 @@ namespace moho
      */
     void Write(const CMessage& message);
   };
-  // The vtable and `CMessageDispatcher` (+0x04, 0x408). A derived connection's
-  // own `scfa::DListItem` then starts at +0x410, not +0x40C: its empty
-  // `noncopyable` base may not share an address with the one inside
+  // The vtable and `CMessageDispatcher`. A derived connection's own
+  // `scfa::DListItem` does not start right after them: its empty `noncopyable`
+  // base may not share an address with the one inside
   // `CMessageDispatcher::mLinkages`.
-  SCFA_LAYOUT_ASSERT(sizeof(INetConnection) == 0x40C, "INetConnection size must be 0x40C");
 } // namespace moho

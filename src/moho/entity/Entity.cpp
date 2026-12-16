@@ -296,7 +296,7 @@ namespace
     const ScriptFallbackSpec fallback = GetScriptFallbackSpec(kind);
     if (!fallback.module || !fallback.className) {
       const char* id = (blueprint && !blueprint->mBlueprintId.empty()) ? blueprint->mBlueprintId.c_str() : "<unknown>";
-      scfa::Warnf("Can't tell the type of blueprint id '%s'.  No scripts for you -- one year.", id);
+      scfa::Warnf("Can't find the type of blueprint id '%s'.  No scripts for you -- one year.", id);
       return GetEntityFactory(sim->mLuaState);
     }
 
@@ -361,7 +361,7 @@ namespace
         }
 
         scfa::Logf(
-          "Script module '%s' exists but doesn't define '%s'.\nFalling back to '%s' in module '%s'.",
+          "Script module '%s' exists but '%s' is not defined.\nFalling back on '%s' in module '%s'.",
           requestedModule,
           requestedClass,
           fallback.className,
@@ -369,7 +369,7 @@ namespace
         );
       } else {
         scfa::Logf(
-          "Problems loading module '%s'.  Falling back to '%s' in '%s'.",
+          "Problems loading module '%s'.  Falling back on '%s' in '%s'.",
           requestedModule,
           fallback.className,
           fallback.module
@@ -382,7 +382,7 @@ namespace
     const bool fallbackFileExists = waitHandleSet != nullptr && waitHandleSet->mHandle != nullptr &&
       waitHandleSet->mHandle->GetFileInfo(fallback.module, nullptr);
     if (!fallbackFileExists) {
-      scfa::Logf("Can't find module '%s'.  No scripts for you -- one year.", fallback.module);
+      scfa::Logf("Cannot find module '%s'. No scripts for you -- one year.", fallback.module);
       return defaultFactory;
     }
 
@@ -394,12 +394,12 @@ namespace
       }
 
       scfa::Logf(
-        "Script module '%s' exists but doesn't define '%s'.\nNo scripts for you -- one year.",
+        "Script module '%s' exists but '%s' is not defined.\nNo scripts for you -- one year.",
         fallback.module,
         fallback.className
       );
     } else {
-      scfa::Logf("Problems loading module '%s'.  No scripts for you -- one year.", fallback.module);
+      scfa::Logf("Problems opening module '%s'.  No scripts for you -- one year.", fallback.module);
     }
 
     return defaultFactory;
@@ -957,24 +957,24 @@ namespace moho
   {
     const scfa::RRef owner{};
 
-    // Constant-data sub-object (+0x68). The three lanes (id/blueprint/tick) are modeled
+    // Constant-data sub-object. The three lanes (id/blueprint/tick) are modeled
     // flat because they are referenced across the engine.
     const SSTIEntityConstantData constantData{static_cast<std::int32_t>(id_), BluePrint, mTickCreated};
     archive->Write(scfa::RTypeOf<SSTIEntityConstantData>(), &constantData, owner);
 
-    // CScriptObject base subobject (+0x00).
+    // CScriptObject base subobject.
     archive->Write(scfa::RTypeOf<CScriptObject>(), static_cast<const CScriptObject*>(this), owner);
 
-    // CTask base subobject (+0x34).
+    // CTask base subobject.
     archive->Write(scfa::CachedLookup<CTask>(CTask::sType), static_cast<const CTask*>(this), owner);
 
-    // Variable-data sub-object (+0x78).
+    // Variable-data sub-object.
     archive->Write(scfa::RTypeOf<SSTIEntityVariableData>(), &mVarDat, owner);
 
     // Owning army pointer (UNOWNED). CArmyImpl derives from SimArmy.
     archive->WritePointer<moho::SimArmy>(static_cast<SimArmy*>(ArmyRef), scfa::TrackedPointerState::Unowned, owner);
 
-    // Pending world transform (+0x150), logically a VTransform payload.
+    // Pending world transform, logically a VTransform payload.
     archive->Write(scfa::RTypeOf<VTransform>(), &mPendingTransform, owner);
 
     // Position-history pointer (OWNED).
@@ -986,23 +986,23 @@ namespace moho
     // Collision-primitive pointer (OWNED).
     archive->WritePointer<moho::CColPrimitiveBase>(CollisionExtents, scfa::TrackedPointerState::Owned, owner);
 
-    // Attached-entity vector (+0x17C).
+    // Attached-entity vector.
     archive->Write(scfa::RTypeOf<fa::vector<Entity*>>(), &mAttachedEntities, owner);
 
-    // Attach-info payload (+0x18C).
+    // Attach-info payload.
     archive->Write(scfa::RTypeOf<SEntAttachInfo>(), &mAttachInfo, owner);
 
     archive->WriteBool(mQueueRelinkBlocked != 0u);
     archive->WriteBool(DestroyQueuedFlag != 0u);
     archive->WriteBool(mOnDestroyDispatched != 0u);
 
-    // Resource id (+0x1BC).
+    // Resource id.
     archive->Write(scfa::RTypeOf<RResId>(), &mResId, owner);
 
     // Intel-manager pointer (OWNED).
     archive->WritePointer<moho::CIntel>(mIntelManager, scfa::TrackedPointerState::Owned, owner);
 
-    // Four visibility-mode lanes (+0x1DC..+0x1E8).
+    // Four visibility-mode lanes.
     scfa::RType* const visibilityType = scfa::RTypeOf<EVisibilityMode>();
     archive->Write(visibilityType, &mVizToFocusPlayer, owner);
     archive->Write(visibilityType, &mVizToAllies, owner);
@@ -1018,13 +1018,13 @@ namespace moho
     archive->WriteBool(RealtimeStatsEnabled != 0u);
     archive->WriteString(const_cast<fa::string*>(&mUniqueName));
 
-    // Shooter set (+0x218): EntitySetBase IS-A EntitySetTemplate<Entity>.
+    // Shooter set: EntitySetBase IS-A EntitySetTemplate<Entity>.
     archive->Write(scfa::RTypeOf<EntitySetTemplate<Entity>>(), &mShooters, owner);
 
     // Motor pointer (OWNED).
     archive->WritePointer<moho::Motor>(mMotor, scfa::TrackedPointerState::Owned, owner);
 
-    // Collision AABB (+0x240): min/max modeled split, first field is min.
+    // Collision AABB: min/max modeled split, first field is min.
     archive->Write(scfa::RTypeOf<moho::math::AxisAlignedBox3f>(), &mAABox, owner);
 
     // Added in our engine implementation (replay keyframes): see
@@ -1181,7 +1181,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1221,7 +1221,7 @@ namespace moho
    * collision bucket flags, and finalizes ownership through `StandardInit`.
    */
   /**
-   * does derive from `CTask` (RTTI puts the base at mdisp=52), and `CTask`'s ctor pushes onto a thread only when it is
+   * `Entity` does derive from `CTask`, and `CTask`'s ctor pushes onto a thread only when it is
    * given one.
    */
   Entity::Entity(
@@ -1242,7 +1242,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1302,7 +1302,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1356,7 +1356,7 @@ namespace moho
     mTickCreated = 0u;
     mReserved74 = 0u;
 
-    // +0x78 is `mVarDat`, and its own constructor writes every default this
+    // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
     // fraction-complete lanes, the invalid attachment-parent sentinel, the
     // inline auxiliary-id vector, `MapPlayableRect` and the zeroed intel lanes.
@@ -1436,7 +1436,7 @@ namespace moho
       ListLinkBefore(&SimulationRef->mCoordEntities);
     }
 
-    // Unique name = blueprint id, then "(%s)" of the blueprint label (+0x24)
+    // Unique name = blueprint id, then "(%s)" of the blueprint label
     // when it is non-empty, then "-%d" of the entity id's low 16 bits. No
     // blueprint -> "".
     if (BluePrint != nullptr) {
@@ -1710,11 +1710,11 @@ namespace moho
         return;
       }
 
-      scfa::Warnf("Failed to load ExplicitPlaceholder %s", explicitPlaceholder->mBlueprintId.raw_data_unsafe());
+      scfa::Warnf("Could not load ExplicitPlaceholder %s", explicitPlaceholder->mBlueprintId.raw_data_unsafe());
       return;
     }
 
-    scfa::Warnf("Failed to load mesh for blueprint %s", meshResId.name.raw_data_unsafe());
+    scfa::Warnf("Could not load mesh for blueprint %s", meshResId.name.raw_data_unsafe());
   }
 
   /**
@@ -1836,7 +1836,7 @@ namespace moho
 
   /**
    * this body; Unit and CollisionBeamEntity override it. Returns one bone's world transform: - `boneIndex >= 0`: the
-   * bone's entity-space transform from the virtual `GetBoneLocalTransform` (vtable +0x4C, slot 19).
+   * bone's entity-space transform from the virtual `GetBoneLocalTransform` (slot 19).
    */
   VTransform Entity::GetBoneWorldTransform(
     const int boneIndex
@@ -2217,8 +2217,8 @@ namespace moho
   }
 
   /**
-   * Queues this entity's id (`id_`, +0x68) onto the sync packet's delete-id lane (`SSyncData::mDeleteIds`, +0x168) --
-   * then clears the interface-created flag (`mInterfaceCreated`, +0x1EC).
+   * Queues this entity's id (`id_`) onto the sync packet's delete-id lane (`SSyncData::mDeleteIds`) --
+   * then clears the interface-created flag (`mInterfaceCreated`).
    */
   void Entity::DestroyInterface(
     SSyncData* const syncData
@@ -2230,7 +2230,7 @@ namespace moho
 
   /**
    * Snapshots this entity's replicated attachment state into its variable-data block, then queues a `{ id_, mVarDat }`
-   * record onto the sync packet's entity-update lane (`SSyncData::mEntityUpdates`, +0x148). 1.
+   * record onto the sync packet's entity-update lane (`SSyncData::mEntityUpdates`). 1.
    */
   void Entity::SyncInterface(
     SSyncData* const syncData
@@ -2289,9 +2289,7 @@ namespace moho
       }
     }
 #endif
-    // The whole block goes to the client verbatim. It is a plain member now, so
-    // this is an ordinary argument rather than the `(char*)this + 0x78` cast the
-    // flattened spelling forced.
+    // The whole block goes to the client verbatim.
     // sim_ParallelEntitySync finishes the copy on workers after the walk; otherwise the serial queue.
     if (QueueEntityVariableUpdateDeferred(syncData, id_, mVarDat) == nullptr) {
       (void)QueueEntityVariableUpdate(syncData, id_, mVarDat);
@@ -2334,7 +2332,7 @@ namespace moho
     parent->SetTaskHint(kHintChildren); // sim_SyncAttachHint
 #endif
 
-    // `mOwnerThread` (Entity+0x34 + CTask+0x0C), the same field `SetMotor`
+    // This reads the `CTask` base's `mOwnerThread`, the same field `SetMotor`
     // wakes, and what follows the hoisted `mStaged` test is
     // `CTask::TaskResume(false, 0)` inlined - null check, pending-frame
     // counter zeroed, unlink from the staged list, relink before the stage's
@@ -2348,8 +2346,8 @@ namespace moho
     //
     // This was previously modelled as a list-repair pass over a
     // `{next, prev, owner, pendingValue, queuedFlag}` node read out of
-    // `mSubtask` (CTask+0x10). That read the wrong field and did the wrong
-    // thing; the offsets only lined up because a task thread and the invented
+    // `mSubtask`. That read the wrong field and did the wrong
+    // thing; the two only lined up because a task thread and the invented
     // node happened to share a shape.
     if (mOwnerThread != nullptr && mOwnerThread->mStaged) {
       TaskResume(false, 0);
@@ -2595,7 +2593,7 @@ namespace moho
       (void)DetachFrom(parent, false);
     }
 
-    // , the same reload-`_Mylast`-every-iteration shape as `Kill` above, and load
+    // The same reload-`_Mylast`-every-iteration shape as `Kill` above, and load
     // bearing for the same reason: `ParentEntityDestroyed` runs the
     // `OnParentDestroyed` script, whose own `Destroy` calls re-enter this
     // function on a sibling and erase it from this vector.
@@ -2625,7 +2623,7 @@ namespace moho
 
   /**
    * Reads one world-space AABB from the active collision primitive into
-   * `mAABox` (+0x240).
+   * `mAABox`.
    */
   void Entity::UpdateAABox()
   {
@@ -2645,7 +2643,7 @@ namespace moho
 
   /**
    * Pushes current transform to collision primitive, relinks collision-cell
-   * bucket membership, and refreshes cached world-space bounds at +0x240.
+   * bucket membership, and refreshes cached world-space bounds.
    */
   void Entity::UpdateCollision()
   {
@@ -2745,7 +2743,7 @@ namespace moho
 
   /**
    * Recreates the collision primitive from the blueprint shape descriptor. A null blueprint tail-jumps to
-   * `SetCollisionShapeNone`, and `mCollisionShape` (blueprint +0xA8) then selects between that same clear (0).
+   * `SetCollisionShapeNone`, and `mCollisionShape` then selects between that same clear (0).
    */
   void Entity::RevertCollisionShape()
   {
@@ -2848,7 +2846,7 @@ namespace moho
   const SFootprint& Entity::GetFootprint() const
   {
     if (!BluePrint) {
-      throw std::runtime_error("Attempt to get footprint on nameless entity");
+      throw std::runtime_error("Tried to get footprint of an unnamed entity");
     }
 
     // Read by path searches running ahead on sim workers while the sim thread may write it (SimSharedField.h).
@@ -3096,8 +3094,8 @@ namespace moho
   }
 
   /**
-   * Resolves this entity's current visibility mode (mFootprintLayer @0x114) and its not-hidden flag (mVisibilityState
-   * @0x110) for the active sync focus army.
+   * Resolves this entity's current visibility mode (`mFootprintLayer`) and its not-hidden flag (`mVisibilityState`)
+   * for the active sync focus army.
    */
   void Entity::UpdateVisibility()
   {
@@ -3142,9 +3140,7 @@ namespace moho
         viz = mVizToEnemies;
         break;
       default:
-        scfa::HandleAssertFailure(
-          "Reached the supposably unreachable.", 354, "c:\\work\\rts\\main\\code\\src\\sim\\Entity.cpp"
-        );
+        scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 354, __FILE__);
         viz = mVizToEnemies;
         break;
       }
@@ -3243,7 +3239,7 @@ namespace moho
       if (boneIndex < minBoneIndex || boneIndex >= boneCount) {
         LuaPlus::LuaState::Error(
           state,
-          "Invalid bone index of %d; must be bettern %d (inclusive) and %d (exclusive)",
+          "Bone index %d is invalid; usable from %d (inclusive) up to and excluding %d",
           boneIndex,
           minBoneIndex,
           boneCount
@@ -3261,7 +3257,7 @@ namespace moho
 
       const int boneIndex = entity->ResolveBoneIndex(boneName);
       if (boneIndex < 0) {
-        LuaPlus::LuaState::Error(state, "Invalid bone name \"%s\".", boneIdentifier.GetString());
+        LuaPlus::LuaState::Error(state, "Bone name \"%s\" unknown.", boneIdentifier.GetString());
       }
       return boneIndex;
     }
@@ -3271,11 +3267,11 @@ namespace moho
         return -1;
       }
 
-      LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string or integer");
+      LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string or integer.");
       return -1;
     }
 
-    LuaPlus::LuaState::Error(state, "Invalid bone identifier; must be a string, integer, or nil");
+    LuaPlus::LuaState::Error(state, "Bone identifier is invalid; use a string, integer, or nil.");
     return -1;
   }
 

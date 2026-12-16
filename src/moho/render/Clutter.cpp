@@ -152,7 +152,7 @@ namespace
 
 namespace moho
 {
-  float ren_ClutterRadius = 50.0f; // 0x00F57F34 (shipped .data)
+  float ren_ClutterRadius = 50.0f;
 
   ClutterSurfaceElement::ClutterSurfaceElement(
     const float selectionWeight,

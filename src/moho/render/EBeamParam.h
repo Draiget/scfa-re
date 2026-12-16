@@ -38,6 +38,4 @@ namespace moho
     BEAM_LODCUTOFF = 20,
     BEAM_LASTPARAM = 21,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EBeamParam) == 0x4, "EBeamParam size must be 4 bytes");
 } // namespace moho

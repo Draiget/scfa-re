@@ -277,9 +277,9 @@ namespace
   )
   {
     const scfa::BinaryReader::PrematureEOF error;
-    EXPECT_STREQ(error.what(), "Premature EOF");
+    EXPECT_STREQ(error.what(), "Early EOF hit");
     const std::runtime_error& base = error;
-    EXPECT_STREQ(base.what(), "Premature EOF");
+    EXPECT_STREQ(base.what(), "Early EOF hit");
   }
 
   TEST(

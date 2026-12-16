@@ -95,24 +95,13 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    CAiPathNavigator* mPathNavigator; // +0x68
+    CAiPathNavigator* mPathNavigator;
     /**
      * What this navigator is chasing, if anything. Reflected as
-     * `WeakPtr<Entity>` (`.?AV?$WeakPtr@VEntity@Moho@@@Moho@@`, 0x00F6B8A4) - a
-     * target seen only on radar is a `ReconBlip` rather than a `Unit`.
+     * `WeakPtr<Entity>` - a target seen only on radar is a `ReconBlip` rather
+     * than a `Unit`.
      */
-    WeakPtr<Entity> mDestinationEntity; // +0x6C
-    SAiNavigatorGoal mGoal;             // +0x74
+    WeakPtr<Entity> mDestinationEntity;
+    SAiNavigatorGoal mGoal;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiNavigatorLand) == 0x98, "CAiNavigatorLand size must be 0x98");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiNavigatorLand, mPathNavigator) == 0x68,
-    "CAiNavigatorLand::mPathNavigator offset must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiNavigatorLand, mDestinationEntity) == 0x6C,
-    "CAiNavigatorLand::mDestinationEntity offset must be 0x6C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiNavigatorLand, mGoal) == 0x74, "CAiNavigatorLand::mGoal offset must be 0x74");
 } // namespace moho

@@ -33,8 +33,6 @@ namespace moho
     static void AddBase_UnitSet(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(WeakUnitSetTypeInfo) == 0x64, "WeakUnitSetTypeInfo size must be 0x64");
-
   /**
    * Constructs global `WeakUnitSetTypeInfo` and registers exit cleanup.
    */

@@ -122,7 +122,7 @@ namespace
       }
 
       const fa::string hostName = moho::NET_GetHostName(record->mHostAddress);
-      scfa::Logf("LOBBY: Discovery reply from %s:%d timed out.", hostName.c_str(), record->mHostPort);
+      scfa::Logf("LOBBY: Discovery reply from %s:%d took too long.", hostName.c_str(), record->mHostPort);
 
       record = games.erase(record);
       discoveryService->CallbackInt("RemoveGame", removeIndex);
@@ -147,7 +147,7 @@ namespace
 
     const float nowSeconds = scfa::time::CyclesToSeconds(discoveryService->mTimer.ElapsedCycles());
     if (nowSeconds >= discoveryService->mNextDiscoveryBroadcastTimeSeconds) {
-      scfa::Logf("LOBBY: Broadcasting discovery request to port %d.", 15000);
+      scfa::Logf("LOBBY: Sending discovery request broadcast to port %d.", 15000);
 
       moho::CMessage request(moho::EMatchLobbyMsg::LOBMSG_DiscoveryRequest);
       discoveryService->mDatagramSocket->SendDefault(&request, 15000);
@@ -197,8 +197,6 @@ namespace
     }
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CDiscoveryServicePullTask) == 0x18, "CDiscoveryServicePullTask size must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(CDiscoveryServicePushTask) == 0x1C, "CDiscoveryServicePushTask size must be 0x1C");
   // The tasks are built in place in the service's storage, on every build.
   static_assert(
     sizeof(moho::CDiscoveryService::mPullTaskStorage) >= sizeof(CDiscoveryServicePullTask),
@@ -276,8 +274,8 @@ scfa::RRef moho::CDiscoveryService::GetDerivedObjectRef()
 }
 
 /**
- * Appends `newRecord` to `mGames`. Real asm is a thin two-branch dispatcher -- the generic `_Insert_n`
- * growth-and-insert core (~1.5x growth, floor `count+1`).
+ * Appends `newRecord` to `mGames` through the generic `_Insert_n` growth-and-insert core (~1.5x growth, floor
+ * `count+1`).
  */
 void moho::CDiscoveryService::AddDiscoveredGame(
   const DiscoveredGameRecord& newRecord
@@ -299,7 +297,7 @@ void moho::CDiscoveryService::OnDatagram(
 {
   if (msg->GetType() != EMatchLobbyMsg::LOBMSG_DiscoveryResponse) {
     scfa::Logf(
-      "LOBBY: Ignoring unknown kind of discovery reply (type=%d) from %s:%d",
+      "LOBBY: Dropping discovery reply of unrecognized kind (type=%d) from %s:%d",
       static_cast<int>(msg->GetType().raw()),
       NET_GetHostName(address).c_str(),
       static_cast<unsigned>(port)
@@ -314,7 +312,7 @@ void moho::CDiscoveryService::OnDatagram(
   reader.ReadExact(replyMagic);
   if (replyMagic != kDiscoveryReplyMagic) {
     scfa::Logf(
-      "LOBBY: Ignoring different version of discovery reply from %s:%d, got %d but expected %d",
+      "LOBBY: Dropping discovery reply of another version from %s:%d, received %d but wanted %d",
       NET_GetHostName(address).c_str(),
       static_cast<unsigned>(port),
       static_cast<int>(replyMagic),
@@ -327,7 +325,7 @@ void moho::CDiscoveryService::OnDatagram(
   reader.ReadExact(protocolVersion);
   if (protocolVersion != kDiscoveryLobbyProtocolVersion) {
     scfa::Logf(
-      "LOBBY: Ignoring discovery reply for different version of lobby protocol from %s:%d; got %d but expected %d",
+      "LOBBY: Dropping discovery reply of another lobby protocol version from %s:%d; received %d but wanted %d",
       NET_GetHostName(address).c_str(),
       static_cast<unsigned>(port),
       static_cast<int>(protocolVersion),
@@ -339,7 +337,7 @@ void moho::CDiscoveryService::OnDatagram(
   std::uint8_t gameTypeFlag = 0;
   reader.ReadExact(gameTypeFlag);
   if (gameTypeFlag != kDiscoverySupComGameTypeFlag) {
-    scfa::Logf("LOBBY: Ignoring discovery reply for non-SupCom game.");
+    scfa::Logf("LOBBY: Dropping discovery reply of a game other than SupCom.");
     return;
   }
 
@@ -371,7 +369,7 @@ void moho::CDiscoveryService::OnDatagram(
   configObject.SetString("Protocol", protocolRef.GetLexical().c_str());
 
   scfa::Logf(
-    "LOBBY: Received discovery reply for %s:%s:%d.",
+    "LOBBY: Got discovery reply for %s:%s:%d.",
     NET_GetProtocolName(protocol).c_str(),
     NET_GetHostName(address).c_str(),
     hostPort

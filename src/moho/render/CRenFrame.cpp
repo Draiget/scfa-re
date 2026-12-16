@@ -64,7 +64,7 @@ namespace moho
       float v1;
     };
 
-    SCFA_LAYOUT_ASSERT(sizeof(RenFrameTransformedVertex) == 0x20, "RenFrameTransformedVertex size must be 0x20");
+    static_assert(sizeof(RenFrameTransformedVertex) == 0x20, "RenFrameTransformedVertex size must be 0x20");
 
     // -------------------------------------------------------------------------
     // "frame" effect shader-variable set.
@@ -254,7 +254,7 @@ namespace moho
     ID3DDeviceResources* const resources = device->GetResources();
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kRenFrameVertexFormatToken);
     if (vertexFormat == nullptr) {
-      scfa::Die("CRenFrame::InitVerts: Unable to create vertex format");
+      scfa::Die("CRenFrame::InitVerts: Could not create vertex format");
     }
 
     if (mVertexSheet != nullptr) {
@@ -266,7 +266,7 @@ namespace moho
     }
 
     if (mVertexSheet == nullptr) {
-      scfa::Die("CRenFrame::InitVerts: Unable to create vertex sheet");
+      scfa::Die("CRenFrame::InitVerts: Could not create vertex sheet");
     }
 
     const float maxX = width - kHalfPixelOffset;

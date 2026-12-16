@@ -58,8 +58,4 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(RResId, name) == 0x00, "RResId::name offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(sizeof(RResId) == 0x1C, "RResId size must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(RResIdType) == 0x64, "RResIdType size must be 0x64");
 } // namespace moho

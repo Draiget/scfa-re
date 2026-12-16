@@ -46,7 +46,7 @@ int Sim::BlingBling(
 
   if (focusArmy == nullptr) {
     if (sim != nullptr) {
-      sim->Printf("No focus army.");
+      sim->Printf("No army chosen");
     }
     return 0;
   }
@@ -88,7 +88,7 @@ int Sim::ZeroExtraStorage(
 
   if (focusArmy == nullptr) {
     if (sim != nullptr) {
-      sim->Printf("No focus army.");
+      sim->Printf("No army chosen");
     }
     return 0;
   }
@@ -123,7 +123,7 @@ int Sim::AddImpulse(
   if (sim == nullptr || commandArgs == nullptr || commandArgs->size() < 4u) {
     if (sim != nullptr) {
       const int got = commandArgs != nullptr ? static_cast<int>(commandArgs->size()) : 0;
-      sim->Printf("Insufficient args: got %i, expected %i", got, 4);
+      sim->Printf("Too few arguments: got %i, expected %i", got, 4);
     }
     return 0;
   }
@@ -200,7 +200,7 @@ int Sim::Purge(
   const std::string& categoryToken = commandArgs->at(1);
   const PurgeCategory category = ParsePurgeCategory(categoryToken);
   if (category == PurgeCategory::Unknown) {
-    sim->Printf("Unknown type %s", categoryToken.c_str());
+    sim->Printf("Invalid type %s", categoryToken.c_str());
     return 0;
   }
 
@@ -533,7 +533,7 @@ int Sim::sim_Gravity(
 
   if (sim == nullptr || commandArgs == nullptr || commandArgs->empty()) {
     if (sim != nullptr) {
-      sim->Printf("usage: %s [new-value]", "sim_Gravity");
+      sim->Printf("input: %s [new-value]", "sim_Gravity");
       sim->Printf("    where new-value is in ogrids/(second^2)");
     }
     return 0;
@@ -545,7 +545,7 @@ int Sim::sim_Gravity(
 
   moho::math::Vector3f& gravity = sim->mPhysConstants->mGravity;
   if (commandArgs->size() == 1u) {
-    sim->Printf("Gravity is %.2f ogrids/(second^2) down.", -gravity.y);
+    sim->Printf("Gravity at %.2f ogrids/(second^2) down.", -gravity.y);
     return 0;
   }
 
@@ -554,14 +554,14 @@ int Sim::sim_Gravity(
     const std::string& argument = commandArgs->at(1);
     if (::sscanf_s(argument.c_str(), "%f", &newGravity) == 1) {
       gravity.y = -newGravity;
-      sim->Printf("Changing gravity to %.2f ogrids/(second^2) down.", newGravity);
+      sim->Printf("Altering gravity to %.2f ogrids/(second^2) down.", newGravity);
     } else {
-      sim->Printf("Invalid number: %s", argument.c_str());
+      sim->Printf("Illegal number: %s", argument.c_str());
     }
     return 0;
   }
 
-  sim->Printf("usage: %s [new-value]", commandArgs->front().c_str());
+  sim->Printf("input: %s [new-value]", commandArgs->front().c_str());
   sim->Printf("    where new-value is in ogrids/(second^2)");
   return 0;
 }
@@ -683,7 +683,7 @@ int Sim::ScenarioMethod(
     LuaPlus::LuaFunction scenarioMethodFunction(scenarioMethodObject);
     scenarioMethodFunction.Call();
   } else {
-    scfa::Warnf("ScenarioMethod '%s' not defined", methodName.c_str());
+    scfa::Warnf("ScenarioMethod '%s' not present", methodName.c_str());
   }
 
   return 0;

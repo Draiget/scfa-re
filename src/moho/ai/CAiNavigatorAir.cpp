@@ -357,11 +357,10 @@ int CAiNavigatorAir::Execute()
     // `Entity*` and has to be narrowed before any `Unit` member is touched.
     //
     // The previous form decoded the slot straight to `Unit*`. That is a
-    // different pointer: `Unit` is `IUnit, Entity`, so the Entity subobject
-    // sits at +0x08 and `IsUnit()` adjusts by that much. Skipping the call left
-    // every member access eight bytes low, against IUnit's vtable rather than
-    // its own. The formation lead a few lines down genuinely does not need this
-    // dispatches slot 0 on `slot - 4` directly - which is why only this site
+    // different pointer: `Unit` is `IUnit, Entity`, so the Entity subobject is
+    // not at the start and `IsUnit()` adjusts for it. Skipping the call left
+    // every member access off by that adjustment. The formation lead a few
+    // lines down does not need the narrowing, which is why only this site
     // narrows.
     Entity* const focusEntity = mUnit->FocusEntityRef.GetObjectPtr();
     Unit* const focusUnit = (focusEntity != nullptr) ? focusEntity->IsUnit() : nullptr;

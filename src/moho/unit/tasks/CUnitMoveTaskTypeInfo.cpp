@@ -126,7 +126,7 @@ namespace moho
   }
 
   /**
-   * Registers the `Listener<EAiNavigatorEvent>` sub-object base at +0x34.
+   * Registers the `Listener<EAiNavigatorEvent>` sub-object base.
    */
   void CUnitMoveTaskTypeInfo::AddBase_Listener_EAiNavigatorEvent(
     scfa::RType* const typeInfo
@@ -140,7 +140,7 @@ namespace moho
   }
 
   /**
-   * Registers the `Listener<EFormationdStatus>` sub-object base at +0x44.
+   * Registers the `Listener<EFormationdStatus>` sub-object base.
    */
   void CUnitMoveTaskTypeInfo::AddBase_Listener_EFormationdStatus(
     scfa::RType* const typeInfo
@@ -154,7 +154,7 @@ namespace moho
   }
 
   /**
-   * Registers the `Listener<ECommandEvent>` sub-object base at +0x54.
+   * Registers the `Listener<ECommandEvent>` sub-object base.
    */
   void CUnitMoveTaskTypeInfo::AddBase_Listener_ECommandEvent(
     scfa::RType* const typeInfo

@@ -27,24 +27,11 @@ namespace moho
   class Unit;
 
   /**
-   * The interface every formation object is reached through.
+   * The interface every formation object is reached through. Its bases are
+   * `moho::CountedObject` and `moho::Broadcaster<EFormationdStatus>`.
    *
-   * base: moho::CountedObject                                   mdisp=0 base: moho::Broadcaster<EFormationdStatus>
-   * mdisp=8
-   *
-   * The constructor is the whole proof in six instructions:
-   *
-   * lea ecx, [eax + 8]          ; &(the broadcaster base) mov dword [eax + 4], 0      ; CountedObject::mRefCount mov
-   * dword [ecx + 4], ecx    ; the node self-links -- TDatListItem() mov dword [ecx], ecx mov dword [eax], 0xE18D74 ,
-   * published last
-   *
-   * The destructor runs the same layout backwards: vptr, the node's unlink at +0x08, which is `~CountedObject` inlined.
-   * `~CFormationInstance` ends with that identical eight-instruction tail, which is what pins the unlink to this class
-   * rather than to its owner.
-   *
-   * Both of those lanes used to be reached through a two-field a deleted overlay laid over the object with a stand-in
-   * vtable word, because this class was modelled as a bare 4-byte vtable carrier that declared the reference count as
-   * its own `mSharedCount` member and left the broadcaster on `CFormationInstance` as `mStatusListeners`.
+   * The constructor zeroes the reference count and self-links the broadcaster
+   * node; the destructor unlinks the node, which is `~CountedObject` inlined.
    */
   class IFormationInstance : public CountedObject, public Broadcaster<EFormationdStatus>
   {
@@ -110,12 +97,4 @@ namespace moho
     virtual EUnitCommandType GetCommandType() const = 0;                                                 // slot 24
   };
 
-  /**
-   * `CountedObject` (0x08, its own size assert) then the broadcaster node
-   * (0x08, likewise) -- which is the mdisp 0 / mdisp 8 pair the RTTI names,
-   * and also what `CAiFormationInstance`'s `offsetof(.., mState) == 0x10`
-   * pins from the far side. `offsetof` cannot name either base subobject, so
-   * the three size asserts together are the layout guard.
-   */
-  SCFA_LAYOUT_ASSERT(sizeof(IFormationInstance) == 0x10, "IFormationInstance size must be 0x10");
 } // namespace moho

@@ -55,28 +55,14 @@ namespace moho
     void DumpDocs();
 
   public:
-    const char* mSetName;                 // +0x00 (doc/context set label)
-    CScrLuaInitForm* mForms;              // +0x04
-    std::uint8_t mRegistered;             // +0x08
-    std::uint8_t mRegistrationPadding[3]; // +0x09 (tail bytes copied by operator=; no direct semantic use observed)
-    CScrLuaInitFormSet* mNextSet;         // +0x0C
+    const char* mSetName; // doc/context set label
+    CScrLuaInitForm* mForms;
+    std::uint8_t mRegistered;
+    std::uint8_t mRegistrationPadding[3]; // tail bytes copied by operator=; no direct semantic use observed
+    CScrLuaInitFormSet* mNextSet;
 
     static CScrLuaInitFormSet* sSets;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CScrLuaInitFormSet, mSetName) == 0x00,
-    "CScrLuaInitFormSet::mSetName offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaInitFormSet, mForms) == 0x04, "CScrLuaInitFormSet::mForms offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CScrLuaInitFormSet, mRegistered) == 0x08,
-    "CScrLuaInitFormSet::mRegistered offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CScrLuaInitFormSet, mNextSet) == 0x0C,
-    "CScrLuaInitFormSet::mNextSet offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaInitFormSet) == 0x10, "CScrLuaInitFormSet size must be 0x10");
 
   class CScrLuaInitForm
   {
@@ -112,16 +98,11 @@ namespace moho
     virtual void Run(LuaPlus::LuaState* state) = 0;
 
   public:
-    const char* mName;           // +0x04
-    const char* mGroupName;      // +0x08
-    const char* mDocString;      // +0x0C
-    CScrLuaInitForm* mNextInSet; // +0x10
+    const char* mName;
+    const char* mGroupName;
+    const char* mDocString;
+    CScrLuaInitForm* mNextInSet;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaInitForm, mName) == 0x04, "CScrLuaInitForm::mName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaInitForm, mGroupName) == 0x08, "CScrLuaInitForm::mGroupName offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaInitForm, mDocString) == 0x0C, "CScrLuaInitForm::mDocString offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CScrLuaInitForm, mNextInSet) == 0x10, "CScrLuaInitForm::mNextInSet offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaInitForm) == 0x14, "CScrLuaInitForm size must be 0x14");
 
   /**
    * Resolves LuaPlus wrapper state pointer from raw `lua_State` callback lane.

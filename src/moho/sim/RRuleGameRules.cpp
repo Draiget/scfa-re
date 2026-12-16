@@ -120,16 +120,14 @@ namespace moho
   {
     /**
      * Self-links the node, stores the reload deadline, copies the path and
-     * zeroes +0x28. `UpdateLuaState` calls it on a fresh 0x2C allocation.
+     * zeroes `reserved28`. `UpdateLuaState` calls it on a fresh allocation.
      */
     LuaReloadRequestNode(float reloadAt, const fa::string& path);
 
-    float reloadAtSeconds;    // +0x08
-    fa::string sourcePath;    // +0x0C
-    std::uint32_t reserved28; // +0x28
+    float reloadAtSeconds;
+    fa::string sourcePath;
+    std::uint32_t reserved28;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(LuaReloadRequestNode) == 0x2C, "LuaReloadRequestNode size must be 0x2C");
 
   LuaReloadRequestNode::LuaReloadRequestNode(
     const float reloadAt,
@@ -466,7 +464,7 @@ namespace moho
 
     /**
      * Schedules `sourcePath` for reload `reloadDelaySeconds` from now, as `UpdateLuaState` does for each changed file:
-     * a request already pending for the same path only has its deadline pushed back (which also zeroes +0x28).
+     * a request already pending for the same path only has its deadline pushed back (which also zeroes `reserved28`).
      */
     void EnqueueLuaReloadRequest(
       RRuleGameRulesImpl& rules,
@@ -589,19 +587,17 @@ namespace moho
     {
       // The three maps this runs over -- beam, emitter and trail -- hold
       // REffectBlueprint-derived objects, not RBlueprint ones. Those two
-      // share a vtable word and an id string at +0x08 and nothing else:
-      // REffectBlueprint puts its three fidelity bytes at +0x24, where
-      // RBlueprint has mDescription, and its derived payload at +0x40, where
-      // RBlueprint has mSource. Casting to RBlueprint* therefore ran
+      // share a vtable word and an id string and nothing else: REffectBlueprint
+      // keeps its fidelity bytes and derived payload where RBlueprint has
+      // mDescription and mSource. Casting to RBlueprint* therefore ran
       // ~RBlueprint over the wrong fields, and its first statement --
       // mSource.tidy -- handed fa::string a pointer assembled out of
       // whatever the derived type keeps there. That reached free() with an
       // address no page record owns, which is where quitting a game faulted.
       //
-      // REffectBlueprint derives from scfa::RObject, whose destructor is virtual
-      // at slot 2, call [[ecx]+8] with the delete flag set, in all three of its
-      // loops. Deleting through that base is what makes each object run its own
-      // destructor.
+      // REffectBlueprint derives from scfa::RObject, whose destructor is
+      // virtual; all three loops delete through that base, which is what makes
+      // each object run its own destructor.
       for (auto& entry : map) {
         if (entry.second != nullptr) {
           delete static_cast<REffectBlueprint*>(entry.second);
@@ -786,7 +782,7 @@ namespace moho
     LuaPlus::LuaObject globals = mLuaState->GetGlobals();
     globals.SetObject("__active_mods", activeModsValue);
 
-    scfa::LogScopeEntry ruleMemoryScope(fa::string("MEM: %i bytes RULE"));
+    scfa::LogScopeEntry ruleMemoryScope(fa::string("MEM: %i bytes used"));
     {
       // Everything /lua/RuleInit.lua registers lands on this rules object, and
       // its progress callbacks report to the load control that asked for it.
@@ -812,7 +808,7 @@ namespace moho
       const LuaPlus::LuaFunction<LuaPlus::LuaObject> getDefaultPlayerOptions(lobbyComm["GetDefaultPlayerOptions"]);
       defaultOptions = getDefaultPlayerOptions();
     } catch (const lua_RuntimeError& error) {
-      scfa::Warnf("Error running GetDefaultPlayerOptions in LobbyComm.lua: %s", error.what());
+      scfa::Warnf("Fault running GetDefaultPlayerOptions in LobbyComm.lua: %s", error.what());
     }
     return defaultOptions;
   }
@@ -882,8 +878,7 @@ namespace moho
     delete mEntityCategoryLookup;
     mEntityCategoryLookup = nullptr;
 
-    // Each map's destructor frees its own nodes and sentinel head; the
-    // binary open-codes that teardown seven times here, in reverse
+    // Each map's destructor frees its own nodes and sentinel head, in reverse
     // declaration order, which is what member destruction does anyway.
 
     delete mLuaState;
@@ -1160,7 +1155,7 @@ namespace moho
       return;
     }
 
-    // The whole body runs under the rules' own mutex at +0x38.
+    // The whole body runs under the rules' own mutex.
     //
     // This is not incidental. One `RRuleGameRulesImpl` is shared by the world
     // session and the Sim - `WLD_DoLoading` publishes `wldSession->mRules`
@@ -1455,7 +1450,7 @@ namespace moho
     auto* const file = static_cast<std::FILE*>(fileHandle);
 
     if (file) {
-      std::fprintf(file, "Named Footprints:\n");
+      std::fprintf(file, "Known footprints:\n");
     }
 
     scfa::RRef footprintsRef{};

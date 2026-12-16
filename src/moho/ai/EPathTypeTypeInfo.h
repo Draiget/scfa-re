@@ -38,8 +38,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EPathTypeTypeInfo) == 0x78, "EPathTypeTypeInfo size must be 0x78");
-
   /**
    * Constructs/preregisters startup RTTI descriptor for `EPathType`.
    */

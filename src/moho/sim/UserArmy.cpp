@@ -24,10 +24,10 @@ namespace moho
       return (std::to_underlying(value) & std::to_underlying(flag)) != 0u;
     }
 
-    constexpr const char* kInvalidArmyMessage = "Invalid army %d";
-    constexpr const char* kInvalidArmyOneBasedMessage = "Invalid army %d. (Use a 1-based index)";
-    constexpr const char* kUnknownArmyMessage = "Unknown army: %s";
-    constexpr const char* kUnexpectedArmyTypeMessage = "Unexpected type for army object";
+    constexpr const char* kInvalidArmyMessage = "Unknown army %d";
+    constexpr const char* kInvalidArmyOneBasedMessage = "Unknown army %d. (Use a 1-based index)";
+    constexpr const char* kUnknownArmyMessage = "No such army: %s";
+    constexpr const char* kUnexpectedArmyTypeMessage = "Wrong data type for army object";
   } // namespace
 
   /**

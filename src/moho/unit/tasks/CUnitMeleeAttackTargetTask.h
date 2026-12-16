@@ -183,7 +183,7 @@ namespace moho
     void HandleCommandEvent(ECommandEvent event);
 
     /**
-     * vtable, installed at +0x34 by the constructor.
+     * vtable, installed by the constructor.
      */
     void OnEvent(
       EAiAttackerEvent event
@@ -193,7 +193,7 @@ namespace moho
     }
 
     /**
-     * vtable, installed at +0x44 by the constructor.
+     * vtable, installed by the constructor.
      */
     void OnEvent(
       ECommandEvent event
@@ -203,43 +203,19 @@ namespace moho
     }
 
   public:
-    // +0x00..+0x4F are the bases: `CCommandTask`, the
+    // Are the bases: `CCommandTask`, the
     // attacker-event listener and the command-event listener.
-    CCommandTask* mDispatchTask;      // +0x50
-    CUnitCommand* mCommand;           // +0x54
-    CAiFormationInstance* mFormation; // +0x58
-    CAiTarget mTarget;                // +0x5C
-    moho::math::Vector3f mTargetPosition; // +0x7C
-    SOCellPos mDestination;           // +0x88
-    bool mHasMobileTarget;            // +0x8C
-    bool mIgnoreFormationUpdates;     // +0x8D
-    bool mNeedsNavigatorGoalUpdate;   // +0x8E
-    bool mPlanted;                    // +0x8F
+    CCommandTask* mDispatchTask;
+    CUnitCommand* mCommand;
+    CAiFormationInstance* mFormation;
+    CAiTarget mTarget;
+    moho::math::Vector3f mTargetPosition;
+    SOCellPos mDestination;
+    bool mHasMobileTarget;
+    bool mIgnoreFormationUpdates;
+    bool mNeedsNavigatorGoalUpdate;
+    bool mPlanted;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMeleeAttackTargetTask, mDispatchTask) == 0x50,
-    "CUnitMeleeAttackTargetTask::mDispatchTask offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMeleeAttackTargetTask, mTarget) == 0x5C,
-    "CUnitMeleeAttackTargetTask::mTarget offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMeleeAttackTargetTask, mTargetPosition) == 0x7C,
-    "CUnitMeleeAttackTargetTask::mTargetPosition offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMeleeAttackTargetTask, mDestination) == 0x88,
-    "CUnitMeleeAttackTargetTask::mDestination offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitMeleeAttackTargetTask, mHasMobileTarget) == 0x8C,
-    "CUnitMeleeAttackTargetTask::mHasMobileTarget offset must be 0x8C"
-  );
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitMeleeAttackTargetTask) == 0x90, "CUnitMeleeAttackTargetTask size must be 0x90");
-
 } // namespace moho
 
 namespace scfa

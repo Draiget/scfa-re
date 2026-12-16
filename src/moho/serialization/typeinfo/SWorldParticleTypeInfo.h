@@ -22,11 +22,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SWorldParticle_BlendModeTypeInfo) == 0x78,
-    "SWorldParticle_BlendModeTypeInfo size must be 0x78"
-  );
-
   /**
    * Constructs and preregisters the cached `SWorldParticle::BlendMode` reflection descriptor.
    */
@@ -47,8 +42,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SWorldParticle_ZModeTypeInfo) == 0x78, "SWorldParticle_ZModeTypeInfo size must be 0x78");
-
   /**
    * Constructs and preregisters the cached `SWorldParticle::ZMode` reflection descriptor.
    */
@@ -68,8 +61,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SWorldParticleTypeInfo) == 0x64, "SWorldParticleTypeInfo size must be 0x64");
 
   /**
    * Constructs and preregisters the cached `SWorldParticle` reflection descriptor.

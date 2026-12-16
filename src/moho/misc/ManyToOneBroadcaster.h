@@ -23,9 +23,7 @@ namespace moho
    * one node in it, so the broadcaster observes the listener's lifetime rather
    * than owning it.
    *
-   * Layout `{ vptr@0x00; WeakObject::weakLinkHead_@0x04 }`, size 0x08, confirmed by
-   * RTTI (`.?AV?$ManyToOneListener@W4ECollisionBeamEvent@Moho@@@Moho@@`: base
-   * `moho::WeakObject` at mdisp=4, `dumps/rtti_dump_all.hpp:13754`).
+   * The layout is a vptr and `WeakObject::weakLinkHead_`.
    *
    * This used to be three separate explicit specializations - one per event in
    * `EProjectileImpactEvent.h`, `ECollisionBeamEvent.h` and
@@ -57,15 +55,11 @@ namespace moho
    * `ManyToOneListener<TEvent>` currently bound, or at nothing.
    *
    * RTTI declares it a base rather than a member of both owners -
-   * `moho::Projectile` carries `ManyToOneBroadcaster<EProjectileImpactEvent>` at
-   * mdisp=624 (0x270, `dumps/rtti_dump_all.hpp:63981`) and
-   * `moho::CollisionBeamEntity` carries
-   * `ManyToOneBroadcaster<ECollisionBeamEvent>` at the same 0x270
-   * (`dumps/rtti_dump_all.hpp:57156`). Both are modelled as a member at that
-   * offset here.
+   * `moho::Projectile` and `moho::CollisionBeamEntity`. Both are modelled as a
+   * member here.
    *
    * The node itself is `WeakPtr<ManyToOneListener<TEvent>>` - the same
-   * `{ownerLinkSlot@0x00, nextInOwner@0x04}` pair, the same head-insert on bind,
+   * `{ownerLinkSlot, nextInOwner}` pair, the same head-insert on bind,
    * the same chain-walk on unbind, and the same `slot - kOwnerLinkOffset` decode
    * back to the owner. Three hand-written copies of those fields - a
    * `void* ownerLinkSlot` / `void* nextInOwner` pair plus an open-coded
@@ -80,7 +74,7 @@ namespace moho
   public:
     inline static scfa::RType* sType = nullptr;
 
-    /// +0x00 `ownerLinkSlot`, +0x04 `nextInOwner`. Null slot = unbound.
+    /// `ownerLinkSlot`, then `nextInOwner`. Null slot = unbound.
     WeakPtr<ManyToOneListener<TEvent>> mListener;
 
     /**
@@ -96,22 +90,11 @@ namespace moho
 
     /**
      * The intrusive link -> owner decode, i.e. `WeakPtr<T>::GetObjectPtr()`: `ownerLinkSlot` points at the bound
-     * listener's `weakLinkHead_`, which sits at listener+0x04, so the listener is `ownerLinkSlot - 0x04`.
+     * listener's `weakLinkHead_`, so the listener is that slot minus the member's offset.
      */
     [[nodiscard]] ManyToOneListener<TEvent>* GetListener() const noexcept
     {
       return mListener.GetObjectPtr();
     }
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ManyToOneBroadcaster<int>) == 0x08, "ManyToOneBroadcaster<TEvent> size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ManyToOneBroadcaster<int>, mListener) == 0x00,
-    "ManyToOneBroadcaster<TEvent>::mListener offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ManyToOneListener<int>) == 0x08, "ManyToOneListener<TEvent> size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ManyToOneListener<int>, weakLinkHead_) == 0x04,
-    "ManyToOneListener<TEvent>::weakLinkHead_ offset must be 0x04"
-  );
 } // namespace moho

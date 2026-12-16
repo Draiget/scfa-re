@@ -73,14 +73,12 @@ namespace moho
     [[nodiscard]] static CUIManager* Create();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IUIManager) == 0x4, "moho::IUIManager size must be 0x4");
-
   extern CUIManager* g_UIManager;
 
   struct UICommandModeData
   {
-    fa::string mMode;              // +0x00
-    LuaPlus::LuaObject mPayload{}; // +0x1C
+    fa::string mMode;
+    LuaPlus::LuaObject mPayload{};
 
     /**
      * Default-constructs command-mode name and payload Lua-object lanes.
@@ -97,12 +95,6 @@ namespace moho
      */
     ~UICommandModeData();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(UICommandModeData) == 0x30, "moho::UICommandModeData size must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandModeData, mPayload) == 0x1C,
-    "moho::UICommandModeData::mPayload offset must be 0x1C"
-  );
 
   void UI_Init();
 

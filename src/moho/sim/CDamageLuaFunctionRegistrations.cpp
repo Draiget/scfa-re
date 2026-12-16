@@ -15,7 +15,7 @@
 
 namespace
 {
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kCDamageLuaClassName = "CDamage";
   constexpr const char* kCDamageGetInstigatorHelpText = "CDamage:GetInstigator()";
   constexpr const char* kCDamageSetInstigatorHelpText = "CDamage:SetInstigator()";
@@ -177,7 +177,7 @@ namespace moho
     }
 
     if (damage.mAmount == 0.0f) {
-      LuaPlus::LuaState::Error(state, "0 damage specified.");
+      LuaPlus::LuaState::Error(state, "0 damage was given.");
     }
 
     SIM_Damage(sim, damage);
@@ -228,7 +228,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 6 || argumentCount > 7) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kDamageAreaHelpText, 6, 7, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kDamageAreaHelpText, 6, 7, argumentCount
       );
     }
 
@@ -273,10 +273,10 @@ namespace moho
 
     damage.mMethod = CDamage_AREA_EFFECT;
     if (damage.mAmount == 0.0f) {
-      LuaPlus::LuaState::Error(state, "0 damage specified.");
+      LuaPlus::LuaState::Error(state, "0 damage was given.");
     }
     if (damage.mRadius == 0.0f) {
-      LuaPlus::LuaState::Error(state, "0 radius specified.");
+      LuaPlus::LuaState::Error(state, "0 radius was given.");
     }
 
     SIM_Damage(sim, damage);
@@ -327,7 +327,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 7 || argumentCount > 8) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kDamageRingHelpText, 7, 8, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kDamageRingHelpText, 7, 8, argumentCount
       );
     }
 
@@ -378,16 +378,16 @@ namespace moho
 
     damage.mMethod = CDamage_RING_EFFECT;
     if (damage.mAmount == 0.0f) {
-      LuaPlus::LuaState::Error(state, "0 damage specified.");
+      LuaPlus::LuaState::Error(state, "0 damage was given.");
     }
     if (damage.mRadius == 0.0f) {
-      LuaPlus::LuaState::Error(state, "0 min radius specified.");
+      LuaPlus::LuaState::Error(state, "0 min radius was given.");
     }
     if (damage.mMaxRadius == 0.0f) {
-      LuaPlus::LuaState::Error(state, "0 max radius specified.");
+      LuaPlus::LuaState::Error(state, "0 max radius was given.");
     }
     if (damage.mRadius >= damage.mMaxRadius) {
-      LuaPlus::LuaState::Error(state, "Max radius must be greater than min radius.");
+      LuaPlus::LuaState::Error(state, "Max. radius must be larger than min radius.");
     }
 
     SIM_Damage(sim, damage);
@@ -527,7 +527,7 @@ namespace moho
       return 0;
     }
 
-    // Preserve binary behavior: this lane validates against 2 args.
+    // This binding validates against 2 args.
     RequireLuaArgCount(state, kCDamageGetTargetHelpText, 2);
 
     const LuaPlus::LuaObject damageObject(LuaPlus::LuaStackObject(state, 1));
@@ -578,7 +578,7 @@ namespace moho
       return 0;
     }
 
-    // Preserve binary behavior: this lane validates against 1 arg, then reads arg #2.
+    // This binding validates against 1 arg, then reads arg #2.
     RequireLuaArgCount(state, kCDamageSetTargetHelpText, 1);
 
     const LuaPlus::LuaObject damageObject(LuaPlus::LuaStackObject(state, 1));
@@ -654,7 +654,7 @@ namespace moho
     const int argumentCount = lua_gettop(state->m_state);
     if (argumentCount < 5 || argumentCount > 6) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kMetaImpactHelpText, 5, 6, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kMetaImpactHelpText, 5, 6, argumentCount
       );
     }
 
@@ -700,10 +700,10 @@ namespace moho
     damage.mMethod = CDamage_AREA_EFFECT;
 
     if (damage.mRadius <= 0.0f) {
-      LuaPlus::LuaState::Error(state, "Invalid radius specified. Has to be > 0");
+      LuaPlus::LuaState::Error(state, "Radius given is invalid. It must be > 0");
     }
     if (damage.mAmount <= 0.0f) {
-      LuaPlus::LuaState::Error(state, "Invalid amount specified. Has to be > 0");
+      LuaPlus::LuaState::Error(state, "Amount given is invalid. It must be > 0");
     }
 
     SIM_MetaImpactArea(sim, damage);

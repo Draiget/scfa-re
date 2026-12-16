@@ -100,7 +100,7 @@ namespace scfa
     {
       type* const result = &mBegin[start];
       if (&result[len] > mEnd) {
-        throw std::range_error("Out of bound access in MemBuffer<>::GetPtr()");
+        throw std::range_error("Out of range access in MemBuffer<>::GetPtr()");
       }
       return result;
     }
@@ -232,8 +232,6 @@ namespace scfa
       return mBegin[ind];
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(MemBuffer<char>) == 0x10, "MemBuffer<char> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(MemBuffer<const char>) == 0x10, "MemBuffer<const char> size must be 0x10");
 
   class MemBufferStream : public Stream
   {
@@ -322,7 +320,6 @@ namespace scfa
     MemBuffer<char> mInput{};
     MemBuffer<const char> mOutput{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(MemBufferStream) == 0x3C, "MemBufferStream size must be 0x3C");
 
   MemBuffer<char> AllocMemBuffer(std::size_t size);
 

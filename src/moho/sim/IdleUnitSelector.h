@@ -54,7 +54,7 @@ namespace moho
     static void CycleCameraFocus(const WeakSet<UserEntity>& selection, CameraImpl* camera);
 
   private:
-    WeakSet<UserEntity> mIdleSet; // +0x10 (the selection the focus cycle is stepping through)
-    std::int32_t mFocusStep;      // +0x1C (0, 1 or 2; see `CycleCameraFocus`)
+    WeakSet<UserEntity> mIdleSet; // the selection the focus cycle is stepping through
+    std::int32_t mFocusStep;      // 0, 1 or 2; see `CycleCameraFocus`
   };
 } // namespace moho

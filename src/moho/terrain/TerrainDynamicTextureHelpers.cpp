@@ -21,10 +21,10 @@ namespace
   constexpr float kOneSixth = 1.0f / 6.0f;
   constexpr float kSampleStep = 0.0078740157f;
 
-  constexpr const char* kUnreachableAssertText = "Reached the supposably unreachable.";
+  constexpr const char* kUnreachableAssertText = "Entered the supposedly unreachable.";
   constexpr int kTrackedLookupAssertLine = 2316;
   constexpr int kTransientLookupAssertLine = 1238;
-  constexpr const char* kUnreachableAssertSourcePath = "c:\\work\\rts\\main\\code\\src\\user\\RenTerrain.cpp";
+  constexpr const char* kUnreachableAssertSourcePath = __FILE__;
 
   using DynamicSheetHandle = std::shared_ptr<moho::CD3DDynamicTextureSheet>;
 

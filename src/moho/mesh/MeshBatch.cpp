@@ -182,10 +182,8 @@ namespace moho
     mUseSecondaryData = lod->scrolling;
 
     // Look up the "mesh" effect and read the LOD material technique's
-    // "parameter" integer annotation into +0x40. The call site pushes the
-    // effect and the two strings but no visible default literal, so the default
-    // is taken as 0 - the same value the sibling "renderStage" lookup in
-    // Mesh.cpp passes.
+    // "parameter" integer annotation. The default is 0 - the same value the
+    // sibling "renderStage" lookup in Mesh.cpp passes.
     CD3DEffect* const meshEffect = resources->FindEffect("mesh");
     mParameterAnnotation = meshEffect->GetIntegerAnnotation(lod->mat.mShaderAnnotation, fa::string("parameter"), 0);
   }

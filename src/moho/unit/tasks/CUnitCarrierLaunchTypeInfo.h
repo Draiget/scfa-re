@@ -41,6 +41,4 @@ namespace moho
    * reflection lane.
    */
   [[nodiscard]] scfa::RType* preregister_CUnitCarrierLaunchTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLaunchTypeInfo) == 0x64, "CUnitCarrierLaunchTypeInfo size must be 0x64");
 } // namespace moho

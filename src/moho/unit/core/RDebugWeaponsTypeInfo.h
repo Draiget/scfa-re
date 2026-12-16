@@ -34,6 +34,4 @@ namespace moho
 
     static void AddBase_RDebugOverlay(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugWeaponsTypeInfo) == 0xA8, "RDebugWeaponsTypeInfo size must be 0xA8");
 } // namespace moho

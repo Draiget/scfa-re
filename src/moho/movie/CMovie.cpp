@@ -38,14 +38,12 @@ namespace moho
 
     struct MoviePlaybackInfoDebug
     {
-      std::int32_t mReserved00 = 0; // +0x00
-      std::int32_t skipDec = 0;     // +0x04
-      std::int32_t skipDisp = 0;    // +0x08
-      std::int32_t mReserved0C = 0; // +0x0C
-      std::int32_t noSupply = 0;    // +0x10
+      std::int32_t mReserved00 = 0;
+      std::int32_t skipDec = 0;
+      std::int32_t skipDisp = 0;
+      std::int32_t mReserved0C = 0;
+      std::int32_t noSupply = 0;
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(MoviePlaybackInfoDebug) == 0x14, "MoviePlaybackInfoDebug size must be 0x14");
 
     // Legacy compatibility parameters. The independent backend ignores the
     // caller arena; CMovie retains its work-buffer field to preserve layout.
@@ -114,15 +112,15 @@ namespace moho
     mPly = nullptr;
 
     // Member subobject teardown, in binary (reverse-declaration) order: free
-    // subtitle-text heap buffer (base +0x60).
+    // subtitle-text heap buffer.
     mSubtitleText.tidy(true, 0U);
-    // free movie-name heap buffer (base +0x44).
+    // free movie-name heap buffer.
     mMovieName.tidy(true, 0U);
-    // release Sofdec work-buffer shared owner (+0x2C).
+    // release Sofdec work-buffer shared owner.
     mWorkbuffer.reset();
-    // release subtitle mem-buffer shared owner (+0x1C).
+    // release subtitle mem-buffer shared owner.
     mSubtitleBuffer.Reset();
-    // release movie texture-sheet shared owner (+0x14). Already null after
+    // release movie texture-sheet shared owner. Already null after
     // Dispose(), so this matches the skipped binary block.
     mTextureSheet.reset();
 
@@ -199,7 +197,7 @@ namespace moho
     fa::string resolvedPath{};
     waitSet->mHandle->FindFile(&resolvedPath, path, nullptr);
     if (resolvedPath.empty()) {
-      scfa::Warnf("Movie \"%s\" doesn't exist.", path);
+      scfa::Warnf("Movie \"%s\" is missing.", path);
       return false;
     }
 
@@ -224,7 +222,7 @@ namespace moho
     ::mwPlyGetHdrInf(headerBuffer, kSofdecHeaderProbeBytes, &header);
 
     if ((header.ftype != kMwsfcreStreamVideoOnly && header.ftype != kMwsfcreStreamMps) || header.playable == 0) {
-      scfa::Warnf("%s is not a valid SFD file.", path);
+      scfa::Warnf("%s is not a legal SFD file.", path);
       Dispose();
       return false;
     }
@@ -247,7 +245,7 @@ namespace moho
     const std::int32_t workSize = ::mwPlyCalcWorkCprmSfd(&createParams);
     createParams.workSize = workSize;
     if (workSize <= 0) {
-      scfa::Warnf("Failed to get a valid worksize for %s", path);
+      scfa::Warnf("Could not get a usable worksize for %s", path);
       return false;
     }
 
@@ -255,7 +253,7 @@ namespace moho
     mWorkbuffer.reset(workBuffer, &std::free);
     createParams.work = mWorkbuffer.get();
     if (mWorkbuffer.get() == nullptr) {
-      scfa::Warnf("Failed to get a valid workbuffer for %s", path);
+      scfa::Warnf("Could not get a usable workbuffer for %s", path);
       return false;
     }
     std::memset(mWorkbuffer.get(), 0, static_cast<std::size_t>(createParams.workSize));
@@ -264,7 +262,7 @@ namespace moho
     MwsfdPlaybackStateSubobj* const created = ::mwPlyCreateSofdec(&createParams);
     ReplaceSofdecPlaybackHandle(created, &mPly);
     if (created == nullptr || ::mwPlyGetStat(created) == kSofdecStatFailed) {
-      scfa::Warnf("mwPlyCreateSofdec failed for movie %s", path);
+      scfa::Warnf("mwPlyCreateSofdec errors for movie %s", path);
       Dispose();
       return false;
     }
@@ -274,7 +272,7 @@ namespace moho
 
     ::mwPlyStartFname(mPly, mMovieName.c_str());
     if (::mwPlyGetStat(mPly) == kSofdecStatFailed) {
-      scfa::Warnf("initial mwPlyGetStat failed for movie %s", path);
+      scfa::Warnf("first mwPlyGetStat errors for movie %s", path);
       Dispose();
       return false;
     }
@@ -285,26 +283,26 @@ namespace moho
                                                                           : createParams.maxHeight;
 
     if (!CreateTexture()) {
-      scfa::Warnf("CreateTexture failed for movie %s", path);
+      scfa::Warnf("CreateTexture errors for movie %s", path);
       Dispose();
       return false;
     }
 
     // Prepare loop: pump vsync/exec until the player leaves the preparing state.
-    scfa::Debugf("Preparing movie %s: %i", path, snd_index);
+    scfa::Debugf("Readying movie %s: %i", path, snd_index);
     std::int32_t stat = ::mwPlyGetStat(mPly);
     if (stat == kSofdecStatFailed) {
-      scfa::Warnf("mwPlyGetStat failed for movie %s", path);
+      scfa::Warnf("mwPlyGetStat errors for movie %s", path);
       Dispose();
       return false;
     }
     while (stat == kSofdecStatPreparing) {
       (void)::ADXM_WaitVsync();
       (void)::ADXM_ExecMain();
-      scfa::Debugf("Preparing movie %s: %i", path, snd_index);
+      scfa::Debugf("Readying movie %s: %i", path, snd_index);
       stat = ::mwPlyGetStat(mPly);
       if (stat == kSofdecStatFailed) {
-        scfa::Warnf("mwPlyGetStat failed for movie %s", path);
+        scfa::Warnf("mwPlyGetStat errors for movie %s", path);
         Dispose();
         return false;
       }
@@ -336,7 +334,7 @@ namespace moho
    */
   bool CMovie::PlayMovie()
   {
-    scfa::Debugf("Playing movie %s: %i", mMovieName.c_str(), snd_index);
+    scfa::Debugf("Running movie %s: %i", mMovieName.c_str(), snd_index);
     if (mPly == nullptr) {
       return false;
     }
@@ -393,7 +391,10 @@ namespace moho
       MoviePlaybackInfoDebug playbackInfo{};
       (void)::mwPlyGetPlyInf(mPly, reinterpret_cast<std::int32_t*>(&playbackInfo));
       scfa::Debugf(
-        "skip_disp %i, no_supply %i, skip_dec %i", playbackInfo.skipDisp, playbackInfo.noSupply, playbackInfo.skipDec
+        "Movie stat: skip_disp %i, no_supply %i, skip_dec %i",
+        playbackInfo.skipDisp,
+        playbackInfo.noSupply,
+        playbackInfo.skipDec
       );
     }
   }

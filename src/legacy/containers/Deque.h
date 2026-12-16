@@ -9,17 +9,11 @@
 #include <cassert>
 #include <utility>
 
-#include "legacy/containers/Layout.h"
-
 namespace fa
 {
   /**
-   * MSVC8-compatible deque (x86) with strict 0x14-bytes layout:
-   *   +0x00: void*   _Myproxy
-   *   +0x04: T**     _Map
-   *   +0x08: size_t  _Mapsize      (number of map slots)
-   *   +0x0C: size_t  _Myoff        (offset of begin in elements, modulo capacity)
-   *   +0x10: size_t  _Mysize       (current size in elements)
+   * MSVC8-compatible deque: the map of block pointers, the map size (number of map slots), the begin
+   * offset (in elements, modulo capacity) and the current size in elements.
    *
    * Nodes are fixed-size blocks; the map is a circular array of pointers to nodes.
    * Iterators are synthesized from (_Myoff, _Mysize).
@@ -27,9 +21,6 @@ namespace fa
   template <class T, class Alloc = std::allocator<T>>
   class deque
   {
-    SCFA_LAYOUT_ASSERT(sizeof(void*) == 4, "This layout targets 32-bit x86.");
-    SCFA_LAYOUT_ASSERT(sizeof(std::size_t) == 4, "This layout targets 32-bit x86.");
-
   public:
     using value_type = T;
     using allocator_type = Alloc;
@@ -397,8 +388,7 @@ namespace fa
     }
 
     /**
-     * Swaps the map/mapsize/offset/size storage lanes with another deque of the same type, leaving each object's debug
-     * proxy pointer untouched.
+     * Swaps the map/mapsize/offset/size storage lanes with another deque of the same type.
      */
     void swap(
       deque& other
@@ -426,14 +416,11 @@ namespace fa
     }
 
   private:
-    // ---- Exact layout (keep order!) ----
-#if SCFA_RETAIL_LAYOUT
-    void* _Myproxy = nullptr; // +0x00
-#endif
-    T** _Map;           // +0x04
-    size_type _Mapsize; // +0x08
-    size_type _Myoff;   // +0x0C
-    size_type _Mysize;  // +0x10
+    // ---- Members ----
+    T** _Map;
+    size_type _Mapsize;
+    size_type _Myoff;
+    size_type _Mysize;
 
     // ---- Helpers ----
     static size_type node_index_from_global(
@@ -512,7 +499,7 @@ namespace fa
     void grow_map()
     {
       if (_Mapsize == kMaxSlots)
-        throw std::length_error("deque<T> too long");
+        throw std::length_error("deque<T> over max");
 
       size_type growth = 1;
       const size_type half = _Mapsize >> 1;
@@ -560,7 +547,4 @@ namespace fa
       _Mapsize = newMapSize;
     }
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(deque<int>) == 0x14, "fa::deque must be 20 bytes on x86.");
-  SCFA_LAYOUT_ASSERT(sizeof(deque<void*>) == 0x14, "fa::deque must be 20 bytes on x86.");
 } // namespace fa

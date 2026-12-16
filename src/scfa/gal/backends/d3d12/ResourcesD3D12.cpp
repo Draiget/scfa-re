@@ -157,13 +157,13 @@ namespace scfa::gal
   )
   {
     if (mResource.resource == nullptr || IsVolume()) {
-      ThrowError("TextureD3D12.cpp", __LINE__, "attempt to map invalid texture");
+      ThrowError("TextureD3D12.cpp", __LINE__, "tried to map a texture that is not valid");
     }
     if (level < 0 || level >= static_cast<int>(mDesc.MipLevels)) {
-      ThrowError("TextureD3D12.cpp", __LINE__, "attempt to map invalid texture level");
+      ThrowError("TextureD3D12.cpp", __LINE__, "tried to map a texture level that is not valid");
     }
     if (mLocked) {
-      ThrowError("TextureD3D12.cpp", __LINE__, "texture map/unmap mismatch");
+      ThrowError("TextureD3D12.cpp", __LINE__, "texture map and unmap do not match");
     }
 
     const auto levelIndex = static_cast<std::uint32_t>(level);
@@ -220,7 +220,7 @@ namespace scfa::gal
   )
   {
     if (!mLocked || level != mLockedLevel) {
-      ThrowError("TextureD3D12.cpp", __LINE__, "texture lock/unlock mismatch");
+      ThrowError("TextureD3D12.cpp", __LINE__, "texture lock and unlock do not match");
     }
     const auto levelIndex = static_cast<std::uint32_t>(level);
     std::vector<std::uint8_t>& bytes = mLevels[levelIndex];
@@ -449,7 +449,7 @@ namespace scfa::gal
   )
   {
     if (mLocked) {
-      ThrowError(mKind, __LINE__, "buffer lock/unlock mismatch");
+      ThrowError(mKind, __LINE__, "buffer lock and unlock do not match");
     }
     if (offset >= mByteWidth) {
       ThrowError(mKind, __LINE__, "buffer lock offset out of range");
@@ -481,7 +481,7 @@ namespace scfa::gal
   void BufferStorageD3D12::Unlock()
   {
     if (!mLocked) {
-      ThrowError(mKind, __LINE__, "buffer lock/unlock mismatch");
+      ThrowError(mKind, __LINE__, "buffer lock and unlock do not match");
     }
     mLocked = false;
     mShadow.CheckGuard(mKind);

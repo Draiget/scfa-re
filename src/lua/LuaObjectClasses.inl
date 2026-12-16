@@ -831,10 +831,10 @@ StkId LuaObject::PushStack(
 ) const
 {
   if (state == nullptr || m_state == nullptr || m_state->m_state == nullptr) {
-    throw LuaAssertion("state->l_G == m_state->m_state->l_G");
+    throw LuaAssertion("m_state->m_state->l_G == state->l_G");
   }
   if (state->l_G != m_state->m_state->l_G) {
-    throw LuaAssertion("state->l_G == m_state->m_state->l_G");
+    throw LuaAssertion("m_state->m_state->l_G == state->l_G");
   }
 
   return PushRawLuaObjectToStack(&m_object, state);
@@ -1080,7 +1080,7 @@ void LuaObject::SetString(
   const char* value
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   lua_State* const lstate = GetActiveCState();
 
@@ -1144,7 +1144,7 @@ void LuaObject::SetLightUserData(
   void* const value
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   TObject val{};
   SetLightPointer(val.value, value);
@@ -1199,7 +1199,7 @@ void LuaObject::SetNil(
   const LuaObject& key
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   TObject nilObject{};
   nilObject.tt = LUA_TNIL;
@@ -1257,7 +1257,7 @@ void LuaObject::SetNumber(
   const float value
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   TObject val{};
   val.tt = LUA_TNUMBER;
@@ -1315,7 +1315,7 @@ void LuaObject::SetInteger(
   const int32_t value
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   TObject val{};
   val.tt = LUA_TNUMBER;
@@ -1372,7 +1372,7 @@ void LuaObject::SetBoolean(
   const bool value
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   TObject val{};
   val.value.b = value ? 1 : 0;
@@ -1390,7 +1390,7 @@ void LuaObject::SetObject(
   const LuaObject& value
 )
 {
-  Ensure(m_state == value.m_state, "m_state == value.m_state");
+  Ensure(m_state == value.m_state, "value.m_state == m_state");
   SetTableHelper(key, const_cast<TObject*>(&value.m_object));
 }
 
@@ -1417,8 +1417,8 @@ void LuaObject::SetObject(
   const LuaObject& value
 )
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
-  Ensure(m_state == value.m_state, "m_state == value.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
+  Ensure(m_state == value.m_state, "value.m_state == m_state");
 
   lua_State* const lstate = GetActiveCState();
   Ensure(lstate != nullptr, "active lua state");
@@ -1435,7 +1435,7 @@ void LuaObject::SetObject(
   const LuaObject& value
 )
 {
-  Ensure(m_state == value.m_state, "m_state == value.m_state");
+  Ensure(m_state == value.m_state, "value.m_state == m_state");
   SetTableHelper(index, const_cast<TObject*>(&value.m_object));
 }
 
@@ -1460,14 +1460,12 @@ namespace
     std::byte pad00[68];
     std::uint32_t lane44;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(OwnerWordLaneAt68, lane44) == 68, "OwnerWordLaneAt68::lane44 offset must be 68");
 
   struct OwnerWordWritePair
   {
     OwnerWordLaneAt68* owner;
     std::uint32_t value;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(OwnerWordWritePair) == 0x08, "OwnerWordWritePair size must be 0x08");
 
   /**
    * Assigns one metatable object to a tagged Lua value: table/userdata instances store direct metatable pointers while
@@ -1510,7 +1508,7 @@ void LuaObject::SetMetaTable(
   const LuaObject& valueObj
 )
 {
-  Ensure(m_state && m_state == valueObj.m_state, "m_state && m_state == valueObj.m_state");
+  Ensure(m_state && m_state == valueObj.m_state, "m_state && valueObj.m_state == m_state");
 
   AssignMetatableByTaggedValueType(m_state->GetCState(), &m_object, static_cast<GCObject*>(valueObj.m_object.value.p));
 }
@@ -1591,7 +1589,7 @@ LuaObject LuaObject::CreateTable(
 )
 {
   Ensure(m_state != nullptr, "m_state");
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   lua_State* const lstate = GetActiveCState();
   Ensure(lstate != nullptr, "active lua state");
@@ -1657,7 +1655,7 @@ void LuaObject::Insert(
 ) const
 {
   if (m_state != obj.m_state) {
-    throw LuaAssertion("m_state == obj.m_state");
+    throw LuaAssertion("obj.m_state == m_state");
   }
 
   LuaState* const activeState = m_state->GetActiveState();
@@ -1685,7 +1683,7 @@ void LuaObject::Insert(
 ) const
 {
   if (m_state != obj.m_state) {
-    throw LuaAssertion("m_state == obj.m_state");
+    throw LuaAssertion("obj.m_state == m_state");
   }
 
   LuaState* const activeState = m_state->GetActiveState();
@@ -1775,7 +1773,7 @@ LuaObject LuaObject::GetByObject(
   const LuaObject& key
 ) const
 {
-  Ensure(m_state == key.m_state, "m_state == key.m_state");
+  Ensure(m_state == key.m_state, "key.m_state == m_state");
 
   lua_State* const lstate = GetActiveCState();
   Ensure(lstate != nullptr, "active lua state");
@@ -1794,7 +1792,7 @@ LuaObject LuaObject::GetByObject(
   const LuaStackObject& obj
 ) const
 {
-  Ensure(m_state == obj.m_state->m_rootState, "m_state == obj.m_state->m_rootState");
+  Ensure(m_state == obj.m_state->m_rootState, "obj.m_state->m_rootState == m_state");
 
   lua_State* const lstate = GetActiveCState();
   TObject* const keyObject = luaA_index(lstate, obj.m_stackIndex);
@@ -1885,7 +1883,7 @@ LuaObject LuaObject::operator[](
 ) const
 {
   if (m_state != key.m_state) {
-    throw LuaAssertion("m_state == obj.m_state");
+    throw LuaAssertion("obj.m_state == m_state");
   }
 
   lua_State* const lstate = GetActiveCState();
@@ -1915,7 +1913,7 @@ LuaObject LuaObject::operator[](
   if (m_object.tt != LUA_TTABLE) {
     luaG_typeerror(lstate, &m_object, "index");
     if (m_object.tt != LUA_TTABLE) {
-      throw LuaAssertion("(((o)->tt) == LUA_TTABLE)");
+      throw LuaAssertion("LUA_TTABLE == (((o)->tt))");
     }
   }
 
@@ -1936,7 +1934,7 @@ LuaObject LuaObject::operator[](
   const LuaState* const rootState = m_state;
   const LuaState* const keyRootState = (key.m_state != nullptr) ? key.m_state->m_rootState : nullptr;
   if (rootState != keyRootState) {
-    throw LuaAssertion("m_state == obj.m_state->m_rootState");
+    throw LuaAssertion("obj.m_state->m_rootState == m_state");
   }
 
   lua_State* const lstate = GetActiveCState();
@@ -2287,11 +2285,11 @@ namespace
       break;
     }
     case kScrTagTableEnd:
-      scfa::Warnf("Error deseralizing lua object: unexpected end-of-table marker encountered.");
+      scfa::Warnf("Failed to deserialize lua object: an unexpected end-of-table marker found.");
       result.AssignNil(state);
       break;
     default:
-      scfa::Warnf("Attempt to deserialize unknown lua data.");
+      scfa::Warnf("Unknown lua data cannot be deserialized.");
       result.AssignNil(state);
       break;
     }
@@ -2475,7 +2473,7 @@ namespace
     const auto skipEntry = [&openTables](const LuaObject& entry) {
       if (!IsScrEncodable(entry)) {
         scfa::Warnf(
-          entry.IsUserData() ? "Attempt to serialize lua user data." : "Attempt to serialize unsupported lua value."
+          entry.IsUserData() ? "Lua user data cannot be serialized." : "Unsupported lua value cannot be serialized."
         );
         return true;
       }
@@ -2572,13 +2570,13 @@ namespace
     }
 
     if (value.IsUserData()) {
-      scfa::Warnf("Attempt to serialize lua user data.");
+      scfa::Warnf("Lua user data cannot be serialized.");
       typeTag = 2;
       stream.Write(typeTag);
       return false;
     }
 
-    scfa::Warnf("Attempt to serialize unsupported lua value.");
+    scfa::Warnf("Unsupported lua value cannot be serialized.");
     typeTag = 2;
     stream.Write(typeTag);
     return false;

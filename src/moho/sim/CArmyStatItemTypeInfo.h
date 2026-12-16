@@ -67,6 +67,4 @@ namespace moho
      */
     static void AddBase_StatItem(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CArmyStatItemTypeInfo) == 0x64, "CArmyStatItemTypeInfo size must be 0x64");
 } // namespace moho

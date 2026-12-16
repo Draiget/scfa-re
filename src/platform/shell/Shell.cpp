@@ -697,7 +697,7 @@ namespace
   }
 
   // The 2.4.2 window library's m_lastKeydownProcessed (wxWindow::MSWWindowProc): WM_KEYDOWN stores
-  // whether its key-down handlers took the key (bit 0x08 of the window's flag byte at +0x110), and
+  // whether its key-down handlers took the key, and
   // the next WM_CHAR, when that is set, only clears it and is not delivered. So a key the game acts
   // on at key-down types nothing: Enter opens the chat (CUIKeyHandler::OnKeyDown doesn't skip it),
   // and its character must not then reach the chat's new, empty edit box, whose OnEnterPressed closes

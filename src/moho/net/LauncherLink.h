@@ -4,6 +4,8 @@
 #include <functional>
 #include <initializer_list>
 #include <memory>
+#include <mutex>
+#include <thread>
 #include "legacy/thread/Mutex.h"
 #include "legacy/thread/Thread.h"
 #include <memory>
@@ -105,7 +107,6 @@ namespace moho
       return *this;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SNetCommandArg) == 0x24, "SNetCommandArg size must be 0x24");
 
   struct SNetCommand
   {
@@ -131,7 +132,6 @@ namespace moho
      */
     ~SNetCommand();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SNetCommand) == 0x30, "SNetCommand size must be 0x30");
 
   class CLauncherLink :
     public CPullTask<CLauncherLink>,
@@ -158,6 +158,12 @@ namespace moho
      * (LAUNCHLINK_AttachInProcess).
      */
     void AttachInProcess(InProcessSink toLauncher);
+
+    /**
+     * Added in our engine implementation: the link's other end is a GPGNet socket, the FAF client's ICE adapter on
+     * 127.0.0.1 (legacy launch, docs/LEGACY_GPGNET.md). Connects and reads on a thread of its own.
+     */
+    void AttachSocket(u_long address, u_short port);
 
     ~CLauncherLink() override;
 
@@ -332,17 +338,27 @@ namespace moho
     static void Deliver(const InProcessSink& sink, const char* name, std::initializer_list<const SNetCommandArg*> args);
 
   private:
+    /** Added in our engine implementation: connects to the GPGNet socket, then queues each command read from it. */
+    void SocketThread(u_long address, u_short port);
+
+    /** Added in our engine implementation: writes one command to the GPGNet socket, whole, under its own lock. */
+    void WriteToSocket(const char* name, const fa::vector<SNetCommandArg>& args);
+
     // boost::shared_ptr<CLauncherLink> mSelf;
     fa::mutex mLock;
     DWORD mConnectionState{0};
     fa::deque<SNetCommand> mCommands;
     HANDLE mQueueEvent{nullptr};
-    /** Changed in our engine implementation: the in-game launcher in this process. */
+    /** Changed in our engine implementation: the in-game launcher in this process, or the GPGNet socket's writer. */
     InProcessSink mToLauncher;
+    /** Added in our engine implementation (legacy launch): the GPGNet socket, its reader thread and write lock. */
+    INetTCPSocket* mSocket{nullptr};
+    std::thread mSocketThread;
+    std::mutex mSocketWriteLock;
+    bool mSocketStopping{false};
     LuaPlus::LuaObject mLobbyObject;
     std::weak_ptr<INetNATTraversalHandler> mNATHandler;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CPullTask<CLauncherLink>) == 0x18, "CPullTask<CLauncherLink> size must be 0x18");
 
   /**
    * Wraps a `boost::weak_ptr<INetNATTraversalProvider>` into a typed LuaPlus userdata. Resolves the metatable from
@@ -396,9 +412,15 @@ namespace moho
 
   /**
    * Changed in our engine implementation: creates the process-global launcher link with the in-game launcher as its
-   * other end. The game has no GPGNet socket and no `/gpgnet` switch.
+   * other end, with no socket. The legacy launch's GPGNet socket is LAUNCHLINK_AttachSocket.
    */
   void LAUNCHLINK_AttachInProcess(CLauncherLink::InProcessSink toLauncher);
+
+  /**
+   * Added in our engine implementation (legacy launch, docs/LEGACY_GPGNET.md): creates the process-global launcher
+   * link with a GPGNet socket to the FAF client's ICE adapter as its other end. Throws when a link exists already.
+   */
+  void LAUNCHLINK_AttachSocket(u_long address, u_short port);
 
   /**
    * Added in our engine implementation: one message from the player's FAF lobby connection for the game,

@@ -33,6 +33,4 @@ namespace moho
    * Materializes and startup-registers `CParticleTextureTypeInfo`.
    */
   void register_CParticleTextureTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CParticleTextureTypeInfo) == 0x64, "CParticleTextureTypeInfo size must be 0x64");
 } // namespace moho

@@ -100,7 +100,7 @@ namespace scfa::setup
         std::ofstream out(target, std::ios::binary | std::ios::trunc);
         out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         if (!out) {
-          return std::unexpected("can't write " + moho::PathToUtf8(target));
+          return std::unexpected("unwritable: " + moho::PathToUtf8(target));
         }
       }
       using std::filesystem::perms;

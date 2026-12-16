@@ -40,6 +40,4 @@ namespace moho
    * Materializes and startup-registers `RMeshBlueprintTypeInfo`.
    */
   void register_RMeshBlueprintTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(RMeshBlueprintTypeInfo) == 0x64, "RMeshBlueprintTypeInfo size must be 0x64");
 } // namespace moho

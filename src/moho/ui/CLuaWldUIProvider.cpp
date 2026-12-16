@@ -27,9 +27,9 @@ namespace
     LuaPlus::LuaState* const state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {
@@ -222,7 +222,7 @@ void moho::CLuaWldUIProvider::CreateGameInterface(
   const LuaPlus::LuaObject prefetchTextures = RunScript("GetPrefetchTextures");
   if (!prefetchTextures.IsNil()) {
     if (!prefetchTextures.IsTable()) {
-      throw std::runtime_error("GetPrefetchTextures did not return a table of strings");
+      throw std::runtime_error("GetPrefetchTextures returned something other than a table of strings");
     }
 
     for (LuaPlus::LuaTableIterator iter(const_cast<LuaPlus::LuaObject*>(&prefetchTextures), 1); !iter.m_isDone;

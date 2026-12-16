@@ -72,25 +72,11 @@ namespace moho
     [[nodiscard]] static CAiTarget BuildGroundTeleportTarget(const moho::math::Vector3f& worldPos) noexcept;
 
   public:
-    WeakPtr<Unit> mTargetTransportUnit; // 0x30
-    bool mCompletedSuccessfully;        // 0x38
-    bool mIsOccupying;                  // 0x39
-    std::uint8_t mPadding3A[2];         // 0x3A
+    WeakPtr<Unit> mTargetTransportUnit;
+    bool mCompletedSuccessfully;
+    bool mIsOccupying;
+    std::uint8_t mPadding3A[2];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallTeleport) == 0x3C, "CUnitCallTeleport size must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTeleport, mTargetTransportUnit) == 0x30,
-    "CUnitCallTeleport::mTargetTransportUnit offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTeleport, mCompletedSuccessfully) == 0x38,
-    "CUnitCallTeleport::mCompletedSuccessfully offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTeleport, mIsOccupying) == 0x39,
-    "CUnitCallTeleport::mIsOccupying offset must be 0x39"
-  );
 
   class CUnitTeleportTask : public CCommandTask
   {
@@ -146,26 +132,14 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    CAiTarget mTarget;                 // 0x30
-    WeakPtr<Unit> mTeleportBeaconUnit; // 0x50
-    moho::math::Quaternionf mOrientation; // 0x58
+    CAiTarget mTarget;
+    WeakPtr<Unit> mTeleportBeaconUnit;
+    moho::math::Quaternionf mOrientation;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitTeleportTask) == 0x68, "CUnitTeleportTask size must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitTeleportTask, mTarget) == 0x30, "CUnitTeleportTask::mTarget offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitTeleportTask, mTeleportBeaconUnit) == 0x50,
-    "CUnitTeleportTask::mTeleportBeaconUnit offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitTeleportTask, mOrientation) == 0x58,
-    "CUnitTeleportTask::mOrientation offset must be 0x58"
-  );
-
   /**
-   * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,
-   * single-inheritance derived class of `scfa::SerSaveLoadHelper<CUnitTeleportTask>`
-   * (`HierarchyAttribs: 0x0`, `mdisp=0`) -- not a bare template instantiation.
+   * A distinct single-inheritance derived class of
+   * `scfa::SerSaveLoadHelper<CUnitTeleportTask>`, not a bare template instantiation.
    */
   class CUnitTeleportTaskSerializer final : public scfa::SerSaveLoadHelper<CUnitTeleportTask>
   {};

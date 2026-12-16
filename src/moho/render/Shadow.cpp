@@ -403,7 +403,7 @@ namespace moho
 
   /**
    * Initializes shadow-renderer fidelity/size flags, constructs the light-space
-   * camera at `+0x18`, and null-clears every resource handle.
+   * camera, and null-clears every resource handle.
    */
   Shadow::Shadow()
     : mShadowFidelity(0)
@@ -464,8 +464,8 @@ namespace moho
   }
 
   /**
-   * Selects `mBlurTargetB` (+0x2F0) when `mShadowBlurEnabled` (+0x0C) is set,
-   * otherwise `mShadowMap` (+0x2E0), and returns a retained copy.
+   * Selects `mBlurTargetB` when `mShadowBlurEnabled` is set,
+   * otherwise `mShadowMap`, and returns a retained copy.
    */
   std::shared_ptr<CD3DRenderTarget> Shadow::GetShadowTexture() const
   {
@@ -529,7 +529,7 @@ namespace moho
 
     resources->CreateDepthStencil(mDepthStencil, textureSize, textureSize, kShadowDepthStencilFormat);
     if (!mDepthStencil) {
-      scfa::Warnf("unable to create depth sheet used by the shadow map");
+      scfa::Warnf("could not create the depth sheet the shadow map uses");
       (void)ReleaseRenderResources();
       return 0;
     }
@@ -537,7 +537,7 @@ namespace moho
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kScreenQuadVertexFormatToken);
     mQuadVertexSheet.reset(resources->NewVertexSheet(kScreenQuadStreamUsage, kScreenQuadVertexCount, vertexFormat));
     if (!mQuadVertexSheet) {
-      scfa::Warnf("unable to create the main vertex sheet used by the shadow map");
+      scfa::Warnf("could not create the main vertex sheet the shadow map uses");
       (void)ReleaseRenderResources();
       return 0;
     }

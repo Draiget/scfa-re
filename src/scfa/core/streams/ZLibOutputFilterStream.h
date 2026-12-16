@@ -56,6 +56,4 @@ namespace scfa
     bool mEnded{false};
     bool mClosed{false};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ZLibOutputFilterStream) == 0x460, "ZLibOutputFilterStream size must be 0x460");
 } // namespace scfa

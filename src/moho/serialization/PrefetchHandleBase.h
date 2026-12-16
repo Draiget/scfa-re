@@ -35,14 +35,10 @@ namespace moho
       : mRecord(record)
     {}
 
-    ResourceRecord* mRecord;               // +0x00
-    std::shared_ptr<void> mPrefetchData;   // +0x04 (`ResourceFactoryBase::Preload`'s result)
-    std::shared_ptr<void> mResource;       // +0x0C
+    ResourceRecord* mRecord;
+    std::shared_ptr<void> mPrefetchData; // `ResourceFactoryBase::Preload`'s result
+    std::shared_ptr<void> mResource;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(PrefetchData, mRecord) == 0x00, "PrefetchData::mRecord offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(PrefetchData, mPrefetchData) == 0x04, "PrefetchData::mPrefetchData offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(PrefetchData, mResource) == 0x0C, "PrefetchData::mResource offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(PrefetchData) == 0x14, "PrefetchData size must be 0x14");
 
   /**
    * `ResourceManager::PrefetchResource` on the singleton.
@@ -108,9 +104,6 @@ namespace moho
     [[nodiscard]] const fa::string& GetName() const;
 
   public:
-    std::shared_ptr<PrefetchData> mPtr; // +0x00
+    std::shared_ptr<PrefetchData> mPtr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(PrefetchHandleBase, mPtr) == 0x00, "PrefetchHandleBase::mPtr offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(sizeof(PrefetchHandleBase) == 0x08, "PrefetchHandleBase size must be 0x08");
 } // namespace moho

@@ -117,7 +117,7 @@ namespace
 
 /**
  * Serializes map playable-rect state by writing: - one `Rect2i` copied from `mMapData->mPlayableRect`; - the size of
- * `mLoadedMapRects` (+0x0A08); - each loaded `Rect2i` element.
+ * `mLoadedMapRects`; - each loaded `Rect2i` element.
  */
 void Sim::SerMapData(
   scfa::WriteArchive* const archive
@@ -454,7 +454,7 @@ void Sim::SerVars(
     // SerVars(WriteArchive*)), so a static_cast is 1:1.
     CSimConVarBase* const conVar = static_cast<CSimConVarBase*>(FindRegisteredSimConCommand(varName.c_str()));
     if (!conVar) {
-      Logf("Reference to unknown console variable: %s", varName.c_str());
+      Logf("Mentioned an unknown console variable: %s", varName.c_str());
     } else {
       const std::size_t index = static_cast<std::size_t>(conVar->mIndex);
       if (mSimVars.size() <= index) {
@@ -578,8 +578,7 @@ void Sim::Load(
   }
 
   // Deserialize this Sim instance from the saved archive. A failure is logged,
-  // the archive section is closed as aborted, and the error rethrown
-  // (std::exception, FuncInfo 0x00F0C2D4 try state 0).
+  // the archive section is closed as aborted, and the std::exception rethrown.
   scfa::RRef ownerRef{};
   try {
     if (!Sim::sType) {
@@ -587,7 +586,7 @@ void Sim::Load(
     }
     archive->Read(Sim::sType, this, ownerRef);
   } catch (const std::exception& error) {
-    scfa::Warnf("Error loading saved game: %s", error.what());
+    scfa::Warnf("Error opening saved game: %s", error.what());
     loadInfo->mReadArchive->EndSection(true);
     throw;
   }
@@ -650,7 +649,7 @@ void Sim::Load(
       const LuaPlus::LuaObject rectObject = SCR_ToLua<scfa::Rect2<int>>(mLuaState, playableRect);
       syncPlayableRect.Call_Object(rectObject);
     } catch (const fa::runtime_error& error) {
-      scfa::Warnf("Error running SyncPlayableRect in /lua/SimSync.lua: %s", error.what());
+      scfa::Warnf("Error calling SyncPlayableRect in /lua/SimSync.lua: %s", error.what());
     }
   }
 
@@ -660,7 +659,7 @@ void Sim::Load(
     const LuaPlus::LuaFunction<> onPostLoad(mLuaState->GetGlobal("OnPostLoad"));
     onPostLoad.Call();
   } catch (const std::exception& error) {
-    scfa::Warnf("OnPostLoad() failed: %s", error.what());
+    scfa::Warnf("OnPostLoad() choked: %s", error.what());
   }
 }
 
@@ -688,7 +687,7 @@ void Sim::SaveState(
   const LuaPlus::LuaObject cinematics = SCR_Import(mLuaState, "/lua/cinematics.lua");
   const LuaPlus::LuaFunction<bool> isOpEnded{cinematics["IsOpEnded"]};
   if (isOpEnded.Call_x_Bool()) {
-    throw std::runtime_error("Attemped Save in NIS mode");
+    throw std::runtime_error("Tried to Save in NIS mode");
   }
 
   scfa::RRef ownerRef{};

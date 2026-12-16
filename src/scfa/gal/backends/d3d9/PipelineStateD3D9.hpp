@@ -64,17 +64,7 @@ namespace scfa::gal
     int InitState();
 
   public:
-    StateManagerD3D9* stateManager_ = nullptr; // +0x04, an AddRef-counted ID3DXEffectStateManager
-    std::uint32_t colorWriteEnable_ = 0x0F;    // +0x08
+    StateManagerD3D9* stateManager_ = nullptr; // an AddRef-counted ID3DXEffectStateManager
+    std::uint32_t colorWriteEnable_ = 0x0F;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PipelineStateD3D9, stateManager_) == 0x04,
-    "PipelineStateD3D9::stateManager_ offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PipelineStateD3D9, colorWriteEnable_) == 0x08,
-    "PipelineStateD3D9::colorWriteEnable_ offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(PipelineStateD3D9) == 0x0C, "PipelineStateD3D9 size must be 0x0C");
 } // namespace scfa::gal

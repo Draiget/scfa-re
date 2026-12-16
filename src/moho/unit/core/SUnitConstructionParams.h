@@ -45,49 +45,15 @@ namespace moho
       bool complete
     );
 
-    CArmyImpl* mArmy;                 // +0x00
-    const RUnitBlueprint* mBlueprint; // +0x04
-    VTransform mTransform;            // +0x08
-    std::uint8_t mUseLayerOverride;   // +0x24
-    std::uint8_t mFixElevation;       // +0x25
-    std::uint8_t pad_26[2];           // +0x26
-    std::int32_t mLayer;              // +0x28
-    Unit* mLinkSourceUnit;            // +0x2C (used for linked construction ownership in Unit ctor path)
-    std::uint8_t mComplete;           // +0x30
-    std::uint8_t pad_31[3];           // +0x31
+    CArmyImpl* mArmy;
+    const RUnitBlueprint* mBlueprint;
+    VTransform mTransform;
+    std::uint8_t mUseLayerOverride;
+    std::uint8_t mFixElevation;
+    std::uint8_t pad_26[2];
+    std::int32_t mLayer;
+    Unit* mLinkSourceUnit; // used for linked construction ownership in Unit ctor path
+    std::uint8_t mComplete;
+    std::uint8_t pad_31[3];
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mArmy) == 0x00,
-    "SUnitConstructionParams::mArmy offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mBlueprint) == 0x04,
-    "SUnitConstructionParams::mBlueprint offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mTransform) == 0x08,
-    "SUnitConstructionParams::mTransform offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mUseLayerOverride) == 0x24,
-    "SUnitConstructionParams::mUseLayerOverride offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mFixElevation) == 0x25,
-    "SUnitConstructionParams::mFixElevation offset must be 0x25"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mLayer) == 0x28,
-    "SUnitConstructionParams::mLayer offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mLinkSourceUnit) == 0x2C,
-    "SUnitConstructionParams::mLinkSourceUnit offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitConstructionParams, mComplete) == 0x30,
-    "SUnitConstructionParams::mComplete offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SUnitConstructionParams) == 0x34, "SUnitConstructionParams size must be 0x34");
 } // namespace moho

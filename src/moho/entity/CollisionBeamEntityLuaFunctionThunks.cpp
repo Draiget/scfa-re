@@ -78,7 +78,7 @@ namespace
   constexpr const char* kCollisionBeamEntityEnableHelpText = "CollisionBeamEntity:Enable()";
   constexpr const char* kCollisionBeamEntityIsEnabledHelpText = "bool = CollisionBeamEntity:IsEnabled()";
   constexpr const char* kCollisionBeamEntityGetLauncherHelpText = "CollisionBeamEntity:GetLauncher()";
-  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
 
   template <moho::CScrLuaInitForm* (*Target)()>
   [[nodiscard]] moho::CScrLuaInitForm* ForwardCollisionBeamLuaThunk() noexcept
@@ -340,10 +340,6 @@ namespace moho
     return &binder;
   }
 
-  /**
-   * Class-binder record at 0x00F59F1C (`.rdata`), the same table region as the other already-class binders (e.g.
-   * `"moho.AimManipulator"` at 0x00F59A20).
-   */
   CScrLuaInitForm* register_moho_CollisionBeamEntity_ClassBinder()
   {
     static CScrLuaClassBinder binder(

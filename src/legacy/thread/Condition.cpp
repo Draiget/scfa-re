@@ -37,7 +37,7 @@ namespace fa
   } // namespace
 
   /**
-   * The counters at +0x0C..+0x14 are zeroed, then the gate semaphore (initial 1, max 1), the queue semaphore (initial
+   * The counters are zeroed, then the gate semaphore (initial 1, max 1), the queue semaphore (initial
    * 0, max 0x7FFFFFFF) and the counter mutex are created, all unnamed.
    */
   condition::condition()

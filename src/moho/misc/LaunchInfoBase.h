@@ -26,21 +26,10 @@ namespace moho
 
   struct SLaunchCommandSources
   {
-    fa::vector<SSTICommandSource> mSrcs; // +0x00
-    std::int32_t v4 = 0;                 // +0x10
-    std::int32_t mOriginalSource = -1;   // +0x14
+    fa::vector<SSTICommandSource> mSrcs;
+    std::int32_t v4 = 0;
+    std::int32_t mOriginalSource = -1;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SLaunchCommandSources) == 0x18, "SLaunchCommandSources size must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SLaunchCommandSources, mSrcs) == 0x00,
-    "SLaunchCommandSources::mSrcs offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SLaunchCommandSources, v4) == 0x10, "SLaunchCommandSources::v4 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SLaunchCommandSources, mOriginalSource) == 0x14,
-    "SLaunchCommandSources::mOriginalSource offset must be 0x14"
-  );
 
   struct ArmyLaunchInfo
   {
@@ -65,14 +54,8 @@ namespace moho
      */
     ArmyLaunchInfo();
 
-    BVIntSet mUnitSources; // +0x00
+    BVIntSet mUnitSources;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyLaunchInfo) == 0x20, "ArmyLaunchInfo size must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ArmyLaunchInfo, mUnitSources) == 0x00,
-    "ArmyLaunchInfo::mUnitSources offset must be 0x00"
-  );
 
   class LaunchInfoNew;
   class LaunchInfoLoad;
@@ -105,38 +88,16 @@ namespace moho
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
   public:
-    RRuleGameRules* mGameRules;                 // +0x04
-    STIMap* mMap;                               // +0x08
-    fa::string mGameMods;                       // +0x0C
-    fa::string mScenarioInfo;                   // +0x28
-    fa::vector<ArmyLaunchInfo> mArmyLaunchInfo; // +0x44
-    SLaunchCommandSources mCommandSources;      // +0x54
-    fa::string mLanguage;                       // +0x6C
-    bool mCheatsEnabled;                        // +0x88
-    std::uint8_t pad_89[3];                     // +0x89
+    RRuleGameRules* mGameRules;
+    STIMap* mMap;
+    fa::string mGameMods;
+    fa::string mScenarioInfo;
+    fa::vector<ArmyLaunchInfo> mArmyLaunchInfo;
+    SLaunchCommandSources mCommandSources;
+    fa::string mLanguage;
+    bool mCheatsEnabled;
+    std::uint8_t pad_89[3];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoBase, mGameRules) == 0x04, "LaunchInfoBase::mGameRules offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoBase, mMap) == 0x08, "LaunchInfoBase::mMap offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoBase, mGameMods) == 0x0C, "LaunchInfoBase::mGameMods offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoBase, mScenarioInfo) == 0x28,
-    "LaunchInfoBase::mScenarioInfo offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoBase, mArmyLaunchInfo) == 0x44,
-    "LaunchInfoBase::mArmyLaunchInfo offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoBase, mCommandSources) == 0x54,
-    "LaunchInfoBase::mCommandSources offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoBase, mLanguage) == 0x6C, "LaunchInfoBase::mLanguage offset must be 0x6C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoBase, mCheatsEnabled) == 0x88,
-    "LaunchInfoBase::mCheatsEnabled offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoBase) == 0x8C, "LaunchInfoBase size must be 0x8C");
 
   class LaunchInfoNew final : public LaunchInfoBase
   {
@@ -166,15 +127,10 @@ namespace moho
   public:
     // Borrowed from CWldMap; the session hands the loaded map's prop list
     // straight over and Sim::Setup walks it to spawn each entry.
-    CWldProps* mProps;              // +0x8C
-    fa::vector<fa::string> mStrVec; // +0x90
-    std::int32_t mInitSeed;         // +0xA0
+    CWldProps* mProps;
+    fa::vector<fa::string> mStrVec;
+    std::int32_t mInitSeed;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoNew, mProps) == 0x8C, "LaunchInfoNew::mProps offset must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoNew, mStrVec) == 0x90, "LaunchInfoNew::mStrVec offset must be 0x90");
-  SCFA_LAYOUT_ASSERT(offsetof(LaunchInfoNew, mInitSeed) == 0xA0, "LaunchInfoNew::mInitSeed offset must be 0xA0");
-  SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoNew) == 0xA4, "LaunchInfoNew size must be 0xA4");
 
   class LaunchInfoLoad final : public LaunchInfoBase
   {
@@ -188,24 +144,10 @@ namespace moho
     void Create(std::shared_ptr<void>& outCreated) override;
 
   public:
-    scfa::ReadArchive* mReadArchive;                        // +0x8C
-    std::shared_ptr<SSessionSaveData> mLoadSessionData;     // +0x90
-    std::shared_ptr<LaunchInfoBase> mSharedLaunchInfo;      // +0x98
+    scfa::ReadArchive* mReadArchive;
+    std::shared_ptr<SSessionSaveData> mLoadSessionData;
+    std::shared_ptr<LaunchInfoBase> mSharedLaunchInfo;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoLoad, mReadArchive) == 0x8C,
-    "LaunchInfoLoad::mReadArchive offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoLoad, mLoadSessionData) == 0x90,
-    "LaunchInfoLoad::mLoadSessionData offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LaunchInfoLoad, mSharedLaunchInfo) == 0x98,
-    "LaunchInfoLoad::mSharedLaunchInfo offset must be 0x98"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoLoad) == 0xA0, "LaunchInfoLoad size must be 0xA0");
 
   class ArmyLaunchInfoTypeInfo final : public scfa::RType
   {
@@ -222,8 +164,6 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyLaunchInfoTypeInfo) == 0x64, "ArmyLaunchInfoTypeInfo size must be 0x64");
 
   class LaunchInfoNewTypeInfo final : public scfa::RType
   {
@@ -256,8 +196,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoNewTypeInfo) == 0x64, "LaunchInfoNewTypeInfo size must be 0x64");
-
   /**
    * `Deserialize`/`Serialize` already forward into
    * `LaunchInfoNew::MemberDeserialize`/`MemberSerialize`, matching the template
@@ -282,8 +220,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(LaunchInfoBaseTypeInfo) == 0x64, "LaunchInfoBaseTypeInfo size must be 0x64");
 
   /**
    * Appends one `ArmyLaunchInfo` entry to the launch-info army-vector lane. The

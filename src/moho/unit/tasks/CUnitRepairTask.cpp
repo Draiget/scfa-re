@@ -160,8 +160,9 @@ namespace moho
   {}
 
   /**
-   * Allocates 0x9C bytes through the plain global `operator new`, constructs a repair task in that storage when the
-   * allocation succeeded, and returns it. Note this is the throwing `operator new` with an explicit null check.
+   * Allocates a repair task's storage through the plain global `operator new`, constructs a repair task in that storage
+   * when the allocation succeeded, and returns it. Note this is the throwing `operator new` with an explicit null
+   * check.
    */
   CUnitRepairTask* CUnitRepairTask::Allocate(
     CCommandTask* const parentTask,
@@ -235,7 +236,7 @@ namespace moho
   namespace
   {
     constexpr int kRepairTaskAssertLine = 1388;
-    constexpr char kAiUnitBuildSource[] = "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp";
+    constexpr char kAiUnitBuildSource[] = __FILE__;
 
     // Larger XZ footprint extent of the owner unit (max(mSizeX, mSizeZ)).
     [[nodiscard]] float LargerFootprintExtent(
@@ -540,7 +541,9 @@ namespace moho
     }
 
     default:
-      scfa::HandleAssertFailure("Reached the supposably unreachable.", kRepairTaskAssertLine, kAiUnitBuildSource);
+      scfa::HandleAssertFailure(
+        "invariant broken: Reached the supposably unreachable.", kRepairTaskAssertLine, kAiUnitBuildSource
+      );
       return -1;
     }
   }
@@ -573,10 +576,8 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-   * other `SerHelperBase`-derived serializer in this codebase.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitRepairTaskSerializerHelperNode : public scfa::SerHelperBase
   {
@@ -603,18 +604,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc;
     scfa::RType::save_func_t mSerSaveFunc;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTaskSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "CUnitRepairTaskSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRepairTaskSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "CUnitRepairTaskSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitRepairTaskSerializerHelperNode) == 0x14,
-    "CUnitRepairTaskSerializerHelperNode size must be 0x14"
-  );
 
   CUnitRepairTaskSerializerHelperNode gCUnitRepairTaskSerializer;
 

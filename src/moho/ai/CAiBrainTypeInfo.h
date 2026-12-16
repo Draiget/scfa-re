@@ -24,8 +24,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiBrainTypeInfo) == 0x64, "CAiBrainTypeInfo size must be 0x64");
-
   /**
    * Ensures startup construction of `CAiBrainTypeInfo`.
    */

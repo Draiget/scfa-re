@@ -62,19 +62,10 @@ namespace moho
 namespace
 {
   /**
-   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
-   * `PrimitiveSerHelper<EScrollType,int>` vtable -- modeled by the template's own real
-   * destructor, no explicit `atexit` call needed.
-   *
-   * It is a vtable-slot-0 target shared by both the real `PrimitiveSerHelper< EScrollType,int>`
-   * vtable and the dead, zero-writer `SerSaveLoadHelper< EScrollType>` sibling vtable, same
-   * pattern as ESquadClass/EThreatType. The `ArchiveSerialization.cpp` free function wrapped
-   * around that address has zero source-level callers in `src/ **` (2026-08-26
-   * ArchiveSerialization dead-duplicate audit) and is left untouched, out of scope for this
-   * pass -- it does not compete with this instantiation, it is simply an orphaned, mis-shaped
-   * model of the same underlying `Init()`.
-   *
-   * This self-registering template instantiation is the actual, live wiring.
+   * The self-registering `PrimitiveSerHelper<EScrollType,int>` instantiation: it default-constructs
+   * `scfa::SerHelperBase` and installs its vtable, and the template's own destructor covers the `atexit` unlink.
+   * Its vtable slot 0 is shared with the dead `SerSaveLoadHelper<EScrollType>` sibling vtable, the same pattern as
+   * ESquadClass/EThreatType.
    */
   scfa::PrimitiveSerHelper<moho::EScrollType, int> gEScrollTypePrimitiveSerializer;
 } // namespace

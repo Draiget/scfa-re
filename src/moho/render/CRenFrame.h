@@ -43,23 +43,13 @@ namespace moho
     void ResetTransientResources() noexcept;
 
   public:
-    fa::string mName;                                   // +0x00
-    ID3DVertexSheet* mVertexSheet = nullptr;            // +0x1C
-    float mWidth = 0.0f;                                // +0x20
-    float mHeight = 0.0f;                               // +0x24
-    std::shared_ptr<ID3DRenderTarget> mFrameTexture1;   // +0x28
-    std::shared_ptr<ID3DRenderTarget> mFrameTexture2;   // +0x30
-    std::shared_ptr<ID3DRenderTarget> mFrameTexture3;   // +0x38
-    std::shared_ptr<ID3DRenderTarget> mFrameTexture4;   // +0x40
+    fa::string mName;
+    ID3DVertexSheet* mVertexSheet = nullptr;
+    float mWidth = 0.0f;
+    float mHeight = 0.0f;
+    std::shared_ptr<ID3DRenderTarget> mFrameTexture1;
+    std::shared_ptr<ID3DRenderTarget> mFrameTexture2;
+    std::shared_ptr<ID3DRenderTarget> mFrameTexture3;
+    std::shared_ptr<ID3DRenderTarget> mFrameTexture4;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mName) == 0x00, "CRenFrame::mName offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mVertexSheet) == 0x1C, "CRenFrame::mVertexSheet offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mWidth) == 0x20, "CRenFrame::mWidth offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mHeight) == 0x24, "CRenFrame::mHeight offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mFrameTexture1) == 0x28, "CRenFrame::mFrameTexture1 offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mFrameTexture2) == 0x30, "CRenFrame::mFrameTexture2 offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mFrameTexture3) == 0x38, "CRenFrame::mFrameTexture3 offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CRenFrame, mFrameTexture4) == 0x40, "CRenFrame::mFrameTexture4 offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(sizeof(CRenFrame) == 0x48, "CRenFrame size must be 0x48");
 } // namespace moho

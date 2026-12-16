@@ -28,11 +28,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(EUnitCommandQueueStatusTypeInfo) == 0x78,
-    "EUnitCommandQueueStatusTypeInfo size must be 0x78"
-  );
-
   /**
    * Ensures the descriptor is constructed and schedules cleanup at process exit.
    */

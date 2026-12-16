@@ -34,11 +34,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RVectorType_RUnitBlueprintWeapon) == 0x68,
-    "RVectorType_RUnitBlueprintWeapon size must be 0x68"
-  );
 } // namespace scfa
 
 namespace moho

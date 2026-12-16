@@ -87,12 +87,11 @@ namespace
 
   struct BoxBoxContactManifold
   {
-    moho::math::Vector3f pointOnA;          // +0x00
-    moho::math::Vector3f pointOnB;          // +0x0C
-    moho::math::Vector3f penetrationNormal; // +0x18
-    float penetrationDepth;       // +0x24
+    moho::math::Vector3f pointOnA;
+    moho::math::Vector3f pointOnB;
+    moho::math::Vector3f penetrationNormal;
+    float penetrationDepth;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BoxBoxContactManifold) == 0x28, "BoxBoxContactManifold size must be 0x28");
 
   /**
    * Runs SAT overlap checks for two OBBs and returns witness points. Face-axis contacts also fill penetration
@@ -258,7 +257,7 @@ namespace moho
   }
 
   /**
-   * Returns pointer to box payload at +0x04.
+   * Returns pointer to the box payload.
    */
   const moho::math::Box3f* CColPrimitive<moho::math::Box3f>::GetBox() const
   {
@@ -413,7 +412,7 @@ namespace moho
   }
 
   /**
-   * Returns pointer to sphere payload at +0x04.
+   * Returns pointer to the sphere payload.
    */
   const moho::math::Sphere3f* CColPrimitive<moho::math::Sphere3f>::GetSphere() const
   {
@@ -444,8 +443,8 @@ namespace moho
   }
 
   /**
-   * Writes the primitive's LOCAL center to caller output. `mShape` (the world-space sphere) sits at +0x04 and is
-   * written by `SetTransform`.
+   * Writes the primitive's LOCAL center to caller output. `mShape` (the world-space sphere) is written by
+   * `SetTransform`.
    */
   moho::math::Vector3f* CColPrimitive<moho::math::Sphere3f>::GetCenter(
     moho::math::Vector3f* outCenter

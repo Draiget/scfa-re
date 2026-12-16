@@ -603,9 +603,6 @@ namespace moho
   [[nodiscard]]
   CScriptEvent* SCR_GetScriptEventFromLuaObject(const LuaPlus::LuaObject& object);
 
-  SCFA_LAYOUT_ASSERT(sizeof(CScriptEvent) == 0x44, "CScriptEvent size must be 0x44");
-  SCFA_LAYOUT_ASSERT(sizeof(CScriptEventTypeInfo) == 0x64, "CScriptEventTypeInfo size must be 0x64");
-
   /**
    * Pre-registers `CScriptEvent` reflected type metadata.
    */

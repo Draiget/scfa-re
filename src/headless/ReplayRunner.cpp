@@ -388,7 +388,7 @@ namespace scfa::headless
     } else if (!options.resumeFrom.empty()) {
       std::FILE* rawFile = nullptr;
       if (fopen_s(&rawFile, options.resumeFrom.c_str(), "rb") != 0 || rawFile == nullptr) {
-        result.error = "cannot read " + options.resumeFrom;
+        result.error = "unreadable: " + options.resumeFrom;
         return result;
       }
       keyframeFile = std::shared_ptr<std::FILE>(rawFile, moho::SFileStarCloser{});

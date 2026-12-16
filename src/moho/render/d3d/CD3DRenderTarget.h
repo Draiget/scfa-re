@@ -67,25 +67,9 @@ namespace moho
     bool ConfigureAndRecreate(CD3DDevice* ownerDevice, int width, int height, int format);
 
   public:
-    TDatListItem<CD3DRenderTarget, void> mLink;         // +0x04
-    CD3DDevice* mOwnerDevice;                           // +0x0C
-    scfa::gal::RenderTargetContext mRenderTargetContext; // +0x10
-    SurfaceHandle mSurface;                             // +0x20
+    TDatListItem<CD3DRenderTarget, void> mLink;
+    CD3DDevice* mOwnerDevice;
+    scfa::gal::RenderTargetContext mRenderTargetContext;
+    SurfaceHandle mSurface;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CD3DRenderTarget::SurfaceHandle) == 0x08,
-    "CD3DRenderTarget::SurfaceHandle size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DRenderTarget, mLink) == 0x04, "CD3DRenderTarget::mLink offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DRenderTarget, mOwnerDevice) == 0x0C,
-    "CD3DRenderTarget::mOwnerDevice offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DRenderTarget, mRenderTargetContext) == 0x10,
-    "CD3DRenderTarget::mRenderTargetContext offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DRenderTarget, mSurface) == 0x20, "CD3DRenderTarget::mSurface offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DRenderTarget) == 0x28, "CD3DRenderTarget size must be 0x28");
 } // namespace moho

@@ -28,8 +28,8 @@ namespace moho
     [[nodiscard]] const char* GetName() const override;
 
     /**
-     * Sets `RPropBlueprintDefense` size to 8 and publishes `MaxHealth` (+0x00)
-     * and `Health` (+0x04), both floats at version 3.
+     * Sets `RPropBlueprintDefense` size to 8 and publishes `MaxHealth`
+     * and `Health`, both floats at version 3.
      */
     void Init() override;
   };

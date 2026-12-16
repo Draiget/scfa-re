@@ -97,9 +97,8 @@ namespace moho
     , mTurnForceMult(kThrustDefaultTurnForceMult)
     , mTurnSpeed(kThrustDefaultTurnSpeed)
   {
-    // `mThrustBoneIndex`, the string lanes, +0xA8 and +0xAC through +0xC8, and
-    // touches nothing else. Reflection only ever builds an instance through
-    // this path to deserialize into it.
+    // Reflection only ever builds an instance through this path, to
+    // deserialize into it.
   }
 
   CThrustManipulator::CThrustManipulator(
@@ -154,8 +153,7 @@ namespace moho
 #if SCFA_ARCH_64BIT
     mSteadyValid = false; // Added in our engine implementation (sim_PoseSteadySkip)
 #endif
-    // The only early-out is `IsDead` (Unit vtable +0x28), not `IsBeingBuilt`
-    // (+0x34).
+    // The only early-out is `IsDead`, not `IsBeingBuilt`.
     Unit* const unit = mUnit.GetObjectPtr();
     if (unit == nullptr || unit->IsDead()) {
       return false;
@@ -365,7 +363,7 @@ namespace moho
 
     CAniActor* const actor = unit->AniActor;
     if (actor == nullptr) {
-      LuaPlus::LuaState::Error(state, "Unit has no skeleton.");
+      LuaPlus::LuaState::Error(state, "Unit lacks a skeleton");
     }
 
     LuaPlus::LuaStackObject boneArg(state, 3);
@@ -435,19 +433,15 @@ namespace moho
     [[nodiscard]] static scfa::RRef CtrRef(void* objectStorage);
 
     /**
-     * `delete` on the reflected object. The null test plus `push 1` through
-     * vtable slot 0 is exactly what `delete p` compiles to.
+     * `delete` on the reflected object.
      */
     static void Delete(void* objectStorage);
 
     /**
-     * Destroys in place without freeing -- `push 0` through the same slot, and
-     * no null test, which is what `p->~T()` compiles to.
+     * Destroys in place without freeing, i.e. `p->~T()`.
      */
     static void Destruct(void* objectStorage);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CThrustManipulatorTypeInfo) == 0x64, "CThrustManipulatorTypeInfo size must be 0x64");
 
   CThrustManipulatorTypeInfo::CThrustManipulatorTypeInfo()
   {

@@ -115,14 +115,8 @@ namespace
     return walks;
   }
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SZipCentralDirectoryFileHeader) == 0x2E,
-    "SZipCentralDirectoryFileHeader size must be 0x2E"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SZipEndOfCentralDirectoryRecord) == 0x16,
-    "SZipEndOfCentralDirectoryRecord size must be 0x16"
-  );
+  static_assert(sizeof(SZipCentralDirectoryFileHeader) == 0x2E, "SZipCentralDirectoryFileHeader size must be 0x2E");
+  static_assert(sizeof(SZipEndOfCentralDirectoryRecord) == 0x16, "SZipEndOfCentralDirectoryRecord size must be 0x16");
 
   struct ZipFileEntrySharedDeleter
   {
@@ -291,7 +285,7 @@ namespace moho
 
     std::size_t endOfCentralDirectoryOffsetInTail = 0;
     if (!FindEndOfCentralDirectoryOffset(tailBytes, &endOfCentralDirectoryOffsetInTail)) {
-      scfa::Warnf("Couldn't locate zip directory for '%s'", archivePath);
+      scfa::Warnf("Unable to locate zip directory of '%s'", archivePath);
       return;
     }
 
@@ -306,17 +300,17 @@ namespace moho
     SZipEndOfCentralDirectoryRecord endOfCentralDirectory{};
     reader.ReadExact(endOfCentralDirectory);
     if (endOfCentralDirectory.mSignature != kZipEndOfCentralDirectoryMagic) {
-      scfa::Warnf("Couldn't locate zip directory for '%s'", archivePath);
+      scfa::Warnf("Unable to locate zip directory of '%s'", archivePath);
       return;
     }
 
     if (endOfCentralDirectory.mDiskNumber != 0 || endOfCentralDirectory.mDiskWithCentralDirectory != 0) {
-      scfa::Warnf("(%s): Disk spanning not supported.", archivePath);
+      scfa::Warnf("(%s): Multi-part zips unsupported.", archivePath);
       return;
     }
 
     if (endOfCentralDirectory.mEntriesOnThisDisk != endOfCentralDirectory.mTotalEntries) {
-      scfa::Warnf("Error reading zip directory for '%s'", archivePath);
+      scfa::Warnf("Fault reading zip directory for '%s'", archivePath);
       return;
     }
 
@@ -349,7 +343,7 @@ namespace moho
         reader.ReadExact(directoryHeader);
       }
       if (directoryHeader.mSignature != kZipCentralDirectoryFileHeaderMagic) {
-        scfa::Warnf("Error reading zip directory entry for '%s'", archivePath);
+        scfa::Warnf("Fault reading zip directory entry for '%s'", archivePath);
         break;
       }
 
@@ -388,7 +382,7 @@ namespace moho
 
       if ((parsedEntry->mGeneralPurposeFlags & kZipDataDescriptorFlag) != 0) {
         scfa::Logf(
-          "%s: local file header for %s uses a data descriptor -- feature unsupported, skipping rest of file.",
+          "%s: local file header of %s has a data descriptor -- feature not supported, ignoring rest of file.",
           archivePath,
           parsedEntry->mName.c_str()
         );
@@ -399,20 +393,11 @@ namespace moho
       SZipFileCachedEntry cachedEntry{};
       cachedEntry.mEntry = parsedEntry;
       mEntries.push_back(cachedEntry);
-
-#if SCFA_RETAIL_LAYOUT
-      if (!mEntryByCanonicalPath.insert({parsedEntry->mName, newEntryIndex}).second) {
-        scfa::Logf("%s: duplicate entries for %s.", archivePath, parsedEntry->mName.c_str());
-      }
-#endif
     }
 
-#if !SCFA_RETAIL_LAYOUT
     BuildEntryIndex(archivePath);
-#endif
   }
 
-#if !SCFA_RETAIL_LAYOUT
   /**
    * Sorts the entries' indices by name.
    */
@@ -433,13 +418,12 @@ namespace moho
     for (const std::uint32_t entryIndex : sorted) {
       const fa::string& name = mEntries[entryIndex].mEntry->mName;
       if (!mEntryByCanonicalPath.empty() && !less(mEntries[mEntryByCanonicalPath.back()].mEntry->mName, name)) {
-        scfa::Logf("%s: duplicate entries for %s.", archivePath, name.c_str());
+        scfa::Logf("%s: repeating entries for %s.", archivePath, name.c_str());
         continue;
       }
       mEntryByCanonicalPath.push_back(entryIndex);
     }
   }
-#endif
 
   /**
    * Releases map/vector-owned zip metadata and resets the owned path string.
@@ -486,10 +470,6 @@ namespace moho
     const fa::string& canonicalPath
   ) const
   {
-#if SCFA_RETAIL_LAYOUT
-    const SZipFileNameIndexMap::const_iterator matched = mEntryByCanonicalPath.find(canonicalPath);
-    return matched == mEntryByCanonicalPath.end() ? kInvalidEntryIndex : matched->second;
-#else
     const ZipEntryNameLess less{};
     const auto matched = std::lower_bound(
       mEntryByCanonicalPath.begin(),
@@ -503,7 +483,6 @@ namespace moho
       return kInvalidEntryIndex;
     }
     return *matched;
-#endif
   }
 
   /**
@@ -558,7 +537,7 @@ namespace moho
     const std::uint32_t entryIndex
   ) const
   {
-    return GetEntryOrThrow(entryIndex, "Out of bound access in CZipFile::GetEntryName()").mName;
+    return GetEntryOrThrow(entryIndex, "Index outside range in CZipFile::GetEntryName()").mName;
   }
 
   /**
@@ -568,7 +547,7 @@ namespace moho
     const std::uint32_t entryIndex
   ) const
   {
-    return GetEntryOrThrow(entryIndex, "Out of bound access in CZipFile::GetEntrySize()").mUncompressedSize;
+    return GetEntryOrThrow(entryIndex, "Index outside range in CZipFile::GetEntrySize()").mUncompressedSize;
   }
 
   /**
@@ -578,7 +557,7 @@ namespace moho
     const std::uint32_t entryIndex
   ) const
   {
-    const CZipFileEntry& entry = GetEntryOrThrow(entryIndex, "Out of bounds access in CZipFile::GetEntryName()");
+    const CZipFileEntry& entry = GetEntryOrThrow(entryIndex, "Access outside range in CZipFile::GetEntryName()");
     FILETIME fileTime{};
     (void)::DosDateTimeToFileTime(entry.mDosDate, entry.mDosTime, &fileTime);
     return fileTime;
@@ -591,7 +570,7 @@ namespace moho
     const std::uint32_t entryIndex
   ) const
   {
-    (void)GetEntryOrThrow(entryIndex, "Out of bound access in CZipFile::OpenEntry()");
+    (void)GetEntryOrThrow(entryIndex, "Index outside range in CZipFile::OpenEntry()");
 
     const scfa::MemBuffer<const char> entryBytes = ReadEntry(entryIndex);
     if (entryBytes.data() == nullptr) {
@@ -687,9 +666,9 @@ namespace moho
   ) const
   {
     SZipFileCachedEntry& cachedEntry =
-      GetCachedEntryOrThrow(entryIndex, "Out of bound access in CZipFile::ReadEntry()");
+      GetCachedEntryOrThrow(entryIndex, "Index outside range in CZipFile::ReadEntry()");
     if (!cachedEntry.mEntry) {
-      throw std::range_error("Out of bound access in CZipFile::ReadEntry()");
+      throw std::range_error("Index outside range in CZipFile::ReadEntry()");
     }
 
     CZipFileEntry& entry = *cachedEntry.mEntry.get();
@@ -763,13 +742,13 @@ namespace moho
       inflateState.avail_out = static_cast<uInt>(entry.mUncompressedSize);
 
       if (inflateInit2_(&inflateState, -15, "1.2.3", sizeof(z_stream)) != Z_OK) {
-        scfa::Logf("%s(%s): inflateInit2 failed", mPath.c_str(), entry.mName.c_str());
+        scfa::Logf("%s(%s): inflateInit2 errors", mPath.c_str(), entry.mName.c_str());
         return {};
       }
 
       const int inflateResult = inflate(&inflateState, Z_FINISH);
       if (inflateResult != Z_STREAM_END) {
-        scfa::Logf("%s(%s): inflate failed (err=%d)", mPath.c_str(), entry.mName.c_str(), inflateResult);
+        scfa::Logf("%s(%s): inflate errors (err=%d)", mPath.c_str(), entry.mName.c_str(), inflateResult);
         (void)inflateEnd(&inflateState);
         return {};
       }
@@ -783,7 +762,7 @@ namespace moho
     }
 
     scfa::Logf(
-      "%s(%s): unsupported compression method %d",
+      "%s(%s): unavailable compression method %d",
       mPath.c_str(),
       entry.mName.c_str(),
       static_cast<int>(entry.mCompressionMethod)

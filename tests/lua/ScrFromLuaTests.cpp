@@ -135,7 +135,7 @@ TEST_F(
     gCurrent = &converter;
     for (const char* value : {"1", "'text'", "{}", "{ _c_object = 5 }", "{ _c_object = {} }", "true"}) {
       const std::string message = ErrorOf(std::string("convert(") + value + ")");
-      EXPECT_TRUE(Contains(message, "Expected a game object. (Did you call with '.' instead of ':'?)"))
+      EXPECT_TRUE(Contains(message, "A game object is required. (Did you use '.' where ':' belongs?)"))
         << converter.name << "(" << value << "): " << message;
     }
   }
@@ -150,7 +150,7 @@ TEST_F(
   for (const Converter& converter : kConverters) {
     gCurrent = &converter;
     const std::string message = ErrorOf("convert(nil)");
-    EXPECT_TRUE(Contains(message, "Expected a game object.")) << converter.name << ": " << message;
+    EXPECT_TRUE(Contains(message, "A game object is required.")) << converter.name << ": " << message;
   }
   gCurrent = nullptr;
 }

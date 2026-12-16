@@ -40,9 +40,6 @@ namespace scfa
 
     size_t GetCount(void* obj) const override;
 
-    /**
-     * +0x8 (`scfa::RIndexed` sub-vtable).
-     */
     void SetCount(void* obj, int count) const override;
 
   private:
@@ -51,11 +48,6 @@ namespace scfa
     static void SerLoad(ReadArchive* archive, void* objectPtr, int version, RRef* ownerRef);
     static void SerSave(WriteArchive* archive, void* objectPtr, int version, RRef* ownerRef);
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RVectorType<moho::EntitySetTemplate<moho::Unit>>) == 0x68,
-    "RVectorType<EntitySetTemplate<Unit>> size must be 0x68"
-  );
 
   /**
    * Builds one reflected, dynamically-typed reference for `EntitySetTemplate<Unit>`, adjusting for multiple inheritance

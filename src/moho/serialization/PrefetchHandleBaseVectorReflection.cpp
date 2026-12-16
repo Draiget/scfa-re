@@ -133,9 +133,6 @@ const scfa::RIndexed* scfa::RVectorType<moho::PrefetchHandleBase>::IsIndexed() c
 
 void scfa::RVectorType<moho::PrefetchHandleBase>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<moho::PrefetchHandleBase>) == 0x10, "fa::vector<moho::PrefetchHandleBase> is 0x10 bytes on x86"
-  );
   size_ = sizeof(fa::vector<moho::PrefetchHandleBase>);
   version_ = 1;
   serLoadFunc_ = &LoadPrefetchHandleBaseVector;

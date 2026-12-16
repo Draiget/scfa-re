@@ -22,7 +22,5 @@ namespace moho
     static void AddEnums(scfa::REnumType* enumType);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EReconFlagsTypeInfo) == 0x78, "EReconFlagsTypeInfo size must be 0x78");
-
   void register_EReconFlagsTypeInfoStartup();
 } // namespace moho

@@ -1,11 +1,11 @@
 -- What FAF shows that the player opened, which nothing of the touch scheme Griff's may cover (docs/TOUCH_CONTROLS.md
 -- "Griff"): its windows (the chat, its options, the minimap), its popups (each question box), the dropouts of its
 -- multifunction panel (the overlay filters, the map's options, the team colours) and the content of its tabs (FAF's
--- Menu, the diplomacy); and the launcher's dialogs, the game menu and its options page among them, which cover the
--- whole screen. The hooks of the files that make FAF's say each one here as it is made; griff.lua looks at those that
--- show each frame and reports them where they changed, and Griff's pieces over the picture (the rail's buttons, the
--- undo's pill, the draft's tick and cross) step aside from them until they are gone. Nothing here imports FAF's files
--- at load: a window of the front end says itself here too.
+-- Menu, the diplomacy); and the launcher's dialogs: the game menu and the others cover the whole screen, the game's
+-- options page only its window. The hooks of the files that make FAF's say each one here as it is made; griff.lua
+-- looks at those that show each frame and reports them where they changed, and Griff's pieces over the picture (the
+-- rail's buttons, the undo's pill, the draft's tick and cross) step aside from them until they are gone. Nothing here
+-- imports FAF's files at load: a window of the front end says itself here too.
 
 -- Each control said, weakly: what it covers, a function that gives its box, or false for the control's own box.
 local said = setmetatable({}, {__mode = 'k'})
@@ -34,26 +34,19 @@ local function Shows(control)
     return true
 end
 
---- Whether one of the launcher's dialogs is open (widgets.lua Modal), which covers the whole screen and takes every
---- press.
-local function LauncherDialogOpen()
-    local ok, count = pcall(function()
-        return import('/scfa/modules/lua/ui/launcher/widgets.lua').OpenModals()
+--- What the launcher's open dialogs cover (widgets.lua Modal): the whole screen for a dimmed one, which takes every
+--- press, and its panel for one that leaves the game around it in view (the game's options page).
+local function LauncherDialogBoxes()
+    local ok, boxes = pcall(function()
+        return import('/scfa/modules/lua/ui/launcher/widgets.lua').ModalBoxes()
     end)
-    return ok and count > 0
+    return ok and boxes or {}
 end
 
 --- The boxes of those that show now, in the picture's pixels: left, top, right and bottom of each in one list. One
 --- whose box cannot be worked out is left out, as it is drawn nowhere either.
 function Boxes()
-    local boxes = {}
-    if LauncherDialogOpen() then
-        local frame = GetFrame(0)
-        table.insert(boxes, frame.Left())
-        table.insert(boxes, frame.Top())
-        table.insert(boxes, frame.Right())
-        table.insert(boxes, frame.Bottom())
-    end
+    local boxes = LauncherDialogBoxes()
     for control, covers in said do
         if Shows(control) then
             local ok, left, top, right, bottom = pcall(covers or OwnBox, control)

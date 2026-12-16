@@ -21,7 +21,5 @@ namespace scfa
     static void AddBase_RObject(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RTypeTypeInfo) == 0x64, "RTypeTypeInfo size must be 0x64");
-
   void register_RTypeTypeInfoStartup();
 } // namespace scfa

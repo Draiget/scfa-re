@@ -617,7 +617,7 @@ namespace scfa::core
 
   /**
    * The capacity-independent head of an inline-backed fast vector:
-   * `{begin, end, capacityEnd, originalVec}`, 0x10 bytes.
+   * `{begin, end, capacityEnd, originalVec}`.
    *
    * `originalVec_` is the inline anchor: storage is released only when the
    * active buffer is not that anchor, and the first word of the inline window
@@ -635,7 +635,7 @@ namespace scfa::core
     using iterator = T*;
     using const_iterator = const T*;
 
-    T* originalVec_{nullptr}; // +0x0C
+    T* originalVec_{nullptr};
 
     FastVectorInline() = default;
 
@@ -1031,8 +1031,6 @@ namespace scfa::core
     }
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(FastVectorInline<int>) == 0x10, "FastVectorInline<T> must be 0x10");
-
   /**
    * Small-buffer optimized vector: `FastVectorInline<T>`'s head plus the
    * inline window it anchors.
@@ -1287,8 +1285,7 @@ namespace scfa::core
     }
 
     /**
-     * The +0x04/+0x08 pair is what identifies the container as a fastvector: its layout is {start_, end_, capacity_},
-     * so a last-vs-capacity test lands there, whereas fa::vector's {proxy, first, last.
+     * A fastvector's layout is {start_, end_, capacity_}, so the growth test compares `end_` against `capacity_`.
      */
     void push_back(
       const T& value
@@ -1635,7 +1632,7 @@ namespace scfa::core
      * final (lowest) destination pointer written.
      */
     /**
-     * (asm-verified), assigning the two `Vec3f` lanes and sort-key/weight floats directly, then calling
+     * Assigns the two `Vec3f` lanes and sort-key/weight floats directly, then calls
      * `scfa::fastvector_uint::cpy` for `mCategory.mWords` per element.
      */
     static T* CopyBackwardAssign(
@@ -2123,15 +2120,6 @@ namespace scfa::core
       return destBegin;
     }
   } // namespace legacy
-
-  SCFA_LAYOUT_ASSERT(sizeof(FastVector<int>) == 0x0C, "FastVector<int> must be 0x0C (start/end/cap)");
-  SCFA_LAYOUT_ASSERT(sizeof(FastVectorN<int, 4>) == 0x20, "FastVectorN<int,4> must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(FastVectorN<std::uint32_t, 4>) == 0x20,
-    "FastVectorN<uint,4> must be 0x20 (start/end/cap/originalVec + 4 inline uints; FUN_006E5720 ctor lane)"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(FastVectorN<char, 64>) == 0x50, "FastVectorN<char,64> must be 0x50");
-
 } // namespace scfa::core
 
 namespace scfa

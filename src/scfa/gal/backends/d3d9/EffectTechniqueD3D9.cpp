@@ -23,7 +23,7 @@ namespace scfa::gal
     {
       std::shared_ptr<EffectD3D9> effect = weakEffect.lock();
       if (!effect) {
-        ThrowGalError("EffectTechniqueD3D9.cpp", line, "attempt to use invalid effect");
+        ThrowGalError("EffectTechniqueD3D9.cpp", line, "tried to use an effect that is not valid");
       }
 
       return effect;
@@ -44,7 +44,7 @@ namespace scfa::gal
     , handle_(handle)
   {
     if (effect_.expired()) {
-      ThrowGalError("EffectTechniqueD3D9.cpp", 36, "invalid effect specified");
+      ThrowGalError("EffectTechniqueD3D9.cpp", 36, "effect given is not valid");
     }
   }
 
@@ -68,7 +68,7 @@ namespace scfa::gal
   int EffectTechniqueD3D9::BeginTechnique()
   {
     if (beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D9.cpp", 50, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D9.cpp", 50, "effect technique begin and end do not match");
     }
 
     std::shared_ptr<EffectD3D9> effect = LockEffectOrThrow(effect_, 53);
@@ -96,7 +96,7 @@ namespace scfa::gal
   void EffectTechniqueD3D9::EndTechnique()
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D9.cpp", 76, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D9.cpp", 76, "effect technique begin and end do not match");
     }
 
     std::shared_ptr<EffectD3D9> effect = LockEffectOrThrow(effect_, 79);
@@ -117,7 +117,7 @@ namespace scfa::gal
   )
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D9.cpp", 94, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D9.cpp", 94, "effect technique begin and end do not match");
     }
 
     std::shared_ptr<EffectD3D9> effect = LockEffectOrThrow(effect_, 97);
@@ -134,7 +134,7 @@ namespace scfa::gal
   void EffectTechniqueD3D9::EndPass()
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D9.cpp", 107, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D9.cpp", 107, "effect technique begin and end do not match");
     }
 
     std::shared_ptr<EffectD3D9> effect = LockEffectOrThrow(effect_, 110);
@@ -151,7 +151,7 @@ namespace scfa::gal
   void EffectTechniqueD3D9::CommitChanges()
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D9.cpp", 0, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D9.cpp", 0, "effect technique begin and end do not match");
     }
 
     std::shared_ptr<EffectD3D9> effect = LockEffectOrThrow(effect_, 0);

@@ -191,8 +191,7 @@ using namespace scfa;
 namespace
 {
 
-  constexpr const char* kReflectionHeaderPath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\reflection.h";
+  constexpr const char* kReflectionHeaderPath = __FILE__;
 
   struct TypeInfoRTypePair
   {
@@ -271,7 +270,7 @@ namespace
 
     int32_t baseOffset = 0;
     if (!runtimeRType->IsDerivedFrom(declaredRType, &baseOffset)) {
-      scfa::HandleAssertFailure("isDer", 458, kReflectionHeaderPath);
+      scfa::HandleAssertFailure("invariant broken: isDer", 458, kReflectionHeaderPath);
     }
 
     out->mType = runtimeRType;
@@ -319,7 +318,7 @@ namespace
     const RRef upcast = scfa::REF_UpcastPtr(source, moho::CScriptObject::GetPointerType());
     auto* const slot = static_cast<moho::CScriptObject**>(upcast.mObj);
     if (!slot) {
-      throw scfa::BadRefCast("type error");
+      throw scfa::BadRefCast("wrong type");
     }
     return slot;
   }

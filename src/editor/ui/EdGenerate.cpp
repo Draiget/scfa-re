@@ -275,7 +275,7 @@ namespace scfa::editor
     const std::filesystem::path path = OwnFolder() / (file + kExtension);
     std::ofstream out(path, std::ios::binary);
     out << SaveTerrainGraph(*mGraph, mSeed, mName, mSymmetry);
-    mStatus = out ? "Saved " + path.string() : "Can't write " + path.string();
+    mStatus = out ? "Saved " + path.string() : "Failed to write " + path.string();
     scfa::Logf("editor: generate: %s", mStatus.c_str());
   }
 

@@ -568,7 +568,7 @@ namespace moho
 
     if (transportUnits.Empty() || unitsToLoad.Empty()) {
       scfa::Logf(
-        "Cannot perform load operation. Attempted to load %d units onto %d transports",
+        "Cannot execute load operation. Attempted to load %d units onto %d transports",
         static_cast<int>(unitsToLoad.Size()),
         static_cast<int>(transportUnits.Size())
       );
@@ -1667,7 +1667,7 @@ namespace moho
             continue;
           }
           // The category bitset is keyed by the blueprint's category-bit index
-          // (REntityBlueprint::mBlueprintOrdinal, +0x5C).
+          // (REntityBlueprint::mBlueprintOrdinal).
           const std::uint32_t ordinal = unit->GetBlueprint()->mBlueprintOrdinal;
           if (category->mBits.Contains(ordinal)) {
             (void)loadableUnits.Add(unit);

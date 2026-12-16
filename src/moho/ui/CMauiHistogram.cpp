@@ -174,7 +174,7 @@ int moho::cfunc_CMauiHistogramSetDataL(
       }
     }
   } else {
-    scfa::Warnf("Histogram:SetData a table of data!");
+    scfa::Warnf("Histogram:SetData needs a table of data!");
   }
 
   lua_settop(state->m_state, 1);

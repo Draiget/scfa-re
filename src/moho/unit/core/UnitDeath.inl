@@ -29,7 +29,7 @@ void Unit::Kill(
   SIM_SharedWrite(
     mUnitVarDat.mUnitStates, mUnitVarDat.mUnitStates | (1ull << static_cast<std::uint32_t>(UNITSTATE_NoCost))
   );
-#if SCFA_ARCH_64BIT && !SCFA_RETAIL_LAYOUT
+#if SCFA_ARCH_64BIT
   SIM_NoteUnitCostState(this); // Added in our engine implementation (sim_SubsetUnitCap)
 #endif
 
@@ -47,8 +47,8 @@ void Unit::Kill(
     excessDamageRatio = 10.0f;
   }
 
-  // The half-built test compares 0.5 against the entity build fraction
-  // (`this+0xD8`), not the unit's own work progress.
+  // The half-built test compares 0.5 against the entity build fraction,
+  // not the unit's own work progress.
   if (IsBeingBuilt() && mVarDat.mFractionComplete < 0.5f) {
     excessDamageRatio = 10.0f;
   }

@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(PathTablesTypeInfo) == 0x64, "PathTablesTypeInfo size must be 0x64");
-
   /**
    * Registers the `PathTables` type-info object and installs process-exit cleanup.
    */

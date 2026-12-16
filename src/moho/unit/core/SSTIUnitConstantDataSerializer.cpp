@@ -37,7 +37,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIUnitConstantDataTypeInfo) == 0x64, "SSTIUnitConstantDataTypeInfo size must be 0x64");
 
   [[nodiscard]] scfa::RRef NullOwnerRef() noexcept
   {
@@ -102,7 +101,7 @@ namespace moho
   )
   {
     if (version < 1) {
-      throw scfa::SerializationError("unsupported version.");
+      throw scfa::SerializationError("unrecognized version");
     }
 
     bool buildStateTag = false;
@@ -127,7 +126,7 @@ namespace moho
   ) const
   {
     if (version < 1) {
-      throw scfa::SerializationError("unsupported version.");
+      throw scfa::SerializationError("unrecognized version");
     }
 
     archive->WriteBool(mBuildStateTag != 0u);

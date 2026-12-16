@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SPickUpInfoTypeInfo) == 0x64, "SPickUpInfoTypeInfo size must be 0x64");
-
   /**
    * Registers the `SPickUpInfo` type-info object and installs process-exit cleanup.
    */

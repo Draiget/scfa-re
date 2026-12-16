@@ -48,8 +48,8 @@ namespace
    */
   struct ReconCoverageDecalPass
   {
-    std::shared_ptr<moho::CIntelGrid> grid{};     // +0x00 {px, pi}
-    std::uint32_t color = 0u;                     // +0x08
+    std::shared_ptr<moho::CIntelGrid> grid{}; // {px, pi}
+    std::uint32_t color = 0u;
 
     /**
      * Reads one cell's signed coverage count out of the pass's grid, or 0 when the cell lies outside the grid.
@@ -79,11 +79,6 @@ namespace
       return CoverageAt(cellX, cellZ) != 0 ? color : 0u;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ReconCoverageDecalPass) == 0x0C, "ReconCoverageDecalPass size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ReconCoverageDecalPass, color) == 0x08,
-    "ReconCoverageDecalPass::color offset must be 0x08"
-  );
 
   /**
    * Rasterizes one recon-coverage decal quad for every intel-grid cell inside the whole height field. For each cell it

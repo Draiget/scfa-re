@@ -20,7 +20,5 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiFrameTypeInfo) == 0x64, "CMauiFrameTypeInfo size must be 0x64");
-
   void register_CMauiFrameTypeInfoStartup();
 } // namespace moho

@@ -26,6 +26,4 @@ namespace moho
      */
     static void AddBase_IEffectManager(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CEffectManagerImplTypeInfo) == 0x64, "CEffectManagerImplTypeInfo size must be 0x64");
 } // namespace moho

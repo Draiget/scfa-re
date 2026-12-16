@@ -219,13 +219,13 @@ void CNetTCPConnection::Pull()
     }
 
     if (polled == platform::net::ConnectPoll::kConnected) {
-      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): connection succeeded", NET_GetHostName(mAddr).c_str(), mPort);
+      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): connection completed", NET_GetHostName(mAddr).c_str(), mPort);
       mState = kNetStateEstablishing;
 
       CMessage connMade{EMatchLobbyMsg::LOBMSG_ConnMade};
       mInputStream.Write(connMade.mBuff);
     } else if (polled == platform::net::ConnectPoll::kFailed) {
-      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): connection failed", NET_GetHostName(mAddr).c_str(), mPort);
+      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): connection broken", NET_GetHostName(mAddr).c_str(), mPort);
       mState = kNetStateErrored;
       DispatchConnectionEvent(*this, EMatchLobbyMsg::LOBMSG_ConnFailed);
       DestroyedByHandler(*this, connector);
@@ -261,7 +261,7 @@ void CNetTCPConnection::Pull()
       }
 
       scfa::Logf(
-        "CNetTCPConnection<%s:%d>::Pull(): recv() failed: %s",
+        "CNetTCPConnection<%s:%d>::Pull(): recv() errors: %s",
         NET_GetHostName(mAddr).c_str(),
         mPort,
         NET_GetWinsockErrorString()
@@ -274,7 +274,7 @@ void CNetTCPConnection::Pull()
 
     mTimer.Reset();
     if (received == 0) {
-      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): at end of stream.", NET_GetHostName(mAddr).c_str(), mPort);
+      scfa::Logf("CNetTCPConnection<%s:%d>::Pull(): stream has ended.", NET_GetHostName(mAddr).c_str(), mPort);
       mInputStream.Close(scfa::Stream::ModeSend);
       mPullFailed = 1;
       break;
@@ -299,7 +299,7 @@ void CNetTCPConnection::Pull()
       receiver->ReceiveMessage(&mDatagram, this);
     } else {
       scfa::Logf(
-        "No receiver for message type %d received from %s:%d.",
+        "No listener for message type %d received from %s:%d.",
         mDatagram.GetType().raw(),
         NET_GetHostName(mAddr).c_str(),
         mPort
@@ -386,7 +386,7 @@ void CNetTCPConnection::Push()
         return;
       }
 
-      scfa::Logf("CNetTCPConnection::Push: send() failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("CNetTCPConnection::Push: send() errors: %s", NET_GetWinsockErrorString());
       mPushFailed = 1;
       // Wake the connector's poll so the next `Pull` reports the failure.
       const HANDLE connectorEvent = mConnector->GetSelectedEventHandle();

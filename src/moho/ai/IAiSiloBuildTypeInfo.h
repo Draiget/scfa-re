@@ -23,6 +23,4 @@ namespace moho
    * Constructs and preregisters `IAiSiloBuildTypeInfo`.
    */
   void register_IAiSiloBuildTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiSiloBuildTypeInfo) == 0x64, "IAiSiloBuildTypeInfo size must be 0x64");
 } // namespace moho

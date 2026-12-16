@@ -45,15 +45,13 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    UnitWeapon* mWeapon;           // +0x00
-    std::int32_t mAmmo;            // +0x04
-    std::int32_t mMaxStorageCount; // +0x08
+    UnitWeapon* mWeapon;
+    std::int32_t mAmmo;
+    std::int32_t mMaxStorageCount;
   };
 
   /**
-   * The queued silo types. The 0x0C `{proxy, head, size}` head sits over a
-   * 0x0C `{next, prev, ESiloType}` node, which is `fa::list`'s node for a
-   * 4-byte element -- the same instantiation the reflection side
+   * The queued silo types: an `fa::list` of `ESiloType` -- the same instantiation the reflection side
    * (`CAiSiloBuildImplTypeInfo.cpp`) already names.
    */
   using SSiloTypeList = fa::list<ESiloType>;
@@ -128,44 +126,18 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    Unit* mUnit;                 // +0x04
-    SSiloBuildInfo mSiloInfo[2]; // +0x08
-    SSiloTypeList mSiloTypes;    // +0x20
-    CEconRequest* mRequest;      // +0x2C
-    ESiloBuildStage mState;      // +0x30
-    SEconValue mSegmentCost;     // +0x34
-    SEconValue mSegmentSpent;    // +0x3C
-    float mSegments;             // +0x44
-    // The FAF hot-patches that replace SiloAssistWithResource (0x01291617) and
-    // SiloTick's SBS_Active arm (0x0129155F), plus GiveNukeSiloAmmo's segment
-    // setter (0x0128E97B), all read and write it as a float of fractional
+    Unit* mUnit;
+    SSiloBuildInfo mSiloInfo[2];
+    SSiloTypeList mSiloTypes;
+    CEconRequest* mRequest;
+    ESiloBuildStage mState;
+    SEconValue mSegmentCost;
+    SEconValue mSegmentSpent;
+    float mSegments;
+    // The FAF hot-patches that replace SiloAssistWithResource and SiloTick's
+    // SBS_Active arm, plus GiveNukeSiloAmmo's segment setter, all read and
+    // write it as a float of fractional
     // segments. The unpatched serializers still move it with ReadInt/WriteInt.
-    float mCurSegments; // +0x48
+    float mCurSegments;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SSiloBuildInfo) == 0x0C, "SSiloBuildInfo size must be 0x0C");
-
-  SCFA_LAYOUT_ASSERT(sizeof(SSiloTypeList) == 0x0C, "SSiloTypeList size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiSiloBuildImpl, mUnit) == 0x04, "CAiSiloBuildImpl::mUnit offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiSiloBuildImpl, mSiloInfo) == 0x08, "CAiSiloBuildImpl::mSiloInfo offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiSiloBuildImpl, mSiloTypes) == 0x20,
-    "CAiSiloBuildImpl::mSiloTypes offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiSiloBuildImpl, mRequest) == 0x2C, "CAiSiloBuildImpl::mRequest offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiSiloBuildImpl, mState) == 0x30, "CAiSiloBuildImpl::mState offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiSiloBuildImpl, mSegmentCost) == 0x34,
-    "CAiSiloBuildImpl::mSegmentCost offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiSiloBuildImpl, mSegmentSpent) == 0x3C,
-    "CAiSiloBuildImpl::mSegmentSpent offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiSiloBuildImpl, mSegments) == 0x44, "CAiSiloBuildImpl::mSegments offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiSiloBuildImpl, mCurSegments) == 0x48,
-    "CAiSiloBuildImpl::mCurSegments offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAiSiloBuildImpl) == 0x4C, "CAiSiloBuildImpl size must be 0x4C");
 } // namespace moho

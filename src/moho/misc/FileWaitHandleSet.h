@@ -40,27 +40,15 @@ namespace moho
 
   struct SDiskFileInfo
   {
-    EFileAttributes mFileAttributes = FA_None; // +0x00
-    std::uint32_t mFileSize = 0;               // +0x04
+    EFileAttributes mFileAttributes = FA_None;
+    std::uint32_t mFileSize = 0;
 
     /**
      * The write time is an eight-byte quantity, and the whole record inherits
-     * its alignment. That is not a guess: the file-info cache is a
-     * `std::map<std::string, SDiskFileInfo>`, and its node geometry only works
-     * out if this record is 8-aligned. `_Buynode` writes the key at `node+0x10`
-     * -- not `node+0x0C`, where the links end -- and copies the mapped record
-     * to `node+0x30`, four bytes past the end of the 0x1C-byte key.
-     * `allocator<_Node>::allocate` multiplies by 0x48, and `_Insert`'s length
-     * guard compares against `0x5555554` = `0xFFFFFFFF / 0x30 - 1`, so
-     * `sizeof(std::pair<const std::string, SDiskFileInfo>)` is 0x30 with a
-     * four-byte hole after the key. Every one of those numbers follows from
-     * `alignof(SDiskFileInfo) == 8` and none of them from 4.
+     * its alignment.
      */
-    alignas(8) FILETIME mLastWriteTime{}; // +0x08
+    alignas(8) FILETIME mLastWriteTime{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SDiskFileInfo) == 0x10, "SDiskFileInfo size must be 0x10");
-  static_assert(alignof(SDiskFileInfo) == 8, "SDiskFileInfo must be 8-aligned");
 
   struct SFileWaitHandle : TDatListItem<SFileWaitHandle, void>
   {
@@ -70,21 +58,17 @@ namespace moho
      */
     ~SFileWaitHandle();
 
-    volatile platform::InterlockedLong mLock = 0; // +0x08
-    CZipFile* mZipFile = nullptr;                 // +0x0C
+    volatile platform::InterlockedLong mLock = 0;
+    CZipFile* mZipFile = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SFileWaitHandle) == 0x10, "SFileWaitHandle size must be 0x10");
 
   using FWHSZipFile = SFileWaitHandle;
 
   struct FWHSEntry
   {
-    SFileWaitHandle* mHandle = nullptr; // +0x00
-    std::uint32_t mZipEntryIndex = 0;   // +0x04
+    SFileWaitHandle* mHandle = nullptr;
+    std::uint32_t mZipEntryIndex = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSEntry) == 0x08, "FWHSEntry size must be 0x08");
 
   /**
    * The mounted-archive index: one entry per file inside every mounted `.scd`
@@ -92,21 +76,11 @@ namespace moho
    */
   using FWHSZipEntryMap = fa::map<fa::string, FWHSEntry>;
 
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSZipEntryMap) == 0x0C, "FWHSZipEntryMap size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSZipEntryMap::value_type) == 0x24, "FWHSZipEntryMap::value_type size must be 0x24");
-
   /**
    * The metadata cache: the last `SDiskFileInfo` resolved for a canonical
    * path, so a repeated `DiskGetFileInfo` does not re-hit the filesystem.
-   *
-   * The key sits at `node+0x10` and the record at `node+0x30` because
-   * `SDiskFileInfo` is 8-aligned (see its declaration above), which also makes
-   * the node 0x48 rather than 0x40.
    */
   using FWHSFileInfoMap = fa::map<fa::string, SDiskFileInfo>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSFileInfoMap) == 0x0C, "FWHSFileInfoMap size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSFileInfoMap::value_type) == 0x30, "FWHSFileInfoMap::value_type size must be 0x30");
 
   /**
    * The shared/exclusive gate at the front of `FWaitHandleSet`: readers
@@ -151,15 +125,12 @@ namespace moho
      */
     void NotifyAll();
 
-    fa::mutex mLock;                // +0x00
-    fa::condition mObjectSender;    // +0x08
-    std::int32_t mLockLevel = 0;    // +0x20
-    std::int32_t mWaitingLevel = 0; // +0x24
-    std::uint8_t mIsLocked = 0;     // +0x28
+    fa::mutex mLock;
+    fa::condition mObjectSender;
+    std::int32_t mLockLevel = 0;
+    std::int32_t mWaitingLevel = 0;
+    std::uint8_t mIsLocked = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(fa::mutex) == 0x08, "fa::mutex size must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSLock) == 0x2C, "FWHSLock size must be 0x2C");
 
   /**
    * The per-thread error-string slot.
@@ -176,10 +147,8 @@ namespace moho
      */
     ~FWHSThreadState();
 
-    void* mTss = nullptr; // +0x00 (boost tss key runtime lane)
+    void* mTss = nullptr; // boost tss key runtime lane
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(FWHSThreadState) == 0x04, "FWHSThreadState size must be 0x04");
 
   /**
    * The process's file layer: the mounted archives, their entry index, the
@@ -200,11 +169,11 @@ namespace moho
      */
     ~FWaitHandleSet();
 
-    TDatList<SFileWaitHandle, void> mZipFiles; // +0x2C
-    FWHSZipEntryMap mZipEntries{};             // +0x34
-    FWHSFileInfoMap mFileInfo{};               // +0x40
-    CVirtualFileSystem* mHandle = nullptr;     // +0x4C
-    FWHSThreadState mThreadStateInd{};         // +0x50
+    TDatList<SFileWaitHandle, void> mZipFiles;
+    FWHSZipEntryMap mZipEntries{};
+    FWHSFileInfoMap mFileInfo{};
+    CVirtualFileSystem* mHandle = nullptr;
+    FWHSThreadState mThreadStateInd{};
 
     /**
      * Unlinks one zip wait-handle entry from the active-handle list, erases
@@ -247,27 +216,6 @@ namespace moho
      */
     void InvalidateFileInfoCache(scfa::StrArg sourcePath);
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mLock) == 0x00, "FWaitHandleSet::mLock offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(FWaitHandleSet, mObjectSender) == 0x08,
-    "FWaitHandleSet::mObjectSender offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mLockLevel) == 0x20, "FWaitHandleSet::mLockLevel offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(FWaitHandleSet, mWaitingLevel) == 0x24,
-    "FWaitHandleSet::mWaitingLevel offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mIsLocked) == 0x28, "FWaitHandleSet::mIsLocked offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mZipFiles) == 0x2C, "FWaitHandleSet::mZipFiles offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mZipEntries) == 0x34, "FWaitHandleSet::mZipEntries offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mFileInfo) == 0x40, "FWaitHandleSet::mFileInfo offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(FWaitHandleSet, mHandle) == 0x4C, "FWaitHandleSet::mHandle offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(FWaitHandleSet, mThreadStateInd) == 0x50,
-    "FWaitHandleSet::mThreadStateInd offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(FWaitHandleSet) == 0x54, "FWaitHandleSet size must be 0x54");
 
   /**
    * Lazily ensures file wait-handle runtime storage is initialized and

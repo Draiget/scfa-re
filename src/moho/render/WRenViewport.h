@@ -114,28 +114,13 @@ namespace moho
 
   public:
     // Half the head's extent.
-    std::uint32_t mWidth;                                  // +0x00
-    std::uint32_t mHeight;                                 // +0x04
-    std::shared_ptr<ID3DRenderTarget> mRenderTargets[2];   // +0x08
-    CRenFrame mExtractFrame;                               // +0x18
-    CRenFrame mCompositeFrame;                             // +0x60
-    std::uint32_t mHead;                                   // +0xA8
+    std::uint32_t mWidth;
+    std::uint32_t mHeight;
+    std::shared_ptr<ID3DRenderTarget> mRenderTargets[2];
+    CRenFrame mExtractFrame;
+    CRenFrame mCompositeFrame;
+    std::uint32_t mHead;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBloomRenderer, mRenderTargets) == 0x08,
-    "moho::CBloomRenderer::mRenderTargets offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBloomRenderer, mExtractFrame) == 0x18,
-    "moho::CBloomRenderer::mExtractFrame offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBloomRenderer, mCompositeFrame) == 0x60,
-    "moho::CBloomRenderer::mCompositeFrame offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CBloomRenderer, mHead) == 0xA8, "moho::CBloomRenderer::mHead offset must be 0xA8");
-  SCFA_LAYOUT_ASSERT(sizeof(CBloomRenderer) == 0xAC, "moho::CBloomRenderer size must be 0xAC");
 
   /**
    * One world view the game viewport draws: the view, the head it draws on, its
@@ -143,24 +128,19 @@ namespace moho
    */
   struct SWorldViewInfo
   {
-    IRenderWorldView* mView;                   // +0x00
-    std::int32_t mHead;                        // +0x04
-    std::int32_t mDepth;                       // +0x08
-    std::shared_ptr<TerrainCommon> mTerrain;   // +0x0C
+    IRenderWorldView* mView;
+    std::int32_t mHead;
+    std::int32_t mDepth;
+    std::shared_ptr<TerrainCommon> mTerrain;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SWorldViewInfo, mDepth) == 0x08, "moho::SWorldViewInfo::mDepth offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SWorldViewInfo, mTerrain) == 0x0C, "moho::SWorldViewInfo::mTerrain offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(SWorldViewInfo) == 0x14, "moho::SWorldViewInfo size must be 0x14");
 
   /**
    * The game viewport: the D3D window the world is rendered into, with every
    * renderer the world pass uses.
    *
-   * It overrides slot 1 (the deleting destructor), slot 6 (rows 0x00F5AB58})
-   * and the six device hooks 131-136; slot 124 stays WD3DViewport's
-   * MSWWindowProc. Allocated by REN_CreateGameViewport as
-   * `operator new(0x21A8)`.
+   * It overrides the deleting destructor, the event table and the six device
+   * hooks; `MSWWindowProc` stays WD3DViewport's. Allocated by
+   * REN_CreateGameViewport.
    *
    * The member order is the constructor's, which runs them in this sequence and
    * leaves the screen/head block uninitialised, and the destructor's, which
@@ -319,128 +299,41 @@ namespace moho
     void RenderTerrainNormals(TerrainCommon* terrain);
 
   public:
-    CBloomRenderer mBloomRenderers[2];        // +0x0128
-    CRenFrame mFrame;                         // +0x0280
-    CDebugCanvas mDebugCanvas;                // +0x02C8
-    moho::math::Vector2i mScreenPos;          // +0x0308
-    moho::math::Vector2i mScreenSize;         // +0x0310
-    moho::math::Vector2i mFullScreen;         // +0x0318
-    std::int32_t mHead;                       // +0x0320
-    bool mHasSecondaryHead;                   // +0x0324
-    std::int32_t mNumHeads;                   // +0x0328
-    MapImager mMapImager;                     // +0x032C
-    MeshThumbnailRenderer mThumbnailRenderer; // +0x0340
-    RangeRenderer mRangeRenderer;             // +0x037C
-    VisionRenderer mVisionRenderer;           // +0x0410
-    BoundaryRenderer mBoundaryRenderer;       // +0x0488
-    Shadow mShadowRenderer;                   // +0x04F0
-    Clutter mClutter;                         // +0x0808
-    Silhouette mSilhouetteRenderer;           // +0x2134
+    CBloomRenderer mBloomRenderers[2];
+    CRenFrame mFrame;
+    CDebugCanvas mDebugCanvas;
+    moho::math::Vector2i mScreenPos;
+    moho::math::Vector2i mScreenSize;
+    moho::math::Vector2i mFullScreen;
+    std::int32_t mHead;
+    bool mHasSecondaryHead;
+    std::int32_t mNumHeads;
+    MapImager mMapImager;
+    MeshThumbnailRenderer mThumbnailRenderer;
+    RangeRenderer mRangeRenderer;
+    VisionRenderer mVisionRenderer;
+    BoundaryRenderer mBoundaryRenderer;
+    Shadow mShadowRenderer;
+    Clutter mClutter;
+    Silhouette mSilhouetteRenderer;
     // The session Render is drawing: stored, read and cleared. The fog-of-war
-    // guard reads [ebx+488h] from the same register, CWldSession::FocusArmy,
-    // which pins the type.
-    CWldSession* mSession;                             // +0x2140
-    fa::vector<SWorldViewInfo> mWorldViews;            // +0x2144
-    std::shared_ptr<CD3DTextureBatcher> mTexBatcher;   // +0x2154
-    std::shared_ptr<CD3DPrimBatcher> mPrimBatcher;     // +0x215C
+    // guard reads `CWldSession::FocusArmy` from it, which pins the type.
+    CWldSession* mSession;
+    fa::vector<SWorldViewInfo> mWorldViews;
+    std::shared_ptr<CD3DTextureBatcher> mTexBatcher;
+    std::shared_ptr<CD3DPrimBatcher> mPrimBatcher;
     // Concrete types, not the interfaces: D3DWindowOnDeviceInit fills them
     // from ID3DDeviceResources::CreateRenderTarget / CreateDepthStencil.
-    std::shared_ptr<CD3DRenderTarget> mPrimaryTargetLocks[2];        // +0x2164
-    std::shared_ptr<CD3DRenderTarget> mSecondaryTargetLocks[2];      // +0x2174
-    std::shared_ptr<CD3DDepthStencil> mDepthStencilLocks[2];         // +0x2184
-    std::shared_ptr<CD3DDynamicTextureSheet> mDynamicTextureSheet;   // +0x2194
-    GeomCamera3* mCam;                                               // +0x219C
-    CountedPtr<CD3DFont> mFont;                                      // +0x21A0
+    std::shared_ptr<CD3DRenderTarget> mPrimaryTargetLocks[2];
+    std::shared_ptr<CD3DRenderTarget> mSecondaryTargetLocks[2];
+    std::shared_ptr<CD3DDepthStencil> mDepthStencilLocks[2];
+    std::shared_ptr<CD3DDynamicTextureSheet> mDynamicTextureSheet;
+    GeomCamera3* mCam;
+    CountedPtr<CD3DFont> mFont;
 
     DECLARE_EVENT_TABLE()
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mBloomRenderers) == 0x128,
-    "moho::WRenViewport::mBloomRenderers offset must be 0x128"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mFrame) == 0x280, "moho::WRenViewport::mFrame offset must be 0x280");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mDebugCanvas) == 0x2C8,
-    "moho::WRenViewport::mDebugCanvas offset must be 0x2C8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mScreenPos) == 0x308,
-    "moho::WRenViewport::mScreenPos offset must be 0x308"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mFullScreen) == 0x318,
-    "moho::WRenViewport::mFullScreen offset must be 0x318"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mHead) == 0x320, "moho::WRenViewport::mHead offset must be 0x320");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mHasSecondaryHead) == 0x324,
-    "moho::WRenViewport::mHasSecondaryHead offset must be 0x324"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mNumHeads) == 0x328, "moho::WRenViewport::mNumHeads offset must be 0x328");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mMapImager) == 0x32C,
-    "moho::WRenViewport::mMapImager offset must be 0x32C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mThumbnailRenderer) == 0x340,
-    "moho::WRenViewport::mThumbnailRenderer offset must be 0x340"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mRangeRenderer) == 0x37C,
-    "moho::WRenViewport::mRangeRenderer offset must be 0x37C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mVisionRenderer) == 0x410,
-    "moho::WRenViewport::mVisionRenderer offset must be 0x410"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mBoundaryRenderer) == 0x488,
-    "moho::WRenViewport::mBoundaryRenderer offset must be 0x488"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mShadowRenderer) == 0x4F0,
-    "moho::WRenViewport::mShadowRenderer offset must be 0x4F0"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mClutter) == 0x808, "moho::WRenViewport::mClutter offset must be 0x808");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mSilhouetteRenderer) == 0x2134,
-    "moho::WRenViewport::mSilhouetteRenderer offset must be 0x2134"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mSession) == 0x2140, "moho::WRenViewport::mSession offset must be 0x2140");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mWorldViews) == 0x2144,
-    "moho::WRenViewport::mWorldViews offset must be 0x2144"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mTexBatcher) == 0x2154,
-    "moho::WRenViewport::mTexBatcher offset must be 0x2154"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mPrimBatcher) == 0x215C,
-    "moho::WRenViewport::mPrimBatcher offset must be 0x215C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mPrimaryTargetLocks) == 0x2164,
-    "moho::WRenViewport::mPrimaryTargetLocks offset must be 0x2164"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mSecondaryTargetLocks) == 0x2174,
-    "moho::WRenViewport::mSecondaryTargetLocks offset must be 0x2174"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mDepthStencilLocks) == 0x2184,
-    "moho::WRenViewport::mDepthStencilLocks offset must be 0x2184"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WRenViewport, mDynamicTextureSheet) == 0x2194,
-    "moho::WRenViewport::mDynamicTextureSheet offset must be 0x2194"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mCam) == 0x219C, "moho::WRenViewport::mCam offset must be 0x219C");
-  SCFA_LAYOUT_ASSERT(offsetof(WRenViewport, mFont) == 0x21A0, "moho::WRenViewport::mFont offset must be 0x21A0");
-  // mFont ends at +0x21A4; the last four bytes are tail padding (nothing in the
-  // binary touches +0x21A4). Shadow makes the class 8-byte aligned.
-  SCFA_LAYOUT_ASSERT(sizeof(WRenViewport) == 0x21A8, "moho::WRenViewport size must be 0x21A8");
 
   extern WRenViewport* ren_Viewport;
 

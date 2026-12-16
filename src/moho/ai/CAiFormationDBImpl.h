@@ -62,14 +62,7 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    Sim* mSim;                                                   // +0x04
-    scfa::fastvector_n<CAiFormationInstance*, 10> mFormInstances; // +0x08
+    Sim* mSim;
+    scfa::fastvector_n<CAiFormationInstance*, 10> mFormInstances;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CAiFormationDBImpl, mSim) == 0x04, "CAiFormationDBImpl::mSim offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiFormationDBImpl, mFormInstances) == 0x08,
-    "CAiFormationDBImpl::mFormInstances offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAiFormationDBImpl) == 0x40, "CAiFormationDBImpl size must be 0x40");
 } // namespace moho

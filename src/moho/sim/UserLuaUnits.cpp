@@ -33,9 +33,9 @@ namespace
 
     return it->second;
   }
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
   [[nodiscard]] IUnit* ResolveIUnitBridge(
     UserUnit* const unit
   ) noexcept
@@ -91,17 +91,17 @@ namespace
   constexpr const char* kCreateUnitAtMouseHelpText = "CreateUnitAtMouse";
   constexpr const char* kDeleteCommandHelpText = "DeleteCommand(id)";
   constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category contains this unit";
-  constexpr const char* kEntityCategoryContainsUserNoSessionText = "EntityCategoryContains: no session loaded";
+  constexpr const char* kEntityCategoryContainsUserNoSessionText = "EntityCategoryContains: no session is loaded";
   constexpr const char* kEntityCategoryFilterDownUserHelpText =
     "Filter a list of units to only those found in the category";
   constexpr const char* kEntityCategoryFilterDownUserInvalidCategoryText =
     "EntityCategoryFilterDown: expected an entity category object";
-  constexpr const char* kEntityCategoryFilterDownUserNoSessionText = "EntityCategoryFilterDown: no session loaded";
+  constexpr const char* kEntityCategoryFilterDownUserNoSessionText = "EntityCategoryFilterDown: no session is loaded";
   constexpr const char* kEntityCategoryFilterOutHelpText =
     "Filter a list of units to exclude those found in the category";
   constexpr const char* kEntityCategoryFilterOutInvalidCategoryText =
     "EntityCategoryFilterOut: expected an entity category object";
-  constexpr const char* kEntityCategoryFilterOutNoSessionText = "EntityCategoryFilterOut: no session loaded";
+  constexpr const char* kEntityCategoryFilterOutNoSessionText = "EntityCategoryFilterOut: no session is loaded";
   constexpr const char* kExecLuaInSimHelpText = "Execute some lua code in the sim";
   constexpr const char* kGenerateBuildTemplateFromSelectionHelpText =
     "generate and enable build templates from the current selection.";
@@ -121,7 +121,7 @@ namespace
   constexpr const char* kGetValidAttackingUnitsHelpText =
     "table GetValidAttackingUnits() - return a table of the currently selected units";
   constexpr const char* kParseEntityCategoryUserHelpText = "parse a string to generate a new entity category";
-  constexpr const char* kParseEntityCategoryUserNoSessionText = "ParseEntityCategory: no session loaded";
+  constexpr const char* kParseEntityCategoryUserNoSessionText = "ParseEntityCategory: no session is loaded";
   constexpr const char* kSelectUnitsHelpText = "Select the specified units";
   constexpr const char* kSetAutoModeHelpText = "See if anyone in the list is auto building";
   constexpr const char* kSetAutoSurfaceModeHelpText = "See if anyone in the list is auto surfacing";
@@ -741,7 +741,7 @@ int moho::cfunc_SimCallbackL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kSimCallbackHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kSimCallbackHelpText, 1, 2, argumentCount
     );
   }
 
@@ -1304,8 +1304,8 @@ int moho::cfunc_GetAssistingUnitsListL(
     }
 
     // Every entity in the session. The private walker this replaced returned
-    // null unless the map head's `_Isnil` byte was set at +0x15, and the
-    // session's own hand-written tree kept that flag at +0x19, so this loop
+    // null unless the map head's `_Isnil` byte was set, and the
+    // session's own hand-written tree kept that flag, so this loop
     // never ran and the query always came back empty.
     for (const auto& [entityId, entity] : session->mEntities) {
       if (entity == nullptr) {
@@ -1950,7 +1950,7 @@ int moho::cfunc_DeleteCommandL(
 
   CWldSession* const session = WLD_GetActiveSession();
   if (!session) {
-    LuaPlus::LuaState::Error(state, "No active session!");
+    LuaPlus::LuaState::Error(state, "No session is active!");
     return 0;
   }
 
@@ -1986,7 +1986,7 @@ int moho::cfunc_DecreaseBuildCountInQueueL(
 
   CWldSession* const session = WLD_GetActiveSession();
   if (!session) {
-    LuaPlus::LuaState::Error(state, "No active session!");
+    LuaPlus::LuaState::Error(state, "No session is active!");
     return 0;
   }
 
@@ -2068,7 +2068,7 @@ int moho::cfunc_IncreaseBuildCountInQueueL(
 
   CWldSession* const session = WLD_GetActiveSession();
   if (!session) {
-    LuaPlus::LuaState::Error(state, "No active session!");
+    LuaPlus::LuaState::Error(state, "No session is active!");
     return 0;
   }
 
@@ -2292,7 +2292,7 @@ int moho::cfunc_CreateUnitAtMouseL(
 
   CWldSession* const session = WLD_GetActiveSession();
   if (session == nullptr) {
-    LuaPlus::LuaState::Error(state, "No active session.");
+    LuaPlus::LuaState::Error(state, "There is no active session.");
     return 0;
   }
 
@@ -2307,7 +2307,7 @@ int moho::cfunc_CreateUnitAtMouseL(
 
   RUnitBlueprint* const blueprint = session->mRules ? session->mRules->GetUnitBlueprint(lookupId) : nullptr;
   if (!blueprint) {
-    LuaPlus::LuaState::Error(state, "Unknown unit kind: %s", blueprintText ? blueprintText : "");
+    LuaPlus::LuaState::Error(state, "Invalid unit kind: %s", blueprintText ? blueprintText : "");
     return 0;
   }
 
@@ -2319,7 +2319,7 @@ int moho::cfunc_CreateUnitAtMouseL(
 
   const int armyCount = static_cast<int>(session->userArmies.size());
   if (armyIndex < 0 || armyIndex >= armyCount) {
-    LuaPlus::LuaState::Error(state, "Invalid army index, must be >= 0 and < %d but got %d.", armyCount, armyIndex);
+    LuaPlus::LuaState::Error(state, "Army index is invalid, must be >= 0 and < %d but got %d.", armyCount, armyIndex);
     return 0;
   }
 

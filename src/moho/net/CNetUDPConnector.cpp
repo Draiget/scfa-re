@@ -136,10 +136,9 @@ CNetUDPConnector::CNetUDPConnector(
   mTimeBaseUs = static_cast<int64_t>(ticks.QuadPart / 10ULL);
 
   // The worker thread holds the connector's last owner, whose shared_ptr deletes the connector through the deleting
-  // destructor (the count's dispose, calls vtable slot 0 with 1), and whose Entry takes a copy by value and
-  // releases it on its way out. FAF hot-patch: Entry jumps to 0x0128C620 in .exxt, a copy of its body, which
-  // releases that copy at 0x0128C88C. So once Destroy has let the connections go and the thread has ended, the
-  // connector is deleted and its socket closed. The NAT provider keeps a weak copy (SetTraversalHandler).
+  // destructor, and whose Entry takes a copy by value and releases it on its way out (FAF's patch of Entry does the
+  // same). So once Destroy has let the connections go and the thread has ended, the connector is deleted and its
+  // socket closed. The NAT provider keeps a weak copy (SetTraversalHandler).
   // Added in our engine implementation: a thread that does not start throws out of this constructor. Its unwinding
   // runs only the members' destructors and the new-expression frees the memory, so the owner deletes nothing until
   // the thread has started. The socket and the event stay open on that path, as they did when the owner deleted
@@ -395,7 +394,7 @@ void CNetUDPConnector::Debug()
   fa::recursive_mutex::scoped_lock lock{lock_};
   scfa::Logf("CNetUDPConnector %p:", static_cast<const void*>(this));
   scfa::Logf("  local port=%d", GetLocalPort());
-  scfa::Logf("  packet pool size=%d", mPacketPoolSize);
+  scfa::Logf("  packet pool used=%d", mPacketPoolSize);
   for (auto* connection : mConnections.owners()) {
     connection->Debug();
   }
@@ -803,7 +802,7 @@ void CNetUDPConnector::LogPacket(
     if (gethostname(host, sizeof(host) - 1) == -1) {
       free(temp);
       net_LogPackets = 0;
-      scfa::Logf("NET: Can't figure out a name for the packet log -- gethostname failed.");
+      scfa::Logf("NET: Can't determine a name for the packet log - gethostname() failed.");
       return;
     }
 
@@ -818,12 +817,12 @@ void CNetUDPConnector::LogPacket(
     if (openError != 0 || !mPacketLogFile) {
       free(temp);
       net_LogPackets = 0;
-      scfa::Logf("NET: can't open packet log \"%s\" for writing.", path.c_str());
+      scfa::Logf("NET: can\'t open packet log \"%s\" for logging.", path.c_str());
       return;
     }
     free(temp);
 
-    scfa::Logf("NET: Packet log \"%s\" opened.", path.c_str());
+    scfa::Logf("NET: Packet log \"%s\" active.", path.c_str());
 
     // Write 16-byte "start" record: {timestamp_us, time64(0), 0, 0}
     PacketLogRecord start;
@@ -895,7 +894,7 @@ void CNetUDPConnector::ReceivePacket(
 {
   fa::recursive_mutex::scoped_lock lock{lock_};
   if (size > kPacketMaxSize) {
-    scfa::Logf("Truncating NAT traversal packet from %d to %d bytes", size, kPacketMaxSize);
+    scfa::Logf("Shortening NAT traversal packet from %d to %d bytes", size, kPacketMaxSize);
     size = kPacketMaxSize;
   }
 
@@ -930,7 +929,7 @@ SNetPacket* CNetUDPConnector::NewPacket()
  */
 void CNetUDPConnector::Entry()
 {
-  const fa::string name = scfa::STR_Printf("CNetUDPConnector for port %d", GetLocalPort());
+  const fa::string name = scfa::STR_Printf("CNetUDPConnector via port %d", GetLocalPort());
   scfa::SetThreadName(0xFFFFFFFF, name.c_str());
   THREAD_SetAffinity(false);
   ::SetThreadPriority(::GetCurrentThread(), 2);
@@ -964,14 +963,14 @@ void CNetUDPConnector::Entry()
     if (net_DebugLevel >= 3) {
       startTime = GetTime();
       const auto timeStr = scfa::FileTimeToString(startTime);
-      scfa::Debugf("%s: waiting, timeout=%dms", timeStr.c_str(), timeout);
+      scfa::Debugf("%s: pausing, timeout=%dms", timeStr.c_str(), timeout);
     }
     platform::net::WaitSocketEvent(event_, static_cast<std::uint32_t>(timeout));
 
     if (startTime != 0) {
       const auto time = GetTime();
       const auto timeStr = scfa::FileTimeToString(time);
-      scfa::Debugf("%s: wait finished, elapsed=%dms", timeStr.c_str(), (time - startTime) / 1000);
+      scfa::Debugf("%s: wait complete, elapsed=%dms", timeStr.c_str(), (time - startTime) / 1000);
     }
     lock.lock();
     platform::net::ResetSocketEvent(event_);
@@ -1047,7 +1046,7 @@ int32_t CNetUDPConnector::SendData()
 /**
  * Helper alias used by connection codepaths.
  *
- * Binary behavior maps to `DisposePacket`.
+ * Same as `DisposePacket`.
  */
 void CNetUDPConnector::AddPacket(
   SNetPacket* packet

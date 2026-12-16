@@ -62,8 +62,8 @@ namespace scfa::gal
   PipelineState::PipelineState() = default;
 
   /**
-   * Reinstalls the abstract pipeline-state vtable (no `this` in eax, so this is the destructor, not the constructor it
-   * used to be annotated as). Called from both backends' pipeline-state constructor unwind paths and destructors.
+   * Reinstalls the abstract pipeline-state vtable; this is the destructor, not the constructor it used to be annotated
+   * as. Called from both backends' pipeline-state constructor unwind paths and destructors.
    */
   PipelineState::~PipelineState() = default;
   namespace

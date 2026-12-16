@@ -61,40 +61,14 @@ namespace moho
     int Execute() override;
 
   public:
-    WeakPtr<Unit> mTargetTransportUnit;  // 0x30
-    bool mHasBeamupDestination;          // 0x38
-    std::uint8_t mPadding39[3];          // 0x39
-    float mBeamupTime;                   // 0x3C
-    VTransform mSourceTransform;         // 0x40
-    VTransform mDestinationTransform;    // 0x5C
-    std::int32_t mArrivalTickOrSequence; // 0x78
+    WeakPtr<Unit> mTargetTransportUnit;
+    bool mHasBeamupDestination;
+    std::uint8_t mPadding39[3];
+    float mBeamupTime;
+    VTransform mSourceTransform;
+    VTransform mDestinationTransform;
+    std::int32_t mArrivalTickOrSequence;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallTransport) == 0x7C, "CUnitCallTransport size must be 0x7C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTransport, mTargetTransportUnit) == 0x30,
-    "CUnitCallTransport::mTargetTransportUnit offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTransport, mHasBeamupDestination) == 0x38,
-    "CUnitCallTransport::mHasBeamupDestination offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTransport, mBeamupTime) == 0x3C,
-    "CUnitCallTransport::mBeamupTime offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTransport, mSourceTransform) == 0x40,
-    "CUnitCallTransport::mSourceTransform offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTransport, mDestinationTransform) == 0x5C,
-    "CUnitCallTransport::mDestinationTransform offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallTransport, mArrivalTickOrSequence) == 0x78,
-    "CUnitCallTransport::mArrivalTickOrSequence offset must be 0x78"
-  );
 
   /**
    * Validates one candidate transport unit and allocates a `CUnitCallTransport` task for `parentTask`; emits a warning

@@ -318,8 +318,6 @@ bool Unit::CanBuild(
   const RUnitBlueprint* const blueprint
 ) const
 {
-  // CArmyImpl +0x198 on x86: the IArmy payload at +0x08, `mVarDat` at +0x80,
-  // `mCategoryFilterSet` at +0x110.
   const EntityCategorySet& armyBuildCategories = ArmyRef->mVarDat.mCategoryFilterSet;
   const EntityCategorySet& unitBlueprintBuildCategories = GetBlueprint()->Economy.CategoryCache;
   const EntityCategorySet& unitBuildRestrictions = std::as_const(*this).GetAttributes().restrictionCategory;
@@ -365,8 +363,7 @@ LuaPlus::LuaObject Unit::GetLuaObject()
 }
 
 /**
- * Decrements the non-negative captor reference count at `CaptorCount`
- * (+0x690), clamped at zero. Returns the post-decrement count.
+ * Decrements the non-negative captor reference count `CaptorCount`, clamped at zero. Returns the new count.
  */
 std::int32_t Unit::DecrementCapturers()
 {
@@ -388,7 +385,7 @@ int Unit::GetMaxFootprintSize() const
 }
 
 /**
- * Rebinds the focus-entity weak reference at +0x4D0, runs the `OnAssignedFocusEntity` Lua callback when the slot now
+ * Rebinds the focus-entity weak reference, runs the `OnAssignedFocusEntity` Lua callback when the slot now
  * holds a live target (non-null, non-sentinel), then unconditionally marks the unit dirty for sync replication.
  */
 void Unit::SetFocusEntity(

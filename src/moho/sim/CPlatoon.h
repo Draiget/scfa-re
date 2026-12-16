@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -60,7 +59,7 @@ namespace moho
     inline static scfa::RType* sType = nullptr;
 
     /**
-     * Allocates one 0x110-byte platoon and runs the scripted constructor with
+     * Allocates one platoon and runs the scripted constructor with
      * the given name and AI plan.
      */
     static CPlatoon* Create(Sim* sim, CArmyImpl* army, const char* platoonName, const char* aiPlan);
@@ -134,7 +133,7 @@ namespace moho
 
     /**
      * Returns the first squad of class `squadClass`, or null. The squad pointers themselves are never null-tested.
-     * Inlined at almost every lookup in CPlatoon.cpp: a scan comparing `[squad+0x30]`, then a test of the result.
+     * Inlined at almost every lookup in CPlatoon.cpp: a scan comparing each squad's class, then a test of the result.
      */
     [[nodiscard]] CSquad* GetSquad(ESquadClass squadClass) const;
 
@@ -369,45 +368,24 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(SimArmy* mArmy);                           // +0x38
-    SCFA_PACKED_PLACE(scfa::fastvector_n<CSquad*, 8> mSquadList); // +0x40
-    SCFA_PACKED_PLACE(fa::string mUniqueName);                   // +0xA8
-    SCFA_PACKED_PLACE(bool mDisbandOnIdle);                      // +0xE0
-    SCFA_PACKED_PLACE(std::uint8_t mPad_0x0E1[3]);               // +0xE1
-    SCFA_PACKED_PLACE(std::int32_t mKills);                      // +0xE4 enemy units killed (Unit.cpp death path)
-    Sim* mSim;                                // +0x34
-    SCFA_RETAIL_PLACE(SimArmy* mArmy);        // +0x38
-    std::uint32_t mUnknown_0x03C;             // +0x3C
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<CSquad*, 8> mSquadList); // +0x40
-    fa::string mName;                         // +0x70
-    fa::string mPlan;                         // +0x8C
-    SCFA_RETAIL_PLACE(fa::string mUniqueName); // +0xA8
-    fa::string mFormation;                    // +0xC4
-    SCFA_RETAIL_PLACE(bool mDisbandOnIdle);   // +0xE0
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_0x0E1[3]); // +0xE1
-    SCFA_RETAIL_PLACE(std::int32_t mKills);        // +0xE4 enemy units killed (Unit.cpp death path)
-    std::int32_t mLosses;                     // +0xE8 own units killed
-    float mDamageDealt;                       // +0xEC (CDamage, `Units_TotalDamageDealt`)
-    float mDamageReceived;                    // +0xF0 (CDamage, `Units_TotalDamageReceive`)
-    LuaPlus::LuaObject mLuaUnitList;          // +0xF4 cached `GetPlatoonUnits` table
-    bool mHasLuaList;                         // +0x108 whether mLuaUnitList is current
-    std::uint8_t mPad_0x109[7];               // +0x109
+    SimArmy* mArmy;
+    scfa::fastvector_n<CSquad*, 8> mSquadList;
+    fa::string mUniqueName;
+    bool mDisbandOnIdle;
+    std::uint8_t mPad_0x0E1[3];
+    std::int32_t mKills; // enemy units killed (Unit.cpp death path)
+    Sim* mSim;
+    std::uint32_t mUnknown_0x03C;
+    fa::string mName;
+    fa::string mPlan;
+    fa::string mFormation;
+    std::int32_t mLosses;                   // own units killed
+    float mDamageDealt;                     // CDamage, `Units_TotalDamageDealt`
+    float mDamageReceived;                  // CDamage, `Units_TotalDamageReceive`
+    LuaPlus::LuaObject mLuaUnitList;        // cached `GetPlatoonUnits` table
+    bool mHasLuaList;                       // whether mLuaUnitList is current
+    std::uint8_t mPad_0x109[7];
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mSim) == 0x34, "CPlatoon::mSim offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mArmy) == 0x38, "CPlatoon::mArmy offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mSquadList) == 0x40, "CPlatoon::mSquadList offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mName) == 0x70, "CPlatoon::mName offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mPlan) == 0x8C, "CPlatoon::mPlan offset must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mUniqueName) == 0xA8, "CPlatoon::mUniqueName offset must be 0xA8");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mFormation) == 0xC4, "CPlatoon::mFormation offset must be 0xC4");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mDisbandOnIdle) == 0xE0, "CPlatoon::mDisbandOnIdle offset must be 0xE0");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mKills) == 0xE4, "CPlatoon::mKills offset must be 0xE4");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mLosses) == 0xE8, "CPlatoon::mLosses offset must be 0xE8");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mDamageDealt) == 0xEC, "CPlatoon::mDamageDealt offset must be 0xEC");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mDamageReceived) == 0xF0, "CPlatoon::mDamageReceived offset must be 0xF0");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mLuaUnitList) == 0xF4, "CPlatoon::mLuaUnitList offset must be 0xF4");
-  SCFA_LAYOUT_ASSERT(offsetof(CPlatoon, mHasLuaList) == 0x108, "CPlatoon::mHasLuaList offset must be 0x108");
-  SCFA_LAYOUT_ASSERT(sizeof(CPlatoon) == 0x110, "CPlatoon size must be 0x110");
 
   /**
    * Forwards startup registration to `func_CPlatoonCanConsiderFormingPlatoon_LuaFuncDef`.

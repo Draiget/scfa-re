@@ -36,14 +36,14 @@ namespace moho
 
     if (graphics_Fidelity <= 1) {
       result = new LowFidelityWater();
-      scfa::Logf("creating low fidelity water");
+      scfa::Logf("building low fidelity water");
     } else {
       if (graphics_Fidelity != 2) {
         return nullptr;
       }
 
       result = new HighFidelityWater();
-      scfa::Logf("creating high fidelity water");
+      scfa::Logf("building high fidelity water");
     }
 
     if (result != nullptr) {

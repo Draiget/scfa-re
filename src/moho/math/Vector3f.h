@@ -115,5 +115,5 @@ namespace moho
   template <>
   [[nodiscard]] const moho::math::Quaternionf& Zeroed<moho::math::Quaternionf>();
 
-  SCFA_LAYOUT_ASSERT(sizeof(Vector3f) == 0x0C, "moho::Vector3f size must be 0x0C");
+  static_assert(sizeof(Vector3f) == 0x0C, "moho::Vector3f size must be 0x0C");
 } // namespace moho

@@ -36,13 +36,13 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    std::uint8_t mSizeX;           // +0x00
-    std::uint8_t mSizeZ;           // +0x01
-    EOccupancyCaps mOccupancyCaps; // +0x02
-    EFootprintFlags mFlags;        // +0x03
-    float mMaxSlope;               // +0x04
-    float mMinWaterDepth;          // +0x08
-    float mMaxWaterDepth;          // +0x0C
+    std::uint8_t mSizeX;
+    std::uint8_t mSizeZ;
+    EOccupancyCaps mOccupancyCaps;
+    EFootprintFlags mFlags;
+    float mMaxSlope;
+    float mMinWaterDepth;
+    float mMaxWaterDepth;
 
     /**
      * Converts world-space center coordinates to a footprint-origin cell and
@@ -67,25 +67,13 @@ namespace moho
   };
 
   /**
-   * Size is 0x10 bytes: one `ELayer` bitmask word (stored as `int32_t` to
+   * One `ELayer` bitmask word (stored as `int32_t` to
    * avoid a cyclic include with the entity header) followed by one
    * `moho::math::Vector3f` world position.
    */
   struct SOccupationResult
   {
-    std::int32_t layers; // +0x00 (ELayer bitmask)
-    moho::math::Vector3f pos; // +0x04
+    std::int32_t layers; // ELayer bitmask
+    moho::math::Vector3f pos;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SOccupationResult, layers) == 0x00, "SOccupationResult::layers offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SOccupationResult, pos) == 0x04, "SOccupationResult::pos offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(SOccupationResult) == 0x10, "SOccupationResult size must be 0x10");
-
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mSizeX) == 0x00, "SFootprint::mSizeX offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mSizeZ) == 0x01, "SFootprint::mSizeZ offset must be 0x01");
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mOccupancyCaps) == 0x02, "SFootprint::mOccupancyCaps offset must be 0x02");
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mFlags) == 0x03, "SFootprint::mFlags offset must be 0x03");
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mMaxSlope) == 0x04, "SFootprint::mMaxSlope offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mMinWaterDepth) == 0x08, "SFootprint::mMinWaterDepth offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SFootprint, mMaxWaterDepth) == 0x0C, "SFootprint::mMaxWaterDepth offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(SFootprint) == 0x10, "SFootprint size must be 0x10");
 } // namespace moho

@@ -30,11 +30,7 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    WeakPtr<Unit> mUnit;        // +0x00
-    WeakPtr<CUnitCommand> mCom; // +0x08
+    WeakPtr<Unit> mUnit;
+    WeakPtr<CUnitCommand> mCom;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SBuildReserveInfo) == 0x10, "SBuildReserveInfo size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SBuildReserveInfo, mUnit) == 0x00, "SBuildReserveInfo::mUnit offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SBuildReserveInfo, mCom) == 0x08, "SBuildReserveInfo::mCom offset must be 0x08");
 } // namespace moho

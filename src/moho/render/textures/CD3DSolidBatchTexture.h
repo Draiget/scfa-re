@@ -37,17 +37,11 @@ namespace moho
     [[nodiscard]] std::uint8_t GetAlphaAt(std::uint32_t x, std::uint32_t y) const override;
 
   public:
-    std::uint32_t mColor; // +0x20
+    std::uint32_t mColor;
   };
 
   /**
    * Startup thunk that materializes the global solid-texture cache map storage.
    */
   void register_sSolidTextureMap();
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DSolidBatchTexture, mColor) == 0x20,
-    "CD3DSolidBatchTexture::mColor offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DSolidBatchTexture) == 0x24, "CD3DSolidBatchTexture size must be 0x24");
 } // namespace moho

@@ -49,7 +49,7 @@ set_target_properties(particle_upload_bindings PROPERTIES FOLDER "Tests/Particle
 foreach(target particle_upload_host particle_upload_allocation)
   add_executable(${target} ParticleUploadTests.cpp)
   add_dependencies(${target} particle_upload_bindings)
-  target_compile_definitions(${target} PRIVATE SCFA_RETAIL_LAYOUT=0 APPEND_HOOK)
+  target_compile_definitions(${target} PRIVATE APPEND_HOOK)
   target_include_directories(${target} PRIVATE "${SCFA_SOURCE_ROOT}/src" "${generated}")
   target_link_libraries(${target} PRIVATE gtest_main gtest Threads::Threads)
   set_target_properties(${target} PROPERTIES FOLDER "Tests/Particles")

@@ -79,19 +79,19 @@ std::uint8_t moho::con_TestVarUByte = 0;
 float moho::con_TestVarFloat = 0.0f;
 
 fa::string moho::con_TestVarStr("string");
-bool moho::snd_ExtraDoWorkCalls = true; // 0x00F58026
-int moho::recon_debug = -1;             // 0x00F58AC8 is initialised .data: -1, no army selected
+bool moho::snd_ExtraDoWorkCalls = true;
+int moho::recon_debug = -1; // -1: no army selected
 bool moho::sPathDebuggerEnabled = false;
 int moho::rule_Paranoid = 0;
-float moho::rule_BlueprintReloadDelay = 0.5f; // 0x00F58CC0
+float moho::rule_BlueprintReloadDelay = 0.5f;
 
 // Issue-thread pacing convars, read by `CSimDriver::ThreadRun`. `net_Lag` is
 // subtracted from how far ahead of the last executed beat the thread is
 // willing to run, so raising it issues beats earlier; the debug level gates
 // the thread's running/waiting/exiting trace.
 int moho::sim_IssueThreadDebugLevel = 0;
-// 0x00F58134 holds 500 in the shipped .data. FAF's userInit.lua reports any
-// change to it to moderators, so games run at 500.
+// FAF's userInit.lua reports any change to it to moderators, so games run at
+// 500.
 float moho::net_Lag = 500.0f;
 
 // AI economy tuning convars referenced by `moho::CEconomy::Reset`. The
@@ -172,8 +172,6 @@ namespace
   {
     return static_cast<float>(std::atof(TokenDataOrEmpty(token)));
   }
-
-  SCFA_LAYOUT_ASSERT(sizeof(moho::math::Vector2f) == 0x8, "moho::math::Vector2f size must be 0x8");
 
   [[nodiscard]]
   fa::string JoinConCommandTokens(
@@ -273,7 +271,7 @@ namespace
 
     if (args.size() < 2) {
       *value = !*value;
-      CON_Printf("toggled %s is now %s", name ? name : "", *value ? "on" : "off");
+      CON_Printf("toggled %s equals %s", name ? name : "", *value ? "on" : "off");
       return;
     }
 
@@ -293,7 +291,7 @@ namespace
       return;
     }
     if (TokenEqNoCase(op, "show")) {
-      CON_Printf("bool %s is %s", name ? name : "", *value ? "on" : "off");
+      CON_Printf("flag %s is %s", name ? name : "", *value ? "on" : "off");
       return;
     }
     if (TokenEqNoCase(op, "tog")) {
@@ -695,7 +693,7 @@ namespace
       return;
     }
 
-    scfa::Warnf("Duplicate definition of console command \"%s\"", command.mName ? command.mName : "");
+    scfa::Warnf("Redundant definition of console command \"%s\"", command.mName ? command.mName : "");
   }
 
   [[nodiscard]]
@@ -765,7 +763,7 @@ void moho::UnregisterConCommand(
 
   const auto it = registry.commandsByName.find(key);
   if (it == registry.commandsByName.end()) {
-    scfa::Warnf("Deregistering an unknown console command: \"%s\"", command.mName ? command.mName : "");
+    scfa::Warnf("Removing an unrecognised console command: \"%s\"", command.mName ? command.mName : "");
     return;
   }
 
@@ -824,7 +822,7 @@ void moho::CON_GetCommandList(
 
   if (includeDescriptions) {
     merged.append(
-      scfa::STR_Printf("%d console commands available:\n", static_cast<int>(registry.commandsByName.size())).view()
+      scfa::STR_Printf("%d console commands installed:\n", static_cast<int>(registry.commandsByName.size())).view()
     );
   }
 
@@ -947,7 +945,7 @@ void moho::ExecuteConsoleCommandText(
         try {
           command->Handle(parsedTokens);
         } catch (const fa::runtime_error& error) {
-          scfa::Warnf("Error running console command %s: %s", commandText, error.what());
+          scfa::Warnf("Failed to run console command %s: %s", commandText, error.what());
         }
       } else {
         fa::string easterEgg("ipdlfz");
@@ -961,7 +959,7 @@ void moho::ExecuteConsoleCommandText(
           DecStringChars(sens);
           CON_Printf("%s %s   %s %s", go.c_str(), tips.c_str(), go.c_str(), sens.c_str());
         } else {
-          CON_Printf("Unknown console command \"%s\"", parsedTokens[0].c_str());
+          CON_Printf("No such console command \"%s\"", parsedTokens[0].c_str());
         }
       }
     }
@@ -1186,11 +1184,11 @@ void moho::CON_Debug_Throw(
 {
   (void)args;
 #if SCFA_PLATFORM_WINDOWS
-  throw std::exception("Hope you really wanted to do this...");
+  throw std::exception("Hope you really wanted to do that...");
 #else
   // Added in our engine implementation (dedicated-server plan WPL.5):
   // std::exception has no message constructor outside MSVC's library.
-  throw std::runtime_error("Hope you really wanted to do this...");
+  throw std::runtime_error("Hope you really wanted to do that...");
 #endif
 }
 
@@ -1210,7 +1208,7 @@ void moho::CON_p4_Edit(
     return;
   }
 
-  CON_Printf("usage: %s <filespec>", commandToken->c_str());
+  CON_Printf("usage: %s <filemask>", commandToken->c_str());
 }
 
 /**
@@ -1229,7 +1227,7 @@ void moho::CON_p4_IsOpenedForEdit(
     return;
   }
 
-  CON_Printf("usage: %s <filespec> [user]", commandToken->c_str());
+  CON_Printf("usage: %s <filemask> [name]", commandToken->c_str());
 }
 
 namespace
@@ -1308,7 +1306,7 @@ namespace
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount != 1) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected %d args, but got %d", helpText != nullptr ? helpText : "", 1, argumentCount
+        state, "%s\n  requires %d args, but got %d", helpText != nullptr ? helpText : "", 1, argumentCount
       );
     }
 

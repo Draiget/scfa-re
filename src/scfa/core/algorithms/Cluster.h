@@ -62,13 +62,12 @@ namespace scfa::HaStar
    * contact extractor reads them as 16-bit rows, and the cluster cache keys on
    * the whole struct: its comparator and hash cover 0x12 bytes, and
    * `ClusterInternalCache<OccupationData>::Fetch` copies the key as four dwords
-   * plus the word at +0x10.
+   * plus the word.
    */
   struct OccupationData
   {
     std::uint16_t mRows[9];
   };
-  SCFA_LAYOUT_ASSERT(sizeof(OccupationData) == 0x12, "OccupationData size must be 0x12");
 
   class Cluster
   {
@@ -89,7 +88,6 @@ namespace scfa::HaStar
        */
       [[nodiscard]] static std::int8_t CostTo(const Node& from, const Node& to, float cost);
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x02, "Cluster::Node size must be 0x02");
 
     /**
      * Cluster edge bucket: one quantized `QuantizeEdgeCost` bucket value
@@ -101,7 +99,6 @@ namespace scfa::HaStar
     {
       std::int8_t cost;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(Edge) == 0x01, "Cluster::Edge size must be 0x01");
 
     /**
      * Number of edges between `n` nodes, `n(n-1)/2`. The name is the source's: `EraseUnconnectedNodes` asserts
@@ -127,12 +124,9 @@ namespace scfa::HaStar
     }
 
     /**
-     * Refcounted cluster payload. Header layout:
-     *   +0x00 mRefs          intrusive refcount
-     *   +0x04 mReleaseObject  dispose-callback object (nullable)
-     *   +0x08 mReleaseArg    dispose-callback argument
-     *   +0x0C mNodeCount     trailing-array element count
-     *   +0x0D mNodes[]       followed by edges (allocated inline)
+     * Refcounted cluster payload: the intrusive refcount, the dispose-callback
+     * object (nullable) and argument, the trailing-array element count, then
+     * `mNodes[]` followed by edges (allocated inline).
      *
      * `mReleaseObject`/`mReleaseArg` are only ever populated by
      * `ClusterInternalCache<T>::Fetch` (a cache that hands out this handle arms
@@ -143,11 +137,11 @@ namespace scfa::HaStar
      */
     struct Data
     {
-      std::int32_t mRefs;      // +0x00
-      ICache* mReleaseObject;  // +0x04
-      const void* mReleaseArg; // +0x08
-      std::uint8_t mNodeCount; // +0x0C
-      Node mNodes[1];          // +0x0D flexible tail
+      std::int32_t mRefs;
+      ICache* mReleaseObject;
+      const void* mReleaseArg;
+      std::uint8_t mNodeCount;
+      Node mNodes[1]; // flexible tail
 
       /** The triangular edge table that follows `Node[mNodeCount]` in the same block. */
       [[nodiscard]] Edge* Edges() noexcept
@@ -159,8 +153,6 @@ namespace scfa::HaStar
         return reinterpret_cast<const Edge*>(mNodes + mNodeCount);
       }
     };
-    SCFA_LAYOUT_ASSERT(offsetof(Data, mNodeCount) == 0x0C, "Cluster::Data::mNodeCount offset must be 0x0C");
-    SCFA_LAYOUT_ASSERT(offsetof(Data, mNodes) == 0x0D, "Cluster::Data::mNodes offset must be 0x0D");
 
     /**
      * Shared zero-node sentinel payload (`mRefs=1`, no dispose callback,
@@ -256,14 +248,10 @@ namespace scfa::HaStar
 
   /**
    * The real backing object referenced by `ClusterCache`'s shared handle.
-   * `scfa::HaStar::ClusterCache::ClusterCache()` constructs it directly in place - two
-   * vtable writes at `this+0x00`/`this+0x2C`, no allocation of its own - so it is
-   * `ClusterCache`'s target, not `ClusterCache` itself:
-   * `boost::shared_ptr<ClusterCacheImpl>`'s own constructor
-   * (`boost::shared_ptr_HaStar_ClusterCache_Impl::shared_ptr_HaStar_ClusterCache_Impl`)
-   * is what allocates the `operator new(0x58)` block this type is built into, matching
-   * `sizeof(ClusterCacheImpl) == 0x58` exactly. This is the `ClusterCache::Impl`
-   * `BoostWrappers.h`'s `sp_counted_impl_p` comments already name as the managed type
+   * `scfa::HaStar::ClusterCache::ClusterCache()` constructs it directly in place,
+   * with no allocation of its own; `boost::shared_ptr<ClusterCacheImpl>`'s own
+   * constructor allocates the block. This is the `ClusterCache::Impl`
+   * `BoostWrappers.h`'s `sp_counted_impl_p` comments name as the managed type
    * of that shared_ptr.
    *
    * Full definition lives in `Cluster.cpp` (it embeds `ClusterInternalCache<T>`,
@@ -447,20 +435,6 @@ namespace scfa::HaStar
   /// (`WorkOnCluster`'s test).
   [[nodiscard]] bool ClusterIsClean(const ClusterMap& map, int level, int x, int z) noexcept;
 
-  SCFA_LAYOUT_ASSERT(sizeof(ICache) == 0x04, "ICache size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(Cluster) == 0x04, "Cluster size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(SubclusterData) == 0x44, "SubclusterData size must be 0x44");
-  SCFA_LAYOUT_ASSERT(sizeof(Subcluster) == 0x0C, "Subcluster size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(IOccupationSource) == 0x04, "IOccupationSource size must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(ClusterCache) == 0x08, "ClusterCache size must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(ClusterMap) == 0xA0, "ClusterMap size must be 0xA0");
-
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mCache) == 0x10, "ClusterMap::mCache offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mLevels) == 0x18, "ClusterMap::mLevels offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mCheckLevels) == 0x48, "ClusterMap::mCheckLevels offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mIsDone) == 0x88, "ClusterMap::mIsDone offset must be 0x88");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mProgress) == 0x8C, "ClusterMap::mProgress offset must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(ClusterMap, mArea) == 0x90, "ClusterMap::mArea offset must be 0x90");
   // Added in our engine implementation: the helpers the path search calls on every edge are defined here,
   // inline, so the path queue's search loop doesn't pay a call into this file for each one (same code as
   // before).

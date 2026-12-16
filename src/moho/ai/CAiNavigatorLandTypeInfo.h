@@ -25,8 +25,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiNavigatorLandTypeInfo) == 0x64, "CAiNavigatorLandTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `CAiNavigatorLandTypeInfo` storage and installs
    * process-exit cleanup.

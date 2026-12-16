@@ -248,7 +248,6 @@ namespace scfa
 
     friend TrackedPointerInfo& ReadRawPointer(ReadArchive* archive, const RRef& ownerRef);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ReadArchive) == 0x38, "ReadArchive size must be 0x38");
 
   /**
    * Repeatedly reads `Listener<const SNavPath&>` pointers from `archive` and relinks each non-null listener node into

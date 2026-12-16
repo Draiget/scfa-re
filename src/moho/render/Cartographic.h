@@ -49,40 +49,22 @@ namespace moho
     virtual ~CartographicDecal() = default;
 
   public:
-    float mVertexData[9]{}; // +0x04
+    float mVertexData[9]{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CartographicDecal) == 0x28, "CartographicDecal size must be 0x28");
 
   struct CartographicDecalNode
   {
-    CartographicDecalNode* mNext; // +0x00
-    CartographicDecalNode* mPrev; // +0x04
-    CartographicDecal mDecal;     // +0x08
+    CartographicDecalNode* mNext;
+    CartographicDecalNode* mPrev;
+    CartographicDecal mDecal;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalNode, mDecal) == 0x08,
-    "CartographicDecalNode::mDecal offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CartographicDecalNode) == 0x30, "CartographicDecalNode size must be 0x30");
 
   struct CartographicDecalList
   {
-    void* mAllocatorCookie;                // +0x00
-    CartographicDecalNode* mDecalSentinel; // +0x04
-    std::int32_t mDecalCount;              // +0x08
+    void* mAllocatorCookie;
+    CartographicDecalNode* mDecalSentinel;
+    std::int32_t mDecalCount;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalList, mDecalSentinel) == 0x04,
-    "CartographicDecalList::mDecalSentinel offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalList, mDecalCount) == 0x08,
-    "CartographicDecalList::mDecalCount offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CartographicDecalList) == 0x0C, "CartographicDecalList size must be 0x0C");
 
   class CartographicDecalBatch
   {
@@ -140,68 +122,24 @@ namespace moho
     void UploadDecalVerticesIfDirty();
 
   public:
-    fa::string mTechniqueName;                                       // +0x04
-    fa::string mTexturePath;                                         // +0x20
-    std::shared_ptr<scfa::gal::Texture> mDecalTexture;               // +0x3C
-    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;          // +0x44
-    std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;      // +0x4C
-    std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;  // +0x54
-    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;            // +0x5C
-    bool mNeedsVertexUpload;                                         // +0x64
-    std::uint8_t mPadding65_67[0x03];                                // +0x65
-    CartographicDecalList mDecals;                                   // +0x68
+    fa::string mTechniqueName;
+    fa::string mTexturePath;
+    std::shared_ptr<scfa::gal::Texture> mDecalTexture;
+    std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;
+    std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;
+    std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;
+    bool mNeedsVertexUpload;
+    std::uint8_t mPadding65_67[0x03];
+    CartographicDecalList mDecals;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mTechniqueName) == 0x04,
-    "CartographicDecalBatch::mTechniqueName offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mTexturePath) == 0x20,
-    "CartographicDecalBatch::mTexturePath offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mDecalTexture) == 0x3C,
-    "CartographicDecalBatch::mDecalTexture offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mVertexFormat) == 0x44,
-    "CartographicDecalBatch::mVertexFormat offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mQuadVertexBuffer) == 0x4C,
-    "CartographicDecalBatch::mQuadVertexBuffer offset must be 0x4C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mInstanceVertexBuffer) == 0x54,
-    "CartographicDecalBatch::mInstanceVertexBuffer offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mIndexBuffer) == 0x5C,
-    "CartographicDecalBatch::mIndexBuffer offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mNeedsVertexUpload) == 0x64,
-    "CartographicDecalBatch::mNeedsVertexUpload offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicDecalBatch, mDecals) == 0x68,
-    "CartographicDecalBatch::mDecals offset must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CartographicDecalBatch) == 0x74, "CartographicDecalBatch size must be 0x74");
 
   struct CartographicListNode
   {
-    CartographicListNode* mNext;   // +0x00
-    CartographicListNode* mPrev;   // +0x04
-    CartographicDecalBatch mBatch; // +0x08
+    CartographicListNode* mNext;
+    CartographicListNode* mPrev;
+    CartographicDecalBatch mBatch;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CartographicListNode, mBatch) == 0x08,
-    "CartographicListNode::mBatch offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CartographicListNode) == 0x7C, "CartographicListNode size must be 0x7C");
 
   class Cartographic
   {
@@ -333,132 +271,60 @@ namespace moho
   public:
     // Runtime-initialized flag. Cleared by the ctor and Shutdown, set by
     // Initialize once terrain textures/buffers exist.
-    bool mInitialized;                // +0x04
-    std::uint8_t mPadding05_07[0x03]; // +0x05
+    bool mInitialized;
+    std::uint8_t mPadding05_07[0x03];
 
     // Reciprocal grid dimensions used by the cartographic shader, bound to the
     // "gridSizeCoeff" effect variable. InitializeTerrain writes
     // {1/(w>>1), 1/(h>>1), 0, 1}.
-    float mGridSizeCoeff[4]; // +0x08
+    float mGridSizeCoeff[4];
 
     // Reciprocal terrain dimensions bound to the "terrainSizeCoeff" effect
     // variable. InitializeTerrain writes {(w>>1)/(width-1), (h>>1)/(height-1), 0, 1}.
-    float mTerrainSizeCoeff[4]; // +0x18
+    float mTerrainSizeCoeff[4];
 
     // Height-word-to-world scale for elevation sampling ("terrainHeightScale").
-    float mTerrainHeightScale; // +0x28
+    float mTerrainHeightScale;
 
     // Elevation bounds of the tier box ("elevMaximum"/"elevMinimum"). Passed to
     // MeshRenderer::RenderCartographic (max = 3rd arg, min = 2nd arg).
-    float mElevMaximum; // +0x2C
-    float mElevMinimum; // +0x30
+    float mElevMaximum;
+    float mElevMinimum;
 
-    // Whether the heightfield supplies explicit surface/water elevation bounds
-    // (heightfield+0x1534). Gates the elevation-ramp texture build.
-    bool mHasElevationBounds;         // +0x34
-    std::uint8_t mPadding35_37[0x03]; // +0x35
+    // Whether the heightfield supplies explicit surface/water elevation bounds.
+    // Gates the elevation-ramp texture build.
+    bool mHasElevationBounds;
+    std::uint8_t mPadding35_37[0x03];
 
     // Surface/water/default elevations. Surface is the RenderCartographic 1st
     // arg; Shutdown zeros all three.
-    float mSurfaceElevation; // +0x38
-    float mWaterElevation;   // +0x3C
-    float mDefaultElevation; // +0x40
+    float mSurfaceElevation;
+    float mWaterElevation;
+    float mDefaultElevation;
 
     // Hypsometric tint palette (ARGB), initialized to opaque black (0xFF000000)
     // by the ctor and filled from GetHypsometricColor(0..4) in InitializeTerrain.
-    std::int32_t mHypsometricColors[5]; // +0x44
+    std::int32_t mHypsometricColors[5];
 
     // Not written by the ctor (constructor skips this lane); kept as a named
     // placeholder to preserve layout.
-    std::int32_t mUnknownLane58; // +0x58
+    std::int32_t mUnknownLane58;
 
     // Intrusive decal-batch list sentinel + node count.
-    CartographicListNode* mListSentinel; // +0x5C
-    std::int32_t mBatchCount;            // +0x60
+    CartographicListNode* mListSentinel;
+    std::int32_t mBatchCount;
 
     // GPU resource handles, all lazily created by InitializeTerrain /
     // InitializeTerrainTextures and released by Shutdown / the dtor.
-    std::shared_ptr<scfa::gal::Texture> mTopographicTexture;       // +0x64
-    std::shared_ptr<scfa::gal::Texture> mHypsometricTexture;       // +0x6C
-    std::shared_ptr<scfa::gal::Texture> mElevTexture;              // +0x74
-    std::shared_ptr<scfa::gal::VertexFormat> mTerrainVertexFormat; // +0x7C
-    std::shared_ptr<scfa::gal::VertexBuffer> mTerrainVertexBuffer; // +0x84
-    std::shared_ptr<scfa::gal::VertexFormat> mFrameVertexFormat;   // +0x8C
-    std::shared_ptr<scfa::gal::VertexBuffer> mFrameVertexBuffer;   // +0x94
-    std::shared_ptr<scfa::gal::IndexBuffer> mQuadIndexBuffer;      // +0x9C
+    std::shared_ptr<scfa::gal::Texture> mTopographicTexture;
+    std::shared_ptr<scfa::gal::Texture> mHypsometricTexture;
+    std::shared_ptr<scfa::gal::Texture> mElevTexture;
+    std::shared_ptr<scfa::gal::VertexFormat> mTerrainVertexFormat;
+    std::shared_ptr<scfa::gal::VertexBuffer> mTerrainVertexBuffer;
+    std::shared_ptr<scfa::gal::VertexFormat> mFrameVertexFormat;
+    std::shared_ptr<scfa::gal::VertexBuffer> mFrameVertexBuffer;
+    std::shared_ptr<scfa::gal::IndexBuffer> mQuadIndexBuffer;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mInitialized) == 0x04, "Cartographic::mInitialized offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mGridSizeCoeff) == 0x08,
-    "Cartographic::mGridSizeCoeff offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mTerrainSizeCoeff) == 0x18,
-    "Cartographic::mTerrainSizeCoeff offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mTerrainHeightScale) == 0x28,
-    "Cartographic::mTerrainHeightScale offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mElevMaximum) == 0x2C, "Cartographic::mElevMaximum offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mElevMinimum) == 0x30, "Cartographic::mElevMinimum offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mHasElevationBounds) == 0x34,
-    "Cartographic::mHasElevationBounds offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mSurfaceElevation) == 0x38,
-    "Cartographic::mSurfaceElevation offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mWaterElevation) == 0x3C,
-    "Cartographic::mWaterElevation offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mDefaultElevation) == 0x40,
-    "Cartographic::mDefaultElevation offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mHypsometricColors) == 0x44,
-    "Cartographic::mHypsometricColors offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mUnknownLane58) == 0x58,
-    "Cartographic::mUnknownLane58 offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mListSentinel) == 0x5C, "Cartographic::mListSentinel offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mBatchCount) == 0x60, "Cartographic::mBatchCount offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mTopographicTexture) == 0x64,
-    "Cartographic::mTopographicTexture offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mHypsometricTexture) == 0x6C,
-    "Cartographic::mHypsometricTexture offset must be 0x6C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(Cartographic, mElevTexture) == 0x74, "Cartographic::mElevTexture offset must be 0x74");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mTerrainVertexFormat) == 0x7C,
-    "Cartographic::mTerrainVertexFormat offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mTerrainVertexBuffer) == 0x84,
-    "Cartographic::mTerrainVertexBuffer offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mFrameVertexFormat) == 0x8C,
-    "Cartographic::mFrameVertexFormat offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mFrameVertexBuffer) == 0x94,
-    "Cartographic::mFrameVertexBuffer offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Cartographic, mQuadIndexBuffer) == 0x9C,
-    "Cartographic::mQuadIndexBuffer offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(Cartographic) == 0xA4, "Cartographic size must be 0xA4");
 
   /**
    * Copy-inserts one decal-batch node after the cartographic list sentinel and

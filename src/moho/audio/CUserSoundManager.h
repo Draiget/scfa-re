@@ -38,16 +38,12 @@ namespace moho
      */
     SoundHandleIdPool();
 
-    BVIntSet mFreeIds;     // +0x00
-    std::uint32_t mNextId; // +0x20
+    BVIntSet mFreeIds;
+    std::uint32_t mNextId;
   };
 
-  // The tracked-entity set the shipped record carries at +0x18: an 0x0C head
-  // over an 0x14 node holding the entity id at node+0x0C with the colour and
-  // nil pair at +0x10/+0x11.
+  // The tracked-entity set the record carries.
   using TrackedEntitySet = fa::set<std::int32_t>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(TrackedEntitySet) == 0x0C, "TrackedEntitySet size must be 0x0C");
 
   /**
    * One looping-sound slot of `CUserSoundManager::mSoundHandles`.
@@ -58,47 +54,19 @@ namespace moho
   {
     /**
      * An idle slot: no loop, no cue, no params, loop index -1, an empty tracked-entity set and zero playing time. The
-     * angle index at +0x10 is not written; `BindSoundHandleRecord` sets it when the slot starts playing.
+     * angle index is not written; `BindSoundHandleRecord` sets it when the slot starts playing.
      */
     SoundHandleRecord();
 
-    WeakPtr<HSndEntityLoop> mLoop;     // +0x00 (the handle this slot plays for)
-    IXACTCue* mCue;                    // +0x08
-    CSndParams* mParams;               // +0x0C
-    std::uint16_t mAngleVariableIndex; // +0x10 (0xFFFF => no angle variable)
-    std::int32_t mLoopIndex;           // +0x14 (-1 when inactive)
-    TrackedEntitySet mTrackedEntities; // +0x18
-    float mPlayingSeconds;             // +0x24
+    WeakPtr<HSndEntityLoop> mLoop; // the handle this slot plays for
+    IXACTCue* mCue;
+    CSndParams* mParams;
+    std::uint16_t mAngleVariableIndex; // 0xFFFF => no angle variable
+    std::int32_t mLoopIndex;           // -1 when inactive
+    TrackedEntitySet mTrackedEntities;
+    float mPlayingSeconds;
   };
 
-  // 0x24 bytes of fields, +0x08..+0x14 and +0x20, and CUserSoundManager's next
-  // member starts 0x28 on.
-  SCFA_LAYOUT_ASSERT(sizeof(SoundHandleIdPool) == 0x28, "SoundHandleIdPool size must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(SoundHandleIdPool, mFreeIds) == 0x00, "SoundHandleIdPool::mFreeIds offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SoundHandleIdPool, mNextId) == 0x20, "SoundHandleIdPool::mNextId offset must be 0x20");
-
-  SCFA_LAYOUT_ASSERT(sizeof(SoundHandleRecord) == 0x28, "SoundHandleRecord size must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(SoundHandleRecord, mLoop) == 0x00, "SoundHandleRecord::mLoop offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SoundHandleRecord, mCue) == 0x08, "SoundHandleRecord::mCue offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SoundHandleRecord, mParams) == 0x0C, "SoundHandleRecord::mParams offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundHandleRecord, mAngleVariableIndex) == 0x10,
-    "SoundHandleRecord::mAngleVariableIndex offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundHandleRecord, mLoopIndex) == 0x14,
-    "SoundHandleRecord::mLoopIndex offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundHandleRecord, mTrackedEntities) == 0x18,
-    "SoundHandleRecord::mTrackedEntities offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SoundHandleRecord, mPlayingSeconds) == 0x24,
-    "SoundHandleRecord::mPlayingSeconds offset must be 0x24"
-  );
-
-  SCFA_LAYOUT_ASSERT(sizeof(fa::set<IXACTCue*>) == 0x0C, "fa::set<IXACTCue*> size must be 0x0C");
 
   class CUserSoundManager final : public IUserSoundManager
   {
@@ -266,98 +234,33 @@ namespace moho
     EFilterType FilterSound(const CSndParams* params, ELayer layer, const moho::math::Vector3f* worldPos) const;
 
   public:
-    scfa::fastvector_n<std::uint32_t, 64> mRecentOneShotKeys; // +0x08, 8-aligned behind the vfptr
-    SoundHandleIdPool mLoopHandleIdPool;                     // +0x118
-    scfa::fastvector_n<SoundHandleRecord, 256> mSoundHandles; // +0x140
+    scfa::fastvector_n<std::uint32_t, 64> mRecentOneShotKeys; // 8-aligned behind the vfptr
+    SoundHandleIdPool mLoopHandleIdPool;
+    scfa::fastvector_n<SoundHandleRecord, 256> mSoundHandles;
 
-    fa::set<IXACTCue*> mPendingDestroyCues; // +0x2950
-    WeakPtr<UserArmy> mListenerArmy;        // +0x295C (the army whose recon filters positional sounds)
-    TDatList<HSound, void> mActiveLoops;    // +0x2964
+    fa::set<IXACTCue*> mPendingDestroyCues;
+    WeakPtr<UserArmy> mListenerArmy; // the army whose recon filters positional sounds
+    TDatList<HSound, void> mActiveLoops;
 
-    std::shared_ptr<AudioEngine> mAmbientEngine;  // +0x296C
-    std::shared_ptr<AudioEngine> mTutorialEngine; // +0x2974
-    std::shared_ptr<AudioEngine> mVoiceEngine;    // +0x297C
+    std::shared_ptr<AudioEngine> mAmbientEngine;
+    std::shared_ptr<AudioEngine> mTutorialEngine;
+    std::shared_ptr<AudioEngine> mVoiceEngine;
 
-    CSndVar mCameraDistanceVar;         // +0x2984
-    CSndVar mZoomPercentVar;            // +0x29A4
-    float mCurrentCameraDistanceMetric; // +0x29C4
-    std::uint8_t mWorldSoundsEnabled;   // +0x29C8
-    std::uint8_t mReserved29C9[0x03];   // +0x29C9
-    fa::string mLanguageTag;            // +0x29CC
+    CSndVar mCameraDistanceVar;
+    CSndVar mZoomPercentVar;
+    float mCurrentCameraDistanceMetric;
+    std::uint8_t mWorldSoundsEnabled;
+    std::uint8_t mReserved29C9[0x03];
+    fa::string mLanguageTag;
 
-    CSndVar mDuckLengthVar;            // +0x29E8
-    CSndVar mDuckVar;                  // +0x2A08
-    std::int32_t mDuckMode;            // +0x2A28
-    float mDuckElapsedSeconds;         // +0x2A2C
-    std::int32_t mActiveDuckingSounds; // +0x2A30
-    std::uint32_t mReserved2A34;       // +0x2A34
+    CSndVar mDuckLengthVar;
+    CSndVar mDuckVar;
+    std::int32_t mDuckMode;
+    float mDuckElapsedSeconds;
+    std::int32_t mActiveDuckingSounds;
+    std::uint32_t mReserved2A34;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mRecentOneShotKeys) == 0x08,
-    "CUserSoundManager::mRecentOneShotKeys offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mLoopHandleIdPool) == 0x118,
-    "CUserSoundManager::mLoopHandleIdPool offset must be 0x118"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mSoundHandles) == 0x140,
-    "CUserSoundManager::mSoundHandles offset must be 0x140"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mPendingDestroyCues) == 0x2950,
-    "CUserSoundManager::mPendingDestroyCues offset must be 0x2950"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mListenerArmy) == 0x295C,
-    "CUserSoundManager::mListenerArmy offset must be 0x295C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mActiveLoops) == 0x2964,
-    "CUserSoundManager::mActiveLoops offset must be 0x2964"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mVoiceEngine) == 0x297C,
-    "CUserSoundManager::mVoiceEngine offset must be 0x297C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mCameraDistanceVar) == 0x2984,
-    "CUserSoundManager::mCameraDistanceVar offset must be 0x2984"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mZoomPercentVar) == 0x29A4,
-    "CUserSoundManager::mZoomPercentVar offset must be 0x29A4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mCurrentCameraDistanceMetric) == 0x29C4,
-    "CUserSoundManager::mCurrentCameraDistanceMetric offset must be 0x29C4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mLanguageTag) == 0x29CC,
-    "CUserSoundManager::mLanguageTag offset must be 0x29CC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mDuckLengthVar) == 0x29E8,
-    "CUserSoundManager::mDuckLengthVar offset must be 0x29E8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mDuckVar) == 0x2A08,
-    "CUserSoundManager::mDuckVar offset must be 0x2A08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mDuckMode) == 0x2A28,
-    "CUserSoundManager::mDuckMode offset must be 0x2A28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mDuckElapsedSeconds) == 0x2A2C,
-    "CUserSoundManager::mDuckElapsedSeconds offset must be 0x2A2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUserSoundManager, mActiveDuckingSounds) == 0x2A30,
-    "CUserSoundManager::mActiveDuckingSounds offset must be 0x2A30"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CUserSoundManager) == 0x2A38, "CUserSoundManager size must be 0x2A38");
   static_assert(std::is_polymorphic<CUserSoundManager>::value, "CUserSoundManager must remain polymorphic");
 
   /**

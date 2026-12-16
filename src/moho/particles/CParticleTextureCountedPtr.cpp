@@ -57,11 +57,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::CountedPtr_CParticleTexture>) == 0x68,
-    "RFastVectorType<CountedPtr<CParticleTexture>> size must be 0x68"
-  );
 } // namespace scfa
 
 namespace
@@ -449,10 +444,6 @@ namespace scfa
    */
   void RFastVectorType<moho::CountedPtr_CParticleTexture>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>) == 0x10,
-      "scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::CountedPtr_CParticleTexture>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorCountedPtrCParticleTexture;

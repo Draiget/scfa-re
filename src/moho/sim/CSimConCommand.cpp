@@ -28,9 +28,7 @@ namespace
   };
 
   /**
-   * `moho::sSimConList`: the 0x0C `{proxy, head, size}` head, node 0x30 with
-   * the key at `node+0x0C` (the plain 0x1C layout), the command pointer at
-   * `node+0x28` and colour/nil at `+0x2C`/`+0x2D`.
+   * `moho::sSimConList`: every sim console command, keyed by its name.
    */
   using SimConCommandRegistry = fa::map<fa::string, moho::CSimConCommand*, SimConCommandNameLess>;
 

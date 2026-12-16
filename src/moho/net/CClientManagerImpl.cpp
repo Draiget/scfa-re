@@ -639,7 +639,7 @@ void CMarshaller::ExecuteLuaInSim(
   CMessageStream stream{message};
   stream.Write(functionName);
   if (!const_cast<LuaPlus::LuaObject&>(args).ToByteStream(stream)) {
-    scfa::Die("Unable to marshal lua args");
+    scfa::Die("Unable to package lua args");
   }
   mClientManager->ProcessClients(message);
 }
@@ -697,7 +697,7 @@ void CMarshaller::LuaSimCallback(
   CMessageStream stream{message};
   stream.Write(callbackName);
   if (!const_cast<LuaPlus::LuaObject&>(args).ToByteStream(stream)) {
-    scfa::Die("Unable to marshal lua function %s", callbackName);
+    scfa::Die("Unable to package lua function %s", callbackName);
   }
   WriteEntIdSet(stream, sent);
   mClientManager->ProcessClients(message);

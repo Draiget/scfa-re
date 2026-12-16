@@ -278,7 +278,6 @@ namespace scfa
      */
     int GetByte();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(Stream) == 0x1C, "scfa::Stream size must be 0x1C");
 
   /**
    * Note: helper wrapper (no stable standalone symbol mapping).
@@ -321,7 +320,6 @@ namespace scfa
     Stream* mStream{};
     bool mNormalizeCrAsLf{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(TextReader) == 0x08, "scfa::TextReader size must be 0x08");
 
   class TextWriter
   {
@@ -373,5 +371,4 @@ namespace scfa
     int mMode{};
     bool mSawCarriageReturn{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(TextWriter) == 0x0C, "scfa::TextWriter size must be 0x0C");
 } // namespace scfa

@@ -31,22 +31,18 @@ namespace moho
   /**
    * Sound request payload consumed by user-side audio.
    *
-   * Binary shape:
-   * - +0x00: world-space position
-   * - +0x0C: sim layer
-   * - +0x10: 2D/3D sound parameter pointer
-   * - +0x14: optional loop-handle pointer
-   * - +0x18: request opcode (0/1/2)
+   * Holds the world-space position, the sim layer, the 2D/3D sound parameter
+   * pointer, an optional loop-handle pointer and the request opcode (0/1/2).
    */
   struct SAudioRequest
   {
     inline static scfa::RType* sType = nullptr;
 
-    moho::math::Vector3f position; // +0x00
-    ELayer layer;                  // +0x0C
-    CSndParams* params;            // +0x10
-    HSound* sound;                 // +0x14
-    EAudioRequestType requestType; // +0x18
+    moho::math::Vector3f position;
+    ELayer layer;
+    CSndParams* params;
+    HSound* sound;
+    EAudioRequestType requestType;
 
     /**
      * Loads request position/layer and tracked pointer lanes.
@@ -58,11 +54,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SAudioRequest) == 0x1C, "SAudioRequest size must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SAudioRequest, position) == 0x00, "SAudioRequest::position offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SAudioRequest, layer) == 0x0C, "SAudioRequest::layer offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SAudioRequest, params) == 0x10, "SAudioRequest::params offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SAudioRequest, sound) == 0x14, "SAudioRequest::sound offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SAudioRequest, requestType) == 0x18, "SAudioRequest::requestType offset must be 0x18");
 } // namespace moho

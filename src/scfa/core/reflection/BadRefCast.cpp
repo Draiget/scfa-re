@@ -14,7 +14,7 @@ namespace
     const char* const toType
   )
   {
-    const char* const resolvedPrefix = prefix ? prefix : "type error: can't convert ";
+    const char* const resolvedPrefix = prefix ? prefix : "type fault: can't convert ";
 
     std::string message(resolvedPrefix);
     message += fromType ? fromType : "";

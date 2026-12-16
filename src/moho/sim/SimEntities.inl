@@ -67,11 +67,11 @@ Unit* Sim::TransferUnit(
 
   // Cargo transferred out of this unit's transport storage (parallel to
   // transferredCargo below), and the children transferred after detach.
-  fa::vector<Unit*> transferredCargo;    // v57 (result of recursive transfer of stored units)
-  fa::vector<Unit*> transferredChildren; // v56 (result of recursive transfer of attached units)
-  fa::vector<Unit*> detachedChildren;    // v63 (mobile attached units, pre-detach)
-  fa::vector<int> childParentBones;      // v65 (each child's mParentBoneIndex, captured pre-detach)
-  fa::vector<int> childChildBones;       // v64 (each child's mChildBoneIndex, captured pre-detach)
+  fa::vector<Unit*> transferredCargo;    // result of recursive transfer of stored units
+  fa::vector<Unit*> transferredChildren; // result of recursive transfer of attached units
+  fa::vector<Unit*> detachedChildren;    // mobile attached units, pre-detach
+  fa::vector<int> childParentBones;      // each child's mParentBoneIndex, captured pre-detach
+  fa::vector<int> childChildBones;       // each child's mChildBoneIndex, captured pre-detach
 
   // --- Phase A: drain transport storage and recursively transfer the cargo ---
   if (IAiTransport* const transport = unit->AiTransport) {
@@ -455,7 +455,7 @@ void Sim::ExecuteLuaInSim(
     function.Call_Object(args);
     lua_settop(state, savedTop);
   } catch (const std::exception& error) {
-    scfa::Warnf("Error running global lua function '%s':\n%s", functionName, error.what());
+    scfa::Warnf("Failed to run global lua function '%s':\n%s", functionName, error.what());
   }
 }
 
@@ -505,7 +505,7 @@ void Sim::LuaSimCallback(
     doCallback(callbackName, args, selectedUnits);
     lua_settop(state, oldTop);
   } catch (const lua_RuntimeError& error) {
-    scfa::Warnf("Error running sim lua callback function '%s':\n%s", callbackName, error.what());
+    scfa::Warnf("Failed to run sim lua callback function '%s':\n%s", callbackName, error.what());
   }
 }
 
@@ -581,7 +581,7 @@ int Sim::DamageUnit(
   // debug damage is attributed to nobody.
   damage.mInstigator.Set(nullptr);
 
-  // The shared zero vector at 0x00F3D21C.
+  // The shared zero vector.
   damage.mVector = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   damage.mType = kDamageUnitDamageType;
   damage.mDamageFriendly = 1u;
@@ -836,7 +836,7 @@ int Sim::TrackStats(
     const char* const commandName =
       (commandArgs != nullptr && !commandArgs->empty()) ? commandArgs->front().c_str() : "TrackStats";
     if (sim != nullptr) {
-      sim->Printf("usage: %s <true|false|reset>", commandName);
+      sim->Printf("input: %s <true|false|reset>", commandName);
     }
     return 0;
   }

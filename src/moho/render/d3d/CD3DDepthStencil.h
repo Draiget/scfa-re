@@ -67,25 +67,9 @@ namespace moho
     bool ConfigureAndRecreate(CD3DDevice* ownerDevice, int width, int height, int format);
 
   public:
-    TDatListItem<CD3DDepthStencil, void> mLink;        // +0x04
-    CD3DDevice* mOwnerDevice;                          // +0x0C
-    scfa::gal::DepthStencilTargetContext mDepthContext; // +0x10
-    SurfaceHandle mSurface;                            // +0x24
+    TDatListItem<CD3DDepthStencil, void> mLink;
+    CD3DDevice* mOwnerDevice;
+    scfa::gal::DepthStencilTargetContext mDepthContext;
+    SurfaceHandle mSurface;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CD3DDepthStencil::SurfaceHandle) == 0x08,
-    "CD3DDepthStencil::SurfaceHandle size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDepthStencil, mLink) == 0x04, "CD3DDepthStencil::mLink offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDepthStencil, mOwnerDevice) == 0x0C,
-    "CD3DDepthStencil::mOwnerDevice offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDepthStencil, mDepthContext) == 0x10,
-    "CD3DDepthStencil::mDepthContext offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDepthStencil, mSurface) == 0x24, "CD3DDepthStencil::mSurface offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DDepthStencil) == 0x2C, "CD3DDepthStencil size must be 0x2C");
 } // namespace moho

@@ -18,9 +18,9 @@ namespace moho
 {
   namespace
   {
-    constexpr const char* kOwnedStreamAssertMessage = "Reached the supposably unreachable.";
+    constexpr const char* kOwnedStreamAssertMessage = "Entered the supposedly unreachable.";
     constexpr int kOwnedStreamAssertLine = 966;
-    constexpr const char* kOwnedStreamAssertFile = "c:\\work\\rts\\main\\code\\src\\core\\D3DRes.cpp";
+    constexpr const char* kOwnedStreamAssertFile = __FILE__;
   } // namespace
 
   /**

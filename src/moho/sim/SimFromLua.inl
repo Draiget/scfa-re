@@ -113,9 +113,9 @@ CArmyImpl* moho::ARMY_FromLuaState(
 
     if (!army) {
       if (zeroBasedArmy >= 0) {
-        LuaPlus::LuaState::Error(state, "Invalid army %d", zeroBasedArmy);
+        LuaPlus::LuaState::Error(state, "Unknown army %d", zeroBasedArmy);
       } else {
-        LuaPlus::LuaState::Error(state, "Invalid army %d. (Use a 1-based index)", requestedArmy);
+        LuaPlus::LuaState::Error(state, "Unknown army %d. (Use a 1-based index)", requestedArmy);
       }
     }
     return army;
@@ -159,7 +159,7 @@ int moho::ARMY_IndexFromLuaState(
     }
 
     if (requestedArmy == 0) {
-      LuaPlus::LuaState::Error(state, "Invalid army %d, (Use a 1-based index)", 0);
+      LuaPlus::LuaState::Error(state, "Unknown army %d, (Use a 1-based index)", 0);
     }
     return -1;
   }
@@ -242,7 +242,7 @@ namespace moho
     constexpr float kMinPushFactor = 0.1f;
     constexpr float kHalfExtentScale = 0.5f;
 
-    // Debug/dead/queued/naval short-circuits (asm 0x597CE4-0x597D26).
+    // Debug/dead/queued/naval short-circuits.
     if (
       ReadSimConVarBool(sim, &gSimConVar_AI_DebugCollision, false) || owner->mIsNaval || owner->IsDead() ||
       owner->DestroyQueued()
@@ -264,7 +264,7 @@ namespace moho
     const float approachSpeed = (maxSpeedShare > ownerSpeed) ? ownerSpeed : maxSpeedShare;
 
     for (const CollisionResult& hit : *collisions) {
-      // Skip shallow contacts and empty records (asm 0x597E2D-0x597E4A).
+      // Skip shallow contacts and empty records.
       if (hit.penetrationDepth < kMinPenetration) {
         continue;
       }
@@ -286,21 +286,20 @@ namespace moho
         contact->RunScriptOnCollision(owner, hit.direction.x, hit.direction.y, hit.direction.z, hit.penetrationDepth);
       }
 
-      // Physical resolution only applies to unit contacts (asm 0x597EA9-0x597EB9).
+      // Physical resolution only applies to unit contacts.
       Unit* const candidate = contact->IsUnit();
       if (candidate == nullptr) {
         continue;
       }
 
-      // Ignore "source" units (self/attached/air/etc.) and airborne colliders
-      // (asm 0x597EBF-0x597ED9). mode 2 = blocker/collision-scan policy.
+      // Ignore "source" units (self/attached/air/etc.) and airborne colliders.
+      // mode 2 = blocker/collision-scan policy.
       if (func_IsSourceUnit(2, *owner, candidate) || candidate->mIsAir) {
         continue;
       }
 
       // Two units executing the exact same head command are cooperating (e.g.
-      // one build order): abort the whole pass to avoid fighting them apart
-      // (asm 0x597EDF-0x597F06).
+      // one build order): abort the whole pass to avoid fighting them apart.
       CUnitCommandQueue* const ownerQueue = owner->CommandQueue;
       if (ownerQueue->GetCurrentCommand() != nullptr) {
         CUnitCommand* const candidateCommand = candidate->CommandQueue->GetCurrentCommand();
@@ -309,8 +308,7 @@ namespace moho
         }
       }
 
-      // Only mobile colliders on a different formation layer are resolved
-      // (asm 0x597F0C-0x597F28).
+      // Only mobile colliders on a different formation layer are resolved.
       if (!candidate->IsMobile() || owner->IsSameFormationLayerWith(candidate)) {
         continue;
       }
@@ -323,8 +321,7 @@ namespace moho
       pushDir.y = 0.0f;
       pushDir.z = owner->mVarDat.mLastTransform.pos_.z - candidatePos.z;
 
-      // Coincident units get a random XZ jitter so they can still separate
-      // (asm 0x597F73-0x597FD5).
+      // Coincident units get a random XZ jitter so they can still separate.
       const float separationSq = (pushDir.z * pushDir.z) + (pushDir.x * pushDir.x);
       if (separationSq < kMinSeparationSq) {
         CRandomStream* const rng = sim->mRngState;
@@ -334,8 +331,8 @@ namespace moho
       }
       moho::math::Vector3f::Normalize(&pushDir);
 
-      // Push magnitude = max(halfMaxFootprint, penetration) + approachSpeed
-      // (asm 0x597FE4-0x59802B). halfMaxFootprint = 0.5 * max(sizeX, sizeZ).
+      // Push magnitude = max(halfMaxFootprint, penetration) + approachSpeed.
+      // halfMaxFootprint = 0.5 * max(sizeX, sizeZ).
       float maxFootprintDim = ownerBlueprint->mSizeX;
       if (ownerBlueprint->mSizeZ > maxFootprintDim) {
         maxFootprintDim = ownerBlueprint->mSizeZ;
@@ -349,7 +346,7 @@ namespace moho
       }
       pushMagnitude += approachSpeed;
 
-      // Mass-weighted momentum split (asm 0x598031-0x59807A):
+      // Mass-weighted momentum split:
       //   candidateShare = ownerMass / (ownerMass + candidateMass)
       //   ownerShare     = 1 - candidateShare
       // A heavier owner claims a larger candidateShare, shoving the candidate
@@ -359,7 +356,7 @@ namespace moho
       const float candidateShare = ownerMass / (candidateMass + ownerMass);
       const float ownerShare = 1.0f - candidateShare;
 
-      // Owner impulse (asm 0x598080-0x59811F): pushes the owner away from the
+      // Owner impulse: pushes the owner away from the
       // candidate, scaled by pushMagnitude and the owner's share.
       if (
         ownerShare > kMinPushFactor && CollisionImpulseAllowed(*owner, *candidate) &&
@@ -373,7 +370,7 @@ namespace moho
         owner->UnitMotion->AddImpulse(ownerImpulse, false);
       }
 
-      // Candidate impulse (asm 0x598131-0x5981E3): pushes the candidate the
+      // Candidate impulse: pushes the candidate the
       // opposite way (negated pushDir), scaled by pushMagnitude and the
       // candidate's share.
       if (

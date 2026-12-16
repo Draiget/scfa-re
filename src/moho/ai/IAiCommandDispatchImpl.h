@@ -29,10 +29,10 @@ namespace moho
   enum ETaskStatus : std::int32_t;
 
   /**
-   * RTTI hierarchy evidence:
-   * - base `CCommandTask` at +0x00.
-   * - base `IAiCommandDispatch` at +0x30.
-   * - base `Listener<EUnitCommandQueueStatus>` at +0x34.
+   * Bases:
+   * - base `CCommandTask`.
+   * - base `IAiCommandDispatch`.
+   * - base `Listener<EUnitCommandQueueStatus>`.
    */
   class IAiCommandDispatchImpl :
     public CCommandTask,
@@ -140,20 +140,10 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    std::uint8_t mState; // +0x40
+    std::uint8_t mState;
     std::uint8_t mPadding41[3]{};
-    CUnitCommandQueue* mCommandQueue; // +0x44
+    CUnitCommandQueue* mCommandQueue;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatchImpl) == 0x48, "IAiCommandDispatchImpl size must be 0x48");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IAiCommandDispatchImpl, mState) == 0x40,
-    "IAiCommandDispatchImpl::mState offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IAiCommandDispatchImpl, mCommandQueue) == 0x44,
-    "IAiCommandDispatchImpl::mCommandQueue offset must be 0x44"
-  );
 
   /**
    * Allocates one `IAiCommandDispatchImpl`, warms the built-task child lane used by unit start-up dispatch flow, and

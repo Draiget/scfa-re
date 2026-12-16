@@ -75,25 +75,23 @@ namespace moho
     /** Reads `texture`/`ramp` (strings), `position`/`velocityDelta` (1-based 3-element Lua arrays). */
     void PopulateFromLua(LuaPlus::LuaObject& source);
 
-    fa::string mTexturePath;                     // +0x04 ("texture")
-    fa::string mRampPath;                        // +0x20 ("ramp")
-    moho::math::Vector3f mPosition{0.0f, 0.0f, 0.0f}; // +0x3C ("position", 1-based array)
-    float mPeriod = 0.0f;                        // +0x48
-    float mPeriodVariance = 0.0f;                // +0x4C
-    float mSpeed = 0.0f;                         // +0x50
-    float mSpeedVariance = 0.0f;                 // +0x54
-    float mLifetime = 0.0f;                      // +0x58
-    float mLifetimeVariance = 0.0f;              // +0x5C
-    moho::math::Vector2f mScale{0.0f, 0.0f};     // +0x60 ("scale[1]"/"scale[2]")
-    float mScaleVariance = 0.0f;                 // +0x68
-    moho::math::Vector3f mVelocityDelta{0.0f, 0.0f, 0.0f}; // +0x6C ("velocityDelta", 1-based array)
-    float mFrameCount = 1.0f;                    // +0x78 (default 1.0 when nil)
-    float mFrameRate = 1.0f;                     // +0x7C (default 1.0 when nil)
-    float mFrameRateVariance = 0.0f;             // +0x80 (default 0.0 when nil)
-    float mStripCount = 1.0f;                    // +0x84 (default 1.0 when nil)
+    fa::string mTexturePath;                          // "texture"
+    fa::string mRampPath;                             // "ramp"
+    moho::math::Vector3f mPosition{0.0f, 0.0f, 0.0f}; // "position", 1-based array
+    float mPeriod = 0.0f;
+    float mPeriodVariance = 0.0f;
+    float mSpeed = 0.0f;
+    float mSpeedVariance = 0.0f;
+    float mLifetime = 0.0f;
+    float mLifetimeVariance = 0.0f;
+    moho::math::Vector2f mScale{0.0f, 0.0f}; // "scale[1]"/"scale[2]"
+    float mScaleVariance = 0.0f;
+    moho::math::Vector3f mVelocityDelta{0.0f, 0.0f, 0.0f}; // "velocityDelta", 1-based array
+    float mFrameCount = 1.0f;                              // default 1.0 when nil
+    float mFrameRate = 1.0f;                               // default 1.0 when nil
+    float mFrameRateVariance = 0.0f;                       // default 0.0 when nil
+    float mStripCount = 1.0f;                              // default 1.0 when nil
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(WaveParameters) == 0x88, "WaveParameters size must be 0x88");
 
   /**
    * A named, shareable collection of `WaveParameters` presets loaded from one
@@ -139,12 +137,10 @@ namespace moho
      */
     void LoadParametersFromLua(LuaPlus::LuaObject& source);
 
-    fa::string mName;                  // +0x04 ("name")
-    fa::string mPreview;               // +0x20 ("preview")
-    fa::vector<WaveParameters> mWaves; // +0x3C ("parameters")
+    fa::string mName;                  // "name"
+    fa::string mPreview;               // "preview"
+    fa::vector<WaveParameters> mWaves; // "parameters"
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(WavePattern) == 0x4C, "WavePattern size must be 0x4C");
 
   class WaveGenerator
   {
@@ -198,8 +194,6 @@ namespace moho
     void Update(double time);
 
   private:
-    friend struct WaveGeneratorLayoutVerifier;
-
     void LoadSerializedState(scfa::BinaryReader& reader, std::int32_t formatVersion);
 
     /**
@@ -215,33 +209,33 @@ namespace moho
     void RebuildSpatialBounds();
 
   private:
-    [[maybe_unused]] std::uint32_t mReserved04;         // +0x04
-    SpatialDBEntry<WaveGenerator> mSpatialEntry;        // +0x08
-    moho::math::AxisAlignedBox3f mBounds;               // +0x10
-    moho::math::Vector3f mBoundsCenter;                 // +0x28
-    VAxes3 mBoundsAxes;                                 // +0x34
-    moho::math::Vector3f mBoundsHalfExtents;            // +0x58
-    [[maybe_unused]] std::uint32_t mReserved64;         // +0x64
-    double mCurrentTime;                                // +0x68
-    double mUpdateInterval;                             // +0x70
-    fa::string mPrimaryTexturePath;                     // +0x78
-    CParticleTexture* mPrimaryTexture;                  // +0x94
-    fa::string mRampTexturePath;                        // +0x98
-    CParticleTexture* mRampTexture;                     // +0xB4
-    moho::math::Vector3f mPosition;                     // +0xB8
-    float mAngle;                                       // +0xC4
-    moho::math::Vector3f mDirection;                    // +0xC8
-    float mMinLifetime;                                 // +0xD4
-    float mMaxLifetime;                                 // +0xD8
-    float mMinUpdateInterval;                           // +0xDC
-    float mMaxUpdateInterval;                           // +0xE0
-    float mBeginSize;                                   // +0xE4
-    float mEndSize;                                     // +0xE8
-    float mRampValueScale;                              // +0xEC
-    float mMinFramerate;                                // +0xF0
-    float mMaxFramerate;                                // +0xF4
-    float mTextureSelectionRange;                       // +0xF8
-    [[maybe_unused]] std::uint8_t mTailPaddingFC[0x04]; // +0xFC
+    [[maybe_unused]] std::uint32_t mReserved04;
+    SpatialDBEntry<WaveGenerator> mSpatialEntry;
+    moho::math::AxisAlignedBox3f mBounds;
+    moho::math::Vector3f mBoundsCenter;
+    VAxes3 mBoundsAxes;
+    moho::math::Vector3f mBoundsHalfExtents;
+    [[maybe_unused]] std::uint32_t mReserved64;
+    double mCurrentTime;
+    double mUpdateInterval;
+    fa::string mPrimaryTexturePath;
+    CParticleTexture* mPrimaryTexture;
+    fa::string mRampTexturePath;
+    CParticleTexture* mRampTexture;
+    moho::math::Vector3f mPosition;
+    float mAngle;
+    moho::math::Vector3f mDirection;
+    float mMinLifetime;
+    float mMaxLifetime;
+    float mMinUpdateInterval;
+    float mMaxUpdateInterval;
+    float mBeginSize;
+    float mEndSize;
+    float mRampValueScale;
+    float mMinFramerate;
+    float mMaxFramerate;
+    float mTextureSelectionRange;
+    [[maybe_unused]] std::uint8_t mTailPaddingFC[0x04];
   };
 
   class WaveSystem
@@ -283,28 +277,14 @@ namespace moho
     void Update(const GeomCamera3& camera, float elapsedSeconds, std::int32_t tick);
 
   public:
-    // +0x04 is the hole MSVC leaves after the vfptr of an 8-aligned class.
-    // The wave system's own spatial database, 0x90 bytes inline. It used to
+    // Is the hole MSVC leaves after the vfptr of an 8-aligned class.
+    // The wave system's own spatial database. It used to
     // be an 8-byte handle plus an opaque mRuntimeBlock10[0x8C] tail -- the
     // same split the mesh renderer carried, because one flat type had to
     // serve as both the database and the per-object entry.
-    SpatialDB<WaveGenerator> mSpatialMeshInstance; // +0x08
-    std::uint32_t mReserved98;                     // +0x98
-    // 12-byte scfa-style vector (no proxy lane).
-    scfa::core::FastVector<WaveGenerator*> mWaveGenerators;  // +0x9C
-    scfa::fastvector_n<WaveGenerator*, 100> mGeneratorCache; // +0xA8
-  };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WaveSystem, mSpatialMeshInstance) == 0x08,
-    "WaveSystem::mSpatialMeshInstance offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(WaveSystem, mWaveGenerators) == 0x9C, "WaveSystem::mWaveGenerators offset must be 0x9C");
-  SCFA_LAYOUT_ASSERT(offsetof(WaveSystem, mGeneratorCache) == 0xA8, "WaveSystem::mGeneratorCache offset must be 0xA8");
-  SCFA_LAYOUT_ASSERT(sizeof(WaveSystem) == 0x248, "WaveSystem size must be 0x248");
-
-  struct WaveGeneratorLayoutVerifier
-  {
-    // Pending layout reconciliation: keep field-level annotations in class body.
+    SpatialDB<WaveGenerator> mSpatialMeshInstance;
+    std::uint32_t mReserved98;
+    scfa::core::FastVector<WaveGenerator*> mWaveGenerators;
+    scfa::fastvector_n<WaveGenerator*, 100> mGeneratorCache;
   };
 } // namespace moho

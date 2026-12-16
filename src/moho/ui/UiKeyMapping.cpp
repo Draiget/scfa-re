@@ -65,7 +65,7 @@ namespace
   )
   {
     if (!keyMapTable.IsTable()) {
-      scfa::Warnf("CUIKeyHandler::AddKeyMapTable requires a table");
+      scfa::Warnf("CUIKeyHandler::AddKeyMapTable needs a table");
       return;
     }
 
@@ -94,7 +94,7 @@ namespace
   )
   {
     if (!keyMapTable.IsTable()) {
-      scfa::Warnf("CUIKeyHandler::RemoveKeyMapTable requires a table");
+      scfa::Warnf("CUIKeyHandler::RemoveKeyMapTable needs a table");
       return;
     }
 
@@ -485,7 +485,7 @@ void moho::CUIKeyHandlerSetKeyNameTable(
 )
 {
   if (!keyNamesTable.IsTable()) {
-    scfa::Warnf("CUIKeyHandler::SetKeyNameTable wasn't passed a table");
+    scfa::Warnf("CUIKeyHandler::SetKeyNameTable did not receive a table");
     return;
   }
 
@@ -497,7 +497,7 @@ void moho::CUIKeyHandlerSetKeyNameTable(
 
     const unsigned int keyCode = scfa::STR_Xtoi(keyText);
     if (keyCode > 0xFFu) {
-      scfa::Warnf("CUIKeyHandler::SetKeyNameTable found incorrect key code in key names: %s", keyText);
+      scfa::Warnf("CUIKeyHandler::SetKeyNameTable met a wrong key code in the key names: %s", keyText);
       continue;
     }
 
@@ -524,7 +524,7 @@ void moho::CUIKeyHandlerLoadKeyMappings()
 
   const LuaPlus::LuaObject keyNamesModule = SCR_Import(state, "/lua/keymap/keyNames.lua");
   if (!keyNamesModule.IsTable()) {
-    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to open default key names file.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings could not open the default key names file.");
     return;
   }
 
@@ -538,7 +538,7 @@ void moho::CUIKeyHandlerLoadKeyMappings()
   if (keyMapTable.IsTable()) {
     AddUiKeyMapEntries(keyMapTable);
   } else {
-    scfa::Warnf("CUIKeyHandler::LoadKeyMappings unable to map keys, requires table.");
+    scfa::Warnf("CUIKeyHandler::LoadKeyMappings cannot map keys, a table is needed.");
   }
 }
 
@@ -562,21 +562,17 @@ int moho::IN_ParseKeyModifiers(
   const fa::string& keyBindingSpec
 )
 {
-  // Binary reference strings @ 0x10C1D08 / 0x10C1D24 / 0x10C1D40, compared in
-  // ALT -> CTRL -> SHIFT order. Their initializer is not in the evidence set,
-  // so the spellings come from the data instead: every binding the shipped
-  // keymaps write is `Alt-`, `Ctrl-` or `Shift-` (lua/keymap/defaultKeyMap.lua
-  // uses Ctrl 418 times, Shift 340, Alt 179). The compare is case-insensitive,
-  // so ALT and SHIFT matched either way, but the middle one had been modelled
-  // as "CONTROL" and so matched nothing - every Ctrl binding in the game logged
+  // The three modifier strings, compared in ALT -> CTRL -> SHIFT order. The
+  // spellings come from the data: every binding the shipped keymaps write is
+  // `Alt-`, `Ctrl-` or `Shift-` (lua/keymap/defaultKeyMap.lua uses Ctrl 418
+  // times, Shift 340, Alt 179). The compare is case-insensitive, so ALT and
+  // SHIFT matched either way, but the middle one had been modelled as
+  // "CONTROL" and so matched nothing - every Ctrl binding in the game logged
   // "unrecognized modifier string: Ctrl" and silently lost its modifier bit,
   // leaving it bound to the bare key. Which spelling sits in which slot is
-  // fixed by the *other* end of this lane. `CUIKeyHandler::OnKeyDown` builds
+  // fixed by the *other* end of this lane: `CUIKeyHandler::OnKeyDown` builds
   // the lookup key for this very map out of the wxKeyEvent flag bytes
-  //
-  // (the flag-byte offsets are wxKeyEvent's own declaration order --
-  // m_controlDown, m_shiftDown, m_altDown, m_metaDown -- and are asserted on
-  // in wx/event.h.)
+  // (m_controlDown, m_shiftDown, m_altDown, m_metaDown).
   //
   // So the first of the three reference strings must be SHIFT and the third
   // ALT. They had been modelled the other way round, which put every `Shift-`
@@ -621,7 +617,7 @@ int moho::IN_ParseKeyModifiers(
     } else if (_stricmp(modifier.c_str(), altModifier.c_str()) == 0) {
       keyMask |= static_cast<int>(0x20000000u);
     } else {
-      scfa::Warnf("Key map contains unrecognized modifier string: %s\n", modifier.c_str());
+      scfa::Warnf("Key map has a modifier string that is not recognized: %s\n", modifier.c_str());
     }
   }
 
@@ -644,7 +640,7 @@ void moho::IN_BindKey(
   const fa::string* const keyBindingSpec = ConCommandArg(args, 1u);
   const int parsedKeyMask = IN_ParseKeyModifiers(*keyBindingSpec);
   if (parsedKeyMask == 0) {
-    CON_Printf("Unrecognized key sequence: %s", keyBindingSpec->c_str());
+    CON_Printf("Key sequence not recognized: %s", keyBindingSpec->c_str());
     return;
   }
 
@@ -671,16 +667,16 @@ void moho::IN_SetKeyName(
   const fa::string* const keyCodeArg = ConCommandArg(args, 1u);
   const unsigned int keyCode = scfa::STR_Xtoi(keyCodeArg->c_str());
   if (keyCode > 0xFFu) {
-    CON_Printf("Invalid key code %02X, must be between 0x00 and 0xFF", keyCode);
+    CON_Printf("Key code %02X not valid, it has to lie within 0x00 and 0xFF", keyCode);
     return;
   }
 
   const fa::string* const nameArg = ConCommandArg(args, 2u);
   if (IN_FindKeyNameIndexCi(*nameArg) == -1) {
     in_keyNames[keyCode].assign_owned(std::string_view{nameArg->c_str(), nameArg->size()});
-    CON_Printf("Key code %02X name is %s", keyCode, in_keyNames[keyCode].c_str());
+    CON_Printf("Name of key code %02X is %s", keyCode, in_keyNames[keyCode].c_str());
   } else {
-    CON_Printf("Key name must be unique, %s already used", nameArg->c_str());
+    CON_Printf("A key name has to be unique, %s is taken already", nameArg->c_str());
   }
 }
 

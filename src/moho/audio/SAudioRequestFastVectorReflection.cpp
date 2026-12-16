@@ -58,12 +58,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::SAudioRequest>) == 0x68,
-    "RFastVectorType<SAudioRequest> size must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(moho::SAudioRequest) == 0x1C, "SAudioRequest size must be 0x1C");
 } // namespace scfa
 
 namespace
@@ -174,7 +168,7 @@ namespace scfa
   }
 
   /**
-   * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`).
+   * Returns the `RIndexed` subobject, or null for a null `this`.
    */
   const scfa::RIndexed* RFastVectorType<moho::SAudioRequest>::IsIndexed() const
   {
@@ -187,10 +181,6 @@ namespace scfa
    */
   void RFastVectorType<moho::SAudioRequest>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::SAudioRequest>) == 0x10,
-      "scfa::core::FastVectorInline<moho::SAudioRequest> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::SAudioRequest>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorSAudioRequest;

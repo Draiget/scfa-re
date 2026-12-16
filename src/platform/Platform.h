@@ -94,11 +94,7 @@
 #endif
 
 #if defined(_MSC_VER)
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-#define MOHO_EMPTY_BASES
-#else
 #define MOHO_EMPTY_BASES __declspec(empty_bases)
-#endif
 #else
 #define MOHO_EMPTY_BASES
 #endif
@@ -112,8 +108,7 @@
  * base, and the first member after it, right where the empty_bases class ends.
  * clang inserts a byte first: it counts the empty bases the empty_bases class
  * collapsed as zero-sized subobjects, which MSVC does not, so every member
- * that follows moves up to the next alignment boundary (CCommandTask::
- * mReserved18 lands at +0x1C instead of +0x18). Declaring the derived class
+ * that follows moves up to the next alignment boundary. Declaring the derived class
  * empty_bases for clang puts its members back where MSVC has them: clang then
  * places the empty base at offset 0 instead. The empty base has no storage, so
  * that offset is not observable. MSVC is left exactly as it was.

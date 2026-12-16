@@ -23,8 +23,8 @@ namespace moho
   {
   public:
     /**
-     * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
-     * `CCommandTask` base only the completion flag at +0x30 is written.
+     * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: past the
+     * `CCommandTask` base only the completion flag is written.
      */
     CUnitCarrierRetrieve();
     static scfa::RType* sType;
@@ -42,7 +42,7 @@ namespace moho
     ~CUnitCarrierRetrieve() override;
 
     /**
-     * Allocates one retrieve-task (0x60 bytes) and forwards constructor arguments into in-place construction. On
+     * Allocates one retrieve-task and forwards constructor arguments into in-place construction. On
      * allocation failure returns `nullptr`.
      */
     static CUnitCarrierRetrieve* Create(CCommandTask* parentTask, const EntitySetTemplate<Unit>& trackedUnits);
@@ -66,18 +66,8 @@ namespace moho
     void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
-    bool mRetrievalComplete;               // 0x30
-    std::uint8_t mPad31_37[0x07];          // 0x31
-    EntitySetTemplate<Unit> mTrackedUnits; // 0x38
+    bool mRetrievalComplete;
+    std::uint8_t mPad31_37[0x07];
+    EntitySetTemplate<Unit> mTrackedUnits;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierRetrieve) == 0x60, "CUnitCarrierRetrieve size must be 0x60");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierRetrieve, mRetrievalComplete) == 0x30,
-    "CUnitCarrierRetrieve::mRetrievalComplete offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierRetrieve, mTrackedUnits) == 0x38,
-    "CUnitCarrierRetrieve::mTrackedUnits offset must be 0x38"
-  );
 } // namespace moho

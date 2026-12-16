@@ -45,7 +45,7 @@ namespace
       : mArchive(archive_read_new())
     {
       if (mArchive == nullptr) {
-        mOpenError = "out of memory";
+        mOpenError = "memory is out";
         return;
       }
       // zip (Zip64 too: its central directory is read when the file can seek), rar (RAR 4 and 5), 7z and tar, the last

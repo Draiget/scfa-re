@@ -104,10 +104,10 @@ namespace
   constexpr const char* kIEffectOffsetEmitterHelpText = "Effect:OffsetEmitter(x,y,z)";
   constexpr const char* kIEffectDestroyHelpText = "Effect:Destroy()";
   constexpr const char* kCDecalHandleDestroyHelpText = "DecalHandle:Destroy()";
-  constexpr const char* kLuaExpectedArgRangeWarning = "%s\n  expected between %d and %d args, but got %d";
-  constexpr const char* kInvalidEffectParameterErrorText = "Invalid Effect Parameter %s";
-  constexpr const char* kInvalidEmitterCurveParameterErrorText = "Invalid Emitter Curve Parameter %s";
-  constexpr const char* kUnknownBeamKindErrorText = "Unknown beam kind: %s";
+  constexpr const char* kLuaExpectedArgRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
+  constexpr const char* kInvalidEffectParameterErrorText = "Unknown Effect Parameter %s";
+  constexpr const char* kInvalidEmitterCurveParameterErrorText = "Unknown Emitter Curve Parameter %s";
+  constexpr const char* kUnknownBeamKindErrorText = "Unknown beam type: %s";
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormPrevious = nullptr;
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormAnchor = nullptr;
   moho::math::Vector3f gAddBeamStartPoint{};
@@ -825,7 +825,6 @@ namespace moho
   }
 
   /**
-   * Class-binder record at 0x00F59EE8 (`.rdata`), the same table region as the already-class binders. Its fields read:
    * Publishes `CScrLuaMetatableFactory<IEffect>`'s method table as `moho.IEffect`.
    */
   CScrLuaInitForm* register_moho_IEffect_ClassBinder()
@@ -2190,7 +2189,7 @@ namespace moho
       return 1;
     }
 
-    scfa::Warnf("Failed to create a %s decal", textureNamePrimary.raw_data_unsafe());
+    scfa::Warnf("Could not create a %s decal", textureNamePrimary.raw_data_unsafe());
     lua_pushnil(rawState);
     return 1;
   }
@@ -2521,7 +2520,7 @@ namespace moho
 
   moho::CConAlias gConAlias_efx_NewEmitter(
     "efx_NewEmitter",
-    "Create an emitter, must specify blueprint",
+    "Spawn an emitter; a blueprint must be set",
     "DoSimCommand efx_NewEmitter"
   );
 
@@ -2529,7 +2528,7 @@ namespace moho
 
   moho::CConAlias gConAlias_efx_AttachEmitter(
     "efx_AttachEmitter",
-    "Attach an emitter to selected unit, must specify bone name and blueprint",
+    "Attach an emitter to the selected unit; give a bone name and a blueprint",
     "DoSimCommand efx_AttachEmitter"
   );
 
@@ -2708,7 +2707,7 @@ namespace moho
   //   when it existed; a light also ends when its entity dies
   namespace dynlight_lua
   {
-    constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+    constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
     constexpr const char* kCreateHelp = "id = CreateLight(entity|nil, bone|nil, r, g, b, radius, intensity)";
     constexpr const char* kSetHelp = "ok = SetLight(id, r, g, b, radius, intensity)";
     constexpr const char* kOffsetHelp = "ok = SetLightOffset(id, x, y, z)";

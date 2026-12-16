@@ -27,6 +27,7 @@
 #include "scfa/core/algorithms/MD5.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/MemBufferStream.h"
+#include "scfa/core/streams/PipeStream.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaParser.h"
 #include "lua/LuaPrimitives.h"
@@ -921,6 +922,46 @@ namespace
     // An ordinary command still queues.
     f->Receive(ECmdStreamOp::CMDST_DestroyEntity, Bytes{}.I32(1).data);
     EXPECT_TRUE(f->remote->mPipe.GetLength() > before);
+  }
+
+  // A replay's viewer has no command source (0xFF): of what its UI sends only leaving the game (`SessionEndGame`, the
+  // manager's Disconnect) reaches the sim, so the sim ends the game and the score screen can show (issue #651).
+  void TestViewerEndGameReachesTheSim()
+  {
+    constexpr std::uint8_t kNoSource = 0xFFu;
+    QuietUi ui;
+    // Left alive on purpose, as in the client fixture.
+    CClientManagerImpl* const manager = CLIENT_CreateClientManager(2, nullptr, 0, true);
+    manager->mInterface = &ui;
+    auto* const viewer = static_cast<CClientBase*>(manager->CreateLocalClient("viewer", 1, 1, kNoSource));
+
+    // The driver's claim at construction, a command from the viewer's UI, leaving, and the beat that carries them.
+    CMessage claim = MakeMessage(ECmdStreamOp::CMDST_SetCommandSource, Bytes{}.U8(kNoSource).data);
+    viewer->Process(claim);
+    CMessage command = MakeMessage(ECmdStreamOp::CMDST_DestroyEntity, Bytes{}.I32(1).data);
+    viewer->Process(command);
+    manager->Disconnect();
+    CMessage advance = MakeMessage(ECmdStreamOp::CMDST_Advance, Bytes{}.I32(1).data);
+    viewer->Process(advance);
+
+    CommandSourceId lastEmitted = 0u;
+    scfa::PipeStream merged;
+    viewer->UpdateState(1, &lastEmitted, &merged);
+    merged.VirtFlush();
+    (void)merged.Close(scfa::Stream::ModeSend); // the reads below stop at the end instead of waiting for more
+
+    bool endGame = false;
+    bool destroyEntity = false;
+    CMessage message{};
+    while (message.ReadMessage(&merged)) {
+      const auto op = static_cast<ECmdStreamOp>(message.GetType().raw());
+      endGame = endGame || op == ECmdStreamOp::CMDST_EndGame;
+      destroyEntity = destroyEntity || op == ECmdStreamOp::CMDST_DestroyEntity;
+      message.Clear();
+    }
+    EXPECT_TRUE(endGame);
+    EXPECT_FALSE(destroyEntity);
+    EXPECT_EQ(lastEmitted, static_cast<CommandSourceId>(kNoSource));
   }
 
   // A rejoin candidate holds its manager, the seat it asks for and a link of the manager's connector. It goes with the
@@ -1987,6 +2028,13 @@ TEST(
 )
 {
   TestClientEndGameFromPeerIgnored();
+}
+TEST(
+  Existing_NetRobustness,
+  ViewerEndGameReachesTheSim
+)
+{
+  TestViewerEndGameReachesTheSim();
 }
 TEST(
   Rejoin,

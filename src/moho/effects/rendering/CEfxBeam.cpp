@@ -518,7 +518,7 @@ namespace moho
         mBeam.mEnd.x = beamLength * 0.0f;
         mBeam.mEnd.y = beamLength * 0.0f;
         mBeam.mEnd.z = beamLength;
-        // `mVelocityScale` is a different field at +0x00D4, so the beam was
+        // `mVelocityScale` is a different field, so the beam was
         // interpolating between its two endpoint transforms with a scalar that
         // has nothing to do with them.
         mBeam.mLastInterpolation = sourceEntity.PendingVelocityScale();

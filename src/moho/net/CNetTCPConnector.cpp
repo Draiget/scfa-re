@@ -67,7 +67,7 @@ namespace moho
       int received = platform::net::Recv(mSocket, buffer, static_cast<int>(sizeof(buffer)));
       while (received >= 0) {
         if (received == 0) {
-          scfa::Logf("SPartialConnection<%s:%d>::Pull(): at end of stream.", NET_GetHostName(mAddr).c_str(), mPort);
+          scfa::Logf("SPartialConnection<%s:%d>::Pull(): stream has ended.", NET_GetHostName(mAddr).c_str(), mPort);
           delete this;
           return;
         }
@@ -109,7 +109,7 @@ namespace moho
       }
 
       scfa::Logf(
-        "SPartialConnection<%s:%d>::Pull(): recv() failed: %s",
+        "SPartialConnection<%s:%d>::Pull(): recv() errors: %s",
         NET_GetHostName(mAddr).c_str(),
         mPort,
         NET_GetWinsockErrorString()
@@ -117,13 +117,6 @@ namespace moho
       delete this;
     }
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SPartialConnection, mConnector) == 0x08, "SPartialConnection::mConnector must be +0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SPartialConnection, mSocket) == 0x0C, "SPartialConnection::mSocket must be +0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SPartialConnection, mAddr) == 0x10, "SPartialConnection::mAddr must be +0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SPartialConnection, mPort) == 0x14, "SPartialConnection::mPort must be +0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SPartialConnection, mStream) == 0x18, "SPartialConnection::mStream must be +0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(SPartialConnection, mMessage) == 0x60, "SPartialConnection::mMessage must be +0x60");
-  SCFA_LAYOUT_ASSERT(sizeof(SPartialConnection) == 0xB8, "SPartialConnection size must be 0xB8");
 } // namespace moho
 
 /**
@@ -178,7 +171,7 @@ INetConnection* CNetTCPConnector::Connect(
   const platform::net::Socket socket = platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (socket == platform::net::kInvalidSocket) {
     scfa::Logf(
-      "CNetTCPConnector::Connect(%s:%d): socket() failed: %s",
+      "CNetTCPConnector::Connect(%s:%d): socket() errors: %s",
       NET_GetHostName(address).c_str(),
       port,
       NET_GetWinsockErrorString()
@@ -188,7 +181,7 @@ INetConnection* CNetTCPConnector::Connect(
 
   if (platform::net::SetNonBlocking(socket) == platform::net::kSocketError) {
     scfa::Logf(
-      "CNetTCPConnector::Connect(%s:%d): ioctlsocket(FIONBIO) failed: %s",
+      "CNetTCPConnector::Connect(%s:%d): ioctlsocket(FIONBIO) errors: %s",
       NET_GetHostName(address).c_str(),
       port,
       NET_GetWinsockErrorString()
@@ -206,7 +199,7 @@ INetConnection* CNetTCPConnector::Connect(
     platform::net::LastError() != platform::net::error::kWouldBlock
   ) {
     scfa::Logf(
-      "CNetTCPConnector::Connect(%s:%d): connect() failed: %s",
+      "CNetTCPConnector::Connect(%s:%d): connect() errors: %s",
       NET_GetHostName(address).c_str(),
       port,
       NET_GetWinsockErrorString()
@@ -280,7 +273,7 @@ void CNetTCPConnector::Reject(
     }
   }
 
-  scfa::Warnf("CNetTCPConnector::Reject(%s:%d): No such connection pending.", NET_GetHostName(address).c_str(), port);
+  scfa::Warnf("CNetTCPConnector::Reject(%s:%d): No such connection waiting.", NET_GetHostName(address).c_str(), port);
 }
 
 /**
@@ -292,13 +285,13 @@ void CNetTCPConnector::Pull()
   const platform::net::Socket accepted = platform::net::Accept(mSocket, &address);
   if (accepted == platform::net::kInvalidSocket) {
     if (platform::net::LastError() != platform::net::error::kWouldBlock) {
-      scfa::Logf("CNetTCPConnector::Pull: accept() failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("CNetTCPConnector::Pull: accept() errors: %s", NET_GetWinsockErrorString());
     }
   } else {
     const u_long hostAddress = ntohl(address.sin_addr.s_addr);
     const u_short hostPort = ntohs(address.sin_port);
     scfa::Logf(
-      "CNetTCPConnector::Pull(): accepted connection from %s:%d", NET_GetHostName(hostAddress).c_str(), hostPort
+      "CNetTCPConnector::Pull(): admitted connection from %s:%d", NET_GetHostName(hostAddress).c_str(), hostPort
     );
 
     mPartials.push_back(new SPartialConnection(this, accepted, hostAddress, hostPort));

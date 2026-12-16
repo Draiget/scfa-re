@@ -208,7 +208,7 @@ namespace scfa::editor
     try {
       fa::auto_ptr<scfa::Stream> stream = moho::DISK_OpenFileWrite(path.string().c_str());
       if (stream.get() == nullptr) {
-        return std::unexpected("can't write " + path.string());
+        return std::unexpected("unwritable: " + path.string());
       }
       scfa::BinaryWriter writer(stream.get());
       writer.Write(kMapMagic);
@@ -291,7 +291,7 @@ namespace scfa::editor
       }
       stream->VirtClose(scfa::Stream::ModeBoth);
       if (!preview || !terrain) {
-        return std::unexpected(std::string("writing the ") + (!preview ? "preview" : "terrain") + " failed");
+        return std::unexpected(std::string("saving the ") + (!preview ? "preview" : "terrain") + " failed");
       }
       return {};
     } catch (const std::exception& exception) {

@@ -36,8 +36,6 @@ namespace moho
     static void AddBase_CColPrimitiveBase(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(DColPrimSphereTypeInfo) == 0x64, "DColPrimSphereTypeInfo size must be 0x64");
-
   /**
    * Installs the startup-owned `DColPrimSphereTypeInfo` instance.
    */

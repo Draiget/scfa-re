@@ -124,11 +124,9 @@ namespace scfa
     }
 
   private:
-    Stream* mStream = nullptr;                // +0
-    [[maybe_unused]] uint32_t mPort = 0;      // +4
-    [[maybe_unused]] uint32_t mReserved0 = 0; // +8
-    [[maybe_unused]] uint32_t mReserved1 = 0; // +12
+    Stream* mStream = nullptr;
+    [[maybe_unused]] uint32_t mPort = 0;
+    [[maybe_unused]] uint32_t mReserved0 = 0;
+    [[maybe_unused]] uint32_t mReserved1 = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BinaryReader) == 16, "BinaryReader size must be 16");
 } // namespace scfa

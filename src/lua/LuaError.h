@@ -46,9 +46,6 @@ namespace lua
   };
 
   // The constructor confirms both, either side of the vtable store.
-  SCFA_LAYOUT_ASSERT(offsetof(lua_Error, L) == 0x28, "lua_Error::L offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(lua_Error, code) == 0x2C, "lua_Error::code offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(lua_Error) == 0x30, "lua_Error size must be 0x30");
 } // namespace lua
 
 /**
@@ -71,8 +68,6 @@ public:
   ~lua_MemError() override;
 };
 
-SCFA_LAYOUT_ASSERT(sizeof(lua_MemError) == 0x30, "lua_MemError size must be 0x30");
-
 /**
  * Runtime-error exception lane used by Lua protected-call failure paths.
  */
@@ -91,8 +86,6 @@ public:
    */
   ~lua_RuntimeError() override;
 };
-
-SCFA_LAYOUT_ASSERT(sizeof(lua_RuntimeError) == 0x30, "lua_RuntimeError size must be 0x30");
 
 /**
  * Secondary error lane used when Lua error handling itself faults.
@@ -113,8 +106,6 @@ public:
   ~lua_ErrorError() override;
 };
 
-SCFA_LAYOUT_ASSERT(sizeof(lua_ErrorError) == 0x30, "lua_ErrorError size must be 0x30");
-
 class lua_SyntaxError : public lua::lua_Error
 {
 public:
@@ -130,5 +121,3 @@ public:
    */
   ~lua_SyntaxError() override;
 };
-
-SCFA_LAYOUT_ASSERT(sizeof(lua_SyntaxError) == 0x30, "lua_SyntaxError size must be 0x30");

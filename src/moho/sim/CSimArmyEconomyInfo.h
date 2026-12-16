@@ -63,10 +63,4 @@ namespace moho
   // The per-army economy object itself is `moho::CEconomy` (moho/sim/CEconomy.h):
   // `CArmyImpl` allocates one and `GetEconomy()` returns it. This header used to
   // carry a second, field-for-field copy of it named `CSimArmyEconomyInfo`.
-
-  SCFA_LAYOUT_ASSERT(sizeof(IntrusiveNode) == 0x8, "IntrusiveNode size must be 0x8");
-  SCFA_LAYOUT_ASSERT(sizeof(SEconPair) == 0x8, "SEconPair size must be 0x8");
-  SCFA_LAYOUT_ASSERT(sizeof(SEconStoragePair) == 0x10, "SEconStoragePair size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(SEconTotals, mMaxStorage) == 0x28, "SEconTotals::mMaxStorage offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(SEconTotals) == 0x38, "SEconTotals size must be 0x38");
 } // namespace moho

@@ -238,7 +238,7 @@ namespace moho
     if (mState == EWldScenarioLoadControlState::kNotStarted) {
       // The announcement is made before the state moves to running, so the log
       // reads start -> running -> finished for every task.
-      scfa::Logf("Starting background task \"%s\"", mThreadName.c_str());
+      scfa::Logf("Starting background work \"%s\"", mThreadName.c_str());
       mState = EWldScenarioLoadControlState::kRunning;
 
       fa::thread* worker = nullptr;
@@ -255,7 +255,7 @@ namespace moho
       }
     } else if (mState == EWldScenarioLoadControlState::kPaused) {
       // Same shape on the resume arm - log, then state, then wake.
-      scfa::Logf("Resuming background task \"%s\"", mThreadName.c_str());
+      scfa::Logf("Resuming background work \"%s\"", mThreadName.c_str());
       mState = EWldScenarioLoadControlState::kRunning;
       mWakeSet.SignalOne();
     }
@@ -270,7 +270,7 @@ namespace moho
     {
       ScopedLoadControlLock lock(mMutex);
       scfa::SetThreadName(kCurrentThreadId, mThreadName.c_str());
-      scfa::Logf("Background task \"%s\" running.", mThreadName.c_str());
+      scfa::Logf("Background work \"%s\" is busy.", mThreadName.c_str());
     }
 
     // The entry point receives a handle to this control, not an empty one: it
@@ -282,7 +282,7 @@ namespace moho
       const CZipFileReadScope archives;
       mCallback.Invoke(&loadControl);
     } catch (const std::exception& error) {
-      scfa::Warnf("Error in background task: %s", error.what());
+      scfa::Warnf("Error in background work: %s", error.what());
       finalState = EWldScenarioLoadControlState::kReadyForDestroy;
     } catch (...) {
       finalState = EWldScenarioLoadControlState::kReadyForDestroy;
@@ -294,7 +294,7 @@ namespace moho
       disposeAfterExit = mDisposeAfterWorkerExit;
       mState = finalState;
       scfa::Logf(
-        "Background task \"%s\" %s.",
+        "Background work \"%s\" %s.",
         mThreadName.c_str(),
         finalState == EWldScenarioLoadControlState::kReadyForDestroy ? "aborted" : "finished"
       );
@@ -321,7 +321,7 @@ namespace moho
 
     while (mPauseRequested) {
       if (mState != EWldScenarioLoadControlState::kPaused) {
-        scfa::Logf("Background task \"%s\" paused.", mThreadName.c_str());
+        scfa::Logf("Background work \"%s\" paused.", mThreadName.c_str());
         mState = EWldScenarioLoadControlState::kPaused;
       }
 
@@ -336,7 +336,7 @@ namespace moho
     }
 
     if (mState != EWldScenarioLoadControlState::kRunning) {
-      scfa::Logf("Background task \"%s\" resumed.", mThreadName.c_str());
+      scfa::Logf("Background work \"%s\" woke up.", mThreadName.c_str());
       mState = EWldScenarioLoadControlState::kRunning;
     }
 

@@ -53,8 +53,6 @@ namespace moho
     static void AddBase_IAniManipulator(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAimManipulatorTypeInfo) == 0x64, "CAimManipulatorTypeInfo size must be 0x64");
-
   /**
    * Registers `CAimManipulator` RTTI startup owner and installs process-exit
    * cleanup for its static storage.

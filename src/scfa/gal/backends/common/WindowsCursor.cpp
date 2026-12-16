@@ -205,7 +205,7 @@ namespace scfa::gal
   HCURSOR WindowsCursor::InitCursor()
   {
     if (mCursorIcon == nullptr) {
-      backend::ThrowError("WindowsCursor.cpp", __LINE__, "attempt to use uninitialized cursor");
+      backend::ThrowError("WindowsCursor.cpp", __LINE__, "cursor used before initialisation");
     }
     return ::SetCursor(mCursorIcon);
   }
@@ -215,7 +215,7 @@ namespace scfa::gal
   )
   {
     if (mCursorIcon == nullptr) {
-      backend::ThrowError("WindowsCursor.cpp", __LINE__, "attempt to use uninitialized cursor");
+      backend::ThrowError("WindowsCursor.cpp", __LINE__, "cursor used before initialisation");
     }
     int count = 0;
     if (show) {

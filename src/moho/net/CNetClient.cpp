@@ -39,7 +39,7 @@ CNetClient::CNetClient(
 }
 
 /**
- * Nothing of its own: `~IMessageReceiver` on the +0xD8 base, then
+ * Nothing of its own: `~IMessageReceiver` on its base, then
  * `~CClientBase`.
  */
 CNetClient::~CNetClient() = default;

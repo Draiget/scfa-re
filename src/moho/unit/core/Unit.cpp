@@ -657,8 +657,8 @@ namespace
     if (a2Alignment <= 0.0f && a1Alignment <= 0.0f) {
       return nullptr;
     }
-    // `comiss a2Alignment, a1Alignment` / `ja` picks a1; an unordered compare
-    // falls through to a2.
+    // a2Alignment > a1Alignment picks a1; an unordered (NaN) compare falls
+    // through to a2.
     return (a2Alignment > a1Alignment) ? a1 : a2;
   }
 }
@@ -717,13 +717,13 @@ fa::list<fa::string> moho::ARMOR_GetArmorDefinations(
 
   LuaPlus::LuaObject armorModule = SCR_Import(state, "/lua/armordefinition.lua");
   if (armorModule.IsNil()) {
-    scfa::Warnf("can't load the armordefinition module -- no armor for you.");
+    scfa::Warnf("unable to load the armordefinition module - no armor then.");
     return definitions;
   }
 
   LuaPlus::LuaObject armorTable = armorModule.GetByName("armordefinition");
   if (!armorTable.IsTable()) {
-    scfa::Warnf("The armor module didn't define any armors.  Hmm Odd?");
+    scfa::Warnf("The armor module didn't define any armors.  Strange?");
     return definitions;
   }
 

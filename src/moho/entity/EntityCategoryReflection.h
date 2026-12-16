@@ -30,7 +30,7 @@ namespace moho
   {
     static scfa::RType* sType;
 
-    RRuleGameRules* mRules{nullptr}; // +0x00
+    RRuleGameRules* mRules{nullptr};
 
     void MemberDeserialize(scfa::ReadArchive* archive);
 
@@ -38,10 +38,12 @@ namespace moho
 
     [[nodiscard]] static scfa::RType* StaticGetClass();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryHelper) == 0x04, "EntityCategoryHelper size must be 0x04");
 
   using EntityCategorySet = BVSet<const RBlueprint*, EntityCategoryHelper>;
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategorySet) == 0x28, "EntityCategorySet size must be 0x28");
+#if SCFA_ARCH_X86
+  // Lua memory accounting charges this payload at this size on every build (LuaMemAccounting.cpp).
+  static_assert(sizeof(EntityCategorySet) == 0x28);
+#endif
 
   /**
    * Legacy iterator payload for category-word traversal; stores universe handle,
@@ -49,22 +51,21 @@ namespace moho
    */
   struct EntityCategoryIterator
   {
-    RRuleGameRules* mRules; // +0x00
-    BVIntSet* mSet;         // +0x04
-    std::int32_t mCurBit;   // +0x08
+    RRuleGameRules* mRules;
+    BVIntSet* mSet;
+    std::int32_t mCurBit;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryIterator) == 0x0C, "EntityCategoryIterator size must be 0x0C");
 
   class EntityCategory
   {
   public:
     /**
-     * Serializes helper dword (+0x00) and BVIntSet payload (+0x08).
+     * Serializes helper dword and BVIntSet payload.
      */
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int unused, scfa::RRef* ownerRef);
 
     /**
-     * Deserializes helper dword (+0x00) and BVIntSet payload (+0x08).
+     * Deserializes helper dword and BVIntSet payload.
      */
     static void SerLoad(scfa::ReadArchive* archive, void* objectPtr, int unused, scfa::RRef* ownerRef);
 
@@ -106,17 +107,12 @@ namespace moho
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryHelperTypeInfo) == 0x64, "EntityCategoryHelperTypeInfo size must be 0x64");
 
   /**
    * See the reconstruction report.
    */
   struct EntityCategoryHelperSerializer : scfa::SerSaveLoadHelper<EntityCategoryHelper>
   {};
-  SCFA_LAYOUT_ASSERT(
-    sizeof(EntityCategoryHelperSerializer) == 0x14,
-    "EntityCategoryHelperSerializer size must be 0x14"
-  );
 
   /**
    * Materializes and startup-registers `EntityCategoryHelperTypeInfo`.

@@ -23,11 +23,8 @@ namespace moho
   /**
    * The wx window the D3D device presents into.
    *
-   * Slot 124 is its own `MSWWindowProc`; slot 6 is the `GetEventTable`
-   * DECLARE_EVENT_TABLE emits (rows 0x00F59078}).
-   *
-   * sizeof 0x128: wxWindow is 0x124, and the one member this class adds sits
-   * right after it.
+   * Its own `MSWWindowProc` and the `GetEventTable` DECLARE_EVENT_TABLE emits.
+   * It adds one member to wxWindow.
    */
   class WD3DViewport : public ShellWindow
   {
@@ -62,7 +59,7 @@ namespace moho
     virtual void D3DWindowOnDeviceExit(bool fullShutdown);
 
     /**
-     * Nothing (`retn 4`). Slot 134.
+     * Does nothing.
      */
     virtual void RenderPreviewImage(bool forceRegenerate);
 
@@ -108,17 +105,11 @@ namespace moho
     void DrawBackgroundImage(SHELL_DC& dc);
 
   public:
-    // +0x124. Owned: the destructor deletes it, and OnPaint deletes and clears
+    // Owned: the destructor deletes it, and OnPaint deletes and clears
     // it once the device is presenting (load, store 0, then the virtual
     // deleting destructor - slot 1, which makes it a Object).
     ShellBitmap* mBackgroundImage;
 
     DECLARE_EVENT_TABLE()
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ShellWindow) == 0x124, "ShellWindow size must be 0x124 (the retail window base)");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(WD3DViewport, mBackgroundImage) == 0x124,
-    "moho::WD3DViewport::mBackgroundImage offset must be 0x124"
-  );
 } // namespace moho

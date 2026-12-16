@@ -30,9 +30,4 @@ namespace moho
    * Materializes and startup-registers `RUnitBlueprintDefenseShieldTypeInfo`.
    */
   void register_RUnitBlueprintDefenseShieldTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RUnitBlueprintDefenseShieldTypeInfo) == 0x64,
-    "RUnitBlueprintDefenseShieldTypeInfo size must be 0x64"
-  );
 } // namespace moho

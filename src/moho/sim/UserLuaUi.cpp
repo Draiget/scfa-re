@@ -32,8 +32,8 @@ namespace
   constexpr const char* kGetNumRootFramesHelpText =
     "int GetNumRootFrames() - returns the current number of root frames (typically one per head";
   constexpr const char* kHasLocalizedVOUserHelpText = "HasLocalizedVO(languageCode)";
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
-  constexpr const char* kLuaInvalidBoolWarning = "%s\n  invalid argument %d, use as boolean";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
+  constexpr const char* kLuaInvalidBoolWarning = "%s\n  argument %d is invalid, use as boolean";
   constexpr const char* kRenderOverlayEconomyHelpText = "RenderOverlayEconomy(bool)";
   constexpr const char* kRenderOverlayIntelHelpText = "RenderOverlayIntel(bool)";
   constexpr const char* kRenderOverlayMilitaryHelpText = "RenderOverlayMilitary(bool)";
@@ -77,7 +77,7 @@ namespace
       ++cursor;
     }
   }
-  constexpr const char* kUiLayerNotInitializedText = "UI layer has not been initialized.";
+  constexpr const char* kUiLayerNotInitializedText = "UI layer is not initialized yet.";
 } // namespace
 
 /**
@@ -276,7 +276,7 @@ int moho::cfunc_ClearFrameL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount >= 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kClearFrameHelpText, 0, 1, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kClearFrameHelpText, 0, 1, argumentCount
     );
   }
 
@@ -601,7 +601,7 @@ int moho::cfunc_RenderOverlayMilitary(
 {
   LuaPlus::LuaState* const state = LuaPlus::LuaState::CastState(luaContext);
   moho::SCR_ExpectExactArgs(state, 1, kRenderOverlayMilitaryHelpText);
-  scfa::Warnf("RenderOverlayMilitary is deprecated");
+  scfa::Warnf("RenderOverlayMilitary is obsolete");
   return 0;
 }
 
@@ -631,7 +631,7 @@ int moho::cfunc_RenderOverlayIntel(
 {
   LuaPlus::LuaState* const state = LuaPlus::LuaState::CastState(luaContext);
   moho::SCR_ExpectExactArgs(state, 1, kRenderOverlayIntelHelpText);
-  scfa::Warnf("RenderOverlayIntel is deprecated");
+  scfa::Warnf("RenderOverlayIntel is obsolete");
   return 0;
 }
 

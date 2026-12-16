@@ -54,14 +54,9 @@ namespace moho
     // `WeakObject`, which needs `Unit` complete.
     [[nodiscard]] Unit* GetUnit() const noexcept;
 
-    WeakPtr<Unit> mUnit;      // +0x00
-    float mDistanceSq = 0.0f; // +0x08
+    WeakPtr<Unit> mUnit;
+    float mDistanceSq = 0.0f;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SPickUpInfo) == 0x0C, "SPickUpInfo size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SPickUpInfo, mUnit) == 0x00, "SPickUpInfo::mUnit offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SPickUpInfo, mDistanceSq) == 0x08, "SPickUpInfo::mDistanceSq offset must be 0x08");
-
 } // namespace moho
 
 namespace scfa

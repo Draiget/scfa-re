@@ -73,7 +73,7 @@ namespace
       }
     }
 
-    scfa::Logf("invalid shield or missing collision primitive!");
+    scfa::Logf("invalid shield, or absent collision primitive!");
     return false;
   }
 
@@ -83,14 +83,12 @@ namespace
     DamageShieldListSentinelNode* prev;
     std::uint32_t valueLane;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(DamageShieldListSentinelNode) == 0x0C, "DamageShieldListSentinelNode size must be 0x0C");
 
   struct DamagePairSeed
   {
     std::uint32_t first;
     std::uint32_t second;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(DamagePairSeed) == 0x08, "DamagePairSeed size must be 0x08");
 
   struct DamageLinkedPairNode
   {
@@ -99,8 +97,6 @@ namespace
     std::uint32_t payload0;
     std::uint32_t payload1;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(DamageLinkedPairNode) == 0x10, "DamageLinkedPairNode size must be 0x10");
-
 } // namespace
 
 namespace moho
@@ -409,7 +405,7 @@ namespace moho
   }
 
   // moho::IArmy::IsAlly is shadowed on CArmyImpl by the same-named cached-flag data
-  // member (+0x128), so replicate the ally-bitset membership test.
+  // member, so replicate the ally-bitset membership test.
   [[nodiscard]] bool ArmyIsAlly(
     const CArmyImpl* const army,
     const std::uint32_t armyIndex
@@ -446,7 +442,6 @@ namespace moho
     Shield* shield;
     float absorption;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SShieldDamageEntry) == 0x08, "SShieldDamageEntry must be 0x08");
 
   /**
    * Collects the shields that stand between `damage.mOrigin` and the outside world: for every live shield in
@@ -542,7 +537,7 @@ namespace moho
           amount -= entry.absorption;
         }
       } else {
-        scfa::Logf("invalid shield or missing collision primitive!");
+        scfa::Logf("invalid shield, or absent collision primitive!");
       }
     }
     return amount;

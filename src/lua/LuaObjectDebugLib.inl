@@ -614,16 +614,6 @@ constexpr std::size_t kLuaLClosureFixedBytes = 0x1C; // LClosure, UpVal* upvalue
 constexpr std::size_t kLuaUdataFixedBytes = 0x10;    // sizeof(Udata)
 constexpr std::size_t kLuaThreadFixedBytes = 0x48;   // sizeof(lua_State)
 
-SCFA_LAYOUT_ASSERT(sizeof(Table) == kLuaTableFixedBytes, "Table size must be 0x24");
-SCFA_LAYOUT_ASSERT(sizeof(Udata) == kLuaUdataFixedBytes, "Udata size must be 0x10");
-SCFA_LAYOUT_ASSERT(sizeof(lua_State) == kLuaThreadFixedBytes, "lua_State size must be 0x48");
-SCFA_LAYOUT_ASSERT(offsetof(CClosure, nupvalues) == 0x08, "CClosure::nupvalues must be at +0x08");
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, nupvalues) == 0x08, "LClosure::nupvalues must be at +0x08");
-SCFA_LAYOUT_ASSERT(offsetof(LClosure, upvals) == kLuaLClosureFixedBytes, "LClosure::upvals must be at +0x1C");
-SCFA_LAYOUT_ASSERT(offsetof(lua_State, stacksize) == 0x20, "lua_State::stacksize must be at +0x20");
-SCFA_LAYOUT_ASSERT(offsetof(lua_State, end_ci) == 0x24, "lua_State::end_ci must be at +0x24");
-SCFA_LAYOUT_ASSERT(offsetof(lua_State, base_ci) == 0x28, "lua_State::base_ci must be at +0x28");
-
 /**
  * Returns aligned byte size for one Lua `TObject` payload by exact runtime
  * type tag rules used by debug allocation helpers.
@@ -738,7 +728,7 @@ int LuaDebugAllocatedSize(
 
 /**
  * The per-callable profiling record this fork embeds in both kinds of callable
- * object: at +0x18 inside a `CClosure` and at +0x48 inside a `Proto`.
+ * object: inside a `CClosure` and inside a `Proto`.
  * `func_profiledata` selects between the two on the GC tag - then skips any
  * record whose first two words are both zero.
  *
@@ -750,25 +740,15 @@ int LuaDebugAllocatedSize(
  */
 struct LuaProfileRecord
 {
-  std::uint32_t sampleCount;     // +0x00
-  std::uint32_t sampleCountAux;  // +0x04
-  std::uint8_t reserved08[0x18]; // +0x08 timing lanes; emitted as zero
-  std::int64_t invocationCount;  // +0x20
+  std::uint32_t sampleCount;
+  std::uint32_t sampleCountAux;
+  std::uint8_t reserved08[0x18]; // timing lanes; emitted as zero
+  std::int64_t invocationCount;
 };
-SCFA_LAYOUT_ASSERT(
-  offsetof(LuaProfileRecord, invocationCount) == 0x20,
-  "LuaProfileRecord::invocationCount offset must be 0x20"
-);
 
 /// Where the record sits inside each of the two callable objects.
 constexpr std::size_t kCClosureProfileOffset = 0x18;
 constexpr std::size_t kProtoProfileOffset = 0x48;
-
-SCFA_LAYOUT_ASSERT(offsetof(Proto, reserved0) == kProtoProfileOffset, "Proto's profile record must start at +0x48");
-SCFA_LAYOUT_ASSERT(
-  offsetof(CClosure, upvalue_m1) == kCClosureProfileOffset + offsetof(LuaProfileRecord, invocationCount),
-  "CClosure::upvalue_m1[0] must be the profile record's invocation counter"
-);
 
 [[nodiscard]] const LuaProfileRecord* LuaDebugGetProfileRecord(
   const GCObject* const object

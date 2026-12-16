@@ -51,7 +51,6 @@ namespace moho
    */
   void CUnitAssistMoveTaskTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitAssistMoveTask) == 0x68, "moho::CUnitAssistMoveTask is 0x68 bytes on x86");
     size_ = sizeof(moho::CUnitAssistMoveTask);
     (void)scfa::BindRTypeLifecycleCallbacks(
       this,

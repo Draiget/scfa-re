@@ -19,8 +19,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiPersonalityTypeInfo) == 0x64, "CAiPersonalityTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters CAiPersonality RTTI storage.
    */

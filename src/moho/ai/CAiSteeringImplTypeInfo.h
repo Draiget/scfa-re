@@ -30,7 +30,7 @@ namespace moho
     static void AddBase_IAiSteering(scfa::RType* typeInfo);
 
     /**
-     * Registers `CTask` as a reflected base at offset 4.
+     * Registers `CTask` as the second reflected base.
      */
     static void AddBase_CTask(scfa::RType* typeInfo);
 
@@ -46,6 +46,4 @@ namespace moho
    * process-exit cleanup.
    */
   void register_CAiSteeringImplTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiSteeringImplTypeInfo) == 0x64, "CAiSteeringImplTypeInfo size must be 0x64");
 } // namespace moho

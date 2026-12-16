@@ -24,8 +24,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(BVIntSetTypeInfo) == 0x64, "BVIntSetTypeInfo size must be 0x64");
-
   /**
    * Constructs the static `BVIntSetTypeInfo` object.
    */

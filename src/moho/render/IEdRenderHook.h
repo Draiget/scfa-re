@@ -28,8 +28,6 @@ namespace moho
     IEdRenderHook();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IEdRenderHook) == 0x04, "IEdRenderHook size must be 0x04");
-
   /**
    * The installed editor render hook, or null (always null in the game).
    */

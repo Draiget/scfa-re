@@ -35,7 +35,6 @@ namespace moho
 
   } // namespace detail
 
-  SCFA_LAYOUT_ASSERT(sizeof(ISimResources) == 0x4, "ISimResources size must be 0x4");
   static_assert(std::is_polymorphic<ISimResources>::value, "ISimResources must remain polymorphic");
   static_assert(std::is_abstract<ISimResources>::value, "ISimResources must remain abstract");
 } // namespace moho

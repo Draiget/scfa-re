@@ -22,6 +22,4 @@ namespace moho
   };
 
   void register_CSndParamsTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSndParamsTypeInfo) == 0x64, "CSndParamsTypeInfo size must be 0x64");
 } // namespace moho

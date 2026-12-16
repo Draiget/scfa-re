@@ -198,21 +198,10 @@ namespace moho
     ) override;
 
   public:
-    Sim* mSim;                                 // +0x04
-    TDatList<IEffect, void> mActiveEffects;    // +0x08
-    TDatList<IEffect, void> mDestroyedEffects; // +0x10
+    Sim* mSim;
+    TDatList<IEffect, void> mActiveEffects;
+    TDatList<IEffect, void> mDestroyedEffects;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CEffectManagerImpl, mSim) == 0x04, "CEffectManagerImpl::mSim offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEffectManagerImpl, mActiveEffects) == 0x08,
-    "CEffectManagerImpl::mActiveEffects offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEffectManagerImpl, mDestroyedEffects) == 0x10,
-    "CEffectManagerImpl::mDestroyedEffects offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CEffectManagerImpl) == 0x18, "CEffectManagerImpl size must be 0x18");
 
   struct SParticleBuffer;
 

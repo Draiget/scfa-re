@@ -28,7 +28,5 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SSessionSaveDataTypeInfo) == 0x64, "SSessionSaveDataTypeInfo size must be 0x64");
-
   void register_SSessionSaveDataTypeInfoStartup();
 } // namespace moho

@@ -32,22 +32,21 @@ namespace
   std::recursive_mutex gSndVarRegistryMutex;
 
   /**
-   * `allocator<_Node>::allocate` (0x0C bytes: `_Next` +0x00, `_Prev` +0x04, the
-   * `CSndVar*` at +0x08), self-linked by the constructor group. Reached by
+   * A list of `CSndVar*`, self-linked by the constructor group. Reached by
    * `RegisterSndVarInstance`, `UnregisterSndVarInstance` and
    * `LookupSndVarNameById`.
    */
   fa::list<moho::CSndVar*> gSndVarRegistry;
 
   /**
-   * `allocator<_Node>::allocate` (0x18 bytes), initialised by the constructor
+   * `allocator<_Node>::allocate`, initialised by the constructor
    * group. `SND_FindOrCreateVariable` is its only reader, and reaches it by the
    * container's base address rather than by `_Myhead`.
    *
    * A multimap, and the shipped insert is the proof: it descends
    * `key < node->key ? left: right` and links, then returns `{node, true}` --
    * that is `_Tree::insert`'s `if (_Multi)` branch, which never probes for an
-   * equivalent key. Key at node+0x0C, the variable pointer at node+0x10.
+   * equivalent key. Key, the variable pointer.
    */
   fa::multimap<std::uint32_t, moho::CSndVar*> gSndVarNameCache;
 

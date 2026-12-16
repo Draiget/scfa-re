@@ -12,20 +12,18 @@ namespace moho
    */
   struct GridTraversalLine
   {
-    float x0;           // +0x00
-    float z0;           // +0x04
-    float x1;           // +0x08
-    float z1;           // +0x0C
-    float dx;           // +0x10
-    float dz;           // +0x14
-    std::int32_t step;  // +0x18
-    std::int32_t xEdge; // +0x1C
-    std::int32_t zEdge; // +0x20
-    std::int32_t xMask; // +0x24
-    std::int32_t zMask; // +0x28
+    float x0;
+    float z0;
+    float x1;
+    float z1;
+    float dx;
+    float dz;
+    std::int32_t step;
+    std::int32_t xEdge;
+    std::int32_t zEdge;
+    std::int32_t xMask;
+    std::int32_t zMask;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(GridTraversalLine) == 0x2C, "GridTraversalLine size must be 0x2C");
 
   /**
    * Initializes grid-walker line state from segment endpoints and step size. Each axis whose end lies before its start

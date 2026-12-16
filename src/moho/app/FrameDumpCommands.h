@@ -20,10 +20,10 @@ namespace moho
   /// Monotonic index appended to each dumped frame's filename.
   extern int dump_outputFrameNumber;
 
-  /// 0x00F5A8A4. Timestamp token embedded in dumped frame filenames.
+  /// Timestamp token embedded in dumped frame filenames.
   extern fa::string dump_Timestamp;
 
-  /// 0x00F5A8C0. Base directory / name prefix for dumped frame files.
+  /// Base directory / name prefix for dumped frame files.
   extern fa::string dump_frameDumpName;
 
   /**

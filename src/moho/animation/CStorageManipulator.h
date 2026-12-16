@@ -25,15 +25,6 @@ namespace moho
    * Keeps one watched bone offset between two configured extremes in step with
    * how full its army's mass or energy storage is, so a storage structure's
    * silo visibly fills and empties.
-   *
-   * The layout is read straight off the default constructor, nine `movss` zeroes
-   * covering +0x84 through +0xA4. `sizeof` is pinned independently by
-   * `CStorageManipulatorTypeInfo::Init`.
-   *
-   * The three vectors used to live behind a deleted overlay stand-in -- three bare
-   * floats, converted to and from `moho::math::Vector3f` by a pair of helpers on
-   * every use -- laid over the object together with a `CStorageManipulator` that
-   * carried the whole 0xB0 layout as vtable words and padding.
    */
   class CStorageManipulator : public IAniManipulator
   {
@@ -112,24 +103,14 @@ namespace moho
     /// The unit whose army economy drives the offset. Null on an instance
     /// built by the reflection construction paths, until deserialization
     /// binds one.
-    Unit* mUnit; // +0x80
+    Unit* mUnit;
     /// The offset used when the tracked storage is empty.
-    moho::math::Vector3f mMax; // +0x84
+    moho::math::Vector3f mMax;
     /// The offset used when the tracked storage is full.
-    moho::math::Vector3f mMin; // +0x90
+    moho::math::Vector3f mMin;
     /// The offset actually applied this tick, eased toward the target.
-    moho::math::Vector3f mCur;   // +0x9C
-    EEconResource mResourceType; // +0xA8
-    std::uint32_t mUnknown_0x0AC; // +0xAC
+    moho::math::Vector3f mCur;
+    EEconResource mResourceType;
+    std::uint32_t mUnknown_0x0AC;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mUnit) == 0x80, "CStorageManipulator::mUnit offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mMax) == 0x84, "CStorageManipulator::mMax offset must be 0x84");
-  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mMin) == 0x90, "CStorageManipulator::mMin offset must be 0x90");
-  SCFA_LAYOUT_ASSERT(offsetof(CStorageManipulator, mCur) == 0x9C, "CStorageManipulator::mCur offset must be 0x9C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CStorageManipulator, mResourceType) == 0xA8,
-    "CStorageManipulator::mResourceType offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CStorageManipulator) == 0xB0, "CStorageManipulator size must be 0xB0");
 } // namespace moho

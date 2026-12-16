@@ -18,6 +18,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "update/ReleaseSigning.h"
 #include "update/UpdateRules.h"
+#include "update/Utf8Path.h"
 #include "moho/misc/StartupHelpers.h"
 #include "platform/Process.h"
 
@@ -96,6 +97,50 @@ namespace
     return moho::ReleaseListsFile(*manifest, FileSha256(exe));
   }
 
+  /** The argument after `option` on the real command line (any case), or empty. */
+  std::string ArgValue(
+    const std::vector<std::string>& args,
+    const char* const option
+  )
+  {
+    for (std::size_t index = 0; index + 1 < args.size(); ++index) {
+      if (scfa::STR_CompareNoCase(args[index].c_str(), option) == 0) {
+        return args[index + 1];
+      }
+    }
+    return {};
+  }
+
+  /**
+   * Whether the `/init` file is FAF Develop's (IsFeaturedModInit). A relative name is found as the engine finds it
+   * (DISK_SetupDataAndSearchPaths): next to the exe, else in the `bin` folder beside the exe's.
+   */
+  bool InitIsLegacyMod(
+    const std::vector<std::string>& args
+  )
+  {
+    const std::string init = ArgValue(args, "/init");
+    if (init.empty()) {
+      return false;
+    }
+    std::filesystem::path path = moho::PathFromUtf8(init);
+    if (!path.is_absolute()) {
+      const auto program = platform::process::CurrentProgram();
+      if (!program) {
+        return false;
+      }
+      const std::filesystem::path folder = moho::PathFromUtf8(*program).parent_path();
+      std::error_code ec;
+      path = std::filesystem::exists(folder / path, ec) ? folder / path : folder.parent_path() / "bin" / path;
+    }
+    const std::string modInitName = "init_" + std::string(moho::kLegacyGpgNetFeaturedMod) + ".lua";
+    const std::string initBytes = ReadWhole(path).value_or(std::string());
+    const std::string modInitBytes = ReadWhole(path.parent_path() / modInitName).value_or(std::string());
+    return moho::IsFeaturedModInit(
+      moho::PathToUtf8(path.filename()), initBytes, modInitBytes, moho::kLegacyGpgNetFeaturedMod
+    );
+  }
+
   /** The base name of a launcher's file, for the message. */
   std::string BaseName(
     const std::string& program
@@ -112,6 +157,8 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
   OutsideLaunchFacts facts;
   facts.handoff = HasArg(args, "/scfahandoff");
   facts.gpgnet = HasArg(args, "/gpgnet");
+  facts.nativeNet = HasArg(args, "/nativenet");
+  facts.serverSession = HasArg(args, "/connectserver");
   facts.rejoin = HasArg(args, "/rejoin");
   facts.testBuild = CFG_AcceptsExternalLaunchLink();
   for (const platform::process::Ancestor& ancestor : platform::process::Ancestors(kAncestorDepth)) {
@@ -120,17 +167,30 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
       break;
     }
   }
-  if (facts.handoff && !facts.gpgnet && !facts.testBuild && facts.refusedLauncher.empty()) {
+  if (facts.gpgnet && facts.refusedLauncher.empty()) {
+    facts.legacyMod = InitIsLegacyMod(args);
+  }
+  const bool wantsRelease = facts.gpgnet ? facts.legacyMod && !facts.handoff : facts.handoff;
+  if (wantsRelease && !facts.testBuild && facts.refusedLauncher.empty()) {
     facts.release = OwnRelease();
   }
 
   const std::optional<std::string> refusal = OutsideLaunchRefusal(facts);
   CFG_SetExternalLaunchLinkAllowed(facts.handoff && !refusal.has_value());
+  CFG_SetLegacyGpgNetAllowed(facts.gpgnet && !refusal.has_value());
   if (refusal) {
     scfa::Warnf("Startup: refused: %s", refusal->c_str());
-  } else if (facts.handoff) {
+  } else if (facts.handoff || facts.gpgnet) {
     const std::string how = facts.testBuild ? std::string("test build") : "release " + *facts.release;
-    scfa::Logf("Startup: a launcher hands the game its sign-in and game (%s)", how.c_str());
+    if (facts.gpgnet) {
+      scfa::Logf(
+        "Startup: legacy launch, the FAF client's ICE adapter runs the lobby over GPGNet (%s, %s)",
+        std::string(kLegacyGpgNetFeaturedMod).c_str(),
+        how.c_str()
+      );
+    } else {
+      scfa::Logf("Startup: a launcher hands the game its sign-in and game (%s)", how.c_str());
+    }
   }
   return refusal;
 }

@@ -28,6 +28,4 @@ namespace moho
     TASKSTATUS_Reschedule = 0,
     TASKSTATUS_Wait = 1,
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ETaskStatus) == 0x4, "ETaskStatus size must be 4 bytes");
 } // namespace moho

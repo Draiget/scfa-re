@@ -343,13 +343,13 @@ int moho::cfunc_CreateSlaverL(
   LuaPlus::LuaStackObject destBoneArg(state, 2);
   const int destBoneIndex = unit->AniActor->ResolveBoneIndex(destBoneArg);
   if (destBoneIndex < 0) {
-    LuaPlus::LuaState::Error(destBoneArg.m_state, "A valid bone is required");
+    LuaPlus::LuaState::Error(destBoneArg.m_state, "A legal bone is required");
   }
 
   LuaPlus::LuaStackObject sourceBoneArg(state, 3);
   const int sourceBoneIndex = unit->AniActor->ResolveBoneIndex(sourceBoneArg);
   if (sourceBoneIndex < 0) {
-    LuaPlus::LuaState::Error(sourceBoneArg.m_state, "A valid bone is required");
+    LuaPlus::LuaState::Error(sourceBoneArg.m_state, "A legal bone is required");
   }
 
   moho::CSlaveManipulator* const manipulator =

@@ -46,32 +46,16 @@ namespace moho
     ClutterSurfaceElement& operator=(const ClutterSurfaceElement&) = default;
     virtual ~ClutterSurfaceElement() = default;
 
-    float selectionWeight = 0.0f;            // +0x04
-    float uniformScale = 1.0f;               // +0x08
-    RMeshBlueprint* meshBlueprint = nullptr; // +0x0C
+    float selectionWeight = 0.0f;
+    float uniformScale = 1.0f;
+    RMeshBlueprint* meshBlueprint = nullptr;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ClutterSurfaceElement) == 0x10, "ClutterSurfaceElement size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ClutterSurfaceElement, selectionWeight) == 0x04,
-    "ClutterSurfaceElement::selectionWeight offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ClutterSurfaceElement, uniformScale) == 0x08,
-    "ClutterSurfaceElement::uniformScale offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ClutterSurfaceElement, meshBlueprint) == 0x0C,
-    "ClutterSurfaceElement::meshBlueprint offset must be 0x0C"
-  );
 
   /**
-   * `moho::Clutter::Surface`. The trailing seed storage (`myProxy_`/
-   * `first_`/`last_`/`end_` inside `mSeeds`, entry offsets +0x08/+0x0C/
-   * +0x10/+0x14) is byte-identical to `fa::vector<ClutterSurfaceElement>` --
-   * confirmed via `Clutter::Clutter`'s real body, previously modeled here as
-   * free functions (`InitializeSurfaceEntry`/ `DestroySurfaceEntryWrapper`)
-   * called from a hand-written loop instead of real constructor/destructor
-   * members.
+   * `moho::Clutter::Surface`. The trailing seed storage `mSeeds` is a
+   * `fa::vector<ClutterSurfaceElement>`, built and destroyed by real
+   * constructor/destructor members rather than free functions called from a
+   * hand-written loop.
    */
   struct ClutterSurfaceEntry
   {
@@ -86,25 +70,19 @@ namespace moho
      */
     virtual ~ClutterSurfaceEntry() = default;
 
-    std::int32_t density = 0;                 // +0x04
-    fa::vector<ClutterSurfaceElement> mSeeds; // +0x08 (16 bytes: myProxy_/first_/last_/end_)
+    std::int32_t density = 0;
+    fa::vector<ClutterSurfaceElement> mSeeds;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ClutterSurfaceEntry) == 0x18, "ClutterSurfaceEntry size must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ClutterSurfaceEntry, density) == 0x04,
-    "ClutterSurfaceEntry::density offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterSurfaceEntry, mSeeds) == 0x08, "ClutterSurfaceEntry::mSeeds offset must be 0x08");
 
-  // The three clutter lists are all MSVC8 `list` heads -- `{proxy, head, size}`
-  // at 0x0C with a `{next, prev, value}` node at 0x0C. `mList1` holds the
+  // The three clutter lists are all MSVC8 `list` heads with `{next, prev, value}`
+  // nodes. `mList1` holds the
   // 128-region pool blocks, `mList2` the recycle list, and each region's
   // `mMap` the payloads that region owns.
   using ClutterRegionList = fa::list<ClutterRegion*>;
   using ClutterPayloadList = fa::list<MeshInstance*>;
 
   /**
-   * The region-key element of `Clutter::mKeys`. The vtable slot at +0x00 is a real vptr, which is exactly
+   * The region-key element of `Clutter::mKeys`. The vtable slot is a real vptr, which is exactly
    * what MSVC emits for a polymorphic class's constructors and destructor.
    */
   class ClutterRegionKey
@@ -127,12 +105,9 @@ namespace moho
 
     virtual ~ClutterRegionKey() = default;
 
-    std::int32_t mX = 0; // +0x04
-    std::int32_t mZ = 0; // +0x08
+    std::int32_t mX = 0;
+    std::int32_t mZ = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ClutterRegionKey) == 0x0C, "ClutterRegionKey size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegionKey, mX) == 0x04, "ClutterRegionKey::mX offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegionKey, mZ) == 0x08, "ClutterRegionKey::mZ offset must be 0x08");
 
   /**
    * Ordering for `Clutter::mKeys`: x, then z.
@@ -149,21 +124,20 @@ namespace moho
   };
 
   using ClutterRegionKeySet = fa::set<ClutterRegionKey, ClutterRegionKeyLess>;
-  SCFA_LAYOUT_ASSERT(sizeof(ClutterRegionKeySet) == 0x0C, "ClutterRegionKeySet size must be 0x0C");
 
   /**
    * `moho::Clutter::Region`. Polymorphic: its constructor and destructor store
-   * its vtable at +0x00, and `Clutter::Shutdown` frees the 128-region pool
+   * its vtable, and `Clutter::Shutdown` frees the 128-region pool
    * blocks with `delete[]` (vtable slot 0, flag 3).
    */
   struct ClutterRegion
   {
-    ClutterRegion* mNext;       // +0x04
-    ClutterRegion* mPrev;       // +0x08
-    std::int32_t mX;            // +0x0C
-    std::int32_t mZ;            // +0x10
-    moho::math::AxisAlignedBox3f mBox; // +0x14
-    ClutterPayloadList mMap;    // +0x2C, the mesh instances this region owns
+    ClutterRegion* mNext;
+    ClutterRegion* mPrev;
+    std::int32_t mX;
+    std::int32_t mZ;
+    moho::math::AxisAlignedBox3f mBox;
+    ClutterPayloadList mMap; // the mesh instances this region owns
 
     /**
      * Initializes region links and key coordinates, then allocates one empty
@@ -182,13 +156,6 @@ namespace moho
      */
     void ResetState();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ClutterRegion) == 0x38, "ClutterRegion size must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegion, mNext) == 0x04, "ClutterRegion::mNext offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegion, mPrev) == 0x08, "ClutterRegion::mPrev offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegion, mX) == 0x0C, "ClutterRegion::mX offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegion, mZ) == 0x10, "ClutterRegion::mZ offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegion, mBox) == 0x14, "ClutterRegion::mBox offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(ClutterRegion, mMap) == 0x2C, "ClutterRegion::mMap offset must be 0x2C");
 
   class WRenViewport;
 
@@ -303,19 +270,11 @@ namespace moho
     );
 
   public:
-    ClutterRegionList mList1;           // +0x04
-    ClutterRegionList mList2;           // +0x10
-    std::uint8_t mBuffer[0x100];        // +0x1C
-    ClutterSurfaceEntry mSurfaces[256]; // +0x11C
-    ClutterRegionKeySet mKeys;          // +0x191C
-    ClutterRegion* mCurRegion;          // +0x1928
+    ClutterRegionList mList1;
+    ClutterRegionList mList2;
+    std::uint8_t mBuffer[0x100];
+    ClutterSurfaceEntry mSurfaces[256];
+    ClutterRegionKeySet mKeys;
+    ClutterRegion* mCurRegion;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(Clutter, mList1) == 0x04, "Clutter::mList1 offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(Clutter, mList2) == 0x10, "Clutter::mList2 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(Clutter, mBuffer) == 0x1C, "Clutter::mBuffer offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(Clutter, mSurfaces) == 0x11C, "Clutter::mSurfaces offset must be 0x11C");
-  SCFA_LAYOUT_ASSERT(offsetof(Clutter, mKeys) == 0x191C, "Clutter::mKeys offset must be 0x191C");
-  SCFA_LAYOUT_ASSERT(offsetof(Clutter, mCurRegion) == 0x1928, "Clutter::mCurRegion offset must be 0x1928");
-  SCFA_LAYOUT_ASSERT(sizeof(Clutter) == 0x192C, "Clutter size must be 0x192C");
 } // namespace moho

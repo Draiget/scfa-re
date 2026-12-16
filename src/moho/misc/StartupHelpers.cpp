@@ -116,10 +116,10 @@ namespace
   };
   constexpr char kSHGetFolderPathHelpText[] = "(name, create?) -- Interface to Win32 SHGetFolderPath api";
   constexpr char kGetMovieDurationHelpText[] = "GetMovieDuration(localFileName)";
-  constexpr char kUnknownShGetFolderPathIdErrorText[] = "Unknown id for SHGetFolderPath: %s";
-  constexpr char kShGetFolderPathFailedErrorText[] = "SHGetFolderPath failed: %x";
-  constexpr char kUnreachableAssertText[] = "Reached the supposably unreachable.";
-  constexpr char kScrUnsafeSourcePath[] = "c:\\work\\rts\\main\\code\\src\\core\\ScrUnsafe.cpp";
+  constexpr char kUnknownShGetFolderPathIdErrorText[] = "Invalid id for SHGetFolderPath: %s";
+  constexpr char kShGetFolderPathFailedErrorText[] = "SHGetFolderPath errors: %x";
+  constexpr char kUnreachableAssertText[] = "Entered the supposedly unreachable.";
+  constexpr char kScrUnsafeSourcePath[] = __FILE__;
   constexpr int kScrUnsafeUnknownPathLine = 95;
   constexpr float kWordFloatScale = 65536.0f;
 
@@ -140,7 +140,7 @@ namespace
       if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) == FALSE) {
         const DWORD errorCode = ::GetLastError();
         scfa::Warnf(
-          "unable to replace file %s with %s [error %x]",
+          "could not replace file %s with %s [error %x]",
           reinterpret_cast<const char*>(destinationPath),
           reinterpret_cast<const char*>(sourcePath),
           errorCode
@@ -152,7 +152,7 @@ namespace
     if (::MoveFileW(sourcePath, destinationPath) == FALSE) {
       const DWORD errorCode = ::GetLastError();
       scfa::Warnf(
-        "unable to move file to %s from %s [error %x]",
+        "could not move file to %s from %s [error %x]",
         reinterpret_cast<const char*>(destinationPath),
         reinterpret_cast<const char*>(sourcePath),
         errorCode
@@ -230,7 +230,7 @@ namespace
       LuaPlus::LuaState* const activeState = valueObject.GetActiveState();
       lua_State* const rawState = activeState != nullptr ? activeState->m_state : nullptr;
       const char* const typeName = rawState != nullptr ? lua_typename(rawState, valueObject.Type()) : "<unknown>";
-      scfa::Warnf("Attempting to write unsupported type in prefs: %s", typeName != nullptr ? typeName : "<unknown>");
+      scfa::Warnf("Tried to store an unsupported type into prefs: %s", typeName != nullptr ? typeName : "<unknown>");
       break;
     }
     }
@@ -1518,14 +1518,14 @@ namespace moho
     }
 
   private:
-    fa::string mFileName;     // +0x04 `USER_LoadPreferences`' file name
-    fa::string mFilePath;     // +0x20 the full UTF-8 path it resolved to
-    LuaPlus::LuaState mState; // +0x3C
-    LuaPlus::LuaObject mRoot; // +0x70
+    fa::string mFileName; // `USER_LoadPreferences`' file name
+    fa::string mFilePath; // the full UTF-8 path it resolved to
+    LuaPlus::LuaState mState;
+    LuaPlus::LuaObject mRoot;
   };
 
   /**
-   * Stores the CUserPrefs vptr, destroys `mRoot` (+0x70), `mState` (+0x3C),
+   * Stores the CUserPrefs vptr, destroys `mRoot`, `mState`,
    * `mFilePath` and `mFileName`, then restores the IUserPrefs vptr.
    */
   CUserPrefs::~CUserPrefs() = default;
@@ -1553,8 +1553,6 @@ namespace moho
   {
     return &mState;
   }
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUserPrefs) == 0x84, "CUserPrefs size must be 0x84");
 } // namespace moho
 
 // Added in our engine implementation (dedicated-server plan WPL.4): set by the
@@ -1567,8 +1565,7 @@ moho::MovieManagerPresentHook moho::sMovieManagerPresent = nullptr;
 // Added in our engine implementation (dedicated-server plan WPL.4): the
 // `graphics_Fidelity` option stays with the sim side, whose effect manager
 // gates emitters by it (CEffectManagerImpl.cpp); the client's console variable
-// and fidelity setup write it. Shipped .data 0x00F58E88; device caps and the
-// options apply later.
+// and fidelity setup write it. Device caps and the options apply later.
 std::int32_t moho::graphics_Fidelity = 2;
 
 /**
@@ -1920,9 +1917,12 @@ namespace
   /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/scfahandoff` may be used.
   std::atomic<bool> gExternalLaunchLinkAllowed{false};
 
+  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used (legacy launch).
+  std::atomic<bool> gLegacyGpgNetAllowed{false};
+
   /**
-   * FAF's GPGNet switch: answered only from the in-game launcher's match switches, as FAF's lobby script's marker
-   * (online/LaunchArgs.cpp). The engine has no GPGNet, so the real command line's is never read.
+   * FAF's GPGNet switch: from the in-game launcher's match switches, as FAF's lobby script's marker
+   * (online/LaunchArgs.cpp), or from the real command line when the startup check allowed the legacy launch.
    */
   bool IsGpgNetOption(
     const scfa::StrArg option
@@ -2000,6 +2000,18 @@ void moho::CFG_SetExternalLaunchLinkAllowed(
   gExternalLaunchLinkAllowed.store(allowed, std::memory_order_relaxed);
 }
 
+void moho::CFG_SetLegacyGpgNetAllowed(
+  const bool allowed
+)
+{
+  gLegacyGpgNetAllowed.store(allowed, std::memory_order_relaxed);
+}
+
+bool moho::CFG_LegacyGpgNetAllowed()
+{
+  return gLegacyGpgNetAllowed.load(std::memory_order_relaxed);
+}
+
 bool moho::CFG_GetArgOption(
   const scfa::StrArg option,
   const std::uint32_t requiredArgCount,
@@ -2016,10 +2028,10 @@ bool moho::CFG_GetArgOption(
     return true;
   }
 
-  // Changed in our engine implementation: no GPGNet. `/gpgnet` on the real command line is never answered. A
-  // launcher's handoff is answered only when the startup check allowed it (moho/app/OutsideLaunch.h): an
-  // official signed release, or a test build (build.ps1 -Name) for the test rigs.
-  if (IsGpgNetOption(option)) {
+  // Changed in our engine implementation: `/gpgnet` (the legacy launch) and a launcher's handoff on the real command
+  // line are answered only when the startup check allowed them (moho/app/OutsideLaunch.h): an official signed
+  // release, or a test build (build.ps1 -Name) for the test rigs; `/gpgnet` only for FAF Develop games.
+  if (IsGpgNetOption(option) && !gLegacyGpgNetAllowed.load(std::memory_order_relaxed)) {
     return false;
   }
   if (IsLauncherLinkOption(option) && !gExternalLaunchLinkAllowed.load(std::memory_order_relaxed)) {
@@ -2253,18 +2265,10 @@ namespace
 
   struct PathComponentCursor
   {
-    fa::string mToken;                 // +0x00
-    const fa::string* mPath = nullptr; // +0x1C
-    std::uint32_t mOffset = 0;         // +0x20
+    fa::string mToken;
+    const fa::string* mPath = nullptr;
+    std::uint32_t mOffset = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(PathComponentCursor, mToken) == 0x00, "PathComponentCursor::mToken offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(PathComponentCursor, mPath) == 0x1C, "PathComponentCursor::mPath offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathComponentCursor, mOffset) == 0x20,
-    "PathComponentCursor::mOffset offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(PathComponentCursor) == 0x24, "PathComponentCursor size must be 0x24");
 
   [[nodiscard]] bool IsSlashToken(
     const char ch
@@ -2836,10 +2840,10 @@ fa::string moho::FILE_MakeAbsolute(
 )
 {
   if (dir == nullptr || dir[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_MakeAbsolute", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_MakeAbsolute", "Void argument.");
   }
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_MakeAbsolute", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_MakeAbsolute", "Void argument.");
   }
 
   fa::string dirStr;
@@ -2857,28 +2861,28 @@ fa::string moho::FILE_MakeAbsolute(
   if (!fileUnc && !fileDrive) {
     const char* const basePath = fileStr.c_str();
     if (basePath[0] != '/') {
-      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "base path must be absolute");
+      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "base path must be complete");
     }
   }
 
   if (dirUnc) {
     const char* const basePath = fileStr.c_str();
     if (basePath[0] == '/' && !fileUnc) {
-      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "UNC absolute path incompatible with posix-style base");
+      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "An absolute UNC path does not fit a posix-style base");
     }
   }
 
   if (dirDrive) {
     const char* const basePath = fileStr.c_str();
     if (basePath[0] == '/' && !fileUnc) {
-      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "Path with drive letter incompatible with posix-style base");
+      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "Path with drive letter is at odds with a posix-style base");
     }
   }
 
   if (fileUnc) {
     const char* const inputPath = dirStr.c_str();
     if (inputPath[0] == '/' && !dirUnc) {
-      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "posix-style absolute path incompatible with UNC base");
+      ThrowStartupFileError("Moho::FILE_MakeAbsolute", "posix-style absolute path is at odds with a UNC base");
     }
   }
 
@@ -2969,10 +2973,10 @@ int moho::GetDrive(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::GetDrive", "Null argument.");
+    ThrowStartupFileError("Moho::GetDrive", "Void argument.");
   }
   if (!FILE_HasDrive(filename)) {
-    ThrowStartupFileError("Moho::GetDrive", "No drive.");
+    ThrowStartupFileError("Moho::GetDrive", "No volume");
   }
 
   const char drive = filename[0];
@@ -2983,7 +2987,7 @@ int moho::GetDrive(
     return (drive - 'a') + 1;
   }
 
-  ThrowStartupFileError("Moho::GetDrive", "Invalid drive.");
+  ThrowStartupFileError("Moho::GetDrive", "Unknown drive.");
 }
 
 /**
@@ -2995,7 +2999,7 @@ const char* moho::FILE_Ext(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_Ext", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_Ext", "Void argument.");
   }
 
   const char* cursor = filename + std::strlen(filename);
@@ -3021,7 +3025,7 @@ fa::string moho::FILE_ForcedExt(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_ForcedExt", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_ForcedExt", "Void argument.");
   }
 
   fa::string output;
@@ -3046,7 +3050,7 @@ fa::string moho::FILE_DirPrefix(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_DirPrefix", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_DirPrefix", "Void argument.");
   }
 
   fa::string normalized;
@@ -3085,7 +3089,7 @@ fa::string moho::FILE_Dir(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_Dir", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_Dir", "Void argument.");
   }
 #if SCFA_PLATFORM_POSIX
   // Added in our engine implementation: a system path here starts with '/' and has no drive. The check below
@@ -3096,7 +3100,7 @@ fa::string moho::FILE_Dir(
   }
 #endif
   if (filename[0] == '/' && filename[1] != ':' && filename[1] != '/') {
-    ThrowStartupFileError("Moho::FILE_Dir", "System path expected, got local.");
+    ThrowStartupFileError("Moho::FILE_Dir", "System path required, got local.");
   }
 
   fa::string fileStr;
@@ -3152,7 +3156,7 @@ fa::string moho::FILE_Base(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_Base", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_Base", "Void argument.");
   }
 
   const char* base = filename;
@@ -3189,7 +3193,7 @@ fa::string moho::FILE_CollapsePath(
 )
 {
   if (filename == nullptr || filename[0] == '\0') {
-    ThrowStartupFileError("Moho::FILE_CollapsePath", "Null argument.");
+    ThrowStartupFileError("Moho::FILE_CollapsePath", "Void argument.");
   }
 
   fa::string fileStr;
@@ -3282,22 +3286,22 @@ fa::string moho::FILE_GetErrorFromErrno(
   fa::string description;
   switch (err) {
   case 2:
-    description.assign_owned("File not found");
+    description.assign_owned("File not there");
     break;
   case 13:
-    description.assign_owned("Access denied");
+    description.assign_owned("No permission");
     break;
   case 17:
-    description.assign_owned("Path already exists");
+    description.assign_owned("Path already in use");
     break;
   case 22:
-    description.assign_owned("Invalid characters in file name");
+    description.assign_owned("Illegal characters in file name");
     break;
   case 24:
-    description.assign_owned("Too many open files.");
+    description.assign_owned("Open file limit hit.");
     break;
   default:
-    description.assign_owned("Unknown disk error");
+    description.assign_owned("Unknown disk fault");
     break;
   }
 
@@ -3789,27 +3793,27 @@ void moho::USER_LoadPreferences(
   bool loadedPrimaryPreferences = false;
 
   wchar_t appDataPath[MAX_PATH]{};
-  // `push 1Ch` - CSIDL_LOCAL_APPDATA, not CSIDL_APPDATA. This is where Forged
+  // CSIDL_LOCAL_APPDATA, not CSIDL_APPDATA. This is where Forged
   // Alliance has always kept Game.prefs, and it is the directory the data-path
   // script mounts as /preferences. Resolving the roaming folder instead made
   // the engine ignore the player's existing preferences and start a second,
   // empty Game.prefs beside them - no profiles, no settings.
   if (::SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, appDataPath) < 0) {
-    scfa::Warnf("unable to find user's application data directory");
+    scfa::Warnf("could not determine the user's AppData directory");
   } else {
     std::wstring preferenceDirectory = appDataPath;
     preferenceDirectory.push_back(kPreferencePathSeparator);
     preferenceDirectory.append(scfa::STR_Utf8ToWide(APP_GetCompanyName().c_str()));
 
     if (::CreateDirectoryW(preferenceDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      scfa::Warnf("Unable to create preferences path: %s", preferenceFileName.c_str());
+      scfa::Warnf("Could not create preferences path: %s", preferenceFileName.c_str());
     }
 
     preferenceDirectory.push_back(kPreferencePathSeparator);
     preferenceDirectory.append(scfa::STR_Utf8ToWide(APP_GetProductName().c_str()));
 
     if (::CreateDirectoryW(preferenceDirectory.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      scfa::Warnf("Unable to create preferences path: %s", preferenceFileName.c_str());
+      scfa::Warnf("Could not create preferences path: %s", preferenceFileName.c_str());
     }
 
     PLAT_InitErrorReportOutputDir(preferenceDirectory.c_str());
@@ -3840,7 +3844,7 @@ void moho::USER_LoadPreferences(
 
         const std::wstring badPreferencePath = preferencePathWide + L".bad";
         scfa::Warnf(
-          "Unable to load your preferences (corrupt or out-of-date file.)  Current file will be renamed: [%S]",
+          "Cannot load your preferences (corrupted or outdated file.)  The current file will be renamed: [%S]",
           badPreferencePath.c_str()
         );
         CopyOrReplacePreferenceFile(preferencePathWide.c_str(), badPreferencePath.c_str());
@@ -3855,7 +3859,7 @@ void moho::USER_LoadPreferences(
 
     LuaPlus::LuaObject* const preferenceRoot = preferences->GetPreferenceTableMutable();
     if (!SCR_LuaDoFile(preferences->GetStateMutable(), installedPrefsText.c_str(), preferenceRoot)) {
-      scfa::Warnf("unable to load Installed.Prefs; using empty initial prefs");
+      scfa::Warnf("unable to read Installed.Prefs; using empty initial prefs");
       preferences->ResetPreferenceTable();
     }
   }
@@ -3873,7 +3877,7 @@ void moho::USER_LoadPreferences(
 moho::IUserPrefs* moho::USER_GetPreferences()
 {
   if (sPreferences.get() == nullptr) {
-    scfa::Warnf("preferences not loaded prior to first use, creating defaults");
+    scfa::Warnf("preferences not loaded before the first use, making defaults");
     sPreferences.reset(new CUserPrefs());
   }
   return sPreferences.get();
@@ -3887,7 +3891,7 @@ void moho::USER_SavePreferences()
 {
   IUserPrefs* const preferences = sPreferences.get();
   if (preferences == nullptr) {
-    scfa::Warnf("preferences not loaded prior to first save, nothing persisted");
+    scfa::Warnf("preferences were not loaded before first save, nothing stored");
     return;
   }
 
@@ -3899,7 +3903,7 @@ void moho::USER_SavePreferences()
 
   std::ofstream outputStream{std::filesystem::path(temporaryPathWide)};
   if (!outputStream.is_open()) {
-    const std::wstring warningWide = std::wstring(L"Unable to open preference file: ") + temporaryPathWide;
+    const std::wstring warningWide = std::wstring(L"Could not open preference file: ") + temporaryPathWide;
     const fa::string warningUtf8 = scfa::STR_WideToUtf8(warningWide.c_str());
     scfa::Warnf("%s", warningUtf8.c_str());
     return;
@@ -3931,7 +3935,7 @@ float moho::MOV_GetDuration(
   // `sMovieManager.get() == nullptr`, asked through the client's hook; without
   // a client there is no movie component.
   if (sMovieManagerPresent == nullptr || !sMovieManagerPresent()) {
-    scfa::Warnf("Movie component not initialized.");
+    scfa::Warnf("Movie subsystem not initialized.");
     return 0.0f;
   }
 
@@ -3941,7 +3945,7 @@ float moho::MOV_GetDuration(
   fa::string resolvedPath{};
   (void)waitHandleSet->mHandle->FindFile(&resolvedPath, sourcePath, nullptr);
   if (resolvedPath.empty()) {
-    scfa::Warnf("Movie file \"%s\" doesn't exist.", sourcePath);
+    scfa::Warnf("Movie file \"%s\" was not found.", sourcePath);
     return 0.0f;
   }
 
@@ -3958,6 +3962,6 @@ float moho::MOV_GetDuration(
     return static_cast<float>(header.frameCount) / (static_cast<float>(header.fps) * 0.001f);
   }
 
-  scfa::Warnf("%s is not a valid SFD file.", sourcePath);
+  scfa::Warnf("%s is not a legal SFD file.", sourcePath);
   return 0.0f;
 }

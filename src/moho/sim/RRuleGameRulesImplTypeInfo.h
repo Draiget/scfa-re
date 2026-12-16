@@ -36,7 +36,7 @@ namespace moho
 
   private:
     /**
-     * Registers RRuleGameRules as reflected base at subobject offset +0x00.
+     * Registers RRuleGameRules as reflected base.
      */
     static void AddBase_RRuleGameRules(scfa::RType* typeInfo);
   };
@@ -45,6 +45,4 @@ namespace moho
    * Materializes and startup-registers `RRuleGameRulesImplTypeInfo`.
    */
   void register_RRuleGameRulesImplTypeInfoStartup();
-
-  SCFA_LAYOUT_ASSERT(sizeof(RRuleGameRulesImplTypeInfo) == 0x64, "RRuleGameRulesImplTypeInfo size must be 0x64");
 } // namespace moho

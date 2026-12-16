@@ -845,16 +845,11 @@ TObject CaptureStackValue(
  */
 struct LuaCall
 {
-  LuaState* m_state = nullptr; // +0x00 thread the call is staged on
-  LuaObject m_functionObj{};   // +0x04 the callable, tracked on the live list
-  int m_numArgs = 0;           // +0x18 arguments pushed so far
-  int m_startResults = 0;      // +0x1C stack index the first result lands at
+  LuaState* m_state = nullptr; // thread the call is staged on
+  LuaObject m_functionObj{};   // the callable, tracked on the live list
+  int m_numArgs = 0;           // arguments pushed so far
+  int m_startResults = 0;      // stack index the first result lands at
 };
-SCFA_LAYOUT_ASSERT(offsetof(LuaCall, m_state) == 0x00, "LuaCall::m_state offset must be 0x00");
-SCFA_LAYOUT_ASSERT(offsetof(LuaCall, m_functionObj) == 0x04, "LuaCall::m_functionObj offset must be 0x04");
-SCFA_LAYOUT_ASSERT(offsetof(LuaCall, m_numArgs) == 0x18, "LuaCall::m_numArgs offset must be 0x18");
-SCFA_LAYOUT_ASSERT(offsetof(LuaCall, m_startResults) == 0x1C, "LuaCall::m_startResults offset must be 0x1C");
-SCFA_LAYOUT_ASSERT(sizeof(LuaCall) == 0x20, "LuaCall size must be 0x20");
 
 /**
  * Constructs one Lua call-frame view from a caller-supplied function `LuaObject`: default-initializes the embedded

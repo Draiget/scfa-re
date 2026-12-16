@@ -39,8 +39,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EntitySetBaseTypeInfo) == 0x64, "EntitySetBaseTypeInfo size must be 0x64");
-
   class EntitySetTypeInfo final : public scfa::RType
   {
   public:
@@ -69,8 +67,6 @@ namespace moho
     friend void add_EntitySetBaseBase(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EntitySetTypeInfo) == 0x64, "EntitySetTypeInfo size must be 0x64");
-
   class WeakEntitySetTypeInfo final : public scfa::RType
   {
   public:
@@ -98,8 +94,6 @@ namespace moho
     static void AddBase_EntitySet(scfa::RType* typeInfo);
     friend void add_EntitySetBaseWeakBase(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(WeakEntitySetTypeInfo) == 0x64, "WeakEntitySetTypeInfo size must be 0x64");
 
   /**
    * Constructs global `EntitySetBaseTypeInfo` and registers process-exit cleanup.

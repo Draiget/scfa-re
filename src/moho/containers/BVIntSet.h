@@ -18,30 +18,19 @@ namespace scfa
 
 namespace moho
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorN<unsigned int, 2>) == 0x18,
-    "FastVectorN<unsigned int,2> size must be 0x18 for BVIntSet ABI"
-  );
-
   struct BVIntSet;
 
   struct BVIntSetIndex
   {
-    BVIntSet* mOwnerSet; // +0x00
-    unsigned int mValue; // +0x04
+    BVIntSet* mOwnerSet;
+    unsigned int mValue;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BVIntSetIndex) == 0x8, "BVIntSetIndex size must be 0x8");
 
   struct BVIntSetAddResult : BVIntSetIndex
   {
-    bool mWasInserted;             // +0x08
-    std::uint8_t mReserved09[3]{}; // +0x09 (ABI tail bytes; no standalone semantic use observed)
+    bool mWasInserted;
+    std::uint8_t mReserved09[3]{}; // ABI tail bytes; no standalone semantic use observed
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(BVIntSetAddResult, mWasInserted) == 0x8,
-    "BVIntSetAddResult::mWasInserted offset must be 0x8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(BVIntSetAddResult) == 0xC, "BVIntSetAddResult size must be 0xC");
 
   /**
    * Packs `{owner, value}` into a BVIntSet index pair.
@@ -76,8 +65,8 @@ namespace moho
     BVIntSet() = default;
 
     /**
-     * Copies the first-word index (+0x00) and the word storage; +0x04 is not
-     * copied. Formerly `moho::Set::Set(const Set&)`.
+     * Copies the first-word index and the word storage, not the padding word.
+     * Formerly `moho::Set::Set(const Set&)`.
      */
     BVIntSet(const BVIntSet& set);
     BVIntSet& operator=(const BVIntSet& set);
@@ -240,14 +229,6 @@ namespace moho
      */
     [[nodiscard]] static unsigned int MaskRange(unsigned loBit, unsigned hiBit) noexcept;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(BVIntSet, mFirstWordIndex) == 0x00, "BVIntSet::mFirstWordIndex offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(BVIntSet, mReservedMetaWord) == 0x04, "BVIntSet::mReservedMetaWord offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(BVIntSet, mWords) == 0x08, "BVIntSet::mWords offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(BVIntSet) == 0x20, "BVIntSet size must be 0x20");
-  // Eight-aligned through `mWords` (an 8-aligned `scfa::fastvector_n`): +0x04 is
-  // the hole before it, and `SoundHandleIdPool` (`{BVIntSet, std::uint32_t}`)
-  // rounds up to 0x28.
-  static_assert(alignof(BVIntSet) == 8, "BVIntSet must be 8-aligned");
 
   /**
    * Returns whether two sets differ.

@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -22,60 +21,28 @@ namespace moho
 
   struct SAniSkelBoneNameIndex
   {
-    const char* mBoneName;   // +0x00
-    std::int32_t mBoneIndex; // +0x04
+    const char* mBoneName;
+    std::int32_t mBoneIndex;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAniSkelBoneNameIndex, mBoneName) == 0x00,
-    "SAniSkelBoneNameIndex::mBoneName offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAniSkelBoneNameIndex, mBoneIndex) == 0x04,
-    "SAniSkelBoneNameIndex::mBoneIndex offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SAniSkelBoneNameIndex) == 0x08, "SAniSkelBoneNameIndex size must be 0x08");
 
   struct SAniSkelBone
   {
-    const char* mBoneName;         // +0x00
-    std::int32_t mParentBoneIndex; // +0x04
-    // +0x08: the bone's rest transform in parent space. CAnimationManipulator::
-    // MoveManipulator inverts the VTransform at +0x08 (the caller passes +8 to
-    // VTransform::Inverse), and CAniDefaultSkel seeds +0x08 with 1.0f = the identity
-    // quaternion's scalar lane. Layout is orient_ (w,x,y,z) at +0x08 and pos_ at
-    // +0x18, exactly the SCM bone record's rotation lanes (+0x4C..+0x58) followed by
-    // its position lanes (+0x40..+0x48), which CAniSkel's loader copies verbatim.
-    VTransform mLocalTransform; // +0x08
-    VTransform mBoneTransform;  // +0x24
-    float mBoundsMinX;          // +0x40
-    float mBoundsMinY;          // +0x44
-    float mBoundsMinZ;          // +0x48
-    float mBoundsMaxX;          // +0x4C
-    float mBoundsMaxY;          // +0x50
-    float mBoundsMaxZ;          // +0x54
+    const char* mBoneName;
+    std::int32_t mParentBoneIndex;
+    // The bone's rest transform in parent space. CAnimationManipulator::
+    // MoveManipulator inverts it, and CAniDefaultSkel seeds the orientation's
+    // scalar lane with 1.0f, the identity quaternion. Layout is orient_
+    // (w,x,y,z) then pos_, exactly the SCM bone record's rotation lanes followed
+    // by its position lanes, which CAniSkel's loader copies verbatim.
+    VTransform mLocalTransform;
+    VTransform mBoneTransform;
+    float mBoundsMinX;
+    float mBoundsMinY;
+    float mBoundsMinZ;
+    float mBoundsMaxX;
+    float mBoundsMaxY;
+    float mBoundsMaxZ;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoneName) == 0x00, "SAniSkelBone::mBoneName offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAniSkelBone, mParentBoneIndex) == 0x04,
-    "SAniSkelBone::mParentBoneIndex offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAniSkelBone, mLocalTransform) == 0x08,
-    "SAniSkelBone::mLocalTransform offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SAniSkelBone, mBoneTransform) == 0x24,
-    "SAniSkelBone::mBoneTransform offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoundsMinX) == 0x40, "SAniSkelBone::mBoundsMinX offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoundsMinY) == 0x44, "SAniSkelBone::mBoundsMinY offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoundsMinZ) == 0x48, "SAniSkelBone::mBoundsMinZ offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoundsMaxX) == 0x4C, "SAniSkelBone::mBoundsMaxX offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoundsMaxY) == 0x50, "SAniSkelBone::mBoundsMaxY offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(SAniSkelBone, mBoundsMaxZ) == 0x54, "SAniSkelBone::mBoundsMaxZ offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(sizeof(SAniSkelBone) == 0x58, "SAniSkelBone size must be 0x58");
 
   class CAniSkel
   {
@@ -153,18 +120,11 @@ namespace moho
 #endif
 
   public:
-    SCFA_PACKED_PLACE(fa::vector<SAniSkelBone> mBones);                    // +0x0C
-    SCFA_PACKED_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex); // +0x1C
-    std::shared_ptr<const SScmFile> mFile;              // +0x04
-    SCFA_RETAIL_PLACE(fa::vector<SAniSkelBone> mBones); // +0x0C
-    SCFA_RETAIL_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex); // +0x1C
+    fa::vector<SAniSkelBone> mBones;
+    fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex;
+    std::shared_ptr<const SScmFile> mFile;
 
   protected:
     CAniSkel() = default;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CAniSkel, mFile) == 0x04, "CAniSkel::mFile offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CAniSkel, mBones) == 0x0C, "CAniSkel::mBones offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAniSkel, mBoneNameToIndex) == 0x1C, "CAniSkel::mBoneNameToIndex offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(CAniSkel) == 0x2C, "CAniSkel size must be 0x2C");
 } // namespace moho

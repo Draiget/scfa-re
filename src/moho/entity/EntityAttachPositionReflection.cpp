@@ -40,8 +40,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SEntAttachInfoTypeInfo) == 0x64, "SEntAttachInfoTypeInfo size must be 0x64");
-
   class PositionHistoryTypeInfo final : public scfa::RType
   {
   public:
@@ -59,8 +57,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(PositionHistoryTypeInfo) == 0x64, "PositionHistoryTypeInfo size must be 0x64");
 
   class EntityTypeInfo final : public scfa::RType
   {
@@ -84,8 +80,6 @@ namespace moho
     static void AddBase_CTaskVariant1(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EntityTypeInfo) == 0x64, "EntityTypeInfo size must be 0x64");
-
   struct EntitySaveConstruct : scfa::SerSaveConstructHelper<Entity>
   {};
 
@@ -105,35 +99,21 @@ namespace
 
   struct ScaledDirectionLane
   {
-    moho::math::Vector3f base;      // +0x00
-    moho::math::Vector3f direction; // +0x0C
-    float scale;             // +0x18
+    moho::math::Vector3f base;
+    moho::math::Vector3f direction;
+    float scale;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ScaledDirectionLane) == 0x1C, "ScaledDirectionLane size must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ScaledDirectionLane, direction) == 0x0C,
-    "ScaledDirectionLane::direction offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(ScaledDirectionLane, scale) == 0x18, "ScaledDirectionLane::scale offset must be 0x18");
 
   struct ByteLaneFlagAt18
   {
     std::uint8_t pad_00_18[0x18];
-    std::uint8_t flagValue; // +0x18
+    std::uint8_t flagValue;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ByteLaneFlagAt18, flagValue) == 0x18, "ByteLaneFlagAt18::flagValue offset must be 0x18");
 
   struct PackedHistoryIndexWord
   {
     std::uint32_t packedWord;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PackedHistoryIndexWord, packedWord) == 0x00,
-    "PackedHistoryIndexWord::packedWord offset must be 0x00"
-  );
 
   /**
    * Adds the reflected `VTransform` field named `PendingCoords` at offset `0x150`.

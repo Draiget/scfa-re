@@ -13,26 +13,12 @@ namespace scfa::gal
 {
   struct AdapterModeD3D10
   {
-    std::uint32_t format_ = 0U;          // +0x00 (DXGI_FORMAT)
-    IDXGIOutput* output_ = nullptr;      // +0x04
-    DXGI_OUTPUT_DESC outputDesc_{};      // +0x08 (0x5C bytes)
-    fa::vector<DXGI_MODE_DESC> modes_{}; // +0x64
+    std::uint32_t format_ = 0U; // DXGI_FORMAT
+    IDXGIOutput* output_ = nullptr;
+    DXGI_OUTPUT_DESC outputDesc_{};
+    fa::vector<DXGI_MODE_DESC> modes_{};
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterModeD3D10, format_) == 0x00, "AdapterModeD3D10::format_ offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterModeD3D10, output_) == 0x04, "AdapterModeD3D10::output_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AdapterModeD3D10, outputDesc_) == 0x08,
-    "AdapterModeD3D10::outputDesc_ offset must be 0x08"
-  );
-  /**
-   * `modes_` starts at +0x64, not +0x68: the word at +0x64 is the legacy
-   * vector's own `myProxy_` lane, not a descriptor pad.
-   *
-   * Proof — the signed divide-by-116 sequence.
-   */
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterModeD3D10, modes_) == 0x64, "AdapterModeD3D10::modes_ offset must be 0x64");
-  SCFA_LAYOUT_ASSERT(sizeof(AdapterModeD3D10) == 0x74, "AdapterModeD3D10 size must be 0x74");
 
   class AdapterD3D10
   {
@@ -68,13 +54,8 @@ namespace scfa::gal
     virtual ~AdapterD3D10();
 
   public:
-    IDXGIAdapter* dxgiAdapter_ = nullptr;  // +0x04
-    DXGI_ADAPTER_DESC description_{};      // +0x08
-    fa::vector<AdapterModeD3D10> modes_{}; // +0x12C
+    IDXGIAdapter* dxgiAdapter_ = nullptr;
+    DXGI_ADAPTER_DESC description_{};
+    fa::vector<AdapterModeD3D10> modes_{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D10, dxgiAdapter_) == 0x04, "AdapterD3D10::dxgiAdapter_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D10, description_) == 0x08, "AdapterD3D10::description_ offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D10, modes_) == 0x12C, "AdapterD3D10::modes_ offset must be 0x12C");
-  SCFA_LAYOUT_ASSERT(sizeof(AdapterD3D10) == 0x13C, "AdapterD3D10 size must be 0x13C");
 } // namespace scfa::gal

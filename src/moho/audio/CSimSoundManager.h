@@ -113,16 +113,8 @@ namespace moho
      */
     ~CSimSoundManager() override;
 
-    Sim* mOwnerSim;                                 // +0x04
-    scfa::fastvector_n<SAudioRequest, 64> mRequests; // +0x08
-    TDatList<HSound, void> mActiveLoops;            // +0x718
+    Sim* mOwnerSim;
+    scfa::fastvector_n<SAudioRequest, 64> mRequests;
+    TDatList<HSound, void> mActiveLoops;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CSimSoundManager, mOwnerSim) == 0x04, "CSimSoundManager::mOwnerSim offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CSimSoundManager, mRequests) == 0x08, "CSimSoundManager::mRequests offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSimSoundManager, mActiveLoops) == 0x718,
-    "CSimSoundManager::mActiveLoops offset must be 0x718"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CSimSoundManager) == 0x720, "CSimSoundManager size must be 0x720");
 } // namespace moho

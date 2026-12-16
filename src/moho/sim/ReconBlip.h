@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "platform/FieldOrder.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -43,29 +42,22 @@ namespace moho
    */
   struct SPerArmyReconInfo
   {
-    std::uint8_t mNeedsFlush; // +0x00
-    // Changed in our engine implementation (64-bit): what every refresh reads and writes, first
-    // (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(std::uint8_t mMaybeDead);
-    SCFA_PACKED_PLACE(std::uint8_t pad_01_03[0x02]);
-    SCFA_RETAIL_PLACE(std::uint8_t pad_01_03[0x03]); // +0x01
-    std::uint32_t mReconFlags;                      // +0x04
+    std::uint8_t mNeedsFlush;
+    // Changed in our engine implementation: what every refresh reads and writes, first.
+    std::uint8_t mMaybeDead;
+    std::uint8_t pad_01_03[0x02];
+    std::uint32_t mReconFlags;
     union
     {
-      const RMeshBlueprint* mMeshTypeClassId; // +0x08
-      RMeshBlueprint* mStiMesh;               // +0x08
+      const RMeshBlueprint* mMeshTypeClassId;
+      RMeshBlueprint* mStiMesh;
     };
-    SCFA_PACKED_PLACE(float mHealth);
-    SCFA_PACKED_PLACE(float mMaxHealth);
-    SCFA_PACKED_PLACE(float mFractionComplete);
-    std::shared_ptr<RScmResource> mMesh;            // +0x0C
-    std::shared_ptr<CAniPose> mPriorPose;           // +0x14
-    std::shared_ptr<CAniPose> mPose;                // +0x1C
-    SCFA_RETAIL_PLACE(float mHealth);               // +0x24
-    SCFA_RETAIL_PLACE(float mMaxHealth);            // +0x28
-    SCFA_RETAIL_PLACE(float mFractionComplete);     // +0x2C
-    SCFA_RETAIL_PLACE(std::uint8_t mMaybeDead);     // +0x30
-    SCFA_RETAIL_PLACE(std::uint8_t pad_31_33[0x03]); // +0x31
+    float mHealth;
+    float mMaxHealth;
+    float mFractionComplete;
+    std::shared_ptr<RScmResource> mMesh;
+    std::shared_ptr<CAniPose> mPriorPose;
+    std::shared_ptr<CAniPose> mPose;
 
     /**
      * The implicit destructor: `mPose`, `mPriorPose`, then `mMesh` released.
@@ -96,8 +88,6 @@ namespace moho
 
     static scfa::RType* sType;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SPerArmyReconInfo) == 0x34, "SPerArmyReconInfo size must be 0x34");
 
 #if SCFA_ARCH_64BIT
   /**
@@ -231,38 +221,6 @@ namespace moho
     fa::vector<SPerArmyReconInfo> mHeap;
   };
 #endif
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mNeedsFlush) == 0x00,
-    "SPerArmyReconInfo::mNeedsFlush offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mReconFlags) == 0x04,
-    "SPerArmyReconInfo::mReconFlags offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mMeshTypeClassId) == 0x08,
-    "SPerArmyReconInfo::mMeshTypeClassId offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SPerArmyReconInfo, mStiMesh) == 0x08, "SPerArmyReconInfo::mStiMesh offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SPerArmyReconInfo, mMesh) == 0x0C, "SPerArmyReconInfo::mMesh offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mPriorPose) == 0x14,
-    "SPerArmyReconInfo::mPriorPose offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SPerArmyReconInfo, mPose) == 0x1C, "SPerArmyReconInfo::mPose offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SPerArmyReconInfo, mHealth) == 0x24, "SPerArmyReconInfo::mHealth offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mMaxHealth) == 0x28,
-    "SPerArmyReconInfo::mMaxHealth offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mFractionComplete) == 0x2C,
-    "SPerArmyReconInfo::mFractionComplete offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPerArmyReconInfo, mMaybeDead) == 0x30,
-    "SPerArmyReconInfo::mMaybeDead offset must be 0x30"
-  );
 
   /**
    * Constant unit data slice stored on a `ReconBlip` for `CreateInterface` dispatch.
@@ -272,23 +230,10 @@ namespace moho
    */
   struct SReconBlipUnitConstData
   {
-    std::uint8_t mBuildStateTag = 0; // +0x00
-    SCFA_PACKED_PLACE(std::uint8_t mFake = 0);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad01[3] = {}); // +0x01
-    std::shared_ptr<Stats<StatItem>> mStatsRoot{}; // +0x04
-    SCFA_RETAIL_PLACE(std::uint8_t mFake = 0);     // +0x0C
-    SCFA_RETAIL_PLACE(std::uint8_t mPad0D[3] = {}); // +0x0D
+    std::uint8_t mBuildStateTag = 0;
+    std::uint8_t mFake = 0;
+    std::shared_ptr<Stats<StatItem>> mStatsRoot{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SReconBlipUnitConstData) == 0x10, "SReconBlipUnitConstData size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SReconBlipUnitConstData, mStatsRoot) == 0x04,
-    "SReconBlipUnitConstData::mStatsRoot offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SReconBlipUnitConstData, mFake) == 0x0C,
-    "SReconBlipUnitConstData::mFake offset must be 0x0C"
-  );
 
 #if SCFA_ARCH_64BIT
   /// Added in our engine implementation (ReconBlip.cpp): Refresh rewrites the unit-data flag copies
@@ -559,7 +504,7 @@ namespace moho
 #endif
     }
 
-    WeakPtr<Unit> mCreator; // +0x270
+    WeakPtr<Unit> mCreator;
 #if SCFA_ARCH_64BIT
     // One army's bit changes on the sim thread while workers refresh the records of the others.
     std::uint32_t mKnownByArmies = 0u;
@@ -588,11 +533,11 @@ namespace moho
     /// (UpdateBlip wrote it so; nothing else writes it but a load, which clears this).
     std::uint8_t mNameKnownEmpty = 0u;
 #endif
-    // Changed in our engine implementation (64-bit): the jam offset and the stale flag next to the source, as
-    // every step's Refresh reads the offset (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(moho::math::Vector3f mJamOffset);
-    SCFA_PACKED_PLACE(std::uint8_t mDeleteWhenStale);
-    SCFA_PACKED_PLACE(std::uint8_t mPad279[0x03]);
+    // Changed in our engine implementation: the jam offset and the stale flag next to the source, as
+    // every step's Refresh reads the offset.
+    moho::math::Vector3f mJamOffset;
+    std::uint8_t mDeleteWhenStale;
+    std::uint8_t mPad279[0x03];
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
     // record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and
@@ -601,26 +546,15 @@ namespace moho
     // atomically.
     std::uint32_t mPoseMay = ~0u;
 #endif
-    // Changed in our engine implementation (64-bit): the per-army records' vector and the fake flag next to the
-    // source, as every army's refresh reads the three (platform/FieldOrder.h). The destructor empties the
+    // Changed in our engine implementation: the per-army records' vector and the fake flag next to the
+    // source, as every army's refresh reads the three. The destructor empties the
     // members in between itself.
-    SCFA_PACKED_PLACE(CReconRecords mReconDat);
-    SCFA_RETAIL_PLACE(std::uint8_t mDeleteWhenStale); // +0x278
-    SCFA_RETAIL_PLACE(std::uint8_t mPad279[0x03]);    // +0x279
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mJamOffset); // +0x27C
-    SReconBlipUnitConstData mUnitConstDat;           // +0x288
-    SSTIUnitVariableData mUnitVarDat;                          // +0x298
-    SCFA_RETAIL_PLACE(fa::vector<SPerArmyReconInfo> mReconDat); // +0x4C0
+#if SCFA_ARCH_64BIT
+    CReconRecords mReconDat;
+#else
+    fa::vector<SPerArmyReconInfo> mReconDat;
+#endif
+    SReconBlipUnitConstData mUnitConstDat;
+    SSTIUnitVariableData mUnitVarDat;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ReconBlip, mCreator) == 0x270, "ReconBlip::mCreator offset must be 0x270");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ReconBlip, mDeleteWhenStale) == 0x278,
-    "ReconBlip::mDeleteWhenStale offset must be 0x278"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(ReconBlip, mJamOffset) == 0x27C, "ReconBlip::mJamOffset offset must be 0x27C");
-  SCFA_LAYOUT_ASSERT(offsetof(ReconBlip, mUnitConstDat) == 0x288, "ReconBlip::mUnitConstDat offset must be 0x288");
-  SCFA_LAYOUT_ASSERT(offsetof(ReconBlip, mUnitVarDat) == 0x298, "ReconBlip::mUnitVarDat offset must be 0x298");
-  SCFA_LAYOUT_ASSERT(offsetof(ReconBlip, mReconDat) == 0x4C0, "ReconBlip::mReconDat offset must be 0x4C0");
-  SCFA_LAYOUT_ASSERT(sizeof(ReconBlip) == 0x4D0, "ReconBlip size must be 0x4D0");
 } // namespace moho

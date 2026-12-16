@@ -34,7 +34,7 @@ INetTCPServer* moho::NET_CreateTCPServer(
 
   const platform::net::Socket sock = platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
   if (sock == platform::net::kInvalidSocket) {
-    scfa::Logf("NET_CreateTCPServer(%d): socket() failed: %s", static_cast<int>(port), NET_GetWinsockErrorString());
+    scfa::Logf("NET_CreateTCPServer(%d): socket() errors: %s", static_cast<int>(port), NET_GetWinsockErrorString());
     return nullptr;
   }
 
@@ -44,13 +44,13 @@ INetTCPServer* moho::NET_CreateTCPServer(
   name.sin_addr.s_addr = htonl(hostAddress);
 
   if (platform::net::Bind(sock, name) == platform::net::kSocketError) {
-    scfa::Logf("NET_CreateTCPServer(%d): bind() failed: %s", static_cast<int>(port), NET_GetWinsockErrorString());
+    scfa::Logf("NET_CreateTCPServer(%d): bind() errors: %s", static_cast<int>(port), NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }
 
   if (platform::net::Listen(sock, 5) == platform::net::kSocketError) {
-    scfa::Logf("NET_CreateTCPServer(%d): listen() failed: %s", static_cast<int>(port), NET_GetWinsockErrorString());
+    scfa::Logf("NET_CreateTCPServer(%d): listen() errors: %s", static_cast<int>(port), NET_GetWinsockErrorString());
     platform::net::CloseSocket(sock);
     return nullptr;
   }

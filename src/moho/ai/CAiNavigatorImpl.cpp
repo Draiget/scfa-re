@@ -80,7 +80,7 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kNavigatorLuaModulePath = "/lua/sim/Navigator.lua";
   constexpr const char* kNavigatorLuaClassName = "Navigator";
   constexpr const char* kNavigatorImplLuaClassName = "CAiNavigatorImpl";
@@ -844,7 +844,6 @@ CScrLuaInitForm* moho::func_CAiNavigatorImplCanPathToGoal_LuaFuncDef()
 
 /**
  * Publishes CAiNavigatorImpl's method table as `moho.navigator_methods`.
- * The record it links lives at 0x00F59960 in .data.
  */
 CScrLuaInitForm* moho::register_CAiNavigatorImplLuaInitFormAnchor()
 {
@@ -1079,7 +1078,7 @@ void CAiNavigatorImpl::MemberDeserialize(
   }
 
   if (version < 1) {
-    throw scfa::SerializationError("obsolete version.");
+    throw scfa::SerializationError("version is stale.");
   }
 
   const scfa::RRef ownerRef{};
@@ -1114,7 +1113,7 @@ void CAiNavigatorImpl::MemberSerialize(
   }
 
   if (version < 1) {
-    throw scfa::SerializationError("obsolete version.");
+    throw scfa::SerializationError("version is stale.");
   }
 
   const scfa::RRef ownerRef{};

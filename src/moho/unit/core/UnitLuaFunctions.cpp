@@ -7,7 +7,7 @@
 
 namespace
 {
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
   constexpr const char* kUnitAlterArmorName = "AlterArmor";
   constexpr const char* kUnitAlterArmorHelpText = "Unit:AlterArmor(damageTypeName, multiplier)";
   constexpr const char* kNotifyUpgradeName = "NotifyUpgrade";
@@ -30,9 +30,9 @@ namespace
   constexpr const char* kUnitScaleGetBuiltEmitterHelpText = "ScaleGetBuiltEmitter(self, emitter)";
   constexpr const char* kUnitPrintCommandQueueName = "PrintCommandQueue";
   constexpr const char* kUnitPrintCommandQueueHelpText = "Unit:PrintCommandQueue()";
-  constexpr const char* kUnitPrintCommandQueueHeaderLogFormat = "*AI DEBUG: Command List for %s: \n";
-  constexpr const char* kUnitPrintCommandQueueEntryLogFormat = "*AI DEBUG: %s\n";
-  constexpr const char* kUnitPrintCommandQueueUnknownCommandName = "Bad Command";
+  constexpr const char* kUnitPrintCommandQueueHeaderLogFormat = "*AI DEBUG: Command Queue of %s: \n";
+  constexpr const char* kUnitPrintCommandQueueEntryLogFormat = "*AI NOTES: %s\n";
+  constexpr const char* kUnitPrintCommandQueueUnknownCommandName = "Wrong Order";
   constexpr const char* kUnitMeleeWarpAdjacentToTargetName = "MeleeWarpAdjacentToTarget";
   constexpr const char* kUnitMeleeWarpAdjacentToTargetHelpText = "Unit:MeleeWarpAdjacentToTarget(target)";
   constexpr const char* kUnitForceAltFootprintName = "ForceAltFootprint";
@@ -56,7 +56,7 @@ namespace
   constexpr const char* kUnitTransportDetachAllUnitsName = "TransportDetachAllUnits";
   constexpr const char* kUnitTransportDetachAllUnitsHelpText = "DetachAllUnits(self,destroySomeUnits)";
   constexpr const char* kUnitTransportDetachAllUnitsTransportError =
-    "Unit:TransportDetachAllUnits can only be called for transports";
+    "Unit:TransportDetachAllUnits can only be invoked on transports";
   constexpr const char* kUnitRestoreCommandCapsName = "RestoreCommandCaps";
   constexpr const char* kUnitRestoreCommandCapsHelpText =
     "Restore the command caps of the unit back to blueprint spec.";
@@ -426,8 +426,8 @@ CScrLuaInitForm* moho::func_UnitScaleGetBuiltEmitter_LuaFuncDef()
 }
 
 /**
- * Publishes the FAF `Unit:ForceAltFootprint(flag)` Lua binder definition (`.exxt` static initializer
- * 0x01292454..0x0129247C: name, class `Unit`, empty help text, function slot 0x0128DB0F, sim init set).
+ * Publishes the FAF `Unit:ForceAltFootprint(flag)` Lua binder definition: class `Unit`, empty help text,
+ * sim init set.
  */
 CScrLuaInitForm* moho::func_UnitForceAltFootprint_LuaFuncDef()
 {
@@ -444,7 +444,7 @@ CScrLuaInitForm* moho::func_UnitForceAltFootprint_LuaFuncDef()
 
 /**
  * Extended in our engine implementation: reads `(unit, flag)` and stores `flag` into the unit's secondary alt-footprint
- * byte (`[unit+125h]`, Entity `+11Dh`), which `Entity::GetFootprint` ORs with the primary one to pick `AltFootprint`.
+ * byte, which `Entity::GetFootprint` ORs with the primary one to pick `AltFootprint`.
  */
 int moho::cfunc_UnitForceAltFootprint(
   lua_State* const luaContext
@@ -1007,7 +1007,7 @@ CScrLuaInitForm* moho::func_UnitRestoreToggleCaps_LuaFuncDef()
 
 /**
  * Resolves `(unit, commandCapName)` and returns whether the corresponding blueprint capability bit is present. Note:
- * Binary lane tests `RUnitBlueprintGeneral::CommandCaps` at bp+0x17C.
+ * Binary lane tests `RUnitBlueprintGeneral::CommandCaps`.
  */
 int moho::cfunc_UnitTestCommandCapsL(
   LuaPlus::LuaState* const state
@@ -1414,9 +1414,9 @@ namespace moho
     }
 
     if (source == nullptr || source->IsDead() || source->CommandQueue == nullptr) {
-      LuaPlus::LuaState::Error(state, "Passed in invalid source object to upgrade");
+      LuaPlus::LuaState::Error(state, "Passed an invalid source object to upgrade");
     } else if (dest == nullptr || dest->IsDead() || dest->CommandQueue == nullptr) {
-      LuaPlus::LuaState::Error(state, "Passed in invalid destination object to upgrade");
+      LuaPlus::LuaState::Error(state, "Passed an invalid destination object to upgrade");
     }
 
     // 1) Command-queue transfer: copy every source command onto the
@@ -1560,7 +1560,7 @@ namespace moho
     scfa::STR_InitFilename(&blueprintId.name, blueprintText);
     const RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     if (!blueprint) {
-      LuaPlus::LuaState::Error(state, "Unknown unit blueprint id: %s", blueprintText);
+      LuaPlus::LuaState::Error(state, "No such unit blueprint id: %s", blueprintText);
     }
 
     // arg2: owning army, 1-based index into the sim army list.
@@ -1571,7 +1571,7 @@ namespace moho
     const int armyIndex = static_cast<int>(lua_tonumber(rawState, 2));
     const int armyCount = static_cast<int>(sim->mArmiesList.size());
     if (armyIndex < 1 || armyIndex > armyCount) {
-      LuaPlus::LuaState::Error(state, "Invalid army index; must be >= 1 and < %d but got %d.", armyCount, armyIndex);
+      LuaPlus::LuaState::Error(state, "Bad army index; needs to be >= 1 and < %d but got %d.", armyCount, armyIndex);
     }
     CArmyImpl* const army = sim->mArmiesList[armyIndex - 1];
 
@@ -1662,7 +1662,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 9 || argumentCount > 10) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kCreateUnitHelpText, 9, 10, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kCreateUnitHelpText, 9, 10, argumentCount
       );
     }
 
@@ -1680,7 +1680,7 @@ namespace moho
     scfa::STR_InitFilename(&blueprintId.name, blueprintText);
     const RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     if (!blueprint) {
-      LuaPlus::LuaState::Error(state, "Unknown unit kind: %s", blueprintText);
+      LuaPlus::LuaState::Error(state, "Invalid unit kind: %s", blueprintText);
     }
 
     // arg2: owning army, 1-based index into the sim army list.
@@ -1691,7 +1691,7 @@ namespace moho
     const int armyIndex = static_cast<int>(lua_tonumber(rawState, 2));
     const int armyCount = static_cast<int>(sim->mArmiesList.size());
     if (armyIndex < 1 || armyIndex > armyCount) {
-      LuaPlus::LuaState::Error(state, "Invalid army index; must be >= 1 and < %d but got %d.", armyCount, armyIndex);
+      LuaPlus::LuaState::Error(state, "Bad army index; needs to be >= 1 and < %d but got %d.", armyCount, armyIndex);
     }
 
     // outstanding Lua-call arguments are popped, y, z.
@@ -1739,7 +1739,7 @@ namespace moho
     // rejection is bit-exact.
     static const moho::math::Quaternionf kZeroQuat(0.0f, 0.0f, 0.0f, 0.0f);
     if (std::memcmp(&orient, &kZeroQuat, sizeof(moho::math::Quaternionf)) == 0) {
-      scfa::Warnf("Passed in an invalid quaternion when creating unit %s", blueprintText);
+      scfa::Warnf("An invalid quaternion was given when creating unit %s", blueprintText);
       orient = moho::math::Quaternionf(1.0f, 0.0f, 0.0f, 0.0f);
     }
 
@@ -1762,7 +1762,7 @@ namespace moho
 
     Unit* const unit = sim->CreateUnitForScript(params, true);
     if (!unit) {
-      LuaPlus::LuaState::Error(state, "CreateUnit(%s) failed", blueprintText);
+      LuaPlus::LuaState::Error(state, "CreateUnit(%s) broken", blueprintText);
     }
     unit->mLuaObj.PushStack(state);
     return 1;
@@ -1860,7 +1860,7 @@ namespace moho
     scfa::STR_CopyFilename(&blueprintId.name, &blueprintName);
     const RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     if (!blueprint) {
-      LuaPlus::LuaState::Error(state, "Unknown unit type: %s", blueprintName.c_str());
+      LuaPlus::LuaState::Error(state, "No such unit type: %s", blueprintName.c_str());
     }
 
     // Euler HPR -> row-major 3x3 rotation matrix -> orientation quaternion.
@@ -1874,7 +1874,7 @@ namespace moho
 
     Unit* const unit = sim->CreateUnitForScript(params, true);
     if (!unit) {
-      LuaPlus::LuaState::Error(state, "CreateUnitHPR(%s) failed", blueprintName.c_str());
+      LuaPlus::LuaState::Error(state, "CreateUnitHPR(%s) broken", blueprintName.c_str());
     }
 
     unit->mLuaObj.PushStack(state);

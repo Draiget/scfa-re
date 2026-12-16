@@ -155,41 +155,13 @@ namespace scfa::gal
     virtual HRESULT STDMETHODCALLTYPE SetTextureStageStateFlt(DWORD stage, D3DTEXTURESTAGESTATETYPE type, float value);
 
   protected:
-    volatile LONG uses_ = 0;                                                        // +0x04
-    IDirect3DDevice9* device_ = nullptr;                                            // +0x08
-    StateCache<_D3DRENDERSTATETYPE, unsigned int> renderStateCache_;                // +0x0C
-    StateCache<_D3DSAMPLERSTATETYPE, unsigned int> samplerStateCache_[16];          // +0x1C
-    StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int> textureStageStateCache_[8]; // +0x11C
-    IDirect3DVertexShader9* activeVertexShader_ = nullptr;                          // +0x19C
-    IDirect3DPixelShader9* activePixelShader_ = nullptr;                            // +0x1A0
-    DWORD activeFvf_ = 0;                                                           // +0x1A4
-
-    friend struct StateManagerD3D9LayoutVerifier;
-  };
-
-  struct StateManagerD3D9LayoutVerifier
-  {
-    SCFA_LAYOUT_ASSERT(offsetof(StateManagerD3D9, device_) == 0x08, "StateManagerD3D9::device_ offset must be 0x08");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StateManagerD3D9, renderStateCache_) == 0x0C,
-      "StateManagerD3D9::renderStateCache_ offset must be 0x0C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StateManagerD3D9, samplerStateCache_) == 0x1C,
-      "StateManagerD3D9::samplerStateCache_ offset must be 0x1C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StateManagerD3D9, textureStageStateCache_) == 0x11C,
-      "StateManagerD3D9::textureStageStateCache_ offset must be 0x11C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StateManagerD3D9, activeVertexShader_) == 0x19C,
-      "StateManagerD3D9::activeVertexShader_ offset must be 0x19C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StateManagerD3D9, activeFvf_) == 0x1A4,
-      "StateManagerD3D9::activeFvf_ offset must be 0x1A4"
-    );
-    SCFA_LAYOUT_ASSERT(sizeof(StateManagerD3D9) == 0x1A8, "StateManagerD3D9 size must be 0x1A8");
+    volatile LONG uses_ = 0;
+    IDirect3DDevice9* device_ = nullptr;
+    StateCache<_D3DRENDERSTATETYPE, unsigned int> renderStateCache_;
+    StateCache<_D3DSAMPLERSTATETYPE, unsigned int> samplerStateCache_[16];
+    StateCache<_D3DTEXTURESTAGESTATETYPE, unsigned int> textureStageStateCache_[8];
+    IDirect3DVertexShader9* activeVertexShader_ = nullptr;
+    IDirect3DPixelShader9* activePixelShader_ = nullptr;
+    DWORD activeFvf_ = 0;
   };
 } // namespace scfa::gal

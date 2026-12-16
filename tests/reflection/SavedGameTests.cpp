@@ -515,7 +515,7 @@ namespace
       } catch (const scfa::SerializationError& error) {
         EXPECT_NE(
           std::string(error.what())
-            .find("found an object of type \"SSavedGameArmyInfo\", but expected one of \"SSavedGameHeader\""),
+            .find("found an object of type \"SSavedGameArmyInfo\", where one of \"SSavedGameHeader\" was expected"),
           std::string::npos
         ) << error.what();
       }
@@ -553,7 +553,7 @@ namespace
         archive.Read(HeaderType(), &back, scfa::RRef{});
         ADD_FAILURE() << "no throw";
       } catch (const scfa::SerializationError& error) {
-        EXPECT_NE(std::string(error.what()).find("did not terminate properly"), std::string::npos) << error.what();
+        EXPECT_NE(std::string(error.what()).find("ended improperly"), std::string::npos) << error.what();
       }
     });
   }

@@ -39,8 +39,8 @@ namespace moho
   scfa::RType* CUnitCarrierRetrieve::sType = nullptr;
 
   /**
-   * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: the object is 0x60 bytes, and past the
-   * `CCommandTask` base only the completion flag at +0x30 is written; the tracked-unit set at +0x38 constructs itself.
+   * `CUnitCarrierRetrieveTypeInfo::NewRef` and its `CtrRef` sibling: past the
+   * `CCommandTask` base only the completion flag is written; the tracked-unit set constructs itself.
    */
   CUnitCarrierRetrieve::CUnitCarrierRetrieve()
   {
@@ -109,7 +109,7 @@ namespace moho
   }
 
   /**
-   * Allocates one retrieve-task (0x60 bytes) via `operator new`, then forwards `parentTask` and `trackedUnits` into
+   * Allocates one retrieve-task via `operator new`, then forwards `parentTask` and `trackedUnits` into
    * in-place construction.
    */
   CUnitCarrierRetrieve* CUnitCarrierRetrieve::Create(
@@ -320,10 +320,8 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes, matching every
-   * sibling `SerHelperBase`-derived serializer in this codebase.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitCarrierRetrieveSerializerHelper : public scfa::SerHelperBase
   {
@@ -350,18 +348,6 @@ namespace
     scfa::RType::load_func_t mLoadCallback;
     scfa::RType::save_func_t mSaveCallback;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierRetrieveSerializerHelper, mLoadCallback) == 0x0C,
-    "CUnitCarrierRetrieveSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierRetrieveSerializerHelper, mSaveCallback) == 0x10,
-    "CUnitCarrierRetrieveSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitCarrierRetrieveSerializerHelper) == 0x14,
-    "CUnitCarrierRetrieveSerializerHelper size must be 0x14"
-  );
 
   CUnitCarrierRetrieveSerializerHelper gCUnitCarrierRetrieveSerializer;
 

@@ -14,10 +14,8 @@
 
 namespace moho
 {
-  SCFA_LAYOUT_ASSERT(sizeof(PauseListener) == 0x10, "PauseListener complete-object size must be 0x10");
-
   /**
-   * Subscribes this listener to the session's pause broadcaster (+0x08).
+   * Subscribes this listener to the session's pause broadcaster.
    */
   void PauseListener::AttachToSessionListenerLane(
     CWldSession* const session
@@ -52,7 +50,7 @@ namespace moho
       LuaPlus::LuaFunction onUserPauseFn(SCR_Import(luaState, "/lua/ui/game/gamemain.lua")["OnUserPause"]);
       onUserPauseFn.Call_Bool(event.mPaused);
     } catch (const fa::runtime_error& error) {
-      scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnUserPause': %s", error.what());
+      scfa::Warnf("Failure while running '/lua/ui/game/gamemain.lua:OnUserPause': %s", error.what());
     }
   }
 

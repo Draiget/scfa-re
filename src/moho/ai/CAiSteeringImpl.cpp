@@ -429,8 +429,8 @@ namespace
       (primaryUnit->SimulationRef != nullptr) ? static_cast<std::int32_t>(primaryUnit->SimulationRef->mCurTick) : 0;
 
     // `secondarySteering` owns the collision record and its path walks
-    // `primaryUnit` (esi); `primarySteering`'s path walks `secondaryUnit`
-    // (edi), the unit being recorded. Each walk starts from its own unit's live
+    // `primaryUnit`; `primarySteering`'s path walks `secondaryUnit`, the unit
+    // being recorded. Each walk starts from its own unit's live
     // position, which is what a unit without a path keeps for the whole scan.
     moho::math::Vector3f primaryPos = primaryUnit->GetPosition();
     moho::math::Vector3f secondaryPos = secondaryUnit->GetPosition();
@@ -549,9 +549,9 @@ namespace
         continue;
       }
 
-      // Same army (Unit+0x154, Entity::ArmyRef) and the candidate does not
+      // Same army (Entity::ArmyRef) and the candidate does not
       // outrank the owner, so the candidate yields. The call is
-      // candidate->IsHigherPriorityThan(owner): this in ecx, other in eax.
+      // candidate->IsHigherPriorityThan(owner).
       if (candidate->ArmyRef == owner->ArmyRef && !candidate->IsHigherPriorityThan(owner)) {
         deferred.PushBack(candidate);
         continue;
@@ -692,7 +692,7 @@ namespace
         avoidDirection = NormalizedOrZero(awayFromCollider + side);
       } else if (-kConeCos > headingAlignment) {
         // Head-on: sidestep from the collider's live position (the collider,
-        // not on the owner in ebp).
+        // not the owner).
         avoidDirection = side;
         basePosition = collisionUnit->GetPosition();
       } else {
@@ -916,7 +916,7 @@ bool moho::func_IsSourceUnit(
     return true;
   }
 
-  // Unit::IsHigherPriorityThan, whose `this` is ecx -- the candidate is ignored
+  // Unit::IsHigherPriorityThan -- the candidate is ignored
   // when the OWNER outranks it. The operands were swapped, so a mover ignored
   // exactly the units that outrank it and planned around the ones it should
   // push past (replay 26935800 beat 659: an engineer in the swept lane was
@@ -1218,7 +1218,7 @@ SCollisionInfo* CAiSteeringImpl::GetColInfo()
 }
 
 /**
- * Stores the collision response type and its target point (+0x84); the
+ * Stores the collision response type and its target point; the
  * predicted contact point in `mCollisionInfo.mPos` is left untouched.
  */
 void CAiSteeringImpl::SetCol(
@@ -1357,7 +1357,6 @@ void CAiSteeringImpl::CheckCollisions()
     return;
   }
 
-  // IUnit slots +0x28, +0x34, +0x2C, then the layer.
   if (
     mOwnerUnit->IsDead() || mOwnerUnit->IsBeingBuilt() || mOwnerUnit->DestroyQueued() ||
     mOwnerUnit->mVarDat.mLayerMask == LAYER_Sub
@@ -1591,7 +1590,7 @@ int CAiSteeringImpl::Execute()
     CDebugCanvas* const debugCanvas = sim->GetDebugCanvas();
     if (debugCanvas) {
       if (mOwnerUnit) {
-        // Binary calls owner vslot +0x1C here (`Unit::GetBlueprint`) before draw passes.
+        // The owner's blueprint is fetched here (`Unit::GetBlueprint`) before the draw passes.
         (void)mOwnerUnit->GetBlueprint();
       }
       DrawPathDebugOverlay(*this, *debugCanvas);

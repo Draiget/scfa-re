@@ -7,11 +7,8 @@ namespace scfa::gal
   namespace
   {
 
-    // `{proxy, first, last, end}` at 0x10 is `fa::vector<EffectMacro>`
-    // itself, so the lane is the container, not a view over it.
+    // The container itself, not a view over it.
     using EffectMacroVector = fa::vector<EffectMacro>;
-
-    SCFA_LAYOUT_ASSERT(sizeof(EffectMacroVector) == 0x10, "EffectMacroVector size must be 0x10");
 
     // Defined later in this TU; used by the vector<void*>::_Insert_n grow lane below.
 

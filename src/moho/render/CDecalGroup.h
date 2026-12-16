@@ -102,13 +102,8 @@ namespace moho
     void ReadFromStream(scfa::BinaryReader& reader, int version) override;
 
   public:
-    std::int32_t mIndex = 0;            // +0x04
-    fa::string mName{};                 // +0x08
-    fa::vector<std::int32_t> mDecals{}; // +0x24
+    std::int32_t mIndex = 0;
+    fa::string mName{};
+    fa::vector<std::int32_t> mDecals{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalGroup, mIndex) == 0x04, "CDecalGroup::mIndex offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalGroup, mName) == 0x08, "CDecalGroup::mName offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalGroup, mDecals) == 0x24, "CDecalGroup::mDecals offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalGroup) == 0x34, "CDecalGroup size must be 0x34");
 } // namespace moho

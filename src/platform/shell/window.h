@@ -143,8 +143,4 @@ private:
   int m_screenY = 0;
   int m_clientWidth = 0;
   int m_clientHeight = 0;
-#if SCFA_RETAIL_LAYOUT
-  // Nothing reads these bytes.
-  std::uint8_t m_retailReserved[0xC8]{};
-#endif
 };

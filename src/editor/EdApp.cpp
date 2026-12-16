@@ -4103,7 +4103,7 @@ namespace scfa::editor
         if (ImGui::Button("Save the panels as this")) {
           PostStatusMessage(
             SaveLayoutTo(folder / (name + ".ini")) ? "Layout " + name + " saved"
-                                                   : "Layout " + name + " couldn't be saved"
+                                                   : "Layout " + name + " could not be saved"
           );
         }
         ImGui::EndDisabled();
@@ -4813,7 +4813,7 @@ namespace scfa::editor
           std::ofstream out(folder / "map_atlas.dds", std::ios::binary | std::ios::trunc);
           out.write(reinterpret_cast<const char*>(dds.data()), static_cast<std::streamsize>(dds.size()));
           if (!out) {
-            return "Can't write " + (folder / "map_atlas.dds").string() + ".";
+            return "Failed to write " + (folder / "map_atlas.dds").string() + ".";
           }
         }
         const std::string game = "/maps/" + mDocument.FolderName() + "/env/layers/map_atlas.dds";
@@ -12320,7 +12320,7 @@ namespace scfa::editor
         std::ofstream out(folder / file, std::ios::binary | std::ios::trunc);
         out.write(reinterpret_cast<const char*>(dds.data()), static_cast<std::streamsize>(dds.size()));
         if (!out) {
-          PostStatusMessage("Can't write " + (folder / file).string());
+          PostStatusMessage("Failed to write " + (folder / file).string());
           return false;
         }
       }
@@ -13457,7 +13457,7 @@ namespace scfa::editor
             WriteColourPng(file, static_cast<int>(level.width), static_cast<int>(level.height), pixels);
           scfa::Logf("editor: map-wide texture %s exported as PNG to %s", current.c_str(), file.string().c_str());
           PostStatusMessage(
-            wrote ? "Exported " + file.filename().string() : "Can't write " + file.string() + ": " + wrote.error()
+            wrote ? "Exported " + file.filename().string() : "Failed to write " + file.string() + ": " + wrote.error()
           );
           return;
         }
@@ -13466,7 +13466,7 @@ namespace scfa::editor
         scfa::Logf(
           "editor: map-wide texture %s exported to %s (%zu bytes)", current.c_str(), file.string().c_str(), bytes.size()
         );
-        PostStatusMessage(out ? "Exported " + file.filename().string() : "Can't write " + file.string());
+        PostStatusMessage(out ? "Exported " + file.filename().string() : "Failed to write " + file.string());
         return;
       }
       // Import: a DDS as it is (its packing is the shader's), copied into the map's folder; another picture (PNG,
@@ -13521,7 +13521,7 @@ namespace scfa::editor
         std::ofstream out(folder / name, std::ios::binary | std::ios::trunc);
         out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
         if (!out) {
-          PostStatusMessage("Can't write " + (folder / name).string());
+          PostStatusMessage("Failed to write " + (folder / name).string());
           return;
         }
       }
@@ -17708,7 +17708,7 @@ namespace scfa::editor
     } catch (const scfa::gal::Error& galError) {
       scfa::Die("GAL Exception: file : %s(%d)\nerror: %s", galError.GetFile(), galError.GetLine(), galError.what());
     } catch (const std::exception& error) {
-      scfa::Die("Unhandled exception:\n\n%s", error.what());
+      scfa::Die("Unhandled C++ error:\n\n%s", error.what());
     }
     return exitCode;
   }

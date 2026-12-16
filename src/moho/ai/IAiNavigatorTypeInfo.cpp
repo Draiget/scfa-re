@@ -39,7 +39,7 @@ const char* IAiNavigatorTypeInfo::GetName() const
 }
 
 /**
- * Registers the navigator-event broadcaster as a reflected base at offset 4.
+ * Registers the navigator-event broadcaster as a reflected base at its subobject offset.
  */
 void IAiNavigatorTypeInfo::AddBase_Broadcaster_EAiNavigatorEvent(
   scfa::RType* const typeInfo
@@ -56,7 +56,6 @@ void IAiNavigatorTypeInfo::AddBase_Broadcaster_EAiNavigatorEvent(
 
 void IAiNavigatorTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(offsetof(moho::IAiNavigator, mPad0C) == 0x0C, "IAiNavigator registers 0x0C bytes on x86");
   size_ = offsetof(moho::IAiNavigator, mPad0C);
   scfa::RType::Init();
   AddBase_Broadcaster_EAiNavigatorEvent(this);

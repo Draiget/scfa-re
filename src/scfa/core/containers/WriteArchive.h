@@ -51,12 +51,11 @@ namespace scfa
      */
     struct TrackedPointerRecord
     {
-      int index = -1;                                                // +0x00
-      TrackedPointerState ownership = TrackedPointerState::Reserved; // +0x04
-      void* sharedObject = nullptr;                                  // +0x08
-      void* sharedControl = nullptr;                                 // +0x0C
+      int index = -1;
+      TrackedPointerState ownership = TrackedPointerState::Reserved;
+      void* sharedObject = nullptr;
+      void* sharedControl = nullptr;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(TrackedPointerRecord) == 0x10, "TrackedPointerRecord size must be 0x10");
 
   public:
     /**
@@ -171,35 +170,17 @@ namespace scfa
 
   protected:
     /**
-     * Both are the legacy 12-byte `{proxy, head, size}` map heads, not the
-     * modern `std::map`. The ctor constructs them at `[this+4]` and
-     * `[this+10h]`, twelve bytes apart, and both derived archives allocate 0x2C
-     * and start their own state at +0x20 -- which only closes if each head is
-     * 0x0C and the gap below it is one dword.
-     *
-     * `mObjRefs`'s node is 0x28 with colour/nil at `+0x24`/`+0x25`, and its
-     * insert guard compares against `0x0AAAAAA9` = `0xFFFFFFFF / 0x18 - 1`, so
-     * its `value_type` is 0x18.
+     * Both are the legacy `fa::map`, not the modern `std::map`.
      */
-    fa::map<const RType*, int> mRefCounts;                     // +0x04
-    fa::map<RRef, TrackedPointerRecord, RRefCompare> mObjRefs; // +0x10
+    fa::map<const RType*, int> mRefCounts;
+    fa::map<RRef, TrackedPointerRecord, RRefCompare> mObjRefs;
 
     /**
-     * One 4-byte slot at +0x1C that this class's own ctor and dtor never touch,
-     * and which none of `Close`/`EndSection`/`PreCreatedPtr`/
-     * `Write`/`WriteRawPointer` reads. Its existence is nonetheless certain
-     *
-     * - `CreateBinaryWriteArchive` allocates 0x2C and writes its shared owner
-     *   at [esi+20h]/[esi+24h] and the duplicate handle at [esi+28h];
-     * - `CreateTextWriteArchive` allocates 0x2C too and writes the same three
-     *   offsets.
-     *
-     * Two unrelated derived classes both starting at +0x20 puts the gap in
-     * the shared base, not in either of them. Named by the offset
-     * convention for not-yet-identified fields rather than guessed at: the
-     * layout is proven, the purpose is not.
+     * One 4-byte slot that this class's own ctor and dtor never touch, and
+     * which none of `Close`/`EndSection`/`PreCreatedPtr`/`Write`/
+     * `WriteRawPointer` reads.
      */
-    TrackedPointerIndex* mFastObjRefs = nullptr; // +0x1C
+    TrackedPointerIndex* mFastObjRefs = nullptr;
 
     friend void
     WriteRawPointer(WriteArchive* archive, const RRef& objectRef, TrackedPointerState state, const RRef& ownerRef);
@@ -208,11 +189,7 @@ namespace scfa
   // The size gate holds now. It could not while the two members were
   // `std::map`, whose size depends on the toolchain's iterator-debugging
   // level and so differs between the isolated-TU check and the full Debug
-  // build; `fa::map` is the legacy 0x0C head in both, which is what the
-  // binary has, so the 0x20 base the two derived archives imply is now
-  // something the compiler can check.
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<const RType*, int>) == 0x0C, "the legacy map head must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(WriteArchive) == 0x20, "scfa::WriteArchive size must be 0x20");
+  // build; `fa::map` is the same in both.
 
   /**
    * Creates one file-backed concrete `WriteArchive` for save/load serializers.

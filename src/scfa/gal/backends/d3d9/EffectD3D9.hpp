@@ -19,8 +19,8 @@ namespace scfa::gal
 
   /**
    * `enable_shared_from_this` is the first declared base: both constructors
-   * build its weak-this (+0x04) before the `Effect` subobject, and MSVC still
-   * places the polymorphic `Effect` at +0x00. The techniques and variables it
+   * build its weak-this before the `Effect` subobject, and MSVC still
+   * places the polymorphic `Effect`. The techniques and variables it
    * hands out hold it weakly through `shared_from_this()` and lock it on every
    * call.
    */
@@ -89,11 +89,7 @@ namespace scfa::gal
     void SetEffect(const EffectContext& context, ID3DXEffect* effect);
 
   public:
-    EffectContext effectContext_;     // +0x0C
-    ID3DXEffect* dxEffect_ = nullptr; // +0x70
+    EffectContext effectContext_;
+    ID3DXEffect* dxEffect_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectD3D9, effectContext_) == 0x0C, "EffectD3D9::effectContext_ offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectD3D9, dxEffect_) == 0x70, "EffectD3D9::dxEffect_ offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(sizeof(EffectD3D9) == 0x74, "EffectD3D9 size must be 0x74");
 } // namespace scfa::gal

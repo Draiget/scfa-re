@@ -45,7 +45,7 @@ namespace
     const scfa::RRef upcast = scfa::REF_UpcastPtr(source, moho::CPrefetchSet::StaticGetClass());
     auto* const prefetchSet = static_cast<moho::CPrefetchSet*>(upcast.mObj);
     if (!prefetchSet) {
-      throw scfa::BadRefCast("type error");
+      throw scfa::BadRefCast("wrong type");
     }
     return prefetchSet;
   }
@@ -58,7 +58,7 @@ namespace
   {
     const int actual = lua_gettop(state->m_state);
     if (actual != expected) {
-      LuaPlus::LuaState::Error(state, "%s\n  expected %d args, but got %d", helpText ? helpText : "", expected, actual);
+      LuaPlus::LuaState::Error(state, "%s\n  requires %d args, but got %d", helpText ? helpText : "", expected, actual);
     }
   }
 } // namespace
@@ -93,7 +93,7 @@ namespace moho
       if (!prefetchType) {
         if (state) {
           LuaPlus::LuaState::Error(
-            state, "Unknown kind of resource in prefetch set: %s", prefetchKind ? prefetchKind : "<null>"
+            state, "Unknown type of resource in prefetch set: %s", prefetchKind ? prefetchKind : "<null>"
           );
         }
         kindIterator.Next();

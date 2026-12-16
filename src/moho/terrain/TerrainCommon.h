@@ -17,6 +17,8 @@ namespace moho
   class Shadow;
   class CD3DPrimBatcher;
   class CD3DDynamicTextureSheet;
+  class CD3DIndexSheet;
+  class CD3DVertexSheet;
   // Slot 7's argument block. Its single owning definition lives in
   // MediumFidelityTerrain.h, which includes this header, so it can only be
   // named here by forward declaration - it is passed by const reference.
@@ -28,19 +30,17 @@ namespace moho
    * helpers. Each command carries the index/vertex-sheet sub-range for one
    * decal quad plus the decal object that supplies its animated
    * albedo/spec/normal textures. Element size is exactly 24 bytes; the command
-   * lane at `+0x40` holds up to 500 inline commands (`500 * 24 == 0x2EE0`,
-   * matching the inline byte window between `+0x50` and `mTesselator@+0x2F30`).
+   * lane holds up to 500 inline commands.
    */
   struct TerrainDecalDrawCommand
   {
-    std::int32_t startIndex;  // +0x00 -> SD3DIndexRange::startIndex
-    std::int32_t indexCount;  // +0x04 -> SD3DIndexRange::indexCount
-    std::int32_t startVertex; // +0x08 -> SD3DVertexRange::startVertex (min referenced vertex)
-    std::int32_t endVertex;   // +0x0C -> SD3DVertexRange::endVertex
-    float alpha;              // +0x10 -> DecalAlpha shader-var value
-    CWldTerrainDecal* decal;  // +0x14 -> owning decal (textures + matrices)
+    std::int32_t startIndex;  // > SD3DIndexRange::startIndex
+    std::int32_t indexCount;  // > SD3DIndexRange::indexCount
+    std::int32_t startVertex; // > SD3DVertexRange::startVertex (min referenced vertex)
+    std::int32_t endVertex;   // > SD3DVertexRange::endVertex
+    float alpha;              // > DecalAlpha shader-var value
+    CWldTerrainDecal* decal;  // > owning decal (textures + matrices)
   };
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainDecalDrawCommand) == 0x18, "TerrainDecalDrawCommand size must be 0x18");
 
   /**
    * Base class for terrain rendering. Holds the shared decal mask texture
@@ -49,26 +49,10 @@ namespace moho
    * `~IRenTerrain` is the body that releases `mDecalMask`; the two are modelled
    * as one class here.
    *
-   * The 15 virtual slots are identical across all three fidelity classes and
-   * were cross-confirmed from their vftables:
-   *
-   *   | Slot | Method                     | Low       | Medium    | High      |
-   *   |------|----------------------------|-----------|-----------|-----------|
-   *   |   0  | ~TerrainCommon             | 0x809D80  | 0x807990  | 0x803970  |
-   *   |   1  | IsFidelity                 | 0x808190  | 0x803BF0  | 0x7FFB70  |
-   *   |   2  | Create                     | 0x8081A0  | 0x803C00  | 0x7FFB80  |
-   *   |   3  | Init                       | 0x808240  | 0x803CE0  | 0x7FFC60  |
-   *   |   4  | Destroy                    | 0x808590  | 0x804350  | 0x8002E0  |
-   *   |   5  | (unnamed, `Func3`)         | 0x808640  | 0x804440  | 0x8003E0  |
-   *   |   6  | DrawTerrainDepth           | 0x808F90  | 0x805A90  | 0x801A50  |
-   *   |   7  | CondDrawTerrainTechnique   | 0x809050  | 0x805B50  | 0x801B10  |
-   *   |   8  | DrawNormals                | 0x809120  | 0x805C20  | 0x801BE0  |
-   *   |   9  | DrawTerrainNormal          | 0x809B20  | 0x806F50  | 0x802F20  |
-   *   |  10  | DrawWaterLine              | 0x809B30  | 0x807410  | 0x8033E0  |
-   *   |  11  | DrawWaterTerrain           | 0x809B50  | 0x807430  | 0x803410  |
-   *   |  12  | DrawTerrainSkirt           | 0x809C80  | 0x805530  | 0x8014F0  |
-   *   |  13  | DrawTerrain                | 0x809D30  | 0x807660  | 0x803640  |
-   *   |  14  | DrawDirtyTerrain           | 0x809D70  | 0x805F10  | 0x801EE0  |
+   * The 15 virtuals, in slot order, shared by all three fidelity classes:
+   * ~TerrainCommon, IsFidelity, Create, Init, Destroy, Func3 (unnamed), DrawTerrainDepth,
+   * CondDrawTerrainTechnique, DrawNormals, DrawTerrainNormal, DrawWaterLine, DrawWaterTerrain,
+   * DrawTerrainSkirt, DrawTerrain, DrawDirtyTerrain.
    *
    * All fifteen are declared here, in that order. Slots 3, 4, 7, 10 and 13 were
    * previously left on the derived classes (`Init`, `Destroy`, `DrawWaterLine`
@@ -197,14 +181,40 @@ namespace moho
      */
     virtual void DrawDirtyTerrain(CD3DPrimBatcher* batcher) = 0;
 
-    std::shared_ptr<RD3DTextureResource> mDecalMask{}; // +0x04
+    std::shared_ptr<RD3DTextureResource> mDecalMask{};
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(TerrainCommon, mDecalMask) == 0x04, "TerrainCommon::mDecalMask offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainCommon) == 0x0C, "TerrainCommon size must be 0x0C");
   /**
    * Added in our engine implementation: whether the heights moved since `terrain` last asked
    * (HeightFieldRevision), the first ask answering yes.
    */
   [[nodiscard]] bool TerrainHeightsMoved(const void* terrain);
+
+  /**
+   * Submits one indexed triangle-list draw over terrain vertex/index sheets, clamping its index range against
+   * `indexSheet`'s active capacity and aligning down to whole triangles.
+   */
+  void DrawTerrainIndexedRange(
+    CD3DVertexSheet* vertexSheet,
+    CD3DIndexSheet* indexSheet,
+    std::int32_t startIndex,
+    std::int32_t indexCount,
+    std::int32_t startVertex,
+    std::int32_t endVertex
+  );
+
+  /**
+   * Submits one indexed triangle-list draw for a queued terrain decal command,
+   * clamping its index range against `indexSheet`'s active capacity.
+   */
+  inline void SubmitTerrainDecalDraw(
+    CD3DVertexSheet* const vertexSheet,
+    CD3DIndexSheet* const indexSheet,
+    const TerrainDecalDrawCommand& command
+  )
+  {
+    DrawTerrainIndexedRange(
+      vertexSheet, indexSheet, command.startIndex, command.indexCount, command.startVertex, command.endVertex
+    );
+  }
 } // namespace moho

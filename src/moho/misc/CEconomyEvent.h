@@ -49,9 +49,6 @@ namespace moho
 
     static scfa::RType* sType;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SEconValue) == 0x08, "SEconValue size must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SEconValue, energy) == 0x00, "SEconValue::energy offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SEconValue, mass) == 0x04, "SEconValue::mass offset must be 0x04");
 
   /**
    * Army economy queue node consumed by CEconomyEvent tick path.
@@ -97,16 +94,12 @@ namespace moho
      */
     [[nodiscard]] float LimitingRate() const;
 
-    TDatListItem<void, void> mNode; // +0x00
-    SEconValue mRequested;          // +0x08
-    SEconValue mGranted;            // +0x10
+    TDatListItem<void, void> mNode;
+    SEconValue mRequested;
+    SEconValue mGranted;
 
     static scfa::RType* sType;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CEconRequest) == 0x18, "CEconRequest size must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconRequest, mNode) == 0x00, "CEconRequest::mNode offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconRequest, mRequested) == 0x08, "CEconRequest::mRequested offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CEconRequest, mGranted) == 0x10, "CEconRequest::mGranted offset must be 0x10");
 
   /**
    * the owning unit's `mEconomyEventListHead`. It sits four bytes past
@@ -184,12 +177,12 @@ namespace moho
      */
     [[nodiscard]] static scfa::RType* GetPointerType();
 
-    Unit* mUnit;                          // +0x50
-    SEconValue mRequestedPerTick;         // +0x54
-    CEconRequest* mRequest;               // +0x5C
-    LuaPlus::LuaObject mProgressCallback; // +0x60
-    std::int32_t mRemainingTicks;         // +0x74
-    std::int32_t mTotalTicks;             // +0x78
+    Unit* mUnit;
+    SEconValue mRequestedPerTick;
+    CEconRequest* mRequest;
+    LuaPlus::LuaObject mProgressCallback;
+    std::int32_t mRemainingTicks;
+    std::int32_t mTotalTicks;
   };
 
   template <>
@@ -255,29 +248,6 @@ namespace moho
   [[nodiscard]]
   CEconomyEvent* func_GetCEconomyEvent(const LuaPlus::LuaObject& object, LuaPlus::LuaState* state);
 
-#if defined(MOHO_STRICT_LAYOUT_ASSERTS)
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomyEvent, mUnit) == 0x50, "CEconomyEvent::mUnit offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEconomyEvent, mRequestedPerTick) == 0x54,
-    "CEconomyEvent::mRequestedPerTick offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomyEvent, mRequest) == 0x5C, "CEconomyEvent::mRequest offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEconomyEvent, mProgressCallback) == 0x60,
-    "CEconomyEvent::mProgressCallback offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CEconomyEvent, mRemainingTicks) == 0x74,
-    "CEconomyEvent::mRemainingTicks offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CEconomyEvent, mTotalTicks) == 0x78, "CEconomyEvent::mTotalTicks offset must be 0x78");
-  SCFA_LAYOUT_ASSERT(sizeof(CEconomyEvent) == 0x7C, "CEconomyEvent size must be 0x7C");
-#endif
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CEconomyEvent>) == 0x08,
-    "CScrLuaMetatableFactory<CEconomyEvent> size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CEconomyEventTypeInfo) == 0x64, "CEconomyEventTypeInfo size must be 0x64");
 } // namespace moho
 
 namespace scfa

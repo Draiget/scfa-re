@@ -50,21 +50,15 @@ namespace
    */
   struct SWorldMapFileHeader
   {
-    std::uint32_t mMagic;   // +0x00
-    std::uint32_t mVersion; // +0x04
+    std::uint32_t mMagic;
+    std::uint32_t mVersion;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SWorldMapFileHeader, mVersion) == 0x04,
-    "SWorldMapFileHeader::mVersion offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SWorldMapFileHeader) == 0x08, "SWorldMapFileHeader size must be 0x08");
 
   struct TerrainNormalEncodeBlock
   {
     std::uint8_t mNormalX[16]{};
     std::uint8_t mNormalZ[16]{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainNormalEncodeBlock) == 0x20, "TerrainNormalEncodeBlock size must be 0x20");
 
   /**
    * Destroys one owned preview chunk pointer and frees its allocation when
@@ -176,7 +170,7 @@ namespace moho
   }
 
   /**
-   * Allocates and constructs one `CWldTerrainRes` (0xC38 bytes), returned as the interface. Used by world-map load/new
+   * Allocates and constructs one `CWldTerrainRes`, returned as the interface. Used by world-map load/new
    * flows.
    */
   IWldTerrainRes* WLD_CreateTerrainRes()

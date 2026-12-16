@@ -108,11 +108,11 @@ namespace scfa::gal
   )
   {
     if (d3dVertexBuffer_ == nullptr) {
-      ThrowGalError("VtxBufD3D9.cpp", 56, "lock invalid");
+      ThrowGalError("VtxBufD3D9.cpp", 56, "lock not valid");
     }
 
     if (locked_) {
-      ThrowGalError("VtxBufD3D9.cpp", 57, "lock mismatch");
+      ThrowGalError("VtxBufD3D9.cpp", 57, "lock does not match");
     }
 
     const HRESULT result = d3dVertexBuffer_->Lock(offset, size, &mappedData_, ToVertexBufferLockFlags(lockFlags));
@@ -131,11 +131,11 @@ namespace scfa::gal
   void VertexBufferD3D9::Unlock()
   {
     if (d3dVertexBuffer_ == nullptr) {
-      ThrowGalError("VtxBufD3D9.cpp", 73, "unlock invalid");
+      ThrowGalError("VtxBufD3D9.cpp", 73, "unlock not valid");
     }
 
     if (!locked_) {
-      ThrowGalError("VtxBufD3D9.cpp", 74, "lock mismatch");
+      ThrowGalError("VtxBufD3D9.cpp", 74, "lock does not match");
     }
 
     const HRESULT result = d3dVertexBuffer_->Unlock();
@@ -153,7 +153,7 @@ namespace scfa::gal
   IDirect3DVertexBuffer9* VertexBufferD3D9::GetD3D()
   {
     if (d3dVertexBuffer_ == nullptr) {
-      ThrowGalError("VertexBufferD3D9.cpp", 105, "invalid vertex buffer");
+      ThrowGalError("VertexBufferD3D9.cpp", 105, "vertex buffer not valid");
     }
 
     return d3dVertexBuffer_;

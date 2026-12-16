@@ -78,14 +78,13 @@ void Sim::Setup(
   // EScfaSimFix::WaterBodies on.
   mMapData->InstallWaterBodies(scenarioInfo);
 
-  // SetupSession() Lua callback. Only the call is guarded (runtime_error,
-  // FuncInfo 0x00F29640 try state 12).
+  // SetupSession() Lua callback. Only the call is guarded (runtime_error).
   {
     const LuaPlus::LuaFunction<> setupSession(mLuaState->GetGlobal("SetupSession"));
     try {
       setupSession.Call();
     } catch (const fa::runtime_error& error) {
-      scfa::Warnf("Error running SetupSession in SimInit.lua: %s", error.what());
+      scfa::Warnf("Error calling SetupSession in SimInit.lua: %s", error.what());
     }
   }
 
@@ -169,7 +168,7 @@ void Sim::Setup(
         (void)PROP_Create(this, entry->mTransform, entry->mBlueprintPath.c_str());
       }
     }
-    scfa::Warnf(" NUM PROPS = %d", propCount);
+    scfa::Warnf(" PROPS NUM = %d", propCount);
   }
 
   // Added in our engine implementation (dedicated-server plan WPL.18): the Lua pairs()
@@ -179,12 +178,12 @@ void Sim::Setup(
   }
 
   // BeginSession() Lua callback: lookup and call are both guarded
-  // (std::exception, FuncInfo 0x00F29640 try states 22..26).
+  // (std::exception).
   try {
     const LuaPlus::LuaFunction<> beginSession(mLuaState->GetGlobal("BeginSession"));
     beginSession.Call();
   } catch (const std::exception& error) {
-    scfa::Warnf("BeginSession() failed: %s", error.what());
+    scfa::Warnf("BeginSession() choked: %s", error.what());
   }
 
   // Final post-initialization pass (prebuilt units, etc.).
@@ -192,7 +191,7 @@ void Sim::Setup(
 }
 
 /**
- * Factory entry point and coupling hub for the Sim construction chain. Allocates one Sim (operator new of 0xAF8 bytes),
+ * Factory entry point and coupling hub for the Sim construction chain. Allocates one Sim,
  * constructs it from the launch info, publishes it as the `sInstance` singleton.
  */
 Sim* Sim::Create(
@@ -201,7 +200,7 @@ Sim* Sim::Create(
 {
   LaunchInfoBase* const info = launchInfo.get();
 
-  // Allocate + placement-construct the Sim (0xAF8-byte layout).
+  // Allocate + placement-construct the Sim.
   Sim* const sim = new Sim(info);
   Sim::sInstance = sim;
 
@@ -215,7 +214,7 @@ Sim* Sim::Create(
     return sim;
   }
 
-  const fa::string message = scfa::STR_Printf("Unknown subclass of LaunchInfoBase: %s", typeid(*info).name());
+  const fa::string message = scfa::STR_Printf("Foreign subclass of LaunchInfoBase: %s", typeid(*info).name());
   throw std::runtime_error(message.c_str());
 }
 
@@ -317,7 +316,7 @@ Sim::~Sim()
     const fa::string logFile = mDesyncLogLines.front();
     (void)mDesyncLogLines.erase(mDesyncLogLines.begin());
     if (!::DeleteFileA(logFile.c_str())) {
-      scfa::Warnf("Error deleting sim log file: %s", logFile.c_str());
+      scfa::Warnf("Error removing sim log file: %s", logFile.c_str());
     }
   }
 
@@ -328,13 +327,13 @@ Sim::~Sim()
     mLuaState = nullptr;
   }
 
-  // The sim resources' reference goes right after the Lua state (+0x8D8) and before the map data (+0x8CC), as in the
+  // The sim resources' reference goes right after the Lua state and before the map data, as in the
   mSimResources.reset();
 
   // Clear the global "current sim" singleton (before member teardown).
   Sim::sInstance = nullptr;
 
-  // `mDeletionQueue`'s destructor (+0xA48), at its place in the member teardown
+  // `mDeletionQueue`'s destructor, at its place in the member teardown
   // order this body spells out.
   mDeletionQueue.clear_and_release();
 
@@ -391,7 +390,7 @@ void Sim::CreateArmies(
         army->mConstDat.mPlayerName.c_str()
       );
     } catch (const std::exception& ex) {
-      scfa::Warnf("Error running OnCreateArmyBrain: %s", ex.what());
+      scfa::Warnf("Error calling OnCreateArmyBrain: %s", ex.what());
     }
   }
 }
@@ -424,7 +423,7 @@ void Sim::PostInitialize(
     try {
       initializePrebuiltUnits(army->mConstDat.mArmyName.c_str());
     } catch (const std::exception& ex) {
-      scfa::Warnf("Error running InitializePrebuiltUnits: %s", ex.what());
+      scfa::Warnf("Error calling InitializePrebuiltUnits: %s", ex.what());
     }
   }
 }

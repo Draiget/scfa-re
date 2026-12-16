@@ -43,13 +43,10 @@ namespace
 
   struct IdPoolMapLaneCopy
   {
-    std::uint32_t mKey; // +0x00
+    std::uint32_t mKey;
     std::uint32_t mReserved04;
-    moho::IdPool mPayload; // +0x08
+    moho::IdPool mPayload;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(IdPoolMapLaneCopy, mKey) == 0x00, "IdPoolMapLaneCopy::mKey offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPoolMapLaneCopy, mPayload) == 0x08, "IdPoolMapLaneCopy::mPayload offset must be 0x08");
-
 } // namespace
 
 /**

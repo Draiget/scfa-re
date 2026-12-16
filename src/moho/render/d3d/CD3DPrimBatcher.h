@@ -33,12 +33,12 @@ namespace moho
   public:
     struct Vertex
     {
-      float mX;             // +0x00
-      float mY;             // +0x04
-      float mZ;             // +0x08
-      std::uint32_t mColor; // +0x0C
-      float mU;             // +0x10
-      float mV;             // +0x14
+      float mX;
+      float mY;
+      float mZ;
+      std::uint32_t mColor;
+      float mU;
+      float mV;
     };
 
     /**
@@ -178,111 +178,37 @@ namespace moho
     void AddVerts(const Vertex* sourceVertices, std::uint32_t primitiveCount, std::uint32_t verticesPerPrimitive);
 
   public:
-    CD3DTextureBatcher* mTextureBatcher = nullptr; // +0x00
-    CD3DVertexSheet* mVertexSheets[3]{};           // +0x04
-    std::int32_t mCurVertexSheet = 0;              // +0x10
-    CD3DIndexSheet* mIndexSheet = nullptr;         // +0x14
-    fa::vector<Vertex> mVertices{};                // +0x18
-    fa::vector<std::int16_t> mPrimitives{};        // +0x28
-    std::uint32_t mMode = 0;                       // +0x38
-    std::shared_ptr<CD3DDynamicTextureSheet> mDynamicTexSheet{};   // +0x3C
-    std::shared_ptr<CD3DBatchTexture> mTexture{};                  // +0x44
-    float mP2x = 0.0f;                                             // +0x4C
-    float mP2y = 0.0f;                                             // +0x50
-    float mP1x = 1.0f;                                             // +0x54
-    float mP1y = 1.0f;                                             // +0x58
-    VMatrix4 mViewMatrix{};                                        // +0x5C
-    VMatrix4 mProjectionMatrix{};                                  // +0x9C
-    VMatrix4 mComposite{};                                         // +0xDC
-    std::uint8_t mResetComposite = 0;                              // +0x11C
-    std::uint8_t mRebuildComposite = 0;                            // +0x11D
-    float mAlphaMultiplier = 1.0f;                                 // +0x120
+    CD3DTextureBatcher* mTextureBatcher = nullptr;
+    CD3DVertexSheet* mVertexSheets[3]{};
+    std::int32_t mCurVertexSheet = 0;
+    CD3DIndexSheet* mIndexSheet = nullptr;
+    fa::vector<Vertex> mVertices{};
+    fa::vector<std::int16_t> mPrimitives{};
+    std::uint32_t mMode = 0;
+    std::shared_ptr<CD3DDynamicTextureSheet> mDynamicTexSheet{};
+    std::shared_ptr<CD3DBatchTexture> mTexture{};
+    float mP2x = 0.0f;
+    float mP2y = 0.0f;
+    float mP1x = 1.0f;
+    float mP1y = 1.0f;
+    VMatrix4 mViewMatrix{};
+    VMatrix4 mProjectionMatrix{};
+    VMatrix4 mComposite{};
+    std::uint8_t mResetComposite = 0;
+    std::uint8_t mRebuildComposite = 0;
+    float mAlphaMultiplier = 1.0f;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DPrimBatcher) == 0x124, "moho::CD3DPrimBatcher size must be 0x124");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DPrimBatcher::Vertex) == 0x18, "moho::CD3DPrimBatcher::Vertex size must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher::Vertex, mX) == 0x00,
-    "moho::CD3DPrimBatcher::Vertex::mX offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher::Vertex, mY) == 0x04,
-    "moho::CD3DPrimBatcher::Vertex::mY offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher::Vertex, mZ) == 0x08,
-    "moho::CD3DPrimBatcher::Vertex::mZ offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
+  static_assert(sizeof(CD3DPrimBatcher::Vertex) == 0x18, "moho::CD3DPrimBatcher::Vertex size must be 0x18");
+  static_assert(offsetof(CD3DPrimBatcher::Vertex, mX) == 0x00, "moho::CD3DPrimBatcher::Vertex::mX offset must be 0x00");
+  static_assert(offsetof(CD3DPrimBatcher::Vertex, mY) == 0x04, "moho::CD3DPrimBatcher::Vertex::mY offset must be 0x04");
+  static_assert(offsetof(CD3DPrimBatcher::Vertex, mZ) == 0x08, "moho::CD3DPrimBatcher::Vertex::mZ offset must be 0x08");
+  static_assert(
     offsetof(CD3DPrimBatcher::Vertex, mColor) == 0x0C,
     "moho::CD3DPrimBatcher::Vertex::mColor offset must be 0x0C"
   );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher::Vertex, mU) == 0x10,
-    "moho::CD3DPrimBatcher::Vertex::mU offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher::Vertex, mV) == 0x14,
-    "moho::CD3DPrimBatcher::Vertex::mV offset must be 0x14"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mTextureBatcher) == 0x00,
-    "moho::CD3DPrimBatcher::mTextureBatcher offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mVertexSheets) == 0x04,
-    "moho::CD3DPrimBatcher::mVertexSheets offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mCurVertexSheet) == 0x10,
-    "moho::CD3DPrimBatcher::mCurVertexSheet offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mIndexSheet) == 0x14,
-    "moho::CD3DPrimBatcher::mIndexSheet offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mVertices) == 0x18,
-    "moho::CD3DPrimBatcher::mVertices offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mPrimitives) == 0x28,
-    "moho::CD3DPrimBatcher::mPrimitives offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DPrimBatcher, mMode) == 0x38, "moho::CD3DPrimBatcher::mMode offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mDynamicTexSheet) == 0x3C,
-    "moho::CD3DPrimBatcher::mDynamicTexSheet offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mTexture) == 0x44,
-    "moho::CD3DPrimBatcher::mTexture offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mViewMatrix) == 0x5C,
-    "moho::CD3DPrimBatcher::mViewMatrix offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mProjectionMatrix) == 0x9C,
-    "moho::CD3DPrimBatcher::mProjectionMatrix offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mComposite) == 0xDC,
-    "moho::CD3DPrimBatcher::mComposite offset must be 0xDC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mResetComposite) == 0x11C,
-    "moho::CD3DPrimBatcher::mResetComposite offset must be 0x11C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mRebuildComposite) == 0x11D,
-    "moho::CD3DPrimBatcher::mRebuildComposite offset must be 0x11D"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DPrimBatcher, mAlphaMultiplier) == 0x120,
-    "moho::CD3DPrimBatcher::mAlphaMultiplier offset must be 0x120"
-  );
+  static_assert(offsetof(CD3DPrimBatcher::Vertex, mU) == 0x10, "moho::CD3DPrimBatcher::Vertex::mU offset must be 0x10");
+  static_assert(offsetof(CD3DPrimBatcher::Vertex, mV) == 0x14, "moho::CD3DPrimBatcher::Vertex::mV offset must be 0x14");
 
   /*
    * Empties one `shared_ptr<CD3DBatchTexture>` lane in place: clears `px`, detaches the control block, then drops one

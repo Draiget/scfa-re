@@ -22,19 +22,17 @@ namespace moho
     static void AddBase_CCommandTask(scfa::RType* typeInfo);
 
     /**
-     * Registers the `CScriptObject` sub-object base at +0x30.
+     * Registers the `CScriptObject` sub-object base.
      */
     static void AddBase_CScriptObject(scfa::RType* typeInfo);
 
     /**
-     * Registers the `Listener<ECommandEvent>` sub-object base at +0x64.
+     * Registers the `Listener<ECommandEvent>` sub-object base.
      */
     static void AddBase_Listener_ECommandEvent(scfa::RType* typeInfo);
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitScriptTaskTypeInfo) == 0x64, "CUnitScriptTaskTypeInfo size must be 0x64");
 
   /**
    * Constructs/preregisters the static CUnitScriptTask type descriptor.

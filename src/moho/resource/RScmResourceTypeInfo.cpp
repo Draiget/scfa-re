@@ -51,7 +51,6 @@ namespace moho
    */
   void RScmResourceTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::RScmResource) == 0x4C, "moho::RScmResource is 0x4C bytes on x86");
     size_ = sizeof(moho::RScmResource);
     scfa::RType::Init();
     Finish();

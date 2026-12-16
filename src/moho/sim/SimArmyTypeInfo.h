@@ -35,10 +35,8 @@ namespace moho
 
   private:
     /**
-     * Registers IArmy as a reflected base at subobject offset +0x08.
+     * Registers IArmy as a reflected base.
      */
     static void AddBase_IArmy(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SimArmyTypeInfo) == 0x64, "SimArmyTypeInfo size must be 0x64");
 } // namespace moho

@@ -36,7 +36,7 @@ namespace
   using WeakPtrIUnitType = moho::RWeakPtrType<moho::IUnit>;
   using FastVectorWeakPtrIUnitType = scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>;
 
-  constexpr const char kReflectWeakPtrHeaderPath[] = "c:\\work\\rts\\main\\code\\src\\core/ReflectWeakPtr.h";
+  constexpr const char kReflectWeakPtrHeaderPath[] = __FILE__;
 
   [[nodiscard]] scfa::RType* CachedIUnitType()
   {
@@ -112,10 +112,9 @@ namespace
   {
     using InvokeFn = int(__thiscall*)(void* boundObject);
 
-    InvokeFn invoke;   // +0x00
-    void* boundObject; // +0x04
+    InvokeFn invoke;
+    void* boundObject;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(BoundThiscallInvoker) == 0x08, "BoundThiscallInvoker size must be 0x08");
 
   /**
    * Loads tracked pointer payload and assigns the weak pointer from the upcast IUnit object.
@@ -146,7 +145,7 @@ namespace
       const char* const expected = CachedIUnitType()->GetName();
       const char* const actual = trackedRef.GetTypeName();
       const fa::string msg = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "IUnit",
         actual ? actual : "unknown"
@@ -263,7 +262,6 @@ const scfa::RIndexed* moho::RWeakPtrType<moho::IUnit>::IsPointer() const
 
 void moho::RWeakPtrType<moho::IUnit>::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::WeakPtr<moho::IUnit>) == 0x08, "moho::WeakPtr<moho::IUnit> is 0x08 bytes on x86");
   size_ = sizeof(moho::WeakPtr<moho::IUnit>);
   version_ = 1;
   serLoadFunc_ = &LoadWeakPtrIUnit;
@@ -279,7 +277,7 @@ scfa::RRef moho::RWeakPtrType<moho::IUnit>::SubscriptIndex(
 ) const
 {
   if (ind != 0) {
-    scfa::HandleAssertFailure("index == 0", 64, kReflectWeakPtrHeaderPath);
+    scfa::HandleAssertFailure("invariant broken: index == 0", 64, kReflectWeakPtrHeaderPath);
   }
 
   auto* const weak = static_cast<moho::WeakPtr<moho::IUnit>*>(obj);
@@ -328,10 +326,6 @@ const scfa::RIndexed* scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::IsIndex
 
 void scfa::RFastVectorType<moho::WeakPtr<moho::IUnit>>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>) == 0x10,
-    "scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>> is 0x10 bytes on x86"
-  );
   size_ = sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::IUnit>>);
   version_ = 1;
   serLoadFunc_ = &LoadFastVectorWeakPtrIUnit;

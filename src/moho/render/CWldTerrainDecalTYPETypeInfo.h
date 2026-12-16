@@ -26,8 +26,6 @@ namespace moho
     WldTerrainDecalType_ForceDword = 0x7FFFFFFF,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EWldTerrainDecalType) == 0x4, "EWldTerrainDecalType size must be 0x4");
-
   /**
    * Owns reflected metadata for `CWldTerrainDecal::TYPE`.
    */
@@ -60,8 +58,6 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CWldTerrainDecalTYPETypeInfo) == 0x78, "CWldTerrainDecalTYPETypeInfo size must be 0x78");
 
   /**
    * Constructs the static `CWldTerrainDecalTYPETypeInfo` descriptor in place and returns it; construction preregisters

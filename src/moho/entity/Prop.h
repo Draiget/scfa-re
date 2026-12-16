@@ -42,21 +42,11 @@ namespace moho
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
-    std::int32_t mPriority;    // +0x00
-    std::int32_t mBoundedTick; // +0x04
+    std::int32_t mPriority;
+    std::int32_t mBoundedTick;
 
     static scfa::RType* sType;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SPropPriorityInfo) == 0x08, "SPropPriorityInfo size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPropPriorityInfo, mPriority) == 0x00,
-    "SPropPriorityInfo::mPriority offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SPropPriorityInfo, mBoundedTick) == 0x04,
-    "SPropPriorityInfo::mBoundedTick offset must be 0x04"
-  );
 
   /**
    * Prop concrete entity type (size 0x288) initialized by Prop constructor.
@@ -137,22 +127,15 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive, int version) const;
 
   public:
-    float mReclaimMass;      // +0x270
-    float mReclaimEnergy;    // +0x274
-    bool mTracksReclaimArea; // +0x278 (set when reclaim mass/energy > 0)
+    float mReclaimMass;
+    float mReclaimEnergy;
+    bool mTracksReclaimArea; // set when reclaim mass/energy > 0
     bool mReclaimTerminated;
     // the mEraseIds-vs-mDeleteIds selector
-    std::uint8_t pad_027A[0x02];     // +0x27A
-    SPropPriorityInfo mPriorityInfo; // +0x27C
-    std::int32_t mHandleIndex;       // +0x284
+    std::uint8_t pad_027A[0x02];
+    SPropPriorityInfo mPriorityInfo;
+    std::int32_t mHandleIndex;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(Prop, mReclaimMass) == 0x270, "Prop::mReclaimMass offset must be 0x270");
-  SCFA_LAYOUT_ASSERT(offsetof(Prop, mReclaimEnergy) == 0x274, "Prop::mReclaimEnergy offset must be 0x274");
-  SCFA_LAYOUT_ASSERT(offsetof(Prop, mTracksReclaimArea) == 0x278, "Prop::mTracksReclaimArea offset must be 0x278");
-  SCFA_LAYOUT_ASSERT(offsetof(Prop, mPriorityInfo) == 0x27C, "Prop::mPriorityInfo offset must be 0x27C");
-  SCFA_LAYOUT_ASSERT(offsetof(Prop, mHandleIndex) == 0x284, "Prop::mHandleIndex offset must be 0x284");
-  SCFA_LAYOUT_ASSERT(sizeof(Prop) == 0x288, "Prop size must be 0x288");
 
   template <>
   class CScrLuaMetatableFactory<Prop> final : public CScrLuaObjectFactory
@@ -167,8 +150,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaMetatableFactory<Prop>) == 0x08, "CScrLuaMetatableFactory<Prop> size must be 0x08");
 
   /**
    * Returns cached `Prop` metatable object from Lua object-factory storage.

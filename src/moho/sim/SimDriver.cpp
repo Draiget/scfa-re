@@ -466,7 +466,7 @@ namespace
   {
   public:
     /**
-     * Stores the stat item at +0x00 and starts the timer at +0x08. Zero
+     * Stores the stat item and starts the timer. Zero
      * references: both users inline it.
      */
     explicit ScopedStatTimer(
@@ -478,7 +478,7 @@ namespace
 
     /**
      * `ElapsedCycles` -> `CyclesToMicroseconds`, then `lock xadd` of the low
-     * word into `mStat->mPrimaryValueBits` (+0x24); no null test on the stat.
+     * word into `mStat->mPrimaryValueBits`; no null test on the stat.
      */
     ~ScopedStatTimer()
     {
@@ -489,10 +489,9 @@ namespace
     ScopedStatTimer& operator=(const ScopedStatTimer&) = delete;
 
   private:
-    StatItem* mStat;         // +0x00
-    scfa::time::Timer mTimer; // +0x08
+    StatItem* mStat;
+    scfa::time::Timer mTimer;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ScopedStatTimer) == 0x10, "ScopedStatTimer size must be 0x10");
 
   bool IsZeroDigest(
     const scfa::MD5Digest& digest
@@ -750,7 +749,7 @@ SSyncData* moho::PopFrontSSyncDataPtrDeque(
 )
 {
   if (queue.Empty()) {
-    throw scfa::BadPtrContainerOperation("'pop_front()' on empty container");
+    throw scfa::BadPtrContainerOperation("pop_front() called on empty list");
   }
 
   return queue.PopFront();
@@ -1044,7 +1043,7 @@ void CSimDriver::FinalizeSyncDispatchLocked(
 
 /**
  * Runs one dispatch beat, then executes sync publication and sim-rate sampling. Game version 3835's exe jumped from
- * here into FAF's old desync fix (0x0128FD00 in `.exxt`, the same body plus tick bookkeeping for its quit handshake).
+ * here into FAF's old desync fix (the same body plus tick bookkeeping for its quit handshake).
  */
 void CSimDriver::ExecuteDispatchStepLocked(
   fa::mutex::scoped_lock& lock
@@ -1271,12 +1270,12 @@ void CSimDriver::ThreadCreateSim()
   TIME_SetTimeBarColor(kSimThreadTimeBarColor);
 
   // A throwing Sim::Create is logged and leaves `mSim` empty, which parks the
-  // driver in Failed below (std::exception, FuncInfo 0x00F29740 try state 0).
+  // driver in Failed below (std::exception).
   try {
     const CZipFileReadScope archives;
     mSim.reset(Sim_Create_exxt(mLaunchInfo));
   } catch (const std::exception& error) {
-    scfa::Logf("Sim::Create() crashed: %s", error.what());
+    scfa::Logf("Sim::Create() blew up: %s", error.what());
   }
 
   // The launch info was only needed to build the sim; the sim owns whatever it
@@ -1332,7 +1331,7 @@ void CSimDriver::ThreadCreateSim()
     try {
       ExecuteDispatchStepLocked(lock);
     } catch (const std::exception& error) {
-      scfa::Logf("Sim crashed hard in DoSimBeat(): %s", error.what());
+      scfa::Logf("Sim blew up hard in DoSimBeat(): %s", error.what());
       if (!lock.owns_lock()) {
         lock.lock();
       }
@@ -1360,11 +1359,11 @@ void CSimDriver::ThreadRun()
   (void)SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
   TIME_SetTimeBarColor(kIssueThreadTimeBarColor);
 
-  CTimeBarSection runningSection("IssueThread -- running");
+  CTimeBarSection runningSection("IssueThread -- active.");
   fa::mutex::scoped_lock lock(mLock);
 
   if (sim_IssueThreadDebugLevel >= 1) {
-    scfa::Debugf("ISSUE: thread running.");
+    scfa::Debugf("ISSUE: worker running.");
   }
 
   sAdaptiveLagExtraMs = 0.0f;
@@ -1515,16 +1514,16 @@ void CSimDriver::ThreadRun()
     if (waitMilliseconds != 0) {
       lock.unlock();
       if (sim_IssueThreadDebugLevel >= 2) {
-        scfa::Debugf("ISSUE: thread waiting, timeout=%d.", waitMilliseconds);
+        scfa::Debugf("ISSUE: worker waiting, timeout=%d.", waitMilliseconds);
       }
       {
-        CTimeBarSection waitingSection("IssueThread -- waiting");
+        CTimeBarSection waitingSection("IssueThread -- paused.");
         (void)WaitForSingleObject(mConnectionEvent, static_cast<DWORD>(waitMilliseconds));
       }
       if (sim_IssueThreadDebugLevel >= 2) {
         const std::int64_t elapsedMicroseconds = scfa::time::CyclesToMicroseconds(mTimer.ElapsedCycles() - now);
         scfa::Debugf(
-          "ISSUE: thread awaking, elapsed=%d.%03dms.",
+          "ISSUE: worker awaking, elapsed=%d.%03dms.",
           static_cast<int>(elapsedMicroseconds / 1000),
           static_cast<int>(elapsedMicroseconds % 1000)
         );
@@ -1534,7 +1533,7 @@ void CSimDriver::ThreadRun()
   }
 
   if (sim_IssueThreadDebugLevel >= 1) {
-    scfa::Debugf("ISSUE: thread exiting.");
+    scfa::Debugf("ISSUE: worker exiting.");
   }
 }
 

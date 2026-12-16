@@ -3,13 +3,7 @@
 #pragma once
 
 /**
- * `gpgcore/algorithms/AStarSearch.h` - the engine's generic A* search, from the Forged
- * Alliance binary.
- *
- * The original header path is named by the assertion strings the search itself
- * raises ("node.mState == CLOSED" at line 195, "neib->mState == CLOSED" at line
- * 253, both citing `c:\work\rts\main\code\src\libs\gpgcore/algorithms/AStarSearch.h`),
- * which is what fixes this file's location and confirms the code was a template
+ * `gpgcore/algorithms/AStarSearch.h` - the engine's generic A* search, a template
  * shared beyond the pathfinder.
  *
  * The search keeps two structures:
@@ -23,9 +17,7 @@
  *     Released handles are recycled through a freelist threaded in place
  *     (`mFreeHandle` heads a chain stored in the vacated index slots).
  *
- * Layout is ABI-pinned by `moho::PathQueue::ImplBase`, which derives from this
- * template: the node table occupies +0x00..+0x28 and the open heap +0x28..+0x4C,
- * leaving the derived class's own state to start at +0x4C.
+ * `moho::PathQueue::ImplBase` derives from this template.
  */
 
 #include <atomic>
@@ -71,12 +63,12 @@ namespace scfa
   template <class TCell>
   struct AStarNode
   {
-    TCell mCell;           // +0x00
-    AStarNodeState mState; // +0x04
-    AStarNode* mParent;    // +0x08
-    float mCost;           // +0x0C  cost from the start cell
-    float mEstimate;       // +0x10  heuristic remainder to the goal
-    std::int32_t mHandle;  // +0x14  open-heap handle, valid while Open
+    TCell mCell;
+    AStarNodeState mState;
+    AStarNode* mParent;
+    float mCost;          // cost from the start cell
+    float mEstimate;      // heuristic remainder to the goal
+    std::int32_t mHandle; // open-heap handle, valid while Open
 
     AStarNode()
       : mCell()
@@ -91,12 +83,6 @@ namespace scfa
   /**
    * Min-heap of open nodes ordered by `mCost + mEstimate`, with stable
    * caller-visible handles.
-   *
-   * Layout (relative to the heap, which lives at `AStarSearch` +0x28):
-   *   +0x00 : mEntries        (fa::vector, 4 words)
-   *   +0x10 : mIndexByHandle  (fa::vector, 4 words)
-   *   +0x20 : mFreeHandle
-   *   sizeof == 0x24
    */
   template <class TCell>
   class AStarOpenHeap
@@ -110,15 +96,15 @@ namespace scfa
      */
     struct Entry
     {
-      float mPriority;      // +0x00
-      node_type* mNode;     // +0x04
-      std::int32_t mHandle; // +0x08
+      float mPriority;
+      node_type* mNode;
+      std::int32_t mHandle;
     };
 
   private:
-    fa::vector<Entry> mEntries;              // +0x00
-    fa::vector<std::int32_t> mIndexByHandle; // +0x10
-    std::int32_t mFreeHandle;                // +0x20
+    fa::vector<Entry> mEntries;
+    fa::vector<std::int32_t> mIndexByHandle;
+    std::int32_t mFreeHandle;
 
   public:
     AStarOpenHeap()
@@ -435,8 +421,8 @@ namespace scfa
   template <class TCell>
   struct AStarNeighbour
   {
-    TCell mCell; // +0x00
-    float mCost; // +0x04
+    TCell mCell;
+    float mCost;
   };
 
   /**
@@ -447,11 +433,6 @@ namespace scfa
    *   float GetHeuristicCost(const TCell&) const;
    *   void  NoteCandidateCell(const TCell&, float estimate);
    *   Step  ExpandNode(const TCell&, neighbour_list&);  // Step{} = keep going
-   *
-   * Layout:
-   *   +0x00 : mNodes  (fa::hash_map, 0x28; AStarNodeTable keeps the size)
-   *   +0x28 : mOpen   (AStarOpenHeap, 0x24)
-   *   sizeof == 0x4C
    */
   namespace detail
   {
@@ -684,12 +665,12 @@ namespace scfa
     using neighbour_type = AStarNeighbour<TCell>;
 
     // The expansion buffer lives on the search's stack frame: 200 inline
-    // entries before it spills to the heap (the 0x10 head at [esp+650h]).
+    // entries before it spills to the heap.
     using neighbour_list = core::FastVectorN<neighbour_type, 200>;
 
   protected:
-    table_type mNodes; // +0x00
-    heap_type mOpen;   // +0x28
+    table_type mNodes;
+    heap_type mOpen;
 
   public:
     AStarSearch() = default;

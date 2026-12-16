@@ -60,7 +60,6 @@ const char* CMauiCursorTypeInfo::GetName() const
  */
 void CMauiCursorTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiCursor) == 0x58, "moho::CMauiCursor is 0x58 bytes on x86");
   size_ = sizeof(moho::CMauiCursor);
   AddCScriptObjectBase(*this);
   scfa::RType::Init();

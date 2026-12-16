@@ -2881,7 +2881,7 @@ namespace scfa::editor::field
     try {
       return it != Registry().end() ? it->second(args, out) : ext->second(args, out);
     } catch (const std::bad_alloc&) {
-      return std::unexpected("out of memory");
+      return std::unexpected("memory is out");
     }
   }
 

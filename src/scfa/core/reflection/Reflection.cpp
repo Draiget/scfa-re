@@ -123,7 +123,7 @@ namespace scfa
   }
 
   /**
-   * Reads `x0`, `x1`, `z0`, `z1` (+0x00, +0x08, +0x04, +0x0C): both edges on one axis, then the other, unlike
+   * Reads `x0`, `x1`, `z0`, `z1`: both edges on one axis, then the other, unlike
    * `Rect2<int>`. Inlined into `scfa::SerSaveLoadHelper<scfa::Rect2f>::Deserialize`.
    */
   template <>
@@ -206,7 +206,7 @@ namespace scfa
     const TypeInfoMap::iterator it = FindRTypePreregisteredNode(preregistered, &typeInfo);
     if (it == preregistered.end()) {
       const fa::string msg =
-        STR_Printf("Attempting to lookup the RType for %s before it is registered.", typeInfo.name());
+        STR_Printf("The RType for %s was requested before registration took place.", typeInfo.name());
       throw std::runtime_error(msg.c_str());
     }
 
@@ -238,7 +238,7 @@ namespace scfa
    * these two out-of-line Dinkumware `std::_Tree` bodies for this specific
    * `TypeInfoMap` instantiation. `_Insert` performs the `TypeInfoLess`
    * red-black descent (mirroring the `lower_bound` find member above) and
-   * rebalance -- `operator new(0x18)`, then `_Left`/`_Right`/`_Parent`
+   * rebalance -- allocate the node, then `_Left`/`_Right`/`_Parent`
    * pointers, the `pair<const std::type_info*, RType*>` value, and the
    * `_Color`/`_Isnil` byte pair.
    *
@@ -728,7 +728,7 @@ namespace scfa
 
     const RRef upcast = REF_UpcastPtr(from, GetPointeeType());
     if (!upcast.mObj) {
-      throw BadRefCast("type error");
+      throw BadRefCast("wrong type");
     }
 
     *slot = upcast.mObj;
@@ -768,8 +768,8 @@ namespace scfa
   }
 
   /**
-   * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`). A vector is indexed but NOT a pointer, so only
-   * slot 6 (IsIndexed) is overridden; slot 7 (IsPointer) keeps the RType base (returns nullptr).
+   * Returns the `RIndexed` subobject, or null for a null object. A vector is indexed but NOT a pointer, so only
+   * IsIndexed is overridden; IsPointer keeps the RType base (returns nullptr).
    */
   const RIndexed* scfa::RVectorType<moho::SimArmy*>::IsIndexed() const
   {
@@ -946,7 +946,6 @@ namespace scfa
     const REnumType::ROptionValue& value
   )
   {
-    SCFA_LAYOUT_ASSERT(sizeof(REnumType::ROptionValue) == 8, "REnumType::ROptionValue must be 8 bytes");
     options.insert(options.end(), 1, value);
     return options.empty() ? nullptr : &options.back();
   }

@@ -37,10 +37,10 @@ namespace
   constexpr const char* kCreateEconomyEventLuaHelp = "event = CreateEconomyEvent(unit, energy, mass, timeInSeconds)";
   constexpr const char* kRemoveEconomyEventLuaHelp = "RemoveEconomyEvent(unit, event)";
   constexpr const char* kEconomyEventIsDoneLuaHelp = "bool = EconomyEventIsDone(event)";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
-  constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
+  constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
   /**
    * Resolves LuaPlus wrapper state from native Lua callback context.
@@ -160,8 +160,7 @@ namespace
   }
 
   /**
-   * Registers `CScriptEvent` as one reflected base lane for `CEconomyEvent`
-   * at offset `+0x00`.
+   * Registers `CScriptEvent` as one reflected base lane for `CEconomyEvent`.
    */
   void AddCScriptEventBaseToCEconomyEventType(
     scfa::RType* typeInfo
@@ -263,7 +262,7 @@ namespace
   {
     luaL_error(
       state->GetActiveCState(),
-      "%s\n  expected between %d and %d args, but got %d",
+      "%s\n  accepts %d to %d arguments, but received %d",
       helpName ? helpName : "<lua-func>",
       expectedMin,
       expectedMax,
@@ -280,7 +279,7 @@ namespace
   {
     luaL_error(
       state->GetActiveCState(),
-      "%s\n  expected %d args, but got %d",
+      "%s\n  requires %d args, but got %d",
       helpName ? helpName : "<lua-func>",
       expected,
       actual
@@ -576,7 +575,7 @@ void moho::CEconomyEvent::ProcessTick()
           const float progress = 1.0f - static_cast<float>(mRemainingTicks) / static_cast<float>(mTotalTicks);
           progressCallback.Call_ObjectNum(mUnit->GetLuaObject(), progress);
         } catch (const fa::runtime_error& error) {
-          scfa::Warnf("Error executing progress function: %s", error.what());
+          scfa::Warnf("Failure running progress function: %s", error.what());
         }
       }
 

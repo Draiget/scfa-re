@@ -50,6 +50,4 @@ namespace moho
 
     ~CAniDefaultSkel() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAniDefaultSkel) == 0x2C, "CAniDefaultSkel size must be 0x2C");
 } // namespace moho

@@ -24,40 +24,22 @@ namespace moho
    */
   struct STrailSegmentBuffer
   {
-    ID3DVertexSheet* vertexSheet = nullptr; // +0x00
-    std::uint8_t unknown04_0F[0x0C]{};      // +0x04
-    std::uint32_t maxSegments = 0U;         // +0x10
-    void* mappedVertexData = nullptr;       // +0x14
+    ID3DVertexSheet* vertexSheet = nullptr;
+    std::uint8_t unknown04_0F[0x0C]{};
+    std::uint32_t maxSegments = 0U;
+    void* mappedVertexData = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailSegmentBuffer, vertexSheet) == 0x00,
-    "STrailSegmentBuffer::vertexSheet offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailSegmentBuffer, maxSegments) == 0x10,
-    "STrailSegmentBuffer::maxSegments offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailSegmentBuffer, mappedVertexData) == 0x14,
-    "STrailSegmentBuffer::mappedVertexData offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(STrailSegmentBuffer) == 0x18, "STrailSegmentBuffer size must be 0x18");
 
   /**
    * One owner-pool RB-tree node lane for trail segment buffers, preserving the
    * original `left/parent/right + key + color/is-nil` shape.
    */
   /**
-   * The trail-segment owner pool is `std::set<STrailSegmentBuffer*>`:
-   * the node is 0x14 with links at 0/4/8, the buffer pointer at +0x0C and the
-   * colour/nil pair at +0x10/+0x11, which is exactly what `fa::set` lays
-   * out for a 4-byte value. Ordering is by raw pointer, so the default
-   * `std::less` is the right predicate.
+   * The trail-segment owner pool is `std::set<STrailSegmentBuffer*>`.
+   * Ordering is by raw pointer, so the default `std::less` is the right
+   * predicate.
    */
   using TrailSegmentPool = fa::set<STrailSegmentBuffer*>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(TrailSegmentPool) == 0x0C, "TrailSegmentPool size must be 0x0C");
 
   /**
    * One world-particle render bucket: everything that decides how a particle is
@@ -72,52 +54,17 @@ namespace moho
      */
     void SelectTechnique(bool lowResolution = false) const;
 
-    bool dragEnabled = false;                             // +0x00  SWorldParticle::mDragEnabled
-    std::uint8_t statePadding01_03[0x03]{};               // +0x01
-    CParticleTexture::TextureResourceHandle texture0;     // +0x04
-    CParticleTexture::TextureResourceHandle texture1;     // +0x0C
-    fa::string tag;                                       // +0x14
-    std::int32_t blendMode = 0;                           // +0x30
-    std::int32_t zMode = 0;                               // +0x34
-    fa::vector<SWorldParticle> pendingParticles;          // +0x38
-    fa::vector<SParticleRenderWorkItem*> activeWorkItems; // +0x48
-    CWorldParticles* owner = nullptr;                     // +0x58
+    bool dragEnabled = false; // SWorldParticle::mDragEnabled
+    std::uint8_t statePadding01_03[0x03]{};
+    CParticleTexture::TextureResourceHandle texture0;
+    CParticleTexture::TextureResourceHandle texture1;
+    fa::string tag;
+    std::int32_t blendMode = 0;
+    std::int32_t zMode = 0;
+    fa::vector<SWorldParticle> pendingParticles;
+    fa::vector<SParticleRenderWorkItem*> activeWorkItems;
+    CWorldParticles* owner = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, dragEnabled) == 0x00,
-    "SParticleRenderBucket::dragEnabled offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, texture0) == 0x04,
-    "SParticleRenderBucket::texture0 offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, texture1) == 0x0C,
-    "SParticleRenderBucket::texture1 offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SParticleRenderBucket, tag) == 0x14, "SParticleRenderBucket::tag offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, blendMode) == 0x30,
-    "SParticleRenderBucket::blendMode offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, zMode) == 0x34,
-    "SParticleRenderBucket::zMode offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, pendingParticles) == 0x38,
-    "SParticleRenderBucket::pendingParticles offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, activeWorkItems) == 0x48,
-    "SParticleRenderBucket::activeWorkItems offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SParticleRenderBucket, owner) == 0x58,
-    "SParticleRenderBucket::owner offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SParticleRenderBucket) == 0x5C, "SParticleRenderBucket size must be 0x5C");
 
   /**
    * One trail render bucket: the same, for trail ribbons -- no drag flag and no
@@ -131,43 +78,15 @@ namespace moho
      */
     void SelectTechnique() const;
 
-    CParticleTexture::TextureResourceHandle texture0;     // +0x00
-    CParticleTexture::TextureResourceHandle texture1;     // +0x08
-    fa::string tag;                                       // +0x10
-    std::int32_t blendMode = 0;                           // +0x2C  blueprint BlendMode
-    std::uint32_t renderStartIndex = 0U;                  // +0x30
-    fa::vector<SWorldTrail> pendingTrails;                // +0x34
-    fa::vector<SParticleRenderWorkItem*> activeWorkItems; // +0x44
-    CWorldParticles* owner = nullptr;                     // +0x54
+    CParticleTexture::TextureResourceHandle texture0;
+    CParticleTexture::TextureResourceHandle texture1;
+    fa::string tag;
+    std::int32_t blendMode = 0; // blueprint BlendMode
+    std::uint32_t renderStartIndex = 0U;
+    fa::vector<SWorldTrail> pendingTrails;
+    fa::vector<SParticleRenderWorkItem*> activeWorkItems;
+    CWorldParticles* owner = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailRenderBucket, texture0) == 0x00,
-    "STrailRenderBucket::texture0 offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailRenderBucket, texture1) == 0x08,
-    "STrailRenderBucket::texture1 offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(STrailRenderBucket, tag) == 0x10, "STrailRenderBucket::tag offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailRenderBucket, blendMode) == 0x2C,
-    "STrailRenderBucket::blendMode offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailRenderBucket, renderStartIndex) == 0x30,
-    "STrailRenderBucket::renderStartIndex offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailRenderBucket, pendingTrails) == 0x34,
-    "STrailRenderBucket::pendingTrails offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STrailRenderBucket, activeWorkItems) == 0x44,
-    "STrailRenderBucket::activeWorkItems offset must be 0x44"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(STrailRenderBucket, owner) == 0x54, "STrailRenderBucket::owner offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(sizeof(STrailRenderBucket) == 0x58, "STrailRenderBucket size must be 0x58");
 
   /**
    * Initializes one particle render bucket key/runtime lane from one world

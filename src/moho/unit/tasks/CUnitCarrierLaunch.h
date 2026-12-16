@@ -75,23 +75,9 @@ namespace moho
     void MemberDeserialize(scfa::ReadArchive* archive);
 
   public:
-    SNavGoal mLaunchGoal;                  // 0x30
-    bool mHasCarrierTransportedUnit;       // 0x54
-    std::uint8_t mPad55[0x03];             // 0x55
-    EntitySetTemplate<Unit> mCarriedUnits; // 0x58
+    SNavGoal mLaunchGoal;
+    bool mHasCarrierTransportedUnit;
+    std::uint8_t mPad55[0x03];
+    EntitySetTemplate<Unit> mCarriedUnits;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierLaunch) == 0x80, "CUnitCarrierLaunch size must be 0x80");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLaunch, mLaunchGoal) == 0x30,
-    "CUnitCarrierLaunch::mLaunchGoal offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLaunch, mHasCarrierTransportedUnit) == 0x54,
-    "CUnitCarrierLaunch::mHasCarrierTransportedUnit offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCarrierLaunch, mCarriedUnits) == 0x58,
-    "CUnitCarrierLaunch::mCarriedUnits offset must be 0x58"
-  );
 } // namespace moho

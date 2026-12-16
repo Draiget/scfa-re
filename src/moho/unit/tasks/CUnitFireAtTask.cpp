@@ -299,16 +299,14 @@ namespace moho
       return unit->IsUnitState(UNITSTATE_Busy) ? 3 : -1;
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 910, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitCommands.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 910, __FILE__);
       return -1;
     }
   }
 
   /**
    * Loads fire-at-task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by reflected
-   * type). 2. `mDispatch` at +0x30, read as a tracked `CCommandTask*` pointer 3.
+   * type). 2. `mDispatch`, read as a tracked `CCommandTask*` pointer 3.
    */
   void CUnitFireAtTask::MemberDeserialize(
     scfa::ReadArchive* const archive

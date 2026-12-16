@@ -56,34 +56,20 @@ namespace moho
     ~CDamage() override;
 
   public:
-    CDamageMethod mMethod;        // +0x34
-    WeakPtr<Entity> mInstigator;  // +0x38
-    WeakPtr<Entity> mTarget;      // +0x40
-    float mRadius;                // +0x48
-    float mMaxRadius;             // +0x4C
-    moho::math::Vector3f mOrigin; // +0x50
-    float mAmount;                // +0x5C
-    fa::string mType;             // +0x60
-    std::uint8_t mDamageFriendly; // +0x7C
-    std::uint8_t mDamageNeutral;  // +0x7D
-    std::uint8_t mDamageSelf;     // +0x7E
-    std::uint8_t pad_7F;          // +0x7F
-    moho::math::Vector3f mVector; // +0x80
+    CDamageMethod mMethod;
+    WeakPtr<Entity> mInstigator;
+    WeakPtr<Entity> mTarget;
+    float mRadius;
+    float mMaxRadius;
+    moho::math::Vector3f mOrigin;
+    float mAmount;
+    fa::string mType;
+    std::uint8_t mDamageFriendly;
+    std::uint8_t mDamageNeutral;
+    std::uint8_t mDamageSelf;
+    std::uint8_t pad_7F;
+    moho::math::Vector3f mVector;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CDamage) == 0x8C, "CDamage size must be 0x8C");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mMethod) == 0x34, "CDamage::mMethod offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mInstigator) == 0x38, "CDamage::mInstigator offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mTarget) == 0x40, "CDamage::mTarget offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mRadius) == 0x48, "CDamage::mRadius offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mMaxRadius) == 0x4C, "CDamage::mMaxRadius offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mOrigin) == 0x50, "CDamage::mOrigin offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mAmount) == 0x5C, "CDamage::mAmount offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mType) == 0x60, "CDamage::mType offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mDamageFriendly) == 0x7C, "CDamage::mDamageFriendly offset must be 0x7C");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mDamageNeutral) == 0x7D, "CDamage::mDamageNeutral offset must be 0x7D");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mDamageSelf) == 0x7E, "CDamage::mDamageSelf offset must be 0x7E");
-  SCFA_LAYOUT_ASSERT(offsetof(CDamage, mVector) == 0x80, "CDamage::mVector offset must be 0x80");
 
   class CDamageTypeInfo final : public scfa::RType
   {
@@ -115,8 +101,6 @@ namespace moho
      */
     static void AddFields(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CDamageTypeInfo) == 0x64, "CDamageTypeInfo size must be 0x64");
 
   /**
    * Constructs/preregisters process-global `CDamageTypeInfo` descriptor.
@@ -174,10 +158,4 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CDamage>) == 0x8,
-    "CScrLuaMetatableFactory<CDamage> size must be 0x8"
-  );
-
 } // namespace moho

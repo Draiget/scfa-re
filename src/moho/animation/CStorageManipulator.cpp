@@ -172,7 +172,7 @@ namespace moho
     if (argumentCount < 2 || argumentCount > 9) {
       LuaPlus::LuaState::Error(
         state,
-        "%s\n  expected between %d and %d args, but got %d",
+        "%s\n  accepts %d to %d arguments, but received %d",
         "CreateStorageManip(unit, bone, resouceName, minX, minY, minZ, maxX, maxY, maxZ)",
         2,
         9,
@@ -190,7 +190,7 @@ namespace moho
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = actor->ResolveBoneIndex(boneArg);
     if (boneIndex < 0) {
-      LuaPlus::LuaState::Error(state, "A valid bone is required");
+      LuaPlus::LuaState::Error(state, "A legal bone is required");
     }
 
     moho::EEconResource resourceType{};
@@ -414,8 +414,6 @@ namespace moho
      */
     static void Destruct(void* objectStorage);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CStorageManipulatorTypeInfo) == 0x64, "CStorageManipulatorTypeInfo size must be 0x64");
 
   CStorageManipulatorTypeInfo::CStorageManipulatorTypeInfo()
   {

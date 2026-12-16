@@ -117,7 +117,7 @@ void moho::CON_InputBox(
 
   fa::string enteredText;
   if (InputBox("What?", "default", "Type your answer below.", &enteredText)) {
-    CON_Printf("You entered \"%s\"", enteredText.c_str());
+    CON_Printf("You typed \"%s\"", enteredText.c_str());
   } else {
     CON_Printf("Canceled");
   }

@@ -15,16 +15,6 @@
 #include <stdexcept>
 #include <vector>
 
-#include "legacy/containers/Layout.h"
-
-// The MSVC ABI ignores the standard `[[no_unique_address]]`, and other ABIs
-// don't know the `msvc::` spelling; each target reports only its own.
-#if __has_cpp_attribute(msvc::no_unique_address)
-#define MSVC8_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
-#else
-#define MSVC8_NO_UNIQUE_ADDRESS [[no_unique_address]]
-#endif
-
 namespace fa
 {
   namespace detail
@@ -32,9 +22,7 @@ namespace fa
     /**
      * Runtime cursor for legacy vector<bool>-style word/bit iteration.
      *
-     * Layout:
-     *   +0x00: word pointer
-     *   +0x04: bit index inside word [0..31]
+     * Holds a word pointer and the bit index inside that word [0..31].
      */
     struct vector_bool_word_cursor
     {
@@ -78,8 +66,6 @@ namespace fa
         return *this;
       }
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(vector_bool_word_cursor) == 0x08, "vector_bool_word_cursor size must be 0x08");
 
     /**
      * Returns cursor inequality by comparing both word and bit positions.
@@ -295,13 +281,7 @@ namespace fa
     }
 
     /**
-     * Runtime dword view with one leading 32-bit metadata word.
-     *
-     * Layout:
-     *   +0x00: metadata word
-     *   +0x04: begin
-     *   +0x08: end
-     *   +0x0C: capacity end
+     * Runtime dword view: one leading 32-bit metadata word, then begin, end and capacity end.
      */
     struct vector_bool_storage
     {
@@ -310,8 +290,6 @@ namespace fa
       std::uint32_t* end;
       std::uint32_t* capacityEnd;
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(vector_bool_storage) == 0x10, "vector_bool_storage size must be 0x10");
 
     /**
      * Initializes begin/end/capacity dwords for one requested word count.
@@ -922,22 +900,12 @@ namespace fa
      */
     [[noreturn]] inline void ThrowVectorBoolTooLong()
     {
-      throw std::length_error("vector<bool> too long");
+      throw std::length_error("vector<bool> overlong");
     }
   } // namespace detail
 
   namespace detail
   {
-    /**
-     * Empty tag type standing in for `myProxy_` when a `vector<T,
-     * HasDebugProxy>` instantiation carries no VC8 debug-iterator proxy at
-     * all -- see `vector`'s `HasDebugProxy` template parameter below.
-     * `MSVC8_NO_UNIQUE_ADDRESS` lets the compiler fully elide this
-     * tag's storage, dropping the class from 16 to 12 bytes.
-     */
-    struct NoDebugProxy
-    {};
-
     /**
      * VC8's `_Allocate(count, (T*)0)` from `<xmemory>`: refuses a count whose byte size would wrap 32 bits with
      * `bad_alloc`, otherwise one raw `operator new`.
@@ -955,19 +923,11 @@ namespace fa
   } // namespace detail
 
   /**
-   * MSVC8-compatible vector with fixed ABI (16 bytes by default).
-   * Only pointer fields are stored: proxy (opaque), begin, end, capacity-end.
+   * Vector with the VC8 growth rules. Stores three pointers: begin, end and capacity-end.
    * Provides a minimal modern API: reserve/resize/push_back/emplace_back/clear,
    * copy/move, and conversions to/from std::vector<T>.
-   *
-   * Why do we have this `Dbg` in Release? This is common default practice of VS2005,
-   * they have `_SECURE_SCL=1` defined in Release, so we can see that debug iterator that
-   * aren't used by anything really and just sitting alone there.
-   *
-   * `HasDebugProxy` defaults to `SCFA_RETAIL_LAYOUT` (legacy/containers/Layout.h): the
-   * game's builds have no proxy word in any vector.
    */
-  template <class T, bool HasDebugProxy = (SCFA_RETAIL_LAYOUT != 0)>
+  template <class T>
   class vector
   {
   public:
@@ -984,11 +944,9 @@ namespace fa
     using const_iterator = const T*;
 
   private:
-    MSVC8_NO_UNIQUE_ADDRESS std::conditional_t<HasDebugProxy, void*, detail::NoDebugProxy>
-      myProxy_{}; // +0x0 when present (opaque _Container_proxy*)
-    T* first_;    // +0x4 (+0x0 when HasDebugProxy=false)
-    T* last_;     // +0x8 (+0x4 when HasDebugProxy=false)
-    T* end_;      // +0xC (+0x8 when HasDebugProxy=false)
+    T* first_;
+    T* last_;
+    T* end_;
 
   public:
     /**
@@ -1133,8 +1091,8 @@ namespace fa
     }
 
     /**
-     * VC8 assign shape this member's `assign()` helper implements: self-check: `if (a1==a2) return a1;`;
-     * source-longer-than- capacity branch calling `copy_or_move_assign` over the retained prefix.
+     * The VC8 assign shape this member's `assign()` helper implements: a self-assignment check, then a
+     * source-longer-than-capacity branch calling `copy_or_move_assign` over the retained prefix.
      */
     vector& operator=(
       const vector& rhs
@@ -1325,7 +1283,6 @@ namespace fa
 
     /**
      * Exchange contents with another vector. Swaps the three data-range pointers `{first_, last_, end_}` with `other`.
-     * The VC8 debug-iterator proxy (`myProxy_`) is intentionally left in place: release builds never populate it.
      */
     void swap(
       vector& other
@@ -1581,7 +1538,7 @@ namespace fa
      * (`InsertNCopies*Vector`) call this method by name through the `fa::vector<T>` API surface.
      */
     /**
-     * `fa::vector<moho::SPickUpInfo>::insert(iterator, const T&)` for the 12-byte intrusive-weak
+     * `fa::vector<moho::SPickUpInfo>::insert(iterator, const T&)` for the intrusive-weak
      * `{WeakPtr<Unit>, float}` element (`CUnitLoadUnits::mPickupQueue`).
      */
     iterator insert(
@@ -2016,7 +1973,7 @@ namespace fa
 
     [[noreturn]] static void throw_too_long()
     {
-      throw std::length_error("vector<T> too long");
+      throw std::length_error("vector<T> overlong");
     }
 
   private:
@@ -2106,21 +2063,12 @@ namespace fa
       return true;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(vector<int>) == 16, "fa::set must be 16 bytes on x86");
-  static_assert(
-    sizeof(vector<int, false>) == 3 * sizeof(void*),
-    "vector<T,false> (no VC8 debug-iterator proxy) must drop to a bare 3-pointer layout"
-  );
 
   /**
    * Small-vector with inline storage and heap fallback (non-owning SDK view).
    *
-   * Layout:
-   *   +0x00: T* first_          // begin
-   *   +0x04: T* last_           // one past last
-   *   +0x08: T* end_            // end of storage (inline or heap)
-   *   +0x0C: T* _InlineMirror   // points to &_Inline[0] (debug/mirror)
-   *   +0x10: T  _Inline[N]      // inline storage (N elements)
+   * Holds begin, one past last, the end of storage (inline or heap), a mirror
+   * pointer to `&_Inline[0]`, then the inline storage of N elements.
    *
    * This matches engine containers that keep a small inline buffer and switch
    * to heap when overflowed. The triad always reflects the active storage.
@@ -2132,11 +2080,11 @@ namespace fa
   template <class T, std::size_t N>
   struct inline_vector
   {
-    T* first_;        // 0x00
-    T* last_;         // 0x04
-    T* end_;          // 0x08
-    T* _InlineMirror; // 0x0C (usually == &_Inline[0])
-    T _Inline[N];     // 0x10 .. 0x10 + N*sizeof(T)
+    T* first_;
+    T* last_;
+    T* end_;
+    T* _InlineMirror; // usually == &_Inline[0]
+    T _Inline[N];
 
     // --- std-like API (read-only friendly) ---
     T* begin() const noexcept
@@ -2236,11 +2184,8 @@ namespace fa
     using _Node_alloc_type = typename std::allocator_traits<Alloc>::template rebind_alloc<_Node>;
     using _Nodeptr = _Node_base*;
 
-#if SCFA_RETAIL_LAYOUT
-    void* _Myproxy = nullptr; // +0x0
-#endif
-    _Nodeptr _Myhead;  // +0x4
-    size_type _Mysize; // +0x8
+    _Nodeptr _Myhead;
+    size_type _Mysize;
 
   public:
     class iterator
@@ -2788,7 +2733,7 @@ namespace fa
     )
     {
       if (max_size() - _Mysize < count) {
-        throw std::length_error("list<T> too long");
+        throw std::length_error("list<T> overlong");
       }
       _Mysize += count;
     }
@@ -2841,7 +2786,6 @@ namespace fa
       _Mysize = 0;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(list<int>) == 0xC, "list<int> == 0xC");
 
   template <class T>
   struct linked_list
@@ -2849,5 +2793,4 @@ namespace fa
     void* head;
     void* tail;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(linked_list<int>) == 8, "linked_list<int> == 8");
 } // namespace fa

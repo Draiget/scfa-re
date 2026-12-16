@@ -33,11 +33,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(INetNATTraversalProviderTypeInfo) == 0x64,
-    "INetNATTraversalProviderTypeInfo size must be 0x64"
-  );
-
   /**
    * Ensures INetNATTraversalProvider type-info singleton construction and
    * registers process-exit teardown.

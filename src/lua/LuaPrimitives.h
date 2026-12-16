@@ -175,7 +175,7 @@ inline moho::Sim* lua_getglobaluserdata_typed(
  * This fork contains no lua_pcall, no luaD_pcall and no luaD_rawrunprotected -
  * the setjmp machinery was removed and this overload took over the job. It
  * wraps luaD_call in a C++ try with two handlers: the one returns the caught
- * lua::lua_Error's `code` (read at +0x28), and the one returns 1 for anything
+ * lua::lua_Error's `code`, and the one returns 1 for anything
  * else.
  *
  * Those name it directly.
@@ -406,9 +406,6 @@ namespace LuaPlus
   }
 
   // Both are load-bearing for Node's 20-byte stride.
-  SCFA_LAYOUT_ASSERT(offsetof(TObject, tt) == 0x00, "TObject::tt must be at +0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(TObject, value) == 0x04, "TObject::value must be at +0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(TObject) == 0x08, "TObject size must be 0x08");
 
   using StkId = TObject*;
 #pragma pack(pop)

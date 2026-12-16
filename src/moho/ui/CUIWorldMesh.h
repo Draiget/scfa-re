@@ -64,9 +64,6 @@ namespace moho
     moho::math::AxisAlignedBox3f& GetWorldBounds(moho::math::AxisAlignedBox3f& outBounds) const;
 
   public:
-    MeshInstance* mMeshInstance = nullptr; // +0x34
+    MeshInstance* mMeshInstance = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldMesh, mMeshInstance) == 0x34, "CUIWorldMesh::mMeshInstance offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(sizeof(CUIWorldMesh) == 0x38, "CUIWorldMesh size must be 0x38");
 } // namespace moho

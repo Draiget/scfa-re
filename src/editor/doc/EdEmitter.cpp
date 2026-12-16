@@ -133,7 +133,7 @@ namespace scfa::editor
         const bool paren = Eat('(');
         Skip();
         if (!ParseValue(out) || out.kind != Value::Kind::Table) {
-          return Fail(mError.empty() ? "expected a table" : mError);
+          return Fail(mError.empty() ? "a table was expected" : mError);
         }
         Skip();
         if (paren && !Eat(')')) {
@@ -194,7 +194,7 @@ namespace scfa::editor
         Skip();
         out.begin = mAt;
         if (mAt >= mText.size()) {
-          mError = "unexpected end of file";
+          mError = "end of file reached unexpectedly";
           return false;
         }
         const char c = mText[mAt];
@@ -270,7 +270,7 @@ namespace scfa::editor
             out.text += mText[mAt++];
           }
           if (!Eat(c)) {
-            mError = "unfinished string";
+            mError = "string not closed";
             return false;
           }
         } else if (c == '[' && mAt + 1 < mText.size() && (mText[mAt + 1] == '[' || mText[mAt + 1] == '=')) {
@@ -288,7 +288,7 @@ namespace scfa::editor
           const std::string close = "]" + std::string(level, '=') + "]";
           const std::size_t end = mText.find(close, at + 1);
           if (end == std::string::npos) {
-            mError = "unfinished long string";
+            mError = "long string not closed";
             return false;
           }
           out.kind = Value::Kind::String;

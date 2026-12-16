@@ -424,7 +424,7 @@ Unit::Unit(
   // publishes exactly the entities on that run -- so a unit that is never
   // unlinked is republished on every sync, whether or not anything relinked it.
   // That is what makes a value which changes with no other side effect reach
-  // the client at all: `Unit::WorkProgress` (Unit+0x2AC) is written by
+  // the client at all: `Unit::WorkProgress` is written by
   // `CBuildTaskHelper::UpdateWorkProgress` and by the `SetWorkProgress` Lua
   // binding as a bare `fstp`, with no dirty mark and no relink anywhere.
   // Without this line a stationary builder published once and then froze: a
@@ -444,7 +444,7 @@ Unit::Unit(
   mVarDat.mIntelAttributes.Initialize(&blueprint);
 
   VarDat().mCreator = params.mLinkSourceUnit != nullptr ? params.mLinkSourceUnit->id_ : kNoCreatorEntityId;
-  // Constructed in place over the unit's own attribute lane (unit+0x428).
+  // Constructed in place over the unit's own attribute lane.
   new (&mUnitVarDat.mAttributes) UnitAttributes(&blueprint, static_cast<const RRuleGameRulesImpl*>(sim->mRules));
   VarDat().mCreationTick = sim->mCurTick;
 
@@ -505,8 +505,8 @@ Unit::Unit(
 
   // Word-for-word copy. Getting the quaternion one lane off rotates it and flips
   // every spawned unit upside-down on the user side (its skinned mesh draws as
-  // an unlit black blob), which is what happened while +0x150 was spelled as a
-  // `moho::Vector4f` naming (x,y,z,w) over the quaternion's (w,x,y,z) words.
+  // an unlit black blob), which is what happened while the quaternion was spelled
+  // as a `moho::Vector4f` naming (x,y,z,w) over its (w,x,y,z) words.
   mPendingTransform = spawnTransform;
   // Twice, so the unit does not interpolate in from wherever that lane happened
   // to point.
@@ -612,7 +612,7 @@ Unit::Unit(
     if (armyStats != nullptr) {
       IncrementArmyBlueprintFloatStat(armyStats, "Units_BeingBuilt", &blueprint, 1.0f);
     }
-    // Creator read from `params.mLinkSourceUnit` (+0x2C), fired through
+    // Creator read from `params.mLinkSourceUnit`, fired through
     // `RunScript_ObjStr`.
     RunScriptObjectString("OnStartBeingBuilt", makeCreatorObject(params.mLinkSourceUnit), layerName);
   } else {
@@ -632,7 +632,7 @@ Unit::Unit(
       }
     }
 
-    // Creator read from the `CreatorRef` weak link (+0x4B8), fired through
+    // Creator read from the `CreatorRef` weak link, fired through
     // `RunScript_ObjStr`.
     RunScriptObjectString("OnStopBeingBuilt", makeCreatorObject(CreatorRef.GetObjectPtr()), layerName);
 

@@ -32,11 +32,6 @@ namespace moho
     static void AddEnums(scfa::REnumType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ERuleBPUnitBuildRestrictionTypeInfo) == 0x78,
-    "ERuleBPUnitBuildRestrictionTypeInfo size must be 0x78"
-  );
-
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitWeaponBallisticArc`.
    */
@@ -62,11 +57,6 @@ namespace moho
      */
     static void AddEnums(scfa::REnumType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ERuleBPUnitWeaponBallisticArcTypeInfo) == 0x78,
-    "ERuleBPUnitWeaponBallisticArcTypeInfo size must be 0x78"
-  );
 
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitWeaponTargetType`.
@@ -94,11 +84,6 @@ namespace moho
     static void AddEnums(scfa::REnumType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ERuleBPUnitWeaponTargetTypeTypeInfo) == 0x78,
-    "ERuleBPUnitWeaponTargetTypeTypeInfo size must be 0x78"
-  );
-
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitMovementType`.
    */
@@ -123,11 +108,6 @@ namespace moho
      */
     static void AddEnums(scfa::REnumType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ERuleBPUnitMovementTypeTypeInfo) == 0x78,
-    "ERuleBPUnitMovementTypeTypeInfo size must be 0x78"
-  );
 
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitCommandCaps`.
@@ -154,11 +134,6 @@ namespace moho
     static void AddEnums(scfa::REnumType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ERuleBPUnitCommandCapsTypeInfo) == 0x78,
-    "ERuleBPUnitCommandCapsTypeInfo size must be 0x78"
-  );
-
   /**
    * Owns the reflected enum descriptor for `ERuleBPUnitToggleCaps`.
    */
@@ -184,8 +159,6 @@ namespace moho
     static void AddEnums(scfa::REnumType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ERuleBPUnitToggleCapsTypeInfo) == 0x78, "ERuleBPUnitToggleCapsTypeInfo size must be 0x78");
-
   /**
    * Owns the reflected enum descriptor for `UnitWeaponRangeCategory`.
    */
@@ -210,11 +183,6 @@ namespace moho
      */
     static void AddEnums(scfa::REnumType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(UnitWeaponRangeCategoryTypeInfo) == 0x78,
-    "UnitWeaponRangeCategoryTypeInfo size must be 0x78"
-  );
 
   /**
    * Constructs/preregisters `ERuleBPUnitBuildRestrictionTypeInfo`.

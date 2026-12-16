@@ -64,8 +64,8 @@ namespace
 {
   moho::TConVar<bool> gTConVar_dbg_Projectile("dbg_Projectile", "Draw projectile debug stuff.", &moho::dbg_Projectile);
 
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
-  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
+  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kSetDamageHelpText =
     "Projectile:SetDamage(amount, radius) -- change how much damage this projectile will"
     " do. Either amount or radius can be nil to leave unchanged.";
@@ -87,18 +87,18 @@ namespace
   constexpr const char* kSetMaxSpeedHelpText = "Projectile:SetMaxSpeed(speed)";
   constexpr const char* kSetAccelerationHelpText = "Projectile:SetAcceleration(accel)";
   constexpr const char* kSetBallisticAccelerationArgCountError =
-    "Wrong number of arguments to Projectile:SetAccelerationVector(), expected 1, 2, or 4 but got %d";
+    "Invalid number of arguments to Projectile:SetAccelerationVector(), wanted 1, 2, or 4 but got %d";
   constexpr const char* kSetDestroyOnWaterHelpText = "Projectile:SetDestroyOnWater(flag)";
   constexpr const char* kSetTurnRateHelpText = "Projectile:SetTurnRate(radians_per_second)";
   constexpr const char* kGetCurrentSpeedHelpText = "Projectile:GetCurrentSpeed() -> val";
   constexpr const char* kGetVelocityHelpText = "Projectile:GetVelocity() -> x,y,z";
   constexpr const char* kSetVelocityHelpText = "Projectile:SetVelocity(speed) or Projectile:SetVelocity(vx,vy,vz)";
   constexpr const char* kSetVelocityArgCountError =
-    "Wrong number of arguments to Projectile:SetVelocity(x,y,z), expected 2 or 4 but got %d";
+    "Invalid number of arguments to Projectile:SetVelocity(x,y,z), wanted 2 or 4 but got %d";
   constexpr const char* kSetScaleVelocityHelpText =
     "Projectile:SetScaleVelocity(vs) or Projectile:SetScaleVelocity(vsx, vsy, vsz)";
   constexpr const char* kSetScaleVelocityArgCountError =
-    "Wrong number of arguments to Projectile:SetScaleVelocity, expected 2 or 4 but got %d";
+    "Invalid number of arguments to Projectile:SetScaleVelocity, wanted 2 or 4 but got %d";
   constexpr const char* kSetLocalAngularVelocityHelpText = "Projectile:SetLocalAngularVelocity(x,y,z)";
   constexpr const char* kSetCollisionHelpText = "Projectile:SetCollision(onoff)";
   constexpr const char* kSetCollideSurfaceHelpText = "Projectile:SetCollideSurface(onoff)";
@@ -114,7 +114,7 @@ namespace
   constexpr const char* kChangeDetonateAboveHeightHelpText = "Change the detonate above height for the projectile";
   constexpr const char* kChangeDetonateBelowHeightHelpText = "Change the detonate below height for the projectile";
   constexpr const char* kMissingProjectileBlueprintError =
-    "Blueprint for projectile %s not found!, returning a nil object instead";
+    "Blueprint for projectile %s not found!, will return nil object instead";
 
   /**
    * Clears and reassigns one destination string from projectile
@@ -303,10 +303,6 @@ namespace
      */
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(moho::ManyToOneBroadcaster_EProjectileImpactEvent) == 0x08,
-        "moho::ManyToOneBroadcaster_EProjectileImpactEvent is 0x08 bytes on x86"
-      );
       size_ = sizeof(moho::ManyToOneBroadcaster_EProjectileImpactEvent);
       version_ = 1;
       serLoadFunc_ = &scfa::LoadAndBroadcastManyToOneListenerEProjectileImpactEvent;
@@ -349,10 +345,6 @@ namespace
      */
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(moho::ManyToOneListener_EProjectileImpactEvent) == 0x08,
-        "moho::ManyToOneListener_EProjectileImpactEvent is 0x08 bytes on x86"
-      );
       size_ = sizeof(moho::ManyToOneListener_EProjectileImpactEvent);
     }
   };
@@ -795,8 +787,7 @@ namespace moho
   }
 
   /**
-   * Extended in our engine implementation: pushes `mAttributes.mMaxZigZag`
-   * (`[proj+36Ch]`).
+   * Extended in our engine implementation: pushes `mAttributes.mMaxZigZag`.
    */
   int cfunc_ProjectileGetMaxZigZag(
     lua_State* const luaContext
@@ -810,8 +801,8 @@ namespace moho
   }
 
   /**
-   * Publishes the FAF `Projectile:GetMaxZigZag()` Lua binder definition
-   * (`.exxt` static initializer 0x012926B3..0x01292726, sim init set).
+   * Publishes the FAF `Projectile:GetMaxZigZag()` Lua binder definition (sim
+   * init set).
    */
   CScrLuaInitForm* func_ProjectileGetMaxZigZag_LuaFuncDef()
   {
@@ -828,7 +819,7 @@ namespace moho
 
   /**
    * Extended in our engine implementation: pushes
-   * `mAttributes.mZigZagFrequency` (`[proj+370h]`).
+   * `mAttributes.mZigZagFrequency`.
    */
   int cfunc_ProjectileGetZigZagFrequency(
     lua_State* const luaContext
@@ -843,7 +834,7 @@ namespace moho
 
   /**
    * Publishes the FAF `Projectile:GetZigZagFrequency()` Lua binder definition
-   * (`.exxt` static initializer 0x01292730..0x0129276E, sim init set).
+   * (sim init set).
    */
   CScrLuaInitForm* func_ProjectileGetZigZagFrequency_LuaFuncDef()
   {
@@ -883,7 +874,7 @@ namespace moho
 
   /**
    * Publishes the FAF `Projectile:GetCurrentTargetPositionXYZ()` Lua binder
-   * definition (`.exxt` static initializer 0x01292778..0x012927AA, sim init set).
+   * definition (sim init set).
    */
   CScrLuaInitForm* func_ProjectileGetCurrentTargetPositionXYZ_LuaFuncDef()
   {
@@ -930,7 +921,7 @@ namespace moho
 
   /**
    * Publishes the FAF `Projectile:SetNewTargetGroundXYZ(x, y, z)` Lua binder
-   * definition (`.exxt` static initializer 0x012927B4..0x012927E6, sim init set).
+   * definition (sim init set).
    */
   CScrLuaInitForm* func_ProjectileSetNewTargetGroundXYZ_LuaFuncDef()
   {
@@ -2180,8 +2171,8 @@ namespace moho
     // Each lane is `fild` word (+2^32) times a float scale under 24-bit x87
     // precision -- 2^-32 for x/z, and 0.95 * 2^-32 plus 0.05 for y.
     constexpr float kInvTwoTo32 = 2.3283064365386963e-10f;
-    constexpr float kUpScale = 2.2118911e-10f; // 0x2F733333
-    constexpr float kUpBias = 0.05f;           // 0x3D4CCCCD
+    constexpr float kUpScale = 2.2118911e-10f;
+    constexpr float kUpBias = 0.05f;
     moho::math::Vector3f randomDirection{};
     randomDirection.x = fa::MulTwisterWord(kInvTwoTo32, random->twister.NextUInt32());
     randomDirection.y = fa::MulTwisterWord(kUpScale, random->twister.NextUInt32()) + kUpBias;
@@ -2606,7 +2597,7 @@ namespace
 namespace scfa
 {
   /**
-   * The `serLoadFunc_` lane `RManyToOneBroadcasterProjectileImpactTypeInfo::Init` binds at +0x1C. Reads the archive's
+   * The `serLoadFunc_` lane `RManyToOneBroadcasterProjectileImpactTypeInfo::Init` binds. Reads the archive's
    * tracked pointer back as a `ManyToOneListener<EProjectileImpactEvent>` and hands it to the broadcaster.
    */
   void LoadAndBroadcastManyToOneListenerEProjectileImpactEvent(

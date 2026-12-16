@@ -64,6 +64,11 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <!-- The system's installer's answers to an update (SelfUpdate): its dialog, or why it didn't install. -->
+        <receiver
+            android:name=".SelfUpdate$Result"
+            android:exported="false" />
+
         <!-- SDL's activity, as SDL's own manifest has it (dependencies/SDL3/android-project), in the task the setup
              page started it in: the app's icon brings a running game back. -->
         <activity

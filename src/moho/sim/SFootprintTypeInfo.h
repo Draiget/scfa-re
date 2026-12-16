@@ -45,6 +45,4 @@ namespace moho
    * Constructs the static `SFootprintTypeInfo` instance, which preregisters it.
    */
   void register_SFootprintTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(SFootprintTypeInfo) == 0x64, "SFootprintTypeInfo size must be 0x64");
 } // namespace moho

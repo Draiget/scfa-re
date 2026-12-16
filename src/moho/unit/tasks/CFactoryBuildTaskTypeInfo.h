@@ -36,6 +36,4 @@ namespace moho
    * reflection lane.
    */
   [[nodiscard]] scfa::RType* preregister_CFactoryBuildTaskTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CFactoryBuildTaskTypeInfo) == 0x64, "CFactoryBuildTaskTypeInfo size must be 0x64");
 } // namespace moho

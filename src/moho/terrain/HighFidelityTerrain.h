@@ -181,8 +181,8 @@ namespace moho
     void DrawTerrainSkirt() override;
 
     /**
-     * Draws one triangle-list pass using high-fidelity terrain index/vertex
-     * sheets when the legacy index-count lane is positive and divisible by 3.
+     * Draws one triangle-list pass using high-fidelity terrain index/vertex sheets with the index count clamped to
+     * active sheet capacity, aligned down to whole triangles.
      */
     void DrawTriangles();
 
@@ -210,114 +210,35 @@ namespace moho
      */
     static void DrawShoreline(const Shoreline* shoreline, const GeomCamera3* camera);
 
-    IWldTerrainRes* mTerrainResource = nullptr; // +0x0C
-    std::int32_t mViewportOriginX = 0;          // +0x10
-    std::int32_t mViewportOriginY = 0;          // +0x14
-    std::int32_t mViewportWidth = 0;            // +0x18
-    std::int32_t mViewportHeight = 0;           // +0x1C
-    std::int32_t mViewportRenderWidth = 0;      // +0x20
-    std::int32_t mViewportRenderHeight = 0;     // +0x24
-    GeomCamera3* mCamera = nullptr;             // +0x28
-    std::uint32_t mSkirtStartIndex = 0u;        // +0x2C
-    std::uint32_t mUnknown30 = 0u;              // +0x30
-    std::uint32_t mSkirtEndIndex = 0u;          // +0x34
-    std::int32_t mSkirtEndVertex = 0;           // +0x38
-    std::int32_t mSkirtBaseVertex = 0;          // +0x3C
+    IWldTerrainRes* mTerrainResource = nullptr;
+    std::int32_t mViewportOriginX = 0;
+    std::int32_t mViewportOriginY = 0;
+    std::int32_t mViewportWidth = 0;
+    std::int32_t mViewportHeight = 0;
+    std::int32_t mViewportRenderWidth = 0;
+    std::int32_t mViewportRenderHeight = 0;
+    GeomCamera3* mCamera = nullptr;
+    std::uint32_t mSkirtStartIndex = 0u;
+    std::uint32_t mUnknown30 = 0u;
+    std::uint32_t mSkirtEndIndex = 0u;
+    std::int32_t mSkirtEndVertex = 0;
+    std::int32_t mSkirtBaseVertex = 0;
 
-    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x40
-    CTesselator* mTesselator = nullptr;                                      // +0x2F30
-    Shoreline mShoreline;                                                    // +0x2F34
-    CD3DVertexSheet* mTerrainVertexSheet = nullptr;                          // +0x2FE4
-    CD3DIndexSheet* mTerrainIndexSheet = nullptr;                            // +0x2FE8
+    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands;
+    CTesselator* mTesselator = nullptr;
+    Shoreline mShoreline;
+    CD3DVertexSheet* mTerrainVertexSheet = nullptr;
+    CD3DIndexSheet* mTerrainIndexSheet = nullptr;
     // Added in our engine implementation in the padding (ren_TerrainGpuBuffers): 1 while the two
     // sheets above live in GPU memory, 2 added until their first upload.
-    std::uint32_t mTerrainSheetState = 0u; // +0x2FEC
+    std::uint32_t mTerrainSheetState = 0u;
 
-    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices; // +0x2FF0
-    CD3DVertexSheet* mDynamicVertexSheet = nullptr;                       // +0x475C0
-    CD3DIndexSheet* mDynamicIndexSheet = nullptr;                         // +0x475C4
-    VTransform mTerrainTransform;                                         // +0x475C8
-    std::uint32_t mUnknown475E4;                                          // +0x475E4
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;
+    CD3DVertexSheet* mDynamicVertexSheet = nullptr;
+    CD3DIndexSheet* mDynamicIndexSheet = nullptr;
+    VTransform mTerrainTransform;
+    std::uint32_t mUnknown475E4;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mTerrainResource) == 0x0C,
-    "HighFidelityTerrain::mTerrainResource offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mViewportOriginX) == 0x10,
-    "HighFidelityTerrain::mViewportOriginX offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mViewportOriginY) == 0x14,
-    "HighFidelityTerrain::mViewportOriginY offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mViewportWidth) == 0x18,
-    "HighFidelityTerrain::mViewportWidth offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mViewportHeight) == 0x1C,
-    "HighFidelityTerrain::mViewportHeight offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mViewportRenderWidth) == 0x20,
-    "HighFidelityTerrain::mViewportRenderWidth offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mViewportRenderHeight) == 0x24,
-    "HighFidelityTerrain::mViewportRenderHeight offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mDecalDrawCommands) == 0x40,
-    "HighFidelityTerrain::mDecalDrawCommands offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mSkirtStartIndex) == 0x2C,
-    "HighFidelityTerrain::mSkirtStartIndex offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mSkirtEndIndex) == 0x34,
-    "HighFidelityTerrain::mSkirtEndIndex offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mSkirtEndVertex) == 0x38,
-    "HighFidelityTerrain::mSkirtEndVertex offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mSkirtBaseVertex) == 0x3C,
-    "HighFidelityTerrain::mSkirtBaseVertex offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mTesselator) == 0x2F30,
-    "HighFidelityTerrain::mTesselator offset must be 0x2F30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mShoreline) == 0x2F34,
-    "HighFidelityTerrain::mShoreline offset must be 0x2F34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mTerrainVertexSheet) == 0x2FE4,
-    "HighFidelityTerrain::mTerrainVertexSheet offset must be 0x2FE4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mSplatVertices) == 0x2FF0,
-    "HighFidelityTerrain::mSplatVertices offset must be 0x2FF0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    (offsetof(HighFidelityTerrain, mSplatVertices) +
-     offsetof(decltype(HighFidelityTerrain::mSplatVertices), inlineVec_)) == 0x3000,
-    "HighFidelityTerrain::mSplatVertices inline storage must start at 0x3000"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mDynamicVertexSheet) == 0x475C0,
-    "HighFidelityTerrain::mDynamicVertexSheet offset must be 0x475C0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(HighFidelityTerrain, mTerrainTransform) == 0x475C8,
-    "HighFidelityTerrain::mTerrainTransform offset must be 0x475C8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(HighFidelityTerrain) == 0x475E8, "HighFidelityTerrain size must be 0x475E8");
 
   /**
    * Releases the high-fidelity terrain's process-wide shared resources: the texture batcher, the water surface, and the

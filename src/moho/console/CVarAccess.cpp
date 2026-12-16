@@ -18,7 +18,7 @@ namespace moho
       bool gSimReportCheats = false;
     } // namespace
 
-    // Both live in .bss, so the image's initial value for each is false.
+    // Both start false.
     bool SimDebugCheatsEnabled()
     {
       return gSimDebugCheats;
@@ -60,7 +60,7 @@ namespace moho
       outText->assign_owned(formatted.c_str());
     }
 
-    // 0x00F57DC3 is the one `ren_FogOfWar` byte: `CWldSession::DoBeat` writes it every beat, and the renderer,
+    // There is one `ren_FogOfWar` byte: `CWldSession::DoBeat` writes it every beat, and the renderer,
     // `UserUnit::Tick` and `UserArmy::CanSeePoint` all read that same byte.
     bool RenderFogOfWarEnabled()
     {

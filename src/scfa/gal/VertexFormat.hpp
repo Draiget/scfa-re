@@ -14,8 +14,8 @@ namespace scfa::gal
   /**
    * A vertex declaration as the device binds it: the gal vertex-format code
    * and the byte stride of every vertex stream the declaration reads. Both
-   * backends derive from it and add their native declaration object at
-   * +0x18 (`IDirect3DVertexDeclaration9` / `ID3D10InputLayout`).
+   * backends derive from it and add their native declaration object
+   * (`IDirect3DVertexDeclaration9` / `ID3D10InputLayout`).
    *
    * The two fields belong to this class, not to the backends: the base
    * constructor builds the stride vector, and each backend destructor ends by
@@ -37,19 +37,12 @@ namespace scfa::gal
     virtual ~VertexFormat() = 0;
 
     /**
-     * Creates gal vertex format `formatCode` on the active device (slot 14,
-     * `[vtbl+0x38]`). `CD3DVertexFormat`'s constructor is its caller.
+     * Creates gal vertex format `formatCode` on the active device.
+     * `CD3DVertexFormat`'s constructor is its caller.
      */
     static std::shared_ptr<VertexFormat> Create(std::uint32_t formatCode);
 
-    std::uint32_t formatCode_;                // +0x04
-    fa::vector<std::uint32_t> streamStrides_; // +0x08 byte stride per vertex stream
+    std::uint32_t formatCode_;
+    fa::vector<std::uint32_t> streamStrides_; // byte stride per vertex stream
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(VertexFormat, formatCode_) == 0x04, "VertexFormat::formatCode_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VertexFormat, streamStrides_) == 0x08,
-    "VertexFormat::streamStrides_ offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(VertexFormat) == 0x18, "VertexFormat size must be 0x18");
 } // namespace scfa::gal

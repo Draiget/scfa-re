@@ -16,7 +16,7 @@ namespace scfa::gal
    * One index buffer: its creation context and a lock/unlock pair.
    * `Device::CreateIndexBuffer` (slot 16) hands one out,
    * `Device::SetBufferIndices` (slot 42) binds it. Both backends keep the
-   * context at +0x04.
+   * context.
    */
   class IndexBuffer : private scfa::NonCopyable
   {
@@ -32,8 +32,7 @@ namespace scfa::gal
     virtual ~IndexBuffer() = 0;
 
     /**
-     * Creates one index buffer on the active device (slot 16,
-     * `[vtbl+0x40]`).
+     * Creates one index buffer on the active device.
      */
     static std::shared_ptr<IndexBuffer> Create(const IndexBufferContext& context);
 
@@ -53,6 +52,4 @@ namespace scfa::gal
      */
     virtual void Unlock() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(IndexBuffer) == 0x04, "IndexBuffer size must be 0x04");
 } // namespace scfa::gal

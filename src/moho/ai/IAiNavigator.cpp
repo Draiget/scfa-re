@@ -108,16 +108,12 @@ namespace
     std::uint32_t tailWord1;
     std::uint32_t tailWord2;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(NavigatorGlueTailWord, tailWord0) == 0xA8, "tailWord0 offset must be 0xA8");
-  SCFA_LAYOUT_ASSERT(offsetof(NavigatorGlueTailWord, tailWord1) == 0xAC, "tailWord1 offset must be 0xAC");
-  SCFA_LAYOUT_ASSERT(offsetof(NavigatorGlueTailWord, tailWord2) == 0xB0, "tailWord2 offset must be 0xB0");
 
   struct NavigatorGlueLateWord
   {
     std::uint8_t pad00[0x118];
     std::uint32_t lateWord;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(NavigatorGlueLateWord, lateWord) == 0x118, "lateWord offset must be 0x118");
 
   /**
    * Writes one `Listener<EAiNavigatorEvent>` pointer lane as `UNOWNED` to the
@@ -244,7 +240,7 @@ namespace
    */
   [[noreturn]] void ThrowPathCellVectorTooLong()
   {
-    throw std::length_error("vector<T> too long");
+    throw std::length_error("vector<T> overlong");
   }
 
   /**

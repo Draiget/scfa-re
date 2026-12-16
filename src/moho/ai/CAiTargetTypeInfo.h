@@ -32,6 +32,4 @@ namespace moho
    * Registers `CAiTarget` type-info object and installs process-exit cleanup.
    */
   void register_CAiTargetTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiTargetTypeInfo) == 0x64, "CAiTargetTypeInfo size must be 0x64");
 } // namespace moho

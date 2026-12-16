@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SOffsetInfoTypeInfo) == 0x64, "SOffsetInfoTypeInfo size must be 0x64");
-
   /**
    * Registers the `SOffsetInfo` type-info object and installs process-exit cleanup.
    */

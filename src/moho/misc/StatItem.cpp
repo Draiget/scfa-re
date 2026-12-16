@@ -137,7 +137,7 @@ namespace
     }
 
     if (tracked.state != scfa::TrackedPointerState::Unowned) {
-      throw scfa::SerializationError("Ownership conflict while loading archive");
+      throw scfa::SerializationError("Ownership clash while loading an archive");
     }
 
     scfa::RRef source{};
@@ -149,7 +149,7 @@ namespace
       const char* const expectedName = scfa::RTypeOf<moho::StatItem>()->GetName();
       const char* const actualName = tracked.type ? tracked.type->GetName() : "null";
       const fa::string msg = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expectedName ? expectedName : "StatItem",
         actualName ? actualName : "null"
@@ -913,7 +913,7 @@ namespace moho
     fa::mutex::scoped_lock lock(mLock);
     StatItem* const item = GetItem(statPath, false);
     if (item == mItem.get()) {
-      throw std::runtime_error("Don't be doing that, chief.");
+      throw std::runtime_error("Do not be doing that, boss.");
     }
     if (item) {
       delete item;
@@ -1064,7 +1064,7 @@ namespace moho
     scfa::FileStream logFile(mResolvedLogFilePath.c_str(), scfa::Stream::ModeSend, 0u, 0x1000);
     scfa::TextWriter writer(&logFile, 2);
     writer.WriteCString("Stats Log Report \n\n");
-    writer.Printf("Logged frames          : %d\n", mLogFrameCount);
+    writer.Printf("Recorded frames        : %d\n", mLogFrameCount);
 
     const CTimeStamp timestamp{};
     const char* const timestampText = timestamp.GetString();
@@ -1099,7 +1099,7 @@ namespace moho
     writer.Printf("SupComMark (sim)       : %7.0f\n", simScore);
     writer.Printf("SupComMark (render)    : %7.0f\n", renderScore);
     writer.Printf("SupComMark (composite) : %7.0f\n", compositeScore);
-    writer.Printf("(Note: SupComMark scores represent overall system performance.  Higher is better.)\n\n");
+    writer.Printf("(Hint: SupComMark scores stand for overall system performance.  Higher is better.)\n\n");
 
     StatItem* const rootItem = GetEngineStats()->mItem.get();
     std::string reportBody;
@@ -1411,7 +1411,7 @@ namespace moho
     lua_State* const rawState = state->m_state;
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount != 1) {
-      luaL_error(rawState, "%s\n  expected %d args, but got %d", kBeginLoggingStatsLuaHelpText, 1, argumentCount);
+      luaL_error(rawState, "%s\n  requires %d args, but got %d", kBeginLoggingStatsLuaHelpText, 1, argumentCount);
     }
 
     LuaPlus::LuaStackObject stackArg(state, 1);
@@ -1464,7 +1464,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 0 || argumentCount > 1) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kEndLoggingStatsLuaHelpText, 0, 1, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kEndLoggingStatsLuaHelpText, 0, 1, argumentCount
       );
     }
 
@@ -1481,11 +1481,11 @@ namespace moho
     if (shouldExit) {
       const char* const logPath = GetEngineStats()->mResolvedLogFilePath.c_str();
       const fa::string message = scfa::STR_Printf(
-        "Performance test run complete!\n"
+        "Performance test run finished!\n"
         "\n"
-        "Your 'SupComMark' composite score is: %7.0f   (higher is better)\n"
+        "Your 'SupComMark' composite score is: %7.0f   (bigger is better)\n"
         "\n"
-        "Complete performance results can be found at: %s\n",
+        "Detailed performance results can be found at: %s\n",
         compositeScore,
         logPath ? logPath : ""
       );
@@ -1726,9 +1726,7 @@ namespace moho
       archive->ReadString(&mScratchValue);
       break;
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 360, "c:\\work\\rts\\main\\code\\src\\core\\Stats.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 360, __FILE__);
       break;
     }
 
@@ -1774,9 +1772,7 @@ namespace moho
       archive->WriteString(const_cast<fa::string*>(&mScratchValue));
       break;
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 360, "c:\\work\\rts\\main\\code\\src\\core\\Stats.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 360, __FILE__);
       break;
     }
 

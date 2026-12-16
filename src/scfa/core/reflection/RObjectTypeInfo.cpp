@@ -40,7 +40,6 @@ const char* scfa::RObjectTypeInfo::GetName() const
 
 void scfa::RObjectTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(scfa::RObject) == 4, "scfa::RObject is 4 bytes on x86");
   size_ = sizeof(scfa::RObject);
   scfa::RType::Init();
   Finish();

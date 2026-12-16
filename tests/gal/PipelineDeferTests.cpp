@@ -33,7 +33,7 @@ namespace
   std::future<int> Threw()
   {
     std::promise<int> promise;
-    promise.set_exception(std::make_exception_ptr(std::runtime_error("out of memory")));
+    promise.set_exception(std::make_exception_ptr(std::runtime_error("memory is out")));
     return promise.get_future();
   }
 

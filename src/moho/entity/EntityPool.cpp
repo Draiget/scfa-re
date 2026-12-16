@@ -24,7 +24,7 @@ namespace moho
   EntityPool::EntityPool()
     : mPool{6}
   {
-    // One pool per size: on x86 Shield and Entity are both 0x270 bytes and share one.
+    // One pool per size: types of the same size share one.
     const auto add = [this](const std::size_t size, const std::size_t chunk) {
       if (!mPool.Has(size)) {
         mPool.AddPool(size, chunk);

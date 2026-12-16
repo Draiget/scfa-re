@@ -335,7 +335,7 @@ VTransform Unit::GetBoneWorldTransform(
     }
   }
 
-  // The anchor composes onto the pending transform (Entity+0x150) -- where
+  // The anchor composes onto the pending transform -- where
   // motion has already placed the unit this tick -- not the current one, which
   // still holds last beat's position.
   return VTransform::Compose(mPendingTransform, localAnchor);

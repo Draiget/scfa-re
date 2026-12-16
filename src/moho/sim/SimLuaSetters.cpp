@@ -348,7 +348,7 @@ int moho::cfunc_SetPlayableRectL(
   playableRect.x1 = maxX;
   playableRect.z1 = maxZ;
   if (!map->SetPlayableMapRect(playableRect)) {
-    LuaPlus::LuaState::Error(state, "Attempted to set an invalid playable rect.");
+    LuaPlus::LuaState::Error(state, "Tried to set an invalid playable rectangle");
   }
 
   return 0;
@@ -428,8 +428,7 @@ moho::CScrLuaInitForm* moho::func_SetFocusArmySim_LuaFuncDef()
 }
 
 /**
- * Publishes the sim-lane Lua binder definition for global `SetCommandSource` (`.exxt` def chain node 0x0128EAA8,
- * function slot 0x0128BB51).
+ * Publishes the sim-lane Lua binder definition for global `SetCommandSource`.
  */
 moho::CScrLuaInitForm* moho::func_SetCommandSourceSim_LuaFuncDef()
 {

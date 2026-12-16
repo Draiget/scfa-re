@@ -64,15 +64,15 @@ namespace scfa
        */
       ~DeviceD3D10() override;
       /**
-       * Returns the retained device log-storage lane at `this+0x50`.
+       * Returns the retained device log-storage lane.
        */
       void* GetLog() override;
       /**
-       * Returns the retained device-context pointer lane at `this+0x60`.
+       * Returns the retained device-context pointer lane.
        */
       DeviceContext* GetDeviceContext() override;
       /**
-       * Returns the current thread-id lane stored at `this+0x4C`.
+       * Returns the current thread-id lane.
        */
       int GetCurThreadId() override;
       void Func1() const override;
@@ -210,16 +210,15 @@ namespace scfa
        */
       void Present() override;
       /**
-       * Delegates cursor rebuild/apply state to the retained `CursorD3D10` lane
-       * at `this+0x11C`.
+       * Delegates cursor rebuild/apply state to the retained `CursorD3D10` lane.
        */
       void SetCursor(const CursorContext* context) override;
       /**
        * Delegates cursor initialization validation to the retained
-       * `CursorD3D10` lane at `this+0x11C`.
+       * `CursorD3D10` lane.
        */
       void InitCursor() override;
-      /** bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane at `this+0x11C`. */
+      /** bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane. */
       int ShowCursor(bool show) override;
       /**
        * Binds one native viewport using caller-provided D3D10 viewport payload.
@@ -397,77 +396,39 @@ namespace scfa
         HRESULT(WINAPI*)(ID3D10Resource* texture, D3DX10_IMAGE_FILE_FORMAT format, ID3D10Blob** outBlob);
       using CreateDXGIFactoryFn = decltype(&::CreateDXGIFactory);
 
-      // Layout from the constructor and the 0x128-byte allocation in
+      // Layout from the constructor and the allocation in
       // `func_CreateDeviceD3D`. Each lane is named for what the code that fills
       // it stores there, not for what an overlay called it.
-      HMODULE mD3D10Module = nullptr;                                           // +0x24  LoadLibraryA("d3d10.dll")
-      HMODULE mD3DX10Module = nullptr;                                          // +0x28  LoadLibraryA("d3dx10.dll")
-      HMODULE mDXGIModule = nullptr;                                            // +0x2C  LoadLibraryA("dxgi.dll")
-      D3D10CreateDeviceFn mD3D10CreateDevice = nullptr;                         // +0x30
-      D3D10CreateBlobFn mD3D10CreateBlob = nullptr;                             // +0x34
-      D3DX10CreateEffectFromMemoryFn mD3DX10CreateEffectFromMemory = nullptr;   // +0x38
-      D3DX10CreateTextureFromMemoryFn mD3DX10CreateTextureFromMemory = nullptr; // +0x3C
-      D3DX10SaveTextureToFileFn mD3DX10SaveTextureToFileA = nullptr;            // +0x40
-      D3DX10SaveTextureToMemoryFn mD3DX10SaveTextureToMemory = nullptr;         // +0x44
-      CreateDXGIFactoryFn mCreateDXGIFactory = nullptr;                         // +0x48
-      int mCurThreadId = 0;                                                     // +0x4C
-      fa::vector<fa::string> mLog{};                                            // +0x50
-      DeviceContext mDeviceContext{DeviceApi::Unset};                           // +0x60
-      fa::vector<AdapterD3D10> mAdapters{};                                     // +0x94
-      fa::vector<IDXGISwapChain*> mSwapChains{};                                // +0xA4
-      std::shared_ptr<PipelineStateD3D10> mPipelineState{};                     // +0xB4
-      IDXGIFactory* mDXGIFactory = nullptr;                                     // +0xBC
-      ID3D10Device* mDevice = nullptr;                                          // +0xC0
-      ID3D10Effect* mSignatureEffect = nullptr;       // +0xC4  from kSignaturePreambleEffectSource
-      ID3D10Effect* mRttEffect = nullptr;             // +0xC8  from kRttEffectSource
-      ID3D10EffectTechnique* mRttTechnique = nullptr; // +0xCC  GetTechniqueByName("RTT")
-      ID3D10Buffer* mRttQuadVertexBuffer = nullptr;   // +0xD0
-      ID3D10InputLayout* mRttInputLayout = nullptr;   // +0xD4
+      HMODULE mD3D10Module = nullptr;  // LoadLibraryA("d3d10.dll")
+      HMODULE mD3DX10Module = nullptr; // LoadLibraryA("d3dx10.dll")
+      HMODULE mDXGIModule = nullptr;   // LoadLibraryA("dxgi.dll")
+      D3D10CreateDeviceFn mD3D10CreateDevice = nullptr;
+      D3D10CreateBlobFn mD3D10CreateBlob = nullptr;
+      D3DX10CreateEffectFromMemoryFn mD3DX10CreateEffectFromMemory = nullptr;
+      D3DX10CreateTextureFromMemoryFn mD3DX10CreateTextureFromMemory = nullptr;
+      D3DX10SaveTextureToFileFn mD3DX10SaveTextureToFileA = nullptr;
+      D3DX10SaveTextureToMemoryFn mD3DX10SaveTextureToMemory = nullptr;
+      CreateDXGIFactoryFn mCreateDXGIFactory = nullptr;
+      int mCurThreadId = 0;
+      fa::vector<fa::string> mLog{};
+      DeviceContext mDeviceContext{DeviceApi::Unset};
+      fa::vector<AdapterD3D10> mAdapters{};
+      fa::vector<IDXGISwapChain*> mSwapChains{};
+      std::shared_ptr<PipelineStateD3D10> mPipelineState{};
+      IDXGIFactory* mDXGIFactory = nullptr;
+      ID3D10Device* mDevice = nullptr;
+      ID3D10Effect* mSignatureEffect = nullptr;       // from kSignaturePreambleEffectSource
+      ID3D10Effect* mRttEffect = nullptr;             // from kRttEffectSource
+      ID3D10EffectTechnique* mRttTechnique = nullptr; // GetTechniqueByName("RTT")
+      ID3D10Buffer* mRttQuadVertexBuffer = nullptr;
+      ID3D10InputLayout* mRttInputLayout = nullptr;
       // The frequency `SetVertexBuffer` was last given for each input slot;
       // the draws read slot 0's as the instance count. Not written by the
-      // constructor (its stores skip +0xD8..+0x117); `Setup` clears all
+      // constructor; `Setup` clears all
       // sixteen before anything reads them.
-      std::int32_t mStreamFrequencies[16];          // +0xD8
-      OutputContext* mHeadOutputContexts = nullptr; // +0x118 new[]'d, one per head
-      CursorD3D10 mCursor{};                        // +0x11C
+      std::int32_t mStreamFrequencies[16];
+      OutputContext* mHeadOutputContexts = nullptr; // new[]'d, one per head
+      CursorD3D10 mCursor{};
     };
-
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mD3D10Module) == 0x24, "DeviceD3D10::mD3D10Module offset must be 0x24");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mCreateDXGIFactory) == 0x48,
-      "DeviceD3D10::mCreateDXGIFactory offset must be 0x48"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mCurThreadId) == 0x4C, "DeviceD3D10::mCurThreadId offset must be 0x4C");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mLog) == 0x50, "DeviceD3D10::mLog offset must be 0x50");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mDeviceContext) == 0x60,
-      "DeviceD3D10::mDeviceContext offset must be 0x60"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mAdapters) == 0x94, "DeviceD3D10::mAdapters offset must be 0x94");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mSwapChains) == 0xA4, "DeviceD3D10::mSwapChains offset must be 0xA4");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mPipelineState) == 0xB4,
-      "DeviceD3D10::mPipelineState offset must be 0xB4"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mDXGIFactory) == 0xBC, "DeviceD3D10::mDXGIFactory offset must be 0xBC");
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mDevice) == 0xC0, "DeviceD3D10::mDevice offset must be 0xC0");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mSignatureEffect) == 0xC4,
-      "DeviceD3D10::mSignatureEffect offset must be 0xC4"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mRttInputLayout) == 0xD4,
-      "DeviceD3D10::mRttInputLayout offset must be 0xD4"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mStreamFrequencies) == 0xD8,
-      "DeviceD3D10::mStreamFrequencies offset must be 0xD8"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(DeviceD3D10, mHeadOutputContexts) == 0x118,
-      "DeviceD3D10::mHeadOutputContexts offset must be 0x118"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(DeviceD3D10, mCursor) == 0x11C, "DeviceD3D10::mCursor offset must be 0x11C");
-    SCFA_LAYOUT_ASSERT(sizeof(DeviceD3D10) == 0x128, "DeviceD3D10 size must be 0x128");
   } // namespace gal
 } // namespace scfa

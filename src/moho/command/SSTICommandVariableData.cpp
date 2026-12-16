@@ -33,15 +33,11 @@ namespace
 
   struct SSTICommandVariableDataSlot
   {
-    std::uint32_t mHeaderWord0 = 0;                // +0x00
-    std::uint32_t mHeaderWord1 = 0;                // +0x04
-    moho::SSTICommandVariableData mVariableData{}; // +0x08
+    std::uint32_t mHeaderWord0 = 0;
+    std::uint32_t mHeaderWord1 = 0;
+    moho::SSTICommandVariableData mVariableData{};
   };
 
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTICommandVariableDataSlot, mVariableData) == 0x08,
-    "SSTICommandVariableDataSlot::mVariableData offset must be 0x08"
-  );
   static_assert(
     sizeof(SSTICommandVariableDataSlot) >= (sizeof(moho::SSTICommandVariableData) + 0x08),
     "SSTICommandVariableDataSlot must include 8-byte slot header plus variable payload"

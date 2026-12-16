@@ -12,11 +12,11 @@ namespace LuaPlus
   class LuaTableIterator
   {
   public:
-    LuaObject* m_tableObj;   // +0x00
-    LuaObject m_keyObj;      // +0x04
-    LuaObject m_valueObj;    // +0x18
-    bool m_isDone;           // +0x2C
-    std::uint8_t m_pad2D[3]; // +0x2D
+    LuaObject* m_tableObj;
+    LuaObject m_keyObj;
+    LuaObject m_valueObj;
+    bool m_isDone;
+    std::uint8_t m_pad2D[3];
 
     /**
      * Binds one table-object iterator view, initializes key/value lane
@@ -79,16 +79,4 @@ namespace LuaPlus
     [[nodiscard]]
     LuaObject& GetValue();
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LuaTableIterator, m_tableObj) == 0x00,
-    "LuaTableIterator::m_tableObj offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(LuaTableIterator, m_keyObj) == 0x04, "LuaTableIterator::m_keyObj offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(LuaTableIterator, m_valueObj) == 0x18,
-    "LuaTableIterator::m_valueObj offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(LuaTableIterator, m_isDone) == 0x2C, "LuaTableIterator::m_isDone offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(LuaTableIterator) == 0x30, "LuaTableIterator size must be 0x30");
 } // namespace LuaPlus

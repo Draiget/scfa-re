@@ -2540,9 +2540,7 @@ namespace moho
 
     if (x < static_cast<std::uint32_t>(field->width - 1) && z < static_cast<std::uint32_t>(field->height - 1)) {
       if (x >= static_cast<std::uint32_t>(mTerrainType.width) || z >= static_cast<std::uint32_t>(mTerrainType.height)) {
-        scfa::HandleAssertFailure(
-          "x < mSizeX && y < mSizeY", 135, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/containers/Array2D.h"
-        );
+        scfa::HandleAssertFailure("invariant broken: x < mSizeX && y < mSizeY", 135, __FILE__);
       }
 
       const std::size_t index = static_cast<std::size_t>(z) * static_cast<std::size_t>(mTerrainType.width) + x;
@@ -2638,7 +2636,7 @@ namespace moho
   )
   {
     if (!state) {
-      scfa::Warnf("No terrain types found.");
+      scfa::Warnf("No terrain types exist.");
       return;
     }
 
@@ -2649,7 +2647,7 @@ namespace moho
     // `TerrainTypes` is read back out of a table private to this load rather
     // than out of the shared module cache.
     if (!moho::SCR_LuaDoScript(state, "/lua/TerrainTypes.lua", &scriptEnv)) {
-      scfa::Warnf("No terrain types found.");
+      scfa::Warnf("No terrain types exist.");
       return;
     }
 
@@ -3446,7 +3444,7 @@ namespace moho
   }
 
   /**
-   * Stores one raw water-enabled byte flag into lane `+0x1534`.
+   * Stores one raw water-enabled byte flag (`mWaterEnabled`).
    */
   STIMap* STIMap::SetWaterEnabledRaw(
     const std::uint8_t enabled
@@ -3457,7 +3455,7 @@ namespace moho
   }
 
   /**
-   * Stores one water-elevation float lane at offset `+0x1538`.
+   * Stores one water-elevation float lane.
    */
   STIMap* STIMap::SetWaterElevation(
     const float elevation
@@ -3468,7 +3466,7 @@ namespace moho
   }
 
   /**
-   * Stores one deep-water elevation float lane at offset `+0x153C`.
+   * Stores one deep-water elevation float lane.
    */
   STIMap* STIMap::SetWaterElevationDeep(
     const float elevation
@@ -3479,7 +3477,7 @@ namespace moho
   }
 
   /**
-   * Stores one abyss-water elevation float lane at offset `+0x1540`.
+   * Stores one abyss-water elevation float lane.
    */
   STIMap* STIMap::SetWaterElevationAbyss(
     const float elevation

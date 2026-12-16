@@ -38,8 +38,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(MotorTypeInfo) == 0x64, "MotorTypeInfo size must be 0x64");
-
   struct MotorSerializer : scfa::SerSaveLoadHelper<Motor>
   {};
 

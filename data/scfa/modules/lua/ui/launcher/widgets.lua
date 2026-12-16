@@ -841,15 +841,42 @@ function OpenModals()
     return count
 end
 
---- A dimmed cover over the whole screen that takes every click, with a bracketed panel in its middle.
-function Modal(root, width, height)
-    local cover = Theme.Rect(root, 'e0020508')
-    openModals[cover] = true
+--- What the open dialogs cover, in pixels: left, top, right and bottom of each in one list; the whole screen for a
+--- dimmed one, the panel for one made with opts.see.
+function ModalBoxes()
+    local boxes = {}
+    local frame = GetFrame(0)
+    for cover, panel in openModals do
+        if not IsDestroyed(cover) then
+            local box = (panel ~= true and not IsDestroyed(panel)) and panel or frame
+            table.insert(boxes, box.Left())
+            table.insert(boxes, box.Top())
+            table.insert(boxes, box.Right())
+            table.insert(boxes, box.Bottom())
+        end
+    end
+    return boxes
+end
+
+--- A dimmed cover over the whole screen that takes every click, with a bracketed panel in its middle. opts.see: no
+--- dimming, and the screen around the panel keeps its clicks; opts.place(panel, rise): where the panel rests (see
+--- Anim.DialogIn).
+function Modal(root, width, height, opts)
+    opts = opts or {}
+    local dim = 'e0020508'
+    if opts.see then
+        dim = C.clear
+    end
+    local cover = Theme.Rect(root, dim)
     LayoutHelpers.FillParent(cover, root)
     Theme.SizeFromEdges(cover)
     cover.Depth:Set(function() return root.Depth() + 500 end)
-    cover.HandleEvent = function(self, event)
-        return true
+    if opts.see then
+        cover:DisableHitTest()
+    else
+        cover.HandleEvent = function(self, event)
+            return true
+        end
     end
     local panel = Theme.Panel(cover, 'ff0b161e', C.lineStrong)
     LayoutHelpers.SetDimensions(panel, width, height)
@@ -857,8 +884,152 @@ function Modal(root, width, height)
     panel.Depth:Set(function() return cover.Depth() + 1 end)
     Theme.Brackets(panel, C.accent, true)
     cover.panel = panel
-    import('/scfa/modules/lua/ui/launcher/anim.lua').DialogIn(cover, panel, root)
+    openModals[cover] = opts.see and panel or true
+    import('/scfa/modules/lua/ui/launcher/anim.lua').DialogIn(cover, panel, root, opts.place)
     return cover
+end
+
+--- Lets `panel` be moved by its header and resized by its edges and corners, with the matching cursor over each; its
+--- empty parts take their clicks. opts: header() -> the y where the header ends, minWidth and minHeight in units,
+--- onPlace(left, top, width, height) in pixels after each change, onDone() when the mouse is let go.
+function Movable(panel, opts)
+    opts = opts or {}
+    local frame = GetFrame(0)
+    local catcher = Theme.Rect(panel, C.clear)
+    LayoutHelpers.FillParent(catcher, panel)
+    Theme.SizeFromEdges(catcher)
+    catcher.Depth:Set(function() return panel.Depth() end) -- under everything the panel holds
+    local grab = false
+    local shown = nil
+
+    -- What a press at x, y does: {l, r, t, b} for the edges it resizes, {move} in the header, else nil.
+    local function Zone(x, y)
+        local edge, corner = Scale(8), Scale(18)
+        local left, top, right, bottom = panel.Left(), panel.Top(), panel.Right(), panel.Bottom()
+        local inCorner = (x <= left + corner or x >= right - corner) and (y <= top + corner or y >= bottom - corner)
+        local reach = inCorner and corner or edge
+        local zone = { l = x <= left + reach, r = x >= right - reach, t = y <= top + reach, b = y >= bottom - reach }
+        if zone.l or zone.r or zone.t or zone.b then
+            return zone
+        end
+        if opts.header and y < opts.header() then
+            return { move = true }
+        end
+        return nil
+    end
+
+    local function CursorFor(zone)
+        if not zone then
+            return nil
+        elseif zone.move then
+            return 'MOVE_WINDOW'
+        elseif (zone.l and zone.t) or (zone.r and zone.b) then
+            return 'NW_SE'
+        elseif (zone.r and zone.t) or (zone.l and zone.b) then
+            return 'NE_SW'
+        elseif zone.l or zone.r then
+            return 'W_E'
+        end
+        return 'N_S'
+    end
+
+    local function ShowCursor(name)
+        if name == shown then
+            return
+        end
+        shown = name
+        pcall(function()
+            if name then
+                GetCursor():SetTexture(import('/lua/ui/uiutil.lua').GetCursor(name))
+            else
+                GetCursor():Reset()
+            end
+        end)
+    end
+
+    local function Place(left, top, width, height)
+        left, top, width, height = math.floor(left), math.floor(top), math.floor(width), math.floor(height)
+        panel.Left:Set(left)
+        panel.Top:Set(top)
+        panel.Width:Set(width)
+        panel.Height:Set(height)
+        if opts.onPlace then
+            opts.onPlace(left, top, width, height)
+        end
+    end
+
+    -- A move keeps the header on the screen; a resize stops at the screen's edges (or where the edge already was)
+    -- and at the smallest size.
+    local function Drag(x, y)
+        local dx, dy = x - grab.x, y - grab.y
+        local fl, ft, fr, fb = frame.Left(), frame.Top(), frame.Right(), frame.Bottom()
+        local left, top, right, bottom = grab.left, grab.top, grab.right, grab.bottom
+        local zone = grab.zone
+        if zone.move then
+            local width, height = right - left, bottom - top
+            local keep = Scale(120)
+            left = math.max(fl + keep - width, math.min(fr - keep, left + dx))
+            top = math.max(ft, math.min(fb - Scale(40), top + dy))
+            right, bottom = left + width, top + height
+        else
+            local minWidth, minHeight = Scale(opts.minWidth or 320), Scale(opts.minHeight or 240)
+            if zone.l then
+                left = math.max(math.min(fl, grab.left), math.min(right - minWidth, left + dx))
+            elseif zone.r then
+                right = math.min(math.max(fr, grab.right), math.max(left + minWidth, right + dx))
+            end
+            if zone.t then
+                top = math.max(math.min(ft, grab.top), math.min(bottom - minHeight, top + dy))
+            elseif zone.b then
+                bottom = math.min(math.max(fb, grab.bottom), math.max(top + minHeight, bottom + dy))
+            end
+        end
+        Place(left, top, right - left, bottom - top)
+    end
+
+    catcher.HandleEvent = function(self, event)
+        local kind = event.Type
+        if kind == 'ButtonPress' then
+            local zone = event.Modifiers.Left and Zone(event.MouseX, event.MouseY)
+            if zone and not grab then
+                grab = { zone = zone, x = event.MouseX, y = event.MouseY, left = panel.Left(), top = panel.Top(),
+                    right = panel.Right(), bottom = panel.Bottom() }
+                AddInputCapture(self)
+                ShowCursor(CursorFor(zone))
+            end
+            return true
+        elseif kind == 'MouseMotion' then
+            if grab then
+                Drag(event.MouseX, event.MouseY)
+            else
+                ShowCursor(CursorFor(Zone(event.MouseX, event.MouseY)))
+            end
+            return true
+        elseif kind == 'ButtonRelease' and grab then
+            grab = false
+            RemoveInputCapture(self)
+            ShowCursor(CursorFor(Zone(event.MouseX, event.MouseY)))
+            if opts.onDone then
+                opts.onDone()
+            end
+            return true
+        elseif kind == 'MouseExit' and not grab then
+            ShowCursor(nil)
+        end
+        return false
+    end
+    local destroyBitmap = catcher.OnDestroy
+    catcher.OnDestroy = function(self)
+        if grab then
+            grab = false
+            RemoveInputCapture(self)
+        end
+        ShowCursor(nil)
+        if destroyBitmap then
+            destroyBitmap(self)
+        end
+    end
+    return catcher
 end
 
 function Message(root, title, text)

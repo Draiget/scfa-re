@@ -37,8 +37,8 @@ namespace
     "string GetSystemTime() - returns a formatted string displaying the System time";
   constexpr const char* kGetSystemTimeSecondsHelpText = "float GetSystemTimeSeconds() - returns System time in seconds";
   constexpr CommandSourceId kInvalidCommandSource = 0xFF;
-  constexpr const char* kNoActiveSessionPeriodText = "No active session.";
-  constexpr const char* kNoActiveSessionText = "No active session";
+  constexpr const char* kNoActiveSessionPeriodText = "There is no active session.";
+  constexpr const char* kNoActiveSessionText = "No session in use";
   constexpr const char* kRandomUserHelpText = "Random([[min,] max])";
   constexpr const char* kRemoveFromSessionExtraSelectListHelpText = "Remove unit from the session extra select list";
   constexpr const char* kRestartSessionHelpText = "RestartSession() - Restart the current mission/skirmish/etc";
@@ -48,29 +48,29 @@ namespace
   constexpr const char* kSessionGetLocalCommandSourceHelpText =
     "Return the local command source.  Returns 0 if the local client can't issue commands.";
   constexpr const char* kSessionGetLocalCommandSourceNoActiveSessionText =
-    "SessionGetLocalCommandSource(): no active session.";
+    "SessionGetLocalCommandSource(): there is no active session.";
   constexpr const char* kSessionGetScenarioInfoHelpText =
     "Return the table of scenario info that was originally passed to the sim on launch.";
-  constexpr const char* kSessionGetScenarioInfoNoActiveSessionText = "no active session.";
+  constexpr const char* kSessionGetScenarioInfoNoActiveSessionText = "there is no active session.";
   constexpr const char* kSessionIsActiveHelpText = "Return true iff there is a session currently running";
   constexpr const char* kSessionIsBeingRecordedHelpText = "Return true iff the active session is a being recorded.";
   constexpr const char* kSessionIsGameOverHelpText = "Return true iff the session has been won or lost yet.";
-  constexpr const char* kSessionIsGameOverNoActiveSessionText = "SessionIsGameOver(): no active session.";
+  constexpr const char* kSessionIsGameOverNoActiveSessionText = "SessionIsGameOver(): there is no active session.";
   constexpr const char* kSessionIsMultiplayerHelpText = "Return true iff the active session is a multiplayer session.";
   constexpr const char* kSessionIsObservingAllowedHelpText =
     "Return true iff observing is allowed in the active session.";
   constexpr const char* kSessionIsPausedHelpText = "Return true iff the session is paused.";
-  constexpr const char* kSessionIsPausedNoActiveSessionText = "SessionIsPaused(): no active session.";
+  constexpr const char* kSessionIsPausedNoActiveSessionText = "SessionIsPaused(): there is no active session.";
   constexpr const char* kSessionIsReplayUserHelpText = "Return true iff the active session is a replay session.";
   constexpr const char* kSessionRequestPauseHelpText = "Pause the world simulation.";
-  constexpr const char* kSessionRequestPauseNoActiveSessionText = "SessionRequestPause(): no active session.";
+  constexpr const char* kSessionRequestPauseNoActiveSessionText = "SessionRequestPause(): there is no active session.";
   constexpr const char* kSessionResumeHelpText = "Resume the world simulation.";
-  constexpr const char* kSessionResumeNoActiveSessionText = "SessionResume(): no active session.";
+  constexpr const char* kSessionResumeNoActiveSessionText = "SessionResume(): there is no active session.";
   constexpr const char* kSetGameSpeedHelpText = "Set the desired game speed";
   constexpr const char* kSyncPlayableRectHelpText = "SyncPlayableRect(region)";
   constexpr const char* kWorldIsLoadingHelpText = "bool = WorldIsLoading()";
   constexpr const char* kWorldIsPlayingHelpText = "bool = WorldIsPlaying()";
-  constexpr const char* kWrongLuaStateText = "wrong lua state.";
+  constexpr const char* kWrongLuaStateText = "incorrect lua state.";
 } // namespace
 
 /**
@@ -108,16 +108,16 @@ int moho::cfunc_EjectSessionClientL(
   const int clientIndex = static_cast<int>(lua_tonumber(rawState, 1));
   const int clientCount = static_cast<int>(clientManager->NumberOfClients());
   if (clientIndex < 1 || clientIndex > clientCount) {
-    LuaPlus::LuaState::Error(state, "Invalid client index %d, must be >= 1 and <= %d", clientIndex, clientCount);
+    LuaPlus::LuaState::Error(state, "Client index %d is invalid, must be >= 1 and <= %d", clientIndex, clientCount);
   }
 
   IClient* const targetClient = clientManager->GetClient(clientIndex - 1);
   if (targetClient == nullptr) {
-    LuaPlus::LuaState::Error(state, "Invalid client index %d, must be >= 1 and <= %d", clientIndex, clientCount);
+    LuaPlus::LuaState::Error(state, "Client index %d is invalid, must be >= 1 and <= %d", clientIndex, clientCount);
   }
 
   if (targetClient == clientManager->GetLocalClient()) {
-    LuaPlus::LuaState::Error(state, "Can't eject ourselves!");
+    LuaPlus::LuaState::Error(state, "Cannot eject ourselves!");
   }
 
   targetClient->Eject();
@@ -665,7 +665,7 @@ int moho::cfunc_RandomUserL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kRandomUserHelpText, 0, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kRandomUserHelpText, 0, 2, argumentCount
     );
   }
 

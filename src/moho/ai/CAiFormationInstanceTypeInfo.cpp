@@ -30,7 +30,7 @@ namespace
 
   /**
    * Registers `CFormationInstance` as one reflected base lane for
-   * `CAiFormationInstance` at offset `+0x00`.
+   * `CAiFormationInstance`.
    */
   void AddCFormationInstanceBaseToCAiFormationInstanceType(
     scfa::RType* const typeInfo
@@ -83,7 +83,7 @@ scfa::RType* CAiFormationInstanceTypeInfo::InitializeAllocationCallbacks(
 }
 
 /**
- * `::operator new(0x330)` followed by the inlined `CAiFormationInstance` default constructor (the base
+ * `::operator new` followed by the inlined `CAiFormationInstance` default constructor (the base
  * `CFormationInstance` state, the derived vtable and a null `mSim`), wrapped into a reflected reference.
  */
 scfa::RRef CAiFormationInstanceTypeInfo::NewRef()

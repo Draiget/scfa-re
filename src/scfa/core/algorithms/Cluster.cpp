@@ -51,23 +51,10 @@ namespace
    */
   struct PathSearchFrontierNode : scfa::DListItem<PathSearchFrontierNode>
   {
-    float pathCost = 0.0f;       // +0x08
-    std::uint8_t visitFlags = 0; // +0x0C
-    std::uint8_t packedCell = 0; // +0x0D
+    float pathCost = 0.0f;
+    std::uint8_t visitFlags = 0;
+    std::uint8_t packedCell = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(PathSearchFrontierNode) == 0x10, "PathSearchFrontierNode size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathSearchFrontierNode, pathCost) == 0x08,
-    "PathSearchFrontierNode::pathCost offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathSearchFrontierNode, visitFlags) == 0x0C,
-    "PathSearchFrontierNode::visitFlags offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(PathSearchFrontierNode, packedCell) == 0x0D,
-    "PathSearchFrontierNode::packedCell offset must be 0x0D"
-  );
 
   [[nodiscard]] std::int16_t PackedNodeKey(
     const scfa::HaStar::Cluster::Node& node
@@ -300,13 +287,11 @@ namespace
    * `scfa::HaStar::ClusterInternalCache<T>`: one `ICache` plus one
    * `fa::hash_map<T, Cluster::Data*>`, keyed directly on the build input
    * (`OccupationData` or `SubclusterData`). `ClusterCache::ClusterCache()`
-   * constructs both instantiations in place, `mOccupationData` at `this+0x00`
-   * and `mSubclusterData` at `this+0x2C`, each `sizeof == 0x2C` (vtable + the
-   * 0x28-byte map: `mMask`/`mMaxidx` at `this+0x20`/ `+0x24`).
+   * constructs both instantiations in place, `mOccupationData`
+   * and `mSubclusterData`.
    *
-   * The one binary write not reproduced is `this->mBool = *cacheEnabledFlag` at
-   * the map's `+0x00` traits slot: both construct sites pass the same
-   * uninitialised stack byte and no member ever reads it back.
+   * The constructor does not copy the cache-enabled flag into the map's traits slot: both construct sites pass the
+   * same uninitialised stack byte and no member ever reads it back.
    *
    * Per instantiation:
    */
@@ -325,9 +310,7 @@ namespace
       for (auto& entry : mVec) {
         scfa::HaStar::Cluster::Data* const data = entry.second;
         if (data->mReleaseObject != this) {
-          scfa::HandleAssertFailure(
-            "data->mCache == this", 70, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\ClusterCache.cpp"
-          );
+          scfa::HandleAssertFailure("invariant broken: data->mCache == this", 70, __FILE__);
         }
         data->mReleaseObject = nullptr;
         data->mReleaseArg = nullptr;
@@ -350,9 +333,7 @@ namespace
       scfa::HaStar::Cluster built = scfa::HaStar::ClusterBuild(key);
       const auto inserted = mVec.insert(typename Map::value_type(key, built.mData));
       if (!inserted.second) {
-        scfa::HandleAssertFailure(
-          "ins.second", 87, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\ClusterCache.cpp"
-        );
+        scfa::HandleAssertFailure("invariant broken: ins.second", 87, __FILE__);
       } else {
         RetainClusterData(inserted.first->second);
         inserted.first->second->mReleaseObject = this;
@@ -378,15 +359,6 @@ namespace
 
     Map mVec;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ClusterInternalCache<scfa::HaStar::OccupationData>) == 0x2C,
-    "ClusterInternalCache<OccupationData> size must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ClusterInternalCache<scfa::HaStar::SubclusterData>) == 0x2C,
-    "ClusterInternalCache<SubclusterData> size must be 0x2C"
-  );
-
 } // namespace
 
 namespace scfa::HaStar
@@ -404,7 +376,7 @@ namespace scfa::HaStar
   {
   public:
     /**
-     * Constructs `mOccupationData` then `mSubclusterData` in place - `operator new(0x58)` for the block this lands in
+     * Constructs `mOccupationData` then `mSubclusterData` in place - allocating the block this lands in
      * is the caller's job (`boost::shared_ptr<ClusterCacheImpl>`'s own constructor).
      */
     ClusterCacheImpl() = default;
@@ -433,14 +405,9 @@ namespace scfa::HaStar
     // handle-forwarding only and never reaches in here, so there is no
     // encapsulation to buy by hiding these - keeping them public lets
     // the offset asserts below run as ordinary namespace-scope checks.
-    ClusterInternalCache<scfa::HaStar::OccupationData> mOccupationData; // +0x00
-    ClusterInternalCache<scfa::HaStar::SubclusterData> mSubclusterData; // +0x2C
+    ClusterInternalCache<scfa::HaStar::OccupationData> mOccupationData;
+    ClusterInternalCache<scfa::HaStar::SubclusterData> mSubclusterData;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ClusterCacheImpl) == 0x58, "ClusterCacheImpl size must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ClusterCacheImpl, mSubclusterData) == 0x2C,
-    "ClusterCacheImpl::mSubclusterData offset must be 0x2C"
-  );
 } // namespace scfa::HaStar
 
 namespace
@@ -470,8 +437,8 @@ namespace
 
   // ------------------------------------------------------------------
   // scfa::HaStar cluster edge-cost search (octile grid label-correcting) tables.
-  // Values extracted byte-for-byte from the `.rdata` blocks (sHaStar_datf8,
-  // step costs), not sqrt(2) (0x3FB504F3). The node distance it is quantised
+  // The step costs are the game's own table values, not sqrt(2). The node
+  // distance it is quantised
   // against uses the sqrt(2)-1 factor, so a straight-plus-diagonal route comes
   // out just under its octile distance and lands in bucket 0 rather than 1.
   constexpr std::array<float, 8> kOctileStepCost = {1.0f, 1.0f, 1.0f, 1.0f, 1.414f, 1.414f, 1.414f, 1.414f};
@@ -639,16 +606,10 @@ namespace scfa::HaStar
     ioEdges.erase(ioEdges.begin() + edgeWrite, ioEdges.end());
 
     if (reachedCount != static_cast<std::int32_t>(ioNodes.Size())) {
-      scfa::HandleAssertFailure(
-        "nnodes_used == ioNodes.size()", 168, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\Cluster.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: nnodes_used == ioNodes.size()", 168, __FILE__);
     }
     if (ioEdges.Size() != Cluster::TriangularSize(static_cast<std::uint32_t>(reachedCount))) {
-      scfa::HandleAssertFailure(
-        "ioEdges.size() == TriangularSize(nnodes_used)",
-        169,
-        "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\Cluster.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: ioEdges.size() == TriangularSize(nnodes_used)", 169, __FILE__);
     }
   }
 
@@ -735,12 +696,10 @@ namespace scfa::HaStar
   )
   {
     if (nodeCount >= 0x100u) {
-      scfa::HandleAssertFailure(
-        "nnodes < 256", 58, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\Cluster.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: nnodes < 256", 58, __FILE__);
     }
 
-    constexpr std::size_t kHeaderBytes = offsetof(Data, mNodes); // 0x0D on x86
+    constexpr std::size_t kHeaderBytes = offsetof(Data, mNodes);
     const std::size_t nodeBytes = static_cast<std::size_t>(nodeCount) * sizeof(Node);
     const std::size_t edgeBytes = TriangularSize(nodeCount) * sizeof(Edge);
 
@@ -849,11 +808,10 @@ namespace scfa::HaStar
      */
     struct SubclusterCell
     {
-      float mDistance;      // +0x00
-      Cluster::Node mNode;  // +0x04
-      std::uint8_t mPad[2]; // +0x06
+      float mDistance;
+      Cluster::Node mNode;
+      std::uint8_t mPad[2];
     };
-    SCFA_LAYOUT_ASSERT(sizeof(SubclusterCell) == 0x08, "SubclusterCell size must be 0x08");
 
     [[nodiscard]] std::uint16_t PackedSubclusterNodeKey(
       const Cluster::Node& node
@@ -888,12 +846,11 @@ namespace scfa::HaStar
      */
     struct SubclusterNeighbour
     {
-      float mDistance;      // +0x00
-      Cluster::Node mNode;  // +0x04
-      std::uint8_t mPad[2]; // +0x06
-      float mEdgeCost;      // +0x08
+      float mDistance;
+      Cluster::Node mNode;
+      std::uint8_t mPad[2];
+      float mEdgeCost;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(SubclusterNeighbour) == 0x0C, "SubclusterNeighbour size must be 0x0C");
 
     /**
      * The Dijkstra the subcluster merge runs from each boundary node over the
@@ -1294,9 +1251,7 @@ namespace scfa::HaStar
     , mArea(area)
   {
     if (mNumLevels >= kClusterSizeCount) {
-      scfa::HandleAssertFailure(
-        "numlevels <= MAX_LEVEL", 29, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\hastar\\ClusterMap.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: numlevels <= MAX_LEVEL", 29, __FILE__);
       mNumLevels = static_cast<std::uint32_t>(kClusterSizeCount - 1);
     }
 

@@ -33,6 +33,4 @@ namespace moho
    * process-exit teardown.
    */
   void register_IResourcesTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IResourcesTypeInfo) == 0x64, "IResourcesTypeInfo size must be 0x64");
 } // namespace moho

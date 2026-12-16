@@ -28,10 +28,10 @@ namespace moho
 {
   /**
    * Reflection type init for `RBeamBlueprint` (`sizeof = 0x84`) and fields:
-   * `Length` (+0x28), `Lifetime` (+0x2C), `Thickness` (+0x30),
-   * `UShift` (+0x34), `VShift` (+0x38), `TextureName` (+0x3C),
-   * `StartColor` (+0x58), `EndColor` (+0x68), `LODCutoff` (+0x78),
-   * `RepeatRate` (+0x7C), `BlendMode` (+0x80).
+   * `Length`, `Lifetime`, `Thickness`,
+   * `UShift`, `VShift`, `TextureName`,
+   * `StartColor`, `EndColor`, `LODCutoff`,
+   * `RepeatRate`, `BlendMode`.
    */
   struct RBeamBlueprint : public REffectBlueprint
   {
@@ -68,17 +68,17 @@ namespace moho
      */
     ~RBeamBlueprint() override;
 
-    float Length{10.0f};                         // +0x28
-    float Lifetime{1.0f};                        // +0x2C
-    float Thickness{1.0f};                       // +0x30
-    float UShift{0.0f};                          // +0x34
-    float VShift{0.0f};                          // +0x38
-    fa::string TextureName;                      // +0x3C
-    Vector4f StartColor{1.0f, 1.0f, 1.0f, 0.0f}; // +0x58
-    Vector4f EndColor{1.0f, 1.0f, 1.0f, 0.0f};   // +0x68
-    float LODCutoff{200.0f};                     // +0x78
-    float RepeatRate{0.0f};                      // +0x7C
-    std::int32_t BlendMode{3};                   // +0x80
+    float Length{10.0f};
+    float Lifetime{1.0f};
+    float Thickness{1.0f};
+    float UShift{0.0f};
+    float VShift{0.0f};
+    fa::string TextureName;
+    Vector4f StartColor{1.0f, 1.0f, 1.0f, 0.0f};
+    Vector4f EndColor{1.0f, 1.0f, 1.0f, 0.0f};
+    float LODCutoff{200.0f};
+    float RepeatRate{0.0f};
+    std::int32_t BlendMode{3};
     static scfa::RType* sType;
 
     /**
@@ -96,17 +96,4 @@ namespace moho
      */
     [[nodiscard]] RBeamBlueprint* IsBeam() override;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, Length) == 0x28, "RBeamBlueprint::Length offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, Lifetime) == 0x2C, "RBeamBlueprint::Lifetime offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, Thickness) == 0x30, "RBeamBlueprint::Thickness offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, UShift) == 0x34, "RBeamBlueprint::UShift offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, VShift) == 0x38, "RBeamBlueprint::VShift offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, TextureName) == 0x3C, "RBeamBlueprint::TextureName offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, StartColor) == 0x58, "RBeamBlueprint::StartColor offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, EndColor) == 0x68, "RBeamBlueprint::EndColor offset must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, LODCutoff) == 0x78, "RBeamBlueprint::LODCutoff offset must be 0x78");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, RepeatRate) == 0x7C, "RBeamBlueprint::RepeatRate offset must be 0x7C");
-  SCFA_LAYOUT_ASSERT(offsetof(RBeamBlueprint, BlendMode) == 0x80, "RBeamBlueprint::BlendMode offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(sizeof(RBeamBlueprint) == 0x84, "RBeamBlueprint size must be 0x84");
 } // namespace moho

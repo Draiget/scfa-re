@@ -37,10 +37,10 @@ using namespace moho;
 // functions came from.
 namespace
 {
-  constexpr const char* kDestroyedGameObjectError = "Game object has been destroyed";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kDestroyedGameObjectError = "Game object has been discarded";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 } // namespace
 
 namespace moho
@@ -59,11 +59,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<ScriptedDecal>) == 0x08,
-    "CScrLuaMetatableFactory<ScriptedDecal> size must be 0x08"
-  );
 } // namespace moho
 
 namespace
@@ -132,7 +127,7 @@ ScriptedDecal::ScriptedDecal(
   , mDynamicTexture{}
   , mDecalManager(session->mWldMap->mTerrainRes->GetDecalManager())
   , mWorldCamera(CAM_GetManager()->GetCamera("WorldCamera"))
-  , mScale{1.0f, 1.0f, 1.0f} // +0x34..+0x40 and +0x4C..+0x54 and nothing else), and `SetScale` reads it
+  , mScale{1.0f, 1.0f, 1.0f} // `mWorldPosition` is zeroed below because `SetScale` reads it
                              // before any `SetPosition` supplies one - FAF's cursor decals are built as
                              // SetTexture/SetScale and only positioned on the next frame. Zeroing it
                              // keeps that first frame's decal at the map origin instead of at whatever
@@ -623,10 +618,6 @@ namespace
    *
    * This object is that call, and the source-level invocation that keeps these
    * definitions off the linker's dead-strip list.
-   */
-  /**
-   * Class-binder record at 0x00F5B6B8 (`.rdata`), the same table region as the other already-class binders (e.g.
-   * `"moho.AimManipulator"` at 0x00F59A20).
    */
   CScrLuaInitForm* register_moho_userDecal_methods_ClassBinder()
   {

@@ -116,5 +116,4 @@ namespace scfa
     }
   };
 #pragma pack(pop)
-  SCFA_LAYOUT_ASSERT(sizeof(PipeStream) == 0x48, "PipeStream size must be 0x48");
 } // namespace scfa

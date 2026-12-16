@@ -105,33 +105,12 @@ namespace moho
     void SetStreamOwned(std::uint32_t streamIndex, bool owned);
 
   public:
-    TDatListItem<CD3DVertexSheet, void> mLink; // +0x04
-    CD3DDevice* mDevice;                       // +0x0C
-    CD3DVertexFormat* mVertexFormat;           // +0x10
-    int mStreamFrequencyToken;                 // +0x14
-    std::uint32_t mStreamUsageToken;           // +0x18
-    fa::vector<CD3DVertexStream*> mStreams;    // +0x1C
-    SBitStorage32 mOwnedStreamMask;            // +0x2C
+    TDatListItem<CD3DVertexSheet, void> mLink;
+    CD3DDevice* mDevice;
+    CD3DVertexFormat* mVertexFormat;
+    int mStreamFrequencyToken;
+    std::uint32_t mStreamUsageToken;
+    fa::vector<CD3DVertexStream*> mStreams;
+    SBitStorage32 mOwnedStreamMask;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DVertexSheet, mLink) == 0x04, "CD3DVertexSheet::mLink offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DVertexSheet, mDevice) == 0x0C, "CD3DVertexSheet::mDevice offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DVertexSheet, mVertexFormat) == 0x10,
-    "CD3DVertexSheet::mVertexFormat offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DVertexSheet, mStreamFrequencyToken) == 0x14,
-    "CD3DVertexSheet::mStreamFrequencyToken offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DVertexSheet, mStreamUsageToken) == 0x18,
-    "CD3DVertexSheet::mStreamUsageToken offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DVertexSheet, mStreams) == 0x1C, "CD3DVertexSheet::mStreams offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DVertexSheet, mOwnedStreamMask) == 0x2C,
-    "CD3DVertexSheet::mOwnedStreamMask offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DVertexSheet) == 0x40, "CD3DVertexSheet size must be 0x40");
 } // namespace moho

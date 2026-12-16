@@ -57,8 +57,7 @@ namespace
       return nullptr;
     }
 
-    // Watch bones live in the pose being built this frame (`[actor+0]`,
-    // CAniActor::mPose).
+    // Watch bones live in the pose being built this frame (CAniActor::mPose).
     moho::CAniActor* const actor = manipulator->mOwnerActor;
     return moho::ResolvePoseBone(
       actor != nullptr ? actor->mPose.get() : nullptr, manipulator->mWatchBones[watchSlot].mBoneIndex
@@ -521,7 +520,7 @@ namespace moho
 
     const moho::math::Vector3f aimTarget =
       jobInputs != nullptr ? moho::math::Vector3f::ZERO : unit->AiBuilder->BuilderGetAimTarget();
-    // A 12-byte memcmp against `Vector3<float>::ZERO` (0x00F3D21C) --
+    // A 12-byte memcmp against `Vector3<float>::ZERO` --
     // `moho::math::Vector3f::operator==` -- so a `-0` lane counts as a target.
     if (!(aimTarget == moho::math::Vector3f::ZERO)) {
       moho::math::Vector3f direction{};

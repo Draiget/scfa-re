@@ -298,11 +298,10 @@ namespace moho
    * Empties one `shared_ptr<CD3DBatchTexture>` lane in place and drops one strong owner reference from the detached
    * control block.
    *
-   * The 25-instruction body is `reset()`, not `~shared_ptr()`: it *stores* null into `px` (+0x00) and `pn.pi_` (+0x04)
-   * before touching the counters, which is the optimiser's rendering of boost 1.34.1's `this_type().swap(*this)`. A
-   * destructor would have no reason to write the lanes at all. The release path (`lock xadd [pi+4], -1` -> vslot +0x04
-   * `dispose()` -> `lock xadd [pi+8], -1` -> vslot +0x08 `destroy()`) is `sp_counted_base::release()` with
-   * `weak_release()` inlined into it.
+   * It is `reset()`, not `~shared_ptr()`: it *stores* null into `px` and `pn.pi_`
+   * before touching the counters, which is boost 1.34.1's
+   * `this_type().swap(*this)`. The release path is `sp_counted_base::release()`
+   * with `weak_release()` inlined into it.
    *
    * Callers call `handle.reset()`.
    */
@@ -311,8 +310,7 @@ namespace moho
    * Empties one `shared_ptr<CD3DDynamicTextureSheet>` lane in place and drops one strong owner reference from the
    * detached control block.
    *
-   * Byte-identical to the batch-texture reset above (both hash to 597fd943...), one per lane - +0x44 for the batch
-   * texture, +0x3C for the sheet. Both are `handle.reset()` here.
+   * The same as the batch-texture reset above, one per lane. Both are `handle.reset()` here.
    *
    * Callers call `handle.reset()`.
    */
@@ -893,8 +891,7 @@ namespace moho
     if (heightField == nullptr) {
       primBatcher->DrawQuad(topOuterLeft, topInnerLeft, topInnerRight, topOuterRight, color);
       primBatcher->DrawQuad(topOuterRight, topInnerRight, bottomInnerRight, bottomOuterRight, color);
-      // Stack `bottomInnerLeft`, ecx `bottomOuterLeft`, edx `bottomOuterRight` (the previous call's
-      // esi), esi `bottomInnerRight` - the corner ring BIL, BOL, BOR, BIR. With the two outer
+      // The corner ring is bottomInnerLeft, bottomOuterLeft, bottomOuterRight, bottomInnerRight. With the two outer
       // corners swapped the quad folded into a bowtie and the bottom edge drew half covered and half
       // doubled.
       primBatcher->DrawQuad(bottomInnerLeft, bottomOuterLeft, bottomOuterRight, bottomInnerRight, color);

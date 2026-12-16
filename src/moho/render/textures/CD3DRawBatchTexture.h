@@ -42,9 +42,6 @@ namespace moho
     [[nodiscard]] std::uint8_t GetAlphaAt(std::uint32_t x, std::uint32_t y) const override;
 
   public:
-    DataHandle mData; // +0x20
+    DataHandle mData;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DRawBatchTexture, mData) == 0x20, "CD3DRawBatchTexture::mData offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DRawBatchTexture) == 0x28, "CD3DRawBatchTexture size must be 0x28");
 } // namespace moho

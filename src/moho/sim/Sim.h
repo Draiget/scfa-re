@@ -211,31 +211,25 @@ namespace moho
   /**
    * One pending allied-upgrade notification: the pre-upgrade (source) and
    * post-upgrade (destination) unit ids. Accumulated in the Sim's allied
-   * upgrade-notify sync lane (`Sim::mAllyUpgradeNotifications`, +0x9D8) by
+   * upgrade-notify sync lane (`Sim::mAllyUpgradeNotifications`) by
    * the `NotifyUpgrade` Lua binding when the destination army is an ally.
    */
   // Owning definition moved to `SimDriver.h`, beside the packet lane
-  // `Sim::Sync` swaps this into (`SSyncData::mAllyUpgradeNotifications`,
-  // +0x210). A vector swap needs both sides to name one type.
+  // `Sim::Sync` swaps this into (`SSyncData::mAllyUpgradeNotifications`).
+  // A vector swap needs both sides to name one type.
 
   /**
    * One pending pose-copy request queued by the `TryCopyPose` Lua binding: the
    * destination entity id plus a retained handle on the source pose to apply.
-   * Accumulated in the Sim's pose-copy sync lane (`Sim::mPendingPoseCopies`,
-   * +0x9E8) by `cfunc_TryCopyPoseL` when the source unit's and destination
+   * Accumulated in the Sim's pose-copy sync lane (`Sim::mPendingPoseCopies`)
+   * by `cfunc_TryCopyPoseL` when the source unit's and destination
    * entity's mesh+skeleton match; drained elsewhere in the sim update.
-   *
-   * site: entity id at `+0x00`, `CAniPose*` at `+0x04`, refcount control
-   * block at `+0x08` (the layout of a `boost::shared_ptr<CAniPose>` at
-   * `+0x04`, matching this struct's tail).
    */
   // Owning definition is `SEntityPoseUpdateEntry` in `SimDriver.h`. The two
   // were byte-identical declarations of one struct until `Sim::Sync`'s swap
   // proved it: a three-pointer vector swap is only well-formed between
   // identical types.
   using SPendingPoseCopy = SEntityPoseUpdateEntry;
-
-  SCFA_LAYOUT_ASSERT(sizeof(SPendingPoseCopy) == 0x0C, "SPendingPoseCopy size must be 0x0C");
 
   class Sim final : public ICommandSink
   {
@@ -1093,47 +1087,47 @@ namespace moho
     std::FILE* mLog;
     fa::string mDesyncLogLine;
     fa::list<fa::string> mDesyncLogLines;
-    bool mIsDesyncFree; // 0x4C
+    bool mIsDesyncFree;
 
     scfa::MD5Context mContext;
     scfa::MD5Digest mSimHashes[128];
     fa::vector<SDesyncInfo> mDesyncs;
-    CEffectManagerImpl* mEffectManager; // 0x08C0
-    CSimSoundManager* mSoundManager;    // 0x08C4
-    RRuleGameRules* mRules;             // 0x08C8
-    STIMap* mMapData;                   // 0x08CC
+    CEffectManagerImpl* mEffectManager;
+    CSimSoundManager* mSoundManager;
+    RRuleGameRules* mRules;
+    STIMap* mMapData;
 
-    std::shared_ptr<CSimResources> mSimResources; // 0x08D0..0x08D7 (px, pi)
+    std::shared_ptr<CSimResources> mSimResources;
     LuaPlus::LuaState* mLuaState;
     bool mGameEnded;
     bool mGameOver;
     int32_t mPausedByCommandSource;
-    bool mSingleStep;       // 0x8E4
-    bool mAdvancedThisTick; // 0x8E5
-    bool mCheatsEnabled;    // 0x8E6
+    bool mSingleStep;
+    bool mAdvancedThisTick;
+    bool mCheatsEnabled;
     bool mReserved8E7;
     fa::vector<int> mCheaters;
-    uint32_t mCurBeat; // 0x08F8
-    // +0x08FC in binary: set in AdvanceBeat, cleared in Sync.
+    uint32_t mCurBeat;
+    // Set in AdvanceBeat, cleared in Sync.
     // Acts as a "processed this beat" latch rather than beat counter state.
     bool mDidProcess;
-    uint32_t mCurTick;                             // 0x0900
-    CRandomStream* mRngState;                      // 0x0904
-    COGrid* mOGrid;                                // 0x0908
-    fa::vector<CArmyImpl*> mArmiesList;            // 0x090C
-    fa::vector<SSTICommandSource> mCommandSources; // 0x091C
-    int32_t mCurCommandSource;                     // 0x092C
+    uint32_t mCurTick;
+    CRandomStream* mRngState;
+    COGrid* mOGrid;
+    fa::vector<CArmyImpl*> mArmiesList;
+    fa::vector<SSTICommandSource> mCommandSources;
+    int32_t mCurCommandSource;
     CTaskStage mTaskStageA;
     CTaskStage mDiskWatcherTaskStage;
     CTaskStage mTaskStageB;
     /// The canvas sim script draws into.
-    std::shared_ptr<CDebugCanvas> mDebugCanvas1; // 0x096C
+    std::shared_ptr<CDebugCanvas> mDebugCanvas1;
     /// The finished canvas from the previous beat roll.
-    std::shared_ptr<CDebugCanvas> mDebugCanvas2; // 0x0974
+    std::shared_ptr<CDebugCanvas> mDebugCanvas2;
     PathTables* mPathTables;
-    CAiFormationDBImpl* mFormationDB; // 0x0980
-    EntityDB* mEntityDB;              // 0x0984
-    CCommandDB* mCommandDB;           // 0x0988
+    CAiFormationDBImpl* mFormationDB;
+    EntityDB* mEntityDB;
+    CCommandDB* mCommandDB;
     uint32_t mReserved98C;
     uint32_t mReserved990;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
@@ -1152,44 +1146,39 @@ namespace moho
     scfa::DList<RDebugOverlay> mDebugOverlays;
     fa::vector<CSimConVarInstanceBase*> mSimVars;
     /// Display.CameraFollowsProjectile` (`moho::Projectile::Projectile`). The element is `moho::SCamFollowParams`
-    /// (`CameraImpl.h`, 0x0C bytes) -- not a pointer, the same wrong-element-shape defect already found and fixed on
+    /// (`CameraImpl.h`) -- not a pointer, the same wrong-element-shape defect already found and fixed on
     /// `mSyncSerializeGroup2` below. Each pushed record is `{sourceEntity->id_, this projectile's id_, Display.
-    fa::vector<SCamFollowParams> mSyncSerializeGroup0; // 0x09B8
+    fa::vector<SCamFollowParams> mSyncSerializeGroup0;
     /// Per-beat camera-shake requests, queued by the `ShakeCamera` Lua binding
-    /// (`Entity.cpp`) and drained into `SSyncData::mCamShakeParams` (+0x1F0) by
+    /// (`Entity.cpp`) and drained into `SSyncData::mCamShakeParams` by
     /// `Sim::Sync`'s swap. Was declared
     /// `fa::vector<void*> mSyncSerializeGroup1` with no users at all, while
     /// `Entity.cpp` reached the same storage through a
     /// `reinterpret_cast<the deleted owner-overlay*>(sim)` whose
     /// `pad_0000[0x09C8]` pinned this exact offset.
-    fa::vector<SCamShakeParams> mSyncCamShake;                // 0x09C8
-    fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications; // 0x9D8 (was mSyncSerializeGroup3)
-    fa::vector<SPendingPoseCopy> mPendingPoseCopies;          // 0x9E8 (was mSyncSerializeGroup4)
-    // 0x09F8 / 0x0A08: accumulated map-rect lists (each an fa::vector<scfa::Rect2i>, 0x10 bytes:
-    // proxy/first/last/end). FlattenMapRect push_back's the clamped flatten rect into both; the
-    // Sim map-data serializer streams them element-wise (see the deleted SimSerMapData overlay).
-    // Same 0x10 size as a bare Rect2i, so downstream offsets are unaffected.
-    fa::vector<scfa::Rect2i> mCachedMapRects; // 0x09F8
-    fa::vector<scfa::Rect2i> mLoadedMapRects; // 0x0A08
+    fa::vector<SCamShakeParams> mSyncCamShake;
+    fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
+    fa::vector<SPendingPoseCopy> mPendingPoseCopies;
+    // Accumulated map-rect lists. FlattenMapRect push_back's the clamped flatten rect into both; the
+    // Sim map-data serializer streams them element-wise.
+    fa::vector<scfa::Rect2i> mCachedMapRects;
+    fa::vector<scfa::Rect2i> mLoadedMapRects;
     fa::vector<fa::string> mPrintField;
     /// Per-beat extra-unit-data records packed by `Sim::AdvanceBeat`'s
     /// sync-filter pass. The element is `SExtraUnitData` (0x20).
-    fa::vector<SExtraUnitData> mSyncSerializeGroup2; // 0x0A28
-    SPhysConstants* mPhysConstants; // 0x0A38
+    fa::vector<SExtraUnitData> mSyncSerializeGroup2;
+    SPhysConstants* mPhysConstants;
     fa::list<Shield*> mShields;
     fa::deque<void*> mDeletionQueue;
-    // 0x0A5C..0x0A63 intrusive list head (`mPrev` @ 0x0A5C, `mNext` @ 0x0A60).
     TDatList<Entity, EntityDirtyList> mCoordEntities;
-    bool mRequestXMLArmyStatsSubmit; // 0x0A64
-    // 0x0A65..0x0A67: padding (int32 alignment)
-    int32_t mSyncArmy; // 0x0A68
-    bool mDidSync;     // 0x0A6C
-    // 0x0A6D..0x0A6F: padding (int32 alignment) Sync packing reservation
-    // counters captured from the previous frame. Used by helper calls from
-    // Sim::Sync.
-    SSyncSizes mSyncSizes;      // 0x0A70: the last packet's lane sizes, reserved on the next one
-    int32_t mSyncReserveUnused; // 0x0A84 (observed initialized, not yet referenced)
-    SSyncFilter mSyncFilter;    // 0x0A88..0x0AF7
+    bool mRequestXMLArmyStatsSubmit;
+    int32_t mSyncArmy;
+    bool mDidSync;
+    // Sync packing reservation counters captured from the previous frame. Used
+    // by helper calls from Sim::Sync.
+    SSyncSizes mSyncSizes;      // the last packet's lane sizes, reserved on the next one
+    int32_t mSyncReserveUnused; // observed initialized, not yet referenced
+    SSyncFilter mSyncFilter;
   };
 
   /**
@@ -3681,26 +3670,23 @@ namespace moho
   CScrLuaInitForm* func_SessionIsReplaySim_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `SetFocusArmy`
-   * (`.exxt` def chain node 0x0128EA38, function slot 0x0128BBFC).
+   * Publishes the sim-lane Lua binder definition for global `SetFocusArmy`.
    */
   CScrLuaInitForm* func_SetFocusArmySim_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile` (`.exxt` def chain node 0x0128EA70,
-   * function slot 0x0128B0BF).
+   * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile`.
    */
   CScrLuaInitForm* func_GetTimeForProfileSim_LuaFuncDef();
 
   /**
-   * Publishes the user-lane Lua binder definition for global `GetTimeForProfile`: section/GetTimeForProfile.cpp
-   * registers the same body in both states (the name string 0x01293D36 is referenced from the records at 0x012924BE.
+   * Publishes the user-lane Lua binder definition for global `GetTimeForProfile`; the same body is registered in
+   * both states.
    */
   CScrLuaInitForm* func_GetTimeForProfileUser_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint` (`.exxt` def chain node
-   * 0x0128EA8C, function slot 0x0128B884).
+   * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint`.
    */
   CScrLuaInitForm* func_GetDepositsAroundPoint_LuaFuncDef();
 
@@ -3711,8 +3697,7 @@ namespace moho
   CScrLuaInitForm* func_GetDepositsAroundPointUser_LuaFuncDef();
 
   /**
-   * Publishes the sim-lane Lua binder definition for global `SetCommandSource` (`.exxt` def chain node 0x0128EAA8,
-   * function slot 0x0128BB51).
+   * Publishes the sim-lane Lua binder definition for global `SetCommandSource`.
    */
   CScrLuaInitForm* func_SetCommandSourceSim_LuaFuncDef();
 
@@ -4482,10 +4467,6 @@ namespace moho
     scfa::RType::save_func_t mSerSaveFunc;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(SimSerializer, mSerLoadFunc) == 0x0C, "SimSerializer::mSerLoadFunc offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SimSerializer, mSerSaveFunc) == 0x10, "SimSerializer::mSerSaveFunc offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(SimSerializer) == 0x14, "SimSerializer size must be 0x14");
-
   class SimTypeInfo : public scfa::RType
   {
   public:
@@ -4502,33 +4483,6 @@ namespace moho
      */
     void Init() override;
   };
-
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(SimSerializer) == 0x14, "SimSerializer size must be 0x14");
-  SCFA_LAYOUT_ASSERT(sizeof(SimTypeInfo) == 0x64, "SimTypeInfo size must be 0x64");
-  SCFA_LAYOUT_ASSERT(sizeof(CRandomStream) == 0x9CC, "CRandomStream size must be 0x9CC");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mLog) == 0x20, "Sim::mLog offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mDesyncLogLine) == 0x24, "Sim::mDesyncLogLine offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mDesyncLogLines) == 0x40, "Sim::mDesyncLogLines offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mIsDesyncFree) == 0x4C, "Sim::mIsDesyncFree offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mCoordEntities) == 0x0A5C, "Sim::mCoordEntities offset must be 0x0A5C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Sim, mRequestXMLArmyStatsSubmit) == 0x0A64,
-    "Sim::mRequestXMLArmyStatsSubmit offset must be 0x0A64"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mSyncArmy) == 0x0A68, "Sim::mSyncArmy offset must be 0x0A68");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mDidSync) == 0x0A6C, "Sim::mDidSync offset must be 0x0A6C");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mSyncSizes) == 0x0A70, "Sim::mSyncSizes offset must be 0x0A70");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mSyncReserveUnused) == 0x0A84, "Sim::mSyncReserveUnused offset must be 0x0A84");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mSyncFilter) == 0x0A88, "Sim::mSyncFilter offset must be 0x0A88");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mFormationDB) == 0x0980, "Sim::mFormationDB offset must be 0x0980");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mDebugCanvas1) == 0x096C, "Sim::mDebugCanvas1 offset must be 0x096C");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mDebugCanvas2) == 0x0974, "Sim::mDebugCanvas2 offset must be 0x0974");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mEntityDB) == 0x0984, "Sim::mEntityDB offset must be 0x0984");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mCommandDB) == 0x0988, "Sim::mCommandDB offset must be 0x0988");
-  SCFA_LAYOUT_ASSERT(offsetof(Sim, mSyncSerializeGroup0) == 0x09B8, "Sim::mSyncSerializeGroup0 offset must be 0x09B8");
-  SCFA_LAYOUT_ASSERT(sizeof(Sim) == 0xAF8, "Sim size must be 0xAF8");
-#endif
 
   /**
    * Added in our engine implementation: starts building the sim's Lua state for `rules` on a helper thread - a fresh

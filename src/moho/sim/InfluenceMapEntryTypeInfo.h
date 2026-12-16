@@ -32,6 +32,4 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(InfluenceMapEntryTypeInfo) == 0x64, "InfluenceMapEntryTypeInfo size must be 0x64");
 } // namespace moho

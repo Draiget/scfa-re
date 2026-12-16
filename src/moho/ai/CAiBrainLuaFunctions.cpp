@@ -157,7 +157,7 @@ namespace
   // Binary string literals: the arg-count Warnf and the two user-callback error
   // strings emitted by CAiBrain::PickBestAttackVector.
   constexpr const char* kAiBrainPickBestAttackVectorArgCountWarning =
-    "Error in CAiBrain::PickBestAttackVector: Expected 6 or 8 arguments, got 7 instead.";
+    "CAiBrain::PickBestAttackVector failed: 6 or 8 arguments are expected, but 7 given.";
   constexpr const char* kAiBrainBuildPlatoonName = "BuildPlatoon";
   constexpr const char* kAiBrainBuildPlatoonHelpText =
     "CAiBrain:BuildPlatoon(buildPlanTable, builderTable, countMultiplier) - issues build "
@@ -818,13 +818,13 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
   Sim* const sim = lua_getglobaluserdata_typed(state->m_state);
   moho::SCR_ExpectExactArgs(state, 4, kAiBrainCreateUnitNearSpotHelpText);
   if (lua_type(state->m_state, 2) == 0 || !lua_isstring(state->m_state, 2)) {
-    LuaPlus::LuaState::Error(state, "Invalid unit name passed in");
+    LuaPlus::LuaState::Error(state, "Unit name passed is invalid");
   }
   if (lua_type(state->m_state, 3) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posX passed in");
+    LuaPlus::LuaState::Error(state, "posX passed is invalid");
   }
   if (lua_type(state->m_state, 4) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posY passed in");
+    LuaPlus::LuaState::Error(state, "posY passed is invalid");
   }
 
   CAiBrain* brain = nullptr;
@@ -922,13 +922,13 @@ int moho::cfunc_CAiBrainCreateResourceBuildingNearestL(
   Sim* const sim = lua_getglobaluserdata_typed(state->m_state);
   moho::SCR_ExpectExactArgs(state, 4, kAiBrainCreateResourceBuildingNearestHelpText);
   if (lua_type(state->m_state, 2) == 0 || !lua_isstring(state->m_state, 2)) {
-    LuaPlus::LuaState::Error(state, "Invalid structure name passed in");
+    LuaPlus::LuaState::Error(state, "Structure name passed is invalid");
   }
   if (lua_type(state->m_state, 3) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posX passed in");
+    LuaPlus::LuaState::Error(state, "posX passed is invalid");
   }
   if (lua_type(state->m_state, 4) != LUA_TNUMBER) {
-    LuaPlus::LuaState::Error(state, "Invalid posY passed in");
+    LuaPlus::LuaState::Error(state, "posY passed is invalid");
   }
 
   CAiBrain* brain = nullptr;
@@ -1267,15 +1267,12 @@ int moho::cfunc_CAiBrainTakeResourceL(
   // `request <= stored ? request : stored`. The two differ on exactly one input:
   // a NaN request.
   //
-  // mov edx, ecx            ; edx = &stored ja  0x5887bd            ; request >
-  // stored  -> keep &stored lea edx; otherwise         -> &request
-  //
   // `comiss` reports NaN as unordered (CF=ZF=1), so `ja` is not taken and the
   // NaN path falls through to `&request`. Writing the `<=` form instead selects
   // `stored` on NaN and silently launders it, which is a behaviour change, not a
   // tidy-up: FAF's GiveResourcesToPlayer guards only `data.Mass < 0`, and that
   // test is false for NaN, so a NaN reaches here and the caller hands the result
-  // straight to GiveResource -- whose binary body is a bare `addss` with no
+  // straight to GiveResource -- whose body is a bare addition with no
   // clamp at all. The recipient's mStored then stays NaN for the rest of the
   // match, and Sim::UpdateChecksum hashes SEconTotals raw.
   SEconPair taken{

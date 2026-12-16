@@ -39,8 +39,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ENetProtocolTypeInfo) == 0x78, "ENetProtocolTypeInfo size must be 0x78");
-
   /**
    * Ensures `ENetProtocolTypeInfo` is constructed and registers teardown at
    * process exit.

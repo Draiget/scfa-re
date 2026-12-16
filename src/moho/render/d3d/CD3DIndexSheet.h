@@ -100,16 +100,9 @@ namespace moho
     void DestroyBuffer();
 
   public:
-    TDatListItem<CD3DIndexSheet, void> mLink; // +0x04
-    CD3DDevice* mDevice;                      // +0x0C
-    BufferHandle mBuffer;                     // +0x10
-    scfa::gal::IndexBufferContext mContext;   // +0x18
+    TDatListItem<CD3DIndexSheet, void> mLink;
+    CD3DDevice* mDevice;
+    BufferHandle mBuffer;
+    scfa::gal::IndexBufferContext mContext;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DIndexSheet::BufferHandle) == 0x08, "CD3DIndexSheet::BufferHandle size must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DIndexSheet, mLink) == 0x04, "CD3DIndexSheet::mLink offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DIndexSheet, mDevice) == 0x0C, "CD3DIndexSheet::mDevice offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DIndexSheet, mBuffer) == 0x10, "CD3DIndexSheet::mBuffer offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DIndexSheet, mContext) == 0x18, "CD3DIndexSheet::mContext offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DIndexSheet) == 0x28, "CD3DIndexSheet size must be 0x28");
 } // namespace moho

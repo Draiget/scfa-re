@@ -10,18 +10,18 @@ using namespace scfa;
 
 namespace
 {
-  constexpr const char* kClosedStreamMessage = "ZLibOutputFilterStream: stream closed.";
-  constexpr const char* kInvalidOperationMessage = "invalid operation";
-  constexpr const char* kInflateInitFailedMessage = "ZLibOutputFilterStream: inflateInit2() failed.";
-  constexpr const char* kDeflateInitFailedMessage = "ZLibOutputFilterStream: deflateInit2() failed.";
-  constexpr const char* kExcessDataAfterEndMessage = "ZLibOutputFilterStream: excess data after stream end.";
-  constexpr const char* kExcessDataAfterEndUpperMessage = "ZLibOutputFilterStream: Excess data after stream end.";
-  constexpr const char* kClosedBeforeEndMessage = "ZLibOutputFilterStream: stream closed before end.";
-  constexpr const char* kDeflateWriteFailedMessage = "CDeflateOutputFilter::BufWrite(): call to deflate() failed.";
+  constexpr const char* kClosedStreamMessage = "ZLibOutputFilterStream: stream sealed.";
+  constexpr const char* kInvalidOperationMessage = "illegal operation";
+  constexpr const char* kInflateInitFailedMessage = "ZLibOutputFilterStream: inflateInit2() errored";
+  constexpr const char* kDeflateInitFailedMessage = "ZLibOutputFilterStream: deflateInit2() errored";
+  constexpr const char* kExcessDataAfterEndMessage = "ZLibOutputFilterStream: surplus data past stream end.";
+  constexpr const char* kExcessDataAfterEndUpperMessage = "ZLibOutputFilterStream: Surplus data past stream end.";
+  constexpr const char* kClosedBeforeEndMessage = "ZLibOutputFilterStream: stream stopped too early.";
+  constexpr const char* kDeflateWriteFailedMessage = "CDeflateOutputFilter::BufWrite(): the deflate() call erred.";
 
-  constexpr const char* kAvailInAssertExpr = "mZStream.avail_in == 0";
+  constexpr const char* kAvailInAssertExpr = "mZStream.avail_in is 0";
   constexpr int kAvailInAssertLine = 157;
-  constexpr const char* kAvailInAssertSource = "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\streams\\ZLibStream.cpp";
+  constexpr const char* kAvailInAssertSource = __FILE__;
 } // namespace
 
 /**

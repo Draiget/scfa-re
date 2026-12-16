@@ -27,9 +27,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ECollisionShapeTypeInfo) == 0x78, "ECollisionShapeTypeInfo size must be 0x78");
-  SCFA_LAYOUT_ASSERT(sizeof(ECollisionShape) == 0x04, "ECollisionShape size must be 0x04");
-
   /**
    * Materializes/preregisters startup RTTI storage for `ECollisionShape`.
    */

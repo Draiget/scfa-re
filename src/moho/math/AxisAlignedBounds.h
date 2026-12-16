@@ -20,17 +20,15 @@ namespace moho
    */
   struct RaySlabState
   {
-    float originX{0.0f}; // +0x00
-    float originY{0.0f}; // +0x04
-    float originZ{0.0f}; // +0x08
-    float dirX{0.0f};    // +0x0C
-    float dirY{0.0f};    // +0x10
-    float dirZ{0.0f};    // +0x14
-    float tEnter{0.0f};  // +0x18
-    float tExit{0.0f};   // +0x1C
+    float originX{0.0f};
+    float originY{0.0f};
+    float originZ{0.0f};
+    float dirX{0.0f};
+    float dirY{0.0f};
+    float dirZ{0.0f};
+    float tEnter{0.0f};
+    float tExit{0.0f};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RaySlabState) == 0x20, "RaySlabState size must be 0x20");
 
   /**
    * Clips the `[tEnter, tExit]` interval in `state` against the AABB along each axis (slab method). For each axis where

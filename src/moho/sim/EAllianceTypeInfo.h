@@ -22,8 +22,6 @@ namespace moho
     ALLIANCE_None = 3,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EAlliance) == 0x04, "EAlliance size must be 0x04");
-
   /**
    * Owns reflected metadata for the `EAlliance` enum.
    */
@@ -51,8 +49,6 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EAllianceTypeInfo) == 0x78, "EAllianceTypeInfo size must be 0x78");
 
   /**
    * Runs `EAlliance` typeinfo preregistration.

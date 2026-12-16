@@ -33,8 +33,6 @@ namespace moho
     static void ApplyLegacyBaseVersionLane(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommandTypeInfo) == 0x64, "CUnitCommandTypeInfo size must be 0x64");
-
   /**
    * Ensures `CUnitCommandTypeInfo` is constructed and registers teardown.
    */

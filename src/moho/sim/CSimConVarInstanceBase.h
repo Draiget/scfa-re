@@ -167,14 +167,8 @@ namespace moho
     virtual scfa::RRef* GetValueRef(scfa::RRef* outRef) = 0;
 
   public:
-    const char* mName; // 0x04
+    const char* mName;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSimConVarInstanceBase) == 0x08, "CSimConVarInstanceBase size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSimConVarInstanceBase, mName) == 0x04,
-    "CSimConVarInstanceBase::mName offset must be 0x04"
-  );
 
   /**
    * Both instances are constructed via `TSimConVar<T>::CreateInstance()` above.
@@ -201,7 +195,7 @@ namespace moho
     }
 
     /**
-     * Returns the address of the typed value (`mValue`, +0x08).
+     * Returns the address of the typed value (`mValue`).
      */
     void* GetValueStorage() override
     {
@@ -222,7 +216,7 @@ namespace moho
     }
 
   public:
-    T mValue; // +0x08
+    T mValue;
   };
 
   /**
@@ -261,19 +255,19 @@ namespace moho
   int TSimConVarInstance<float>::HandleConsoleCommand(void* commandArgs);
 
   /**
-   * Returns pointer to the float value lane stored at offset +0x08.
+   * Returns pointer to the float value lane.
    */
   template <>
   void* TSimConVarInstance<float>::GetValueStorage();
 
   /**
-   * Returns pointer to the bool value lane stored at offset +0x08.
+   * Returns pointer to the bool value lane.
    */
   template <>
   void* TSimConVarInstance<bool>::GetValueStorage();
 
   /**
-   * Returns pointer to the int value lane stored at offset +0x08.
+   * Returns pointer to the int value lane.
    */
   template <>
   void* TSimConVarInstance<int>::GetValueStorage();
@@ -322,30 +316,4 @@ namespace moho
     const char* name,
     fa::string value
   ) noexcept;
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVarInstance<bool>, mValue) == 0x08,
-    "TSimConVarInstance<bool>::mValue offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVarInstance<int>, mValue) == 0x08,
-    "TSimConVarInstance<int>::mValue offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVarInstance<float>, mValue) == 0x08,
-    "TSimConVarInstance<float>::mValue offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVarInstance<std::uint8_t>, mValue) == 0x08,
-    "TSimConVarInstance<uint8_t>::mValue offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TSimConVarInstance<fa::string>, mValue) == 0x08,
-    "TSimConVarInstance<string>::mValue offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(TSimConVarInstance<bool>) == 0x0C, "TSimConVarInstance<bool> size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(TSimConVarInstance<int>) == 0x0C, "TSimConVarInstance<int> size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(TSimConVarInstance<float>) == 0x0C, "TSimConVarInstance<float> size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(TSimConVarInstance<std::uint8_t>) == 0x0C, "TSimConVarInstance<uint8_t> size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(TSimConVarInstance<fa::string>) == 0x24, "TSimConVarInstance<string> size must be 0x24");
 } // namespace moho

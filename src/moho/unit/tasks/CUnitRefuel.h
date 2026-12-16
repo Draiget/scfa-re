@@ -69,19 +69,11 @@ namespace moho
     int Execute() override;
 
   public:
-    WeakPtr<Unit> mTargetUnit;     // 0x30
-    bool mHasTransportReservation; // 0x38
-    bool mIsCarrier;               // 0x39
-    std::uint8_t mPad3A[0x02];     // 0x3A
+    WeakPtr<Unit> mTargetUnit;
+    bool mHasTransportReservation;
+    bool mIsCarrier;
+    std::uint8_t mPad3A[0x02];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitRefuel) == 0x3C, "CUnitRefuel size must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitRefuel, mTargetUnit) == 0x30, "CUnitRefuel::mTargetUnit offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitRefuel, mHasTransportReservation) == 0x38,
-    "CUnitRefuel::mHasTransportReservation offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitRefuel, mIsCarrier) == 0x39, "CUnitRefuel::mIsCarrier offset must be 0x39");
 } // namespace moho
 
 namespace scfa

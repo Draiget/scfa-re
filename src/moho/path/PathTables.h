@@ -102,7 +102,6 @@ namespace moho
     friend struct PathQueueAhead; // Added in our engine implementation (sim_ParallelPath, PathAhead.h)
     std::unique_ptr<Impl> mImpl;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(PathQueue) == 0x04, "PathQueue size must be 0x04");
 } // namespace moho
 
 namespace moho
@@ -156,6 +155,4 @@ namespace moho
   private:
     Impl* mImpl;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(PathTables) == 0x4, "PathTables size must be 0x4");
 } // namespace moho

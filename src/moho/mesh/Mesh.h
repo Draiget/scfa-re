@@ -111,28 +111,27 @@ namespace moho
   public:
     // These are sheet handles held at the interface, not at a leaf type.
     // `MeshMaterial::Create` fills five of them from
-    // `ID3DDeviceResources::GetTexture` -- vtable slot 10 (`+0x28`), dispatched
-    // and stored into `+0x20`/`+0x24` -- which yields `RD3DTextureResource`.
+    // `ID3DDeviceResources::GetTexture`, which yields `RD3DTextureResource`.
     // `mEnvironmentSheet` additionally takes the terrain's per-environment
     // lookup, a different concrete sheet. The one type that both producers and
     // the `ShaderVar::GetTexture` consumer accept is their shared
-    // `ID3DTextureSheet` base, which sits at offset 0 in each.
-    fa::string mShaderAnnotation;                          // +0x04
-    std::shared_ptr<ID3DTextureSheet> mAlbedoSheet;        // +0x20
-    std::shared_ptr<ID3DTextureSheet> mNormalsSheet;       // +0x28
-    std::shared_ptr<ID3DTextureSheet> mSpecularSheet;      // +0x30
-    std::shared_ptr<ID3DTextureSheet> mLookupSheet;        // +0x38
-    std::shared_ptr<ID3DTextureSheet> mSecondarySheet;     // +0x40
-    std::shared_ptr<ID3DTextureSheet> mEnvironmentSheet;   // +0x48
-    std::int32_t mShaderIndex;                             // +0x50
+    // `ID3DTextureSheet` base.
+    fa::string mShaderAnnotation;
+    std::shared_ptr<ID3DTextureSheet> mAlbedoSheet;
+    std::shared_ptr<ID3DTextureSheet> mNormalsSheet;
+    std::shared_ptr<ID3DTextureSheet> mSpecularSheet;
+    std::shared_ptr<ID3DTextureSheet> mLookupSheet;
+    std::shared_ptr<ID3DTextureSheet> mSecondarySheet;
+    std::shared_ptr<ID3DTextureSheet> mEnvironmentSheet;
+    std::int32_t mShaderIndex;
     // The two technique names the cartographic and depth passes resolve from
     // `mShaderAnnotation` the first time they reach this material, each with
     // the byte that records it was looked up -- an empty name is a valid,
     // cached answer.
-    fa::string mCartographicTechnique;   // +0x54
-    fa::string mDepthTechnique;          // +0x70
-    bool mCartographicTechniqueResolved; // +0x8C
-    bool mDepthTechniqueResolved;        // +0x8D
+    fa::string mCartographicTechnique;
+    fa::string mDepthTechnique;
+    bool mCartographicTechniqueResolved;
+    bool mDepthTechniqueResolved;
     std::uint8_t mPad8E_8F[0x02]{};
   };
 
@@ -202,19 +201,19 @@ namespace moho
     void SetCutoff(float cutoffValue);
 
   public:
-    std::uint8_t useDissolve; // +0x04
+    std::uint8_t useDissolve;
     std::uint8_t pad_05_07[0x03]{};
-    float cutoff;                                     // +0x08
-    MeshMaterial mat;                                 // +0x0C
-    std::shared_ptr<RScmResource> previousResource;   // +0x9C
-    std::shared_ptr<RScmResource> res;                // +0xA4
-    std::uint8_t scrolling;                           // +0xAC
-    std::uint8_t occlude;                             // +0xAD
-    std::uint8_t silhouette;                          // +0xAE
+    float cutoff;
+    MeshMaterial mat;
+    std::shared_ptr<RScmResource> previousResource;
+    std::shared_ptr<RScmResource> res;
+    std::uint8_t scrolling;
+    std::uint8_t occlude;
+    std::uint8_t silhouette;
     std::uint8_t pad_AF{};
-    std::shared_ptr<RMeshBlueprintLOD> lodBlueprintCopy; // +0xB0
-    std::shared_ptr<MeshBatch> staticBatch;              // +0xB8
-    std::shared_ptr<MeshBatch> dynamicBatch;             // +0xC0
+    std::shared_ptr<RMeshBlueprintLOD> lodBlueprintCopy;
+    std::shared_ptr<MeshBatch> staticBatch;
+    std::shared_ptr<MeshBatch> dynamicBatch;
   };
 
   class Mesh : public CResourceWatcher
@@ -274,11 +273,11 @@ namespace moho
     [[nodiscard]] std::shared_ptr<RScmResource> GetResource(std::int32_t lodIndex) const;
 
   public:
-    const RMeshBlueprint* bp;                 // +0x20
-    std::shared_ptr<MeshMaterial> material;   // +0x24
-    std::uint32_t unk2C;                      // +0x2C
-    fa::vector<MeshLOD*> lods;                // +0x30
-    std::uint32_t unk3C;                      // +0x3C
+    const RMeshBlueprint* bp;
+    std::shared_ptr<MeshMaterial> material;
+    std::uint32_t unk2C;
+    fa::vector<MeshLOD*> lods;
+    std::uint32_t unk3C;
   };
 
   class MeshKey
@@ -299,8 +298,8 @@ namespace moho
     [[nodiscard]] bool LessThan(const MeshKey& rhs) const noexcept;
 
   public:
-    const RMeshBlueprint* blueprint;              // +0x04
-    std::shared_ptr<MeshMaterial> meshMaterial;   // +0x08
+    const RMeshBlueprint* blueprint;
+    std::shared_ptr<MeshMaterial> meshMaterial;
   };
 
   /**
@@ -321,8 +320,8 @@ namespace moho
   };
 
   /**
-   * RTTI lists one base, `TDatListItem<MeshInstance, void>` at mdisp 4: the
-   * renderer's instance ring link sits right after the vptr. The constructor
+   * The base `TDatListItem<MeshInstance, void>` is the renderer's instance
+   * ring link, right after the vptr. The constructor
    * self-links it first, and the destructor unlinks it last, after every
    * member.
    */
@@ -446,39 +445,39 @@ namespace moho
     [[nodiscard]] moho::math::AxisAlignedBox3f GetSweptAlignedBox() const;
 
   public:
-    // +0x04..+0x0B: the TDatListItem<MeshInstance, void> base.
-    SpatialDBEntry<MeshInstance> db;     // +0x0C
-    std::shared_ptr<Mesh> mesh;          // +0x14
-    std::int32_t color;                  // +0x1C
-    float meshColor;                     // +0x20
-    const GeomCamera3* visibilityCamera; // +0x24, null or the camera that owns this clutter
-    std::uint8_t isHidden;               // +0x28
-    std::uint8_t isReflected;            // +0x29
+    // The TDatListItem<MeshInstance, void> base.
+    SpatialDBEntry<MeshInstance> db;
+    std::shared_ptr<Mesh> mesh;
+    std::int32_t color;
+    float meshColor;
+    const GeomCamera3* visibilityCamera; // null or the camera that owns this clutter
+    std::uint8_t isHidden;
+    std::uint8_t isReflected;
     std::uint8_t pad_2A_2B[0x02]{};
-    std::int32_t gameTick;               // +0x2C
-    float uniformScale;                  // +0x30
-    moho::math::Vector3f scale;          // +0x34
-    VTransform endTransform;             // +0x40
-    VTransform startTransform;           // +0x5C
-    moho::math::Quaternionf curOrientation;    // +0x78
-    moho::math::Vector3f interpolatedPosition; // +0x88
-    moho::math::Vector2f scroll1;              // +0x94
-    moho::math::Vector2f scroll2;              // +0x9C
-    std::uint8_t hasStanceUpdatePending; // +0xA4
-    std::uint8_t isStaticPose;           // +0xA5
-    std::uint8_t isLocked;               // +0xA6
+    std::int32_t gameTick;
+    float uniformScale;
+    moho::math::Vector3f scale;
+    VTransform endTransform;
+    VTransform startTransform;
+    moho::math::Quaternionf curOrientation;
+    moho::math::Vector3f interpolatedPosition;
+    moho::math::Vector2f scroll1;
+    moho::math::Vector2f scroll2;
+    std::uint8_t hasStanceUpdatePending;
+    std::uint8_t isStaticPose;
+    std::uint8_t isLocked;
     // Added in our engine implementation in the padding (ren_MeshPoseStill): curPose already holds
     // startPose and endPose, which match, so blending them again would give the same pose.
-    std::uint8_t poseStill{};              // +0xA7
-    std::shared_ptr<const CAniPose> startPose; // +0xA8
-    std::shared_ptr<const CAniPose> endPose;   // +0xB0
-    std::shared_ptr<CAniPose> curPose;     // +0xB8
-    float dissolve;                        // +0xC0
-    float parameters;                      // +0xC4
-    float fractionCompleteParameter;       // +0xC8
-    float fractionHealthParameter;         // +0xCC
-    float lifetimeParameter;               // +0xD0
-    float auxiliaryParameter;              // +0xD4
+    std::uint8_t poseStill{};
+    std::shared_ptr<const CAniPose> startPose;
+    std::shared_ptr<const CAniPose> endPose;
+    std::shared_ptr<CAniPose> curPose;
+    float dissolve;
+    float parameters;
+    float fractionCompleteParameter;
+    float fractionHealthParameter;
+    float lifetimeParameter;
+    float auxiliaryParameter;
     /**
      * Frame stamp this instance's interpolation state was last refreshed on.
      *
@@ -487,25 +486,25 @@ namespace moho
      * frame" half of `UpdateInterpolatedFields`' guard would never fire across
      * half of each 256-frame wrap.
      */
-    std::uint8_t frameCounter;            // +0xD8
-    std::uint8_t interpolationStateFresh; // +0xD9
+    std::uint8_t frameCounter;
+    std::uint8_t interpolationStateFresh;
     std::uint8_t pad_DA_DB[0x02]{};
-    float currInterpolant;    // +0xDC
-    moho::math::Sphere3f sphere; // +0xE0
-    float xMin;               // +0xF0
-    float yMin;               // +0xF4
-    float zMin;               // +0xF8
-    float xMax;               // +0xFC
-    float yMax;               // +0x100
-    float zMax;               // +0x104
-    moho::math::Box3f box;    // +0x108
-    float renderMinX;         // +0x144
-    float renderMinY;         // +0x148
-    float renderMinZ;         // +0x14C
-    float renderMaxX;         // +0x150
-    float renderMaxY;         // +0x154
-    float renderMaxZ;         // +0x158
-    std::uint8_t boundsValid; // +0x15C
+    float currInterpolant;
+    moho::math::Sphere3f sphere;
+    float xMin;
+    float yMin;
+    float zMin;
+    float xMax;
+    float yMax;
+    float zMax;
+    moho::math::Box3f box;
+    float renderMinX;
+    float renderMinY;
+    float renderMinZ;
+    float renderMaxX;
+    float renderMaxY;
+    float renderMaxZ;
+    std::uint8_t boundsValid;
     std::uint8_t pad_15D_15F[0x03]{};
 
   public:
@@ -523,7 +522,7 @@ namespace moho
    * `buy_node`/`buy_head`/`insert_unique`/`insert_at`/`link_and_rebalance`/
    * `rb_decrement`/`lower_bound_node`/`find_node`/`~rb_tree()` members are all
    * cited to real addresses in `RbTree.h` -- this is the same node/head layout
-   * (12-byte `{proxy, head, size}` header, EBO'd comparator) every other real
+   * (EBO'd comparator) every other real
    * `fa::map`/`fa::set` instantiation in this codebase already uses, matching
    * `MeshBatchBucketTree` (`MeshBatchKey.h`), this file's own sibling
    * batch-bucket tree.
@@ -582,17 +581,14 @@ namespace moho
   };
 
   /**
-   * Skinning-palette storage lane embedded at `+0x48` of a `MeshShaderPaletteVar`.
+   * Skinning-palette storage lane embedded of a `MeshShaderPaletteVar`.
    *
    * Registration (`register_MeshShaderVar`) reserves the palette to
    * `kPaletteCapacity` (80) zeroed entries; the buffer is grown/relocated by the
    * reserve helpers.
    */
   /**
-   * Layout-identical to `fa::vector<SkinPaletteEntry>` (`myProxy_@+0x00`,
-   * `first_@+0x04`, `last_@+0x08`, `end_@+0x0C`) -- not a bespoke type. What
-   * looked like an unused leading "reserved header" word is the vector's own
-   * debug-proxy slot.
+   * An `fa::vector<SkinPaletteEntry>`, not a bespoke type.
    */
   struct MeshShaderPaletteBuffer : fa::vector<SkinPaletteEntry>
   {
@@ -608,14 +604,14 @@ namespace moho
 
   /**
    * Extended shader-var used for the two GPU mesh-skinning palettes. The base
-   * `ShaderVar` (0x48 bytes) is registered against the `"mesh"` effect file; the
-   * embedded `MeshShaderPaletteBuffer` at `+0x48` holds the per-bone palette that
+   * `ShaderVar` is registered against the `"mesh"` effect file; the
+   * embedded `MeshShaderPaletteBuffer` holds the per-bone palette that
    * is reserved to 80 entries at registration and uploaded to the shader during
    * batch fill.
    */
   struct MeshShaderPaletteVar : ShaderVar
   {
-    MeshShaderPaletteBuffer mPalette; // +0x48
+    MeshShaderPaletteBuffer mPalette;
   };
 
   /**
@@ -646,17 +642,10 @@ namespace moho
    */
   extern MeshShaderPaletteVar meshShaderVarRotPalette;
 
-  SCFA_LAYOUT_ASSERT(sizeof(SkinPaletteEntry) == 0x10, "SkinPaletteEntry size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshShaderPaletteBuffer) == 0x10, "MeshShaderPaletteBuffer size must be 0x10");
   static_assert(
     sizeof(MeshShaderPaletteBuffer) == sizeof(fa::vector<SkinPaletteEntry>),
     "MeshShaderPaletteBuffer must add no state beyond fa::vector<SkinPaletteEntry>"
   );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshShaderPaletteVar, mPalette) == 0x48,
-    "MeshShaderPaletteVar::mPalette offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(MeshShaderPaletteVar) == 0x58, "MeshShaderPaletteVar size must be 0x58");
 
   /**
    * Added in our engine implementation (water bodies, .plans/water-levels/PLAN.md): with `set`, mirrored mesh passes
@@ -927,158 +916,33 @@ namespace moho
     [[nodiscard]] std::shared_ptr<Mesh>
     FindOrCreateMesh(const RMeshBlueprint* blueprint, std::shared_ptr<MeshMaterial> material);
 
-    MeshEnvironment meshEnvironment;         // +0x04
-    MeshRendererMeshCacheTree meshCacheTree; // +0x60
+    MeshEnvironment meshEnvironment;
+    MeshRendererMeshCacheTree meshCacheTree;
     // Global/shared texture lanes loaded by LoadGlobalTextures. They are the
     // owning resource handles, not the extracted `TextureD3D9`, so the lane
     // type is `RD3DTextureResource`.
-    std::shared_ptr<RD3DTextureResource> dissolveTex;            // +0x6C
-    std::shared_ptr<RD3DTextureResource> meshEnvironmentTex;     // +0x74
-    std::shared_ptr<RD3DTextureResource> anisotropiclookupTex;   // +0x7C
-    std::shared_ptr<RD3DTextureResource> insectlookupTex;        // +0x84
-    TDatList<MeshInstance, void> instances;                      // +0x8C
-    std::int32_t instanceListSize;                               // +0x94
-    float deltaFrame;                                            // +0x98
-    std::uint32_t instanceListStateFlags;                        // +0x9C
-    MeshBatchBucketTree meshes;                                  // +0xA0
+    std::shared_ptr<RD3DTextureResource> dissolveTex;
+    std::shared_ptr<RD3DTextureResource> meshEnvironmentTex;
+    std::shared_ptr<RD3DTextureResource> anisotropiclookupTex;
+    std::shared_ptr<RD3DTextureResource> insectlookupTex;
+    TDatList<MeshInstance, void> instances;
+    std::int32_t instanceListSize;
+    float deltaFrame;
+    std::uint32_t instanceListStateFlags;
+    MeshBatchBucketTree meshes;
     /**
-     * The renderer's own spatial database, 0x90 bytes inline.
+     * The renderer's own spatial database.
      *
      * This used to be an 8-byte `SpatialDB_MeshInstance` plus a separate
      * `meshSpatialDbStorage[0x88]` tail, because that one type had to stand in
      * for both the database and the per-object entry handle. With the database
-     * templated the whole 0x90 bytes are named, and the tail array is gone --
-     * as is the bug it was patching, where `shardEnd` (+0x08) read past the
+     * templated the whole storage is named, and the tail array is gone --
+     * as is the bug it was patching, where `shardEnd` read past the
      * end of the singleton and the first world-view frame faulted walking from
      * a null `shardBegin` to a garbage `shardEnd`.
      */
-    SpatialDB<MeshInstance> meshSpatialDb; // +0xAC
+    SpatialDB<MeshInstance> meshSpatialDb;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialDB<MeshInstance>) == 0x90, "SpatialDB size must be 0x90");
-  SCFA_LAYOUT_ASSERT(sizeof(SpatialDBEntry<MeshInstance>) == 0x08, "SpatialDBEntry size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mShaderAnnotation) == 0x04,
-    "MeshMaterial::mShaderAnnotation offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshMaterial, mAlbedoSheet) == 0x20, "MeshMaterial::mAlbedoSheet offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshMaterial, mNormalsSheet) == 0x28, "MeshMaterial::mNormalsSheet offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mSpecularSheet) == 0x30,
-    "MeshMaterial::mSpecularSheet offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshMaterial, mLookupSheet) == 0x38, "MeshMaterial::mLookupSheet offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mSecondarySheet) == 0x40,
-    "MeshMaterial::mSecondarySheet offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mEnvironmentSheet) == 0x48,
-    "MeshMaterial::mEnvironmentSheet offset must be 0x48"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshMaterial, mShaderIndex) == 0x50, "MeshMaterial::mShaderIndex offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mCartographicTechnique) == 0x54,
-    "MeshMaterial::mCartographicTechnique offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mDepthTechnique) == 0x70,
-    "MeshMaterial::mDepthTechnique offset must be 0x70"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mCartographicTechniqueResolved) == 0x8C,
-    "MeshMaterial::mCartographicTechniqueResolved offset must be 0x8C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshMaterial, mDepthTechniqueResolved) == 0x8D,
-    "MeshMaterial::mDepthTechniqueResolved offset must be 0x8D"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(MeshMaterial) == 0x90, "MeshMaterial size must be 0x90");
-
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, useDissolve) == 0x04, "MeshLOD::useDissolve offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, cutoff) == 0x08, "MeshLOD::cutoff offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, previousResource) == 0x9C, "MeshLOD::previousResource offset must be 0x9C");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, res) == 0xA4, "MeshLOD::res offset must be 0xA4");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, lodBlueprintCopy) == 0xB0, "MeshLOD::lodBlueprintCopy offset must be 0xB0");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, staticBatch) == 0xB8, "MeshLOD::staticBatch offset must be 0xB8");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshLOD, dynamicBatch) == 0xC0, "MeshLOD::dynamicBatch offset must be 0xC0");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshLOD) == 0xC8, "MeshLOD size must be 0xC8");
-
-  SCFA_LAYOUT_ASSERT(offsetof(Mesh, bp) == 0x20, "Mesh::bp offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(Mesh, material) == 0x24, "Mesh::material offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(Mesh, lods) == 0x30, "Mesh::lods offset must be 0x30");
-#if defined(MOHO_STRICT_LAYOUT_ASSERTS)
-  SCFA_LAYOUT_ASSERT(sizeof(Mesh) == 0x40, "Mesh size must be 0x40");
-#endif
-
-  SCFA_LAYOUT_ASSERT(offsetof(MeshKey, blueprint) == 0x04, "MeshKey::blueprint offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshKey, meshMaterial) == 0x08, "MeshKey::meshMaterial offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshKey) == 0x10, "MeshKey size must be 0x10");
-
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, db) == 0x0C, "MeshInstance::db offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, mesh) == 0x14, "MeshInstance::mesh offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshInstance, visibilityCamera) == 0x24,
-    "MeshInstance::visibilityCamera offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, isHidden) == 0x28, "MeshInstance::isHidden offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, isReflected) == 0x29, "MeshInstance::isReflected offset must be 0x29");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshInstance, hasStanceUpdatePending) == 0xA4,
-    "MeshInstance::hasStanceUpdatePending offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, startPose) == 0xA8, "MeshInstance::startPose offset must be 0xA8");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, curPose) == 0xB8, "MeshInstance::curPose offset must be 0xB8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshInstance, interpolationStateFresh) == 0xD9,
-    "MeshInstance::interpolationStateFresh offset must be 0xD9"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, sphere) == 0xE0, "MeshInstance::sphere offset must be 0xE0");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshInstance, box) == 0x108, "MeshInstance::box offset must be 0x108");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshInstance) == 0x160, "MeshInstance size must be 0x160");
-  SCFA_LAYOUT_ASSERT(sizeof(TDatList<MeshInstance, void>) == 0x08, "TDatList<MeshInstance, void> size must be 0x08");
-
-  // MeshRendererMeshCacheTree is fa::map<MeshKey, boost::weak_ptr<Mesh>,
-  // MeshKeyLess> -- the 12-byte {proxy, head, size} header this size guards
-  // is shared by every fa::map/fa::set instantiation regardless of
-  // K/V/Less (comparator EBO'd away), already spot-checked generically in
-  // Map.h (`static_assert(sizeof(map<void*, void*>) == 0x0C, ...)`). Only
-  // the overall size needs re-asserting here, to guard MeshRenderer's own
-  // layout below.
-  SCFA_LAYOUT_ASSERT(sizeof(MeshRendererMeshCacheTree) == 0x0C, "MeshRendererMeshCacheTree size must be 0x0C");
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshRenderer, meshEnvironment) == 0x04,
-    "MeshRenderer::meshEnvironment offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshRenderer, meshCacheTree) == 0x60, "MeshRenderer::meshCacheTree offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshRenderer, dissolveTex) == 0x6C, "MeshRenderer::dissolveTex offset must be 0x6C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshRenderer, meshEnvironmentTex) == 0x74,
-    "MeshRenderer::meshEnvironmentTex offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshRenderer, anisotropiclookupTex) == 0x7C,
-    "MeshRenderer::anisotropiclookupTex offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshRenderer, insectlookupTex) == 0x84,
-    "MeshRenderer::insectlookupTex offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshRenderer, instances) == 0x8C, "MeshRenderer::instances offset must be 0x8C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshRenderer, instanceListSize) == 0x94,
-    "MeshRenderer::instanceListSize offset must be 0x94"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshRenderer, deltaFrame) == 0x98, "MeshRenderer::deltaFrame offset must be 0x98");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MeshRenderer, instanceListStateFlags) == 0x9C,
-    "MeshRenderer::instanceListStateFlags offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(MeshRenderer, meshes) == 0xA0, "MeshRenderer::meshes offset must be 0xA0");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshRenderer, meshSpatialDb) == 0xAC, "MeshRenderer::meshSpatialDb offset must be 0xAC");
-  // 0xAC + 0x90 (the inline spatial database) = 0x13C.
-  SCFA_LAYOUT_ASSERT(sizeof(MeshRenderer) == 0x13C, "MeshRenderer size must be 0x13C");
 
   /**
    * Per-(T,Deleter) named helper binding the engine-instantiated `boost::shared_ptr<Mesh>::shared_ptr(Mesh*, Deleter)`

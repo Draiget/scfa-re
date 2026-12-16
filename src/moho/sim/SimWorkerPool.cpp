@@ -231,7 +231,7 @@ namespace moho
 #if MOHO_SIM_AFFINITY_CHECKS
         if (!(SFpuControlState::Capture() == jobFpu)) {
           scfa::HandleAssertFailure(
-            "sim worker failed to adopt the dispatcher's FPU control state", __LINE__, __FILE__
+            "invariant broken: sim worker failed to adopt the dispatcher's FPU control state", __LINE__, __FILE__
           );
         }
 #endif

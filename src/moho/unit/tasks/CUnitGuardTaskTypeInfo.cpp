@@ -42,7 +42,6 @@ namespace moho
    */
   void CUnitGuardTaskTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::CUnitGuardTask) == 0xC0, "moho::CUnitGuardTask is 0xC0 bytes on x86");
     size_ = sizeof(moho::CUnitGuardTask);
     (void)scfa::BindRTypeLifecycleCallbacks(
       this,

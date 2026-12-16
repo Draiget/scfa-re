@@ -16,8 +16,8 @@ namespace
 namespace moho
 {
   /**
-   * Reads the embedded `SCoordsVec2 mPosition` (`+0x00`, 8 bytes) via reflection-driven `scfa::ReadArchive::Read`
-   * against the cached `SCoordsVec2` RType, then reads the trailing `float mVal` (`+0x08`).
+   * Reads the embedded `SCoordsVec2 mPosition` (8 bytes) via reflection-driven `scfa::ReadArchive::Read`
+   * against the cached `SCoordsVec2` RType, then reads the trailing `float mVal`.
    */
   void SMassInfo::MemberDeserialize(
     scfa::ReadArchive* const archive

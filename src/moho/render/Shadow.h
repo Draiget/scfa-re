@@ -22,11 +22,7 @@ namespace moho
    * drawn into, the light-space camera it is drawn with, and the fullscreen
    * quad used by the blur passes.
    *
-   * 8-byte aligned. The constructor puts the first field at +0x08 and never
-   * writes +0x04 - the hole MSVC leaves after the vfptr of an 8-aligned class -
-   * and WRenViewport, which embeds one at +0x4F0, is allocated with
-   * operator new(0x21A8) although its last field ends at +0x21A4. The
-   * alignment comes from mCamera: GeomCamera3's CGeomSolid3 planes are an
+   * 8-byte aligned through mCamera: GeomCamera3's CGeomSolid3 planes are an
    * 8-aligned fastvector_n.
    */
   /**
@@ -91,57 +87,42 @@ namespace moho
     [[nodiscard]] std::shared_ptr<CD3DRenderTarget> GetShadowTexture() const;
 
   public:
-    // +0x04 is the hole MSVC leaves after the vfptr of an 8-aligned class
+    // Is the hole MSVC leaves after the vfptr of an 8-aligned class
     // (see the class comment): the constructor never writes it.
-    std::int32_t mShadowFidelity;     // +0x08
-    bool mShadowBlurEnabled;          // +0x0C
-    std::uint8_t mPadding0D_0F[0x03]; // +0x0D
-    std::int32_t mShadowSize;         // +0x10
+    std::int32_t mShadowFidelity;
+    bool mShadowBlurEnabled;
+    std::uint8_t mPadding0D_0F[0x03];
+    std::int32_t mShadowSize;
 
     // Set to 1 by the light/camera setup immediately after GeomCamera3::Init
     // succeeds, and cleared at its entry. The render pass branches on it: set
     // means draw the shadow map, clear means only clear the targets for this
     // frame.
-    bool mShadowCameraValid;          // +0x14
-    std::uint8_t mPadding15_17[0x03]; // +0x15
+    bool mShadowCameraValid;
+    std::uint8_t mPadding15_17[0x03];
 
-    GeomCamera3 mCamera; // +0x18
+    GeomCamera3 mCamera;
 
     // Drawn into by the render pass and sampled by the mesh/terrain shaders
     // through GetShadowMap.
-    std::shared_ptr<CD3DRenderTarget> mShadowMap; // +0x2E0
+    std::shared_ptr<CD3DRenderTarget> mShadowMap;
 
     // Blur ping-pong targets; only allocated when mShadowBlurEnabled.
-    std::shared_ptr<CD3DRenderTarget> mBlurTargetA; // +0x2E8
-    std::shared_ptr<CD3DRenderTarget> mBlurTargetB; // +0x2F0
+    std::shared_ptr<CD3DRenderTarget> mBlurTargetA;
+    std::shared_ptr<CD3DRenderTarget> mBlurTargetB;
 
-    std::shared_ptr<CD3DDepthStencil> mDepthStencil; // +0x2F8
+    std::shared_ptr<CD3DDepthStencil> mDepthStencil;
 
     // Unit quad the blur passes draw; built once by Init.
-    std::shared_ptr<ID3DVertexSheet> mQuadVertexSheet; // +0x300
+    std::shared_ptr<ID3DVertexSheet> mQuadVertexSheet;
 
     // Two further reference-counted slots. The constructor null-clears them and
     // the reset helper releases them exactly like the five above, so they are
     // handles of the same shape - but no function in this binary reads or
     // writes either one, so their pointee type cannot be named yet.
-    std::shared_ptr<void> mUnreferencedResources[2]; // +0x308, +0x310
+    std::shared_ptr<void> mUnreferencedResources[2];
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mShadowFidelity) == 0x08, "Shadow::mShadowFidelity offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mShadowBlurEnabled) == 0x0C, "Shadow::mShadowBlurEnabled offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mShadowSize) == 0x10, "Shadow::mShadowSize offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mShadowCameraValid) == 0x14, "Shadow::mShadowCameraValid offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mCamera) == 0x18, "Shadow::mCamera offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mShadowMap) == 0x2E0, "Shadow::mShadowMap offset must be 0x2E0");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mBlurTargetA) == 0x2E8, "Shadow::mBlurTargetA offset must be 0x2E8");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mBlurTargetB) == 0x2F0, "Shadow::mBlurTargetB offset must be 0x2F0");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mDepthStencil) == 0x2F8, "Shadow::mDepthStencil offset must be 0x2F8");
-  SCFA_LAYOUT_ASSERT(offsetof(Shadow, mQuadVertexSheet) == 0x300, "Shadow::mQuadVertexSheet offset must be 0x300");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Shadow, mUnreferencedResources) == 0x308,
-    "Shadow::mUnreferencedResources offset must be 0x308"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(Shadow) == 0x318, "Shadow size must be 0x318");
   static_assert(alignof(Shadow) == 8, "Shadow must be 8-aligned");
 
   /**

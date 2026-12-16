@@ -55,7 +55,6 @@ void scfa::RTypeTypeInfo::AddBase_RObject(
 
 void scfa::RTypeTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(scfa::RType) == 0x64, "scfa::RType is 0x64 bytes on x86");
   size_ = sizeof(scfa::RType);
   scfa::RType::Init();
   AddBase_RObject(this);

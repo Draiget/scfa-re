@@ -191,9 +191,7 @@ namespace
         entities.end(),
         [](const moho::CWldTerrainDecal* const lhs, const moho::CWldTerrainDecal* const rhs) noexcept {
         // On these objects that is mVecIndex, the decal's slot in the manager's
-        // vector -- not a spatial-db node. Reading it through UserEntity*
-        // landed on the same offset by coincidence, since
-        // UserEntity::mSpatialDbEntry.mNode is also +0x14.
+        // vector -- not a spatial-db node.
         return lhs->mVecIndex < rhs->mVecIndex;
       }
       );
@@ -253,14 +251,14 @@ namespace moho
   }
 
   /**
-   * Class-static allocating factory. Requests 0x114 bytes (== sizeof(CDecalManager)) from the global throwing operator
+   * Class-static allocating factory. Requests sizeof(CDecalManager) from the global throwing operator
    * new; if the block is null returns nullptr.
    */
   CDecalManager* CDecalManager::Create(
     IWldTerrainRes* const terrainRes
   )
   {
-    void* const storage = ::operator new(sizeof(CDecalManager)); // 0x114 on x86
+    void* const storage = ::operator new(sizeof(CDecalManager));
     if (storage == nullptr) {
       return nullptr;
     }
@@ -965,7 +963,7 @@ namespace moho
       return;
     }
 
-    // against each node's value (+0x0C, isNil at +0x11), tracks the last-visited
+    // against each node's value (isNil), tracks the last-visited
     // node and descent direction, and on reaching a leaf either returns the
     // existing equal node with second=false (duplicate area, matching this loop's
     // "if (seenAreas.insert(area).second)" guard) or calls buy_node+link

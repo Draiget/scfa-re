@@ -3,9 +3,9 @@
 #include "Timer.h"
 using namespace scfa;
 
-LARGE_INTEGER sPerformanceFrequency; // 0x00F8ED58
-float sTimerCycleToSeconds;          // 0x00F8ED60
-volatile LONGLONG cycle;             // 0x00F8ED68
+LARGE_INTEGER sPerformanceFrequency;
+float sTimerCycleToSeconds;
+volatile LONGLONG cycle;
 
 /**
  * Caches QueryPerformanceFrequency and precomputes cycle-to-seconds scale.
@@ -142,12 +142,11 @@ float time::CyclesToSeconds(
 }
 
 /**
- * Returns the process-wide system timer, captured on first use. The timer is a *function-local* static
- * (`scfa::time::system_timer` at 0x00F8ED78, magic-static guard byte at 0x00F8ED80).
+ * Returns the process-wide system timer, captured on first use. The timer is a *function-local* static.
  */
 time::Timer const& time::GetSystemTimer()
 {
-  static const Timer systemTimer; // 0x00F8ED78, guard byte 0x00F8ED80
+  static const Timer systemTimer;
   return systemTimer;
 }
 

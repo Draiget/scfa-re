@@ -16,24 +16,13 @@ namespace moho
    */
   struct CD3DFontCharInfo
   {
-    std::shared_ptr<CD3DBatchTexture> mTex;   // +0x00
-    float mV2 = 0.0f;                         // +0x08
-    float mV3 = 0.0f;                         // +0x0C
-    float mV4 = 0.0f;                         // +0x10
-    float mV5 = 0.0f;                         // +0x14
-    float mAdvance = 0.0f;                    // +0x18
-    std::uint32_t mUnknown1C = 0;             // +0x1C
-    std::uint32_t mUnknown20 = 0;             // +0x20
+    std::shared_ptr<CD3DBatchTexture> mTex;
+    float mV2 = 0.0f;
+    float mV3 = 0.0f;
+    float mV4 = 0.0f;
+    float mV5 = 0.0f;
+    float mAdvance = 0.0f;
+    std::uint32_t mUnknown1C = 0;
+    std::uint32_t mUnknown20 = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DFontCharInfo) == 0x24, "moho::CD3DFontCharInfo size must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFontCharInfo, mTex) == 0x00, "moho::CD3DFontCharInfo::mTex offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFontCharInfo, mV2) == 0x08, "moho::CD3DFontCharInfo::mV2 offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFontCharInfo, mV3) == 0x0C, "moho::CD3DFontCharInfo::mV3 offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFontCharInfo, mV4) == 0x10, "moho::CD3DFontCharInfo::mV4 offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFontCharInfo, mV5) == 0x14, "moho::CD3DFontCharInfo::mV5 offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFontCharInfo, mAdvance) == 0x18,
-    "moho::CD3DFontCharInfo::mAdvance offset must be 0x18"
-  );
 } // namespace moho

@@ -225,67 +225,17 @@ namespace moho
     void DevResInitResources();
 
   public:
-    std::int32_t mMipSkipLevels;                          // +0x34
-    CD3DDevice* mDevice;                                  // +0x38
-    CD3DVertexSheet mVertexSheet1;                        // +0x3C
-    CD3DVertexSheet mVertexSheet2;                        // +0x7C
-    CD3DIndexSheet mIndexSheet1;                          // +0xBC
-    CD3DIndexSheet mIndexSheet2;                          // +0xE4
-    CD3DRenderTarget mRenderTarget;                       // +0x10C
-    CD3DDepthStencil mDepthStencil;                       // +0x134
-    TDatListItem<RD3DTextureResource, void> mTextureList; // +0x160
-    CD3DDynamicTextureSheet mTextureSheet;                // +0x168
-    fa::vector<CD3DVertexFormat*> mVertexFormats;         // +0x1D8
-    fa::vector<CD3DEffect*> mEffects;                     // +0x1E8
+    std::int32_t mMipSkipLevels;
+    CD3DDevice* mDevice;
+    CD3DVertexSheet mVertexSheet1;
+    CD3DVertexSheet mVertexSheet2;
+    CD3DIndexSheet mIndexSheet1;
+    CD3DIndexSheet mIndexSheet2;
+    CD3DRenderTarget mRenderTarget;
+    CD3DDepthStencil mDepthStencil;
+    TDatListItem<RD3DTextureResource, void> mTextureList;
+    CD3DDynamicTextureSheet mTextureSheet;
+    fa::vector<CD3DVertexFormat*> mVertexFormats;
+    fa::vector<CD3DEffect*> mEffects;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mMipSkipLevels) == 0x34,
-    "CD3DDeviceResources::mMipSkipLevels offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mDevice) == 0x38,
-    "CD3DDeviceResources::mDevice offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mVertexSheet1) == 0x3C,
-    "CD3DDeviceResources::mVertexSheet1 offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mVertexSheet2) == 0x7C,
-    "CD3DDeviceResources::mVertexSheet2 offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mIndexSheet1) == 0xBC,
-    "CD3DDeviceResources::mIndexSheet1 offset must be 0xBC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mIndexSheet2) == 0xE4,
-    "CD3DDeviceResources::mIndexSheet2 offset must be 0xE4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mRenderTarget) == 0x10C,
-    "CD3DDeviceResources::mRenderTarget offset must be 0x10C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mDepthStencil) == 0x134,
-    "CD3DDeviceResources::mDepthStencil offset must be 0x134"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mTextureList) == 0x160,
-    "CD3DDeviceResources::mTextureList offset must be 0x160"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mTextureSheet) == 0x168,
-    "CD3DDeviceResources::mTextureSheet offset must be 0x168"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mVertexFormats) == 0x1D8,
-    "CD3DDeviceResources::mVertexFormats offset must be 0x1D8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDeviceResources, mEffects) == 0x1E8,
-    "CD3DDeviceResources::mEffects offset must be 0x1E8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DDeviceResources) == 0x1F8, "CD3DDeviceResources size must be 0x1F8");
 } // namespace moho

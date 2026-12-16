@@ -46,10 +46,6 @@ namespace
     return gPrefetchTypeMap;
   }
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CPrefetchSet) == 0x10, "moho::CPrefetchSet size must be 0x10");
-#endif
-
   /**
    * Allocates one CPrefetchSet object and returns it wrapped in `scfa::RRef`.
    */

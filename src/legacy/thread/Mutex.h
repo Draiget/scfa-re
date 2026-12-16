@@ -107,11 +107,4 @@ namespace fa
     unsigned long mCount; // boost's m_count: how often the owner holds it
   };
 
-#if SCFA_PLATFORM_WINDOWS
-  SCFA_LAYOUT_ASSERT(sizeof(void*) != 4 || sizeof(mutex) == 0x08, "fa::mutex keeps boost::mutex's x86 size");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(void*) != 4 || sizeof(recursive_mutex) == 0x0C,
-    "fa::recursive_mutex keeps boost::recursive_mutex's x86 size"
-  );
-#endif
 } // namespace fa

@@ -57,15 +57,9 @@ namespace moho
 
   struct CWldPropEntry
   {
-    fa::string mBlueprintPath; // +0x00
-    VTransform mTransform;     // +0x1C
+    fa::string mBlueprintPath;
+    VTransform mTransform;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldPropEntry, mBlueprintPath) == 0x00,
-    "CWldPropEntry::mBlueprintPath offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CWldPropEntry, mTransform) == 0x1C, "CWldPropEntry::mTransform offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(CWldPropEntry) == 0x38, "CWldPropEntry size must be 0x38");
 
   struct CWldProps
   {
@@ -81,14 +75,11 @@ namespace moho
     [[nodiscard]] bool Save(scfa::BinaryWriter& writer) const;
 
     /**
-     * The whole object is one vector head: the proxy at `+0x00` and
-     * `{_Myfirst, _Mylast, _Myend}` at `+0x04`, `+0x08`, `+0x0C`. The growth
-     * cap the resize checks is 0x04924924, which is `0xFFFFFFFF / 0x38` for
-     * this element.
+     * The whole object is one vector. The growth cap the resize checks is
+     * 0x04924924, which is `0xFFFFFFFF / 0x38` for this element.
      */
-    fa::vector<CWldPropEntry> mEntries; // +0x00
+    fa::vector<CWldPropEntry> mEntries;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CWldProps) == 0x10, "CWldProps size must be 0x10");
 
   /**
    * Allocates one `CWldProps` object and clears entry-storage pointer lanes.
@@ -171,27 +162,10 @@ namespace moho
      */
     [[nodiscard]] bool Save(scfa::BinaryWriter& writer);
 
-    std::shared_ptr<ID3DTextureSheet> mPreviewTexture;   // +0x00
-    moho::math::Vector2f mPreviewSize;                   // +0x08
-    fa::string mPreviewName;                             // +0x10
+    std::shared_ptr<ID3DTextureSheet> mPreviewTexture;
+    moho::math::Vector2f mPreviewSize;
+    fa::string mPreviewName;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(std::shared_ptr<ID3DTextureSheet>) == 0x08,
-    "boost::shared_ptr<ID3DTextureSheet> size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RWldMapPreviewChunk, mPreviewTexture) == 0x00,
-    "RWldMapPreviewChunk::mPreviewTexture offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RWldMapPreviewChunk, mPreviewSize) == 0x08,
-    "RWldMapPreviewChunk::mPreviewSize offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RWldMapPreviewChunk, mPreviewName) == 0x10,
-    "RWldMapPreviewChunk::mPreviewName offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(RWldMapPreviewChunk) == 0x2C, "RWldMapPreviewChunk size must be 0x2C");
 
   struct TerrainEnvironmentLookupEntry
   {
@@ -207,24 +181,14 @@ namespace moho
      */
     TerrainEnvironmentLookupEntry(const fa::string& environmentName, std::shared_ptr<RD3DTextureResource> texture);
 
-    fa::string mEnvironmentName;                     // +0x00
-    std::shared_ptr<RD3DTextureResource> mTexture;   // +0x1C
+    fa::string mEnvironmentName;
+    std::shared_ptr<RD3DTextureResource> mTexture;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TerrainEnvironmentLookupEntry, mEnvironmentName) == 0x00,
-    "TerrainEnvironmentLookupEntry::mEnvironmentName offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TerrainEnvironmentLookupEntry, mTexture) == 0x1C,
-    "TerrainEnvironmentLookupEntry::mTexture offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainEnvironmentLookupEntry) == 0x24, "TerrainEnvironmentLookupEntry size must be 0x24");
 
   /**
    * Implicit pair destructor, member-destroyed in reverse declaration order:
-   * tears down `second` (the `fa::string` at offset +0x1C, fields at
-   * +0x34/+0x20/+0x30 relative to the pair) then `first` (offset +0x00, fields
-   * at +0x18/+0x04/+0x14) -- releasing each string's heap buffer when its
+   * tears down `second` (the `fa::string`) then `first` -- releasing each
+   * string's heap buffer when its
    * capacity is >= 0x10 (the SSO threshold) and resetting it to the empty-SSO
    * state (`_Myres=0xF, _Mysize=0, buffer[0]=0`), matching the inline-expanded
    * form of `fa::string::tidy()` applied twice.
@@ -233,8 +197,7 @@ namespace moho
    * The release build strips the debug proxy for this lane, so the triple is
    * 0x0C and the second template argument is `false`.
    */
-  using TerrainNormalMapHandleArray = fa::vector<std::shared_ptr<CD3DDynamicTextureSheet>, false>;
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainNormalMapHandleArray) == 0x0C, "TerrainNormalMapHandleArray size must be 0x0C");
+  using TerrainNormalMapHandleArray = fa::vector<std::shared_ptr<CD3DDynamicTextureSheet>>;
 
   /**
    * Every tree mechanic (lower-bound search, hinted insert, erase, in-order
@@ -242,121 +205,68 @@ namespace moho
    * per-field reimplementation.
    */
   using TerrainEnvironmentLookupMap = fa::map<fa::string, TerrainEnvironmentLookupEntry>;
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainEnvironmentLookupMap) == 0x0C, "TerrainEnvironmentLookupMap size must be 0x0C");
 
   /**
-   * The edit-mode word buffer at +0x9B0: the `{proxy, begin, end, capacity}`
-   * storage of a VC8 `std::vector<bool>`, which this tree models as
+   * The edit-mode word buffer: the storage of a VC8 `std::vector<bool>`,
+   * which this tree models as
    * `fa::detail::vector_bool_storage`.
    */
   using TerrainEditWordBuffer = fa::detail::vector_bool_storage;
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainEditWordBuffer) == 0x10, "TerrainEditWordBuffer size must be 0x10");
 
   /**
-   * The debug dirty-rect list at +0x9D8. `{proxy, head, size}` with
-   * `{next, prev, value}` nodes is a VC8 `std::list`, i.e. `fa::list`:
-   * a 0x0C header and 0x18 nodes for a 0x10-byte `scfa::Rect2i`.
+   * The debug dirty-rect list, an `fa::list` of `scfa::Rect2i`.
    */
   // Changed in our engine implementation (64-bit): SyncTerrain walks the rectangles the player has not seen yet on
   // every beat; one block of memory is faster to walk than a chain of nodes.
   using TerrainDirtyRectList = std::conditional_t<sizeof(void*) == 4, fa::list<scfa::Rect2i>, fa::vector<scfa::Rect2i>>;
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainDirtyRectList) == 0x0C, "TerrainDirtyRectList size must be 0x0C");
 
   using TerrainEnvironmentLookupPair = std::pair<fa::string, fa::string>;
   using TerrainEnvironmentLookupPairs = fa::vector<TerrainEnvironmentLookupPair>;
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainEnvironmentLookupPair) == 0x38, "TerrainEnvironmentLookupPair size must be 0x38");
 
   struct SNormalMapInfo
   {
-    float mXResolution;                                  // +0x00
-    float mYResolution;                                  // +0x04
-    float mScaleBiasX;                                   // +0x08
-    float mScaleBiasY;                                   // +0x0C
-    float mOffsetScaleX;                                 // +0x10
-    float mOffsetScaleY;                                 // +0x14
-    float mOffsetScaleZ;                                 // +0x18
-    float mOffsetScaleW;                                 // +0x1C
-    std::shared_ptr<CD3DDynamicTextureSheet> mTexture;   // +0x20
-    float mTileOriginX;                                  // +0x28
-    float mTileOriginY;                                  // +0x2C
-    float mWidth;                                        // +0x30
-    float mHeight;                                       // +0x34
+    float mXResolution;
+    float mYResolution;
+    float mScaleBiasX;
+    float mScaleBiasY;
+    float mOffsetScaleX;
+    float mOffsetScaleY;
+    float mOffsetScaleZ;
+    float mOffsetScaleW;
+    std::shared_ptr<CD3DDynamicTextureSheet> mTexture;
+    float mTileOriginX;
+    float mTileOriginY;
+    float mWidth;
+    float mHeight;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mXResolution) == 0x00,
-    "SNormalMapInfo::mXResolution offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mYResolution) == 0x04,
-    "SNormalMapInfo::mYResolution offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SNormalMapInfo, mScaleBiasX) == 0x08, "SNormalMapInfo::mScaleBiasX offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SNormalMapInfo, mScaleBiasY) == 0x0C, "SNormalMapInfo::mScaleBiasY offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mOffsetScaleX) == 0x10,
-    "SNormalMapInfo::mOffsetScaleX offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mOffsetScaleY) == 0x14,
-    "SNormalMapInfo::mOffsetScaleY offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mOffsetScaleZ) == 0x18,
-    "SNormalMapInfo::mOffsetScaleZ offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mOffsetScaleW) == 0x1C,
-    "SNormalMapInfo::mOffsetScaleW offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SNormalMapInfo, mTexture) == 0x20, "SNormalMapInfo::mTexture offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mTileOriginX) == 0x28,
-    "SNormalMapInfo::mTileOriginX offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SNormalMapInfo, mTileOriginY) == 0x2C,
-    "SNormalMapInfo::mTileOriginY offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SNormalMapInfo, mWidth) == 0x30, "SNormalMapInfo::mWidth offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(SNormalMapInfo, mHeight) == 0x34, "SNormalMapInfo::mHeight offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(sizeof(SNormalMapInfo) == 0x38, "SNormalMapInfo size must be 0x38");
 
   /**
-   * The map's distance fog. WRenViewport::FogOn reads +0x00..+0x08 times 255 as the colour's red, green and
-   * blue, and +0x0C and +0x10 (plus the viewport's offset) as where the fog starts and where it is full.
+   * The map's distance fog. WRenViewport::FogOn reads the first three floats times 255 as the colour's red, green
+   * and blue, and the next two (plus the viewport's offset) as where the fog starts and where it is full.
    */
   struct SFogInfo
   {
-    float mColorR;                      // +0x00
-    float mColorG;                      // +0x04
-    float mColorB;                      // +0x08
-    float mStart;                       // +0x0C
-    float mEnd;                         // +0x10
-    std::uint8_t mUnknown14_2F[0x1C]{}; // +0x14
+    float mColorR;
+    float mColorG;
+    float mColorB;
+    float mStart;
+    float mEnd;
+    std::uint8_t mUnknown14_2F[0x1C]{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SFogInfo) == 0x30, "SFogInfo size must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(SFogInfo, mColorR) == 0x00, "SFogInfo::mColorR offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SFogInfo, mEnd) == 0x10, "SFogInfo::mEnd offset must be 0x10");
 
   /**
    * Chart dimensions handed by value into `CWldTerrainRes::Reset`.
    */
   struct SChartSize
   {
-    std::int32_t mWidth;  // +0x00
-    std::int32_t mHeight; // +0x04
+    std::int32_t mWidth;
+    std::int32_t mHeight;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SChartSize, mWidth) == 0x00, "SChartSize::mWidth offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SChartSize, mHeight) == 0x04, "SChartSize::mHeight offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(SChartSize) == 0x08, "SChartSize size must be 0x08");
 
   /**
-   * The terrain interface every consumer holds. Its vtable has its own
-   * destructor in slot 0 and `_purecall` in the other 76; `CWldTerrainRes` is
-   * the only implementation. The one field is the map it owns, at +0x04: a
-   * vfptr-only base keeps it there, which is how the derived object can be
-   * 8-aligned (through `WaveSystem`'s `fastvector_n`) and still read `[this+4]`
-   * as the map.
+   * The terrain interface every consumer holds. Every method but the
+   * destructor is pure; `CWldTerrainRes` is the only implementation. The one
+   * field is the map it owns.
    */
   class IWldTerrainRes
   {
@@ -466,8 +376,7 @@ namespace moho
 
   public:
     /**
-     * Not a distinct binary function - every caller inlines the same `mMap->mHeightField.get()` chase
-     * (`IWldTerrainRes+0x04` -> `STIMap+0x00`), `CUIWorldView`'s build-drag adjacency pass among them.
+     * Returns `mMap->mHeightField.get()`; `CUIWorldView`'s build-drag adjacency pass is one caller.
      */
     [[nodiscard]] CHeightField* GetHeightField() const;
 
@@ -491,11 +400,11 @@ namespace moho
 
     /**
      * The terrain's map data, owned by this interface: `~IWldTerrainRes`
-     * deletes it, `GetPlayableMapRect` reads `mPlayableRect` out of it at +0x08
+     * deletes it, `GetPlayableMapRect` reads `mPlayableRect` out of it
      * - the cartographic view, the splat and clutter passes, the map imager,
      * the console's map queries - follows it straight into `STIMap`.
      */
-    STIMap* mMap; // +0x004
+    STIMap* mMap;
   };
 
   /**
@@ -531,12 +440,8 @@ namespace moho
     void Reset();
 
   public:
-    RWldMapPreviewChunk* mMapPreviewChunk; // +0x00
-    IWldTerrainRes* mTerrainRes;           // +0x04
-    CWldProps* mProps;                     // +0x08
+    RWldMapPreviewChunk* mMapPreviewChunk;
+    IWldTerrainRes* mTerrainRes;
+    CWldProps* mProps;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CWldMap, mMapPreviewChunk) == 0x00, "CWldMap::mMapPreviewChunk offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldMap, mTerrainRes) == 0x04, "CWldMap::mTerrainRes offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldMap, mProps) == 0x08, "CWldMap::mProps offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(CWldMap) == 0x0C, "CWldMap size must be 0x0C");
 } // namespace moho

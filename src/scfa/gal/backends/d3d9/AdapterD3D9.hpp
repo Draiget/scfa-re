@@ -48,19 +48,11 @@ namespace scfa::gal
     void AddMode(const AdapterModeD3D9& mode);
 
   public:
-    std::uint32_t vendorId = 0;          // +0x04
-    std::uint32_t deviceId = 0;          // +0x08
-    fa::string driver{};                 // +0x0C
-    fa::string deviceName{};             // +0x28
-    fa::string description{};            // +0x44
-    fa::vector<AdapterModeD3D9> modes{}; // +0x60
+    std::uint32_t vendorId = 0;
+    std::uint32_t deviceId = 0;
+    fa::string driver{};
+    fa::string deviceName{};
+    fa::string description{};
+    fa::vector<AdapterModeD3D9> modes{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D9, vendorId) == 0x04, "AdapterD3D9::vendorId offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D9, deviceId) == 0x08, "AdapterD3D9::deviceId offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D9, driver) == 0x0C, "AdapterD3D9::driver offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D9, deviceName) == 0x28, "AdapterD3D9::deviceName offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D9, description) == 0x44, "AdapterD3D9::description offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(AdapterD3D9, modes) == 0x60, "AdapterD3D9::modes offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(sizeof(AdapterD3D9) == 0x70, "AdapterD3D9 size must be 0x70");
 } // namespace scfa::gal

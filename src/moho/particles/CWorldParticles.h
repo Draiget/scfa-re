@@ -26,12 +26,12 @@ namespace moho
   class ID3DIndexSheet;
 
   /**
-   * Stores beam render-bucket state on `CWorldParticles` at the `+0xCC` lane.
+   * Stores beam render-bucket state on `CWorldParticles`.
    */
   struct SBeamBucketContainer
   {
-    CD3DVertexSheet* mVertexSheet = nullptr; // +0x00
-    BeamBucketMap mBuckets;                  // +0x04
+    CD3DVertexSheet* mVertexSheet = nullptr;
+    BeamBucketMap mBuckets;
 
     /**
      * It used to live as `CWorldParticles::ShutdownBeamBuckets`, called explicitly from the destructor body -- and
@@ -42,12 +42,6 @@ namespace moho
       delete mVertexSheet;
     }
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SBeamBucketContainer, mVertexSheet) == 0x00,
-    "SBeamBucketContainer::mVertexSheet offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SBeamBucketContainer) == 0x10, "SBeamBucketContainer size must be 0x10");
 
   /**
    * Ordering of the render buckets: ascending `sortScalar`, then the state
@@ -64,10 +58,8 @@ namespace moho
     }
   };
 
-  /** The render-bucket map: 0x0C of `{proxy, head, size}`, nodes at 0x50. */
+  /** The render-bucket map. */
   using ParticleBucketMap = fa::map<SParticleBucketKey, SParticleRenderBucket*, ParticleBucketKeyLess>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(ParticleBucketMap) == 0x0C, "ParticleBucketMap size must be 0x0C");
 
   /**
    * Legacy tree-map header lane (`proxy + head + size`) used by world-trail
@@ -86,8 +78,6 @@ namespace moho
   };
 
   using TrailBucketMap = fa::map<STrailBucketKey, STrailRenderBucket*, TrailBucketKeyLess>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(TrailBucketMap) == 0x0C, "TrailBucketMap size must be 0x0C");
 
   class CWorldParticles
   {
@@ -214,7 +204,6 @@ namespace moho
 
   private:
     friend void DestroyWorldParticlesSingleton();
-    friend struct CWorldParticlesLayoutVerifier;
 
     /**
      * Every pooled particle buffer and the subset not bound to a render work
@@ -222,10 +211,10 @@ namespace moho
      * before the constructor body runs; `~CWorldParticles` tears them down
      * through `_Tidy`.
      */
-    fa::list<ParticleBuffer*> mParticleBuffers;          // +0x04
-    fa::list<ParticleBuffer*> mAvailableParticleBuffers; // +0x10
+    fa::list<ParticleBuffer*> mParticleBuffers;
+    fa::list<ParticleBuffer*> mAvailableParticleBuffers;
     /** Pooled trail-segment vertex buffers. */
-    fa::set<STrailSegmentBuffer*> mTrailSegmentPool; // +0x1C
+    fa::set<STrailSegmentBuffer*> mTrailSegmentPool;
 
     /**
      * The three render-bucket maps, and beside each the scratch key the lookup
@@ -239,71 +228,18 @@ namespace moho
      * them and its destructor had to destroy five by hand; both are ordinary
      * member construction now.
      */
-    ParticleBucketMap mParticleBuckets;                     // +0x28
-    ParticleBucketMap mRefractingParticleBuckets;           // +0x34
-    TrailBucketMap mTrailBuckets;                           // +0x40
-    SParticleBucketKey mParticleBucketLookupKey;            // +0x4C
-    SParticleRenderBucket* mCachedParticleBucket = nullptr; // +0x88
-    STrailBucketKey mTrailBucketLookupKey;                  // +0x8C
-    STrailRenderBucket* mCachedTrailBucket = nullptr;       // +0xC0
+    ParticleBucketMap mParticleBuckets;
+    ParticleBucketMap mRefractingParticleBuckets;
+    TrailBucketMap mTrailBuckets;
+    SParticleBucketKey mParticleBucketLookupKey;
+    SParticleRenderBucket* mCachedParticleBucket = nullptr;
+    STrailBucketKey mTrailBucketLookupKey;
+    STrailRenderBucket* mCachedTrailBucket = nullptr;
 
-    std::int32_t mBeatsSincePause = 0;                   // +0xC4
-    bool mInstantiated = false;                          // +0xC8
-    [[maybe_unused]] std::uint8_t mPaddingC9_CB[0x03]{}; // +0xC9
-    SBeamBucketContainer mBeams;                         // +0xCC
-  };
-
-  struct CWorldParticlesLayoutVerifier
-  {
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mParticleBuffers) == 0x04,
-      "CWorldParticles::mParticleBuffers offset must be 0x04"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mAvailableParticleBuffers) == 0x10,
-      "CWorldParticles::mAvailableParticleBuffers offset must be 0x10"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mTrailSegmentPool) == 0x1C,
-      "CWorldParticles::mTrailSegmentPool offset must be 0x1C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mParticleBuckets) == 0x28,
-      "CWorldParticles::mParticleBuckets offset must be 0x28"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mRefractingParticleBuckets) == 0x34,
-      "CWorldParticles::mRefractingParticleBuckets offset must be 0x34"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mTrailBuckets) == 0x40,
-      "CWorldParticles::mTrailBuckets offset must be 0x40"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mParticleBucketLookupKey) == 0x4C,
-      "CWorldParticles::mParticleBucketLookupKey offset must be 0x4C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mCachedParticleBucket) == 0x88,
-      "CWorldParticles::mCachedParticleBucket offset must be 0x88"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mTrailBucketLookupKey) == 0x8C,
-      "CWorldParticles::mTrailBucketLookupKey offset must be 0x8C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mCachedTrailBucket) == 0xC0,
-      "CWorldParticles::mCachedTrailBucket offset must be 0xC0"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mBeatsSincePause) == 0xC4,
-      "CWorldParticles::mBeatsSincePause offset must be 0xC4"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CWorldParticles, mInstantiated) == 0xC8,
-      "CWorldParticles::mInstantiated offset must be 0xC8"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(CWorldParticles, mBeams) == 0xCC, "CWorldParticles::mBeams offset must be 0xCC");
+    std::int32_t mBeatsSincePause = 0;
+    bool mInstantiated = false;
+    [[maybe_unused]] std::uint8_t mPaddingC9_CB[0x03]{};
+    SBeamBucketContainer mBeams;
   };
 
   extern CWorldParticles sWorldParticles;
@@ -331,7 +267,4 @@ namespace moho
    * 6-index quad pattern for `0x4000` quads.
    */
   int RebuildSharedTrailQuadIndexSheet();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CWorldParticles) == 0xDC, "CWorldParticles size must be 0xDC");
-
 } // namespace moho

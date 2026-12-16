@@ -47,10 +47,10 @@ namespace moho
       const scfa::RType* prefetchType
     ) = 0;
 
-    /** What `Load` produces; the manager's registration key (factory +0x04). */
-    const scfa::RType* mResourceType = nullptr; // +0x04
-    /** What `Preload` produces and `LoadFrom` consumes (factory +0x08). */
-    const scfa::RType* mPrefetchType = nullptr; // +0x08
+    /** What `Load` produces; the manager's registration key. */
+    const scfa::RType* mResourceType = nullptr;
+    /** What `Preload` produces and `LoadFrom` consumes. */
+    const scfa::RType* mPrefetchType = nullptr;
 
   protected:
     /**
@@ -63,8 +63,6 @@ namespace moho
      */
     ~ResourceFactoryBase();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(ResourceFactoryBase) == 0x0C, "ResourceFactoryBase size must be 0x0C");
 
   /**
    * A factory whose prefetch step produces the resource itself: `Preload`
@@ -195,6 +193,4 @@ namespace moho
      */
     std::shared_ptr<RScmResource> LoadImpl(scfa::StrArg path) override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CScmResourceFactory) == 0x0C, "CScmResourceFactory size must be 0x0C");
 } // namespace moho

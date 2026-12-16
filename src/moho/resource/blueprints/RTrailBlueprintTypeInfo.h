@@ -37,6 +37,4 @@ namespace moho
    * Materializes and startup-registers `RTrailBlueprintTypeInfo`.
    */
   void register_RTrailBlueprintTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(RTrailBlueprintTypeInfo) == 0x64, "RTrailBlueprintTypeInfo size must be 0x64");
 } // namespace moho

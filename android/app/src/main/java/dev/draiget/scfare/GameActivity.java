@@ -24,8 +24,10 @@ public class GameActivity extends SDLActivity {
 
     @Override
     protected String[] getArguments() {
-        // SDL asks once, as it starts the engine: the run before keeps its log, for a crash's report (Logs).
+        // SDL asks once, as it starts the engine: the run before keeps its log, for a crash's report (Logs), and
+        // Android notes that this process has the game (Exits).
         Logs.keepPrevious(this);
+        Exits.noteGame(this);
         // The program path first, which ClientMainPosix.cpp takes as the executable's, then the command line.
         return new String[] {GameFiles.program(this).getPath(), "/init", GameFiles.initFile(this).getPath(), "/log",
             Logs.current(this).getPath()};
@@ -40,6 +42,14 @@ public class GameActivity extends SDLActivity {
     public boolean shareLogs() {
         Logs.share(this, null);
         return true;
+    }
+
+    /**
+     * The engine's update (platform/Process.h InstallPackage, through JNI from its thread): the downloaded APK to the
+     * system's installer (SelfUpdate). Null when it took the APK, else why not.
+     */
+    public String installUpdate(String path) {
+        return SelfUpdate.install(this, path);
     }
 
     /** The touch layer's buzz (WindowSdlPosix.cpp, from the engine's thread): a hold, a rest, a group stored. */

@@ -69,8 +69,4 @@ namespace moho
     static void AddBase_RDebugOverlay(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugCollision) == 0x0C, "RDebugCollision size must be 0x0C");
-#if defined(MOHO_STRICT_LAYOUT_ASSERTS)
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugCollisionTypeInfo) == 0xA8, "RDebugCollisionTypeInfo size must be 0xA8");
-#endif
 } // namespace moho

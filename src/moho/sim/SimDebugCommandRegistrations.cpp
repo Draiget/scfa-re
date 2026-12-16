@@ -38,7 +38,7 @@ namespace moho
 
   TSimConVar<fa::string> gSimConVar_sim_TestVarStr(false, "sim_TestVarStr", fa::string("yea!"));
 
-  moho::CConAlias gConAlias_sim_TestFunc("sim_TestFunc", "Test function - not used.", "DoSimCommand sim_TestFunc");
+  moho::CConAlias gConAlias_sim_TestFunc("sim_TestFunc", "Test function; never used", "DoSimCommand sim_TestFunc");
 
   CSimConFunc gSimConFunc_sim_TestFunc(false, "sim_TestFunc", &Sim::sim_TestFunc);
 

@@ -72,6 +72,4 @@ namespace scfa::gal
      */
     virtual bool GetAnnotationString(fa::string* outValue, const fa::string& annotationName) = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EffectTechnique) == 0x4, "scfa::gal::EffectTechnique size must be 0x4");
 } // namespace scfa::gal

@@ -21,8 +21,7 @@ namespace
   }
 
   /**
-   * Registers `CScriptObject` as one reflected base lane for `CAiBrain` at
-   * offset `+0x00`.
+   * Registers `CScriptObject` as one reflected base lane for `CAiBrain`.
    */
   void AddCScriptObjectBaseToCAiBrainType(
     scfa::RType* const typeInfo

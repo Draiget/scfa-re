@@ -13,12 +13,12 @@ namespace moho
    * progress to.
    *
    * There is no size assert: the record is a linker-built block shared with
-   * every other thread-local in the image, not a standalone type.
+   * every other thread-local, not a standalone type.
    */
   struct SBlueprintLoaderContext
   {
-    RRuleGameRulesImpl* mRules = nullptr;           // TLS record +0x04
-    CBackgroundTaskControl* mInitHandler = nullptr; // TLS record +0x08
+    RRuleGameRulesImpl* mRules = nullptr;
+    CBackgroundTaskControl* mInitHandler = nullptr;
   };
 
   /**

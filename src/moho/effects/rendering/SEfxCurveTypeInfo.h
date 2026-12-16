@@ -29,6 +29,4 @@ namespace moho
    * Materializes and startup-registers `SEfxCurveTypeInfo`.
    */
   void register_SEfxCurveTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(SEfxCurveTypeInfo) == 0x64, "SEfxCurveTypeInfo size must be 0x64");
 } // namespace moho

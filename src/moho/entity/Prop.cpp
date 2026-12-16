@@ -324,7 +324,7 @@ namespace moho
 
     Prop* const prop = PROP_Create(sim, transform, blueprintId.c_str());
     if (prop == nullptr) {
-      LuaPlus::LuaState::Error(state, "Unable to create prop '%s'", blueprintId.c_str());
+      LuaPlus::LuaState::Error(state, "Could not create prop '%s'", blueprintId.c_str());
     }
 
     prop->mLuaObj.PushStack(state);
@@ -382,7 +382,7 @@ namespace moho
     mVarDat.mScale.y = uniformScale;
     mVarDat.mScale.z = uniformScale;
 
-    // `fld`/`fstp` pairs copy the caller's transform word for word into +0x150.
+    // The caller's transform is copied word for word.
     mPendingTransform = transform;
 
     const ELayer startingLayer = GetStartingLayer(transform.pos_, LAYER_Land);

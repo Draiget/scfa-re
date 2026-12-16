@@ -111,7 +111,7 @@ namespace scfa::gal
   ID3D10Texture2D* RenderTargetD3D10::GetRenderTextureOrThrow()
   {
     if (renderTexture_ == nullptr) {
-      ThrowGalError("RenderTargetD3D10.cpp", 100, "invalid render target");
+      ThrowGalError("RenderTargetD3D10.cpp", 100, "render target not valid");
     }
 
     return renderTexture_;
@@ -123,7 +123,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the embedded render-target context lane at `this+0x04`.
+   * Returns the embedded render-target context lane.
    */
   RenderTargetContext* RenderTargetD3D10::GetContext()
   {
@@ -159,7 +159,7 @@ namespace scfa::gal
   ID3D10RenderTargetView* RenderTargetD3D10::GetRenderTargetViewOrThrow()
   {
     if (renderTargetView_ == nullptr) {
-      ThrowGalError("RenderTargetD3D10.cpp", 106, "invalid render target view");
+      ThrowGalError("RenderTargetD3D10.cpp", 106, "render target view not valid");
     }
 
     return renderTargetView_;
@@ -171,7 +171,7 @@ namespace scfa::gal
   ID3D10ShaderResourceView* RenderTargetD3D10::GetShaderResourceViewOrThrow()
   {
     if (shaderResourceView_ == nullptr) {
-      ThrowGalError("RenderTargetD3D10.cpp", 112, "invalid shader resource view");
+      ThrowGalError("RenderTargetD3D10.cpp", 112, "shader resource view not valid");
     }
 
     return shaderResourceView_;

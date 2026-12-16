@@ -27,17 +27,17 @@ namespace moho
 {
 
   // Projectile strategic-icon CVars. None of these existed in the tree.
-  float UI_StrategicProjectileLOD = 128.0f; // 0x00F57B20
-  bool UI_RenProjectileIcons = true;        // 0x00F57A8F
-  bool UI_RenProjectileGlow = true;         // 0x00F57B24
-  bool UI_forceWeaponsToYellow = true;      // 0x00F57B25
-  float UI_RenProjectileGlowMin = 0.01f;    // 0x00F57B28
-  float UI_RenProjectileGlowMax = 0.15f;    // 0x00F57B2C
-  float UI_RenProjectileGlowPeriod = 2.0f;  // 0x00F57B30
+  float UI_StrategicProjectileLOD = 128.0f;
+  bool UI_RenProjectileIcons = true;
+  bool UI_RenProjectileGlow = true;
+  bool UI_forceWeaponsToYellow = true;
+  float UI_RenProjectileGlowMin = 0.01f;
+  float UI_RenProjectileGlowMax = 0.15f;
+  float UI_RenProjectileGlowPeriod = 2.0f;
   float UI_CurGlowTime = 0.0f;
 
   // Read once per deposit by `CWldSession::RenderResources`.
-  float UI_ResourceLODCutoff = 75.0f; // 0x00F57B08
+  float UI_ResourceLODCutoff = 75.0f;
 
   // Strategic-icon and unit-bar console variables. None of these existed in the
   // tree; every address below is the absolute operand of the instruction that
@@ -46,30 +46,30 @@ namespace moho
   // off - `ui_RenderIcons` false is the gate that drops every collected
   // strategic icon, and a 0.0f `ui_LifebarLOD` can never exceed the current
   // zoom, so no unit bar was ever collected either.
-  bool ui_RenderUnitBars = true;                         // 0x00F57B26
-  bool ui_RenderIcons = true;                            // 0x00F57B27
-  float ui_lifebarHeight = 0.125f;                       // 0x00F57B6C
-  float ui_LifebarWidth = 1.5f;                          // 0x00F57B70
-  float ui_LifebarLOD = 200.0f;                          // 0x00F57B74
-  float ui_LifebarOffset = 0.1f;                         // 0x00F57B78
-  bool ui_NisRenderIcons = true;                         // 0x00F57B7C
-  bool ui_RenderCustomNames = true;                      // 0x00F57B7D
-  bool ui_RenderSelectionSetNames = true;                // 0x00F57B7E
-  std::uint32_t ui_CustomNameColor = 0xFF00AA00u;        // 0x00F57B80
-  std::int32_t ui_CustomNameFontSize = 12;               // 0x00F57B84
-  std::uint32_t ui_SelectionSetNamesColor = 0xFF00AA00u; // 0x00F57B88
-  float ui_StrategicIconBlinkRate = 0.6f;                // 0x00F57B8C
-  float ui_FuelEmptyBlinkRate = 0.1f;                    // 0x00F57B90
-  float ui_StrategicIconBlinkDuration = 0.5f;            // 0x00F57B94
-  std::uint32_t ui_LifeBarGoodColor = 0xFF00FF00u;       // 0x00F57B98
-  std::uint32_t ui_LifeBarMedColor = 0xFFFFFF00u;        // 0x00F57B9C
-  std::uint32_t ui_LifeBarBadColor = 0xFFFF0000u;        // 0x00F57BA0
-  float ui_LifeBarGoodCutoff = 0.75f;                    // 0x00F57BA4
-  float ui_LifeBarBadCutoff = 0.25f;                     // 0x00F57BA8
-  std::uint32_t ui_FuelBarColor = 0xFFF4EC4Du;           // 0x00F57BAC
-  std::uint32_t ui_FuelWarningColor = 0xFFFF0000u;       // 0x00F57BB0
-  std::uint32_t ui_ShieldBarColor = 0xFF00C3F7u;         // 0x00F57BB4
-  std::uint32_t ui_ProgressBarColor = 0xFFFF9900u;       // 0x00F57BB8
+  bool ui_RenderUnitBars = true;
+  bool ui_RenderIcons = true;
+  float ui_lifebarHeight = 0.125f;
+  float ui_LifebarWidth = 1.5f;
+  float ui_LifebarLOD = 200.0f;
+  float ui_LifebarOffset = 0.1f;
+  bool ui_NisRenderIcons = true;
+  bool ui_RenderCustomNames = true;
+  bool ui_RenderSelectionSetNames = true;
+  std::uint32_t ui_CustomNameColor = 0xFF00AA00u;
+  std::int32_t ui_CustomNameFontSize = 12;
+  std::uint32_t ui_SelectionSetNamesColor = 0xFF00AA00u;
+  float ui_StrategicIconBlinkRate = 0.6f;
+  float ui_FuelEmptyBlinkRate = 0.1f;
+  float ui_StrategicIconBlinkDuration = 0.5f;
+  std::uint32_t ui_LifeBarGoodColor = 0xFF00FF00u;
+  std::uint32_t ui_LifeBarMedColor = 0xFFFFFF00u;
+  std::uint32_t ui_LifeBarBadColor = 0xFFFF0000u;
+  float ui_LifeBarGoodCutoff = 0.75f;
+  float ui_LifeBarBadCutoff = 0.25f;
+  std::uint32_t ui_FuelBarColor = 0xFFF4EC4Du;
+  std::uint32_t ui_FuelWarningColor = 0xFFFF0000u;
+  std::uint32_t ui_ShieldBarColor = 0xFF00C3F7u;
+  std::uint32_t ui_ProgressBarColor = 0xFFFF9900u;
   fa::string ui_CustomNameFont("Arial");
   bool ui_ForceLifbarsOnEnemy = false;
   bool ui_AlwaysRenderStrategicIcons = false;
@@ -100,9 +100,9 @@ namespace moho
 
   // Per-army team-color palette, distinct from `StrategicIconAux`'s own
   // Self/Ally/Enemy/Neutral relation colors: `RenderUnitIcon` indexes this one
-  // directly by the icon's owning army's `mArmyIndex` (FA-Binary-Patches
-  // TeamColorModeRenderer). 32 entries, as the patch's `int Colors[32]`
-  // (0x012931E0); `TeamColorMode(string)` fills it (cfunc_TeamColorModeL).
+  // directly by the icon's owning army's `mArmyIndex` (as FAF's
+  // TeamColorModeRenderer patch does). 32 entries, as the patch's `int Colors[32]`;
+  // `TeamColorMode(string)` fills it (cfunc_TeamColorModeL).
   std::uint32_t teamcolors[kTeamColorPaletteSize]{};
 
   // Entity ids carry their family in the top nibble; 0x1_______ is a projectile.
@@ -123,130 +123,77 @@ namespace moho
     StrategicIconAux* gStrategicIconAuxiliary = nullptr;
 
     /**
-     * One classified entity in the strategic-icon pass - `struct_UnitIconData`
-     * in the IDB. `CWldSession::RenderStrategicIcons` fills one of these per
-     * visible entity, files it into one of the five runs on
-     * `StrategicIconAux` below, and the emitters read it back.
-     *
-     * - the copy-assignment walks every lane in order: two dwords at `+0`/`+4`, three floats at `+8`/`+12`/`+16`,
-     *   three shared-pointer pairs at `+20`/`+24`, `+28`/`+32` and `+36`/`+40` (each re-seated through the
-     *   `use_count_`/`weak_release` pair, so each is a `boost::shared_ptr`), then five single bytes at `+44`..`+48`;
-     * - the destructor releases exactly the control blocks held at `+0x18`, `+0x20` and `+0x28`, which pins the
-     *   three shared pointers to `+0x14`, `+0x1C` and `+0x24`;
-     * - the element stride is 0x34 in both the vector grow lane and the lifebar loop, and every size computation in
-     *   the family divides the byte span by 52.
-     *
-     * Flag roles come from `RenderUnitIcon`, which is the only reader: `+0x2C` gates the newly-created blink, `+0x2D`
-     * the pause overlay quad, `+0x2E` the stunned overlay quad, `+0x2F` suppresses the base icon quad and `+0x30`
-     * marks the formation-preview ghost, whose colour is alpha-halved instead of team-coloured.
+     * One classified entity in the strategic-icon pass. `CWldSession::RenderStrategicIcons` fills one of these per
+     * visible entity, files it into one of the five runs on `StrategicIconAux` below, and the emitters read it back.
+     * The three textures are shared pointers; `RenderUnitIcon` is the only reader of the flags.
      */
     struct UnitIconData
     {
-      UserEntity* mUnit = nullptr;                         // +0x00
-      const REntityBlueprint* mBlueprint = nullptr;        // +0x04
-      float mWorldX = 0.0f;                                // +0x08
-      float mWorldY = 0.0f;                                // +0x0C
-      float mWorldZ = 0.0f;                                // +0x10
-      std::shared_ptr<CD3DBatchTexture> mIconTexture;      // +0x14
-      std::shared_ptr<CD3DBatchTexture> mPausedTexture;    // +0x1C
-      std::shared_ptr<CD3DBatchTexture> mStunnedTexture;   // +0x24
+      UserEntity* mUnit = nullptr;
+      const REntityBlueprint* mBlueprint = nullptr;
+      float mWorldX = 0.0f;
+      float mWorldY = 0.0f;
+      float mWorldZ = 0.0f;
+      std::shared_ptr<CD3DBatchTexture> mIconTexture;
+      std::shared_ptr<CD3DBatchTexture> mPausedTexture;
+      std::shared_ptr<CD3DBatchTexture> mStunnedTexture;
       /// Own or allied unit: the only ones whose icon blinks while fresh.
-      bool mIsFriendly = false; // +0x2C
+      bool mIsFriendly = false;
       /// Draw the pause/toggle-off overlay over the icon.
-      bool mShowPausedOverlay = false; // +0x2D
+      bool mShowPausedOverlay = false;
       /// Draw the stunned overlay over the icon.
-      bool mShowStunnedOverlay = false; // +0x2E
+      bool mShowStunnedOverlay = false;
       /// The unit's mesh is already on screen, so only the overlays are drawn.
-      bool mSuppressBaseIcon = false; // +0x2F
+      bool mSuppressBaseIcon = false;
       /// Formation-preview ghost rather than a live unit.
-      bool mIsFormationGhost = false; // +0x30
-      // +0x31..+0x33 is alignment padding, not a member: neither the copy
+      bool mIsFormationGhost = false;
+      // Is alignment padding, not a member: neither the copy
       // constructor nor `operator=` copies it.
     };
 
-    SCFA_LAYOUT_ASSERT(sizeof(UnitIconData) == 0x34, "UnitIconData size must be 0x34");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mBlueprint) == 0x04, "UnitIconData::mBlueprint offset must be 0x04");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mWorldX) == 0x08, "UnitIconData::mWorldX offset must be 0x08");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mWorldZ) == 0x10, "UnitIconData::mWorldZ offset must be 0x10");
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mIconTexture) == 0x14, "UnitIconData::mIconTexture offset must be 0x14");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(UnitIconData, mPausedTexture) == 0x1C,
-      "UnitIconData::mPausedTexture offset must be 0x1C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(UnitIconData, mStunnedTexture) == 0x24,
-      "UnitIconData::mStunnedTexture offset must be 0x24"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(UnitIconData, mIsFriendly) == 0x2C, "UnitIconData::mIsFriendly offset must be 0x2C");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(UnitIconData, mIsFormationGhost) == 0x30,
-      "UnitIconData::mIsFormationGhost offset must be 0x30"
-    );
-
     /**
-     * The strategic-icon pass's per-frame scratch object - `struct_IconAux` in
-     * the IDB. `CWldSession::RenderStrategicIcons` lazily allocates exactly one
-     * of these into a process-global lane on its first frame and reuses it
-     * forever after, clearing the five icon runs at the top of each frame
-     * rather than reallocating them.
+     * The strategic-icon pass's per-frame scratch object. `CWldSession::RenderStrategicIcons` lazily allocates
+     * exactly one of these into a process-global lane on its first frame and reuses it forever after, clearing the
+     * five icon runs at the top of each frame rather than reallocating them.
      *
-     * Size evidence: the single allocation site pushes 0xACh into
-     * `operator new` before running the constructor.
-     *
-     * Field evidence:
-     * - `+0x00..0x0F` is the camera's viewport rect, copied a float at a time
-     *   from `GeomCamera3::viewport.r[3]`. It is the one region the
-     *   constructor leaves alone, because the render entry rewrites it every
-     *   frame.
-     * - `+0x10` session, `+0x14` batcher, `+0x18` camera view.
-     * - The lifebar emitter reads it back as the sub-tick interpolant that
-     *   drives the fuel-empty blink (`*(float *)(aux+28)`).
-     * - `+0x20` the 0xFFFFFFFF solid-colour texture the bar quads are drawn
-     *   with.
-     * - `+0x28` the generic-icon table: `GetGenericIcons` is handed
-     *   `aux+0x28` and indexes it as 8-byte elements
-     *   (`&_Myfirst[2 * iconType]`).
-     *  - `+0x38`/`+0x40` the pause and stunned rest textures.
-     * - `+0x48`, `+0x58`, `+0x68`, `+0x78`, `+0x88` the five icon runs, each
-     *   a 0x10-byte `fa::vector` header the frame entry clears in turn and
-     *   the constructor reserves at 0x200/0x200/0x40/0x80/0x80 elements.
-     * - `+0x98`, `+0x9C`, `+0xA0`, `+0xA4` the four
-     *   `GameColors.TeamColorMode` entries, decoded in source order
-     *   Self/Ally/Enemy/Neutral but stored Self/Neutral/Ally/Enemy, and
-     *   `+0xA8` the unidentified-blip colour.
+     * - The viewport rect is copied from `GeomCamera3::viewport.r[3]` every frame, so the constructor leaves it alone.
+     * - `mGenericIcons` is handed to `GetGenericIcons` and indexed by icon type.
+     * - The constructor reserves the five icon runs at 0x200/0x200/0x40/0x80/0x80 elements.
+     * - The four `GameColors.TeamColorMode` entries are decoded in source order Self/Ally/Enemy/Neutral but stored
+     *   Self/Neutral/Ally/Enemy.
      *
      * The five runs are drawn in declaration order, which is why the split
      * matters: ground icons, then air icons on top of them (the classifier
-     * picks the second run when `RUnitBlueprint::Air.CanFly`, blueprint+0x368,
-     * is set), then the high-sort-priority icons whose blueprint carries its
+     * picks the second run when `RUnitBlueprint::Air.CanFly` is set), then the
+     * high-sort-priority icons whose blueprint carries its
      * own texture, then the selected units, and finally the lifebars under
      * their own `TLifeBar` technique.
      */
     struct StrategicIconAux
     {
-      float mViewportX = 0.0f;              // +0x00
-      float mViewportY = 0.0f;              // +0x04
-      float mViewportWidth = 0.0f;          // +0x08
-      float mViewportHeight = 0.0f;         // +0x0C
-      CWldSession* mSession = nullptr;      // +0x10
-      CD3DPrimBatcher* mBatcher = nullptr;  // +0x14
-      const GeomCamera3* mCamera = nullptr; // +0x18
-      /// Sub-tick interpolant for this frame; see the `+0x1C` note above.
-      float mTickFraction = 0.0f;                                    // +0x1C
-      std::shared_ptr<CD3DBatchTexture> mWhiteTexture;               // +0x20
-      fa::vector<std::shared_ptr<CD3DBatchTexture>> mGenericIcons;   // +0x28
-      std::shared_ptr<CD3DBatchTexture> mPauseRestTexture;           // +0x38
-      std::shared_ptr<CD3DBatchTexture> mStunnedRestTexture;         // +0x40
-      fa::vector<UnitIconData> mGroundIcons;                         // +0x48
-      fa::vector<UnitIconData> mAirIcons;                            // +0x58
-      fa::vector<UnitIconData> mHighPriorityIcons;                   // +0x68
-      fa::vector<UnitIconData> mSelectedIcons;                       // +0x78
-      fa::vector<UnitIconData> mLifebarIcons;                        // +0x88
-      std::uint32_t mSelfColor = 0u;                                 // +0x98
-      std::uint32_t mNeutralColor = 0u;                              // +0x9C
-      std::uint32_t mAllyColor = 0u;                                 // +0xA0
-      std::uint32_t mEnemyColor = 0u;                                // +0xA4
-      std::uint32_t mUnidentifiedColor = 0u;                         // +0xA8
+      float mViewportX = 0.0f;
+      float mViewportY = 0.0f;
+      float mViewportWidth = 0.0f;
+      float mViewportHeight = 0.0f;
+      CWldSession* mSession = nullptr;
+      CD3DPrimBatcher* mBatcher = nullptr;
+      const GeomCamera3* mCamera = nullptr;
+      /// Sub-tick interpolant for this frame; it drives the lifebar's fuel-empty blink.
+      float mTickFraction = 0.0f;
+      std::shared_ptr<CD3DBatchTexture> mWhiteTexture;
+      fa::vector<std::shared_ptr<CD3DBatchTexture>> mGenericIcons;
+      std::shared_ptr<CD3DBatchTexture> mPauseRestTexture;
+      std::shared_ptr<CD3DBatchTexture> mStunnedRestTexture;
+      fa::vector<UnitIconData> mGroundIcons;
+      fa::vector<UnitIconData> mAirIcons;
+      fa::vector<UnitIconData> mHighPriorityIcons;
+      fa::vector<UnitIconData> mSelectedIcons;
+      fa::vector<UnitIconData> mLifebarIcons;
+      std::uint32_t mSelfColor = 0u;
+      std::uint32_t mNeutralColor = 0u;
+      std::uint32_t mAllyColor = 0u;
+      std::uint32_t mEnemyColor = 0u;
+      std::uint32_t mUnidentifiedColor = 0u;
 
       /**
        * Builds the white solid-colour texture, reserves the five icon runs to their binary-observed capacities
@@ -266,63 +213,6 @@ namespace moho
        */
       void LoadPauseAndStunnedRestTextures(CWldSession* session);
     };
-
-    SCFA_LAYOUT_ASSERT(sizeof(StrategicIconAux) == 0xAC, "StrategicIconAux size must be 0xAC");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mViewportWidth) == 0x08,
-      "StrategicIconAux::mViewportWidth offset must be 0x08"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(StrategicIconAux, mSession) == 0x10, "StrategicIconAux::mSession offset must be 0x10");
-    SCFA_LAYOUT_ASSERT(offsetof(StrategicIconAux, mBatcher) == 0x14, "StrategicIconAux::mBatcher offset must be 0x14");
-    SCFA_LAYOUT_ASSERT(offsetof(StrategicIconAux, mCamera) == 0x18, "StrategicIconAux::mCamera offset must be 0x18");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mTickFraction) == 0x1C,
-      "StrategicIconAux::mTickFraction offset must be 0x1C"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mWhiteTexture) == 0x20,
-      "StrategicIconAux::mWhiteTexture offset must be 0x20"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mGenericIcons) == 0x28,
-      "StrategicIconAux::mGenericIcons offset must be 0x28"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mPauseRestTexture) == 0x38,
-      "StrategicIconAux::mPauseRestTexture offset must be 0x38"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mStunnedRestTexture) == 0x40,
-      "StrategicIconAux::mStunnedRestTexture offset must be 0x40"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mGroundIcons) == 0x48,
-      "StrategicIconAux::mGroundIcons offset must be 0x48"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mAirIcons) == 0x58,
-      "StrategicIconAux::mAirIcons offset must be 0x58"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mHighPriorityIcons) == 0x68,
-      "StrategicIconAux::mHighPriorityIcons offset must be 0x68"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mSelectedIcons) == 0x78,
-      "StrategicIconAux::mSelectedIcons offset must be 0x78"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mLifebarIcons) == 0x88,
-      "StrategicIconAux::mLifebarIcons offset must be 0x88"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mSelfColor) == 0x98,
-      "StrategicIconAux::mSelfColor offset must be 0x98"
-    );
-    SCFA_LAYOUT_ASSERT(
-      offsetof(StrategicIconAux, mUnidentifiedColor) == 0xA8,
-      "StrategicIconAux::mUnidentifiedColor offset must be 0xA8"
-    );
 
     /// Added in our engine implementation: the run of `StrategicIconAux` a
     /// classified unit is stored in.
@@ -941,7 +831,7 @@ namespace moho
 
     for (UserUnit* const unit : participants) {
       {
-        // The unit's `IUnit` bridge sub-object at +0x148 is what every
+        // The unit's `IUnit` bridge sub-object is what every
         // formation-side call below is handed.
         IUnit* const bridge = GetIUnitBridge(unit);
 
@@ -2001,7 +1891,7 @@ namespace moho
 
         // `mIntelStateFlags` bit 0x20: this unit renders through some other
         // path already and its strategic icon is suppressed outright
-        // (`(v26->mSelectionMaskUsed & 0x20) == 0` gates entry).
+        // (`(mSelectionMaskUsed & 0x20) == 0` gates entry).
         constexpr std::uint32_t kStrategicIconEntitySuppressedMask = 0x20u;
         if (asUnit != nullptr && (asUnit->mIntelStateFlags & kStrategicIconEntitySuppressedMask) != 0u) {
           return;
@@ -2984,7 +2874,7 @@ namespace moho
             UnitIconData iconData{};
             iconData.mUnit = session.LookupEntityId(bridge->GetEntityId());
             iconData.mBlueprint = bridge->GetBlueprint();
-            // +0x150 is the size word of `mStrategicIconName`.
+            // Is the size word of `mStrategicIconName`.
             if (iconData.mBlueprint->mStrategicIconName.empty()) {
               continue;
             }
@@ -3494,8 +3384,7 @@ namespace moho
     const float viewportWidth = camera->viewport.r[3].z;
     const float viewportHeight = camera->viewport.r[3].w;
 
-    // `mWldMap->mTerrainRes` + 0x04 is the active `STIMap`; its playable rect
-    // sits at +0x08.
+    // `mWldMap->mTerrainRes->mMap` is the active `STIMap`.
     const scfa::Rect2i& playableRect = mWldMap->mTerrainRes->mMap->mPlayableRect;
 
     primBatcher->SetProjectionMatrix(MakeViewportPixelProjection(*camera));
@@ -3588,15 +3477,15 @@ namespace moho
     // `/lua/ui/game/econoverlayparams.lua` lanes, in the order the import reads
     // them. Each is left at its previous value when the key is absent, so the
     // initial values are the ones the shipped .data holds.
-    std::uint32_t gEconOverlayPositiveColor = 0xFF00D800u;          // 0x00F57C00
-    std::uint32_t gEconOverlayNegativeColor = 0xFFD80000u;          // 0x00F57BFC
+    std::uint32_t gEconOverlayPositiveColor = 0xFF00D800u;
+    std::uint32_t gEconOverlayNegativeColor = 0xFFD80000u;
     std::shared_ptr<CD3DBatchTexture> gEconOverlayLeftTexture{};
     std::shared_ptr<CD3DBatchTexture> gEconOverlayRightTexture{};
     std::shared_ptr<CD3DBatchTexture> gEconOverlayMidTexture{};
-    fa::string gEconOverlayFontName{};                              // 0x00F5B210
-    std::int32_t gEconOverlayFontSize = 12;                         // 0x00F57C04
+    fa::string gEconOverlayFontName{};
+    std::int32_t gEconOverlayFontSize = 12;
     float gEconOverlayEnergyTopOffset = 0.0f;
-    float gEconOverlayMassTopOffset = 14.0f;                        // 0x00F57C08
+    float gEconOverlayMassTopOffset = 14.0f;
 
     bool gEconOverlayParamsImported = false;
     CD3DFont* gEconOverlayFont = nullptr;

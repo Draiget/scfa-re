@@ -265,7 +265,7 @@ bool moho::ScrFileCtrl::SetCursorLine(
     return true;
   }
 
-  scfa::Warnf("invalid cursor location: %s(%i)", mSourcePath.c_str(), line);
+  scfa::Warnf("bad cursor position: %s(%i)", mSourcePath.c_str(), line);
   return false;
 }
 
@@ -330,7 +330,7 @@ void moho::ScrFileCtrl::LoadBreakpoints()
     if (index >= 0 && index < static_cast<int>(mLines.size())) {
       mLines[index].mMarkerState = breakpoint.enabled ? kBreakpointMarker : kDisabledBreakpointMarker;
     } else {
-      scfa::Warnf("Invalid breakpoint: %s(%d)", breakpoint.name.c_str(), breakpoint.line);
+      scfa::Warnf("Bad breakpoint: %s(%d)", breakpoint.name.c_str(), breakpoint.line);
     }
   }
 }

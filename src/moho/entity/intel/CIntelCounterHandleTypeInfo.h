@@ -34,6 +34,4 @@ namespace moho
      */
     static void AddBase_CIntelPosHandle(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelCounterHandleTypeInfo) == 0x64, "CIntelCounterHandleTypeInfo size must be 0x64");
 } // namespace moho

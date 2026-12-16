@@ -95,8 +95,8 @@ namespace
   }
 
   constexpr const char* kOnAssignedFocusEntityScript = "OnAssignedFocusEntity";
-  constexpr const char* kMeleeTaskAssertText = "Reached the supposably unreachable.";
-  constexpr const char* kMeleeTaskSourcePath = "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitMeleeAttack.cpp";
+  constexpr const char* kMeleeTaskAssertText = "Entered the supposedly unreachable.";
+  constexpr const char* kMeleeTaskSourcePath = __FILE__;
   constexpr int kMeleeTaskAssertLine = 747;
 
   [[nodiscard]] moho::SOCellPos ComputeDestinationCellFromUnitGoalOrPosition(
@@ -739,7 +739,7 @@ namespace moho
         mFormation->SetCoords(SCoordsVec2{targetPos.x, targetPos.z});
       } else {
         if (!mFormation->Contains(unit, true)) {
-          scfa::Warnf(" formation does not contain attackin unit! ");
+          scfa::Warnf(" formation doesn't contain attacking unit! ");
           scfa::Warnf(" -- Unit id = (%d) -- ", unit->id_);
         }
 

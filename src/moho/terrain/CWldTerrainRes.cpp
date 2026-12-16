@@ -86,8 +86,8 @@ namespace
    */
   struct SWorldMapFileHeader
   {
-    std::uint32_t mMagic;   // +0x00
-    std::uint32_t mVersion; // +0x04
+    std::uint32_t mMagic;
+    std::uint32_t mVersion;
   };
 
   [[nodiscard]] std::int32_t ClampWaterMapSampleCoordinate(
@@ -340,7 +340,7 @@ namespace
   )
   {
     auto throwTooLong = []() {
-      throw std::length_error("vector<bool> too long");
+      throw std::length_error("vector<bool> overlong");
     };
 
     auto allocateWords = [](const unsigned int wordCount) -> void* {
@@ -846,7 +846,7 @@ namespace
 
     if (notComposite) {
       scfa::Warnf(
-        "terrain shader '%s' is not specified as 'composite,' defaulting to TTerrain", strata.mShaderName.c_str()
+        "terrain shader '%s' is not marked as 'composite,' falling back to TTerrain", strata.mShaderName.c_str()
       );
       strata.byte1 = 0;
       strata.mShaderName.tidy(false, 0U);
@@ -951,7 +951,7 @@ namespace
   }
 
   // Legacy skip-list: two discarded dwords + a finite skip countdown, each
-  // seeking one record forward (asm 0x8A2164 `sub;jnz` proves finite).
+  // seeking one record forward.
   void SkipLegacyRecordList(
     scfa::BinaryReader& reader
   )
@@ -1371,7 +1371,7 @@ namespace moho
 
     const bool setOk = map->SetPlayableMapRect(rect);
     if (!setOk) {
-      scfa::Warnf("Attempting to set an invalid playable rect");
+      scfa::Warnf("Attempting to set an invalid playable area");
       return false;
     }
 
@@ -1541,7 +1541,7 @@ namespace moho
   }
 
   /**
-   * Returns the terrain runtime boolean lane at `+0x08`.
+   * Returns the terrain runtime boolean lane.
    */
   bool CWldTerrainRes::GetBool() const
   {
@@ -3307,8 +3307,7 @@ namespace moho
 
     // The stratum-mask utility sheets are resolved through the device-resources
     // object captured at entry (mirrors the SetBackground/SetSkycube idiom), not
-    // the water-map block's D3D_GetDevice() static singleton (asm 0x8A222A reads
-    // the entry-bound resources lane, distinct from the 0x8A282C static guard).
+    // the water-map block's D3D_GetDevice() static singleton.
     CD3DDevice* const entryDevice = D3D_GetDevice();
     ID3DDeviceResources* const maskResources = entryDevice != nullptr ? entryDevice->GetResources() : nullptr;
 
@@ -3358,7 +3357,7 @@ namespace moho
     mMap->LoadTerrainTypes(state);
     TickLoadingProgress(loadControl);
 
-    // Full-rect bounds + error refresh (asm passes 0..0x7FFFFFFF, which the
+    // Full-rect bounds + error refresh (the call passes 0..0x7FFFFFFF, which the
     // error pass clamps to the valid heightfield extent).
     scfa::Rect2i fullRect{};
     fullRect.x0 = 0;

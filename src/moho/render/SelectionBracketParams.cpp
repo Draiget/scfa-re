@@ -44,7 +44,7 @@ namespace
 
 namespace moho
 {
-  // Shipped .data 0x00F57E1C..0x00F57E30; renderselectparams.lua overrides the keys it defines.
+  // renderselectparams.lua overrides the keys it defines.
   float ren_SelectionSizeFudge = 1.85f;
   float ren_SelectionHeightFudge = 0.12f;
   float ren_UnitSelectionScale = 0.75f;

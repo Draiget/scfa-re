@@ -34,6 +34,4 @@ namespace moho
 
     static void AddBase_RDebugOverlay(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugGridTypeInfo) == 0xA8, "RDebugGridTypeInfo size must be 0xA8");
 } // namespace moho

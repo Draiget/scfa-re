@@ -65,7 +65,6 @@ const char* CMauiControlTypeInfo::GetName() const
 
 void CMauiControlTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiControl) == 0x11C, "moho::CMauiControl is 0x11C bytes on x86");
   size_ = sizeof(moho::CMauiControl);
   AddCScriptObjectBase(*this);
   scfa::RType::Init();

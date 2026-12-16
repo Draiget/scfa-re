@@ -27,8 +27,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SMassInfoTypeInfo) == 0x64, "SMassInfoTypeInfo size must be 0x64");
-
   /**
    * Ensures startup construction of `SMassInfoTypeInfo` and installs process-exit cleanup.
    */

@@ -29,6 +29,4 @@ namespace moho
    * Materializes and startup-registers `RPropBlueprintDisplayTypeInfo`.
    */
   void register_RPropBlueprintDisplayTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(RPropBlueprintDisplayTypeInfo) == 0x64, "RPropBlueprintDisplayTypeInfo size must be 0x64");
 } // namespace moho

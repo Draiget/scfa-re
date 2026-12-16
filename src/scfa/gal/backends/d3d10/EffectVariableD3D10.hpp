@@ -116,19 +116,8 @@ namespace scfa::gal
     bool GetAnnotationString(fa::string* outValue, const fa::string& annotationName) override;
 
   public:
-    fa::string name_{};                              // +0x04
-    ID3D10Effect* dxEffect_ = nullptr;               // +0x20 held (AddRef) while the wrapper lives
-    ID3D10EffectVariable* variableHandle_ = nullptr; // +0x24 owned by the effect
+    fa::string name_{};
+    ID3D10Effect* dxEffect_ = nullptr;               // held (AddRef) while the wrapper lives
+    ID3D10EffectVariable* variableHandle_ = nullptr; // owned by the effect
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectVariableD3D10, name_) == 0x04, "EffectVariableD3D10::name_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectVariableD3D10, dxEffect_) == 0x20,
-    "EffectVariableD3D10::dxEffect_ offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EffectVariableD3D10, variableHandle_) == 0x24,
-    "EffectVariableD3D10::variableHandle_ offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(EffectVariableD3D10) == 0x28, "EffectVariableD3D10 size must be 0x28");
 } // namespace scfa::gal

@@ -78,7 +78,7 @@ namespace scfa::gal
     name_.assign_owned((name != nullptr) ? name : "");
 
     if (dxEffect_ == nullptr) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 39, "invalid effect specified");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 39, "effect given is not valid");
     }
 
     dxEffect_->AddRef();
@@ -107,7 +107,7 @@ namespace scfa::gal
   int EffectTechniqueD3D10::BeginTechnique()
   {
     if (techniqueHandle_ == nullptr) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 56, "invalid effect technique");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 56, "effect technique not valid");
     }
 
     Device::GetInstance()->BeginTechnique();
@@ -128,7 +128,7 @@ namespace scfa::gal
   void EffectTechniqueD3D10::EndTechnique()
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 77, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 77, "effect technique begin and end do not match");
     }
 
     Device::GetInstance()->EndTechnique();
@@ -143,7 +143,7 @@ namespace scfa::gal
   )
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 89, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 89, "effect technique begin and end do not match");
     }
 
     const HRESULT result = techniqueHandle_->GetPassByIndex(static_cast<UINT>(pass))->Apply(0U);
@@ -161,7 +161,7 @@ namespace scfa::gal
   void EffectTechniqueD3D10::EndPass()
   {
     if (!beginEndActive_) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 98, "effect technique begin/end mismatch");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 98, "effect technique begin and end do not match");
     }
   }
 
@@ -174,7 +174,7 @@ namespace scfa::gal
   )
   {
     if (techniqueHandle_ == nullptr) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 105, "invalid effect technique");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 105, "effect technique not valid");
     }
 
     ID3D10EffectVariable* const annotation = techniqueHandle_->GetAnnotationByName(annotationName.c_str());
@@ -201,7 +201,7 @@ namespace scfa::gal
   )
   {
     if (techniqueHandle_ == nullptr) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 124, "invalid effect technique");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 124, "effect technique not valid");
     }
 
     ID3D10EffectVariable* const annotation = techniqueHandle_->GetAnnotationByName(annotationName.c_str());
@@ -226,7 +226,7 @@ namespace scfa::gal
   )
   {
     if (techniqueHandle_ == nullptr) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 140, "invalid effect technique");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 140, "effect technique not valid");
     }
 
     ID3D10EffectVariable* const annotation = techniqueHandle_->GetAnnotationByName(annotationName.c_str());
@@ -251,7 +251,7 @@ namespace scfa::gal
   )
   {
     if (techniqueHandle_ == nullptr) {
-      ThrowGalError("EffectTechniqueD3D10.cpp", 156, "invalid effect technique");
+      ThrowGalError("EffectTechniqueD3D10.cpp", 156, "effect technique not valid");
     }
 
     ID3D10EffectVariable* const annotation = techniqueHandle_->GetAnnotationByName(annotationName.c_str());

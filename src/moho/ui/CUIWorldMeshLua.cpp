@@ -4,7 +4,7 @@
 
 namespace
 {
-  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kInternalCreateWorldMeshHelpText =
     "InternalCreateWorldMesh(luaobj) -- for internal use by WorldMesh()";
   constexpr const char* kCUIWorldMeshDestroyHelpText = "WorldMesh:Destroy() -- destroy this world mesh";
@@ -49,9 +49,9 @@ namespace
     LuaPlus::LuaState* const state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {
@@ -453,7 +453,7 @@ int moho::cfunc_CUIWorldMeshSetMeshL(
   moho::SCR_ExpectExactArgs(state, 2, kCUIWorldMeshSetMeshHelpText);
 
   if (lua_type(state->m_state, 2) != LUA_TTABLE) {
-    scfa::Warnf("WorldMesh: Expected second parameter to be table");
+    scfa::Warnf("WorldMesh: the second parameter has to be a table");
     return 0;
   }
 
@@ -789,7 +789,7 @@ int moho::cfunc_CUIWorldMeshGetInterpolatedSphereL(
 
   // The owner accessor does exactly this -- refresh the mesh instance's
   // interpolated lanes and hand back its world sphere -- so call it by name
-  // instead of reaching through a CUIWorldMesh at +0x34.
+  // instead of reaching through a CUIWorldMesh.
   moho::math::Sphere3f sphere{};
   sphere.Center = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   sphere.Radius = 0.0f;

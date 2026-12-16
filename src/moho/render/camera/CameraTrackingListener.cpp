@@ -43,11 +43,11 @@ namespace moho
       onTrackUnitFn.Call_StringBool(cameraNameStd, transitionFlagBool);
     } catch (const std::exception& exception) {
       scfa::Warnf(
-        "Error running '/lua/ui/game/tracking.lua:OnTrackUnit': %s",
+        "Failure running '/lua/ui/game/tracking.lua:OnTrackUnit': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      scfa::Warnf("Error running '/lua/ui/game/tracking.lua:OnTrackUnit': %s", "<unknown>");
+      scfa::Warnf("Failure running '/lua/ui/game/tracking.lua:OnTrackUnit': %s", "<unknown>");
     }
   }
 

@@ -114,11 +114,11 @@ namespace scfa::gal
   )
   {
     if (d3dIndexBuffer_ == nullptr) {
-      ThrowGalError("IdxBufD3D9.cpp", 56, "lock invalid");
+      ThrowGalError("IdxBufD3D9.cpp", 56, "lock not valid");
     }
 
     if (locked_) {
-      ThrowGalError("IdxBufD3D9.cpp", 57, "lock mismatch");
+      ThrowGalError("IdxBufD3D9.cpp", 57, "lock does not match");
     }
 
     const HRESULT result =
@@ -138,11 +138,11 @@ namespace scfa::gal
   void IndexBufferD3D9::Unlock()
   {
     if (d3dIndexBuffer_ == nullptr) {
-      ThrowGalError("IdxBufD3D9.cpp", 73, "unlock invalid");
+      ThrowGalError("IdxBufD3D9.cpp", 73, "unlock not valid");
     }
 
     if (!locked_) {
-      ThrowGalError("IdxBufD3D9.cpp", 74, "lock mismatch");
+      ThrowGalError("IdxBufD3D9.cpp", 74, "lock does not match");
     }
 
     const HRESULT result = d3dIndexBuffer_->Unlock();
@@ -160,7 +160,7 @@ namespace scfa::gal
   IDirect3DIndexBuffer9* IndexBufferD3D9::GetBuffer()
   {
     if (d3dIndexBuffer_ == nullptr) {
-      ThrowGalError("IndexBufferD3D9.cpp", 105, "invalid index buffer");
+      ThrowGalError("IndexBufferD3D9.cpp", 105, "index buffer not valid");
     }
 
     return d3dIndexBuffer_;

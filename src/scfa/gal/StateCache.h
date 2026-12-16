@@ -55,6 +55,6 @@ namespace scfa::gal
     }
 
   protected:
-    fa::map<state_type, value_type> tree_; // +0x04 {proxy, head, size}
+    fa::map<state_type, value_type> tree_;
   };
 } // namespace scfa::gal

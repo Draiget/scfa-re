@@ -24,16 +24,16 @@ namespace moho
   // Command-waypoint drawing parameters; see the declarations in CWldSession.h
   // for the per-symbol addresses. All seven are zero at image load and stay so
   // until `UICommandGraph::LoadWaypointParams` imports them.
-  std::int32_t ui_CurveSegments = 20; // 0x00F57CC0
+  std::int32_t ui_CurveSegments = 20;
   bool ui_DrawPathPreview = false;
   bool ui_PathPreview = false;
 
   // Initial values from the shipped .data; commandwaypoint.lua may override the
   // waypoint/path ones (UICommandGraph::LoadPathParams), missing keys keep these.
-  float ui_CurveSmoothness = 50.0f;             // 0x00F57CC4
-  float ui_PathSmoothness = 2.0f;               // 0x00F57CC8
-  float ui_MaxTextLOD = 80.0f;                  // 0x00F57CCC
-  std::int32_t ui_CommandGraphMaxNodeUnits = 1; // 0x00F57CD0
+  float ui_CurveSmoothness = 50.0f;
+  float ui_PathSmoothness = 2.0f;
+  float ui_MaxTextLOD = 80.0f;
+  std::int32_t ui_CommandGraphMaxNodeUnits = 1;
 
   /**
    * Degenerate-length cutoff `RecomputeDrawNodeOrientation` compares its summed
@@ -41,9 +41,9 @@ namespace moho
    * orientation hint rather than normalizing noise into an arbitrary direction.
    */
   constexpr float kCommandGraphOrientationEpsilon = 1.0e-6f;
-  float ui_MinWaypointSize = 7.0f;   // 0x00F57CD4
-  float ui_MaxWaypointSize = 100.0f; // 0x00F57CD8
-  float ui_WaypointLineScale = 1.0f; // 0x00F57CDC
+  float ui_MinWaypointSize = 7.0f;
+  float ui_MaxWaypointSize = 100.0f;
+  float ui_WaypointLineScale = 1.0f;
 
   /**
    * Seeds one command-graph style node with default animation/scaling lanes
@@ -220,7 +220,7 @@ namespace moho
   }
 
   /**
-   * It was a free function over a padded 0x78-byte view that the map insertion then reinterpreted as this type. Each
+   * It was a free function over a padded view that the map insertion then reinterpreted as this type. Each
    * edge vector has one inline slot, as the +4 capacity stores prove.
    */
   UICommandGraph::UICommandGraphDrawNode::UICommandGraphDrawNode()
@@ -431,7 +431,7 @@ namespace moho
   )
   {
     if (0xAAAAAA9u <= tree.mSize) {
-      EngineThrowContainerTooLong("map/set<T> too long");
+      EngineThrowContainerTooLong("map/set<T> overlong");
     }
 
     auto* const fresh = static_cast<CommandGraphTreeNode*>(::operator new(sizeof(CommandGraphTreeNode)));
@@ -613,7 +613,7 @@ namespace moho
       const LuaPlus::LuaFunction<> onShow{commandGraph["OnCommandGraphShow"]};
       onShow.Call_Bool(visible);
     } catch (const std::exception& error) {
-      scfa::Warnf("Error running '/lua/ui/game/commandgraph.lua:OnCommandGraphShow': %s", error.what());
+      scfa::Warnf("Failed running '/lua/ui/game/commandgraph.lua:OnCommandGraphShow': %s", error.what());
     }
   }
 
@@ -692,9 +692,8 @@ namespace moho
       ui_WaypointLineScale = static_cast<float>(params["ui_WaypointLineScale"].GetNumber());
     }
 
-    // There is no `ui_CommandClickScale` symbol in the image at all, so
-    // whichever of the two keys the Lua table defines last wins the line scale.
-    // Preserved because the original does it.
+    // There is no `ui_CommandClickScale` variable, so whichever of the two keys
+    // the Lua table defines last wins the line scale, as in the original game.
     if (!params["ui_CommandClickScale"].IsNil()) {
       ui_WaypointLineScale = static_cast<float>(params["ui_CommandClickScale"].GetNumber());
     }
@@ -994,7 +993,7 @@ namespace moho
      * endpoint of each edge is the "far" one and which distribution field
      * records the ribbon offset - so the shared mechanic is lifted here rather
      * than written twice. `lengthSquared` is supplied by the caller because the
-     * binary sums the three squares in a different component order per lane and
+     * three squares are summed in a different component order per lane and
      * float addition is not associative.
      */
     struct DrawNodeOrientationAccumulator
@@ -1345,8 +1344,7 @@ namespace moho
     // `ui_CommandClickScale` is not a real symbol - see the
     // `ui_WaypointLineScale` doc comment in `UICommandGraph::LoadPathParams`
     // above: both the `ui_WaypointLineScale` and `ui_CommandClickScale` Lua
-    // keys write the same global (0x00F57CDC), and that is what this address
-    // reads.
+    // keys write the same global, and that is the one read here.
     if ((ui_WaypointLineScale * scaledTolerance) < scaledDistance) {
       return false;
     }
@@ -1532,17 +1530,9 @@ namespace moho
 
     CHeightField* const heightField = mSession->mWldMap->mTerrainRes->GetHeightField();
     CameraImpl* const camera = CAM_GetCamera(scfa::StrArg("WorldCamera"));
-    //   mov  cl, [edi+1Eh]        ; mIsVisible
-    //   neg  cl                   ; CF set when it is non-zero
-    //   sbb  ecx, ecx             ; ecx = -1 when visible, 0 when not
-    //   and  ecx, 0FF28D800h
-    //   add  ecx, 0D8D80000h
-    //
-    // so a placeable node gets 0xFF28D800 + 0xD8D80000 = 0xD800D800 (ARGB:
-    // 84% alpha, pure green) and a rejected one gets 0xD8D80000 (same alpha,
-    // pure red). The two constants here had lost their colour bytes
-    // entirely - 0xD8000000 is transparent black, which is exactly how the
-    // footprint outline drew under a dragged building: visible, but with no
+    // A placeable node draws 0xD800D800 (ARGB: 84% alpha, pure green) and a
+    // rejected one 0xD8D80000 (same alpha, pure red). With 0xD8000000, which is
+    // transparent black, the footprint outline under a dragged building gave no
     // indication of whether the drop would be accepted.
     const std::uint32_t color = drawNode.mIsVisible ? 0xD800D800u : 0xD8D80000u;
     DrawUnitSkirt(heightField, unitBlueprint, camera->CameraGetView(), anchor, mSession, &batcher, color);
@@ -1900,7 +1890,7 @@ namespace moho
 
       IUnit* const subjectBridge = GetIUnitBridge(subject);
       // `GetBlueprint()` (IUnit slot 7) -- the first byte of the blueprint's
-      // inline `REntityBlueprint::mFootprint` (+0xD8), i.e. the same footprint
+      // inline `REntityBlueprint::mFootprint`, i.e. the same footprint
       // `mSizeX` the ui_PathPreview branch above reads from its descriptor. It
       // was a raw `[216]` byte index into the blueprint.
       capWidthSeed = static_cast<float>(subjectBridge->GetBlueprint()->mFootprint.mSizeX);
@@ -2122,11 +2112,11 @@ namespace moho
   }
   namespace
   {
-    // The orphan and visibility sets are `CWldSession::mOrphans` (+0x42C) and
-    // `CWldSession::mVizUpdates` (+0x438), two bare 12-byte `WeakSet<UserEntity>`
+    // The orphan and visibility sets are `CWldSession::mOrphans` and
+    // `CWldSession::mVizUpdates`, two bare 12-byte `WeakSet<UserEntity>`
     // headers; they were reached through two padded overlays here that laid a
     // 16-byte `WeakSet<UserEntity>` over each. The cursor snapshot at
-    // +0x4B0 is `CWldSession::CursorInfo()`, not a third padded overlay.
+    // Is `CWldSession::CursorInfo()`, not a third padded overlay.
 
     template <typename TNode>
     [[nodiscard]] bool IsSentinelNode(
@@ -2249,8 +2239,8 @@ namespace moho
       }
     }
 
-    // A set with nothing movable in it leaves the seed untouched, and the
-    // binary re-tests both ends of the range before dividing by it.
+    // A set with nothing movable in it leaves the seed untouched, and both ends
+    // of the range are re-tested before dividing by it.
     if (slowestSpeed >= std::numeric_limits<float>::max() || slowestSpeed <= 0.0f) {
       return 0;
     }
@@ -2262,7 +2252,7 @@ namespace moho
 
     /**
      * Resolves the entity `unit` is currently focused on (building, repairing, assisting): reads the replicated focus
-     * id at `unit+0x210` -- `mUnitVarDat` (+0x198) `.mFocusUnit` (+0x78).
+     * id -- `mUnitVarDat` `.mFocusUnit`.
      */
     [[nodiscard]] UserEntity* ResolveUnitFocusEntity(
       const UserUnit* const unit
@@ -2356,7 +2346,7 @@ namespace moho
             combinedBuildRate += 1.0f / buildRate;
           }
         } catch (const std::exception& exception) {
-          scfa::Warnf("Error estimating work time: %s", exception.what());
+          scfa::Warnf("Failed to estimate work time: %s", exception.what());
         }
       }
     }

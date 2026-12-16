@@ -4,8 +4,8 @@
 
 namespace
 {
-  constexpr const char* kVectorExpectedError = "Vector expected";
-  constexpr const char* kVectorKeyExpectedError = "'x', 'y', or 'z' expected";
+  constexpr const char* kVectorExpectedError = "Vector required";
+  constexpr const char* kVectorKeyExpectedError = "required 'x', 'y', or 'z'";
 
   /**
    * Metamethod for vector tables (`__index`):

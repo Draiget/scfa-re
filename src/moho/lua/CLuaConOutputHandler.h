@@ -14,9 +14,7 @@
 namespace moho
 {
   /**
-   * Multi-inheritance layout:
-   * - +0x00 IConOutputHandler
-   * - +0x0C scfa::RObject
+   * Bases: `IConOutputHandler`, then `scfa::RObject`.
    */
   class CLuaConOutputHandler final : public IConOutputHandler, public scfa::RObject
   {
@@ -49,7 +47,7 @@ namespace moho
     [[nodiscard]]
     static scfa::RType* GetPointerType();
 
-    LuaPlus::LuaFunction<void> mCallback; // +0x10
+    LuaPlus::LuaFunction<void> mCallback;
   };
 
   template <>
@@ -91,7 +89,7 @@ namespace moho
 
   private:
     /**
-     * Registers `scfa::RObject` as base class at offset `+0x0C`.
+     * Registers `scfa::RObject` as base class.
      */
     static void AddBaseRObject(scfa::RType* typeInfo);
   };
@@ -157,15 +155,4 @@ namespace moho
    * Removes one registered output receiver and destroys it.
    */
   int cfunc_RemoveConsoleOutputRecieverL(LuaPlus::LuaState* state);
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CLuaConOutputHandler, mCallback) == 0x10,
-    "CLuaConOutputHandler::mCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaConOutputHandler) == 0x24, "CLuaConOutputHandler size must be 0x24");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CLuaConOutputHandler*>) == 0x08,
-    "CScrLuaMetatableFactory<CLuaConOutputHandler*> size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaConOutputHandlerTypeInfo) == 0x64, "CLuaConOutputHandlerTypeInfo size must be 0x64");
 } // namespace moho

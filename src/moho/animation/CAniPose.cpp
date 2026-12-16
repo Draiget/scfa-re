@@ -109,7 +109,6 @@ namespace
     float lane38;
     float lane3C;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(PoseDualTransformTailLane) == 0x40, "PoseDualTransformTailLane size must be 0x40");
 
   /**
    * Initializes one pose-bone array runtime lane set to use its inline storage
@@ -213,16 +212,10 @@ namespace moho
     mCompositeTransform = copy.mCompositeTransform;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
-#if !SCFA_ARCH_64BIT
-    pad_1E_1F[0] = copy.pad_1E_1F[0];
-    pad_1E_1F[1] = copy.pad_1E_1F[1];
-    pad_4A_4B[0] = copy.pad_4A_4B[0];
-    pad_4A_4B[1] = copy.pad_4A_4B[1];
-#endif
   }
 
   /**
-   * Copy-assigns one pose-bone lane field-by-field (mirroring the copy-ctor, including the alignment pad bytes),
+   * Copy-assigns one pose-bone lane field-by-field (mirroring the copy-ctor),
    * emitting the FST/FLD per-field copy the release binary uses.
    */
   CAniPoseBone& CAniPoseBone::operator=(
@@ -233,20 +226,12 @@ namespace moho
     mCompositeDirty = LoadCopyableCompositeState(copy);
     mCompositeTransform = copy.mCompositeTransform;
     mCompositeIsLocal = copy.mCompositeIsLocal;
-#if !SCFA_ARCH_64BIT
-    pad_1E_1F[0] = copy.pad_1E_1F[0];
-    pad_1E_1F[1] = copy.pad_1E_1F[1];
-#endif
     mLocalTransform = copy.mLocalTransform;
     mIdx = copy.mIdx;
     mPose = copy.mPose;
     mParent = copy.mParent;
     mVisible = copy.mVisible;
     mSkipNextInterp = copy.mSkipNextInterp;
-#if !SCFA_ARCH_64BIT
-    pad_4A_4B[0] = copy.pad_4A_4B[0];
-    pad_4A_4B[1] = copy.pad_4A_4B[1];
-#endif
     return *this;
   }
 
@@ -341,7 +326,7 @@ namespace moho
 
   /**
    * Returns the bone-name string for this pose-bone, resolved through the pose's skeleton's `mBones[mIdx].mBoneName`
-   * (bone-name slot at +0x00 of `SAniSkelBone`).
+   * (bone-name slot of `SAniSkelBone`).
    */
   const char* CAniPoseBone::GetBoneName() const
   {
@@ -496,8 +481,8 @@ namespace moho
         ? &bonesBegin[static_cast<std::uint32_t>(parentIndex)]
         : nullptr;
 
-      // Rest position from the skeleton bone at +0x18 scaled by `scale`, rest
-      // orientation at +0x08 verbatim -- the same +0x08 transform UpdateBones
+      // Rest position from the skeleton bone scaled by `scale`, rest
+      // orientation verbatim -- the same rest transform UpdateBones
       // and MoveManipulator use.
       const VTransform& rest = skeletonBone->mLocalTransform;
       poseBone.mLocalTransform.pos_.x = rest.pos_.x * scale;
@@ -711,7 +696,7 @@ namespace moho
           continue;
         }
 
-        // The skeleton bone's rest transform at +0x08 is copied lane for lane
+        // The skeleton bone's rest transform is copied lane for lane
         // -- orientation verbatim, position scaled.
         const VTransform& rest = skeletonBone->mLocalTransform;
         CAniPoseBone& destinationBone = destinationBegin[index];

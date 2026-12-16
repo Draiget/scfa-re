@@ -36,7 +36,7 @@ INetTCPSocket* moho::NET_TCPConnect(
   if (sock == platform::net::kInvalidSocket) {
     const fa::string hostName = NET_GetHostName(address);
     scfa::Logf(
-      "NET_TCPConnect(%s:%d): socket() failed: %s",
+      "NET_TCPConnect(%s:%d): socket() errors: %s",
       hostName.c_str(),
       static_cast<int>(port),
       NET_GetWinsockErrorString()
@@ -52,7 +52,7 @@ INetTCPSocket* moho::NET_TCPConnect(
   if (platform::net::Connect(sock, name) == platform::net::kSocketError) {
     const fa::string hostName = NET_GetHostName(address);
     scfa::Logf(
-      "NET_TCPConnect(%s:%d): connect() failed: %s",
+      "NET_TCPConnect(%s:%d): connect() errors: %s",
       hostName.c_str(),
       static_cast<int>(port),
       NET_GetWinsockErrorString()

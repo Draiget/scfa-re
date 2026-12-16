@@ -1357,7 +1357,6 @@ void moho::UI_UpdateCommandFeedbackBlips(
 }
 void moho::UI_DumpCurrentInputCapture() {}
 
-// Rows 0x00F5B150.
 BEGIN_EVENT_TABLE(
   moho::CUIKeyHandler,
   ShellEvtHandler
@@ -1482,8 +1481,7 @@ namespace
    * these there is no `moho` table at all, and `/lua/maui/control.lua` fails
    * on its first line: `Control = ClassUI(moho.control_methods)`.
    *
-   * Names and class strings are read from the image, and the doc string is
-   * empty in every one of them.
+   * The doc string is empty in every one of them.
    */
   /**
    * Publishes CMauiBitmap's method table as `moho.bitmap_methods`.
@@ -2373,7 +2371,7 @@ moho::CMauiCursor::~CMauiCursor() = default;
 
 /**
  * Drops every weak reference still aimed at this dragger. Every derived dragger
- * destructor in the image inlines this same block rather than calling it.
+ * destructor runs this same block.
  */
 moho::IMauiDragger::~IMauiDragger() = default;
 

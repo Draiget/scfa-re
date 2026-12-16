@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -95,25 +94,13 @@ namespace moho
     static scfa::RType* StaticGetClass();
 
   public:
-    SCFA_PACKED_PLACE(SEntAttachInfo mEnd);        // +0x19C
-    SCFA_PACKED_PLACE(SWorldBeam mBeam);           // +0x1C8
-    SCFA_PACKED_PLACE(bool mIsNew);                // +0x294
-    SCFA_PACKED_PLACE(std::uint8_t mPad295[0x03]); // +0x295
-    std::int32_t mBlendMode;    // +0x190
-    bool mVisible;              // +0x194
-    std::uint8_t mPad195[0x03]; // +0x195
-    std::uint32_t mLastUpdate;  // +0x198
-    SCFA_RETAIL_PLACE(SEntAttachInfo mEnd);        // +0x19C
-    SCFA_RETAIL_PLACE(SWorldBeam mBeam);           // +0x1C8
-    SCFA_RETAIL_PLACE(bool mIsNew);                // +0x294
-    SCFA_RETAIL_PLACE(std::uint8_t mPad295[0x03]); // +0x295
+    SEntAttachInfo mEnd;
+    SWorldBeam mBeam;
+    bool mIsNew;
+    std::uint8_t mPad295[0x03];
+    std::int32_t mBlendMode;
+    bool mVisible;
+    std::uint8_t mPad195[0x03];
+    std::uint32_t mLastUpdate;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CEfxBeam, mBlendMode) == 0x190, "CEfxBeam::mBlendMode offset must be 0x190");
-  SCFA_LAYOUT_ASSERT(offsetof(CEfxBeam, mVisible) == 0x194, "CEfxBeam::mVisible offset must be 0x194");
-  SCFA_LAYOUT_ASSERT(offsetof(CEfxBeam, mLastUpdate) == 0x198, "CEfxBeam::mLastUpdate offset must be 0x198");
-  SCFA_LAYOUT_ASSERT(offsetof(CEfxBeam, mEnd) == 0x19C, "CEfxBeam::mEnd offset must be 0x19C");
-  SCFA_LAYOUT_ASSERT(offsetof(CEfxBeam, mBeam) == 0x1C8, "CEfxBeam::mBeam offset must be 0x1C8");
-  SCFA_LAYOUT_ASSERT(offsetof(CEfxBeam, mIsNew) == 0x294, "CEfxBeam::mIsNew offset must be 0x294");
-  SCFA_LAYOUT_ASSERT(sizeof(CEfxBeam) == 0x298, "CEfxBeam size must be 0x298");
 } // namespace moho

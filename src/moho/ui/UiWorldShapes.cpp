@@ -26,7 +26,7 @@
 namespace
 {
   constexpr const char* kGlobalLuaClassName = "<global>";
-  constexpr const char* kUnknownColorFmt = "Unknown color: %s";
+  constexpr const char* kUnknownColorFmt = "Invalid color: %s";
   constexpr lua_Number kDefaultThickness = 0.15f;
   /// The patch's lower bound on a shape's thickness, in LOD units (`std::max(thickness / lod, 2.f)`).
   constexpr float kMinimumThicknessLodUnits = 2.0f;
@@ -126,7 +126,7 @@ namespace
 
   /**
    * The patch's `GetLODMetric`: row 2 of the view camera's viewport matrix dotted with `point` (`camera[169..172]`,
-   * i.e. `GeomCamera3::viewport` at +0x284, row 2 at +0x2A4) - world units per pixel at that point.
+   * i.e. `GeomCamera3::viewport`, row 2) - world units per pixel at that point.
    */
   [[nodiscard]] float LodMetric(
     const moho::Vector3f& point
@@ -258,7 +258,7 @@ int moho::cfunc_UI_DrawRect(
   lua_State* const L
 )
 {
-  if (!EnterShapeCall(L, "Attempt to call DrawRect outside of OnRenderWorld")) {
+  if (!EnterShapeCall(L, "DrawRect was called outside of OnRenderWorld")) {
     return 0;
   }
 
@@ -306,7 +306,7 @@ int moho::cfunc_UI_DrawCircle(
   lua_State* const L
 )
 {
-  if (!EnterShapeCall(L, "Attempt to call DrawCircle outside of OnRenderWorld")) {
+  if (!EnterShapeCall(L, "DrawCircle was called outside of OnRenderWorld")) {
     return 0;
   }
 
@@ -356,7 +356,7 @@ int moho::cfunc_UI_DrawLine(
   lua_State* const L
 )
 {
-  if (!EnterShapeCall(L, "Attempt to call DrawLine outside of OnRenderWorld")) {
+  if (!EnterShapeCall(L, "DrawLine was called outside of OnRenderWorld")) {
     return 0;
   }
 

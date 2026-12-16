@@ -27,11 +27,6 @@ namespace scfa
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RWeakPointerType<moho::INetNATTraversalProvider>) == 0x64,
-    "RWeakPointerType<INetNATTraversalProvider> size must be 0x64"
-  );
-
   [[nodiscard]] RType* ResolveWeakPtrINetNATTraversalProviderType();
 
   /**

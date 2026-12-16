@@ -34,8 +34,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CInfluenceMapTypeInfo) == 0x64, "CInfluenceMapTypeInfo size must be 0x64");
-
   /**
    * Owns reflected metadata for the `EThreatType` enum.
    */
@@ -68,8 +66,6 @@ namespace moho
      */
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EThreatTypeTypeInfo) == 0x78, "EThreatTypeTypeInfo size must be 0x78");
 
   /**
    * Forces EThreatType type-info startup materialization.

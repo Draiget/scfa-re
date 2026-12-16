@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -77,54 +76,15 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40
-    fa::vector<SPickUpInfo> mPickupQueue;    // 0x30
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mRequestedUnits); // 0x40
-    moho::math::Vector3f mPickupCenter;                         // 0x68
-    std::int32_t mReadyUnitCount;            // 0x74
-    std::int32_t mLoadedUnitCount;           // 0x78
-    std::int32_t mProcessingTicks;           // 0x7C
-    bool mIsStagingPlatform;                 // 0x80
-    bool mIsTeleporter;                      // 0x81
-    bool mCompletedSuccessfully;             // 0x82
-    std::uint8_t mPadding83_87[5];           // 0x83
+    EntitySetTemplate<Unit> mRequestedUnits;
+    fa::vector<SPickUpInfo> mPickupQueue;
+    moho::math::Vector3f mPickupCenter;
+    std::int32_t mReadyUnitCount;
+    std::int32_t mLoadedUnitCount;
+    std::int32_t mProcessingTicks;
+    bool mIsStagingPlatform;
+    bool mIsTeleporter;
+    bool mCompletedSuccessfully;
+    std::uint8_t mPadding83_87[5];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitLoadUnits) == 0x88, "CUnitLoadUnits size must be 0x88");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mPickupQueue) == 0x30,
-    "CUnitLoadUnits::mPickupQueue offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mRequestedUnits) == 0x40,
-    "CUnitLoadUnits::mRequestedUnits offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mPickupCenter) == 0x68,
-    "CUnitLoadUnits::mPickupCenter offset must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mReadyUnitCount) == 0x74,
-    "CUnitLoadUnits::mReadyUnitCount offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mLoadedUnitCount) == 0x78,
-    "CUnitLoadUnits::mLoadedUnitCount offset must be 0x78"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mProcessingTicks) == 0x7C,
-    "CUnitLoadUnits::mProcessingTicks offset must be 0x7C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mIsStagingPlatform) == 0x80,
-    "CUnitLoadUnits::mIsStagingPlatform offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mIsTeleporter) == 0x81,
-    "CUnitLoadUnits::mIsTeleporter offset must be 0x81"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitLoadUnits, mCompletedSuccessfully) == 0x82,
-    "CUnitLoadUnits::mCompletedSuccessfully offset must be 0x82"
-  );
 } // namespace moho

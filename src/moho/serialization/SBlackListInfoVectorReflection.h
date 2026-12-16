@@ -35,12 +35,6 @@ namespace scfa
     void SetCount(void* obj, int count) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RVectorType<moho::SBlackListInfo>) == 0x68,
-    "RVectorType<SBlackListInfo> size must be 0x68"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(fa::vector<moho::SBlackListInfo>) == 0x10, "fa::vector<SBlackListInfo> size must be 0x10");
-
   /**
    * Creates a typed `RRef` lane for one `SBlackListInfo` object pointer.
    */

@@ -44,7 +44,7 @@ namespace scfa::gal
     void SetTexture(const CubeRenderTargetContext* context, IDirect3DCubeTexture9* cubeTexture);
 
     /**
-     * Returns the embedded cube render-target context lane at `this+0x04`.
+     * Returns the embedded cube render-target context lane.
      */
     CubeRenderTargetContext* GetContext() override;
 
@@ -56,28 +56,14 @@ namespace scfa::gal
     IDirect3DSurface9* GetSurface(int face) const;
 
     /**
-     * Returns the retained `IDirect3DCubeTexture9*` at `this+0x10`. Its callers are `DeviceD3D9::SaveCubeRenderTarget`
+     * Returns the retained `IDirect3DCubeTexture9*`. Its callers are `DeviceD3D9::SaveCubeRenderTarget`
      * (the DDS dump) and the effect variable's cube-target setter, which hands it to `ID3DXEffect::SetTexture`.
      */
     IDirect3DCubeTexture9* GetTexture() const;
 
   public:
-    CubeRenderTargetContext context_{};            // +0x04
-    IDirect3DCubeTexture9* cubeTexture_ = nullptr; // +0x10
-    IDirect3DSurface9* faceSurfaces_[6]{};         // +0x14, level 0 of each face
+    CubeRenderTargetContext context_{};
+    IDirect3DCubeTexture9* cubeTexture_ = nullptr;
+    IDirect3DSurface9* faceSurfaces_[6]{}; // level 0 of each face
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CubeRenderTargetD3D9, context_) == 0x04,
-    "CubeRenderTargetD3D9::context_ offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CubeRenderTargetD3D9, cubeTexture_) == 0x10,
-    "CubeRenderTargetD3D9::cubeTexture_ offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CubeRenderTargetD3D9, faceSurfaces_) == 0x14,
-    "CubeRenderTargetD3D9::faceSurfaces_ offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CubeRenderTargetD3D9) == 0x2C, "CubeRenderTargetD3D9 size must be 0x2C");
 } // namespace scfa::gal

@@ -426,7 +426,7 @@ namespace moho
   )
   {
     // Republish the swept bounds into this instance's spatial-db entry
-    // (GetSweptAlignedBox, then UpdateBounds on `this + 0x0C`, which is `db`).
+    // (GetSweptAlignedBox, then UpdateBounds on `db`).
     // Without it the entry keeps the NaN box the ctor gave it,
     // `MeshRenderer::Batch`'s CollectAllInVolume never matches the instance,
     // and the mesh is never drawn at all.

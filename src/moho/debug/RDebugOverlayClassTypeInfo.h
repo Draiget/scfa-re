@@ -29,6 +29,4 @@ namespace moho
      */
     static void AddBase_RType(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RDebugOverlayClassTypeInfo) == 0x64, "RDebugOverlayClassTypeInfo size must be 0x64");
 } // namespace moho

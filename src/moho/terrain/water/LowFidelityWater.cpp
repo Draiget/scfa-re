@@ -38,7 +38,7 @@ namespace moho
       float v;
     };
 
-    SCFA_LAYOUT_ASSERT(sizeof(LowFidelityWaterVertex) == 0x14, "LowFidelityWaterVertex size must be 0x14");
+    static_assert(sizeof(LowFidelityWaterVertex) == 0x14, "LowFidelityWaterVertex size must be 0x14");
 
     struct WaterExtents2D
     {
@@ -102,7 +102,7 @@ namespace moho
 
     CD3DVertexFormat* const vertexFormat = resources->GetVertexFormat(kLowFidelityWaterVertexFormatToken);
     if (vertexFormat == nullptr) {
-      scfa::Die("unable to create vertex format for low fidelity water");
+      scfa::Die("could not create vertex format for low fidelity water");
     }
 
     CD3DVertexSheet* const nextVertexSheet = resources->NewVertexSheet(0U, kLowFidelityWaterVertexCount, vertexFormat);
@@ -111,7 +111,7 @@ namespace moho
     }
     mVertexSheet = nextVertexSheet;
     if (mVertexSheet == nullptr) {
-      scfa::Die("unable to create vertex sheet for low fidelity water");
+      scfa::Die("could not create vertex sheet for low fidelity water");
     }
 
     const WaterExtents2D mapExtents = GetWaterMapExtents(*terrainRes);
@@ -132,7 +132,7 @@ namespace moho
     }
     mIndexSheet = nextIndexSheet;
     if (mIndexSheet == nullptr) {
-      scfa::Die("unable to index sheet for low fidelity water");
+      scfa::Die("could not index sheet for low fidelity water");
     }
 
     const std::uint32_t indexCount = mIndexSheet->GetSize();

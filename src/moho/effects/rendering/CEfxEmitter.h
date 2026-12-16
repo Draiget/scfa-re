@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -157,66 +156,34 @@ namespace moho
     );
 
   private:
-    friend struct CEfxEmitterLayoutVerifier;
     friend class CEffectSteps; // Added in our engine implementation (sim_EffectSteps): reads and writes mLife
 
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
-    SCFA_PACKED_PLACE(float mTotalEmissions);                                    // +0x644
-    SCFA_PACKED_PLACE(std::uint32_t mLife);                                      // +0x648
-    EmitterType mEmitterType;                    // +0x190
-    [[maybe_unused]] std::uint8_t mPad194[0x04]; // +0x194
+    scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves;
+    float mTotalEmissions;
+    std::uint32_t mLife;
+    EmitterType mEmitterType;
+    [[maybe_unused]] std::uint8_t mPad194[0x04];
     /**
-     * A `0x10` `{start_, end_, capacity_, originalVec_}`
-     * head at `+0x198` followed immediately by its own `21 * 0x38` inline window
-     * at `+0x1A8`, which ends exactly where `mBlueprint` begins (`+0x640`).
+     * A `{start_, end_, capacity_, originalVec_}` head followed immediately by
+     * its own inline window of 21 curves.
      *
      * Capacity is exactly the fill count, so a well-formed emitter never leaves
      * the inline window -- the destructor's heap arm is dead in practice and stays
      * only because the container cannot know that.
      *
-     * Formerly modelled as a hand-written `CEfxCurveVectorRuntime` four-pointer
-     * head plus a separate `std::uint8_t mInlineCurveStorage[21 * 0x38]` byte
-     * lane, with both constructors writing the four pointers by hand and
-     * `mEnd` spelled `reinterpret_cast<SEfxCurve*>(&mBlueprint)` -- the
-     * capacity-end of the window happens to be the address of the next member.
+     * Formerly modelled as a hand-written four-pointer head plus a separate byte
+     * lane for the inline curves, with both constructors writing the four
+     * pointers by hand.
      */
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves); // +0x198
-    REmitterBlueprint* mBlueprint;                            // +0x640
-    SCFA_RETAIL_PLACE(float mTotalEmissions);                 // +0x644
-    SCFA_RETAIL_PLACE(std::uint32_t mLife);                   // +0x648
-    SWorldParticle mParticle;                                 // +0x64C
-    bool mValid;                                              // +0x6D8
-    [[maybe_unused]] std::uint8_t mPad6D9[0x03];              // +0x6D9
-    std::uint32_t mZCurveMask;                                // +0x6DC
-    std::int32_t mMaxLifetime;                                // +0x6E0
-    bool mVisible;                                            // +0x6E4
-    [[maybe_unused]] std::uint8_t mPad6E5[0x03];              // +0x6E5
-    std::uint32_t mLastUpdate;                                // +0x6E8
-    moho::math::Vector3f mPos;                                // +0x6EC
-  };
-
-  struct CEfxEmitterLayoutVerifier
-  {
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mEmitterType) == 0x190, "CEfxEmitter::mEmitterType offset must be 0x190");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mCurves) == 0x198, "CEfxEmitter::mCurves offset must be 0x198");
-    SCFA_LAYOUT_ASSERT(sizeof(CEfxEmitter::mCurves) == 0x4A8, "CEfxEmitter::mCurves size must be 0x4A8");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CEfxEmitter, mCurves.inlineVec_) == 0x1A8,
-      "CEfxEmitter::mCurves inline window offset must be 0x1A8"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mBlueprint) == 0x640, "CEfxEmitter::mBlueprint offset must be 0x640");
-    SCFA_LAYOUT_ASSERT(
-      offsetof(CEfxEmitter, mTotalEmissions) == 0x644,
-      "CEfxEmitter::mTotalEmissions offset must be 0x644"
-    );
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mLife) == 0x648, "CEfxEmitter::mLife offset must be 0x648");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mParticle) == 0x64C, "CEfxEmitter::mParticle offset must be 0x64C");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mValid) == 0x6D8, "CEfxEmitter::mValid offset must be 0x6D8");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mZCurveMask) == 0x6DC, "CEfxEmitter::mZCurveMask offset must be 0x6DC");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mMaxLifetime) == 0x6E0, "CEfxEmitter::mMaxLifetime offset must be 0x6E0");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mVisible) == 0x6E4, "CEfxEmitter::mVisible offset must be 0x6E4");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mLastUpdate) == 0x6E8, "CEfxEmitter::mLastUpdate offset must be 0x6E8");
-    SCFA_LAYOUT_ASSERT(offsetof(CEfxEmitter, mPos) == 0x6EC, "CEfxEmitter::mPos offset must be 0x6EC");
-    SCFA_LAYOUT_ASSERT(sizeof(CEfxEmitter) == 0x6F8, "CEfxEmitter size must be 0x6F8");
+    REmitterBlueprint* mBlueprint;
+    SWorldParticle mParticle;
+    bool mValid;
+    [[maybe_unused]] std::uint8_t mPad6D9[0x03];
+    std::uint32_t mZCurveMask;
+    std::int32_t mMaxLifetime;
+    bool mVisible;
+    [[maybe_unused]] std::uint8_t mPad6E5[0x03];
+    std::uint32_t mLastUpdate;
+    moho::math::Vector3f mPos;
   };
 } // namespace moho

@@ -45,15 +45,12 @@ namespace moho
   };
 
   /**
-   * The pending decal uploads. The 0x0C `{proxy, head, size}` head at `+0xB4`
-   * sits over a 0x30 `{next, prev, vertices}` node, and the size guard the
-   * append checks is 107374182 -- `0xFFFFFFFF / 0x28`, this list's own
-   * `max_size`.
+   * The pending decal uploads, an `fa::list`; the size guard the append
+   * checks is 107374182 -- `0xFFFFFFFF / 0x28`, this list's own `max_size`.
    */
   using SkyDomeDecalUploadList = fa::list<SkyDomeDecalVertices>;
 
-  SCFA_LAYOUT_ASSERT(sizeof(SkyDomeDecalVertices) == 0x28, "SkyDomeDecalVertices size must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(SkyDomeDecalUploadList) == 0x0C, "SkyDomeDecalUploadList size must be 0x0C");
+  static_assert(sizeof(SkyDomeDecalVertices) == 0x28, "SkyDomeDecalVertices size must be 0x28");
 
   /**
    * Manages the sky dome rendering state — atmosphere gradient, cumulus/cirrus
@@ -69,10 +66,10 @@ namespace moho
      */
     struct CumulusVertex
     {
-      std::uint8_t mPayload[0x3C]; // +0x00
+      std::uint8_t mPayload[0x3C];
     };
 
-    SCFA_LAYOUT_ASSERT(sizeof(CumulusVertex) == 0x3C, "SkyDome::CumulusVertex size must be 0x3C");
+    static_assert(sizeof(CumulusVertex) == 0x3C, "SkyDome::CumulusVertex size must be 0x3C");
 
     /**
      * Initializes all sky dome rendering state to defaults — colors, texture
@@ -236,69 +233,50 @@ namespace moho
 
   public:
     // --- Layout from constructor ASM evidence ---
-    // +0x00..+0x20 is the `CResourceWatcher` base.
-    moho::math::Vector3f mDomeOrigin{0.0f, 0.0f, 0.0f};              // +0x20
-    moho::math::Vector3f mDomeShapeParams{0.0f, 512.0f, 1.2566371f}; // +0x2C (height/radius/start-angle)
-    std::int32_t mWidth = 16;                                 // +0x38
-    std::int32_t mHeight = 6;                                 // +0x3C
-    float mHorizonSize = 44.0f;                               // +0x40
-    moho::math::Vector3f mHorizonColor{0.5608f, 0.6706f, 0.8857f}; // +0x44
-    moho::math::Vector3f mSkyColor{0.1804f, 0.4039f, 0.7245f};     // +0x50
-    fa::string mHorizonLookupPath;                            // +0x5C
-    float mHorizonBlend = 0.1f;                               // +0x78
-    fa::string mAtmosphereTexPath;                            // +0x7C
-    fa::string mAtmosphereTexPath2;                           // +0x98
-    SkyDomeDecalUploadList mDecalUploads;                     // +0xB4
-    fa::string mDecalTexPath1;                                // +0xC0
-    fa::string mDecalTexPath2;                                // +0xDC
-    fa::string mDecalTexPath3;                                // +0xF8
-    float mCirrusMultiplier = 1.8f;                           // +0x114
-    float mCirrusColor_R = 1.0f;                              // +0x118
-    float mCirrusColor_G = 1.0f;                              // +0x11C
-    float mCirrusColor_B = 1.0f;                              // +0x120
-    fa::string mCirrusTexPath;                                // +0x124
-    std::uint8_t mCirrusData[0x50];                           // +0x140 (copied from static)
-    std::int32_t mDomeVertexCount = 0;                        // +0x190
-    std::int32_t mDomeIndexCount = 0;                         // +0x194
-    std::shared_ptr<CD3DVertexFormat> mDomeFormat;            // +0x198
-    std::shared_ptr<scfa::gal::VertexBuffer> mDomeVertBuf;    // +0x1A0
-    std::shared_ptr<scfa::gal::IndexBuffer> mDomeIndexBuf;    // +0x1A8
+    // Is the `CResourceWatcher` base.
+    moho::math::Vector3f mDomeOrigin{0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f mDomeShapeParams{0.0f, 512.0f, 1.2566371f}; // height/radius/start-angle
+    std::int32_t mWidth = 16;
+    std::int32_t mHeight = 6;
+    float mHorizonSize = 44.0f;
+    moho::math::Vector3f mHorizonColor{0.5608f, 0.6706f, 0.8857f};
+    moho::math::Vector3f mSkyColor{0.1804f, 0.4039f, 0.7245f};
+    fa::string mHorizonLookupPath;
+    float mHorizonBlend = 0.1f;
+    fa::string mAtmosphereTexPath;
+    fa::string mAtmosphereTexPath2;
+    SkyDomeDecalUploadList mDecalUploads;
+    fa::string mDecalTexPath1;
+    fa::string mDecalTexPath2;
+    fa::string mDecalTexPath3;
+    float mCirrusMultiplier = 1.8f;
+    float mCirrusColor_R = 1.0f;
+    float mCirrusColor_G = 1.0f;
+    float mCirrusColor_B = 1.0f;
+    fa::string mCirrusTexPath;
+    std::uint8_t mCirrusData[0x50]; // copied from static
+    std::int32_t mDomeVertexCount = 0;
+    std::int32_t mDomeIndexCount = 0;
+    std::shared_ptr<CD3DVertexFormat> mDomeFormat;
+    std::shared_ptr<scfa::gal::VertexBuffer> mDomeVertBuf;
+    std::shared_ptr<scfa::gal::IndexBuffer> mDomeIndexBuf;
     // They are GAL texture handles, not the owning resource wrappers.
-    std::shared_ptr<scfa::gal::Texture> mHorizonLookupTex;    // +0x1B0
-    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf1;  // +0x1B8
-    std::shared_ptr<scfa::gal::IndexBuffer> mDecalIndexBuf;   // +0x1C0
-    bool mNeedsRebuild = true;                                // +0x1C8
-    std::uint8_t mPad1C9[0x03];                               // +0x1C9
-    std::shared_ptr<scfa::gal::Texture> mAtmosphereTex;       // +0x1CC (decal albedo lane)
-    std::shared_ptr<scfa::gal::Texture> mAtmosphereTex2;      // +0x1D4 (decal glow lane)
-    std::shared_ptr<CD3DVertexFormat> mDecalFormat1;          // +0x1DC
-    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf2;  // +0x1E4
-    std::shared_ptr<scfa::gal::Texture> mDecalTex1;           // +0x1EC (cumulus light ramp)
-    std::shared_ptr<scfa::gal::Texture> mDecalTex2;           // +0x1F4 (cumulus dispersion ramp)
-    std::shared_ptr<scfa::gal::Texture> mDecalTex3;           // +0x1FC (cumulus texture)
-    std::shared_ptr<CD3DVertexFormat> mDecalFormat2;          // +0x204
-    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf3;  // +0x20C
-    std::shared_ptr<scfa::gal::Texture> mCirrusTex;           // +0x214
-    std::shared_ptr<scfa::gal::Texture> mCloudsTexture;       // +0x21C
+    std::shared_ptr<scfa::gal::Texture> mHorizonLookupTex;
+    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf1;
+    std::shared_ptr<scfa::gal::IndexBuffer> mDecalIndexBuf;
+    bool mNeedsRebuild = true;
+    std::uint8_t mPad1C9[0x03];
+    std::shared_ptr<scfa::gal::Texture> mAtmosphereTex;  // decal albedo lane
+    std::shared_ptr<scfa::gal::Texture> mAtmosphereTex2; // decal glow lane
+    std::shared_ptr<CD3DVertexFormat> mDecalFormat1;
+    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf2;
+    std::shared_ptr<scfa::gal::Texture> mDecalTex1; // cumulus light ramp
+    std::shared_ptr<scfa::gal::Texture> mDecalTex2; // cumulus dispersion ramp
+    std::shared_ptr<scfa::gal::Texture> mDecalTex3; // cumulus texture
+    std::shared_ptr<CD3DVertexFormat> mDecalFormat2;
+    std::shared_ptr<scfa::gal::VertexBuffer> mDecalVertBuf3;
+    std::shared_ptr<scfa::gal::Texture> mCirrusTex;
+    std::shared_ptr<scfa::gal::Texture> mCloudsTexture;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mDomeOrigin) == 0x20, "SkyDome::mDomeOrigin offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mDomeShapeParams) == 0x2C, "SkyDome::mDomeShapeParams offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mWidth) == 0x38, "SkyDome::mWidth offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mHeight) == 0x3C, "SkyDome::mHeight offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mHorizonSize) == 0x40, "SkyDome::mHorizonSize offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mHorizonColor) == 0x44, "SkyDome::mHorizonColor offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mSkyColor) == 0x50, "SkyDome::mSkyColor offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mHorizonLookupPath) == 0x5C, "SkyDome::mHorizonLookupPath offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mHorizonBlend) == 0x78, "SkyDome::mHorizonBlend offset must be 0x78");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mCirrusTexPath) == 0x124, "SkyDome::mCirrusTexPath offset must be 0x124");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mDomeVertexCount) == 0x190, "SkyDome::mDomeVertexCount offset must be 0x190");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mDomeFormat) == 0x198, "SkyDome::mDomeFormat offset must be 0x198");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mNeedsRebuild) == 0x1C8, "SkyDome::mNeedsRebuild offset must be 0x1C8");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mCirrusTex) == 0x214, "SkyDome::mCirrusTex offset must be 0x214");
-  SCFA_LAYOUT_ASSERT(offsetof(SkyDome, mCloudsTexture) == 0x21C, "SkyDome::mCloudsTexture offset must be 0x21C");
-  // The members end at 0x224; the `CResourceWatcher` base's 8-aligned vector
-  // rounds the class to 0x228 (`CWldTerrainRes` places the next member at
-  // `mSkyDome + 0x228`).
-  SCFA_LAYOUT_ASSERT(sizeof(SkyDome) == 0x228, "SkyDome size must be 0x228");
 } // namespace moho

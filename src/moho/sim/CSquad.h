@@ -42,15 +42,15 @@ namespace moho
    * `CSquad` runtime object.
    *
    * Address context (allocator/ctor lanes):
-   * - — heap allocates the 0x60-byte squad object on a parent platoon.
+   * - — heap allocates the squad object on a parent platoon.
    * - — initializes the unit storage lane, copies in the squad-class tag and
    *   optional name, and intrusively links the unit-set onto the sim's
    *   entity-DB list.
    * - — releases dynamic unit storage, destroys category list, unlinks from
    *   the entity-DB list.
    *
-   * Each squad owns one `EntitySetTemplate<Unit>` (0x28 bytes including its
-   * intrusive ring-list head and the inline 4-entity buffer) and a category
+   * Each squad owns one `EntitySetTemplate<Unit>` (its intrusive ring-list
+   * head and the inline 4-entity buffer) and a category
    * vector. Squads belong to a `CPlatoon` and are stored in the platoon's
    * `mSquadList` fastvector.
    */
@@ -61,7 +61,7 @@ namespace moho
 
     /**
      * Default construction for the serializer: null sim, unassigned class, empty unit set (self-linked ring, inline
-     * storage), empty name and category vector. +0x04 is left untouched.
+     * storage), empty name and category vector.
      */
     CSquad();
 
@@ -78,7 +78,7 @@ namespace moho
     ~CSquad();
 
     /**
-     * Heap-allocates one 0x60-byte squad on the supplied parent platoon, runs the squad constructor, and pushes the new
+     * Heap-allocates one squad on the supplied parent platoon, runs the squad constructor, and pushes the new
      * squad pointer onto the platoon's `mSquadList` fastvector (growing it if needed).
      */
     [[nodiscard]] static CSquad* AllocateOnPlatoon(CPlatoon* parentPlatoon, ESquadClass squadClass, const char* name);
@@ -199,19 +199,11 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    Sim* mSim;                           // +0x00
-    std::uint32_t mPad_0x04;             // +0x04 (binary leaves this uninitialised; reserved/unused slot)
-    EntitySetTemplate<Unit> mUnits;      // +0x08 (size 0x28)
-    ESquadClass mSquadClass;             // +0x30
-    fa::string mName;                    // +0x34 (size 0x1C)
-    fa::vector<EntityCategorySet> mCats; // +0x50 (size 0x10)
+    Sim* mSim;
+    std::uint32_t mPad_0x04; // binary leaves this uninitialised; reserved/unused slot
+    EntitySetTemplate<Unit> mUnits;
+    ESquadClass mSquadClass;
+    fa::string mName;
+    fa::vector<EntityCategorySet> mCats;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CSquad, mSim) == 0x00, "CSquad::mSim offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CSquad, mUnits) == 0x08, "CSquad::mUnits offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CSquad, mSquadClass) == 0x30, "CSquad::mSquadClass offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CSquad, mName) == 0x34, "CSquad::mName offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CSquad, mCats) == 0x50, "CSquad::mCats offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(sizeof(CSquad) == 0x60, "CSquad size must be 0x60");
-
 } // namespace moho

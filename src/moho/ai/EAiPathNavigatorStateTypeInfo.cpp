@@ -32,7 +32,7 @@ namespace
   }
 
   /**
-   * Raw asm confirms the standard shape: default-constructs `scfa::SerHelperBase`, installs the
+   * Default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<CAiPathNavigator::State,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
    *

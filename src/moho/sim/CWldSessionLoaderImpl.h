@@ -110,40 +110,14 @@ namespace moho
     static SWldGameData* MoveGameData(SWldScenarioInfo* source, SWldGameData* outData);
 
   public:
-    bool mCreated;                                      // 0x04
-    bool mLoaded;                                       // 0x05
-    bool mFinalized;                                    // 0x06
-    std::uint8_t mPad07;                                // 0x07
-    TDatListItem<SWldScenarioInfo, void> mScenarioHead; // 0x08
-    SWldScenarioInfo* mGameData;                        // 0x10
-    SWldScenarioInfo* mActiveLoadScenario;              // 0x14
+    bool mCreated;
+    bool mLoaded;
+    bool mFinalized;
+    std::uint8_t mPad07;
+    TDatListItem<SWldScenarioInfo, void> mScenarioHead;
+    SWldScenarioInfo* mGameData;
+    SWldScenarioInfo* mActiveLoadScenario;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CWldSessionLoaderImpl) == 0x18, "CWldSessionLoaderImpl size must be 0x18");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSessionLoaderImpl, mCreated) == 0x04,
-    "CWldSessionLoaderImpl::mCreated offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSessionLoaderImpl, mLoaded) == 0x05,
-    "CWldSessionLoaderImpl::mLoaded offset must be 0x05"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSessionLoaderImpl, mFinalized) == 0x06,
-    "CWldSessionLoaderImpl::mFinalized offset must be 0x06"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSessionLoaderImpl, mScenarioHead) == 0x08,
-    "CWldSessionLoaderImpl::mScenarioHead offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSessionLoaderImpl, mGameData) == 0x10,
-    "CWldSessionLoaderImpl::mGameData offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSessionLoaderImpl, mActiveLoadScenario) == 0x14,
-    "CWldSessionLoaderImpl::mActiveLoadScenario offset must be 0x14"
-  );
 
   CWldSessionLoaderImpl* GetWldSessionLoader();
 } // namespace moho

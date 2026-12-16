@@ -26,15 +26,11 @@ namespace moho
    * product between the current heading and the desired-velocity direction,
    * and reported to Lua as `OnMotionTurnEventChange`.
    *
-   * That table is bounded on both sides by its neighbours -- the five-entry
-   * vert table at `0x00F58360` and the motion-state table at `0x00F58380` -- so
-   * it is exactly three wide. The earlier Left/Right/Straight reading was a
-   * guess, and it was both misordered and the wrong axis: this enum grades how
-   * sharp the turn is, it does not pick a side.
+   * The Lua name table has exactly three entries. This enum grades how sharp
+   * the turn is; it does not pick a side.
    *
-   * The mapping in `CalcMoveAir` agrees term for term (0x6BFEEB-0x6BFF1D):
-   * dot < 0.5 is SharpTurn, dot > 0.95 is Straight, and anything between is
-   * Turn -- i.e. better alignment means a straighter flight.
+   * `CalcMoveAir` maps dot < 0.5 to SharpTurn, dot > 0.95 to Straight, and
+   * anything between to Turn -- i.e. better alignment means a straighter flight.
    */
   enum EUnitMotionTurnEvent : std::int32_t
   {

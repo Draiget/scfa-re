@@ -28,13 +28,8 @@ namespace moho
     virtual ~ScrActivation();
 
   public:
-    fa::string file; // +0x04
-    fa::string name; // +0x20
-    int line;        // +0x3C
+    fa::string file;
+    fa::string name;
+    int line;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ScrActivation, file) == 0x04, "ScrActivation::file offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(ScrActivation, name) == 0x20, "ScrActivation::name offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(ScrActivation, line) == 0x3C, "ScrActivation::line offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(sizeof(ScrActivation) == 0x40, "ScrActivation size must be 0x40");
 } // namespace moho

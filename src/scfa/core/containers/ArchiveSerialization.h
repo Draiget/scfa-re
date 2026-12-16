@@ -41,7 +41,6 @@ namespace scfa
      */
     [[nodiscard]] bool operator()(const RRef& lhs, const RRef& rhs) const noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RRefCompare) == 0x1, "RRefCompare size must be 0x1");
 
   enum class ArchiveToken : int
   {
@@ -67,29 +66,22 @@ namespace scfa
 
   /**
    * One entry in the archive's pointer-tracking table
-   * (`ReadArchive::mTrackedPtrs`, at +0x14 of the archive).
+   * (`ReadArchive::mTrackedPtrs`).
    *
    * So `{object, type}` was one embedded `RRef mObj`, and the construct result
    * it copied from releases its own count as it dies. `{object, type}` stays
    * flat because `RRef` is defined in Reflection.h, which includes this header.
    *
-   * The trailing three fields are ordered from four independent functions -
-   * [+0x08]=0, [+0x0C]=0, [+0x10]=2 (`Owned`) - then runs the full
-   * `sp_counted_base::release()` on [+0x0C] as the temporary dies.
+   * The trailing three fields start as 0, 0 and 2 (`Owned`), and the full
+   * `sp_counted_base::release()` runs on the count as the temporary dies.
    */
   struct TrackedPointerInfo
   {
-    void* object = nullptr;                                    // +0x00
-    RType* type = nullptr;                                     // +0x04
-    std::shared_ptr<void> sharedPtr;                           // +0x08
-    TrackedPointerState state = TrackedPointerState::Reserved; // +0x10
+    void* object = nullptr;
+    RType* type = nullptr;
+    std::shared_ptr<void> sharedPtr;
+    TrackedPointerState state = TrackedPointerState::Reserved;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(TrackedPointerInfo, sharedPtr) == 0x08,
-    "TrackedPointerInfo::sharedPtr offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(TrackedPointerInfo, state) == 0x10, "TrackedPointerInfo::state offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(TrackedPointerInfo) == 0x14, "TrackedPointerInfo size must be 0x14");
 
   /**
    * What a type's construct hook (`RType::serConstructFunc_`) hands back to
@@ -135,14 +127,9 @@ namespace scfa
     template <class T>
     void SetShared(const std::shared_ptr<T>& object, unsigned int flags);
 
-    TrackedPointerInfo mInfo{}; // +0x00
-    bool mLoadMembers = true;   // +0x14
+    TrackedPointerInfo mInfo{};
+    bool mLoadMembers = true;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SerConstructResult, mLoadMembers) == 0x14,
-    "SerConstructResult::mLoadMembers offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SerConstructResult) == 0x18, "SerConstructResult size must be 0x18");
 
   /**
    * What a type's save-construct hook (`RType::serSaveConstructArgsFunc_`)
@@ -170,21 +157,15 @@ namespace scfa
      */
     void SetShared(unsigned int flags);
 
-    TrackedPointerState mOwnership = TrackedPointerState::Reserved; // +0x00
-    bool mWriteMembers = true;                                      // +0x04
+    TrackedPointerState mOwnership = TrackedPointerState::Reserved;
+    bool mWriteMembers = true;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SerSaveConstructArgsResult, mWriteMembers) == 0x04,
-    "SerSaveConstructArgsResult::mWriteMembers offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SerSaveConstructArgsResult) == 0x08, "SerSaveConstructArgsResult size must be 0x08");
 
   struct TypeHandle
   {
     RType* type = nullptr;
     int version = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(TypeHandle) == 0x08, "TypeHandle size must be 0x08");
 
   /**
    * Reads pointer token payload and resolves one tracked-pointer table lane.

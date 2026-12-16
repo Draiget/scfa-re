@@ -33,8 +33,8 @@ namespace moho
   public:
     struct TextureAtlasEntry
     {
-      std::shared_ptr<CD3DBatchTexture> mTexture;   // +0x00
-      scfa::Rect2f mUvRect;                         // +0x08
+      std::shared_ptr<CD3DBatchTexture> mTexture;
+      scfa::Rect2f mUvRect;
     };
 
     struct TextureAtlasEntryLess
@@ -105,29 +105,13 @@ namespace moho
     void AddAvailableRect(const scfa::Rect2i& rect);
 
   public:
-    std::int32_t mWidth;                    // +0x00
-    std::int32_t mHeight;                   // +0x04
-    AvailableRectVector mRects;             // +0x08
-    DynamicTextureSheetHandle mDynTexSheet; // +0x18
-    TextureAtlasSet mMap;                   // +0x20
-    std::uint8_t mDirty;                    // +0x2C
-    std::uint8_t mPad2D[0x03];              // +0x2D
-    PixelByteVector mPixels;                // +0x30
+    std::int32_t mWidth;
+    std::int32_t mHeight;
+    AvailableRectVector mRects;
+    DynamicTextureSheetHandle mDynTexSheet;
+    TextureAtlasSet mMap;
+    std::uint8_t mDirty;
+    std::uint8_t mPad2D[0x03];
+    PixelByteVector mPixels;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CD3DTextureBatcher::TextureAtlasEntry) == 0x18,
-    "CD3DTextureBatcher::TextureAtlasEntry size must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DTextureBatcher, mWidth) == 0x00, "CD3DTextureBatcher::mWidth offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DTextureBatcher, mHeight) == 0x04, "CD3DTextureBatcher::mHeight offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DTextureBatcher, mRects) == 0x08, "CD3DTextureBatcher::mRects offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DTextureBatcher, mDynTexSheet) == 0x18,
-    "CD3DTextureBatcher::mDynTexSheet offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DTextureBatcher, mMap) == 0x20, "CD3DTextureBatcher::mMap offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DTextureBatcher, mDirty) == 0x2C, "CD3DTextureBatcher::mDirty offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DTextureBatcher, mPixels) == 0x30, "CD3DTextureBatcher::mPixels offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DTextureBatcher) == 0x40, "CD3DTextureBatcher size must be 0x40");
 } // namespace moho

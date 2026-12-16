@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "scfa/core/reflection/Reflection.h"
@@ -58,9 +57,8 @@ namespace moho
     );
   };
 
-  // The base ends here, at +0x50: what used to be 0x40 bytes of padding is the
+  // The base ends here: what used to be padding is the
   // two siblings' own fields, and they now declare them.
-  SCFA_LAYOUT_ASSERT(sizeof(CAttackTargetTask) == 0x50, "CAttackTargetTask size must be 0x50");
 
   /**
    * Minimal layout owner for attack-target task lanes.
@@ -184,7 +182,7 @@ namespace moho
     void HandleCommandEvent(ECommandEvent event);
 
     /**
-     * installed at +0x34 by the constructor.
+     * installed by the constructor.
      */
     void OnEvent(
       EAiAttackerEvent event
@@ -194,7 +192,7 @@ namespace moho
     }
 
     /**
-     * installed at +0x44 by the constructor.
+     * installed by the constructor.
      */
     void OnEvent(
       ECommandEvent event
@@ -210,50 +208,19 @@ namespace moho
     [[nodiscard]] bool UpdateAttacker(CAiTarget* desiredTarget);
 
   public:
-    // +0x00..+0x4F are the bases: `CCommandTask`, the
+    // Are the bases: `CCommandTask`, the
     // attacker-event listener and the command-event listener.
-    SCFA_PACKED_PLACE(CAiFormationInstance* mFormation);     // +0x58
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);                  // +0x5C
-    SCFA_PACKED_PLACE(CAiTarget mTarget);                    // +0x60
-    SCFA_PACKED_PLACE(moho::math::Vector3f mTargetPosition); // +0x80
-    SCFA_PACKED_PLACE(std::uint8_t mHasMobileTarget);        // +0x8C
-    SCFA_PACKED_PLACE(std::uint8_t mIgnoreFormationUpdates); // +0x8D
-    SCFA_PACKED_PLACE(std::uint8_t mIsGrounded);             // +0x8E
-    SCFA_PACKED_PLACE(std::uint8_t mPad008F);                // +0x8F
-    CCommandTask* mDispatchTask;          // +0x50
-    CUnitCommand* mCommand;               // +0x54
-    SCFA_RETAIL_PLACE(CAiFormationInstance* mFormation);     // +0x58
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);                  // +0x5C
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);                    // +0x60
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mTargetPosition); // +0x80
-    SCFA_RETAIL_PLACE(std::uint8_t mHasMobileTarget);        // +0x8C
-    SCFA_RETAIL_PLACE(std::uint8_t mIgnoreFormationUpdates); // +0x8D
-    SCFA_RETAIL_PLACE(std::uint8_t mIsGrounded);             // +0x8E
-    SCFA_RETAIL_PLACE(std::uint8_t mPad008F);                // +0x8F
+    CAiFormationInstance* mFormation;
+    UnitWeapon* mWeapon;
+    CAiTarget mTarget;
+    moho::math::Vector3f mTargetPosition;
+    std::uint8_t mHasMobileTarget;
+    std::uint8_t mIgnoreFormationUpdates;
+    std::uint8_t mIsGrounded;
+    std::uint8_t mPad008F;
+    CCommandTask* mDispatchTask;
+    CUnitCommand* mCommand;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAttackTargetTask, mDispatchTask) == 0x50,
-    "CUnitAttackTargetTask::mDispatchTask offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAttackTargetTask, mWeapon) == 0x5C,
-    "CUnitAttackTargetTask::mWeapon offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAttackTargetTask, mTarget) == 0x60,
-    "CUnitAttackTargetTask::mTarget offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAttackTargetTask, mTargetPosition) == 0x80,
-    "CUnitAttackTargetTask::mTargetPosition offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAttackTargetTask, mHasMobileTarget) == 0x8C,
-    "CUnitAttackTargetTask::mHasMobileTarget offset must be 0x8C"
-  );
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitAttackTargetTask) == 0x90, "CUnitAttackTargetTask size must be 0x90");
 } // namespace moho
 
 namespace scfa

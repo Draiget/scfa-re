@@ -21,7 +21,7 @@
 namespace
 {
   /**
-   * Resolves a UserUnit's embedded IUnit subobject (at `+0x148`, the `IUnit` base sub-object), matching the
+   * Resolves a UserUnit's embedded `IUnit` base sub-object, matching the
    * `ResolveIUnitBridge` helper in CWldSession.cpp.
    */
   [[nodiscard]] moho::IUnit* ResolveUserUnitBridge(
@@ -126,11 +126,11 @@ namespace moho
       );
     } catch (const std::exception& exception) {
       scfa::Warnf(
-        "Error running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s",
+        "Failure while running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s",
         exception.what() != nullptr ? exception.what() : "<unknown>"
       );
     } catch (...) {
-      scfa::Warnf("Error running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s", "<unknown>");
+      scfa::Warnf("Failure while running '/lua/ui/game/gamemain.lua:OnSelectionChanged': %s", "<unknown>");
     }
     SCFA_PROFILE_COUNT("ui.lua.allocs.selection", selectionAllocations.Blocks());
     SCFA_PROFILE_COUNT("ui.lua.allocbytes.selection", selectionAllocations.Bytes());

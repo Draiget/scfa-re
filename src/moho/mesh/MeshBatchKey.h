@@ -32,18 +32,18 @@ namespace moho
     virtual ~MeshBatchKey();
 
   public:
-    std::uint8_t mIsStaticPose; // +0x04
+    std::uint8_t mIsStaticPose;
     std::uint8_t pad_05_07[0x03];
 
     /**
-     * The LOD this bucket batches (`MeshBatchKey` +0x08).
+     * The LOD this bucket batches.
      *
      * `MeshRenderer::Batch` writes the `Mesh::ComputeLOD` result here, and
      * every render pass dereferences it for the bucket's material and hardware
-     * batch. The loop is esp-balanced.
+     * batch.
      */
-    MeshLOD* mLod;  // +0x08
-    float mSortKey; // +0x0C
+    MeshLOD* mLod;
+    float mSortKey;
   };
 
   /**
@@ -54,9 +54,8 @@ namespace moho
    * - the LOD-key lane is compared **unsigned**. That lane carries a pointer
    *   value, so the unsigned form is the correct one.
    *
-   * The comparator is stateless, which is what keeps the owning map at the
-   * shipped 12-byte `{proxy, _Myhead, _Mysize}` footprint through the
-   * empty-base optimisation in `fa::detail::rb_compare_carrier`.
+   * The comparator is stateless, which keeps it out of the owning map's size
+   * through the empty-base optimisation in `fa::detail::rb_compare_carrier`.
    */
   struct MeshBatchKeyLess
   {
@@ -84,12 +83,9 @@ namespace moho
   /**
    * One stored element: `std::pair<const MeshBatchKey, std::vector<MeshInstance*>>`.
    *
-   * Both are compiler-generated `std::pair` constructors, so they have no
-   * hand-written body; they are emitted from the two call sites that build a
-   * `value_type`:
-   * Both copy the key inline (vptr + the three lanes) and then call the
-   * `std::vector<MeshInstance*>` copy constructor on the payload at +0x10, which is
-   * what pins `first` at +0x00 and `second` at +0x10 in the 0x20-byte value type.
+   * Both constructors are compiler-generated `std::pair` constructors: they
+   * copy the key inline and then copy-construct the `std::vector<MeshInstance*>`
+   * payload.
    */
   using MeshBatchBucket = MeshBatchBucketTree::value_type;
 
@@ -109,25 +105,5 @@ namespace moho
   [[nodiscard]] MeshBatchInstanceVector*
   MeshBatchBucketTreeFindOrCreateInstances(const MeshBatchKey& key, MeshBatchBucketTree& tree);
 
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchKey, mIsStaticPose) == 0x04, "MeshBatchKey::mIsStaticPose offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchKey, mLod) == 0x08, "MeshBatchKey::mLod offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchKey, mSortKey) == 0x0C, "MeshBatchKey::mSortKey offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshBatchKey) == 0x10, "MeshBatchKey size must be 0x10");
-
-  SCFA_LAYOUT_ASSERT(sizeof(MeshBatchInstanceVector) == 0x10, "MeshBatchInstanceVector size must be 0x10");
-
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucket, first) == 0x00, "MeshBatchBucket::first offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucket, second) == 0x10, "MeshBatchBucket::second offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshBatchBucket) == 0x20, "MeshBatchBucket size must be 0x20");
-
   // Node lanes, all read directly off _Buynode and _Lbound.
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucketNode, left) == 0x00, "MeshBatchBucketNode::left offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucketNode, parent) == 0x04, "MeshBatchBucketNode::parent offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucketNode, right) == 0x08, "MeshBatchBucketNode::right offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucketNode, value) == 0x0C, "MeshBatchBucketNode::value offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucketNode, color) == 0x2C, "MeshBatchBucketNode::color offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(MeshBatchBucketNode, isNil) == 0x2D, "MeshBatchBucketNode::isNil offset must be 0x2D");
-  SCFA_LAYOUT_ASSERT(sizeof(MeshBatchBucketNode) == 0x30, "MeshBatchBucketNode size must be 0x30");
-
-  SCFA_LAYOUT_ASSERT(sizeof(MeshBatchBucketTree) == 0x0C, "MeshBatchBucketTree size must be 0x0C");
 } // namespace moho

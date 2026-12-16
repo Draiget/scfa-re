@@ -32,6 +32,4 @@ namespace moho
    * cleanup.
    */
   void register_ISoundManagerTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(ISoundManagerTypeInfo) == 0x64, "ISoundManagerTypeInfo size must be 0x64");
 } // namespace moho

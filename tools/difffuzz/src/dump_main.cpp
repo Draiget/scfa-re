@@ -583,7 +583,7 @@ int main(
 
   std::FILE* const out = opt.out != nullptr ? std::fopen(opt.out, "wb") : std::tmpfile();
   if (out == nullptr) {
-    std::println(stderr, "scfa_math_dump: cannot write {}", opt.out != nullptr ? opt.out : "a temporary file");
+    std::println(stderr, "scfa_math_dump: cannot write {}", opt.out != nullptr ? opt.out : "a scratch file");
     return 3;
   }
 

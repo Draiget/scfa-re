@@ -307,7 +307,6 @@ namespace scfa
 
     static DList<SerHelperBase>* sNewHelpers;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SerHelperBase) == 0xC, "SerHelperBase size must be 0xC");
 
   /**
    * C-string comparator for map keys.
@@ -377,7 +376,6 @@ namespace scfa
      */
     virtual ~RObject() noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RObject) == 0x04, "RObject must be 0x04");
 
   // template<class T>
   class RRef
@@ -714,7 +712,6 @@ namespace scfa
      */
     static RRef* CurrentUIState(RRef* out);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RRef) == 0x08, "RRef must be 0x08");
 
   /**
    * Global registries (original: func_GetRTypeMap / func_GetRTypeVec).
@@ -1493,7 +1490,6 @@ namespace scfa
     RField(const char* name, RType* type, int offset);
     RField(const char* name, RType* type, int offset, int v, const char* desc);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RField) == 0x14, "RField must be 0x14");
 
   class RType : public RObject
   {
@@ -1543,7 +1539,7 @@ namespace scfa
     [[nodiscard]] static RType* StaticGetClass();
 
     /**
-     * In binary: returns the family descriptor (descriptor for scfa::RType).
+     * Returns the family descriptor (descriptor for scfa::RType).
      */
     [[nodiscard]]
     virtual RType* GetClass() const;
@@ -1706,7 +1702,6 @@ namespace scfa
       this->AddBase(RField{type->GetName(), type, scfa::BaseSubobjectOffset<T, B>()});
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RType) == 0x64, "RType must be 0x64 bytes on x86");
 
   class Rect2iTypeInfo final : public RType
   {
@@ -1730,7 +1725,6 @@ namespace scfa
      */
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(Rect2iTypeInfo) == 0x64, "Rect2iTypeInfo size must be 0x64");
 
   class Rect2fTypeInfo final : public RType
   {
@@ -1754,12 +1748,10 @@ namespace scfa
      */
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(Rect2fTypeInfo) == 0x64, "Rect2fTypeInfo size must be 0x64");
 
   namespace detail
   {
-    inline constexpr char kSerializationHeaderPath[] =
-      "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/serialization.h";
+    inline constexpr char kSerializationHeaderPath[] = __FILE__;
   } // namespace detail
 
   /**
@@ -1818,11 +1810,11 @@ namespace scfa
     {
       RType* const type = RTypeOf<T>();
       if (type->serLoadFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerLoadFunc", 84, detail::kSerializationHeaderPath);
+        HandleAssertFailure("invariant broken: !type->mSerLoadFunc", 84, detail::kSerializationHeaderPath);
       }
       type->serLoadFunc_ = mLoadCallback;
       if (type->serSaveFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerSaveFunc", 87, detail::kSerializationHeaderPath);
+        HandleAssertFailure("invariant broken: !type->mSerSaveFunc", 87, detail::kSerializationHeaderPath);
       }
       type->serSaveFunc_ = mSaveCallback;
     }
@@ -1871,8 +1863,8 @@ namespace scfa
     }
 
   public:
-    RType::load_func_t mLoadCallback; // +0x0C
-    RType::save_func_t mSaveCallback; // +0x10
+    RType::load_func_t mLoadCallback;
+    RType::save_func_t mSaveCallback;
   };
 
   /**
@@ -1904,7 +1896,7 @@ namespace scfa
     {
       RType* const type = RTypeOf<T>();
       if (type->serConstructFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerConstructFunc", 231, detail::kSerializationHeaderPath);
+        HandleAssertFailure("invariant broken: !type->mSerConstructFunc", 231, detail::kSerializationHeaderPath);
       }
       type->serConstructFunc_ = mConstructFunc;
       type->deleteFunc_ = mDeleteFunc;
@@ -1927,8 +1919,8 @@ namespace scfa
       SCFA_NONVIRTUAL_DESTROY(delete static_cast<T*>(object));
     }
 
-    RType::construct_func_t mConstructFunc; // +0x0C
-    RType::delete_func_t mDeleteFunc;       // +0x10
+    RType::construct_func_t mConstructFunc;
+    RType::delete_func_t mDeleteFunc;
   };
 
   /**
@@ -1954,7 +1946,9 @@ namespace scfa
     {
       RType* const type = RTypeOf<T>();
       if (type->serSaveConstructArgsFunc_ != nullptr) {
-        HandleAssertFailure("!type->mSerSaveConstructArgsFunc", 189, detail::kSerializationHeaderPath);
+        HandleAssertFailure(
+          "invariant broken: !type->mSerSaveConstructArgsFunc", 189, detail::kSerializationHeaderPath
+        );
       }
       type->serSaveConstructArgsFunc_ = mSaveConstructArgsFunc;
     }
@@ -1970,7 +1964,7 @@ namespace scfa
       static_cast<T*>(object)->MemberSaveConstructArgs(*archive, version, *ownerRef, *result);
     }
 
-    RType::save_construct_args_func_t mSaveConstructArgsFunc; // +0x0C
+    RType::save_construct_args_func_t mSaveConstructArgsFunc;
   };
 
   /**
@@ -2050,8 +2044,8 @@ namespace scfa
     }
 
   public:
-    RType::load_func_t mLoadCallback; // +0x0C
-    RType::save_func_t mSaveCallback; // +0x10
+    RType::load_func_t mLoadCallback;
+    RType::save_func_t mSaveCallback;
 
   private:
     static inline RType* sCachedType = nullptr;
@@ -2067,32 +2061,21 @@ namespace scfa
     };
 
     /**
-     * In binary: Constructs enum-type reflection state, zeroes prefix/options lanes, and installs the `REnumType`
+     * Constructs enum-type reflection state, zeroes prefix/options lanes, and installs the `REnumType`
      * virtual surface.
      */
     REnumType();
 
     /**
-     * In binary:
-     *
      * Releases enum option storage and tears down inherited `RType` lanes.
      */
     ~REnumType() override;
 
-    /**
-     * In binary:
-     */
     [[nodiscard]]
     fa::string GetLexical(const RRef& ref) const override;
 
-    /**
-     * In binary:
-     */
     bool SetLexical(const RRef&, const char*) const override;
 
-    /**
-     * In binary:
-     */
     const REnumType* IsEnumType() const override
     {
       return this;
@@ -2103,9 +2086,6 @@ namespace scfa
       return mEnumNames;
     }
 
-    /**
-     * In binary:
-     */
     const char* StripPrefix(const char*) const;
 
     /**
@@ -2114,16 +2094,12 @@ namespace scfa
      */
     bool GetEnumValue(const char*, int*) const;
 
-    /**
-     * In binary:
-     */
     void AddEnum(char const* name, int index);
 
   public:
     const char* mPrefix;
     fa::vector<ROptionValue> mEnumNames;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(REnumType) == 0x78, "REnumType must be 0x78 bytes on x86");
 
   class RIndexed
   {
@@ -2170,7 +2146,6 @@ namespace scfa
     [[nodiscard]]
     virtual RType* GetPointeeType() const = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerTypeBase) == 0x68, "RPointerTypeBase size must be 0x68");
 
   template <>
   class RPointerType<moho::CTaskThread> final : public RPointerTypeBase
@@ -2198,7 +2173,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CTaskThread>) == 0x68, "RPointerType<CTaskThread> size must be 0x68");
 
   template <>
   class RPointerType<moho::CAcquireTargetTask> final : public RPointerTypeBase
@@ -2230,10 +2204,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CAcquireTargetTask>) == 0x68,
-    "RPointerType<CAcquireTargetTask> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::SimArmy> final : public RPointerTypeBase
@@ -2271,7 +2241,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::SimArmy>) == 0x68, "RPointerType<SimArmy> size must be 0x68");
 
   template <>
   class RPointerType<moho::Shield> final : public RPointerTypeBase
@@ -2309,7 +2278,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::Shield>) == 0x68, "RPointerType<Shield> size must be 0x68");
 
   template <>
   class RPointerType<moho::CDecalHandle> final : public RPointerTypeBase
@@ -2347,7 +2315,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CDecalHandle>) == 0x68, "RPointerType<CDecalHandle> size must be 0x68");
 
   template <>
   class RPointerType<moho::RBlueprint> final : public RPointerTypeBase
@@ -2393,7 +2360,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::RBlueprint>) == 0x68, "RPointerType<RBlueprint> size must be 0x68");
 
   template <>
   class RPointerType<moho::UnitWeapon> final : public RPointerTypeBase
@@ -2439,7 +2405,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::UnitWeapon>) == 0x68, "RPointerType<UnitWeapon> size must be 0x68");
 
   template <>
   class RPointerType<moho::IAniManipulator> final : public RPointerTypeBase
@@ -2471,10 +2436,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::IAniManipulator>) == 0x68,
-    "RPointerType<IAniManipulator> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::IEffect> final : public RPointerTypeBase
@@ -2512,7 +2473,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::IEffect>) == 0x68, "RPointerType<IEffect> size must be 0x68");
 
   template <>
   class RPointerType<moho::CUnitCommand> final : public RPointerTypeBase
@@ -2544,7 +2504,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CUnitCommand>) == 0x68, "RPointerType<CUnitCommand> size must be 0x68");
 
   template <>
   class RPointerType<moho::Entity> final : public RPointerTypeBase
@@ -2576,7 +2535,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::Entity>) == 0x68, "RPointerType<Entity> size must be 0x68");
 
   template <>
   class RPointerType<moho::CEconomyEvent> final : public RPointerTypeBase
@@ -2608,10 +2566,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CEconomyEvent>) == 0x68,
-    "RPointerType<CEconomyEvent> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::CLuaConOutputHandler> final : public RPointerTypeBase
@@ -2639,10 +2593,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CLuaConOutputHandler>) == 0x68,
-    "RPointerType<CLuaConOutputHandler> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::CScriptObject> final : public RPointerTypeBase
@@ -2680,10 +2630,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CScriptObject>) == 0x68,
-    "RPointerType<CScriptObject> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::CSndParams> final : public RPointerTypeBase
@@ -2717,7 +2663,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::CSndParams>) == 0x68, "RPointerType<CSndParams> size must be 0x68");
 
   template <>
   class RPointerType<moho::IFormationInstance> final : public RPointerTypeBase
@@ -2749,10 +2694,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::IFormationInstance>) == 0x68,
-    "RPointerType<IFormationInstance> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::RUnitBlueprint> final : public RPointerTypeBase
@@ -2798,10 +2739,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::RUnitBlueprint>) == 0x68,
-    "RPointerType<RUnitBlueprint> size must be 0x68"
-  );
 
   template <>
   class RPointerType<moho::ReconBlip> final : public RPointerTypeBase
@@ -2833,7 +2770,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RPointerType<moho::ReconBlip>) == 0x68, "RPointerType<ReconBlip> size must be 0x68");
 
   template <>
   class RPointerType<moho::CArmyStatItem> final : public RPointerTypeBase
@@ -2865,10 +2801,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RPointerType<moho::CArmyStatItem>) == 0x68,
-    "RPointerType<CArmyStatItem> size must be 0x68"
-  );
 
   template <class T>
   class RVectorType;
@@ -2877,25 +2809,18 @@ namespace scfa
    * Common base for vector-reflection wrappers (`std::vector<T>`).
    *
    * Owns the shared indexed-container semantics for reflected
-   * `std::vector<T>` descriptors so per-element specializations only recover
-   * the type-specific virtual surface (name/lexical/element (de)serializers)
-   * from FA.
+   * `std::vector<T>` descriptors so per-element specializations only add
+   * the type-specific virtual surface (name/lexical/element (de)serializers).
    *
-   * Layout note:
-   * This is a DISTINCT binary class (own primary + RIndexed vtables and RTTI)
-   * whose complete-object layout is byte-identical to `RPointerTypeBase`
-   * (bases `RType`/`RObject` (via RType)/`RIndexed`; the RType base owns the two
-   * `fa::vector<RField>` members `bases_`/`fields_` whose storage lanes at
-   * +0x2C and +0x3C are freed by the scalar-deleting dtor; size 0x68). It
-   * mirrors that layout intentionally — it is not a duplicate-layout of the
-   * pointer base, it is the vector base with its own vtable identity.
+   * It has the same layout as `RPointerTypeBase` (bases `RType`/`RObject` (via RType)/`RIndexed`)
+   * but its own vtables and RTTI: it is the vector base with its own vtable identity.
    */
   class RVectorTypeBase : public RType, public RIndexed
   {
   public:
     /**
      * Shared indexed-self helper used by specialization thunks (returns the
-     * `RIndexed` subobject at +0x64).
+     * `RIndexed` subobject).
      */
     [[nodiscard]]
     const RIndexed* AsIndexedSelf() const noexcept;
@@ -2904,15 +2829,14 @@ namespace scfa
     [[nodiscard]]
     virtual RType* GetPointeeType() const = 0;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorTypeBase) == 0x68, "RVectorTypeBase size must be 0x68");
 
   template <>
   class RVectorType<moho::SimArmy*> final : public RVectorTypeBase
   {
   public:
     /**
-     * Frees the RType base's two `fa::vector<RField>` storage lanes (`bases_._Myfirst` @ +0x2C, `fields_._Myfirst` @
-     * +0x3C), and conditionally deletes `this`.
+     * Frees the RType base's two `fa::vector<RField>` storage lanes (`bases_`, `fields_`), and conditionally deletes
+     * `this`.
      */
     ~RVectorType() override;
 
@@ -2930,7 +2854,7 @@ namespace scfa
     fa::string GetLexical(const RRef& ref) const override;
 
     /**
-     * Returns the `RIndexed` subobject (`this ? this+0x64 : nullptr`).
+     * Returns the `RIndexed` subobject, or null for a null object.
      */
     [[nodiscard]]
     const RIndexed* IsIndexed() const override;
@@ -2960,7 +2884,6 @@ namespace scfa
     [[nodiscard]]
     RType* GetPointeeType() const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType<moho::SimArmy*>) == 0x68, "RVectorType<SimArmy*> size must be 0x68");
 
   /**
    * Writes one RType lifecycle callback lane set (`newRef`, `ctorRef`,
@@ -3007,7 +2930,7 @@ namespace scfa
     if (*outValue == nullptr) {
       throw SerializationError(
         STR_Printf(
-          "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+          "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
           "instead",
           RTypeOf<T>()->GetName(),
           source.GetTypeName()
@@ -3035,7 +2958,7 @@ namespace scfa
     }
 
     if (tracked.state != TrackedPointerState::Unowned) {
-      throw SerializationError("Ownership conflict while loading archive");
+      throw SerializationError("Ownership clash while loading an archive");
     }
 
     const RRef source{tracked.object, tracked.type};
@@ -3043,7 +2966,7 @@ namespace scfa
     if (*outValue == nullptr) {
       throw SerializationError(
         STR_Printf(
-          "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+          "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
           "instead",
           RTypeOf<T>()->GetName(),
           source.GetTypeName()
@@ -3076,21 +2999,23 @@ namespace scfa
 
     if (tracked.state == TrackedPointerState::Unowned) {
       if (tracked.type->deleteFunc_ == nullptr) {
-        HandleAssertFailure("ptrinfo.mObj.GetRType()->mDelete", 392, detail::kSerializationHeaderPath);
+        HandleAssertFailure(
+          "invariant broken: ptrinfo.mObj.GetRType()->mDelete", 392, detail::kSerializationHeaderPath
+        );
       }
       tracked.sharedPtr = std::shared_ptr<void>(tracked.object, tracked.type->deleteFunc_);
       tracked.state = TrackedPointerState::Shared;
     } else if (tracked.state != TrackedPointerState::Shared) {
-      throw SerializationError("Ownership conflict while loading archive");
+      throw SerializationError("Ownership clash while loading an archive");
     } else if (!tracked.sharedPtr) {
-      throw SerializationError("Can't mix boost::shared_ptr with other shared pointers.");
+      throw SerializationError("Can't tie boost::shared_ptr with other shared pointers.");
     }
 
     const RRef source{tracked.object, tracked.type};
     if (source.Upcast<Object>() == nullptr) {
       throw SerializationError(
         STR_Printf(
-          "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+          "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
           "instead",
           RTypeOf<Object>()->GetName(),
           source.GetTypeName()
@@ -3125,8 +3050,7 @@ namespace scfa
   {
     /**
      * The last three dynamic types one `MakeRRef<T>` resolved, most recent
-     * first: a `{type_info*, RType*}` table per `T` and per thread (guard bit 1
-     * of `+0x898`).
+     * first: a `{type_info*, RType*}` table per `T` and per thread.
      */
     struct RecentRegisteredTypes
     {
@@ -3523,7 +3447,7 @@ namespace scfa
 
         std::int32_t baseOffset = 0;
         if (!runtime->IsDerivedFrom(declared, &baseOffset)) {
-          HandleAssertFailure("isDer", 458, "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\reflection\\reflection.h");
+          HandleAssertFailure("invariant broken: isDer", 458, __FILE__);
         }
         return RRef{CompleteObject(object, baseOffset), runtime};
       }

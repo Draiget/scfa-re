@@ -101,7 +101,7 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedBetweenArgsWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kGetCameraName = "GetCamera";
   constexpr const char* kGetCameraHelpText = "GetCamera(name)";
   constexpr const char* kGlobalLuaClassName = "<global>";
@@ -403,10 +403,10 @@ moho::RCamCamera::~RCamCamera()
 }
 
 /**
- * Builds one runtime camera in place over the 0x858-byte block that
- * `RCamManager::CreateCamera` allocates with `operator new(0x858)`. Self-links
- * the `RCamCamera` broadcaster base, constructs the `CScriptEvent` sub-object
- * at +0x0C, copies the camera name into `mName`, binds the terrain `STIMap`,
+ * Builds one runtime camera in place over the block that
+ * `RCamManager::CreateCamera` allocates. Self-links the `RCamCamera`
+ * broadcaster base, constructs the `CScriptEvent` sub-object, copies the
+ * camera name into `mName`, binds the terrain `STIMap`,
  * constructs the embedded `GeomCamera3`, and zero-seeds every camera state lane
  * (mode flags, zoom/pivot lanes, timed-move / Hermite transition deltas, and
  * the camera-shake parameter block with its scale seeded to 1.0). Allocates the
@@ -446,8 +446,8 @@ moho::CameraImpl::CameraImpl(
   , mName(name, std::strlen(name))
   , mCam()
 {
-  // `RCamCamera` (vtable + broadcaster ring, +0x00..+0x0C) and
-  // `CScriptEvent` (+0x0C..+0x50) are both real C++ bases and already fully
+  // `RCamCamera` (vtable + broadcaster ring) and
+  // `CScriptEvent` are both real C++ bases and already fully
   // constructed by the initializer list above.
 
   // Bind terrain-map context.
@@ -487,8 +487,7 @@ moho::CameraImpl::CameraImpl(
   mHermiteZoomStartDelta = 0.0f;
   mHermiteZoomEndDelta = 0.0f;
 
-  // Camera-shake parameter block: zero every field, seed the shake scale to 1.0
-  // (+0x448, byte-verified `a7` = 1.0 in .rdata).
+  // Camera-shake parameter block: zero every field, seed the shake scale to 1.0.
   mCamShakeParams.mCenter = moho::math::Vector3f{0.0f, 0.0f, 0.0f};
   mCamShakeParams.mMaxRange = 0.0f;
   mCamShakeParams.mMagnitudeAtCenter = 0.0f;
@@ -502,7 +501,7 @@ moho::CameraImpl::CameraImpl(
   mFrustumCacheTimer = 0.0f;
   mFrustumCacheZoomMark = 0.0f;
 
-  // Max-zoom multiplier (+0x850).
+  // Max-zoom multiplier.
   mMaxZoomMult = 1.4f;
 
   // Install the two heap-owned time sources.
@@ -536,8 +535,8 @@ moho::CameraImpl::CameraImpl(
 moho::CameraImpl::~CameraImpl()
 {
   // Detach the three inline weak-vector lanes (entity-tracker lists) used by
-  // CameraImpl: the per-frame army-units-in-frustum cache at +0x700 first, then
-  // the two rotating spotter lanes at +0x5B0 and +0x460.
+  // CameraImpl: the per-frame army-units-in-frustum cache first, then
+  // the two rotating spotter lanes.
   mArmyUnitsInFrustum.ResetStorageToInline();
   mFrustumLaneB.ResetStorageToInline();
   mFrustumLaneA.ResetStorageToInline();
@@ -554,7 +553,7 @@ moho::CameraImpl::~CameraImpl()
   // the `mName` `fa::string` are destroyed by the compiler after this body
   // returns, because both are members.
 
-  // `CScriptEvent` (+0x0C) and `RCamCamera` (+0x00, forgetting this camera
+  // `CScriptEvent` and `RCamCamera` (forgetting this camera
   // from the global manager and rejoining the broadcaster sentinel -- see
   // `RCamCamera::~RCamCamera`) are both real bases now and tear down
   // automatically, in reverse construction order, once this body returns.
@@ -590,11 +589,10 @@ void moho::CameraImpl::CameraSpin(
   const moho::math::Vector2f& spinDelta
 )
 {
-  // `mCam` sits at +0x070 and `GeomCamera3::viewport` at +0x284 within it, so +0x32C
-  // is `viewport.r[3].z` -- the viewport WIDTH in pixels ({X, Y, Width, Height}, the
+  // `mCam.viewport.r[3].z` is the viewport WIDTH in pixels ({X, Y, Width, Height}, the
   // same lanes `GeomCamera3::Unproject` reads). Spin is normalised per pixel of drag
   // so that a full-width sweep turns the same amount at any resolution. This divided
-  // by `mVerticalZoomMetricScale` (+0x338, the ~1.33 aspect ratio) instead, making
+  // by `mVerticalZoomMetricScale` (the ~1.33 aspect ratio) instead, making
   // every mouse pixel rotate the camera roughly 770x too far.
   const float spinScale = (cam_SpinSpeed / mCam.viewport.r[3].z) * kDegreesToRadians;
   const float headingDelta = spinDelta.x * spinScale;
@@ -707,10 +705,10 @@ void moho::CameraImpl::CameraReset()
   mFarFov = cam_FarFOV * kDegreesToRadians;
   mHeading = kPi;
   mIsRotated = 0u;
-  // The far pitch is stored into both the far-pitch (+0x344) and current-pitch
-  // (+0x348) lanes, the nose-cam adjust (+0x3D0) is zeroed, and the
-  // heading-zoom lane (+0x350) gets the same pi constant as the heading
-  // (+0x34C), so a Hermite transition started right after a reset holds the
+  // The far pitch is stored into both the far-pitch and current-pitch
+  // lanes, the nose-cam adjust is zeroed, and the
+  // heading-zoom lane gets the same pi constant as the heading, so a Hermite
+  // transition started right after a reset holds the
   // current heading and pitch instead of swinging to 0.
   mFarPitch = cam_FarPitch * kDegreesToRadians;
   mCurrentPitch = mFarPitch;
@@ -1003,7 +1001,7 @@ moho::math::Vector3f moho::CameraImpl::GetTargetPosition() const
 }
 
 /**
- * One-line accessor returning the camera's unfiltered "every unit currently in frustum" lane (`mFrustumLaneB`, +0x5B0).
+ * One-line accessor returning the camera's unfiltered "every unit currently in frustum" lane (`mFrustumLaneB`).
  */
 scfa::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>* moho::CameraImpl::GetAllUnitsInFrustum()
 {
@@ -1086,7 +1084,7 @@ float moho::CameraImpl::LODMetric(
 }
 
 /**
- * Hands back the sound/all-entities frustum cache at `camera + 0x460` -- the lane `CacheCameraFrustumUnits` above fills
+ * Hands back the sound/all-entities frustum cache -- the lane `CacheCameraFrustumUnits` above fills
  * with every live entity inside the current camera view.
  */
 scfa::core::FastVectorInline<moho::WeakPtr<moho::UserEntity>>& moho::CameraImpl::GetAllSoundEntitiesInFrustum()
@@ -1730,13 +1728,13 @@ namespace
   }
 
   // Signals the camera's embedded `CScriptEvent` (a `CTaskEvent`) sub-object at
-  // +0x0C that a timed transition has completed.
+  // That a timed transition has completed.
   void EventSetSignaledCameraTransition(
     moho::CameraImpl& camera,
     const bool signaled
   ) noexcept
   {
-    // +0x0C is where the compiler puts it: `CameraImpl : public RCamCamera,
+    // Is where the compiler puts it: `CameraImpl : public RCamCamera,
     // public CScriptEvent` with `sizeof(RCamCamera) == 0x0C`, so CScriptEvent is
     // the second base. Take it by cast rather than by adding 0x0C.
     static_cast<moho::CScriptEvent&>(camera).EventSetSignaled(signaled);

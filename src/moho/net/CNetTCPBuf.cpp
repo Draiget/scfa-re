@@ -106,7 +106,7 @@ void CNetTCPBuf::VirtWrite(
   }
 
   if ((mMode & static_cast<std::uint32_t>(ModeSend)) == 0) {
-    throw std::runtime_error("output shutdown");
+    throw std::runtime_error("outgoing closed");
   }
 
   if (size == 0) {
@@ -131,7 +131,7 @@ void CNetTCPBuf::VirtWrite(
       std::copy_n(data, size, mBuffer + kChunkSize);
       mWriteHead = mBuffer + kChunkSize + size;
     } else if (platform::net::Send(mSocket, data, static_cast<int>(size)) == platform::net::kSocketError) {
-      scfa::Logf("CNetTCPBuf::Write(): send() failed: %s", NET_GetWinsockErrorString());
+      scfa::Logf("CNetTCPBuf::Write(): send() errors: %s", NET_GetWinsockErrorString());
     }
   } else {
     // Raw TCP send-buffer blob copy.
@@ -155,7 +155,7 @@ void CNetTCPBuf::VirtFlush()
   }
 
   if (platform::net::Send(mSocket, mBuffer + kChunkSize, pendingSize) == platform::net::kSocketError) {
-    scfa::Logf("CNetTCPBuf::Flush(): send() failed: %s", NET_GetWinsockErrorString());
+    scfa::Logf("CNetTCPBuf::Flush(): send() errors: %s", NET_GetWinsockErrorString());
   }
   mWriteHead = mBuffer + kChunkSize;
 }
@@ -263,7 +263,7 @@ size_t CNetTCPBuf::Read(
 
           const int received = platform::net::Recv(mSocket, buf, static_cast<int>(len));
           if (received == platform::net::kSocketError) {
-            scfa::Logf("CNetTCPBuf::Read(): recv() failed: %s", NET_GetWinsockErrorString());
+            scfa::Logf("CNetTCPBuf::Read(): recv() errors: %s", NET_GetWinsockErrorString());
             mFailed = 1;
             return delivered;
           }
@@ -291,7 +291,7 @@ size_t CNetTCPBuf::Read(
 
       const int received = platform::net::Recv(mSocket, mBuffer, static_cast<int>(kChunkSize));
       if (received < 0) {
-        scfa::Logf("CNetTCPBuf::Read(): recv() failed: %s", NET_GetWinsockErrorString());
+        scfa::Logf("CNetTCPBuf::Read(): recv() errors: %s", NET_GetWinsockErrorString());
         mFailed = 1;
         return delivered;
       }
@@ -331,5 +331,5 @@ bool CNetTCPBuf::Select() const
  */
 void CNetTCPBuf::ThrowSocketClosed() const
 {
-  throw std::runtime_error("socket closed");
+  throw std::runtime_error("socket ended.");
 }

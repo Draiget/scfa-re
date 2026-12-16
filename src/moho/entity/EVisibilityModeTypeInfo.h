@@ -16,8 +16,6 @@ namespace moho
     VIZMODE_Intel = 4,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EVisibilityMode) == 0x04, "EVisibilityMode size must be 0x04");
-
   class EVisibilityModeTypeInfo final : public scfa::REnumType
   {
   public:
@@ -29,8 +27,6 @@ namespace moho
 
     void AddEnums();
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EVisibilityModeTypeInfo) == 0x78, "EVisibilityModeTypeInfo size must be 0x78");
 
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for

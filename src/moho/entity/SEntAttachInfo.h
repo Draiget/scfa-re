@@ -20,26 +20,23 @@ namespace moho
   class Entity;
 
   /**
-   * Address owner: Entity::mAttachInfo at +0x18C
-   *
    * Stores current parent-attach linkage and local attach transform.
    *
-   * - first 8 bytes are `WeakPtr<Entity>` intrusive link state.
-   * - owner slot stores encoded pointer to owner's weak-link head slot.
-   * - second dword links this node into owner weak-chain.
-   *
-   * +0x10 is one `VTransform`: the serializer moves it through `VTransform`'s
-   * RType.
+   * - the first member is a `WeakPtr<Entity>` intrusive link: the owner slot
+   *   stores an encoded pointer to the owner's weak-link head slot, the second
+   *   word links this node into the owner's weak chain.
+   * - the transform is one `VTransform`: the serializer moves it through
+   *   `VTransform`'s RType.
    */
   struct SEntAttachInfo
   {
     inline static scfa::RType* sType = nullptr;
 
-    WeakPtr<Entity> mAttachTargetWeak; // +0x00
+    WeakPtr<Entity> mAttachTargetWeak;
 
-    std::int32_t mParentBoneIndex; // +0x08
-    std::int32_t mChildBoneIndex;  // +0x0C
-    VTransform mRelativeTransform; // +0x10
+    std::int32_t mParentBoneIndex;
+    std::int32_t mChildBoneIndex;
+    VTransform mRelativeTransform;
 
     /**
      * Detached: no target, both bones -1, identity relative transform. Inlined
@@ -90,22 +87,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SEntAttachInfo) == 0x2C, "SEntAttachInfo size must be 0x2C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mAttachTargetWeak) == 0x00,
-    "SEntAttachInfo::mAttachTargetWeak offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mParentBoneIndex) == 0x08,
-    "SEntAttachInfo::mParentBoneIndex offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mChildBoneIndex) == 0x0C,
-    "SEntAttachInfo::mChildBoneIndex offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SEntAttachInfo, mRelativeTransform) == 0x10,
-    "SEntAttachInfo::mRelativeTransform offset must be 0x10"
-  );
 } // namespace moho

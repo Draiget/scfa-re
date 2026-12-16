@@ -186,7 +186,7 @@ CAiTarget* CAiTarget::SetTarget(
       const char* const typeName = objectValue.TypeName();
       LuaPlus::LuaState::Error(
         state,
-        "Invalid target set in %s; expected an entity or a Vec3 but got a %s",
+        "Illegal target set in %s; expected an entity or a Vec3 but got a %s",
         contextName,
         typeName != nullptr ? typeName : "<null>"
       );

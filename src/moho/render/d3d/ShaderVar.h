@@ -62,23 +62,11 @@ namespace moho
     ShaderVar* SetMatrix4x4(const scfa::gal::Matrix* matrix);
 
   public:
-    fa::string mVariableName{};                                    // +0x00
-    fa::string mEffectFileName{};                                  // +0x1C
-    WeakPtr<CD3DEffect> mEffectLink{};                             // +0x38
-    std::shared_ptr<scfa::gal::EffectVariable> mEffectVariable{};  // +0x40
+    fa::string mVariableName{};
+    fa::string mEffectFileName{};
+    WeakPtr<CD3DEffect> mEffectLink{};
+    std::shared_ptr<scfa::gal::EffectVariable> mEffectVariable{};
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ShaderVar, mVariableName) == 0x00, "moho::ShaderVar::mVariableName offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ShaderVar, mEffectFileName) == 0x1C,
-    "moho::ShaderVar::mEffectFileName offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(ShaderVar, mEffectLink) == 0x38, "moho::ShaderVar::mEffectLink offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(ShaderVar, mEffectVariable) == 0x40,
-    "moho::ShaderVar::mEffectVariable offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(ShaderVar) == 0x48, "moho::ShaderVar size must be 0x48");
 
   /**
    * Initializes one shader-var slot with variable/effect-file names and clears
@@ -161,7 +149,7 @@ namespace moho
 
   /**
    * The glow-copy strength `CBloomRenderer::DoBloom` binds (then reads
-   * `.effectVar.var` at `+0x40`). Sits in the zero-fill tail of `.data`.
+   * `.effectVar.var`). Sits in the zero-fill tail of `.data`.
    */
   extern ShaderVar shaderVarFrameGlowCopyAdd;
 

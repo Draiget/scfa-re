@@ -19,8 +19,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IAiCommandDispatchTypeInfo) == 0x64, "IAiCommandDispatchTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup RTTI storage for `IAiCommandDispatch`.
    */

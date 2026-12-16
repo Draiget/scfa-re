@@ -145,7 +145,7 @@ unsigned int CMessage::Append(
 )
 {
   if (mBuff.Size() + size >= kMaxWireSizeExclusive) {
-    throw std::runtime_error{std::string{"Message too large"}};
+    throw std::runtime_error{std::string{"Message oversized"}};
   }
 
   mBuff.InsertAt(mBuff.end_, ptr, &ptr[size]);

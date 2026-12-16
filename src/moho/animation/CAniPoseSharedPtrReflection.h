@@ -11,11 +11,6 @@ namespace moho
 
 namespace scfa
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RSharedPointerType<moho::CAniPose>) == 0x68,
-    "RSharedPointerType<moho::CAniPose> size must be 0x68"
-  );
-
   /**
    * Builds the `RSharedPointerType<moho::CAniPose>` object, whose constructor
    * preregisters it for `boost::shared_ptr<moho::CAniPose>`.

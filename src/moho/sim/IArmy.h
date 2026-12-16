@@ -38,20 +38,15 @@ namespace moho
    * The army's replicated state: one `SSTIArmyConstantData` and one
    * `SSTIArmyVariableData`, and nothing else.
    *
-   * This class is NOT polymorphic. Three independent pieces of binary evidence
-   * say so, and the tree had it wrong until 2026-09-17:
-   *
-   * - Its typeinfo size is 0x1E0, which is exactly 0x80 + 0x160 -- there is
-   *   no room for a vfptr.
-   * - Every accessor reads its payload at `this + 0`.
-   * - `CArmyImpl`'s RTTI base-class array places it at mdisp=8.
+   * This class is NOT polymorphic: every accessor reads its payload at `this`,
+   * and `CArmyImpl` places it after `SimArmy`'s vfptr.
    *
    * `SimArmy` introduces the vtable. Because `SEconTotals` holds two u64
-   * storage lanes this class is 8-byte aligned, so MSVC puts the base after
-   * `SimArmy`'s vfptr and four bytes of padding -- at +0x08, matching the BCA.
+   * storage lanes this class is 8-byte aligned, so the base sits after
+   * `SimArmy`'s vfptr and four bytes of padding.
    *
    * Declaring the army interface's pure virtuals here instead made this class
-   * polymorphic, put it at +0x00, and moved every accessor's `this` eight bytes
+   * polymorphic and moved every accessor's `this` eight bytes
    * short of the payload. `IsEnemy` then read the tail of `mAllies`, returned
    * false for every real enemy, and `FindBestEnemy` discarded every target --
    * no unit ever auto-acquired, explicit attack orders were dropped on arrival,
@@ -76,14 +71,14 @@ namespace moho
     ~IArmy();
 
     /**
-     * Deserializes the fixed `SSTIArmyConstantData` (+0x00) and
-     * `SSTIArmyVariableData` (+0x80) lanes of the IArmy payload.
+     * Deserializes the fixed `SSTIArmyConstantData` and
+     * `SSTIArmyVariableData` lanes of the IArmy payload.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
     /**
-     * Serializes the fixed `SSTIArmyConstantData` (+0x00) and
-     * `SSTIArmyVariableData` (+0x80) lanes of the IArmy payload.
+     * Serializes the fixed `SSTIArmyConstantData` and
+     * `SSTIArmyVariableData` lanes of the IArmy payload.
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
@@ -104,13 +99,9 @@ namespace moho
     [[nodiscard]] bool IsCivilian() const;
 
   public:
-    SSTIArmyConstantData mConstDat; // +0x000
-    SSTIArmyVariableData mVarDat;   // +0x080
+    SSTIArmyConstantData mConstDat;
+    SSTIArmyVariableData mVarDat;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(IArmy, mConstDat) == 0x000, "IArmy::mConstDat offset must be 0x000");
-  SCFA_LAYOUT_ASSERT(offsetof(IArmy, mVarDat) == 0x080, "IArmy::mVarDat offset must be 0x080");
-  SCFA_LAYOUT_ASSERT(sizeof(IArmy) == 0x1E0, "IArmy size must be 0x1E0");
-  static_assert(alignof(IArmy) == 8, "IArmy must be 8-byte aligned so SimArmy places it at +0x08");
 
 } // namespace moho

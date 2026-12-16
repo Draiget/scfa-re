@@ -40,6 +40,4 @@ namespace moho
    * process-exit teardown.
    */
   void register_ISimResourcesTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(ISimResourcesTypeInfo) == 0x64, "ISimResourcesTypeInfo size must be 0x64");
 } // namespace moho

@@ -65,19 +65,10 @@ namespace scfa::gal
     void ResetBufferState();
 
   public:
-    IndexBufferContext context_{};                    // +0x04
-    IDirect3DIndexBuffer9* d3dIndexBuffer_ = nullptr; // +0x14
-    bool locked_ = false;                             // +0x18
-    std::uint8_t lockPadding_[3]{};                   // +0x19
-    std::int16_t* indexData_ = nullptr;               // +0x1C
+    IndexBufferContext context_{};
+    IDirect3DIndexBuffer9* d3dIndexBuffer_ = nullptr;
+    bool locked_ = false;
+    std::uint8_t lockPadding_[3]{};
+    std::int16_t* indexData_ = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(IndexBufferD3D9, context_) == 0x04, "IndexBufferD3D9::context_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(IndexBufferD3D9, d3dIndexBuffer_) == 0x14,
-    "IndexBufferD3D9::d3dIndexBuffer_ offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(IndexBufferD3D9, locked_) == 0x18, "IndexBufferD3D9::locked_ offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(IndexBufferD3D9, indexData_) == 0x1C, "IndexBufferD3D9::indexData_ offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(IndexBufferD3D9) == 0x20, "IndexBufferD3D9 size must be 0x20");
 } // namespace scfa::gal

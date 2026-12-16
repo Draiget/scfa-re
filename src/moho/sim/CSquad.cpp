@@ -80,7 +80,7 @@ namespace moho
     }
 
     // Insert this squad's unit set at the back of the sim's registered
-    // entity-set ring (`mEntityDB + 0x18`).
+    // entity-set ring.
     mUnits.ListLinkBefore(&sim->mEntityDB->mRegisteredEntitySets);
   }
 

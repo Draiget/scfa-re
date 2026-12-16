@@ -225,7 +225,7 @@ int moho::cfunc_MinLerpL(
   moho::math::Quaternionf right{};
   SCR_FromLuaCopy<moho::math::Quaternion<float>>(&rightObject, &right);
 
-  // func_QuatLERP(q1@eax = R, q2@ecx = L, out@ebx, alpha).
+  // QuatLERP(q1 = R, q2 = L, out, alpha).
   moho::math::Quaternionf interpolated{};
   (void)moho::QuatLERP(&right, &left, &interpolated, alpha);
   LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, interpolated);
@@ -288,7 +288,7 @@ int moho::cfunc_MinSlerpL(
   moho::math::Quaternionf right{};
   SCR_FromLuaCopy<moho::math::Quaternion<float>>(&rightObject, &right);
 
-  // moho::SLERP(q2@eax = R, q1@ecx = L, out@ebx, alpha).
+  // SLERP(q2 = R, q1 = L, out, alpha).
   moho::math::Quaternionf interpolated{};
   (void)moho::SLERP(&right, &left, &interpolated, alpha);
   LuaPlus::LuaObject luaOrientation = SCR_ToLua<moho::math::Quaternion<float>>(state, interpolated);
@@ -583,7 +583,7 @@ int moho::cfunc_VDist3L(
   lua_State* const luaState = state->m_state;
   const int argumentCount = lua_gettop(luaState);
   if (argumentCount != 2) {
-    luaL_error(luaState, "%s\n  expected %d args, but got %d", "VDist3", 2, argumentCount);
+    luaL_error(luaState, "%s\n  requires %d args, but got %d", "VDist3", 2, argumentCount);
     return 0;
   }
 
@@ -1159,7 +1159,7 @@ int moho::cfunc_MATH_lerpL(
   const int argumentCount = lua_gettop(state->m_state);
   if (argumentCount < 3 || argumentCount > 5) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kMathLerpHelpText, 3, 5, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kMathLerpHelpText, 3, 5, argumentCount
     );
   }
 

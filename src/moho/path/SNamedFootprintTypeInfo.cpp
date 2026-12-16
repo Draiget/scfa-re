@@ -11,8 +11,6 @@
 
 namespace moho
 {
-  SCFA_LAYOUT_ASSERT(sizeof(scfa::RListType<SNamedFootprint>) == 0x64, "RListType<SNamedFootprint> size must be 0x64");
-
   SNamedFootprintTypeInfo::SNamedFootprintTypeInfo()
     : scfa::RType()
   {

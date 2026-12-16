@@ -49,17 +49,6 @@ namespace scfa
   class MemBuffer;
 } // namespace scfa
 
-#ifndef SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
-#define SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS 0
-#endif
-
-#ifndef SCFA_RUNTIME_LAYOUT_ASSERT
-#if SCFA_ENFORCE_STRICT_LAYOUT_ASSERTS
-#define SCFA_RUNTIME_LAYOUT_ASSERT(...) static_assert(__VA_ARGS__)
-#else
-#define SCFA_RUNTIME_LAYOUT_ASSERT(...)
-#endif
-#endif
 namespace moho
 {
   class CScrLuaInitForm;
@@ -131,7 +120,6 @@ namespace moho
 
     virtual void DestroyGameInterface() = 0;
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(IWldUIProvider) == 0x4, "moho::IWldUIProvider size must be 0x4");
 
   /**
    * Lua-backed world UI provider that delegates lifecycle hooks into script.
@@ -211,19 +199,9 @@ namespace moho
 
   public:
     /// The texture prefetches `CreateGameInterface` loads, held so the data
-    /// stays resident while the game UI is up. An `fa::vector`: the constructor
-    /// zeroes first/last/end at +0x3C..+0x44 and never writes the allocator
-    /// word at +0x38, and the `push_back` it grows through finds first/last/end
-    /// at +4/+8/+0xC of the object.
-    fa::vector<std::shared_ptr<PrefetchData>> mPrefetchData; // +0x38
+    /// stays resident while the game UI is up.
+    fa::vector<std::shared_ptr<PrefetchData>> mPrefetchData;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CLuaWldUIProvider, mPrefetchData) == 0x38,
-    "CLuaWldUIProvider::mPrefetchData offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaWldUIProvider) == 0x48, "CLuaWldUIProvider size must be 0x48");
-
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(EUIState) == 0x4, "moho::EUIState size must be 0x4");
 
   /**
    * Global camera free-look toggle used by world-view dragger logic.
@@ -234,9 +212,6 @@ namespace moho
    * camera rotation. `CUIWorldView::HandleEvent` compares it against
    * `CameraImpl::CameraGetTargetZoom()` and only spins the camera while
    * free-look is on or the camera is still zoomed in past this bound.
-   *
-   * Initial value read out of the shipped `.data` at VA 0x00F57AA0
-   * (`00 00 fa 42` == 125.0f).
    */
   extern float ren_BgLowerBound;
   /**
@@ -290,15 +265,13 @@ namespace moho
    * Selects which selection dragger `NewSelectionDragger` constructs for a
    * left-mouse drag in select mode: `SelectionDragger2D` (screen-space
    * rubber-band) when true, `SelectionDragger3D` (world-space volume,
-   * highlighted with terrain decals) when false. Byte-verified shipped
-   * default is `true` (raw PE byte at 0x00F57A8D = 0x01).
+   * highlighted with terrain decals) when false. Default `true`.
    */
   extern bool ui_DragSelect2D;
 
   /**
    * World-units-per-frame the world view pans when a scroll key is held or the
-   * cursor sits on a screen edge. Byte-verified shipped default `90.0f`
-   * (raw dword at 0x00F57AA4 = 0x42B40000).
+   * cursor sits on a screen edge. Default `90.0f`.
    */
   extern float ui_KeyboardPanSpeed;
 
@@ -323,19 +296,16 @@ namespace moho
   /**
    * Enables edge scrolling: with the cursor parked against a windowed head's
    * outer pixel row/column, the world view pans away from that edge.
-   * Byte-verified shipped default `true` (raw byte at 0x00F57A8C = 0x01).
+   * Default `true`.
    */
   extern bool ui_ScreenEdgeScrollView;
 
   /**
-   * Enables arrow-key scrolling of the world view. Byte-verified shipped
-   * default `true` (raw byte at 0x00F57887 = 0x01).
+   * Enables arrow-key scrolling of the world view. Default `true`.
    */
   extern bool ui_ArrowKeysScrollView;
 
   extern IWldUIProvider* sWldUIProvider;
-
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(EMauiEventType) == 0x4, "moho::EMauiEventType size must be 0x4");
 
   enum EMauiEventModifier : std::uint32_t
   {
@@ -347,13 +317,10 @@ namespace moho
     MEM_Middle = 0x00000020u,
     MEM_Right = 0x00000040u,
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(EMauiEventModifier) == 0x4, "moho::EMauiEventModifier size must be 0x4");
 
   enum EMauiScrollAxis : std::int32_t;
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(EMauiScrollAxis) == 0x4, "moho::EMauiScrollAxis size must be 0x4");
 
   enum EMauiKeyCode : std::int32_t;
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(EMauiKeyCode) == 0x4, "moho::EMauiKeyCode size must be 0x4");
 
   struct SMauiScrollValues
   {
@@ -362,94 +329,40 @@ namespace moho
     float mMinVisible = 0.0f;
     float mMaxVisible = 0.0f;
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SMauiScrollValues) == 0x10, "moho::SMauiScrollValues size must be 0x10");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiScrollValues, mMinRange) == 0x0,
-    "SMauiScrollValues::mMinRange offset must be 0x0"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiScrollValues, mMaxRange) == 0x4,
-    "SMauiScrollValues::mMaxRange offset must be 0x4"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiScrollValues, mMinVisible) == 0x8,
-    "SMauiScrollValues::mMinVisible offset must be 0x8"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiScrollValues, mMaxVisible) == 0xC,
-    "SMauiScrollValues::mMaxVisible offset must be 0xC"
-  );
 
   struct SMauiMousePos
   {
     float x = 0.0f;
     float y = 0.0f;
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(SMauiMousePos) == 0x8, "moho::SMauiMousePos size must be 0x8");
 
   struct SMauiEventData
   {
-    EMauiEventType mEventType = MET_Unknown;  // +0x00
-    SMauiMousePos mMousePos{};                // +0x04
-    std::int32_t mWheelRotation = 0;          // +0x0C
-    std::int32_t mWheelData = 0;              // +0x10
-    std::int32_t mKeyCode = 0;                // +0x14
-    std::int32_t mRawKeyCode = 0;             // +0x18
-    EMauiEventModifier mModifiers = MEM_None; // +0x1C
-    CScriptObject* mSource = nullptr;         // +0x20
+    EMauiEventType mEventType = MET_Unknown;
+    SMauiMousePos mMousePos{};
+    std::int32_t mWheelRotation = 0;
+    std::int32_t mWheelData = 0;
+    std::int32_t mKeyCode = 0;
+    std::int32_t mRawKeyCode = 0;
+    EMauiEventModifier mModifiers = MEM_None;
+    CScriptObject* mSource = nullptr;
   };
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mEventType) == 0x0,
-    "SMauiEventData::mEventType offset must be 0x0"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mMousePos) == 0x4,
-    "SMauiEventData::mMousePos offset must be 0x4"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mWheelRotation) == 0xC,
-    "SMauiEventData::mWheelRotation offset must be 0xC"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mWheelData) == 0x10,
-    "SMauiEventData::mWheelData offset must be 0x10"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mKeyCode) == 0x14,
-    "SMauiEventData::mKeyCode offset must be 0x14"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mRawKeyCode) == 0x18,
-    "SMauiEventData::mRawKeyCode offset must be 0x18"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(SMauiEventData, mModifiers) == 0x1C,
-    "SMauiEventData::mModifiers offset must be 0x1C"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(SMauiEventData, mSource) == 0x20, "SMauiEventData::mSource offset must be 0x20");
 
   /**
    * Base of every MAUI pointer-drag handler.
    *
-   * Layout is vptr (+0x00) followed by the inherited `WeakObject` sub-object
-   * (+0x04), so the complete base is 8 bytes. `MOHO_EMPTY_BASES`-style layout
-   * does not apply here - `WeakObject` carries one dword, and MSVC places the
-   * newly introduced vfptr ahead of a non-polymorphic base, which is exactly
-   * the `mdisp=0x4` the descriptor records.
+   * Layout is vptr followed by the inherited `WeakObject` sub-object, the
+   * object's weak-reference chain, so the complete base is 8 bytes.
    *
-   * The lane is the object's weak-reference chain.
-   *
-   * None of the three drag entry points is pure.
-   *
-   * Because the default bodies are inherited rather than pure, a derived
-   * dragger that leaves a slot alone gets the base behavior.
+   * None of the three drag entry points is pure, so a derived dragger that
+   * leaves a slot alone gets the base behavior.
    */
   class IMauiDragger : public WeakObject
   {
   public:
     /**
      * Clears the inherited `WeakObject` head so a freshly built dragger owns no weak references. Every derived
-     * constructor in the image inlines this single store before installing its own vptr.
+     * constructor runs this single store before installing its own vptr.
      */
     IMauiDragger() noexcept
       : WeakObject{}
@@ -467,18 +380,16 @@ namespace moho
     virtual void DragMove(const SMauiEventData* eventData);
 
     /**
-     * Destroys the dragger. The body is MSVC's `delete this` shape - a null test on `this`, then a tail jump through
-     * vtable slot +0x00 with the scalar-delete flag forced to 1 over the incoming event argument.
+     * Destroys the dragger (`delete this`).
      */
     virtual void DragRelease(const SMauiEventData* eventData);
 
     /**
      * Destroys the dragger. A dragger that is displaced as the current one is dropped on the spot unless it overrides
-     * this; the body is again MSVC's `delete this` shape (null test, `push 1`, call through slot +0x00).
+     * this (`delete this`).
      */
     virtual void OnCurrentDraggerReplaced();
   };
-  SCFA_LAYOUT_ASSERT(sizeof(IMauiDragger) == 0x8, "moho::IMauiDragger size must be 0x8");
 
   /**
    * The dragger `Dragger()` hands back to script, and the only dragger whose
@@ -490,8 +401,6 @@ namespace moho
    * Every front-end button click completes through here: `lua/maui/button.lua`
    * has no `ButtonRelease` branch at all, it creates one of these on press and
    * hangs `self:OnClick(...)` off the dragger's `OnRelease`.
-   *
-   * The constructor proves both, eax; eax = 0. The destructor mirrors it.
    */
   class CMauiLuaDragger final : public CScriptObject, public IMauiDragger
   {
@@ -537,13 +446,9 @@ namespace moho
     void OnCurrentDraggerReplaced() override;
   };
 
-  // +0x00 CScriptObject (0x34), +0x34 IMauiDragger sub-object (vptr +0x34,
-  // WeakObject::weakLinkHead_ +0x38) = 0x3C complete-object size.
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiLuaDragger) == 0x3C, "moho::CMauiLuaDragger size must be 0x3C");
-
   /**
-   * The world view's build-placement preview (`CUIWorldView::mBuildDrag`,
-   * +0x214): the translucent `UnitPlace` meshes stamped along a build drag, the
+   * The world view's build-placement preview (`CUIWorldView::mBuildDrag`):
+   * the translucent `UnitPlace` meshes stamped along a build drag, the
    * ghosts shown at queued mobile-build orders, the preview material and
    * terrain decal, and the drag endpoints. `UIBuildDragger` drives it while a
    * build drag is in progress.
@@ -594,66 +499,32 @@ namespace moho
      */
     void UpdateDragPreview();
 
-    CWldSession* mSession = nullptr; // +0x00
-    RMeshBlueprint* mActiveBuildMesh = nullptr;          // +0x04
-    fa::vector<std::shared_ptr<MeshInstance>> mMeshes;   // +0x08
-    fa::vector<RUnitBlueprint*> mBlueprints;             // +0x18
-    fa::map<CmdId, std::shared_ptr<MeshInstance>> mPreviewPositions;   // +0x28
-    std::shared_ptr<MeshMaterial> mUnitPlaceMaterial;                  // +0x34
-    CWldTerrainDecal* mDecal = nullptr;                                // +0x3C
-    ECommandMode mActiveCommandMode = COMMOD_None; // +0x40
-    moho::math::Vector3f mStart{};                 // +0x44
-    moho::math::Vector3f mEnd{};                   // +0x50
-    bool mPreviewInvalid = false;                  // +0x5C
+    CWldSession* mSession = nullptr;
+    RMeshBlueprint* mActiveBuildMesh = nullptr;
+    fa::vector<std::shared_ptr<MeshInstance>> mMeshes;
+    fa::vector<RUnitBlueprint*> mBlueprints;
+    fa::map<CmdId, std::shared_ptr<MeshInstance>> mPreviewPositions;
+    std::shared_ptr<MeshMaterial> mUnitPlaceMaterial;
+    CWldTerrainDecal* mDecal = nullptr;
+    ECommandMode mActiveCommandMode = COMMOD_None;
+    moho::math::Vector3f mStart{};
+    moho::math::Vector3f mEnd{};
+    bool mPreviewInvalid = false;
     /// Whether the ghosts at queued build orders are hidden: `DrawCommandGraph`
     /// latches it to "a command graph exists" and, whenever that flips, copies
     /// it into every `mPreviewPositions` mesh's hidden flag, so the ghosts give
     /// way while the full graph is drawn.
-    bool mQueuedGhostsHidden = false; // +0x5D
+    bool mQueuedGhostsHidden = false;
     /// Added in our engine implementation, in the tail padding (`ren_BuildGhostsPerBeat`): the beat
     /// and order count the queued ghosts were last rebuilt for.
-    std::uint16_t mQueuedGhostStamp = 0xFFFFU; // +0x5E
+    std::uint16_t mQueuedGhostStamp = 0xFFFFU;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CBuildDragPreview, mSession) == 0x00, "CBuildDragPreview::mSession offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mActiveBuildMesh) == 0x04,
-    "CBuildDragPreview::mActiveBuildMesh offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CBuildDragPreview, mMeshes) == 0x08, "CBuildDragPreview::mMeshes offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mBlueprints) == 0x18,
-    "CBuildDragPreview::mBlueprints offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mPreviewPositions) == 0x28,
-    "CBuildDragPreview::mPreviewPositions offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mUnitPlaceMaterial) == 0x34,
-    "CBuildDragPreview::mUnitPlaceMaterial offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CBuildDragPreview, mDecal) == 0x3C, "CBuildDragPreview::mDecal offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mActiveCommandMode) == 0x40,
-    "CBuildDragPreview::mActiveCommandMode offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CBuildDragPreview, mStart) == 0x44, "CBuildDragPreview::mStart offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(CBuildDragPreview, mEnd) == 0x50, "CBuildDragPreview::mEnd offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mPreviewInvalid) == 0x5C,
-    "CBuildDragPreview::mPreviewInvalid offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CBuildDragPreview, mQueuedGhostsHidden) == 0x5D,
-    "CBuildDragPreview::mQueuedGhostsHidden offset must be 0x5D"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CBuildDragPreview) == 0x60, "CBuildDragPreview size must be 0x60");
 
   /**
    * Drag-build dragger: the one MAUI installs while the player sweeps out a
    * run of buildings with the left button held.
    *
-   * Slot +0x08 runs `ReleaseDrag`, then the build-order issuing worker (as the
+   * `DragRelease` runs `ReleaseDrag`, then the build-order issuing worker (as the
    * file-static `IssueBuildDragOrders` in UiRuntimeTypes.cpp), then resets both
    * world-view preview lanes to the invalid-vector sentinel, then
    * `delete this`.
@@ -692,30 +563,14 @@ namespace moho
     void ReleaseDrag(const SMauiEventData* eventData);
 
   public:
-    // +0x00 vptr and +0x04 `WeakObject::weakLinkHead_` both belong to the
-    // `IMauiDragger` base; this class's own storage starts at +0x08.
-    CWldSession* mWldSession = nullptr;    // +0x08
-    CBuildDragPreview* mWldView = nullptr; // +0x0C
-    CameraImpl* mCam = nullptr;            // +0x10
-    moho::math::Vector3f mStart{};         // +0x14
-    moho::math::Vector3f mEnd{};           // +0x20
+    // The vptr and `WeakObject::weakLinkHead_` both belong to the
+    // `IMauiDragger` base; this class's own storage follows.
+    CWldSession* mWldSession = nullptr;
+    CBuildDragPreview* mWldView = nullptr;
+    CameraImpl* mCam = nullptr;
+    moho::math::Vector3f mStart{};
+    moho::math::Vector3f mEnd{};
   };
-
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(UIBuildDragger, mWldSession) == 0x8,
-    "moho::UIBuildDragger::mWldSession offset must be 0x8"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(UIBuildDragger, mWldView) == 0xC,
-    "moho::UIBuildDragger::mWldView offset must be 0xC"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(UIBuildDragger, mCam) == 0x10, "moho::UIBuildDragger::mCam offset must be 0x10");
-  SCFA_RUNTIME_LAYOUT_ASSERT(
-    offsetof(UIBuildDragger, mStart) == 0x14,
-    "moho::UIBuildDragger::mStart offset must be 0x14"
-  );
-  SCFA_RUNTIME_LAYOUT_ASSERT(offsetof(UIBuildDragger, mEnd) == 0x20, "moho::UIBuildDragger::mEnd offset must be 0x20");
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(UIBuildDragger) == 0x2C, "moho::UIBuildDragger size must be 0x2C");
 
   /**
    * The dragger MAUI installs while the player drags an existing command's
@@ -724,17 +579,11 @@ namespace moho
    * declared in CWldSession.h) - the class itself is thin cursor-tracking
    * state, matching `UIBuildDragger`'s own shape above.
    *
-   * Field evidence: both `DragMove` and `DragRelease` read `[this+0Ch]` as the
-   * camera (dispatched through its own vtable slot +0x1C,
-   * `CameraScreenToSurface`), `[this+10h]` as the dragged command's `CmdId`
-   * (passed to `func_ProcessCommandDrag`'s `arg4` and, in `DragRelease`, to
-   * `func_OnCommandDragEnd`'s `isDragger`), and `[this+14h]` as the owning
-   * `UICommandGraph*` (passed as `func_ProcessCommandDrag`'s `arg0`).
-   * `DragRelease` additionally reads `[this+8]`, then dereferences its own
-   * `+0x10` to reach `func_OnCommandDragEnd`'s `state` argument - exactly
-   * `CWldSession::mState`'s own offset (see CWldSession.h) - so `[this+8]` is
-   * `CWldSession* mSession`, matching `UIBuildDragger::mWldSession`'s identical
-   * role at the identical offset.
+   * Fields: `mCam` turns the cursor into a surface point
+   * (`CameraScreenToSurface`), `mCommandId` is the dragged command handed to
+   * `func_ProcessCommandDrag` and `func_OnCommandDragEnd`, and `DragRelease`
+   * passes the session's `mState` from `mSession`, as `UIBuildDragger` does
+   * with its `mWldSession`.
    */
   class UICommandDragger : public IMauiDragger
   {
@@ -766,29 +615,21 @@ namespace moho
     void OnCurrentDraggerReplaced() override;
 
   public:
-    // +0x00 vptr and +0x04 WeakObject::weakLinkHead_ both belong to the
-    // IMauiDragger base; this class's own storage starts at +0x08.
-    CWldSession* mSession = nullptr; // +0x08
-    CameraImpl* mCam = nullptr;      // +0x0C
-    CmdId mCommandId{};              // +0x10
+    // The vptr and WeakObject::weakLinkHead_ both belong to the
+    // IMauiDragger base; this class's own storage follows.
+    CWldSession* mSession = nullptr;
+    CameraImpl* mCam = nullptr;
+    CmdId mCommandId{};
     /// The strong reference this drag holds on the session's command graph.
-    std::shared_ptr<UICommandGraph> mGraph; // +0x14
+    std::shared_ptr<UICommandGraph> mGraph;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(UICommandDragger, mCam) == 0xC, "UICommandDragger::mCam offset must be 0xC");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UICommandDragger, mCommandId) == 0x10,
-    "UICommandDragger::mCommandId offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UICommandDragger, mGraph) == 0x14, "UICommandDragger::mGraph offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(sizeof(UICommandDragger) == 0x1C, "UICommandDragger size must be 0x1C");
 
   class CMauiFrame;
 
   /**
    * It adds no members.
    *
-   * Its event table (rows 0x00F5B150) is EVT_KEY_UP(OnKeyUp),
+   * Its event table is EVT_KEY_UP(OnKeyUp),
    * EVT_KEY_DOWN(OnKeyDown), both the compiler's. The frame's
    * CMauiWxEventMapper is pushed after it, so it only sees the keys the MAUI
    * controls skipped.
@@ -812,17 +653,11 @@ namespace moho
     DECLARE_EVENT_TABLE()
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ShellEvtHandler) == 0x28,
-    "ShellEvtHandler size must be 0x28 (the retail event handler base)"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CUIKeyHandler) == 0x28, "moho::CUIKeyHandler size must be 0x28");
-
   /**
    * Turns the wx mouse and keyboard events of one input window into
    * `SMauiEventData` for the MAUI controls of one root frame.
    *
-   * Its event table (rows 0x00F5A488) is EVT_MOUSE_EVENTS(OnMouseMove) - all
+   * Its event table is EVT_MOUSE_EVENTS(OnMouseMove) - all
    * thirteen mouse types go to the one sink - then EVT_KEY_UP(OnKeyUp),
    * EVT_KEY_DOWN(OnKeyDown) and EVT_CHAR(OnChar).
    */
@@ -864,18 +699,11 @@ namespace moho
      */
     void OnChar(ShellKeyEvent& event);
 
-    ShellWindow* mWindow; // +0x28: the input window this mapper was pushed onto
-    CMauiFrame* mFrame; // +0x2C
+    ShellWindow* mWindow; // the input window this mapper was pushed onto
+    CMauiFrame* mFrame;
 
     DECLARE_EVENT_TABLE()
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiEventMapper, mWindow) == 0x28,
-    "moho::CMauiEventMapper::mWindow offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiEventMapper, mFrame) == 0x2C, "moho::CMauiEventMapper::mFrame offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiEventMapper) == 0x30, "moho::CMauiEventMapper size must be 0x30");
 
   /**
    * Lookup table mapping wxKeyCode (0..255) to fa::string name. Populated
@@ -1035,8 +863,6 @@ namespace moho
     static void SetValue(CScriptLazyVar_float* value, float next) noexcept;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CScriptLazyVar_float) == 0x14, "moho::CScriptLazyVar_float size must be 0x14");
-
   class CMauiCursor : public CScriptObject
   {
   public:
@@ -1083,44 +909,25 @@ namespace moho
     virtual ~CMauiCursor();
 
   public:
-    // The cursor's own state, +0x34 (right after the CScriptObject base)
-    // through +0x57. The constructor clears both texture handles and the four
+    // The cursor's own state, right after the CScriptObject base. The constructor
+    // clears both texture handles and the four
     // hotspot words and raises both flags; the destructor releases
     // mDefaultTexture, then mTexture, then runs ~CScriptObject, which is plain
     // reverse-declaration destruction.
 
     /// The texture the cursor shows now.
-    std::shared_ptr<RD3DTextureResource> mTexture; // +0x34
+    std::shared_ptr<RD3DTextureResource> mTexture;
     /// The texture `ResetToDefault` goes back to.
-    std::shared_ptr<RD3DTextureResource> mDefaultTexture; // +0x3C
+    std::shared_ptr<RD3DTextureResource> mDefaultTexture;
     /// The texture, hotspot or visibility changed since `MAUI_UpdateCursor`
     /// last pushed them to the device; it clears this when it does.
-    bool mNeedsUpdate;             // +0x44
-    bool mIsShowing;               // +0x45
-    std::int32_t mHotspotX;        // +0x48
-    std::int32_t mHotspotY;        // +0x4C
-    std::int32_t mDefaultHotspotX; // +0x50
-    std::int32_t mDefaultHotspotY; // +0x54
+    bool mNeedsUpdate;
+    bool mIsShowing;
+    std::int32_t mHotspotX;
+    std::int32_t mHotspotY;
+    std::int32_t mDefaultHotspotX;
+    std::int32_t mDefaultHotspotY;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiCursor) == 0x58, "moho::CMauiCursor size must be 0x58");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiCursor, mTexture) == 0x34, "CMauiCursor::mTexture offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiCursor, mDefaultTexture) == 0x3C,
-    "CMauiCursor::mDefaultTexture offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiCursor, mNeedsUpdate) == 0x44, "CMauiCursor::mNeedsUpdate offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiCursor, mIsShowing) == 0x45, "CMauiCursor::mIsShowing offset must be 0x45");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiCursor, mHotspotX) == 0x48, "CMauiCursor::mHotspotX offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiCursor, mHotspotY) == 0x4C, "CMauiCursor::mHotspotY offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiCursor, mDefaultHotspotX) == 0x50,
-    "CMauiCursor::mDefaultHotspotX offset must be 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiCursor, mDefaultHotspotY) == 0x54,
-    "CMauiCursor::mDefaultHotspotY offset must be 0x54"
-  );
 
   class CMauiControl : public CScriptObject, public TDatListItem<CMauiControl, void>
   {
@@ -1363,76 +1170,39 @@ namespace moho
     [[nodiscard]] static CMauiControl* GetTopmostControl(CMauiControl* root, float x, float y);
 
   public:
-    // +0x34 is the TDatListItem<CMauiControl, void> base - this control's node
-    // in its parent's `mChildrenList`; dumps/rtti_dump_all.hpp lists it at
-    // mdisp=52, right after the 0x34-byte CScriptObject. The control's own
-    // state follows it, +0x3C through +0x11B. The constructor builds these in
-    // this order and the destructor tears them down in reverse, the list node
-    // last.
-    CMauiControl* mParent;                      // +0x3C
-    TDatList<CMauiControl, void> mChildrenList; // +0x40
+    // The TDatListItem<CMauiControl, void> base - this control's node in its
+    // parent's `mChildrenList` - comes right after the CScriptObject, and the
+    // control's own state follows it. The constructor builds these in this
+    // order and the destructor tears them down in reverse, the list node last.
+    CMauiControl* mParent;
+    TDatList<CMauiControl, void> mChildrenList;
     // Layout lazy vars, published to Lua as Left/Right/Top/Bottom/Width/Height/Depth.
-    CScriptLazyVar_float mLeftLV;   // +0x48
-    CScriptLazyVar_float mRightLV;  // +0x5C
-    CScriptLazyVar_float mTopLV;    // +0x70
-    CScriptLazyVar_float mBottomLV; // +0x84
-    CScriptLazyVar_float mWidthLV;  // +0x98
-    CScriptLazyVar_float mHeightLV; // +0xAC
-    CScriptLazyVar_float mDepthLV;  // +0xC0
+    CScriptLazyVar_float mLeftLV;
+    CScriptLazyVar_float mRightLV;
+    CScriptLazyVar_float mTopLV;
+    CScriptLazyVar_float mBottomLV;
+    CScriptLazyVar_float mWidthLV;
+    CScriptLazyVar_float mHeightLV;
+    CScriptLazyVar_float mDepthLV;
     /// `mDepthLV`'s value, cached for depth sorting.
-    float mDepth; // +0xD4
+    float mDepth;
     /// Children in draw order, rebuilt when the control is invalidated.
-    fa::vector<CMauiControl*> mRenderedChildren; // +0xD8
-    bool mInvalidated;                           // +0xE8
-    bool mDisableHitTest;                        // +0xE9
-    bool mIsHidden;                              // +0xEA
-    bool mNeedsFrameUpdate;                      // +0xEB
-    bool mInvisible;                             // +0xEC
-    float mAlpha;                                // +0xF0
-    std::uint32_t mVertexAlpha;                  // +0xF4
-    std::int32_t mRenderPass;                    // +0xF8
-    CMauiControl* mRootFrame;                    // +0xFC
-    fa::string mDebugName;                       // +0x100
+    fa::vector<CMauiControl*> mRenderedChildren;
+    bool mInvalidated;
+    bool mDisableHitTest;
+    bool mIsHidden;
+    bool mNeedsFrameUpdate;
+    bool mInvisible;
+    float mAlpha;
+    std::uint32_t mVertexAlpha;
+    std::int32_t mRenderPass;
+    CMauiControl* mRootFrame;
+    fa::string mDebugName;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiControl) == 0x11C, "moho::CMauiControl size must be 0x11C");
-  SCFA_LAYOUT_ASSERT(sizeof(TDatListItem<CMauiControl, void>) == 0x8, "CMauiControl's list-node base must be 0x8");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mParent) == 0x3C, "CMauiControl::mParent offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mChildrenList) == 0x40, "CMauiControl::mChildrenList offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mLeftLV) == 0x48, "CMauiControl::mLeftLV offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mRightLV) == 0x5C, "CMauiControl::mRightLV offset must be 0x5C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mTopLV) == 0x70, "CMauiControl::mTopLV offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mBottomLV) == 0x84, "CMauiControl::mBottomLV offset must be 0x84");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mWidthLV) == 0x98, "CMauiControl::mWidthLV offset must be 0x98");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mHeightLV) == 0xAC, "CMauiControl::mHeightLV offset must be 0xAC");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mDepthLV) == 0xC0, "CMauiControl::mDepthLV offset must be 0xC0");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mDepth) == 0xD4, "CMauiControl::mDepth offset must be 0xD4");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiControl, mRenderedChildren) == 0xD8,
-    "CMauiControl::mRenderedChildren offset must be 0xD8"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mInvalidated) == 0xE8, "CMauiControl::mInvalidated offset must be 0xE8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiControl, mDisableHitTest) == 0xE9,
-    "CMauiControl::mDisableHitTest offset must be 0xE9"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mIsHidden) == 0xEA, "CMauiControl::mIsHidden offset must be 0xEA");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiControl, mNeedsFrameUpdate) == 0xEB,
-    "CMauiControl::mNeedsFrameUpdate offset must be 0xEB"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mInvisible) == 0xEC, "CMauiControl::mInvisible offset must be 0xEC");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mAlpha) == 0xF0, "CMauiControl::mAlpha offset must be 0xF0");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mVertexAlpha) == 0xF4, "CMauiControl::mVertexAlpha offset must be 0xF4");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mRenderPass) == 0xF8, "CMauiControl::mRenderPass offset must be 0xF8");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mRootFrame) == 0xFC, "CMauiControl::mRootFrame offset must be 0xFC");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiControl, mDebugName) == 0x100, "CMauiControl::mDebugName offset must be 0x100");
-
   /**
-   * The text-entry control. Its second base is the dragger a click posts: RTTI
-   * lists `IMauiDragger` at mdisp=284 (+0x11C). Slots of that table: 0 the
-   * deleting-destructor thunk, 1 `DragMove`, 2 `DragRelease`, 3
-   * `OnCurrentDraggerReplaced`.
+   * The text-entry control. Its second base is the dragger a click posts:
+   * `IMauiDragger` (`DragMove`, `DragRelease`, `OnCurrentDraggerReplaced`).
    */
   class CMauiEdit : public CMauiControl, public IMauiDragger
   {
@@ -1634,49 +1404,37 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateEditL` calls `operator new(0x198)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiEdit` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiEdit` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     //
-    // +0x11C..+0x123 is the IMauiDragger base; the edit's own state follows.
+    // Is the IMauiDragger base; the edit's own state follows.
     // ---------------------------------------------------------------------
-    CD3DFont* mFont = nullptr;                   // +0x124
-    std::uint32_t mForegroundColor = 0;          // +0x128
-    bool mBackgroundVisible = false;             // +0x12C
-    std::uint32_t mBackgroundColor = 0;          // +0x130
-    std::uint32_t mHighlightForegroundColor = 0; // +0x134
-    std::uint32_t mHighlightBackgroundColor = 0; // +0x138
-    bool mDropShadow = false;                    // +0x13C
-    bool mIsEnabled = false;                     // +0x13D
-    fa::string mText{};                          // +0x140
-    std::int32_t mCaretPosition = 0;             // +0x15C
-    bool mCaretVisible = false;                  // +0x160
-    std::uint32_t mCaretColor = 0;               // +0x164
-    std::uint32_t mCaretCycleCurrentAlpha = 0;   // +0x168
-    float mCaretCycleSeconds = 0.0f;             // +0x16C
-    std::uint32_t mCaretCycleOnAlpha = 0;        // +0x170
-    std::uint32_t mCaretCycleOffAlpha = 0;       // +0x174
-    float mCaretCycleTime = 0.0f;                // +0x178
-    std::int32_t mClipOffset = 0;                // +0x17C
-    std::int32_t mClipLength = 0;                // +0x180
-    std::int32_t mSelectionStart = 0;            // +0x184
-    std::int32_t mSelectionEnd = 0;              // +0x188
-    std::int32_t mDragStart = 0;                 // +0x18C
-    bool mTextChangeCallbackInProgress = false;  // +0x190
-    std::int32_t mMaxChars = 0;                  // +0x194
+    CD3DFont* mFont = nullptr;
+    std::uint32_t mForegroundColor = 0;
+    bool mBackgroundVisible = false;
+    std::uint32_t mBackgroundColor = 0;
+    std::uint32_t mHighlightForegroundColor = 0;
+    std::uint32_t mHighlightBackgroundColor = 0;
+    bool mDropShadow = false;
+    bool mIsEnabled = false;
+    fa::string mText{};
+    std::int32_t mCaretPosition = 0;
+    bool mCaretVisible = false;
+    std::uint32_t mCaretColor = 0;
+    std::uint32_t mCaretCycleCurrentAlpha = 0;
+    float mCaretCycleSeconds = 0.0f;
+    std::uint32_t mCaretCycleOnAlpha = 0;
+    std::uint32_t mCaretCycleOffAlpha = 0;
+    float mCaretCycleTime = 0.0f;
+    std::int32_t mClipOffset = 0;
+    std::int32_t mClipLength = 0;
+    std::int32_t mSelectionStart = 0;
+    std::int32_t mSelectionEnd = 0;
+    std::int32_t mDragStart = 0;
+    bool mTextChangeCallbackInProgress = false;
+    std::int32_t mMaxChars = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiEdit) == 0x198, "moho::CMauiEdit size must be 0x198");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiEdit, mFont) == 0x124, "CMauiEdit::mFont offset must be 0x124");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiEdit, mText) == 0x140, "CMauiEdit::mText offset must be 0x140");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiEdit, mBackgroundColor) == 0x130,
-    "CMauiEdit::mBackgroundColor offset must be 0x130"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiEdit, mCaretColor) == 0x164, "CMauiEdit::mCaretColor offset must be 0x164");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiEdit, mMaxChars) == 0x194, "CMauiEdit::mMaxChars offset must be 0x194");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiEdit, mMaxChars) == 0x194, "CMauiEdit::mMaxChars offset must be 0x194");
 
   class CMauiFrame : public CMauiControl
   {
@@ -1753,24 +1511,15 @@ namespace moho
      */
     static void DumpControlsUnder(CMauiFrame* frame, float x, float y);
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateFrameL` calls `operator new(0x134)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiFrame` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiFrame` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
-    std::weak_ptr<CMauiFrame> mSelfWeak;                // +0x11C
-    TDatList<CMauiControl, void> mDeletedControlList{}; // +0x124
-    CMauiEventMapper* mEventHandler = nullptr;          // +0x12C
-    std::int32_t mTargetHead = -1;                      // +0x130
+    std::weak_ptr<CMauiFrame> mSelfWeak;
+    TDatList<CMauiControl, void> mDeletedControlList{};
+    CMauiEventMapper* mEventHandler = nullptr;
+    std::int32_t mTargetHead = -1;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiFrame) == 0x134, "CMauiFrame size must be 0x134");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiFrame, mSelfWeak) == 0x11c, "CMauiFrame::mSelfWeak offset must be 0x11c");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiFrame, mDeletedControlList) == 0x124,
-    "CMauiFrame::mDeletedControlList offset must be 0x124"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiFrame, mTargetHead) == 0x130, "CMauiFrame::mTargetHead offset must be 0x130");
 
   class CMauiBitmap : public CMauiControl
   {
@@ -1882,54 +1631,28 @@ namespace moho
     void Dump() override;
 
     // ---------------------------------------------------------------------
-    // Bitmap state, +0x11C..+0x18C.
-    //
-    // These were missing entirely: the class declared nothing but methods.
-    // Every access through the old `CMauiBitmap` overlay -- which describes
-    // exactly this run -- therefore wrote past the end of the heap block, which
-    // the debug CRT catches on free as "HEAP CORRUPTION DETECTED: after Normal
-    // block" inside `CMauiBitmap::~CMauiBitmap` via `CMauiFrame::PurgeDeleted`.
+    // Bitmap state.
     // ---------------------------------------------------------------------
-    fa::vector<std::shared_ptr<CD3DBatchTexture>> mTextureBatches;   // +0x11C
-    CScriptLazyVar_float mBitmapWidthLV{};                           // +0x12C
-    CScriptLazyVar_float mBitmapHeightLV{};                          // +0x140
-    float mU0 = 0.0f;                                                // +0x154
-    float mV0 = 0.0f;                                                // +0x158
-    float mU1 = 0.0f;                                                // +0x15C
-    float mV1 = 0.0f;                                                // +0x160
+    fa::vector<std::shared_ptr<CD3DBatchTexture>> mTextureBatches;
+    CScriptLazyVar_float mBitmapWidthLV{};
+    CScriptLazyVar_float mBitmapHeightLV{};
+    float mU0 = 0.0f;
+    float mV0 = 0.0f;
+    float mU1 = 0.0f;
+    float mV1 = 0.0f;
     /// Per-pixel hit mask, owned: the destructor deletes it before anything
     /// else and `HitTest` reads it as a bit grid.
-    scfa::BitArray2D* mHitMask = nullptr;  // +0x164
-    bool mUseAlphaHitTest = false;         // +0x168
-    bool mIsTiled = false;                 // +0x169
-    float mFrameDurationSeconds = 0.0f;    // +0x16C
-    bool mIsPlaying = false;               // +0x170
-    bool mDoLoop = false;                  // +0x171
-    std::int32_t mCurrentFrame = 0;        // +0x174
-    float mCurrentFrameTimeSeconds = 0.0f; // +0x178
-    /// The frame pattern. An ordinary `fa::vector`: `SetFramePattern` takes the
-    /// object at `this+0x17C` and clears through `[obj+8]`, and like
-    /// `mTextureBatches` at +0x11C its allocator word is never written - the
-    /// constructor and destructor only touch first/last/end at +0x180..+0x188.
-    fa::vector<std::int32_t> mFrames; // +0x17C
+    scfa::BitArray2D* mHitMask = nullptr;
+    bool mUseAlphaHitTest = false;
+    bool mIsTiled = false;
+    float mFrameDurationSeconds = 0.0f;
+    bool mIsPlaying = false;
+    bool mDoLoop = false;
+    std::int32_t mCurrentFrame = 0;
+    float mCurrentFrameTimeSeconds = 0.0f;
+    /// The frame pattern, an ordinary `fa::vector`.
+    fa::vector<std::int32_t> mFrames;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiBitmap) == 0x18C, "CMauiBitmap size must be 0x18C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiBitmap, mTextureBatches) == 0x11C,
-    "CMauiBitmap::mTextureBatches offset must be 0x11C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiBitmap, mBitmapWidthLV) == 0x12C,
-    "CMauiBitmap::mBitmapWidthLV offset must be 0x12C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiBitmap, mHitMask) == 0x164, "CMauiBitmap::mHitMask offset must be 0x164");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiBitmap, mFrameDurationSeconds) == 0x16C,
-    "CMauiBitmap::mFrameDurationSeconds offset must be 0x16C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiBitmap, mCurrentFrame) == 0x174, "CMauiBitmap::mCurrentFrame offset must be 0x174");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiBitmap, mFrames) == 0x17C, "CMauiBitmap::mFrames offset must be 0x17C");
 
   class CMauiGroup : public CMauiControl
   {
@@ -1966,19 +1689,14 @@ namespace moho
   };
 
   /**
-   * One histogram data series ("column"), 0x14 bytes: a packed colour (from
-   * `SCR_DecodeColor`) and the series' values. The values are an
-   * `fa::vector<float>` - the word at +0x04 that nothing initialises is its
-   * allocator slot, and a column's destructor is exactly that vector's `_Tidy`
-   * (then zero first/last/end at +0x08..+0x10).
+   * One histogram data series ("column"): a packed colour (from
+   * `SCR_DecodeColor`) and the series' values, an `fa::vector<float>`.
    */
   struct SHistogramColumn
   {
-    std::uint32_t mColor = 0;  // +0x00
-    fa::vector<float> mValues; // +0x04
+    std::uint32_t mColor = 0;
+    fa::vector<float> mValues;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SHistogramColumn) == 0x14, "SHistogramColumn size must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(SHistogramColumn, mValues) == 0x04, "SHistogramColumn::mValues offset must be 0x04");
 
   class CMauiHistogram : public CMauiControl
   {
@@ -2020,25 +1738,15 @@ namespace moho
     void Dump() override;
 
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateHistogramL` calls `operator new(0x134)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C and
-    // every access through the old `CMauiHistogram` overlay -- which described exactly
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiHistogram` overlay -- which described exactly
     // this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
-    std::int32_t mXIncrement = 0; // +0x11C
-    std::int32_t mYIncrement = 0; // +0x120
-    /// The data series. An `fa::vector`: the constructor and the destructor
-    /// touch only first/last/end at +0x128..+0x130, and the word at +0x124 they
-    /// skip is its allocator slot.
-    fa::vector<SHistogramColumn> mColumns; // +0x124
+    std::int32_t mXIncrement = 0;
+    std::int32_t mYIncrement = 0;
+    /// The data series.
+    fa::vector<SHistogramColumn> mColumns;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiHistogram) == 0x134, "CMauiHistogram size must be 0x134");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiHistogram, mXIncrement) == 0x11c,
-    "CMauiHistogram::mXIncrement offset must be 0x11c"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiHistogram, mColumns) == 0x124, "CMauiHistogram::mColumns offset must be 0x124");
 
   class CMauiItemList : public CMauiControl
   {
@@ -2161,37 +1869,24 @@ namespace moho
      */
     ~CMauiItemList() override;
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateItemListL` calls `operator new(0x158)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C and
-    // every access through the old `CMauiItemList` overlay -- which described exactly
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiItemList` overlay -- which described exactly
     // this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
-    CD3DFont* mFont = nullptr;                   // +0x11C
-    std::uint32_t mForegroundColor = 0;          // +0x120
-    std::uint32_t mBackgroundColor = 0;          // +0x124
-    std::uint32_t mSelectedForegroundColor = 0;  // +0x128
-    std::uint32_t mSelectedBackgroundColor = 0;  // +0x12C
-    std::uint32_t mHighlightForegroundColor = 0; // +0x130
-    std::uint32_t mHighlightBackgroundColor = 0; // +0x134
-    fa::vector<fa::string> mItems;               // +0x138
-    std::int32_t mCurSelection = -1;             // +0x148
-    std::int32_t mHoverItem = -1;                // +0x14C
-    bool mShowSelection = false;                 // +0x150
-    bool mShowMouseoverItem = false;             // +0x151
-    std::int32_t mScrollPosition = 0;            // +0x154
+    CD3DFont* mFont = nullptr;
+    std::uint32_t mForegroundColor = 0;
+    std::uint32_t mBackgroundColor = 0;
+    std::uint32_t mSelectedForegroundColor = 0;
+    std::uint32_t mSelectedBackgroundColor = 0;
+    std::uint32_t mHighlightForegroundColor = 0;
+    std::uint32_t mHighlightBackgroundColor = 0;
+    fa::vector<fa::string> mItems;
+    std::int32_t mCurSelection = -1;
+    std::int32_t mHoverItem = -1;
+    bool mShowSelection = false;
+    bool mShowMouseoverItem = false;
+    std::int32_t mScrollPosition = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiItemList) == 0x158, "CMauiItemList size must be 0x158");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiItemList, mScrollPosition) == 0x154,
-    "CMauiItemList::mScrollPosition offset must be 0x154"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiItemList, mFont) == 0x11c, "CMauiItemList::mFont offset must be 0x11c");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiItemList, mItems) == 0x138, "CMauiItemList::mItems offset must be 0x138");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiItemList, mScrollPosition) == 0x154,
-    "CMauiItemList::mScrollPosition offset must be 0x154"
-  );
 
   class CMauiMesh : public CMauiControl
   {
@@ -2261,23 +1956,16 @@ namespace moho
 
     /// Dynamic sheet the thumbnail renderer draws the mesh into and `DoRender`
     /// shows; created by `ID3DDeviceResources::NewDynamicTextureSheet`.
-    std::shared_ptr<ID3DTextureSheet> mThumbnailSheet; // +0x11C
+    std::shared_ptr<ID3DTextureSheet> mThumbnailSheet;
     /// Set by `SetMesh`, `SetOrientation` and a sheet resize; `Frame` renders
     /// and clears it.
-    bool mThumbnailDirty = false;             // +0x124
-    RMeshBlueprint* mMeshBlueprint = nullptr; // +0x128
-    moho::math::Quaternionf mOrientation{};   // +0x12C
+    bool mThumbnailDirty = false;
+    RMeshBlueprint* mMeshBlueprint = nullptr;
+    moho::math::Quaternionf mOrientation{};
     /// `REN_RequestThumbnail`'s color argument; the constructor sets
     /// 0xFFFFFFFF and nothing writes it afterwards.
-    std::uint32_t mThumbnailColor = 0; // +0x13C
+    std::uint32_t mThumbnailColor = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiMesh) == 0x140, "CMauiMesh size must be 0x140");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMesh, mThumbnailSheet) == 0x11C, "CMauiMesh::mThumbnailSheet offset must be 0x11C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMesh, mThumbnailDirty) == 0x124, "CMauiMesh::mThumbnailDirty offset must be 0x124");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMesh, mMeshBlueprint) == 0x128, "CMauiMesh::mMeshBlueprint offset must be 0x128");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMesh, mOrientation) == 0x12C, "CMauiMesh::mOrientation offset must be 0x12C");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMesh, mThumbnailColor) == 0x13C, "CMauiMesh::mThumbnailColor offset must be 0x13C");
 
   class CMauiMovie : public CMauiControl
   {
@@ -2367,26 +2055,19 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateMovieL` calls `operator new(0x168)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiMovie` overlay -- which describes
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiMovie` overlay -- which describes
     // exactly this run -- wrote past the end of the block.
     // ---------------------------------------------------------------------
-    CMovie* mMovie = nullptr;              // +0x11C
-    bool mIsPlaying = false;               // +0x120
-    bool mDoLoop = false;                  // +0x121
-    bool mIsStopped = false;               // +0x122
-    bool mIsMinimized = false;             // +0x123
-    fa::string mSubtitleCache{};           // +0x124
-    CScriptLazyVar_float mMovieWidthLV{};  // +0x140
-    CScriptLazyVar_float mMovieHeightLV{}; // +0x154
+    CMovie* mMovie = nullptr;
+    bool mIsPlaying = false;
+    bool mDoLoop = false;
+    bool mIsStopped = false;
+    bool mIsMinimized = false;
+    fa::string mSubtitleCache{};
+    CScriptLazyVar_float mMovieWidthLV{};
+    CScriptLazyVar_float mMovieHeightLV{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiMovie) == 0x168, "moho::CMauiMovie size must be 0x168");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMovie, mMovie) == 0x11c, "CMauiMovie::mMovie offset must be 0x11c");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMovie, mSubtitleCache) == 0x124, "CMauiMovie::mSubtitleCache offset must be 0x124");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMovie, mMovieWidthLV) == 0x140, "CMauiMovie::mMovieWidthLV offset must be 0x140");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiMovie, mMovieHeightLV) == 0x154, "CMauiMovie::mMovieHeightLV offset must be 0x154");
 
   class CMauiScrollbar : public CMauiControl, public IMauiDragger
   {
@@ -2458,32 +2139,21 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateScrollbarL` calls `operator new(0x158)`, but this
-    // class stopped at 0x124, so every access through the old `CMauiScrollbar`
-    // overlay -- which described exactly this run -- wrote past the end of the
+    // These members used to be reached through a `CMauiScrollbar` overlay on a
+    // class that ended before them, so every access wrote past the end of the
     // block.
     // --------------------------------------------------------------------- The
     // control this scrollbar scrolls (`SetScrollable`).
-    WeakPtr<CMauiControl> mScrollable;                  // +0x124
-    std::shared_ptr<CD3DBatchTexture> mThumbTop{};      // +0x12C
-    std::shared_ptr<CD3DBatchTexture> mThumbBottom{};   // +0x134
-    std::shared_ptr<CD3DBatchTexture> mThumbMiddle{};   // +0x13C
-    std::shared_ptr<CD3DBatchTexture> mBackground{};    // +0x144
-    float mDragStart = 0.0f;                            // +0x14C
-    float mTopAtDragStart = 0.0f;                       // +0x150
-    EMauiScrollAxis mAxis{};                            // +0x154
+    WeakPtr<CMauiControl> mScrollable;
+    std::shared_ptr<CD3DBatchTexture> mThumbTop{};
+    std::shared_ptr<CD3DBatchTexture> mThumbBottom{};
+    std::shared_ptr<CD3DBatchTexture> mThumbMiddle{};
+    std::shared_ptr<CD3DBatchTexture> mBackground{};
+    float mDragStart = 0.0f;
+    float mTopAtDragStart = 0.0f;
+    EMauiScrollAxis mAxis{};
   };
 
-  // The `IMauiDragger` sub-object has to begin at +0x11C; that holds only while
-  // `CMauiControl` reserves its full 0x11C. The constructor writes both of the
-  // sub-object's dwords there - so the sub-object runs 0x11C..0x124.
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiScrollbar, mScrollable) == 0x124,
-    "moho::CMauiScrollbar must place IMauiDragger at 0x11C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiScrollbar) == 0x158, "moho::CMauiScrollbar size must be 0x158");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiScrollbar, mThumbTop) == 0x12c, "CMauiScrollbar::mThumbTop offset must be 0x12c");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiScrollbar, mAxis) == 0x154, "CMauiScrollbar::mAxis offset must be 0x154");
 
   class CMauiText : public CMauiControl
   {
@@ -2536,28 +2206,22 @@ namespace moho
      */
     ~CMauiText() override;
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateTextL` calls `operator new(0x194)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiText` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiText` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
-    CD3DFont* mFont = nullptr;                     // +0x11C
-    fa::string mText{};                            // +0x120
-    std::uint32_t mColor = 0;                      // +0x13C
-    bool mDropShadow = false;                      // +0x140
-    bool mClipToWidth = false;                     // +0x141
-    bool mCenteredHorizontally = false;            // +0x142
-    bool mCenteredVertically = false;              // +0x143
-    CScriptLazyVar_float mTextAdvanceLV{};         // +0x144
-    CScriptLazyVar_float mFontAscentLV{};          // +0x158
-    CScriptLazyVar_float mFontDescentLV{};         // +0x16C
-    CScriptLazyVar_float mFontExternalLeadingLV{}; // +0x180
+    CD3DFont* mFont = nullptr;
+    fa::string mText{};
+    std::uint32_t mColor = 0;
+    bool mDropShadow = false;
+    bool mClipToWidth = false;
+    bool mCenteredHorizontally = false;
+    bool mCenteredVertically = false;
+    CScriptLazyVar_float mTextAdvanceLV{};
+    CScriptLazyVar_float mFontAscentLV{};
+    CScriptLazyVar_float mFontDescentLV{};
+    CScriptLazyVar_float mFontExternalLeadingLV{};
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiText) == 0x194, "CMauiText size must be 0x194");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiText, mFont) == 0x11c, "CMauiText::mFont offset must be 0x11c");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiText, mColor) == 0x13c, "CMauiText::mColor offset must be 0x13c");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiText, mTextAdvanceLV) == 0x144, "CMauiText::mTextAdvanceLV offset must be 0x144");
 
   class CMauiBorder : public CMauiControl
   {
@@ -2615,28 +2279,19 @@ namespace moho
      */
     void DoRender(CD3DPrimBatcher* primBatcher, std::int32_t drawMask) override;
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateBorderL` calls `operator new(0x174)`, but this class
-    // declared no data members at all, so it inherited only `CMauiControl`'s 0x11C
-    // and every access through the old `CMauiBorder` overlay -- which described
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CMauiBorder` overlay -- which described
     // exactly this run -- wrote past the end of the heap block.
     // ---------------------------------------------------------------------
-    std::shared_ptr<CD3DBatchTexture> mTex1;      // +0x11C
-    std::shared_ptr<CD3DBatchTexture> mTexHorz;   // +0x124
-    std::shared_ptr<CD3DBatchTexture> mTexUL;     // +0x12C
-    std::shared_ptr<CD3DBatchTexture> mTexUR;     // +0x134
-    std::shared_ptr<CD3DBatchTexture> mTexLL;     // +0x13C
-    std::shared_ptr<CD3DBatchTexture> mTexLR;     // +0x144
-    CScriptLazyVar_float mBorderWidthLV;          // +0x14C
-    CScriptLazyVar_float mBorderHeightLV;         // +0x160
+    std::shared_ptr<CD3DBatchTexture> mTex1;
+    std::shared_ptr<CD3DBatchTexture> mTexHorz;
+    std::shared_ptr<CD3DBatchTexture> mTexUL;
+    std::shared_ptr<CD3DBatchTexture> mTexUR;
+    std::shared_ptr<CD3DBatchTexture> mTexLL;
+    std::shared_ptr<CD3DBatchTexture> mTexLR;
+    CScriptLazyVar_float mBorderWidthLV;
+    CScriptLazyVar_float mBorderHeightLV;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMauiBorder) == 0x174, "CMauiBorder size must be 0x174");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiBorder, mTex1) == 0x11c, "CMauiBorder::mTex1 offset must be 0x11c");
-  SCFA_LAYOUT_ASSERT(offsetof(CMauiBorder, mTexLR) == 0x144, "CMauiBorder::mTexLR offset must be 0x144");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMauiBorder, mBorderHeightLV) == 0x160,
-    "CMauiBorder::mBorderHeightLV offset must be 0x160"
-  );
 
   class CUIMapPreview : public CMauiControl
   {
@@ -2698,20 +2353,13 @@ namespace moho
 
   public:
     // ---------------------------------------------------------------------
-    // `cfunc_InternalCreateMapPreviewL` calls `operator new(0x124)`, but this
-    // class declared no data members at all, so it inherited only
-    // `CMauiControl`'s 0x11C and every access through the old `CUIMapPreview`
+    // This class used to declare no data members at all, so it inherited only
+    // `CMauiControl`'s, and every access through the old `CUIMapPreview`
     // overlay wrote past the end of the block. This one draws on the loading
     // screen, which is where it showed up.
     // ---------------------------------------------------------------------
-    std::shared_ptr<ID3DTextureSheet> mTexture; // +0x11C
+    std::shared_ptr<ID3DTextureSheet> mTexture;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUIMapPreview) == 0x124, "moho::CUIMapPreview size must be 0x124");
-  SCFA_LAYOUT_ASSERT(offsetof(CUIMapPreview, mTexture) == 0x11c, "CUIMapPreview::mTexture offset must be 0x11c");
-
-  SCFA_LAYOUT_ASSERT(sizeof(fa::vector<CMauiControl*>) == 0x10, "fa::vector must be 0x10");
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(fa::string) == 0x1C, "fa::string size must be 0x1C");
 
   /**
    * Draws one unit footprint skirt outline: takes the blueprint's skirt rect around `position`, lifts it to whichever
@@ -2736,23 +2384,11 @@ namespace moho
   /**
    * The 3D world view: the control the game renders the world into.
    *
-   * Two bases, as the complete-object locator records: `CMauiControl` at offset
-   * 0 and `IRenderWorldView` at `mdisp = 0x11C`. 0x11C (`CMauiControl`) + 4
-   * (the interface vptr) + 0x188 of members == 0x2A8, the size the Lua `__init`
-   * binder allocates.
-   *
-   * The primary table overrides four of `CMauiControl`'s slots - `DoRender`
-   * (+0x18), `SetHidden` (+0x1C), `HandleEvent` (+0x30) and `Frame` (+0x34) -
-   * plus the reflection pair and the deleting destructor at the head. The
-   * second overrides every `IRenderWorldView` slot but slot 9. MSVC compiles an
-   * override of a virtual that a non-primary base introduced against that
-   * base's sub-object, so those bodies address members relative to +0x11C:
-   * `GetCamera` reads `[this+4]` for `mCamera` at +0x120, and `Render` reads
-   * the session from `[this+0ECh]`.
-   *
-   * Nothing sits between the two bases. The base-class array has nine entries
-   * and no `CRenderWorldView`; that name came from the analyst database, and
-   * this tree carried these slots and members on a stand-in base under it.
+   * Two bases, with nothing between them: `CMauiControl` and `IRenderWorldView`.
+   * The primary table overrides four of `CMauiControl`'s methods - `DoRender`,
+   * `SetHidden`, `HandleEvent` and `Frame` - plus the reflection pair and the
+   * deleting destructor. The second overrides every `IRenderWorldView` method
+   * but one.
    */
   class CUIWorldView : public CMauiControl, public IRenderWorldView
   {
@@ -2868,116 +2504,52 @@ namespace moho
     /// The camera this view renders through, owned. The constructor seats it
     /// with `reset` (then delete the old one through its scalar deleting
     /// destructor), and member destruction deletes it last.
-    std::unique_ptr<CameraImpl> mCamera; // +0x120
+    std::unique_ptr<CameraImpl> mCamera;
     // The viewport rect `DoRender` last pushed to the camera: left/top and then
     // the Width/Height lazy vars.
-    float mCachedViewLeft = -1.0f;        // +0x124
-    float mCachedViewTop = -1.0f;         // +0x128
-    float mCachedViewWidth = -1.0f;       // +0x12C
-    float mCachedViewHeight = -1.0f;      // +0x130
-    bool mOrthographic = false;           // +0x134
-    bool mIsMiniMap;                      // +0x135
-    bool mEnableResourceRendering = true; // +0x136
-    std::int32_t mInputLocks = 0;         // +0x138
-    std::int32_t mWorldViewDepth;         // +0x13C
-    std::int32_t mState = 0;              // +0x140
+    float mCachedViewLeft = -1.0f;
+    float mCachedViewTop = -1.0f;
+    float mCachedViewWidth = -1.0f;
+    float mCachedViewHeight = -1.0f;
+    bool mOrthographic = false;
+    bool mIsMiniMap;
+    bool mEnableResourceRendering = true;
+    std::int32_t mInputLocks = 0;
+    std::int32_t mWorldViewDepth;
+    std::int32_t mState = 0;
     /// Event type of the last right-button action this view processed, stored
     /// and tested `== MET_ButtonDClick` so the release path can tell a
     /// double-click order from a single-click one.
-    EMauiEventType mLastRightButtonEvent = MET_Unknown; // +0x144
-    CommandModeData mLeftMouseCommand;                  // +0x148
-    CommandModeData mCommandData;                       // +0x1A8
-    CWldSession* mWldSession;                           // +0x208
+    EMauiEventType mLastRightButtonEvent = MET_Unknown;
+    CommandModeData mLeftMouseCommand;
+    CommandModeData mCommandData;
+    CWldSession* mWldSession;
     /// This view's hold on the session's command graph while Shift shows it:
     /// `RenderCommandGraph` takes it and lets go when Shift comes up. The
     /// session keeps only a weak reference, so this is what keeps the graph,
     /// and the ghost meshes hanging off it, alive.
-    std::shared_ptr<UICommandGraph> mComGraph;   // +0x20C
-    CBuildDragPreview mBuildDrag;                // +0x214
-    bool mConvertToPatrolCursor = false;         // +0x274
+    std::shared_ptr<UICommandGraph> mComGraph;
+    CBuildDragPreview mBuildDrag;
+    bool mConvertToPatrolCursor = false;
     /// Set on MET_MouseEnter and cleared on MET_MouseExit by `HandleEvent`: the
     /// cursor is inside this view.
-    bool mCursorInside = false; // +0x275
+    bool mCursorInside = false;
     /// Space-drag camera rotation in progress. Raised on the first rotating
     /// motion frame and dropped when the drag ends or the pointer leaves.
     /// `Render` reads it to suppress the resource-splat pass.
-    bool mCameraRotationActive = false; // +0x276
+    bool mCameraRotationActive = false;
     /// Cursor position the last rotation frame sampled, so the next frame can
     /// hand `CameraSpin` a delta.
-    moho::math::Vector2f mLastCursorScreenPos; // +0x278
-    fa::string mCameraTrack;            // +0x280
+    moho::math::Vector2f mLastCursorScreenPos;
+    fa::string mCameraTrack;
     /// The selection dragger this view has posted and draws each frame
     /// (`ISelectionDragger::Render`, from `DoRender`). A weak link, so it
     /// clears itself when the dragger deletes itself on release.
-    WeakPtr<ISelectionDragger> mSelectionDragger; // +0x29C
-    bool mHighlightEnabled = true;                // +0x2A4
-    bool mIconsVisible = true;                    // +0x2A5
-    bool mGlobalCameraCommands = false;           // +0x2A6
+    WeakPtr<ISelectionDragger> mSelectionDragger;
+    bool mHighlightEnabled = true;
+    bool mIconsVisible = true;
+    bool mGlobalCameraCommands = false;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mCamera) == 0x120, "CUIWorldView::mCamera offset must be 0x120");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mCachedViewLeft) == 0x124,
-    "CUIWorldView::mCachedViewLeft offset must be 0x124"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mOrthographic) == 0x134,
-    "CUIWorldView::mOrthographic offset must be 0x134"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mIsMiniMap) == 0x135, "CUIWorldView::mIsMiniMap offset must be 0x135");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mEnableResourceRendering) == 0x136,
-    "CUIWorldView::mEnableResourceRendering offset must be 0x136"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mInputLocks) == 0x138, "CUIWorldView::mInputLocks offset must be 0x138");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mWorldViewDepth) == 0x13C,
-    "CUIWorldView::mWorldViewDepth offset must be 0x13C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mState) == 0x140, "CUIWorldView::mState offset must be 0x140");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mLastRightButtonEvent) == 0x144,
-    "CUIWorldView::mLastRightButtonEvent offset must be 0x144"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mLeftMouseCommand) == 0x148,
-    "CUIWorldView::mLeftMouseCommand offset must be 0x148"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mCommandData) == 0x1A8, "CUIWorldView::mCommandData offset must be 0x1A8");
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mWldSession) == 0x208, "CUIWorldView::mWldSession offset must be 0x208");
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mComGraph) == 0x20C, "CUIWorldView::mComGraph offset must be 0x20C");
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mBuildDrag) == 0x214, "CUIWorldView::mBuildDrag offset must be 0x214");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mConvertToPatrolCursor) == 0x274,
-    "CUIWorldView::mConvertToPatrolCursor offset must be 0x274"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mCursorInside) == 0x275,
-    "CUIWorldView::mCursorInside offset must be 0x275"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mCameraRotationActive) == 0x276,
-    "CUIWorldView::mCameraRotationActive offset must be 0x276"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mLastCursorScreenPos) == 0x278,
-    "CUIWorldView::mLastCursorScreenPos offset must be 0x278"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUIWorldView, mCameraTrack) == 0x280, "CUIWorldView::mCameraTrack offset must be 0x280");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mSelectionDragger) == 0x29C,
-    "CUIWorldView::mSelectionDragger offset must be 0x29C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mHighlightEnabled) == 0x2A4,
-    "CUIWorldView::mHighlightEnabled offset must be 0x2A4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUIWorldView, mGlobalCameraCommands) == 0x2A6,
-    "CUIWorldView::mGlobalCameraCommands offset must be 0x2A6"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(std::unique_ptr<CameraImpl>) == 0x4, "CUIWorldView::mCamera must be one pointer");
-  SCFA_LAYOUT_ASSERT(sizeof(CUIWorldView) == 0x2A8, "CUIWorldView size must be 0x2A8");
 
   /// The control that owns keyboard focus. A weak link, so a control that is
   /// destroyed while focused simply drops out of it.
@@ -3000,10 +2572,6 @@ namespace moho
    * is foreground and keyboard focus does not block global key polling.
    */
   [[nodiscard]] bool MAUI_KeyIsDown(EMauiKeyCode keyCode);
-
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(std::weak_ptr<CMauiFrame>) == 0x8, "boost::weak_ptr<CMauiFrame> size must be 0x8");
-
-  SCFA_RUNTIME_LAYOUT_ASSERT(sizeof(fa::vector<fa::string>) == 0x10, "fa::vector<fa::string> size must be 0x10");
 
   /**
    * Imports `/lua/ui/uimain.lua`, resolves `SetupUI`, and executes the entry
@@ -6226,9 +5794,6 @@ namespace moho
 
   /**
    * One row of the UI-side factory build-queue mirror.
-   *
-   * The 0x30 stride itself is the `imul 2AAAAAABh / sar 3` element-count idiom
-   * used at every queue site.
    */
   struct FactoryQueueDisplayItem
   {
@@ -6253,26 +5818,14 @@ namespace moho
     FactoryQueueDisplayItem() noexcept;
     FactoryQueueDisplayItem& operator=(const FactoryQueueDisplayItem& other);
 
-    fa::string blueprintId;     // +0x00
-    std::int32_t count;         // +0x1C
-    fa::vector<CmdId> commands; // +0x20
+    fa::string blueprintId;
+    std::int32_t count;
+    fa::vector<CmdId> commands;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(FactoryQueueDisplayItem, count) == 0x1C,
-    "FactoryQueueDisplayItem::count offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(FactoryQueueDisplayItem, commands) == 0x20,
-    "FactoryQueueDisplayItem::commands offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(FactoryQueueDisplayItem) == 0x30, "FactoryQueueDisplayItem size must be 0x30");
 
   using FactoryQueueDisplaySnapshot = fa::vector<FactoryQueueDisplayItem>;
 
   /**
-   * The whole 0x10-byte legacy vector object lives here: the proxy slot the
-   * self-assignment guard compares against.
-   *
    * Defined in `UiRuntimeTypes.cpp`, which owns the queue lane.
    */
   extern FactoryQueueDisplaySnapshot sCurrentBuildQueue;

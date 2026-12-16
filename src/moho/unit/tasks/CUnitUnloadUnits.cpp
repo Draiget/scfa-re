@@ -427,7 +427,6 @@ namespace moho
    */
   class CUnitUnloadUnitsSerializer : public scfa::SerSaveLoadHelper<CUnitUnloadUnits>
   {};
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitUnloadUnitsSerializer) == 0x14, "CUnitUnloadUnitsSerializer size must be 0x14");
 } // namespace moho
 
 namespace

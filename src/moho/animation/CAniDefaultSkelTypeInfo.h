@@ -25,8 +25,6 @@ namespace moho
     static void AddBase_CAniSkel(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAniDefaultSkelTypeInfo) == 0x64, "CAniDefaultSkelTypeInfo size must be 0x64");
-
   /**
    * Constructs/preregisters startup RTTI metadata for `CAniDefaultSkel`.
    */

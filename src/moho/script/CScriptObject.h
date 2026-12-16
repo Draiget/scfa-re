@@ -1,7 +1,6 @@
 ﻿// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
-#include "platform/FieldOrder.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/utils/NonCopyable.h"
@@ -33,12 +32,8 @@ namespace moho
     public scfa::NonCopyable,
     public InstanceCounter<CScriptObject>
   {
-    // Legacy MSVC8 ABI places empty-base storage ahead of first data member.
-    // With __declspec(empty_bases) this storage is removed, so add +4 only
-    // in non-MSVC8-compat builds to keep cObject at +0x0C.
-#if !defined(MOHO_ABI_MSVC8_COMPAT)
+    // Keeps the slot an empty base used to take; __declspec(empty_bases) removes that storage.
     MOHO_EBO_PADDING_FIELD(1);
-#endif
 
   protected:
     /**
@@ -417,10 +412,8 @@ namespace moho
     void RunScriptObj(LuaPlus::LuaObject& out, const char* name);
 
   public:
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject cObject); // +0x0C (size 0x14)
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaObj); // +0x20 (size 0x14)
+    LuaPlus::LuaObject cObject;
+    LuaPlus::LuaObject mLuaObj;
   };
 
   /**
@@ -531,9 +524,6 @@ namespace moho
    */
   CScrLuaInitForm* register_doscript_LuaFuncDef();
 
-  SCFA_LAYOUT_ASSERT(sizeof(CScriptObject) == 0x34, "CScriptObject must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CScriptObject, cObject) == 0x0C, "CScriptObject::cObject must be +0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CScriptObject, mLuaObj) == 0x20, "CScriptObject::mLuaObj must be +0x20");
   /**
    * Added in our engine implementation: the `CScriptObject*` slot of a Lua object, or of its `_c_object` field when it
    * is a table; null when it holds none.

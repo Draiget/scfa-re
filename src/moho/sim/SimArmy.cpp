@@ -41,7 +41,7 @@ namespace moho
   }
 
   /**
-   * Constructs the +0x08 `IArmy` base subobject and installs the
+   * Constructs the `IArmy` base subobject and installs the
    * `SimArmy` vtable on the complete object.
    */
   SimArmy::SimArmy() = default;

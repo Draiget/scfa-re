@@ -71,7 +71,6 @@ namespace
   }
 
   using moho::SphereBoundsProbe;
-  SCFA_LAYOUT_ASSERT(sizeof(SphereBoundsProbe) == 0x10, "SphereBoundsProbe size must be 0x10");
 
   /**
    * Returns true when the sphere defined by `probe.center` / `probe.radius` intersects (or fully contains) the

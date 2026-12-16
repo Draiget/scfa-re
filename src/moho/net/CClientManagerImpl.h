@@ -203,7 +203,6 @@ namespace moho
   public:
     CClientManagerImpl* mClientManager{nullptr};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CMarshaller) == 0x8, "CMarshaller size must be 0x8");
 
   class CClientManagerImpl : public IClientManager
   {
@@ -315,9 +314,8 @@ namespace moho
     scfa::PipeStream mStream;
     // The command source `CClientBase::UpdateState` last announced in
     // `mStream`. It is shared by every client and kept across beats, so a
-    // `CMDST_SetCommandSource` is written only when the sender changes
-    // (0x01290038: `UpdateState(client, beat, &this->mLastEmittedCommandSource,
-    // &this->mStream)`). 0xFF means none yet.
+    // `CMDST_SetCommandSource` is written only when the sender changes. 0xFF
+    // means none yet.
     CommandSourceId mLastEmittedCommandSource{0xFF};
     // True while `DoBeat` runs. Clients that receive data while it is set skip
     // `SetEvent`, because `DoBeat` is already draining. Read by
@@ -378,37 +376,6 @@ namespace moho
      */
     [[nodiscard]] bool OrdersAlteredFrom(CommandSourceId source);
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CClientManagerImpl, mLock) == 0x40C, "CClientManagerImpl::mLock offset must be 0x40C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mClients) == 0x41C,
-    "CClientManagerImpl::mClients offset must be 0x41C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mConnector) == 0x42C,
-    "CClientManagerImpl::mConnector offset must be 0x42C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mStream) == 0x18470,
-    "CClientManagerImpl::mStream offset must be 0x18470"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mLastEmittedCommandSource) == 0x184B8,
-    "CClientManagerImpl::mLastEmittedCommandSource offset must be 0x184B8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mInDoBeat) == 0x184BC,
-    "CClientManagerImpl::mInDoBeat offset must be 0x184BC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mDispatchedTimer) == 0x184C0,
-    "CClientManagerImpl::mDispatchedTimer offset must be 0x184C0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CClientManagerImpl, mTimer2) == 0x184C8,
-    "CClientManagerImpl::mTimer2 offset must be 0x184C8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CClientManagerImpl) == 0x184E0, "CClientManagerImpl size must be 0x184E0");
 
   /**
    * Allocates and constructs one `CClientManagerImpl`.

@@ -103,7 +103,7 @@ namespace scfa
     const char* const actualName = source.GetTypeName();
 
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedName ? expectedName : "STIMap",
       actualName ? actualName : "null"

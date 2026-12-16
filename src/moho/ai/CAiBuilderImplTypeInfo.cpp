@@ -33,8 +33,6 @@ namespace
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiBuilderRebuildMapTypeInfo) == 0x64, "CAiBuilderRebuildMapTypeInfo size must be 0x64");
-
   [[nodiscard]] CAiBuilderImplTypeInfo* AcquireCAiBuilderImplTypeInfo()
   {
     static CAiBuilderImplTypeInfo sInstance;
@@ -48,8 +46,7 @@ namespace
   }
 
   /**
-   * Registers `IAiBuilder` as one reflected base lane for `CAiBuilderImpl` at
-   * offset `+0x00`.
+   * Registers `IAiBuilder` as one reflected base lane for `CAiBuilderImpl`.
    */
   void AddIAiBuilderBaseToCAiBuilderImplType(
     scfa::RType* const typeInfo
@@ -110,7 +107,7 @@ namespace
     const char* const expected = expectedType->GetName();
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "RUnitBlueprint",
       actual ? actual : "null"

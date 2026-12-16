@@ -28,12 +28,10 @@ namespace moho
     static void AddBase_IAiAttacker(scfa::RType* typeInfo);
 
     /**
-     * Registers the `CScriptObject` sub-object base at offset 0x0C.
+     * Registers the `CScriptObject` sub-object base.
      */
     static void AddBase_CScriptObject(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiAttackerImplTypeInfo) == 0x64, "CAiAttackerImplTypeInfo size must be 0x64");
 
   /**
    * Constructs the `CAiAttackerImpl` type-info helper and installs process-exit

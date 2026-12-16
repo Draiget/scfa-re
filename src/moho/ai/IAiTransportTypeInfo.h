@@ -30,6 +30,4 @@ namespace moho
    * cleanup.
    */
   void register_IAiTransportTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IAiTransportTypeInfo) == 0x64, "IAiTransportTypeInfo size must be 0x64");
 } // namespace moho

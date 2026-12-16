@@ -238,10 +238,8 @@ namespace moho
       const Entity& entity
     )
     {
-      // A quaternion followed by a position, 0x1C bytes: that is `VTransform`,
+      // A quaternion followed by a position: that is `VTransform`,
       // which is also exactly what `entity.mVarDat.mCurTransform` already is.
-      SCFA_LAYOUT_ASSERT(sizeof(VTransform) == 0x1C, "VTransform size must be 0x1C");
-      SCFA_LAYOUT_ASSERT(offsetof(VTransform, pos_) == 0x10, "VTransform::pos_ offset must be 0x10");
 
       const VTransform& stackLane = entity.mVarDat.mCurTransform;
       effect.SetNParam(0, &stackLane.pos_.x, 3);
@@ -296,7 +294,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter because blueprint name %s is unknown or wrong.", blueprintName);
       return nullptr;
     }
 
@@ -337,7 +335,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter because blueprint name %s is unknown or wrong.", blueprintName);
       return nullptr;
     }
 
@@ -379,7 +377,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter because blueprint name %s is unknown or wrong.", blueprintName);
       return nullptr;
     }
 
@@ -420,7 +418,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter because blueprint name %s is unknown or wrong.", blueprintName);
       return nullptr;
     }
 
@@ -457,7 +455,7 @@ namespace moho
     Sim* const sim = GetSim();
     REmitterBlueprint* const blueprint = LookupEmitterBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      scfa::Warnf("Failed to create emitter as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create emitter because blueprint name %s is unknown or wrong.", blueprintName);
       return nullptr;
     }
 
@@ -495,7 +493,7 @@ namespace moho
     Sim* const sim = GetSim();
     RTrailBlueprint* const blueprint = LookupTrailBlueprint(sim, blueprintName);
     if (blueprintName != nullptr && blueprint == nullptr) {
-      scfa::Warnf("Failed to create trail as you passed in an invalid blueprint name %s.", blueprintName);
+      scfa::Warnf("Failed to create trail because blueprint name %s is unknown or wrong.", blueprintName);
       return nullptr;
     }
 

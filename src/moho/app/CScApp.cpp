@@ -563,7 +563,7 @@ namespace
       // Added in our engine implementation: the second line says why the replay
       // was refused.
       const fa::string message = failureReason.empty()
-        ? scfa::STR_Printf("Unable to load game replay from %s", args[0].c_str())
+        ? scfa::STR_Printf("Could not load the replay from %s", args[0].c_str())
         : scfa::STR_Printf("Unable to load game replay from %s\n\n%s", args[0].c_str(), failureReason.c_str());
       moho::WIN_OkBox("Ack!", message.c_str());
     } else {
@@ -590,11 +590,11 @@ namespace
           return;
         }
 
-        const fa::string message = scfa::STR_Printf("Unable to load saved game from %s", loadPath.c_str());
+        const fa::string message = scfa::STR_Printf("Could not load the saved game from %s", loadPath.c_str());
         moho::WIN_OkBox("Ack!", message.c_str());
       } catch (const std::exception& exception) {
         const fa::string message =
-          scfa::STR_Printf("Failed to load saved game from \"%s\":\n%s", loadPath.c_str(), exception.what());
+          scfa::STR_Printf("Could not load the saved game from \"%s\":\n%s", loadPath.c_str(), exception.what());
         moho::WIN_OkBox("Ack!", message.c_str());
       } catch (...) {
         const fa::string message = scfa::STR_Printf("Failed to load saved game from \"%s\".", loadPath.c_str());
@@ -607,8 +607,71 @@ namespace
   }
 
   /**
+   * Part of InitializeSessionFromCommandLine, `/gpgnet <host:port>`: the legacy launch (docs/LEGACY_GPGNET.md).
+   * Attaches the launcher link to the FAF client's ICE adapter and starts FAF's lobby screen for it. Every path ends
+   * startup handling; the caller returns after it.
+   */
+  void StartLegacyGpgNetFromCommandLine(
+    fa::vector<fa::string>& args
+  )
+  {
+    const auto fail = [](const fa::string& message) {
+      moho::WIN_OkBox("Ack!", message.c_str());
+      if (gShellApp != nullptr) {
+        gShellApp->ExitMainLoop();
+      }
+    };
+
+    const fa::string endpoint = args[0];
+    u_long address = 0;
+    u_short port = 0;
+    if (!moho::NET_GetAddrInfo(endpoint.c_str(), 0, true, address, port) || port == 0) {
+      fail(scfa::STR_Printf("The FAF client gave the game an address it can't use: \"%s\".", endpoint.c_str()));
+      return;
+    }
+
+    try {
+      moho::LAUNCHLINK_AttachSocket(address, port);
+    } catch (const std::exception& exception) {
+      fail(
+        scfa::STR_Printf("Can't reach the FAF client's ICE adapter at \"%s\":\n%s", endpoint.c_str(), exception.what())
+      );
+      return;
+    }
+    scfa::Logf(
+      "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
+      endpoint.c_str()
+    );
+
+    LuaPlus::LuaState* const state = moho::USER_GetLuaState();
+    moho::IUIManager* const uiManager = moho::UI_GetManager();
+    if (state == nullptr || uiManager == nullptr || !uiManager->SetNewLuaState(state)) {
+      fail("UI_GetManager()->SetNewLuaState(state) failed!");
+      return;
+    }
+
+    // The lobby hooks (data/scfa/lua/ui/lobby) show the legacy launch's notice when they find this.
+    state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+
+    try {
+      const LuaPlus::LuaObject gpgNetModule = moho::SCR_ImportLuaModule(state, "/lua/multiplayer/gpgnet.lua");
+      const LuaPlus::LuaObject createUi = moho::SCR_GetLuaTableField(state, gpgNetModule, "CreateUI");
+      if (createUi.IsNil()) {
+        throw std::runtime_error("Missing CreateUI entrypoint in /lua/multiplayer/gpgnet.lua");
+      }
+
+      LuaPlus::LuaFunction<void> createUiFn(createUi);
+      createUiFn();
+    } catch (const std::exception& exception) {
+      fail(scfa::STR_Printf("Unable to start the FAF lobby screen:\n%s", exception.what()));
+    } catch (...) {
+      fail("Unable to start the FAF lobby screen.");
+    }
+  }
+
+  /**
    * Runs first-frame command-line session bootstrap and chooses one UI/session
-   * startup path (`scenario/map`, lobby host/join, perf, a launcher's handoff, or splash).
+   * startup path (`scenario/map`, lobby host/join, perf, the legacy launch, a launcher's handoff, or splash).
    */
   void InitializeSessionFromCommandLine()
   {
@@ -700,6 +763,14 @@ namespace
       }
 
       (void)moho::UI_StartSplashScreens();
+      return;
+    }
+
+    // The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, allowed by the startup check
+    // (moho/app/OutsideLaunch.h). The in-game launcher's match switches carry `/gpgnet in-process` as FAF's lobby
+    // script's marker; that one never starts this.
+    if (moho::CFG_LegacyGpgNetAllowed() && moho::CFG_GetArgOption("/gpgnet", 1, &args) && !args.empty()) {
+      StartLegacyGpgNetFromCommandLine(args);
       return;
     }
 
@@ -1233,7 +1304,7 @@ CScApp::CScApp()
   , curTime()
   , framerates{}
 {
-  // FA ctor calls scfa::time::Timer::Timer/Reset at +0x58 and zeroes ring indexes.
+  // FA ctor calls scfa::time::Timer::Timer/Reset and zeroes ring indexes.
   curTime.Reset();
   framerates.start = 0;
   framerates.end = 0;
@@ -1347,7 +1418,7 @@ bool CScApp::Init()
   }
 
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, 0, nullptr, 0)) {
-    scfa::Warnf("unable to suppress screensaver");
+    scfa::Warnf("could not disable the screensaver");
   }
 
   scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -1590,7 +1661,7 @@ void CScApp::Main()
 void CScApp::Destroy()
 {
   if (!::SystemParametersInfoW(SPI_SETSCREENSAVEACTIVE, usingScreensaver, nullptr, 0)) {
-    scfa::Warnf("unable to reset screensaver");
+    scfa::Warnf("could not restore the screensaver");
   }
 
   moho::REN_SaveGlyphCache(true);          // Added in our engine implementation (ren_GlyphCache)
@@ -2115,7 +2186,7 @@ bool CScApp::CreateAppFrame(
     while (gShellApp->ProcessIdle()) {}
 
     if (reason != nullptr && reason[0] != '\0') {
-      scfa::Warnf("GAL Exception: %s", reason);
+      scfa::Warnf("GAL failure: %s", reason);
     }
     return false;
   };
@@ -2144,7 +2215,9 @@ bool CScApp::CreateAppFrame(
         int appliedHeight = 0;
         supcomFrame->GetClientSize(&appliedWidth, &appliedHeight);
         if (appliedWidth != primarySize.x || appliedHeight != primarySize.y) {
-          scfa::Warnf("Unable to set requested size %i,%i. Results are undefined.", primarySize.x, primarySize.y);
+          scfa::Warnf(
+            "Could not apply the requested size %i,%i. The outcome is undefined.", primarySize.x, primarySize.y
+          );
         }
       }
 

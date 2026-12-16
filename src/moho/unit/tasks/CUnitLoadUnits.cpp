@@ -67,7 +67,7 @@ namespace
 
   /**
    * Computes the transport-load metric for one pickup candidate as `mSizeX * mSizeY * mSizeZ * mAverageDensity` read
-   * from the candidate unit's blueprint (blueprint fields at +0xAC/+0xB0/+0xB4/+0xB8).
+   * from the candidate unit's blueprint.
    */
   [[nodiscard]] float ComputePickUpInfoLoadMetric(
     const moho::SPickUpInfo& entry
@@ -422,7 +422,7 @@ namespace moho
     if (mIsTeleporter) {
       const moho::math::Vector3f teleportDestination = transport->TransportGetTeleportDest();
       if (teleportDestination.x == 0.0f && teleportDestination.y == 0.0f && teleportDestination.z == 0.0f) {
-        scfa::Logf("No teleport destination set for this teleporter. Cancelling teleportation task.");
+        scfa::Logf("This teleporter has no teleport destination set. Cancelling teleportation task.");
         return -1;
       }
     }
@@ -475,7 +475,7 @@ namespace moho
       // A non-zero count jumps straight past the probe; only a transport that
       // assigned nothing has to justify itself by having internal storage.
       //
-      // `mLoadedUnitCount` (+0x78) is the wrong lane: it counts units already
+      // `mLoadedUnitCount` is the wrong lane: it counts units already
       // physically attached, so it is zero on every fresh load. That made the
       // guard always reach `TransportHasAvailableStorage`, which is
       // `(stored + reserved) < Transport.StorageSlots` -- and every stock air

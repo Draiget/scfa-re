@@ -36,16 +36,12 @@ namespace moho
 
   struct CIntelToggleState
   {
-    std::uint8_t present; // +0x00
-    std::uint8_t enabled; // +0x01
+    std::uint8_t present;
+    std::uint8_t enabled;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CIntelToggleState) == 0x02, "CIntelToggleState size must be 0x02");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelToggleState, present) == 0x00, "CIntelToggleState::present offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntelToggleState, enabled) == 0x01, "CIntelToggleState::enabled offset must be 0x01");
-
   /**
-   * Runtime intel manager owned by Entity at +0x1D8.
+   * Runtime intel manager owned by Entity.
    */
   class CIntel
   {
@@ -55,8 +51,8 @@ namespace moho
 
     /**
      * `CIntel::WriteArchive` walks the toggle block as a flat run of five
-     * `{present, enabled}` pairs from +0x24, so the lanes are one array, not
-     * five unrelated members.
+     * `{present, enabled}` pairs, so the lanes are one array, not five
+     * unrelated members.
      */
     static constexpr std::size_t kToggleCount = 5u;
 
@@ -127,27 +123,21 @@ namespace moho
 
     /**
      * The five toggle lanes sit in `EIntel` order starting at `INTEL_Jammer`,
-     * both indexed by the raw `EIntel` value. That pins Spoof(10) at +0x26 and
-     * Cloak(11) at +0x28, RadarStealth(12) at +0x2A and SonarStealth(13) at
-     * +0x2C.
-     *
-     * The blueprint constructor writes the same lanes by name and agrees:
-     * `Cloak` (blueprint +0x16) lands at +0x28, `SpoofRadius.max` (+0x34) at
-     * +0x26, `RadarStealth` (+0x14) at +0x2A and `SonarStealth` (+0x15) at
-     * +0x2C. So does `ApplyReconCounters`, which suppresses LOS from +0x28,
-     * radar from +0x2A and sonar from +0x2C.
+     * indexed by the raw `EIntel` value. The blueprint constructor writes the
+     * same lanes by name and agrees, and so does `ApplyReconCounters`, which
+     * suppresses LOS, radar and sonar from them.
      */
     union
     {
       struct
       {
-        CIntelToggleState mJamming;      // +0x24 (INTEL_Jammer = 9)
-        CIntelToggleState mSpoof;        // +0x26 (INTEL_Spoof = 10)
-        CIntelToggleState mCloak;        // +0x28 (INTEL_Cloak = 11)
-        CIntelToggleState mRadarStealth; // +0x2A (INTEL_RadarStealth = 12)
-        CIntelToggleState mSonarStealth; // +0x2C (INTEL_SonarStealth = 13)
+        CIntelToggleState mJamming;      // INTEL_Jammer = 9
+        CIntelToggleState mSpoof;        // INTEL_Spoof = 10
+        CIntelToggleState mCloak;        // INTEL_Cloak = 11
+        CIntelToggleState mRadarStealth; // INTEL_RadarStealth = 12
+        CIntelToggleState mSonarStealth; // INTEL_SonarStealth = 13
       };
-      CIntelToggleState mToggleStates[kToggleCount]; // +0x24
+      CIntelToggleState mToggleStates[kToggleCount];
     };
 
 #if SCFA_ARCH_64BIT
@@ -163,13 +153,4 @@ namespace moho
     }
 #endif
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mIntelHandles) == 0x00, "CIntel::mIntelHandles offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mJamming) == 0x24, "CIntel::mJamming offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mSpoof) == 0x26, "CIntel::mSpoof offset must be 0x26");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mCloak) == 0x28, "CIntel::mCloak offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mRadarStealth) == 0x2A, "CIntel::mRadarStealth offset must be 0x2A");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mSonarStealth) == 0x2C, "CIntel::mSonarStealth offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(CIntel, mToggleStates) == 0x24, "CIntel::mToggleStates offset must be 0x24");
-  SCFA_LAYOUT_ASSERT(sizeof(CIntel) == 0x30, "CIntel size must be 0x30");
 } // namespace moho

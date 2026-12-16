@@ -24,8 +24,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IAiFormationDBTypeInfo) == 0x64, "IAiFormationDBTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `IAiFormationDBTypeInfo` storage and installs
    * process-exit cleanup.

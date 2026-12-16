@@ -85,22 +85,16 @@ namespace moho
     void SetFrameLuaState(LuaPlus::LuaState* state);
 
   public:
-    std::uint32_t mUnknown04 = 0;                                // +0x04
-    scfa::fastvector_n<std::shared_ptr<CMauiFrame>, 2> mFrames;  // +0x08
-    WeakPtr<CMauiCursor> mCursor;                                // +0x28
-    LuaPlus::LuaState* mLuaState = nullptr;                      // +0x30
-    std::uint32_t mUnknown34 = 0;                                // +0x34
-    scfa::fastvector_n<ShellWindow*, 2> mInputWindows;           // +0x38
-    scfa::fastvector_n<ShellWindow*, 2> mHostWindows;            // +0x50
-    float mUIControlsAlpha = 1.0f;                               // +0x68
-    float mUnknown6C = 0.0f;                                     // +0x6C
-    float mGCTime = 0.0f;                                        // +0x70
-    std::uint32_t mUnknown74 = 0;                                // +0x74
+    std::uint32_t mUnknown04 = 0;
+    scfa::fastvector_n<std::shared_ptr<CMauiFrame>, 2> mFrames;
+    WeakPtr<CMauiCursor> mCursor;
+    LuaPlus::LuaState* mLuaState = nullptr;
+    std::uint32_t mUnknown34 = 0;
+    scfa::fastvector_n<ShellWindow*, 2> mInputWindows;
+    scfa::fastvector_n<ShellWindow*, 2> mHostWindows;
+    float mUIControlsAlpha = 1.0f;
+    float mUnknown6C = 0.0f;
+    float mGCTime = 0.0f;
+    std::uint32_t mUnknown74 = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUIManager::mFrames) == 0x20, "moho::CUIManager::mFrames size must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(CUIManager::mInputWindows) == 0x18, "moho::CUIManager::mInputWindows size must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(CUIManager::mHostWindows) == 0x18, "moho::CUIManager::mHostWindows size must be 0x18");
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUIManager) == 0x78, "moho::CUIManager size must be 0x78");
 } // namespace moho

@@ -36,35 +36,15 @@ namespace moho
 
   /**
    * Draw parameters for one terrain technique pass - the argument block of
-   * `IRenTerrain` vtable slot 7 (`CondDrawTerrainTechnique`), shared by every
-   * fidelity class that overrides that slot.
-   *
-   * Those tile exactly: a 28-byte fa::string ends at 0x1C, and 0x1C + 0x40 ==
-   * 0x5C. The low-fidelity override reads the same three offsets.
-   *
-   * Note the offsets coincide with `GeomCamera3` (projection +0x1C, view
-   * +0x5C), because a `VTransform` is also 0x1C bytes. It is not a camera:
-   * +0x18 there is `pos_.z`.
+   * `IRenTerrain::CondDrawTerrainTechnique`, shared by every fidelity class
+   * that overrides it.
    */
   struct STerrainTechniqueDrawParams
   {
-    fa::string mTechniqueName; // +0x00
-    VMatrix4 mProjection;      // +0x1C
-    VMatrix4 mView;            // +0x5C
+    fa::string mTechniqueName;
+    VMatrix4 mProjection;
+    VMatrix4 mView;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STerrainTechniqueDrawParams, mTechniqueName) == 0x00,
-    "STerrainTechniqueDrawParams::mTechniqueName offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STerrainTechniqueDrawParams, mProjection) == 0x1C,
-    "STerrainTechniqueDrawParams::mProjection offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STerrainTechniqueDrawParams, mView) == 0x5C,
-    "STerrainTechniqueDrawParams::mView offset must be 0x5C"
-  );
 
   /**
    * Medium-fidelity terrain renderer runtime.
@@ -142,7 +122,7 @@ namespace moho
 
     /**
      * Draws one terrain triangle-list pass using `mTerrainIndexSheet` and `mTerrainVertexSheet` with
-     * `(start=0, base=0)` and the clamped legacy index count when it is positive and divisible by 3.
+     * `(start=0, base=0)` and the index count clamped to active sheet capacity, aligned down to whole triangles.
      */
     void DrawTriangles();
 
@@ -206,12 +186,12 @@ namespace moho
     void DrawTerrainSkirt() override;
 
     /**
-     * Primary vtable slot 7 (+0x1C). Draws one terrain pass under a caller-chosen technique, gated on `ren_Terrain`.
+     * Primary vtable slot 7. Draws one terrain pass under a caller-chosen technique, gated on `ren_Terrain`.
      * Only the params block is modeled; the dead leading argument has no observable effect.
      */
     void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) override;
 
-    /** Primary vtable slot 14 (+0x38). Debug overlay pass (`ren_ShowDirtyTerrain`). */
+    /** Primary vtable slot 14. Debug overlay pass (`ren_ShowDirtyTerrain`). */
     void DrawDirtyTerrain(CD3DPrimBatcher* primBatcher) override;
 
   private:
@@ -237,111 +217,30 @@ namespace moho
     void DrawNormalMappedDecals(std::int32_t gameTick, float lod);
 
   public:
-    IWldTerrainRes* mTerrainResource;                                        // +0x0C
-    std::int32_t mViewportOriginX;                                           // +0x10
-    std::int32_t mViewportOriginY;                                           // +0x14
-    std::int32_t mViewportWidth;                                             // +0x18
-    std::int32_t mViewportHeight;                                            // +0x1C
-    std::int32_t mViewportRenderWidth;                                       // +0x20
-    std::int32_t mViewportRenderHeight;                                      // +0x24
-    GeomCamera3* mCamera;                                                    // +0x28
-    std::uint32_t mSkirtStartIndex = 0u;                                     // +0x2C
-    std::uint32_t mUnknown30 = 0u;                                           // +0x30
-    std::uint32_t mSkirtEndIndex = 0u;                                       // +0x34
-    std::int32_t mSkirtEndVertex = 0;                                        // +0x38
-    std::int32_t mSkirtBaseVertex = 0;                                       // +0x3C
-    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands; // +0x40
-    CTesselator* mTesselator;                                                // +0x2F30
-    CD3DVertexSheet* mTerrainVertexSheet;                                    // +0x2F34
-    CD3DIndexSheet* mTerrainIndexSheet;                                      // +0x2F38
-    std::uint32_t mPad2F3C = 0u;                                             // +0x2F3C
-    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;   // +0x2F40
-    CD3DVertexSheet* mOverlayVertexSheet;                                    // +0x47510
-    CD3DIndexSheet* mOverlayIndexSheet;                                      // +0x47514
-    VTransform mOverlayTransform;                                            // +0x47518
-    std::uint32_t mUnknown47534;                                             // +0x47534
+    IWldTerrainRes* mTerrainResource;
+    std::int32_t mViewportOriginX;
+    std::int32_t mViewportOriginY;
+    std::int32_t mViewportWidth;
+    std::int32_t mViewportHeight;
+    std::int32_t mViewportRenderWidth;
+    std::int32_t mViewportRenderHeight;
+    GeomCamera3* mCamera;
+    std::uint32_t mSkirtStartIndex = 0u;
+    std::uint32_t mUnknown30 = 0u;
+    std::uint32_t mSkirtEndIndex = 0u;
+    std::int32_t mSkirtEndVertex = 0;
+    std::int32_t mSkirtBaseVertex = 0;
+    scfa::core::FastVectorN<TerrainDecalDrawCommand, 500> mDecalDrawCommands;
+    CTesselator* mTesselator;
+    CD3DVertexSheet* mTerrainVertexSheet;
+    CD3DIndexSheet* mTerrainIndexSheet;
+    std::uint32_t mPad2F3C = 0u;
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;
+    CD3DVertexSheet* mOverlayVertexSheet;
+    CD3DIndexSheet* mOverlayIndexSheet;
+    VTransform mOverlayTransform;
+    std::uint32_t mUnknown47534;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(decltype(MediumFidelityTerrain::mDecalDrawCommands), inlineVec_) == 0x10,
-    "MediumFidelityTerrain::mDecalDrawCommands inline window must start at +0x10"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mTerrainResource) == 0x0C,
-    "MediumFidelityTerrain::mTerrainResource offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mViewportOriginX) == 0x10,
-    "MediumFidelityTerrain::mViewportOriginX offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mViewportOriginY) == 0x14,
-    "MediumFidelityTerrain::mViewportOriginY offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mViewportWidth) == 0x18,
-    "MediumFidelityTerrain::mViewportWidth offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mViewportHeight) == 0x1C,
-    "MediumFidelityTerrain::mViewportHeight offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mViewportRenderWidth) == 0x20,
-    "MediumFidelityTerrain::mViewportRenderWidth offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mViewportRenderHeight) == 0x24,
-    "MediumFidelityTerrain::mViewportRenderHeight offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mDecalDrawCommands) == 0x40,
-    "MediumFidelityTerrain::mDecalDrawCommands offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mSkirtStartIndex) == 0x2C,
-    "MediumFidelityTerrain::mSkirtStartIndex offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mSkirtEndIndex) == 0x34,
-    "MediumFidelityTerrain::mSkirtEndIndex offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mSkirtEndVertex) == 0x38,
-    "MediumFidelityTerrain::mSkirtEndVertex offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mSkirtBaseVertex) == 0x3C,
-    "MediumFidelityTerrain::mSkirtBaseVertex offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mDecalDrawCommands) +
-        offsetof(decltype(MediumFidelityTerrain::mDecalDrawCommands), inlineVec_) ==
-      0x50,
-    "MediumFidelityTerrain decal-command inline storage must start at 0x50"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mTesselator) == 0x2F30,
-    "MediumFidelityTerrain::mTesselator offset must be 0x2F30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mSplatVertices) == 0x2F40,
-    "MediumFidelityTerrain::mSplatVertices offset must be 0x2F40"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mOverlayVertexSheet) == 0x47510,
-    "MediumFidelityTerrain::mOverlayVertexSheet offset must be 0x47510"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mOverlayTransform) == 0x47518,
-    "MediumFidelityTerrain::mOverlayTransform offset must be 0x47518"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(MediumFidelityTerrain, mUnknown47534) == 0x47534,
-    "MediumFidelityTerrain::mUnknown47534 offset must be 0x47534"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(MediumFidelityTerrain) == 0x47538, "MediumFidelityTerrain size must be 0x47538");
 
   /**
    * Releases the medium-fidelity terrain's process-wide shared resources: the texture batcher, the water surface, and

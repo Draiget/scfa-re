@@ -87,7 +87,7 @@ namespace scfa
     [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
-     * Returns the `scfa::RIndexed` subobject (`this ? this + 0x64 : nullptr`).
+     * Returns the `scfa::RIndexed` subobject, or null for a null object.
      */
     [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
@@ -109,7 +109,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType_InfluenceGrid) == 0x68, "RVectorType_InfluenceGrid size must be 0x68");
 
   class RVectorType_SThreat final : public scfa::RType, public scfa::RIndexed
   {
@@ -124,7 +123,7 @@ namespace scfa
     [[nodiscard]] fa::string GetLexical(const scfa::RRef& ref) const override;
 
     /**
-     * Returns the `scfa::RIndexed` subobject (`this ? this + 0x64 : nullptr`).
+     * Returns the `scfa::RIndexed` subobject, or null for a null object.
      */
     [[nodiscard]] const scfa::RIndexed* IsIndexed() const override;
 
@@ -146,7 +145,6 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RVectorType_SThreat) == 0x68, "RVectorType_SThreat size must be 0x68");
 } // namespace scfa
 
 namespace
@@ -590,7 +588,6 @@ fa::string scfa::RMapType_uint_int::GetLexical(
  */
 void scfa::RMapType_uint_int::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<unsigned int, int>) == 0x0C, "fa::map<unsigned int, int> is 0x0C bytes on x86");
   size_ = sizeof(fa::map<unsigned int, int>);
   version_ = 1;
   serLoadFunc_ = &LoadUIntIntMap;
@@ -630,10 +627,6 @@ fa::string scfa::RMapType_uint_InfluenceMapEntry::GetLexical(
  */
 void scfa::RMapType_uint_InfluenceMapEntry::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::map<unsigned int, moho::InfluenceMapEntry>) == 0x0C,
-    "fa::map<unsigned int, moho::InfluenceMapEntry> is 0x0C bytes on x86"
-  );
   size_ = sizeof(fa::map<unsigned int, moho::InfluenceMapEntry>);
   version_ = 1;
   serLoadFunc_ = &LoadUIntInfluenceMapEntryMap;
@@ -710,9 +703,6 @@ fa::string scfa::RVectorType_InfluenceGrid::GetLexical(
  */
 void scfa::RVectorType_InfluenceGrid::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<moho::InfluenceGrid>) == 0x10, "fa::vector<moho::InfluenceGrid> is 0x10 bytes on x86"
-  );
   size_ = sizeof(fa::vector<moho::InfluenceGrid>);
   version_ = 1;
   serLoadFunc_ = &LoadInfluenceGridVectorArchive;
@@ -720,7 +710,7 @@ void scfa::RVectorType_InfluenceGrid::Init()
 }
 
 /**
- * Returns the `scfa::RIndexed` subobject at `this + 0x64`.
+ * Returns the `scfa::RIndexed` subobject.
  */
 const scfa::RIndexed* scfa::RVectorType_InfluenceGrid::IsIndexed() const
 {
@@ -817,7 +807,7 @@ void scfa::RVectorType_SThreat::Init()
 }
 
 /**
- * Returns the `scfa::RIndexed` subobject at `this + 0x64`.
+ * Returns the `scfa::RIndexed` subobject.
  */
 const scfa::RIndexed* scfa::RVectorType_SThreat::IsIndexed() const
 {
@@ -987,8 +977,7 @@ namespace moho
 
   void SThreat::RecomputeOverall() noexcept
   {
-    // Lanes +0x28,+0x18,+0x08,+0x2C,+0x1C,+0x0C,+0x30,
-    // +0x20,+0x10,+0x34,+0x24,+0x14,+0x04 summed left to right.
+    // Summed left to right in exactly this order.
     overallInfluence = antiSurfaceInfluence + experimentalInfluence + influenceStructuresNotMex + antiSubInfluence +
       commanderInfluence + navalInfluence + economyInfluence + artilleryInfluence + landInfluence + unknownInfluence +
       antiAirInfluence + airInfluence + influenceStructures;
@@ -1491,8 +1480,8 @@ namespace moho
         out.push_back(sample);
 
         if (sim) {
-          // Binary reuses the just-pushed stack record: Update(&threat, 4)
-          // then Update(&{x,y,z}, 12) at 0x71735F / 0x717377.
+          // Reuses the just-pushed record: Update(&threat, 4) then
+          // Update(&{x,y,z}, 12).
           sim->mContext.Update(&sample.threat, sizeof(float));
           sim->mContext.Update(&sample.x, 3 * sizeof(float));
         }
@@ -1622,7 +1611,7 @@ namespace moho
           armyThreat.overallInfluence += total;
 
           if (!entry.sourceBlueprint->IsMobile()) {
-            // structure adds to +0x08 first, then +0x04.
+            // A non-mex structure adds to `influenceStructuresNotMex` first, then `influenceStructures`.
             if (IsInCategory(massExtractorCategory, entry.sourceBlueprint->mBlueprintOrdinal)) {
               armyThreat.influenceStructures += total;
             } else {
@@ -1630,8 +1619,7 @@ namespace moho
               armyThreat.influenceStructures += total;
             }
           } else {
-            // A flier lands in the +0x14 (air) lane and a land-layer unit in
-            // the +0x10 (land) lane.
+            // A flier lands in the air lane and a land-layer unit in the land lane.
             if (entry.sourceBlueprint->Air.CanFly != 0u) {
               armyThreat.airInfluence += total;
             } else if (entry.sourceLayer == LAYER_Land) {

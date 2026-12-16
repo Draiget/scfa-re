@@ -46,15 +46,10 @@ namespace moho
      */
     ~SVFSMountPoint();
 
-    fa::string mDir;             // +0x00
-    fa::string mMountpoint;      // +0x1C
-    SFileWaitHandle* mZipHandle; // +0x38
+    fa::string mDir;
+    fa::string mMountpoint;
+    SFileWaitHandle* mZipHandle;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SVFSMountPoint, mDir) == 0x00, "SVFSMountPoint::mDir offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SVFSMountPoint, mMountpoint) == 0x1C, "SVFSMountPoint::mMountpoint offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(SVFSMountPoint, mZipHandle) == 0x38, "SVFSMountPoint::mZipHandle offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(sizeof(SVFSMountPoint) == 0x3C, "SVFSMountPoint size must be 0x3C");
 
   class CVFSImpl : public CVirtualFileSystem
   {
@@ -142,12 +137,10 @@ namespace moho
     /** Added in our engine implementation: the replacement for one lowercase mounted path, or nullptr. */
     [[nodiscard]] const SFileReplacement* FindReplacement(const fa::string& loweredMountedPath) const;
 
-    fa::vector<SVFSMountPoint> mMountpoints; // +0x04
+    fa::vector<SVFSMountPoint> mMountpoints;
 
-#if !SCFA_RETAIL_LAYOUT
     std::vector<SFileReplacement> mReplacements;
     SVFSMountPoint mReplacementArchive; // owns the archive's zip handle
-#endif
   };
 
   /**
@@ -156,9 +149,6 @@ namespace moho
    */
   [[nodiscard]] CVirtualFileSystem*
   VFS_Create(const fa::vector<SVFSMountPoint>& mountpoints, const std::filesystem::path& launchDir);
-
-  SCFA_LAYOUT_ASSERT(offsetof(CVFSImpl, mMountpoints) == 0x04, "CVFSImpl::mMountpoints offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(CVFSImpl) == 0x14, "CVFSImpl size must be 0x14");
 
   /**
    * Added in our engine implementation (`res_CacheFileLookups`): forgets every remembered `CVFSImpl::FindFile` answer.

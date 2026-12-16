@@ -5,7 +5,6 @@
 #include "moho/core/PartSlab.h"
 #include "moho/lua/CScrLuaBinderFwd.h"
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 #include <list>
@@ -149,44 +148,25 @@ namespace moho
     std::int32_t key;
     std::int32_t value;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SExtraUnitDataPair) == 0x08, "SExtraUnitDataPair size must be 0x08");
 
   /**
    * Sync-filter extra data record owned by Sim::AdvanceBeat scratch vector.
-   *
-   * Size evidence:
-   * - Sim::AdvanceBeat appends 0x20-byte elements in this stage.
-   * - Unit::GetExtraData writes output owner id at +0x18 (a1[6]).
    */
   struct SExtraUnitData
   {
     /**
-     * Inline-storage pair vector (+0x00..+0x17).
+     * Inline-storage pair vector.
      */
-    scfa::core::FastVectorN<SExtraUnitDataPair, 1> pairs; // +0x00 (+0x10 inline pair)
-    EntId unitEntityId;                                  // +0x18
-    std::int32_t syncAuxWord1C;                          // +0x1C (not written by Sim::AdvanceBeat)
+    scfa::core::FastVectorN<SExtraUnitDataPair, 1> pairs;
+    EntId unitEntityId;
+    std::int32_t syncAuxWord1C; // not written by Sim::AdvanceBeat
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SExtraUnitData) == 0x20, "SExtraUnitData size must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SExtraUnitData, unitEntityId) == 0x18,
-    "SExtraUnitData::unitEntityId offset must be 0x18"
-  );
 
   /**
-   * Reflection type in RTTI: moho::SInfoCache Size evidence:
-   * - SInfoCacheTypeInfo::Init writes sizeof(type)=0x28.
-   * - Unit::GetInfoCache returns this+0x0580 in FA.
-   *
-   * field evidence:
-   * - `Unit::IsHigherPriorityThan` uses:
-   *   - +0x00 as formation-layer pointer (`CFormationInstance*`)
-   *   - +0x04 as intrusive weak owner-link slot (`Unit* + 0x04`)
-   *   - +0x08 as weak chain next pointer
-   *   - +0x0C as formation ordering word
-   *   - +0x10 bool lane serialized by SInfoCacheSerializer::Serialize
-   *   - +0x14/+0x18 float lanes serialized by SInfoCacheSerializer::Serialize
-   *   - +0x1C as cached vector lane serialized by SInfoCacheSerializer::Serialize
+   * Reflected as moho::SInfoCache. `Unit::IsHigherPriorityThan` reads the
+   * formation-layer pointer, the weak owner link and the formation ordering
+   * word; `SInfoCacheSerializer::Serialize` writes the bool, the two floats and
+   * the cached vector.
    */
   struct SInfoCache
   {
@@ -204,45 +184,15 @@ namespace moho
     // `moho/unit/core/SInfoCacheReflection.cpp`.
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(CFormationInstance* mFormationLayer); // +0x00
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mFormationLeadRef);     // +0x04
-    SCFA_PACKED_PLACE(float mFormationTopSpeed);            // +0x14
-    SCFA_PACKED_PLACE(float mFormationDistanceMetric);      // +0x18
-    SCFA_RETAIL_PLACE(CFormationInstance* mFormationLayer); // +0x00
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mFormationLeadRef);     // +0x04
-    std::int32_t mFormationPriorityOrder; // +0x0C
-    bool mHasFormationSpeedData;          // +0x10
-    std::uint8_t mPad11[0x03];            // +0x11
-    SCFA_RETAIL_PLACE(float mFormationTopSpeed);       // +0x14
-    SCFA_RETAIL_PLACE(float mFormationDistanceMetric); // +0x18
-    moho::math::Vector3f mFormationHeadingHint;        // +0x1C
+    CFormationInstance* mFormationLayer;
+    WeakPtr<Unit> mFormationLeadRef;
+    float mFormationTopSpeed;
+    float mFormationDistanceMetric;
+    std::int32_t mFormationPriorityOrder;
+    bool mHasFormationSpeedData;
+    std::uint8_t mPad11[0x03];
+    moho::math::Vector3f mFormationHeadingHint;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SInfoCache, mFormationLayer) == 0x00, "SInfoCache::mFormationLayer offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SInfoCache, mFormationLeadRef) == 0x04,
-    "SInfoCache::mFormationLeadRef offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SInfoCache, mFormationPriorityOrder) == 0x0C,
-    "SInfoCache::mFormationPriorityOrder offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SInfoCache, mHasFormationSpeedData) == 0x10,
-    "SInfoCache::mHasFormationSpeedData offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SInfoCache, mFormationTopSpeed) == 0x14,
-    "SInfoCache::mFormationTopSpeed offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SInfoCache, mFormationDistanceMetric) == 0x18,
-    "SInfoCache::mFormationDistanceMetric offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SInfoCache, mFormationHeadingHint) == 0x1C,
-    "SInfoCache::mFormationHeadingHint offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SInfoCache) == 0x28, "SInfoCache size must be 0x28");
 
   /**
    * Reflection type in RTTI: moho::SSTIUnitConstantData Size evidence:
@@ -270,25 +220,18 @@ namespace moho
 
     static scfa::RType* sType;
 
-    std::uint8_t mBuildStateTag;                   // +0x00
-    std::uint8_t pad_01[3];                        // +0x01
-    std::shared_ptr<Stats<StatItem>> mStatsRoot;   // +0x04
-    std::uint8_t mFake;                            // +0x0C
-    std::uint8_t pad_0D[3];                        // +0x0D
+    std::uint8_t mBuildStateTag;
+    std::uint8_t pad_01[3];
+    std::shared_ptr<Stats<StatItem>> mStatsRoot;
+    std::uint8_t mFake;
+    std::uint8_t pad_0D[3];
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIUnitConstantData) == 0x10, "SSTIUnitConstantData size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIUnitConstantData, mStatsRoot) == 0x04,
-    "SSTIUnitConstantData::mStatsRoot offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitConstantData, mFake) == 0x0C, "SSTIUnitConstantData::mFake offset must be 0x0C");
 
   struct SSTIUnitEconomyPair
   {
-    float ENERGY; // +0x00
-    float MASS;   // +0x04
+    float ENERGY;
+    float MASS;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIUnitEconomyPair) == 0x08, "SSTIUnitEconomyPair size must be 0x08");
 
   struct UnitWeaponInfo
   {
@@ -328,48 +271,23 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    EntityCategorySet mCat1;        // +0x00
-    EntityCategorySet mCat2;        // +0x28
-    ELayer mLayer;                  // +0x50
-    float mMinRadius;               // +0x54
-    float mMaxRadius;               // +0x58
-    float mEffectiveRadius;         // +0x5C
-    fa::string mUIMinRangeVisualId; // +0x60
-    fa::string mUIMaxRangeVisualId; // +0x7C
+    EntityCategorySet mCat1;
+    EntityCategorySet mCat2;
+    ELayer mLayer;
+    float mMinRadius;
+    float mMaxRadius;
+    float mEffectiveRadius;
+    fa::string mUIMinRangeVisualId;
+    fa::string mUIMaxRangeVisualId;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(UnitWeaponInfo) == 0x98, "UnitWeaponInfo size must be 0x98");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeaponInfo, mCat1) == 0x00, "UnitWeaponInfo::mCat1 offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeaponInfo, mCat2) == 0x28, "UnitWeaponInfo::mCat2 offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeaponInfo, mLayer) == 0x50, "UnitWeaponInfo::mLayer offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeaponInfo, mMinRadius) == 0x54, "UnitWeaponInfo::mMinRadius offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(offsetof(UnitWeaponInfo, mMaxRadius) == 0x58, "UnitWeaponInfo::mMaxRadius offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeaponInfo, mEffectiveRadius) == 0x5C,
-    "UnitWeaponInfo::mEffectiveRadius offset must be 0x5C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeaponInfo, mUIMinRangeVisualId) == 0x60,
-    "UnitWeaponInfo::mUIMinRangeVisualId offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UnitWeaponInfo, mUIMaxRangeVisualId) == 0x7C,
-    "UnitWeaponInfo::mUIMaxRangeVisualId offset must be 0x7C"
-  );
 
   /**
    * Constructs/preregisters RTTI metadata for `UnitWeaponInfo`.
    */
   [[nodiscard]] scfa::RType* preregister_UnitWeaponInfoTypeInfo();
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::fastvector_n<UnitWeaponInfo, 1>) == 0xA8,
-    "weapon-info vector (1 inline) size must be 0xA8"
-  );
-
   /**
-   * Reflection type in RTTI: moho::SSTIUnitVariableData Size evidence:
-   * - SSTIUnitVariableDataTypeInfo::Init sets sizeof(type)=552 (0x228).
-   * - Unit ctor initializes this block starting at +0x288.
+   * Reflected as moho::SSTIUnitVariableData.
    */
   struct SSTIUnitVariableData
   {
@@ -423,81 +341,59 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive);
 
-    // Changed in our engine implementation (64-bit): states and flags first
-    // (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(fa::string mCustomName); // +0x044
-    SCFA_PACKED_PLACE(std::uint64_t mUnitStates);
-    SCFA_PACKED_PLACE(std::uint32_t mScriptbits);
-    SCFA_PACKED_PLACE(bool mDidRefresh);
-    SCFA_PACKED_PLACE(bool mOverchargePaused);
-    SCFA_PACKED_PLACE(std::uint8_t mPad222_227[0x06]);
-    EntId mCreator;                            // +0x000
-    std::int32_t mCreationTick;                // +0x004
-    bool mAutoMode;                            // +0x008
-    bool mAutoSurfaceMode;                     // +0x009
-    bool mIsBusy;                              // +0x00A
-    std::uint8_t mPad00B;                      // +0x00B
-    float mFuelRatio;                          // +0x00C
-    float mShieldRatio;                        // +0x010
-    std::int32_t mStunTicks;                   // +0x014
-    bool mIsPaused;                            // +0x018
-    bool mIsValidTarget;                       // +0x019
-    bool mRepeatQueue;                         // +0x01A
-    std::uint8_t mPad01B;                      // +0x01B
-    std::int32_t mJobType;                     // +0x01C (EJobType storage lane)
-    std::int32_t mFireState;                   // +0x020 (EFireState storage lane)
-    float mWorkProgress;                       // +0x024
-    std::int32_t mTacticalSiloBuildCount;      // +0x028
-    std::int32_t mNukeSiloBuildCount;          // +0x02C
-    std::int32_t mTacticalSiloStorageCount;    // +0x030
-    std::int32_t mNukeSiloStorageCount;        // +0x034
-    std::int32_t mTacticalSiloMaxStorageCount; // +0x038
-    std::int32_t mNukeSiloMaxStorageCount;     // +0x03C
+    // Changed in our engine implementation: states and flags first.
+    fa::string mCustomName;
+    std::uint64_t mUnitStates;
+    std::uint32_t mScriptbits;
+    bool mDidRefresh;
+    bool mOverchargePaused;
+    std::uint8_t mPad222_227[0x06];
+    EntId mCreator;
+    std::int32_t mCreationTick;
+    bool mAutoMode;
+    bool mAutoSurfaceMode;
+    bool mIsBusy;
+    std::uint8_t mPad00B;
+    float mFuelRatio;
+    float mShieldRatio;
+    std::int32_t mStunTicks;
+    bool mIsPaused;
+    bool mIsValidTarget;
+    bool mRepeatQueue;
+    std::uint8_t mPad01B;
+    std::int32_t mJobType;   // EJobType storage lane
+    std::int32_t mFireState; // EFireState storage lane
+    float mWorkProgress;
+    std::int32_t mTacticalSiloBuildCount;
+    std::int32_t mNukeSiloBuildCount;
+    std::int32_t mTacticalSiloStorageCount;
+    std::int32_t mNukeSiloStorageCount;
+    std::int32_t mTacticalSiloMaxStorageCount;
+    std::int32_t mNukeSiloMaxStorageCount;
     /// Id of the entity that takes this unit's selection over when it dies, or
     /// the `0xF0000000` sentinel when there is none. `~UserUnit` (reading this
-    /// field at UserUnit+0x1D8) is its only known consumer: it resolves the id,
+    /// field) is its only known consumer: it resolves the id,
     /// adds that entity to the current selection and hands it this unit's
     /// selection-set names. Points the opposite way from `mCreator`.
-    EntId mSelectionInheritorId;                  // +0x040
-    SCFA_RETAIL_PLACE(fa::string mCustomName);    // +0x044
-    SSTIUnitEconomyPair mProduced;                // +0x060
-    SSTIUnitEconomyPair mResourcesSpent;          // +0x068
-    SSTIUnitEconomyPair mMaintainenceCost;        // +0x070
-    // Changed in our engine implementation (64-bit, platform/FieldOrder.h): both pose handles ahead of the three ids,
+    EntId mSelectionInheritorId;
+    SSTIUnitEconomyPair mProduced;
+    SSTIUnitEconomyPair mResourcesSpent;
+    SSTIUnitEconomyPair mMaintainenceCost;
+    // Changed in our engine implementation: both pose handles ahead of the three ids,
     // so in a unit they share a cache line the step reads anyway; the sync step read the next line for mSharedPose
     // alone (field x phase 109-mfp).
-    SCFA_PACKED_PLACE(std::shared_ptr<CAniPose> mPriorSharedPose);
-    SCFA_PACKED_PLACE(std::shared_ptr<CAniPose> mSharedPose);
-    EntId mFocusUnit;                             // +0x078
-    EntId mGuardedUnit;                           // +0x07C
-    EntId mTargetBlip;                            // +0x080
-    SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mPriorSharedPose); // +0x084
-    SCFA_RETAIL_PLACE(std::shared_ptr<CAniPose> mSharedPose);      // +0x08C
-    std::uint8_t mPad094_097[0x04];               // +0x094
-    // Inline count 8 keeps the lane 0x30 bytes (0x10 header + 8 * 4).
-    scfa::fastvector_n<CmdId, 8> mCommands;            // +0x098
-    scfa::fastvector_n<CmdId, 8> mBuildQueue;          // +0x0C8
-    scfa::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo; // +0x0F8
-    UnitAttributes mAttributes;                       // +0x1A0
-    SCFA_RETAIL_PLACE(std::uint32_t mScriptbits);     // +0x210
-    SCFA_RETAIL_PLACE(std::uint64_t mUnitStates);     // +0x218
-    SCFA_RETAIL_PLACE(bool mDidRefresh);              // +0x220
-    SCFA_RETAIL_PLACE(bool mOverchargePaused);        // +0x221
-    SCFA_RETAIL_PLACE(std::uint8_t mPad222_227[0x06]); // +0x222
+    std::shared_ptr<CAniPose> mPriorSharedPose;
+    std::shared_ptr<CAniPose> mSharedPose;
+    EntId mFocusUnit;
+    EntId mGuardedUnit;
+    EntId mTargetBlip;
+    std::uint8_t mPad094_097[0x04];
+    // Inline storage for eight commands.
+    scfa::fastvector_n<CmdId, 8> mCommands;
+    scfa::fastvector_n<CmdId, 8> mBuildQueue;
+    scfa::fastvector_n<UnitWeaponInfo, 1> mWeaponInfo;
+    UnitAttributes mAttributes;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SSTIUnitVariableData) == 0x228, "SSTIUnitVariableData size must be 0x228");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mCustomName) == 0x044, "SSTIUnitVariableData::mCustomName offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mCommands) == 0x098, "SSTIUnitVariableData::mCommands offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mBuildQueue) == 0x0C8, "SSTIUnitVariableData::mBuildQueue offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mWeaponInfo) == 0x0F8, "SSTIUnitVariableData::mWeaponInfo offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mAttributes) == 0x1A0, "SSTIUnitVariableData::mAttributes offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mScriptbits) == 0x210, "SSTIUnitVariableData::mScriptbits offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mUnitStates) == 0x218, "SSTIUnitVariableData::mUnitStates offset");
-  SCFA_LAYOUT_ASSERT(offsetof(SSTIUnitVariableData, mDidRefresh) == 0x220, "SSTIUnitVariableData::mDidRefresh offset");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SSTIUnitVariableData, mOverchargePaused) == 0x221,
-    "SSTIUnitVariableData::mOverchargePaused offset"
-  );
 
   /**
    * One replicated unit-variable update record, queued onto
@@ -531,21 +427,12 @@ namespace moho
       , mVariableData(unfilled)
     {}
 
-    EntId mEntityId = 0;                  // +0x000
-    std::uint32_t mReserved04 = 0;        // +0x004
-    SSTIUnitVariableData mVariableData{}; // +0x008
-    std::int32_t mReconFlags = 0;         // +0x230
-    std::uint32_t mReserved234 = 0;       // +0x234
+    EntId mEntityId = 0;
+    std::uint32_t mReserved04 = 0;
+    SSTIUnitVariableData mVariableData{};
+    std::int32_t mReconFlags = 0;
+    std::uint32_t mReserved234 = 0;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitVariableUpdateEntry, mVariableData) == 0x08,
-    "SUnitVariableUpdateEntry::mVariableData offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SUnitVariableUpdateEntry, mReconFlags) == 0x230,
-    "SUnitVariableUpdateEntry::mReconFlags offset must be 0x230"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SUnitVariableUpdateEntry) == 0x238, "SUnitVariableUpdateEntry size must be 0x238");
 
 #if SCFA_ARCH_64BIT
   /**
@@ -615,12 +502,6 @@ namespace moho
    * Constructs/preregisters RTTI metadata for `SSTIUnitVariableData`.
    */
   [[nodiscard]] scfa::RType* preregister_SSTIUnitVariableDataTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(scfa::core::FastVectorN<WeakPtr<Entity>, 20>) == 0xB0,
-    "FastVectorN<WeakPtr<Entity>,20> must be 0xB0"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(scfa::core::FastVectorN<ReconBlip*, 2>) == 0x18, "FastVectorN<ReconBlip*,2> must be 0x18");
 
 #if defined(__clang__)
 #pragma clang diagnostic push
@@ -695,8 +576,8 @@ namespace moho
 #endif
   public:
     /**
-     * A unit carries two `WeakObject`s (RTTI: +0x04 through `IUnit`, +0x0C
-     * through `Entity`'s `CScriptObject`); weak references to it use `IUnit`'s,
+     * A unit carries two `WeakObject`s (one through `IUnit`, one through
+     * `Entity`'s `CScriptObject`); weak references to it use `IUnit`'s,
      * so `WeakPtr<Unit>` goes through that base and shares its chain with
      * `WeakPtr<IUnit>`.
      */
@@ -738,7 +619,7 @@ namespace moho
 
     friend class Sim;
     // CUnitCommand::CreateFerryBeacon constructs its beacon with this same
-    // private constructor - `operator new(0x6A8)` followed by a direct call,
+    // private constructor - `operator new` followed by a direct call,
     // not through Sim::CreateUnit.
     friend class CUnitCommand;
     // CUnitUpgradeTask does the same for the upgraded unit, bypassing
@@ -989,7 +870,7 @@ namespace moho
 
     /**
      * Refreshes the per-sim command / build-queue CmdId snapshots when their source queues are dirty, then queues a
-     * `{ id_, mUnitVarDat }` record onto `SSyncData::mUnitUpdates` (+0x158) with the recon-flag word set to 28.
+     * `{ id_, mUnitVarDat }` record onto `SSyncData::mUnitUpdates` with the recon-flag word set to 28.
      */
     void SyncInterface(SSyncData* syncData) override;
 
@@ -1054,13 +935,13 @@ namespace moho
     void GetExtraData(SExtraUnitData* out) const;
 
     /**
-     * Decrements the non-negative captor reference count at `CaptorCount` (+0x690), clamped at zero. Called by
+     * Decrements the non-negative captor reference count at `CaptorCount`, clamped at zero. Called by
      * `CUnitCaptureTask::DoCallback` when one capture task releases its claim on this unit.
      */
     std::int32_t DecrementCapturers();
 
     /**
-     * Rebinds this unit's focus-entity weak reference (+0x4D0), fires the `OnAssignedFocusEntity` Lua script when the
+     * Rebinds this unit's focus-entity weak reference, fires the `OnAssignedFocusEntity` Lua script when the
      * new target is a live (non-sentinel) entity, and marks the unit dirty for sync replication.
      */
     void SetFocusEntity(Entity* focusEntity);
@@ -1258,7 +1139,7 @@ namespace moho
     Unit* GetTransportedBy() const;
 
     /**
-     * Resolves the `AssignedTransportRef` intrusive weak-link slot (Unit +0x4C8) to a `Unit*` for ferry-task lookups.
+     * Resolves the `AssignedTransportRef` intrusive weak-link slot to a `Unit*` for ferry-task lookups.
      * Returns null when the slot is empty or holds the weak-pointer sentinel.
      */
     [[nodiscard]]
@@ -1414,18 +1295,17 @@ namespace moho
     int MotionTick() override;
 
   public:
-    // Changed in our engine implementation (64-bit): the members every tick reads, side by side
-    // (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(CUnitCommandQueue* CommandQueue);
-    SCFA_PACKED_PLACE(CAiSiloBuildImpl* AiSiloBuild);
-    SCFA_PACKED_PLACE(CEconStorage* mExtraStorage);
-    SCFA_PACKED_PLACE(CEconRequest* mConsumptionData);
-    SCFA_PACKED_PLACE(CAniActor* AniActor);
-    SCFA_PACKED_PLACE(CUnitMotion* UnitMotion);
-    SCFA_PACKED_PLACE(IAiBuilder* AiBuilder);
-    SCFA_PACKED_PLACE(IFormationInstance* GuardFormation);
-    SCFA_PACKED_PLACE(bool ConsumptionActive);
-    SCFA_PACKED_PLACE(bool ProductionActive);
+    // Changed in our engine implementation: the members every tick reads, side by side.
+    CUnitCommandQueue* CommandQueue;
+    CAiSiloBuildImpl* AiSiloBuild;
+    CEconStorage* mExtraStorage;
+    CEconRequest* mConsumptionData;
+    CAniActor* AniActor;
+    CUnitMotion* UnitMotion;
+    IAiBuilder* AiBuilder;
+    IFormationInstance* GuardFormation;
+    bool ConsumptionActive;
+    bool ProductionActive;
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseLaneMirror): `AniActor->mPoseInBinaryLane`, kept beside
     /// `AniActor` (padding before ResourceConsumed) so the sync and the recon refresh decide whether to hold client
@@ -1441,15 +1321,15 @@ namespace moho
     /// set.
     std::uint8_t mQueueHint = 15u;
 #endif
-    SCFA_PACKED_PLACE(float ResourceConsumed);
-    SCFA_PACKED_PLACE(bool mIsNotPod);
-    SCFA_PACKED_PLACE(bool mIsEngineer);
-    SCFA_PACKED_PLACE(bool mIsNaval);
-    SCFA_PACKED_PLACE(bool mIsAir);
-    SCFA_PACKED_PLACE(bool mUsesGridBasedMotion);
-    SCFA_PACKED_PLACE(bool mIsMelee);
-    SCFA_PACKED_PLACE(bool NeedSyncGameData);
-    SCFA_PACKED_PLACE(bool mNeedsKillCleanup);
+    float ResourceConsumed;
+    bool mIsNotPod;
+    bool mIsEngineer;
+    bool mIsNaval;
+    bool mIsAir;
+    bool mUsesGridBasedMotion;
+    bool mIsMelee;
+    bool NeedSyncGameData;
+    bool mNeedsKillCleanup;
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_UnitFlagLists): this unit is in Sim::mBeatAccumulated (it added
     /// to mProduced or mResourcesSpent since the last start of a tick). Kept beside the flags above (resource
@@ -1460,24 +1340,24 @@ namespace moho
     /// the custom name, the sync-block refresh, queue snapshot rebuilds and interface creation.
     std::uint8_t mSyncColdSent = 0;
 #endif
-    SCFA_PACKED_PLACE(std::int32_t mCreationTick);
-    SCFA_PACKED_PLACE(SSTIUnitVariableData mUnitVarDat);                          // 0x0288
-    SCFA_PACKED_PLACE(WeakPtr<Entity> FocusEntityRef);                            // 0x04D0
-    SCFA_PACKED_PLACE(WeakPtr<Unit> GuardedUnitRef);                              // 0x04E0
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> GuardedByList);                     // 0x04F8
-    SCFA_PACKED_PLACE(class CAiAttackerImpl* AiAttacker);                         // 0x0544
-    SCFA_PACKED_PLACE(scfa::DList<CEconomyEvent> mEconomyEventListHead);          // 0x0574
+    std::int32_t mCreationTick;
+    SSTIUnitVariableData mUnitVarDat;
+    WeakPtr<Entity> FocusEntityRef;
+    WeakPtr<Unit> GuardedUnitRef;
+    EntitySetTemplate<Unit> GuardedByList;
+    class CAiAttackerImpl* AiAttacker;
+    scfa::DList<CEconomyEvent> mEconomyEventListHead;
     // The formation cache in one line: every mobile unit's PreMotion reads and writes it, and the two plain
     // pointers that sat before the event list fill the rest of that line.
-    SCFA_PACKED_PLACE(SInfoCache mInfoCache);                                     // 0x0580
-    SCFA_PACKED_PLACE(IAiNavigator* AiNavigator);                                 // 0x054C
-    SCFA_PACKED_PLACE(IAiSteering* AiSteering);                                   // 0x0550
-    SCFA_PACKED_PLACE(scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
-    SCFA_PACKED_PLACE(char pad_053A[2]);
-    SCFA_PACKED_PLACE(char pad_068F[1]);
-    SCFA_PACKED_PLACE(char pad_0525[0x03]);
+    SInfoCache mInfoCache;
+    IAiNavigator* AiNavigator;
+    IAiSteering* AiSteering;
+    scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange;
+    char pad_053A[2];
+    char pad_068F[1];
+    char pad_0525[0x03];
 
-    SSTIUnitConstantData mConstDat; // 0x0278
+    SSTIUnitConstantData mConstDat;
     /**
      * The replicated variable-data block, copied whole into every
      * `SSyncData::mUnitUpdates` record by `SyncInterface`. It used to be spelled
@@ -1491,73 +1371,40 @@ namespace moho
      *    and repair lanes publish;
      *  - `mSelectionInheritorId`: the unit an upgrade hands its selection to.
      */
-    SCFA_RETAIL_PLACE(SSTIUnitVariableData mUnitVarDat); // 0x0288
-    SCFA_RETAIL_PLACE(CUnitMotion* UnitMotion);          // 0x04B0
-    SCFA_RETAIL_PLACE(CUnitCommandQueue* CommandQueue);  // 0x04B4
-    WeakPtr<Unit> CreatorRef;            // 0x04B8
-    WeakPtr<Unit> TransportedByRef;      // 0x04C0
-    WeakPtr<Unit> AssignedTransportRef;  // 0x04C8
-    SCFA_RETAIL_PLACE(WeakPtr<Entity> FocusEntityRef); // 0x04D0
-    WeakPtr<Entity> TargetBlipEntityRef; // 0x04D8
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> GuardedUnitRef); // 0x04E0
-    moho::math::Vector3f GuardedPos;                 // 0x04E8
-    char pad_04F4[4];                    // 0x04F4
+    WeakPtr<Unit> CreatorRef;
+    WeakPtr<Unit> TransportedByRef;
+    WeakPtr<Unit> AssignedTransportRef;
+    WeakPtr<Entity> TargetBlipEntityRef;
+    moho::math::Vector3f GuardedPos;
+    char pad_04F4[4];
     /// The units guarding this one: an `EntitySetTemplate<Unit>` (the serializer's type), kept
     /// in entity-id order by the set's `Add` / `Remove`.
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> GuardedByList); // 0x04F8
-    SCFA_RETAIL_PLACE(IFormationInstance* GuardFormation);    // 0x0520
-    // 0x0524: tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
-    SCFA_RETAIL_PLACE(bool mNeedsKillCleanup);
-    SCFA_RETAIL_PLACE(char pad_0525[0x03]);           // 0x0525
-    SCFA_RETAIL_PLACE(std::int32_t mCreationTick);    // 0x0528: serialized runtime creation tick lane
-    SCFA_RETAIL_PLACE(CEconStorage* mExtraStorage);   // 0x052C: owned max-storage contribution lane
-    std::int32_t PriorityBoost;                       // 0x0530
-    SCFA_RETAIL_PLACE(CEconRequest* mConsumptionData);    // 0x0534
-    SCFA_RETAIL_PLACE(bool ConsumptionActive);            // 0x0538
-    SCFA_RETAIL_PLACE(bool ProductionActive);             // 0x0539
-    SCFA_RETAIL_PLACE(char pad_053A[2]);                  // 0x053A
-    SCFA_RETAIL_PLACE(float ResourceConsumed);            // 0x053C
-    SCFA_RETAIL_PLACE(CAniActor* AniActor);               // 0x0540
-    SCFA_RETAIL_PLACE(class CAiAttackerImpl* AiAttacker); // 0x0544
-    class IAiCommandDispatchImpl* AiCommandDispatch; // 0x0548
-    SCFA_RETAIL_PLACE(IAiNavigator* AiNavigator);     // 0x054C
-    SCFA_RETAIL_PLACE(IAiSteering* AiSteering);       // 0x0550
-    SCFA_RETAIL_PLACE(IAiBuilder* AiBuilder);         // 0x0554
-    SCFA_RETAIL_PLACE(CAiSiloBuildImpl* AiSiloBuild); // 0x0558
-    IAiTransport* AiTransport;     // 0x055C
-    bool FootprintDown;            // 0x0560
-    char pad_0561[0x03];           // 0x0561
-    float TransportLoadFactor;     // 0x0564
+    // Tested in Sim::AdvanceBeat, cleared by Unit::KillCleanup
+    std::int32_t PriorityBoost;
+    class IAiCommandDispatchImpl* AiCommandDispatch;
+    IAiTransport* AiTransport;
+    bool FootprintDown;
+    char pad_0561[0x03];
+    float TransportLoadFactor;
     /**
      * Per-unit damage-type armor multiplier lookup (modeled here as `fa::map`,
      * the project's MSVC8-ABI-exact `std::map` reimplementation).
      */
-    fa::map<fa::string, float> ArmorMultipliers;     // 0x0568
-    SCFA_RETAIL_PLACE(scfa::DList<CEconomyEvent> mEconomyEventListHead); // 0x0574
-    std::uint8_t CurrentTerrainType;                 // 0x057C
-    bool mDebugAIStates;                             // 0x057D
-    char pad_057E[2];                                // 0x057E
-    SCFA_RETAIL_PLACE(SInfoCache mInfoCache);        // 0x0580
-    scfa::Rect2i mReservedOgridRect;                 // 0x05A8, serialized as one Rect2i
+    fa::map<fa::string, float> ArmorMultipliers;
+    std::uint8_t CurrentTerrainType;
+    bool mDebugAIStates;
+    char pad_057E[2];
+    scfa::Rect2i mReservedOgridRect; // serialized as one Rect2i
     /**
      * Initializes the `mBlipsInRange` small-buffer vector to its inline
      * storage window and leaves the lane empty for range updates.
      */
-    SCFA_RETAIL_PLACE(scfa::core::FastVectorN<WeakPtr<Entity>, 20> mBlipsInRange); // 0x05B8
-    std::int32_t mBlipLastUpdateTick; // 0x0668
-    std::int32_t mUnknown066C;        // 0x066C
-    // Unit::GetReconBlipList returns this+0x0670 (FA).
-    scfa::core::FastVectorN<ReconBlip*, 2> mReconBlips; // 0x0670
-    SCFA_RETAIL_PLACE(bool mIsNotPod);                 // 0x0688 ("POD"/"STATIONASSISTPOD" category checks in ctor)
-    SCFA_RETAIL_PLACE(bool mIsEngineer);               // 0x0689 ("ENGINEER" category check in ctor)
-    SCFA_RETAIL_PLACE(bool mIsNaval);                  // 0x068A ("NAVAL" category check in ctor)
-    SCFA_RETAIL_PLACE(bool mIsAir);                    // 0x068B ("AIR" category check in ctor)
-    SCFA_RETAIL_PLACE(bool mUsesGridBasedMotion);      // 0x068C ("GRIDBASEDMOTION" category check in ctor)
-    SCFA_RETAIL_PLACE(bool mIsMelee);                  // 0x068D ("MELEE" category check in ctor)
-    SCFA_RETAIL_PLACE(bool NeedSyncGameData);          // 0x068E
-    SCFA_RETAIL_PLACE(char pad_068F[1]);               // 0x068F
-    std::int32_t CaptorCount;                          // 0x0690
-    char pad_0694[0x14];                               // 0x0694
+    std::int32_t mBlipLastUpdateTick;
+    std::int32_t mUnknown066C;
+    // Returned by Unit::GetReconBlipList.
+    scfa::core::FastVectorN<ReconBlip*, 2> mReconBlips;
+    std::int32_t CaptorCount;
+    char pad_0694[0x14];
 #if SCFA_ARCH_64BIT
   public:
     /// Added in our engine implementation (sim_PoseLaneMirror): copies `AniActor->mPoseInBinaryLane`
@@ -1608,28 +1455,6 @@ namespace moho
 #if defined(__clang__)
 #pragma clang diagnostic pop
 #endif
-
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mUnitVarDat) == 0x0288, "Unit::mUnitVarDat offset must be 0x0288");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, GuardedByList) == 0x04F8, "Unit::GuardedByList offset must be 0x04F8");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mCreationTick) == 0x0528, "Unit::mCreationTick offset must be 0x0528");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mExtraStorage) == 0x052C, "Unit::mExtraStorage offset must be 0x052C");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, PriorityBoost) == 0x0530, "Unit::PriorityBoost offset must be 0x0530");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mConsumptionData) == 0x0534, "Unit::mConsumptionData offset must be 0x0534");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mDebugAIStates) == 0x057D, "Unit::mDebugAIStates offset must be 0x057D");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mReservedOgridRect) == 0x05A8, "Unit::mReservedOgridRect offset must be 0x05A8");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, ArmorMultipliers) == 0x0568, "Unit::ArmorMultipliers offset must be 0x0568");
-  SCFA_LAYOUT_ASSERT(sizeof(fa::map<fa::string, float>) == 0x0C, "Unit::ArmorMultipliers (fa::map) size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, TransportLoadFactor) == 0x0564, "Unit::TransportLoadFactor offset must be 0x0564");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(Unit, mEconomyEventListHead) == 0x0574,
-    "Unit::mEconomyEventListHead offset must be 0x0574"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, mReconBlips) == 0x0670, "Unit::mReconBlips offset must be 0x0670");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, GuardFormation) == 0x0520, "Unit::GuardFormation offset must be 0x0520");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, UnitMotion) == 0x04B0, "Unit::UnitMotion offset must be 0x04B0");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, NeedSyncGameData) == 0x068E, "Unit::NeedSyncGameData offset must be 0x068E");
-  SCFA_LAYOUT_ASSERT(offsetof(Unit, CaptorCount) == 0x0690, "Unit::CaptorCount offset must be 0x0690");
-  SCFA_LAYOUT_ASSERT(sizeof(Unit) == 0x6A8, "Unit size must be 0x6A8");
 
   using UnitTransportDetachAllUnits_LuaFuncDef = ::moho::CScrLuaBinder;
 
@@ -3197,8 +3022,6 @@ namespace moho
   private:
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CScrLuaMetatableFactory<Unit>) == 0x08, "CScrLuaMetatableFactory<Unit> size must be 0x08");
 
 #if SCFA_ARCH_64BIT
   /// Added in our engine implementation (`sim_UnitParts`, 64-bit): while alive, the classes marked

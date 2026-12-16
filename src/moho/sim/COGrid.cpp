@@ -1329,7 +1329,7 @@ namespace moho
     // but the malloc/free pair. These locals are not part of any struct layout.
     constexpr std::size_t kGatherInlineCapacity = 256u;
     constexpr std::size_t kGatherBinaryCapacity = 20u;
-    // `UnitIsBlocked`'s `CollisionResult` buffer (binary: 10 inline slots).
+    // `UnitIsBlocked`'s `CollisionResult` buffer (10 inline slots).
     constexpr std::size_t kUnitBlockedInlineCapacity = 32u;
 
     /**
@@ -2232,7 +2232,7 @@ namespace moho
 
   /**
    * Quantizes the X/Z footprint of a world-space axis-aligned box into a cell-space `CollisionDBRect`. Only the X and Z
-   * lanes are read (`[box+0]`, `[box+8]`, `[box+0Ch]`, `[box+14h]`); the Y extent plays no part.
+   * lanes are read; the Y extent plays no part.
    */
   CollisionDBRect* func_AABoxToRect(
     CollisionDBRect* const out,

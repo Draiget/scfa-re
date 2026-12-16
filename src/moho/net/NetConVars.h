@@ -24,15 +24,15 @@ namespace moho
   extern int32_t net_RejoinWindow;          // Added in our engine implementation (issue #275)
   extern int32_t net_RejoinZstd;            // Added in our engine implementation (issue #275)
   extern int32_t net_RejoinFastSave;        // Added in our engine implementation (issue #275)
-  extern int32_t net_AckDelay;           // 0x00F58DE0
-  extern int32_t net_SendDelay;          // 0x00F58DE4
-  extern int32_t net_MinResendDelay;     // 0x00F58DE8
-  extern int32_t net_MaxResendDelay;     // 0x00F58DEC
-  extern int32_t net_MaxSendRate;        // 0x00F58DF0
-  extern int32_t net_MaxBacklog;         // 0x00F58DF4
-  extern int32_t net_CompressionMethod;  // 0x00F58DF8
-  extern float net_ResendPingMultiplier; // 0x00F58DFC
-  extern int32_t net_ResendDelayBias;    // 0x00F58E00
+  extern int32_t net_AckDelay;
+  extern int32_t net_SendDelay;
+  extern int32_t net_MinResendDelay;
+  extern int32_t net_MaxResendDelay;
+  extern int32_t net_MaxSendRate;
+  extern int32_t net_MaxBacklog;
+  extern int32_t net_CompressionMethod;
+  extern float net_ResendPingMultiplier;
+  extern int32_t net_ResendDelayBias;
 
   // Additions made in our engine implementation (see NetConVars.cpp).
   extern int32_t net_CheckOrderStreams;

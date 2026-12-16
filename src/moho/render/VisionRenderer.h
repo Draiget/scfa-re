@@ -44,36 +44,19 @@ namespace moho
     void ResetRenderResources() noexcept;
 
   public:
-    std::uint32_t mIndexCount = 0;   // +0x04
-    std::uint32_t mVertexCount = 0;  // +0x08
-    RenderGeometryBuffers mGeometry; // +0x0C
+    std::uint32_t mIndexCount = 0;
+    std::uint32_t mVertexCount = 0;
+    RenderGeometryBuffers mGeometry;
     /**
      * Write cursor, in whole `moho::math::Circle2f` instances, into the dynamic
      * per-instance vertex buffer below. `Init` sizes that buffer to 12288
      * circles and `LockVisionInstanceRange` sub-allocates from it with
      * `D3DLOCK_NOOVERWRITE`, wrapping back to 0 with `D3DLOCK_DISCARD`.
      */
-    std::uint32_t mInstanceRingCursor = 0;                    // +0x24
-    std::shared_ptr<scfa::gal::VertexBuffer> mVertexBuffer2;  // +0x28
-    CRenFrame mFrame;                                         // +0x30
+    std::uint32_t mInstanceRingCursor = 0;
+    std::shared_ptr<scfa::gal::VertexBuffer> mVertexBuffer2;
+    CRenFrame mFrame;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(VisionRenderer, mIndexCount) == 0x04, "VisionRenderer::mIndexCount offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VisionRenderer, mVertexCount) == 0x08,
-    "VisionRenderer::mVertexCount offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(VisionRenderer, mGeometry) == 0x0C, "VisionRenderer::mGeometry offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VisionRenderer, mInstanceRingCursor) == 0x24,
-    "VisionRenderer::mInstanceRingCursor offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(VisionRenderer, mVertexBuffer2) == 0x28,
-    "VisionRenderer::mVertexBuffer2 offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(VisionRenderer, mFrame) == 0x30, "VisionRenderer::mFrame offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(sizeof(VisionRenderer) == 0x78, "VisionRenderer size must be 0x78");
 
   /** Resolves the `"vision"` D3D effect from the device resources and returns its base GAL effect handle. */
   [[nodiscard]] std::shared_ptr<scfa::gal::Effect> AcquireVisionBaseEffect();

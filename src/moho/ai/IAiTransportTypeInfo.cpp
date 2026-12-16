@@ -21,7 +21,7 @@ namespace
   }
 
   /**
-   * Registers `Broadcaster<EAiTransportEvent>` as the base at offset 4 - the listener-link subobject inside
+   * Registers `Broadcaster<EAiTransportEvent>` as the base at the listener-link subobject inside
    * `IAiTransport`.
    */
   void AddBaseBroadcasterToIAiTransportTypeInfo(

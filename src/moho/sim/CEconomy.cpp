@@ -64,8 +64,7 @@ namespace
 
   // Exact source location cited by every `HandleAssertFailure` call this file's
   // real double-registration guards raise (lines 84/87/231).
-  [[maybe_unused]] constexpr const char* kSerializationSourcePath =
-    "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore/reflection/serialization.h";
+  [[maybe_unused]] constexpr const char* kSerializationSourcePath = __FILE__;
   [[maybe_unused]] constexpr const char* kLoadAssertText = "!type->mSerLoadFunc";
   [[maybe_unused]] constexpr const char* kSaveAssertText = "!type->mSerSaveFunc";
   [[maybe_unused]] constexpr const char* kConstructAssertText = "!type->mSerConstructFunc";
@@ -112,7 +111,7 @@ namespace
     moho::TDatListItem<void, void>* const node
   ) noexcept
   {
-    // `CEconRequest::mNode` (+0x00) is the link `mConsumptionData` threads.
+    // `CEconRequest::mNode` is the link `mConsumptionData` threads.
     return moho::TDatListItem<void, void>::owner_from_member_node<moho::CEconRequest, &moho::CEconRequest::mNode>(node);
   }
 } // namespace
@@ -441,8 +440,7 @@ namespace moho
       pool.mass += outstanding.mass;
     }
 
-    // Banked production, scaled by the army handicap when one is set. The gate
-    // and the multiplier are read at [army+0x1DC] and [army+0x1E0].
+    // Banked production, scaled by the army handicap when one is set.
     CArmyImpl* const army = ArmyAtEconomyIndex(*economy.mSim, economy.mIndex);
     SEconValue banked = economy.mResources;
     if (army->mVarDat.mHandicapValue != 0.0f) {

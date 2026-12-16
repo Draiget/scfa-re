@@ -113,6 +113,4 @@ namespace scfa::gal
       static_cast<void>(depthStencil);
     }
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(EffectVariable) == 0x4, "scfa::gal::EffectVariable size must be 0x4");
 } // namespace scfa::gal

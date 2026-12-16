@@ -62,7 +62,7 @@ namespace moho
     explicit CMessageStream(CMessage* msg, Access access);
 
   private:
-    CMessage* mMessage{nullptr}; // +0x1C
+    CMessage* mMessage{nullptr};
 
     /**
      * Compute payload window [start, end) from message buffer.
@@ -75,6 +75,4 @@ namespace moho
      */
     void RebindToPayloadUnchecked(std::ptrdiff_t readOff, std::ptrdiff_t writeOffPlus) noexcept;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CMessageStream) == 0x20, "CMessageStream size must be 0x20");
 } // namespace moho

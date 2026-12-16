@@ -57,8 +57,6 @@ namespace moho
      */
     size_t GetCount(void* obj) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<IUnit>) == 0x68, "RWeakPtrType<IUnit> size must be 0x68");
 } // namespace moho
 
 namespace scfa
@@ -98,11 +96,6 @@ namespace scfa
 
     void SetCount(void* obj, int count) const override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RFastVectorType<moho::WeakPtr<moho::IUnit>>) == 0x68,
-    "RFastVectorType<WeakPtr<IUnit>> size must be 0x68"
-  );
 
   /**
    * Constructs/preregisters RTTI metadata for

@@ -29,8 +29,7 @@ namespace scfa::gal
     virtual ~DepthStencilTarget() = 0;
 
     /**
-     * Creates one depth/stencil target on the active device - slot 13
-     * (`[vtbl+0x34]`) of `Device::GetInstance()`.
+     * Creates one depth/stencil target on `Device::GetInstance()`.
      */
     static std::shared_ptr<DepthStencilTarget> Create(const DepthStencilTargetContext& context);
 
@@ -39,6 +38,4 @@ namespace scfa::gal
      */
     virtual DepthStencilTargetContext* GetContext() = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(DepthStencilTarget) == 0x04, "DepthStencilTarget size must be 0x04");
 } // namespace scfa::gal

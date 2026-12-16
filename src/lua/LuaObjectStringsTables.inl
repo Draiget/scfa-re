@@ -56,25 +56,16 @@ struct MatchState
   /// sentinels above, which is why `len` is signed.
   struct Capture
   {
-    const char* init; // +0x00
-    int len;          // +0x04
+    const char* init;
+    int len;
   };
 
-  const char* srcInit;           // +0x00 start of the subject string
-  const char* srcEnd;            // +0x04 its terminating NUL
-  lua_State* state;              // +0x08
-  int level;                     // +0x0C captures open or finished
-  Capture captures[MAXCAPTURES]; // +0x10
+  const char* srcInit; // start of the subject string
+  const char* srcEnd;  // its terminating NUL
+  lua_State* state;
+  int level; // captures open or finished
+  Capture captures[MAXCAPTURES];
 };
-SCFA_LAYOUT_ASSERT(offsetof(MatchState::Capture, init) == 0x0, "MatchState::Capture::init offset must be 0x0");
-SCFA_LAYOUT_ASSERT(offsetof(MatchState::Capture, len) == 0x4, "MatchState::Capture::len offset must be 0x4");
-SCFA_LAYOUT_ASSERT(sizeof(MatchState::Capture) == 0x8, "MatchState::Capture size must be 0x8");
-SCFA_LAYOUT_ASSERT(offsetof(MatchState, srcInit) == 0x0, "MatchState::srcInit offset must be 0x0");
-SCFA_LAYOUT_ASSERT(offsetof(MatchState, srcEnd) == 0x4, "MatchState::srcEnd offset must be 0x4");
-SCFA_LAYOUT_ASSERT(offsetof(MatchState, state) == 0x8, "MatchState::state offset must be 0x8");
-SCFA_LAYOUT_ASSERT(offsetof(MatchState, level) == 0xC, "MatchState::level offset must be 0xC");
-SCFA_LAYOUT_ASSERT(offsetof(MatchState, captures) == 0x10, "MatchState::captures offset must be 0x10");
-SCFA_LAYOUT_ASSERT(sizeof(MatchState) == 0x110, "MatchState size must be 0x110");
 
 [[nodiscard]] const char* luaI_classend(const char* p, MatchState* ms);
 [[nodiscard]] int match_class(int c1, int cl1);

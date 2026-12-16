@@ -179,7 +179,7 @@ namespace scfa::gal
   )
   {
     if (mEffect == nullptr) {
-      ThrowError("EffectD3D11.cpp", __LINE__, "invalid effect");
+      ThrowError("EffectD3D11.cpp", __LINE__, "effect not valid");
     }
 
     D3DX11_EFFECT_DESC effectDesc{};
@@ -204,7 +204,7 @@ namespace scfa::gal
   )
   {
     if (mEffect == nullptr) {
-      ThrowError("EffectD3D11.cpp", __LINE__, "invalid effect");
+      ThrowError("EffectD3D11.cpp", __LINE__, "effect not valid");
     }
     ID3DX11EffectVariable* const variable = mEffect->GetVariableByName(name);
     if (variable == nullptr || !variable->IsValid()) {
@@ -218,7 +218,7 @@ namespace scfa::gal
   )
   {
     if (mEffect == nullptr) {
-      ThrowError("EffectD3D11.cpp", __LINE__, "invalid effect");
+      ThrowError("EffectD3D11.cpp", __LINE__, "effect not valid");
     }
     ID3DX11EffectTechnique* const technique = mEffect->GetTechniqueByName(name);
     if (technique == nullptr || !technique->IsValid()) {
@@ -246,7 +246,7 @@ namespace scfa::gal
     , mSamplers(std::move(samplers))
   {
     if (mEffect == nullptr) {
-      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "invalid effect specified");
+      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect given is not valid");
     }
     // Present when the effect uses the fixed-function vertex emulation
     // (EffectSourceD3D11.h).
@@ -266,7 +266,7 @@ namespace scfa::gal
   int EffectTechniqueD3D11::BeginTechnique()
   {
     if (mTechnique == nullptr) {
-      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "invalid effect technique");
+      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique not valid");
     }
 
     Device::GetInstance()->BeginTechnique();
@@ -292,7 +292,7 @@ namespace scfa::gal
   void EffectTechniqueD3D11::EndTechnique()
   {
     if (!mBegun) {
-      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique begin/end mismatch");
+      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique begin and end do not match");
     }
     Device::GetInstance()->EndTechnique();
     mBegun = false;
@@ -306,7 +306,7 @@ namespace scfa::gal
   )
   {
     if (!mBegun) {
-      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique begin/end mismatch");
+      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique begin and end do not match");
     }
 
     DeviceD3D11& device = ActiveDevice();
@@ -345,7 +345,7 @@ namespace scfa::gal
   void EffectTechniqueD3D11::EndPass()
   {
     if (!mBegun) {
-      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique begin/end mismatch");
+      ThrowError("EffectTechniqueD3D11.cpp", __LINE__, "effect technique begin and end do not match");
     }
   }
 
@@ -406,7 +406,7 @@ namespace scfa::gal
     , mVariable(variable)
   {
     if (mEffect == nullptr) {
-      ThrowError("EffectVariableD3D11.cpp", __LINE__, "invalid effect specified");
+      ThrowError("EffectVariableD3D11.cpp", __LINE__, "effect given is not valid");
     }
     if (mVariable != nullptr) {
       static_cast<void>(mVariable->GetType()->GetDesc(&mType));

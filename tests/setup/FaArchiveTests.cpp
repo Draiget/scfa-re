@@ -451,7 +451,7 @@ TEST(
   FakeArchive again(FaFiles("FA/"));
   const FaUnpack failed = UnpackFa(again, dir / "part", caller.Hooks());
   ASSERT_EQ(failed.end, FaUnpack::End::kFailed);
-  EXPECT_NE(failed.reason.find("can't write"), std::string::npos) << failed.reason;
+  EXPECT_NE(failed.reason.find("unwritable: "), std::string::npos) << failed.reason;
 
   Caller filling;
   filling.roomFirst = 100; // room for units.scd's 5 bytes when it starts

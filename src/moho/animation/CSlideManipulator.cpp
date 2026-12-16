@@ -39,9 +39,9 @@ namespace moho
 
 namespace
 {
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
   constexpr const char* kSlideLuaClassName = "CSlideManipulator";
   constexpr float kSlideRateScale = 0.1f;
@@ -552,7 +552,7 @@ int moho::cfunc_CreateSliderL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 2 || argumentCount > 7) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCreateSliderHelpText, 2, 7, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCreateSliderHelpText, 2, 7, argumentCount
     );
   }
 
@@ -563,7 +563,7 @@ int moho::cfunc_CreateSliderL(
   LuaPlus::LuaStackObject boneArg(state, 2);
   const int boneIndex = unit->AniActor->ResolveBoneIndex(boneArg);
   if (boneIndex < 0) {
-    LuaPlus::LuaState::Error(boneArg.m_state, "A valid bone is required");
+    LuaPlus::LuaState::Error(boneArg.m_state, "A legal bone is required");
   }
 
   moho::CSlideManipulator* const manipulator =

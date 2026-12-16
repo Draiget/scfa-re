@@ -23,15 +23,15 @@ namespace moho
     using EnumByte::EnumByte;
     MessageType() noexcept = default;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(MessageType) == 0x1, "MessageType size must be 0x1");
+  static_assert(sizeof(MessageType) == 0x1, "MessageType size must be 0x1");
 
   /**
    * Network message data-container.
    */
   struct CMessage
   {
-    scfa::core::FastVectorN<char, 64> mBuff; // +0x00, full wire buffer (type + size + payload)
-    int mPos{0};                            // +0x50, incremental read cursor used by Read()
+    scfa::core::FastVectorN<char, 64> mBuff; // full wire buffer (type + size + payload)
+    int mPos{0};                             // incremental read cursor used by Read()
 
     /**
      * Initializes inline message storage and resets incremental read cursor.
@@ -185,7 +185,4 @@ namespace moho
     void Clear() noexcept;
   };
 
-  // 0x54 bytes of fields, 8-aligned through `mBuff`: both owners leave the word
-  // after it unwritten (`CNetTCPConnection` +0xD24, `CReplayClient` +0x134).
-  SCFA_LAYOUT_ASSERT(sizeof(CMessage) == 0x58, "CMessage size must be 0x58");
 } // namespace moho

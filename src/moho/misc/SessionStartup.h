@@ -54,12 +54,10 @@ namespace moho
     [[nodiscard]] fa::auto_ptr<SWldSessionInfo> CreateSinglePlayerSessionInfo();
 
   private:
-    fa::string mFilename;      // +0x00
-    scfa::ReadArchive* mReader; // +0x1C
-    SSavedGameHeader mHeader;  // +0x20
+    fa::string mFilename;
+    scfa::ReadArchive* mReader;
+    SSavedGameHeader mHeader;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSavedGame) == 0x78, "CSavedGame size must be 0x78");
 
   enum class ELinkStreamMode : int
   {

@@ -102,8 +102,7 @@ namespace moho
   RDebugCollision::~RDebugCollision() = default;
 
   /**
-   * Draws every entity's collision primitive on the sim's debug canvas in red: walks `mEntityDB->mAllUnits` (head at
-   * +0x04, value at node +0x10).
+   * Draws every entity's collision primitive on the sim's debug canvas in red: walks `mEntityDB->mAllUnits`.
    */
   void RDebugCollision::Tick(
     Sim* const sim

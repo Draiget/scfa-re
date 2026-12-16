@@ -49,11 +49,11 @@ namespace
     "RemoveInputCapture(control) - remove the control from the capture array (always first from back)";
   constexpr const char* kGetFrontEndDataHelpText = "GetFrontEndData(key)";
   constexpr const char* kGetScrollValuesResultWarning =
-    "GetScrollValues must return 4 values, minRange, maxRange, minVisible, maxVisible)";
+    "GetScrollValues must give back 4 values, minRange, maxRange, minVisible, maxVisible)";
   constexpr const char* kCMauiControlNegativeAlphaWarning =
-    "Attempting to set a negative alpha value (%d) on control %s, setting to 0";
+    "Tried to set a negative alpha value (%d) on control %s, using 0 instead";
   constexpr const char* kCMauiControlAboveOneAlphaWarning =
-    "Attempting to set an alpha value higher than 1.0 (%d) on control %s, are you sure you wan to do that?";
+    "Tried to set an alpha value above 1.0 (%d) on control %s, are you sure you want that?";
 
   [[nodiscard]] moho::CMauiControl* FirstChildControl(
     moho::CMauiControl* const control
@@ -219,9 +219,9 @@ namespace
     LuaPlus::LuaState* state
   )
   {
-    constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+    constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
     constexpr const char* kIncorrectGameObjectTypeError =
-      "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+      "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
 
     moho::CScriptObject** const scriptObjectSlot = moho::SCR_ScriptObjectSlot(object);
     if (scriptObjectSlot == nullptr) {
@@ -296,9 +296,8 @@ void moho::MAUI_SetKeyboardFocus(
   Maui_CurrentFocusControl.ResetFromObject(control);
   Maui_ControlHasFocus = blocksKeyDown;
 
-  // The notification is OnKeyboardFocusChange, not LosingKeyboardFocus. The
-  // binary calls through vtable+0x44, and the CMauiControl vtable has
-  // LosingKeyboardFocus at +0x40 and OnKeyboardFocusChange at +0x44.
+  // The notification is OnKeyboardFocusChange, not LosingKeyboardFocus;
+  // CMauiControl has both.
   //
   // The difference is not cosmetic. This runs unconditionally on the previous
   // owner, including when the previous owner is the control being focused -
@@ -356,7 +355,7 @@ int moho::cfunc_CMauiControlDestroyL(
   CMauiControl* const control = ResolveControlFromLuaObjectOptionalOrError(controlObject, state);
   if (control != nullptr) {
     if (control == control->mRootFrame) {
-      LuaPlus::LuaState::Error(state, "Cannot destroy the root frame");
+      LuaPlus::LuaState::Error(state, "The root frame cannot be destroyed");
     }
     control->Destroy();
   }
@@ -545,7 +544,7 @@ int moho::cfunc_CMauiControlDisableHitTestL(
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
       state,
-      "%s\n  expected between %d and %d args, but got %d",
+      "%s\n  accepts %d to %d arguments, but received %d",
       kCMauiControlDisableHitTestHelpText,
       1,
       2,
@@ -607,7 +606,7 @@ int moho::cfunc_CMauiControlEnableHitTestL(
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
       state,
-      "%s\n  expected between %d and %d args, but got %d",
+      "%s\n  accepts %d to %d arguments, but received %d",
       kCMauiControlEnableHitTestHelpText,
       1,
       2,
@@ -1394,7 +1393,7 @@ int moho::cfunc_CMauiControlSetAlphaL(
   const int argumentCount = lua_gettop(state->m_state);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kCMauiControlSetAlphaHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kCMauiControlSetAlphaHelpText, 2, 3, argumentCount
     );
   }
 
@@ -1748,8 +1747,7 @@ moho::CMauiControl::~CMauiControl()
 
   // `mDebugName` and `mRenderedChildren` are destroyed by the compiler after
   // this body. The lazy vars are still raw storage (`CScriptLazyVar_float`),
-  // so their Lua objects are released by hand, last-declared first, as the
-  // binary does.
+  // so their Lua objects are released by hand, last-declared first.
 
   // `mChildrenList` and this control's own parent-list link unlink in their own
   // destructors, then ~CScriptObject() runs: CMauiControl derives from it for
@@ -2419,20 +2417,20 @@ void moho::CMauiControl::Dump()
 {
   scfa::Logf("--");
 
-  const char* parentName = "no parent";
+  const char* parentName = "no parent control";
   fa::string parentNameStorage{};
   if (mParent != nullptr) {
     parentNameStorage = mParent->GetDebugName();
     parentName = parentNameStorage.c_str();
   }
 
-  scfa::Logf("CMauiControl name = %s, parent = %s", mDebugName.c_str(), parentName);
+  scfa::Logf("CMauiControl name is %s, parent is %s", mDebugName.c_str(), parentName);
 
   const char* const frameUpdateLabel = mNeedsFrameUpdate ? "true" : "false";
   const char* const hiddenLabel = mIsHidden ? "true" : "false";
   const char* const disabledHitTestLabel = mDisableHitTest ? "true" : "false";
   scfa::Logf(
-    "Disabled hit test = %s Hidden = %s Frame Update = %s Render Pass = %d Alpha = %.3f",
+    "Hit test disabled = %s Hidden = %s Frame Update = %s Render Pass = %d Alpha = %.3f",
     disabledHitTestLabel,
     hiddenLabel,
     frameUpdateLabel,
@@ -2449,7 +2447,7 @@ void moho::CMauiControl::Dump()
     const float right = CScriptLazyVar_float::GetValue(&mRightLV);
     const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
     scfa::Logf(
-      "Left = %f Right = %.3f Top = %.3f Bottom = %.3f Width = %.3f Height = %.3f Depth = %.3f",
+      "Left edge = %f Right edge = %.3f Top edge = %.3f Bottom edge = %.3f Width = %.3f Height = %.3f Depth = %.3f",
       left,
       right,
       top,

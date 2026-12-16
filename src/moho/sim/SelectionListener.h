@@ -12,7 +12,7 @@ namespace moho
    * SelectionListener
    *
    * The session attach hook subscribes this listener to the session's
-   * selection broadcaster (`session + 0x00`).
+   * selection broadcaster.
    */
   class SelectionListener : public ISessionListener, public Listener<SSelectionEvent>
   {

@@ -43,25 +43,21 @@ namespace moho
    */
   struct SD3DVertexRange
   {
-    ID3DVertexSheet* sheet = nullptr; // +0x00
-    std::int32_t baseVertex = 0;      // +0x04 D3D BaseVertexIndex
-    std::int32_t startVertex = 0;     // +0x08 D3D MinIndex (first referenced vertex)
-    std::int32_t endVertex = -1;      // +0x0C last referenced vertex; NumVertices = end - start + 1
+    ID3DVertexSheet* sheet = nullptr;
+    std::int32_t baseVertex = 0;  // D3D BaseVertexIndex
+    std::int32_t startVertex = 0; // D3D MinIndex (first referenced vertex)
+    std::int32_t endVertex = -1;  // last referenced vertex; NumVertices = end - start + 1
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SD3DVertexRange) == 0x10, "SD3DVertexRange size must be 0x10");
 
   /**
    * Carries one indexed draw view over an index-sheet source lane.
    */
   struct SD3DIndexRange
   {
-    ID3DIndexSheet* sheet = nullptr; // +0x00
-    std::int32_t startIndex = 0;     // +0x04
-    std::int32_t indexCount = 0;     // +0x08
+    ID3DIndexSheet* sheet = nullptr;
+    std::int32_t startIndex = 0;
+    std::int32_t indexCount = 0;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SD3DIndexRange) == 0x0C, "SD3DIndexRange size must be 0x0C");
 
   class CD3DDevice : public Broadcaster<const SD3DDeviceEvent&>
   {
@@ -242,7 +238,7 @@ namespace moho
     virtual std::shared_ptr<void>& Func17(std::shared_ptr<void>& outHandle);
 
     /**
-     * Copies the device's own render-target wrapper handle (+0x244), the
+     * Copies the device's own render-target wrapper handle, the
      * `CD3DRenderTarget` that `SetRenViewport` allocates.
      */
     virtual std::shared_ptr<CD3DRenderTarget>& GetRenderTarget(std::shared_ptr<CD3DRenderTarget>& outTarget);
@@ -439,73 +435,40 @@ namespace moho
     void PublishDrawStatistics();
 
   public:
-    /// Whether `Paint` should clear instead of rendering the viewport. +0x0C
-    std::uint8_t mClearEnabled; // +0x0C
-    /// Set once a context bind (`SetRenViewport`/`InitContext`) succeeded. +0x0D
-    std::uint8_t mInitialized; // +0x0D
-    std::uint8_t mReserved0E[0x02]; // +0x0E
-    /// The viewport bound by `SetRenViewport`; `Paint` renders through it. +0x10
-    WRenViewport* mViewport; // +0x10
-    /// Last state handed to `ShowCursor`. +0x14
-    std::uint8_t mShowingCursor; // +0x14
-    /// Cleared by `SetRenViewport` once a real viewport owns the background. +0x15
-    std::uint8_t mDrawViewportBackground; // +0x15
-    /// Copy of `d3d_ForceSoftwareVP || d3d_ForceDirect3DDebugEnabled`. +0x16
-    std::uint8_t mSoftwareVP; // +0x16
-    /// Copy of `d3d_ForceDirect3DDebugEnabled`. +0x17
-    std::uint8_t mDirectDebug; // +0x17
-    /// Guard so `BeginScene`/`EndScene` run at most once per scene. +0x18
-    std::uint8_t mSceneStarted; // +0x18
-    std::uint8_t mReserved19[0x03]; // +0x19
-    CD3DDeviceResources mResources; // +0x1C
-    /// Render-target writer locks, one per head (`GetWriterLock1`). +0x214
-    std::shared_ptr<ID3DRenderTarget> mRenderTargetLocks[2]; // +0x214
-    /// Depth-stencil writer locks, one per head (`GetWriterLock2`). +0x224
-    std::shared_ptr<ID3DDepthStencil> mDepthStencilLocks[2]; // +0x224
-    /// Retained generic handle lanes mirrored by `Func16`/`Func17`. +0x234
-    std::shared_ptr<void> mWriterLockContext1; // +0x234
-    std::shared_ptr<void> mWriterLockContext2; // +0x23C
-    /// The device's own default render target/depth stencil (`SetRenViewport`). +0x244
-    std::shared_ptr<CD3DRenderTarget> mRenderTarget; // +0x244
-    std::shared_ptr<CD3DDepthStencil> mDepthStencil; // +0x24C
-    /// Effect selected by `SetCurEffect`; null-checks gate technique passes. +0x254
-    CD3DEffect* mCurEffect; // +0x254
-    /// Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`). +0x258
-    scfa::gal::CursorContext mCursorContext; // +0x258
+    /// Whether `Paint` should clear instead of rendering the viewport.
+    std::uint8_t mClearEnabled;
+    /// Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
+    std::uint8_t mInitialized;
+    std::uint8_t mReserved0E[0x02];
+    /// The viewport bound by `SetRenViewport`; `Paint` renders through it.
+    WRenViewport* mViewport;
+    /// Last state handed to `ShowCursor`.
+    std::uint8_t mShowingCursor;
+    /// Cleared by `SetRenViewport` once a real viewport owns the background.
+    std::uint8_t mDrawViewportBackground;
+    /// Copy of `d3d_ForceSoftwareVP || d3d_ForceDirect3DDebugEnabled`.
+    std::uint8_t mSoftwareVP;
+    /// Copy of `d3d_ForceDirect3DDebugEnabled`.
+    std::uint8_t mDirectDebug;
+    /// Guard so `BeginScene`/`EndScene` run at most once per scene.
+    std::uint8_t mSceneStarted;
+    std::uint8_t mReserved19[0x03];
+    CD3DDeviceResources mResources;
+    /// Render-target writer locks, one per head (`GetWriterLock1`).
+    std::shared_ptr<ID3DRenderTarget> mRenderTargetLocks[2];
+    /// Depth-stencil writer locks, one per head (`GetWriterLock2`).
+    std::shared_ptr<ID3DDepthStencil> mDepthStencilLocks[2];
+    /// Retained generic handle lanes mirrored by `Func16`/`Func17`.
+    std::shared_ptr<void> mWriterLockContext1;
+    std::shared_ptr<void> mWriterLockContext2;
+    /// The device's own default render target/depth stencil (`SetRenViewport`).
+    std::shared_ptr<CD3DRenderTarget> mRenderTarget;
+    std::shared_ptr<CD3DDepthStencil> mDepthStencil;
+    /// Effect selected by `SetCurEffect`; null-checks gate technique passes.
+    CD3DEffect* mCurEffect;
+    /// Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`).
+    scfa::gal::CursorContext mCursorContext;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mClearEnabled) == 0x0C, "CD3DDevice::mClearEnabled offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mInitialized) == 0x0D, "CD3DDevice::mInitialized offset must be 0x0D");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mViewport) == 0x10, "CD3DDevice::mViewport offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mShowingCursor) == 0x14, "CD3DDevice::mShowingCursor offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDevice, mDrawViewportBackground) == 0x15,
-    "CD3DDevice::mDrawViewportBackground offset must be 0x15"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mSoftwareVP) == 0x16, "CD3DDevice::mSoftwareVP offset must be 0x16");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mDirectDebug) == 0x17, "CD3DDevice::mDirectDebug offset must be 0x17");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mSceneStarted) == 0x18, "CD3DDevice::mSceneStarted offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mResources) == 0x1C, "CD3DDevice::mResources offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDevice, mRenderTargetLocks) == 0x214,
-    "CD3DDevice::mRenderTargetLocks offset must be 0x214"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDevice, mDepthStencilLocks) == 0x224,
-    "CD3DDevice::mDepthStencilLocks offset must be 0x224"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDevice, mWriterLockContext1) == 0x234,
-    "CD3DDevice::mWriterLockContext1 offset must be 0x234"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DDevice, mWriterLockContext2) == 0x23C,
-    "CD3DDevice::mWriterLockContext2 offset must be 0x23C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mRenderTarget) == 0x244, "CD3DDevice::mRenderTarget offset must be 0x244");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mDepthStencil) == 0x24C, "CD3DDevice::mDepthStencil offset must be 0x24C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mCurEffect) == 0x254, "CD3DDevice::mCurEffect offset must be 0x254");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DDevice, mCursorContext) == 0x258, "CD3DDevice::mCursorContext offset must be 0x258");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DDevice) == 0x26C, "CD3DDevice size must be 0x26C");
 
   /**
    * Tears down D3D singleton lanes (index sheets + world particles) and calls

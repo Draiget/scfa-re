@@ -56,7 +56,7 @@ namespace
   // Defined below `BinaryWriteArchive`, which owns the stream handle these lanes
   // write through. This replaces a deleted overlay reach-in
   // struct that cast the archive to `{ uint8_t[0x28]; FILE* stream; }` and read
-  // offset 0x28 directly. That read was out of bounds: the class was 0x24 bytes
+  // directly. That read was out of bounds: the class was 0x24 bytes
   // here (its base was 4 short and the duplicate handle was missing), so the lane
   // picked up whatever followed the allocation and handed it to `fwrite`.
 
@@ -260,14 +260,10 @@ namespace
     }
 
   private:
-    std::shared_ptr<std::ostream> mStreamRef; // +0x20
-    std::ostream* mStream;                    // +0x28
+    std::shared_ptr<std::ostream> mStreamRef;
+    std::ostream* mStream;
   };
 
-  // `CreateTextWriteArchive` allocates 0x2C and writes [esi+20h], [esi+24h],
-  // [esi+28h]. This class already carried the shared-owner + raw-duplicate
-  // pair; the assert is what pins the base at 0x20 from a second, independent
-  // site.
 
   class BinaryWriteArchive final : public scfa::WriteArchive
   {
@@ -493,12 +489,10 @@ namespace
     }
 
   private:
-    // `scfa::CreateBinaryWriteArchive` allocates 0x2C and sets the shared
-    // owner's `px`/`pn.pi_` pair at +0x20/+0x24 and then a plain duplicate of
-    // the same handle at +0x28. Carrying it is what makes this class 0x2C, not
-    // 0x28.
-    std::shared_ptr<std::FILE> mFile; // +0x20
-    std::FILE* mCachedFile = nullptr; // +0x28
+    // `scfa::CreateBinaryWriteArchive` sets the shared owner's `px`/`pn.pi_`
+    // pair and then a plain duplicate of the same handle.
+    std::shared_ptr<std::FILE> mFile;
+    std::FILE* mCachedFile = nullptr;
   };
 
   /**
@@ -861,7 +855,7 @@ void WriteArchive::Write(
     }
 
     ThrowSerializationError(STR_Printf(
-      "Error while creating archive: encounted an object of type \"%s\", but we have no serializer for it.",
+      "Error while writing out the archive: found an object of type \"%s\", and no serializer to write it.",
       SafeTypeName(type)
     ));
   }
@@ -881,13 +875,13 @@ WriteArchive& WriteArchive::PreCreatedPtr(
 )
 {
   if (!objectRef.mObj) {
-    ThrowSerializationError("Error while creating archive: NULL pre-created pointers are not allowed.");
+    ThrowSerializationError("Error while writing the archive: pre-created pointers may never be NULL.");
   }
 
   const bool known = mFastObjRefs != nullptr ? mFastObjRefs->Find(objectRef) != nullptr : mObjRefs.contains(objectRef);
   if (known) {
     ThrowSerializationError(
-      "Error while creating archive: can't register pre-created pointer because it has already been serialized."
+      "Error while writing the archive: pre-created pointer can't be registered since it was serialized before."
     );
   }
 

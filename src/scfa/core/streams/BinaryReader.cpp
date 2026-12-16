@@ -13,7 +13,7 @@ using namespace scfa;
  * Constructs PrematureEOF runtime_error payload ("Premature EOF").
  */
 BinaryReader::PrematureEOF::PrematureEOF()
-  : std::runtime_error("Premature EOF")
+  : std::runtime_error("Early EOF hit")
 {}
 
 /**

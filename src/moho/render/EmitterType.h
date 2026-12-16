@@ -14,6 +14,4 @@ namespace moho
    * but does not expose lexical option labels in the RTTI init path.
    */
   enum EmitterType : std::int32_t;
-
-  SCFA_LAYOUT_ASSERT(sizeof(EmitterType) == 0x4, "EmitterType size must be 4 bytes");
 } // namespace moho

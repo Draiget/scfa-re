@@ -281,7 +281,7 @@ namespace
       const float subdivideDistance = ResolveGridSubdivisionDistance(depth - 1u);
 
       // Screen-projected size heuristic: viewport matrix row 1 applied to the
-      // cell center. GeomCamera3::viewport is a VMatrix4 (+0x284).
+      // cell center. GeomCamera3::viewport is a VMatrix4.
       const moho::math::AxisAlignedBox3f& cell = bounds;
       const moho::Vector4f& viewportRow = camera->viewport.r[1];
       const float centerX = (cell.Max.x + cell.Min.x) * 0.5f;
@@ -336,17 +336,17 @@ namespace
     decalParams.colorClear = 0;
     decalParams.stride = 1;
 
-    // Pass 1: dynamic occupancy grid (COGrid::mOccupation, +0x58) in yellow.
+    // Pass 1: dynamic occupancy grid (COGrid::mOccupation) in yellow.
     decalParams.maskGrid = &oGrid->mOccupation;
     decalParams.colorSet = static_cast<std::int32_t>(0x807F7F00u);
     DrawGridCellDecalQuads(decalRect, decalParams, hf, canvas);
 
-    // Pass 2: terrain occupancy grid (COGrid::terrainOccupation, +0x38) in green.
+    // Pass 2: terrain occupancy grid (COGrid::terrainOccupation) in green.
     decalParams.maskGrid = &oGrid->terrainOccupation;
     decalParams.colorSet = static_cast<std::int32_t>(0x8000FF00u);
     DrawGridCellDecalQuads(decalRect, decalParams, hf, canvas);
 
-    // Pass 3: water occupancy grid (COGrid::waterOccupation, +0x48) in blue.
+    // Pass 3: water occupancy grid (COGrid::waterOccupation) in blue.
     decalParams.maskGrid = &oGrid->waterOccupation;
     decalParams.colorSet = static_cast<std::int32_t>(0x800000FFu);
     DrawGridCellDecalQuads(decalRect, decalParams, hf, canvas);

@@ -115,20 +115,21 @@ namespace
     "bool LaunchReplaySession(filename) - starts a replay of a given file, returns false if unable to launch";
   constexpr const char* kLaunchSinglePlayerSessionHelpText = "LaunchSinglePlayerSession(launchData)";
   constexpr const char* kLaunchSinglePlayerSessionBusyMessage =
-    "Can't launch a session while one is already launching or running.";
-  constexpr const char* kNoActiveGameMessage = "GameSendChatMessage(): No active game.";
+    "Can't start a session while another one is starting or running.";
+  constexpr const char* kNoActiveGameMessage = "GameSendChatMessage(): There is no active game.";
   constexpr const char* kInvalidClientIndexMessage =
-    "Invalid client index.  Must be between 1 and %d inclusive, not %d.";
+    "Bad client index.  It must lie between 1 and %d inclusive, not %d.";
   constexpr const char* kInvalidClientSelectorMessage =
-    "Invalid value for client-or-clients.  Must be either a single integer or a table of integers.";
-  constexpr const char* kChatEncodeFailureMessage = "Can't encode message.";
-  constexpr const char* kChatMessageTooLongMessage = "Message too long.";
+    "Bad value for client-or-clients.  It must be one integer or a table of integers.";
+  constexpr const char* kChatEncodeFailureMessage = "Can't encode the message.";
+  constexpr const char* kChatMessageTooLongMessage = "Message is too long.";
   constexpr const char* kInternalSaveGameHelpText = "InternalSaveGame";
   constexpr const char* kSessionGetCommandSourceNamesHelpText = "Return a table of  command sources.";
   constexpr const char* kLoadSavedGameHelpText = "bool LoadSavedGame(filename)";
   constexpr const char* kPrefetchSessionHelpText =
-    "PrefetchSession(mapname, mods, hipri) -- start a background load with the given map and mods. If hipri is true, "
-    "this will interrupt any previous loads in progress.";
+    "PrefetchSession(mapname, mods, hipri) -- start a background load with the given map and mods. "
+    "If hipri is true, this will interrupt any previous loads in "
+    "progress.";
   constexpr const char* kGetSessionClientsHelpText =
     "GetSessionClients() -- return a table of the various clients in the current session.";
 
@@ -145,7 +146,7 @@ namespace
   {
     const std::wstring widePath = scfa::STR_Utf8ToWide(directoryPath.c_str());
     if (::CreateDirectoryW(widePath.c_str(), nullptr) == FALSE && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-      throw std::runtime_error(scfa::STR_Printf("Unable to create directory %s", directoryPath.c_str()).c_str());
+      throw std::runtime_error(scfa::STR_Printf("Could not create directory %s", directoryPath.c_str()).c_str());
     }
   }
 
@@ -245,11 +246,11 @@ namespace moho
     if (replayStream == nullptr) {
       // Two clients sharing one profile both target LastGame; the second open
       // fails and that client simply does not record.
-      scfa::Logf("Can't create replay file \"%s\"", replayPath.c_str());
+      scfa::Logf("Can\'t create the replay file \"%s\"", replayPath.c_str());
       return fa::auto_ptr<scfa::Stream>(nullptr);
     }
 
-    scfa::Logf("Saving replay to \"%s\"", replayPath.c_str());
+    scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
 
     // Added in our engine implementation (issues #275, #608): the header, or a restored game's saved replay so far;
     // a game that can be saved or rejoined keeps a copy of its recording.
@@ -504,7 +505,7 @@ namespace moho
     const int argumentCount = lua_gettop(rawState);
     if (argumentCount < 1 || argumentCount > 2) {
       LuaPlus::LuaState::Error(
-        state, "%s\n  expected between %d and %d args, but got %d", kSessionSendChatMessageHelpText, 1, 2, argumentCount
+        state, "%s\n  accepts %d to %d arguments, but received %d", kSessionSendChatMessageHelpText, 1, 2, argumentCount
       );
     }
 
@@ -627,7 +628,7 @@ namespace moho
 
     CWldSession* const session = WLD_GetActiveSession();
     if (session == nullptr) {
-      LuaPlus::LuaState::Error(state, "SessionGetCommandSourceNames(): no active session.");
+      LuaPlus::LuaState::Error(state, "SessionGetCommandSourceNames(): there is no active session.");
     }
 
     LuaPlus::LuaObject commandSources{};
@@ -678,12 +679,12 @@ namespace moho
       lua_pushboolean(rawState, 1);
       return 1;
     } catch (const SaveLoadError& error) {
-      scfa::Warnf("Loading save game \"%s\" failed: %s", filename, error.what());
+      scfa::Warnf("Loading savegame \"%s\" errors: %s", filename, error.what());
       lua_pushboolean(rawState, 0);
       lua_pushstring(rawState, error.GetRawMessage().c_str());
       return 2;
     } catch (const std::exception& error) {
-      scfa::Warnf("Loading save game \"%s\" failed: %s", filename, error.what());
+      scfa::Warnf("Loading savegame \"%s\" errors: %s", filename, error.what());
       lua_pushboolean(rawState, 0);
       lua_pushstring(rawState, "InternalError");
       lua_pushstring(rawState, error.what());
@@ -951,7 +952,7 @@ namespace moho
 
     ISTIDriver* const driver = WLD_GetDriver();
     if (driver == nullptr) {
-      LuaPlus::LuaState::Error(state, "No session to save!");
+      LuaPlus::LuaState::Error(state, "There is no session to save!");
     }
 
     const LuaPlus::LuaStackObject sessionNameArg(state, 2);
@@ -1238,13 +1239,13 @@ namespace moho
     mFile.reset(file, moho::SFileStarCloser{});
 
     if (!file) {
-      const fa::string message = scfa::STR_Printf("Error opening %s for write", tempPath.c_str());
+      const fa::string message = scfa::STR_Printf("Failure opening %s for writing", tempPath.c_str());
       throw scfa::SerializationError(message.c_str());
     }
 
     std::array<std::uint8_t, moho::kSaveGameFileHeaderSize> blankHeader{};
     if (!WriteExact(file, blankHeader.data(), blankHeader.size())) {
-      throw scfa::SerializationError("Error writing savegame header.");
+      throw scfa::SerializationError("Failure writing savegame header.");
     }
 
     std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(mFile));

@@ -64,9 +64,8 @@ namespace moho
   {
   public:
     /**
-     * A user unit carries three `WeakObject`s (RTTI: +0x08 through
-     * `UserEntity`, +0x14C through `IUnit`, +0x154 through `CScriptObject`);
-     * weak references to it use `UserEntity`'s.
+     * A user unit carries three `WeakObject`s (through `UserEntity`, `IUnit` and
+     * `CScriptObject`); weak references to it use `UserEntity`'s.
      */
     using WeakBase = UserEntity;
 
@@ -177,7 +176,7 @@ namespace moho
     [[nodiscard]] LuaPlus::LuaObject GetLuaObject() override;
 
     /**
-     * Returns the entity `mCreator` (+0x3C0) refers to, or null: the owner-link
+     * Returns the entity `mCreator` refers to, or null: the owner-link
      * slot minus the `WeakObject` offset.
      */
     [[nodiscard]] UserEntity* GetCreator() const noexcept
@@ -273,8 +272,7 @@ namespace moho
     virtual bool IsOverchargePaused() const;
 
     /**
-     * Returns the unit's custom-name string: callers read it as an `fa::string`
-     * (size at +0x14).
+     * Returns the unit's custom-name string: callers read it as an `fa::string`.
      */
     virtual const fa::string& GetCustomName();
 
@@ -433,72 +431,41 @@ namespace moho
 
   public:
     // The three RTTI base records are real base classes: `UserEntity` is the
-    // primary at +0x00 (0x148 bytes), `IUnit` the sub-object at +0x148 (0x08
-    // bytes) and `CScriptObject` the one at +0x150 (0x34 bytes). The
-    // constructor walks them in exactly that order and the class-hierarchy
-    // descriptor records the same two secondary offsets (0x148 / 0x150), so the
-    // members below start where it copies `SCreateUnitParams::mConstDat`.
+    // primary, then `IUnit` and `CScriptObject`. The constructor walks them in
+    // exactly that order, so the members below start where it copies
+    // `SCreateUnitParams::mConstDat`.
 
-    /// The create packet's constant data. Same 0x10-byte layout the sim
-    /// publishes.
-    SCreateUnitConstantData mUnitConstDat; // 0x0184
+    /// The create packet's constant data, as the sim publishes it.
+    SCreateUnitConstantData mUnitConstDat;
     /// Zeroed by the constructor, just before the replicated variable-data
     /// payload is constructed.
-    std::uint8_t mReserved0194{}; // 0x0194
+    std::uint8_t mReserved0194{};
     std::uint8_t pad_0195_0198[0x0198 - 0x0195]{};
     /// The replicated per-beat payload the sim publishes for this unit.
     /// `CWldSession::DoBeat` hands one of these to `UserUnit::UpdateUnitData`,
     /// which assigns it over this member, so every live-state field the UI
     /// reads about a unit lives inside it.
-    ///
-    /// This region used to be flattened into ad-hoc fields and padding here,
-    /// which restated the sim-side layout a second time and got three names
-    /// wrong: +0x1A2 is `mIsBusy` (not a selectable override), +0x3A8 is the
-    /// low byte of `mScriptbits`, and +0x290/+0x294 are the weapon-info
-    /// fastvector's begin/end. The bytes are unchanged.
-    SSTIUnitVariableData mUnitVarDat; // 0x0198
+    SSTIUnitVariableData mUnitVarDat;
 
     /// `mUnitVarDat.mCreator` resolved to a live entity and held weakly;
     /// `UpdateUnitData` re-points it whenever the replicated id changes.
     /// `mUnitVarDat.mCreator` resolved to a live entity and held weakly;
     /// `UpdateUnitData` re-points it whenever the replicated id changes.
-    WeakPtr<UserEntity> mCreator;       // 0x03C0
-    UserCommandQueue* mManager;         // 0x03C8
-    UserCommandQueue* mFactoryManager;  // 0x03CC
-    fa::set<fa::string> mSelectionSets; // 0x03D0
-    bool mQueueEmptyCached;             // 0x03DC
-    bool mIsEngineer;                   // 0x03DD
-    bool mIsFactory;                    // 0x03DE
-    bool mPlannedFactoryChecked{false}; // 0x03DF added in our engine implementation (`ui_FactoryPreOrders`)
-    std::uint32_t mIntelStateFlags; // 0x03E0
+    WeakPtr<UserEntity> mCreator;
+    UserCommandQueue* mManager;
+    UserCommandQueue* mFactoryManager;
+    fa::set<fa::string> mSelectionSets;
+    bool mQueueEmptyCached;
+    bool mIsEngineer;
+    bool mIsFactory;
+    bool mPlannedFactoryChecked{false}; // Added in our engine implementation (`ui_FactoryPreOrders`)
+    std::uint32_t mIntelStateFlags;
     std::uint8_t pad_03E4_03E8[0x3E8 - 0x03E4]{};
   };
   // Enforced unconditionally: the whole sim->UI unit handoff writes through
   // these offsets, and the class only reaches them because `UserEntity`,
   // `IUnit` and `CScriptObject` are real bases. If one of those three ever
   // changes size the asserts below are what catches it.
-  SCFA_LAYOUT_ASSERT(sizeof(UserUnit) == 0x3E8, "UserUnit size must be 0x3E8");
-  SCFA_LAYOUT_ASSERT(sizeof(UserEntity) == 0x148, "UserUnit's primary base must occupy 0x000..0x148");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mUnitVarDat) == 0x0198, "UserUnit::mUnitVarDat offset must be 0x0198");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mUnitConstDat) == 0x0184, "UserUnit::mUnitConstDat offset must be 0x0184");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mCreator) == 0x03C0, "UserUnit::mCreator offset must be 0x03C0");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mManager) == 0x03C8, "UserUnit::mManager offset must be 0x03C8");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mFactoryManager) == 0x03CC, "UserUnit::mFactoryManager offset must be 0x03CC");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mSelectionSets) == 0x03D0, "UserUnit::mSelectionSets offset must be 0x03D0");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserUnit, mQueueEmptyCached) == 0x03DC,
-    "UserUnit::mQueueEmptyCached offset must be 0x03DC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mIsEngineer) == 0x03DD, "UserUnit::mIsEngineer offset must be 0x03DD");
-  SCFA_LAYOUT_ASSERT(offsetof(UserUnit, mIsFactory) == 0x03DE, "UserUnit::mIsFactory offset must be 0x03DE");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserUnit, mPlannedFactoryChecked) == 0x03DF,
-    "UserUnit::mPlannedFactoryChecked offset must be 0x03DF"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(UserUnit, mIntelStateFlags) == 0x03E0,
-    "UserUnit::mIntelStateFlags offset must be 0x03E0"
-  );
 
   using UserUnitCanAttackTarget_LuaFuncDef = ::moho::CScrLuaBinder;
 
@@ -739,7 +706,7 @@ namespace moho
   [[nodiscard]] UserUnit* GetUserUnitOptional(const LuaPlus::LuaObject& object, LuaPlus::LuaState* state);
 
   /**
-   * Typed accessor for the embedded IUnit bridge subobject at UserUnit+0x148.
+   * Typed accessor for the embedded IUnit bridge subobject.
    */
   [[nodiscard]] const IUnit* GetIUnitBridge(const UserUnit* self) noexcept;
   [[nodiscard]] IUnit* GetIUnitBridge(UserUnit* self) noexcept;

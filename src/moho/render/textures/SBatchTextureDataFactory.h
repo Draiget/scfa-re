@@ -27,12 +27,6 @@ namespace moho
     [[nodiscard]] static std::shared_ptr<SBatchTextureData> FromImageBytes(const char* bytes, std::uint32_t size);
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(ResourceFactory<SBatchTextureData>) == 0x0C,
-    "ResourceFactory<SBatchTextureData> size must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SBatchTextureDataFactory) == 0x0C, "SBatchTextureDataFactory size must be 0x0C");
-
   /**
    * Registers the `batch_textures` prefetch key against `SBatchTextureData`
    * runtime type metadata.

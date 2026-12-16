@@ -15,10 +15,8 @@ namespace moho
 {
   struct Host : TDatListItem<Host, void>
   {
-    // +0x08
     fa::string mName;
 
-    // +0x24
     // FA/Moho keep a back-link to a map node/iterator for O(1) erase from the tree.
     // In lifted C++ we keep this as an opaque slot for parity/documentation.
     void* mMapNodeBackLink{nullptr};
@@ -43,10 +41,6 @@ namespace moho
      */
     static void DestroyHeapNode(Host* host) noexcept;
   };
-
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(Host) == 0x28, "Host size must be 0x28");
-#endif
 
   struct CHostManager
   {
@@ -78,8 +72,8 @@ namespace moho
     fa::string& GetHostName(std::uint32_t host, fa::string& out);
 
   private:
-    // FA binary: 0x4C entries, Moho binary: 0x0C entries.
-    // FAF runtime follows FA behavior.
+    // Forged Alliance uses 0x4C entries (Supreme Commander used 0x0C); FAF
+    // follows Forged Alliance.
     static constexpr std::size_t kMaxEntriesFA = 0x4C;
     static constexpr std::size_t kMaxEntriesMoho = 0x0C;
     static constexpr std::size_t kMaxEntries = kMaxEntriesFA;

@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -232,55 +231,35 @@ namespace moho
     void RefreshPublishedCommandEvent(bool forceRefresh, SSyncData* syncData);
 
   public:
-    // +0x3C..+0x3F is the compiler's: `InstanceCounter<CUnitCommand>` sits at
-    // +0x3D (RTTI), padded away from the `Broadcaster` ring that ends with an
-    // empty `boost::noncopyable`, so the first member lands at +0x40.
-    SCFA_PACKED_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
-    SCFA_PACKED_PLACE(CAiFormationInstance* mFormationInstance);
-    SCFA_PACKED_PLACE(CmdId mInstanceSerial);
-    SCFA_PACKED_PLACE(bool mHasPublishedCommandEvent);
-    SCFA_PACKED_PLACE(bool mNeedsUpdate);
-    SCFA_PACKED_PLACE(bool mUnknownFlag142);
-    SCFA_PACKED_PLACE(bool mUnknownFlag143);
+    SSTICommandVariableData mVarDat;
+    CAiFormationInstance* mFormationInstance;
+    CmdId mInstanceSerial;
+    bool mHasPublishedCommandEvent;
+    bool mNeedsUpdate;
+    bool mUnknownFlag142;
+    bool mUnknownFlag143;
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    SCFA_RETAIL_PLACE(SSTICommandVariableData mVarDat); // +0x80 (+0xEC is its tail padding)
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
     /// `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
     EntitySetTemplate<Unit> mUnitSet;
-    SCFA_RETAIL_PLACE(CAiFormationInstance* mFormationInstance);
     CAiTarget mTarget;
     // Monotonic per-command serial assigned from Sim counter (not mConstDat.cmd).
-    SCFA_RETAIL_PLACE(CmdId mInstanceSerial);
-    SCFA_RETAIL_PLACE(bool mHasPublishedCommandEvent);
-    SCFA_RETAIL_PLACE(bool mNeedsUpdate);
-    SCFA_RETAIL_PLACE(bool mUnknownFlag142);
-    SCFA_RETAIL_PLACE(bool mUnknownFlag143);
     fa::vector<WeakPtr<CUnitCommand>> mCoordinatingOrders;
     bool mUnknownFlag154;
     /**
      * The ferry beacon this command spawned, held by the engine's intrusive
-     * weak pointer - not `boost::weak_ptr`. Two independent readings agree:
-     * `CreateFerryBeaconUnit` calls `WeakPtr<Unit>::Set` on `this + 0x158` and
-     * then decodes the object back out with the `-4` owner-slot adjustment, and
-     * `MemberSerialize`/`MemberDeserialize` already reflect the field through
-     * `WeakPtr<Unit>::sType`.
+     * weak pointer - not `boost::weak_ptr`: `CreateFerryBeaconUnit` calls
+     * `WeakPtr<Unit>::Set` on it, and `MemberSerialize`/`MemberDeserialize`
+     * reflect the field through `WeakPtr<Unit>::sType`.
      */
     WeakPtr<Unit> mUnit;
     LuaPlus::LuaObject mArgs;
     int32_t mUnknownTailInt;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCommand) == 0x178, "CUnitCommand size must be 0x178");
-  // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon (+0x158).
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommand, mUnit) == 0x158, "CUnitCommand::mUnit offset must be 0x158");
-  // DestroyInternal releases [+0x118] and unlinks the weak node at [+0x120],
-  // which is mTarget's targetEntity (CAiTarget +0x04).
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCommand, mFormationInstance) == 0x118,
-    "CUnitCommand::mFormationInstance offset must be 0x118"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitCommand, mTarget) == 0x11C, "CUnitCommand::mTarget offset must be 0x11C");
+  // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon.
+  // DestroyInternal releases `mFormationInstance` and unlinks `mTarget`'s targetEntity.
 
   /**
    * Writes the command's queue fields into its own script object and appends

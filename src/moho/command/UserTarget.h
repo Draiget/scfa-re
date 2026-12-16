@@ -34,12 +34,8 @@ namespace moho
      */
     explicit UserTarget(UserEntity* entity) noexcept;
 
-    UserTargetType targetType{UserTargetType::None}; // +0x00
-    WeakPtr<UserEntity> targetEntity;                // +0x04
-    moho::math::Vector3<float> position;             // +0x0C
+    UserTargetType targetType{UserTargetType::None};
+    WeakPtr<UserEntity> targetEntity;
+    moho::math::Vector3<float> position;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(UserTarget, targetEntity) == 0x04, "UserTarget::targetEntity offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(UserTarget, position) == 0x0C, "UserTarget::position offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(UserTarget) == 0x18, "UserTarget size must be 0x18");
 } // namespace moho

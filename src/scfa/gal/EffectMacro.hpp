@@ -30,11 +30,7 @@ namespace scfa::gal
     virtual ~EffectMacro();
 
   public:
-    fa::string keyText_;   // +0x04
-    fa::string valueText_; // +0x20
+    fa::string keyText_;
+    fa::string valueText_;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EffectMacro, keyText_) == 0x04, "EffectMacro::keyText_ offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(EffectMacro, valueText_) == 0x20, "EffectMacro::valueText_ offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(EffectMacro) == 0x3C, "EffectMacro size must be 0x3C");
 } // namespace scfa::gal

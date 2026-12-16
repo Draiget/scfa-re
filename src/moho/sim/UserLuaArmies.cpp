@@ -10,7 +10,7 @@ namespace
   constexpr const char* kGetArmyScoreHelpText = "int GetArmyScore(armyIndex)";
   constexpr const char* kGetEconomyTotalsHelpText = "table GetEconomyTotals()";
   constexpr const char* kGetEconomyTotalsMissingSessionWarning =
-    "Attempt to call GetEconomyTotals before world sessions exists.";
+    "GetEconomyTotals called before a world session exists.";
   constexpr const char* kGetFocusArmyUserHelpText = "GetFocusArmy()";
   constexpr const char* kGetResourceSharingHelpText = "bool GetResourceSharing()";
   constexpr const char* kIsAllyUserHelpText = "IsAlly(army1,army2)";
@@ -456,7 +456,7 @@ int moho::cfunc_SetFocusArmyUserL(
     const int maxArmyIndexOneBased = static_cast<int>(session->userArmies.size());
     if (focusArmyIndex < 1 || focusArmyIndex > maxArmyIndexOneBased) {
       LuaPlus::LuaState::Error(
-        state, "Invalid army index of %d; must be between 1 and %d inclusive.", focusArmyIndex, maxArmyIndexOneBased
+        state, "Army index %d is invalid; it must lie between 1 and %d inclusive.", focusArmyIndex, maxArmyIndexOneBased
       );
     }
 

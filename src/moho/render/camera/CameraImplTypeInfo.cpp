@@ -14,8 +14,7 @@ namespace
 {
 
   /**
-   * Registers `CScriptEvent` as one reflected `CameraImpl` base lane at
-   * offset `+0x0C`.
+   * Registers `CScriptEvent` as one reflected `CameraImpl` base lane.
    */
   void AddCScriptEventBaseToCameraImplType(
     scfa::RType* const typeInfo
@@ -55,7 +54,6 @@ const char* CameraImplTypeInfo::GetName() const
 
 void CameraImplTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CameraImpl) == 0x858, "moho::CameraImpl is 0x858 bytes on x86");
   size_ = sizeof(moho::CameraImpl);
   AddCScriptEventBaseToCameraImplType(this);
   scfa::RType::Init();

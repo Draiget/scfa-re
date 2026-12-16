@@ -84,22 +84,22 @@ struct LuaX86Size<LuaPlus::TObject> : std::integral_constant<lu_mem, 0x08u>
 template <>
 struct LuaX86Size<Node> : std::integral_constant<lu_mem, 0x14u>
 {};
-/// luaH_new: `push 24h`.
+/// luaH_new allocates 0x24 bytes.
 template <>
 struct LuaX86Size<Table> : std::integral_constant<lu_mem, 0x24u>
 {};
-/// Userdata header; the payload follows at +0x10.
+/// Userdata header; the payload follows it.
 template <>
 struct LuaX86Size<Udata> : std::integral_constant<lu_mem, 0x10u>
 {};
 template <>
 struct LuaX86Size<LocVar> : std::integral_constant<lu_mem, 0x0Cu>
 {};
-/// luaF_newproto: `push 70h`.
+/// luaF_newproto allocates 0x70 bytes.
 template <>
 struct LuaX86Size<Proto> : std::integral_constant<lu_mem, 0x70u>
 {};
-/// luaF_newupval: `push 14h`.
+/// luaF_newupval allocates 0x14 bytes.
 template <>
 struct LuaX86Size<UpVal> : std::integral_constant<lu_mem, 0x14u>
 {};
@@ -110,7 +110,7 @@ struct LuaX86Size<CallInfo> : std::integral_constant<lu_mem, 0x28u>
 template <>
 struct LuaX86Size<global_State> : std::integral_constant<lu_mem, 0x160u>
 {};
-/// lua_open / luaE_newthread: `push 48h`.
+/// lua_open / luaE_newthread allocate 0x48 bytes.
 template <>
 struct LuaX86Size<lua_State> : std::integral_constant<lu_mem, 0x48u>
 {};

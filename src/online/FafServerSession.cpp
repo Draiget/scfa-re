@@ -377,7 +377,7 @@ namespace scfa::online
       Fail("no faf-uid program set");
       return;
     }
-    Log("connecting to " + HostOf(url));
+    Log("linking up to " + HostOf(url));
     if (const auto opened = mSocket.Open(url, {}, mSettings.userAgent + "/" + mSettings.version); !opened) {
       Fail("the lobby: " + opened.error());
       return;

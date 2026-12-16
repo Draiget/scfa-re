@@ -28,8 +28,6 @@ namespace
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SSiloBuildInfoTypeInfo) == 0x64, "SSiloBuildInfoTypeInfo size must be 0x64");
-
   [[nodiscard]] SSiloBuildInfoTypeInfo* AcquireSSiloBuildInfoTypeInfo()
   {
     static SSiloBuildInfoTypeInfo sInstance;

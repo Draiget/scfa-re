@@ -21,9 +21,10 @@ import java.util.zip.ZipOutputStream;
 /**
  * The game's logs for a bug report. The engine writes this run's into logs/game.log in the game's home folder (the /log
  * GameActivity passes), the run before it stays beside it as game.previous.log, and a crash leaves its report beside
- * the program (gpg/core/diagnostics/posix/DiagnosticsPosix.cpp). Share log zips what of them there is and hands the
- * zip to the app the player picks in the system's share sheet (LogProvider): from the game (the engine's ShareLogs,
- * platform/Process.h) and from the app icon's menu (ShareLogsActivity), for a game that doesn't start.
+ * the program (scfa/core/diagnostics/posix/DiagnosticsPosix.cpp). Share log zips what of them there is, with how the
+ * last runs ended (Exits), and hands the zip to the app the player picks in the system's share sheet (LogProvider):
+ * from the game (the engine's ShareLogs, platform/Process.h) and from the app icon's menu (ShareLogsActivity), for a
+ * game that doesn't start.
  */
 final class Logs {
     private static final String TAG = "scfa";
@@ -93,7 +94,7 @@ final class Logs {
         }, "share logs").start();
     }
 
-    /** A zip of the logs there are, in place of the earlier ones; null when there are none. */
+    /** A zip of the logs and the ends there are, in place of the earlier ones; null when there are none. */
     private static File zipLogs(Context context) throws IOException {
         File folder = shared(context);
         File[] earlier = folder.listFiles();
@@ -117,8 +118,10 @@ final class Logs {
                 if (!file.isFile()) {
                     continue;
                 }
+                ZipEntry entry = new ZipEntry(file.getName());
+                entry.setTime(file.lastModified()); // its last line's: finds the run's end in exits.txt
                 // The engine may still write this run's log: the zip takes what is there now.
-                out.putNextEntry(new ZipEntry(file.getName()));
+                out.putNextEntry(entry);
                 try (InputStream in = new FileInputStream(file)) {
                     for (int read; (read = in.read(buffer)) > 0; ) {
                         out.write(buffer, 0, read);
@@ -127,6 +130,7 @@ final class Logs {
                 out.closeEntry();
                 ++added;
             }
+            added += Exits.addTo(out, context);
         }
         if (added == 0) {
             zip.delete();

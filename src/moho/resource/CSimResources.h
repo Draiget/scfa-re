@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <type_traits>
 
@@ -12,7 +11,6 @@
 #include "ISimResources.h"
 #include "legacy/containers/Vector.h"
 #include "ResourceDeposit.h"
-#include "util/Build.h"
 
 namespace scfa
 {
@@ -95,9 +93,8 @@ namespace moho
     ) const;
 
   public:
-    SCFA_PACKED_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
-    fa::mutex lock_;                       // +0x04
-    SCFA_RETAIL_PLACE(fa::vector<ResourceDeposit> deposits_); // +0x0C
+    fa::vector<ResourceDeposit> deposits_;
+    fa::mutex lock_;
   };
 
   /// Added in our engine implementation (sim_DepositIndex): a deposit list was written outside
@@ -108,7 +105,4 @@ namespace moho
   [[nodiscard]] std::uint32_t RES_DepositEpoch() noexcept;
 
   static_assert(std::is_polymorphic<ISimResources>::value, "ISimResources must remain polymorphic");
-  SCFA_LAYOUT_ASSERT(offsetof(CSimResources, deposits_) == 0x0C, "CSimResources::deposits_ offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(CSimResources) == 0x1C, "CSimResources size must be 0x1C");
-  ABI_SIZE_MUST_BE(CSimResources, 0x1C);
 } // namespace moho

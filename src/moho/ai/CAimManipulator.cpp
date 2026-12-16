@@ -110,18 +110,7 @@ namespace
   constexpr float kInterceptIterationDeltaEpsilon = 0.1f;
   constexpr std::int32_t kInterceptIterationLimit = 10;
   constexpr const char* kInvalidMuzzleBoneWarningFormat =
-    "Using non-existant muzzle bone in aim manipulator for unit %s";
-
-  // ---------------------------------------------------------------------
-  // The two big bodies in this file are where they went -- `Aim` is 1896 bytes
-  // / 468 instructions and `ManipulatorUpdate` 989 / 284.
-  //
-  // `CachedCAimManipulatorType` is the exception that proves it: it *is* a real
-  // body, emitted twice, but both copies already carry their address on the
-  // methods that are nothing but this body -- `CAimManipulator::StaticGetClass`
-  // and `CAimManipulator::GetClass`, each 28 bytes / 8 instructions reading the
-  // cache and passing the type descriptor at 0x00F71B3C to `scfa::LookupRType`.
-  // ---------------------------------------------------------------------
+    "Aim manipulator for unit %s uses a nonexistent muzzle bone!!!";
 
   [[nodiscard]] scfa::RType* CachedCAimManipulatorType()
   {
@@ -134,8 +123,7 @@ namespace
   }
 
   /**
-   * Resolves and caches the reflected runtime type for `IAniManipulator`, reading the cache and passing the type
-   * descriptor at 0x00F71B60 to `scfa::LookupRType`.
+   * Resolves and caches the reflected runtime type for `IAniManipulator` through `scfa::LookupRType`.
    */
   [[nodiscard]] scfa::RType* CachedIAniManipulatorType()
   {
@@ -343,7 +331,7 @@ namespace
       targetVelocity.z * invVelocity,
     };
 
-    // Half pi (the image's pi float times 0.5) minus the cosine, summed as (z +
+    // Half pi (the pi float times 0.5) minus the cosine, summed as (z +
     // x) + y -- the first-order arccos of the angle between the target's
     // heading and the line back to the muzzle.
     const float alignment = moho::kHalfPi -
@@ -630,7 +618,7 @@ moho::CAimManipulator::CAimManipulator(
       );
       this->mMaxHeading = weaponBlueprint->HeadingArcRange * kDegreesToRadians;
 
-      // orientation (+0x30*+0x2C minus +0x28*+0x24). With the flag set and
+      // A steep watch-bone orientation sets the flag. With the flag set and
       // both watch bones equal, Track runs its pitch pass before heading.
       if (std::fabs(((ori.z * ori.y) - (ori.x * ori.w)) * 2.0f) > 0.70700002f) {
         this->mUnknownBoolE1 = true;
@@ -1109,8 +1097,8 @@ moho::math::Vector3f* moho::CAimManipulator::Aim(
   moho::math::Quaternionf muzzleOrientation = muzzleTransform.orient_;
   moho::math::Vector3f muzzlePosition = muzzleTransform.pos_;
   if (unit != nullptr && unit->IsMobile()) {
-    // A virtual call through slot +0x3C of the Entity subobject, the same slot
-    // the target velocity uses below -- so this is `Unit::GetVelocity` (the
+    // The same virtual the target velocity uses below -- so this is
+    // `Unit::GetVelocity` (the
     // motion velocity for ground units), not the base position-delta
     // `Entity::GetVelocity`.
     const moho::math::Vector3f unitVelocity = unit->GetVelocity();

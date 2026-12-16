@@ -11,7 +11,7 @@
 // Physics.FlattenSkirt (nearly every building): only the 1-cell ring around the skirt rect (x0 = cx .. x1 = cx + n, z
 // likewise) is read: the rows z0 - 1 and z1 + 1 over x0 - 1 .. x1 + 1, then the columns x0 - 1 and x1 + 1 over z0 ..
 // z1. The rating is max(highest - pivot, pivot - lowest), exact in words (a word is 2^-7 units), against
-// MaxGroundVariation (blueprint +0x28c).
+// MaxGroundVariation.
 //
 // Heights are given by a callback `int h(int x, int z)` (the height word of a sample; outside the field, the edge
 // sample).

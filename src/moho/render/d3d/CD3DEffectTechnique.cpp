@@ -2097,7 +2097,7 @@ technique EditorMeshFill
         Technique::Implementation* const lanes = MutableTechnique(definition).mImplementations;
         if (HasConstructedLaneName(lanes[0]) && HasConstructedLaneName(lanes[1]) && HasConstructedLaneName(lanes[2])) {
           scfa::Warnf(
-            "technique %s in effect %s has been finalized (attempt to define a redundant fidelity)",
+            "technique %s in effect %s is already finalized (tried to define a duplicate fidelity)",
             abstractTechniqueName.c_str(),
             mName.c_str()
           );
@@ -2117,14 +2117,14 @@ technique EditorMeshFill
         (void)GetImplAnnotation(&fidelityIndex, implementationName, fidelityToken);
         if (fidelityIndex < 0 || fidelityIndex > 2) {
           scfa::Warnf(
-            "technique %s in effect %s has incomplete definition", abstractTechniqueName.c_str(), mName.c_str()
+            "technique %s in effect %s has an incomplete definition", abstractTechniqueName.c_str(), mName.c_str()
           );
           continue;
         }
 
         if (HasConstructedLaneName(lanes[fidelityIndex])) {
           scfa::Warnf(
-            "redundant implementation for technique %s in effect %s", abstractTechniqueName.c_str(), mName.c_str()
+            "duplicate implementation for technique %s in effect %s", abstractTechniqueName.c_str(), mName.c_str()
           );
           continue;
         }
@@ -2214,7 +2214,7 @@ technique EditorMeshFill
 
     auto selectAndWarnInvalid = [&]() {
       mCurrentTechnique = mEffect->GetTechnique(techniqueName);
-      scfa::Debugf("technique %s in effect %s has an invalid fidelity definition", techniqueName, mName.c_str());
+      scfa::Debugf("technique %s in effect %s has a bad fidelity definition", techniqueName, mName.c_str());
     };
 
     if (definition == mTechniques.end()) {
@@ -2279,14 +2279,14 @@ technique EditorMeshFill
     std::int32_t resolvedValue = 0;
 
     if (!mEffect) {
-      scfa::Warnf("attempt to retrieve annotation from invalid effect");
+      scfa::Warnf("tried to fetch annotation from invalid effect");
       return resolvedValue;
     }
 
     const Technique lookupTechnique(techniqueName);
     const TechniqueSet::iterator definition = GetFidelityDefinitions(lookupTechnique);
     if (definition == mTechniques.end()) {
-      scfa::Warnf("attempt to retrieve annotation from unknown technique %s", techniqueName.c_str());
+      scfa::Warnf("tried to fetch annotation from unknown technique %s", techniqueName.c_str());
       return resolvedValue;
     }
 
@@ -2330,14 +2330,14 @@ technique EditorMeshFill
     resolvedValue.assign(defaultValue, 0U, fa::string::npos);
 
     if (!mEffect) {
-      scfa::Warnf("attempt to retrieve annotation from invalid effect");
+      scfa::Warnf("tried to fetch annotation from invalid effect");
       return resolvedValue;
     }
 
     const Technique lookupTechnique(techniqueName);
     const TechniqueSet::iterator definition = GetFidelityDefinitions(lookupTechnique);
     if (definition == mTechniques.end()) {
-      scfa::Warnf("attempt to retrieve annotation from unknown technique %s", techniqueName.c_str());
+      scfa::Warnf("tried to fetch annotation from unknown technique %s", techniqueName.c_str());
       return resolvedValue;
     }
 

@@ -106,7 +106,7 @@ namespace moho
 
   /**
    * Default-constructs one patrol-task lane. The embedded `Listener<...>` and `EntitySetTemplate<Entity>` members
-   * self-link their intrusive nodes (`a1+72/76`, `a1+200/204` self-link stores).
+   * self-link their intrusive nodes.
    */
   CUnitPatrolTask::CUnitPatrolTask() noexcept
     : CCommandTask()
@@ -165,8 +165,7 @@ namespace moho
     SIM_SharedWrite(unit->mUnitVarDat.mUnitStates, unit->mUnitVarDat.mUnitStates | static_cast<std::uint64_t>(0x1000u));
 
     // Resolve the queue-head command and store it as the bound patrol command
-    // (binary `this + 0x54`, the command the search-box builder later reads as
-    // the leg-start).
+    // (the command the search-box builder later reads as the leg-start).
     CUnitCommandQueue* const commandQueue = unit->CommandQueue;
     CUnitCommand* const frontCommand = ResolvePatrolQueueCommand(commandQueue, /*front=*/true);
     mBoundCommand = frontCommand;
@@ -175,13 +174,13 @@ namespace moho
     frontCommand->AddListener(this);
 
     // Link the per-army membership node into the sim entity DB's registered-set
-    // list (binary `mUnit->mSim->mEntityDB + 0x18`).
+    // list.
     EntityDB* const entityDb = unit->SimulationRef->mEntityDB;
     mMembership.ListLinkBefore(&entityDb->mRegisteredEntitySets);
 
     // When a formation instance is bound, splice the formation-status listener
     // into that instance's broadcaster ring. The ring is `IFormationInstance`'s
-    // `Broadcaster` base at +0x08; the tree used to link at +0x04, over the
+    // `Broadcaster` base; the tree used to link, over the
     // instance's `CountedObject` reference count.
     if (mFormationInstance != nullptr) {
       mFormationInstance->AddListener(this);
@@ -410,7 +409,7 @@ namespace moho
     CArmyImpl* const army = unit->ArmyRef;
 
     // Storage-pressure gates, read out of the army economy (`IArmy` vtable slot
-    // +0x24 = `GetEconomy`).
+    // = `GetEconomy`).
     //
     // So: "am I already sitting on more than three quarters of a full store of
     // this resource". A prop is worth reclaiming only for a resource that is
@@ -444,8 +443,8 @@ namespace moho
     const std::ptrdiff_t count = collisions.end() - collisions.begin();
     for (std::ptrdiff_t i = 0; i < count; ++i) {
       Entity* const candidate = collisions.begin()[i].sourceEntity;
-      // Both type tests run for every candidate, in this order: Entity vtable
-      // +0x10 `IsUnit`, +0x14 `IsProp`.
+      // Both type tests run for every candidate, in this order: `IsUnit`, then
+      // `IsProp`.
       Unit* const candidateUnit = candidate->IsUnit();
       Prop* const candidateProp = candidate->IsProp();
       float weight = 1.0f;
@@ -562,19 +561,18 @@ namespace moho
     CUnitCommandQueue* const commandQueue = unit->CommandQueue;
 
     // Cache the owner's guard-scan radius, used for the box's fixed lateral
-    // extent and as the base of the along-leg extent (binary `v28` = read from
-    // `GetBlueprint()->AI` +0x00, i.e. `RUnitBlueprintAI::GuardScanRadius`).
+    // extent and as the base of the along-leg extent (`RUnitBlueprintAI::GuardScanRadius`).
     const float guardScanRadius = unit->GetBlueprint()->AI.GuardScanRadius;
 
-    // Queue head/tail commands: only used to gate the leg-end branch below. The
-    // binary resolves both weak slots (`v24` = head, `a1` = tail) up front.
+    // Queue head/tail commands: only used to gate the leg-end branch below; both
+    // weak slots are resolved up front.
     CUnitCommand* const queueHeadCommand = ResolvePatrolQueueCommand(commandQueue, /*front=*/true);
     CUnitCommand* const queueTailCommand = ResolvePatrolQueueCommand(commandQueue, /*front=*/false);
 
     STIMap* const map = unit->SimulationRef->mMapData;
 
-    // Leg-start world position: the patrol's bound command (binary `this + 0x54`)
-    // resolved to a cell then converted via the owner footprint's layer/size.
+    // Leg-start world position: the patrol's bound command resolved to a cell
+    // then converted via the owner footprint's layer/size.
     CUnitCommand* const legStartCommand = mBoundCommand;
     const SFootprint& startFootprint = unit->GetFootprint();
     SOCellPos startCell{};

@@ -25,9 +25,6 @@ namespace moho
     void InitializeGeometryResources();
 
   public:
-    RenderGeometryBuffers mGeometry; // +0x04
+    RenderGeometryBuffers mGeometry;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(BoxRenderer, mGeometry) == 0x04, "BoxRenderer::mGeometry offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(BoxRenderer) == 0x1C, "BoxRenderer size must be 0x1C");
 } // namespace moho

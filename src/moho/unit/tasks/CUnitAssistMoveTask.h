@@ -92,30 +92,12 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    CCommandTask* mDispatchTask;                 // 0x30
-    SNavGoal mMoveGoal;                          // 0x34
-    moho::math::Vector3f mMoveGoalWorldPosition; // 0x58
-    std::uint8_t mHasPathFindingPickupCandidate; // 0x64
-    std::uint8_t mPad65_67[3];                   // 0x65
+    CCommandTask* mDispatchTask;
+    SNavGoal mMoveGoal;
+    moho::math::Vector3f mMoveGoalWorldPosition;
+    std::uint8_t mHasPathFindingPickupCandidate;
+    std::uint8_t mPad65_67[3];
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAssistMoveTask, mDispatchTask) == 0x30,
-    "CUnitAssistMoveTask::mDispatchTask offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAssistMoveTask, mMoveGoal) == 0x34,
-    "CUnitAssistMoveTask::mMoveGoal offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAssistMoveTask, mMoveGoalWorldPosition) == 0x58,
-    "CUnitAssistMoveTask::mMoveGoalWorldPosition offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitAssistMoveTask, mHasPathFindingPickupCandidate) == 0x64,
-    "CUnitAssistMoveTask::mHasPathFindingPickupCandidate offset must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitAssistMoveTask) == 0x68, "CUnitAssistMoveTask size must be 0x68");
 } // namespace moho
 
 namespace scfa

@@ -20,7 +20,5 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CDiscoveryServiceTypeInfo) == 0x64, "CDiscoveryServiceTypeInfo size must be 0x64");
-
   void register_CDiscoveryServiceTypeInfoStartup();
 } // namespace moho

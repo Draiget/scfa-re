@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -126,42 +125,13 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(std::uint8_t mIsFactory);         // +0x08
-    SCFA_PACKED_PLACE(std::uint8_t mIsOnTarget);        // +0x09
-    SCFA_PACKED_PLACE(std::uint8_t mFactoryQueueDirty); // +0x0A
-    SCFA_PACKED_PLACE(std::uint8_t mPad0B);             // +0x0B
-    SCFA_PACKED_PLACE(moho::math::Vector3f mAimTarget); // +0x0C
-    Unit* mOwnerUnit;                                   // +0x04
-    SCFA_RETAIL_PLACE(std::uint8_t mIsFactory);         // +0x08
-    SCFA_RETAIL_PLACE(std::uint8_t mIsOnTarget);        // +0x09
-    SCFA_RETAIL_PLACE(std::uint8_t mFactoryQueueDirty); // +0x0A
-    SCFA_RETAIL_PLACE(std::uint8_t mPad0B);             // +0x0B
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mAimTarget); // +0x0C
-    SBuilderRebuildMap mRebuildStructures;              // +0x18
-    fa::vector<WeakPtr<CUnitCommand>> mFactoryCommands; // +0x24
+    std::uint8_t mIsFactory;
+    std::uint8_t mIsOnTarget;
+    std::uint8_t mFactoryQueueDirty;
+    std::uint8_t mPad0B;
+    moho::math::Vector3f mAimTarget;
+    Unit* mOwnerUnit;
+    SBuilderRebuildMap mRebuildStructures;
+    fa::vector<WeakPtr<CUnitCommand>> mFactoryCommands;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(SBuilderRebuildMap) == 0x0C, "SBuilderRebuildMap size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(SBuilderRebuildMap::value_type) == 0x08,
-    "SBuilderRebuildMap::value_type size must be 0x08"
-  );
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAiBuilderImpl) == 0x34, "CAiBuilderImpl size must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiBuilderImpl, mOwnerUnit) == 0x04, "CAiBuilderImpl::mOwnerUnit offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiBuilderImpl, mIsFactory) == 0x08, "CAiBuilderImpl::mIsFactory offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiBuilderImpl, mIsOnTarget) == 0x09, "CAiBuilderImpl::mIsOnTarget offset must be 0x09");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiBuilderImpl, mFactoryQueueDirty) == 0x0A,
-    "CAiBuilderImpl::mFactoryQueueDirty offset must be 0x0A"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiBuilderImpl, mAimTarget) == 0x0C, "CAiBuilderImpl::mAimTarget offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiBuilderImpl, mRebuildStructures) == 0x18,
-    "CAiBuilderImpl::mRebuildStructures offset must be 0x18"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiBuilderImpl, mFactoryCommands) == 0x24,
-    "CAiBuilderImpl::mFactoryCommands offset must be 0x24"
-  );
 } // namespace moho

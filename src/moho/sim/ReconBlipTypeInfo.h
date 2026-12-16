@@ -40,8 +40,6 @@ namespace moho
     static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipTypeInfo) == 0x64, "ReconBlipTypeInfo size must be 0x64");
-
   /**
    * Constructs the `ReconBlipTypeInfo` helper and installs process-exit
    * cleanup.

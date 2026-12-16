@@ -98,17 +98,4 @@ namespace moho
    * Materializes and startup-registers `RProjectileBlueprintPhysicsTypeInfo`.
    */
   void register_RProjectileBlueprintPhysicsTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RProjectileBlueprintDisplayTypeInfo) == 0x64,
-    "RProjectileBlueprintDisplayTypeInfo size must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RProjectileBlueprintEconomyTypeInfo) == 0x64,
-    "RProjectileBlueprintEconomyTypeInfo size must be 0x64"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RProjectileBlueprintPhysicsTypeInfo) == 0x64,
-    "RProjectileBlueprintPhysicsTypeInfo size must be 0x64"
-  );
 } // namespace moho

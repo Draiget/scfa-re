@@ -246,8 +246,6 @@ namespace
 {
   /**
    * The metatable every fresh userdata starts with.
-   *
-   * - tt first - so slot 8's value half lands at 0xD4 + 8*8 + 4 = 0x118.
    */
   [[nodiscard]] inline Table* DefaultUserdataMetatable(
     global_State* const globalState
@@ -255,13 +253,6 @@ namespace
   {
     return static_cast<Table*>(globalState->_defaultmetatypes[LUA_TUSERDATA].value.p);
   }
-  SCFA_LAYOUT_ASSERT(
-    offsetof(global_State, _defaultmetatypes) + LUA_TUSERDATA * sizeof(LuaPlus::TObject) +
-        offsetof(LuaPlus::TObject, value) ==
-      0x118,
-    "default userdata metatable must live at global_State+0x118"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(global_State, rootudata) == 0x14, "global_State::rootudata must be at +0x14");
 
   /**
    * The metatable every fresh table starts with - the same array one slot
@@ -273,23 +264,6 @@ namespace
   {
     return static_cast<Table*>(globalState->_defaultmetatypes[LUA_TTABLE].value.p);
   }
-  SCFA_LAYOUT_ASSERT(
-    offsetof(global_State, _defaultmetatypes) + LUA_TTABLE * sizeof(LuaPlus::TObject) +
-        offsetof(LuaPlus::TObject, value) ==
-      0x100,
-    "default table metatable must live at global_State+0x100"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(global_State, allocationTrackingEnabled) == 0x150,
-    "global_State::allocationTrackingEnabled must be at +0x150"
-  );
-
-#if INTPTR_MAX == INT32_MAX
-  // Table's own offsets are asserted at its definition in LuaRuntimeTypes.h,
-  // where each one cites the instruction it was read from. They used to be
-  // asserted here as 0x0D/0x14/0x18/0x24.
-  SCFA_LAYOUT_ASSERT(sizeof(Node) == 0x14, "Node size must be 0x14 (x86)");
-#endif
 
   [[nodiscard]] constexpr std::uint32_t LuaHashMask(
     const Table* const table
@@ -435,15 +409,15 @@ extern const char* luaT_typenames[]{
 
 // Sizes of the three interned-name tables the bootstrap walks, each taken
 // from the loop bound in the function that fills it.
-constexpr int kLuaTypeTagCount = 12;      // luaC_init:  0xA4 -> 0xD4 step 4
-constexpr int kLuaTagMethodCount = 18;    // luaT_init:  0x5C -> 0xA4 step 4
-constexpr int kLuaReservedWordCount = 22; // luaX_init:  "cmp ebx, 16h"
+constexpr int kLuaTypeTagCount = 12;
+constexpr int kLuaTagMethodCount = 18;
+constexpr int kLuaReservedWordCount = 22; // the reserved words luaX_init interns
 
 // GC mark bit that pins a string against collection; every interned name
-// laid down during bootstrap gets it ("or byte ptr [eax+5], 10h").
+// laid down during bootstrap gets it.
 constexpr lu_byte kLuaFixedStringMark = 0x10;
 
-// Bucket count the string table opens with ("push 20h" -> luaS_resize).
+// Bucket count the string table opens with (luaS_resize).
 constexpr int kLuaInitialStringTableSize = 32;
 
 /**

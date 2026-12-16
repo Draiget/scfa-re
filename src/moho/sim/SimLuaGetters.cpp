@@ -28,8 +28,8 @@ namespace
     "float GetSystemTimeSecondsOnlyForProfileUse() - returns System time in seconds";
   constexpr const char* kGetTimeForProfileSimHelpText = "(OriginTime)";
   constexpr const char* kGetMouseWorldPosHelpText = "vector GetMouseWorldPos()";
-  constexpr const char* kGetMouseWorldPosArgsWarning = "%s\n  expected %d args, but got %d";
-  constexpr const char* kGetMouseWorldPosNoSessionText = "No session started.";
+  constexpr const char* kGetMouseWorldPosArgsWarning = "%s\n  requires %d args, but got %d";
+  constexpr const char* kGetMouseWorldPosNoSessionText = "No session running.";
   constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Type)";
   constexpr const char* kIsEntityHelpText = "bool = IsEntity(object)";
   constexpr const char* kIsUnitHelpText = "Unit = IsUnit(entity)";
@@ -378,7 +378,7 @@ int moho::cfunc_IsGameOverL(
   lua_State* const rawState = state->m_state;
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount != 0) {
-    luaL_error(rawState, "%s\n  expected %d args, but got %d", kIsGameOverHelpText, 0, argumentCount);
+    luaL_error(rawState, "%s\n  requires %d args, but got %d", kIsGameOverHelpText, 0, argumentCount);
   }
 
   const Sim* const sim = ResolveGlobalSim(rawState);
@@ -558,7 +558,7 @@ int moho::cfunc_GetEntitiesInRectL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 4) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kGetEntitiesInRectHelpText, 1, 4, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kGetEntitiesInRectHelpText, 1, 4, argumentCount
     );
   }
 
@@ -665,7 +665,7 @@ int moho::cfunc_GetUnitsInRectL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 4) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kGetUnitsInRectHelpText, 1, 4, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kGetUnitsInRectHelpText, 1, 4, argumentCount
     );
   }
 
@@ -781,7 +781,7 @@ int moho::cfunc_GetReclaimablesInRectL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 4) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kGetReclaimablesInRectHelpText, 1, 4, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kGetReclaimablesInRectHelpText, 1, 4, argumentCount
     );
   }
 
@@ -1209,7 +1209,7 @@ namespace
 {
   /**
    * The shared body of section/SimGetDepositsAroundPoint.cpp: reads `(x, z, radius, type)` and returns an array of
-   * `{ X1, Z1, X2, Z2, Type, Dist }` (the key spelling of the string block at 0x012938C3) from `resources`.
+   * `{ X1, Z1, X2, Z2, Type, Dist }` from `resources`.
    */
   int PushDepositsAroundPoint(
     lua_State* const luaContext,
@@ -1318,7 +1318,7 @@ int moho::cfunc_GetMouseWorldPos(
 
 /**
  * Publishes the sim-lane Lua binder definition for global `GetMouseWorldPos`: FA-Binary-Patches
- * section/SimGetMouseWorldPos.cpp registers the stock user body in the sim set too (.exxt block.
+ * section/SimGetMouseWorldPos.cpp registers the stock user body in the sim set too.
  */
 moho::CScrLuaInitForm* moho::func_GetMouseWorldPosSim_LuaFuncDef()
 {
@@ -1357,8 +1357,7 @@ int moho::cfunc_GetMouseWorldPosL(
 }
 
 /**
- * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile` (`.exxt` def chain node 0x0128EA70,
- * function slot 0x0128B0BF).
+ * Publishes the sim-lane Lua binder definition for global `GetTimeForProfile`.
  */
 moho::CScrLuaInitForm* moho::func_GetTimeForProfileSim_LuaFuncDef()
 {
@@ -1374,8 +1373,7 @@ moho::CScrLuaInitForm* moho::func_GetTimeForProfileSim_LuaFuncDef()
 }
 
 /**
- * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint` (`.exxt` def chain node 0x0128EA8C,
- * function slot 0x0128B884).
+ * Publishes the sim-lane Lua binder definition for global `GetDepositsAroundPoint`.
  */
 moho::CScrLuaInitForm* moho::func_GetDepositsAroundPoint_LuaFuncDef()
 {

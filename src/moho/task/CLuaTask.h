@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -94,13 +93,10 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive);
 
   public:
-    // 0x18: reserved/unknown dword.
-    SCFA_PACKED_PLACE(LuaPlus::LuaState* mLuaState); // 0x1C
-    SCFA_PACKED_PLACE(std::int32_t mResumeArgCount); // 0x20
+    LuaPlus::LuaState* mLuaState;
+    std::int32_t mResumeArgCount;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(LuaPlus::LuaState* mLuaState); // 0x1C
-    SCFA_RETAIL_PLACE(std::int32_t mResumeArgCount); // 0x20
-    bool* mExecuteDestroyedFlag;  // 0x24
+    bool* mExecuteDestroyedFlag;
   };
 
   class CLuaTaskTypeInfo : public scfa::RType
@@ -118,16 +114,6 @@ namespace moho
      */
     static void AddBase_CTask(scfa::RType* typeInfo);
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaTask) == 0x28, "CLuaTask size must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(CLuaTask, mReserved18) == 0x18, "CLuaTask::mReserved18 offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CLuaTask, mLuaState) == 0x1C, "CLuaTask::mLuaState offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CLuaTask, mResumeArgCount) == 0x20, "CLuaTask::mResumeArgCount offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CLuaTask, mExecuteDestroyedFlag) == 0x24,
-    "CLuaTask::mExecuteDestroyedFlag offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CLuaTaskTypeInfo) == 0x64, "CLuaTaskTypeInfo size must be 0x64");
 
   /**
    * Unwraps Lua binding callback context and forwards to `cfunc_WaitForL`.

@@ -29,7 +29,4 @@ namespace moho
    * Returns the process-wide intrusive list head for console output handlers.
    */
   ConOutputHandlerList& CON_GetOutputHandlers();
-
-  SCFA_LAYOUT_ASSERT(sizeof(IConOutputHandler) == 0x0C, "IConOutputHandler size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(ConOutputHandlerList) == 0x08, "ConOutputHandlerList size must be 0x08");
 } // namespace moho

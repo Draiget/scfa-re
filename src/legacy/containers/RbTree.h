@@ -12,7 +12,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "legacy/containers/Layout.h"
 #include "legacy/containers/SlabAllocator.h"
 
 // rb_tree has two empty bases (comparator and allocator). The MSVC ABI gives every empty base after the
@@ -34,25 +33,14 @@
  * The MSVC8 (VS2005) Dinkumware `std::_Tree` is the single associative-container
  * engine behind `std::set`, `std::multiset`, `std::map` and `std::multimap`.
  *
- *   container (12 bytes, x86)
- *     +0x00 `_Container_proxy*` allocator/debug proxy word
- *     +0x04 `_Node*`            header sentinel ("nil") node
- *     +0x08 `size_type`         element count
- *   node
- *     +0x00 `_Node*` _Left
- *     +0x04 `_Node*` _Parent
- *     +0x08 `_Node*` _Right
- *     +0x0C `value_type` _Myval
- *     +0x0C+sizeof(value_type)     `char` _Color  (0 = red, 1 = black)
- *     +0x0D+sizeof(value_type)     `char` _Isnil  (1 only for the header)
- *
- * - `std::map<moho::MeshBatchKey, std::vector<moho::MeshInstance*>>` nodes are
- *   0x30 bytes with `_Color` at +0x2C and `_Isnil` at +0x2D (value_type 0x20).
+ *   container: header sentinel ("nil") node, element count
+ *   node: `_Left`, `_Parent`, `_Right`, the value, then `char` `_Color` (0 = red,
+ *         1 = black) and `char` `_Isnil` (1 only for the header)
  *
  * The comparator is empty-base-optimised, so a stateless `std::less` or engine
  * predicate costs nothing.
  *
- * That is what makes the shipped iterators a single pointer wide.
+ * That is what makes the iterators a single pointer wide.
  */
 
 #pragma pack(push, 4)
@@ -75,12 +63,12 @@ namespace fa
     template <class V>
     struct rb_node
     {
-      rb_node* left;      // +0x00
-      rb_node* parent;    // +0x04
-      rb_node* right;     // +0x08
-      V value;            // +0x0C
-      std::uint8_t color; // +0x0C + sizeof(V)
-      std::uint8_t isNil; // +0x0D + sizeof(V)
+      rb_node* left;
+      rb_node* parent;
+      rb_node* right;
+      V value;
+      std::uint8_t color;
+      std::uint8_t isNil;
     };
 
     /** True for the header sentinel (and hence for every "null" child link). */
@@ -93,14 +81,14 @@ namespace fa
     }
 
     /**
-     * Emitted for the session save-node map - the `map<uint32, string>` whose nodes carry `_Isnil` at +0x2D. Leftmost
+     * Emitted for the session save-node map - the `map<uint32, string>` whose nodes carry `_Isnil`. Leftmost
      * (smallest) node of the subtree rooted at `n`.
      */
     template <class V>
     /**
      * outer per-parent-bone dedup map's leftmost descent,
-     * `fa::map< std::uint32_t, fa::set<uint32_t>>`. Walks `_Left` (offset 0)
-     * while `!_Isnil` (offset+0x1D), matching this member exactly. Reached from
+     * `fa::map< std::uint32_t, fa::set<uint32_t>>`. Walks `_Left`
+     * while `!_Isnil`, matching this member exactly. Reached from
      * `rb_increment`'s `rb_min(n-> right)` call for this same instantiation.
      *
      * One of this instantiation's "own distinct rotate/min/max helper
@@ -109,28 +97,22 @@ namespace fa
     /**
      */
     /**
-     * descent for the tree at `scfa::WriteArchive+0x10` (`WriteArchive.h`'s
-     * `mObjRefs`). Walks `_Left` (node+0x00) while `!_Isnil` (node+0x25),
+     * Leftmost descent for the tree in `WriteArchive.h`'s `mObjRefs`: walks `_Left` while `!_Isnil`,
      * matching this member exactly (no other fields touched). Sole caller is
      * this instantiation's `erase_node` via `rb_min(fix)` when the erased node
      * was `mObjRefs`'s leftmost.
      *
-     * NOTE (found this pass, not yet corrected): `WriteArchive.h` currently
-     * declares `mObjRefs` as `std::map<const void*, TrackedPointerRecord>`
-     * (0x0C/12-byte value_type)
-     * `scfa::WriteRawPointer` (`ArchiveSerialization.cpp`) both call
-     * `std::map_RRef_TrackedPointer::find`/`::insert` on this same `this+0x10`
-     * field, ordering by the *whole* `RRef` (`mType` then `mObj`), not a bare
-     * pointer. The currently `PreCreatedPtr`/`WriteRawPointer` and a third
-     * `mObjRefs.find(objectRef.mObj)` reach-in in `ArchiveSerialization.cpp`
-     * (~line 2016) all use the wrong (void*-keyed) type and compile. Left
-     * uncorrected here -- out of scope for this pass (RbTree.h
-     * `rb_min`/`rb_max`/`rb_decrement` citations only); needs a dedicated fix
-     * spanning `WriteArchive.h`/`WriteArchive.cpp`/ `ArchiveSerialization.cpp`.
+     * NOTE (not yet corrected): `WriteArchive.h` declares `mObjRefs` as
+     * `std::map<const void*, TrackedPointerRecord>`, but the archive code treats
+     * the same field as a map ordered by the *whole* `RRef` (`mType` then
+     * `mObj`), not a bare pointer. `PreCreatedPtr`, `WriteRawPointer` and a third
+     * `mObjRefs.find(objectRef.mObj)` reach-in in `ArchiveSerialization.cpp` all
+     * use the void*-keyed type and compile. The fix spans `WriteArchive.h`,
+     * `WriteArchive.cpp` and `ArchiveSerialization.cpp`.
      */
     /**
-     * Register-convention body: walks `*result` (offset 0, `_Left`) while
-     * `!isNil` (offset+0x0E), matching this member exactly. Sole caller is this
+     * Register-convention body: walks `*result` (`_Left`) while
+     * `!isNil`, matching this member exactly. Sole caller is this
      * instantiation's `erase_node` via `rb_min(x)` when the erased node's
      * replacement needs `header()->left` re-seated -- same
      * "template-instantiated.
@@ -167,12 +149,12 @@ namespace fa
 
     /**
      * Emitted for the session save-node map. Rightmost (largest) node of the subtree rooted at `n`. Mirror of `rb_min`,
-     * stepping `_Right` at +0x08. Reached from `erase(const_iterator)` when the erased node was the rightmost one.
+     * stepping `_Right`. Reached from `erase(const_iterator)` when the erased node was the rightmost one.
      */
     template <class V>
     /**
-     * descent for the tree at `scfa::WriteArchive+0x10` (`WriteArchive.h`'s
-     * `mObjRefs`). Walks `_Right` (node+0x08) while `!_Isnil` (node+0x25),
+     * descent for the tree (`WriteArchive.h`'s
+     * `mObjRefs`). Walks `_Right` while `!_Isnil`,
      * matching this member exactly. Sole caller is this instantiation's
      * `erase_node` via `rb_max(fix)` when the erased node was `mObjRefs`'s
      * rightmost.
@@ -274,7 +256,7 @@ namespace fa
      * sites for this map.
      */
     /**
-     * lookup for the tree at `scfa::WriteArchive+0x10` (`WriteArchive.h`'s
+     * lookup for the tree (`WriteArchive.h`'s
      * `mObjRefs`).
      */
     /**
@@ -317,7 +299,7 @@ namespace fa
      * Empty-base carrier for the key comparator.
      *
      * MSVC8 stores the predicate in an empty base of `_Tree_nod`, so a
-     * stateless comparator adds nothing to the 12-byte container footprint.
+     * stateless comparator adds nothing to the container's size.
      */
     template <class Compare, bool = std::is_empty_v<Compare> && !std::is_final_v<Compare>>
     class rb_compare_carrier;
@@ -442,8 +424,7 @@ namespace fa
      * `operator++`/`operator--`/`operator!=`/the constructor below) compile as
      * the real Dinkumware `_SECURE_SCL=1` *checked* iterator instead: two words
      * wide, `{_Mycont, _Ptr}`, with a validated-but-inert container
-     * back-pointer used only to fail fast on iterator misuse (see the `proxy_`
-     * field's comment on `rb_tree` below for the general policy this follows).
+     * back-pointer used only to fail fast on iterator misuse.
      * The checked shape's validation never alters the computed result on any
      * valid input -- proven per-member below, not assumed -- so this one-word
      * member models both shapes' success-path behavior exactly; only the
@@ -605,7 +586,7 @@ namespace fa
      * Owning red-black tree - the single implementation shared by
      * `fa::set` and `fa::map`.
      *
-     * Layout (x86): `{_Container_proxy*, _Node*, size_type}` = 12 bytes, with
+     * Layout: `{_Node*, size_type}`, with
      * the comparator and the (empty) `std::allocator` empty-base-optimised away.
      * 64-bit trees also carry a 32-byte `local_slab_allocator` (SlabAllocator.h) as a base.
      */
@@ -881,8 +862,7 @@ namespace fa
       /**
        * The `head->left` begin lane, emitted once per blueprint table.
        *
-       * All belong to the seven `std::map<std::string, TBlueprint*>` tables on `RRuleGameRulesImpl` (+0x60 through
-       * +0xA8).
+       * All belong to the seven `std::map<std::string, TBlueprint*>` tables on `RRuleGameRulesImpl`.
        */
       /**
        * `UiKeyRepeatMap`/`fa::map<UiKeyMask, bool>`'s `head_->left` begin lane -- `gUiKeyRepeatMap`
@@ -936,11 +916,8 @@ namespace fa
        * `UiKeyActionMap`/`fa::map<UiKeyMask, fa::string>`'s lower-bound descent
        * (`gUiKeyActionMap`, `moho/ui/UiRuntimeTypes.cpp:1394`), a sibling
        * instantiation of the same map keyed on the same `UiKeyMask` but with a
-       * 28-byte `fa::string` mapped value instead of `bool`: key at node+0xC (4
-       * bytes, [0xC,0x10)), value at node+0x10 (28 bytes, [0x10,0x2C)), color
-       * byte at +0x2C -- 0xC + 4 + 28 = 0x2C for color, +1 for isNil, matching
-       * the confirmed asm read exactly and requiring no padding (matches
-       * `UiKeyActionMapBase`'s node layout exactly).
+       * 28-byte `fa::string` mapped value instead of `bool`. The node needs no
+       * padding and matches `UiKeyActionMapBase`'s node layout.
        */
       /**
        * `fa::map<fa::string, float>::lower_bound_node` -- `Unit::ArmorMultipliers` in `moho/unit/core/Unit.h`. Plain
@@ -1078,25 +1055,18 @@ namespace fa
        * `CommandManager::mCommands` in `CommandManager.h`.
        */
       /**
-       * `fa::rb_tree<moho::Resolution>::insert_unique` (current source uses a
-       * linear-scan dedup instead" context). Descend loop compares the 3-int
-       * `(width,height,framesPerSecond)` key at node value-offsets +16/+20/+24
-       * (skipping +12) against the same fields on the candidate `Resolution`
-       * being inserted, isNil test at +0x1D(29) -- confirmed against
-       * `insert_at`'s own repeated recoloring of +0x1C(28) throughout its
-       * rebalance loop (proof this is color, not isNil). `where==leftmost()`
-       * fast path tail-calls `insert_at` directly.
+       * `fa::rb_tree<moho::Resolution>::insert_unique` (the current source uses a
+       * linear-scan dedup instead). The descent compares the 3-int
+       * `(width, height, framesPerSecond)` key against the same fields of the
+       * `Resolution` being inserted; the `where == leftmost()` fast path
+       * tail-calls `insert_at` directly.
        */
       /**
        * `moho::CAiBrain::mBuildStructureMap`'s unique insert --
        * `fa::map<moho::math::Vector2i, SBuildReserveInfo>`. The descent loop
        * inlines the two-`int` `moho::math::Vector2i` field-by-field comparator
        * (x then y, matching `this->comp()` for this key type) directly into the
-       * tree walk instead of calling out, confirmed against the `.c`:
-       * `v11 = node->key[i]; if (key[i] < v11) less; if (key[i] > v11) greater; else ++i, retry, equal at i==2`.
-       * Previously mis-tracked `external_dependency` ("all-external-callees
-       * thunk"); every real callee is this template's own engine code, not
-       * third-party runtime (DB-integrity fix).
+       * tree walk instead of calling out.
        */
       /**
        * `fa::map<fa::string, float>::insert_unique` -- `Unit::ArmorMultipliers`
@@ -1108,24 +1078,18 @@ namespace fa
        * `moho::CArmyStats`-owned 4-byte-`uint32_t`-value tree's
        * `insert_unique`: full descent tracking the last branch taken, final
        * uniqueness compare, tail-calls `insert_at` on the accepted
-       * leftmost-child branch
-       * (`*v3 = *insert_at(&a3,1,a2); v3[4]=1; return v3;`) -- matches this
-       * member field for field.
+       * leftmost-child branch -- matches this member field for field.
        *
        * `fa::map<fa::string, moho::TerrainEnvironmentLookupEntry> ::insert_unique`
        * -- `moho::CWldTerrainRes::mEnvLookup`.
        */
       /**
-       * Descend loop performs exactly one comparison per level (`MeshKey`'s
+       * The descent performs exactly one comparison per level (`MeshKey`'s
        * field-lexicographic `blueprint` then `meshMaterial`-pointer-identity
-       * ordering, read directly at node+0x10/node+0x14 rather than through a
-       * named comparator call) and tracks only the last branch taken
-       * (`addLeft`) -- matches this member's single-`comp()`-call descent
-       * exactly, not a three-way (less/greater/equal) compare at every level.
-       * `where == leftmost()` fast path (`v5 == **(a2+4)`, i.e.
-       * `where == head->left`) tail-calls `insert_at` directly with
-       * `addLeft=true`. Matches this member field for field. Not yet routed
-       * through this template.
+       * ordering, read directly rather than through a named comparator) and
+       * tracks only the last branch taken (`addLeft`), not a three-way compare at
+       * every level. The `where == leftmost()` fast path tail-calls `insert_at`
+       * directly with `addLeft=true`. Not yet routed through this template.
        */
       /**
        * `fa::set<fa::string>::insert_unique` -- `moho:: AudioEngineImpl::mPausedCategoryNames` (`AudioEngine.h`), a
@@ -1403,74 +1367,12 @@ namespace fa
        * exercises).
        */
       /**
-       * 233-instruction body, unmistakably this member: opens with the same
-       * `_SECURE_SCL` checked-iterator guard used throughout this file
-       * (`if (erased->isNil) throw std:: out_of_range("invalid map/set<T> iterator")`),
-       * calls this instantiation's successor-find to pick the
-       * physically-spliced node exactly as CLRS's
-       * `y = (z has <=1 child) ? z: TREE-SUCCESSOR(z)`, and finally the full
-       * black-height rebalance loop. That loop's four-case structure (mirrored
-       * for "x is left child" vs "x is right child") calls this instantiation's
-       * `rotate_left`/`rotate_right` at exactly the six call sites CLRS's
-       * `RB-DELETE-FIXUP` makes. Ends with `operator delete(erased)` and the
-       * tree's size decrement, matching this member's tail exactly.
-       *
-       * Opens with the identical `_Isnil` check +
-       * `out_of_range("invalid map/set<T> iterator")` throw, transplant/
-       * two-child-successor logic, and `erase_rebalance` call this member's
-       * body has, then tears down the erased node's value before
-       * `operator delete`: reads the node's `boost::shared_ptr` counted-base
-       * pointer, and when present, does the classic two-phase
-       * `sp_counted_base::release()` (atomic-decrement the use count, dispose
-       * via vtable slot 1 if it hits zero; atomic-decrement the weak count,
-       * destroy via vtable slot 2 if that hits zero) -- matching this project's
-       * own established `release()`-not-`weak_release()` identification of that
-       * exact two-phase shape. That is precisely `~shared_ptr<MeshInstance>()`
-       * running as part of `~pair<const CmdId, shared_ptr<MeshInstance>>()`
-       * inside this member's implicit value teardown -- no bespoke
-       * shared_ptr-release code needed, `free_node` below already models it
-       * generically via the value's own destructor.
-       *
-       * Reached from this instantiation's `erase_range` via its general
-       * (non-whole-tree) loop branch.
-       *
-       * Captures the in-order successor via `rb_increment`, the classic CLRS
-       * transplant with a `rb_min(erased->right)` replacement search for the
-       * two-children case, rebalances when the physically-removed node's
-       * original colour was black, frees the node and decrements size --
-       * matches this member field for field.
-       *
-       * Same `_Isnil` check + `out_of_range("invalid map/set<T> iterator")`
-       * throw, CLRS transplant, `erase_rebalance`-shaped fixup (this
-       * instantiation's rotate/min-successor helpers), then the value's
-       * implicit destructor inlined ahead of `operator delete(node)` -- frees
-       * `MeshBatchInstanceVector`'s heap buffer when non-null, matching
-       * `fa::vector<MeshInstance*>::~vector()`. Sole caller is this
-       * instantiation's `erase_range` via its per-element loop; real
-       * reachability traces through that member's citation to
-       * `MeshRenderer::~MeshRenderer` (implicit `meshes` member teardown,
-       * `Mesh.cpp`) and to `MeshRenderer:: Reset()`/`Shutdown()`'s explicit
-       * `meshes.clear()` calls (`Mesh.cpp`), both of which take `erase_range`'s
-       * whole-tree fast path -- so, per this file's established "template-
-       * instantiated but the per-node erase-rebalance path is compiled, not
-       * separately runtime-exercised through the currently-traced caller"
-       * shape.
-       *
-       * Register-traced field for field: the `_Isnil` check +
-       * `out_of_range("invalid map/set<T> iterator")` throw, `rb_increment` for
-       * the in-order successor (this instantiation's own `rb_increment`), the
-       * black-node rebalance calling this instantiation's rotates, then a bare
-       * `operator delete(void *)` on the erased node with no value-specific
-       * teardown (matches the value type being a raw
-       * `CWldTerrainDecal*`/`CDecalGroup*` pointer, nothing owning to destroy)
-       * and a saturating size decrement (`if (eax > 0) --eax`, matching this
-       * member's `if (size_ > 0) --size_`). Reached from this instantiation's
-       * `erase_range` via its general (non-whole-tree) loop branch -- same
-       * "template-instantiated, per-node path compiled but not separately
-       * traced through the currently-known caller" shape as the precedents
-       * immediately above; real reachability traces through `erase_range`'s own
-       * citation to `CDecalManager::DestroyDecalGroup`/
-       * `RemoveDecalFromManagerAndReturnNextSlot` (`CWldSplat.cpp`).
+       * The erase path: the `_Isnil` check with its `out_of_range("invalid map/set<T> iterator")`
+       * throw, the CLRS transplant with a successor search for the two-children case, the
+       * `RB-DELETE-FIXUP` rebalance through this instantiation's rotates, then the value's own
+       * destructor, `operator delete` on the node and the size decrement. The value teardown of each
+       * instantiation (a `shared_ptr<MeshInstance>`, a `fa::vector<MeshInstance*>`, a raw pointer)
+       * comes from its value type, so `free_node` models all of them.
        */
       /**
        * -- `fa::set<fa::string>::erase_node` -- `moho:: AudioEngineImpl::mPausedCategoryNames` (`AudioEngine.h`),
@@ -1482,7 +1384,7 @@ namespace fa
       {
         assert(erased != nullptr && "fa tree: erasing a null node");
         if (rb_is_nil(erased)) {
-          throw std::out_of_range("invalid map/set<T> iterator");
+          throw std::out_of_range("bad iterator for map/set<T>");
         }
 
         node_type* const next = rb_increment(erased);
@@ -1566,8 +1468,7 @@ namespace fa
        * on the first surviving node.
        *
        * MSVC8 splits this in two. When the range is the whole tree it runs
-       * `clear()` inline and answers `begin()`; the shipped bodies show that
-       * inlining directly, then the recursive `_Erase` call followed by
+       * `clear()` inline and answers `begin()`: the recursive `_Erase` call followed by
        * `head->parent = head`, `_Mysize = 0`, `head->left = head`,
        * `head->right = head` and a load of `head->left` into the return slot.
        *
@@ -1722,7 +1623,7 @@ namespace fa
 
       [[noreturn]] static void throw_too_long()
       {
-        throw std::length_error("map/set<T> too long");
+        throw std::length_error("map/set<T> overlong");
       }
 
       /**
@@ -1733,27 +1634,26 @@ namespace fa
        */
       /**
        * This instantiation's `alloc_raw` half is a value-initializing variant
-       * the compiler fused with the neutral-node init: `operator new(0x18)`,
+       * the compiler fused with the neutral-node init: allocate the node,
        * zero the three link dwords, `color=1` (black), `isNil=0` -- one step
        * further than this member's own plain `operator new`, but the extra
        * stores are exactly what `buy_head()` needs next. Its caller, performs
        * the self-link-to-head and `isNil=1` fixup that finishes the head
-       * sentinel, node 0x18 (8-byte value_type). Owning field/class not yet
-       * pinned down, matching the sibling citation on `buy_head` below.
+       * sentinel (8-byte value_type).
        *
-       * Same value-initializing `alloc_raw` shape: `operator new(0x20)`, zero
-       * the three link dwords, node 0x20 (16-byte value_type). Reached from
+       * Same value-initializing `alloc_raw` shape: allocate, zero the three
+       * link dwords (16-byte value_type). Reached from
        * `moho:: ANI_DumpSkeleton` (partial, CAniSkel.cpp), which builds a dedup
        * tree over skeleton bone data while walking the animation hierarchy.
        *
-       * Same shape again: `operator new(0x18)`, zero the three link dwords,
-       * node 0x18 (4-byte value_type, e.g. a dedup
+       * Same shape again: allocate, zero the three link dwords (4-byte
+       * value_type, e.g. a dedup
        * `set<float>`/`set<uint32_t>`). Reached from
        * `moho:: CDecalManager::RebuildLodHistogram` (CWldSplat.cpp/.h), which
        * dedups the 10-entry decal-area decile histogram.
        *
-       * instantiation of this member, 8-byte value_type (node 0x18=24 bytes) --
-       * `operator new(0x18)`, zero the three link dwords, `color=1`/ `isNil=0`,
+       * instantiation of this member, 8-byte value_type --
+       * allocate, zero the three link dwords, `color=1`/ `isNil=0`,
        * exactly this member's shape.
        *
        * Called by this instantiation's inlined `buy_head()` half at the copy
@@ -1836,37 +1736,21 @@ namespace fa
        * (`moho::CUIKeyHandler`'s per-key "repeat enabled" registry).
        *
        * `fa::map<moho::CSndParams*, moho::HSndEntityLoop*>::buy_node` -- the
-       * sound subsystem's shared-ambient-loop cache (not `sSndParamsCache`).
-       * `__userpurge` with `this`=esi=hidden-left/parent/right triple (its
-       * caller passes `where`/`where`/`where` or `head_`/`where`/`head_`
-       * depending on branch, the same "compiler optimisation, not a different
-       * operation" pattern documented on the IdPool/ CommandManager
-       * instantiations above) and a fourth argument pointing at the 8-byte
-       * `pair<CSndParams*, HSndEntityLoop*>` value to copy into the fresh node,
-       * then `isNil=0`/`color` (byte offsets +20/+21, matching this
-       * instantiation's 8-byte value_type). Neither is called from the
-       * `EnsureSharedAmbientLoopMapEntry` (`CSndParams.cpp`) -- that function's
-       * own note already documents why: its
-       * `fa::map<CSndParams*, HSndEntityLoop*>::_Insert` role is fulfilled by
+       * sound subsystem's shared-ambient-loop cache (not `sSndParamsCache`). It
+       * takes the left/parent/right triple and the 8-byte
+       * `pair<CSndParams*, HSndEntityLoop*>` value to copy into the fresh node.
+       * `EnsureSharedAmbientLoopMapEntry` (`CSndParams.cpp`) does not call it:
        * the modern `unordered_map` find/emplace path with RAII via `unique_ptr`
-       * instead, the same elision the run's destructor group documents for this
+       * does that job, the same elision the destructor group documents for this
        * tree's erase/clear family.
        *
        * `std::map<moho::EntId, moho::UserEntity*>::_Buynode`, 24-byte node,
-       * 8-byte value. Then sets Left/Parent/Right/value/Color(red)/
-       * Isnil(false) exactly as this member does. Owning field not yet pinned
-       * down -- best address-locality lead is `moho::CWldSession` (this
-       * cluster's addresses, 0x88F000- 0x89C000, sit inside `CWldSession.cpp`'s
-       * own address range, e.g.
-       * `LookupEntityId`@0x894280/`AddEntity`@0x894140), but
-       * `mSaveSourceTreeHead` is already a different -- this must be a second,
-       * not-yet-named `EntId->UserEntity*` field.
+       * 8-byte value. Sets Left/Parent/Right/value/Color(red)/Isnil(false)
+       * exactly as this member does. Its owning field is not identified yet.
        *
-       * unrelated `<int32, pointer>`-keyed instantiation's `_Buynode`, 24-byte
-       * node, allocated via a direct inline `operator new(0x18)` (no scaled
-       * allocator this time) then Left/Parent/Right/value/Color/Isnil set the
-       * same way. Not `EntityDB::mIdPoolTree` (`EntityDb.h:428-437`). Owning
-       * class not yet pinned down.
+       * An unrelated `<int32, pointer>`-keyed instantiation's `_Buynode`
+       * allocates its node with a direct `operator new` and sets the links the
+       * same way. Not `EntityDB::mIdPoolTree`.
        *
        * Matches this member exactly. Previously mis-tracked
        * `external_dependency` ("all-external-callees thunk... no engine
@@ -1986,9 +1870,8 @@ namespace fa
        * subtree and patching the header's root link when `n` was the root.
        */
       /**
-       * These belong to `std::map<std::string, CArmyStatItem*>` -- `CArmyStats::mNameIndex` -- whose node is 0x30. The
-       * colour/nil pair they rewrite sits at `[node+0x2C]`/`[node+0x2D]`, which is what separates them from the 0x18
-       * blueprint-stat node in the same file.
+       * These belong to `std::map<std::string, CArmyStatItem*>` -- `CArmyStats::mNameIndex` -- which is what separates
+       * them from the blueprint-stat node in the same file.
        */
       /**
        * Reached from `insert_at`'s fixup loop (matches this template's
@@ -1999,8 +1882,7 @@ namespace fa
        */
       /**
        * CDecalBuffer's start-tick table is `std::map<unsigned, std::set<CDecalHandle*>>`, so each member is emitted
-       * twice -- once for the 0x20 outer node (colour/nil at +0x1C/+0x1D) and once for the 0x14 inner node
-       * (+0x10/+0x11).
+       * twice -- once for the outer node and once for the inner one.
        */
       /**
        * Reached from `insert_at`'s fixup loop for this instantiation.
@@ -2012,13 +1894,12 @@ namespace fa
        *
        * for the same "unidentified `fa::map<K,V>`/`fa::set<T>` instantiation
        * with a 24-byte value_type" the `buy_node` catalog above documents --
-       * standard `result=n->right; n->right=result->left; ...` shape, isNil
-       * check at `+37`(0x25). Reached from `insert_at`'s fixup loop via a
+       * standard `result=n->right; n->right=result->left; ...` shape. Reached from `insert_at`'s fixup loop via a
        * direct `call`.
        *
        * Three left rotates for the `RRuleGameRulesBlueprintMap`
        * (`fa::map<fa::string, void*>`) family already documented on `buy_node`
-       * above -- isNil check at `+45`(0x2D), matching that family's node size:
+       * above, matching that family's node size:
        */
       /**
        * `UiKeyRepeatMap`/`fa::map<UiKeyMask, bool>`'s left rotate --
@@ -2075,7 +1956,7 @@ namespace fa
        * same instantiation.
        *
        * rotate, same "unidentified 24-byte value_type" instantiation
-       * (`result=n->left; n->left=result->right; ...`), isNil check at `+37`.
+       * (`result=n->left; n->left=result->right; ...`).
        * Reached from the same `insert_at` fixup loop.
        */
       /**
@@ -2137,8 +2018,7 @@ namespace fa
        * in this pass.
        */
       /**
-       * `fa::set<fa::string>::insert_at` -- `moho:: AudioEngineImpl::mPausedCategoryNames` (`AudioEngine.h`), isNil
-       * @+0x29.
+       * `fa::set<fa::string>::insert_at` -- `moho::AudioEngineImpl::mPausedCategoryNames` (`AudioEngine.h`).
        */
       node_type* insert_at(
         const bool addLeft,
@@ -2291,13 +2171,12 @@ namespace fa
       /**
        * This project's build targets `_SECURE_SCL=1` (VS2005 default, see this
        * file's opening comment and the `Dbg`/checked-iterator discussion on
-       * `~rb_tree()` above), under which the real Dinkumware `_Container_proxy`
+       * `~rb_tree()` above), under which the real Dinkumware container proxy
        * also anchors a doubly-linked list of every live `_Iterator_base12`
        * pointing into the container (`_Myfirstiter`/`_Mynextiter`/ `_Mycont`),
        * walked to orphan (invalidate) those iterators when the container is
        * cleared, destroyed, or reallocated. This template deliberately does not
-       * model that list -- `proxy_` stays `nullptr` for the object's whole
-       * lifetime (see the constructors below) -- for the same reason the
+       * model that list (the tree has no proxy at all) for the same reason the
        * checked-erase- per-node debug branch documented on `~rb_tree()` above
        * is not modeled: nothing in this codebase holds a live iterator across a
        * clear/destroy in a way whose behavior would differ, so not modeling it
@@ -2306,12 +2185,9 @@ namespace fa
        * The whole erase/clear family for this tree hangs off the run's
        * compiler-generated destructor group.
        */
-      // ---- 12-byte payload (x86); field order is ABI ---------------------
-#if SCFA_RETAIL_LAYOUT
-      void* proxy_ = nullptr; // +0x00
-#endif
-      node_type* head_; // +0x04
-      size_type size_;  // +0x08
+      // ---- Members ----
+      node_type* head_;
+      size_type size_;
     };
 
   } // namespace detail

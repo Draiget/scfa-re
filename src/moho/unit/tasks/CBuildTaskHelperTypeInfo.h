@@ -35,6 +35,4 @@ namespace moho
    * Constructs the global type-info owner.
    */
   void register_CBuildTaskHelperTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CBuildTaskHelperTypeInfo) == 0x64, "CBuildTaskHelperTypeInfo size must be 0x64");
 } // namespace moho

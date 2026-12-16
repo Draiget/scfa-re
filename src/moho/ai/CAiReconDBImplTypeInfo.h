@@ -42,8 +42,6 @@ namespace moho
     void BindFactoryCallbacks() noexcept;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiReconDBImplTypeInfo) == 0x64, "CAiReconDBImplTypeInfo size must be 0x64");
-
   /**
    * Constructs the `CAiReconDBImplTypeInfo` helper and installs process-exit
    * cleanup.

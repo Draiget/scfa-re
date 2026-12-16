@@ -155,7 +155,7 @@ namespace
   constexpr const char* kAiAttackerImplResetReportingStateHelpText = "Reset reporting state";
   constexpr const char* kAiAttackerImplForceEngageName = "ForceEngage";
   constexpr const char* kAiAttackerImplForceEngageHelpText = "Force to engage enemy target";
-  constexpr const char* kLuaExpectedArgsWarning = "%s\n  expected %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsWarning = "%s\n  requires %d args, but got %d";
 
   constexpr EAiAttackerEvent kAiAttackerEventCanTarget = static_cast<EAiAttackerEvent>(0x9);
   constexpr const char* kEngineerCategoryName = "ENGINEER";
@@ -384,12 +384,12 @@ CAiAttackerImpl::~CAiAttackerImpl()
 }
 
 /**
- * Runs both base constructors (the `IAiAttacker` listener ring self-linked, then `CScriptObject` at +0x0C), then the
+ * Runs both base constructors (the `IAiAttacker` listener ring self-linked, then `CScriptObject`), then the
  * members: `mUnit` null, `mStage` constructed, both vectors, `mThread` and `mDesiredTarget` empty.
  */
 CAiAttackerImpl::CAiAttackerImpl() noexcept
 {
-  // CAiTarget mDesiredTarget at +0x80. Its default constructor leaves every
+  // CAiTarget mDesiredTarget. Its default constructor leaves every
   // field zero, which is a real source line and so stays here.
   mDesiredTarget.targetPoint = -1;
 }
@@ -437,7 +437,7 @@ CAiAttackerImpl::CAiAttackerImpl(
 }
 
 /**
- * Allocates one `CAiAttackerImpl` (0xA4 bytes) bound to `unit`, or returns
+ * Allocates one `CAiAttackerImpl` bound to `unit`, or returns
  * null when the allocation fails.
  */
 moho::CAiAttackerImpl* moho::AI_CreateAttacker(
@@ -546,7 +546,7 @@ UnitWeapon* CAiAttackerImpl::GetWeapon(
   const unsigned int weaponCount = static_cast<unsigned int>(view->mWeapons.size());
   const unsigned int weaponIndex = static_cast<unsigned int>(index);
   if (weaponIndex >= weaponCount) {
-    scfa::Die("Invalid weapon index %i passed to AttackerGetWeaponByIndex.", index);
+    scfa::Die("Wrong weapon index %i supplied to AttackerGetWeaponByIndex.", index);
     return nullptr;
   }
 
@@ -1410,7 +1410,7 @@ void CAiAttackerImpl::Stop()
 }
 
 /**
- * Stores a new targeting state into `mReportingState` (+0xA0) and broadcasts it to the attacker's listeners, but only
+ * Stores a new targeting state into `mReportingState` and broadcasts it to the attacker's listeners, but only
  * when the value actually changes.
  */
 void CAiAttackerImpl::SetState(
@@ -1890,7 +1890,7 @@ int moho::cfunc_CAiAttackerImplIsWithinAttackRangeL(
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
       state,
-      "%s\n  expected between %d and %d args, but got %d",
+      "%s\n  accepts %d to %d arguments, but received %d",
       kAiAttackerImplIsWithinAttackRangeHelpText,
       2,
       3,
@@ -1913,7 +1913,7 @@ int moho::cfunc_CAiAttackerImplIsWithinAttackRangeL(
     const int weaponIndex = static_cast<int>(lua_tonumber(rawState, 2));
     UnitWeapon* const weapon = attacker->GetWeapon(weaponIndex);
     if (!weapon) {
-      LuaPlus::LuaState::Error(state, "Unable to find weapon %i", weaponIndex);
+      LuaPlus::LuaState::Error(state, "No weapon with number %i", weaponIndex);
     }
 
     lua_pushstring(rawState, "Type");

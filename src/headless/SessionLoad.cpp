@@ -48,7 +48,7 @@ namespace scfa::headless
 
     (void)loader->LoadGameData(&gameData);
     if (gameData.mGameRules == nullptr || gameData.mWldMap == nullptr || gameData.mState == nullptr) {
-      return std::unexpected("map " + std::string(sessionInfo.mMapName.c_str()) + " failed to load");
+      return std::unexpected("map " + std::string(sessionInfo.mMapName.c_str()) + " could not load");
     }
     return {};
   }

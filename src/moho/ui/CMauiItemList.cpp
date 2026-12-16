@@ -925,7 +925,7 @@ void moho::CMauiItemList::ModifyItem(
 
   if (itemBase == nullptr || index >= itemCount) {
     throw std::runtime_error(
-      scfa::STR_Printf("ModifyItem: index %u out of range; must be < %u", index, itemCount).c_str()
+      scfa::STR_Printf("ModifyItem: slot %u is out of bounds; it must be below %u", index, itemCount).c_str()
     );
   }
 
@@ -996,7 +996,7 @@ void moho::CMauiItemList::Dump()
 
   scfa::Logf("CMauiItemList");
   scfa::Logf(
-    "FG Color = %#08X BG Color = %#08X HLFG Color = %#08X HLBG Color = %#08X MOFG Color = %#08X MOBG Color = %#08X",
+    "Colors: FG = %#08X BG = %#08X HLFG = %#08X HLBG = %#08X MOFG = %#08X MOBG = %#08X",
     mForegroundColor,
     mBackgroundColor,
     mSelectedForegroundColor,
@@ -1007,13 +1007,13 @@ void moho::CMauiItemList::Dump()
 
   const std::int32_t curSelection = mCurSelection;
   if (curSelection == -1) {
-    scfa::Logf("Current Selection = %d Text = %s", curSelection, "");
+    scfa::Logf("Selected index = %d Text = %s", curSelection, "");
     return;
   }
 
   const fa::string* const itemStorage = mItems.data();
   const fa::string& selectedItem = itemStorage[curSelection];
-  scfa::Logf("Current Selection = %d Text = %s", curSelection, selectedItem.c_str());
+  scfa::Logf("Selected index = %d Text = %s", curSelection, selectedItem.c_str());
 }
 
 /**

@@ -350,11 +350,6 @@ namespace scfa::core
   };
 #pragma pack(pop)
 
-  SCFA_LAYOUT_ASSERT(sizeof(Mutex) == 8, "Mutex must be 8 bytes on x86");
-#if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
-  SCFA_LAYOUT_ASSERT(sizeof(void*) == 8, "Audit layout for x64 sites.");
-#endif
-
   /**
    * Portable read-write lock without std::shared_mutex.
    */

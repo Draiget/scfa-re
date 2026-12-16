@@ -20,7 +20,5 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CEconomyTypeInfo) == 0x64, "CEconomyTypeInfo size must be 0x64");
-
   void register_CEconomyTypeInfoStartup();
 } // namespace moho

@@ -46,7 +46,6 @@ namespace moho
 
   void CAimManipulatorTypeInfo::Init()
   {
-    SCFA_LAYOUT_ASSERT(sizeof(moho::CAimManipulator) == 0x110, "moho::CAimManipulator is 0x110 bytes on x86");
     size_ = sizeof(moho::CAimManipulator);
     (void)scfa::BindRTypeLifecycleCallbacks(
       this,

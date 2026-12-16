@@ -427,7 +427,7 @@ namespace
     const char* const expectedTypeName = scfa::RTypeOf<T>() ? scfa::RTypeOf<T>()->GetName() : "null";
     const char* const actualTypeName = source.GetTypeName();
     const fa::string errorMessage = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expectedTypeName ? expectedTypeName : "null",
       actualTypeName ? actualTypeName : "null"
@@ -1522,7 +1522,7 @@ namespace moho
 
     const LuaPlus::LuaObject prioritiesObject(LuaPlus::LuaStackObject(state, 2));
     if (!prioritiesObject.IsTable()) {
-      LuaPlus::LuaState::Error(state, "Passed in an invalid table to priority categories");
+      LuaPlus::LuaState::Error(state, "Handed in an invalid table to priority categories");
       return 0;
     }
 
@@ -1532,7 +1532,7 @@ namespace moho
       const LuaPlus::LuaObject categoryObject = prioritiesObject[index];
       EntityCategorySet* const categorySet = func_GetCObj_EntityCategory(categoryObject);
       if (categorySet == nullptr) {
-        LuaPlus::LuaState::Error(state, "Passed in an invalid table to priority categories");
+        LuaPlus::LuaState::Error(state, "Handed in an invalid table to priority categories");
         return 0;
       }
       moho::PushBackEntityCategorySetVector(weapon->mTargetPriorities, *categorySet);
@@ -2531,7 +2531,7 @@ namespace moho
 
       const RUnitBlueprint* const ownerBlueprint = mUnit->GetBlueprint();
       scfa::Logf(
-        "%s:GetWeaponClass(%s) returned nil, falling back to Weapon",
+        "%s:GetWeaponClass(%s) produced nil, falling back to Weapon",
         ownerBlueprint ? ownerBlueprint->mBlueprintId.c_str() : "<unknown>",
         classNameText.c_str()
       );
@@ -2545,7 +2545,7 @@ namespace moho
       }
 
       if (scriptClass.IsNil()) {
-        scfa::Logf(" can't find Weapon, using UnitWeapon directly");
+        scfa::Logf(" can't locate Weapon, using UnitWeapon itself");
         scriptClass = GetUnitWeaponFactory(state);
       }
     }
@@ -3300,11 +3300,9 @@ namespace moho
     std::int32_t closestIndex = -1;
     float closestDistance = scfa::pInf;
 
-    // The shipped loop re-reads BOTH `start` and `end` from the container on
-    // every iteration: its continuation test is `index < (a1->end - a1->start)`
-    // and it refreshes the base with `start = a1->start` on every path through
-    // the body, with each post-script field access spelled `a1->start[index]`
-    // rather than reading through a hoisted pointer.
+    // The loop re-reads BOTH `start` and `end` from the container on every
+    // iteration and refreshes the base on every path through the body, rather
+    // than reading through a hoisted pointer.
     //
     // That is not incidental. The body runs the `OnCollisionCheck` script, and
     // this container is a `fastvector_n<EntityLineCollision, 10>` - a script that
@@ -3319,8 +3317,8 @@ namespace moho
       }
 
       if (ignoreAlly && ownerUnit != nullptr) {
-        // 's `v9 = a1->start[v7].entity` - re-read after the script, not the
-        // value loaded ahead of it.
+        // The entity is re-read after the script, not the value loaded ahead of
+        // it.
         Entity* const allyCheckEntity = collisions->begin()[index].entity;
         Unit* const candidateUnit = (allyCheckEntity != nullptr) ? allyCheckEntity->IsUnit() : nullptr;
         if (
@@ -3422,7 +3420,7 @@ namespace moho
         (mWeaponBlueprint != nullptr) ? mWeaponBlueprint->DisplayName.c_str() : "UnknownWeapon";
       const RUnitBlueprint* const unitBlueprint = (mUnit != nullptr) ? mUnit->GetBlueprint() : nullptr;
       const char* const unitName = (unitBlueprint != nullptr) ? unitBlueprint->mBlueprintId.c_str() : "UnknownUnit";
-      scfa::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing instahit instead.", unitName, weaponName);
+      scfa::Logf("%s:%s:CreateProjectile: no projectile blueprint, doing an instahit only.", unitName, weaponName);
       // Width 0.1, lifetime 1, no texture, glow 1 / blue 0.25.
       DoInstaHit(moho::math::Quaternionf{1.0f, 0.0f, 0.0f, 0.25f}, muzzleBoneIndex, 0.1f, 1.0f, {});
       return nullptr;

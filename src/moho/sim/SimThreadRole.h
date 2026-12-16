@@ -50,7 +50,9 @@ namespace moho
 #define MOHO_ASSERT_NOT_SIM_WORKER(what)                                                                               \
   do {                                                                                                                 \
     if (::moho::IsSimWorkerThread()) {                                                                                 \
-      ::scfa::HandleAssertFailure("sim worker thread touched owner-thread-only state: " what, __LINE__, __FILE__);     \
+      ::scfa::HandleAssertFailure(                                                                                     \
+        "invariant broken: sim worker thread touched owner-thread-only state: " what, __LINE__, __FILE__               \
+      );                                                                                                               \
     }                                                                                                                  \
   } while (false)
 #else

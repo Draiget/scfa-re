@@ -21,10 +21,10 @@ namespace moho
   class IAiCommandDispatchImpl;
 
   /**
-   * RTTI hierarchy evidence:
-   * - base `CCommandTask` at +0x00.
-   * - base `CScriptObject` at +0x30.
-   * - base `Listener<ECommandEvent>` at +0x64.
+   * Bases:
+   * - base `CCommandTask`.
+   * - base `CScriptObject`.
+   * - base `Listener<ECommandEvent>`.
    */
   class CUnitScriptTask : public CCommandTask, public CScriptObject, public Listener<ECommandEvent>
   {
@@ -81,10 +81,10 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    CUnitCommand* mSourceCommand;     // +0x70
-    LuaPlus::LuaObject mSourceLuaObj; // +0x74
-    LuaPlus::LuaObject mTaskClassLua; // +0x88
-    fa::string mTaskScriptPath;       // +0x9C
+    CUnitCommand* mSourceCommand;
+    LuaPlus::LuaObject mSourceLuaObj;
+    LuaPlus::LuaObject mTaskClassLua;
+    fa::string mTaskScriptPath;
   };
 
   template <>
@@ -103,11 +103,6 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CUnitScriptTask>) == 0x8,
-    "CScrLuaMetatableFactory<CUnitScriptTask> size must be 0x8"
-  );
 
   /**
    * Unwraps raw Lua callback context and forwards to
@@ -172,24 +167,6 @@ namespace moho
    * the target cell rect expanded by `range`.
    */
   int cfunc_LUnitMoveNearL(LuaPlus::LuaState* state);
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitScriptTask) == 0xB8, "CUnitScriptTask size must be 0xB8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitScriptTask, mSourceCommand) == 0x70,
-    "CUnitScriptTask::mSourceCommand offset must be 0x70"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitScriptTask, mSourceLuaObj) == 0x74,
-    "CUnitScriptTask::mSourceLuaObj offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitScriptTask, mTaskClassLua) == 0x88,
-    "CUnitScriptTask::mTaskClassLua offset must be 0x88"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitScriptTask, mTaskScriptPath) == 0x9C,
-    "CUnitScriptTask::mTaskScriptPath offset must be 0x9C"
-  );
 } // namespace moho
 
 namespace scfa

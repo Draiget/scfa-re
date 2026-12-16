@@ -131,7 +131,7 @@ namespace moho
   }
 
   /**
-   * Walks `mDecals` from begin (`[this+0x28]`) to end (`[this+0x2C]`) looking for `decalIndex`, then returns
+   * Walks `mDecals` from begin to end looking for `decalIndex`, then returns
    * `end != cursor` -- true when the walk broke early on a match, false when it ran to the end or the vector was empty.
    */
   bool CDecalGroup::Contains(

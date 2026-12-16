@@ -381,7 +381,7 @@ namespace
   {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-      return std::unexpected("cannot read " + path);
+      return std::unexpected("unreadable: " + path);
     }
     std::stringstream text;
     text << file.rdbuf();
@@ -1438,7 +1438,7 @@ namespace
       if (!path.empty()) {
         file.reset(std::fopen(path.c_str(), "w"));
         if (!file) {
-          end.error = "can't write " + path;
+          end.error = "unwritable: " + path;
         }
       }
       return file;
@@ -1790,7 +1790,7 @@ namespace
           token.pop_back();
         }
         if (!tokenFile) {
-          restError = "--rest-token-file " + tokenPath + " can't be read";
+          restError = "--rest-token-file " + tokenPath + " is unreadable";
         }
       }
       std::string corsOrigin;
@@ -3911,7 +3911,7 @@ namespace
       // Each player is told the link closes for good, after what is queued to them, so their game doesn't try to
       // connect again and report a lost link (`ESeatMessage::Closing`).
       {
-        const std::string why = end.ended ? std::string("the game is over")
+        const std::string why = end.ended ? std::string("the game is done")
           : !end.error.empty()            ? end.error
           : !end.stoppedBy.empty()        ? "stopped by " + end.stoppedBy
                                           : std::string("the game stopped");

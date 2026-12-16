@@ -24,24 +24,15 @@ namespace moho
    */
   struct BlinkyBox final : TDatListItem<BlinkyBox, void>
   {
-    WeakPtr<UserEntity> mUnit;   // +0x08
-    std::uint8_t mIsOn;          // +0x10
-    std::uint8_t pad_11_13[3]{}; // +0x11
-    float mCurDuration;          // +0x14
-    float mCurCycleTime;         // +0x18
-    float mOnTime;               // +0x1C
-    float mOffTime;              // +0x20
-    float mTotalTime;            // +0x24
+    WeakPtr<UserEntity> mUnit;
+    std::uint8_t mIsOn;
+    std::uint8_t pad_11_13[3]{};
+    float mCurDuration;
+    float mCurCycleTime;
+    float mOnTime;
+    float mOffTime;
+    float mTotalTime;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(BlinkyBox) == 0x28, "BlinkyBox size must be 0x28");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mUnit) == 0x08, "BlinkyBox::mUnit offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mIsOn) == 0x10, "BlinkyBox::mIsOn offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mCurDuration) == 0x14, "BlinkyBox::mCurDuration offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mCurCycleTime) == 0x18, "BlinkyBox::mCurCycleTime offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mOnTime) == 0x1C, "BlinkyBox::mOnTime offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mOffTime) == 0x20, "BlinkyBox::mOffTime offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(BlinkyBox, mTotalTime) == 0x24, "BlinkyBox::mTotalTime offset must be 0x24");
 
   /**
    * Sentinel node of the process-global blinky-box ring. `func_RenUI` walks it
@@ -52,8 +43,8 @@ namespace moho
 
   /**
    * Console toggle gating the whole world-view selection pass. Defined in
-   * `SelectionBracketRenderer.cpp` - `func_RenUI`'s read and the convar
-   * registration are the only two references in the image.
+   * `SelectionBracketRenderer.cpp`; `func_RenUI` reads it and the convar
+   * registration exposes it.
    */
   extern bool ren_SelectBoxes;
 

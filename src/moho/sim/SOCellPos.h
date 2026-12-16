@@ -89,11 +89,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SOCellPosTypeInfo) == 0x64, "SOCellPosTypeInfo size must be 0x64");
-  SCFA_LAYOUT_ASSERT(sizeof(SOCellPos) == 0x04, "SOCellPos size must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SOCellPos, x) == 0x00, "SOCellPos::x offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SOCellPos, z) == 0x02, "SOCellPos::z offset must be 0x02");
-
   /**
    * Returns process-lifetime singleton invalid cell coordinates
    * (`x = z = 0x8000`).

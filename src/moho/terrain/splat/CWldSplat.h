@@ -51,15 +51,13 @@ namespace moho
   {
   public:
     /**
-     * 28-byte terrain splat vertex. `CWldSplat::UpdateBatchTexture` writes the
-     * atlas UV pair at `[this + 0x17C]` / `[+0x180]` with the array at +0x170,
-     * so the texcoord sits at +0x0C, not part of the texcoord.
+     * 28-byte terrain splat vertex. `CWldSplat::UpdateBatchTexture` writes the atlas UV pair into `mTexCoord`.
      */
     struct SplatVertex
     {
-      moho::math::Vector3f mPosition; // +0x00
-      moho::math::Vector2f mTexCoord; // +0x0C
-      float mAlpha;         // +0x14
+      moho::math::Vector3f mPosition;
+      moho::math::Vector2f mTexCoord;
+      float mAlpha;
       std::uint8_t mPad18_1B[0x4];
     };
 
@@ -114,26 +112,9 @@ namespace moho
     [[nodiscard]] AtlasMiss OnAtlasResult(bool placed, bool mayRestart) const noexcept;
 
   public:
-    SplatVertex mSplatVertices[4];            // +0x170
-    std::shared_ptr<CD3DBatchTexture> mTex;   // +0x1E0
+    SplatVertex mSplatVertices[4];
+    std::shared_ptr<CD3DBatchTexture> mTex;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSplat::SplatVertex, mPosition) == 0x00,
-    "CWldSplat::SplatVertex::mPosition offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSplat::SplatVertex, mTexCoord) == 0x0C,
-    "CWldSplat::SplatVertex::mTexCoord offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CWldSplat::SplatVertex, mAlpha) == 0x14,
-    "CWldSplat::SplatVertex::mAlpha offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CWldSplat::SplatVertex) == 0x1C, "CWldSplat::SplatVertex size must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSplat, mSplatVertices) == 0x170, "CWldSplat::mSplatVertices offset must be 0x170");
-  SCFA_LAYOUT_ASSERT(offsetof(CWldSplat, mTex) == 0x1E0, "CWldSplat::mTex offset must be 0x1E0");
-  SCFA_LAYOUT_ASSERT(sizeof(CWldSplat) == 0x1E8, "CWldSplat size must be 0x1E8");
 
   /**
    * Terrain decal manager lane that owns decals, splat overlays, and one
@@ -250,8 +231,6 @@ namespace moho
     virtual void ClearPendingChanges() = 0;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IDecalManager) == 0x04, "IDecalManager size must be 0x04");
-
   /**
    * Terrain decal manager lane that owns decals, splat overlays, and one
    * spatial-db registration used by newly created decals.
@@ -296,8 +275,7 @@ namespace moho
     void Save(scfa::BinaryWriter& writer) override;
 
     /**
-     * `mDecals.size()`, open-coded as `(last - first) >> 2` over the vector's word pair at +0x10/+0x14, with a
-     * null-first guard returning 0 -- the shape a VC8 `size()` on an unallocated vector compiles to.
+     * `mDecals.size()`, with a null-first guard returning 0.
      */
     [[nodiscard]] std::int32_t GetDecalCount() const override;
 
@@ -328,8 +306,7 @@ namespace moho
     void DestroyDecal(CWldTerrainDecal* decal) override;
 
     /**
-     * `mDecalGroups.size()`, the same open-coded shape as `GetDecalCount` over
-     * the word pair at +0x2C/+0x30.
+     * `mDecalGroups.size()`, the same shape as `GetDecalCount`.
      */
     [[nodiscard]] std::int32_t GetDecalGroupCount() const override;
 
@@ -357,7 +334,7 @@ namespace moho
     std::int32_t DestroyDecalGroup(CDecalGroup* group) override;
 
     /**
-     * `mSplats.size()`, over the word pair at +0x48/+0x4C.
+     * `mSplats.size()`.
      */
     [[nodiscard]] std::int32_t GetSplatCount() const override;
 
@@ -455,8 +432,8 @@ namespace moho
     explicit CDecalManager(IWldTerrainRes* terrainRes);
 
     /**
-     * Class-static allocating factory: reserves 0x114 bytes via the global throwing operator new, and on a non-null
-     * block constructs one CDecalManager owned by `terrainRes`.
+     * Class-static allocating factory: reserves sizeof(CDecalManager) via the global throwing operator new, and on a
+     * non-null block constructs one CDecalManager owned by `terrainRes`.
      */
     static CDecalManager* Create(IWldTerrainRes* terrainRes);
 
@@ -479,42 +456,17 @@ namespace moho
     void RebuildLodHistogram();
 
   public:
-    std::uint32_t mDecalCount;             // +0x04
-    std::uint32_t mNumDecals;              // +0x08
-    fa::vector<CWldTerrainDecal*> mDecals; // +0x0C (4-word binary vector: proxy@0x0C,first@0x10,last@0x14,end@0x18)
-    fa::map<std::uint32_t, CWldTerrainDecal*>
-      mDecalGroupLookupByDecalIndex;       // +0x1C (3-word canonical rb_tree: proxy@0x1C,head@0x20,size@0x24)
-    fa::vector<CDecalGroup*> mDecalGroups; // +0x28
-    fa::map<std::uint32_t, CDecalGroup*> mDecalGroupLookupBySplatIndex; // +0x38
-    fa::vector<CWldSplat*> mSplats;                                     // +0x44
-    SpatialDB<CWldTerrainDecal> mSpatialDb;                             // +0x54 (the database ctor)
-    IWldTerrainRes* mWldTerrain;            // +0xE4
-    float mLodThresholds[10];               // +0xE8 (decal-area decile LOD histogram)
-    std::uint8_t mDidSomething;             // +0x110
+    std::uint32_t mDecalCount;
+    std::uint32_t mNumDecals;
+    fa::vector<CWldTerrainDecal*> mDecals;
+    fa::map<std::uint32_t, CWldTerrainDecal*> mDecalGroupLookupByDecalIndex;
+    fa::vector<CDecalGroup*> mDecalGroups;
+    fa::map<std::uint32_t, CDecalGroup*> mDecalGroupLookupBySplatIndex;
+    fa::vector<CWldSplat*> mSplats;
+    SpatialDB<CWldTerrainDecal> mSpatialDb; // the database ctor
+    IWldTerrainRes* mWldTerrain;
+    float mLodThresholds[10]; // decal-area decile LOD histogram
+    std::uint8_t mDidSomething;
     std::uint8_t mPad111_113[0x03];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalManager, mDecalCount) == 0x04, "CDecalManager::mDecalCount offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalManager, mDecals) == 0x0C, "CDecalManager::mDecals offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalManager, mDecalGroupLookupByDecalIndex) == 0x1C,
-    "CDecalManager::mDecalGroupLookupByDecalIndex offset must be 0x1C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalManager, mDecalGroups) == 0x28, "CDecalManager::mDecalGroups offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalManager, mDecalGroupLookupBySplatIndex) == 0x38,
-    "CDecalManager::mDecalGroupLookupBySplatIndex offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalManager, mSplats) == 0x44, "CDecalManager::mSplats offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalManager, mSpatialDb) == 0x54, "CDecalManager::mSpatialDb offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalManager, mWldTerrain) == 0xE4, "CDecalManager::mWldTerrain offset must be 0xE4");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalManager, mLodThresholds) == 0xE8,
-    "CDecalManager::mLodThresholds offset must be 0xE8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalManager, mDidSomething) == 0x110,
-    "CDecalManager::mDidSomething offset must be 0x110"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalManager) == 0x114, "CDecalManager size must be 0x114");
 } // namespace moho

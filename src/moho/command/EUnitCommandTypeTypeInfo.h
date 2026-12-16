@@ -27,8 +27,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EUnitCommandTypeTypeInfo) == 0x78, "EUnitCommandTypeTypeInfo size must be 0x78");
-
   /**
    * Constructs the static `EUnitCommandTypeTypeInfo` descriptor -- construction preregisters `EUnitCommandType` with
    * the reflection registry.

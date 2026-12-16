@@ -359,9 +359,6 @@ const char* moho::RBroadcasterRType_NavPath::GetName() const
  */
 void moho::RBroadcasterRType_NavPath::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(moho::Broadcaster<const moho::SNavPath&>) == 8, "moho::Broadcaster<const moho::SNavPath&> is 8 bytes on x86"
-  );
   size_ = sizeof(moho::Broadcaster<const moho::SNavPath&>);
   version_ = 1;
   serLoadFunc_ = &scfa::ReadAndLinkNavPathListeners;
@@ -400,9 +397,6 @@ const char* moho::RListenerRType_NavPath::GetName() const
  */
 void moho::RListenerRType_NavPath::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(moho::Listener<const moho::SNavPath&>) == 12, "moho::Listener<const moho::SNavPath&> is 12 bytes on x86"
-  );
   size_ = sizeof(moho::Listener<const moho::SNavPath&>);
 }
 
@@ -834,8 +828,8 @@ std::int32_t CAiPathFinder::GetPathcap() const
     return ReadSimConVar(mSim, gSimConVar_path_UnreachableTimeoutSearchSteps);
   }
 
-  // Tail calls through the army's vtable (+0xD0 land, +0xD4 sea, +0xD8 both),
-  // keyed on the motion type.
+  // Tail calls through the army's land, sea or both-layers virtual, keyed on
+  // the motion type.
   if (mPathLayerSelector == 1) {
     return mUnit->ArmyRef->GetPathcapLand();
   }
@@ -999,7 +993,7 @@ void CAiPathFinder::PushRectHistory(
 )
 {
   PATH_AheadFinderWrite(*this, true); // Added in our engine implementation (sim_ParallelPath)
-  // Original +0x70 test removes the oldest entry before pushing at the front,
+  // The oldest entry is removed before pushing at the front,
   // empty or not (`RectHistoryIntersects` rejects empty entries when they are
   // read).
   if (mRecentSearchRects.size() > 2) {

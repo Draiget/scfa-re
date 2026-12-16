@@ -44,8 +44,6 @@ namespace moho
     size_t GetCount(void* obj) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<Unit>) == 0x68, "RWeakPtrType<Unit> size must be 0x68");
-
   /**
    * Constructs/preregisters RTTI for `WeakPtr<Unit>`.
    */

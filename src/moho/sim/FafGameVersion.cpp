@@ -135,7 +135,7 @@ namespace moho
     // the one client that desynced live (beat 2400, beat 6050); with it, the other eleven
     // players' checksum. A patch no release carries yet
     // gets kFafGameVersionUnreleased; when a release ships it, put that game version here and
-    // raise kFafGameVersionLatest.
+    // raise SCFA_FAF_GAME_VERSION_LATEST (FafGameVersionNumber.h).
     const std::array<SScfaSimFixInfo, static_cast<std::size_t>(EScfaSimFix::Count)> kScfaSimFixes{{
       {"sim_FixAimLeadOncePerTick", 3836, &sim_FixAimLeadOncePerTick},
       {"sim_FixTargetPointCollisionCentre", 3836, &sim_FixTargetPointCollisionCentre},

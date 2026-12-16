@@ -25,7 +25,7 @@ namespace moho
     CSimConFunc(bool allowWithoutCheats, const char* name, Callback handler) noexcept;
 
     /**
-     * Forwards command execution to callback payload stored at +0x0C.
+     * Forwards command execution to callback payload stored.
      */
     int Run(
       Sim* sim,
@@ -36,9 +36,6 @@ namespace moho
     ) override;
 
   public:
-    Callback mHandler; // +0x0C
+    Callback mHandler;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSimConFunc) == 0x10, "CSimConFunc size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CSimConFunc, mHandler) == 0x0C, "CSimConFunc::mHandler offset must be 0x0C");
 } // namespace moho

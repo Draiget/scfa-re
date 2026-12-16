@@ -54,8 +54,8 @@ namespace
   constexpr ImU32 kEditorBackground = IM_COL32(64, 64, 64, 255);
 
   /**
-   * One row of the curve tabs, read from .rdata by the WEmitterWx constructor's loop (stride
-   * 0x1C): the key the curve is saved under, the title of the tab it opens (empty for curves
+   * One row of the curve tabs, read by the WEmitterWx constructor's loop: the key the curve is
+   * saved under, the title of the tab it opens (empty for curves
    * that join the previous tab), its caption, then the view range and first key its
    * WCurveEditorPanel is built with.
    */
@@ -1064,7 +1064,7 @@ void moho::WEmitterEditor::WriteBlueprintScript(
   RefreshPreviewEmitter();
   IEffect* const effect = mPreviewEffect.GetObjectPtr();
   if (effect == nullptr) {
-    scfa::Warnf("Invalid effect. Skip saving blueprint!");
+    scfa::Warnf("Effect is not valid. Blueprint will not be saved!");
     return;
   }
 
@@ -1262,7 +1262,7 @@ void moho::WEmitterEditor::OnFileChosen(
     SplitPath(path, mBlueprintDirectory, mBlueprintFileName);
     if (!EndsWithBlueprintExtension(mBlueprintFileName)) {
       (void)SDL_ShowSimpleMessageBox(
-        SDL_MESSAGEBOX_INFORMATION, "Bad name!", "You didn't open a valid blueprint", nullptr
+        SDL_MESSAGEBOX_INFORMATION, "Invalid name!", "No valid blueprint is open", nullptr
       );
       return;
     }
@@ -1289,9 +1289,9 @@ void moho::WEmitterEditor::OnFileChosen(
       if (blueprint == nullptr) {
         scfa::Warnf(scfa::STR_Printf("%s: %s", DISK_GetLastError().c_str(), mBlueprintName.c_str()).c_str());
       } else if (blueprint->IsBeam() != nullptr) {
-        scfa::Warnf("Sorry, beams are not supported at the moment");
+        scfa::Warnf("Beams are not supported yet");
       } else if (blueprint->IsTrail() != nullptr) {
-        scfa::Warnf("Sorry, trails are not supported at the moment");
+        scfa::Warnf("Trails are not supported yet");
       } else if (blueprint->IsEmitter() != nullptr) {
         const int bone = mAttachedUnit.GetObjectPtr()->ResolveBoneIndex(mBoneName.c_str());
         mPreviewEffect.Set(
@@ -1304,9 +1304,9 @@ void moho::WEmitterEditor::OnFileChosen(
       } else if (blueprint->IsEmitter() != nullptr) {
         mPreviewEffect.Set(mSim->mEffectManager->CreateEmitter(mSpawnPosition, BlueprintNameOrNull(), -1));
       } else if (blueprint->IsBeam() != nullptr) {
-        scfa::Warnf("Sorry, beams are not supported at the moment");
+        scfa::Warnf("Beams are not supported yet");
       } else if (blueprint->IsTrail() != nullptr) {
-        scfa::Warnf("Sorry, trails are not supported at the moment");
+        scfa::Warnf("Trails are not supported yet");
       }
     }
 
@@ -1331,7 +1331,7 @@ void moho::WEmitterEditor::OnFileChosen(
       mBlueprintFileName = "";
       mBlueprintPath = "";
       (void)SDL_ShowSimpleMessageBox(
-        SDL_MESSAGEBOX_INFORMATION, "Bad name!", "Since this is a blueprint you must save as *.bp", nullptr
+        SDL_MESSAGEBOX_INFORMATION, "Invalid name!", "Because this is a blueprint, it has to be saved as *.bp", nullptr
       );
     }
     WriteBlueprintScript(mBlueprintPath, BeforeLastUnderscore(mBlueprintFileName));

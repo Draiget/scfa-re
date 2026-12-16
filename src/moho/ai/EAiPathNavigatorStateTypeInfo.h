@@ -29,6 +29,4 @@ namespace moho
    * Constructs and preregisters `EAiPathNavigatorState` type-info.
    */
   void register_EAiPathNavigatorStateTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(EAiPathNavigatorStateTypeInfo) == 0x78, "EAiPathNavigatorStateTypeInfo size must be 0x78");
 } // namespace moho

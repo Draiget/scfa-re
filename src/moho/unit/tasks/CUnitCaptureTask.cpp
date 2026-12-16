@@ -55,7 +55,7 @@ namespace
   constexpr const char* kOnStopBeingCapturedScript = "OnStopBeingCaptured";
   constexpr const char* kOnCapturedScript = "OnCaptured";
   constexpr const char* kGetCaptureCostsScript = "GetCaptureCosts";
-  constexpr const char* kCaptureCostsError = "Failed to get valid capture costs from the target";
+  constexpr const char* kCaptureCostsError = "Could not get valid capture costs from the target";
 
   [[nodiscard]] moho::Entity* ResolveCaptureTargetEntity(
     const moho::CAiTarget* const commandTarget
@@ -445,9 +445,7 @@ namespace moho
     }
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 276, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitCapture.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 276, __FILE__);
       return 1;
     }
   }
@@ -585,7 +583,7 @@ namespace moho
       return;
     }
 
-    // `mIsDead` (+0x99), then DestroyQueued.
+    // `mIsDead`, then DestroyQueued.
     if (targetUnit->IsDead() || targetUnit->DestroyQueued()) {
       return;
     }

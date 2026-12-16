@@ -13,24 +13,23 @@ namespace fa
    */
   struct NodeBase
   {
-    NodeBase* parent; // +0
-    NodeBase* left;   // +4
-    NodeBase* right;  // +8
-                      // Note: color/flags and value payload are not modeled here.
+    NodeBase* parent;
+    NodeBase* left;
+    NodeBase* right;
+    // Note: color/flags and value payload are not modeled here.
   };
 
   /**
    * Reusable intrusive tree-link base for nodes.
    *
-   * Layout matches common MSVC8-era node prefix used in many engine maps:
-   * left/parent/right at +0x00/+0x04/+0x08.
+   * The left/parent/right prefix that many engine map nodes share.
    */
   template <class Node>
   struct Tree
   {
-    Node* left;   // +0x00
-    Node* parent; // +0x04
-    Node* right;  // +0x08
+    Node* left;
+    Node* parent;
+    Node* right;
   };
 
   /**

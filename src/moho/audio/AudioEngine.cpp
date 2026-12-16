@@ -193,10 +193,10 @@ namespace
 
   struct AudioSoundBankLoader
   {
-    scfa::MemBuffer<char> mBuffer;  // +0x00
-    moho::IXACTSoundBank* mBank;    // +0x10
-    fa::string mName;               // +0x14
-    moho::AudioEngineImpl* mEngine; // +0x30
+    scfa::MemBuffer<char> mBuffer;
+    moho::IXACTSoundBank* mBank;
+    fa::string mName;
+    moho::AudioEngineImpl* mEngine;
 
     /**
      * Resolves one sound-bank path, reads the bank bytes, creates an XACT
@@ -204,17 +204,6 @@ namespace
      */
     bool Load(scfa::StrArg soundBankPath);
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioSoundBankLoader, mBuffer) == 0x00,
-    "AudioSoundBankLoader::mBuffer offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(AudioSoundBankLoader, mBank) == 0x10, "AudioSoundBankLoader::mBank offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(AudioSoundBankLoader, mName) == 0x14, "AudioSoundBankLoader::mName offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioSoundBankLoader, mEngine) == 0x30,
-    "AudioSoundBankLoader::mEngine offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(AudioSoundBankLoader) == 0x34, "AudioSoundBankLoader size must be 0x34");
 
   class AudioStreamingWaveBankLoader;
   class AudioInMemoryWaveBankLoader;
@@ -234,29 +223,14 @@ namespace
 
     [[nodiscard]] virtual bool Load(scfa::StrArg waveBankPath) = 0;
 
-    moho::IXACTWaveBank* mWaveBank; // +0x04
-    fa::string mName;               // +0x08
-    moho::AudioEngineImpl* mEngine; // +0x24
+    moho::IXACTWaveBank* mWaveBank;
+    fa::string mName;
+    moho::AudioEngineImpl* mEngine;
   };
 
-  // The class carries a vtable, so its own fields start at +0x04. Asserting on
-  // it directly says that; the parallel struct this replaces carried a stand-in
-  // vtable lane and asserted only that the copy matched itself, which is how it
-  // kept an invented `mReserved08` at +0x08 and pushed every field after it
-  // four bytes late.
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioWaveBankLoaderBase, mWaveBank) == 0x04,
-    "AudioWaveBankLoaderBase::mWaveBank offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioWaveBankLoaderBase, mName) == 0x08,
-    "AudioWaveBankLoaderBase::mName offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioWaveBankLoaderBase, mEngine) == 0x24,
-    "AudioWaveBankLoaderBase::mEngine offset must be 0x24"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(AudioWaveBankLoaderBase) == 0x28, "AudioWaveBankLoaderBase size must be 0x28");
+  // The class carries a vtable, so its own fields follow it; the parallel
+  // struct this replaces carried a stand-in vtable lane, which is how it kept an
+  // invented `mReserved08` and pushed every field after it four bytes late.
 
   class AudioStreamingWaveBankLoader final : public AudioWaveBankLoaderBase
   {
@@ -276,13 +250,8 @@ namespace
      */
     [[nodiscard]] bool Load(scfa::StrArg waveBankPath) override;
 
-    HANDLE mFileHandle; // +0x28
+    HANDLE mFileHandle;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioStreamingWaveBankLoader, mFileHandle) == 0x28,
-    "AudioStreamingWaveBankLoader::mFileHandle offset must be 0x28"
-  );
 
   class AudioInMemoryWaveBankLoader final : public AudioWaveBankLoaderBase
   {
@@ -302,20 +271,15 @@ namespace
      */
     [[nodiscard]] bool Load(scfa::StrArg waveBankPath) override;
 
-    scfa::MemBuffer<const char> mMappedBuffer; // +0x28
+    scfa::MemBuffer<const char> mMappedBuffer;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(AudioInMemoryWaveBankLoader, mMappedBuffer) == 0x28,
-    "AudioInMemoryWaveBankLoader::mMappedBuffer offset must be 0x28"
-  );
 
   using AudioStreamingWaveBankCreateParams = XACT_STREAMING_PARAMETERS;
   static_assert(
     offsetof(AudioStreamingWaveBankCreateParams, packetSize) == sizeof(HANDLE) + 8,
     "XACT streaming packet size offset mismatch"
   );
-  SCFA_LAYOUT_ASSERT(
+  static_assert(
     sizeof(AudioStreamingWaveBankCreateParams) == (sizeof(void*) == 4 ? 0x10 : 0x18),
     "XACT streaming parameter size mismatch"
   );
@@ -379,7 +343,7 @@ namespace
     case 0x107:
       return 2;
     default:
-      scfa::Warnf("Invalid speaker configuration supplied: %i", configuration->mSpeakerConfiguration);
+      scfa::Warnf("Bad speaker configuration given: %i", configuration->mSpeakerConfiguration);
       return 2;
     }
   }
@@ -398,7 +362,7 @@ namespace
 
     mBuffer = moho::DISK_ReadFile(resolvedPath->c_str());
     if (mBuffer.mBegin == nullptr) {
-      scfa::Warnf("Error loading soundbank '%s'", soundBankPath);
+      scfa::Warnf("Failed to load soundbank '%s'", soundBankPath);
       return false;
     }
 
@@ -406,12 +370,12 @@ namespace
       mBuffer.mBegin, static_cast<std::int32_t>(mBuffer.mEnd - mBuffer.mBegin), 0u, 0u, &mBank
     );
     if (createResult < 0) {
-      scfa::Warnf("Error loading soundbank '%s': %s", soundBankPath, moho::func_SoundErrorCodeToMsg(createResult));
+      scfa::Warnf("Failed to load soundbank '%s': %s", soundBankPath, moho::func_SoundErrorCodeToMsg(createResult));
       return false;
     }
 
     mName = moho::FILE_Base(soundBankPath, true);
-    scfa::Debugf("SND: Loaded SoundBank '%s'", mName.c_str());
+    scfa::Debugf("SND: SoundBank '%s' is now loaded", mName.c_str());
 #if SCFA_PLATFORM_WINDOWS
     // Added in our engine implementation: the bank's bytes as read, to make it
     // again later.
@@ -486,7 +450,7 @@ namespace
       waitHandleSet == nullptr || waitHandleSet->mHandle == nullptr || mEngine == nullptr ||
       mEngine->mInstance == nullptr
     ) {
-      scfa::Warnf("Error loading WaveBank '%s'", waveBankPath);
+      scfa::Warnf("Failed to load WaveBank '%s'", waveBankPath);
       return false;
     }
 
@@ -502,7 +466,7 @@ namespace
       nullptr
     );
     if (mFileHandle == INVALID_HANDLE_VALUE) {
-      scfa::Warnf("Error loading WaveBank '%s'", waveBankPath);
+      scfa::Warnf("Failed to load WaveBank '%s'", waveBankPath);
       return false;
     }
 
@@ -514,7 +478,7 @@ namespace
 
     const int createResult = mEngine->mInstance->CreateStreamingWaveBank(&createParams, &mWaveBank);
     if (createResult < 0) {
-      scfa::Warnf("Error loading WaveBank '%s'", waveBankPath);
+      scfa::Warnf("Failed to load WaveBank '%s'", waveBankPath);
       return false;
     }
 
@@ -527,7 +491,7 @@ namespace
     notification.pWaveBank = reinterpret_cast<IXACT3WaveBank*>(mWaveBank);
     const int registerResult = mEngine->mInstance->RegisterNotification(&notification);
     if (registerResult < 0) {
-      scfa::Warnf("SND: Error registering notification.\n%s", moho::func_SoundErrorCodeToMsg(registerResult));
+      scfa::Warnf("SND: Failed to register the notification.\n%s", moho::func_SoundErrorCodeToMsg(registerResult));
     }
 
     scfa::Debugf("SND: Loaded WaveBank '%s' at %p", mName.c_str(), static_cast<void*>(mWaveBank));
@@ -561,7 +525,7 @@ namespace
       mMappedBuffer.mBegin, static_cast<std::int32_t>(mMappedBuffer.mEnd - mMappedBuffer.mBegin), 0u, 0u, &mWaveBank
     );
     if (createResult < 0) {
-      scfa::Warnf("Error loading WaveBank '%s': %s", waveBankPath, moho::func_SoundErrorCodeToMsg(createResult));
+      scfa::Warnf("Failed to load WaveBank '%s': %s", waveBankPath, moho::func_SoundErrorCodeToMsg(createResult));
       return false;
     }
 
@@ -1031,15 +995,15 @@ namespace moho
   /// object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
   /// around the variable 'finalMixFormat' was corrupted". The asserts below are
   /// kept because that is the failure they catch.
-  SCFA_LAYOUT_ASSERT(
+  static_assert(
     offsetof(WAVEFORMATEXTENSIBLE, dwChannelMask) == 0x14,
     "WAVEFORMATEXTENSIBLE::dwChannelMask offset must be 0x14"
   );
-  SCFA_LAYOUT_ASSERT(
+  static_assert(
     offsetof(WAVEFORMATEXTENSIBLE, SubFormat) == 0x18,
     "WAVEFORMATEXTENSIBLE::SubFormat offset must be 0x18"
   );
-  SCFA_LAYOUT_ASSERT(sizeof(WAVEFORMATEXTENSIBLE) == 0x28, "WAVEFORMATEXTENSIBLE size must be 0x28");
+  static_assert(sizeof(WAVEFORMATEXTENSIBLE) == 0x28, "WAVEFORMATEXTENSIBLE size must be 0x28");
 
   /**
    * Added in our engine implementation (issue #488): 3D sound as the original game played it, on the X3DAudio
@@ -1161,7 +1125,7 @@ namespace moho
     if (errorCode < 0) {
       const char* const errorMessage = func_SoundErrorCodeToMsg(errorCode);
       const fa::string fullMessage = scfa::STR_Printf(
-        "SND: Error retrieving XACT COM interface. %s", errorMessage ? errorMessage : "Unknown XACT Error"
+        "SND: Failed to obtain the XACT COM interface. %s", errorMessage ? errorMessage : "Unrecognised XACT Error"
       );
       throw XAudioError(fullMessage.c_str());
     }
@@ -1322,78 +1286,78 @@ namespace moho
     const std::uint32_t code = static_cast<std::uint32_t>(errorCode);
     switch (code) {
     case 0x8007000Eu:
-      return "Out of memory";
+      return "Memory exhausted";
     case 0x80004001u:
-      return "Not implemented";
+      return "Unimplemented";
     case 0x80004005u:
-      return "Unknown error";
+      return "Unrecognised error";
     case 0x80070057u:
-      return "Invalid arg";
+      return "Bad argument";
 
     case 0x8AC70001u:
-      return "The engine is already initialized";
+      return "The engine has already been set up";
     case 0x8AC70002u:
-      return "The engine has not been initialized";
+      return "The engine was never set up";
     case 0x8AC70003u:
       return "The engine has expired (demo or pre-release version)";
     case 0x8AC70004u:
-      return "No notification callback";
+      return "Missing notification callback";
     case 0x8AC70005u:
-      return "Notification already registered";
+      return "Notification was registered before";
     case 0x8AC70006u:
-      return "Invalid usage";
+      return "Incorrect usage";
     case 0x8AC70007u:
-      return "Invalid data";
+      return "Bad data";
     case 0x8AC70008u:
-      return "Fail to play due to instance limit";
+      return "Playback refused because of the instance limit";
     case 0x8AC70009u:
-      return "Global Settings not loaded";
+      return "Global Settings were not loaded";
     case 0x8AC7000Au:
-      return "Invalid variable index";
+      return "Bad variable index";
     case 0x8AC7000Bu:
-      return "Invalid category";
+      return "Bad category";
     case 0x8AC7000Cu:
-      return "Invalid cue index";
+      return "Bad cue index";
     case 0x8AC7000Du:
-      return "Invalid wave index";
+      return "Bad wave index";
     case 0x8AC7000Eu:
-      return "Invalid track index";
+      return "Bad track index";
     case 0x8AC7000Fu:
-      return "Invalid sound offset or index";
+      return "Bad sound offset or index";
     case 0x8AC70010u:
-      return "Error reading a file";
+      return "Failed reading a file";
     case 0x8AC70011u:
-      return "Unknown event type";
+      return "Unrecognised event type";
     case 0x8AC70012u:
-      return "Invalid call of method of function from callback";
+      return "Bad call of a method or function from a callback";
     case 0x8AC70013u:
-      return "No wavebank exists for desired operation";
+      return "There is no wavebank for the requested operation";
     case 0x8AC70014u:
-      return "Unable to select a variation";
+      return "Could not pick a variation";
     case 0x8AC70015u:
-      return "There can be only one audition engine";
+      return "Only a single audition engine may exist";
     case 0x8AC70016u:
-      return "The wavebank is not prepared";
+      return "The wavebank has not been prepared";
     case 0x8AC70017u:
-      return "No audio device found on.";
+      return "No audio device was found.";
     case 0x8AC70018u:
-      return "Invalid entry count for channel maps";
+      return "Bad entry count for channel maps";
 
     case 0x8AC70101u:
-      return "Error writing a file during auditioning";
+      return "Failed writing a file during auditioning";
     case 0x8AC70102u:
-      return "Missing a soundbank";
+      return "A soundbank is missing";
     case 0x8AC70103u:
-      return "Missing an RPC curve";
+      return "An RPC curve is missing";
     case 0x8AC70104u:
-      return "Missing data for an audition command";
+      return "Data is missing for an audition command";
     case 0x8AC70105u:
-      return "Unknown command";
+      return "Unrecognised command";
     case 0x8AC70106u:
-      return "Missing a DSP parameter";
+      return "A DSP parameter is missing";
 
     default:
-      return "Unknown XACT Error";
+      return "Unrecognised XACT Error";
     }
   }
 
@@ -1472,7 +1436,7 @@ namespace moho
 
       const int result = impl->mInstance->RegisterNotification(&notification);
       if (result < 0) {
-        scfa::Warnf("SND: Error registering notification.\n%s", func_SoundErrorCodeToMsg(result));
+        scfa::Warnf("SND: Failed to register the notification.\n%s", func_SoundErrorCodeToMsg(result));
       }
     }
 
@@ -1600,21 +1564,23 @@ namespace moho
     const auto& eventData = *eventDataBytes;
     switch (eventData.type) {
     case 0x08:
-      scfa::Logf("SND: Local var changed %i = %f", eventData.variable.variableIndex, eventData.variable.variableValue);
+      scfa::Logf(
+        "SND: Local variable %i changed to %f", eventData.variable.variableIndex, eventData.variable.variableValue
+      );
       break;
 
     case 0x09: {
       const fa::string variableName = SND_GetVariableName(static_cast<int>(eventData.variable.variableIndex));
-      scfa::Logf("SND: Global var changed [%s] = %f", variableName.c_str(), eventData.variable.variableValue);
+      scfa::Logf("SND: Global variable [%s] changed to %f", variableName.c_str(), eventData.variable.variableValue);
       break;
     }
 
     case 0x0A:
-      scfa::Logf("SND: Gui Connected");
+      scfa::Logf("SND: GUI attached");
       break;
 
     case 0x0B:
-      scfa::Logf("SND: Gui Disconnected");
+      scfa::Logf("SND: GUI detached");
       break;
 
     case 0x11:
@@ -1688,7 +1654,7 @@ namespace moho
         break;
       default:
         scfa::Warnf(
-          "Unknown DirectSound speaker configuration %i. Defaulting to Stereo.",
+          "Unrecognised DirectSound speaker configuration %i. Falling back to Stereo.",
           static_cast<unsigned>(static_cast<std::uint8_t>(speakerConfig))
         );
         sSoundConfiguration->mSpeakerConfiguration = 3u;
@@ -1696,7 +1662,7 @@ namespace moho
       }
       directSound->Release();
     } else {
-      scfa::Warnf("Failed to create DirectSound.");
+      scfa::Warnf("Could not create DirectSound.");
     }
 #endif
   }
@@ -1940,7 +1906,7 @@ namespace moho
     }
 
     if (engine->mImpl->mInstance->SetGlobalVariable(varIndex, value) < 0) {
-      scfa::Warnf("SND: Error setting global variable [index:%i]", varIndex);
+      scfa::Warnf("SND: Failed to set global variable [index:%i]", varIndex);
     }
 #if SCFA_PLATFORM_WINDOWS
     // Added in our engine implementation: a rebuilt engine starts from the
@@ -2011,7 +1977,7 @@ namespace moho
       configuration->mRuntimeParams.pGlobalSettingsBuffer, configuration->mRuntimeParams.globalSettingsBufferSize
     );
     const fa::string globalSettingsDigest = md5Context.Digest().ToString();
-    scfa::Logf("MD5 of global settings: %s", globalSettingsDigest.c_str());
+    scfa::Logf("MD5 of the global settings: %s", globalSettingsDigest.c_str());
 
     // Typed callback fields grow and align natively on x64.
     const int initializeResult = mImpl->mInstance->Initialize(&configuration->mRuntimeParams);
@@ -2029,7 +1995,7 @@ namespace moho
 
     const int audio3dResult = func_AudioInitialize(mImpl->mInstance, mImpl->mAudioHandle);
     if (audio3dResult < 0) {
-      scfa::Warnf("SND: Error initializing 3D audio.\n%s", func_SoundErrorCodeToMsg(audio3dResult));
+      scfa::Warnf("SND: Failed to initialise 3D audio.\n%s", func_SoundErrorCodeToMsg(audio3dResult));
       configuration->mNoSound = 1u;
       return;
     }
@@ -2038,7 +2004,7 @@ namespace moho
     // ConfigureEngineForOutput).
     ConfigureEngineForOutput(*mImpl);
 
-    scfa::Logf("MEM: %i bytes SND", 0);
+    scfa::Logf("MEM: %i bytes used by SND", 0);
     func_LoadSoundPath(mImpl, voicePath);
 
     if (CFG_GetArgOption("/nomusic", 0, nullptr)) {
@@ -2274,7 +2240,7 @@ namespace moho
     }
 
     scfa::Warnf(
-      "SND: Error playing cue %i on bank %i [%s]\nXACT: %s",
+      "SND: Failed to play cue %i on bank %i [%s]\nXACT: %s",
       cueId,
       bankId,
       loader->mName.c_str(),
@@ -2354,13 +2320,13 @@ namespace moho
 
     const std::uint16_t categoryId = mImpl->mInstance->GetCategory(category);
     if (categoryId == kInvalidCategoryId) {
-      scfa::Warnf("SND: SetPaused - Invalid Category [%s]", category);
+      scfa::Warnf("SND: SetPaused - Unknown Category [%s]", category);
       return;
     }
 
     const int result = mImpl->mInstance->Pause(categoryId, paused ? 1 : 0);
     if (result < 0) {
-      scfa::Warnf("SND: Error pausing category %s\n%s", category, func_SoundErrorCodeToMsg(result));
+      scfa::Warnf("SND: Failed to pause category %s\n%s", category, func_SoundErrorCodeToMsg(result));
       return;
     }
 
@@ -2384,7 +2350,7 @@ namespace moho
 
     const std::uint16_t categoryId = mImpl->mInstance->GetCategory(category);
     if (categoryId == kInvalidCategoryId) {
-      scfa::Warnf("SND: StopAllSounds - Invalid Category [%s]", category);
+      scfa::Warnf("SND: StopAllSounds - Unknown Category [%s]", category);
       return;
     }
 
@@ -2405,13 +2371,13 @@ namespace moho
 
     const std::uint16_t categoryId = mImpl->mInstance->GetCategory(category);
     if (categoryId == kInvalidCategoryId) {
-      scfa::Debugf("SND: SetVolume - InvalidCategory [%s]", category);
+      scfa::Debugf("SND: SetVolume - UnknownCategory [%s]", category);
       return;
     }
 
     const int result = mImpl->mInstance->SetVolume(categoryId, value);
     if (result < 0) {
-      scfa::Warnf("SND: Error setting volume for category %s\n%s", category, func_SoundErrorCodeToMsg(result));
+      scfa::Warnf("SND: Failed to set volume for category %s\n%s", category, func_SoundErrorCodeToMsg(result));
     }
 
     *FindOrInsertCategoryVolume(mImpl->mCategoryVolumes, categoryId) = value;
@@ -2431,7 +2397,7 @@ namespace moho
 
     const std::uint16_t categoryId = mImpl->mInstance->GetCategory(category);
     if (categoryId == kInvalidCategoryId) {
-      scfa::Debugf("SND: GetVolume - Invalid Category [%s]", category);
+      scfa::Debugf("SND: GetVolume - Unknown Category [%s]", category);
       return kDefaultCategoryVolume;
     }
 
@@ -2583,7 +2549,7 @@ namespace moho
       &impl->mEmitter, &impl->mListener, &impl->mSettings, static_cast<const void*>(impl->mAudioHandle)
     );
     if (calculateResult < 0) {
-      scfa::Warnf("SND: XACT3DCalculate failed.\n%s", func_SoundErrorCodeToMsg(calculateResult));
+      scfa::Warnf("SND: XACT3DCalculate did not succeed.\n%s", func_SoundErrorCodeToMsg(calculateResult));
       return;
     }
 
@@ -2602,7 +2568,7 @@ namespace moho
       static bool sApplyFailureLogged = false;
       const char* const errorText = func_SoundErrorCodeToMsg(applyResult);
       if (!sApplyFailureLogged) {
-        scfa::Warnf("SND: XACT3DApply failed.\n%s", errorText);
+        scfa::Warnf("SND: XACT3DApply did not succeed.\n%s", errorText);
         sApplyFailureLogged = true;
       }
     }
@@ -2616,7 +2582,7 @@ namespace moho
     IXACTCue* const cue
   ) const
   {
-    // The original push ecx reserves this output local; it is not a
+    // This output local is reserved here; it is not a
     // pointer-valued cue state. Successful GetState calls overwrite it.
     int cueState = 0;
     if (mImpl->mInstance == nullptr || cue == nullptr) {
@@ -2723,7 +2689,7 @@ namespace moho
       }
       const int audio3dResult = func_AudioInitialize(impl.mInstance, impl.mAudioHandle);
       if (audio3dResult < 0) {
-        scfa::Warnf("SND: Error initializing 3D audio.\n%s", func_SoundErrorCodeToMsg(audio3dResult));
+        scfa::Warnf("SND: Failed to initialise 3D audio.\n%s", func_SoundErrorCodeToMsg(audio3dResult));
       }
       ConfigureEngineForOutput(impl);
 

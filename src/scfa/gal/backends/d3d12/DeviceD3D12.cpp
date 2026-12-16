@@ -813,7 +813,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       for (std::uint32_t index = 0U; index < swapChain.BufferCount(); ++index) {
         RenderTargetD3D12::Buffer buffer;
         CheckHresult("DeviceD3D12.cpp", __LINE__, swapChain.GetBuffer(index, buffer.resource.resource.GetAddressOf()));
-        static_cast<void>(buffer.resource.resource->SetName((L"back buffer " + std::to_wstring(index)).c_str()));
+        static_cast<void>(buffer.resource.resource->SetName((L"swap chain image " + std::to_wstring(index)).c_str()));
         buffer.resource.state = D3D12_RESOURCE_STATE_PRESENT;
         buffer.renderTargetView = mRtvPool.Allocate();
         mDevice->CreateRenderTargetView(buffer.resource.resource.Get(), nullptr, buffer.renderTargetView);
@@ -1017,7 +1017,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     CheckHresult("DeviceD3D12.cpp", __LINE__, mFactory.Create());
     mFactory.EnumerateAdapters(DXGI_FORMAT_B8G8R8A8_UNORM);
     if (mFactory.Adapters().empty()) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "unable to enumerate adapters");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "adapters could not be enumerated");
     }
     mAdapterIndex = mFactory.ChooseAdapter(context->mAdapter);
 
@@ -2083,7 +2083,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (headIndex >= mHeadOutputContexts.size()) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "invalid head index specified");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "head index given is not valid");
     }
     return &mHeadOutputContexts[headIndex];
   }
@@ -2093,7 +2093,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   ) const
   {
     if (headIndex >= mHeadOutputContexts.size()) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "invalid head index specified");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "head index given is not valid");
     }
     return &mHeadOutputContexts[headIndex];
   }
@@ -2108,7 +2108,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (context.mSourceType != 2U) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "invalid source defined for effect");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "effect source is not valid");
     }
     SettlePipelines(); // ren_PipelineSettle: the effect's draws all need new pipelines
     EffectContext localContext(context);
@@ -2150,7 +2150,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         sourceName, std::move(translated.source), effects::ShaderTarget::Dxil, std::string_view(sourceData, sourceBytes)
       );
     } catch (const std::exception& error) {
-      const std::string message = std::string("unable to create effect: ") + sourceName + " reason: " + error.what();
+      const std::string message =
+        std::string("failed to create the effect: ") + sourceName + " reason: " + error.what();
       ThrowError("DeviceD3D12.cpp", __LINE__, message.c_str());
     }
     if (
@@ -2255,7 +2256,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       contentsFromEngine = true; // committed resources start zeroed, as the CPU copy does
     } else if (context->source_ == 1U) {
       if (context->dataBuffer_.mEnd == context->dataBuffer_.mBegin) {
-        ThrowError("DeviceD3D12.cpp", __LINE__, "attempt to create texture from uninitialized memory");
+        ThrowError("DeviceD3D12.cpp", __LINE__, "texture creation from uninitialised memory was attempted");
       }
       imaging::DecodeOptions options;
       // The texture-quality option skips top mip levels (D3D9's
@@ -2295,7 +2296,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         }
       }
     } else {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "invalid source specified for texture data");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "texture data source is not valid");
     }
 
     // Added in our engine implementation (gal::gPlacedResources): a file texture, whose
@@ -2391,7 +2392,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       )
     );
     static_cast<void>(buffer.resource.resource->SetName(
-      (L"render target " + std::to_wstring(desc.Width) + L"x" + std::to_wstring(desc.Height)).c_str()
+      (L"color target " + std::to_wstring(desc.Width) + L"x" + std::to_wstring(desc.Height)).c_str()
     ));
     buffer.resource.state = kShaderRead;
     buffer.renderTargetView = mRtvPool.Allocate();
@@ -2450,7 +2451,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       )
     );
     static_cast<void>(resource.resource->SetName(
-      (L"depth stencil " + std::to_wstring(desc.Width) + L"x" + std::to_wstring(desc.Height)).c_str()
+      (L"depth target " + std::to_wstring(desc.Width) + L"x" + std::to_wstring(desc.Height)).c_str()
     ));
     resource.state = D3D12_RESOURCE_STATE_DEPTH_WRITE;
 
@@ -2479,7 +2480,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (formatCode >= d3d11::kVertexFormatCount || d3d11::VertexLayoutElements(formatCode).empty()) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "invalid vertex format specified");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "vertex format not valid");
     }
     return std::shared_ptr<VertexFormat>(new VertexFormatD3D12(formatCode));
   }
@@ -2506,10 +2507,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     auto* const target = static_cast<TextureD3D12*>(destination.get());
@@ -2529,10 +2530,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     auto* const sourceTarget = static_cast<RenderTargetD3D12*>(source.get());
@@ -2710,10 +2711,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (source == nullptr) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "Missing source texture");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "Source texture is missing");
     }
     if (destination == nullptr) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "Missing dest   texture");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
     auto* const sourceTexture = static_cast<TextureD3D12*>(source.get());
@@ -4113,7 +4114,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     if (topologyToken == 0U || topologyToken >= std::size(kTopologyByToken)) {
-      ThrowError("DeviceD3D12.cpp", __LINE__, "invalid topology specified");
+      ThrowError("DeviceD3D12.cpp", __LINE__, "topology not valid");
     }
     if (!mPass.valid) {
       ++mSkippedDraws;

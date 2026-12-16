@@ -134,7 +134,7 @@ namespace
       const char* const expected = scfa::RTypeOf<moho::IUnit>()->GetName();
       const char* const actual = source.GetTypeName();
       const fa::string message = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "IUnit",
         actual ? actual : "unknown"
@@ -493,7 +493,7 @@ namespace moho
     CAniActor* const aniActor = static_cast<CAniActor*>(manipulator->mOwnerActor);
     const int boneIndex = aniActor ? aniActor->ResolveBoneIndex(boneArg) : -1;
     if (boneIndex < 0) {
-      LuaPlus::LuaState::Error(boneArg.m_state, "A valid bone is required");
+      LuaPlus::LuaState::Error(boneArg.m_state, "A legal bone is required");
     }
 
     (void)manipulator->WatchBone(boneIndex);

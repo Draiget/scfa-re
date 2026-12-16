@@ -254,13 +254,13 @@ TEST(
   ErrnoTexts
 )
 {
-  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(2)), "File not found");
-  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(13)), "Access denied");
-  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(17)), "Path already exists");
-  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(22)), "Invalid characters in file name");
-  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(24)), "Too many open files.");
+  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(2)), "File not there");
+  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(13)), "No permission");
+  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(17)), "Path already in use");
+  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(22)), "Illegal characters in file name");
+  EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(24)), "Open file limit hit.");
   for (const int other : {0, 1, 3, 12, 14, 23, 25, -1}) {
-    EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(other)), "Unknown disk error") << other;
+    EXPECT_EQ(Str(moho::FILE_GetErrorFromErrno(other)), "Unknown disk fault") << other;
   }
 }
 

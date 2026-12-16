@@ -44,7 +44,7 @@ namespace
       : "RUnitBlueprintWeapon";
     const char* const actual = source.GetTypeName();
     const fa::string msg = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "RUnitBlueprintWeapon",
       actual ? actual : "null"

@@ -65,15 +65,12 @@ namespace moho
   public:
     // The root item, the reverse of their declaration order; loads swap a new
     // root in before the old one is deleted.
-    std::unique_ptr<StatItem> mItem; // +0x04
+    std::unique_ptr<StatItem> mItem;
     // Built in place by the constructor: the lock handle, then the
-    // critical-section flag at +0x0C.
-    fa::mutex mLock; // +0x08
+    // critical-section flag.
+    fa::mutex mLock;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(Stats<StatItem>, mItem) == 0x04, "Stats<StatItem>::mItem offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(Stats<StatItem>, mLock) == 0x08, "Stats<StatItem>::mLock offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(Stats<StatItem>) == 0x10, "Stats<StatItem> size must be 0x10");
   using Stats_StatItem = Stats<StatItem>;
 
 #if SCFA_SERVER_MODE
@@ -116,21 +113,12 @@ namespace moho
     [[nodiscard]] float EndLogging();
 
   public:
-    fa::string mLogFileName;         // +0x10
-    fa::string mResolvedLogFilePath; // +0x2C
-    std::int32_t mLogFrameCount;     // +0x48
-    std::uint8_t mIsLogging;         // +0x4C
-    std::uint8_t mPad4D[3];          // +0x4D
+    fa::string mLogFileName;
+    fa::string mResolvedLogFilePath;
+    std::int32_t mLogFrameCount;
+    std::uint8_t mIsLogging;
+    std::uint8_t mPad4D[3];
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(EngineStats, mLogFileName) == 0x10, "EngineStats::mLogFileName offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EngineStats, mResolvedLogFilePath) == 0x2C,
-    "EngineStats::mResolvedLogFilePath offset must be 0x2C"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(EngineStats, mLogFrameCount) == 0x48, "EngineStats::mLogFrameCount offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(EngineStats, mIsLogging) == 0x4C, "EngineStats::mIsLogging offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(sizeof(EngineStats) == 0x50, "EngineStats size must be 0x50");
 
   /**
    * The engine-stats singleton. `GetEngineStats` creates it on first use.
@@ -261,15 +249,11 @@ namespace moho
   public:
     // The root item, the reverse of their declaration order; loads swap a new
     // root in before the old one is deleted.
-    std::unique_ptr<CArmyStatItem> mItem; // +0x04
+    std::unique_ptr<CArmyStatItem> mItem;
     // Built in place by the constructor: the lock handle, then the
-    // critical-section flag at +0x0C.
-    fa::mutex mLock; // +0x08
+    // critical-section flag.
+    fa::mutex mLock;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(Stats<CArmyStatItem>, mItem) == 0x04, "Stats<CArmyStatItem>::mItem offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(Stats<CArmyStatItem>, mLock) == 0x08, "Stats<CArmyStatItem>::mLock offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(sizeof(Stats<CArmyStatItem>) == 0x10, "Stats<CArmyStatItem> size must be 0x10");
 
   template <class T>
   class StatsRType;

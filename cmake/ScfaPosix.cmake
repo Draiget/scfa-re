@@ -338,8 +338,6 @@ if(SCFA_PLATFORM_ANDROID)
 endif()
 
 set(_scfa_sim_options
-  # The tree's x86 layout asserts, off as on Windows x64 (see the header).
-  "SHELL:-include platform/LayoutAsserts.h"
   # SCFA_PLATFORM_LINUX and the other platform macros (see the header).
   "SHELL:-include platform/PlatformDefines.h"
   # The Windows names the shared code uses (plan WPL.5).
@@ -791,6 +789,13 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672).
+add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp")
+target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME task_stage COMMAND scfa_task_stage_tests)
+set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
@@ -912,6 +917,7 @@ target_link_libraries(scfa_lua_tests PRIVATE scfa_sim gtest_main)
 target_compile_definitions(scfa_lua_tests PRIVATE
   "SCFA_LAUNCHER_UPDATES_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher/updates.lua\""
   "SCFA_LAUNCHER_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/launcher\""
+  "SCFA_GRIFF_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/modules/lua/ui/griff\""
   "SCFA_USER_INIT_LUA=\"${PROJECT_SOURCE_DIR}/data/scfa/lua/userInit.lua\""
   "SCFA_HOOK_LUA_DIR=\"${PROJECT_SOURCE_DIR}/data/scfa/lua\"")
 target_link_options(scfa_lua_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})

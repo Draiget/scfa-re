@@ -22,7 +22,6 @@ namespace LuaPlus
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LuaStateTypeInfo) == 0x64, "LuaStateTypeInfo must be 0x64");
 
   /**
    * Constructs the static `LuaStateTypeInfo` descriptor in place, which

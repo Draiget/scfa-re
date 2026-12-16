@@ -60,7 +60,7 @@ void CAiAttackerImplTypeInfo::AddBase_IAiAttacker(
 }
 
 /**
- * Offset 0x0C: CScriptObject is the second base, after IAiAttacker at 0.
+ * CScriptObject is the second base, after IAiAttacker.
  */
 void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
   scfa::RType* const typeInfo
@@ -73,7 +73,6 @@ void CAiAttackerImplTypeInfo::AddBase_CScriptObject(
 
 void CAiAttackerImplTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CAiAttackerImpl) == 0xA4, "moho::CAiAttackerImpl is 0xA4 bytes on x86");
   size_ = sizeof(moho::CAiAttackerImpl);
   scfa::RType::Init();
 

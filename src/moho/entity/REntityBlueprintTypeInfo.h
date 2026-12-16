@@ -55,8 +55,6 @@ namespace moho
    * descriptor.
    */
   void register_RStringVectorTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(REntityBlueprintTypeInfo) == 0x64, "REntityBlueprintTypeInfo size must be 0x64");
 } // namespace moho
 
 namespace scfa

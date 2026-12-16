@@ -9,7 +9,7 @@
 namespace
 {
 
-  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  expected between %d and %d args, but got %d";
+  constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr const char* kUserUnitCanAttackTargetName = "CanAttackTarget";
   constexpr const char* kUserUnitCanAttackTargetHelpText = "UserUnit:CanAttackTarget(target, rangeCheck)";
   constexpr const char* kUserUnitGetFootPrintSizeName = "GetFootPrintSize";
@@ -125,9 +125,9 @@ namespace
   constexpr const char* kMissileNukeBuildCountKey = "nukeSiloBuildCount";
   constexpr const char* kMissileNukeStorageCountKey = "nukeSiloStorageCount";
   constexpr const char* kMissileNukeMaxStorageCountKey = "nukeSiloMaxStorageCount";
-  constexpr const char* kExpectedGameObjectError = "Expected a game object. (Did you call with '.' instead of ':'?)";
+  constexpr const char* kExpectedGameObjectError = "A game object is required. (Did you use '.' where ':' belongs?)";
   constexpr const char* kIncorrectGameObjectTypeError =
-    "Incorrect type of game object.  (Did you call with '.' instead of ':'?)";
+    "Wrong type of game object.  (Did you call it using '.' instead of ':'?)";
   constexpr float kEconomyPerSecondToUiRate = 10.0f;
 
   [[nodiscard]] bool IsFactoryQueueCommandType(
@@ -2452,7 +2452,7 @@ int moho::cfunc_SetCurrentFactoryForQueueDisplayL(
 {
   moho::SCR_ExpectExactArgs(state, 1, kSetCurrentFactoryForQueueDisplayHelpText);
 
-  // The link slot is the unit's weak-link head at +0x08. The Lua object is a
+  // The link slot is the unit's weak-link head. The Lua object is a
   // temporary and dies once the pointer is built.
   WeakPtr<UserUnit> factoryLink(GetUserUnitOptional(LuaPlus::LuaObject(LuaPlus::LuaStackObject(state, 1)), state));
 

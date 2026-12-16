@@ -24,11 +24,9 @@ namespace
   // singleton (self-registering via `__xc_a`; see EAiTransportEventTypeInfo.h
   // for the real-ctor/atexit-target/dead-duplicate evidence).
   /**
-   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
+   * Default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EAiTransportEvent,int>` vtable -- modeled by the template's own real
    * destructor, no explicit `atexit` call needed.
-   *
-   * Unlike the other AI enum serializers in this cluster.
    */
   scfa::PrimitiveSerHelper<moho::EAiTransportEvent, int> gEAiTransportEventPrimitiveSerializer;
 

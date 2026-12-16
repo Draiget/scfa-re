@@ -306,7 +306,7 @@ namespace moho
 
   /**
    * The glow-copy strength CBloomRenderer::DoBloom binds (then reads
-   * .effectVar.var at +0x40). It sits in the zero-fill tail of .data.
+   * .effectVar.var).
    *
    * Declared extern where it is used but defined nowhere, so the /FORCE link
    * bound it to a null and DoBloom faulted calling Exists() on it.

@@ -17,11 +17,11 @@ namespace moho
    */
   struct SBitStorage32
   {
-    std::uint32_t mBitCount;          // +0x00
-    std::uint32_t mReservedWordBase;  // +0x04
-    std::uint32_t* mWords;            // +0x08
-    std::uint32_t* mWordsEnd;         // +0x0C
-    std::uint32_t* mWordsCapacityEnd; // +0x10
+    std::uint32_t mBitCount;
+    std::uint32_t mReservedWordBase;
+    std::uint32_t* mWords;
+    std::uint32_t* mWordsEnd;
+    std::uint32_t* mWordsCapacityEnd;
 
     /**
      * Releases word storage and clears all metadata lanes.
@@ -44,17 +44,4 @@ namespace moho
      */
     void SetBit(std::uint32_t bitIndex, bool enabled);
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(SBitStorage32, mBitCount) == 0x00, "SBitStorage32::mBitCount offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SBitStorage32, mReservedWordBase) == 0x04,
-    "SBitStorage32::mReservedWordBase offset must be 0x04"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(SBitStorage32, mWords) == 0x08, "SBitStorage32::mWords offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(SBitStorage32, mWordsEnd) == 0x0C, "SBitStorage32::mWordsEnd offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SBitStorage32, mWordsCapacityEnd) == 0x10,
-    "SBitStorage32::mWordsCapacityEnd offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SBitStorage32) == 0x14, "SBitStorage32 size must be 0x14");
 } // namespace moho

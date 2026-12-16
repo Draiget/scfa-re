@@ -126,7 +126,7 @@ Stream::~Stream() = default;
  * Constructs the standard "Unsupported stream operation." logic_error payload.
  */
 Stream::UnsupportedOperation::UnsupportedOperation()
-  : std::logic_error{std::string{"Unsupported stream operation."}}
+  : std::logic_error{std::string{"Stream operation not allowed."}}
 {}
 
 /**
@@ -349,7 +349,7 @@ void Stream::UnGetByte(
 
   const int previousValue = static_cast<unsigned char>(*(readHead - 1));
   if (value != previousValue) {
-    throw std::invalid_argument("Invalid argument to Stream::UnGetByte()");
+    throw std::invalid_argument("Wrong arguments for Stream::UnGetByte()");
   }
 
   mReadHead = readHead - 1;
@@ -467,11 +467,7 @@ void TextWriter::WriteNewline()
     WriteByte('\r');
     return;
   default:
-    HandleAssertFailure(
-      "Reached the supposably unreachable.",
-      40,
-      "c:\\work\\rts\\main\\code\\src\\libs\\gpgcore\\streams\\TextWriter.cpp"
-    );
+    HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 40, __FILE__);
     return;
   }
 }

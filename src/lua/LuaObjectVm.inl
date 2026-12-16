@@ -2212,7 +2212,7 @@ StkId luaD_precall(
     }
 
     state->top = ci->top;
-    // Per-proto invocation counter at Proto+0x68 (reserved8).
+    // Per-proto invocation counter (reserved8).
     reinterpret_cast<std::uint32_t&>(proto->reserved8) += 1u;
     return nullptr;
   }
@@ -2241,8 +2241,8 @@ StkId luaD_precall(
 
   // The two words at upvalue_m1[0] are one 64-bit invocation counter this fork
   // keeps per C closure. It is the same field `func_profiledata` reports as
-  // LuaProfileRecord::invocationCount, reaching it as CClosure+0x18+0x20
-  // instead; an assert there ties the two views of it together.
+  // LuaProfileRecord::invocationCount; an assert there ties the two views of it
+  // together.
   std::uint32_t& invocationsLow = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].tt);
   std::uint32_t& invocationsHigh = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].value.b);
   const std::uint32_t previousLow = invocationsLow++;
@@ -3045,9 +3045,8 @@ char* luaZ_openspace(
 
 /**
  * Source text for the tag-method names `luaT_init` interns into
- * `global_State::tmname`. Eighteen entries; the array ends where unrelated data
- * begins, and the count matches luaT_init's own loop bound (esi = 0x5C stepping
- * 4 while below 0xA4).
+ * `global_State::tmname`. Eighteen entries, the count luaT_init's own loop
+ * interns.
  */
 const char* luaT_eventname[]{
   "__index",    // 0
@@ -3073,9 +3072,8 @@ const char* luaT_eventname[]{
 /**
  * The reserved words, in token order. `luaX_init` interns these and stamps
  * each one's `reserved` lane with its index + 1, which is how the lexer
- * recognises a keyword by pointer identity instead of strcmp. Entry 22 in
- * the image starts the non-reserved token names, so the reserved run is
- * exactly the 22 below - matching luaX_init's "cmp ebx, 16h".
+ * recognises a keyword by pointer identity instead of strcmp. The non-reserved
+ * token names follow, so the reserved run is exactly the 22 below.
  */
 const char* token2string[]{
   "and", "break", "continue", "do",  "else", "elseif", "end",    "false", "for",  "function", "if",
@@ -3216,7 +3214,7 @@ void f_luaopen(
 
   auto* const globalState = luaM_new<global_State>(&bootstrapState);
   if (globalState == nullptr) {
-    throw lua_MemError(lua::lua_Error(state, LUA_ERRMEM, "out of memory"));
+    throw lua_MemError(lua::lua_Error(state, LUA_ERRMEM, "memory is out"));
   }
 
   state->l_G = globalState;

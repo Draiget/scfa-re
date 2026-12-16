@@ -59,40 +59,14 @@ namespace moho
     int Execute() override;
 
   public:
-    WeakPtr<Unit> mTargetTransportUnit; // 0x30
-    float mBeamupTime;                  // 0x38
-    VTransform mSourceTransform;        // 0x3C
-    VTransform mDestinationTransform;   // 0x58
-    bool mHasBeamupDestination;         // 0x74
-    bool mIsOccupying;                  // 0x75
-    std::uint8_t mPadding76[2];         // 0x76
+    WeakPtr<Unit> mTargetTransportUnit;
+    float mBeamupTime;
+    VTransform mSourceTransform;
+    VTransform mDestinationTransform;
+    bool mHasBeamupDestination;
+    bool mIsOccupying;
+    std::uint8_t mPadding76[2];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallLandTransport) == 0x78, "CUnitCallLandTransport size must be 0x78");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallLandTransport, mTargetTransportUnit) == 0x30,
-    "CUnitCallLandTransport::mTargetTransportUnit offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallLandTransport, mBeamupTime) == 0x38,
-    "CUnitCallLandTransport::mBeamupTime offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallLandTransport, mSourceTransform) == 0x3C,
-    "CUnitCallLandTransport::mSourceTransform offset must be 0x3C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallLandTransport, mDestinationTransform) == 0x58,
-    "CUnitCallLandTransport::mDestinationTransform offset must be 0x58"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallLandTransport, mHasBeamupDestination) == 0x74,
-    "CUnitCallLandTransport::mHasBeamupDestination offset must be 0x74"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallLandTransport, mIsOccupying) == 0x75,
-    "CUnitCallLandTransport::mIsOccupying offset must be 0x75"
-  );
 } // namespace moho
 
 namespace scfa

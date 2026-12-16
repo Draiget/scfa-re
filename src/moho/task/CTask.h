@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -32,10 +31,8 @@ namespace moho
 
   class MOHO_EMPTY_BASES CTask : public scfa::NonCopyable, public InstanceCounter<CTask>
   {
-#if !defined(MOHO_ABI_MSVC8_COMPAT)
-    // Preserve legacy base-subobject slot at +0x04 when empty-bases are collapsed.
+    // Preserve the legacy base-subobject slot when empty bases are collapsed.
     MOHO_EBO_PADDING_FIELD(1);
-#endif
 
   public:
     /**
@@ -77,22 +74,12 @@ namespace moho
     static CTaskThread* CreateTaskThread(CTask* dispatch, CTaskStage* stage, bool own);
 
   public:
-    SCFA_PACKED_PLACE(CTaskThread* mOwnerThread{nullptr}); // 0x0C
-    SCFA_PACKED_PLACE(bool mAutoDelete{false});            // 0x14
-    SCFA_PACKED_PLACE(std::uint8_t mAlignmentPad15[3]{});
-    bool* mDestroyFlag{nullptr};        // 0x08
-    SCFA_RETAIL_PLACE(CTaskThread* mOwnerThread{nullptr}); // 0x0C
-    CTask* mSubtask{nullptr};           // 0x10 (task stack link)
-    SCFA_RETAIL_PLACE(bool mAutoDelete{false}); // 0x14
-    // 0x15..0x17: layout alignment bytes.
-    SCFA_RETAIL_PLACE(std::uint8_t mAlignmentPad15[3]{});
+    CTaskThread* mOwnerThread{nullptr};
+    bool mAutoDelete{false};
+    std::uint8_t mAlignmentPad15[3]{};
+    bool* mDestroyFlag{nullptr};
+    CTask* mSubtask{nullptr}; // task stack link
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CTask) == 0x18, "size of CTask must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(CTask, mDestroyFlag) == 0x08, "CTask::mDestroyFlag offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CTask, mOwnerThread) == 0x0C, "CTask::mOwnerThread offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CTask, mSubtask) == 0x10, "CTask::mSubtask offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CTask, mAutoDelete) == 0x14, "CTask::mAutoDelete offset must be 0x14");
 
   /**
    * Loads one `CTask` base lane through reflected type metadata.
@@ -114,8 +101,6 @@ namespace moho
 
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CTaskTypeInfo) == 0x64, "CTaskTypeInfo size must be 0x64");
 
   template <class T>
   class MOHO_EMPTY_BASES CPushTask : public CTask

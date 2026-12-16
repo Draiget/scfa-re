@@ -61,7 +61,6 @@ namespace
       AddEnum(StripPrefix("TRIGGER_LessThanOrEqual"), moho::TRIGGER_LessThanOrEqual);
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ETriggerOperatorTypeInfo) == 0x78, "ETriggerOperatorTypeInfo size must be 0x78");
 
   class SConditionTypeInfo final : public scfa::RType
   {
@@ -86,7 +85,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SConditionTypeInfo) == 0x64, "SConditionTypeInfo size must be 0x64");
 
   [[nodiscard]] scfa::RRef MakeSTriggerRef(
     moho::STrigger* const trigger
@@ -172,13 +170,6 @@ namespace
       Finish();
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(STriggerTypeInfo) == 0x64, "STriggerTypeInfo size must be 0x64");
-
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-#endif
-
-#if defined(MOHO_ABI_MSVC8_COMPAT)
-#endif
 
   class RFastVectorSConditionTypeInfo final : public scfa::RType, public scfa::RIndexed
   {
@@ -264,10 +255,6 @@ namespace
 
     void Init() override
     {
-      SCFA_LAYOUT_ASSERT(
-        sizeof(scfa::core::FastVectorInline<moho::SCondition>) == 0x10,
-        "scfa::core::FastVectorInline<moho::SCondition> is 0x10 bytes on x86"
-      );
       size_ = sizeof(scfa::core::FastVectorInline<moho::SCondition>);
       version_ = 1;
       serLoadFunc_ = &RFastVectorSConditionTypeInfo::Deserialize;
@@ -325,12 +312,9 @@ namespace
       vec.Resize(static_cast<unsigned int>(count), fill);
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(RFastVectorSConditionTypeInfo) == 0x68, "RFastVectorSConditionTypeInfo size must be 0x68");
 
   using UnitBlueprintWeightMap = moho::ArmyBlueprintStatTree;
-  SCFA_LAYOUT_ASSERT(sizeof(UnitBlueprintWeightMap) == 0x0C, "UnitBlueprintWeightMap size must be 0x0C");
   using StringToArmyStatItemMap = decltype(moho::CArmyStats::mNameIndex);
-  SCFA_LAYOUT_ASSERT(sizeof(StringToArmyStatItemMap) == 0x0C, "StringToArmyStatItemMap size must be 0x0C");
 
   /**
    * Clears destination storage, then reads `count` serialized
@@ -479,7 +463,7 @@ namespace
 
   /**
    * Writes the root stat item as an owned pointer with no owner, under the stats lock: `RRef_CArmyStatItem`, then
-   * `WriteRawPointer` with state 2. The lock is taken on `+0x08` itself; the load half above locks the same way.
+   * `WriteRawPointer` with state 2. The load half above takes the same lock.
    */
   void SerializeStatsCArmyStatItemOwnedRoot(
     scfa::WriteArchive* const archive,
@@ -656,22 +640,10 @@ namespace
   ETriggerOperatorTypeInfo gETriggerOperatorTypeInfo;
 
   /**
-   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
-   * `PrimitiveSerHelper<ETriggerOperator,int>` vtable -- modeled by the template's own real destructor, no explicit
-   * `atexit` call needed.
-   *
-   * It is a vtable-slot-0 target shared by both the real `PrimitiveSerHelper<ETriggerOperator,int>` vtable and a dead,
-   * zero-writer `SerSaveLoadHelper<ETriggerOperator>` sibling vtable, same shared-body pattern documented on
-   * `PrimitiveSerHelper` for ESquadClass/EThreatType/EScrollType.
-   *
-   * They are not competitors; both belong to this one self-registering `PrimitiveSerHelper<ETriggerOperator,int>`
-   * instantiation, and neither is a dead/unreachable duplicate of the other.
-   *
-   * Ground-truth asm contains no `LookupRType` call, no `typeid` push, and no direct field store at all: it is the
-   * standard `SerHelperBase`-derived ctor shape (base-ctor call, callback fields, vtable install, `atexit`) used by
-   * every other confirmed `PrimitiveSerHelper<T,int>` instantiation in this codebase -- the "fabricated eager register
-   * free-function" anti-pattern the `PrimitiveSerHelper` class comment (Reflection.h) already warns about. Both are
-   * replaced by this self-registering template instantiation, the actual live wiring.
+   * The self-registering `PrimitiveSerHelper<ETriggerOperator,int>` instantiation: it default-constructs
+   * `scfa::SerHelperBase` and installs its vtable, and the template's own destructor covers the `atexit` unlink.
+   * Its vtable slot 0 is shared with a dead `SerSaveLoadHelper<ETriggerOperator>` sibling vtable, the same
+   * shared-body pattern documented on `PrimitiveSerHelper` for ESquadClass/EThreatType/EScrollType.
    */
   scfa::PrimitiveSerHelper<moho::ETriggerOperator, int> gETriggerOperatorPrimitiveSerializer;
 

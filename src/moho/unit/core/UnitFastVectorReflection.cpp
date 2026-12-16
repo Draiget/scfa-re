@@ -128,7 +128,7 @@ namespace
     const char* const expected = CachedReconBlipType() ? CachedReconBlipType()->GetName() : "ReconBlip";
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "ReconBlip",
       actual ? actual : "null"
@@ -267,10 +267,6 @@ namespace scfa
 
   void RFastVectorType<moho::WeakPtr<moho::Entity>>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::Entity>>) == 0x10,
-      "scfa::core::FastVectorInline<moho::WeakPtr<moho::Entity>> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::WeakPtr<moho::Entity>>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorWeakPtrEntity;
@@ -341,10 +337,6 @@ namespace scfa
 
   void RFastVectorType<moho::ReconBlip*>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::ReconBlip*>) == 0x10,
-      "scfa::core::FastVectorInline<moho::ReconBlip*> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::ReconBlip*>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorReconBlipPointer;

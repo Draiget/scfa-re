@@ -9,9 +9,8 @@
 namespace platform
 {
   /**
-   * Bytes to allocate for an object whose size is known from the x86 binary (an
-   * `operator new(0x198)` at the allocation site) rather than from a complete
-   * class.
+   * Bytes to allocate for an object whose size is known as an x86 byte count
+   * rather than from a complete class.
    *
    * On x64 every pointer, vtable pointer and size_t doubles, so the object is
    * at most twice as large as on x86 (every member's size and alignment at most

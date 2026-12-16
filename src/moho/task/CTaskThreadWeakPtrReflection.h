@@ -56,8 +56,6 @@ namespace moho
     [[nodiscard]] size_t GetCount(void* obj) const override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(RWeakPtrType<CTaskThread>) == 0x68, "RWeakPtrType<CTaskThread> size must be 0x68");
-
   /**
    * Materializes the startup weak-pointer reflection descriptor for
    * `WeakPtr<CTaskThread>`.

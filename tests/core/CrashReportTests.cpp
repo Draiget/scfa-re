@@ -190,7 +190,7 @@ TEST(
   const std::string assertPath = ReportAnAssertionAndACrash(crash);
   ASSERT_TRUE(gFatalWritten);
   const std::string assertReport = ReadAll(assertPath.c_str());
-  EXPECT_NE(assertReport.find("Failed assertion: x == y"), std::string::npos);
+  EXPECT_NE(assertReport.find("Assertion broken: x == y"), std::string::npos);
   EXPECT_NE(assertReport.find("--- Test asserting ---"), std::string::npos);
 
   const std::string report = ReadAll(scfa::diag::CrashReportPath());
@@ -240,7 +240,7 @@ TEST(
   const std::string assertPath = ReportAnAssertionAndACrash(crash);
   ASSERT_TRUE(gFatalWritten);
   const std::string assertReport = ReadAll(assertPath.c_str());
-  EXPECT_NE(assertReport.find("reason: Failed assertion: x == y"), std::string::npos) << assertReport;
+  EXPECT_NE(assertReport.find("reason: Assertion broken: x == y"), std::string::npos) << assertReport;
 
   const std::string report = ReadAll(scfa::diag::CrashReportPath());
   EXPECT_NE(report.find("reason: SIGSEGV"), std::string::npos) << report;

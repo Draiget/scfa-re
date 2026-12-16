@@ -15,8 +15,6 @@ namespace moho
     FORMATIONSTATUS_FormationAtGoal = 1,
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EFormationdStatus) == 0x4, "EFormationdStatus size must be 0x4");
-
   class EFormationdStatusTypeInfo final : public scfa::REnumType
   {
   public:
@@ -35,7 +33,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(EFormationdStatusTypeInfo) == 0x78, "EFormationdStatusTypeInfo size must be 0x78");
   /**
    * Constructs and pre-registers the EFormationdStatus enum descriptor.
    */

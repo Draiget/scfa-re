@@ -21,7 +21,4 @@ namespace moho
     Extract(SRangeExtractionPayload* outRange, const UserEntity* userEntity, float interpolationAlpha) const override;
   };
 
-#if SCFA_ARCH_X86
-  SCFA_LAYOUT_ASSERT(sizeof(SonarExtractor) == 0x04, "SonarExtractor size must be 0x04");
-#endif
 } // namespace moho

@@ -283,7 +283,7 @@ void moho::CMauiBorder::Dump()
 
   const double borderHeight = static_cast<double>(CScriptLazyVar_float::GetValue(&mBorderHeightLV));
   const double borderWidth = static_cast<double>(CScriptLazyVar_float::GetValue(&mBorderWidthLV));
-  scfa::Logf("BorderWidth = %.3f BorderHeight = %.3f", borderWidth, borderHeight);
+  scfa::Logf("Border W = %.3f Border H = %.3f", borderWidth, borderHeight);
 }
 
 /**

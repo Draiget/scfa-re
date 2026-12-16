@@ -102,7 +102,7 @@ bool moho::CMauiMovie::LoadFile(
     return false;
   }
 
-  // Allocate + construct a fresh CMovie (binary: CMovie::operator new).
+  // Allocate + construct a fresh CMovie.
   moho::CMovie* newMovie = nullptr;
   moho::CMovie::AllocateAndConstruct(&newMovie);
 
@@ -115,7 +115,7 @@ bool moho::CMauiMovie::LoadFile(
   mMovie = newMovie;
 
   if (!newMovie->OpenMovie(filename)) {
-    scfa::Warnf("Error opening movie %s", filename);
+    scfa::Warnf("Could not open movie %s", filename);
     if (mMovie != nullptr) {
       delete mMovie;
     }
@@ -124,15 +124,15 @@ bool moho::CMauiMovie::LoadFile(
     return false;
   }
 
-  SetDebugName(scfa::STR_Printf("Movie filename = %s", filename));
+  SetDebugName(scfa::STR_Printf("Movie path = %s", filename));
   moho::CScriptLazyVar_float::SetValue(&mMovieWidthLV, static_cast<float>(newMovie->GetWidth()));
   moho::CScriptLazyVar_float::SetValue(&mMovieHeightLV, static_cast<float>(newMovie->GetHeight()));
   return true;
 }
 
 /**
- * Tears down one movie control in-place in reverse construction order: destroys `mMovieHeightLV` (+0x154), destroys
- * `mMovieWidthLV` (+0x140), releases `mSubtitleCache` string storage (+0x124).
+ * Tears down one movie control in-place in reverse construction order: destroys `mMovieHeightLV`, destroys
+ * `mMovieWidthLV`, releases `mSubtitleCache` string storage.
  */
 moho::CMauiMovie::~CMauiMovie()
 {
@@ -357,7 +357,7 @@ void moho::CMauiMovie::Dump()
   scfa::Logf("CMauiMovie");
 
   const char* const isPlaying = mIsPlaying ? "true" : "false";
-  scfa::Logf("Is Playing = %s", isPlaying);
+  scfa::Logf("Movie playing: %s", isPlaying);
 }
 
 /**

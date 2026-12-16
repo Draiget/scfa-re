@@ -11,27 +11,27 @@ namespace
   constexpr const char* kEntitySetPositionHelpText = "Entity:SetPosition(vector,[immediate])";
   constexpr const char* kEntityGetPositionHelpText = "Entity:GetPosition([bone_name])";
   constexpr const char* kEntityGetPositionXYZHelpText = "Entity:GetPositionXYZ([bone_name])";
-  constexpr const char* kEntityAttachFailureError = "Failed to attach entity %s to %s on bone %d";
+  constexpr const char* kEntityAttachFailureError = "Could not attach entity %s to %s at bone %d";
   constexpr const char* kEntityGetCollisionExtentsHelpText = "Entity:GetCollisionExtents()";
   constexpr const char* kEntityIsIntelEnabledHelpText = "IsIntelEnabled(type)";
-  constexpr const char* kEntityIsIntelEnabledInitWarning = "EnableIntel called before InitIntel";
+  constexpr const char* kEntityIsIntelEnabledInitWarning = "EnableIntel used ahead of InitIntel";
   constexpr const char* kEntityEnableIntelHelpText = "EnableIntel(type)";
-  constexpr const char* kEntityEnableIntelInitWarning = "EnableIntel called before InitIntel";
+  constexpr const char* kEntityEnableIntelInitWarning = "EnableIntel used ahead of InitIntel";
   constexpr const char* kEntityDisableIntelHelpText = "Intel:DisableIntel(type)";
-  constexpr const char* kEntityDisableIntelInitWarning = "DisableIntel called before InitIntel";
+  constexpr const char* kEntityDisableIntelInitWarning = "DisableIntel used ahead of InitIntel";
   constexpr const char* kEntitySetIntelRadiusHelpText = "SetRadius(type,radius)";
-  constexpr const char* kEntitySetIntelRadiusInitWarning = "SetIntelRadius called before InitIntel";
+  constexpr const char* kEntitySetIntelRadiusInitWarning = "SetIntelRadius used ahead of InitIntel";
   constexpr const char* kEntityGetIntelRadiusHelpText = "GetIntelRadius(type)";
-  constexpr const char* kEntityGetIntelRadiusInitWarning = "GetIntelRadius called before InitIntel";
+  constexpr const char* kEntityGetIntelRadiusInitWarning = "GetIntelRadius used ahead of InitIntel";
   constexpr const char* kEntityInitIntelHelpText = "InitIntel(army,type,<radius>)";
-  constexpr const char* kEntityInitIntelRadiusWarning = "Intel type requires a radius > 0.";
-  constexpr const char* kEntityInitIntelUnknownArmyWarning = "Unknown army";
+  constexpr const char* kEntityInitIntelRadiusWarning = "Intel type needs a radius above 0";
+  constexpr const char* kEntityInitIntelUnknownArmyWarning = "No such army";
   constexpr const char* kEntityAddShooterHelpText = "AddShooter(shooter)";
   constexpr const char* kEntityRemoveShooterHelpText = "RemoveShooter(shooter)";
   constexpr const char* kCreatePropHelpText = "CreateProp(location,prop_blueprint_id)";
   constexpr const char* kEntityCreatePropAtBoneHelpText = "Entity:CreatePropAtBone(boneindex,prop_blueprint_id)";
   constexpr const char* kCreateResourceDepositHelpText = "type, x, y, z, size";
-  constexpr const char* kUnknownResourceDepositTypeMessage = "unknown resource deposit type: %s";
+  constexpr const char* kUnknownResourceDepositTypeMessage = "unknown resource deposit kind: %s";
   constexpr const char* kSessionIsReplayUserHelpText = "Return true iff the active session is a replay session.";
   constexpr const char* kRandomSimHelpText = "Random([[min,] max])";
   constexpr const char* kSelectedUnitHelpText = "unit = SelectedUnit() -- Returns the currently selected unit. For use "
@@ -82,11 +82,11 @@ namespace
   constexpr const char* kRegisterEmitterBlueprintHelpText = "EmitterBlueprint { spec } - define a particle emitter";
   constexpr const char* kRegisterBeamBlueprintHelpText = "BeamBlueprint { spec } - define a beam effect";
   constexpr const char* kBlueprintLoaderUpdateProgressHelpText = "";
-  constexpr const char* kNoActiveSessionText = "No active session";
+  constexpr const char* kNoActiveSessionText = "No session in use";
   constexpr const char* kEntityCategoryCountHelpText = "Count how many units fit the specified category";
   constexpr const char* kEntityCategoryContainsUserHelpText = "See if a unit category contains this unit";
   constexpr const char* kEntityCategoryCountInvalidTableText =
-    "Pass in invalid table of units to EntityCategoryFilterDown!!.";
+    "Invalid table of units passed in to EntityCategoryFilterDown.";
   constexpr const char* kEntityCategoryFilterDownUserHelpText =
     "Filter a list of units to only those found in the category";
 
@@ -301,7 +301,7 @@ int moho::cfunc_SpecFootprintsL(
     return 0;
   }
 
-  scfa::ScopedLogContext footprintScope("Initializing footprint groups");
+  scfa::ScopedLogContext footprintScope("Preparing footprint groupings");
 
   fa::list<SNamedFootprint>& footprints = rules->mFootprints.mFootprints;
   lua_State* const rawState = state->m_state;
@@ -353,7 +353,7 @@ int moho::cfunc_SpecFootprintsL(
     for (const SNamedFootprint& existing : footprints) {
       if (existing.mName == footprint.mName) {
         isDuplicate = true;
-        scfa::Warnf("Ignoring duplicate footprint spec %s", footprint.mName.c_str());
+        scfa::Warnf("Skipping duplicate footprint spec %s", footprint.mName.c_str());
       }
     }
 
@@ -877,13 +877,13 @@ int moho::cfunc_RandomSimL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kRandomSimHelpText, 0, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kRandomSimHelpText, 0, 2, argumentCount
     );
   }
 
   Sim* const sim = ResolveGlobalSim(rawState);
   if (!sim) {
-    LuaPlus::LuaState::Error(state, "Random(): can only be called as part of the sim.");
+    LuaPlus::LuaState::Error(state, "Random(): may only be called as part of the sim.");
   }
 
   if (argumentCount == 0) {
@@ -1491,7 +1491,7 @@ int moho::cfunc_WarpL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kWarpHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kWarpHelpText, 2, 3, argumentCount
     );
   }
 
@@ -1552,11 +1552,11 @@ int moho::cfunc_ChangeUnitArmyL(
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       armyStackObject.TypeError("integer");
     }
-    LuaPlus::LuaState::Error(state, "Invalid army %d", static_cast<int>(lua_tonumber(rawState, 2)));
+    LuaPlus::LuaState::Error(state, "Unknown army %d", static_cast<int>(lua_tonumber(rawState, 2)));
   }
 
   if (unit->ArmyRef == army) {
-    LuaPlus::LuaState::Error(state, "Unit already belongs to army %d", army->mConstDat.mArmyIndex);
+    LuaPlus::LuaState::Error(state, "Unit is already part of army %d", army->mConstDat.mArmyIndex);
   }
 
   // Preserved for fidelity.
@@ -1734,7 +1734,7 @@ int moho::cfunc_CheatsEnabledL(
 
 /**
  * Validates the Lua argument count, then forwards to `Sim::EndGame()`. Game version 3835's exe replaced this body with
- * FAF's old desync fix (0x0128F260 in `.exxt`), which first set an end-game flag and its input block latch.
+ * FAF's old desync fix, which first set an end-game flag and its input block latch.
  */
 int moho::cfunc_EndGameL(
   LuaPlus::LuaState* const state
@@ -1747,7 +1747,7 @@ int moho::cfunc_EndGameL(
   lua_State* const rawState = state->m_state;
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount != 0) {
-    luaL_error(rawState, "%s\n  expected %d args, but got %d", kEndGameHelpText, 0, argumentCount);
+    luaL_error(rawState, "%s\n  requires %d args, but got %d", kEndGameHelpText, 0, argumentCount);
   }
 
   if (Sim* const sim = ResolveGlobalSim(rawState)) {
@@ -1811,8 +1811,7 @@ int moho::cfunc_GenerateRandomOrientationL(
   Sim* const sim = lua_getglobaluserdata(rawState);
   CRandomStream* const random = sim->mRngState;
 
-  // The four draws fill x, y, z and then w (`[+14h]`, `[+18h]`, `[+0Ch]` of a
-  // {w,x,y,z} quaternion), y, x, then w.
+  // The four draws fill x, y, z and then w, in that order.
   moho::math::Quaternionf orientation{};
   orientation.x = random->FRandGaussian();
   orientation.y = random->FRandGaussian();
@@ -2271,7 +2270,7 @@ int moho::cfunc_EntitySetPositionL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 2 || argumentCount > 3) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntitySetPositionHelpText, 2, 3, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntitySetPositionHelpText, 2, 3, argumentCount
     );
   }
 
@@ -2333,7 +2332,7 @@ int moho::cfunc_EntityGetPositionL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntityGetPositionHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntityGetPositionHelpText, 1, 2, argumentCount
     );
   }
 
@@ -2413,7 +2412,7 @@ int moho::cfunc_EntityGetPositionXYZL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntityGetPositionXYZHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntityGetPositionXYZHelpText, 1, 2, argumentCount
     );
   }
 
@@ -2902,7 +2901,7 @@ int moho::cfunc_EntityInitIntelL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 3 || argumentCount > 4) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kEntityInitIntelHelpText, 3, 4, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kEntityInitIntelHelpText, 3, 4, argumentCount
     );
   }
 
@@ -3121,7 +3120,7 @@ int moho::cfunc_CreatePropL(
   Sim* const sim = ResolveGlobalSim(rawState);
   Prop* const prop = PROP_Create(sim, transform, blueprintId);
   if (!prop) {
-    LuaPlus::LuaState::Error(state, "Unable to create prop '%s'", blueprintId ? blueprintId : "");
+    LuaPlus::LuaState::Error(state, "Could not create prop '%s'", blueprintId ? blueprintId : "");
   }
 
   prop->mLuaObj.PushStack(state);
@@ -3180,7 +3179,7 @@ int moho::cfunc_EntityCreatePropAtBoneL(
   Sim* const sim = entity->SimulationRef;
   Prop* const prop = PROP_Create(sim, entityBoneTransform, blueprintId);
   if (!prop) {
-    LuaPlus::LuaState::Error(state, "Unable to create prop '%s'", blueprintId ? blueprintId : "");
+    LuaPlus::LuaState::Error(state, "Could not create prop '%s'", blueprintId ? blueprintId : "");
   }
 
   const VTransform propBoneInverse = prop->GetBoneLocalTransform(0).Inverse();
@@ -3322,8 +3321,7 @@ moho::CScrLuaInitForm* moho::func_CreateResourceDeposit_LuaFuncDef()
 }
 
 /**
- * Pushes whether the current world session is in replay mode. The `.exxt` section (VA 0x0128B000) is FAF's own patch
- * region, and it does register this into the sim set.
+ * Pushes whether the current world session is in replay mode. FAF's patches register it into the sim set too.
  */
 int moho::cfunc_SessionIsReplaySim(
   lua_State* const luaContext

@@ -44,26 +44,12 @@ namespace
 
   struct ConsControl
   {
-    expdesc v;                // +0x00
-    expdesc* t = nullptr;     // +0x14
-    std::int32_t nh = 0;      // +0x18
-    std::int32_t na = 0;      // +0x1C
-    std::int32_t tostore = 0; // +0x20
+    expdesc v;
+    expdesc* t = nullptr;
+    std::int32_t nh = 0;
+    std::int32_t na = 0;
+    std::int32_t tostore = 0;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, v) == 0x00, "ConsControl::v offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, t) == 0x14, "ConsControl::t offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, nh) == 0x18, "ConsControl::nh offset must be 0x18");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, na) == 0x1C, "ConsControl::na offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(offsetof(ConsControl, tostore) == 0x20, "ConsControl::tostore offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(ConsControl) == 0x24, "ConsControl size must be 0x24");
-
-  SCFA_LAYOUT_ASSERT(offsetof(SParser, z) == 0x00, "SParser::z offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SParser, buff) == 0x04, "SParser::buff offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(SParser, bin) == 0x0C, "SParser::bin offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(SParser) == 0x10, "SParser size must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(LHS_assign, prev) == 0x00, "LHS_assign::prev offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(LHS_assign, v) == 0x04, "LHS_assign::v offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(LHS_assign) == 0x18, "LHS_assign size must be 0x18");
 
   constexpr std::int32_t NO_REG = 0xFF;
 
@@ -2709,7 +2695,7 @@ namespace
     if (ls->t.token == '&') {
       next(ls);
       if (ls->t.token != TK_NUMBER) {
-        luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "size expected following & (line %d)", ls->linenumber));
+        luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "a size must follow & here (line %d)", ls->linenumber));
       }
       forcedHashSize = static_cast<std::int32_t>(ls->t.seminfo.r);
       next(ls);
@@ -2717,7 +2703,7 @@ namespace
       if (ls->t.token == '&') {
         next(ls);
         if (ls->t.token != TK_NUMBER) {
-          luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "size expected following & (line %d)", ls->linenumber));
+          luaX_syntaxerror(ls, luaO_pushfstring(ls->L, "a size must follow & here (line %d)", ls->linenumber));
         }
         forcedArraySize = static_cast<std::int32_t>(ls->t.seminfo.r);
         next(ls);
@@ -3916,12 +3902,12 @@ namespace
     next(ls);
     const float r = ls->t.seminfo.r;
     if (r != std::floor(r)) {
-      luaX_syntaxerror(ls, "loop block number must be integer");
+      luaX_syntaxerror(ls, "loop block number is not integral");
     }
 
     const std::int32_t levels = static_cast<std::int32_t>(r);
     if (levels < 1 || levels > MAXEXPWHILE) {
-      luaX_syntaxerror(ls, "loop block number out of range");
+      luaX_syntaxerror(ls, "loop block number beyond range");
     }
     return levels;
   }
@@ -3961,7 +3947,7 @@ namespace
 
     const LoopExitTarget target = FindEnclosingLoop(fs, levels);
     if (target.loop == nullptr) {
-      luaX_syntaxerror(ls, "no loop to continue");
+      luaX_syntaxerror(ls, "nothing to continue");
     }
 
     if (target.upvalAtLevel != 0) {

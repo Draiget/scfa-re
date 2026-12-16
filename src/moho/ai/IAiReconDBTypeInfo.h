@@ -34,8 +34,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(IAiReconDBTypeInfo) == 0x64, "IAiReconDBTypeInfo size must be 0x64");
-
   /**
    * Constructs the `IAiReconDBTypeInfo` helper and installs process-exit
    * cleanup.

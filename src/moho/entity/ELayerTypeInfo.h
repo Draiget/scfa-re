@@ -22,8 +22,6 @@ namespace moho
     void AddEnums();
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ELayerTypeInfo) == 0x78, "ELayerTypeInfo size must be 0x78");
-
   /**
    * Constructs/preregisters startup-owned RTTI descriptor storage for `ELayer`.
    */

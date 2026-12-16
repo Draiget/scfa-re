@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -65,7 +64,7 @@ namespace moho
 
     /**
      * Loads fire-at-task state from an archive in binary lane order: 1. base `CCommandTask` subobject (by reflected
-     * type). 2. `IAiCommandDispatchImpl* mDispatch` at +0x30, read as a tracked 3.
+     * type). 2. `IAiCommandDispatchImpl* mDispatch`, read as a tracked 3.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
 
@@ -76,29 +75,16 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(CAiTarget mTarget);   // +0x34
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon); // +0x54
-    IAiCommandDispatchImpl* mDispatch; // +0x30
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);   // +0x34
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon); // +0x54
-    std::int32_t mIsNuclear;           // +0x58
+    CAiTarget mTarget;
+    UnitWeapon* mWeapon;
+    IAiCommandDispatchImpl* mDispatch;
+    std::int32_t mIsNuclear;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mDispatch) == 0x30, "CUnitFireAtTask::mDispatch offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mTarget) == 0x34, "CUnitFireAtTask::mTarget offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mWeapon) == 0x54, "CUnitFireAtTask::mWeapon offset must be 0x54");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFireAtTask, mIsNuclear) == 0x58, "CUnitFireAtTask::mIsNuclear offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitFireAtTask) == 0x5C, "CUnitFireAtTask size must be 0x5C");
-
   /**
-   * Confirmed via RTTI (`dumps/rtti_dump_all.hpp`) as a genuinely distinct,
-   * single-inheritance derived class of `scfa::SerSaveLoadHelper<CUnitFireAtTask>`
-   * (`HierarchyAttribs: 0x0`, `mdisp=0`) -- not a bare template instantiation.
-   * Same two-adjacent-vtable shape already established for
-   * `CUnitTeleportTaskSerializer` (see CUnitCallTeleport.h) and for this
-   * codebase's other `SerSaveLoadHelper<T>` instantiations: the base
-   * subobject's own vtable write is elided in the ctor below since it is
-   * immediately overwritten by this derived level's.
+   * A distinct single-inheritance derived class of
+   * `scfa::SerSaveLoadHelper<CUnitFireAtTask>`, not a bare template
+   * instantiation, like `CUnitTeleportTaskSerializer` (see CUnitCallTeleport.h).
    */
   class CUnitFireAtTaskSerializer final : public scfa::SerSaveLoadHelper<CUnitFireAtTask>
   {};

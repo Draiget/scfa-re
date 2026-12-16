@@ -33,8 +33,6 @@ namespace moho
     static void AddEnums(scfa::REnumType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ECollisionBeamEventTypeInfo) == 0x78, "ECollisionBeamEventTypeInfo size must be 0x78");
-
   /**
    * Precomputes sin/cos constants for the collision-beam startup cone angle.
    */

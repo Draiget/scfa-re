@@ -16,8 +16,7 @@ using namespace moho;
 namespace
 {
   /**
-   * Registers `CScriptObject` as one reflected `CDiscoveryService` base lane
-   * at offset `+0x00`.
+   * Registers `CScriptObject` as one reflected `CDiscoveryService` base lane.
    */
   void AddCScriptObjectBaseToCDiscoveryServiceType(
     scfa::RType* const typeInfo
@@ -57,7 +56,6 @@ const char* CDiscoveryServiceTypeInfo::GetName() const
 
 void CDiscoveryServiceTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CDiscoveryService) == 0x90, "moho::CDiscoveryService is 0x90 bytes on x86");
   size_ = sizeof(moho::CDiscoveryService);
   AddCScriptObjectBaseToCDiscoveryServiceType(this);
   scfa::RType::Init();

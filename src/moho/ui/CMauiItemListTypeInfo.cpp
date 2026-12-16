@@ -59,7 +59,6 @@ const char* CMauiItemListTypeInfo::GetName() const
  */
 void CMauiItemListTypeInfo::Init()
 {
-  SCFA_LAYOUT_ASSERT(sizeof(moho::CMauiItemList) == 0x158, "moho::CMauiItemList is 0x158 bytes on x86");
   size_ = sizeof(moho::CMauiItemList);
   AddCMauiControlBase(*this);
   scfa::RType::Init();

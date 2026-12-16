@@ -116,7 +116,7 @@ namespace moho
       }
       std::shared_ptr<moho::CD3DBatchTexture> icon = moho::sBatchTextureFromFile(iconPath.c_str(), 0u);
       if (!icon) {
-        scfa::Logf("Failed to load %s icon %s", variantLabel.c_str(), iconPath.c_str());
+        scfa::Logf("Could not load %s icon %s", variantLabel.c_str(), iconPath.c_str());
       }
 
       return icon;

@@ -115,10 +115,10 @@ namespace moho
   // around the strategic-map preview render pass, alongside
   // ren_Ui/ren_Fx/fog_DistanceFog/ren_Shadows above. Defined (with
   // byte-verified defaults) in RuntimeTuningGlobals.cpp.
-  extern bool ren_WorldBorder; // 0x00F57E48 = 0x01
-  extern bool ren_Select;      // 0x00F57E4C = 0x01
-  extern bool ren_fog;         // 0x00F57E4D = 0x01
-  extern bool ren_Shadows;     // 0x00F57E53 = 0x01
+  extern bool ren_WorldBorder; // true by default
+  extern bool ren_Select;      // true by default
+  extern bool ren_fog;         // true by default
+  extern bool ren_Shadows;     // true by default
   extern float ren_ShadowCoeff;
   extern std::int32_t shadow_Fidelity;
 } // namespace moho
@@ -155,7 +155,7 @@ moho::IWldTerrainRes* moho::REN_GetTerrainRes()
 }
 
 /**
- * `new WRenViewport` (0x21A8 bytes) with the size copied into a wxSize.
+ * `new WRenViewport` with the size copied into a wxSize.
  */
 moho::WD3DViewport* moho::REN_CreateGameViewport(
   ShellWindow* const parent,
@@ -302,13 +302,10 @@ namespace
     return sDumpFrameSheet;
   }
 
-  // Frame-dump tuning/state globals owned by the render screenshot subsystem.
-  //
-  // No prior source declaration exists, 0 dump_Timestamp         @ 0x00F5A8A4
-  // (fa::string)                      empty dump_frameDumpName     @ 0x00F5A8C0
-  // (fa::string)                      empty The timestamp / base-name strings are
-  // populated by the frame-dump console command elsewhere; here they are only
-  // consumed to build the output path.
+  // Frame-dump tuning/state globals owned by the render screenshot subsystem:
+  // dump_Timestamp and dump_frameDumpName (both fa::string, empty by default).
+  // The frame-dump console command fills them in; here they are only consumed
+  // to build the output path.
 } // namespace
 
 namespace moho
@@ -385,7 +382,7 @@ void moho::REN_MaybeDumpFrame(
     try {
       device9->SaveTexture(texture, dest, 0, nullptr);
     } catch (const std::exception& error) {
-      scfa::Warnf("Error saving file %s: %s", dest.c_str(), error.what());
+      scfa::Warnf("Failed to save file %s: %s", dest.c_str(), error.what());
     }
   }
 }
@@ -404,7 +401,7 @@ namespace moho
   extern float ren_BandwidthDisplaySeconds;
   extern float ren_BandwidthDisplayKernel;
 
-  // ed_EnableHook (0x00F57E55) gates ED_Render at the end of RenderUI;
+  // ed_EnableHook gates ED_Render at the end of RenderUI;
   // RenderPreviewImage clears it while it draws.
 
   // Frame-driver tuning globals read by WRenViewport::D3DWindowOnDeviceRender /
@@ -452,8 +449,8 @@ namespace
   void func_ren_BandwidthUsage(
     const int graphHeightBase,            // ecx0 (== headHeight/3 at the call site)
     const int graphLeftBase,              // edx0 (== headWidth - 3*headWidth/4 - 25)
-    moho::CD3DPrimBatcher* const batcher, // a3 (target of every Draw* call; `info`)
-    const int graphRightExtent,           // a4  (== 3*headWidth/4)
+    moho::CD3DPrimBatcher* const batcher, // target of every Draw* call
+    const int graphRightExtent,           // == 3*headWidth/4
     const int graphHalfHeight             // arg8 (== (headHeight - headHeight/3)/2)
   )
   {
@@ -473,9 +470,7 @@ namespace
 
     CClientManagerImpl* const clientMgr = simDriver->GetClientManager();
 
-    // Three stack arguments follow the two register arguments. After the
-    // prologue, +0x14C is the batcher, +0x150 is the graph width, and
-    // +0x154 is its top coordinate. The coordinate adds read the latter two.
+    // The graph's right edge and bottom come from its width and top coordinate.
     const int rightEdgeX = graphRightExtent + graphLeftBase;
     const int graphBottomY = graphHalfHeight + graphHeightBase;
 
@@ -484,12 +479,12 @@ namespace
     CD3DFont* const font = fontHandle.tex;
 
     // Vertical extents from font metrics (ceil + 1).
-    const int ascentCeil = RenCeilTowardZero(font->mAscent) + 1;   // v11
-    const int descentCeil = RenCeilTowardZero(font->mDescent) + 1; // v14
+    const int ascentCeil = RenCeilTowardZero(font->mAscent) + 1;
+    const int descentCeil = RenCeilTowardZero(font->mDescent) + 1;
 
     // Horizontal room reserved for the "10000" labels. GetAdvance's flags
     // argument is the canonical whole-string form (-1).
-    const int labelAdvanceCeil = RenCeilTowardZero(font->GetAdvance("10000", -1)) + 2; // v17
+    const int labelAdvanceCeil = RenCeilTowardZero(font->GetAdvance("10000", -1)) + 2;
 
     // ---- Color 0x80000000 --------
     {
@@ -509,9 +504,9 @@ namespace
       batcher->DrawQuad(topLeft, topRight, bottomRight, bottomLeft);
     }
 
-    const int rangeSpanMs = RenFloorTowardZero(moho::ren_BandwidthDisplaySeconds * 1000.0f); // v23
-    const int windowUs = RenFloorTowardZero(moho::ren_BandwidthDisplayKernel * 1000000.0f);  // v27
-    const int kernelMs = RenFloorTowardZero(moho::ren_BandwidthDisplayKernel * 1000.0f);     // v28-derived
+    const int rangeSpanMs = RenFloorTowardZero(moho::ren_BandwidthDisplaySeconds * 1000.0f);
+    const int windowUs = RenFloorTowardZero(moho::ren_BandwidthDisplayKernel * 1000000.0f);
+    const int kernelMs = RenFloorTowardZero(moho::ren_BandwidthDisplayKernel * 1000.0f);
 
     // Local send-stamp window (vtable GetBetween, slot 23).
     SSendStampWindow localStamps = clientMgr->GetBetween(rangeSpanMs + kernelMs);
@@ -522,11 +517,11 @@ namespace
     SSendStampWindow connectorStamps = connector->SnapshotSendStamps(connectorSinceMs);
 
     // ---- Build the two smoothed byte-rate series.
-    const int sampleCount = rangeSpanMs;                               // v63
-    const int64_t spanUs = 1000LL * static_cast<int64_t>(rangeSpanMs); // v35
+    const int sampleCount = rangeSpanMs;
+    const int64_t spanUs = 1000LL * static_cast<int64_t>(rangeSpanMs);
 
-    SBandwidthUsageSeries localSeries;     // &a2
-    SBandwidthUsageSeries connectorSeries; // &v87
+    SBandwidthUsageSeries localSeries;
+    SBandwidthUsageSeries connectorSeries;
 
     const uint64_t localEndUs = localStamps.windowEndTimeUs;
     moho::NET_BuildBandwidthUsageSeries(
@@ -549,7 +544,7 @@ namespace
     );
 
     // ---- Peak-scale auto-range (power of two). --
-    int peakScale = 128; // esi, seeded 0x80
+    int peakScale = 128;
     if (sampleCount > 0) {
       const uint32_t columns = static_cast<uint32_t>(sampleCount);
       const uint32_t nLocal = localSeries.SampleCount();
@@ -583,7 +578,7 @@ namespace
       peakScale = gRenBandwidthPeakScale;
     }
 
-    // Y-axis label/grid step: peakScale / 4 (sar esi).
+    // Y-axis label/grid step: peakScale / 4.
     const int axisStep = peakScale >> 2;
 
     // Text glyph axes.
@@ -599,9 +594,9 @@ namespace
 
     // ---- Y-axis scale labels: 5 rows of "%5d". --
     {
-      int labelValue = 0;                                           // ebp (v50), steps by axisStep
-      unsigned int rowYAccum = 0;                                   // esi (v49), steps by the row-height slot y_low
-      for (int row = 0; row < 5; ++row) {                           // var_138 == 5
+      int labelValue = 0;         // steps by axisStep
+      unsigned int rowYAccum = 0; // steps by the row-height slot y_low
+      for (int row = 0; row < 5; ++row) {
         const fa::string text = scfa::STR_Printf("%5d", labelValue);
         // Baseline Y = (peakScale-derived base) - (rowYAccum >> 2), fild + the
         // MSVC unsigned->float fixup.
@@ -625,15 +620,11 @@ namespace
       const std::shared_ptr<CD3DBatchTexture> whiteTex = CD3DBatchTexture::FromSolidColor(0xFFFFFFFFu);
       batcher->SetTexture(whiteTex);
 
-      // UNRESOLVED: the four frame-rectangle corner scalars (v72.info,
-      // v72.count.pi_, v73, v74) are read from a boost::shared_ptr storage slot
-      // reused as float scratch after the label texture temp is torn down; their
-      // producing stores are the heavily-aliased entry-block writes that could
-      // not be pinned. Using the plainly derived plot bounds.
-      const float rectLeftX = static_cast<float>(graphLeftBase - labelAdvanceCeil);          // v72.info
-      const float rectRightX = static_cast<float>(rightEdgeX);                               // v72.count.pi_
-      const float rectTopY = static_cast<float>(graphHeightBase - descentCeil - ascentCeil); // v73
-      const float rectBottomY = static_cast<float>(graphHalfHeight);                         // v74
+      // The frame-rectangle corners use the plainly derived plot bounds.
+      const float rectLeftX = static_cast<float>(graphLeftBase - labelAdvanceCeil);
+      const float rectRightX = static_cast<float>(rightEdgeX);
+      const float rectTopY = static_cast<float>(graphHeightBase - descentCeil - ascentCeil);
+      const float rectBottomY = static_cast<float>(graphHalfHeight);
 
       constexpr std::uint32_t kLineColor = 0xFFFFFFFFu; // eax0 == -1 on every vertex
       const auto lineVertex = [](const float x, const float y) {
@@ -651,7 +642,7 @@ namespace
       batcher->DrawLine(lineVertex(innerRightX, rectBottomY), lineVertex(innerRightX, rectTopY));
 
       // Five horizontal grid lines stepping down by the row-height slot.
-      unsigned int gridYAccum = 0; // edi
+      unsigned int gridYAccum = 0;
       for (int g = 0; g < 5; ++g) {
         const int rawY = static_cast<int>(gRenBandwidthPeakScale) - static_cast<int>(gridYAccum >> 2);
         const float gridY = static_cast<float>(static_cast<uint32_t>(rawY));
@@ -661,18 +652,14 @@ namespace
     }
 
     // ---- The two bandwidth line-pair series. ----
-    // yScale = (row-height slot y_low) / peakScale. The per-sample color
-    // mapping is verified from the callee (func_ren_BandwidthUsage_Line): x0
-    // (ebx) colors the inbound lane, x1 the outbound lane.
+    // yScale = (row-height slot y_low) / peakScale. x0 colors the inbound lane,
+    // x1 the outbound lane.
     const float yScale = static_cast<float>(graphHalfHeight) / static_cast<float>(peakScale);
 
-    // xOffset (a4) = var_130 = graphRightExtent + graphHeightBase, i.e.
-    // graphBottomY. yBase (a5) = var_100.mColor.
-    const std::int32_t seriesXOffset = graphBottomY; // var_130
+    // xOffset = graphRightExtent + graphHeightBase, i.e. graphBottomY.
+    const std::int32_t seriesXOffset = graphBottomY;
 
-    // UNRESOLVED: line-pair yBase (a5 = var_100.mColor; the producing store of its
-    // final value is aliased and could not be pinned). Using the plot bottom baseline
-    // (graphHalfHeight) as the best-evidence screen Y.
+    // The line-pair yBase uses the plot bottom baseline (graphHalfHeight).
     const std::int32_t seriesYBase = graphHalfHeight;
 
     // Local series: inbound 0xFF0000FF, outbound 0xFFFF0000.
@@ -726,12 +713,12 @@ void moho::REN_DebugStuff(
   device->SelectFxFile("primbatcher");
   device->SelectTechnique("TAlphaBlendLinearSampleNoDepth");
 
-  // Clear the batcher's composite-rebuild flag (+0x11D) so the screen-space HUD
+  // Clear the batcher's composite-rebuild flag so the screen-space HUD
   // pass reuses the freshly set projection/view.
   primBatcher->mRebuildComposite = 0;
 
-  const int headWidth = moho::D3D_GetDevice()->GetHeadWidth(head);   // v6
-  const int headHeight = moho::D3D_GetDevice()->GetHeadHeight(head); // v8
+  const int headWidth = moho::D3D_GetDevice()->GetHeadWidth(head);
+  const int headHeight = moho::D3D_GetDevice()->GetHeadHeight(head);
   const float widthF = static_cast<float>(headWidth);
   const float heightF = static_cast<float>(headHeight);
 
@@ -761,7 +748,7 @@ void moho::REN_DebugStuff(
 
   // Bandwidth-over-time graph.
   if (moho::ren_ShowBandwidthUsage) {
-    const int threeQuarterWidth = 3 * headWidth / 4; // edi (sar 2 of esi+esi*2)
+    const int threeQuarterWidth = 3 * headWidth / 4;
     func_ren_BandwidthUsage(
       /*graphHeightBase=*/headHeight / 3,
       /*graphLeftBase=*/headWidth - threeQuarterWidth - 25,
@@ -992,7 +979,7 @@ void moho::WRenViewport::RenderCameraOutline(
 }
 
 /**
- * The vector is read at +4/+8 only - its first and last element pointers, past fa::vector's leading proxy word. Renders
+ * Only the vector's first and last element pointers are read. Renders
  * the cartographic ("strategic"/top-down) view for every world-view entry that targets `head`.
  */
 unsigned int moho::WRenViewport::RenderCartographic(
@@ -1737,8 +1724,7 @@ void moho::WRenViewport::RenderWorldView(
 
   // Ground clutter, refreshed once per frame off the primary world view.
   // `UpdateCurrent` retires regions the camera has left, `GenerateNew` fills in
-  // the ones it has entered; both take the view camera and both live at
-  // `viewport + 0x808`.
+  // the ones it has entered; both take the view camera and live on the viewport.
   // TEMPORARY: SCFA_NO_CLUTTER=1 skips only this block (black-sliver triage).
   static const bool sClutterDisabled = [] {
     std::size_t length = 0u;
@@ -1780,7 +1766,7 @@ void moho::WRenViewport::RenderWorldView(
 
   if (moho::ren_Terrain && terrain != nullptr) {
     // Per-frame render-context update (TerrainCommon slot 5). The viewport block is the 3 contiguous Vector2i fields
-    // at +0x308 (mScreenPos/mScreenSize/mFullScreen). minimapPass is always false from this call site; forceRegenerate
+    // (mScreenPos/mScreenSize/mFullScreen). minimapPass is always false from this call site; forceRegenerate
     // is the `ren_RegenShore` latch taken on entry. Passing 1 here rebuilt the whole shoreline every frame.
     {
       const scfa::gal::RenderProfileScope profileTerrainContext("TerrainContext");
@@ -1830,10 +1816,9 @@ void moho::WRenViewport::RenderWorldView(
   //
   // Without this the range renderer only ever ran from `Cartographic::Render`,
   // so every range overlay - build range, weapon ranges, intel - was visible in
-  // the minimap and in cartographic mode but never in the ordinary 3D view. The
-  // call target is FAF's `.exxt` replacement of `RangeRenderer::Render`
-  // (0x012910B7); the `RangeRenderer::Render` already covers all of that, so it
-  // is called directly here.
+  // the minimap and in cartographic mode but never in the ordinary 3D view.
+  // FAF's patch calls its replacement of `RangeRenderer::Render` here; ours
+  // already covers all of that, so it is called directly.
   if (moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession(); rangeSession != nullptr) {
     moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
     if (rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui) {
@@ -1847,10 +1832,8 @@ void moho::WRenViewport::RenderWorldView(
   }
 
   // Rebuild the global mesh-renderer batch map for this frame/view before the
-  // mesh draw passes below. Binary invokes it as MeshRenderer::Batch(instance,
-  // sCurGameTick, sDeltaFrame, *viewport->mCam, viewport->mCam->viewport.r[1]);
-  // The Vector4f fade-plane arg is the second row of the camera viewport matrix
-  // (mCam + 0x294 = viewport @0x284 + 0x10 = r[1]).
+  // mesh draw passes below. The Vector4f fade-plane argument is the second row
+  // of the camera viewport matrix (`viewport.r[1]`).
   moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
   {
     const scfa::gal::RenderProfileScope profileMeshBatch("MeshBatch");
@@ -1999,19 +1982,13 @@ void moho::WRenViewport::RenderWorldView(
   // The playable-boundary pass and the UI selection pass, in that order,
   // between RenderWater and the 0x24 mesh bucket.
   //
-  //               ecx = head; args (&mBoundaryRenderer, mSession, <local>)
-  //               (mSession, mCam, mPrimBatcher.px, sDeltaFrame,
-  //               it drops the 5th float; the push sequence at
-  //               takes all five; do not trim it back to four.
-  //
   // The fifth argument is the smoothed frame time, not the sim delta - the
   // blinky-box cycle advances on wall-clock frame time while the bracket
-  // geometry interpolates on `sDeltaFrame`. `+0x2140` is written once per loop
-  // iteration, alongside `mCam` at `+0x219C`, and both are cleared together -
-  // it is the per-iteration current world view, and slot 0 is dispatched off
-  // it. Nothing ever writes it as a session, so reading it here handed all
-  // three passes a permanent nullptr and the playable boundary, the UI
-  // selection pass and the fog of war never ran.
+  // geometry interpolates on `sDeltaFrame`. The per-iteration world view is
+  // written once per loop iteration, alongside `mCam`, and both are cleared
+  // together. Nothing ever writes it as a session, so reading a session from it
+  // handed all three passes a permanent nullptr and the playable boundary, the
+  // UI selection pass and the fog of war never ran.
   moho::CWldSession* const renderSession = moho::WLD_GetActiveSession();
   // Added in our engine implementation (ren_Hdr): the interface drawn here keeps the 8-bit picture's
   // colours (HdrRenderer).
@@ -2066,8 +2043,8 @@ void moho::WRenViewport::RenderWorldView(
     RenderRefractingEffects();
   }
 
-  // The world view's own overlay pass, dispatched through `IRenderWorldView`
-  // slot 0 on the `+0x2140` lane this loop seeded. This is the dispatch that
+  // The world view's own overlay pass, dispatched through the `IRenderWorldView`
+  // this loop seeded. This is the dispatch that
   // draws the overlays for an ordinary perspective view; the one in
   // `Cartographic::Render` only ever runs for a view whose orthographic flag is
   // set, which is the minimap and whichever view the player has toggled into
@@ -2106,7 +2083,7 @@ void moho::WRenViewport::RenderWorldView(
   }
 
   // Unit-silhouette overlay, for the first view only, with this view's camera
-  // ([ebp+219Ch], `mCam`) and the head the loop draws. The loop clears the
+  // (`mCam`) and the head the loop draws. The loop clears the
   // camera after every view, so the pass can't run after it.
   if (moho::ren_UnitSilhouette && worldView == begin) {
     mSilhouetteRenderer.Render(*mCam, head);
@@ -2119,7 +2096,7 @@ void moho::WRenViewport::RenderWorldView(
   //
   // Not yet modelled: the unconditional tail that follows this (reached whether
   // or not a session was active) additionally renders and clears the viewport's
-  // OWN debug canvas (`mDebugCanvas`, +0x2C8) and runs cleanup this pass does
+  // OWN debug canvas (`mDebugCanvas`) and runs cleanup this pass does
   // not cover. Left out rather than guessed.
   SetViewportToLocalScreen();
   if (moho::CWldSession* const activeSession = moho::WLD_GetActiveSession(); activeSession != nullptr) {
@@ -2208,7 +2185,7 @@ void moho::WRenViewport::Render(
   device->SetRenderTarget2(mHead, true, 0, 1.0f, 0);
 
   if (uiManager != nullptr) {
-    // Batcher read straight out of the viewport at +0x215C.
+    // Batcher read straight out of the viewport.
     const scfa::gal::RenderProfileScope profileUiFrames("UiFrames");
     uiManager->RenderFrames(mHead, mPrimBatcher.get());
   }
@@ -2223,14 +2200,6 @@ void moho::WRenViewport::Render(
   }
 
   // Lazy terrain finalize.
-  //
-  //     mov  eax, sWldMap        ; jz skip
-  //     mov  esi, [eax+4]        ; mTerrainRes; jz skip
-  //     mov  eax, [esi]
-  //     call edx
-  //     test al, al
-  //     jnz  skip
-  //     call edx
   //
   // `Finalize` is where the terrain's D3D-side runtime is built: the two
   // stratum-mask sheets, the water-map sheet, and -- via `InitNormalMap` --

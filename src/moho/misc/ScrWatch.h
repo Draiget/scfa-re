@@ -43,11 +43,7 @@ namespace moho
     [[nodiscard]] fa::string GetValue() const;
 
   public:
-    fa::string name;        // +0x04
-    LuaPlus::LuaObject obj; // +0x20
+    fa::string name;
+    LuaPlus::LuaObject obj;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(ScrWatch, name) == 0x04, "ScrWatch::name offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(ScrWatch, obj) == 0x20, "ScrWatch::obj offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(ScrWatch) == 0x34, "ScrWatch size must be 0x34");
 } // namespace moho

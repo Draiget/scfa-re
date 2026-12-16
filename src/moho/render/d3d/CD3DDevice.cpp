@@ -1285,7 +1285,7 @@ namespace moho
 
   /**
    * Binds one vertex-sheet view, iterates active effect passes, and submits one non-indexed primitive draw per pass.
-   * Two nested `catch (const scfa::gal::Error&)` blocks (FuncInfo 0x00F189C8).
+   * Two nested `catch (const scfa::gal::Error&)` blocks.
    */
   bool CD3DDevice::DrawPrimitiveList(
     const SD3DVertexRange* const vertexSheetView,
@@ -1303,7 +1303,7 @@ namespace moho
         technique->BeginPass(static_cast<int>(passIndex));
 
         try {
-          // The first vertex is the view's base vertex (+0x04), not its start.
+          // The first vertex is the view's base vertex, not its start.
           scfa::gal::DrawContext drawContext(
             static_cast<scfa::gal::DrawContext::TOPOLOGY>(*primitiveType),
             static_cast<std::uint32_t>((vertexSheetView->endVertex - vertexSheetView->startVertex) + 1),
@@ -1325,7 +1325,7 @@ namespace moho
 
   /**
    * Binds vertex/index views, iterates active effect passes, and submits one indexed primitive draw per pass. Two
-   * nested `catch (const scfa::gal::Error&)` blocks (FuncInfo 0x00F18934).
+   * nested `catch (const scfa::gal::Error&)` blocks.
    */
   bool CD3DDevice::DrawTriangleList(
     const SD3DVertexRange* const vertexSheetView,
@@ -1655,7 +1655,7 @@ namespace moho
     waitHandleSet->mHandle->EnumerateFiles("/fonts", "*.ttf", true, &fontFiles);
 
     for (const fa::string& fontFile : fontFiles) {
-      scfa::Logf("adding font file %s", fontFile.c_str());
+      scfa::Logf("loading font file %s", fontFile.c_str());
 
       FILE_EnsureWaitHandleSet();
       waitHandleSet = FILE_GetWaitHandleSet();
@@ -1679,7 +1679,7 @@ namespace moho
       DWORD loadedFontCount = 0;
       const DWORD byteSize = static_cast<DWORD>(fontBytes.mEnd - fontBytes.mBegin);
       if (::AddFontMemResourceEx(fontBytes.mBegin, byteSize, nullptr, &loadedFontCount) == 0) {
-        scfa::Warnf("D3D_InitFonts: Error loading font %s", mountedPath.c_str());
+        scfa::Warnf("D3D_InitFonts: Failed to load font %s", mountedPath.c_str());
       }
       // Added in our engine implementation: the same file can also draw through an
       // MSDF atlas (issue #306).

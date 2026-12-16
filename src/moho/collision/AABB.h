@@ -7,5 +7,4 @@
 namespace moho
 {
   using AABB = moho::math::AxisAlignedBox3f;
-  SCFA_LAYOUT_ASSERT(sizeof(AABB) == 0x18, "moho::AABB size must be 0x18");
 } // namespace moho

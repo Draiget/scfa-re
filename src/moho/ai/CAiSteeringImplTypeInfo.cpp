@@ -98,7 +98,7 @@ void CAiSteeringImplTypeInfo::AddBase_IAiSteering(
 }
 
 /**
- * Offset 4: CTask is the second base, after IAiSteering at 0.
+ * CTask is the second base, after IAiSteering.
  */
 void CAiSteeringImplTypeInfo::AddBase_CTask(
   scfa::RType* const typeInfo

@@ -42,4 +42,5 @@
     <string name="share_logs">Share log</string>
     <string name="no_logs">No logs yet</string>
     <string name="logs_failed">The logs couldn\'t be zipped: %1$s</string>
+    <string name="update_failed">The update wasn\'t installed: %1$s</string>
 </resources>

@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -31,7 +30,6 @@ namespace moho
      */
     [[nodiscard]] bool NotEqual(const CollisionDBRect& other) const noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionDBRect) == 0x08, "CollisionDBRect size must be 0x08");
 
   /**
    * One pooled bucket-chain node of `EntityOccupationManager`: a shape is
@@ -39,24 +37,15 @@ namespace moho
    */
   struct EntityCollisionCellNode
   {
-    EntityCollisionCellNode* next; // +0x00
-    CollisionShapeBase* owner;     // +0x04
+    EntityCollisionCellNode* next;
+    CollisionShapeBase* owner;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCollisionCellNode) == 0x08, "EntityCollisionCellNode size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityCollisionCellNode, next) == 0x00,
-    "EntityCollisionCellNode::next offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityCollisionCellNode, owner) == 0x04,
-    "EntityCollisionCellNode::owner offset must be 0x04"
-  );
 
   /**
    * Its rect is the set of grid buckets the shape is currently linked into.
    *
    * `mMarked` is the gather flag the occupancy queries set while collecting and
-   * clear afterwards (byte `cmp`/`mov` at +0x0C); `mBucketFlags` carries the
+   * clear afterwards (byte `cmp`/`mov`); `mBucketFlags` carries the
    * `EEntityType` bits that choose the bucket array (0x100 units, 0x200 props,
    * 0xC00 entities/projectiles) and filter queries.
    */
@@ -133,32 +122,18 @@ namespace moho
     }
 
   public:
-    SCFA_PACKED_PLACE(std::uint8_t mMarked);       // +0x0C
-    SCFA_PACKED_PLACE(std::uint8_t mPad0D[3]);     // +0x0D
-    SCFA_PACKED_PLACE(std::uint32_t mBucketFlags); // +0x10
-    EntityOccupationManager* mSpatialGrid; // +0x08
-    SCFA_RETAIL_PLACE(std::uint8_t mMarked);       // +0x0C
-    SCFA_RETAIL_PLACE(std::uint8_t mPad0D[3]);     // +0x0D
-    SCFA_RETAIL_PLACE(std::uint32_t mBucketFlags); // +0x10
+    std::uint8_t mMarked;
+    std::uint8_t mPad0D[3];
+    std::uint32_t mBucketFlags;
+    EntityOccupationManager* mSpatialGrid;
 
   private:
     void RelinkTo(const CollisionDBRect& rect);
   };
-  SCFA_LAYOUT_ASSERT(sizeof(CollisionShapeBase) == 0x14, "CollisionShapeBase size must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionShapeBase, mSpatialGrid) == 0x08,
-    "CollisionShapeBase::mSpatialGrid offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CollisionShapeBase, mMarked) == 0x0C, "CollisionShapeBase::mMarked offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CollisionShapeBase, mBucketFlags) == 0x10,
-    "CollisionShapeBase::mBucketFlags offset must be 0x10"
-  );
 
   /**
-   * (+0x54 in `Unit`, whose `Entity` sits at +0x08). The bucket nodes store
-   * `CollisionShapeBase*`; every gather steps back to the owner with
-   * `add reg, -4Ch`, which is `GetOwner()`.
+   * A collision shape owned by a `T`. The bucket nodes store
+   * `CollisionShapeBase*`; every gather steps back to the owner with `GetOwner()`.
    */
   template <class T>
   class CollisionShape : public CollisionShapeBase

@@ -71,3 +71,19 @@ do
         WARN('LOBBY: scfa-re autolobby hook: FAF\'s controller has no LaunchFailed/CreateLaunchStatus; left as it is')
     end
 end
+
+-- A matchmaker game FAF's Java client started over GPGNet says it plays through the client's ICE adapter
+-- (/scfa/modules/lua/ui/lobby/legacy_notice.lua). This file loads as the matchmaker's lobby is made; the notice goes
+-- over the whole frame a moment later, once that lobby's screen is up.
+-- Nothing here runs outside a legacy launch, and an error in it never reaches FAF's controller.
+if rawget(_G, 'ScfaLegacyAdapterLink') == true then
+    ForkThread(function()
+        WaitSeconds(1)
+        local noticed, why = pcall(function()
+            import('/scfa/modules/lua/ui/lobby/legacy_notice.lua').Show()
+        end)
+        if not noticed then
+            WARN('LOBBY: scfa-re autolobby hook: legacy launch notice: ' .. tostring(why))
+        end
+    end)
+end

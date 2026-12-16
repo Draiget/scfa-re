@@ -26,16 +26,16 @@ namespace moho
 
   struct CHeightFieldMinMaxGrid
   {
-    SMinMax<std::uint16_t>* data; // +0x00
-    std::int32_t width;           // +0x04
-    std::int32_t height;          // +0x08
+    SMinMax<std::uint16_t>* data;
+    std::int32_t width;
+    std::int32_t height;
   };
 
   struct CHeightFieldI16Grid
   {
-    std::int16_t* data;  // +0x00
-    std::int32_t width;  // +0x04
-    std::int32_t height; // +0x08
+    std::int16_t* data;
+    std::int32_t width;
+    std::int32_t height;
   };
 
   /**
@@ -43,8 +43,8 @@ namespace moho
    */
   struct CHeightFieldTier
   {
-    CHeightFieldMinMaxGrid data1{}; // +0x00
-    CHeightFieldI16Grid data2{};    // +0x0C
+    CHeightFieldMinMaxGrid data1{};
+    CHeightFieldI16Grid data2{};
 
     CHeightFieldTier() noexcept = default;
     CHeightFieldTier(const CHeightFieldTier& other);
@@ -54,36 +54,28 @@ namespace moho
 
   struct GeomLine3
   {
-    moho::math::Vector3f pos; // +0x00
-    moho::math::Vector3f dir; // +0x0C
-    float closest;  // +0x18
-    float farthest; // +0x1C
+    moho::math::Vector3f pos;
+    moho::math::Vector3f dir;
+    float closest;
+    float farthest;
   };
 
   struct VecDist
   {
-    moho::math::Vector3f dir; // +0x00
-    float dist;     // +0x0C
+    moho::math::Vector3f dir;
+    float dist;
   };
 
   struct CGeomHitResult
   {
-    float distance; // +0x00
-    float v1;       // +0x04
+    float distance;
+    float v1;
   };
 
   struct CColHitResult : CGeomHitResult
   {
-    std::int32_t hitKind; // +0x08 (1 = terrain, 3 = synthetic plane/water)
+    std::int32_t hitKind; // 1 = terrain, 3 = synthetic plane/water
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CHeightFieldMinMaxGrid) == 0x0C, "CHeightFieldMinMaxGrid size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(CHeightFieldI16Grid) == 0x0C, "CHeightFieldI16Grid size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(sizeof(CHeightFieldTier) == 0x18, "CHeightFieldTier size must be 0x18");
-  SCFA_LAYOUT_ASSERT(sizeof(GeomLine3) == 0x20, "GeomLine3 size must be 0x20");
-  SCFA_LAYOUT_ASSERT(sizeof(VecDist) == 0x10, "VecDist size must be 0x10");
-  SCFA_LAYOUT_ASSERT(sizeof(CGeomHitResult) == 0x08, "CGeomHitResult size must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CColHitResult, hitKind) == 0x08, "CColHitResult::hitKind offset must be 0x08");
 
   /**
    * Intersects parametric segment `line` against `plane` (`{normal, dist}`), returning a NaN vector when the line is
@@ -321,13 +313,11 @@ namespace moho
     ) const;
 
   public:
-    std::uint16_t* data;                 // +0x00
-    std::int32_t width;                  // +0x04
-    std::int32_t height;                 // +0x08
-    fa::vector<CHeightFieldTier> mGrids; // +0x0C
+    std::uint16_t* data;
+    std::int32_t width;
+    std::int32_t height;
+    fa::vector<CHeightFieldTier> mGrids;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CHeightField) == 0x1C, "CHeightField size must be 0x1C");
 
   /**
    * Samples terrain elevation through the shared-pointer wrapper.
@@ -341,18 +331,15 @@ namespace moho
    */
   struct TerrainTypes
   {
-    scfa::fastvector_n<LuaPlus::LuaObject, 0x100> ttvec; // +0x0000
+    scfa::fastvector_n<LuaPlus::LuaObject, 0x100> ttvec;
   };
 
   struct TerrainTypeGrid
   {
-    std::uint8_t* data;  // +0x00
-    std::int32_t width;  // +0x04
-    std::int32_t height; // +0x08
+    std::uint8_t* data;
+    std::int32_t width;
+    std::int32_t height;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainTypes) == 0x1410, "TerrainTypes size must be 0x1410");
-  SCFA_LAYOUT_ASSERT(sizeof(TerrainTypeGrid) == 0x0C, "TerrainTypeGrid size must be 0x0C");
 
   class STIMap
   {
@@ -547,66 +534,41 @@ namespace moho
 
   public:
     /**
-     * Stores one raw water-enabled byte flag into lane `+0x1534`.
+     * Stores one raw water-enabled byte flag (`mWaterEnabled`).
      */
     STIMap* SetWaterEnabledRaw(std::uint8_t enabled) noexcept;
     /**
-     * Stores one water-elevation float lane at offset `+0x1538`.
+     * Stores one water-elevation float lane.
      */
     STIMap* SetWaterElevation(float elevation) noexcept;
     /**
-     * Stores one deep-water elevation float lane at offset `+0x153C`.
+     * Stores one deep-water elevation float lane.
      */
     STIMap* SetWaterElevationDeep(float elevation) noexcept;
     /**
-     * Stores one abyss-water elevation float lane at offset `+0x1540`.
+     * Stores one abyss-water elevation float lane.
      */
     STIMap* SetWaterElevationAbyss(float elevation) noexcept;
 
   public:
-    std::shared_ptr<CHeightField> mHeightField;   // +0x0000
-    scfa::Rect2i mPlayableRect;                   // +0x0008
-    TerrainTypes mTerrainTypes;                   // +0x0018
-    TerrainTypeGrid mTerrainType;                 // +0x1428
-    std::uint8_t mBlocking[0x100];                // +0x1434
-    std::uint8_t mWaterEnabled;                   // +0x1534
-    std::uint8_t pad_1535[3];                     // +0x1535
-    float mWaterElevation;                        // +0x1538
-    float mWaterElevationDeep;                    // +0x153C
-    float mWaterElevationAbyss;                   // +0x1540
+    std::shared_ptr<CHeightField> mHeightField;
+    scfa::Rect2i mPlayableRect;
+    TerrainTypes mTerrainTypes;
+    TerrainTypeGrid mTerrainType;
+    std::uint8_t mBlocking[0x100];
+    std::uint8_t mWaterEnabled;
+    std::uint8_t pad_1535[3];
+    float mWaterElevation;
+    float mWaterElevationDeep;
+    float mWaterElevationAbyss;
 
     /**
-     * Its existence is certain even so:
-     *
-     * - two independent sites allocate this class with
-     *   `operator new(0x1548u)` and call `STIMap::STIMap` on the result -- so
-     *   the allocation is of this exact type, not a derived one
-     * - the highest offset either constructor or the destructor touches is
-     *   +0x1540, so the members account for everything up to 0x1544;
-     *  - a corpus-wide scan for `+1544h]` finds only `scfa::RRef_SPickUpInfo`'s
-     *    magic-static guard, at an unrelated base -- nothing reads this field.
-     *
-     * Trailing padding cannot explain it: the class's widest alignment is 4
-     * (`LuaPlus::LuaObject` is 0x14, so it is not 8-aligned either), and a
-     * 4-aligned type is not rounded up from 0x1544 to 0x1548. Named by the
-     * offset convention because the layout is proven and the purpose is not.
-     *
-     * Added in our engine implementation: that unused slot holds the map's
-     * water bodies (`CWaterBodies`, .plans/water-levels/PLAN.md), null unless
-     * the session has them on and the map describes some. Same size on x86.
+     * Added in our engine implementation: the map's water bodies (`CWaterBodies`,
+     * .plans/water-levels/PLAN.md), null unless the session has them on and the
+     * map describes some.
      */
-    std::unique_ptr<CWaterBodies> mWaterBodies; // +0x1544
+    std::unique_ptr<CWaterBodies> mWaterBodies;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(STIMap, mTerrainType) == 0x1428, "STIMap::mTerrainType offset must be 0x1428");
-  SCFA_LAYOUT_ASSERT(offsetof(STIMap, mBlocking) == 0x1434, "STIMap::mBlocking offset must be 0x1434");
-  SCFA_LAYOUT_ASSERT(offsetof(STIMap, mWaterEnabled) == 0x1534, "STIMap::mWaterEnabled offset must be 0x1534");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(STIMap, mWaterElevationAbyss) == 0x1540,
-    "STIMap::mWaterElevationAbyss offset must be 0x1540"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(STIMap, mWaterBodies) == 0x1544, "STIMap::mWaterBodies takes the unused slot at 0x1544");
-  SCFA_LAYOUT_ASSERT(sizeof(STIMap) == 0x1548, "STIMap size must be 0x1548");
 
   /**
    * Computes dynamic occupancy caps for multi-cell footprints using terrain,

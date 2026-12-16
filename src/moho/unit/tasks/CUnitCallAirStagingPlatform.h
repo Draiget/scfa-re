@@ -56,20 +56,10 @@ namespace moho
     int Execute() override;
 
   public:
-    WeakPtr<Unit> mPlatform;    // 0x30
-    bool mDone;                 // 0x38
-    std::uint8_t mPadding39[3]; // 0x39
+    WeakPtr<Unit> mPlatform;
+    bool mDone;
+    std::uint8_t mPadding39[3];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCallAirStagingPlatform) == 0x3C, "CUnitCallAirStagingPlatform size must be 0x3C");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallAirStagingPlatform, mPlatform) == 0x30,
-    "CUnitCallAirStagingPlatform::mPlatform offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitCallAirStagingPlatform, mDone) == 0x38,
-    "CUnitCallAirStagingPlatform::mDone offset must be 0x38"
-  );
 } // namespace moho
 
 namespace scfa

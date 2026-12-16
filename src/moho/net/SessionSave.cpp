@@ -867,7 +867,7 @@ namespace moho
         std::error_code renamed;
         std::filesystem::rename(temp, target, renamed);
         if (renamed) {
-          throw std::runtime_error("cannot rename " + temp.string() + ": " + renamed.message());
+          throw std::runtime_error("failed rename " + temp.string() + ": " + renamed.message());
         }
         DISK_InvalidateFileLookups();
 

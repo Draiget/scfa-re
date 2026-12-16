@@ -149,11 +149,11 @@ namespace scfa::gal
       const unsigned int adapterCount = static_cast<unsigned int>(device.mAdapters.size());
 
       if (headCount > adapterCount) {
-        ThrowGalError("DeviceD3D9.cpp", 1229, "invalid head count");
+        ThrowGalError("DeviceD3D9.cpp", 1229, "head count not valid");
       }
 
       if ((headCount > 1U) && (context.mAdapter != 0U)) {
-        ThrowGalError("DeviceD3D9.cpp", 1235, "invalid primary adapter index");
+        ThrowGalError("DeviceD3D9.cpp", 1235, "primary adapter index not valid");
       }
     }
 
@@ -179,8 +179,8 @@ namespace scfa::gal
         D3DADAPTER_IDENTIFIER9 adapterIdentifier{};
         const HRESULT identifierResult = device.mDirect3D->GetAdapterIdentifier(adapterIndex, 0U, &adapterIdentifier);
         if (identifierResult < 0) {
-          AppendD3D9SetupLogMessage("unable to enumerate adapters");
-          ThrowGalError("DeviceD3D9.cpp", 1199, "unable to enumerate adapters");
+          AppendD3D9SetupLogMessage("adapters could not be enumerated");
+          ThrowGalError("DeviceD3D9.cpp", 1199, "adapters could not be enumerated");
         }
 
         const fa::string description(adapterIdentifier.Description, std::strlen(adapterIdentifier.Description));
@@ -195,8 +195,8 @@ namespace scfa::gal
           const HRESULT modeResult =
             device.mDirect3D->EnumAdapterModes(adapterIndex, D3DFMT_X8R8G8B8, modeIndex, &displayMode);
           if (modeResult < 0) {
-            AppendD3D9SetupLogMessage("unable to enumerate adapters");
-            ThrowGalError("DeviceD3D9.cpp", 1212, "unable to enumerate adapters");
+            AppendD3D9SetupLogMessage("adapters could not be enumerated");
+            ThrowGalError("DeviceD3D9.cpp", 1212, "adapters could not be enumerated");
           }
 
           adapter.AddMode(AdapterModeD3D9(displayMode.Width, displayMode.Height, displayMode.RefreshRate));
@@ -276,7 +276,7 @@ namespace scfa::gal
       }
 
       if (context.mValidate && !context.mHWBasedInstancing) {
-        ThrowGalError("DeviceD3D9.cpp", 1434, "device does not support hardware based instancing");
+        ThrowGalError("DeviceD3D9.cpp", 1434, "hardware instancing is not supported by the device");
       }
     }
 
@@ -394,7 +394,7 @@ namespace scfa::gal
     )
     {
       const char* const errorText =
-        (errors != nullptr) ? static_cast<const char*>(errors->GetBufferPointer()) : "unknown error";
+        (errors != nullptr) ? static_cast<const char*>(errors->GetBufferPointer()) : "error not known";
 
       fa::string reason{};
       reason.assign_owned(errorText);
@@ -539,7 +539,7 @@ namespace scfa::gal
   }
 
   /**
-   * Returns the retained current thread-id lane at `this+0x24`.
+   * Returns the retained current thread-id lane.
    */
   int DeviceD3D9::GetCurThreadId()
   {
@@ -623,7 +623,7 @@ namespace scfa::gal
       );
       if (FAILED(result)) {
         const fa::string message =
-          BuildEffectCreationMessage("unable to compile effect: ", context, ReadD3DXErrorText(errors));
+          BuildEffectCreationMessage("failed to compile the effect: ", context, ReadD3DXErrorText(errors));
         ThrowGalError("DeviceD3D9.cpp", 1549, message.c_str());
       }
       SafeRelease(errors);
@@ -631,7 +631,7 @@ namespace scfa::gal
       result = effectCompiler->CompileEffect(D3DXSHADER_DEBUG | flowControlFlags, &compiledEffect, &errors);
       if (FAILED(result)) {
         const fa::string message =
-          BuildEffectCreationMessage("unable to compile effect: ", context, ReadD3DXErrorText(errors));
+          BuildEffectCreationMessage("failed to compile the effect: ", context, ReadD3DXErrorText(errors));
         ThrowGalError("DeviceD3D9.cpp", 1557, message.c_str());
       }
       SafeRelease(errors);
@@ -650,7 +650,7 @@ namespace scfa::gal
       );
       if (FAILED(result)) {
         const fa::string message =
-          BuildEffectCreationMessage("unable to create effect: ", context, ReadD3DXErrorText(errors));
+          BuildEffectCreationMessage("failed to create the effect: ", context, ReadD3DXErrorText(errors));
         ThrowGalError("DeviceD3D9.cpp", 1575, message.c_str());
       }
       SafeRelease(errors);
@@ -715,7 +715,7 @@ namespace scfa::gal
       );
       if (FAILED(result)) {
         const fa::string message =
-          BuildEffectCreationMessage("unable to create effect: ", context, ReadD3DXErrorText(errors));
+          BuildEffectCreationMessage("failed to create the effect: ", context, ReadD3DXErrorText(errors));
         ThrowGalError("DeviceD3D9.cpp", 1640, message.c_str());
       }
       SafeRelease(errors);
@@ -786,7 +786,7 @@ namespace scfa::gal
 
     const int headCount = context->GetHeadCount();
     if (headCount == 0) {
-      ThrowGalError("DeviceD3D9.cpp", 122, "invalid device context specified");
+      ThrowGalError("DeviceD3D9.cpp", 122, "device context given is not valid");
     }
 
     // Freed on both ways out; a failure also takes down whatever was brought
@@ -805,8 +805,8 @@ namespace scfa::gal
 
       mDirect3D = Direct3DCreate9(0x20U);
       if (mDirect3D == nullptr) {
-        AppendD3D9SetupLogMessage("unable to create Direct3D");
-        ThrowGalError("DeviceD3D9.cpp", 132, "unable to create Direct3D");
+        AppendD3D9SetupLogMessage("failed to create Direct3D");
+        ThrowGalError("DeviceD3D9.cpp", 132, "failed to create Direct3D");
       }
 
       CollectAllAdaptersForSetup(*this);
@@ -845,12 +845,12 @@ namespace scfa::gal
             &mDevice
           );
           if (createResult < 0) {
-            AppendD3D9SetupLogMessage("unable to create device");
-            ThrowGalError("DeviceD3D9.cpp", 183, "unable to create device");
+            AppendD3D9SetupLogMessage("failed to create the device");
+            ThrowGalError("DeviceD3D9.cpp", 183, "failed to create the device");
           }
         } else {
-          AppendD3D9SetupLogMessage("unable to create device");
-          ThrowGalError("DeviceD3D9.cpp", 189, "unable to create device");
+          AppendD3D9SetupLogMessage("failed to create the device");
+          ThrowGalError("DeviceD3D9.cpp", 189, "failed to create the device");
         }
       }
 
@@ -871,8 +871,8 @@ namespace scfa::gal
       }
 
       if (!supportsDxt) {
-        AppendD3D9SetupLogMessage("Device does not support DXT texture formats");
-        ThrowGalError("DeviceD3D9.cpp", 209, "Device does not support DXT texture formats");
+        AppendD3D9SetupLogMessage("DXT texture formats are not supported by the device");
+        ThrowGalError("DeviceD3D9.cpp", 209, "DXT texture formats are not supported by the device");
       }
 
       static_cast<void>(mDevice->CreateQuery(D3DQUERYTYPE_EVENT, &mFrameEventQuery));
@@ -982,7 +982,7 @@ namespace scfa::gal
 
     const unsigned int headCount = static_cast<unsigned int>(mDeviceContext.GetHeadCount());
     if (mHeads != nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 1444, "internal D3D9 device initialization error");
+      ThrowGalError("DeviceD3D9.cpp", 1444, "D3D9 device failed during initialisation");
     }
 
     OutputContext* const heads = NewOutputContexts(headCount);
@@ -1017,8 +1017,8 @@ namespace scfa::gal
       }
 
       // Both surfaces pass straight into their wrappers, which own them
-      // from here; a throw above leaks what was already acquired, as the
-      // binary does (neither local is in its unwind map).
+      // from here; a throw above leaks what was already acquired (neither
+      // local is in its unwind map).
       heads[headIndex].surface.reset(new RenderTargetD3D9(backBuffer));
 
       const DepthStencilTargetContext depthStencilContext(surfaceDesc.Width, surfaceDesc.Height, 3U, false);
@@ -1039,7 +1039,7 @@ namespace scfa::gal
 
     const unsigned int headCount = static_cast<unsigned int>(context->GetHeadCount());
     if (headCount > mAdapters.size()) {
-      ThrowGalError("DeviceD3D9.cpp", 1250, "invalid head count specified in device context");
+      ThrowGalError("DeviceD3D9.cpp", 1250, "head count in the device context is not valid");
     }
 
     for (unsigned int adapterIndex = 0; adapterIndex < headCount; ++adapterIndex) {
@@ -1171,7 +1171,7 @@ namespace scfa::gal
     D3DCAPS9 caps{};
     const HRESULT capsResult = mDevice->GetDeviceCaps(&caps);
     if (capsResult < 0) {
-      ThrowGalError("DeviceD3D9.cpp", 1343, "unable to retreive device caps");
+      ThrowGalError("DeviceD3D9.cpp", 1343, "failed to fetch device caps");
     }
 
     CheckHardwareInstancingSupport(*this, caps);
@@ -1182,11 +1182,11 @@ namespace scfa::gal
     mDeviceContext.mMaxVertexCount = caps.MaxVertexIndex;
 
     if (mDeviceContext.mValidate && (caps.VertexShaderVersion < kVertexShaderModel20)) {
-      ThrowGalError("DeviceD3D9.cpp", 1355, "Vertex shader 2.0 required");
+      ThrowGalError("DeviceD3D9.cpp", 1355, "Vertex shader 2.0 is needed");
     }
 
     if (mDeviceContext.mValidate && (caps.PixelShaderVersion < kPixelShaderModel20)) {
-      ThrowGalError("DeviceD3D9.cpp", 1361, "Pixel shader 2.0 required");
+      ThrowGalError("DeviceD3D9.cpp", 1361, "Pixel shader 2.0 is needed");
     }
 
     mDeviceContext.mVertexShaderProfile = ResolveVertexShaderProfileToken(D3DXGetVertexShaderProfile(mDevice));
@@ -1375,7 +1375,7 @@ namespace scfa::gal
   {
     Func1();
     if (headIndex >= GetDeviceHeadCount(this)) {
-      ThrowGalError("DeviceD3D9.cpp", 295, "invalid head index specified");
+      ThrowGalError("DeviceD3D9.cpp", 295, "head index given is not valid");
     }
 
     return &GetDeviceHeadArrayBase(this)[headIndex];
@@ -1390,7 +1390,7 @@ namespace scfa::gal
   {
     Func1();
     if (headIndex >= GetDeviceHeadCount(this)) {
-      ThrowGalError("DeviceD3D9.cpp", 303, "invalid head index specified");
+      ThrowGalError("DeviceD3D9.cpp", 303, "head index given is not valid");
     }
 
     return &GetDeviceHeadArrayBase(this)[headIndex];
@@ -1455,7 +1455,7 @@ namespace scfa::gal
       nativeTexture = texture;
     } else if (context->source_ == 1U) {
       if (context->dataBuffer_.mEnd == context->dataBuffer_.mBegin) {
-        ThrowGalError("DeviceD3D9.cpp", 350, "attempt to create texture from uninitialized memory");
+        ThrowGalError("DeviceD3D9.cpp", 350, "texture creation from uninitialised memory was attempted");
       }
 
       D3DXIMAGE_INFO imageInfo{};
@@ -1538,7 +1538,7 @@ namespace scfa::gal
       } else if (imageInfo.ResourceType == D3DRTYPE_TEXTURE) {
         const unsigned int width = (context->width_ != 0U) ? context->width_ : D3DX_DEFAULT;
         const unsigned int height = (context->height_ != 0U) ? context->height_ : D3DX_DEFAULT;
-        // , read off the pushes (shifting every label from `format` on by one slot): Filter =
+        // The D3DX filter arguments are Filter =
         // D3DX_DEFAULT, MipFilter = D3DX_SKIP_DDS_MIP_LEVELS(skip) | D3DX_FILTER_BOX. Passing
         // the skip mask as Filter and 0 as MipFilter leaves every mip below level 0 unfilled,
         // which renders as opaque black at any minification.
@@ -1579,10 +1579,10 @@ namespace scfa::gal
         textureContext.height_ = surfaceDesc.Height;
         nativeTexture = texture;
       } else {
-        ThrowGalError("DeviceD3D9.cpp", 458, "unknown texture type");
+        ThrowGalError("DeviceD3D9.cpp", 458, "texture type not known");
       }
     } else {
-      ThrowGalError("DeviceD3D9.cpp", 493, "invalid source specified for texture data");
+      ThrowGalError("DeviceD3D9.cpp", 493, "texture data source is not valid");
     }
 
     return std::shared_ptr<Texture>(new TextureD3D9(&textureContext, nativeTexture));
@@ -1726,7 +1726,7 @@ namespace scfa::gal
     Func1();
 
     if (context->format_ == 0U) {
-      ThrowGalError("DeviceD3D9.cpp", 569, "undefined index buffer format");
+      ThrowGalError("DeviceD3D9.cpp", 569, "index buffer format not defined");
     }
 
     const unsigned int bytesPerIndex = (context->format_ == 1U) ? 2U : 4U;
@@ -1757,11 +1757,11 @@ namespace scfa::gal
     Func1();
 
     if (source.get() == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 645, "Missing source texture");
+      ThrowGalError("DeviceD3D9.cpp", 645, "Source texture is missing");
     }
 
     if (destination.get() == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 646, "Missing dest   texture");
+      ThrowGalError("DeviceD3D9.cpp", 646, "Dest   texture is missing");
     }
 
     IDirect3DSurface9* const sourceSurface = static_cast<RenderTargetD3D9*>(source.get())->GetSurface();
@@ -1794,11 +1794,11 @@ namespace scfa::gal
     Func1();
 
     if (source.get() == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 624, "Missing source texture");
+      ThrowGalError("DeviceD3D9.cpp", 624, "Source texture is missing");
     }
 
     if (destination.get() == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 625, "Missing dest   texture");
+      ThrowGalError("DeviceD3D9.cpp", 625, "Dest   texture is missing");
     }
 
     const HRESULT stretchResult = mDevice->StretchRect(
@@ -1827,11 +1827,11 @@ namespace scfa::gal
     Func1();
 
     if (source.get() == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 592, "Missing source texture");
+      ThrowGalError("DeviceD3D9.cpp", 592, "Source texture is missing");
     }
 
     if (destination.get() == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 593, "Missing dest   texture");
+      ThrowGalError("DeviceD3D9.cpp", 593, "Dest   texture is missing");
     }
 
     IDirect3DSurface9* sourceSurface = nullptr;
@@ -1867,16 +1867,15 @@ namespace scfa::gal
   {
     Func1();
 
-    // `!*(_DWORD *)(a3 + 20)` - string+0x14 is mySize, not myRes: fa::string
-    // keeps its allocator cookie at +0x00, bx at +0x04, mySize at +0x14 and
-    // myRes at +0x18. The guard rejects an empty path.
+    // The guard tests the path's `mySize`, not `myRes`: an SSO string's myRes
+    // is 15 even when empty. The guard rejects an empty path.
     if (filePath.mySize == 0U) {
-      ThrowGalError("DeviceD3D9.cpp", 736, "Missing file");
+      ThrowGalError("DeviceD3D9.cpp", 736, "File is missing");
     }
 
     IDirect3DCubeTexture9* const nativeTexture = static_cast<CubeRenderTargetD3D9*>(cubeTarget.get())->GetTexture();
     if (nativeTexture == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 741, "unable to get concrete cube texture");
+      ThrowGalError("DeviceD3D9.cpp", 741, "failed to get the concrete cube texture");
     }
 
     const HRESULT saveResult = D3DXSaveTextureToFileA(filePath.c_str(), D3DXIFF_DDS, nativeTexture, nullptr);
@@ -1897,17 +1896,17 @@ namespace scfa::gal
   {
     Func1();
 
-    // string+0x14 is mySize (see DeviceD3D9::SaveCubeRenderTarget) - the
+    // The guard tests `mySize` (see DeviceD3D9::SaveCubeRenderTarget) - the
     // guard rejects an empty path, and an SSO string's myRes is 15 even
     // when empty.
     if (filePath.mySize == 0U) {
-      ThrowGalError("DeviceD3D9.cpp", 715, "Missing file");
+      ThrowGalError("DeviceD3D9.cpp", 715, "File is missing");
     }
 
     // One `GetSurface` call; the result feeds the save.
     IDirect3DSurface9* const surface = static_cast<RenderTargetD3D9*>(renderTarget.get())->GetSurface();
     if (surface == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 720, "Unable to get back buffer surface");
+      ThrowGalError("DeviceD3D9.cpp", 720, "Failed to get the back buffer surface");
     }
 
     const HRESULT saveResult =
@@ -2411,7 +2410,7 @@ namespace scfa::gal
 
     PipelineStateD3D9* const pipelineState = mPipelineState.get();
     if (pipelineState == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 1120, "unable to set distance fog state, invalid pipeline state");
+      ThrowGalError("DeviceD3D9.cpp", 1120, "cannot set the distance fog state, pipeline state not valid");
     }
 
     pipelineState->SetFogState(enable, projection, fogStart, fogEnd, fogColor);
@@ -2430,7 +2429,7 @@ namespace scfa::gal
 
     PipelineStateD3D9* const pipelineState = mPipelineState.get();
     if (pipelineState == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 1130, "unable to set wireframe state, invalid pipeline state");
+      ThrowGalError("DeviceD3D9.cpp", 1130, "cannot set the wireframe state, pipeline state not valid");
     }
 
     static_cast<void>(pipelineState->SetWireframeState(enabled));
@@ -2450,7 +2449,7 @@ namespace scfa::gal
 
     PipelineStateD3D9* const pipelineState = mPipelineState.get();
     if (pipelineState == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 1140, "unable to set color write state, invalid pipeline state");
+      ThrowGalError("DeviceD3D9.cpp", 1140, "cannot set the color write state, pipeline state not valid");
     }
 
     static_cast<void>(pipelineState->SetColorWriteState(writeColor, writeAlpha));
@@ -2467,7 +2466,7 @@ namespace scfa::gal
     Func1();
 
     if (context->topology_ == 0) {
-      ThrowGalError("DeviceD3D9.cpp", 1149, "invalid topology specified");
+      ThrowGalError("DeviceD3D9.cpp", 1149, "topology not valid");
     }
 
     const D3DPRIMITIVETYPE primitiveType = kTopologyPrimitiveTypes[context->topology_];
@@ -2492,7 +2491,7 @@ namespace scfa::gal
     Func1();
 
     if (context->topology_ == 0) {
-      ThrowGalError("DeviceD3D9.cpp", 1159, "invalid topology specified");
+      ThrowGalError("DeviceD3D9.cpp", 1159, "topology not valid");
     }
 
     const D3DPRIMITIVETYPE primitiveType = kTopologyPrimitiveTypes[context->topology_];
@@ -2522,7 +2521,7 @@ namespace scfa::gal
 
     PipelineStateD3D9* const pipelineState = mPipelineState.get();
     if (pipelineState == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 1170, "unable to begin technique, invalid pipeline state");
+      ThrowGalError("DeviceD3D9.cpp", 1170, "cannot begin a technique, pipeline state not valid");
     }
 
     pipelineState->BeginTechnique();
@@ -2537,7 +2536,7 @@ namespace scfa::gal
 
     PipelineStateD3D9* const pipelineState = mPipelineState.get();
     if (pipelineState == nullptr) {
-      ThrowGalError("DeviceD3D9.cpp", 1180, "unable to end technique, invalid pipeline state");
+      ThrowGalError("DeviceD3D9.cpp", 1180, "cannot end a technique, pipeline state not valid");
     }
 
     pipelineState->EndTechnique();

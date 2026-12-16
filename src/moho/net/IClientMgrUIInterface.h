@@ -98,7 +98,7 @@ namespace moho
   };
 
   /**
-   * The installed user-interface side of the client manager (0x00F5B6E0).
+   * The installed user-interface side of the client manager.
    * `func_DoPreload` hands its address to `IClientManager::SetUIInterface`.
    */
   extern CWldUiInterface sCWldUiInterface;

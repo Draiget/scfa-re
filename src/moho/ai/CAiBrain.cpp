@@ -12,9 +12,9 @@ namespace
   constexpr const char* kAiBrainModulePath = "/lua/aibrain.lua";
   constexpr const char* kAiBrainClassName = "AIBrain";
   constexpr const char* kAiBrainPickBestAttackVectorLoadCallbackError =
-    "Error loading user-supplied callback in CAiBrain::PickBestAttackVector: %s";
+    "Couldn't load user-supplied callback of CAiBrain::PickBestAttackVector: %s";
   constexpr const char* kAiBrainPickBestAttackVectorRunCallbackError =
-    "Error running user-supplied callback in CAiBrain::PickBestAttackVector: %s";
+    "Failed to run user-supplied callback of CAiBrain::PickBestAttackVector: %s";
   constexpr std::int32_t kAiDebugGridStep = 32;
   constexpr std::int32_t kAiDebugGridLineDepth = static_cast<std::int32_t>(0xFF7FFF7Fu);
   constexpr std::int32_t kAiDebugAttackLineDepth = static_cast<std::int32_t>(0xFFFFFF00u);
@@ -275,7 +275,7 @@ namespace
       }
     }
 
-    scfa::Logf("Can't find AIBrain, using CAiBrain directly");
+    scfa::Logf("AIBrain not found, falling back to CAiBrain");
     return CreateCAiBrainLuaObject(state);
   }
 
@@ -747,7 +747,7 @@ namespace moho
     }
 
     // Optional user-supplied Lua scorer. Loading and running it are each
-    // guarded (FuncInfo 0x00F004D0: two runtime_error try blocks); a failure is
+    // guarded (two runtime_error try blocks); a failure is
     // logged and the vectors are scored as if the scorer had approved them.
     LuaPlus::LuaObject scorerFunctionObject;
     if (scoreFunc != nullptr) {
@@ -1422,7 +1422,7 @@ moho::Unit* moho::FindAvailableFactory(
   const RUnitBlueprint* const targetBlueprint = rules->GetUnitBlueprint(blueprintResId);
   if (targetBlueprint == nullptr) {
     if (blueprintId != nullptr) {
-      scfa::Warnf("Passed in a bad unit blueprint name (%s) to FindAvailableFactory!", blueprintId);
+      scfa::Warnf("A bad unit blueprint name (%s) was given to FindAvailableFactory!", blueprintId);
     }
     return nullptr;
   }

@@ -40,6 +40,4 @@ namespace moho
    * Registers `EAiTransportEvent` enum type-info.
    */
   void register_EAiTransportEventTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(EAiTransportEventTypeInfo) == 0x78, "EAiTransportEventTypeInfo size must be 0x78");
 } // namespace moho

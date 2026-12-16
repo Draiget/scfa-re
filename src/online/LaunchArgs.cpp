@@ -254,8 +254,8 @@ namespace scfa::online
       );
     }
     // FAF's lobby script asks HasCommandLineArg("/gpgnet") to know it runs a FAF lobby (lua/ui/lobby/lobby.lua). The
-    // engine has no GPGNet: the in-game launcher is the link's other end in this process
-    // (moho::LAUNCHLINK_AttachInProcess), so the switch is only that script's marker.
+    // in-game launcher is the link's other end in this process (moho::LAUNCHLINK_AttachInProcess), so here the switch
+    // is only that script's marker; startup never takes it for the legacy launch's socket.
     args.push_back("/gpgnet");
     args.push_back("in-process");
     if (!local.logFile.empty()) {

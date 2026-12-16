@@ -152,7 +152,7 @@ moho::CMauiScrollbar::CMauiScrollbar(
 
 /**
  * Tears down one scrollbar control in-place in reverse construction order. 1. Release the four `CD3DBatchTexture`
- * shared-pointer lanes in reverse 2. Unlink the bound scrollable focus sentinel (`mScrollable`, `+0x124`). 3.
+ * shared-pointer lanes in reverse 2. Unlink the bound scrollable focus sentinel (`mScrollable`). 3.
  */
 moho::CMauiScrollbar::~CMauiScrollbar()
 {
@@ -505,7 +505,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     backgroundTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!backgroundTexture) {
-      scfa::Warnf("Scrollbar:SetTextures couldn't load background: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures was unable to load background: %s", texturePath);
       backgroundTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -521,7 +521,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     thumbMiddleTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!thumbMiddleTexture) {
-      scfa::Warnf("Scrollbar:SetTextures couldn't load thumbMiddle: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures was unable to load thumbMiddle: %s", texturePath);
       thumbMiddleTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -537,7 +537,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     thumbTopTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!thumbTopTexture) {
-      scfa::Warnf("Scrollbar:SetTextures couldn't load thumbTop: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures was unable to load thumbTop: %s", texturePath);
       thumbTopTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }
@@ -553,7 +553,7 @@ int moho::cfunc_CMauiScrollbarSetNewTexturesL(
 
     thumbBottomTexture = CD3DBatchTexture::FromFile(texturePath, 1u);
     if (!thumbBottomTexture) {
-      scfa::Warnf("Scrollbar:SetTextures couldn't load thumbBottom: %s", texturePath);
+      scfa::Warnf("Scrollbar:SetTextures was unable to load thumbBottom: %s", texturePath);
       thumbBottomTexture = CD3DBatchTexture::FromSolidColor(0xFFAAAA00u);
     }
   }

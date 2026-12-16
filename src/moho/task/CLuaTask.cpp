@@ -36,23 +36,23 @@ using namespace moho;
 namespace
 {
   constexpr const char* kWaitForHelpText = "WaitFor(event) -- suspend this thread until the event is set";
-  constexpr const char* kWaitForForkOnlyError = "Can't suspend a thread that wasn't created with ForkThread.";
+  constexpr const char* kWaitForForkOnlyError = "Can't suspend a thread that wasn't spawned with ForkThread.";
   constexpr const char* kForkThreadHelpText =
     "thread = ForkThread(function, ...)\nSpawns a new thread running the given function with the given args.";
   constexpr const char* kKillThreadHelpText = "KillThread(thread) -- destroy a thread started with ForkThread()";
   constexpr const char* kKillThreadForkOnlyError =
-    "KillThread: Can't kill a thread that wasn't created with ForkThread.";
+    "KillThread: Can't stop a thread that wasn't created with ForkThread.";
   constexpr const char* kSuspendCurrentThreadHelpText =
     "SuspendCurrentThread() -- suspend this thread indefinitely. Some external event must eventually call "
     "ResumeThread() to resume it.";
   constexpr const char* kResumeThreadHelpText =
     "ResumeThread(thread) -- resume a thread that had been suspended with SuspendCurrentThread(). Does nothing if "
-    "the thread wasn't suspended.";
+    "the thread was never paused.";
   constexpr const char* kCurrentThreadHelpText =
     "thread=CurrentThread() -- get a handle to the running thread for later use with ResumeThread() or KillThread()";
-  constexpr const char* kResumeThreadKilledTraceback = "Attempted to resume a thread that was already killed";
+  constexpr const char* kResumeThreadKilledTraceback = "Tried to resume a thread that was already terminated";
   constexpr const char* kResumeThreadTypeError = "thread";
-  constexpr const char* kResumeThreadForkOnlyError = "Can't resume a thread that wasn't created with ForkThread.";
+  constexpr const char* kResumeThreadForkOnlyError = "Can't resume a thread that wasn't spawned with ForkThread.";
 
   [[nodiscard]] LuaPlus::LuaState* ResolveBindingState(
     lua_State* const luaContext
@@ -276,7 +276,7 @@ int CLuaTask::Execute()
 
   if (destroyedByDtor) {
     if (resumeResult != 0) {
-      scfa::Warnf("Error running lua script from destroyed thread: %s", LuaPlus::LuaStackObject(state, -1).GetString());
+      scfa::Warnf("Error running lua script from a stopped thread: %s", LuaPlus::LuaStackObject(state, -1).GetString());
       if (IsSimThread()) {
         scfa::diag::NoteSimLuaError(
           LuaPlus::LuaStackObject(state, -1).GetString()
@@ -291,7 +291,7 @@ int CLuaTask::Execute()
   mExecuteDestroyedFlag = nullptr;
 
   if (resumeResult != 0) {
-    scfa::Warnf("Error running lua script: %s", LuaPlus::LuaStackObject(state, -1).GetString());
+    scfa::Warnf("Fault running lua script: %s", LuaPlus::LuaStackObject(state, -1).GetString());
     if (IsSimThread()) {
       scfa::diag::NoteSimLuaError(
         LuaPlus::LuaStackObject(state, -1).GetString()
@@ -312,12 +312,12 @@ int CLuaTask::Execute()
       return ticks;
     }
 
-    const fa::string traceback = SCR_Traceback(state, "Invalid args to yield(); tick count must be >=0");
+    const fa::string traceback = SCR_Traceback(state, "Bad args to yield(); the tick count must be >=0");
     scfa::Warnf("%s", traceback.c_str());
     return -1;
   }
 
-  const fa::string traceback = SCR_Traceback(state, "Invalid args to yield(); expected tick count");
+  const fa::string traceback = SCR_Traceback(state, "Bad args to yield(); tick count is expected.");
   scfa::Warnf("%s", traceback.c_str());
   return -1;
 }
@@ -392,12 +392,12 @@ int moho::cfunc_ForkThreadL(
 )
 {
   if (lua_gettop(curState->m_state) == 0) {
-    LuaPlus::LuaState::Error(curState, "ForkThread: missing FUNCTION argument");
+    LuaPlus::LuaState::Error(curState, "ForkThread: FUNCTION arg wasn't given");
   }
 
   const LuaPlus::LuaObject functionObject(LuaPlus::LuaStackObject(curState, 1));
   if (functionObject.Type() != LUA_TFUNCTION) {
-    LuaPlus::LuaState::Error(curState, "ForkThread: first argument isn't a function");
+    LuaPlus::LuaState::Error(curState, "ForkThread: first argument is not callable.");
   }
 
   CTaskStage* ownerStage = nullptr;
@@ -414,7 +414,7 @@ int moho::cfunc_ForkThreadL(
   }
 
   if (!ownerStage) {
-    LuaPlus::LuaState::Error(curState, "ForkThread: Lua state has not been set up for multiple threads");
+    LuaPlus::LuaState::Error(curState, "ForkThread: Lua state has not been primed for multiple threads");
   }
 
   LuaPlus::LuaState* const threadState = new LuaPlus::LuaState(curState);

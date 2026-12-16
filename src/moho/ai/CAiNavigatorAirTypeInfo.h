@@ -25,8 +25,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiNavigatorAirTypeInfo) == 0x64, "CAiNavigatorAirTypeInfo size must be 0x64");
-
   /**
    * Constructs startup-owned `CAiNavigatorAirTypeInfo` storage and installs
    * process-exit cleanup.

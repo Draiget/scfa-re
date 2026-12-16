@@ -562,7 +562,7 @@ namespace platform::http
       socket = mState->socket;
     }
     if (socket == nullptr) {
-      return std::unexpected("not connected");
+      return std::unexpected("no connection");
     }
     const DWORD result = ::WinHttpWebSocketSend(
       socket,
@@ -587,7 +587,7 @@ namespace platform::http
       socket = mState->socket;
     }
     if (socket == nullptr) {
-      return std::unexpected("not connected");
+      return std::unexpected("no connection");
     }
     char buffer[65536];
     for (;;) {

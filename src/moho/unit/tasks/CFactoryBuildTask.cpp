@@ -166,7 +166,7 @@ namespace moho
   }
 
   /**
-   * Allocates one CFactoryBuildTask (0x94 bytes) and runs the dispatch-bound constructor in place, returning the
+   * Allocates one CFactoryBuildTask and runs the dispatch-bound constructor in place, returning the
    * constructed task (or nullptr when the allocation fails).
    */
   CFactoryBuildTask* CFactoryBuildTask::Create(
@@ -377,8 +377,7 @@ namespace moho
       }
 
       // The selected transport is only null-tested. The load order goes to the
-      // freshly built unit targeting the end of the guard chain ([esp+20h] + 8
-      // -> UpdateTarget).
+      // freshly built unit targeting the end of the guard chain (UpdateTarget).
       if (selectedTransport != nullptr) {
         EntitySetTemplate<Unit> dispatchSet{};
         (void)dispatchSet.Add(newUnit);
@@ -416,9 +415,7 @@ namespace moho
       return -1;
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 1713, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 1713, __FILE__);
       return -1;
     }
   }
@@ -458,18 +455,6 @@ namespace
     scfa::RType::load_func_t mSerLoadFunc = nullptr;
     scfa::RType::save_func_t mSerSaveFunc = nullptr;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFactoryBuildTaskSerializerHelperNode, mSerLoadFunc) == 0x0C,
-    "CFactoryBuildTaskSerializerHelperNode::mSerLoadFunc offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CFactoryBuildTaskSerializerHelperNode, mSerSaveFunc) == 0x10,
-    "CFactoryBuildTaskSerializerHelperNode::mSerSaveFunc offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CFactoryBuildTaskSerializerHelperNode) == 0x14,
-    "CFactoryBuildTaskSerializerHelperNode size must be 0x14"
-  );
 
   CFactoryBuildTaskSerializerHelperNode gCFactoryBuildTaskSerializer;
 

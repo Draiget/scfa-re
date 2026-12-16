@@ -22,9 +22,8 @@ namespace moho
   /**
    * Base of every sim effect (emitters, beams, trails).
    *
-   * `CEffectImpl`'s RTTI base-class array places the bases at `CScriptObject`
-   * +0x00, `TDatListItem<IEffect, void>` +0x34 and the empty
-   * `InstanceCounter<IEffect>` +0x3C. The list item is this effect's link in
+   * `CEffectImpl`'s bases are `CScriptObject`, `TDatListItem<IEffect, void>`
+   * and the empty `InstanceCounter<IEffect>`. The list item is this effect's link in
    * its manager's `mActiveEffects` / `mDestroyedEffects` ring.
    */
   class IEffect : public CScriptObject, public TDatListItem<IEffect, void>, public InstanceCounter<IEffect>
@@ -102,17 +101,9 @@ namespace moho
     virtual void OnTick();
 
   public:
-    IEffectManager* mManager;        // +0x3C
-    std::int32_t mScriptObjectToken; // +0x40
+    IEffectManager* mManager;
+    std::int32_t mScriptObjectToken;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScriptObject) == 0x34,
-    "CScriptObject size must be 0x34 (IEffect's list link sits at +0x34)"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(IEffect, mManager) == 0x3C, "IEffect::mManager offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(IEffect, mScriptObjectToken) == 0x40, "IEffect::mScriptObjectToken offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(sizeof(IEffect) == 0x44, "IEffect size must be 0x44");
 
   /**
    * Returns cached `IEffect` metatable object from Lua object-factory storage.

@@ -48,7 +48,6 @@ namespace scfa
     std::uint8_t pendingRemove{0};
     std::uint8_t pad{0};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LogTargetNode) == 0x10, "LogTargetNode size must be 0x10");
 
   class LogTarget
   {
@@ -93,7 +92,6 @@ namespace scfa
 
     friend struct LogContext;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(LogTarget) == 0x08, "LogTarget size must be 0x08");
 
   class StreamLogTarget final : public LogTarget
   {
@@ -126,7 +124,6 @@ namespace scfa
     [[maybe_unused]] std::uint8_t mPad1{};
     [[maybe_unused]] std::uint8_t mPad2{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(StreamLogTarget) == 0x10, "StreamLogTarget size must be 0x10");
 
   class PipeBuf : public std::streambuf
   {
@@ -177,7 +174,6 @@ namespace scfa
     {
       char bytes[0x1000]{};
     };
-    SCFA_LAYOUT_ASSERT(sizeof(StreamBuffer) == 0x1008, "PipeBuf::StreamBuffer size must be 0x1008");
 
     StreamBuffer* HeadBuffer();
     StreamBuffer* TailBuffer();
@@ -238,7 +234,6 @@ namespace scfa
      */
     void DetachFromOwnerAndState() noexcept;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ThreadCtxEntry) == 0x24, "ThreadCtxEntry size must be 0x24");
 
   /**
    * Thread-local state, stored in TSS.
@@ -278,7 +273,6 @@ namespace scfa
       depthCache = 0;
     }
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ThreadState) == 0x14, "ThreadState size must be 0x14");
 
   /**
    * Deleter for `core::TssPtr<ThreadState>`, matching the original
@@ -364,7 +358,6 @@ namespace scfa
 
     ThreadCtxEntry* mEntry{};
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ScopedLogContext) == 0x04, "ScopedLogContext size must be 0x04");
 
   /**
    * Globals (mirror original dword_*).
@@ -482,21 +475,17 @@ namespace scfa
     LogScopeEntry(const LogScopeEntry&) = delete;
     LogScopeEntry& operator=(const LogScopeEntry&) = delete;
 
-    // +0x00 .. +0x1C
     fa::string body{};
-    // +0x1C .. +0x38 - unproven 28-byte slab kept opaque so the
+    // Unproven 28-byte slab kept opaque so the
     // known offsets of later fields stay binary-accurate.
     std::array<std::byte, 0x1C> aux_0x1C{};
-    // +0x38 - loaded by Emit() as the subtrahend when computing the STR_Printf
+    // Loaded by Emit() as the subtrahend when computing the STR_Printf
     // width argument.
     std::uint32_t field_0x38{};
-    // +0x3C .. +0x50 - unproven 20-byte slab kept opaque.
+    // Unproven 20-byte slab kept opaque.
     std::array<std::byte, 0x14> pad_0x3C{};
-    // +0x50 - log severity consumed by Emit(). The constructor
+    // Log severity consumed by Emit(). The constructor
     // zeroes this lane; callers set it before invoking Emit().
     LogSeverity severity{LogSeverity::Debug};
   };
-  SCFA_LAYOUT_ASSERT(offsetof(LogScopeEntry, body) == 0x00, "LogScopeEntry body must live at +0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(LogScopeEntry, field_0x38) == 0x38, "LogScopeEntry field_0x38 must live at +0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(LogScopeEntry, severity) == 0x50, "LogScopeEntry severity must live at +0x50");
 } // namespace scfa

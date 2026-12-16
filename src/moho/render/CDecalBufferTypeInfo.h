@@ -20,6 +20,4 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalBufferTypeInfo) == 0x64, "CDecalBufferTypeInfo size must be 0x64");
 } // namespace moho

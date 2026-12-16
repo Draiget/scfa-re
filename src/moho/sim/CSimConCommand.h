@@ -51,17 +51,10 @@ namespace moho
     virtual CSimConCommand* Identity();
 
   public:
-    const char* mName;                // +0x04
-    std::uint8_t mAllowWithoutCheats; // +0x08; nonzero bypasses CheatsEnabled()
-    std::uint8_t mPad09[3];           // +0x09
+    const char* mName;
+    std::uint8_t mAllowWithoutCheats; // nonzero bypasses CheatsEnabled()
+    std::uint8_t mPad09[3];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSimConCommand) == 0x0C, "CSimConCommand size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CSimConCommand, mName) == 0x04, "CSimConCommand::mName offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CSimConCommand, mAllowWithoutCheats) == 0x08,
-    "CSimConCommand::mAllowWithoutCheats offset must be 0x08"
-  );
 
   /**
    * Resolves one registered sim command by case-insensitive name. , is

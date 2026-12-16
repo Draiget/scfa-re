@@ -118,7 +118,7 @@ moho::math::Vector3f* Unit::PredictAheadBomb(
   moho::math::Vector3f impulse = moho::math::Vector3f::Zero();
   physBody->GetImpulse(&impulse);
 
-  // A virtual call through the entity vtable (+0x3C), so a unit off the air
+  // A virtual call through the entity vtable, so a unit off the air
   // layer predicts from its motion velocity (Unit::GetVelocity).
   moho::math::Vector3f velocity = GetVelocity();
   const moho::math::Vector3f upAxis(0.0f, 1.0f, 0.0f);

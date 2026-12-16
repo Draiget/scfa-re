@@ -24,7 +24,7 @@ namespace scfa::gal
   namespace
   {
     /**
-     * The active device (0x00F8E284). An `auto_ptr`: `Create` and
+     * The active device. An `auto_ptr`: `Create` and
      * `DestroyInstance` replace it with its delete-then-assign `reset`, and its
      * exit-time destructor deletes whatever device is still live.
      */
@@ -35,7 +35,7 @@ namespace scfa::gal
       const char* const message
     )
     {
-      throw Error(fa::string("c:\\work\\rts\\main\\code\\src\\libs\\gpggal\\Device.cpp"), line, fa::string(message));
+      throw Error(fa::string(__FILE__), line, fa::string(message));
     }
 
     /**
@@ -142,7 +142,7 @@ namespace scfa::gal
   }
 
   /**
-   * Deletes the active device, then builds the backend `context` asks for (`new DeviceD3D9`, 0x84 bytes, or
+   * Deletes the active device, then builds the backend `context` asks for (`new DeviceD3D9`, or
    * `new DeviceD3D10`, 0x128), installs it as the active device before bringing it up, and returns it.
    */
   Device* Device::Create(
@@ -208,7 +208,7 @@ namespace scfa::gal
     }
 #endif
     default:
-      ThrowDeviceContextError(135, "unknown API requested");
+      ThrowDeviceContextError(135, "graphics API requested is not known");
     }
 
     return sDeviceD3D.get();
@@ -304,7 +304,7 @@ namespace scfa::gal
     const Head* const finish = mHeads.end();
     const std::uint32_t count = (start == nullptr) ? 0U : static_cast<std::uint32_t>(finish - start);
     if ((start == nullptr) || (index >= count)) {
-      ThrowDeviceContextError(91, "invalid head index");
+      ThrowDeviceContextError(91, "head index out of range");
     }
 
     return start[index];
@@ -321,7 +321,7 @@ namespace scfa::gal
     const Head* const finish = mHeads.end();
     const std::uint32_t count = (start == nullptr) ? 0U : static_cast<std::uint32_t>(finish - start);
     if ((start == nullptr) || (index >= count)) {
-      ThrowDeviceContextError(97, "invalid head index");
+      ThrowDeviceContextError(97, "head index out of range");
     }
 
     return start[index];

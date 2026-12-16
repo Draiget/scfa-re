@@ -49,10 +49,9 @@ namespace
     &moho::cam_DefaultLOD
   );
 
-  /// of `moho::CConFunc_SC_CameraScaleLOD` (+0x08).
+  /// of `moho::CConFunc_SC_CameraScaleLOD`.
   constexpr const char* kConsoleStartupSCCameraScaleLODDescription = "";
 
-  // 0x00F5BE80.
   moho::CConFunc gCConFunc_SC_CameraScaleLOD(
     "SC_CameraScaleLOD",
     kConsoleStartupSCCameraScaleLODDescription,
@@ -98,8 +97,7 @@ namespace moho
   )
   {
     CameraImpl* camera = nullptr;
-    CameraImpl* const storage =
-      static_cast<CameraImpl*>(::operator new(sizeof(CameraImpl), std::nothrow)); // 0x858 on x86
+    CameraImpl* const storage = static_cast<CameraImpl*>(::operator new(sizeof(CameraImpl), std::nothrow));
     if (storage != nullptr) {
       try {
         camera = new (storage) CameraImpl(name, map, luaState);

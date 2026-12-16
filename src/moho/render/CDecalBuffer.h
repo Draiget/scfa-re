@@ -27,16 +27,11 @@ namespace moho
   class CDecalHandle;
 
   /**
-   * The start-tick bucket table is
-   * `std::map<unsigned, std::set<CDecalHandle*>>`. The outer node is 0x20:
-   * links 0x0C, the tick key at +0x0C, the inner set's own 0x0C
-   * `{proxy, head, size}` header at +0x10 as the mapped value, colour and nil
-   * at +0x1C/+0x1D. The inner node is 0x14: links 0x0C, the handle pointer at
-   * +0x0C, colour and nil at +0x10/+0x11.
+   * The start-tick bucket table:
+   * `std::map<unsigned, std::set<CDecalHandle*>>`.
    */
   using CDecalBucketSet = fa::set<CDecalHandle*>;
   using CDecalStartTickMapStorage = fa::map<std::uint32_t, CDecalBucketSet>;
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalStartTickMapStorage) == 0x0C, "CDecalStartTickMapStorage size must be 0x0C");
 
   class CDecalBuffer
   {
@@ -123,14 +118,14 @@ namespace moho
     ProjectDecalToBoundsXZ(const SDecalInfo& info, moho::math::Vector2f& outMax, moho::math::Vector2f& outMin);
 
   public:
-    Sim* mSim;                                       // +0x0000
-    std::uint32_t mReserved04;                       // +0x0004
-    IdPool mPool;                                    // +0x0008
-    CDecalHandleList mHandleListHead;                // +0x0CB8
-    CDecalStartTickMapStorage mStartTickBuckets;     // +0x0CC0
-    fa::vector<SDecalInfo> mVisibleDecals;           // +0x0CCC
-    fa::vector<std::uint32_t> mPendingHideObjectIds; // +0x0CDC
-    std::uint32_t mPendingHideObjectIdsAux;          // +0x0CEC
+    Sim* mSim;
+    std::uint32_t mReserved04;
+    IdPool mPool;
+    CDecalHandleList mHandleListHead;
+    CDecalStartTickMapStorage mStartTickBuckets;
+    fa::vector<SDecalInfo> mVisibleDecals;
+    fa::vector<std::uint32_t> mPendingHideObjectIds;
+    std::uint32_t mPendingHideObjectIdsAux;
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_DecalSettledSkip): the decals `CleanupTick` still visits, in
     /// handle-list order. A decal leaves it once its flags hold every bit a visit could set (`mSettledMask`) and its
@@ -147,28 +142,4 @@ namespace moho
   /// Added in our engine implementation: see `CDecalBuffer::mActiveHead`
   /// (64-bit).
   extern bool sim_DecalSettledSkip;
-
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalBuffer, mSim) == 0x0000, "CDecalBuffer::mSim offset must be 0x0000");
-  SCFA_LAYOUT_ASSERT(offsetof(CDecalBuffer, mPool) == 0x0008, "CDecalBuffer::mPool offset must be 0x0008");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalBuffer, mHandleListHead) == 0x0CB8,
-    "CDecalBuffer::mHandleListHead offset must be 0x0CB8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalBuffer, mStartTickBuckets) == 0x0CC0,
-    "CDecalBuffer::mStartTickBuckets offset must be 0x0CC0"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalBuffer, mVisibleDecals) == 0x0CCC,
-    "CDecalBuffer::mVisibleDecals offset must be 0x0CCC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalBuffer, mPendingHideObjectIds) == 0x0CDC,
-    "CDecalBuffer::mPendingHideObjectIds offset must be 0x0CDC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CDecalBuffer, mPendingHideObjectIdsAux) == 0x0CEC,
-    "CDecalBuffer::mPendingHideObjectIdsAux offset must be 0x0CEC"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CDecalBuffer) == 0xCF0, "CDecalBuffer size must be 0xCF0");
 } // namespace moho

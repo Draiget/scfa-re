@@ -106,7 +106,7 @@ fa::string scfa::STR_Utf8SubString(
     str = STR_NextUtf8Char(str);
   }
   if (start == nullptr) {
-    throw std::out_of_range{fa::string{"offset past end of string"}.to_std()};
+    throw std::out_of_range{fa::string{"index over the string end"}.to_std()};
   }
   return fa::string{start, static_cast<std::size_t>(str - start)};
 }

@@ -142,7 +142,7 @@ namespace moho
       LuaPlus::LuaState* const colorState = GetColorLuaState();
       sGameColorsObject.AssignNewTable(colorState, 0, 0);
       if (!moho::SCR_LuaDoScript(colorState, kGameColorsScriptPath, &sGameColorsObject)) {
-        throw moho::XDataError("Error reading gameColors");
+        throw moho::XDataError("Fault reading gameColors");
       }
       sLoadOnce = false;
     }
@@ -406,7 +406,7 @@ namespace moho
       blueprint = sim->mRules->GetUnitBlueprint(blueprintId);
     }
     if (!blueprint) {
-      LuaPlus::LuaState::Error(state, "Unknown initial unit: %s", initialUnitBlueprintName.c_str());
+      LuaPlus::LuaState::Error(state, "No such initial unit: %s", initialUnitBlueprintName.c_str());
     }
 
     moho::math::Vector2f startPosition{};
@@ -434,7 +434,7 @@ namespace moho
 
     Unit* const unit = sim ? sim->CreateInitialArmyUnit(constructionParams) : nullptr;
     if (!unit) {
-      LuaPlus::LuaState::Error(state, "SetArmyStart() failed");
+      LuaPlus::LuaState::Error(state, "SetArmyStart() errors");
     }
 
     unit->mLuaObj.PushStack(state);

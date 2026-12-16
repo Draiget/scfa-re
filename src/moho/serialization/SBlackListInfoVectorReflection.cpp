@@ -124,9 +124,6 @@ const scfa::RIndexed* scfa::RVectorType<moho::SBlackListInfo>::IsIndexed() const
 
 void scfa::RVectorType<moho::SBlackListInfo>::Init()
 {
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<moho::SBlackListInfo>) == 0x10, "fa::vector<moho::SBlackListInfo> is 0x10 bytes on x86"
-  );
   size_ = sizeof(fa::vector<moho::SBlackListInfo>);
   version_ = 1;
   serLoadFunc_ = &LoadSBlackListInfoVector;

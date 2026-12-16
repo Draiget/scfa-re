@@ -43,13 +43,13 @@ namespace moho
 
     if (graphics_Fidelity == kLowTerrainFidelity) {
       result = AllocateTerrainNoThrow<LowFidelityTerrain>();
-      selectedPath = "creating low fidelity terrain";
+      selectedPath = "building low fidelity terrain";
     } else if (graphics_Fidelity == kMediumTerrainFidelity) {
       result = AllocateTerrainNoThrow<MediumFidelityTerrain>();
-      selectedPath = "creating medium fidelity terrain";
+      selectedPath = "building medium fidelity terrain";
     } else if (graphics_Fidelity == kHighTerrainFidelity) {
       result = AllocateTerrainNoThrow<HighFidelityTerrain>();
-      selectedPath = "creating high fidelity terrain";
+      selectedPath = "building high fidelity terrain";
     } else {
       return nullptr;
     }

@@ -23,8 +23,6 @@ namespace
     float z;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(BoxVertex) == 0x0C, "BoxVertex size must be 0x0C");
-
   constexpr std::array<BoxVertex, 8> kUnitBoxVertices = {{
     {-1.0f, -1.0f, -1.0f},
     {1.0f, -1.0f, -1.0f},

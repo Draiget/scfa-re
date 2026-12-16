@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "moho/misc/WeakPtr.h"
@@ -71,23 +70,8 @@ namespace moho
     [[nodiscard]] static CUnitUpgradeTask* Create(CCommandTask* dispatchTask, const RUnitBlueprint* toBlueprint);
 
   public:
-    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
-    const RUnitBlueprint* mToBlueprint; // 0x30
-    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper); // 0x34
-    WeakPtr<Unit> mUpgradedUnit;        // 0x78
+    CBuildTaskHelper mBuildHelper;
+    const RUnitBlueprint* mToBlueprint;
+    WeakPtr<Unit> mUpgradedUnit;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitUpgradeTask) == 0x80, "CUnitUpgradeTask size must be 0x80");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitUpgradeTask, mToBlueprint) == 0x30,
-    "CUnitUpgradeTask::mToBlueprint offset must be 0x30"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitUpgradeTask, mBuildHelper) == 0x34,
-    "CUnitUpgradeTask::mBuildHelper offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitUpgradeTask, mUpgradedUnit) == 0x78,
-    "CUnitUpgradeTask::mUpgradedUnit offset must be 0x78"
-  );
 } // namespace moho

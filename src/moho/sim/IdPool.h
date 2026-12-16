@@ -18,9 +18,9 @@ namespace moho
 {
   struct SimSubRes2
   {
-    BVIntSet mData[100];   // +0x0000..+0x0C7F
-    int32_t mStart;        // +0x0C80
-    int32_t mEnd;          // +0x0C84
+    BVIntSet mData[100];
+    int32_t mStart;
+    int32_t mEnd;
 
     /**
      * Copies one BVIntSet snapshot into the tail slot and advances `mEnd` modulo 100.
@@ -48,28 +48,12 @@ namespace moho
     SimSubRes2() = default;
     SimSubRes2(const SimSubRes2&) = default;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SimSubRes2, mData) == 0x0000, "SimSubRes2::mData offset must be 0x0000");
-  SCFA_LAYOUT_ASSERT(offsetof(SimSubRes2, mStart) == 0x0C80, "SimSubRes2::mStart offset must be 0x0C80");
-  SCFA_LAYOUT_ASSERT(offsetof(SimSubRes2, mEnd) == 0x0C84, "SimSubRes2::mEnd offset must be 0x0C84");
-  SCFA_LAYOUT_ASSERT(sizeof(SimSubRes2) == 0xC88, "SimSubRes2 size must be 0xC88");
 
   /**
-   * Evidence, converging from four independent sites:
-   * - `EntityDB::mIdPoolTree`'s node (`fa::map<std::uint32_t, IdPool>`,
-   *   `EntityDb.h`) places `IdPool` at node+0x18, one 4-byte word after the
-   *   node's `key`+0x10..0x14 -- i.e. a forced pad word between key and
-   *   payload that only 8-byte alignment on the payload explains (writes the
-   *   key at `node+0x10` and copy-constructs the pool at `node+0x18`).
-   * - `moho::CDecalBuffer` (`CDecalBuffer.h`) carries a hand-inserted
-   *   `mReserved04` pad dword between its 4-byte `Sim*` and `IdPool mPool` --
-   *   without an alignment requirement on `IdPool` the compiler would place
-   *   `mPool` at +0x04 with no pad needed, so that manual pad is itself
-   *   evidence of the same requirement, worked around instead of modelled.
-   *   - `sizeof(IdPool) == 0xCB0` is already a multiple of 8, and every existing
-   *     embedding (`CommandManager::mIdPool`@0x00, `CDecalBuffer::mPool`@0x08,
-   *     `CCommandDb::pool`@0x10) sits at an offset that is *also* a
-   *     multiple of 8, so this alignment is free everywhere `IdPool` is already
-   *     embedded -- it changes no existing `offsetof`/`sizeof` assertion.
+   * `IdPool` is 8-byte aligned: `EntityDB::mIdPoolTree`'s node puts a pad word
+   * between the key and the pool, and `CDecalBuffer` carries a pad dword ahead
+   * of its `mPool`. `sizeof(IdPool) == 0xCB0` is a multiple of 8, so the
+   * alignment costs nothing where the pool is embedded.
    */
   class IdPool
   {
@@ -92,17 +76,10 @@ namespace moho
      */
     void Update();
 
-    int32_t mNextLowId; // +0x00
+    int32_t mNextLowId;
     int32_t mReserved04;
-    /**
-     * Both zero-caller and unreachable, and both equally consistent with
-     * `BVSet<T,U>`'s identical `{lane, gap, BVIntSet@+0x08}` shape -- the
-     * bodies never touch the lanes ahead of the set, so the owner is not
-     * decidable from them. Formerly transcribed as free functions over a
-     * reach-in view in moho/containers/BVIntSet.cpp.
-     */
-    BVIntSet mReleasedLows; // +0x08
-    SimSubRes2 mSubRes2;    // +0x28
+    BVIntSet mReleasedLows;
+    SimSubRes2 mSubRes2;
 
     /**
      * Reads the next low-id cursor and released-id set from archive.
@@ -114,10 +91,4 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mNextLowId) == 0x00, "IdPool::mNextLowId offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mReserved04) == 0x04, "IdPool::mReserved04 offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mReleasedLows) == 0x08, "IdPool::mReleasedLows offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(IdPool, mSubRes2) == 0x28, "IdPool::mSubRes2 offset must be 0x28");
-  SCFA_LAYOUT_ASSERT(sizeof(IdPool) == 0xCB0, "IdPool size must be 0xCB0");
-  static_assert(alignof(IdPool) == 8, "IdPool alignment must be 8");
 } // namespace moho

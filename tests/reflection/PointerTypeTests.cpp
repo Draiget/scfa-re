@@ -341,7 +341,7 @@ namespace
         (void)pointer.tryUpcast(intRef);
         ADD_FAILURE() << pointer.pointee << ": no throw";
       } catch (const scfa::BadRefCast& error) {
-        EXPECT_EQ(std::string(error.what()), std::string("type error: can't convert int to ") + pointer.pointee + "*");
+        EXPECT_EQ(std::string(error.what()), std::string("type fault: can't convert int to ") + pointer.pointee + "*");
       }
     }
   }
@@ -545,7 +545,7 @@ namespace
         ADD_FAILURE() << "no throw";
       } catch (const scfa::SerializationError& error) {
         EXPECT_NE(
-          std::string(error.what()).find("expected a pointer to an object of type \"Entity\""), std::string::npos
+          std::string(error.what()).find("expected a pointer to some object of type \"Entity\""), std::string::npos
         ) << error.what();
       }
     });
@@ -634,7 +634,7 @@ namespace
         archive.ReadPointerShared(&shared, &owner);
         ADD_FAILURE() << "no throw";
       } catch (const scfa::SerializationError& error) {
-        EXPECT_STREQ(error.what(), "Ownership conflict while loading archive");
+        EXPECT_STREQ(error.what(), "Ownership clash while loading an archive");
       }
       delete owned;
     });
@@ -697,7 +697,7 @@ namespace
   )
   {
     // RListType<Rect2i> (CAiPathFinderTypeInfo.cpp); Rect2<int> saves x0 z0 x1
-    // z1 and Rect2<float> saves x0 x1 z0 z1 (+8, +4, +0xC).
+    // z1 and Rect2<float> saves x0 x1 z0 z1 (+8, +4).
     scfa::RType* const listType = scfa::RTypeOf<fa::list<scfa::Rect2i>>();
     ASSERT_NE(listType, nullptr);
     EXPECT_STREQ(listType->GetName(), "list<Rect2i>");

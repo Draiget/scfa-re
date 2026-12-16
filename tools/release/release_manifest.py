@@ -4,7 +4,7 @@ usage: TAG=... SHA=... [PARITY_RUN=...] release_manifest.py --out zips/release.j
 
 Reads zips/SHA256SUMS.txt (every file of the release with its SHA-256), the parity run's report when it was downloaded
 (report/report.json), the parity corpora in tools/parity-data/corpus (the FAF game versions this commit's replay checks
-play, as the exe has them: cmake/ScfaBuildInfo.cmake) and src/moho/sim/FafGameVersion.h (the range of FAF game versions
+play, as the exe has them: cmake/ScfaBuildInfo.cmake) and src/moho/sim/FafGameVersionNumber.h (the range of FAF game versions
 whose engine patches the engine carries).
 
 The release workflow signs the file it writes (release.json.sig, Ed25519 over its bytes); the game and setup install a
@@ -17,6 +17,7 @@ import glob
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -51,11 +52,16 @@ def corpus_versions(root):
 
 
 def patched_range(root):
-    with open(os.path.join(root, "src", "moho", "sim", "FafGameVersion.h"), encoding="utf-8") as f:
+    path = os.path.join(root, "src", "moho", "sim", "FafGameVersionNumber.h")
+    with open(path, encoding="utf-8") as f:
         text = f.read()
-    oldest = re.search(r"kFafGameVersionOldestSupported\s*=\s*(\d+)", text)
-    latest = re.search(r"kFafGameVersionLatest\s*=\s*(\d+)", text)
-    return int(oldest.group(1)), int(latest.group(1))
+    numbers = []
+    for name in ("SCFA_FAF_GAME_VERSION_OLDEST", "SCFA_FAF_GAME_VERSION_LATEST"):
+        match = re.search(r"^#define\s+" + name + r"\s+(\d+)\s*$", text, re.MULTILINE)
+        if not match:
+            sys.exit(f"release_manifest: {path} has no '#define {name} <number>'")
+        numbers.append(int(match.group(1)))
+    return numbers[0], numbers[1]
 
 
 def build(tag, sha, sums, folder, report, run, root):
@@ -91,7 +97,7 @@ def build(tag, sha, sums, folder, report, run, root):
             "parity": parity,
             # The versions this commit's replay checks cover (one corpus each), as the exe reports them.
             "replay_checked": corpus_versions(root),
-            # The versions whose engine patches the engine carries (src/moho/sim/FafGameVersion.h).
+            # The versions whose engine patches the engine carries (src/moho/sim/FafGameVersionNumber.h).
             "oldest": oldest,
             "latest": latest,
         },

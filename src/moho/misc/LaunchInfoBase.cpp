@@ -60,8 +60,6 @@ namespace
     static void SerSave(scfa::WriteArchive* archive, void* objectPtr, int version, scfa::RRef* ownerRef);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ArmyLaunchInfoVectorTypeInfo) == 0x68, "ArmyLaunchInfoVectorTypeInfo size must be 0x68");
-
   [[nodiscard]] const scfa::RRef& NullOwnerRef()
   {
     static const scfa::RRef kNullOwner{nullptr, nullptr};

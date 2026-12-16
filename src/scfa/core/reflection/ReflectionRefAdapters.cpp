@@ -90,7 +90,7 @@ namespace
 
     int32_t baseOffset = 0;
     if (!runtimeRType->IsDerivedFrom(declaredRType, &baseOffset)) {
-      scfa::HandleAssertFailure("isDer", 458, kReflectionHeaderPath);
+      scfa::HandleAssertFailure("invariant broken: isDer", 458, kReflectionHeaderPath);
     }
 
     out->mType = runtimeRType;

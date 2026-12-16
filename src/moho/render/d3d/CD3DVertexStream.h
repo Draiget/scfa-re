@@ -61,17 +61,8 @@ namespace moho
     bool CreateBuffer();
 
   public:
-    CD3DDevice* mDevice;                    // +0x04
-    scfa::gal::VertexBufferContext mContext; // +0x08
-    BufferHandle mBuffer;                   // +0x1C
+    CD3DDevice* mDevice;
+    scfa::gal::VertexBufferContext mContext;
+    BufferHandle mBuffer;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CD3DVertexStream::BufferHandle) == 0x08,
-    "CD3DVertexStream::BufferHandle size must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DVertexStream, mDevice) == 0x04, "CD3DVertexStream::mDevice offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DVertexStream, mContext) == 0x08, "CD3DVertexStream::mContext offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DVertexStream, mBuffer) == 0x1C, "CD3DVertexStream::mBuffer offset must be 0x1C");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DVertexStream) == 0x24, "CD3DVertexStream size must be 0x24");
 } // namespace moho

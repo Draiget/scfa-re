@@ -25,9 +25,9 @@ namespace moho
   public:
     struct SKerningPair
     {
-      wchar_t mLeft;  // +0x00
-      wchar_t mRight; // +0x02
-      float mAmount;  // +0x04
+      wchar_t mLeft;
+      wchar_t mRight;
+      float mAmount;
     };
 
     using SCharInfo = CD3DFontCharInfo;
@@ -106,49 +106,22 @@ namespace moho
     void PollModFont();
 
   public:
-    HFONT mFont;      // +0x08
-    bool mIsTruetype; // +0x0C
+    HFONT mFont;
+    bool mIsTruetype;
     std::uint8_t mPad0D[0x03];
-    float mHeight;                   // +0x10
-    float mAscent;                   // +0x14
-    float mDescent;                  // +0x18
-    float mInternalLeading;          // +0x1C
-    float mExternalLeading;          // +0x20
-    float mAveCharWidth;             // +0x24
-    float mOverhang;                 // +0x28
-    SCharInfoPages mCharInfo;        // +0x2C
-    KerningPairVector mKerningPairs; // +0x3C
-    HDC mDeviceContext;              // +0x4C
-    HBITMAP mBitmap;                 // +0x50
+    float mHeight;
+    float mAscent;
+    float mDescent;
+    float mInternalLeading;
+    float mExternalLeading;
+    float mAveCharWidth;
+    float mOverhang;
+    SCharInfoPages mCharInfo;
+    KerningPairVector mKerningPairs;
+    HDC mDeviceContext;
+    HBITMAP mBitmap;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DFont::SKerningPair) == 0x08, "moho::CD3DFont::SKerningPair size must be 0x08");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFont::SKerningPair, mLeft) == 0x00,
-    "moho::CD3DFont::SKerningPair::mLeft offset must be 0x00"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFont::SKerningPair, mRight) == 0x02,
-    "moho::CD3DFont::SKerningPair::mRight offset must be 0x02"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFont::SKerningPair, mAmount) == 0x04,
-    "moho::CD3DFont::SKerningPair::mAmount offset must be 0x04"
-  );
-
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mFont) == 0x08, "moho::CD3DFont::mFont offset must be 0x08");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mIsTruetype) == 0x0C, "moho::CD3DFont::mIsTruetype offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mHeight) == 0x10, "moho::CD3DFont::mHeight offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mAscent) == 0x14, "moho::CD3DFont::mAscent offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CD3DFont, mExternalLeading) == 0x20,
-    "moho::CD3DFont::mExternalLeading offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mCharInfo) == 0x2C, "moho::CD3DFont::mCharInfo offset must be 0x2C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mKerningPairs) == 0x3C, "moho::CD3DFont::mKerningPairs offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mDeviceContext) == 0x4C, "moho::CD3DFont::mDeviceContext offset must be 0x4C");
-  SCFA_LAYOUT_ASSERT(offsetof(CD3DFont, mBitmap) == 0x50, "moho::CD3DFont::mBitmap offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(sizeof(CD3DFont) == 0x54, "moho::CD3DFont size must be 0x54");
   /**
    * Added in our engine implementation (ren_GlyphCache): writes the glyphs rasterized since the cache was last written,
    * once none was added for a few seconds, or at once with `now`. Cheap when there is nothing new.

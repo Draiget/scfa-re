@@ -139,9 +139,9 @@ namespace
     }
 
     // The script-side object, not the `_c_object` userdata. Both weak-entity
-    // call lanes push `entity + 0x20` -- `CScriptObject::mLuaObj` --
+    // call lanes push `CScriptObject::mLuaObj` --
     // `LuaFunction::Call_ObjectWeakent` and `Call_ObjectWeakentNumString_Num`.
-    // `cObject` sits at +0x0C and carries only the bare
+    // `cObject` carries only the bare
     // `CScrLuaMetatableFactory<CScriptObject*>` metatable, which defines no
     // methods at all, so every callback that takes an entity got a handle it
     // could not call anything on: `OnStartReclaim(self, target)` died on
@@ -540,7 +540,7 @@ void CScriptObject::CreateLuaObject(
       }
       if (status != 0) {
         const LuaPlus::LuaStackObject err(state, -1);
-        scfa::Warnf("Error in lua: %s", err.GetString());
+        scfa::Warnf("Fault in lua: %s", err.GetString());
         lua_settop(lstate, stackTop);
         return;
       }
@@ -591,7 +591,7 @@ void CScriptObject::LogScriptWarning(
     where = description.c_str();
   }
 
-  scfa::Warnf("Error running %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
+  scfa::Warnf("Failed to run %s script in %s: %s", which ? which : "<unknown>", where, message ? message : "");
   if (IsSimThread()) {
     scfa::diag::NoteSimLuaError(
       message
@@ -963,7 +963,7 @@ int moho::cfunc_doscriptL(
   const int argumentCount = lua_gettop(rawState);
   if (argumentCount < 1 || argumentCount > 2) {
     LuaPlus::LuaState::Error(
-      state, "%s\n  expected between %d and %d args, but got %d", kDoscriptHelpText, 1, 2, argumentCount
+      state, "%s\n  accepts %d to %d arguments, but received %d", kDoscriptHelpText, 1, 2, argumentCount
     );
   }
 
@@ -1931,7 +1931,7 @@ void CScriptObject::OnStopBuild(
     const LuaPlus::LuaObject unitObject = ResolveUnitLuaObjectFromWeakLink(unitLink, mLuaObj);
     // The unit goes second and the reason third, matching `OnStartBuild` just
     // below. `Call_ObjectStringWeakunit`'s name describes its own C++ parameter
-    // order, then `self`, then the weak unit's Lua object at `[unit+0x20]`
+    // order, then `self`, then the weak unit's Lua object (`mLuaObj`)
     // (`lua_pushnil` when the link is dead), and only then `lua_pushlstring`
     // for the reason, before `lua_call`.
     fn(mLuaObj, unitObject, reason);

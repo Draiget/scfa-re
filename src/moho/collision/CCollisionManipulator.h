@@ -96,10 +96,10 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    Unit* mOwnerUnit; // +0x80
-    bool mCollisionCallbacksEnabled; // +0x84
-    bool mTerrainCollisionCheckEnabled; // +0x85
-    std::uint8_t mReserved86[2]{};      // +0x86
+    Unit* mOwnerUnit;
+    bool mCollisionCallbacksEnabled;
+    bool mTerrainCollisionCheckEnabled;
+    std::uint8_t mReserved86[2]{};
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseSteadySkip), never saved: the world position of each watch
     /// bone the last update tested (bit i of `mSteadyBoneMask` for watch slot i), with `mSteadyWatchCount` watch
@@ -157,30 +157,6 @@ namespace moho
      */
     void Init() override;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CCollisionManipulator, mOwnerUnit) == 0x80,
-    "CCollisionManipulator::mOwnerUnit offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CCollisionManipulator, mCollisionCallbacksEnabled) == 0x84,
-    "CCollisionManipulator::mCollisionCallbacksEnabled offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CCollisionManipulator, mTerrainCollisionCheckEnabled) == 0x85,
-    "CCollisionManipulator::mTerrainCollisionCheckEnabled offset must be 0x85"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CCollisionManipulator) == 0x88, "CCollisionManipulator size must be 0x88");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CCollisionManipulator>) == 0x8,
-    "CScrLuaMetatableFactory<CCollisionManipulator> size must be 0x8"
-  );
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CCollisionManipulatorSerializer) == 0x14,
-    "CCollisionManipulatorSerializer size must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CCollisionManipulatorTypeInfo) == 0x64, "CCollisionManipulatorTypeInfo size must be 0x64");
 
   /**
    * Resolves one cached `CCollisionManipulator` metatable object and writes it

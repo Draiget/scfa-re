@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -114,48 +113,37 @@ namespace moho
      */
     scfa::RRef GetDerivedObjectRef() override;
 
-    /// Cached reflected type descriptor, filled from `scfa::LookupRType` with
-    /// the descriptor at 0x00F73B00.
+    /// Cached reflected type descriptor, filled from `scfa::LookupRType`.
     static scfa::RType* sType;
 
     /// The unit whose motion drives the thrust direction. Null on an instance
     /// built by the reflection construction paths, until deserialization
     /// binds one.
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mUnit);           // +0x80
-    SCFA_PACKED_PLACE(std::int32_t mThrustBoneIndex); // +0xA4
-    SCFA_PACKED_PLACE(bool mThrusting);               // +0xA8
-    SCFA_PACKED_PLACE(std::uint8_t mPadA9_AB[3]{});   // +0xA9
-    SCFA_PACKED_PLACE(moho::math::Vector3f mCapMin);  // +0xAC
-    SCFA_PACKED_PLACE(moho::math::Vector3f mCapMax);  // +0xB8
-    SCFA_PACKED_PLACE(float mTurnForceMult);          // +0xC4
-    SCFA_PACKED_PLACE(float mTurnSpeed);              // +0xC8
-    SCFA_PACKED_PLACE(moho::math::Vector3f mRestDirection);  // +0xCC
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation); // +0xD8
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mUnit);           // +0x80
+    WeakPtr<Unit> mUnit;
+    std::int32_t mThrustBoneIndex;
+    bool mThrusting;
+    std::uint8_t mPadA9_AB[3]{};
+    moho::math::Vector3f mCapMin;
+    moho::math::Vector3f mCapMax;
+    float mTurnForceMult;
+    float mTurnSpeed;
+    moho::math::Vector3f mRestDirection;
+    moho::math::Quaternionf mOrientation;
     /// Name this manipulator was created under. Written by both constructors
     /// and carried through save/load.
-    fa::string mLabel; // +0x88
+    fa::string mLabel;
     /// Bone this manipulator swivels, and the bone whose world transform the
     /// roll correction is measured at.
-    SCFA_RETAIL_PLACE(std::int32_t mThrustBoneIndex); // +0xA4
     /// Written `false` by both constructors and carried through save/load. Like
-    /// `mLabel` -- no code path outside the two serializers touches +0xA8.
-    SCFA_RETAIL_PLACE(bool mThrusting);             // +0xA8
-    SCFA_RETAIL_PLACE(std::uint8_t mPadA9_AB[3]{}); // +0xA9
+    /// `mLabel` -- no code path outside the two serializers touches it.
     /// Per-axis lower bound on the bone-local thrust direction.
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mCapMin); // +0xAC
     /// Per-axis upper bound on the bone-local thrust direction.
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mCapMax); // +0xB8
     /// Scales how much the roll-induced bone displacement adds to the thrust.
-    SCFA_RETAIL_PLACE(float mTurnForceMult); // +0xC4
     /// Largest orientation change allowed per tick, in radians.
-    SCFA_RETAIL_PLACE(float mTurnSpeed); // +0xC8
     /// The watched bone's local +Z axis at construction -- the direction the
     /// nozzle points before any thrust is applied, and the `currentUp` every
     /// shortest-arc delta is measured from.
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mRestDirection); // +0xCC
     /// The delta rotation applied to the watched bone last tick.
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation); // +0xD8
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseSteadySkip), never saved: what the last update read from the
     /// pose -- the thrust bone's world position and the watched bone's composite orientation; `mSteadyValid`
@@ -166,35 +154,6 @@ namespace moho
 #endif
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(CThrustManipulator, mUnit) == 0x80, "CThrustManipulator::mUnit offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(offsetof(CThrustManipulator, mLabel) == 0x88, "CThrustManipulator::mLabel offset must be 0x88");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CThrustManipulator, mThrustBoneIndex) == 0xA4,
-    "CThrustManipulator::mThrustBoneIndex offset must be 0xA4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CThrustManipulator, mThrusting) == 0xA8,
-    "CThrustManipulator::mThrusting offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CThrustManipulator, mCapMin) == 0xAC, "CThrustManipulator::mCapMin offset must be 0xAC");
-  SCFA_LAYOUT_ASSERT(offsetof(CThrustManipulator, mCapMax) == 0xB8, "CThrustManipulator::mCapMax offset must be 0xB8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CThrustManipulator, mTurnForceMult) == 0xC4,
-    "CThrustManipulator::mTurnForceMult offset must be 0xC4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CThrustManipulator, mTurnSpeed) == 0xC8,
-    "CThrustManipulator::mTurnSpeed offset must be 0xC8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CThrustManipulator, mRestDirection) == 0xCC,
-    "CThrustManipulator::mRestDirection offset must be 0xCC"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CThrustManipulator, mOrientation) == 0xD8,
-    "CThrustManipulator::mOrientation offset must be 0xD8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CThrustManipulator) == 0xE8, "CThrustManipulator size must be 0xE8");
   /**
    * Metatable factory for `CThrustManipulator`. Declared beside the type so every
    * translation unit naming `CScrLuaMetatableFactory<CThrustManipulator>` uses this
@@ -213,10 +172,4 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CThrustManipulator>) == 0x08,
-    "CScrLuaMetatableFactory<CThrustManipulator> size must be 0x8"
-  );
-
 } // namespace moho

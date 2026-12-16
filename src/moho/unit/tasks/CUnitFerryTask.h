@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -136,37 +135,21 @@ namespace moho
     void ResumeFerryRoute();
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mBeacon); // 0x58
-    IAiCommandDispatchImpl* mDispatch; // 0x30
-    std::int32_t mCommandIndex;        // 0x34
-    // 0x38: set only by the (parentTask, targetUnit) constructor when the
+    WeakPtr<Unit> mBeacon;
+    IAiCommandDispatchImpl* mDispatch;
+    std::int32_t mCommandIndex;
+    // Set only by the (parentTask, targetUnit) constructor when the
     // target already belongs to a ferry route (an attached rider or a
     // FERRYBEACON). When set, route commands come from `mRouteUnit` (or the
     // transport ferrying to the same beacon) instead of the owner queue.
-    bool mFollowsExistingRoute; // 0x38
-    std::uint8_t mPadding39[3]; // 0x39
-    moho::math::Vector3f mPos;  // 0x3C
-    // 0x48: the unit the ferry command targeted; when `mFollowsExistingRoute`
+    bool mFollowsExistingRoute;
+    std::uint8_t mPadding39[3];
+    moho::math::Vector3f mPos;
+    // The unit the ferry command targeted; when `mFollowsExistingRoute`
     // is set its command queue defines the route.
-    WeakPtr<Unit> mRouteUnit; // 0x48
-    WeakPtr<Unit> mFerryUnit; // 0x50
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mBeacon); // 0x58
+    WeakPtr<Unit> mRouteUnit;
+    WeakPtr<Unit> mFerryUnit;
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitFerryTask) == 0x60, "CUnitFerryTask size must be 0x60");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFerryTask, mDispatch) == 0x30, "CUnitFerryTask::mDispatch offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitFerryTask, mCommandIndex) == 0x34,
-    "CUnitFerryTask::mCommandIndex offset must be 0x34"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitFerryTask, mFollowsExistingRoute) == 0x38,
-    "CUnitFerryTask::mFollowsExistingRoute offset must be 0x38"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFerryTask, mPos) == 0x3C, "CUnitFerryTask::mPos offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFerryTask, mRouteUnit) == 0x48, "CUnitFerryTask::mRouteUnit offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFerryTask, mFerryUnit) == 0x50, "CUnitFerryTask::mFerryUnit offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(CUnitFerryTask, mBeacon) == 0x58, "CUnitFerryTask::mBeacon offset must be 0x58");
 } // namespace moho
 
 namespace scfa

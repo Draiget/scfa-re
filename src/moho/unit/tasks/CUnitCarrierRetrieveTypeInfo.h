@@ -37,6 +37,4 @@ namespace moho
   };
 
   void register_CUnitCarrierRetrieveTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CUnitCarrierRetrieveTypeInfo) == 0x64, "CUnitCarrierRetrieveTypeInfo size must be 0x64");
 } // namespace moho

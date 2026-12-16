@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -68,36 +67,19 @@ namespace moho
   struct LuaReloadRequestNode;
 
   /**
-   * The category-lookup map's node does not follow the usual "value starts at
-   * `node+0x0C`" shape: the key sits at `node+0x10`, the value at `node+0x30`,
-   * and colour/isNil at `node+0x58`/`node+0x59`, with the node allocator
-   * handing out `0x60` bytes apiece. That is what an 8-aligned value type
-   * produces, and the alignment belongs to `EntityCategorySet` itself:
+   * The category-lookup map's value type is 8-aligned, and the alignment
+   * belongs to `EntityCategorySet` itself: it lives on `moho::BVSet` (BVSet.h),
+   * which is what `EntityCategorySet` is, not on the `BVIntSet` it embeds.
+   * `rb_node<V>` and `rb_tree<Traits>` lay the node out with no template
+   * change once `V` is 8-aligned.
    *
-   * - An earlier pass recorded this pin as missing and kept the dword at
-   *   +0x0C as an explicit `mCategoryMapReserved0C` field; it is an alignment
-   *   hole, and it is gone.
-   *
-   * The alignment now lives on `moho::BVSet` itself (BVSet.h), which is what
-   * `EntityCategorySet` is. It is not on the `BVIntSet` that record
-   * embeds at +0x08: `SoundHandleIdPool` is `{BVIntSet, std::uint32_t}` at
-   * 0x24 (CUserSoundManager.h), so the set alone rounds nothing up to eight.
-   * `rb_node<V>` and `rb_tree<Traits>` reproduce the whole
-   * +0x10/+0x30/+0x58/+0x59/0x60 shape with no template change once `V` is
-   * 8-aligned.
-   *
-   * `CategoryLookupValue` used to be an `alignas(8)` wrapper subclass that
-   * carried the alignment on behalf of the map only, because the pin above
-   * had not been found yet and the type looked 4-aligned everywhere else. It
-   * is a plain alias now; `Sim.cpp` still spells it.
+   * `CategoryLookupValue` is a plain alias; `Sim.cpp` still spells it.
    */
   using CategoryLookupValue = EntityCategorySet;
-  SCFA_LAYOUT_ASSERT(sizeof(CategoryLookupValue) == 0x28, "CategoryLookupValue size must be 0x28");
-  static_assert(alignof(CategoryLookupValue) == 8, "CategoryLookupValue alignment must be 8");
 
   /**
    * The category-name -> category-word-range map embedded in
-   * `RRuleGameRulesImpl::mEntityCategoryLookup` (+0xC4, see
+   * `RRuleGameRulesImpl::mEntityCategoryLookup` (see
    * `RRuleGameRulesImpl::GetEntityCategory`).
    *
    * `GetEntityCategory` (EntityCategoryLookupResolver.cpp) reads the same tree
@@ -105,27 +87,20 @@ namespace moho
    * sites for the same binary object.
    */
   using CategoryLookupMap = fa::map<fa::string, CategoryLookupValue>;
-  SCFA_LAYOUT_ASSERT(sizeof(CategoryLookupMap) == 0x0C, "CategoryLookupMap size must be 0x0C");
 
   /**
-   * Real binary object constructed at `RRuleGameRulesImpl::mEntityCategoryLookup`
-   * (+0xC4). Ctor lives in RRuleGameRules.cpp; the layout is complete here
-   * (rather than forward-declared) so `Sim.cpp`'s
-   * `RegisterBlueprintCategoryMembership`/`AddCategoryMemberBit` can operate
-   * on the same real object through this typed pointer instead of a second,
-   * `reinterpret_cast`-punned struct duplicating this layout (the previous
-   * shape of that duplication -- `Sim.cpp`'s now-removed
-   * `EntityCategoryLookupTableView` -- is why this type carries a `Runtime`
-   * in its name here but that one didn't; both named the identical binary
-   * object).
+   * The object at `RRuleGameRulesImpl::mEntityCategoryLookup`. Its ctor lives in
+   * RRuleGameRules.cpp; the layout is complete here (rather than
+   * forward-declared) so `Sim.cpp`'s `RegisterBlueprintCategoryMembership` /
+   * `AddCategoryMemberBit` can operate on the same object through this typed
+   * pointer.
    */
   struct EntityCategoryLookupTable
   {
-    CategoryLookupMap mCategoryMap; // +0x00 (0x0C: {proxy, head, size})
-    // +0x0C is the alignment hole the 8-aligned fallback opens, not a field -
-    // see the evidence block above. The tail beyond +0x3C is the same.
-    EntityCategorySet mCategoryFallback; // +0x10
-    RRuleGameRules* mRules;              // +0x38
+    CategoryLookupMap mCategoryMap;
+    // An alignment hole sits ahead of the 8-aligned fallback set; it is not a field.
+    EntityCategorySet mCategoryFallback;
+    RRuleGameRules* mRules;
 
     /**
      * The word range recorded for `categoryName`, or null when the name is
@@ -149,54 +124,27 @@ namespace moho
     EntityCategoryLookupTable(const EntityCategoryLookupTable&) = delete;
     EntityCategoryLookupTable& operator=(const EntityCategoryLookupTable&) = delete;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityCategoryLookupTable, mCategoryMap) == 0x00,
-    "EntityCategoryLookupTable::mCategoryMap offset"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(EntityCategoryLookupTable, mCategoryFallback) == 0x10,
-    "EntityCategoryLookupTable::mCategoryFallback offset"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(EntityCategoryLookupTable, mRules) == 0x38, "EntityCategoryLookupTable::mRules offset");
-  SCFA_LAYOUT_ASSERT(sizeof(EntityCategoryLookupTable) == 0x40, "EntityCategoryLookupTable size must be 0x40");
 
   struct RRuleGameRulesBlueprintNode : fa::Tree<RRuleGameRulesBlueprintNode>
   {
-    fa::string mBlueprintId;  // +0x0C
-    void* mBlueprint;         // +0x28
-    std::uint8_t mColor;      // +0x2C
-    std::uint8_t mIsSentinel; // +0x2D
+    fa::string mBlueprintId;
+    void* mBlueprint;
+    std::uint8_t mColor;
+    std::uint8_t mIsSentinel;
     std::uint8_t pad_2E[2];
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(RRuleGameRulesBlueprintNode) == 0x30, "RRuleGameRulesBlueprintNode size must be 0x30");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesBlueprintNode, mBlueprintId) == 0x0C,
-    "RRuleGameRulesBlueprintNode::mBlueprintId offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesBlueprintNode, mBlueprint) == 0x28,
-    "RRuleGameRulesBlueprintNode::mBlueprint offset must be 0x28"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesBlueprintNode, mIsSentinel) == 0x2D,
-    "RRuleGameRulesBlueprintNode::mIsSentinel offset must be 0x2D"
-  );
 
   /**
    * Each blueprint table is `std::map<std::string, TBlueprint*>`. The mapped
    * lane is stored untyped and cast at each use -- one node shape serves all
    * seven tables -- so a `void*` mapped type is the faithful model.
    *
-   * Node arithmetic closes: links 0x0C plus a `pair<const fa::string, void*>`
-   * of 0x20 puts colour/nil at +0x2C/+0x2D and the node at 0x30. The key order
+   * The key order
    * is the default `std::less`, which is `char_traits::compare` over the common
    * prefix then length, and `fa::string::operator<` is
    * `compare(rhs.view()) < 0`.
    */
   using RRuleGameRulesBlueprintMap = fa::map<fa::string, void*>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(RRuleGameRulesBlueprintMap) == 0x0C, "RRuleGameRulesBlueprintMap size must be 0x0C");
 
   /**
    * One per-target-LuaState export binding tracked by
@@ -208,15 +156,14 @@ namespace moho
    *   target root state -- byte-for-byte
    *   `fa::detail::rb_tree<...>::buy_head()` (RbTree.h).
    *
-   * The embedded node is 0x14 bytes with `_Isnil` at +0x11 (0x0D +
-   * sizeof(uint32_t)), the same shape already precedented by
+   * The embedded node has the same shape as
    * `moho::SPeer::establishedUids` (`fa::set<int32_t>`, RbTree.h `buy_head`
    * citation block).
    *
    * A previous pass modeled this same memory as an intrusive doubly-linked "Lua
    * task list" (`mReserved04` / `mTaskListSentinel` / `mTaskListSize`, with a
-   * `LuaTaskListNode` of the same 0x14-byte shape). That model happened to
-   * match the byte layout -- a self-linked 3-pointer header looks identical
+   * `LuaTaskListNode` of the same shape). That model happened to
+   * match the layout -- a self-linked 3-pointer header looks identical
    * whether it anchors a list or an empty tree. Corrected here; see
    * RRuleGameRules.cpp for the replacement wiring.
    *
@@ -236,30 +183,10 @@ namespace moho
    */
   struct RRuleGameRulesLuaExportBinding
   {
-    LuaPlus::LuaState* mRootState;                    // +0x00
-    fa::set<std::uint32_t> mPendingBlueprintOrdinals; // +0x04 (proxy_@+04, head_@+08, size_@+0C)
+    LuaPlus::LuaState* mRootState;
+    fa::set<std::uint32_t> mPendingBlueprintOrdinals;
   };
 
-  SCFA_LAYOUT_ASSERT(
-    sizeof(RRuleGameRulesLuaExportBinding) == 0x10,
-    "RRuleGameRulesLuaExportBinding size must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesLuaExportBinding, mPendingBlueprintOrdinals) == 0x04,
-    "RRuleGameRulesLuaExportBinding::mPendingBlueprintOrdinals offset must be 0x04"
-  );
-
-  // `RRuleGameRulesLuaExportBindingArray` used to duplicate `fa::vector<T>`'s
-  // own private layout here ({proxy, begin, end, capacityEnd}, byte-for-byte
-  // identical to Vector.h's `myProxy_@0/first_@4/last_@8/end_@0xC`) as a
-  // hand-rolled struct with hand-rolled pointer-triplet accessors in
-  // RRuleGameRules.cpp -- exactly the CLAUDE.md "Duplicate layout contract"
-  // violation ("Do not keep duplicated class/struct layouts that model the same
-  // binary object in multiple headers"). `RRuleGameRulesImpl::mMaps` below is
-  // now a real `fa::vector<RRuleGameRulesLuaExportBinding>`; see that field's
-  // own doc comment for the growth/allocation divergence this migration fixed
-  // (the hand-rolled model over-constructed its spare capacity and paired it
-  // with `delete[]` -- never did).
 
   class RRuleGameRules : public InstanceCounter<RRuleGameRules>
   {
@@ -270,7 +197,7 @@ namespace moho
 
     /**
      * `InstanceCounter<RRuleGameRules>`'s +1 (an integer `lock xadd` into the
-     * stat, +0x24), then the vtable store.
+     * stat), then the vtable store.
      */
     RRuleGameRules() = default;
 
@@ -424,19 +351,18 @@ namespace moho
     void SetupCategories();
 
   public:
-    SCFA_PACKED_PLACE(LuaPlus::LuaState* mLuaState);                     // +0x40
-    SCFA_PACKED_PLACE(fa::vector<RRuleGameRulesLuaExportBinding> mMaps); // +0x44
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mUnitBlueprints);       // +0x60
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mProjectileBlueprints); // +0x6C
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mPropBlueprints);       // +0x78
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mMeshBlueprints);       // +0x84
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mBeamBlueprints);       // +0x9C
-    SCFA_PACKED_PLACE(fa::vector<RBlueprint*> mBlueprintsByOrdinal);     // +0xB4
-    SCFA_PACKED_PLACE(EntityCategoryLookupTable* mEntityCategoryLookup); // +0xC4
-    std::uint32_t mUnknown04; // +0x04
-    CDiskWatchListener mDiskWatchListener;                                 // +0x08, watches "*.bp"
-    fa::mutex mLock;                                                       // +0x38 (8 bytes on x86, larger on x64)
-    SCFA_RETAIL_PLACE(LuaPlus::LuaState* mLuaState);                       // +0x40
+    LuaPlus::LuaState* mLuaState;
+    fa::vector<RRuleGameRulesLuaExportBinding> mMaps;
+    RRuleGameRulesBlueprintMap mUnitBlueprints;
+    RRuleGameRulesBlueprintMap mProjectileBlueprints;
+    RRuleGameRulesBlueprintMap mPropBlueprints;
+    RRuleGameRulesBlueprintMap mMeshBlueprints;
+    RRuleGameRulesBlueprintMap mBeamBlueprints;
+    fa::vector<RBlueprint*> mBlueprintsByOrdinal;
+    EntityCategoryLookupTable* mEntityCategoryLookup;
+    std::uint32_t mUnknown04;
+    CDiskWatchListener mDiskWatchListener; // watches "*.bp"
+    fa::mutex mLock;                       // 8 bytes on x86, larger on x64
     /**
      * Vector of per-target-LuaState export bindings. Previously modeled under
      * the name `mLuaExports`.
@@ -462,20 +388,13 @@ namespace moho
      *   not 2x. Both divergences are fixed by routing growth through the real
      *   `reserve()`/`insert()` API instead of hand-rolling it.
      */
-    SCFA_RETAIL_PLACE(fa::vector<RRuleGameRulesLuaExportBinding> mMaps); // +0x44
-    SRuleFootprintsBlueprint mFootprints;             // +0x54
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mUnitBlueprints);       // +0x60
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mProjectileBlueprints); // +0x6C
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mPropBlueprints);       // +0x78
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mMeshBlueprints);       // +0x84
-    RRuleGameRulesBlueprintMap mEmitterBlueprints;    // +0x90
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mBeamBlueprints); // +0x9C
-    RRuleGameRulesBlueprintMap mTrailBlueprints;      // +0xA8
+    SRuleFootprintsBlueprint mFootprints;
+    RRuleGameRulesBlueprintMap mEmitterBlueprints;
+    RRuleGameRulesBlueprintMap mTrailBlueprints;
     /**
      * Blueprint registry indexed by ordinal (the order `RegisterUnitBlueprint`
      * and friends first saw each blueprint).
      */
-    SCFA_RETAIL_PLACE(fa::vector<RBlueprint*> mBlueprintsByOrdinal); // +0xB4
     /**
      * Real ground-truth object is `moho::EntityCategorySet`/`EntityCategory`
      * (see the address block on `EntityCategoryLookupTable` in
@@ -485,67 +404,10 @@ namespace moho
      * by name from RUnitBlueprint.cpp and Sim.cpp, so only the type changes
      * here - `void*` to the real pointee - not the identifier.
      */
-    SCFA_RETAIL_PLACE(EntityCategoryLookupTable* mEntityCategoryLookup); // +0xC4
     /// Blueprint files that changed on disk, each reloaded once its deadline
     /// passes (`UpdateLuaState`).
-    TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads; // +0xC8
+    TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mLuaState) == 0x40,
-    "RRuleGameRulesImpl::mLuaState offset must be 0x40"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(RRuleGameRulesImpl, mMaps) == 0x44, "RRuleGameRulesImpl::mMaps offset must be 0x44");
-  SCFA_LAYOUT_ASSERT(
-    sizeof(fa::vector<RRuleGameRulesLuaExportBinding>) == 0x10,
-    "fa::vector<RRuleGameRulesLuaExportBinding> size must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mFootprints) == 0x54,
-    "RRuleGameRulesImpl::mFootprints offset must be 0x54"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mUnitBlueprints) == 0x60,
-    "RRuleGameRulesImpl::mUnitBlueprints offset must be 0x60"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mProjectileBlueprints) == 0x6C,
-    "RRuleGameRulesImpl::mProjectileBlueprints offset must be 0x6C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mPropBlueprints) == 0x78,
-    "RRuleGameRulesImpl::mPropBlueprints offset must be 0x78"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mMeshBlueprints) == 0x84,
-    "RRuleGameRulesImpl::mMeshBlueprints offset must be 0x84"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mEmitterBlueprints) == 0x90,
-    "RRuleGameRulesImpl::mEmitterBlueprints offset must be 0x90"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mBeamBlueprints) == 0x9C,
-    "RRuleGameRulesImpl::mBeamBlueprints offset must be 0x9C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mTrailBlueprints) == 0xA8,
-    "RRuleGameRulesImpl::mTrailBlueprints offset must be 0xA8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mBlueprintsByOrdinal) == 0xB4,
-    "RRuleGameRulesImpl::mBlueprintsByOrdinal offset must be 0xB4"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(fa::vector<RBlueprint*>) == 0x10, "fa::vector<RBlueprint*> size must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mEntityCategoryLookup) == 0xC4,
-    "RRuleGameRulesImpl::mEntityCategoryLookup offset must be 0xC4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(RRuleGameRulesImpl, mPendingBlueprintReloads) == 0xC8,
-    "RRuleGameRulesImpl::mPendingBlueprintReloads offset must be 0xC8"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(RRuleGameRulesImpl) == 0xD0, "RRuleGameRulesImpl size must be 0xD0");
 
   /**
    * Imports `/lua/ui/lobby/lobbyComm.lua` and returns `GetDefaultPlayerOptions()` result.

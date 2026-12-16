@@ -13,8 +13,8 @@ namespace moho
    * [31..28] family, [27..20] source index, [19..0] serial.
    *
    * Notes:
-   * - `ShieldLike` is intentionally conservative for nibble `3`; binary usage
-   *   clearly treats it as a distinct family range (`0x30000000..0x3FFFFFFF`),
+   * - `ShieldLike` is intentionally conservative for nibble `3`; the engine
+   *   treats it as a distinct family range (`0x30000000..0x3FFFFFFF`),
    *   but the exact gameplay object taxonomy is still being refined.
    * - Nibbles `4..E` are grouped as `Other`.
    */

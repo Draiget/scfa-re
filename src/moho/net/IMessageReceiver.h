@@ -15,11 +15,9 @@ namespace moho
   /**
    * Routes each message to the receiver registered for its type byte.
    *
-   * Not polymorphic and with no bases: `CNetTCPConnection`'s RTTI lists
-   * `CMessageDispatcher` at mdisp 4 and nothing under it, so the linkage ring
-   * at +0x00 is a member. It is a `scfa::DList`: the connection's own
-   * `DListItem` base lands at +0x410 rather than +0x40C, which only an empty
-   * `noncopyable` inside this ring produces.
+   * Not polymorphic and with no bases, so the linkage ring is a member. It is a
+   * `scfa::DList`, and its empty `noncopyable` keeps the connection's own
+   * `DListItem` base from sharing its address.
    */
   class CMessageDispatcher
   {
@@ -59,18 +57,13 @@ namespace moho
 
   public:
     /// Every linkage pushed onto this dispatcher, oldest first.
-    scfa::DList<SMsgReceiverLinkage, CMessageDispatcher> mLinkages; // +0x00
+    scfa::DList<SMsgReceiverLinkage, CMessageDispatcher> mLinkages;
     /// The receiver currently answering each message type.
-    IMessageReceiver* mReceivers[256]; // +0x08
+    IMessageReceiver* mReceivers[256];
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CMessageDispatcher, mReceivers) == 0x08,
-    "CMessageDispatcher::mReceivers offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CMessageDispatcher) == 0x408, "CMessageDispatcher size must be 0x408");
 
   /**
-   * RTTI lists no base under `IMessageReceiver`, so the ring at +0x04 is a
+   * RTTI lists no base under `IMessageReceiver`, so the ring is a
    * member: the linkages that route messages to this receiver.
    */
   class IMessageReceiver
@@ -95,19 +88,17 @@ namespace moho
     void RemoveAllLinkages();
 
   public:
-    scfa::DList<SMsgReceiverLinkage, IMessageReceiver> mLinkages; // +0x04
+    scfa::DList<SMsgReceiverLinkage, IMessageReceiver> mLinkages;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(IMessageReceiver, mLinkages) == 0x04, "IMessageReceiver::mLinkages offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(sizeof(IMessageReceiver) == 0x0C, "IMessageReceiver size should be 0x0C");
 
   /**
    * One `[mLower, mUpper)` message-type range routed to `mReceiver`, linked
-   * into both the dispatcher's ring (first base, +0x00) and the receiver's
-   * ring (second base, +0x0C).
+   * into both the dispatcher's ring (first base) and the receiver's
+   * ring (second base).
    *
    * No vtable: neither the out-of-line ctor nor the one inlined in
-   * `PushReceiver` stores a vptr. The second base sits at +0x0C, not +0x08,
-   * because both bases are `scfa::DListItem`s and each carries a `noncopyable`.
+   * `PushReceiver` stores a vptr. Both bases are `scfa::DListItem`s and each
+   * carries a `noncopyable`.
    */
   struct SMsgReceiverLinkage :
     scfa::DListItem<SMsgReceiverLinkage, CMessageDispatcher>,
@@ -125,20 +116,14 @@ namespace moho
     SMsgReceiverLinkage(unsigned int lower, unsigned int upper, IMessageReceiver* rec, CMessageDispatcher* dispatcher);
 
     /**
-     * The two base destructors, the receiver link (+0x0C) first. Both copies are reached from nowhere; `RemoveLinkage`
+     * The two base destructors, the receiver link first. Both copies are reached from nowhere; `RemoveLinkage`
      * and `~CMessageDispatcher` inline it.
      */
     ~SMsgReceiverLinkage() = default;
 
-    unsigned int mLower;             // +0x14
-    unsigned int mUpper;             // +0x18
-    IMessageReceiver* mReceiver;     // +0x1C
-    CMessageDispatcher* mDispatcher; // +0x20
+    unsigned int mLower;
+    unsigned int mUpper;
+    IMessageReceiver* mReceiver;
+    CMessageDispatcher* mDispatcher;
   };
-  SCFA_LAYOUT_ASSERT(offsetof(SMsgReceiverLinkage, mLower) == 0x14, "SMsgReceiverLinkage::mLower offset must be 0x14");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(SMsgReceiverLinkage, mDispatcher) == 0x20,
-    "SMsgReceiverLinkage::mDispatcher offset must be 0x20"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(SMsgReceiverLinkage) == 0x24, "SMsgReceiverLinkage size must be 0x24");
 } // namespace moho

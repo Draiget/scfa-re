@@ -19,8 +19,8 @@ void LuaState::Init(
     // vendored ltablib was compiled with stock tag numbering, where
     // LUA_TFUNCTION is 6; in this fork 6 is the C-function tag, so its
     // table.sort turned away every Lua comparator with "cfunction expected, got
-    // function". FAF hot-patch: this call goes to 0x0128C1DE in .exxt, which
-    // also registers table.getsize/empty/ unpack/clone - see LuaOpenTable.
+    // function". FAF's patch of this call also registers table.getsize/empty/
+    // unpack/clone - see LuaOpenTable.
     LuaOpenTable(state);
     if (initStandardLibrary == LIB_OSIO) {
       // Ours, not the prebuilt lib's. The vendored liolib walks a lua_State
@@ -155,11 +155,11 @@ void LuaState::SetState(
 )
 {
   if (m_state != nullptr || m_rootState != nullptr) {
-    throw LuaAssertion("m_state==NULL && m_rootState==NULL");
+    throw LuaAssertion("m_rootState==NULL && m_state==NULL");
   }
 
   if (state->stateUserData != nullptr) {
-    throw LuaAssertion("L->stateUserData == NULL");
+    throw LuaAssertion("NULL == L->stateUserData");
   }
 
   lua_State* const mainThread = state->l_G->mainthread;
@@ -218,7 +218,7 @@ void LuaState::SetState(
   }
 
   if (lookupResult->tt != LUA_TSTRING) {
-    throw scfa::SerializationError("__serialize_name_for_object table must contain only string values");
+    throw scfa::SerializationError("__serialize_name_for_object tables can only contain string values");
   }
 
   return static_cast<TString*>(lookupResult->value.p);
@@ -263,7 +263,7 @@ void TObject::MemberSerialize(
     archive->WriteInt(value.b);
     return;
   case LUA_TLIGHTUSERDATA:
-    throw scfa::SerializationError("light userdata cannot be serialized");
+    throw scfa::SerializationError("light userdata can't go in archives");
   case LUA_TNUMBER:
     archive->WriteValue(&value, 0);
     return;
@@ -312,7 +312,7 @@ void TObject::MemberDeserialize(
 
     const TObject* const resolvedObject = ResolveSerializedObjectNameEntry(ownerState, serializedName);
     if (resolvedObject->tt == LUA_TNIL) {
-      throw scfa::SerializationError("Named script object not found");
+      throw scfa::SerializationError("No script object of that name");
     }
 
     *this = *resolvedObject;
@@ -334,7 +334,7 @@ void TObject::MemberDeserialize(
   }
 
   case LUA_TLIGHTUSERDATA:
-    throw scfa::SerializationError("light userdata cannot be serialized");
+    throw scfa::SerializationError("light userdata can't go in archives");
 
   case LUA_TNUMBER: {
     float numberValue = 0.0f;
@@ -361,7 +361,7 @@ void TObject::MemberDeserialize(
   }
 
   case LUA_CFUNCTION:
-    throw scfa::SerializationError("C functions must be saved by name, not value");
+    throw scfa::SerializationError("C functions are stored by name, not by value");
 
   case LUA_TFUNCTION: {
     LClosure* functionValue = nullptr;
@@ -388,7 +388,7 @@ void TObject::MemberDeserialize(
   }
 
   default:
-    throw scfa::SerializationError("Unknown type code for lua value");
+    throw scfa::SerializationError("Lua value has unknown type code");
   }
 }
 
@@ -526,7 +526,7 @@ void Proto::MemberDeserialize(
 
   archive->ReadPointer(&source, &ownerRef);
   if (!luaG_checkcode(this)) {
-    throw scfa::SerializationError("Consistency check failed: luaG_checkcode(&value)");
+    throw scfa::SerializationError("State check did not pass: luaG_checkcode(&value)");
   }
 }
 
@@ -833,7 +833,7 @@ void LClosure::MemberDeserialize(
 namespace
 {
   /**
-   * Unlinks one `UpVal` from the global state's `rootgc` chain (`[L+0x10]+0xC`) and clears its
+   * Unlinks one `UpVal` from the global state's `rootgc` chain and clears its
    * `next` link. A corrupt archive can name one that is not there.
    */
   void UnlinkUpvalueFromRootList(
@@ -844,7 +844,7 @@ namespace
     GCObject** link = &state->l_G->rootgc;
     while (*link != upvalue) {
       if (*link == nullptr) {
-        throw scfa::SerializationError("Consistency check failed: u");
+        throw scfa::SerializationError("State check did not pass: u");
       }
       link = &(*link)->gch.next;
     }
@@ -874,7 +874,7 @@ void lua_State::MemberDeserialize(
   archive->ReadInt(&topIndex);
 
   if (baseIndex < 0 || baseIndex > topIndex || topIndex > stackSize) {
-    throw scfa::SerializationError("Consistency check failed: 0 <= ibase && ibase <= itop && itop <= stacksize");
+    throw scfa::SerializationError("State check did not pass: 0 <= ibase && ibase <= itop && itop <= stacksize");
   }
 
   luaD_reallocstack(this, stackSize);
@@ -895,7 +895,7 @@ void lua_State::MemberDeserialize(
   std::uint16_t currentCallInfoIndex = 0u;
   archive->ReadUShort(&currentCallInfoIndex);
   if (currentCallInfoIndex >= callInfoCapacity) {
-    throw scfa::SerializationError("Consistency check failed: ici < size_ci");
+    throw scfa::SerializationError("State check did not pass: ici < size_ci");
   }
 
   ci = &base_ci[currentCallInfoIndex];
@@ -909,13 +909,13 @@ void lua_State::MemberDeserialize(
     archive->ReadInt(&ciTopByteOffset);
 
     if (ciBaseByteOffset < 0) {
-      throw scfa::SerializationError("Consistency check failed: 0 <= cibase");
+      throw scfa::SerializationError("State check did not pass: 0 <= cibase");
     }
     if (ciBaseByteOffset > ciTopByteOffset) {
-      throw scfa::SerializationError("Consistency check failed: cibase <= citop");
+      throw scfa::SerializationError("State check did not pass: cibase <= citop");
     }
     if (ciTopByteOffset > static_cast<int>(sizeof(TObject) * static_cast<std::size_t>(stacksize))) {
-      throw scfa::SerializationError("Consistency check failed: citop <= (int)(value.stacksize*sizeof(TObject))");
+      throw scfa::SerializationError("State check did not pass: citop <= (int)(value.stacksize*sizeof(TObject))");
     }
 
     auto* const stackBytes = reinterpret_cast<std::uint8_t*>(stack);
@@ -947,16 +947,16 @@ void lua_State::MemberDeserialize(
   archive->ReadInt(&upvalueStackIndex);
   while (upvalueStackIndex != -1) {
     if (upvalueStackIndex < 0 || upvalueStackIndex >= upvalueLastStackIndex) {
-      throw scfa::SerializationError("Consistency check failed: 0 <= stackindex && stackindex < upval_last_stackindex");
+      throw scfa::SerializationError("State check did not pass: 0 <= stackindex && stackindex < upval_last_stackindex");
     }
 
     UpVal* upvalue = nullptr;
     archive->ReadPointer(&upvalue, &ownerRef);
     if (upvalue == nullptr) {
-      throw scfa::SerializationError("Consistency check failed: u");
+      throw scfa::SerializationError("State check did not pass: u");
     }
     if (upvalue->v != &upvalue->value) {
-      throw scfa::SerializationError("Consistency check failed: u->v == &u->value");
+      throw scfa::SerializationError("State check did not pass: u->v == &u->value");
     }
 
     auto* const upvalueObject = valtogco(upvalue);

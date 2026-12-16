@@ -344,13 +344,12 @@ namespace moho
         // After the warning the failure path falls into the common exit, which
         // returns the nearest prop, so a builder without GetRebuildBonus (a
         // build drone's DummyUnit class) reclaims the wreck.
-        scfa::Warnf("Failed to get valid rebuild bonus from the script");
+        scfa::Warnf("Could not get valid rebuild bonus from the script");
         return nearest;
       }
       const float fractionComplete = nearest->mVarDat.mFractionComplete;
       const float rebuildBonus = static_cast<float>(results.begin()->ToNumber());
-      // Fstp [task+0x5C] = mBuildHelper (+0x40) .mDelta (+0x1C), the rebuild
-      // head-start SetFocus feeds to Materialize.
+      // `mBuildHelper.mDelta` is the rebuild head-start SetFocus feeds to Materialize.
       mBuildHelper.mDelta = rebuildBonus * fractionComplete;
       mPendingBuildEntity.Set(nearest);
       return nullptr;
@@ -431,11 +430,10 @@ namespace moho
         return -1;
       }
       if (IAiBuilder* const builder = mUnit->AiBuilder; builder != nullptr) {
-        // movss xmm0, [eax+0B0h]      ; REntityBlueprint::mSizeY mulss xmm0; *
-        // 0.5 addss xmm0, [eax+0CCh]      ; + mCollisionOffsetY addss xmm0,
-        // xmm2            ; + mBuildPosition.y
+        // The beam height is `mSizeY * 0.5 + mCollisionOffsetY + mBuildPosition.y`
+        // from the `REntityBlueprint`.
         //
-        // The form read `Physics.SkirtSizeX`/`SkirtSizeZ` (+0x284 and +0x288)
+        // The form read `Physics.SkirtSizeX`/`SkirtSizeZ`
         // instead, i.e. it fed two ground-plane extents into a height, so the
         // build beam pointed at the wrong altitude for every structure whose
         // skirt and mesh height disagree.
@@ -454,7 +452,7 @@ namespace moho
       }
       const VTransform& transform = mUnit->GetTransform();
       const VAxes3 axes{transform.orient_};
-      // `vZ` is the unit's forward lane (`vX` at +0x00 is its right lane), so
+      // `vZ` is the unit's forward lane (`vX` is its right lane), so
       // reading `vX` here compared the builder's sideways axis against the
       // direction to the site: the dot product was near zero whenever the unit
       // was actually facing the spot, and the task kept re-issuing a facing
@@ -546,7 +544,7 @@ namespace moho
         mPendingBuildEntity.Set(nullptr);
       }
       if (!mBlueprint->General.SeedUnit.name.empty()) {
-        // The callback argument is the *target* blueprint id (RBlueprint+0x08),
+        // The callback argument is the *target* blueprint id,
         // not the seed unit id.
         const char* blueprintId = mBlueprint->mBlueprintId.c_str();
         spawned->CallbackStr("OnSeedUnitBuilt", &blueprintId);
@@ -601,9 +599,7 @@ namespace moho
     }
 
     default:
-      scfa::HandleAssertFailure(
-        "Reached the supposably unreachable.", 856, "c:\\work\\rts\\main\\code\\src\\sim\\AiUnitBuild.cpp"
-      );
+      scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 856, __FILE__);
       return -1;
     }
   }
@@ -653,8 +649,8 @@ namespace moho
   }
 
   /**
-   * `this` is the listener sub-object. The `Sim*` at `[mUnit+0x150]` is `Entity::SimulationRef`: `Unit` is
-   * `IUnit`-primary and carries its `Entity` sub-object at `Unit+0x08`, so `Unit+0x150` is `Entity+0x148`.
+   * `this` is the listener sub-object. The `Sim*` is `Entity::SimulationRef`, reached through the unit's `Entity`
+   * sub-object.
    */
   void CUnitMobileBuildTask::OnEvent(
     const ECommandEvent event
@@ -771,34 +767,34 @@ namespace moho
 
     const scfa::RRef ownerRef{};
 
-    // 1. base CCommandTask sub-object (offset 0x00).
+    // 1. base CCommandTask sub-object.
     archive->Read(scfa::RTypeOf<moho::CCommandTask>(), static_cast<CCommandTask*>(this), ownerRef);
 
-    // 2. embedded build helper (offset 0x40).
+    // 2. embedded build helper.
     archive->Read(scfa::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
 
-    // 3. command pointer lane (offset 0x84).
+    // 3. command pointer lane.
     archive->ReadPointer(&mCommand, &ownerRef);
 
-    // 4. blueprint pointer lane (offset 0x88). ReadPointer_RUnitBlueprint wants
+    // 4. blueprint pointer lane. ReadPointer_RUnitBlueprint wants
     //    a non-const `RUnitBlueprint**`; round-trip through a mutable local.
     RUnitBlueprint* blueprint = const_cast<RUnitBlueprint*>(mBlueprint);
     archive->ReadPointer(&blueprint, &ownerRef);
     mBlueprint = blueprint;
 
-    // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
+    // 5-7. build transform payloads.
     archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
     archive->Read(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
     archive->Read(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
 
-    // 8. placement-retry counter (offset 0xB4) via the virtual ReadInt slot.
+    // 8. placement-retry counter via the virtual ReadInt slot.
     archive->ReadInt(&mPlacementRetryCount);
 
-    // 9-10. runtime weak links (offsets 0xB8 / 0xC0).
+    // 9-10. runtime weak links.
     archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
     archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
 
-    // 11-12. build area / skirt rects (offsets 0xC8 / 0xD8).
+    // 11-12. build area / skirt rects.
     archive->Read(CachedRect2iType(), &mBuildRect, ownerRef);
     archive->Read(scfa::CachedLookup<scfa::Rect2<float>>(scfa::Rect2f::sType), &mBuildSkirt, ownerRef);
   }
@@ -817,34 +813,34 @@ namespace moho
 
     const scfa::RRef ownerRef{};
 
-    // 1. base CCommandTask sub-object (offset 0x00).
+    // 1. base CCommandTask sub-object.
     archive->Write(scfa::RTypeOf<moho::CCommandTask>(), static_cast<const CCommandTask*>(this), ownerRef);
 
-    // 2. embedded build helper (offset 0x40).
+    // 2. embedded build helper.
     archive->Write(scfa::RTypeOf<moho::CBuildTaskHelper>(), &mBuildHelper, ownerRef);
 
-    // 3. command pointer lane (offset 0x84): typed RRef then unowned raw pointer.
+    // 3. command pointer lane: typed RRef then unowned raw pointer.
     scfa::RRef pointerRef{};
     pointerRef = scfa::MakeRRef<moho::CUnitCommand>(mCommand);
     scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    // 4. blueprint pointer lane (offset 0x88).
+    // 4. blueprint pointer lane.
     pointerRef = scfa::MakeRRef<moho::RUnitBlueprint>(const_cast<RUnitBlueprint*>(mBlueprint));
     scfa::WriteRawPointer(archive, pointerRef, scfa::TrackedPointerState::Unowned, ownerRef);
 
-    // 5-7. build transform payloads (offsets 0x8C / 0x98 / 0xA8).
+    // 5-7. build transform payloads.
     archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildPosition, ownerRef);
     archive->Write(scfa::RTypeOf<moho::math::Quaternion<float>>(), &mBuildOrientation, ownerRef);
     archive->Write(scfa::RTypeOf<moho::math::Vector3<float>>(), &mBuildDirection, ownerRef);
 
-    // 8. placement-retry counter (offset 0xB4) via the virtual WriteInt slot.
+    // 8. placement-retry counter via the virtual WriteInt slot.
     archive->WriteInt(mPlacementRetryCount);
 
-    // 9-10. runtime weak links (offsets 0xB8 / 0xC0).
+    // 9-10. runtime weak links.
     archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mBuildUnit, ownerRef);
     archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Entity>>(), &mPendingBuildEntity, ownerRef);
 
-    // 11-12. build area / skirt rects (offsets 0xC8 / 0xD8).
+    // 11-12. build area / skirt rects.
     archive->Write(CachedRect2iType(), &mBuildRect, ownerRef);
     archive->Write(scfa::CachedLookup<scfa::Rect2<float>>(scfa::Rect2f::sType), &mBuildSkirt, ownerRef);
   }

@@ -35,6 +35,4 @@ namespace moho
    * Registers `EAiTargetType` enum type-info.
    */
   void register_EAiTargetTypeTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(EAiTargetTypeTypeInfo) == 0x78, "EAiTargetTypeTypeInfo size must be 0x78");
 } // namespace moho

@@ -44,8 +44,6 @@ namespace moho
     static void Destruct(void* objectStorage);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiPathNavigatorTypeInfo) == 0x64, "CAiPathNavigatorTypeInfo size must be 0x64");
-
   /**
    * Constructs the `CAiPathNavigatorTypeInfo` startup owner and installs
    * process-exit cleanup.

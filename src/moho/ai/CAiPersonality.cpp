@@ -200,7 +200,7 @@ namespace
     }
 
     if (metatable.IsNil()) {
-      scfa::Logf("Can't find AIPersonality, using CAiPersonality directly");
+      scfa::Logf("No AIPersonality found, falling back to CAiPersonality.");
       metatable = CScrLuaMetatableFactory<CAiPersonality>::Instance().Get(state);
     }
     return metatable;
@@ -1790,7 +1790,7 @@ void CAiPersonality::ReadData()
   LuaPlus::LuaObject moduleObj = SCR_ImportLuaModule(mSim->mLuaState, kAiPersonalityModulePath);
   LuaPlus::LuaObject templateTable = SCR_GetLuaTableField(mSim->mLuaState, moduleObj, kAiPersonalityTemplateName);
   if (templateTable.IsNil()) {
-    scfa::Logf("Can't find AIPersonalityTemplate");
+    scfa::Logf("AIPersonalityTemplate not found.");
     return;
   }
 

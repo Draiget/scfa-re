@@ -80,7 +80,7 @@ namespace moho
 {
   /**
    * Loads one reflected `ResourceDeposit` payload from an archive by reading
-   * the footprint rectangle first, then the resource-type lane at +0x10.
+   * the footprint rectangle first, then the resource-type lane.
    */
   void ResourceDeposit::MemberDeserialize(
     scfa::ReadArchive* const archive
@@ -93,7 +93,7 @@ namespace moho
 
   /**
    * Writes one reflected `ResourceDeposit` payload into an archive by writing the footprint rectangle lane first and
-   * the resource-type lane at +0x10 second.
+   * the resource-type lane second.
    */
   void ResourceDeposit::MemberSerialize(
     scfa::WriteArchive* const archive

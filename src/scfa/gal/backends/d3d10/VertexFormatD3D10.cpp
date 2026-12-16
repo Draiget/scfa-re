@@ -43,7 +43,7 @@ namespace scfa::gal
   ID3D10InputLayout* VertexFormatD3D10::ValidateLayoutOrThrow()
   {
     if (vertexDeclaration_ == nullptr) {
-      ThrowGalError("VertexFormatD3D10.cpp", 149, "invalid vertex layout");
+      ThrowGalError("VertexFormatD3D10.cpp", 149, "vertex layout not valid");
     }
 
     return vertexDeclaration_;

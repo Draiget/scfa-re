@@ -54,9 +54,8 @@ namespace moho
 namespace
 {
   /**
-   * Binary layout: vtable@0x00 (`scfa::SerHelperBase`), intrusive link pair
-   * @0x04-0x0B (`moho::TDatListItem`, inherited via `SerHelperBase`),
-   * load/save callback lanes@0x0C-0x13. Total 0x14 bytes.
+   * A `scfa::SerHelperBase` serializer: the inherited `TDatListItem` link
+   * pair, then the load/save callbacks.
    */
   class CUnitGuardTaskSerializerHelper : public scfa::SerHelperBase
   {
@@ -83,18 +82,6 @@ namespace
     scfa::RType::load_func_t mLoadCallback;
     scfa::RType::save_func_t mSaveCallback;
   };
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitGuardTaskSerializerHelper, mLoadCallback) == 0x0C,
-    "CUnitGuardTaskSerializerHelper::mLoadCallback offset must be 0x0C"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CUnitGuardTaskSerializerHelper, mSaveCallback) == 0x10,
-    "CUnitGuardTaskSerializerHelper::mSaveCallback offset must be 0x10"
-  );
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CUnitGuardTaskSerializerHelper) == 0x14,
-    "CUnitGuardTaskSerializerHelper size must be 0x14"
-  );
 
   CUnitGuardTaskSerializerHelper gCUnitGuardTaskSerializer;
 
@@ -461,7 +448,7 @@ namespace moho
   }
 
   /**
-   * Allocates one guard-task object (0xC0 bytes) and, on success, forwards the
+   * Allocates one guard-task object and, on success, forwards the
    * dispatch/target arguments into in-place construction.
    */
   CUnitGuardTask* CUnitGuardTask::Create(
@@ -1406,7 +1393,7 @@ namespace moho
         shouldIssueRepairTask = shieldIsOn && IsShieldWithDamagedFocus(targetUnit);
       }
 
-      // Children are parented to the guard task itself (push esi = this).
+      // Children are parented to the guard task itself.
       if (shouldIssueRepairTask) {
         (void)moho::CUnitRepairTask::Allocate(this, targetUnit, false);
       } else if (targetUnit->AiSiloBuild != nullptr && targetUnit->IsUnitState(UNITSTATE_SiloBuildingAmmo)) {
@@ -1417,7 +1404,7 @@ namespace moho
 
     CAiTarget targetPayload{};
     (void)targetPayload.UpdateTarget(static_cast<Entity*>(targetUnit));
-    // Capture is parented to the guard task itself (esi = this).
+    // Capture is parented to the guard task itself.
     (void)CUnitCaptureTask::Create(this, &targetPayload);
   }
 
@@ -1435,7 +1422,7 @@ namespace moho
 
     CAiTarget targetPayload{};
     (void)targetPayload.UpdateTarget(enemy);
-    // The parent is the guard task itself (esi = this), not the dispatch.
+    // The parent is the guard task itself, not the dispatch.
     (void)CAttackTargetTask::CreateRespectFormation(this, &targetPayload, nullptr, false);
   }
 
@@ -1453,7 +1440,7 @@ namespace moho
 
     CAiTarget targetPayload{};
     (void)targetPayload.UpdateTarget(targetEntity);
-    // The parent is the guard task itself (push ebp = this), not the dispatch.
+    // The parent is the guard task itself, not the dispatch.
     IssueReclaimTask(this, targetPayload);
   }
 
@@ -1496,7 +1483,7 @@ namespace moho
       return nullptr;
     }
 
-    // A new enemy drops the reserved guard-move anchor (+0x90) and its ogrid
+    // A new enemy drops the reserved guard-move anchor and its ogrid
     // reservation, so the next follow move re-anchors.
     const moho::math::Vector3f zero = moho::math::Vector3f::Zero();
     if (mGuardMoveAnchorPosition != zero) {
@@ -1584,7 +1571,7 @@ namespace moho
 
     if (mRefreshGuardedUnitFromNearby) {
       EntitySetTemplate<Unit> visitedUnits{};
-      // The chain walk starts from the owner unit (`[task+1Ch]`), so an
+      // The chain walk starts from the owner unit, so an
       // assisting factory with its own build orders resolves to itself and the
       // guard target flips back each tick.
       mSecondaryUnit.Set(ResolveGuardCommandSourceUnit(mUnit, visitedUnits));

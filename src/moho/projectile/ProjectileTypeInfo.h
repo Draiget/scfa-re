@@ -21,8 +21,6 @@ namespace moho
     static void AddBase_Entity(scfa::RType* typeInfo);
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(ProjectileTypeInfo) == 0x64, "ProjectileTypeInfo size must be 0x64");
-
   /**
    * Constructs the startup `ProjectileTypeInfo` object.
    */

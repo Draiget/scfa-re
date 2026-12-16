@@ -34,7 +34,7 @@ namespace
   // singleton (self-registering via `__xc_a`; see EAiTargetTypeTypeInfo.h for
   // the real-ctor/atexit-target evidence).
   /**
-   * Confirmed via raw asm: default-constructs `scfa::SerHelperBase`, installs the
+   * Default-constructs `scfa::SerHelperBase`, installs the
    * `PrimitiveSerHelper<EAiTargetType,int>` vtable -- modeled by the template's own real destructor,
    * no explicit `atexit` call needed.
    */

@@ -115,7 +115,7 @@ namespace
     const char* const expected = scfa::RTypeOf<moho::Entity>() ? scfa::RTypeOf<moho::Entity>()->GetName() : "Entity";
     const char* const actual = source.GetTypeName();
     const fa::string message = scfa::STR_Printf(
-      "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+      "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
       "instead",
       expected ? expected : "Entity",
       actual ? actual : "null"
@@ -253,7 +253,7 @@ namespace
       const char* const expected = scfa::RTypeOf<moho::Entity>() ? scfa::RTypeOf<moho::Entity>()->GetName() : "Entity";
       const char* const actual = source.GetTypeName();
       const fa::string message = scfa::STR_Printf(
-        "Error detected in archive: expected a pointer to an object of type \"%s\" but got an object of type \"%s\" "
+        "Archive read failure: expected a pointer to some object of type \"%s\", but found an object of type \"%s\" "
         "instead",
         expected ? expected : "Entity",
         actual ? actual : "null"
@@ -528,10 +528,6 @@ namespace scfa
 
   void RFastVectorType<moho::Entity*>::Init()
   {
-    SCFA_LAYOUT_ASSERT(
-      sizeof(scfa::core::FastVectorInline<moho::Entity*>) == 0x10,
-      "scfa::core::FastVectorInline<moho::Entity*> is 0x10 bytes on x86"
-    );
     size_ = sizeof(scfa::core::FastVectorInline<moho::Entity*>);
     version_ = 1;
     serLoadFunc_ = &LoadFastVectorEntityPointer;

@@ -2008,7 +2008,7 @@ namespace difffuzz
     )
     {
       alignas(16) unsigned char self[0x120];
-      std::memset(self, 0, sizeof(self)); // +0xAC weapon blueprint = null
+      std::memset(self, 0, sizeof(self)); // weapon blueprint = null
       const Vec target{F(in, 0), F(in, 1), F(in, 2)};
       std::memcpy(self + (Flags & 1 ? 0xB8 : 0xBC), in + 6, 4);
       std::memcpy(self + 0x10C, in + 8, 4);

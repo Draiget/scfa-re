@@ -342,8 +342,8 @@ namespace moho
     // Distinct from the 23-entry MeshShaderVarSet above, each installed by its
     // own CRT init thunk: register thunks (environmentTexture). Every thunk calls
     // `RegisterShaderVar(<name>, &global, "mesh")`, so all six register against
-    // the "mesh" effect. The HLSL name strings are the exact null-terminated
-    // `.rdata` literals passed to those calls. MeshRenderer::Render binds all six
+    // the "mesh" effect. The HLSL name strings are the literals passed to those
+    // calls. MeshRenderer::Render binds all six
     // per LOD material; the model groups them into one set exposed through
     // GetMeshTextureShaderVars(), mirroring MeshShaderVarSet.
     // ---------------------------------------------------------------------------
@@ -703,8 +703,8 @@ namespace moho
   namespace
   {
     /**
-     * Resolves the MeshLOD associated with one batch bucket. The batch key's `mLod` lane (`MeshBatchKey` +0x08) stores
-     * the owning `MeshLOD*` directly.
+     * Resolves the MeshLOD associated with one batch bucket. The batch key's `mLod` lane stores the owning `MeshLOD*`
+     * directly.
      */
     [[nodiscard]] MeshLOD* MeshBatchEntryLod(
       const MeshBatchBucket& bucket
@@ -751,7 +751,7 @@ namespace moho
 
     /**
      * Resolves a material's cached render-stage index, resolving it from the effect's `renderStage` integer annotation
-     * on first use and caching the result back into `mShaderIndex` (binary: the `mMat.mVal < 0` block).
+     * on first use and caching the result back into `mShaderIndex`.
      */
     [[nodiscard]] std::int32_t ResolveMaterialRenderStage(
       CD3DEffect* const effect,
@@ -777,7 +777,7 @@ namespace moho
     MeshBatchBucketTree& meshMap
   )
   {
-    // Nothing to draw when the batch tree is empty (binary: `if (*(arg4+8))`).
+    // Nothing to draw when the batch tree is empty.
     if (meshMap.empty()) {
       return;
     }
@@ -844,10 +844,8 @@ namespace moho
       MeshMaterial& material = lod->mat;
 
       // Lazily resolve + cache this material's cartographic technique the first
-      // time the cartographic pass reaches it (binary: `if (!mMat.byte8C) {
-      // mMat.byte8C = 1; mMat.mStr2 = GetStringAnnotation(mAnnot,
-      // "cartographicTechnique", ""); }`). Unlike Render/RenderDepth there is no
-      // renderStage gate — the only per-material gate is a non-empty technique.
+      // time the cartographic pass reaches it. Unlike Render/RenderDepth there is
+      // no renderStage gate — the only per-material gate is a non-empty technique.
       if (!material.mCartographicTechniqueResolved) {
         material.mCartographicTechniqueResolved = true;
         const fa::string cartographicTechnique =
@@ -855,8 +853,7 @@ namespace moho
         material.mCartographicTechnique.assign_owned(cartographicTechnique.view());
       }
 
-      // Only draw when a cartographic technique is defined for the material
-      // (binary: `if (mMat.mStr2._Mysize)`).
+      // Only draw when a cartographic technique is defined for the material.
       if (material.mCartographicTechnique.size() != 0) {
         device->SelectTechnique(material.mCartographicTechnique.c_str());
 
@@ -952,8 +949,7 @@ namespace moho
    * `depthTechnique` string annotation; only the albedo sampler is bound; and
    * the batch is always drawn un-mirrored.
    *
-   * The depth-technique string is `MeshMaterial::mDepthTechnique` (a fa::string at
-   * mMat+0x70).
+   * The depth-technique string is `MeshMaterial::mDepthTechnique`.
    */
   bool gMeshDepthSkipsTraced = false;
   bool gMeshDepthSkipsAlpha = false;
@@ -1003,7 +999,7 @@ namespace moho
     MeshBatchBucketTree& meshMap
   )
   {
-    // Nothing to draw when the batch tree is empty (binary: `if (*(arg4+8))`).
+    // Nothing to draw when the batch tree is empty.
     if (meshMap.empty()) {
       return;
     }
@@ -1049,8 +1045,7 @@ namespace moho
 
     MeshTextureShaderVarSet& tv = GetMeshTextureShaderVars();
 
-    // Walk the batch-bucket map in key order (binary: begin = head->left, end =
-    // header).
+    // Walk the batch-bucket map in key order.
     for (const MeshBatchBucket& bucket : meshMap) {
       // A recycled bucket can sit empty over a released mesh; see
       // RecycleBatchBuckets. Skip it before touching its LOD.
@@ -1064,14 +1059,13 @@ namespace moho
       const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
 
       // Depth gate: only draw materials whose render stage participates in the
-      // depth pass (binary: `if (mMat.mVal & 1)`).
+      // depth pass.
       if ((renderStage & 1) == 0) {
         continue;
       }
 
       // Lazily resolve + cache this material's depth technique the first time
-      // the depth pass reaches it (binary: `if (!mMat.byte8D) { mMat.byte8D=1;
-      // mMat.mStr3 = GetStringAnnotation(mAnnot,"depthTechnique",""); }`).
+      // the depth pass reaches it.
       if (!material.mDepthTechniqueResolved) {
         material.mDepthTechniqueResolved = true;
         const fa::string depthTechnique =
@@ -1094,8 +1088,7 @@ namespace moho
         }
       }
 
-      // Only draw when a depth technique is defined for the material
-      // (binary: `if (mMat.mStr3._Mysize)`).
+      // Only draw when a depth technique is defined for the material.
       if (material.mDepthTechnique.size() != 0) {
         device->SelectTechnique(material.mDepthTechnique.c_str());
 
@@ -1148,14 +1141,13 @@ namespace moho
     const bool mirrored = (meshFlags == 2);
     ConfigureShader(camera, shadow, mirrored);
 
-    // Per-pass stage filter selectors (binary: v44 = a3 & 0x30, v42 = a3 & 0xC).
+    // Per-pass stage filter selectors.
     const std::int32_t stageMaskHigh = meshFlags & 0x30;
     const std::int32_t stageMaskLow = meshFlags & 0x0C;
 
     MeshTextureShaderVarSet& tv = GetMeshTextureShaderVars();
 
-    // Walk the batch-bucket map in key order (binary: begin = head->left, end =
-    // header).
+    // Walk the batch-bucket map in key order.
     for (const MeshBatchBucket& bucket : meshMap) {
       // A recycled bucket can sit empty over a released mesh; see
       // RecycleBatchBuckets. Skip it before touching its LOD.
@@ -1168,8 +1160,7 @@ namespace moho
       // Resolve + cache the material render stage on first use.
       const std::int32_t renderStage = ResolveMaterialRenderStage(meshEffect, material);
 
-      // Pass stage filter (binary: `!v13 || v13==2 ||
-      // ((val & (a3&0x30)) && (val & (a3&0xC)))`).
+      // Pass stage filter.
       const bool passesStageFilter = meshFlags == 0 || meshFlags == 2 ||
         (((renderStage & stageMaskHigh) != 0) && ((renderStage & stageMaskLow) != 0));
       if (!passesStageFilter) {
@@ -1348,8 +1339,8 @@ namespace moho
   {
     // Clear last frame's buckets and reset the renderer frame lanes.
     RecycleBatchBuckets(meshes);
-    // Binary stores `gameTick` (param0) into +0x94 and clears the batched-count
-    // lane at +0x9C; both are reused by this pass as frame-scoped scratch.
+    // This pass stores `gameTick` and clears the batched-count lane; both are
+    // reused as frame-scoped scratch.
     instanceListSize = gameTick;
     instanceListStateFlags = 0u;
     deltaFrame = deltaFrameArg;

@@ -47,7 +47,6 @@ namespace
 
     void SetCount(void* obj, int count) const override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipPointerVectorType) == 0x68, "ReconBlipPointerVectorType size must be 0x68");
 
   class ReconBlipMapType final : public scfa::RType
   {
@@ -60,7 +59,6 @@ namespace
 
     void Init() override;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipMapType) == 0x64, "ReconBlipMapType size must be 0x64");
 
   scfa::RType* gReconBlipType = nullptr;
   scfa::RType* gReconBlipPtrType = nullptr;

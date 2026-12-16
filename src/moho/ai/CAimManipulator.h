@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -39,27 +38,13 @@ namespace moho
 
   struct CAimFiringArc
   {
-    float mMinHeading;     // +0x00
-    float mMaxHeading;     // +0x04
-    float mHeadingMaxSlew; // +0x08
-    float mMinPitch;       // +0x0C
-    float mMaxPitch;       // +0x10
-    float mPitchMaxSlew;   // +0x14
+    float mMinHeading;
+    float mMaxHeading;
+    float mHeadingMaxSlew;
+    float mMinPitch;
+    float mMaxPitch;
+    float mPitchMaxSlew;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(CAimFiringArc, mMinHeading) == 0x00, "CAimFiringArc::mMinHeading offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(CAimFiringArc, mMaxHeading) == 0x04, "CAimFiringArc::mMaxHeading offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimFiringArc, mHeadingMaxSlew) == 0x08,
-    "CAimFiringArc::mHeadingMaxSlew offset must be 0x08"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAimFiringArc, mMinPitch) == 0x0C, "CAimFiringArc::mMinPitch offset must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAimFiringArc, mMaxPitch) == 0x10, "CAimFiringArc::mMaxPitch offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimFiringArc, mPitchMaxSlew) == 0x14,
-    "CAimFiringArc::mPitchMaxSlew offset must be 0x14"
-  );
-  SCFA_LAYOUT_ASSERT(sizeof(CAimFiringArc) == 0x18, "CAimFiringArc size must be 0x18");
 
   /// The `pi/180` constant, which every degree-taking aim path in this
   /// subsystem multiplies by (...).
@@ -333,89 +318,37 @@ namespace moho
     // writes landed past the end of the heap block, 0x90 bytes of it, once per
     // manipulator: one is created for every turreted unit in the session.
     // -----------------------------------------------------------------------
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mUnit{});                             // +0x80
-    SCFA_PACKED_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
-    SCFA_PACKED_PLACE(fa::string mLabel{});                               // +0x90
-    SCFA_PACKED_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr); // +0xAC
-    SCFA_PACKED_PLACE(bool mEnabled = false);                             // +0xB4
-    SCFA_PACKED_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
-    SCFA_PACKED_PLACE(float mHeading = 0.0f);        // +0xB8
-    SCFA_PACKED_PLACE(float mPitch = 0.0f);          // +0xBC
-    SCFA_PACKED_PLACE(std::int32_t mMuzzleBone = 0); // +0xC0
-    SCFA_PACKED_PLACE(bool mIsTracking = false);     // +0xC4
-    SCFA_PACKED_PLACE(std::uint8_t mPadC5ToC7[0x3]{});
-    SCFA_PACKED_PLACE(float mMinHeading = 0.0f);     // +0xC8
-    SCFA_PACKED_PLACE(float mMaxHeading = 0.0f);     // +0xCC
-    SCFA_PACKED_PLACE(float mHeadingMaxSlew = 0.0f); // +0xD0
-    SCFA_PACKED_PLACE(float mMinPitch = 0.0f);       // +0xD4
-    SCFA_PACKED_PLACE(float mMaxPitch = 0.0f);       // +0xD8
-    SCFA_PACKED_PLACE(float mPitchMaxSlew = 0.0f);   // +0xDC
-    SCFA_PACKED_PLACE(bool mOnTarget = false);       // +0xE0
-    SCFA_PACKED_PLACE(bool mUnknownBoolE1 = false);  // +0xE1
-    SCFA_PACKED_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
-    SCFA_PACKED_PLACE(std::int32_t mResetPoseTime = 0);                   // +0xE4
-    SCFA_PACKED_PLACE(std::int32_t mResetTime = 0);                       // +0xE8
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mHeadingRot{});             // +0xEC
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mPitchRot{});               // +0xFC
-    SCFA_PACKED_PLACE(float mHeadingOffset = 0.0f);                       // +0x10C
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mUnit{});                             // +0x80
-    SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mWeapon{});                     // +0x88
-    SCFA_RETAIL_PLACE(fa::string mLabel{});                               // +0x90
-    SCFA_RETAIL_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr); // +0xAC
-    RProjectileBlueprint* mProjBlueprint = nullptr;                       // +0xB0
-    SCFA_RETAIL_PLACE(bool mEnabled = false);                  // +0xB4
-    SCFA_RETAIL_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
-    SCFA_RETAIL_PLACE(float mHeading = 0.0f);        // +0xB8
-    SCFA_RETAIL_PLACE(float mPitch = 0.0f);          // +0xBC
-    SCFA_RETAIL_PLACE(std::int32_t mMuzzleBone = 0); // +0xC0
-    SCFA_RETAIL_PLACE(bool mIsTracking = false);     // +0xC4
-    SCFA_RETAIL_PLACE(std::uint8_t mPadC5ToC7[0x3]{});
-    SCFA_RETAIL_PLACE(float mMinHeading = 0.0f);     // +0xC8
-    SCFA_RETAIL_PLACE(float mMaxHeading = 0.0f);     // +0xCC
-    SCFA_RETAIL_PLACE(float mHeadingMaxSlew = 0.0f); // +0xD0
-    SCFA_RETAIL_PLACE(float mMinPitch = 0.0f);       // +0xD4
-    SCFA_RETAIL_PLACE(float mMaxPitch = 0.0f);       // +0xD8
-    SCFA_RETAIL_PLACE(float mPitchMaxSlew = 0.0f);   // +0xDC
-    SCFA_RETAIL_PLACE(bool mOnTarget = false);       // +0xE0
-    SCFA_RETAIL_PLACE(bool mUnknownBoolE1 = false);  // +0xE1
-    SCFA_RETAIL_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
-    SCFA_RETAIL_PLACE(std::int32_t mResetPoseTime = 0); // +0xE4
-    SCFA_RETAIL_PLACE(std::int32_t mResetTime = 0);     // +0xE8
+    WeakPtr<Unit> mUnit{};
+    WeakPtr<UnitWeapon> mWeapon{};
+    fa::string mLabel{};
+    RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr;
+    bool mEnabled = false;
+    std::uint8_t mPadB5ToB7[0x3]{};
+    float mHeading = 0.0f;
+    float mPitch = 0.0f;
+    std::int32_t mMuzzleBone = 0;
+    bool mIsTracking = false;
+    std::uint8_t mPadC5ToC7[0x3]{};
+    float mMinHeading = 0.0f;
+    float mMaxHeading = 0.0f;
+    float mHeadingMaxSlew = 0.0f;
+    float mMinPitch = 0.0f;
+    float mMaxPitch = 0.0f;
+    float mPitchMaxSlew = 0.0f;
+    bool mOnTarget = false;
+    bool mUnknownBoolE1 = false;
+    std::uint8_t mPadE2ToE3[0x2]{};
+    std::int32_t mResetPoseTime = 0;
+    std::int32_t mResetTime = 0;
+    moho::math::Quaternionf mHeadingRot{};
+    moho::math::Quaternionf mPitchRot{};
+    float mHeadingOffset = 0.0f;
+    RProjectileBlueprint* mProjBlueprint = nullptr;
     // The two bone rotations, cached so a tick that does not recompute them
     // can re-apply the last one. `mHeadingRot` turns watched bone 0 about Y,
     // `mPitchRot` turns watched bone 1 about X; both are seeded to identity by
     // each constructor.
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mHeadingRot{}); // +0xEC
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mPitchRot{});   // +0xFC
-    SCFA_RETAIL_PLACE(float mHeadingOffset = 0.0f);    // +0x10C
   };
-
-  SCFA_LAYOUT_ASSERT(sizeof(CAimManipulator) == 0x110, "moho::CAimManipulator size must be 0x110");
-  SCFA_LAYOUT_ASSERT(offsetof(CAimManipulator, mUnit) == 0x80, "CAimManipulator::mUnit offset must be 0x80");
-  SCFA_LAYOUT_ASSERT(offsetof(CAimManipulator, mWeapon) == 0x88, "CAimManipulator::mWeapon offset must be 0x88");
-  SCFA_LAYOUT_ASSERT(offsetof(CAimManipulator, mLabel) == 0x90, "CAimManipulator::mLabel offset must be 0x90");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimManipulator, mUnitWepBlueprint) == 0xAC,
-    "CAimManipulator::mUnitWepBlueprint offset must be 0xAC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAimManipulator, mHeading) == 0xB8, "CAimManipulator::mHeading offset must be 0xB8");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimManipulator, mMinHeading) == 0xC8,
-    "CAimManipulator::mMinHeading offset must be 0xC8"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimManipulator, mResetPoseTime) == 0xE4,
-    "CAimManipulator::mResetPoseTime offset must be 0xE4"
-  );
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimManipulator, mHeadingRot) == 0xEC,
-    "CAimManipulator::mHeadingRot offset must be 0xEC"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAimManipulator, mPitchRot) == 0xFC, "CAimManipulator::mPitchRot offset must be 0xFC");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAimManipulator, mHeadingOffset) == 0x10C,
-    "CAimManipulator::mHeadingOffset offset must be 0x10C"
-  );
 
   template <>
   class CScrLuaMetatableFactory<CAimManipulator> final : public CScrLuaObjectFactory
@@ -434,11 +367,6 @@ namespace moho
     CScrLuaMetatableFactory();
     static CScrLuaMetatableFactory sInstance;
   };
-
-  SCFA_LAYOUT_ASSERT(
-    sizeof(CScrLuaMetatableFactory<CAimManipulator>) == 0x08,
-    "CScrLuaMetatableFactory<CAimManipulator> size must be 0x8"
-  );
 
   using CAimManipulatorSetFiringArc_LuaFuncDef = ::moho::CScrLuaBinder;
 

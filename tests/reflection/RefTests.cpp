@@ -348,25 +348,25 @@ namespace
       CastMessage([&] {
       (void)floatRef.TryUpcastInt();
     }),
-      "type error: can't convert float to int"
+      "type fault: can't convert float to int"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)floatRef.TryUpcastChar();
     }),
-      "type error: can't convert float to char"
+      "type fault: can't convert float to char"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)floatRef.TryUpcastShort();
     }),
-      "type error: can't convert float to short"
+      "type fault: can't convert float to short"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)floatRef.TryUpcastUnsignedLong();
     }),
-      "type error: can't convert float to unsigned long"
+      "type fault: can't convert float to unsigned long"
     );
 
     int i = 0;
@@ -375,31 +375,31 @@ namespace
       CastMessage([&] {
       (void)intRef.TryUpcastLong();
     }),
-      "type error: can't convert int to long"
+      "type fault: can't convert int to long"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)intRef.TryUpcastUnsignedInt();
     }),
-      "type error: can't convert int to unsigned int"
+      "type fault: can't convert int to unsigned int"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)intRef.TryUpcastSignedChar();
     }),
-      "type error: can't convert int to signed char"
+      "type fault: can't convert int to signed char"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)intRef.TryUpcastUnsignedChar();
     }),
-      "type error: can't convert int to unsigned char"
+      "type fault: can't convert int to unsigned char"
     );
     EXPECT_EQ(
       CastMessage([&] {
       (void)intRef.TryUpcastUnsignedShort();
     }),
-      "type error: can't convert int to unsigned short"
+      "type fault: can't convert int to unsigned short"
     );
 
     const scfa::RRef untyped{&i, nullptr};
@@ -407,7 +407,7 @@ namespace
       CastMessage([&] {
       (void)untyped.TryUpcastInt();
     }),
-      "type error: can't convert null to int"
+      "type fault: can't convert null to int"
     );
   }
 
@@ -417,9 +417,9 @@ namespace
   )
   {
     EXPECT_STREQ(scfa::BadRefCast("plain").what(), "plain");
-    EXPECT_STREQ(scfa::BadRefCast(nullptr, "A", "B").what(), "type error: can't convert A to B");
+    EXPECT_STREQ(scfa::BadRefCast(nullptr, "A", "B").what(), "type fault: can't convert A to B");
     EXPECT_STREQ(scfa::BadRefCast("cast ", "A", "B").what(), "cast A to B");
-    EXPECT_STREQ(scfa::BadRefCast(nullptr, nullptr, nullptr).what(), "type error: can't convert  to ");
+    EXPECT_STREQ(scfa::BadRefCast(nullptr, nullptr, nullptr).what(), "type fault: can't convert  to ");
     const std::runtime_error source("from runtime");
     EXPECT_STREQ(scfa::BadRefCast(source).what(), "from runtime");
     const scfa::BadRefCast asBase("x");

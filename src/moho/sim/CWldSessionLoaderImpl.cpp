@@ -630,7 +630,7 @@ namespace moho
 
         if (!IsInterlockedLoadingEnabled()) {
           if (!scenario->mLoadTask) {
-            const fa::string workerName = scfa::STR_Printf("Map loader %s", scenario->mMapName.c_str());
+            const fa::string workerName = scfa::STR_Printf("Map reader %s", scenario->mMapName.c_str());
             SWldScenarioLoadTask* const createdTask =
               SWldScenarioLoadTask::Create(workerName.c_str(), scenario, &WorldSessionUserLoad);
             SWldScenarioLoadTask::AssignWithRelease(scenario->mLoadTask, createdTask);
@@ -652,9 +652,7 @@ namespace moho
               // That mark is what stops Update reconsidering it: with a `break`
               // here the state never moves and a load that aborted reopens the
               // assert dialog on every single frame for the rest of the session.
-              scfa::HandleAssertFailure(
-                "Reached the supposably unreachable.", 320, "c:\\work\\rts\\main\\code\\src\\user\\SessionLoader.cpp"
-              );
+              scfa::HandleAssertFailure("invariant broken: Reached the supposably unreachable.", 320, __FILE__);
               [[fallthrough]];
             case EWldScenarioLoadControlState::kCompleted:
               scenario->mLoaded = true;

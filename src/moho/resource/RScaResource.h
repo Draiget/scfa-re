@@ -33,28 +33,30 @@ namespace moho
   // ============================================================================
   // SCA file format header
   // ============================================================================
-  // Binary evidence from LoadScaFile: +0x00: magic              (uint32_t) +0x04:
-  // version            (uint32_t, checked < 5 for rotation fixup) +0x08: boneCount
-  // (uint32_t) +0x10: keysPerBone        (uint32_t) +0x1C: animDataOffset
-  // (uint32_t, byte offset from header start to anim data)
+  // As LoadScaFile reads it:
+  //   +0x00 magic (uint32_t)
+  //   +0x04 version (uint32_t, checked < 5 for rotation fixup)
+  //   +0x08 boneCount (uint32_t)
+  //   +0x10 keysPerBone (uint32_t)
+  //   +0x1C animDataOffset (uint32_t, byte offset from header start to anim data)
 
   struct SScaHeader
   {
-    std::uint32_t magic;          // +0x00
-    std::uint32_t version;        // +0x04
-    std::uint32_t boneCount;      // +0x08
-    std::uint32_t field_0C;       // +0x0C
-    std::uint32_t keysPerBone;    // +0x10
-    std::uint32_t field_14;       // +0x14
-    std::uint32_t field_18;       // +0x18
-    std::uint32_t animDataOffset; // +0x1C
+    std::uint32_t magic;
+    std::uint32_t version;
+    std::uint32_t boneCount;
+    std::uint32_t field_0C;
+    std::uint32_t keysPerBone;
+    std::uint32_t field_14;
+    std::uint32_t field_18;
+    std::uint32_t animDataOffset;
   };
 
-  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, version) == 0x04);
-  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, boneCount) == 0x08);
-  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, keysPerBone) == 0x10);
-  SCFA_LAYOUT_ASSERT(offsetof(SScaHeader, animDataOffset) == 0x1C);
-  SCFA_LAYOUT_ASSERT(sizeof(SScaHeader) == 0x20);
+  static_assert(offsetof(SScaHeader, version) == 0x04);
+  static_assert(offsetof(SScaHeader, boneCount) == 0x08);
+  static_assert(offsetof(SScaHeader, keysPerBone) == 0x10);
+  static_assert(offsetof(SScaHeader, animDataOffset) == 0x1C);
+  static_assert(sizeof(SScaHeader) == 0x20);
 
   // ============================================================================
   // SCA animation key record (28 bytes per key)
@@ -65,11 +67,11 @@ namespace moho
 
   struct SScaAnimKey
   {
-    moho::math::Vector3f position;    // +0x00
-    moho::math::Quaternionf rotation; // +0x0C (w, x, y, z)
+    moho::math::Vector3f position;
+    moho::math::Quaternionf rotation; // w, x, y, z
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SScaAnimKey) == 0x1C);
+  static_assert(sizeof(SScaAnimKey) == 0x1C);
 
   // ============================================================================
   // SCA animation data section header
@@ -79,11 +81,11 @@ namespace moho
 
   struct SScaAnimDataHeader
   {
-    float field_00[3]; // +0x00
-    float rotation[4]; // +0x0C: quaternion subject to same fixup as keys
+    float field_00[3];
+    float rotation[4]; // quaternion subject to same fixup as keys
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SScaAnimDataHeader) == 0x1C);
+  static_assert(sizeof(SScaAnimDataHeader) == 0x1C);
 
   // ============================================================================
   // RScaResource
@@ -93,10 +95,10 @@ namespace moho
    * Holds one loaded SCA (SupCom Animation) file in memory.
    *
    * Binary evidence from LoadScaFile:
-   * - mFilename at +0x00 (fa::string)
-   * - mMem at +0x1C (MemBuffer<char>)
-   *   - mStart at +0x2C (char*, raw pointer into loaded data)
-   *   - mEnd at +0x30 (char*, pointer to animation data section)
+   * - mFilename (fa::string)
+   * - mMem (MemBuffer<char>)
+   *   - mStart (char*, raw pointer into loaded data)
+   *   - mEnd (char*, pointer to animation data section)
    */
   class RScaResource
   {
@@ -137,23 +139,17 @@ namespace moho
     RScaResource() noexcept = default;
 
     /**
-     * Releases the held `MemBuffer<char>` shared-count control lane at +0x20 and tears down the embedded
+     * Releases the held `MemBuffer<char>` shared-count control lane and tears down the embedded
      * `fa::string mFilename` (freeing the heap buffer when the string is not in SSO mode and zeroing the SSO marker).
      */
     ~RScaResource() noexcept = default;
 
   public:
-    fa::string mFilename{};      // +0x00
-    scfa::MemBuffer<char> mMem{}; // +0x1C
-    char* mStart = nullptr;      // +0x2C
-    char* mEnd = nullptr;        // +0x30
+    fa::string mFilename{};
+    scfa::MemBuffer<char> mMem{};
+    char* mStart = nullptr;
+    char* mEnd = nullptr;
   };
-
-  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mFilename) == 0x00);
-  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mMem) == 0x1C);
-  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mStart) == 0x2C);
-  SCFA_LAYOUT_ASSERT(offsetof(RScaResource, mEnd) == 0x30);
-  SCFA_LAYOUT_ASSERT(sizeof(RScaResource) == 0x34);
 
   /**
    * Resource-factory singleton that materializes one `RScaResource` per SCA path.

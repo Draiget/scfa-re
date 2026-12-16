@@ -17,18 +17,18 @@ namespace moho
   bool net_LogPackets = false;
   int32_t net_DebugLevel = 0;
   // Initial values are the .data words at those addresses in the shipped PE.
-  int32_t net_AckDelay = 25;                       // 0x00F58DE0
-  int32_t net_SendDelay = 25;                      // 0x00F58DE4
-  int32_t net_MinResendDelay = 100;                // 0x00F58DE8
-  int32_t net_MaxResendDelay = 1000;               // 0x00F58DEC
+  int32_t net_AckDelay = 25;
+  int32_t net_SendDelay = 25;
+  int32_t net_MinResendDelay = 100;
+  int32_t net_MaxResendDelay = 1000;
   // Changed in our engine implementation: 65536 each. At 2048 a large order (44,891 deflated bytes in replay
   // 27039808) held every later beat for about 21 s (issue #236, docs/NETWORK_MEASUREMENTS.md). Only how fast this side
   // sends changes, so retail peers are unaffected.
-  int32_t net_MaxSendRate = 65536;                 // 0x00F58DF0 (binary: 2048)
-  int32_t net_MaxBacklog = 65536;                  // 0x00F58DF4 (binary: 2048)
-  int32_t net_CompressionMethod = NETCOMP_Deflate; // 0x00F58DF8
-  float net_ResendPingMultiplier = 1.0f;           // 0x00F58DFC
-  int32_t net_ResendDelayBias = 25;                // 0x00F58E00
+  int32_t net_MaxSendRate = 65536; // the original game used 2048
+  int32_t net_MaxBacklog = 65536;  // the original game used 2048
+  int32_t net_CompressionMethod = NETCOMP_Deflate;
+  float net_ResendPingMultiplier = 1.0f;
+  int32_t net_ResendDelayBias = 25;
 
   // Additions made in our engine implementation. Read when a game's client
   // manager is made (`net_CheckOrderStreams`) or for every message sent

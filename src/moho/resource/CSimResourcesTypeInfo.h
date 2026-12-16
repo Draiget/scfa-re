@@ -63,6 +63,4 @@ namespace moho
    * process-exit teardown.
    */
   void register_CSimResourcesTypeInfo();
-
-  SCFA_LAYOUT_ASSERT(sizeof(CSimResourcesTypeInfo) == 0x64, "CSimResourcesTypeInfo size must be 0x64");
 } // namespace moho

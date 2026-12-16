@@ -22,8 +22,8 @@ namespace moho
   {
     constexpr std::uint32_t kTextureSourceArchive = 1u;
     constexpr std::uint32_t kTextureUsageStatic = 1u;
-    constexpr const char* kUnreachableExpr = "Reached the supposably unreachable.";
-    constexpr const char* kTextureSourcePath = "c:\\work\\rts\\main\\code\\src\\core\\D3DRes.cpp";
+    constexpr const char* kUnreachableExpr = "Entered the supposedly unreachable.";
+    constexpr const char* kTextureSourcePath = __FILE__;
   } // namespace
 
   /**
@@ -105,7 +105,7 @@ namespace moho
 
     CD3DDevice* const device = D3D_GetDevice();
     if (device == nullptr) {
-      scfa::Warnf("Unable to load texture: %s", mContext.location_.c_str());
+      scfa::Warnf("Could not load texture: %s", mContext.location_.c_str());
       return false;
     }
 
@@ -114,7 +114,7 @@ namespace moho
     }
 
     if (device->GetGalDevice() == nullptr) {
-      scfa::Warnf("Unable to load texture: %s", mContext.location_.c_str());
+      scfa::Warnf("Could not load texture: %s", mContext.location_.c_str());
       return false;
     }
 
@@ -123,7 +123,7 @@ namespace moho
       mContext.ClearDataBuffer();
       return mBaseTex.get() != nullptr;
     } catch (...) {
-      scfa::Warnf("Unable to load texture: %s", mContext.location_.c_str());
+      scfa::Warnf("Could not load texture: %s", mContext.location_.c_str());
       return false;
     }
   }

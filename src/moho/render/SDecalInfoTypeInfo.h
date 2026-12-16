@@ -30,8 +30,6 @@ namespace moho
     void Init() override;
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(SDecalInfoTypeInfo) == 0x64, "SDecalInfoTypeInfo size must be 0x64");
-
   /**
    * Registers the `SDecalInfo` type-info object and installs process-exit cleanup.
    */

@@ -48,14 +48,10 @@ namespace moho
     [[nodiscard]] static bool operator()(const SReconKey& lhs, const SReconKey& rhs) noexcept;
   };
 
-  // Node 0x20: the 0x0C key at node+0x0C, the blip pointer at node+0x18 and the
-  // colour/nil pair at +0x1C/+0x1D, so the value is
-  // `pair<const SReconKey, ReconBlip*>` (0x10) -- and the size guard 0x0FFFFFFE
-  // is `0xFFFFFFFF / 0x10 - 1`, that value type's `max_size`. The insert links
-  // at the leaf without an equivalence probe, so this is a multimap, not a map.
+  // The value is `pair<const SReconKey, ReconBlip*>`, and the size guard is that
+  // value type's `max_size`. The insert links at the leaf without an
+  // equivalence probe, so this is a multimap, not a map.
   using ReconBlipMap = fa::multimap<SReconKey, ReconBlip*, SReconKeyLess>;
-
-  SCFA_LAYOUT_ASSERT(sizeof(ReconBlipMap) == 0x0C, "ReconBlipMap size must be 0x0C");
 
   /**
    * Key payload used by `CAiReconDBImpl::mBlipMap` multimap.
@@ -69,8 +65,8 @@ namespace moho
    */
   struct SReconKey
   {
-    WeakPtr<Entity> sourceEntity; // +0x00
-    std::uint32_t sourceEntityId; // +0x08
+    WeakPtr<Entity> sourceEntity;
+    std::uint32_t sourceEntityId;
 
     /**
      * Deserializes source-unit weak pointer plus source entity-id payload.
@@ -84,9 +80,6 @@ namespace moho
 
     static scfa::RType* sType;
   };
-  SCFA_LAYOUT_ASSERT(sizeof(SReconKey) == 0x0C, "SReconKey size must be 0x0C");
-  SCFA_LAYOUT_ASSERT(offsetof(SReconKey, sourceEntity) == 0x00, "SReconKey::sourceEntity offset must be 0x00");
-  SCFA_LAYOUT_ASSERT(offsetof(SReconKey, sourceEntityId) == 0x08, "SReconKey::sourceEntityId offset must be 0x08");
 
   class CAiReconDBImpl : public IAiReconDB
   {
@@ -279,7 +272,6 @@ namespace moho
       std::uint8_t pad_09_0B[0x03];
       EReconFlags detectedFlags;
     };
-    SCFA_LAYOUT_ASSERT(sizeof(SNewBlip) == 0x0C, "CAiReconDBImpl::SNewBlip size must be 0x0C");
 
   public:
     /**
@@ -392,47 +384,26 @@ namespace moho
     static constexpr std::uint32_t kVisionGridCellSize = 2u;
     static constexpr std::uint32_t kIntelGridCellSize = 4u;
 
-    ReconBlipMap mBlipMap;                       // +0x04
-    fa::vector<ReconBlip*> mBblips;              // +0x10
-    fa::vector<ReconBlip*> mTempBlips;           // +0x20
-    SimArmy* mArmy;                              // +0x30
-    STIMap* mMapData;                            // +0x34
-    Sim* mSim;                                   // +0x38
-    CInfluenceMap* mIMap;                        // +0x3C
-    std::shared_ptr<CIntelGrid> mVisionGrid;     // +0x40
-    std::shared_ptr<CIntelGrid> mWaterGrid;      // +0x48
-    std::shared_ptr<CIntelGrid> mRadarGrid;      // +0x50
-    std::shared_ptr<CIntelGrid> mSonarGrid;      // +0x58
-    std::shared_ptr<CIntelGrid> mOmniGrid;       // +0x60
-    std::shared_ptr<CIntelGrid> mRCIGrid;        // +0x68
-    std::shared_ptr<CIntelGrid> mSCIGrid;        // +0x70
-    std::shared_ptr<CIntelGrid> mVCIGrid;        // +0x78
-    EntityCategorySet mVisibleToReconCategory;   // +0x80
-    std::uint8_t mFogOfWar;                      // +0xA8
-    std::uint8_t mPadA9[0x07];                   // +0xA9
+    ReconBlipMap mBlipMap;
+    fa::vector<ReconBlip*> mBblips;
+    fa::vector<ReconBlip*> mTempBlips;
+    SimArmy* mArmy;
+    STIMap* mMapData;
+    Sim* mSim;
+    CInfluenceMap* mIMap;
+    std::shared_ptr<CIntelGrid> mVisionGrid;
+    std::shared_ptr<CIntelGrid> mWaterGrid;
+    std::shared_ptr<CIntelGrid> mRadarGrid;
+    std::shared_ptr<CIntelGrid> mSonarGrid;
+    std::shared_ptr<CIntelGrid> mOmniGrid;
+    std::shared_ptr<CIntelGrid> mRCIGrid;
+    std::shared_ptr<CIntelGrid> mSCIGrid;
+    std::shared_ptr<CIntelGrid> mVCIGrid;
+    EntityCategorySet mVisibleToReconCategory;
+    std::uint8_t mFogOfWar;
+    std::uint8_t mPadA9[0x07];
   };
 
-  SCFA_LAYOUT_ASSERT(sizeof(CAiReconDBImpl) == 0xB0, "CAiReconDBImpl size must be 0xB0");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mBlipMap) == 0x04, "CAiReconDBImpl::mBlipMap offset must be 0x04");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mBblips) == 0x10, "CAiReconDBImpl::mBblips offset must be 0x10");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mTempBlips) == 0x20, "CAiReconDBImpl::mTempBlips offset must be 0x20");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mArmy) == 0x30, "CAiReconDBImpl::mArmy offset must be 0x30");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mMapData) == 0x34, "CAiReconDBImpl::mMapData offset must be 0x34");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mSim) == 0x38, "CAiReconDBImpl::mSim offset must be 0x38");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mIMap) == 0x3C, "CAiReconDBImpl::mIMap offset must be 0x3C");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mVisionGrid) == 0x40, "CAiReconDBImpl::mVisionGrid offset must be 0x40");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mWaterGrid) == 0x48, "CAiReconDBImpl::mWaterGrid offset must be 0x48");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mRadarGrid) == 0x50, "CAiReconDBImpl::mRadarGrid offset must be 0x50");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mSonarGrid) == 0x58, "CAiReconDBImpl::mSonarGrid offset must be 0x58");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mOmniGrid) == 0x60, "CAiReconDBImpl::mOmniGrid offset must be 0x60");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mRCIGrid) == 0x68, "CAiReconDBImpl::mRCIGrid offset must be 0x68");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mSCIGrid) == 0x70, "CAiReconDBImpl::mSCIGrid offset must be 0x70");
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mVCIGrid) == 0x78, "CAiReconDBImpl::mVCIGrid offset must be 0x78");
-  SCFA_LAYOUT_ASSERT(
-    offsetof(CAiReconDBImpl, mVisibleToReconCategory) == 0x80,
-    "CAiReconDBImpl::mVisibleToReconCategory offset must be 0x80"
-  );
-  SCFA_LAYOUT_ASSERT(offsetof(CAiReconDBImpl, mFogOfWar) == 0xA8, "CAiReconDBImpl::mFogOfWar offset must be 0xA8");
   /// Added in our engine implementation (`sim_ReconBlipIndex`): forgets `db`'s blip id index
   /// (rebuilt on next use).
   void RECON_DropBlipIndex(const CAiReconDBImpl* db);
