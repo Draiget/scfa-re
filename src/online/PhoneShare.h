@@ -80,7 +80,7 @@ namespace scfa::online
     std::string stopped;
     std::uint16_t port = 0;
     std::string pin;
-    /** The address of the phone that asked last; empty before any. */
+    /** The address of the phone that last asked with the PIN or a session; empty before any. */
     std::string phone;
     /** The bytes of files sent since the start, repeats included, and how many of the files went out to their last
      * byte, each counted once however often a phone asked for it. */

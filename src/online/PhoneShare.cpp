@@ -658,15 +658,14 @@ struct scfa::online::PhoneShare::Impl
     }
     {
       std::lock_guard<std::mutex> guard(stateLock);
-      phone = peer;
       lastActive = std::chrono::steady_clock::now();
     }
     if (request->method == "POST" && request->path == "/api/localsend/v2/prepare-download") {
-      PrepareDownload(socket, *request);
+      PrepareDownload(socket, *request, peer);
     } else if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
-      Download(socket, *request);
+      Download(socket, *request, peer);
     } else if (request->method == "GET" && request->path == "/") {
-      Page(socket, *request);
+      Page(socket, *request, peer);
     } else {
       Respond(socket, 404, "Not Found", "text/plain", "nothing here\n");
     }
@@ -684,9 +683,19 @@ struct scfa::online::PhoneShare::Impl
     });
   }
 
+  /** The phone the launcher names: only one that knew the PIN or holds a session. */
+  void Seen(
+    const std::string& peer
+  )
+  {
+    std::lock_guard<std::mutex> guard(stateLock);
+    phone = peer;
+  }
+
   void PrepareDownload(
     const link::SocketHandle socket,
-    const PhoneShareRequest& request
+    const PhoneShareRequest& request,
+    const std::string& peer
   )
   {
     const auto pin = request.query.find("pin");
@@ -698,6 +707,7 @@ struct scfa::online::PhoneShare::Impl
       Respond(socket, 401, "Unauthorized", "application/json", R"({"message":"wrong PIN"})");
       return;
     }
+    Seen(peer);
     const std::string session = RandomHex(16);
     {
       std::lock_guard<std::mutex> guard(stateLock);
@@ -730,7 +740,8 @@ struct scfa::online::PhoneShare::Impl
 
   void Download(
     const link::SocketHandle socket,
-    const PhoneShareRequest& request
+    const PhoneShareRequest& request,
+    const std::string& peer
   )
   {
     const auto session = request.query.find("sessionId");
@@ -741,6 +752,7 @@ struct scfa::online::PhoneShare::Impl
         return;
       }
     }
+    Seen(peer);
     const auto id = request.query.find("fileId");
     const std::string digits = id == request.query.end() ? std::string() : id->second;
     if (
@@ -815,12 +827,16 @@ struct scfa::online::PhoneShare::Impl
   /** The page a phone's camera opens from the QR code: with the PIN in its address, the link into the app. */
   void Page(
     const link::SocketHandle socket,
-    const PhoneShareRequest& request
+    const PhoneShareRequest& request,
+    const std::string& peer
   )
   {
     const auto pin = request.query.find("pin");
     const bool asked = pin != request.query.end() && !pin->second.empty();
     const bool right = asked && PinRight(pin->second);
+    if (right) {
+      Seen(peer);
+    }
     std::string body =
       "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, "
       "initial-scale=1\"><title>Forged Alliance from " +

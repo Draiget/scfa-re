@@ -371,6 +371,21 @@ TEST_F(
   EXPECT_EQ(state.total, content.size());
 }
 
+// Another device on the network that asks without the PIN isn't the phone the launcher names.
+TEST_F(
+  Share,
+  OnlyAPhoneWithThePinIsNamed
+)
+{
+  Start();
+  EXPECT_EQ(Get(port, "/nothing").status, 404);
+  EXPECT_EQ(Get(port, "/?pin=000000").status, 200);
+  EXPECT_EQ(Get(port, "/api/localsend/v2/download?sessionId=none&fileId=0").status, 403);
+  EXPECT_TRUE(share.State().phone.empty()) << share.State().phone;
+  EXPECT_FALSE(Session().empty());
+  EXPECT_EQ(share.State().phone, "127.0.0.1");
+}
+
 TEST_F(
   Share,
   SendsAFileWholeOrFromARangesFirstByte
