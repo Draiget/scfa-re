@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <type_traits>
 
@@ -94,9 +93,8 @@ namespace moho
     ) const;
 
   public:
-    SCFA_PACKED_PLACE(fa::vector<ResourceDeposit> deposits_);
+    fa::vector<ResourceDeposit> deposits_;
     fa::mutex lock_;
-    SCFA_RETAIL_PLACE(fa::vector<ResourceDeposit> deposits_);
   };
 
   /// Added in our engine implementation (sim_DepositIndex): a deposit list was written outside

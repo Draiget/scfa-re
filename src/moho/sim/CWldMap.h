@@ -197,7 +197,7 @@ namespace moho
    * The release build strips the debug proxy for this lane, so the triple is
    * 0x0C and the second template argument is `false`.
    */
-  using TerrainNormalMapHandleArray = fa::vector<std::shared_ptr<CD3DDynamicTextureSheet>, false>;
+  using TerrainNormalMapHandleArray = fa::vector<std::shared_ptr<CD3DDynamicTextureSheet>>;
 
   /**
    * Every tree mechanic (lower-bound search, hinted insert, erase, in-order

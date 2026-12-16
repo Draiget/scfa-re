@@ -205,6 +205,10 @@ fa::string scfa::RWeakPointerType<moho::INetNATTraversalProvider>::GetLexical(
 
 void scfa::RWeakPointerType<moho::INetNATTraversalProvider>::Init()
 {
+#if SCFA_ARCH_X86
+  // Lua memory accounting charges this payload at this size on every build (LuaMemAccounting.cpp).
+  static_assert(sizeof(std::weak_ptr<moho::INetNATTraversalProvider>) == 0x08);
+#endif
   size_ = sizeof(std::weak_ptr<moho::INetNATTraversalProvider>);
   newRefFunc_ = &NewWeakProviderRef;
   cpyRefFunc_ = &CopyWeakProviderRef;

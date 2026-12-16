@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -332,35 +331,27 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(EUnitCommandType mCommandType);
-    SCFA_PACKED_PLACE(std::uint32_t mUnknown_0x01C);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]);
-    SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);
-    SCFA_PACKED_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mForwardVector);
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mOrientation);
-    SCFA_PACKED_PLACE(std::uint8_t mPlanUpdate);
-    SCFA_PACKED_PLACE(std::uint8_t mPad_0x31D[3]);
-    SCFA_PACKED_PLACE(std::int32_t mMaxSize);
+    EUnitCommandType mCommandType;
+    std::uint32_t mUnknown_0x01C;
+    scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits;
+    scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2];
+    fa::map<EntId, SCoordsVec2> mFormationPosCache;
+    fa::map<EntId, SCoordsVec2> mOffsetPosCache;
+    moho::math::Vector3f mForwardVector;
+    moho::math::Quaternionf mOrientation;
+    std::uint8_t mPlanUpdate;
+    std::uint8_t mPad_0x31D[3];
+    std::int32_t mMaxSize;
     LuaPlus::LuaState* mState;
     RRuleGameRules* mGamerules;
-    SCFA_RETAIL_PLACE(EUnitCommandType mCommandType);
-    SCFA_RETAIL_PLACE(std::uint32_t mUnknown_0x01C);
     /// Every unit in the formation.
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits);
     /// The formation groups, one vector per layer (`GetLayer`: 0 ground, 1 air).
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2]);
     /// Slots `FindSlotFor` has handed out for the current plan.
     scfa::fastvector_n<SAssignedLocInfo, 16> mSlots;
     /// `GetFormationPosition` results by entity id, valid until the centre
     /// moves or the plan is rebuilt.
-    SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mFormationPosCache);
     /// `GetOffsetPosition` results by entity id, same lifetime as
     /// `mFormationPosCache`.
-    SCFA_RETAIL_PLACE(fa::map<EntId, SCoordsVec2> mOffsetPosCache);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mForwardVector);
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mOrientation);
     /// Rotation from the units' mean heading to the formation heading
     /// (`UpdateFormation`); `RunScript` pre-rotates each unit's relative
     /// position by it before matching slots.
@@ -371,10 +362,7 @@ namespace moho
     /// Multiplies every script offset (`ComputeRunScriptOffset`); `SetScale`.
     float mScale;
     /// Set whenever the plan must be rebuilt before it is next read.
-    SCFA_RETAIL_PLACE(std::uint8_t mPlanUpdate);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_0x31D[3]);
     /// Largest footprint dimension among the formation's mobile units.
-    SCFA_RETAIL_PLACE(std::int32_t mMaxSize);
     std::uint32_t mUnknown_0x324;
 
 #if SCFA_ARCH_64BIT

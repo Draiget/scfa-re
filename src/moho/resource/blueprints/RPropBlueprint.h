@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -78,11 +77,9 @@ namespace moho
       scfa::SerSaveConstructArgsResult& result
     );
 
-    SCFA_PACKED_PLACE(RPropBlueprintDefense Defense);
-    SCFA_PACKED_PLACE(RPropBlueprintEconomy Economy);
+    RPropBlueprintDefense Defense;
+    RPropBlueprintEconomy Economy;
     RPropBlueprintDisplay Display;
-    SCFA_RETAIL_PLACE(RPropBlueprintDefense Defense);
-    SCFA_RETAIL_PLACE(RPropBlueprintEconomy Economy);
     static scfa::RType* sType;
 
     /**

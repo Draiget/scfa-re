@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -53,16 +52,14 @@ namespace moho
      */
     ~RUnitBlueprintGeneral();
 
-    SCFA_PACKED_PLACE(std::int32_t QuickSelectPriority);
-    SCFA_PACKED_PLACE(float CapCost);
+    std::int32_t QuickSelectPriority;
+    float CapCost;
     ERuleBPUnitCommandCaps CommandCaps;
     ERuleBPUnitToggleCaps ToggleCaps;
     RResId UpgradesTo;
     RResId UpgradesFrom;
     RResId UpgradesFromBase;
     RResId SeedUnit;
-    SCFA_RETAIL_PLACE(std::int32_t QuickSelectPriority);
-    SCFA_RETAIL_PLACE(float CapCost);
     std::int32_t SelectionPriority;
   };
 
@@ -178,83 +175,48 @@ namespace moho
      */
     ~RUnitBlueprintPhysics();
 
-    SCFA_PACKED_PLACE(std::uint8_t FlattenSkirt);
-    SCFA_PACKED_PLACE(float SkirtOffsetX);
-    SCFA_PACKED_PLACE(float SkirtOffsetZ);
-    SCFA_PACKED_PLACE(float SkirtSizeX);
-    SCFA_PACKED_PLACE(float SkirtSizeZ);
-    SCFA_PACKED_PLACE(float MaxGroundVariation);
-    SCFA_PACKED_PLACE(ERuleBPUnitMovementType MotionType);
-    SCFA_PACKED_PLACE(ERuleBPUnitMovementType AltMotionType);
-    SCFA_PACKED_PLACE(std::uint8_t StandUpright);
-    SCFA_PACKED_PLACE(std::uint8_t SinkLower);
-    SCFA_PACKED_PLACE(std::uint8_t RotateBodyWhileMoving);
-    SCFA_PACKED_PLACE(float DiveSurfaceSpeed);
-    SCFA_PACKED_PLACE(float MaxSpeed);
-    SCFA_PACKED_PLACE(float MaxSpeedReverse);
-    SCFA_PACKED_PLACE(float MaxAcceleration);
-    SCFA_PACKED_PLACE(float MaxBrake);
-    SCFA_PACKED_PLACE(float MaxSteerForce);
-    SCFA_PACKED_PLACE(float BankingSlope);
-    SCFA_PACKED_PLACE(float WobbleFactor);
-    SCFA_PACKED_PLACE(float WobbleSpeed);
-    SCFA_PACKED_PLACE(float TurnRadius);
-    SCFA_PACKED_PLACE(float TurnRate);
-    SCFA_PACKED_PLACE(float TurnFacingRate);
-    SCFA_PACKED_PLACE(std::uint8_t RotateOnSpot);
-    SCFA_PACKED_PLACE(float RotateOnSpotThreshold);
-    SCFA_PACKED_PLACE(float Elevation);
-    SCFA_PACKED_PLACE(float AttackElevation);
-    SCFA_PACKED_PLACE(float CatchUpAcc);
-    SCFA_PACKED_PLACE(float BackUpDistance);
-    SCFA_PACKED_PLACE(float LayerChangeOffsetHeight);
-    SCFA_PACKED_PLACE(float LayerTransitionDuration);
-    SCFA_PACKED_PLACE(std::int32_t BuildOnLayerCapsMask); // `ELayer` bitmask
-    SCFA_PACKED_PLACE(ERuleBPUnitBuildRestriction BuildRestriction);
-    SCFA_PACKED_PLACE(float FuelUseTime);
-    SCFA_PACKED_PLACE(float FuelRechargeRate);
-    SCFA_RETAIL_PLACE(std::uint8_t FlattenSkirt);
+    std::uint8_t FlattenSkirt;
+    float SkirtOffsetX;
+    float SkirtOffsetZ;
+    float SkirtSizeX;
+    float SkirtSizeZ;
+    float MaxGroundVariation;
+    ERuleBPUnitMovementType MotionType;
+    ERuleBPUnitMovementType AltMotionType;
+    std::uint8_t StandUpright;
+    std::uint8_t SinkLower;
+    std::uint8_t RotateBodyWhileMoving;
+    float DiveSurfaceSpeed;
+    float MaxSpeed;
+    float MaxSpeedReverse;
+    float MaxAcceleration;
+    float MaxBrake;
+    float MaxSteerForce;
+    float BankingSlope;
+    float WobbleFactor;
+    float WobbleSpeed;
+    float TurnRadius;
+    float TurnRate;
+    float TurnFacingRate;
+    std::uint8_t RotateOnSpot;
+    float RotateOnSpotThreshold;
+    float Elevation;
+    float AttackElevation;
+    float CatchUpAcc;
+    float BackUpDistance;
+    float LayerChangeOffsetHeight;
+    float LayerTransitionDuration;
+    std::int32_t BuildOnLayerCapsMask; // `ELayer` bitmask
+    ERuleBPUnitBuildRestriction BuildRestriction;
+    float FuelUseTime;
+    float FuelRechargeRate;
     std::uint8_t pad_0001_0004[0x03];
-    SCFA_RETAIL_PLACE(float SkirtOffsetX);
-    SCFA_RETAIL_PLACE(float SkirtOffsetZ);
-    SCFA_RETAIL_PLACE(float SkirtSizeX);
-    SCFA_RETAIL_PLACE(float SkirtSizeZ);
-    SCFA_RETAIL_PLACE(float MaxGroundVariation);
-    SCFA_RETAIL_PLACE(ERuleBPUnitMovementType MotionType);
-    SCFA_RETAIL_PLACE(ERuleBPUnitMovementType AltMotionType);
-    SCFA_RETAIL_PLACE(std::uint8_t StandUpright);
-    SCFA_RETAIL_PLACE(std::uint8_t SinkLower);
-    SCFA_RETAIL_PLACE(std::uint8_t RotateBodyWhileMoving);
     std::uint8_t pad_0023_0024[0x01];
-    SCFA_RETAIL_PLACE(float DiveSurfaceSpeed);
-    SCFA_RETAIL_PLACE(float MaxSpeed);
-    SCFA_RETAIL_PLACE(float MaxSpeedReverse);
-    SCFA_RETAIL_PLACE(float MaxAcceleration);
-    SCFA_RETAIL_PLACE(float MaxBrake);
-    SCFA_RETAIL_PLACE(float MaxSteerForce);
-    SCFA_RETAIL_PLACE(float BankingSlope);
     float RollStability;
     float RollDamping;
-    SCFA_RETAIL_PLACE(float WobbleFactor);
-    SCFA_RETAIL_PLACE(float WobbleSpeed);
-    SCFA_RETAIL_PLACE(float TurnRadius);
-    SCFA_RETAIL_PLACE(float TurnRate);
-    SCFA_RETAIL_PLACE(float TurnFacingRate);
-    SCFA_RETAIL_PLACE(std::uint8_t RotateOnSpot);
     std::uint8_t pad_005D_0060[0x03];
-    SCFA_RETAIL_PLACE(float RotateOnSpotThreshold);
-    SCFA_RETAIL_PLACE(float Elevation);
-    SCFA_RETAIL_PLACE(float AttackElevation);
-    SCFA_RETAIL_PLACE(float CatchUpAcc);
-    SCFA_RETAIL_PLACE(float BackUpDistance);
-    SCFA_RETAIL_PLACE(float LayerChangeOffsetHeight);
-    SCFA_RETAIL_PLACE(float LayerTransitionDuration);
-    SCFA_RETAIL_PLACE(std::int32_t BuildOnLayerCapsMask); // `ELayer` bitmask
-    SCFA_RETAIL_PLACE(ERuleBPUnitBuildRestriction BuildRestriction);
     const SFootprint* ResolvedFootprint;
     const SFootprint* ResolvedAltFootprint;
-    SCFA_RETAIL_PLACE(float FuelUseTime);
-    SCFA_RETAIL_PLACE(float FuelRechargeRate);
     float GroundCollisionOffset;
     fa::vector<RUnitBlueprintOccupyRect> OccupyRects;
     fa::vector<RUnitBlueprintRaisedPlatform> RaisedPlatforms;
@@ -300,72 +262,45 @@ namespace moho
      */
     RUnitBlueprintAir();
 
-    SCFA_PACKED_PLACE(std::uint8_t CanFly);
-    SCFA_PACKED_PLACE(std::uint8_t Winged);
-    SCFA_PACKED_PLACE(std::uint8_t FlyInWater);
-    SCFA_PACKED_PLACE(float AutoLandTime);
-    SCFA_PACKED_PLACE(float MaxAirspeed);
-    SCFA_PACKED_PLACE(float MinAirspeed);
-    SCFA_PACKED_PLACE(float TurnSpeed);
-    SCFA_PACKED_PLACE(float CombatTurnSpeed);
-    SCFA_PACKED_PLACE(float StartTurnDistance);
-    SCFA_PACKED_PLACE(float TightTurnMultiplier);
-    SCFA_PACKED_PLACE(float SustainedTurnThreshold);
-    SCFA_PACKED_PLACE(float LiftFactor);
-    SCFA_PACKED_PLACE(float BankFactor);
-    SCFA_PACKED_PLACE(std::uint8_t BankForward);
-    SCFA_PACKED_PLACE(float KMove);
-    SCFA_PACKED_PLACE(float KMoveDamping);
-    SCFA_PACKED_PLACE(float KLift);
-    SCFA_PACKED_PLACE(float KLiftDamping);
-    SCFA_PACKED_PLACE(float KTurn);
-    SCFA_PACKED_PLACE(float KTurnDamping);
-    SCFA_PACKED_PLACE(float KRoll);
-    SCFA_PACKED_PLACE(float KRollDamping);
-    SCFA_PACKED_PLACE(float CirclingTurnMult);
-    SCFA_PACKED_PLACE(float CirclingRadiusChangeMinRatio);
-    SCFA_PACKED_PLACE(std::uint8_t CirclingDirChange);
-    SCFA_PACKED_PLACE(std::uint8_t HoverOverAttack);
-    SCFA_PACKED_PLACE(float RandomBreakOffDistanceMult);
-    SCFA_RETAIL_PLACE(std::uint8_t CanFly);
-    SCFA_RETAIL_PLACE(std::uint8_t Winged);
-    SCFA_RETAIL_PLACE(std::uint8_t FlyInWater);
+    std::uint8_t CanFly;
+    std::uint8_t Winged;
+    std::uint8_t FlyInWater;
+    float AutoLandTime;
+    float MaxAirspeed;
+    float MinAirspeed;
+    float TurnSpeed;
+    float CombatTurnSpeed;
+    float StartTurnDistance;
+    float TightTurnMultiplier;
+    float SustainedTurnThreshold;
+    float LiftFactor;
+    float BankFactor;
+    std::uint8_t BankForward;
+    float KMove;
+    float KMoveDamping;
+    float KLift;
+    float KLiftDamping;
+    float KTurn;
+    float KTurnDamping;
+    float KRoll;
+    float KRollDamping;
+    float CirclingTurnMult;
+    float CirclingRadiusChangeMinRatio;
+    std::uint8_t CirclingDirChange;
+    std::uint8_t HoverOverAttack;
+    float RandomBreakOffDistanceMult;
     std::uint8_t pad_0003_0004[0x01];
-    SCFA_RETAIL_PLACE(float AutoLandTime);
-    SCFA_RETAIL_PLACE(float MaxAirspeed);
-    SCFA_RETAIL_PLACE(float MinAirspeed);
-    SCFA_RETAIL_PLACE(float TurnSpeed);
-    SCFA_RETAIL_PLACE(float CombatTurnSpeed);
-    SCFA_RETAIL_PLACE(float StartTurnDistance);
-    SCFA_RETAIL_PLACE(float TightTurnMultiplier);
-    SCFA_RETAIL_PLACE(float SustainedTurnThreshold);
-    SCFA_RETAIL_PLACE(float LiftFactor);
-    SCFA_RETAIL_PLACE(float BankFactor);
-    SCFA_RETAIL_PLACE(std::uint8_t BankForward);
     std::uint8_t pad_002D_0030[0x03];
     float EngageDistance;
     float BreakOffTrigger;
     float BreakOffDistance;
     std::uint8_t BreakOffIfNearNewTarget;
     std::uint8_t pad_003D_0040[0x03];
-    SCFA_RETAIL_PLACE(float KMove);
-    SCFA_RETAIL_PLACE(float KMoveDamping);
-    SCFA_RETAIL_PLACE(float KLift);
-    SCFA_RETAIL_PLACE(float KLiftDamping);
-    SCFA_RETAIL_PLACE(float KTurn);
-    SCFA_RETAIL_PLACE(float KTurnDamping);
-    SCFA_RETAIL_PLACE(float KRoll);
-    SCFA_RETAIL_PLACE(float KRollDamping);
-    SCFA_RETAIL_PLACE(float CirclingTurnMult);
-    SCFA_RETAIL_PLACE(float CirclingRadiusChangeMinRatio);
     float CirclingRadiusChangeMaxRatio;
     float CirclingRadiusVsAirMult;
     float CirclingElevationChangeRatio;
     float CirclingFlightChangeFrequency;
-    SCFA_RETAIL_PLACE(std::uint8_t CirclingDirChange);
-    SCFA_RETAIL_PLACE(std::uint8_t HoverOverAttack);
     std::uint8_t pad_007A_007C[0x02];
-    SCFA_RETAIL_PLACE(float RandomBreakOffDistanceMult);
     float RandomMinChangeCombatStateTime;
     float RandomMaxChangeCombatStateTime;
     float TransportHoverHeight;
@@ -404,16 +339,12 @@ namespace moho
    */
   struct RUnitBlueprintDefense
   {
-    SCFA_PACKED_PLACE(float RegenRate);
-    SCFA_PACKED_PLACE(float AirThreatLevel);
-    SCFA_PACKED_PLACE(float SurfaceThreatLevel);
-    SCFA_PACKED_PLACE(float SubThreatLevel);
+    float RegenRate;
+    float AirThreatLevel;
+    float SurfaceThreatLevel;
+    float SubThreatLevel;
     float MaxHealth;
     float Health;
-    SCFA_RETAIL_PLACE(float RegenRate);
-    SCFA_RETAIL_PLACE(float AirThreatLevel);
-    SCFA_RETAIL_PLACE(float SurfaceThreatLevel);
-    SCFA_RETAIL_PLACE(float SubThreatLevel);
     float EconomyThreatLevel;
     fa::string ArmorType;
     RUnitBlueprintDefenseShield Shield;
@@ -436,19 +367,16 @@ namespace moho
      */
     ~RUnitBlueprintAI();
 
-    SCFA_PACKED_PLACE(std::uint8_t NeedUnpack);
-    SCFA_PACKED_PLACE(std::uint8_t InitialAutoMode);
-    SCFA_PACKED_PLACE(fa::string BeaconName);
+    std::uint8_t NeedUnpack;
+    std::uint8_t InitialAutoMode;
+    fa::string BeaconName;
     float GuardScanRadius;
     float GuardReturnRadius;
     float StagingPlatformScanRadius;
     std::uint8_t ShowAssistRangeOnSelect;
     std::uint8_t pad_000D_0010[0x03];
     fa::string GuardFormationName;
-    SCFA_RETAIL_PLACE(std::uint8_t NeedUnpack);
-    SCFA_RETAIL_PLACE(std::uint8_t InitialAutoMode);
     std::uint8_t pad_002E_0030[0x02];
-    SCFA_RETAIL_PLACE(fa::string BeaconName);
     fa::vector<fa::string> TargetBones;
     float RefuelingMultiplier;
     float RefuelingRepairAmount;
@@ -611,20 +539,15 @@ namespace moho
      */
     ~RUnitBlueprintEconomy();
 
-    SCFA_PACKED_PLACE(float BuildRate);
-    SCFA_PACKED_PLACE(float BuildTime);
-    SCFA_PACKED_PLACE(float StorageEnergy);
-    SCFA_PACKED_PLACE(float StorageMass);
-    SCFA_PACKED_PLACE(std::uint8_t NaturalProducer);
-    SCFA_PACKED_PLACE(float SacrificeEnergyMult);
-    SCFA_PACKED_PLACE(float MaxBuildDistance);
+    float BuildRate;
+    float BuildTime;
+    float StorageEnergy;
+    float StorageMass;
+    std::uint8_t NaturalProducer;
+    float SacrificeEnergyMult;
+    float MaxBuildDistance;
     float BuildCostEnergy;
     float BuildCostMass;
-    SCFA_RETAIL_PLACE(float BuildRate);
-    SCFA_RETAIL_PLACE(float BuildTime);
-    SCFA_RETAIL_PLACE(float StorageEnergy);
-    SCFA_RETAIL_PLACE(float StorageMass);
-    SCFA_RETAIL_PLACE(std::uint8_t NaturalProducer);
     std::uint8_t pad_0019_001C[0x03];
     fa::vector<fa::string> BuildableCategories;
     fa::vector<fa::string> RebuildBonusIds;
@@ -635,8 +558,6 @@ namespace moho
     std::uint8_t NeedToFaceTargetToBuild;
     std::uint8_t pad_0071_0074[0x03];
     float SacrificeMassMult;
-    SCFA_RETAIL_PLACE(float SacrificeEnergyMult);
-    SCFA_RETAIL_PLACE(float MaxBuildDistance);
   };
 
   /**
@@ -683,19 +604,14 @@ namespace moho
      */
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(RUnitBlueprintGeneral General);
-    SCFA_PACKED_PLACE(RUnitBlueprintPhysics Physics);
-    SCFA_PACKED_PLACE(RUnitBlueprintAir Air);
-    SCFA_PACKED_PLACE(RUnitBlueprintDefense Defense);
-    SCFA_PACKED_PLACE(RUnitBlueprintAI AI);
-    SCFA_RETAIL_PLACE(RUnitBlueprintGeneral General);
+    RUnitBlueprintGeneral General;
+    RUnitBlueprintPhysics Physics;
+    RUnitBlueprintAir Air;
+    RUnitBlueprintDefense Defense;
+    RUnitBlueprintAI AI;
     RUnitBlueprintDisplay Display;
-    SCFA_RETAIL_PLACE(RUnitBlueprintPhysics Physics);
     RUnitBlueprintIntel Intel;
-    SCFA_RETAIL_PLACE(RUnitBlueprintAir Air);
     RUnitBlueprintTransport Transport;
-    SCFA_RETAIL_PLACE(RUnitBlueprintDefense Defense);
-    SCFA_RETAIL_PLACE(RUnitBlueprintAI AI);
     RUnitBlueprintWeapons Weapons;
     RUnitBlueprintEconomy Economy;
 

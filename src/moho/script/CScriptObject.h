@@ -1,7 +1,6 @@
 ﻿// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
-#include "platform/FieldOrder.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/utils/NonCopyable.h"
@@ -413,10 +412,8 @@ namespace moho
     void RunScriptObj(LuaPlus::LuaObject& out, const char* name);
 
   public:
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject cObject);
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject mLuaObj);
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject cObject);
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaObj);
+    LuaPlus::LuaObject cObject;
+    LuaPlus::LuaObject mLuaObj;
   };
 
   /**

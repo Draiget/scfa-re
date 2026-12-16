@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "moho/misc/WeakPtr.h"
@@ -71,9 +70,8 @@ namespace moho
     [[nodiscard]] static CUnitUpgradeTask* Create(CCommandTask* dispatchTask, const RUnitBlueprint* toBlueprint);
 
   public:
-    SCFA_PACKED_PLACE(CBuildTaskHelper mBuildHelper);
+    CBuildTaskHelper mBuildHelper;
     const RUnitBlueprint* mToBlueprint;
-    SCFA_RETAIL_PLACE(CBuildTaskHelper mBuildHelper);
     WeakPtr<Unit> mUpgradedUnit;
   };
 } // namespace moho

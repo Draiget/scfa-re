@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -121,11 +120,9 @@ namespace moho
 #endif
 
   public:
-    SCFA_PACKED_PLACE(fa::vector<SAniSkelBone> mBones);
-    SCFA_PACKED_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex);
+    fa::vector<SAniSkelBone> mBones;
+    fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex;
     std::shared_ptr<const SScmFile> mFile;
-    SCFA_RETAIL_PLACE(fa::vector<SAniSkelBone> mBones);
-    SCFA_RETAIL_PLACE(fa::vector<SAniSkelBoneNameIndex> mBoneNameToIndex);
 
   protected:
     CAniSkel() = default;

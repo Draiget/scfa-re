@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -110,10 +109,9 @@ namespace moho
     void OnEvent(ECommandEvent event) override;
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<CUnitCommand> mCommandRef);
+    WeakPtr<CUnitCommand> mCommandRef;
     CCommandTask* mDispatchTask;
     SNavGoal mMoveGoal;
-    SCFA_RETAIL_PLACE(WeakPtr<CUnitCommand> mCommandRef);
     std::uint8_t mNextCmdIsInstant;
     std::uint8_t mRequiresTransportCategoryCheck;
     std::uint8_t mIsOccupying;

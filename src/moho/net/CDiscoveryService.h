@@ -84,12 +84,9 @@ namespace moho
       [(sizeof(CTask) + sizeof(std::int32_t) + alignof(CTask) - 1) / alignof(CTask) * alignof(CTask)]{};
 
     /**
-     * Discovered-game storage. Bare 3-pointer instantiation (`HasDebugProxy=false`,
-     * see `fa::vector`'s class doc in Vector.h): the ctor, destructor and unwind
-     * cleanup touch only begin, end and capacity. `mUnknown7C` is an unrelated
-     * alignment gap, not part of this vector.
+     * Discovered-game storage. `mUnknown7C` is an alignment gap, not part of this vector.
      */
-    fa::vector<DiscoveredGameRecord, false> mGames;
+    fa::vector<DiscoveredGameRecord> mGames;
     std::uint8_t mUnknown7C[0x04]{};
     scfa::time::Timer mTimer;
     float mNextDiscoveryBroadcastTimeSeconds{0.0f};

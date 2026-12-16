@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -352,19 +351,18 @@ namespace moho
     void SetupCategories();
 
   public:
-    SCFA_PACKED_PLACE(LuaPlus::LuaState* mLuaState);
-    SCFA_PACKED_PLACE(fa::vector<RRuleGameRulesLuaExportBinding> mMaps);
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mUnitBlueprints);
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mProjectileBlueprints);
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mPropBlueprints);
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mMeshBlueprints);
-    SCFA_PACKED_PLACE(RRuleGameRulesBlueprintMap mBeamBlueprints);
-    SCFA_PACKED_PLACE(fa::vector<RBlueprint*> mBlueprintsByOrdinal);
-    SCFA_PACKED_PLACE(EntityCategoryLookupTable* mEntityCategoryLookup);
+    LuaPlus::LuaState* mLuaState;
+    fa::vector<RRuleGameRulesLuaExportBinding> mMaps;
+    RRuleGameRulesBlueprintMap mUnitBlueprints;
+    RRuleGameRulesBlueprintMap mProjectileBlueprints;
+    RRuleGameRulesBlueprintMap mPropBlueprints;
+    RRuleGameRulesBlueprintMap mMeshBlueprints;
+    RRuleGameRulesBlueprintMap mBeamBlueprints;
+    fa::vector<RBlueprint*> mBlueprintsByOrdinal;
+    EntityCategoryLookupTable* mEntityCategoryLookup;
     std::uint32_t mUnknown04;
     CDiskWatchListener mDiskWatchListener; // watches "*.bp"
     fa::mutex mLock;                       // 8 bytes on x86, larger on x64
-    SCFA_RETAIL_PLACE(LuaPlus::LuaState* mLuaState);
     /**
      * Vector of per-target-LuaState export bindings. Previously modeled under
      * the name `mLuaExports`.
@@ -390,20 +388,13 @@ namespace moho
      *   not 2x. Both divergences are fixed by routing growth through the real
      *   `reserve()`/`insert()` API instead of hand-rolling it.
      */
-    SCFA_RETAIL_PLACE(fa::vector<RRuleGameRulesLuaExportBinding> mMaps);
     SRuleFootprintsBlueprint mFootprints;
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mUnitBlueprints);
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mProjectileBlueprints);
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mPropBlueprints);
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mMeshBlueprints);
     RRuleGameRulesBlueprintMap mEmitterBlueprints;
-    SCFA_RETAIL_PLACE(RRuleGameRulesBlueprintMap mBeamBlueprints);
     RRuleGameRulesBlueprintMap mTrailBlueprints;
     /**
      * Blueprint registry indexed by ordinal (the order `RegisterUnitBlueprint`
      * and friends first saw each blueprint).
      */
-    SCFA_RETAIL_PLACE(fa::vector<RBlueprint*> mBlueprintsByOrdinal);
     /**
      * Real ground-truth object is `moho::EntityCategorySet`/`EntityCategory`
      * (see the address block on `EntityCategoryLookupTable` in
@@ -413,7 +404,6 @@ namespace moho
      * by name from RUnitBlueprint.cpp and Sim.cpp, so only the type changes
      * here - `void*` to the real pointee - not the identifier.
      */
-    SCFA_RETAIL_PLACE(EntityCategoryLookupTable* mEntityCategoryLookup);
     /// Blueprint files that changed on disk, each reloaded once its deadline
     /// passes (`UpdateLuaState`).
     TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads;

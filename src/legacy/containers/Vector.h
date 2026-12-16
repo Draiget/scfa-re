@@ -15,14 +15,6 @@
 #include <stdexcept>
 #include <vector>
 
-// The MSVC ABI ignores the standard `[[no_unique_address]]`, and other ABIs
-// don't know the `msvc::` spelling; each target reports only its own.
-#if __has_cpp_attribute(msvc::no_unique_address)
-#define MSVC8_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
-#else
-#define MSVC8_NO_UNIQUE_ADDRESS [[no_unique_address]]
-#endif
-
 namespace fa
 {
   namespace detail
@@ -915,16 +907,6 @@ namespace fa
   namespace detail
   {
     /**
-     * Empty tag type standing in for `myProxy_` when a `vector<T,
-     * HasDebugProxy>` instantiation carries no VC8 debug-iterator proxy at
-     * all -- see `vector`'s `HasDebugProxy` template parameter below.
-     * `MSVC8_NO_UNIQUE_ADDRESS` lets the compiler fully elide this
-     * tag's storage, dropping the class from 16 to 12 bytes.
-     */
-    struct NoDebugProxy
-    {};
-
-    /**
      * VC8's `_Allocate(count, (T*)0)` from `<xmemory>`: refuses a count whose byte size would wrap 32 bits with
      * `bad_alloc`, otherwise one raw `operator new`.
      */
@@ -941,19 +923,11 @@ namespace fa
   } // namespace detail
 
   /**
-   * MSVC8-compatible vector with fixed ABI (16 bytes by default).
-   * Only pointer fields are stored: proxy (opaque), begin, end, capacity-end.
+   * Vector with the VC8 growth rules. Stores three pointers: begin, end and capacity-end.
    * Provides a minimal modern API: reserve/resize/push_back/emplace_back/clear,
    * copy/move, and conversions to/from std::vector<T>.
-   *
-   * Why do we have this `Dbg` in Release? This is common default practice of VS2005,
-   * they have `_SECURE_SCL=1` defined in Release, so we can see that debug iterator that
-   * aren't used by anything really and just sitting alone there.
-   *
-   * `HasDebugProxy` defaults to false: the
-   * game's builds have no proxy word in any vector.
    */
-  template <class T, bool HasDebugProxy = false>
+  template <class T>
   class vector
   {
   public:
@@ -970,8 +944,6 @@ namespace fa
     using const_iterator = const T*;
 
   private:
-    MSVC8_NO_UNIQUE_ADDRESS std::conditional_t<HasDebugProxy, void*, detail::NoDebugProxy>
-      myProxy_{}; // when present (opaque _Container_proxy*)
     T* first_;
     T* last_;
     T* end_;
@@ -1311,7 +1283,6 @@ namespace fa
 
     /**
      * Exchange contents with another vector. Swaps the three data-range pointers `{first_, last_, end_}` with `other`.
-     * The VC8 debug-iterator proxy (`myProxy_`) is intentionally left in place: release builds never populate it.
      */
     void swap(
       vector& other
@@ -2092,10 +2063,6 @@ namespace fa
       return true;
     }
   };
-  static_assert(
-    sizeof(vector<int, false>) == 3 * sizeof(void*),
-    "vector<T,false> (no VC8 debug-iterator proxy) must drop to a bare 3-pointer layout"
-  );
 
   /**
    * Small-vector with inline storage and heap fallback (non-owning SDK view).

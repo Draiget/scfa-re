@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -93,9 +92,8 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mAssistTarget);
+    WeakPtr<Unit> mAssistTarget;
     CCommandTask* mDispatchTask;
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mAssistTarget);
   };
 } // namespace moho
 

@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -81,22 +80,16 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<Entity> mTargetEntity);
-    SCFA_PACKED_PLACE(bool mTargetHasNoMotor);
-    SCFA_PACKED_PLACE(std::uint8_t mPad4D[0x03]);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mTargetPosition);
-    SCFA_PACKED_PLACE(float mReclaimRate);
-    SCFA_PACKED_PLACE(SEconValue mReclaimPerSecond);
+    WeakPtr<Entity> mTargetEntity;
+    bool mTargetHasNoMotor;
+    std::uint8_t mPad4D[0x03];
+    moho::math::Vector3f mTargetPosition;
+    float mReclaimRate;
+    SEconValue mReclaimPerSecond;
     CUnitCommand* mCommand;
-    SCFA_RETAIL_PLACE(WeakPtr<Entity> mTargetEntity);
-    SCFA_RETAIL_PLACE(bool mTargetHasNoMotor);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad4D[0x03]);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mTargetPosition);
     bool mHasStarted;
     std::uint8_t mPad5D[0x03];
     CEconRequest* mConsumptionData;
-    SCFA_RETAIL_PLACE(float mReclaimRate);
-    SCFA_RETAIL_PLACE(SEconValue mReclaimPerSecond);
 
   private:
     /**

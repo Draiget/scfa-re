@@ -1077,7 +1077,7 @@ std::uint32_t moho::PLAT_GetRegistryValue(
   scfa::Logf("PLAT_GetRegistryValue: Could not open registry key \"%s\"", keyPath);
   return 0;
 #else
-  fa::vector<std::uint8_t, false> keyBuffer{};
+  fa::vector<std::uint8_t> keyBuffer{};
   keyBuffer.resize(std::strlen(keyPath) + 1U);
 
   char* const mutableKeyPath = reinterpret_cast<char*>(keyBuffer.begin());

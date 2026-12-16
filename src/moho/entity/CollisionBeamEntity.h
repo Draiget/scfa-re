@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -129,21 +128,16 @@ namespace moho
     explicit CollisionBeamEntity(Sim* ownerSim);
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<UnitWeapon> mLauncher);
-    SCFA_PACKED_PLACE(std::uint8_t mEnabled);
-    SCFA_PACKED_PLACE(std::uint8_t mCollisionListenerBound);
-    SCFA_PACKED_PLACE(std::uint8_t mPad296_297[0x02]);
-    SCFA_PACKED_PLACE(std::int32_t mCollisionCheckTickCounter);
+    WeakPtr<UnitWeapon> mLauncher;
+    std::uint8_t mEnabled;
+    std::uint8_t mCollisionListenerBound;
+    std::uint8_t mPad296_297[0x02];
+    std::int32_t mCollisionCheckTickCounter;
     ManyToOneBroadcaster_ECollisionBeamEvent mListener;
     float mSerializedBeamState;
     std::int32_t mCollisionCheckInterval;
     float mLastBeamLength;
     WeakPtr<IEffect> mEffect;
-    SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mLauncher);
-    SCFA_RETAIL_PLACE(std::uint8_t mEnabled);
-    SCFA_RETAIL_PLACE(std::uint8_t mCollisionListenerBound);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad296_297[0x02]);
-    SCFA_RETAIL_PLACE(std::int32_t mCollisionCheckTickCounter);
     std::uint8_t mPad29C_29F[0x04];
   };
 

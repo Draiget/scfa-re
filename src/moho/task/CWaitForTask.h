@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -66,11 +65,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef);
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject mEventObject);
+    WeakPtr<STaskEventLinkage> mEventLinkRef;
+    LuaPlus::LuaObject mEventObject;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(WeakPtr<STaskEventLinkage> mEventLinkRef);
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mEventObject);
   };
 
   class CWaitForTaskTypeInfo : public scfa::RType

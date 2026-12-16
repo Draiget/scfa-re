@@ -4,7 +4,6 @@
 
 #include "moho/core/TypePool.h"
 
-#include "platform/FieldOrder.h"
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -286,52 +285,30 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(std::uint8_t mGoalBoundaryFits);
-    SCFA_PACKED_PLACE(std::uint8_t mIsQueuedOnPathQueue);
-    SCFA_PACKED_PLACE(std::uint8_t mUseGoalBoundaryProbe);
-    SCFA_PACKED_PLACE(std::uint8_t mPad17);
-    SCFA_PACKED_PLACE(Unit* mUnit);
-    SCFA_PACKED_PLACE(const SFootprint* mFootprint);
-    SCFA_PACKED_PLACE(Sim* mSim);
-    SCFA_PACKED_PLACE(COGrid* mOGrid);
-    SCFA_PACKED_PLACE(HPathCell mAnchorCell);
-    SCFA_PACKED_PLACE(HPathCell mResultCell);
-    SCFA_PACKED_PLACE(SAiNavigatorGoal mGoal);
-    SCFA_PACKED_PLACE(EAiPathSearchType mSearchType);
-    SCFA_PACKED_PLACE(std::uint8_t mHasOccupancyMask);
-    SCFA_PACKED_PLACE(std::uint8_t mHasPathResult);
-    SCFA_PACKED_PLACE(std::uint8_t mPad66);
-    SCFA_PACKED_PLACE(std::uint8_t mPad67);
-    SCFA_PACKED_PLACE(SRectList mRecentSearchRects);
-    SCFA_PACKED_PLACE(std::uint8_t mUseWholeMap);
-    SCFA_PACKED_PLACE(std::uint8_t mInsidePlayableRect);
-    SCFA_PACKED_PLACE(std::uint8_t mPad76);
-    SCFA_PACKED_PLACE(std::uint8_t mPad77);
-    SCFA_PACKED_PLACE(std::uint32_t mMaxFootprintSpan);
-    SCFA_RETAIL_PLACE(std::uint8_t mGoalBoundaryFits);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsQueuedOnPathQueue);
-    SCFA_RETAIL_PLACE(std::uint8_t mUseGoalBoundaryProbe);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad17);
-    SCFA_RETAIL_PLACE(Unit* mUnit);
-    SCFA_RETAIL_PLACE(const SFootprint* mFootprint);
+    std::uint8_t mGoalBoundaryFits;
+    std::uint8_t mIsQueuedOnPathQueue;
+    std::uint8_t mUseGoalBoundaryProbe;
+    std::uint8_t mPad17;
+    Unit* mUnit;
+    const SFootprint* mFootprint;
+    Sim* mSim;
+    COGrid* mOGrid;
+    HPathCell mAnchorCell;
+    HPathCell mResultCell;
+    SAiNavigatorGoal mGoal;
+    EAiPathSearchType mSearchType;
+    std::uint8_t mHasOccupancyMask;
+    std::uint8_t mHasPathResult;
+    std::uint8_t mPad66;
+    std::uint8_t mPad67;
+    SRectList mRecentSearchRects;
+    std::uint8_t mUseWholeMap;
+    std::uint8_t mInsidePlayableRect;
+    std::uint8_t mPad76;
+    std::uint8_t mPad77;
+    std::uint32_t mMaxFootprintSpan;
     const SFootprint* mAltFootprint;
     std::int32_t mPathLayerSelector; // RUnitBlueprintPhysics::MotionType
-    SCFA_RETAIL_PLACE(Sim* mSim);
     void* mPathQueueProxy; // army path queue/pathfinder object
-    SCFA_RETAIL_PLACE(COGrid* mOGrid);
-    SCFA_RETAIL_PLACE(HPathCell mAnchorCell);
-    SCFA_RETAIL_PLACE(HPathCell mResultCell);
-    SCFA_RETAIL_PLACE(SAiNavigatorGoal mGoal);
-    SCFA_RETAIL_PLACE(EAiPathSearchType mSearchType);
-    SCFA_RETAIL_PLACE(std::uint8_t mHasOccupancyMask);
-    SCFA_RETAIL_PLACE(std::uint8_t mHasPathResult);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad66);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad67);
-    SCFA_RETAIL_PLACE(SRectList mRecentSearchRects);
-    SCFA_RETAIL_PLACE(std::uint8_t mUseWholeMap);
-    SCFA_RETAIL_PLACE(std::uint8_t mInsidePlayableRect);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad76);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad77);
-    SCFA_RETAIL_PLACE(std::uint32_t mMaxFootprintSpan);
   };
 } // namespace moho

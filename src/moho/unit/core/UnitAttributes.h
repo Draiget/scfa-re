@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -25,49 +24,28 @@ namespace moho
    */
   struct UnitAttributes
   {
-    SCFA_PACKED_PLACE(const RUnitBlueprint* blueprint);
-    SCFA_PACKED_PLACE(EntityCategorySet restrictionCategory);
-    SCFA_PACKED_PLACE(float spawnElevationOffset); // also written by Unit:SetElevation
-    SCFA_PACKED_PLACE(float moveSpeedMult);        // also written by Unit:SetSpeedMult
-    SCFA_PACKED_PLACE(float accelerationMult);
-    SCFA_PACKED_PLACE(float turnMult);
-    SCFA_PACKED_PLACE(float breakOffTriggerMult);
-    SCFA_PACKED_PLACE(float breakOffDistanceMult);
-    SCFA_PACKED_PLACE(float consumptionPerSecondEnergy);
-    SCFA_PACKED_PLACE(float consumptionPerSecondMass);
-    SCFA_PACKED_PLACE(float productionPerSecondEnergy);
-    SCFA_PACKED_PLACE(float productionPerSecondMass);
-    SCFA_PACKED_PLACE(float buildRate);
-    SCFA_PACKED_PLACE(float regenRate);
-    SCFA_PACKED_PLACE(std::uint32_t commandCapsMask); // RULEUCC_* bits, e.g. Pause=0x20000
-    SCFA_PACKED_PLACE(std::uint32_t toggleCapsMask);  // RULEUTC_* bits, e.g. GenericToggle=0x40
-    SCFA_PACKED_PLACE(bool mReclaimable);
-    SCFA_PACKED_PLACE(bool mCapturable);
-    SCFA_PACKED_PLACE(std::uint8_t unknown_006A);
-    SCFA_PACKED_PLACE(std::uint8_t unknown_006B);
-    SCFA_PACKED_PLACE(std::uint32_t unknown_006C);
-    SCFA_RETAIL_PLACE(const RUnitBlueprint* blueprint);
+    const RUnitBlueprint* blueprint;
+    EntityCategorySet restrictionCategory;
+    float spawnElevationOffset; // also written by Unit:SetElevation
+    float moveSpeedMult;        // also written by Unit:SetSpeedMult
+    float accelerationMult;
+    float turnMult;
+    float breakOffTriggerMult;
+    float breakOffDistanceMult;
+    float consumptionPerSecondEnergy;
+    float consumptionPerSecondMass;
+    float productionPerSecondEnergy;
+    float productionPerSecondMass;
+    float buildRate;
+    float regenRate;
+    std::uint32_t commandCapsMask; // RULEUCC_* bits, e.g. Pause=0x20000
+    std::uint32_t toggleCapsMask;  // RULEUTC_* bits, e.g. GenericToggle=0x40
+    bool mReclaimable;
+    bool mCapturable;
+    std::uint8_t unknown_006A;
+    std::uint8_t unknown_006B;
+    std::uint32_t unknown_006C;
     std::uint32_t unknown_0004;
-    SCFA_RETAIL_PLACE(EntityCategorySet restrictionCategory);
-    SCFA_RETAIL_PLACE(float spawnElevationOffset); // also written by Unit:SetElevation
-    SCFA_RETAIL_PLACE(float moveSpeedMult);        // also written by Unit:SetSpeedMult
-    SCFA_RETAIL_PLACE(float accelerationMult);
-    SCFA_RETAIL_PLACE(float turnMult);
-    SCFA_RETAIL_PLACE(float breakOffTriggerMult);
-    SCFA_RETAIL_PLACE(float breakOffDistanceMult);
-    SCFA_RETAIL_PLACE(float consumptionPerSecondEnergy);
-    SCFA_RETAIL_PLACE(float consumptionPerSecondMass);
-    SCFA_RETAIL_PLACE(float productionPerSecondEnergy);
-    SCFA_RETAIL_PLACE(float productionPerSecondMass);
-    SCFA_RETAIL_PLACE(float buildRate);
-    SCFA_RETAIL_PLACE(float regenRate);
-    SCFA_RETAIL_PLACE(std::uint32_t commandCapsMask); // RULEUCC_* bits, e.g. Pause=0x20000
-    SCFA_RETAIL_PLACE(std::uint32_t toggleCapsMask);  // RULEUTC_* bits, e.g. GenericToggle=0x40
-    SCFA_RETAIL_PLACE(bool mReclaimable);
-    SCFA_RETAIL_PLACE(bool mCapturable);
-    SCFA_RETAIL_PLACE(std::uint8_t unknown_006A);
-    SCFA_RETAIL_PLACE(std::uint8_t unknown_006B);
-    SCFA_RETAIL_PLACE(std::uint32_t unknown_006C);
 
     static scfa::RType* sType;
     UnitAttributes() = default;

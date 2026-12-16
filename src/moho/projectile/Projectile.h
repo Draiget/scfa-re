@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -153,65 +152,46 @@ namespace moho
     // `InstanceCounter<Projectile>` base. Modelling it as the first member is
     // layout-identical; `InstanceCounter<Projectile>` is a base (declared after
     // `Entity`) and takes no bytes.
-    SCFA_PACKED_PLACE(WeakPtr<Entity> mLauncherWeak);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mVelocity);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mLocalAngularVelocity);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mScaleVelocity);
-    SCFA_PACKED_PLACE(float mImpactInterpolation);
-    SCFA_PACKED_PLACE(bool mCollideSurface);
-    SCFA_PACKED_PLACE(bool mDoCollision);
-    SCFA_PACKED_PLACE(bool mTrackTarget);
-    SCFA_PACKED_PLACE(bool mVelocityAlign);
-    SCFA_PACKED_PLACE(bool mStayUpright);
-    SCFA_PACKED_PLACE(bool mLeadTarget);
-    SCFA_PACKED_PLACE(bool mStayUnderwater);
-    SCFA_PACKED_PLACE(bool mDestroyOnWater);
-    SCFA_PACKED_PLACE(float mTurnRateDegrees);
-    SCFA_PACKED_PLACE(float mMaxSpeed);
-    SCFA_PACKED_PLACE(float mAcceleration);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mBallisticAcceleration);
-    SCFA_PACKED_PLACE(CAiTarget mTargetPosData);
-    SCFA_PACKED_PLACE(WeakPtr<Entity> mCollidedEntityWeak);
-    SCFA_PACKED_PLACE(std::uint32_t mLifetimeEnd);
-    SCFA_PACKED_PLACE(bool mBelowWater);
-    SCFA_PACKED_PLACE(bool mDirectAwayFromGround);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mGroundDirection);
-    SCFA_PACKED_PLACE(CProjectileAttributes mAttributes);
+    WeakPtr<Entity> mLauncherWeak;
+    moho::math::Vector3f mVelocity;
+    moho::math::Vector3f mLocalAngularVelocity;
+    moho::math::Vector3f mScaleVelocity;
+    float mImpactInterpolation;
+    bool mCollideSurface;
+    bool mDoCollision;
+    bool mTrackTarget;
+    bool mVelocityAlign;
+    bool mStayUpright;
+    bool mLeadTarget;
+    bool mStayUnderwater;
+    bool mDestroyOnWater;
+    float mTurnRateDegrees;
+    float mMaxSpeed;
+    float mAcceleration;
+    moho::math::Vector3f mBallisticAcceleration;
+    CAiTarget mTargetPosData;
+    WeakPtr<Entity> mCollidedEntityWeak;
+    std::uint32_t mLifetimeEnd;
+    bool mBelowWater;
+    bool mDirectAwayFromGround;
+    moho::math::Vector3f mGroundDirection;
+    CProjectileAttributes mAttributes;
     ManyToOneBroadcaster<EProjectileImpactEvent> mImpactEventBroadcaster;
 
     /** The entity that fired this projectile, or the parent projectile's launcher for a child. */
-    SCFA_RETAIL_PLACE(WeakPtr<Entity> mLauncherWeak);
 
     /** World-space velocity in units per tick; integrated every `MotionTick`. */
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mVelocity);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mLocalAngularVelocity);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mScaleVelocity);
 
     /**
      * Fraction of the current tick's swept segment at which the earliest hit
      * found by `CheckCollision` occurred; 1.0 means "no hit this tick".
      */
-    SCFA_RETAIL_PLACE(float mImpactInterpolation);
 
     // The eight blueprint physics flags, one byte each, in blueprint order.
-    SCFA_RETAIL_PLACE(bool mCollideSurface);
-    SCFA_RETAIL_PLACE(bool mDoCollision);
-    SCFA_RETAIL_PLACE(bool mTrackTarget);
-    SCFA_RETAIL_PLACE(bool mVelocityAlign);
-    SCFA_RETAIL_PLACE(bool mStayUpright);
-    SCFA_RETAIL_PLACE(bool mLeadTarget);
-    SCFA_RETAIL_PLACE(bool mStayUnderwater);
-    SCFA_RETAIL_PLACE(bool mDestroyOnWater);
-
-    SCFA_RETAIL_PLACE(float mTurnRateDegrees);
-    SCFA_RETAIL_PLACE(float mMaxSpeed);
-    SCFA_RETAIL_PLACE(float mAcceleration);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mBallisticAcceleration);
 
     float mDamage;
     float mDamageRadius;
     fa::string mDamageTypeName;
-    SCFA_RETAIL_PLACE(CAiTarget mTargetPosData);
 
     /**
      * Cached homing aim point, written by `GetTargetPosGun` while a live target
@@ -226,18 +206,13 @@ namespace moho
 
     /** Earliest hit found this tick, and what it hit; both reset by `Impact()`. */
     moho::math::Vector3f mImpactPosition;
-    SCFA_RETAIL_PLACE(WeakPtr<Entity> mCollidedEntityWeak);
 
-    SCFA_RETAIL_PLACE(std::uint32_t mLifetimeEnd);
-    SCFA_RETAIL_PLACE(bool mBelowWater);
     std::uint8_t pad_0335_0337[0x03];
     std::int32_t mBounceLimit;
 
     /** Terrain-bounce state: the tick the projectile met the ground, and the bounce normal. */
     std::int32_t mGroundTick;
-    SCFA_RETAIL_PLACE(bool mDirectAwayFromGround);
     std::uint8_t pad_0341_0343[0x03];
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mGroundDirection);
     float mBounceVelocityDamping;
 
     /** Zig-zag jitter applied by `UpdateTracking`, re-rolled when the tick is reached. */
@@ -245,7 +220,6 @@ namespace moho
     moho::math::Vector3f mZigZagRandomOffset;
 
     EImpactType mImpactType;
-    SCFA_RETAIL_PLACE(CProjectileAttributes mAttributes);
     bool mIsChildProjectile;
     std::uint8_t pad_037D_037F[0x03];
   };

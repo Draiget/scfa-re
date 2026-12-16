@@ -333,11 +333,10 @@ TEST(
 
 TEST(
   FaVector,
-  LayoutWithAndWithoutTheDebugProxy
+  HoldsOnlyItsThreeRangePointers
 )
 {
-  EXPECT_EQ(sizeof(fa::vector<int, false>), 3 * sizeof(void*));
-  EXPECT_EQ(sizeof(fa::vector<int, true>), 4 * sizeof(void*));
+  EXPECT_EQ(sizeof(fa::vector<int>), 3 * sizeof(void*));
 }
 
 TEST(
@@ -349,7 +348,7 @@ TEST(
   const std::vector<std::size_t> expected{1, 2, 3, 4, 6, 9, 13, 19, 28, 42};
   EXPECT_EQ(CapacitiesWhilePushing<fa::vector<int>>(30, false), expected);
   EXPECT_EQ(CapacitiesWhilePushing<fa::vector<int>>(30, true), expected);
-  EXPECT_EQ((CapacitiesWhilePushing<fa::vector<int, false>>(30, false)), expected);
+  EXPECT_EQ((CapacitiesWhilePushing<fa::vector<int>>(30, false)), expected);
 }
 
 TEST(
@@ -651,8 +650,8 @@ TEST(
   RandomOpsMatchStdVectorWithoutProxy
 )
 {
-  RunRandomOps<fa::vector<int, false>>(11, 2500);
-  RunRandomOps<fa::vector<Tracked, false>>(12, 2500);
+  RunRandomOps<fa::vector<int>>(11, 2500);
+  RunRandomOps<fa::vector<Tracked>>(12, 2500);
 }
 
 TEST(

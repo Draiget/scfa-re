@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -100,38 +99,22 @@ namespace moho
     // Preserve the legacy `InstanceCounter<CAiSteeringImpl>` base-subobject slot.
     MOHO_EBO_PADDING_FIELD(1);
 
-    SCFA_PACKED_PLACE(Unit* mOwnerUnit);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mWaypoints[4]);
-    SCFA_PACKED_PLACE(std::int32_t mWaypointCount);
-    SCFA_PACKED_PLACE(std::int32_t mCurrentWaypointIndex);
-    SCFA_PACKED_PLACE(ELayer mMovementLayer);
-    SCFA_PACKED_PLACE(CUnitMotion* mUnitMotion);
-    SCFA_PACKED_PLACE(SCollisionInfo mCollisionInfo);
-    SCFA_PACKED_PLACE(CAiPathSpline* mPath);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mCollisionAvoidTarget);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mDestination);
-    SCFA_PACKED_PLACE(std::uint8_t mNeedsWaypointRefresh);
-    SCFA_PACKED_PLACE(std::uint8_t mTopSpeedFromCalc1);
-    SCFA_PACKED_PLACE(std::uint8_t mTopSpeedFromCalc2);
-    SCFA_PACKED_PLACE(std::uint8_t mForceTopSpeed);
-    SCFA_PACKED_PLACE(std::uint8_t mPausedForStateTransition);
-    SCFA_PACKED_PLACE(std::uint8_t mPadA1[3]);
-    SCFA_RETAIL_PLACE(Unit* mOwnerUnit);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mWaypoints[4]);
-    SCFA_RETAIL_PLACE(std::int32_t mWaypointCount);
-    SCFA_RETAIL_PLACE(std::int32_t mCurrentWaypointIndex);
-    SCFA_RETAIL_PLACE(ELayer mMovementLayer);
-    SCFA_RETAIL_PLACE(CUnitMotion* mUnitMotion);
-    SCFA_RETAIL_PLACE(SCollisionInfo mCollisionInfo);
-    SCFA_RETAIL_PLACE(CAiPathSpline* mPath);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mCollisionAvoidTarget);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mDestination);
-    SCFA_RETAIL_PLACE(std::uint8_t mNeedsWaypointRefresh);
-    SCFA_RETAIL_PLACE(std::uint8_t mTopSpeedFromCalc1);
-    SCFA_RETAIL_PLACE(std::uint8_t mTopSpeedFromCalc2);
-    SCFA_RETAIL_PLACE(std::uint8_t mForceTopSpeed);
-    SCFA_RETAIL_PLACE(std::uint8_t mPausedForStateTransition);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadA1[3]);
+    Unit* mOwnerUnit;
+    moho::math::Vector3f mWaypoints[4];
+    std::int32_t mWaypointCount;
+    std::int32_t mCurrentWaypointIndex;
+    ELayer mMovementLayer;
+    CUnitMotion* mUnitMotion;
+    SCollisionInfo mCollisionInfo;
+    CAiPathSpline* mPath;
+    moho::math::Vector3f mCollisionAvoidTarget;
+    moho::math::Vector3f mDestination;
+    std::uint8_t mNeedsWaypointRefresh;
+    std::uint8_t mTopSpeedFromCalc1;
+    std::uint8_t mTopSpeedFromCalc2;
+    std::uint8_t mForceTopSpeed;
+    std::uint8_t mPausedForStateTransition;
+    std::uint8_t mPadA1[3];
   };
 
   /**

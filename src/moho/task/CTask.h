@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -75,14 +74,11 @@ namespace moho
     static CTaskThread* CreateTaskThread(CTask* dispatch, CTaskStage* stage, bool own);
 
   public:
-    SCFA_PACKED_PLACE(CTaskThread* mOwnerThread{nullptr});
-    SCFA_PACKED_PLACE(bool mAutoDelete{false});
-    SCFA_PACKED_PLACE(std::uint8_t mAlignmentPad15[3]{});
+    CTaskThread* mOwnerThread{nullptr};
+    bool mAutoDelete{false};
+    std::uint8_t mAlignmentPad15[3]{};
     bool* mDestroyFlag{nullptr};
-    SCFA_RETAIL_PLACE(CTaskThread* mOwnerThread{nullptr});
     CTask* mSubtask{nullptr}; // task stack link
-    SCFA_RETAIL_PLACE(bool mAutoDelete{false});
-    SCFA_RETAIL_PLACE(std::uint8_t mAlignmentPad15[3]{});
   };
 
   /**

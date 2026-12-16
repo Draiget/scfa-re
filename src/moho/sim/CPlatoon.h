@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -369,23 +368,17 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(SimArmy* mArmy);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<CSquad*, 8> mSquadList);
-    SCFA_PACKED_PLACE(fa::string mUniqueName);
-    SCFA_PACKED_PLACE(bool mDisbandOnIdle);
-    SCFA_PACKED_PLACE(std::uint8_t mPad_0x0E1[3]);
-    SCFA_PACKED_PLACE(std::int32_t mKills); // enemy units killed (Unit.cpp death path)
+    SimArmy* mArmy;
+    scfa::fastvector_n<CSquad*, 8> mSquadList;
+    fa::string mUniqueName;
+    bool mDisbandOnIdle;
+    std::uint8_t mPad_0x0E1[3];
+    std::int32_t mKills; // enemy units killed (Unit.cpp death path)
     Sim* mSim;
-    SCFA_RETAIL_PLACE(SimArmy* mArmy);
     std::uint32_t mUnknown_0x03C;
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<CSquad*, 8> mSquadList);
     fa::string mName;
     fa::string mPlan;
-    SCFA_RETAIL_PLACE(fa::string mUniqueName);
     fa::string mFormation;
-    SCFA_RETAIL_PLACE(bool mDisbandOnIdle);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad_0x0E1[3]);
-    SCFA_RETAIL_PLACE(std::int32_t mKills); // enemy units killed (Unit.cpp death path)
     std::int32_t mLosses;                   // own units killed
     float mDamageDealt;                     // CDamage, `Units_TotalDamageDealt`
     float mDamageReceived;                  // CDamage, `Units_TotalDamageReceive`

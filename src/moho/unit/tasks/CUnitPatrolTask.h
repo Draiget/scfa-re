@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -146,13 +145,13 @@ namespace moho
     // ends with one).
 
     // Dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
-    SCFA_PACKED_PLACE(SNavGoal mGoal);
-    SCFA_PACKED_PLACE(bool mMoving);
-    SCFA_PACKED_PLACE(bool mNavStalled);
-    SCFA_PACKED_PLACE(bool mInFormation);
-    SCFA_PACKED_PLACE(std::uint8_t mPad83);
-    SCFA_PACKED_PLACE(moho::math::Box3f mSearchBox);
-    SCFA_PACKED_PLACE(std::int32_t mTickCounter);
+    SNavGoal mGoal;
+    bool mMoving;
+    bool mNavStalled;
+    bool mInFormation;
+    std::uint8_t mPad83;
+    moho::math::Box3f mSearchBox;
+    std::int32_t mTickCounter;
     IAiCommandDispatchImpl* mDispatch;
 
     // The patrol command this task is bound to - the queue-head command at
@@ -164,21 +163,14 @@ namespace moho
     IFormationInstance* mFormationInstance;
 
     // Navigator goal rectangle payload (copied from ctor goal argument).
-    SCFA_RETAIL_PLACE(SNavGoal mGoal);
 
     // Task has an active navigator move in flight.
-    SCFA_RETAIL_PLACE(bool mMoving);
     // Navigator reported a stall on the current move.
-    SCFA_RETAIL_PLACE(bool mNavStalled);
     // Task is operating in formation-follow mode.
-    SCFA_RETAIL_PLACE(bool mInFormation);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad83);
 
     // World-space search box used for the patrol reclaim/attack query.
-    SCFA_RETAIL_PLACE(moho::math::Box3f mSearchBox);
 
     // Per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
-    SCFA_RETAIL_PLACE(std::int32_t mTickCounter);
     std::uint8_t mPadC4[4];
 
     // Per-army entity-membership node: an intrusive

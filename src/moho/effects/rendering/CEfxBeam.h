@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -95,17 +94,13 @@ namespace moho
     static scfa::RType* StaticGetClass();
 
   public:
-    SCFA_PACKED_PLACE(SEntAttachInfo mEnd);
-    SCFA_PACKED_PLACE(SWorldBeam mBeam);
-    SCFA_PACKED_PLACE(bool mIsNew);
-    SCFA_PACKED_PLACE(std::uint8_t mPad295[0x03]);
+    SEntAttachInfo mEnd;
+    SWorldBeam mBeam;
+    bool mIsNew;
+    std::uint8_t mPad295[0x03];
     std::int32_t mBlendMode;
     bool mVisible;
     std::uint8_t mPad195[0x03];
     std::uint32_t mLastUpdate;
-    SCFA_RETAIL_PLACE(SEntAttachInfo mEnd);
-    SCFA_RETAIL_PLACE(SWorldBeam mBeam);
-    SCFA_RETAIL_PLACE(bool mIsNew);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad295[0x03]);
   };
 } // namespace moho

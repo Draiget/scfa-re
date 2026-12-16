@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -56,12 +55,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive, int version, const scfa::RRef& ownerRef) const;
 
   public:
-    SCFA_PACKED_PLACE(Unit* mUnit);
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);
-    SCFA_PACKED_PLACE(std::int32_t mFireClock);
+    Unit* mUnit;
+    UnitWeapon* mWeapon;
+    std::int32_t mFireClock;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(Unit* mUnit);
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);
-    SCFA_RETAIL_PLACE(std::int32_t mFireClock);
   };
 } // namespace moho

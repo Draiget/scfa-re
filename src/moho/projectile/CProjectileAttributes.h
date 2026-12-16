@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "scfa/core/reflection/Reflection.h"
@@ -47,14 +46,11 @@ namespace moho
      */
     explicit CProjectileAttributes(RProjectileBlueprint* blueprint) noexcept;
 
-    SCFA_PACKED_PLACE(RProjectileBlueprint* mBlueprint);
-    SCFA_PACKED_PLACE(float mDetonateAboveHeight);
-    SCFA_PACKED_PLACE(float mDetonateBelowHeight);
-    SCFA_RETAIL_PLACE(RProjectileBlueprint* mBlueprint);
+    RProjectileBlueprint* mBlueprint;
+    float mDetonateAboveHeight;
+    float mDetonateBelowHeight;
     float mMaxZigZag;
     float mZigZagFrequency;
-    SCFA_RETAIL_PLACE(float mDetonateAboveHeight);
-    SCFA_RETAIL_PLACE(float mDetonateBelowHeight);
 
     static scfa::RType* sType;
   };

@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -319,61 +318,36 @@ namespace moho
     // writes landed past the end of the heap block, 0x90 bytes of it, once per
     // manipulator: one is created for every turreted unit in the session.
     // -----------------------------------------------------------------------
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mUnit{});
-    SCFA_PACKED_PLACE(WeakPtr<UnitWeapon> mWeapon{});
-    SCFA_PACKED_PLACE(fa::string mLabel{});
-    SCFA_PACKED_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr);
-    SCFA_PACKED_PLACE(bool mEnabled = false);
-    SCFA_PACKED_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
-    SCFA_PACKED_PLACE(float mHeading = 0.0f);
-    SCFA_PACKED_PLACE(float mPitch = 0.0f);
-    SCFA_PACKED_PLACE(std::int32_t mMuzzleBone = 0);
-    SCFA_PACKED_PLACE(bool mIsTracking = false);
-    SCFA_PACKED_PLACE(std::uint8_t mPadC5ToC7[0x3]{});
-    SCFA_PACKED_PLACE(float mMinHeading = 0.0f);
-    SCFA_PACKED_PLACE(float mMaxHeading = 0.0f);
-    SCFA_PACKED_PLACE(float mHeadingMaxSlew = 0.0f);
-    SCFA_PACKED_PLACE(float mMinPitch = 0.0f);
-    SCFA_PACKED_PLACE(float mMaxPitch = 0.0f);
-    SCFA_PACKED_PLACE(float mPitchMaxSlew = 0.0f);
-    SCFA_PACKED_PLACE(bool mOnTarget = false);
-    SCFA_PACKED_PLACE(bool mUnknownBoolE1 = false);
-    SCFA_PACKED_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
-    SCFA_PACKED_PLACE(std::int32_t mResetPoseTime = 0);
-    SCFA_PACKED_PLACE(std::int32_t mResetTime = 0);
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mHeadingRot{});
-    SCFA_PACKED_PLACE(moho::math::Quaternionf mPitchRot{});
-    SCFA_PACKED_PLACE(float mHeadingOffset = 0.0f);
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mUnit{});
-    SCFA_RETAIL_PLACE(WeakPtr<UnitWeapon> mWeapon{});
-    SCFA_RETAIL_PLACE(fa::string mLabel{});
-    SCFA_RETAIL_PLACE(RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr);
+    WeakPtr<Unit> mUnit{};
+    WeakPtr<UnitWeapon> mWeapon{};
+    fa::string mLabel{};
+    RUnitBlueprintWeapon* mUnitWepBlueprint = nullptr;
+    bool mEnabled = false;
+    std::uint8_t mPadB5ToB7[0x3]{};
+    float mHeading = 0.0f;
+    float mPitch = 0.0f;
+    std::int32_t mMuzzleBone = 0;
+    bool mIsTracking = false;
+    std::uint8_t mPadC5ToC7[0x3]{};
+    float mMinHeading = 0.0f;
+    float mMaxHeading = 0.0f;
+    float mHeadingMaxSlew = 0.0f;
+    float mMinPitch = 0.0f;
+    float mMaxPitch = 0.0f;
+    float mPitchMaxSlew = 0.0f;
+    bool mOnTarget = false;
+    bool mUnknownBoolE1 = false;
+    std::uint8_t mPadE2ToE3[0x2]{};
+    std::int32_t mResetPoseTime = 0;
+    std::int32_t mResetTime = 0;
+    moho::math::Quaternionf mHeadingRot{};
+    moho::math::Quaternionf mPitchRot{};
+    float mHeadingOffset = 0.0f;
     RProjectileBlueprint* mProjBlueprint = nullptr;
-    SCFA_RETAIL_PLACE(bool mEnabled = false);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadB5ToB7[0x3]{});
-    SCFA_RETAIL_PLACE(float mHeading = 0.0f);
-    SCFA_RETAIL_PLACE(float mPitch = 0.0f);
-    SCFA_RETAIL_PLACE(std::int32_t mMuzzleBone = 0);
-    SCFA_RETAIL_PLACE(bool mIsTracking = false);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadC5ToC7[0x3]{});
-    SCFA_RETAIL_PLACE(float mMinHeading = 0.0f);
-    SCFA_RETAIL_PLACE(float mMaxHeading = 0.0f);
-    SCFA_RETAIL_PLACE(float mHeadingMaxSlew = 0.0f);
-    SCFA_RETAIL_PLACE(float mMinPitch = 0.0f);
-    SCFA_RETAIL_PLACE(float mMaxPitch = 0.0f);
-    SCFA_RETAIL_PLACE(float mPitchMaxSlew = 0.0f);
-    SCFA_RETAIL_PLACE(bool mOnTarget = false);
-    SCFA_RETAIL_PLACE(bool mUnknownBoolE1 = false);
-    SCFA_RETAIL_PLACE(std::uint8_t mPadE2ToE3[0x2]{});
-    SCFA_RETAIL_PLACE(std::int32_t mResetPoseTime = 0);
-    SCFA_RETAIL_PLACE(std::int32_t mResetTime = 0);
     // The two bone rotations, cached so a tick that does not recompute them
     // can re-apply the last one. `mHeadingRot` turns watched bone 0 about Y,
     // `mPitchRot` turns watched bone 1 about X; both are seeded to identity by
     // each constructor.
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mHeadingRot{});
-    SCFA_RETAIL_PLACE(moho::math::Quaternionf mPitchRot{});
-    SCFA_RETAIL_PLACE(float mHeadingOffset = 0.0f);
   };
 
   template <>

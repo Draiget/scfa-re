@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -90,12 +89,11 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnits);
+    EntitySetTemplate<Unit> mUnits;
     SCoordsVec2 mFallbackPos;
     moho::math::Quaternionf mOri;
     moho::math::Vector3f mPos;
     std::uint32_t mReserved24;
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnits);
     std::uint8_t mHasSpace;
     std::uint8_t mUnknown51[0x07];
   };
@@ -270,12 +268,11 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    SCFA_PACKED_PLACE(Unit* mUnit);
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet30);
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mStoredUnits);
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mUnitSet80);
-    SCFA_PACKED_PLACE(STransportPickUpInfo mPickupInfo);
-    SCFA_RETAIL_PLACE(Unit* mUnit);
+    Unit* mUnit;
+    EntitySetTemplate<Unit> mUnitSet30;
+    EntitySetTemplate<Unit> mStoredUnits;
+    EntitySetTemplate<Unit> mUnitSet80;
+    STransportPickUpInfo mPickupInfo;
     WeakPtr<Unit> mTeleportBeacon;
     std::uint8_t mStagingPlatform;
     std::uint8_t mTeleportation;
@@ -285,11 +282,7 @@ namespace moho
     std::int32_t mLaunchAttachIndex;
     std::int32_t mGenericOverflow;
     std::uint8_t mUnknown2C[0x04];
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet30);
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mStoredUnits);
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mUnitSet80);
     fa::vector<SAiReservedTransportBone> mReservedBones;
-    SCFA_RETAIL_PLACE(STransportPickUpInfo mPickupInfo);
     IFormationInstance* mWaitingFormation;
     moho::math::Vector3f mPickupFacing;
     fa::vector<SAttachPoint> mGenericAttachPoints;

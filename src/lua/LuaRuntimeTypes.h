@@ -207,7 +207,6 @@ struct Node
 #endif
 };
 
-
 struct Table
 {
   GCObject* next;
@@ -735,13 +734,3 @@ template <class T>
   }
 }
 
-#if INTPTR_MAX == INT32_MAX
-
-// LClosure. luaF_newLclosure allocates 0x1C plus four bytes per upvalue, so
-// the upvalue array follows a header.
-
-// global_State head region.
-// f_luaopen allocates the object with luaM_realloc(&thread, 0, 0, 0x160u), and
-// stores sizeof(lua_State) + sizeof(global_State) into nblocks as the literal
-// 0x1A8, which cross-checks 0x160 against lua_State's 0x48.
-#endif

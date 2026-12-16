@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -227,9 +226,9 @@ namespace moho
     void DetachSelfNode();
 
   public:
-    SCFA_PACKED_PLACE(fa::string mName);
-    SCFA_PACKED_PLACE(EStatType mType{EStatType::kNone});
-    SCFA_PACKED_PLACE(volatile std::int32_t mUseRealtimeSlot{0});
+    fa::string mName;
+    EStatType mType{EStatType::kNone};
+    volatile std::int32_t mUseRealtimeSlot{0};
     std::uint32_t mTreeMeta;
 
     // Numeric slot used when `useRealtimeValue == false`.
@@ -246,10 +245,7 @@ namespace moho
     std::uint32_t mSampleTag{0};
     StatSampleBuffer mSampleHistory;
 
-    SCFA_RETAIL_PLACE(fa::string mName);
 
-    SCFA_RETAIL_PLACE(EStatType mType{EStatType::kNone});
-    SCFA_RETAIL_PLACE(volatile std::int32_t mUseRealtimeSlot{0});
     mutable fa::mutex mLock;
   };
 

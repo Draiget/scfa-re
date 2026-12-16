@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/TypePool.h"
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -54,8 +53,7 @@ namespace moho
     int Execute() override;
 
   public:
-    SCFA_PACKED_PLACE(CAiAttackerImpl* cImpl);
+    CAiAttackerImpl* cImpl;
     std::uint32_t mReserved18;
-    SCFA_RETAIL_PLACE(CAiAttackerImpl* cImpl);
   };
 } // namespace moho

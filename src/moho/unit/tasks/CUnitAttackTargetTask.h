@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 
 #include "scfa/core/reflection/Reflection.h"
@@ -211,24 +210,16 @@ namespace moho
   public:
     // Are the bases: `CCommandTask`, the
     // attacker-event listener and the command-event listener.
-    SCFA_PACKED_PLACE(CAiFormationInstance* mFormation);
-    SCFA_PACKED_PLACE(UnitWeapon* mWeapon);
-    SCFA_PACKED_PLACE(CAiTarget mTarget);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mTargetPosition);
-    SCFA_PACKED_PLACE(std::uint8_t mHasMobileTarget);
-    SCFA_PACKED_PLACE(std::uint8_t mIgnoreFormationUpdates);
-    SCFA_PACKED_PLACE(std::uint8_t mIsGrounded);
-    SCFA_PACKED_PLACE(std::uint8_t mPad008F);
+    CAiFormationInstance* mFormation;
+    UnitWeapon* mWeapon;
+    CAiTarget mTarget;
+    moho::math::Vector3f mTargetPosition;
+    std::uint8_t mHasMobileTarget;
+    std::uint8_t mIgnoreFormationUpdates;
+    std::uint8_t mIsGrounded;
+    std::uint8_t mPad008F;
     CCommandTask* mDispatchTask;
     CUnitCommand* mCommand;
-    SCFA_RETAIL_PLACE(CAiFormationInstance* mFormation);
-    SCFA_RETAIL_PLACE(UnitWeapon* mWeapon);
-    SCFA_RETAIL_PLACE(CAiTarget mTarget);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mTargetPosition);
-    SCFA_RETAIL_PLACE(std::uint8_t mHasMobileTarget);
-    SCFA_RETAIL_PLACE(std::uint8_t mIgnoreFormationUpdates);
-    SCFA_RETAIL_PLACE(std::uint8_t mIsGrounded);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad008F);
   };
 } // namespace moho
 

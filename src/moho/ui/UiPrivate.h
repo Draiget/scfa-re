@@ -815,7 +815,7 @@ namespace
 
   // CUIWorldMesh used to sit here: a pad-to-0x34 struct whose only
   // member aliased CUIWorldMesh::mMeshInstance. That member is public and
-  // typed on the class, at the same offset and with its own static_assert, so
+  // typed on the class, so
   // the twelve call sites below now read `worldMesh->mMeshInstance` directly
   // instead of reinterpret_casting the object to a parallel layout.
 

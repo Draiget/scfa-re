@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "platform/FieldOrder.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
@@ -44,28 +43,21 @@ namespace moho
   struct SPerArmyReconInfo
   {
     std::uint8_t mNeedsFlush;
-    // Changed in our engine implementation (64-bit): what every refresh reads and writes, first
-    // (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(std::uint8_t mMaybeDead);
-    SCFA_PACKED_PLACE(std::uint8_t pad_01_03[0x02]);
-    SCFA_RETAIL_PLACE(std::uint8_t pad_01_03[0x03]);
+    // Changed in our engine implementation: what every refresh reads and writes, first.
+    std::uint8_t mMaybeDead;
+    std::uint8_t pad_01_03[0x02];
     std::uint32_t mReconFlags;
     union
     {
       const RMeshBlueprint* mMeshTypeClassId;
       RMeshBlueprint* mStiMesh;
     };
-    SCFA_PACKED_PLACE(float mHealth);
-    SCFA_PACKED_PLACE(float mMaxHealth);
-    SCFA_PACKED_PLACE(float mFractionComplete);
+    float mHealth;
+    float mMaxHealth;
+    float mFractionComplete;
     std::shared_ptr<RScmResource> mMesh;
     std::shared_ptr<CAniPose> mPriorPose;
     std::shared_ptr<CAniPose> mPose;
-    SCFA_RETAIL_PLACE(float mHealth);
-    SCFA_RETAIL_PLACE(float mMaxHealth);
-    SCFA_RETAIL_PLACE(float mFractionComplete);
-    SCFA_RETAIL_PLACE(std::uint8_t mMaybeDead);
-    SCFA_RETAIL_PLACE(std::uint8_t pad_31_33[0x03]);
 
     /**
      * The implicit destructor: `mPose`, `mPriorPose`, then `mMesh` released.
@@ -239,11 +231,8 @@ namespace moho
   struct SReconBlipUnitConstData
   {
     std::uint8_t mBuildStateTag = 0;
-    SCFA_PACKED_PLACE(std::uint8_t mFake = 0);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad01[3] = {});
+    std::uint8_t mFake = 0;
     std::shared_ptr<Stats<StatItem>> mStatsRoot{};
-    SCFA_RETAIL_PLACE(std::uint8_t mFake = 0);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad0D[3] = {});
   };
 
 #if SCFA_ARCH_64BIT
@@ -544,11 +533,11 @@ namespace moho
     /// (UpdateBlip wrote it so; nothing else writes it but a load, which clears this).
     std::uint8_t mNameKnownEmpty = 0u;
 #endif
-    // Changed in our engine implementation (64-bit): the jam offset and the stale flag next to the source, as
-    // every step's Refresh reads the offset (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(moho::math::Vector3f mJamOffset);
-    SCFA_PACKED_PLACE(std::uint8_t mDeleteWhenStale);
-    SCFA_PACKED_PLACE(std::uint8_t mPad279[0x03]);
+    // Changed in our engine implementation: the jam offset and the stale flag next to the source, as
+    // every step's Refresh reads the offset.
+    moho::math::Vector3f mJamOffset;
+    std::uint8_t mDeleteWhenStale;
+    std::uint8_t mPad279[0x03];
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
     // record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and
@@ -557,15 +546,15 @@ namespace moho
     // atomically.
     std::uint32_t mPoseMay = ~0u;
 #endif
-    // Changed in our engine implementation (64-bit): the per-army records' vector and the fake flag next to the
-    // source, as every army's refresh reads the three (platform/FieldOrder.h). The destructor empties the
+    // Changed in our engine implementation: the per-army records' vector and the fake flag next to the
+    // source, as every army's refresh reads the three. The destructor empties the
     // members in between itself.
-    SCFA_PACKED_PLACE(CReconRecords mReconDat);
-    SCFA_RETAIL_PLACE(std::uint8_t mDeleteWhenStale);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad279[0x03]);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mJamOffset);
+#if SCFA_ARCH_64BIT
+    CReconRecords mReconDat;
+#else
+    fa::vector<SPerArmyReconInfo> mReconDat;
+#endif
     SReconBlipUnitConstData mUnitConstDat;
     SSTIUnitVariableData mUnitVarDat;
-    SCFA_RETAIL_PLACE(fa::vector<SPerArmyReconInfo> mReconDat);
   };
 } // namespace moho

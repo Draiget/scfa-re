@@ -10,7 +10,6 @@
 #include <utility>
 
 #include <memory>
-#include "platform/FieldOrder.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "../script/CScriptObject.h"
 #include "../task/CTask.h"
@@ -1024,14 +1023,14 @@ namespace moho
     // Entity data begins after the CScriptObject (0x34), CTask (
     // 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
     // 0x08) subobjects.
-    SCFA_PACKED_PLACE(EntId id_);
-    SCFA_PACKED_PLACE(REntityBlueprint* BluePrint);
-    SCFA_PACKED_PLACE(CArmyImpl* ArmyRef);
-    SCFA_PACKED_PLACE(Sim* SimulationRef);
-    SCFA_PACKED_PLACE(std::uint8_t mQueueRelinkBlocked);
-    SCFA_PACKED_PLACE(std::uint8_t DestroyQueuedFlag);
-    SCFA_PACKED_PLACE(std::uint8_t mOnDestroyDispatched);
-    SCFA_PACKED_PLACE(std::uint8_t mInterfaceCreated);
+    EntId id_;
+    REntityBlueprint* BluePrint;
+    CArmyImpl* ArmyRef;
+    Sim* SimulationRef;
+    std::uint8_t mQueueRelinkBlocked;
+    std::uint8_t DestroyQueuedFlag;
+    std::uint8_t mOnDestroyDispatched;
+    std::uint8_t mInterfaceCreated;
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_HotHints, 64-bit): the padding after the flags above holds hints that
     // let per-step checks skip a cache line. Each is set by every writer that may add and cleared only where the set
@@ -1068,33 +1067,28 @@ namespace moho
         .fetch_and(static_cast<std::uint8_t>(~bits), std::memory_order_relaxed);
     }
 #endif
-    SCFA_PACKED_PLACE(SSTIEntityVariableData mVarDat);
-    SCFA_PACKED_PLACE(VTransform mPendingTransform);
-    SCFA_PACKED_PLACE(float mPendingVelocityScale);
-    SCFA_PACKED_PLACE(std::uint32_t mLastTickProcessed);
-    SCFA_PACKED_PLACE(std::uint32_t mTickCreated);
-    SCFA_PACKED_PLACE(PositionHistory* mPositionHistory);
-    SCFA_PACKED_PLACE(CColPrimitiveBase* CollisionExtents);
-    SCFA_PACKED_PLACE(CIntel* mIntelManager);
-    SCFA_PACKED_PLACE(std::int32_t mVizToFocusPlayer);
-    SCFA_PACKED_PLACE(std::int32_t mVizToAllies);
-    SCFA_PACKED_PLACE(CTextureScroller* mScroller);
-    SCFA_PACKED_PLACE(moho::math::AxisAlignedBox3f mAABox);
-    SCFA_PACKED_PLACE(fa::vector<Entity*> mAttachedEntities);
-    SCFA_PACKED_PLACE(SEntAttachInfo mAttachInfo);
-    SCFA_PACKED_PLACE(std::uint8_t RealtimeStatsEnabled); // per-entity realtime-stats accounting gate
-    SCFA_PACKED_PLACE(fa::string mUniqueName);
-    SCFA_PACKED_PLACE(EntitySetTemplate<Entity> mShooters);  // Entity:AddShooter/RemoveShooter ownership set
-    SCFA_PACKED_PLACE(LuaPlus::LuaObject mLuaPositionCache); // cached `Entity:GetPosition()` vector table
-    SCFA_RETAIL_PLACE(EntId id_);
-    SCFA_RETAIL_PLACE(REntityBlueprint* BluePrint);
-    // Changed in our engine implementation (64-bit): the owners, the destroy flags and the replicated
-    // block's health, layer and mesh, which most per-unit walks read, sit side by side
-    // (platform/FieldOrder.h).
-    SCFA_PACKED_PLACE(char pad_01BB[1]);
-    SCFA_PACKED_PLACE(char pad_01ED[3]);
-    SCFA_RETAIL_PLACE(std::uint32_t mTickCreated);
-    SCFA_RETAIL_PLACE(std::uint32_t mReserved74);
+    SSTIEntityVariableData mVarDat;
+    VTransform mPendingTransform;
+    float mPendingVelocityScale;
+    std::uint32_t mLastTickProcessed;
+    std::uint32_t mTickCreated;
+    PositionHistory* mPositionHistory;
+    CColPrimitiveBase* CollisionExtents;
+    CIntel* mIntelManager;
+    std::int32_t mVizToFocusPlayer;
+    std::int32_t mVizToAllies;
+    CTextureScroller* mScroller;
+    moho::math::AxisAlignedBox3f mAABox;
+    fa::vector<Entity*> mAttachedEntities;
+    SEntAttachInfo mAttachInfo;
+    std::uint8_t RealtimeStatsEnabled; // per-entity realtime-stats accounting gate
+    fa::string mUniqueName;
+    EntitySetTemplate<Entity> mShooters;  // Entity:AddShooter/RemoveShooter ownership set
+    LuaPlus::LuaObject mLuaPositionCache; // cached `Entity:GetPosition()` vector table
+    // Changed in our engine implementation: the owners, the destroy flags and the replicated
+    // block's health, layer and mesh, which most per-unit walks read, sit side by side.
+    char pad_01BB[1];
+    char pad_01ED[3];
     /**
      * The replicated variable-data block.
      *
@@ -1115,48 +1109,20 @@ namespace moho
      *   - `mFootprintLayer` was not a footprint layer at all but the visibility
      *     mode, whose default is `MapPlayableRect` rather than zero.
      */
-    SCFA_RETAIL_PLACE(SSTIEntityVariableData mVarDat);
-    SCFA_RETAIL_PLACE(Sim* SimulationRef);
     // Is the owning army pointer in constructor/init and callsite evidence.
     // Attachment parent linkage is represented by mAttachInfo.
-    SCFA_RETAIL_PLACE(CArmyImpl* ArmyRef);
     // The transform `AdvanceCoords` commits into `mVarDat.mCurTransform` next
     // tick. `SetPendingTransform` stores a whole `VTransform` here, and the
     // serializer moves it through `VTransform`'s RType. The constructors'
     // identity stores are its default constructor.
-    SCFA_RETAIL_PLACE(VTransform mPendingTransform);
-    SCFA_RETAIL_PLACE(PositionHistory* mPositionHistory);
-    SCFA_RETAIL_PLACE(float mPendingVelocityScale);
-    SCFA_RETAIL_PLACE(std::uint32_t mLastTickProcessed);
-    SCFA_RETAIL_PLACE(CColPrimitiveBase* CollisionExtents);
-    SCFA_PACKED_PLACE(std::int32_t mVizToEnemies);
-    SCFA_PACKED_PLACE(std::int32_t mVizToNeutrals);
-    SCFA_PACKED_PLACE(SPhysBody* mPhysBody);
-    SCFA_RETAIL_PLACE(fa::vector<Entity*> mAttachedEntities);
-    SCFA_RETAIL_PLACE(SEntAttachInfo mAttachInfo);
-    SCFA_RETAIL_PLACE(std::uint8_t mQueueRelinkBlocked);
-    SCFA_RETAIL_PLACE(std::uint8_t DestroyQueuedFlag);
-    SCFA_RETAIL_PLACE(std::uint8_t mOnDestroyDispatched);
-    SCFA_RETAIL_PLACE(char pad_01BB[1]);
+    std::int32_t mVizToEnemies;
+    std::int32_t mVizToNeutrals;
+    SPhysBody* mPhysBody;
     RResId mResId; // serialized resource id
-    SCFA_RETAIL_PLACE(CIntel* mIntelManager);
-    SCFA_RETAIL_PLACE(std::int32_t mVizToFocusPlayer);
-    SCFA_RETAIL_PLACE(std::int32_t mVizToAllies);
-    SCFA_RETAIL_PLACE(std::int32_t mVizToEnemies);
-    SCFA_RETAIL_PLACE(std::int32_t mVizToNeutrals);
-    SCFA_RETAIL_PLACE(std::uint8_t mInterfaceCreated);
-    SCFA_RETAIL_PLACE(char pad_01ED[3]);
-    SCFA_RETAIL_PLACE(CTextureScroller* mScroller);       // owned texture-scroller; serialized OWNED
-    SCFA_RETAIL_PLACE(SPhysBody* mPhysBody);              // owned physics body; serialized OWNED
-    SCFA_RETAIL_PLACE(std::uint8_t RealtimeStatsEnabled); // per-entity realtime-stats accounting gate
     char pad_01F9_01FB[0x03];
-    SCFA_RETAIL_PLACE(fa::string mUniqueName);
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Entity> mShooters); // Entity:AddShooter/RemoveShooter ownership set
     // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`;
     // serialized through the `moho::math::AxisAlignedBox3<float>` RType.
-    SCFA_RETAIL_PLACE(moho::math::AxisAlignedBox3f mAABox);
-    SCFA_RETAIL_PLACE(LuaPlus::LuaObject mLuaPositionCache); // cached `Entity:GetPosition()` vector table
-    SCFA_PACKED_PLACE(std::uint32_t mReserved74);
+    std::uint32_t mReserved74;
     Motor* mMotor;
   };
 

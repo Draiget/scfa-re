@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -82,12 +81,11 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    SCFA_PACKED_PLACE(EntitySetTemplate<Unit> mLoadedUnits);
+    EntitySetTemplate<Unit> mLoadedUnits;
     SNavGoal mUnloadGoal;
     bool mIsStagingPlatform;
     bool mHasEligibleLoadedUnits;
     std::uint8_t mPad56_57[2];
-    SCFA_RETAIL_PLACE(EntitySetTemplate<Unit> mLoadedUnits);
     WeakPtr<CUnitCommand> mOwnerCommandLinkLane;
   };
 } // namespace moho

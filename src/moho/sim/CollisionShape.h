@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -123,13 +122,10 @@ namespace moho
     }
 
   public:
-    SCFA_PACKED_PLACE(std::uint8_t mMarked);
-    SCFA_PACKED_PLACE(std::uint8_t mPad0D[3]);
-    SCFA_PACKED_PLACE(std::uint32_t mBucketFlags);
+    std::uint8_t mMarked;
+    std::uint8_t mPad0D[3];
+    std::uint32_t mBucketFlags;
     EntityOccupationManager* mSpatialGrid;
-    SCFA_RETAIL_PLACE(std::uint8_t mMarked);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad0D[3]);
-    SCFA_RETAIL_PLACE(std::uint32_t mBucketFlags);
 
   private:
     void RelinkTo(const CollisionDBRect& rect);

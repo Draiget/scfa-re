@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -75,15 +74,12 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(moho::math::Vector3f mPos);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mSize);
-    SCFA_PACKED_PLACE(moho::math::Vector3f mRot);
-    SCFA_PACKED_PLACE(std::uint32_t mObj);
-    SCFA_PACKED_PLACE(std::uint32_t mArmy);
-    SCFA_PACKED_PLACE(std::uint32_t mFidelity);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mPos);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mSize);
-    SCFA_RETAIL_PLACE(moho::math::Vector3f mRot);
+    moho::math::Vector3f mPos;
+    moho::math::Vector3f mSize;
+    moho::math::Vector3f mRot;
+    std::uint32_t mObj;
+    std::uint32_t mArmy;
+    std::uint32_t mFidelity;
     fa::string mTexName1;
     fa::string mTexName2;
     std::uint8_t mIsSplat;
@@ -91,8 +87,5 @@ namespace moho
     float mLODParam;
     std::uint32_t mStartTick;
     fa::string mType;
-    SCFA_RETAIL_PLACE(std::uint32_t mObj);
-    SCFA_RETAIL_PLACE(std::uint32_t mArmy);
-    SCFA_RETAIL_PLACE(std::uint32_t mFidelity);
   };
 } // namespace moho

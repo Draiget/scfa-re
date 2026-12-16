@@ -265,12 +265,6 @@ namespace
     return static_cast<Table*>(globalState->_defaultmetatypes[LUA_TTABLE].value.p);
   }
 
-#if INTPTR_MAX == INT32_MAX
-  // Table's own offsets are asserted at its definition in LuaRuntimeTypes.h,
-  // where each one cites the instruction it was read from. They used to be
-  // asserted here as 0x0D/0x14/0x18/0x24.
-#endif
-
   [[nodiscard]] constexpr std::uint32_t LuaHashMask(
     const Table* const table
   )

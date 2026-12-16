@@ -2,7 +2,6 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
-#include "platform/FieldOrder.h"
 #include <cstddef>
 #include <cstdint>
 
@@ -49,29 +48,22 @@ namespace moho
      * `vector<string>` type descriptor; the next reflected field is
      * "ScriptModule". The constructor zeroes the vector's begin/end/capacity.
      */
-    SCFA_PACKED_PLACE(ECollisionShape mCollisionShape);
-    SCFA_PACKED_PLACE(float mSizeX);
-    SCFA_PACKED_PLACE(float mSizeY);
-    SCFA_PACKED_PLACE(float mSizeZ);
-    SCFA_PACKED_PLACE(float mAverageDensity);
-    SCFA_PACKED_PLACE(float mInertiaTensorX);
-    SCFA_PACKED_PLACE(SFootprint mFootprint);
+    ECollisionShape mCollisionShape;
+    float mSizeX;
+    float mSizeY;
+    float mSizeZ;
+    float mAverageDensity;
+    float mInertiaTensorX;
+    SFootprint mFootprint;
     fa::vector<fa::string> mCategories;
     fa::string mScriptModule;
     fa::string mScriptClass;
-    SCFA_RETAIL_PLACE(ECollisionShape mCollisionShape);
-    SCFA_RETAIL_PLACE(float mSizeX);
-    SCFA_RETAIL_PLACE(float mSizeY);
-    SCFA_RETAIL_PLACE(float mSizeZ);
-    SCFA_RETAIL_PLACE(float mAverageDensity);
-    SCFA_RETAIL_PLACE(float mInertiaTensorX);
     float mInertiaTensorY;
     float mInertiaTensorZ;
     float mCollisionOffsetX;
     float mCollisionOffsetY;
     float mCollisionOffsetZ;
     std::int32_t mDesiredShooterCap;
-    SCFA_RETAIL_PLACE(SFootprint mFootprint);
     SFootprint mAltFootprint;
     std::uint8_t mLifeBarRender;
     std::uint8_t mLifeBarPadding00F9_00FB[3];

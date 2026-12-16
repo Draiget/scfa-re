@@ -3,7 +3,6 @@
 #pragma once
 
 #include "moho/core/PartSlab.h"
-#include "platform/FieldOrder.h"
 #include "scfa/core/containers/FastVector.h"
 #include <cstddef>
 #include <cstdint>
@@ -127,8 +126,8 @@ namespace moho
      * The view and its accessors are gone (2026-09-22); the addresses stay
      * here, on the fields they read.
      */
-    SCFA_PACKED_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink);
-    SCFA_PACKED_PLACE(bool mEnabled);
+    TDatListItem<IAniManipulator, void> mActorOrderLink;
+    bool mEnabled;
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_PoseSteadySkip, 64-bit), in the padding before mOwnerActor: this
     // manipulator's place among the enabled ones in its actor's last full pose update
@@ -139,16 +138,11 @@ namespace moho
     std::uint8_t mEnabledPad[1]{};
     std::uint32_t mPoseRunStamp = 0u;
 #endif
-    SCFA_PACKED_PLACE(CAniActor* mOwnerActor);
-    SCFA_PACKED_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones);
-    SCFA_RETAIL_PLACE(TDatListItem<IAniManipulator, void> mActorOrderLink);
-    SCFA_RETAIL_PLACE(bool mEnabled);
-    SCFA_RETAIL_PLACE(std::uint8_t mEnabledPad[3]{});
-    SCFA_RETAIL_PLACE(CAniActor* mOwnerActor);
+    CAniActor* mOwnerActor;
+    scfa::fastvector_n<SAniManipBinding, 2> mWatchBones;
     Sim* mOwnerSim;
     std::int32_t mPrecedence;
     std::uint32_t mUnknown5C;
-    SCFA_RETAIL_PLACE(scfa::fastvector_n<SAniManipBinding, 2> mWatchBones);
   };
 
   class CFootPlantManipulator : public IAniManipulator
@@ -208,20 +202,14 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    SCFA_PACKED_PLACE(WeakPtr<Unit> mGoalUnit);
-    SCFA_PACKED_PLACE(std::int32_t mHipBoneIndex);
-    SCFA_PACKED_PLACE(bool mStraightLegs);
-    SCFA_PACKED_PLACE(std::uint8_t mPad95_97[0x3]{});
-    SCFA_PACKED_PLACE(float mMaxFootFall);
-    SCFA_PACKED_PLACE(float mHalfLegSpan);
-    SCFA_RETAIL_PLACE(WeakPtr<Unit> mGoalUnit);
+    WeakPtr<Unit> mGoalUnit;
+    std::int32_t mHipBoneIndex;
+    bool mStraightLegs;
+    std::uint8_t mPad95_97[0x3]{};
+    float mMaxFootFall;
+    float mHalfLegSpan;
     std::int32_t mFootBoneIndex;
     std::int32_t mKneeBoneIndex;
-    SCFA_RETAIL_PLACE(std::int32_t mHipBoneIndex);
-    SCFA_RETAIL_PLACE(bool mStraightLegs);
-    SCFA_RETAIL_PLACE(std::uint8_t mPad95_97[0x3]{});
-    SCFA_RETAIL_PLACE(float mMaxFootFall);
-    SCFA_RETAIL_PLACE(float mHalfLegSpan);
 #if SCFA_ARCH_64BIT
     /// Added in our engine implementation (sim_PoseSteadySkip), never saved: the foot bone's position the last
     /// update solved from (its composite before this manipulator's writes) and the ground height it sampled
