@@ -114,15 +114,48 @@ function Open(entries, actions, onClose, gameOver)
     return menu
 end
 
---- The launcher's options page in a dialog over the game; `tab` 'keys' opens its Key bindings tab.
+-- The options dialog's smallest size in units, and the preference that keeps where the player left it.
+local kOptionsMinWidth, kOptionsMinHeight = 940, 460
+local kOptionsPlace = 'scfa_options_window'
+
+--- Where the options dialog opens, in units: the place saved last time, kept on the screen, or a large one in the
+--- middle.
+local function OptionsPlace()
+    local width, height = Widgets.FrameUnits()
+    local saved = GetPreference(kOptionsPlace)
+    local w, h, left, top
+    if type(saved) == 'table' and type(saved.width) == 'number' and type(saved.height) == 'number' and
+        type(saved.left) == 'number' and type(saved.top) == 'number' then
+        w, h, left, top = saved.width, saved.height, saved.left, saved.top
+    else
+        w, h = math.min(1400, width - 80), math.min(860, height - 60)
+    end
+    w = math.max(math.min(kOptionsMinWidth, width), math.min(w, width))
+    h = math.max(math.min(kOptionsMinHeight, height), math.min(h, height))
+    left = math.max(0, math.min(left or math.floor((width - w) / 2), width - w))
+    top = math.max(0, math.min(top or math.floor((height - h) / 2), height - h))
+    return w, h, left, top
+end
+
+--- The launcher's options page in a dialog over the game; `tab` 'keys' opens its Key bindings tab. The game stays
+--- undimmed and clickable around it, so a graphics change shows behind it; it moves by its header and resizes by its
+--- edges.
 function OpenOptions(tab)
     if currentOptions then
         currentOptions:Close()
     end
     local root = Layer()
     Anim.Attach(root)
-    local width, height = Widgets.FrameUnits()
-    local cover = Widgets.Modal(root, math.min(1400, width - 80), math.min(860, height - 60))
+    local w, h, left, top = OptionsPlace()
+    -- In pixels from here on: where the dialog rests, which a move or a resize changes.
+    local spot = { left = Scale(left), top = Scale(top) }
+    local cover = Widgets.Modal(root, w, h, {
+        see = true,
+        place = function(panel, rise)
+            panel.Left:Set(root.Left() + spot.left)
+            panel.Top:Set(root.Top() + spot.top + rise)
+        end,
+    })
     local panel = cover.panel
     local dialog = { cover = cover }
     currentOptions = dialog
@@ -161,6 +194,32 @@ function OpenOptions(tab)
     if view and view.Refresh then
         view:Refresh()
     end
+    -- Moved by the band above the search field (the title and the tabs), resized by any edge or corner; the place is
+    -- saved when the mouse is let go.
+    Widgets.Movable(panel, {
+        header = function()
+            return view and view.search and view.search.Top() or (panel.Top() + Scale(80))
+        end,
+        minWidth = kOptionsMinWidth,
+        minHeight = kOptionsMinHeight,
+        onPlace = function(newLeft, newTop, newWidth, newHeight)
+            local resized = newWidth ~= spot.width or newHeight ~= spot.height
+            spot.width, spot.height = newWidth, newHeight
+            spot.left, spot.top = newLeft - root.Left(), newTop - root.Top()
+            if resized and view and view.Refresh then
+                pcall(view.Refresh, view)
+            end
+        end,
+        onDone = function()
+            SetPreference(kOptionsPlace, {
+                left = LayoutHelpers.InvScaleNumber(spot.left),
+                top = LayoutHelpers.InvScaleNumber(spot.top),
+                width = LayoutHelpers.InvScaleNumber(panel.Width()),
+                height = LayoutHelpers.InvScaleNumber(panel.Height()),
+            })
+            SavePreferences()
+        end,
+    })
     -- The page repaints as the launcher's pages do (a few times a second).
     local since = 0
     cover:SetNeedsFrameUpdate(true)
