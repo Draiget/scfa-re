@@ -134,12 +134,14 @@ namespace
     if (::GetComputerNameExW(ComputerNameDnsHostname, wide, &size) != FALSE && size > 0) {
       return scfa::STR_WideToUtf8(wide).to_std();
     }
-#endif
+    return "Computer";
+#else
     char name[256] = {};
     if (gethostname(name, sizeof(name) - 1) != 0 || name[0] == '\0') {
       return "Computer";
     }
     return name;
+#endif
   }
 
   int StartBody(

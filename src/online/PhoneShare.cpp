@@ -550,10 +550,10 @@ struct scfa::online::PhoneShare::Impl
       Connection& connection = connections.emplace_back();
       connection.socket = socket;
       connection.thread = std::thread([this, &connection, address = Text(peer.sin_addr)] {
-        Serve(connection.socket, address);
+        const bool fromPhone = Serve(connection.socket, address);
         // The answer's end now; the socket closes when the accept thread reaps it.
         ShutDown(connection.socket, true);
-        {
+        if (fromPhone) {
           std::lock_guard<std::mutex> guard(stateLock);
           lastActive = std::chrono::steady_clock::now();
         }
@@ -632,7 +632,8 @@ struct scfa::online::PhoneShare::Impl
     return false;
   }
 
-  void Serve(
+  /** Answers one request; true when it came with the PIN or a session, the only kind that holds off the idle stop. */
+  bool Serve(
     const link::SocketHandle socket,
     const std::string& peer
   )
@@ -643,32 +644,30 @@ struct scfa::online::PhoneShare::Impl
     while (head.find("\r\n\r\n") == std::string::npos) {
       if (head.size() > kMaxHead) {
         Respond(socket, 431, "Request Header Fields Too Large", "text/plain", "the request's head is too long\n");
-        return;
+        return false;
       }
       const int got = static_cast<int>(::recv(socket, buffer, sizeof(buffer), 0));
       if (got <= 0) {
-        return;
+        return false;
       }
       head.append(buffer, static_cast<std::size_t>(got));
     }
     const std::optional<PhoneShareRequest> request = ParsePhoneShareRequest(head);
     if (!request) {
       Respond(socket, 400, "Bad Request", "text/plain", "not an HTTP request\n");
-      return;
-    }
-    {
-      std::lock_guard<std::mutex> guard(stateLock);
-      lastActive = std::chrono::steady_clock::now();
+      return false;
     }
     if (request->method == "POST" && request->path == "/api/localsend/v2/prepare-download") {
-      PrepareDownload(socket, *request, peer);
-    } else if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
-      Download(socket, *request, peer);
-    } else if (request->method == "GET" && request->path == "/") {
-      Page(socket, *request, peer);
-    } else {
-      Respond(socket, 404, "Not Found", "text/plain", "nothing here\n");
+      return PrepareDownload(socket, *request, peer);
     }
+    if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
+      return Download(socket, *request, peer);
+    }
+    if (request->method == "GET" && request->path == "/") {
+      return Page(socket, *request, peer);
+    }
+    Respond(socket, 404, "Not Found", "text/plain", "nothing here\n");
+    return false;
   }
 
   JsonNode Info() const
@@ -683,16 +682,18 @@ struct scfa::online::PhoneShare::Impl
     });
   }
 
-  /** The phone the launcher names: only one that knew the PIN or holds a session. */
+  /** A request from the phone, one that knew the PIN or holds a session: the launcher names it, and the idle time
+   * starts again. */
   void Seen(
     const std::string& peer
   )
   {
     std::lock_guard<std::mutex> guard(stateLock);
     phone = peer;
+    lastActive = std::chrono::steady_clock::now();
   }
 
-  void PrepareDownload(
+  bool PrepareDownload(
     const link::SocketHandle socket,
     const PhoneShareRequest& request,
     const std::string& peer
@@ -701,11 +702,11 @@ struct scfa::online::PhoneShare::Impl
     const auto pin = request.query.find("pin");
     if (pin == request.query.end() || pin->second.empty()) {
       Respond(socket, 401, "Unauthorized", "application/json", R"({"message":"PIN required"})");
-      return;
+      return false;
     }
     if (!PinRight(pin->second)) {
       Respond(socket, 401, "Unauthorized", "application/json", R"({"message":"wrong PIN"})");
-      return;
+      return false;
     }
     Seen(peer);
     const std::string session = RandomHex(16);
@@ -736,9 +737,10 @@ struct scfa::online::PhoneShare::Impl
         JsonObject({{"info", Info()}, {"sessionId", JsonString(session)}, {"files", JsonObject(std::move(files))}})
       )
     );
+    return true;
   }
 
-  void Download(
+  bool Download(
     const link::SocketHandle socket,
     const PhoneShareRequest& request,
     const std::string& peer
@@ -749,7 +751,7 @@ struct scfa::online::PhoneShare::Impl
       std::lock_guard<std::mutex> guard(stateLock);
       if (session == request.query.end() || sessions.count(session->second) == 0) {
         Respond(socket, 403, "Forbidden", "text/plain", "no such session: ask with the PIN first\n");
-        return;
+        return false;
       }
     }
     Seen(peer);
@@ -767,14 +769,14 @@ struct scfa::online::PhoneShare::Impl
       std::stoul(digits) >= settings.files.size()
     ) {
       Respond(socket, 404, "Not Found", "text/plain", "no such file\n");
-      return;
+      return true;
     }
     const std::size_t index = std::stoul(digits);
     const PhoneShareFile& file = settings.files[index];
     std::ifstream in(file.path, std::ios::binary);
     if (!in) {
       Respond(socket, 500, "Internal Server Error", "text/plain", "can't read " + file.name + "\n");
-      return;
+      return true;
     }
     const std::uint64_t from = request.rangeFrom.value_or(0);
     // A range from the end on holds no byte (RFC 9110 15.5.17): the app asks only for a file's rest.
@@ -785,7 +787,7 @@ struct scfa::online::PhoneShare::Impl
           416, "Range Not Satisfiable", "text/plain", 0, "Content-Range: bytes */" + std::to_string(file.size) + "\r\n"
         )
       );
-      return;
+      return true;
     }
     const std::string range = request.rangeFrom ? "Content-Range: bytes " + std::to_string(from) + "-" +
         std::to_string(file.size - 1) + "/" + std::to_string(file.size) + "\r\n"
@@ -800,7 +802,7 @@ struct scfa::online::PhoneShare::Impl
             range
           )
         )) {
-      return;
+      return true;
     }
     in.seekg(static_cast<std::streamoff>(from));
     std::vector<char> chunk(kChunk);
@@ -810,7 +812,7 @@ struct scfa::online::PhoneShare::Impl
       const auto read = static_cast<std::size_t>(in.gcount());
       // A file shorter than listed ends early: the phone sees fewer bytes than the length and tries again.
       if (read == 0 || !link::SendAll(socket, chunk.data(), read)) {
-        return;
+        return true;
       }
       left -= read;
       sent += read;
@@ -822,10 +824,11 @@ struct scfa::online::PhoneShare::Impl
         ++filesSent;
       }
     }
+    return true;
   }
 
   /** The page a phone's camera opens from the QR code: with the PIN in its address, the link into the app. */
-  void Page(
+  bool Page(
     const link::SocketHandle socket,
     const PhoneShareRequest& request,
     const std::string& peer
@@ -860,7 +863,7 @@ struct scfa::online::PhoneShare::Impl
       const bool fallback = request.query.contains("page");
       if (!fallback && request.userAgent.find("Android") != std::string::npos) {
         (void)Send(socket, Head(302, "Found", "text/plain", 0, "Location: " + link + "\r\n"));
-        return;
+        return true;
       }
       const char* const note = fallback
         ? "The scfa-re app isn't on this phone yet. Install it, then press the button or scan the code again."
@@ -876,6 +879,7 @@ struct scfa::online::PhoneShare::Impl
     }
     body += "</body></html>";
     Respond(socket, 200, "OK", "text/html; charset=utf-8", body);
+    return right;
   }
 };
 

@@ -382,8 +382,28 @@ TEST_F(
   EXPECT_EQ(Get(port, "/?pin=000000").status, 200);
   EXPECT_EQ(Get(port, "/api/localsend/v2/download?sessionId=none&fileId=0").status, 403);
   EXPECT_TRUE(share.State().phone.empty()) << share.State().phone;
-  EXPECT_FALSE(Session().empty());
+  // The code's page with the right PIN names it on its own.
+  EXPECT_EQ(Get(port, "/?pin=123456").status, 200);
   EXPECT_EQ(share.State().phone, "127.0.0.1");
+  EXPECT_FALSE(Session().empty());
+}
+
+// A device that keeps asking without the PIN doesn't hold the share open past its idle time.
+TEST_F(
+  Share,
+  RequestsWithoutThePinDontKeepItOpen
+)
+{
+  settings.idle = std::chrono::seconds(1);
+  Start();
+  const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  while (share.State().running && std::chrono::steady_clock::now() < until) {
+    (void)Get(port, "/nothing");
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  const auto state = share.State();
+  EXPECT_FALSE(state.running);
+  EXPECT_NE(state.stopped.find("No phone asked"), std::string::npos) << state.stopped;
 }
 
 TEST_F(
