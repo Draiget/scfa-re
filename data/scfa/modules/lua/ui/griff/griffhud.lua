@@ -45,10 +45,10 @@ local GROUP_ICON = '/textures/ui/common/game/strategicicons/icon_experimental_ge
 local GROUP_ICON_SIDE = 16
 --- Where each of the three stands from the button's middle, in FAF's pixels.
 local GROUP_ICONS = {{-8, 6}, {8, 6}, {0, -7}}
---- Time pins the timeline bar of a replay or lets it go, as its Ctrl-T does (replay_timeline.lua Toggle): the bar shows
---- only while the mouse is at the screen's bottom or Ctrl-T pins it, and a touch screen has no Ctrl. Its icon FAF's
---- clock of a unit's build time (unitview's), as large as FAF's order icons. The bar is FAF's own (3841 and later),
---- else the engine's, which the gamemain hook makes where FAF has none.
+--- Time pins the timeline bar of a replay or lets it go, as its Ctrl-T does (replay_timeline.lua Toggle), and nothing
+--- else opens the bar: at the screen's bottom, where the mouse does, a finger only moves the map. Its icon FAF's clock
+--- of a unit's build time (unitview's), as large as FAF's order icons. The bar is FAF's own (3841 and later), else the
+--- engine's, which the gamemain hook makes where FAF has none.
 local TIMELINES = {'/lua/ui/game/replay_timeline.lua', '/scfa/modules/lua/ui/game/replay_timeline.lua'}
 local CLOCK_ICON = '/game/unit-over/icon-clock_large_bmp.dds'
 --- The draft's tick, FAF's tick of the faction's skin (multifunction.lua's map options), and its cross, FAF's Cancel
@@ -242,8 +242,13 @@ local function TimelineButton(row)
     if not timeline then
         return false
     end
-    if type(import(timeline).Toggle) ~= 'function' then
+    local bar = import(timeline)
+    if type(bar.Toggle) ~= 'function' then
         error(timeline .. ' has no Toggle')
+    end
+    -- The bar asks where the mouse is each frame, and that is where the last finger was: for the bar it is at the top.
+    bar.GetMouseScreenPos = function()
+        return Griff_Wanted() and {0, 0} or GetMouseScreenPos()
     end
     local button = OrderButton(row, 'timeline')
     button.icon = WholeIcon(button, UIUtil.SkinnableFile(CLOCK_ICON), ICON_WIDTH)
