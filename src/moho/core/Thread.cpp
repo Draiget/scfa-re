@@ -53,11 +53,8 @@ void moho::THREAD_InvokeAsync(
 }
 
 /**
- * Selects one cpu from the process affinity mask and pins the current thread.
- *
- * Changed in our engine implementation: not on Linux and Android. A Windows thread starts with the process's CPUs, a
- * Linux one with those of the thread that starts it: there the main thread's pin held the renderer, the sim, the
- * workers and the sound on one CPU, on most phones one of the slow ones.
+ * Selects one cpu from the process affinity mask and pins the current thread. Changed in our engine implementation:
+ * not on Linux and Android, where every thread it starts afterwards would inherit the pin.
  */
 void moho::THREAD_SetAffinity(
   [[maybe_unused]] const bool preferLowest
