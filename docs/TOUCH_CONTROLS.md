@@ -109,7 +109,7 @@ Box and Plus (`src/platform/touch/Rail.h`), at the top left in the look of FAF's
 - **Box** makes the next drag on the map a selection box, and a tap on one's own unit adds it to the selection or takes it out. In the draft, with an extractor picked, its drag is a box over deposits.
 - **Plus** is Shift: the next order is queued after the selection's orders, and a rest on a group's slot adds to the group.
 
-A tap lights a button for the next action, which puts it out, as does a second tap. Held, a button counts until it goes up and 150 ms after, as a thumb and a finger often lift together; a thumb may hold Plus while another finger taps. An action that has no use for a button leaves it lit: a pan, the handle's tap, and in the draft its plans, so that a lit Plus waits for the tick. FAF's orders panel has the attack-move, for factories too, where it sets the rally point (the `orders.lua` hook), so the rail has no Attack.
+A tap lights a button for the next action, which puts it out, as does a second tap. Held, a button counts until it goes up and 150 ms after, as a thumb and a finger often lift together; a thumb may hold Plus while another finger taps. An action that has no use for a button leaves it lit: a pan, the handle's tap, and in the draft its plans, so that a lit Plus waits for the tick. FAF's orders panel has the attack-move, also for factories alone, whose rally point it sets (the `orders.lua` hook), so the rail has no Attack.
 
 ### The draft
 
