@@ -102,6 +102,10 @@ namespace moho::render
   // or the default the feature registers (Enhanced, and any feature the table doesn't list).
   [[nodiscard]] int FeaturePresetLevel(const Feature& feature, Api api, VisualPreset preset);
 
+  // Before the device is created: ren_RayTracedShadows -1 where SetsUpRayTracing says no (a phone, a tablet or
+  // /deviceclass), unless it is 1 or -1 already; 0, the default, counts as unset.
+  void DecideRayTracing();
+
   // Calls every supported feature's `apply` with its level. Called once after the device has been created.
   void ApplyStartupSettings();
 } // namespace moho::render
