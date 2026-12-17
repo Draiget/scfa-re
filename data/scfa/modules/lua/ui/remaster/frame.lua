@@ -37,9 +37,14 @@ function Has(name, skin)
     return s and s[name] and DiskGetFileInfo(Path(skin, name, 0, 0)) and true or false
 end
 
+-- Screen pixels per design pixel: the exact scale, as ScaleNumber rounds down (0.8 would be 0 at UI scale 1.0).
+local function Px()
+    return kUnits * LayoutHelpers.GetPixelScaleFactor()
+end
+
 -- Starts and lengths (screen pixels, from the padded edge) of one side's parts for a control `size` pixels long.
 local function Parts(parts, pad, size)
-    local px = LayoutHelpers.ScaleNumber(kUnits)
+    local px = Px()
     local fixed, stretched = 0, 0
     for _, v in parts do
         if v == 's' then
@@ -59,6 +64,13 @@ local function Parts(parts, pad, size)
     return starts, lengths
 end
 
+-- The screen edges of part `i` of a side starting at `origin`: each edge is rounded once, so neighbours meet.
+local function Edges(parts, pad, origin, size, i)
+    local starts, lengths = Parts(parts, pad, size)
+    local base = origin - pad * Px()
+    return math.floor(base + starts[i]), math.floor(base + starts[i] + lengths[i])
+end
+
 --- Lays frame `name` around `control`, `depth` above it (negative: below its other children). Returns the frame
 --- (:Set(name) swaps to another frame with the same cuts, :Destroy()), or nil without its pieces.
 function Attach(control, name, skin, depth)
@@ -73,23 +85,26 @@ function Attach(control, name, skin, depth)
             local cell = Bitmap(control, Path(skin, name, r - 1, c - 1))
             cell:DisableHitTest()
             cell.Left:Set(function()
-                local starts = Parts(s.x, s.pad, control.Width())
-                return math.floor(control.Left() - s.pad * LayoutHelpers.ScaleNumber(kUnits) + starts[column])
+                local left = Edges(s.x, s.pad, control.Left(), control.Width(), column)
+                return left
             end)
             cell.Width:Set(function()
-                local starts, lengths = Parts(s.x, s.pad, control.Width())
-                local left = math.floor(starts[column])
-                return math.floor(starts[column] + lengths[column]) - left
+                local left, right = Edges(s.x, s.pad, control.Left(), control.Width(), column)
+                return right - left
             end)
             cell.Top:Set(function()
-                local starts = Parts(s.y, s.pad, control.Height())
-                return math.floor(control.Top() - s.pad * LayoutHelpers.ScaleNumber(kUnits) + starts[row])
+                local top = Edges(s.y, s.pad, control.Top(), control.Height(), row)
+                return top
             end)
             cell.Height:Set(function()
-                local starts, lengths = Parts(s.y, s.pad, control.Height())
-                local top = math.floor(starts[row])
-                return math.floor(starts[row] + lengths[row]) - top
+                local top, bottom = Edges(s.y, s.pad, control.Top(), control.Height(), row)
+                return bottom - top
             end)
+            if s.g and s.tx and s.ty then
+                -- the piece's texture has s.g texels of its neighbours around it: draw only the inside
+                local gu, gv = s.g / s.tx[column], s.g / s.ty[row]
+                cell:SetUV(gu, gv, 1 - gu, 1 - gv)
+            end
             cell.Depth:Set(function() return control.Depth() + (depth or 0) end)
             frame.cells[(r - 1) * 10 + c] = { bitmap = cell, row = r - 1, column = c - 1 }
         end

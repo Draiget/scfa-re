@@ -206,7 +206,7 @@ function Attach(line, panel, grow)
         bars[i] = Bar(m, spark, 2)
         table.insert(parts, bars[i])
     end
-    local number = Text(m, '', 11, kGood)
+    local number = Text(m, '--', 11, kGood)
     number.Right:Set(function() return m.Right() - Scale(19) end)
     LayoutHelpers.AtVerticalCenterIn(number, m)
     local unit = Text(m, 'FPS', 7, 'ff8fb4bc')
@@ -231,7 +231,7 @@ function Attach(line, panel, grow)
         end
     end
     m:SetNeedsFrameUpdate(true)
-    m.OnFrame = function(self, delta)
+    local function Tick(delta)
         local on = Remaster.Enabled() and not (panel and panel:IsHidden())
         if on ~= shown then
             shown = on
@@ -280,6 +280,14 @@ function Attach(line, panel, grow)
             graph.mRows[2]:SetText(low and string.format('%d FPS', math.floor(1 / low + 0.5)) or '-')
             graph.mRows[3]:SetText(string.format('%+d', GetSimRate and GetSimRate() or 0))
             graph.mRows[4]:SetText(ping and string.format('%d ms', ping) or '-')
+        end
+    end
+    local warned = false
+    m.OnFrame = function(self, delta)
+        local ok, why = pcall(Tick, delta)
+        if not ok and not warned then
+            warned = true
+            WARN('FPS meter: ' .. tostring(why))
         end
     end
     m.HandleEvent = function(self, event)

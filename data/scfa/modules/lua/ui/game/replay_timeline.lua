@@ -320,38 +320,89 @@ function TogglePinned()
     end
 end
 
+-- The "Going to" panel above the bar while the replay moves: the bar's glass card with the faction's light, or the
+-- flat panel without the design's pieces.
 local function CreateStatus(parent, anchor)
-    local panel = FlatPanel.FlatPanel(parent, "ReplaySeekStatus")
+    local glass = Frame.Has('card', Skin())
+    local pal = Palette()
+    local panel = FlatPanel.FlatPanel(parent, "ReplaySeekStatus", glass)
     LayoutHelpers.SetDimensions(panel, 340, 46)
     LayoutHelpers.AtHorizontalCenterIn(panel, parent)
     panel.Bottom:Set(function() return anchor.Top() - Scale(8) end)
     panel.Depth:Set(K.BarDepth + 20)
+    if glass then
+        Frame.Attach(panel, 'card', Skin(), 0)
+    end
 
     local title = UIUtil.CreateText(panel, "", 13, UIUtil.bodyFont)
-    title:SetColor(UIUtil.fontColor())
+    title:SetColor(glass and 'ffffffff' or UIUtil.fontColor())
     LayoutHelpers.AtLeftTopIn(title, panel, 12, 8)
     title.Depth:Set(function() return panel.Depth() + 3 end)
 
-    local cancel = FlatTextButton(panel, LOC("<LOC _Cancel>Cancel"), 12)
+    local cancel
+    if glass then
+        cancel = Button(panel, 58, nil, nil, nil)
+        local label = Text(cancel, LOC("<LOC _Cancel>Cancel"), 10, pal.text)
+        LayoutHelpers.AtCenterIn(label, cancel)
+        cancel.mLabel = label
+        cancel.Top:Set(function() return panel.Top() + Scale(5) end)
+    else
+        cancel = FlatTextButton(panel, LOC("<LOC _Cancel>Cancel"), 12)
+        cancel.Top:Set(function() return panel.Top() + Scale(5) end)
+    end
     LayoutHelpers.AtRightIn(cancel, panel, 6)
-    cancel.Top:Set(function() return panel.Top() + Scale(5) end)
     cancel.Depth:Set(function() return panel.Depth() + 3 end)
     cancel.OnClick = function()
         ReplayCancelSeek()
     end
 
     local detail = UIUtil.CreateText(panel, "", 12, UIUtil.bodyFont)
-    detail:SetColor(UIUtil.highlightColor())
-    detail.Right:Set(function() return cancel.Left() - Scale(4) end)
+    detail:SetColor(glass and 'ff' .. pal.core or UIUtil.highlightColor())
+    detail.Right:Set(function() return cancel.Left() - Scale(6) end)
     detail.Top:Set(function() return panel.Top() + Scale(9) end)
     detail.Depth:Set(function() return panel.Depth() + 3 end)
 
-    local progressLine = FlatProgress(panel)
-    LayoutHelpers.AtLeftIn(progressLine, panel, 12)
-    LayoutHelpers.AtRightIn(progressLine, panel, 12)
-    LayoutHelpers.SetHeight(progressLine, 3)
-    LayoutHelpers.AtBottomIn(progressLine, panel, 9)
-    progressLine.Depth:Set(function() return panel.Depth() + 3 end)
+    local progressLine
+    if glass then
+        -- a dim track with a lit fill; with no measure a lit block travels along it
+        local track = Rect(panel, Alpha(pal.dim, 0x66), 3)
+        LayoutHelpers.AtLeftIn(track, panel, 12)
+        LayoutHelpers.AtRightIn(track, panel, 12)
+        track.Width:Set(function() return track.Right() - track.Left() end)
+        LayoutHelpers.SetHeight(track, 2)
+        LayoutHelpers.AtBottomIn(track, panel, 10)
+        local glow = Rect(panel, Alpha(pal.glow, 0x50), 4)
+        local fill = Rect(panel, Alpha(pal.core, 0xf0), 5)
+        glow.Top:Set(function() return track.Top() - Scale(1) end)
+        glow.Height:Set(function() return track.Height() + Scale(2) end)
+        fill.Top:Set(track.Top)
+        fill.Height:Set(track.Height)
+        local swept = 0
+        local function Place(from, width)
+            fill.Left:Set(math.floor(track.Left() + from))
+            fill.Width:Set(math.max(0, math.floor(width)))
+            glow.Left:Set(function() return fill.Left() end)
+            glow.Width:Set(function() return fill.Width() end)
+        end
+        progressLine = {
+            SetProgress = function(self, q)
+                Place(0, track.Width() * math.min(1, math.max(0, q or 0)))
+            end,
+            Sweep = function(self, delta)
+                swept = math.mod(swept + (delta or 0) / 1.5, 1)
+                local block = track.Width() / 5
+                Place((track.Width() - block) * swept, block)
+            end,
+        }
+        progressLine:SetProgress(0)
+    else
+        progressLine = FlatProgress(panel)
+        LayoutHelpers.AtLeftIn(progressLine, panel, 12)
+        LayoutHelpers.AtRightIn(progressLine, panel, 12)
+        LayoutHelpers.SetHeight(progressLine, 3)
+        LayoutHelpers.AtBottomIn(progressLine, panel, 9)
+        progressLine.Depth:Set(function() return panel.Depth() + 3 end)
+    end
 
     panel.Update = function(self, progress, delta)
         local back = progress.targetTick < progress.currentTick
