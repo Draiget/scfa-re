@@ -183,6 +183,8 @@ namespace
     EXPECT_EQ(Num("return layout"), 2.5);
     EXPECT_TRUE(Bool("return options.ui_scale == nil"));
     Run("profile = 1 Seed()");
+    EXPECT_EQ(Num("return options.ui_scale"), 1.75)
+      << "two thirds of the display's 2.8125, the lower of two steps as near";
     EXPECT_EQ(Num("return options.menu_scale"), 3);
     EXPECT_TRUE(Bool("return options.ui_scale_auto"));
     // What the player chose since stays.
@@ -221,6 +223,25 @@ namespace
     Run("BeginScreen(false)");
     EXPECT_EQ(Num("return layout"), 1.5);
     EXPECT_EQ(Num("return options.menu_scale"), 1.5);
+  }
+
+  // A phone's profile from before the match had a scale of its own followed the display at the menus' scale: the next
+  // start gives the match two thirds of it and leaves the menus as they were.
+  TEST_F(
+    LuaUiScale,
+    APhonesProfileThatFollowsTheDisplayTakesTheMatchsScaleAtTheNextStart
+  )
+  {
+    Run(kPhone);
+    Run("options = { ui_scale = 3, menu_scale = 3, ui_scale_auto = true }");
+    Start();
+    Run("Seed()");
+    EXPECT_EQ(Num("return options.ui_scale"), 1.75);
+    EXPECT_EQ(Num("return options.menu_scale"), 3);
+    EXPECT_TRUE(Bool("return options.ui_scale_auto"));
+    // 1080 lines at 1.75 are 617 of FAF's pixels: not a low window (the campaign speaker's hook asks for touch too).
+    Run("BeginScreen(false)");
+    EXPECT_EQ(Num("return layout"), 1.75);
   }
 
   TEST_F(
