@@ -52,6 +52,7 @@
 #include "moho/sim/CDamage.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/CSimConVarBase.h"
+#include "moho/sim/FafGameVersion.h"
 #include "moho/sim/ReconBlip.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/Sim.h"
@@ -72,6 +73,8 @@ namespace
   constexpr const char* kUnitWeaponPlaySoundHelpText = "UnitWeapon:PlaySound(weapon,ParamTable)";
   constexpr const char* kUnitWeaponSetEnabledName = "SetEnabled";
   constexpr const char* kUnitWeaponSetEnabledHelpText = "UnitWeapon:SetEnabled(enabled)";
+  constexpr const char* kUnitWeaponSetWeaponBusyName = "SetWeaponBusy";
+  constexpr const char* kUnitWeaponSetWeaponBusyHelpText = "UnitWeapon:SetWeaponBusy(busy)";
   constexpr const char* kUnitWeaponSetTargetEntityName = "SetTargetEntity";
   constexpr const char* kUnitWeaponSetTargetEntityHelpText = "UnitWeapon:SetTarget(entity)";
   constexpr const char* kUnitWeaponSetTargetGroundName = "SetTargetGround";
@@ -674,6 +677,52 @@ namespace moho
 
     lua_settop(rawState, 1);
     return 1;
+  }
+
+  /**
+   * FAF addition (FA-Binary-Patches#179): forwards to `cfunc_UnitWeaponSetWeaponBusyL`.
+   */
+  int cfunc_UnitWeaponSetWeaponBusy(
+    lua_State* const luaContext
+  )
+  {
+    return cfunc_UnitWeaponSetWeaponBusyL(moho::SCR_ResolveBindingState(luaContext));
+  }
+
+  /**
+   * FAF addition (FA-Binary-Patches#179): publishes `UnitWeapon:SetWeaponBusy(busy)`.
+   */
+  CScrLuaInitForm* func_UnitWeaponSetWeaponBusy_LuaFuncDef()
+  {
+    static CScrLuaBinder binder(
+      moho::SCR_SimLuaInitSet(),
+      kUnitWeaponSetWeaponBusyName,
+      &moho::cfunc_UnitWeaponSetWeaponBusy,
+      &CScrLuaMetatableFactory<UnitWeapon>::Instance(),
+      kUnitWeaponLuaClassName,
+      kUnitWeaponSetWeaponBusyHelpText
+    );
+    return &binder;
+  }
+
+  /**
+   * FAF addition (FA-Binary-Patches#179): sets the per-weapon fire lock (`mWeaponBusy`)
+   * that `UnitWeapon::CanFire` checks instead of the unit busy state when
+   * `sim_FixPerWeaponBusy` is active. Nil and false clear the lock. Always registered,
+   * so game data that calls it runs on every version; without the fix it only stores
+   * the value. Not serialized, as in the binary patch.
+   */
+  int cfunc_UnitWeaponSetWeaponBusyL(
+    LuaPlus::LuaState* const state
+  )
+  {
+    moho::SCR_ExpectExactArgs(state, 2, kUnitWeaponSetWeaponBusyHelpText);
+
+    const LuaPlus::LuaObject weaponObject(LuaPlus::LuaStackObject(state, 1));
+    UnitWeapon* const weapon = SCR_FromLua_UnitWeapon(weaponObject, state);
+
+    weapon->mWeaponBusy = lua_toboolean(state->m_state, 2) != 0 ? 1u : 0u;
+    return 0;
   }
 
   /**
@@ -2413,6 +2462,7 @@ namespace moho
     , mTarget()
     , mFireWeaponTask(nullptr)
     , mCanFire(0u)
+    , mWeaponBusy(0u)
     , mCat1{}
     , mCat2{}
     , mFireTargetLayerCaps(LAYER_None)
@@ -2455,6 +2505,7 @@ namespace moho
     , mTarget()
     , mFireWeaponTask(nullptr)
     , mCanFire(1u)
+    , mWeaponBusy(0u)
     , mCat1{}
     , mCat2{}
     , mFireTargetLayerCaps(LAYER_None)
@@ -2627,7 +2678,10 @@ namespace moho
     }
 
     if (
-      ownerUnit->VarDat().mStunTicks != 0 || ownerUnit->IsUnitState(UNITSTATE_Busy) ||
+      ownerUnit->VarDat().mStunTicks != 0 ||
+      // FA-Binary-Patches #179: the weapon's own fire lock replaces the unit's busy state
+      (SCFA_IsSimFixActive(EScfaSimFix::PerWeaponBusy) ? weapon->mWeaponBusy != 0u
+                                                       : ownerUnit->IsUnitState(UNITSTATE_Busy)) ||
       (unitBlueprint->Air.CanFly != 0u && ownerUnit->mVarDat.mLayerMask != LAYER_Air)
     ) {
       return false;
@@ -3838,6 +3892,7 @@ namespace
     {
       (void)::moho::func_UnitWeaponPlaySound_LuaFuncDef();
       (void)::moho::func_UnitWeaponSetEnabled_LuaFuncDef();
+      (void)::moho::func_UnitWeaponSetWeaponBusy_LuaFuncDef();
       (void)::moho::func_UnitWeaponSetTargetEntity_LuaFuncDef();
       (void)::moho::func_UnitWeaponSetTargetGround_LuaFuncDef();
       (void)::moho::func_UnitWeaponResetTarget_LuaFuncDef();
