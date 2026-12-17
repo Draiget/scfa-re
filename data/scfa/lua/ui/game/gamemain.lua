@@ -91,8 +91,8 @@ local function QueueReorderYieldsAlt()
         LOG('Queue editing is off: Alt forces attack-move in this profile')
     else
         -- The switch lasts for the process: a game after the Alt option went off follows the queue
-        -- editing option again.
-        ConExecute('ui_QueueReorder ' .. ((options.queue_reorder == 0) and '0' or '1'))
+        -- editing option again. A profile that never set the option keeps queue editing off.
+        ConExecute('ui_QueueReorder ' .. ((options.queue_reorder == 1) and '1' or '0'))
     end
 end
 
@@ -154,7 +154,8 @@ local function MenuBattle()
 end
 --- The battle's HUD hidden (HideGameUI toggles: only while it shows). FAF builds and expands the HUD as the game
 --- starts running, and its opening animations show parts again after that, so the battle asks for a few seconds.
-function ScfaBattleHideHud()
+--- `again`: each group is hidden even when it is, as a window resize shows panels inside a hidden group (the orders).
+function ScfaBattleHideHud(again)
     if not gameUIHidden then
         HideGameUI('on')
         return true
@@ -165,9 +166,9 @@ function ScfaBattleHideHud()
     local shown = false
     local score = import('/lua/ui/game/score.lua').controls or {}
     for _, group in { controlClusterGroup, statusClusterGroup, score.collapseArrow, score.bg } do
-        if group and not group:IsHidden() then
+        if group and (again or not group:IsHidden()) then
+            shown = shown or not group:IsHidden()
             group:Hide()
-            shown = true
         end
     end
     return shown
@@ -209,6 +210,8 @@ function CreateWldUIProvider()
         made.StopLoadingDialog = function(self)
             GetCursor():Show()
         end
+    else
+        import('/scfa/modules/lua/ui/windowedmenu.lua').RestoreForGame()
     end
 end
 

@@ -451,6 +451,9 @@ add_custom_command(TARGET scfa_client POST_BUILD
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
+# scfa-ui.nx2, the textures of the engine's own interface (cmake/ScfaUiTextures.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
+scfa_stage_ui_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID) # no build of DXC ships for either
   # The shader compiler: DXC v1.9.2609 (cmake/ScfaDependencies.cmake, dxc-source) built with DXC's own
   # settings (cmake/caches/PredefinedParams.cmake: SPIR-V on, no LLVM targets), the dxcompiler library

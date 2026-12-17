@@ -30,6 +30,11 @@ final class Exits {
         A process listed twice crashed first and was closed later.
         """;
     private static final String TIME = "yyyy-MM-dd HH:mm:ss"; // as in scfa_diag.log
+    /** The note's end for a process that KeepRunning ended for the player. */
+    private static final String SWIPED_AWAY = ", swiped away";
+
+    /** What Android keeps with this process, first set on the engine's thread. */
+    private static volatile String sNote = "";
 
     private Exits() {}
 
@@ -44,13 +49,22 @@ final class Exits {
         } catch (PackageManager.NameNotFoundException e) {
             throw new IllegalStateException(e);
         }
-        String note = "game " + version + ", started " + format(TIME, System.currentTimeMillis());
+        note(context, "game " + version + ", started " + format(TIME, System.currentTimeMillis()));
+    }
+
+    /** Just before KeepRunning ends the process of an app the player swiped away: for Android that is a kill like any. */
+    static void noteSwipedAway(Context context) {
+        note(context, sNote + SWIPED_AWAY);
+    }
+
+    private static void note(Context context, String note) {
+        sNote = note;
         context.getSystemService(ActivityManager.class).setProcessStateSummary(note.getBytes(StandardCharsets.UTF_8));
     }
 
     /**
-     * Adds exits.txt to `zip`, and beside it the traces Android took of runs that stopped responding. Returns how many
-     * ends Android remembers.
+     * Adds exits.txt to `zip`, and beside it the stacks Android took of runs that crashed or stopped responding. Returns
+     * how many ends Android remembers.
      */
     static int addTo(ZipOutputStream zip, Context context) throws IOException {
         List<ApplicationExitInfo> exits = context.getSystemService(ActivityManager.class)
@@ -60,10 +74,13 @@ final class Exits {
             text.append("\nNone yet.\n");
         }
         for (ApplicationExitInfo exit : exits) {
-            text.append('\n').append(format(TIME, exit.getTimestamp())).append("  ").append(reason(exit)).append('\n');
-            byte[] note = exit.getProcessStateSummary();
-            if (note != null) {
-                line(text, new String(note, StandardCharsets.UTF_8));
+            byte[] summary = exit.getProcessStateSummary();
+            String note = summary != null ? new String(summary, StandardCharsets.UTF_8) : "";
+            String game = note.replace(SWIPED_AWAY, "");
+            text.append('\n').append(format(TIME, exit.getTimestamp())).append("  ")
+                .append(game.equals(note) ? reason(exit) : "swiped away, on the user's request").append('\n');
+            if (!game.isEmpty()) {
+                line(text, game);
             }
             boolean onScreen = exit.getImportance() <= RunningAppProcessInfo.IMPORTANCE_VISIBLE;
             long memory = exit.getRss(); // in kB, 0 when Android hadn't measured it yet
@@ -80,7 +97,8 @@ final class Exits {
                 line(text, "trace: can't be read, " + e);
             }
             if (trace != null) {
-                String name = "trace_" + format("yyyyMMdd-HHmmss", exit.getTimestamp()) + ".txt";
+                String name = (exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE ? "crash_" : "trace_")
+                    + format("yyyyMMdd-HHmmss", exit.getTimestamp()) + ".txt";
                 line(text, "trace: " + name);
                 put(zip, name, trace);
             }
@@ -94,8 +112,8 @@ final class Exits {
         return switch (exit.getReason()) {
             case ApplicationExitInfo.REASON_EXIT_SELF -> "ended itself with exit code " + status
                 + (status == 0 ? ", as when it's left through its menu" : "");
-            // The engine writes its own crash report, then lets the signal end the process (DiagnosticsPosix.cpp): for
-            // Android that is a signal, not a crash.
+            // The engine writes its own crash report and passes the signal on to Android (DiagnosticsPosix.cpp), which
+            // then has its record of the crash. Where the signal alone ended the process there is none.
             case ApplicationExitInfo.REASON_SIGNALED, ApplicationExitInfo.REASON_CRASH_NATIVE -> signal(status);
             case ApplicationExitInfo.REASON_CRASH -> "crashed: an exception in the app's Java code";
             case ApplicationExitInfo.REASON_ANR -> "stopped responding (ANR)";
@@ -140,16 +158,17 @@ final class Exits {
     }
 
     /**
-     * The stacks of all threads, which Android writes down when an app stops responding: the only word on where the
-     * game hung, also when it ended later for another reason. Null when there are none, and for a native crash:
-     * Android's record of one is a tombstone, with pieces of the game's memory in it, where a FAF sign-in may be.
+     * The stacks of all threads, which Android writes down when an app crashes or stops responding: the only word on
+     * where the game hung, also when it ended later for another reason. Null when there are none.
      */
     private static byte[] trace(ApplicationExitInfo exit) throws IOException {
-        if (exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE) {
-            return null;
-        }
         try (InputStream in = exit.getTraceInputStream()) {
-            return in != null ? in.readAllBytes() : null;
+            if (in == null) {
+                return null;
+            }
+            byte[] trace = in.readAllBytes();
+            return exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE
+                ? Tombstone.read(trace).getBytes(StandardCharsets.UTF_8) : trace;
         }
     }
 

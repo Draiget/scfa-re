@@ -58,7 +58,8 @@ namespace moho
    */
   struct SScmFile
   {
-    std::uint8_t mUnknown00[0x08];
+    char mMagic[4]; // "MODL"
+    std::uint32_t mVersion;
     std::uint32_t mBoneTableOffset;
     /// Skinned bone count - the number of bones a pose blends and the number of
     /// GPU skinning-palette slots one instance of this mesh occupies.
@@ -69,13 +70,14 @@ namespace moho
     /// difference is `MeshBatch::mAttachCount`.
     std::uint32_t mSkinBoneCount;
     std::uint32_t mVertexOffset; // byte offset of the SScmVertex array
-    std::uint8_t mUnknown14[0x04];
+    std::uint32_t mExtraVertexOffset;
     std::uint32_t mVertexCount;
     std::uint32_t mIndexDataOffset; // SCM 16-bit index-data offset
     /// 16-bit index count; the triangle count is this divided by three (then
     /// the signed magic-divide by 3).
     std::uint32_t mIndexCount;
-    std::uint8_t mUnknown24[0x08];
+    std::uint32_t mInfoOffset;
+    std::uint32_t mInfoCount;
     /// Total bone-table entries, skinned bones plus attachment bones.
     std::uint32_t mBoneTotalCount;
   };

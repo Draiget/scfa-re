@@ -7,7 +7,7 @@
 **A modern C++23 engine for *Supreme Commander: Forged Alliance***
 
 [![Replay parity](https://img.shields.io/badge/replay%20parity-0%20desyncs%20on%203840-brightgreen)](#same-game-as-retail)
-[![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-2.16%C3%97%20in%2012--player%20games-blue)](#performance)
+[![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.73%C3%97%20one%20thread%2C%202.00%C3%97%204%20threads-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
@@ -33,35 +33,28 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable 
 
 ### Performance
 
-> [!IMPORTANT]
-> Run the engine with FAF's game files, which setup installs, to get the speeds below. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
-
-The x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
+**1.73× retail's speed on one sim thread, 2.00× with 4 sim worker threads**: the median of five vault replays played in the game client, 17/12/2026. Same games as retail: every run matched every recorded checksum.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
-  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.65x and 2.16x retail's speed. 6-player AI game: 1.40x and 1.62x." src="docs/images/speed-vs-retail-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-2026-12-17-dark.svg">
+  <img alt="Our x64 against retail on five vault replays, 17/12/2026. Speed as a multiple of retail's: median 1.73x on one sim thread, 2.00x with 4 sim worker threads. Slowest 1 % of beats: median 1.82x and 2.32x shorter than retail's." src="docs/images/speed-vs-retail-2026-12-17-light.svg">
 </picture>
 
-Measured on 11/12/2026: two vault replays played flat out in the game client, one game at a time on the same Windows PC, our build twice in each mode and retail once. Every finished run matched every recorded checksum.
-
-| Replay | Retail | x64, one sim thread | x64, 4 sim worker threads |
-|---|---|---|---|
-| 26885749, 12 players, 54 min | 1803 s | 1090 s (1.65×) | 836 s (2.16×) |
-| 26943656, 6 players with M28AI, 15 min | 291 s | 208 s (1.40×) | 180 s (1.62×) |
-
-- **Where the speed comes from:** sim work that can run in parallel without changing the result runs on worker threads (recon, entity updates, sync packets, the Lua garbage collector), work whose result is already known isn't redone, and loading is faster (a 7-AI map from process start to the game UI in about 3.2 s instead of 5.1 s).
-- **Exact:** a step runs in parallel only when the result is provably the same as serial, and every change has a switch that brings back the original code ([docs/SWITCHES.md](docs/SWITCHES.md)).
-- **Scale:** x86 runs out of address space at about 60,000 units; x64 was still running at 90,000.
-
-**8,000 units at once:** a synthetic replay spawns 8,000 land units in one tick, then they march across the map on attack-move for 400 ticks. Our x64 finishes in 31 s with 4 sim worker threads and 33 s on one thread, retail in 71 s: about 2.2 times as fast, and the game is running after 3.5 s instead of 23 s.
+**8,000 units at once: 2.2× retail's speed**, and the game is running after 3.5 s instead of 23 s.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/spawn-fight-8k-dark.svg">
   <img alt="Game ticks done against real seconds from process start, for 8,000 units spawned at once and then 400 ticks of them marching and firing. Ours with 4 sim worker threads: 31 s. Ours on one thread: 33 s. Retail: 71 s." src="docs/images/spawn-fight-8k-light.svg">
 </picture>
 
-Method and details: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+**Headless, against our own build of 10/12: 1.12× faster, slowest beats 1.63× shorter** (68 replays, one sim thread, GitHub's Linux runners).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gh-speed-vs-baseline-dark.svg">
+  <img alt="Headless, 68 vault replays on GitHub's Linux runners, one sim thread: master's speed as a multiple of the 10/12 build's per replay, median 1.12x; and the 10/12 build's p99 beat time divided by master's, median 1.63x." src="docs/images/gh-speed-vs-baseline-light.svg">
+</picture>
+
+Measured with FAF's game files, retail included; numbers taken with other game files can't be set against these. Every speed-up has a switch that restores the original code ([docs/SWITCHES.md](docs/SWITCHES.md)). Tables and method: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ### Client-server games
 
@@ -300,7 +293,11 @@ cmake --build --preset android-arm64-release --target scfa_client
 cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-The app's first start asks for Forged Alliance's folder, which it copies onto the phone, and downloads FAF's game files from FAF's update server (about 700 MB); every start after that goes straight to the game's menu. The fingers play by the touch scheme Griff, which gives the selection a route from a handle beside it, or as the mouse (Options → Gameplay → Touch controls; see [docs/TOUCH_CONTROLS.md](docs/TOUCH_CONTROLS.md)). Back is Escape. Share log, in the game menu, on the launcher's bar and on the app icon's menu, hands the game's logs to the system's share sheet for a bug report. A release's app updates itself: the launcher downloads the next release's APK, and a tap on its notice hands it to Android's installer, which asks first. FAF's lobby can't be joined yet: FAF's unique_id has no Android version.
+The app's first start asks for Forged Alliance's folder, which it copies onto the phone, and downloads FAF's game files from FAF's update server (about 700 MB); every start after that goes straight to the game's menu. The fingers play by the touch scheme Griff, which gives the selection a route from a handle beside it, or as the mouse (Options → Gameplay → Touch controls; see [docs/TOUCH_CONTROLS.md](docs/TOUCH_CONTROLS.md)). Back is Escape. A player who leaves the app finds a game played alone, a replay or the campaign as they left it, for two hours; loading and downloads go on until they are done, and a lobby or a game with others for half an hour (`KeepRunning.java`, `src/moho/app/BackgroundRule.h`). Share log, in the game menu, on the launcher's bar and on the app icon's menu, hands the game's logs to the system's share sheet for a bug report. A release's app updates itself: the launcher downloads the next release's APK, and a tap on its notice hands it to Android's installer, which asks first. At the sign-in to FAF's lobby the app makes the unique_id from what Android tells an app about the phone: its id for this app, the maker, model, board and processor, and Android's version.
+
+To import the files again, for example when a copy lacks a language's voices, hold the app's icon and choose Game files: the same page opens. An import replaces the files it brings once all of them are in, and settings, saved games and replays stay.
+
+The game mode a player gives the game on the phone counts: *battery saver* holds it to 30 frames a second, *standard* and *performance* play by the game's own settings. `adb shell cmd game mode battery dev.draiget.scfare` sets one without the phone's panel.
 
 ### IDEs
 
@@ -331,7 +328,7 @@ CMake configure fetches all of them at the exact version below and applies the p
 
 | Library | Version | Source | FAF patch |
 |---|---|---|---|
-| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | none; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
+| SDL | 3.4.18 (zlib) | [release archive](https://github.com/libsdl-org/SDL/releases/download/release-3.4.18/SDL3-3.4.18.tar.gz) | `sdl3_3_4_18_scfa_clipboard_window`, `sdl3_3_4_18_scfa_android_background`; built static by `cmake/deps/sdl3` (Windows) and `cmake/ScfaPosixClient.cmake`: the client's windows, input, clipboard, message boxes, pickers and the developer windows' renderer |
 | Dear ImGui | 1.92.4, docking branch (MIT) | [v1.92.4-docking source archive](https://github.com/ocornut/imgui/archive/refs/tags/v1.92.4-docking.tar.gz) | none; the map editor's panels and the developer windows (log window, Lua debugger, emitter and reference editors) |
 | zlib | 1.2.3 (zlib) | [madler/zlib](https://github.com/madler/zlib/tree/v1.2.3) (submodule) | `zlib_1_2_3_scfa_required` |
 | FFmpeg | 7.1.3 (LGPL) | [Draiget/ffmpeg-mirror](https://github.com/Draiget/ffmpeg-mirror) (submodule) | none; linked statically, for SFD movies in place of CRI Sofdec/ADX. Configuration and licence: [SFD compatibility](docs/SCFA_SFD_COMPATIBILITY.md#ffmpeg-dependency-and-build) |

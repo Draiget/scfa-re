@@ -377,7 +377,7 @@ namespace moho
       reportedState = CAiAttackerImpl::State::AAS_NoTarget;
     } else if (CheckTargetGuardExempt(*desiredTarget, *this) || mAttacker->IsTargetExempt(desiredTarget->GetEntity())) {
       reportedState = CAiAttackerImpl::State::AAS_TargetExempt;
-    } else if (mTargetCooldown != 0 || mWeapon->mUnknown174 == 0u) {
+    } else if (mTargetCooldown != 0 || mWeapon->mAimReachable == 0u) {
       reportedState = CAiAttackerImpl::State::AAS_6;
     } else if (
       desiredTooClose != ESolutionStatus::TRS_Available || UnitWeapon::CanAttackTarget(desiredTarget, mWeapon)
@@ -632,7 +632,7 @@ namespace moho
 
     if (event == ProjectileImpactEvent_HitTarget || event == ProjectileImpactEvent_SelfOrProjectile) {
       mTargetCooldown = 0;
-      mWeapon->mUnknown170 = 0;
+      mWeapon->mRetargetProbeCount = 0;
     }
 
     return event;
@@ -656,7 +656,7 @@ namespace moho
 
     if (event == CollisionBeamEvent_HitTarget || event == CollisionBeamEvent_Irrelavent) {
       mTargetCooldown = 0;
-      mWeapon->mUnknown170 = 0;
+      mWeapon->mRetargetProbeCount = 0;
     }
 
     return event;
@@ -686,8 +686,8 @@ namespace moho
         desiredEntity->mVarDat.mLayerMask != LAYER_Air &&
         PositionUnchanged(desiredEntity->mVarDat.mCurTransform.pos_, desiredEntity->mVarDat.mLastTransform.pos_)
       ) {
-        ++mWeapon->mUnknown170;
-        if (mWeapon->mUnknown170 > kAcquireTargetRetargetReprobeThresholdPrimary) {
+        ++mWeapon->mRetargetProbeCount;
+        if (mWeapon->mRetargetProbeCount > kAcquireTargetRetargetReprobeThresholdPrimary) {
           mTargetCooldown = kAcquireTargetRetargetCooldownTicks;
           return;
         }
@@ -706,8 +706,8 @@ namespace moho
         currentTargetEntity->mVarDat.mCurTransform.pos_, currentTargetEntity->mVarDat.mLastTransform.pos_
       )
     ) {
-      ++mWeapon->mUnknown170;
-      if (mWeapon->mUnknown170 > kAcquireTargetRetargetReprobeThresholdSecondary) {
+      ++mWeapon->mRetargetProbeCount;
+      if (mWeapon->mRetargetProbeCount > kAcquireTargetRetargetReprobeThresholdSecondary) {
         AddWeaponBlacklistEntry(*mWeapon, currentTargetEntity, kAcquireTargetBlacklistTicks);
         ResetWeaponTargetAfterRetargetProbe(*mWeapon);
         return;

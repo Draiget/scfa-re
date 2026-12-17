@@ -2784,8 +2784,8 @@ namespace moho
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
     SScroller definition;
     definition.mType = SCROLLTYPE_Manual;
-    definition.mFloat04 = ReadLuaNumberArgument(state, 2);
-    definition.mFloat08 = ReadLuaNumberArgument(state, 3);
+    definition.mPingSpeed1 = ReadLuaNumberArgument(state, 2);
+    definition.mPongSpeed1 = ReadLuaNumberArgument(state, 3);
     entity->ChangeScroller(definition);
 
     return 1;
@@ -2831,8 +2831,8 @@ namespace moho
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
     SScroller definition;
     definition.mType = SCROLLTYPE_MotionDerived;
-    definition.mFloat24 = ReadLuaNumberArgument(state, 2);
-    definition.mFloat28 = ReadLuaNumberArgument(state, 3);
+    definition.mSideDist = ReadLuaNumberArgument(state, 2);
+    definition.mScrollMult = ReadLuaNumberArgument(state, 3);
     entity->ChangeScroller(definition);
 
     return 1;
@@ -2878,10 +2878,10 @@ namespace moho
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
     SScroller definition;
     definition.mType = SCROLLTYPE_PingPong;
-    definition.mFloat04 = ReadLuaNumberArgument(state, 3);
-    definition.mFloat08 = ReadLuaNumberArgument(state, 5);
-    definition.mFloat0C = ReadLuaNumberArgument(state, 7);
-    definition.mFloat10 = ReadLuaNumberArgument(state, 9);
+    definition.mPingSpeed1 = ReadLuaNumberArgument(state, 3);
+    definition.mPongSpeed1 = ReadLuaNumberArgument(state, 5);
+    definition.mPingSpeed2 = ReadLuaNumberArgument(state, 7);
+    definition.mPongSpeed2 = ReadLuaNumberArgument(state, 9);
     definition.mScroll1.x = ReadLuaNumberArgument(state, 2);
     definition.mScroll1.y = ReadLuaNumberArgument(state, 6);
     definition.mScroll2.x = ReadLuaNumberArgument(state, 4);

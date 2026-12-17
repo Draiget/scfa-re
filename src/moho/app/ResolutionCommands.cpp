@@ -200,10 +200,13 @@ namespace moho
         bool desktopFullscreen = false;
         if (!ownMode && singleHead && deviceContext.mDeviceType != scfa::gal::DeviceApi::Direct3D9) {
           desktopFullscreen = platform::window::SetDesktopFullscreen(platformWindow);
+          int screenX = 0;
+          int screenY = 0;
           int clientWidth = 0;
           int clientHeight = 0;
-          mainWindow->GetClientSize(&clientWidth, &clientHeight);
+          platform::window::GetBounds(platformWindow, &screenX, &screenY, &clientWidth, &clientHeight);
           if (desktopFullscreen && clientWidth > 0 && clientHeight > 0) {
+            mainWindow->SetClientArea(screenX, screenY, clientWidth, clientHeight);
             head.mWidth = static_cast<std::uint32_t>(clientWidth);
             head.mHeight = static_cast<std::uint32_t>(clientHeight);
           }
@@ -429,9 +432,16 @@ namespace moho
     if (active == nullptr || active->GetHeadCount() != 1 || !active->GetHead(0).mWindowed) {
       return;
     }
+    // The window's own size: the cached client area isn't updated until the full-screen switch's events arrive.
+    ShellTopLevelWindow* const mainWindow = static_cast<ShellTopLevelWindow*>(sMainWindow);
+    int screenX = 0;
+    int screenY = 0;
     int width = 0;
     int height = 0;
-    sMainWindow->GetClientSize(&width, &height);
+    platform::window::GetBounds(mainWindow->GetPlatformWindow(), &screenX, &screenY, &width, &height);
+    if (width > 0 && height > 0) {
+      mainWindow->SetClientArea(screenX, screenY, width, height);
+    }
     const scfa::gal::Head& current = active->GetHead(0);
     if (
       width <= 0 || height <= 0 ||

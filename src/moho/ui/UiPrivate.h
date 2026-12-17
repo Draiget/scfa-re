@@ -680,8 +680,6 @@ namespace
 
     moho::CameraImpl* mCamera = nullptr;
     moho::math::Vector2f mPos{};
-    // Neither the constructor nor any of the four slots reads or writes it.
-    std::uint32_t mUnknown14 = 0;
     /**
      * The one delta handler ever stored here is `&CameraImpl::CameraPan`
      * (`CUIWorldView::HandleEvent`'s middle-button press). It is virtual, so

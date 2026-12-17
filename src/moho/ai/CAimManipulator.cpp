@@ -492,7 +492,7 @@ moho::CAimManipulator::CAimManipulator()
   this->mMuzzleBone = 0;
   this->mIsTracking = false;
   this->mOnTarget = false;
-  this->mUnknownBoolE1 = false;
+  this->mSteepWatchBone = false;
   this->mResetPoseTime = 0;
   this->mResetTime = 0;
   this->mHeading = 0.0f;
@@ -552,7 +552,7 @@ moho::CAimManipulator::CAimManipulator(
   this->mIsTracking = false;
   this->mMinHeading = 0.0f;
   this->mOnTarget = false;
-  this->mUnknownBoolE1 = false;
+  this->mSteepWatchBone = false;
   this->mResetPoseTime = 0;
   this->mResetTime = 0;
   this->mHeadingRot.w = 1.0f;
@@ -621,7 +621,7 @@ moho::CAimManipulator::CAimManipulator(
       // A steep watch-bone orientation sets the flag. With the flag set and
       // both watch bones equal, Track runs its pitch pass before heading.
       if (std::fabs(((ori.z * ori.y) - (ori.x * ori.w)) * 2.0f) > 0.70700002f) {
-        this->mUnknownBoolE1 = true;
+        this->mSteepWatchBone = true;
       }
     }
   }
@@ -895,7 +895,7 @@ std::uint8_t moho::CAimManipulator::EvaluatePoseStep(
   // SetAimReachable(true), SetAimingAt(invalid) on every path below; the can-fire latch gets mOnTarget, false
   // on the paths taken here, when the labels match (a set latch counts as a change without comparing them).
   const moho::math::Vector3f& invalid = InvalidAimVector();
-  const bool weaponSteady = weapon->mUnknown174 == 1u &&
+  const bool weaponSteady = weapon->mAimReachable == 1u &&
     std::memcmp(&weapon->mAimingAt, &invalid, sizeof(moho::math::Vector3f)) == 0 && weapon->mCanFire == 0u;
   const bool selfSteady = weaponSteady && !this->mOnTarget && !this->mTriggered;
 
@@ -967,7 +967,7 @@ std::uint8_t moho::CAimManipulator::PoseWriteKind() const
   }
 
   const bool shared = this->mWatchBones.begin() != nullptr &&
-    this->mWatchBones[1].mBoneIndex == this->mWatchBones[0].mBoneIndex && this->mUnknownBoolE1;
+    this->mWatchBones[1].mBoneIndex == this->mWatchBones[0].mBoneIndex && this->mSteepWatchBone;
   return shared ? kPoseWritePitchHeading : kPoseWriteHeadingPitch;
 }
 
@@ -1002,7 +1002,7 @@ bool moho::CAimManipulator::TrackWouldHold(
   auto* const self = const_cast<CAimManipulator*>(this);
   bool headingMotion = false;
   const bool useSharedBoneTracking = this->mWatchBones.begin() != nullptr &&
-    this->mWatchBones[1].mBoneIndex == this->mWatchBones[0].mBoneIndex && this->mUnknownBoolE1;
+    this->mWatchBones[1].mBoneIndex == this->mWatchBones[0].mBoneIndex && this->mSteepWatchBone;
   outShared = useSharedBoneTracking;
 
   const auto holds = [&](const CAniPoseBone* const bone, const std::uint8_t mode) {
@@ -1502,7 +1502,7 @@ bool moho::CAimManipulator::Track(
 
   std::uint8_t trackingResult = 0u;
   const bool useSharedBoneTracking = this->mWatchBones.begin() != nullptr &&
-    this->mWatchBones[1].mBoneIndex == this->mWatchBones[0].mBoneIndex && this->mUnknownBoolE1;
+    this->mWatchBones[1].mBoneIndex == this->mWatchBones[0].mBoneIndex && this->mSteepWatchBone;
 
   if (useSharedBoneTracking) {
     if (CAniPoseBone* const sharedBone = ResolveWatchBone(this, 0u); sharedBone != nullptr) {
@@ -1915,7 +1915,7 @@ void moho::CAimManipulator::MemberDeserialize(
   archive->ReadFloat(&mMaxPitch);
   archive->ReadFloat(&mPitchMaxSlew);
   archive->ReadBool(&mOnTarget);
-  archive->ReadBool(&mUnknownBoolE1);
+  archive->ReadBool(&mSteepWatchBone);
   archive->ReadInt(&mResetPoseTime);
   archive->ReadInt(&mResetTime);
   archive->Read(scfa::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);
@@ -1977,7 +1977,7 @@ void moho::CAimManipulator::MemberSerialize(
   archive->WriteFloat(mMaxPitch);
   archive->WriteFloat(mPitchMaxSlew);
   archive->WriteBool(mOnTarget);
-  archive->WriteBool(mUnknownBoolE1);
+  archive->WriteBool(mSteepWatchBone);
   archive->WriteInt(mResetPoseTime);
   archive->WriteInt(mResetTime);
   archive->Write(scfa::RTypeOf<moho::math::Quaternionf>(), &mHeadingRot, ownerRef);

@@ -40,7 +40,9 @@ namespace
   constexpr std::array<std::string_view, 10> kFafPackages =
     {"effects", "env", "etc", "loc", "lua", "meshes", "mods", "projectiles", "textures", "units"};
   constexpr std::size_t kMaxHead = 8 * 1024;
-  constexpr std::size_t kMaxConnections = 8;
+  // The app takes four files at once (PcShare.AT_ONCE); a phone whose Wi-Fi dropped comes back while its lost
+  // connections still wait for their timeout here.
+  constexpr std::size_t kMaxConnections = 16;
   constexpr std::size_t kChunk = 1 << 20;
   // The Android app's package (android/app/build.gradle), which the page's link opens.
   constexpr std::string_view kAppPackage = "dev.draiget.scfare";
@@ -204,12 +206,14 @@ namespace
     const std::string_view reason,
     const std::string_view type,
     const std::uint64_t length,
-    const std::string& extra = {}
+    const std::string& extra = {},
+    const bool keep = false
   )
   {
+    // HTTP/1.1 keeps a connection unless one side says it won't.
     return "HTTP/1.1 " + std::to_string(status) + " " + std::string(reason) + "\r\nContent-Type: " + std::string(type) +
-      "\r\nContent-Length: " + std::to_string(length) + "\r\n" + extra +
-      "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
+      "\r\nContent-Length: " + std::to_string(length) + "\r\n" + extra + "Cache-Control: no-store\r\n" +
+      (keep ? "" : "Connection: close\r\n") + "\r\n";
   }
 
   void Respond(
@@ -242,6 +246,18 @@ namespace
     setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char*>(&send), sizeof(send));
   }
 
+  /**
+   * Sends go out at once: a small file goes after its answer's head, and would else wait until the phone acknowledged
+   * the head.
+   */
+  void NoDelay(
+    const link::SocketHandle s
+  )
+  {
+    const int on = 1;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&on), sizeof(on));
+  }
+
   /** Ends a connection: `sending` lets the peer read the answer to its end, otherwise both ways stop at once. */
   void ShutDown(
     const link::SocketHandle s,
@@ -250,6 +266,10 @@ namespace
   {
 #if SCFA_PLATFORM_WINDOWS
     shutdown(s, sending ? SD_SEND : SD_BOTH);
+    if (!sending) {
+      // Here shutdown leaves a recv or send that waits on another thread waiting until its timeout.
+      (void)::CancelIoEx(reinterpret_cast<HANDLE>(s), nullptr);
+    }
 #else
     shutdown(s, sending ? SHUT_WR : SHUT_RDWR);
 #endif
@@ -394,6 +414,7 @@ std::optional<scfa::online::PhoneShareRequest> scfa::online::ParsePhoneShareRequ
     return std::nullopt;
   }
   PhoneShareRequest request;
+  request.keepAlive = line.substr(second + 1) == "HTTP/1.1";
   request.method = std::string(line.substr(0, first));
   const std::string_view target = line.substr(first + 1, second - first - 1);
   if (request.method.empty() || target.empty() || target.front() != '/') {
@@ -434,6 +455,8 @@ std::optional<scfa::online::PhoneShareRequest> scfa::online::ParsePhoneShareRequ
         std::string(value.front() == '[' ? value.substr(0, value.find(']') + 1) : value.substr(0, value.find(':')));
     } else if (name == "user-agent") {
       request.userAgent = std::string(value);
+    } else if (name == "connection" && Lower(std::string(value)) == "close") {
+      request.keepAlive = false;
     } else if (name == "range" && value.starts_with("bytes=") && value.ends_with("-") && value.size() > 7) {
       const std::string_view digits = value.substr(6, value.size() - 7);
       if (digits.size() <= 18 && std::all_of(digits.begin(), digits.end(), [](const char c) {
@@ -632,42 +655,64 @@ struct scfa::online::PhoneShare::Impl
     return false;
   }
 
-  /** Answers one request; true when it came with the PIN or a session, the only kind that holds off the idle stop. */
+  /**
+   * Answers a connection's requests: a file sent whole leaves it open for the next one, as most of the game's files are
+   * small and a new connection costs each more time than its bytes; every other answer ends it. True when a request
+   * came with the PIN or a session, the only kind that holds off the idle stop.
+   */
   bool Serve(
     const link::SocketHandle socket,
     const std::string& peer
   )
   {
     SetTimeouts(socket, 10, 30);
-    std::string head;
+    NoDelay(socket);
+    std::string received;
+    bool fromPhone = false;
+    for (bool keep = true; keep;) {
+      keep = false;
+      const std::optional<PhoneShareRequest> request = ReadRequest(socket, received);
+      if (!request || stop.load()) {
+        break;
+      }
+      if (request->method == "POST" && request->path == "/api/localsend/v2/prepare-download") {
+        fromPhone |= PrepareDownload(socket, *request, peer);
+      } else if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
+        fromPhone |= Download(socket, *request, peer, keep);
+      } else if (request->method == "GET" && request->path == "/") {
+        fromPhone |= Page(socket, *request, peer);
+      } else {
+        Respond(socket, 404, "Not Found", "text/plain", "nothing here\n");
+      }
+    }
+    return fromPhone;
+  }
+
+  /** The connection's next request, from `received` on, which keeps what came after it; nothing when none comes. */
+  std::optional<PhoneShareRequest> ReadRequest(
+    const link::SocketHandle socket,
+    std::string& received
+  )
+  {
     char buffer[2048];
-    while (head.find("\r\n\r\n") == std::string::npos) {
-      if (head.size() > kMaxHead) {
+    std::size_t end = 0;
+    while ((end = received.find("\r\n\r\n")) == std::string::npos) {
+      if (received.size() > kMaxHead) {
         Respond(socket, 431, "Request Header Fields Too Large", "text/plain", "the request's head is too long\n");
-        return false;
+        return std::nullopt;
       }
       const int got = static_cast<int>(::recv(socket, buffer, sizeof(buffer), 0));
       if (got <= 0) {
-        return false;
+        return std::nullopt;
       }
-      head.append(buffer, static_cast<std::size_t>(got));
+      received.append(buffer, static_cast<std::size_t>(got));
     }
-    const std::optional<PhoneShareRequest> request = ParsePhoneShareRequest(head);
+    std::optional<PhoneShareRequest> request = ParsePhoneShareRequest(std::string_view(received).substr(0, end + 4));
+    received.erase(0, end + 4);
     if (!request) {
       Respond(socket, 400, "Bad Request", "text/plain", "not an HTTP request\n");
-      return false;
     }
-    if (request->method == "POST" && request->path == "/api/localsend/v2/prepare-download") {
-      return PrepareDownload(socket, *request, peer);
-    }
-    if (request->method == "GET" && request->path == "/api/localsend/v2/download") {
-      return Download(socket, *request, peer);
-    }
-    if (request->method == "GET" && request->path == "/") {
-      return Page(socket, *request, peer);
-    }
-    Respond(socket, 404, "Not Found", "text/plain", "nothing here\n");
-    return false;
+    return request;
   }
 
   JsonNode Info() const
@@ -740,10 +785,12 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
+  /** Sends a file; `keep` once all of it went out and the connection can take the next request. */
   bool Download(
     const link::SocketHandle socket,
     const PhoneShareRequest& request,
-    const std::string& peer
+    const std::string& peer,
+    bool& keep
   )
   {
     const auto session = request.query.find("sessionId");
@@ -799,7 +846,8 @@ struct scfa::online::PhoneShare::Impl
             request.rangeFrom ? "Partial Content" : "OK",
             "application/octet-stream",
             file.size - from,
-            range
+            range,
+            request.keepAlive
           )
         )) {
       return true;
@@ -818,6 +866,7 @@ struct scfa::online::PhoneShare::Impl
       sent += read;
     }
     if (left == 0) {
+      keep = request.keepAlive;
       std::lock_guard<std::mutex> guard(stateLock);
       if (!whole[index]) {
         whole[index] = true;

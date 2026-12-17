@@ -294,6 +294,8 @@ namespace
     std::_Exit(kExitCrash);
   }
 
+#if SCFA_PLATFORM_POSIX
+  // SIGUSR1 and SIGUSR2; Windows has neither and uses the control channel instead.
   void PauseSignal(
     const int
   )
@@ -307,6 +309,7 @@ namespace
   {
     gForceStartRequests = gForceStartRequests + 1;
   }
+#endif
 
   void StopSignal(
     const int signalNumber

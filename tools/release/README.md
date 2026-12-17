@@ -6,7 +6,7 @@ The [Nightly release workflow](../../.github/workflows/nightly-release.yml) publ
 |---|---|
 | `plan` | The tag: the UTC year and month, the month's next number and `-nightly`, for example `2026.11.001-nightly`, a real release being the same without `-nightly`. Releases and nightlies share the numbers, which go back to 001 each month and always have at least three digits, so a number can't be read as a day. The newest release or nightly the commit descends from, for the change list. It builds nothing when that tag's release already exists, as master did not move |
 | `fa-lua` | Runs [tools/fa-lua/refresh.py](../fa-lua/refresh.py) on a fresh clone of FAForever/fa, so `scfa-lua.nx2` is made for FAF's files of that night; `build` and `build-linux` pack it from this job's files, which they keep outside `data/fa-lua` (`SCFA_FA_LUA_DIR`): a replaced tracked file would make the exe `-dirty`. The summary lists what differs from the commit's `data/fa-lua`. A merge conflict leaves that file out (exit code 3); any other failure leaves the commit's data in place |
-| `build` | Builds `main_x64.exe` and `main.exe` with clang-cl and zips them as a release is zipped: exe, pdb, the DXC DLLs, `scfa\`, `scfa-lua.nx2` (FAF interface Lua we ship until FAF releases it, [docs/SWITCHES.md](../../docs/SWITCHES.md#faf-lua-fixes-scfa-luanx2)) and `INSTALL.txt` ([x64](INSTALL_x64.txt), [x86](INSTALL_x86.txt)). The exe reports the nightly tag as its version |
+| `build` | Builds `main_x64.exe` and `main.exe` with clang-cl and zips them as a release is zipped: exe, pdb, the DXC DLLs, `scfa\`, `scfa-lua.nx2` (FAF interface Lua we ship until FAF releases it, [docs/SWITCHES.md](../../docs/SWITCHES.md#faf-lua-fixes-scfa-luanx2)), `scfa-ui.nx2` (the engine's interface textures, drawn from the design by [tools/ui-textures](../ui-textures/README.md); the job configures with `SCFA_UI_TEXTURES=ON`, so a runner without Chrome fails early) and `INSTALL.txt` ([x64](INSTALL_x64.txt), [x86](INSTALL_x86.txt)). The exe reports the nightly tag as its version |
 | `build-linux` | Builds the native Linux engine (`scfa_client`) in an `ubuntu:22.04` container with the pinned toolchain ([tools/linux/toolchain.sh](../linux/toolchain.sh)) and packs it with [linux/package.sh](linux/package.sh): `ForgedAlliance`, the DXC libraries, `scfa/`, `scfa-lua.nx2`, [scfa-launch](linux/scfa-launch) and `INSTALL.txt` ([Linux](INSTALL_linux-x64.txt)). The package needs glibc 2.34; the step fails when anything in it needs a newer one (issue #394) |
 | `build-android` | Builds the Android client (`libscfa_client.so`, arm64, the pinned NDK) as [Android client](../../.github/workflows/android-client.yml) does and packs it into the app with Gradle (`android/`), as `scfa-engine-<tag>-android-arm64.apk`. The APK is signed with the project's release key, so each release installs over the one before; the job checks that its certificate is that key's. The key is three repository secrets: `SCFA_ANDROID_KEYSTORE_BASE64` (the PKCS12 keystore as base64, written to a file for the build), `SCFA_ANDROID_KEYSTORE_PASSWORD` and `SCFA_ANDROID_KEY_PASSWORD`; the key's alias, `scfa`, is set in the workflow, as a secret would mask every "scfa" in the log ([build.gradle.kts](../../android/app/build.gradle.kts)). Without them the release goes out without the APK, with a warning |
 | `check-linux` | Loads that package in the plain container images of Ubuntu 22.04 and 24.04, Debian 12, AlmaLinux 9, Fedora, Arch and openSUSE Tumbleweed ([linux/check-package.sh](linux/check-package.sh)); the release waits for it |
@@ -18,6 +18,7 @@ Every release also carries `release.json` ([release_manifest.py](release_manifes
 
 | Field | What |
 |---|---|
+| `channel` | `nightly` for a nightly, `release` for a release, or `faf-develop` for a release started with `faf_develop` ticked: the one chosen for FAF Develop, which FAF's deploy job requires. A nightly can't be marked |
 | `faf_game_versions.tested` | the game version this release's own parity run played (the parity plan's `game_version`, from its corpus), with that run's counts under `parity` |
 | `faf_game_versions.replay_checked` | the game versions this commit's replay checks cover: one per corpus in [tools/parity-data/corpus](../parity-data/corpus). The exe has the same list built in (`GetEngineInfo().TestedGameVersions`, the version resource's `FafTestedGameVersions`, the log's second line) |
 | `faf_game_versions.oldest`, `latest` | the game versions whose engine patches the engine carries (`src/moho/sim/FafGameVersionNumber.h`) |
@@ -51,6 +52,16 @@ Started by hand, the workflow builds the commit and writes the notes as artifact
 ## Releases
 
 A release is started by hand like a nightly, with `release` ticked as well: its tag is the month's next number without `-nightly` (`2026.11.014`), its title `2026.11.014 x64\Linux`. Before starting it, commit its changelog to master as `tools/release/changelog/<tag>.md`: what changed since the previous nightly or release, written for players and testers, grouped by what they notice. The notes put it on top, then the parity run, then every commit as a nightly lists them; the `plan` job stops when the file is missing. The number is counted when the run starts, so name the file after the number the next nightly would take.
+
+### A release in three steps
+
+The changelog is drafted from the commits, so a release needs only a read-through:
+
+1. **Draft:** `python tools/release/changelog_draft.py` writes `tools/release/changelog/<next tag>.md` from the `Player-Note:` lines since the previous release, under the headings players read (Speed, Gameplay, Interface, Launcher, Replays, Graphics, Sound, Network, Crash and desync reports, Linux, macOS and Android, Other changes; `HEADINGS` in [changelog_draft.py](changelog_draft.py) maps commit scopes to them). `--print` shows it without writing; a repeated note is listed once and `Player-Note: none` is left out.
+2. **Read and edit** the draft: merge notes that say the same thing, move a note to a better heading, put the biggest change first. Commit it to master.
+3. **Start** Nightly release with `release` and `publish` ticked (`gh workflow run nightly-release.yml -f ref=master -f release=true -f publish=true`, optionally `-f parity_run=<run id>`).
+
+For a fast release with no read-through, tick `auto_changelog` as well and skip steps 1 and 2: the notes then use the same draft, made in the run. The launcher shows a release's notes in "What's new", so the draft is what players read.
 
 Nightly tags and releases stay until someone deletes them; nothing removes old ones.
 

@@ -217,7 +217,7 @@ namespace moho
     archive->ReadBool(&mDisableReactionState);
     archive->ReadBool(&mPreferTransportRefuel);
     archive->ReadBool(&mAllowFerryBeaconRedirect);
-    archive->ReadBool(&mUnknown7A);
+    archive->ReadBool(&mGuardingConstruction);
 
     const scfa::RRef secondaryUnitOwnerRef{};
     archive->Read(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, secondaryUnitOwnerRef);
@@ -261,7 +261,7 @@ namespace moho
     archive->WriteBool(mDisableReactionState);
     archive->WriteBool(mPreferTransportRefuel);
     archive->WriteBool(mAllowFerryBeaconRedirect);
-    archive->WriteBool(mUnknown7A);
+    archive->WriteBool(mGuardingConstruction);
 
     archive->Write(scfa::RTypeOf<moho::WeakPtr<moho::Unit>>(), &mSecondaryUnit, ownerRef);
     archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mGuardDirection, ownerRef);
@@ -292,7 +292,7 @@ namespace moho
     , mDisableReactionState(false)
     , mPreferTransportRefuel(false)
     , mAllowFerryBeaconRedirect(false)
-    , mUnknown7A(false)
+    , mGuardingConstruction(false)
     , mSecondaryUnit{}
     , mGuardDirection(moho::math::Vector3f::Zero())
     , mGuardMoveAnchorPosition(moho::math::Vector3f::Zero())
@@ -335,7 +335,7 @@ namespace moho
     , mDisableReactionState(false)
     , mPreferTransportRefuel(false)
     , mAllowFerryBeaconRedirect(false)
-    , mUnknown7A(false)
+    , mGuardingConstruction(false)
     , mSecondaryUnit{}
     , mGuardDirection(moho::math::Vector3f::Zero())
     , mGuardMoveAnchorPosition(moho::math::Vector3f::Zero())
@@ -388,7 +388,7 @@ namespace moho
         const bool guardedIsStructureType = guardedUnit->IsInCategory("FACTORY") ||
           guardedUnit->IsInCategory("SHIELD") || guardedUnit->IsInCategory("SILO") || guardedUnit->IsMobile();
         if (!guardedIsStructureType) {
-          mUnknown7A = true;
+          mGuardingConstruction = true;
         }
       }
     }
@@ -979,7 +979,7 @@ namespace moho
       return true;
     }
 
-    if (mUnknown7A) {
+    if (mGuardingConstruction) {
       if (Unit* const guardedUnit = mSecondaryUnit.GetObjectPtr(); guardedUnit != nullptr) {
         if (guardedUnit->IsIdleState()) {
           return true;

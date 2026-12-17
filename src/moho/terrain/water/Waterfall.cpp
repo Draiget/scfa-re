@@ -363,7 +363,7 @@ namespace moho::water::falls
       particle.mRotationCurve = p.spin * kTickSeconds;
       // Born now, inside the tick the frame is in: the renderer adds the tick it uploads at to this.
       particle.mInterop = alpha;
-      particle.mReserved54 = sort;
+      particle.mSortOrder = sort;
       sWorldParticles.AddWorldParticle(particle, nullptr);
       return true;
     }

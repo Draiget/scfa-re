@@ -46,6 +46,11 @@ namespace scfa::diag
     const char* reason = nullptr;
   };
 
+  /** Added in our engine implementation: beside a report, the crash window's "Send report" was pressed. */
+  inline constexpr char kCrashSendMarker[] = ".send";
+  /** Added in our engine implementation: beside a report, it was sent (moho/sim/CrashUpload.h). */
+  inline constexpr char kCrashSentMarker[] = ".sent";
+
   /** Report file path: `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt` (per crash). */
   const char* CrashReportPath();
 

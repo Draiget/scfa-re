@@ -22,6 +22,7 @@
 
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/containers/String.h"
@@ -55,12 +56,12 @@ namespace scfa::diag
     // (Die's breakpoint after its report), must not write a second one. A
     // failed assertion's report (scfa::TakeAssertFailureReport) frees the
     // writer again when done, as the game goes on, so a later crash still
-    // gets its report; a fatal fault on another thread meanwhile waits for it.
+    // gets its report. A fatal fault on another thread meanwhile waits for
+    // either, as it ends the process.
     constexpr LONG kReportIdle = 0;
     constexpr LONG kReportWriting = 1;
     constexpr LONG kReportFatalWritten = 2;
     volatile LONG sReportState = kReportIdle;
-    volatile LONG sWritingAssertReport = 0;   // the report being written is an assertion's
     thread_local bool tWritingReport = false; // this thread writes the report now (a nested fault)
 
     // This report's paths (CrashReportPath, CrashDumpPath), named when a
@@ -301,8 +302,13 @@ namespace scfa::diag
         }
       }
 
+      // Secret option values (tokens, the launcher's nonce) show as [redact]: players share these reports.
       const char* const cmd = ::GetCommandLineA();
-      ReportLine(sink, "cmdline   : %s", (cmd != nullptr) ? cmd : "(null)");
+      if (sink != nullptr) {
+        (void)std::fputs("cmdline   : ", sink);
+        WriteRedactedCommandLine(sink, (cmd != nullptr) ? cmd : "(null)");
+      }
+      ReportLine(sink, "");
     }
 
     void WriteSystemSection(
@@ -850,9 +856,10 @@ namespace scfa::diag
       if (tWritingReport) {
         return false; // a nested fault inside the writer
       }
-      // Another thread writes an assertion's report: wait for it (up to 5 s),
-      // then this report follows. After a fatal report, none follows.
-      for (int waited = 0; waited < 500 && sReportState == kReportWriting && sWritingAssertReport != 0; ++waited) {
+      // Another thread writes a report: wait for it (up to 5 s), as the caller
+      // may end the process. After an assertion's this one follows, after a
+      // fatal one none.
+      for (int waited = 0; waited < 500 && sReportState == kReportWriting; ++waited) {
         ::Sleep(10);
       }
       if (::InterlockedCompareExchange(&sReportState, kReportWriting, kReportIdle) != kReportIdle) {
@@ -862,7 +869,6 @@ namespace scfa::diag
     // Taken only once this call owns the writer, so a refused report takes
     // nothing.
     const bool assertion = scfa::TakeAssertFailureReport();
-    (void)::InterlockedExchange(&sWritingAssertReport, assertion ? 1 : 0);
     tWritingReport = true;
     struct StateOnExit
     {
@@ -870,7 +876,6 @@ namespace scfa::diag
       ~StateOnExit()
       {
         tWritingReport = false;
-        (void)::InterlockedExchange(&sWritingAssertReport, 0);
         (void)::InterlockedExchange(&sReportState, next);
       }
     } const stateOnExit{assertion ? kReportIdle : kReportFatalWritten};

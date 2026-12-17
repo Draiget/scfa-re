@@ -1,6 +1,9 @@
 package dev.draiget.scfare;
 
+import android.app.GameManager;
 import android.content.Context;
+import android.os.Bundle;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Display;
 import android.view.HapticFeedbackConstants;
@@ -16,6 +19,18 @@ import org.libsdl.app.SDLSurface;
  * the folder GameFiles.home names (SDL_GetAndroidExternalStoragePath, else the private one) itself.
  */
 public class GameActivity extends SDLActivity {
+    /** Whether the game runs: it ends with the process it was started in (onDestroy). */
+    static boolean runs() {
+        return mActivityCreated;
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        // The setup page did this, but Android can bring back a game that was killed without that page.
+        GameFiles.finishImports(this);
+        super.onCreate(savedInstanceState);
+    }
+
     @Override
     protected String[] getLibraries() {
         // SDL is linked into the client; its JNI_OnLoad is there.
@@ -28,6 +43,12 @@ public class GameActivity extends SDLActivity {
         // Android notes that this process has the game (Exits).
         Logs.keepPrevious(this);
         Exits.noteGame(this);
+        // Android's id for this app on this phone, which only Java can ask for: FAF's lobby wants it in the unique_id
+        // (src/online/FafUidMachineAndroid.cpp).
+        String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (id != null) {
+            nativeSetenv("SCFA_ANDROID_ID", id);
+        }
         // The program path first, which ClientMainPosix.cpp takes as the executable's, then the command line.
         return new String[] {GameFiles.program(this).getPath(), "/init", GameFiles.initFile(this).getPath(), "/log",
             Logs.current(this).getPath()};
@@ -42,6 +63,11 @@ public class GameActivity extends SDLActivity {
     public boolean shareLogs() {
         Logs.share(this, null);
         return true;
+    }
+
+    /** What goes on once the player has left the app (src/platform/Background.h, from the engine's thread). */
+    public void keepRunning(int need) {
+        runOnUiThread(() -> KeepRunning.need(this, KeepRunning.Need.values()[need]));
     }
 
     /**
@@ -80,6 +106,14 @@ public class GameActivity extends SDLActivity {
             Math.min(metrics.widthPixels, metrics.heightPixels), metrics.densityDpi};
     }
 
+    /**
+     * The mode the player gave this game on the phone (platform/Power.h, from the engine's thread): GameManager's
+     * GAME_MODE_... numbers.
+     */
+    public int gameMode() {
+        return getSystemService(GameManager.class).getGameMode();
+    }
+
     private static int shortSide(Display.Mode mode) {
         return Math.min(mode.getPhysicalWidth(), mode.getPhysicalHeight());
     }
@@ -94,6 +128,18 @@ public class GameActivity extends SDLActivity {
                 event.getSource());
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        KeepRunning.entered(this);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        KeepRunning.left(this);
     }
 
     @Override

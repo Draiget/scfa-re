@@ -222,7 +222,8 @@ namespace moho
     bool mDisableReactionState;
     bool mPreferTransportRefuel;
     bool mAllowFerryBeaconRedirect;
-    bool mUnknown7A;
+    // The guarded unit is being built or upgraded and is not a factory, shield, silo or mobile unit.
+    bool mGuardingConstruction;
     WeakPtr<Unit> mSecondaryUnit;
     CCommandTask* mCommandTask;
     WeakPtr<CUnitCommand> mPrimaryCommandRef;

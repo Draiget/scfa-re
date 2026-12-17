@@ -1087,26 +1087,6 @@ namespace moho
     LuaPlus::LuaObject mLuaPositionCache; // cached `Entity:GetPosition()` vector table
     // Changed in our engine implementation: the owners, the destroy flags and the replicated
     // block's health, layer and mesh, which most per-unit walks read, sit side by side.
-    /**
-     * The replicated variable-data block.
-     *
-     * This tree used to spell the block out as twenty-odd flat `Entity` members
-     * with a `std::uint8_t pad_00DC_0108[0x2C]` over the lanes it had no name
-     * for, plus a `reinterpret_cast` to `SSTIEntityVariableData*`
-     * for the one caller that needed the whole thing. Four of those lanes were
-     * also typed wrongly, because nothing forced them to agree with the block:
-     *
-     *   - `mMeshRef` was a `scfa::RRef`, and four call sites cast it back to
-     *     `boost::SharedPtrRaw<RScmResource>` to use it;
-     *   - `mMeshTypeClassId` was a `std::int32_t` holding an `RMeshBlueprint*`,
-     *     cast at its one real use;
-     *   - `Orientation` was a `moho::Vector4f`, which stores `{x,y,z,w}`, over
-     *     bytes that are a `moho::math::Quaternionf`, which stores `{w,x,y,z}` -- so every
-     *     read of a single lane by name was off by one, and
-     *     `CEfxEmitter::InterpolatePosition` rotated them back by hand;
-     *   - `mFootprintLayer` was not a footprint layer at all but the visibility
-     *     mode, whose default is `MapPlayableRect` rather than zero.
-     */
     std::int32_t mVizToEnemies;
     std::int32_t mVizToNeutrals;
     SPhysBody* mPhysBody;

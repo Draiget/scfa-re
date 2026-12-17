@@ -12,7 +12,8 @@ have to be downloaded a second time.
    - Scan the QR code with the camera and open the link. The app opens and takes the game files the phone lacks at
      once. Without the app, the page that opens says to install it, and its **Open in the app** works afterwards.
    - In the app's first-start page, press **From computer**. Computers that share on the network show up in the list.
-     Pick one and enter the PIN.
+     Pick one and enter the PIN. This also takes the files again when the phone has them already: hold the app's icon
+     and choose **Game files** to get back to the page.
    - If no computer shows up, enter the address and the PIN by hand.
 3. The app takes Forged Alliance's files first, then FAF's. Keep the game open on the computer until the app says
    **Ready**.
@@ -38,8 +39,13 @@ download from FAF does. It takes a package from the computer only when the compu
 downloads every other package from FAF. The init file always comes from FAF. So the phone needs internet access for
 FAF's file list, but most bytes come over the local network.
 
-A transfer that stops goes on where it stopped, the next time the same computer shares. That works for both kinds of
-files, also inside a file.
+A transfer that stops goes on where it stopped, also inside a file. While the app is open it tries Forged Alliance's
+files again by itself until nothing has come in for two minutes, so a phone that loses its Wi-Fi for a moment only
+pauses. A FAF package is tried twice more; once the computer can't give one, that package and the ones after it come
+from FAF. After a failure, or when the app was closed during a transfer, the dialog has the computer's address and PIN
+filled in: **Take files** goes on while the computer still shares. A share started again has a new PIN: the old one is
+refused as wrong, the app forgets the computer, and it is chosen again with the new PIN. Otherwise the address and PIN
+are kept until both kinds of files are in, or **Cancel** is tapped.
 
 ## Protocol
 
@@ -56,7 +62,9 @@ is written in Dart and Rust, while the game and the app are C++ and Java. The sh
   `{"info": {...}, "sessionId": "<32 hex>", "files": {"<id>": {"id", "fileName", "size", "fileType"}}}`.
 - **`GET /api/localsend/v2/download?sessionId=<id>&fileId=<id>`** sends the file with `200`. With `Range: bytes=N-`,
   it sends the rest from byte N with `206` and `Content-Range`. A range at or past the end gets `416`, an unknown
-  session `403`, an unknown file `404`.
+  session `403`, an unknown file `404`. A file sent whole leaves the connection open for the next request, for up to
+  ten seconds and unless the request says `Connection: close`; every other answer ends it. The app takes four files at
+  a time. Most of the game's files are small, and over Wi-Fi a new connection for each takes longer than its bytes.
 - **`GET /?pin=<PIN>`** is what the QR code (`http://<address>:53318/?pin=<PIN>`) opens. With the right PIN and a
   `Host` header it leads into the app by
   `intent://share?host=&port=&pin=&name=#Intent;scheme=scfare;package=dev.draiget.scfare;S.browser_fallback_url=...;end`:

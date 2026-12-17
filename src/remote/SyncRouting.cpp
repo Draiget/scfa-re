@@ -1395,13 +1395,13 @@ namespace scfa::remote
       }
       for (const SWrappedFunction& wrapped : kWrapped) {
         if (closure->f == wrapped.thunk) {
-          out = closure->upvalue_m1[1];
+          out = closure->upvalue[0];
           return true;
         }
       }
       for (const SWrappedFunction& wrapped : kWrappedIfLoaded) {
         if (closure->f == wrapped.thunk) {
-          out = closure->upvalue_m1[1];
+          out = closure->upvalue[0];
           return true;
         }
       }

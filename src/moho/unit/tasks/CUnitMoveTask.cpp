@@ -367,7 +367,7 @@ namespace moho
       return false;
     }
 
-    if (!currentCommand->mUnknownFlag142) {
+    if (!currentCommand->mFactoryIssued) {
       return false;
     }
 

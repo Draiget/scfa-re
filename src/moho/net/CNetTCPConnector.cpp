@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CNetTCPConnector.h"
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <cstring>
 #include <new>
@@ -15,6 +16,17 @@
 #include "moho/misc/WeakPtr.h"
 
 using namespace moho;
+
+namespace
+{
+  // Added in our engine implementation: NET_TCPConnectorOpen's count.
+  std::atomic<int> gOpenConnectors{0};
+} // namespace
+
+bool moho::NET_TCPConnectorOpen() noexcept
+{
+  return gOpenConnectors.load() > 0;
+}
 
 namespace moho
 {
@@ -130,6 +142,7 @@ CNetTCPConnector::~CNetTCPConnector()
   if (mSocket != platform::net::kInvalidSocket) {
     platform::net::CloseSocket(mSocket);
   }
+  --gOpenConnectors;
 }
 
 /**
@@ -367,7 +380,9 @@ CNetTCPConnector::CNetTCPConnector(
   , mConnections()
   , mPartials()
   , mHandle(nullptr)
-{}
+{
+  ++gOpenConnectors;
+}
 
 /**
  * Takes over a partial connection's socket and buffered stream: an answering connection for the same endpoint adopts

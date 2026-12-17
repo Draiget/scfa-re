@@ -313,6 +313,7 @@ end
 
 -- Queue editing from the game view (ui_QueueReorder, ui_QueueTakeFirstKeepsRest): client-only,
 -- sent as ordinary orders. Older executables have neither command, so neither option is shown.
+-- Queue editing is off unless the player turns it on, so the game plays like the original by default.
 do
     local function Supported(command)
         local kind = type(ConTextMatches)
@@ -331,17 +332,17 @@ do
         return false
     end
 
-    local function Toggle(command, key, title, tip)
+    local function Toggle(command, key, title, tip, default)
         return {
             title = title,
             key = key,
             type = 'toggle',
-            default = 1,
+            default = default,
             tip = tip,
             set = function(key, value, startup)
-                -- A missing or malformed preference takes the default (on).
+                -- A missing or malformed preference takes the default.
                 if value ~= 0 and value ~= 1 then
-                    value = 1
+                    value = default
                 end
                 ConExecute(command .. " " .. tostring(value))
             end,
@@ -361,13 +362,13 @@ do
             table.insert(entries, Toggle('ui_QueueReorder', 'queue_reorder', "Queue Editing",
                 "Hold Shift and Alt and right-click a queued order to make the selected units do it first. " ..
                 "Hold Alt when you drop a dragged order on another one to move it there in the queue. " ..
-                "Off while Alt forces attack-move."))
+                "Off while Alt forces attack-move.", 0))
         end
         if Supported('ui_QueueTakeFirstKeepsRest') and not HasOptionKey(gameplay.items, 'queue_take_first_keeps_rest') then
             table.insert(entries, Toggle('ui_QueueTakeFirstKeepsRest', 'queue_take_first_keeps_rest',
                 "Queue Editing: Keep Earlier Orders",
                 "On: an order done first goes to the front and the units keep the orders that were before it. " ..
-                "Off: those units drop the orders that were before it."))
+                "Off: those units drop the orders that were before it.", 1))
         end
 
         local position = table.getn(gameplay.items) + 1
@@ -796,6 +797,16 @@ end
 do
     if rawget(_G, 'GetDisplayScale') then
         local UiScale = import('/scfa/modules/lua/ui/uiscale.lua')
+
+        -- A touch screen's steps above 200 %, where FAF's and the text sizes below end.
+        local function AddTouchSteps(states)
+            for _, step in UiScale.Steps do
+                if step > 2 then
+                    table.insert(states, { text = step * 100 .. "%", key = step })
+                end
+            end
+        end
+
         for _, tab in options do
             local items = type(tab) == 'table' and tab.items
             if items then
@@ -803,6 +814,7 @@ do
                     if item.key == 'ui_scale' then
                         item.title = "In-game UI scale"
                         item.restart = nil
+                        AddTouchSteps(item.custom.states)
                         item.set = function(key, value, startup)
                             if not startup and type(value) == 'number' then
                                 UiScale.OnChosen(value)
@@ -834,6 +846,7 @@ do
                             for _, percent in ipairs({80, 90, 100, 110, 125, 150, 175, 200}) do
                                 table.insert(textSizes, { text = percent .. "%", key = percent / 100 })
                             end
+                            AddTouchSteps(textSizes)
                             table.insert(items, index, {
                                 title = "Pre-game menu scale",
                                 key = 'menu_scale',
@@ -877,6 +890,41 @@ do
                     key = 'scfa_reduce_motion',
                     type = 'toggle',
                     default = false,
+                    custom = {
+                        states = {
+                            { text = "<LOC _Off>", key = false },
+                            { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
+-- Updated UI visuals (/scfa/modules/lua/ui/remaster/remaster.lua): the in-game interface in the remastered look.
+-- Off by default; switched on or off during a game or a replay, the interface is laid out again at once. After "Use
+-- Factional UI Skin", which also changes how the interface looks.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_ui_remaster') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'skin_change_on_start' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Updated UI visuals",
+                    key = 'scfa_ui_remaster',
+                    type = 'toggle',
+                    default = false,
+                    set = function(key, value, startup)
+                        import('/scfa/modules/lua/ui/remaster/remaster.lua').OnChosen(value, startup)
+                    end,
                     custom = {
                         states = {
                             { text = "<LOC _Off>", key = false },
@@ -1183,5 +1231,51 @@ do
                 },
             },
         })
+    end
+end
+
+-- Windowed Menu & Lobby: switches to windowed mode in the launcher, main menu, and lobby,
+-- restoring Primary Adapter when a real match starts.
+do
+    local video = options and options.video
+    if video and video.items then
+        for _, item in video.items do
+            if item.key == 'primary_adapter' and item.set then
+                local oldSet = item.set
+                item.set = function(key, value, startup)
+                    oldSet(key, value, startup)
+                    if not startup then
+                        import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(value)
+                    end
+                end
+                break
+            end
+        end
+
+        if not HasOptionKey(video.items, 'windowed_menu') then
+            local position = table.getn(video.items) + 1
+            for index, item in video.items do
+                if item.key == 'lock_fullscreen_cursor_to_window' then
+                    position = index + 1
+                    break
+                end
+            end
+            table.insert(video.items, position, {
+                title = "Windowed Menu & Lobby",
+                key = 'windowed_menu',
+                type = 'toggle',
+                default = 0,
+                tip = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
+                set = function(key, value, startup)
+                    import('/scfa/modules/lua/ui/windowedmenu.lua').OnOptionSet(value, startup)
+                end,
+                custom = {
+                    states = {
+                        { text = "<LOC _Off>", key = 0 },
+                        { text = "<LOC _On>", key = 1 },
+                    },
+                },
+            })
+        end
     end
 end

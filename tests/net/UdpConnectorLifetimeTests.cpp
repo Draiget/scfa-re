@@ -110,6 +110,39 @@ TEST(
   ExpectANewConnectorOn(port);
 }
 
+// A phone keeps a game with others going while a connector is open (moho/app/BackgroundRule.h): the count ends with
+// the connector, which its own thread deletes a moment after Destroy.
+TEST(
+  UdpConnector,
+  CountsAsOpenUntilItIsGone
+)
+{
+  ASSERT_TRUE(NET_Init());
+  INetConnector* const connector = NET_MakeUDPConnector(0, {});
+  ASSERT_NE(connector, nullptr);
+  EXPECT_TRUE(NET_UDPConnectorOpen());
+  connector->Destroy();
+  const Clock::time_point until = Clock::now() + kConnectorGoneWithin;
+  while (NET_UDPConnectorOpen() && Clock::now() < until) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+  EXPECT_FALSE(NET_UDPConnectorOpen()) << "a destroyed connector still counts as open";
+}
+
+// The same for a TCP lobby's connector, which Destroy deletes at once.
+TEST(
+  TcpConnector,
+  CountsAsOpenUntilDestroyed
+)
+{
+  ASSERT_TRUE(NET_Init());
+  INetConnector* const connector = NET_MakeTCPConnector(0);
+  ASSERT_NE(connector, nullptr);
+  EXPECT_TRUE(NET_TCPConnectorOpen());
+  connector->Destroy();
+  EXPECT_FALSE(NET_TCPConnectorOpen());
+}
+
 // A lobby that is left: its connection says goodbye, which ends the connection on the other side, and then the
 // connector goes, so the next lobby can make its connector on that port.
 TEST(

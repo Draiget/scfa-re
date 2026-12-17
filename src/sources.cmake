@@ -109,6 +109,8 @@ set(SCFA_ENGINE_SOURCES
   scfa/gal/backends/vulkan/RayTracingVulkan.cpp
   scfa/gal/backends/vulkan/PipelineCacheVulkan.cpp
   scfa/gal/PipelineDiskCache.cpp
+  scfa/gal/PipelineBuildWatch.cpp
+  scfa/gal/PipelineList.cpp
   scfa/gal/backends/dxgi/DxgiFactory.cpp
   scfa/gal/backends/dxgi/DxgiSwapChain.cpp
   ${SCFA_DEPENDENCIES_DIR}/FX11/d3dxGlobal.cpp
@@ -304,6 +306,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/diagnostics/ProbeWatch.cpp
   scfa/core/diagnostics/FrameSampler.cpp
   scfa/core/diagnostics/BuildInfo.cpp
+  scfa/core/diagnostics/CommandLineRedact.cpp
   lua/LuaCrashDump.cpp
   lua/LuaMemAccounting.cpp
   lua/LuaArena.cpp
@@ -512,6 +515,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
+  moho/sim/CrashUpload.cpp
   moho/sim/SimJobStream.cpp
   moho/sim/UnitUpdateFill.cpp
   moho/sim/SSyncFilter.cpp
@@ -984,6 +988,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/Backdrop.cpp
   moho/render/RenderFeatures.cpp
   moho/render/ImageQualityFeatures.cpp
+  moho/render/DeviceClass.cpp
   moho/render/VisualPreset.cpp
   moho/render/VisualPresetFeatures.cpp
   moho/render/RenderScale.cpp
@@ -1213,6 +1218,7 @@ set(SCFA_ENGINE_SOURCES
   platform/sdl/WindowSdl.cpp
   platform/sdl/ToolWindow.cpp
   platform/sdl/TestInput.cpp
+  platform/sdl/MemorySdl.cpp
   platform/sdl/PowerSdl.cpp
   platform/windows/WindowSdlWindows.cpp
   # The touch controls (issue #480, docs/TOUCH_CONTROLS.md): the window system's touch host, the gestures, the touch

@@ -220,13 +220,6 @@ namespace moho
      * The three render-bucket maps, and beside each the scratch key the lookup
      * builds and the bucket that key last resolved to -- so a run of particles
      * sharing one key skips the tree walk entirely.
-     *
-     * These seven sat behind a `std::uint8_t mUnknown28_C3[0x9C]` blob, with a
-     * duplicate `CWorldParticlesLayout` declaring them for real and eight
-     * `reinterpret_cast<CWorldParticlesLayout&>(*this)` sites reaching in. The
-     * blob is why `CWorldParticles`'s constructor had to placement-new five of
-     * them and its destructor had to destroy five by hand; both are ordinary
-     * member construction now.
      */
     ParticleBucketMap mParticleBuckets;
     ParticleBucketMap mRefractingParticleBuckets;

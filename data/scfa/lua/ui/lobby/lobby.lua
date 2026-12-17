@@ -194,11 +194,11 @@ do
     end
 
     --- The game server refused the launch (`ELobbySignal::LaunchRefused`, sent to everyone in the lobby): back into the
-    --- lobby window (the host's TryLaunch and a joiner's `Launch` handler left it), and the reason in the chat.
+    --- lobby, in a window when the player chose Windowed Menu & Lobby (the launch left it), and the reason in the chat.
     function ServerLaunchRefused(text)
         local restored, why = pcall(function()
             RestoreGameInfo()
-            SetWindowedLobby(true)
+            import('/scfa/modules/lua/ui/windowedmenu.lua').ApplyIfInMenu()
             UpdateGame()
         end)
         if not restored then
@@ -400,7 +400,9 @@ do
         local header = GUI.labelGroup
         local slots = GUI.slots
         local cells = {}
-        for index, slot in ipairs(slots) do
+        for index, loopSlot in ipairs(slots) do
+            -- Lua 5.0 keeps one loop variable for every pass: the closure needs its own copy.
+            local slot = loopSlot
             local cell = UIUtil.CreateText(slot.pingGroup, '', 13, 'Arial')
             LayoutHelpers.AtCenterIn(cell, slot.pingGroup)
             cell.Depth:Set(function() return slot.pingStatus.Depth() + 2 end)
@@ -621,6 +623,14 @@ do
                 local view = import('/scfa/modules/lua/ui/room/roomview.lua')
                 if view.Wanted() then
                     view.Create(api)
+                    -- FAF's chat line has the keyboard here, and its Esc (a phone's Back) asks about leaving: the
+                    -- dialog or list on top goes first, our screen's or FAF's.
+                    local escPressed = GUI.chatEdit.OnEscPressed
+                    GUI.chatEdit.OnEscPressed = function(self, text)
+                        return import('/scfa/modules/lua/ui/launcher/widgets.lua').CloseNewest()
+                            or import('/lua/ui/controls/popups/popup.lua').CloseNewest()
+                            or escPressed(self, text)
+                    end
                 end
             end)
             if not ok then
@@ -1150,5 +1160,26 @@ do
         if not ok then
             WARN('scfa-re lobby Lag Test button not shown: ' .. tostring(problem))
         end
+    end
+end
+
+-- Unify lobby windowed mode with the Windowed Menu & Lobby option (windowedmenu.lua). The lobby's "Windowed mode"
+-- checkbox stores the same choice, so the option is brought up to date before the switch.
+do
+    local env = getfenv(1)
+    local WindowedMenu = import('/scfa/modules/lua/ui/windowedmenu.lua')
+    if type(rawget(env, 'SetWindowedLobby')) == 'function' then
+        rawset(env, 'SetWindowedLobby', function(windowed)
+            WindowedMenu.SyncOption()
+            WindowedMenu.Apply(windowed)
+        end)
+    end
+    local oldReallyCreateLobby = rawget(env, 'ReallyCreateLobby')
+    if type(oldReallyCreateLobby) == 'function' then
+        rawset(env, 'ReallyCreateLobby', function(...)
+            local results = { oldReallyCreateLobby(unpack(arg)) }
+            WindowedMenu.ApplyIfInMenu()
+            return unpack(results)
+        end)
     end
 end

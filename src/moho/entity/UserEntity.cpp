@@ -690,10 +690,6 @@ namespace moho
       return nullptr;
     }
 
-    // `find` on the session's entity map, compare against `end()`, return the
-    // mapped `UserEntity*` -- which is what `CWldSession::LookupEntityId` is.
-    // This used to walk the tree itself through a private copy of the map's
-    // node layout cast onto `CWldSession::mUnknownOwner44`.
     return mSession->LookupEntityId(static_cast<EntId>(mVariableData.mAttachmentParentRef));
   }
 

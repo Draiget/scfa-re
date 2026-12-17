@@ -173,7 +173,16 @@ target_link_libraries(scfa_visual_preset_tests PRIVATE gtest_main)
 set_target_properties(scfa_visual_preset_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME visual_preset COMMAND scfa_visual_preset_tests)
 set_tests_properties(visual_preset PROPERTIES LABELS "Render")
-# The same against the registry the engine builds (every table entry a registered feature with those states).
+# The class of a device and what its new profiles start on (src/moho/render/DeviceClass.cpp, issue #666). No device, no
+# Lua.
+add_executable(scfa_device_class_tests EXCLUDE_FROM_ALL render/DeviceClassTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/DeviceClass.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/VisualPreset.cpp)
+target_include_directories(scfa_device_class_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_device_class_tests PRIVATE gtest_main)
+set_target_properties(scfa_device_class_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME device_class COMMAND scfa_device_class_tests)
+set_tests_properties(device_class PROPERTIES LABELS "Render")
+# Both against the registry the engine builds (every table entry a registered feature with those states).
 add_executable(scfa_visual_preset_registry_tests EXCLUDE_FROM_ALL render/VisualPresetRegistryTests.cpp)
 target_link_libraries(scfa_visual_preset_registry_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_visual_preset_registry_tests PROPERTIES FOLDER "Tests/Render")
@@ -525,6 +534,13 @@ target_link_libraries(scfa_task_stage_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# A scenario whose map didn't load is loaded again on the next request.
+add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp)
+target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
+set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # Lua coroutine tests (coroutine.create / resume / yield / status / wrap).
 add_executable(scfa_coroutine_tests EXCLUDE_FROM_ALL lua/CoroutineTests.cpp)
@@ -935,7 +951,7 @@ set_tests_properties(editor_texture_bake PROPERTIES LABELS "Editor")
 # the XACT engine on a new sound output (src/moho/audio/RecoverableCue.h). Fake XACT cues and banks;
 # no audio device.
 add_executable(scfa_audio_tests EXCLUDE_FROM_ALL audio/AudioCueRecoveryTests.cpp audio/DistantSoundsTests.cpp
-  audio/ScriptSoundReapTests.cpp)
+  audio/MissingVoicesTests.cpp audio/ScriptSoundReapTests.cpp)
 target_include_directories(scfa_audio_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_audio_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_audio_tests PROPERTIES FOLDER "Tests/Audio")

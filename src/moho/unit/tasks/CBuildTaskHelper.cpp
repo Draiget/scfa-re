@@ -96,8 +96,8 @@ namespace moho
     , mSim(nullptr)
     , mFocus{}
     , mBeingBuilt(false)
-    , mUnknown14(0.0f)
-    , mUnknown18(0.0f)
+    , mUnusedSaveFloat0(0.0f)
+    , mUnusedSaveFloat1(0.0f)
     , mDelta(0.0f)
     , mActionName()
     , mFractionComplete(0.0f)
@@ -419,8 +419,8 @@ namespace moho
     archive->Read(weakUnitType, &mFocus, ownerRef);
 
     archive->ReadBool(&mBeingBuilt);
-    archive->ReadFloat(&mUnknown14);
-    archive->ReadFloat(&mUnknown18);
+    archive->ReadFloat(&mUnusedSaveFloat0);
+    archive->ReadFloat(&mUnusedSaveFloat1);
     archive->ReadFloat(&mDelta);
     archive->ReadString(&mActionName);
     archive->ReadFloat(&mFractionComplete);
@@ -456,8 +456,8 @@ namespace moho
 
     archive->Write(weakUnitType, &mFocus, ownerRef);
     archive->WriteBool(mBeingBuilt);
-    archive->WriteFloat(mUnknown14);
-    archive->WriteFloat(mUnknown18);
+    archive->WriteFloat(mUnusedSaveFloat0);
+    archive->WriteFloat(mUnusedSaveFloat1);
     archive->WriteFloat(mDelta);
     archive->WriteString(const_cast<fa::string*>(&mActionName));
     archive->WriteFloat(mFractionComplete);

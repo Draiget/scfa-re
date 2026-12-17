@@ -219,7 +219,7 @@ namespace moho
     std::int32_t mViewportRenderHeight = 0;
     GeomCamera3* mCamera = nullptr;
     std::uint32_t mSkirtStartIndex = 0u;
-    std::uint32_t mUnknown30 = 0u;
+    std::uint32_t mSurfaceEndVertex = 0u;
     std::uint32_t mSkirtEndIndex = 0u;
     std::int32_t mSkirtEndVertex = 0;
     std::int32_t mSkirtBaseVertex = 0;

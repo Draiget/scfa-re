@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -48,6 +49,17 @@ namespace scfa::gal::effects
     };
 
     constexpr char kCacheMagic[8] = {'F', 'A', 'F', 'S', 'H', 'D', 'R', '1'};
+
+    [[nodiscard]] std::string CallText(
+      const ShaderEntry& entry
+    )
+    {
+      std::string text = entry.function + '(' + entry.arguments + ')' + entry.alphaTest;
+      std::erase_if(text, [](const unsigned char letter) {
+        return std::isspace(letter) != 0;
+      });
+      return text;
+    }
 
     [[nodiscard]] std::string CachePath(
       const std::uint64_t key,
@@ -396,6 +408,83 @@ namespace scfa::gal::effects
     }
     Prepare(entry, PrepareMode::OnUse);
     return mCompiled[entry];
+  }
+
+  std::string EffectProgram::EntryCall(
+    const std::string_view name
+  ) const
+  {
+    const auto found = std::find_if(mModern.entries.begin(), mModern.entries.end(), [&](const ShaderEntry& entry) {
+      return entry.name == name;
+    });
+    return (found != mModern.entries.end()) ? CallText(*found) : std::string();
+  }
+
+  std::int32_t EffectProgram::FindEntry(
+    const ShaderStage stage,
+    const std::string_view call
+  ) const
+  {
+    const auto found = std::find_if(mModern.entries.begin(), mModern.entries.end(), [&](const ShaderEntry& entry) {
+      return entry.stage == stage && call.starts_with(entry.function) && CallText(entry) == call;
+    });
+    return (found != mModern.entries.end()) ? static_cast<std::int32_t>(found - mModern.entries.begin()) : -1;
+  }
+
+  bool EffectProgram::DrawsAtFidelity(
+    const std::int32_t vertex,
+    const std::int32_t pixel,
+    const std::int32_t fidelity
+  ) const
+  {
+    const auto fidelityOf = [](const Technique& technique) {
+      const Annotation* const found = FindAnnotation(technique.annotations, "fidelity");
+      return (found != nullptr) ? static_cast<std::int32_t>(found->number) : -1;
+    };
+    const auto abstractOf = [](const Technique& technique) -> std::string_view {
+      const Annotation* const found = FindAnnotation(technique.annotations, "abstractTechnique");
+      return (found != nullptr) ? std::string_view(found->text) : std::string_view(technique.name);
+    };
+    const std::vector<Technique>& techniques = mDescription.techniques;
+    for (std::size_t index = 0U; index < techniques.size(); ++index) {
+      const std::vector<PassEntries>& passes = mPassEntries[index];
+      if (std::none_of(passes.begin(), passes.end(), [&](const PassEntries& entries) {
+        return entries.vertex == vertex && entries.pixel == pixel;
+      })) {
+        continue;
+      }
+      const std::int32_t own = fidelityOf(techniques[index]);
+      if (own < 0 || own == fidelity) {
+        return true;
+      }
+      // The engine fills a fidelity the effect lacks from the nearest lower one, else the nearest higher one
+      // (CD3DEffect::Technique::FinalizeMissingImplementations).
+      const auto has = [&](const std::int32_t wanted) {
+        return std::any_of(techniques.begin(), techniques.end(), [&](const Technique& other) {
+          return fidelityOf(other) == wanted && abstractOf(other) == abstractOf(techniques[index]);
+        });
+      };
+      std::int32_t taken = fidelity;
+      while (taken >= 0 && !has(taken)) {
+        --taken;
+      }
+      for (std::int32_t higher = fidelity + 1; taken < 0 && higher <= 2; ++higher) {
+        taken = has(higher) ? higher : -1;
+      }
+      if (taken == own) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  const CompiledEntry* EffectProgram::PreparedShader(
+    const std::uint32_t entry
+  )
+  {
+    const std::lock_guard<std::mutex> lock(mCompileMutex);
+    const bool prepared = entry < mCompiled.size() && mCompiled[entry].attempted && !mCompiled[entry].preparing;
+    return prepared ? &mCompiled[entry] : nullptr;
   }
 
   void EffectProgram::CompileAll()

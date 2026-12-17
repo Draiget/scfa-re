@@ -669,6 +669,8 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimAffinityTests.cpp"
   # Mixed-case mod folders listed through the VFS (issue #530).
   "${PROJECT_SOURCE_DIR}/tests/linux/VfsMixedCaseTests.cpp"
+  # Two threads' first searches of one archive at once (the archives' lowered names).
+  "${PROJECT_SOURCE_DIR}/tests/linux/VfsZipNameRaceTests.cpp"
   # The launcher's paths (issue #522), which read the engine's own through the shim.
   "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
@@ -796,6 +798,13 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# A scenario whose map didn't load is loaded again on the next request.
+add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp")
+target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
+set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
@@ -813,6 +822,8 @@ _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/Adapter
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 _scfa_linux_portable_test(scfa_visual_preset_tests visual_preset
   tests/render/VisualPresetTests.cpp src/moho/render/VisualPreset.cpp)
+_scfa_linux_portable_test(scfa_device_class_tests device_class
+  tests/render/DeviceClassTests.cpp src/moho/render/DeviceClass.cpp src/moho/render/VisualPreset.cpp)
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)
 _scfa_linux_portable_test(scfa_effect_op_encoder_tests effect_op_encoder
@@ -829,10 +840,19 @@ _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
   tests/gal/SpirvReflectTests.cpp src/scfa/gal/effects/SpirvReflect.cpp)
+# ren_PipelineList's lines and the player's file (scfa/gal/PipelineList.h).
+_scfa_linux_portable_test(scfa_pipeline_list_tests pipeline_list
+  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp)
+# What a driver did with the pipelines it was given (scfa/gal/PipelineBuildWatch.h).
+_scfa_linux_portable_test(scfa_pipeline_build_watch_tests pipeline_build_watch
+  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle
   tests/vulkan/SurfaceLifecycleTests.cpp)
+# When the Vulkan pipeline cache's file is written (scfa/gal/backends/vulkan/PipelineCacheSchedule.h).
+_scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache_schedule
+  tests/vulkan/PipelineCacheScheduleTests.cpp)
 
 # The software x87 (legacy/math/X87Soft.cpp, #262): its double fast path against its exact model,
 # on every target.

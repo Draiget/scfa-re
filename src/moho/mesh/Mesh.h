@@ -926,14 +926,6 @@ namespace moho
     MeshBatchBucketTree meshes;
     /**
      * The renderer's own spatial database.
-     *
-     * This used to be an 8-byte `SpatialDB_MeshInstance` plus a separate
-     * `meshSpatialDbStorage[0x88]` tail, because that one type had to stand in
-     * for both the database and the per-object entry handle. With the database
-     * templated the whole storage is named, and the tail array is gone --
-     * as is the bug it was patching, where `shardEnd` read past the
-     * end of the singleton and the first world-view frame faulted walking from
-     * a null `shardBegin` to a garbage `shardEnd`.
      */
     SpatialDB<MeshInstance> meshSpatialDb;
   };

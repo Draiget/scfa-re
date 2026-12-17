@@ -458,8 +458,8 @@ namespace platform::process
   )
   {
 #if SCFA_PLATFORM_ANDROID // bionic declares posix_spawn from API level 28 only
-    // An app starts no programs: FAF's unique_id program (online/FafServerSession.cpp), the one run for its output,
-    // has no Android version anyway (online/FafUid.cpp).
+    // An app starts no programs: FAF's unique_id is made in the game itself (online/FafUid.cpp), on a phone from what
+    // Android tells an app (online/FafUidMachineAndroid.cpp).
     static_cast<void>(args);
     static_cast<void>(timeout);
     return std::unexpected("couldn't start " + program + " (Android runs no programs for the game)");
