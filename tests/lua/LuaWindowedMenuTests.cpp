@@ -24,9 +24,10 @@ namespace
       LoadWithEnv(R"(
         cliArgs = {}
         prefsOverride = nil
-        profileOptions = { windowed_menu = 1, primary_adapter = '1920,1080,60' }
+        profileOptions = { windowed_menu = 1, primary_adapter = '1920,1080,60', secondary_adapter = 'disabled' }
         fallbackPrimaryAdapter = nil
         legacyWindowedLobby = nil
+        prefs = {}
         executed = {}
       )");
     }
@@ -39,8 +40,9 @@ namespace
         function HasCommandLineArg(flag) return cliArgs[flag] == true end
         function GetPreference(key)
           if key == 'options_overrides.primary_adapter.default' then return prefsOverride end
-          return nil
+          return prefs[key]
         end
+        function SetPreference(key, value) prefs[key] = value end
         function ConExecute(cmd) table.insert(executed, cmd) end
         function import(path)
           if path == '/lua/user/prefs.lua' then
@@ -74,9 +76,41 @@ namespace
     RestoreForGameWorksInFreshSessionLuaStateWhenEnabled
   )
   {
-    Run("RestoreForGame()");
+    Run("prefs.scfa_windowed_menu_active = true RestoreForGame()");
     EXPECT_EQ(Num("return table.getn(executed)"), 1);
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1920,1080,60");
+    EXPECT_FALSE(Bool("return prefs.scfa_windowed_menu_active"));
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    RestoreForGameAfterTheLobbyRestoredSwitchesNoMore
+  )
+  {
+    Run("ApplyIfInMenu() Apply(false) RestoreForGame()");
+    EXPECT_EQ(Num("return table.getn(executed)"), 2);
+    EXPECT_EQ(Str("return executed[2]"), "SC_PrimaryAdapter 1920,1080,60");
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    WindowTheEngineOpenedForTheMenuIsNotSwitchedAgain
+  )
+  {
+    Run("prefs.scfa_windowed_menu_active = true ApplyIfInMenu()");
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    SecondMonitorKeepsItsHead
+  )
+  {
+    Run("profileOptions.secondary_adapter = '1280,1024,60' ApplyIfInMenu()");
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+
+    Run("profileOptions.primary_adapter = 'borderless' ApplyIfInMenu()");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
   }
 
   TEST_F(
@@ -142,6 +176,9 @@ namespace
 
     Run("SyncOption()");
     EXPECT_EQ(Num("return profileOptions.windowed_menu"), 0);
+
+    Run("legacyWindowedLobby = nil profileOptions.windowed_menu = 1 SyncOption()");
+    EXPECT_EQ(Str("return legacyWindowedLobby"), "true");
   }
 
   TEST_F(
