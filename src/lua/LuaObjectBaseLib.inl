@@ -1773,11 +1773,9 @@ namespace
   [[nodiscard]] GcWorkerPoolInfo SimGcPool() noexcept
   {
     const unsigned int simWorkers = moho::CSimWorkerPool::Get().WorkerCount();
-    if (moho::lua_GcWorkers > static_cast<int>(simWorkers)) {
-      const unsigned int collectors = moho::CSimWorkerPool::GetCollector().WorkerCount();
-      if (collectors > simWorkers) {
-        return {EGcPoolKind::SimCollector, collectors};
-      }
+    const unsigned int collectors = moho::CSimWorkerPool::GetCollector().WantedWorkerCount();
+    if (collectors > simWorkers) {
+      return {EGcPoolKind::SimCollector, collectors};
     }
     return {EGcPoolKind::Sim, simWorkers};
   }

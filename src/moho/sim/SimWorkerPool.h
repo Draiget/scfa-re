@@ -73,10 +73,14 @@ namespace moho
 
   /**
    * Added in our engine implementation: `lua_GcWorkers`, user-side like `sim_Workers`. Above `sim_Workers`, the sim's
-   * Lua collections (parallel mark and sweep) run on that many threads of their own pool; 0 or less keeps them on the
-   * sim workers. A collection's result does not depend on how many threads run it.
+   * Lua collections (parallel mark and sweep) run on that many threads of their own pool; 0 keeps them on the sim
+   * workers. A collection's result does not depend on how many threads run it. -1 until first use, then
+   * `gLuaGcDefaultWorkers`, at most the process's CPUs less two.
    */
   extern int lua_GcWorkers;
+  /// Added in our engine implementation: `lua_GcWorkers` when unset. 0 unless the exe sets it: the game and editor ask
+  /// for 8.
+  extern int gLuaGcDefaultWorkers;
 
   /**
    * Added in our engine implementation: per-phase switches, user-side like `sim_Workers`, so any
@@ -120,6 +124,10 @@ namespace moho
 
     /// Worker threads this pool will use (0 = every job runs serially on the calling thread).
     [[nodiscard]] unsigned int WorkerCount() const noexcept;
+
+    /// Added in our engine implementation: the thread count its console variable asks for now, which the next
+    /// dispatch takes (`WorkerCount` changes only then).
+    [[nodiscard]] unsigned int WantedWorkerCount() const;
 
     /**
      * Runs `fn(context, begin, end)` over [0, count) in chunks of `grain` items. The calling thread helps, and the call

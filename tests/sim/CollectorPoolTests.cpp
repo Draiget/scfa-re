@@ -35,6 +35,22 @@ namespace
 
   TEST(
     CollectorPool,
+    UnsetCountTakesTheExeDefault
+  )
+  {
+    // -1 resolves once, to the exe's default capped at the process's CPUs less two, and stays resolved.
+    moho::lua_GcWorkers = -1;
+    moho::gLuaGcDefaultWorkers = 2;
+    const unsigned int wanted = moho::CSimWorkerPool::GetCollector().WantedWorkerCount();
+    moho::gLuaGcDefaultWorkers = 0;
+    EXPECT_GE(moho::lua_GcWorkers, 0);
+    EXPECT_LE(moho::lua_GcWorkers, 2);
+    EXPECT_EQ(wanted, static_cast<unsigned int>(moho::lua_GcWorkers));
+    EXPECT_EQ(moho::CSimWorkerPool::GetCollector().WantedWorkerCount(), wanted);
+  }
+
+  TEST(
+    CollectorPool,
     FollowsItsOwnCountAndLeavesTheSimWorkers
   )
   {

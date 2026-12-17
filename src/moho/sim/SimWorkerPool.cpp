@@ -64,7 +64,8 @@ namespace moho
 
   int sim_Workers = -1;
 
-  int lua_GcWorkers = 0;
+  int lua_GcWorkers = -1;
+  int gLuaGcDefaultWorkers = 0;
 
   TConVar<int> gTConVar_lua_GcWorkers(
     "lua_GcWorkers",
@@ -218,7 +219,11 @@ namespace moho
       char name[32];
       std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);
-      PlaceCurrentThread(EThreadRole::SimWorker, index);
+      // Collector threads can outnumber the worker CPUs of the placement plan, where they would share one CPU, so
+      // the OS places them.
+      if (!collector) {
+        PlaceCurrentThread(EThreadRole::SimWorker, index);
+      }
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
       // was resized wakes it only for jobs dispatched after that.
@@ -274,6 +279,10 @@ namespace moho
     [[nodiscard]] unsigned int Wanted() const
     {
       if (collector) {
+        if (lua_GcWorkers < 0) {
+          const unsigned int cpus = ProcessCpusNow();
+          lua_GcWorkers = cpus > 2u ? std::min(gLuaGcDefaultWorkers, static_cast<int>(cpus - 2u)) : 0;
+        }
         return ClampWorkerCount(lua_GcWorkers);
       }
       if (sim_Workers < 0) {
@@ -336,6 +345,11 @@ namespace moho
   unsigned int CSimWorkerPool::WorkerCount() const noexcept
   {
     return mImpl->workerCount;
+  }
+
+  unsigned int CSimWorkerPool::WantedWorkerCount() const
+  {
+    return mImpl->Wanted();
   }
 
   void CSimWorkerPool::Run(
