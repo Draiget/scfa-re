@@ -623,18 +623,6 @@ namespace moho
      * Every live `UserEntity` in the session, by entity id. `AddEntity` /
      * `RemoveEntity` / `OrphanEntity` maintain it and `LookupEntityId` reads
      * it.
-     *
-     * The constructor buys its head node, sets `_Isnil` and links
-     * the head to itself -- `fa::map`'s own constructor -- and `find` compares
-     * the key with `jae`/`jb`, so the key is unsigned and the node
-     * holds the mapped `UserEntity*`.
-     *
-     * This was `void* mUnknownOwner44; void* mSaveSourceTreeHead;
-     * std::uint32_t mSaveSourceTreeSize;`, reached through five private copies
-     * of the node layout in five files, three of which put `_Isnil`;
-     * CWldSession.cpp carried a complete hand-written red-black tree over
-     * nodes of its own to maintain it, and the constructor set the
-     * head to null instead of buying one.
      */
     fa::map<std::uint32_t, UserEntity*> mEntities;
     /// The session's entity spatial database. The constructor builds it right
@@ -668,7 +656,6 @@ namespace moho
     /// last of them lets go. `GetCommandGraph` locks it and re-points it at a
     /// graph it creates (`weak_count`).
     std::weak_ptr<UICommandGraph> mCommandGraph;
-    std::shared_ptr<void> mUnknownShared40C;
     std::shared_ptr<CDebugCanvas> mDebugCanvas;
     /// The beat-scoped debug canvas; `DoBeat` re-seats it from the packet.
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;

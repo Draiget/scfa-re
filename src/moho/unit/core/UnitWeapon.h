@@ -240,7 +240,7 @@ namespace moho
       const bool reachable
     ) noexcept
     {
-      mUnknown174 = reachable ? 1u : 0u;
+      mAimReachable = reachable ? 1u : 0u;
     }
 
     /**
@@ -404,8 +404,8 @@ namespace moho
     EntityCategorySet mCat2;
     fa::vector<EntityCategorySet> mTargetPriorities;
     fa::vector<SBlackListInfo> mBlacklist;
-    std::int32_t mUnknown170;
-    std::uint8_t mUnknown174;
+    std::int32_t mRetargetProbeCount;
+    std::uint8_t mAimReachable;
     moho::math::Vector3f mAimingAt;
     std::int32_t mShotsAtTarget;
   };

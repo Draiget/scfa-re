@@ -530,7 +530,6 @@ namespace moho
     float BuildCostMass;
     fa::vector<fa::string> BuildableCategories;
     fa::vector<fa::string> RebuildBonusIds;
-    std::uint32_t UnresolvedWord3C;
     EntityCategorySet CategoryCache; // resolved BuildableCategories
     float InitialRallyX;
     float InitialRallyZ;

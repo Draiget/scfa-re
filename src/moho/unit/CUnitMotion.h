@@ -481,14 +481,16 @@ namespace moho
     moho::math::Vector3f mFormationVec;
     moho::math::Vector3f mPos;
     moho::math::Vector3f mVelocity;
-    moho::math::Vector3f mVector44;
+    // The velocity change this tick; the hover lean low-passes it.
+    moho::math::Vector3f mAcceleration;
     float mCurElevation;
     float mTargetElevation;
     float mNewElevation;
     float mSubElevation;
     float mDivingSpeed;
     float mHeight;
-    moho::math::Vector3f mVector68;
+    // Low-passed roll from diving or surfacing, added to the terrain normal.
+    moho::math::Vector3f mDiveRoll;
     ELayer mLayer;
     EUnitMotionState mMotionState;
     EUnitMotionHorzEvent mHorzEvent;
@@ -498,17 +500,19 @@ namespace moho
     bool mAlwaysUseTopSpeed;
     bool mIsBeingPushed;
     bool mInStateTransition;
-    bool mUnknownBool8F;
+    bool mCirclingDirFlipped;
     bool mProcessSurfaceCollision;
-    bool mUnknownBool91;
-    float mUnknownFloat94;
-    float mUnknownFloat98;
+    // Turning toward a slaved weapon\'s target that left its arc (with hysteresis).
+    bool mTurningToSlavedTarget;
+    float mCirclingElevationOffset;
+    float mCirclingRadiusRatio;
     float mRandomElevation;
     EAirCombatState mCombatState;
     std::uint32_t mCombatStateTimeoutTick;
     std::int32_t mSustainedTurnTicks;
     std::int32_t mPreparationTick;
-    std::int32_t mStateWordB0;
+    // Saved and loaded with the object, zeroed on stop; nothing reads it.
+    std::int32_t mUnusedSaveWord;
     moho::math::Vector3f mPreviousVelocity;
     // Body tilt applied on top of the terrain normal: a low-passed lean from
     // acceleration plus weapon recoil roll.

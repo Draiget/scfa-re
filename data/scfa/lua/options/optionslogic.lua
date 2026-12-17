@@ -378,6 +378,7 @@ function ScfaToggleFullscreen(fullscreen, save)
     end
     ConExecute('SC_PrimaryAdapter ' .. target)
     ConExecute('SC_SecondaryAdapter ' .. tostring(target == 'windowed'))
+    import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(target)
     if save then
         current.primary_adapter = target
         Prefs.SetToCurrentProfile('options', current)

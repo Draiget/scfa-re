@@ -672,7 +672,7 @@ namespace moho
         }
 
         mSkirtStartIndex = static_cast<std::uint32_t>(mTesselator->GetSkirtIndexStart());
-        mUnknown30 = static_cast<std::uint32_t>(mTesselator->GetSkirtVertexStart() - 1);
+        mSurfaceEndVertex = static_cast<std::uint32_t>(mTesselator->GetSkirtVertexStart() - 1);
         mSkirtEndIndex = static_cast<std::uint32_t>(mTesselator->GetCollisionIndexCount());
         mSkirtEndVertex = mTesselator->GetRectCacheCount() - 1;
 
@@ -1434,7 +1434,7 @@ namespace moho
       0,
       static_cast<std::int32_t>(mSkirtStartIndex),
       0,
-      static_cast<std::int32_t>(mUnknown30)
+      static_cast<std::int32_t>(mSurfaceEndVertex)
     );
   }
 

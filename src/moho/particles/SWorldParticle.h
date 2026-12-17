@@ -69,7 +69,7 @@ namespace moho
     float mEndSize = 0.0f;
     float mAngle = 0.0f;
     float mRotationCurve = 0.0f;
-    float mReserved54 = 0.0f;
+    float mSortOrder = 0.0f;
     CountedPtr_CParticleTexture mTexture;
     CountedPtr_CParticleTexture mRampTexture;
     fa::string mTypeTag;

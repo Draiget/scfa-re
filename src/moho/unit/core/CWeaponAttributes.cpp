@@ -22,8 +22,8 @@ namespace moho
     , mType()
     , mDamageRadius(-1.0f)
     , mDamage(-1.0f)
-    , mUnknown_0044(-1.0f)
-    , mUnknown_0048(-1.0f)
+    , mUnusedSaveFloat0(-1.0f)
+    , mUnusedSaveFloat1(-1.0f)
   {
     if (mBlueprint) {
       mMinRadiusSq = mBlueprint->MinRadius * mBlueprint->MinRadius;

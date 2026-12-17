@@ -676,7 +676,7 @@ namespace moho
     }
 
     // Sort-order cache + per-frame reciprocals (all unconditional).
-    mParticle.mReserved54 = params[EFFECT_SORTORDER];
+    mParticle.mSortOrder = params[EFFECT_SORTORDER];
     mParticle.mValue1 = 1.0f / params[EFFECT_FRAMECOUNT];
     mParticle.mValue3 = 1.0f / params[EFFECT_TEXTURE_STRIPCOUNT];
 

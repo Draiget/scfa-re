@@ -284,7 +284,8 @@ namespace
   // the bone-track count, as the frame stride shows.
   struct AnimationClipHeader
   {
-    std::uint8_t mReserved00[0x08];
+    char mMagic[4]; // "ANIM"
+    std::uint32_t mVersion;
     std::uint32_t mFrameCount;
     float mDurationSeconds;
     std::uint32_t mBoneTrackCount;
