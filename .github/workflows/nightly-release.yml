@@ -23,6 +23,14 @@ on:
         description: A release (YYYY.MM.NNN, with tools/release/changelog/<tag>.md on top of its notes) instead of a nightly (YYYY.MM.NNN-nightly)
         type: boolean
         default: false
+      auto_changelog:
+        description: With release, use a changelog drafted from the commits' Player-Note lines when tools/release/changelog/<tag>.md isn't committed (tools/release/changelog_draft.py)
+        type: boolean
+        default: false
+      faf_develop:
+        description: Mark the release for FAF Develop (channel faf-develop in release.json); only with release ticked
+        type: boolean
+        default: false
       parity_run:
         description: A Replay parity run to report in the notes, its new failures too (optional)
         required: false
@@ -69,6 +77,7 @@ jobs:
           REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
           PARITY_RUN: ${{ github.event.workflow_run.id }}
           RELEASE: ${{ inputs.release && 'true' || 'false' }}
+          AUTO_CHANGELOG: ${{ inputs.auto_changelog && 'true' || 'false' }}
         run: |
           sha=$(gh api "repos/${{ github.repository }}/commits/$REF" --jq .sha)
           # YYYY.MM.NNN-nightly, or YYYY.MM.NNN for a release: the month's next number, counting its
@@ -81,8 +90,9 @@ jobs:
           if [ "$RELEASE" = true ]; then suffix=; kind=release; fi
           tag=$(printf '%s.%03d%s' "$month" "$((10#${last:-0} + 1))" "$suffix")
           # A release needs its changelog in the commit it builds (tools/release/README.md).
-          if [ "$RELEASE" = true ] && ! git cat-file -e "$sha:tools/release/changelog/$tag.md" 2>/dev/null; then
-            echo "No tools/release/changelog/$tag.md at $sha: commit it before making release $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+          # With auto_changelog the notes use a draft from the commits' Player-Note lines instead.
+          if [ "$RELEASE" = true ] && [ "$AUTO_CHANGELOG" != true ] && ! git cat-file -e "$sha:tools/release/changelog/$tag.md" 2>/dev/null; then
+            echo "No tools/release/changelog/$tag.md at $sha: commit it before making release $tag, or tick auto_changelog." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           # The newest release or nightly the commit descends from.
@@ -217,7 +227,7 @@ jobs:
           }
           Start-Process -FilePath $exe -ArgumentList "/S", "/D=C:\llvm-$env:LLVM_VERSION" -Wait
           "LLVM_ROOT=C:\llvm-$env:LLVM_VERSION" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          python -m pip install --disable-pip-version-check ninja
+          python -m pip install --disable-pip-version-check ninja pillow numpy
       # The tag exists only here until the release creates it: the exe reports it as its version.
       - shell: pwsh
         env:
@@ -226,7 +236,7 @@ jobs:
           SCFA_FAF_UID_PUBLIC_KEY_PEM: ${{ secrets.FAF_UID_PUBLIC_KEY_PEM }}
         run: |
           git tag $env:TAG HEAD
-          cmake --preset clang-${{ matrix.arch }}-release "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$env:TAG"
+          cmake --preset clang-${{ matrix.arch }}-release "-DSCFA_FA_LUA_DIR=$PWD/build/fa-lua-refreshed" "-DSCFA_EXPECT_VERSION=$env:TAG" -DSCFA_UI_TEXTURES=ON
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # x64 also builds the server program a player's game hosts its own server games with (docs/CLIENT_SERVER.md),
           # and scfa-re-setup (tools/setup), which installs either Windows engine.
@@ -248,7 +258,7 @@ jobs:
           $src = "build/clang-${{ matrix.arch }}-release/src"
           $pkg = "pkg"
           New-Item -ItemType Directory -Force $pkg | Out-Null
-          foreach ($f in "${{ matrix.exe }}.exe", "${{ matrix.exe }}.pdb", "dxcompiler.dll", "dxil.dll", "scfa-lua.nx2") { Copy-Item "$src/$f" $pkg -ErrorAction Stop }
+          foreach ($f in "${{ matrix.exe }}.exe", "${{ matrix.exe }}.pdb", "dxcompiler.dll", "dxil.dll", "scfa-lua.nx2", "scfa-ui.nx2") { Copy-Item "$src/$f" $pkg -ErrorAction Stop }
           if ("${{ matrix.arch }}" -eq "x64") { Copy-Item "$src/server_x64.exe" $pkg -ErrorAction Stop }
           Copy-Item "$src/scfa" $pkg -Recurse -ErrorAction Stop
           $head = "FAF engine $env:TAG (${{ matrix.arch }}), built $(Get-Date -Format yyyy-MM-dd)"
@@ -501,6 +511,8 @@ jobs:
           PREVIOUS: ${{ needs.plan.outputs.previous }}
           NOTE: ${{ inputs.note }}
           RELEASE: ${{ inputs.release && 'true' || 'false' }}
+          # release_manifest.py refuses the mark on a nightly.
+          CHANNEL: ${{ inputs.faf_develop && 'faf-develop' || '' }}
           PARITY_RUN: ${{ github.event.workflow_run.id || inputs.parity_run }}
           PARITY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id || inputs.parity_run }}
         run: |

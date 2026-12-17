@@ -17,17 +17,33 @@
 #include <future>
 #include <string>
 #include <unordered_map>
+#include <utility>
+
+#include "platform/PlatformDefines.h"
 
 namespace scfa::gal
 {
   /** `ren_AsyncPipelines`: 1 (the default) builds missing mesh pipelines on worker threads, 0 in place. */
   inline bool gAsyncPipelines = true;
 
+  /**
+   * The background builds run one after the other: on a phone, whose driver may need the memory of several for one, and
+   * where PipelineBuildWatch.h can then tell which one it was.
+   */
+  inline constexpr bool kOnePipelineAtATime = SCFA_PLATFORM_ANDROID != 0;
+
   /** Pipelines building at once at most; a draw that finds them all busy is skipped and asks again next frame. */
   inline constexpr unsigned kMaxPendingPipelines = 4U;
 
   /** How many PipelineDeferScope are open (render thread only). */
   inline int gPipelineDeferDepth = 0;
+
+  /** Draws that waited for their pipeline, in this frame so far and in the last one (render thread). */
+  inline std::uint32_t gDeferredDraws = 0U;
+  inline std::uint32_t gLastFrameDeferredDraws = 0U;
+
+  /** Whether the pipelines known from earlier games (PipelineList.h) are still being built ahead (render thread). */
+  inline bool gPipelineListBuilding = false;
 
   /**
    * `ren_PipelineSettle`: 1 (the default) builds missing pipelines in place for a few frames after the world's
@@ -69,6 +85,7 @@ namespace scfa::gal
   /** At the end of each frame (render thread). */
   inline void EndPipelineSettleFrame() noexcept
   {
+    gLastFrameDeferredDraws = std::exchange(gDeferredDraws, 0U);
     gPipelineSettleSpentUs = 0;
     int left = gPipelineSettleFramesLeft.load(std::memory_order_relaxed);
     while (left > 0 && !gPipelineSettleFramesLeft.compare_exchange_weak(left, left - 1, std::memory_order_relaxed)) {}

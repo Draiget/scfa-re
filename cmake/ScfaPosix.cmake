@@ -669,6 +669,8 @@ add_executable(scfa_win32_shim_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tes
   "${PROJECT_SOURCE_DIR}/tests/linux/Win32ShimAffinityTests.cpp"
   # Mixed-case mod folders listed through the VFS (issue #530).
   "${PROJECT_SOURCE_DIR}/tests/linux/VfsMixedCaseTests.cpp"
+  # Two threads' first searches of one archive at once (the archives' lowered names).
+  "${PROJECT_SOURCE_DIR}/tests/linux/VfsZipNameRaceTests.cpp"
   # The launcher's paths (issue #522), which read the engine's own through the shim.
   "${PROJECT_SOURCE_DIR}/tests/linux/LauncherPathsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/online/LauncherPathTextTests.cpp"
@@ -841,10 +843,16 @@ _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
 # ren_PipelineList's lines and the player's file (scfa/gal/PipelineList.h).
 _scfa_linux_portable_test(scfa_pipeline_list_tests pipeline_list
   tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp)
+# What a driver did with the pipelines it was given (scfa/gal/PipelineBuildWatch.h).
+_scfa_linux_portable_test(scfa_pipeline_build_watch_tests pipeline_build_watch
+  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle
   tests/vulkan/SurfaceLifecycleTests.cpp)
+# When the Vulkan pipeline cache's file is written (scfa/gal/backends/vulkan/PipelineCacheSchedule.h).
+_scfa_linux_portable_test(scfa_vulkan_cache_schedule_tests vulkan_pipeline_cache_schedule
+  tests/vulkan/PipelineCacheScheduleTests.cpp)
 
 # The software x87 (legacy/math/X87Soft.cpp, #262): its double fast path against its exact model,
 # on every target.

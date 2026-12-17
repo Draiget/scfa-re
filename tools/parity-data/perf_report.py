@@ -13,6 +13,7 @@ Runners differ in speed from job to job, so absolute times vary between runs; co
 runs over many replays.
 """
 import argparse
+import collections
 import csv
 import glob
 import html
@@ -22,7 +23,7 @@ import statistics
 
 FIELDS = ("id", "players", "map", "m28", "verdict", "wall_s", "game_s", "sim_s", "speed", "beats", "mean_ms", "p50_ms",
           "p95_ms", "p99_ms", "p999_ms", "max_ms", "other_p50_ms", "other_p99_ms", "collections", "gc_s", "gc_mean_ms",
-          "gc_p99_ms", "gc_share", "user_s", "sys_s", "peak_rss_mb", "minflt", "majflt")
+          "gc_p99_ms", "gc_share", "user_s", "sys_s", "peak_rss_mb", "minflt", "majflt", "cpu")
 
 
 def load(results_dir):
@@ -146,6 +147,9 @@ def main():
         else:
             lines.append("| %s (median of replays) | %s |" % (name, fmt(mine)))
     lines += ["", "%d replays timed; per replay in perf.csv / perf.html (artifact)." % len(rows), ""]
+    cpus = collections.Counter(r.get("cpu") for r in rows if r.get("cpu"))
+    if cpus:  # runners differ: times from different CPUs are not directly comparable
+        lines += ["Runner CPUs: " + ", ".join("%s (%d)" % (c, n) for c, n in cpus.most_common()), ""]
     with open(os.path.join(a.out, "perf.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     if os.environ.get("GITHUB_STEP_SUMMARY"):

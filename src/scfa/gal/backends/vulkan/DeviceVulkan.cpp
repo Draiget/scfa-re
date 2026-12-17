@@ -5,6 +5,8 @@
 #include "DeviceVulkan.h"
 #include "platform/EnvNames.h"
 
+#include <psapi.h> // the POSIX shim provides it too
+
 #include <algorithm>
 #include <bit>
 #include <cctype>
@@ -737,6 +739,7 @@ namespace scfa::gal
     // comes before the others.
     std::vector<AdapterCandidate> candidates;
     std::vector<std::uint32_t> families;
+    std::string cards; // for the player, when none can draw
     for (const VkPhysicalDevice device : mPhysicalDevices) {
       VkPhysicalDeviceProperties properties{};
       Vk().vkGetPhysicalDeviceProperties(device, &properties);
@@ -774,6 +777,26 @@ namespace scfa::gal
                 : "can't draw to the game's window (needs present support and Vulkan 1.3, or 1.1 with timeline "
                   "semaphores and scalar block layout)"
       );
+      if (properties.apiVersion < VK_API_VERSION_1_3) {
+        // Which parts of 1.3 the driver has all the same.
+        std::uint32_t count = 0U;
+        Vk().vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> extensions(count);
+        Vk().vkEnumerateDeviceExtensionProperties(device, nullptr, &count, extensions.data());
+        std::string names;
+        for (const VkExtensionProperties& extension : extensions) {
+          names.append(" ").append(extension.extensionName);
+        }
+        scfa::Logf(
+          "Vulkan: '%s', driver 0x%08X, has%s", properties.deviceName, properties.driverVersion, names.c_str()
+        );
+      }
+      cards.append(cards.empty() ? "" : ", ").append(properties.deviceName).append(" has Vulkan ");
+      cards.append(std::to_string(VK_API_VERSION_MAJOR(properties.apiVersion))).append(".");
+      cards.append(std::to_string(VK_API_VERSION_MINOR(properties.apiVersion)));
+      if (!canDraw && properties.apiVersion >= VK_API_VERSION_1_3) {
+        cards.append(" but can't show a picture in the game's window");
+      }
       candidates.push_back(
         AdapterCandidate{properties.deviceName, properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU, canDraw}
       );
@@ -800,7 +823,14 @@ namespace scfa::gal
       }
     }
     if (mPhysical == VK_NULL_HANDLE) {
-      ThrowError("DeviceVulkan.cpp", __LINE__, "no Vulkan device can draw to the window");
+      ThrowError(
+        "DeviceVulkan.cpp",
+        __LINE__,
+        ("no graphics card has what the game draws with (Vulkan 1.3, or 1.1 with timeline semaphores and scalar block "
+         "layout): " +
+         cards)
+          .c_str()
+      );
     }
     Vk().vkGetPhysicalDeviceProperties(mPhysical, &mProperties);
     mProperties.apiVersion = DeviceVersion(mPhysical);
@@ -2778,6 +2808,13 @@ namespace scfa::gal
     if (mListPrograms.empty()) {
       const std::string& directory = effects::ShaderCacheDirectory();
       mPipelineList.Open(gGamePipelineList, directory.empty() ? std::string() : directory + "pipelines-vulkan.txt");
+      const std::vector<std::string> endedIn = mBuildWatch.Open(
+        directory.empty() ? std::string() : directory + "pipelines-vulkan.builds",
+        mDriverName + " " + std::to_string(mProperties.driverVersion)
+      );
+      for (const std::string& line : endedIn) {
+        scfa::Warnf("Vulkan: the last run ended while the driver built the pipeline %s", line.c_str());
+      }
     }
     mListPrograms[LowerFileName(sourceName)] = program;
     if (
@@ -3750,7 +3787,9 @@ namespace scfa::gal
     BeginCommandBuffer();
     AcquireNextImages();
     EndPipelineSettleFrame();
+    WatchPipelineBuilds();
     BuildListedPipelines();
+    gPipelineListBuilding = gPipelineList && (mPipelineList.Next() != nullptr || !mListedPipelines.empty());
     if (mSkippedDraws != 0U) {
       static int logged = 0;
       if (logged++ < 10) {
@@ -4445,11 +4484,20 @@ namespace scfa::gal
     return module;
   }
 
+  /** What the process has in use, in bytes. */
+  static std::size_t ProcessMemory()
+  {
+    PROCESS_MEMORY_COUNTERS counters{};
+    counters.cb = sizeof(counters);
+    return (::GetProcessMemoryInfo(::GetCurrentProcess(), &counters, sizeof(counters)) != FALSE)
+      ? counters.WorkingSetSize
+      : 0U;
+  }
+
   /** Everything the create info of a pipeline points at, so that a worker thread can build it. */
   struct DeviceVulkan::PipelineJob
   {
-    std::string effect; // for the log
-    std::uint32_t format = 0U;
+    std::string line; // PipelineList.h's, for the log and the record of builds
     VkGraphicsPipelineCreateInfo info{};
     VkPipelineShaderStageCreateInfo stages[4]{};
     std::string names[4];
@@ -4470,30 +4518,68 @@ namespace scfa::gal
     VkFormat colorFormat = VK_FORMAT_UNDEFINED;
     VkPipelineRenderingCreateInfo rendering{};
 
-    /** Any thread (the pipeline cache synchronizes itself). Null when the driver refuses it; `slowestMs` is raised. */
+    /**
+     * Any thread (the pipeline cache synchronizes itself). Null when the driver refuses it, or ended runs in it before;
+     * `slowestMs` is raised.
+     */
     [[nodiscard]] VkPipeline Build(
       const VkDevice device,
       const VkPipelineCache cache,
+      PipelineBuildWatch& watch,
       std::atomic<std::uint32_t>& slowestMs
-    ) const
+    )
     {
+      PipelineBuildWay way = watch.WayFor(line);
+      if (way == PipelineBuildWay::Never) {
+        scfa::Warnf("Vulkan: the driver can't build the pipeline %s: what it draws is missing", line.c_str());
+        return VK_NULL_HANDLE;
+      }
       const auto started = std::chrono::steady_clock::now();
+      const std::size_t memory = ProcessMemory();
       VkPipeline pipeline = VK_NULL_HANDLE;
-      const VkResult result = Vk().vkCreateGraphicsPipelines(device, cache, 1U, &info, nullptr, &pipeline);
+      const auto build = [&] {
+        info.flags = (way == PipelineBuildWay::Unoptimized) ? VK_PIPELINE_CREATE_DISABLE_OPTIMIZATION_BIT : 0U;
+        return Vk().vkCreateGraphicsPipelines(device, cache, 1U, &info, nullptr, &pipeline);
+      };
+      watch.Begin(line, memory);
+      VkResult result = build();
+      if (result != VK_SUCCESS && way == PipelineBuildWay::Normal) {
+        watch.Blame(line);
+        scfa::Warnf(
+          "Vulkan: pipeline %s failed: %s; trying without the driver's optimizer",
+          line.c_str(),
+          vulkan::ResultName(result)
+        );
+        way = PipelineBuildWay::Unoptimized;
+        result = build();
+      }
+      watch.End(line);
+      if (result != VK_SUCCESS) {
+        watch.Blame(line);
+      }
       const auto spent =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
       std::uint32_t slowest = slowestMs.load(std::memory_order_relaxed);
       while (spent > slowest && !slowestMs.compare_exchange_weak(slowest, static_cast<std::uint32_t>(spent))) {}
-      if (result != VK_SUCCESS) {
-        static std::atomic<int> logged{0};
-        if (logged++ < 16) {
-          scfa::Warnf(
-            "Vulkan: pipeline for %s (vertex format %u) failed: %s", effect.c_str(), format, vulkan::ResultName(result)
-          );
-        }
-        return VK_NULL_HANDLE;
+      // One that cost much is named: a driver that ends the game in one often is slow or greedy over it.
+      constexpr std::size_t kMuchMemory = std::size_t{256} << 20U;
+      const std::size_t after = ProcessMemory();
+      static std::atomic<int> logged{0};
+      if (
+        (result != VK_SUCCESS || way != PipelineBuildWay::Normal || spent >= 2000 || after > memory + kMuchMemory) &&
+        logged++ < 32
+      ) {
+        scfa::Warnf(
+          "Vulkan: pipeline %s%s: %s after %.1f s, the game's memory %zu -> %zu MB",
+          line.c_str(),
+          (way == PipelineBuildWay::Unoptimized) ? " (unoptimized)" : "",
+          (result == VK_SUCCESS) ? "built" : vulkan::ResultName(result),
+          static_cast<double>(spent) / 1000.0,
+          memory >> 20U,
+          after >> 20U
+        );
       }
-      return pipeline;
+      return (result == VK_SUCCESS) ? pipeline : VK_NULL_HANDLE;
     }
   };
 
@@ -4586,15 +4672,17 @@ namespace scfa::gal
       return VK_NULL_HANDLE; // the workers are busy: asked again next frame
     }
 
-    ListPipeline(inputs, pass);
     std::shared_ptr<PipelineJob> job = MakePipelineJob(inputs, pass);
+    if (gPipelineList && !mSwapChains.empty()) {
+      mPipelineList.Add(DescribePipeline(inputs, pass));
+    }
     if (defer) {
       mPendingPipelines.emplace(std::move(key), BuildInBackground(std::move(job)));
       mPipelineDeferred = true;
       return VK_NULL_HANDLE;
     }
     const PipelineSettleTimer settleTimer; // ren_PipelineSettle: an in-place build counts
-    const VkPipeline pipeline = job->Build(mDevice, mPipelineCache, mSlowestBuildMs);
+    const VkPipeline pipeline = job->Build(mDevice, mPipelineCache, mBuildWatch, mSlowestBuildMs);
     mPipelines.emplace(std::move(key), pipeline);
     return pipeline;
   }
@@ -4623,8 +4711,7 @@ namespace scfa::gal
   )
   {
     auto job = std::make_shared<PipelineJob>();
-    job->effect = pass.program->Name();
-    job->format = inputs.format;
+    job->line = WritePipelineLine(DescribePipeline(inputs, pass));
 
     // Vertex input: each shader input (by semantic) from the format's
     // element of that semantic, or from the zero buffer.
@@ -4824,19 +4911,20 @@ namespace scfa::gal
   )
   {
     return std::async(std::launch::async, [job = std::move(job), device = mDevice, cache = mPipelineCache, this] {
-      return job->Build(device, cache, mSlowestBuildMs);
+      std::unique_lock<std::mutex> alone(mOneBuild, std::defer_lock);
+      if (kOnePipelineAtATime) {
+        alone.lock();
+      }
+      return job->Build(device, cache, mBuildWatch, mSlowestBuildMs);
     });
   }
 
-  void DeviceVulkan::ListPipeline(
+  ListedPipeline DeviceVulkan::DescribePipeline(
     const PipelineInputs& inputs,
     const BoundPass& pass
-  )
+  ) const
   {
     const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
-    if (!gPipelineList || backBufferFormat == VK_FORMAT_UNDEFINED) {
-      return;
-    }
     ListedPipeline listed;
     listed.effect = LowerFileName(pass.program->Name());
     const effects::CompiledEntry* const shaders[4] = {
@@ -4848,7 +4936,7 @@ namespace scfa::gal
       }
     }
     PipelineInputs anyDevice = inputs;
-    if (anyDevice.colorFormat == backBufferFormat) {
+    if (anyDevice.colorFormat == backBufferFormat && backBufferFormat != VK_FORMAT_UNDEFINED) {
       anyDevice.colorFormat = kOwnFormat;
     }
     if (anyDevice.depthFormat == mDepthStencilFormat) {
@@ -4861,7 +4949,25 @@ namespace scfa::gal
         listed.state.push_back(static_cast<std::uint32_t>(number));
       }
     });
-    mPipelineList.Add(listed);
+    return listed;
+  }
+
+  void DeviceVulkan::WatchPipelineBuilds()
+  {
+    constexpr std::chrono::milliseconds kEvery{250};
+    const auto now = std::chrono::steady_clock::now();
+    if (!kOnePipelineAtATime || now - mBuildsWatched < kEvery) {
+      return;
+    }
+    mBuildsWatched = now;
+    const std::size_t memory = ProcessMemory();
+    if (const std::string line = mBuildWatch.Look(memory); !line.empty()) {
+      scfa::Warnf(
+        "Vulkan: the driver takes too much memory to build the pipeline %s: the game has %zu MB now",
+        line.c_str(),
+        memory >> 20U
+      );
+    }
   }
 
   bool DeviceVulkan::CanDrawTo(
@@ -4878,15 +4984,28 @@ namespace scfa::gal
   {
     const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
     if (
+      const std::int32_t fidelity = (gPipelineListFidelity != nullptr) ? *gPipelineListFidelity : -1;
+      fidelity != mListFidelity
+    ) {
+      mListFidelity = fidelity;
+      mPipelineList.TakeBack();
+    }
+    if (
       !gPipelineList || backBufferFormat == VK_FORMAT_UNDEFINED ||
       (mPipelineList.Next() == nullptr && mListedPipelines.empty())
     ) {
       return;
     }
     CollectFinishedPipelines(mListedPipelines, mPipelines);
+    if (kOnePipelineAtATime) {
+      CollectFinishedPipelines(mPendingPipelines, mPipelines);
+      if (!mPendingPipelines.empty()) {
+        return; // a draw's first
+      }
+    }
     // The game keeps a processor for itself and one for its sound and the system.
     static const std::size_t atOnce = std::clamp(std::thread::hardware_concurrency(), 4U, 10U) - 2U;
-    constexpr int kLooksPerFrame = 16; // past the ones whose shaders aren't there yet
+    constexpr int kLooksPerFrame = 16; // past the ones whose shaders aren't there yet, or of another fidelity
     for (int look = 0; look < kLooksPerFrame && mListedPipelines.size() < atOnce; ++look) {
       const ListedPipeline* const listed = mPipelineList.Next();
       if (listed == nullptr) {
@@ -4904,6 +5023,17 @@ namespace scfa::gal
       const effects::CompiledEntry** const shaders[4] = {
         &pass.vertexShader, &pass.pixelShader, &pass.hullShader, &pass.domainShader
       };
+      if (
+        mListFidelity >= 0 && listed->shaders[2].empty() && !listed->shaders[1].empty() &&
+        !program->DrawsAtFidelity(
+          program->FindEntry(effects::ShaderStage::Vertex, listed->shaders[0]),
+          program->FindEntry(effects::ShaderStage::Pixel, listed->shaders[1]),
+          mListFidelity
+        )
+      ) {
+        mPipelineList.SetAside();
+        continue;
+      }
       bool possible = !listed->shaders[0].empty() && (listed->shaders[2].empty() || mTessellationSupported);
       bool prepared = true;
       for (std::size_t stage = 0U; stage < std::size(shaders) && possible; ++stage) {
@@ -5065,7 +5195,7 @@ namespace scfa::gal
     const VkPipeline pipeline = PipelineFor(mPass, topology);
     if (pipeline == VK_NULL_HANDLE) {
       // Waiting for a worker's pipeline (ren_AsyncPipelines) is expected, not the broken pass the warning reports.
-      ++(mPipelineDeferred ? mDeferredDraws : mSkippedDraws);
+      ++(mPipelineDeferred ? gDeferredDraws : mSkippedDraws);
       if (mPipelineDeferred) {
         SCFA_PROFILE_COUNT("pipelines.waitingdraws", 1);
       }

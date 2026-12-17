@@ -250,6 +250,12 @@ function Copy-Build([hashtable]$t, [string]$destDir, [string]$exeName) {
     try { Copy-Item $luaArchive $destDir -Force -ErrorAction Stop }
     catch { Write-Warning "$(Join-Path $destDir 'scfa-lua.nx2') not replaced (in use by a running game)." }
   }
+  # scfa-ui.nx2: the engine's interface textures, when the build made them (cmake/ScfaUiTextures.cmake).
+  $uiArchive = Join-Path $src 'scfa-ui.nx2'
+  if (Test-Path $uiArchive) {
+    try { Copy-Item $uiArchive $destDir -Force -ErrorAction Stop }
+    catch { Write-Warning "$(Join-Path $destDir 'scfa-ui.nx2') not replaced (in use by a running game)." }
+  }
 
   # headless (the console replay player, docs/SWITCHES.md) beside it: <name>_headless with
   # -Name, headless_x64 / headless otherwise (_profile for a Profile build).

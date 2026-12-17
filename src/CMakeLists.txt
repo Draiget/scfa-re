@@ -301,6 +301,9 @@ add_custom_command(TARGET scfa_main POST_BUILD
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 scfa_stage_fa_lua_archive(scfa_main "${CMAKE_CURRENT_BINARY_DIR}")
+# scfa-ui.nx2, the textures of the engine's own interface (cmake/ScfaUiTextures.cmake).
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaUiTextures.cmake")
+scfa_stage_ui_archive(scfa_main "${CMAKE_CURRENT_BINARY_DIR}")
 
 # --- scfa_sim: the simulation ------------------------------------------------------------
 # scfa_sim (plan WPR.11) is the simulation as programs without the client link it

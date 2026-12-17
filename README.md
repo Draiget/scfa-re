@@ -7,7 +7,7 @@
 **A modern C++23 engine for *Supreme Commander: Forged Alliance***
 
 [![Replay parity](https://img.shields.io/badge/replay%20parity-0%20desyncs%20on%203840-brightgreen)](#same-game-as-retail)
-[![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-2.16%C3%97%20in%2012--player%20games-blue)](#performance)
+[![x64 vs retail](https://img.shields.io/badge/x64%20vs%20retail-1.73%C3%97%20one%20thread%2C%202.00%C3%97%204%20threads-blue)](#performance)
 [![Windows](https://img.shields.io/badge/Windows-x64%20%7C%20x86-0078D6?logo=windows&logoColor=white)](#build)
 [![Linux](https://img.shields.io/badge/Linux-x64-FCC624?logo=linux&logoColor=black)](#linux)
 [![macOS](https://img.shields.io/badge/macOS-Apple%20silicon-000000?logo=apple&logoColor=white)](#macos-apple-silicon)
@@ -33,35 +33,28 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable 
 
 ### Performance
 
-> [!IMPORTANT]
-> Run the engine with FAF's game files, which setup installs, to get the speeds below. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
-
-The x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
+**1.73× retail's speed on one sim thread, 2.00× with 4 sim worker threads**: the median of five vault replays played in the game client, 17/12/2026. Same games as retail: every run matched every recorded checksum.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
-  <img alt="Game seconds simulated per real second over the game, retail against our x64 on one sim thread and with 4 sim worker threads. 12-player game: 1.65x and 2.16x retail's speed. 6-player AI game: 1.40x and 1.62x." src="docs/images/speed-vs-retail-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-2026-12-17-dark.svg">
+  <img alt="Our x64 against retail on five vault replays, 17/12/2026. Speed as a multiple of retail's: median 1.73x on one sim thread, 2.00x with 4 sim worker threads. Slowest 1 % of beats: median 1.82x and 2.32x shorter than retail's." src="docs/images/speed-vs-retail-2026-12-17-light.svg">
 </picture>
 
-Measured on 11/12/2026: two vault replays played flat out in the game client, one game at a time on the same Windows PC, our build twice in each mode and retail once. Every finished run matched every recorded checksum.
-
-| Replay | Retail | x64, one sim thread | x64, 4 sim worker threads |
-|---|---|---|---|
-| 26885749, 12 players, 54 min | 1803 s | 1090 s (1.65×) | 836 s (2.16×) |
-| 26943656, 6 players with M28AI, 15 min | 291 s | 208 s (1.40×) | 180 s (1.62×) |
-
-- **Where the speed comes from:** sim work that can run in parallel without changing the result runs on worker threads (recon, entity updates, sync packets, the Lua garbage collector), work whose result is already known isn't redone, and loading is faster (a 7-AI map from process start to the game UI in about 3.2 s instead of 5.1 s).
-- **Exact:** a step runs in parallel only when the result is provably the same as serial, and every change has a switch that brings back the original code ([docs/SWITCHES.md](docs/SWITCHES.md)).
-- **Scale:** x86 runs out of address space at about 60,000 units; x64 was still running at 90,000.
-
-**8,000 units at once:** a synthetic replay spawns 8,000 land units in one tick, then they march across the map on attack-move for 400 ticks. Our x64 finishes in 31 s with 4 sim worker threads and 33 s on one thread, retail in 71 s: about 2.2 times as fast, and the game is running after 3.5 s instead of 23 s.
+**8,000 units at once: 2.2× retail's speed**, and the game is running after 3.5 s instead of 23 s.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/spawn-fight-8k-dark.svg">
   <img alt="Game ticks done against real seconds from process start, for 8,000 units spawned at once and then 400 ticks of them marching and firing. Ours with 4 sim worker threads: 31 s. Ours on one thread: 33 s. Retail: 71 s." src="docs/images/spawn-fight-8k-light.svg">
 </picture>
 
-Method and details: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+**Headless, against our own build of 10/12: 1.12× faster, slowest beats 1.63× shorter** (68 replays, one sim thread, GitHub's Linux runners).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gh-speed-vs-baseline-dark.svg">
+  <img alt="Headless, 68 vault replays on GitHub's Linux runners, one sim thread: master's speed as a multiple of the 10/12 build's per replay, median 1.12x; and the 10/12 build's p99 beat time divided by master's, median 1.63x." src="docs/images/gh-speed-vs-baseline-light.svg">
+</picture>
+
+Measured with FAF's game files, retail included; numbers taken with other game files can't be set against these. Every speed-up has a switch that restores the original code ([docs/SWITCHES.md](docs/SWITCHES.md)). Tables and method: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ### Client-server games
 

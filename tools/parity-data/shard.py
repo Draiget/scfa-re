@@ -121,10 +121,23 @@ def percentile(values, q):
     return values[min(len(values) - 1, int(q * len(values)))] if values else None
 
 
+def cpu_model():
+    """The runner's CPU model (GitHub's runners differ, so a run's times are compared per CPU)."""
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return None
+
+
 def perf_summary(game):
     """--perf: beat-time statistics (ms) from headless --tick-times, collection beats apart, the logged
     collection times, and the process samples."""
     out = dict(game.get("proc_stats") or {})
+    out["cpu"] = cpu_model()
     try:
         with open(game["ticks"]) as f:  # one beat per line, microseconds
             beats = [float(line) / 1000.0 for line in f if line.strip()]
