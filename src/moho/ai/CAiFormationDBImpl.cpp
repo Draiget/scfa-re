@@ -22,6 +22,10 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/entity/Entity.h"
 #include "moho/sim/Sim.h"
+#include "moho/sim/FafGameVersion.h"
+#include "moho/sim/SimWorkerPool.h"
+#include "moho/console/CConCommand.h"
+#include <vector>
 
 using namespace moho;
 
@@ -507,8 +511,56 @@ void CAiFormationDBImpl::MemberSerialize(
   archive->Write(vectorType, &mFormInstances, vectorOwner);
 }
 
+namespace moho
+{
+  bool sim_ParallelFormations = false;
+  TConVar<bool> gTConVar_sim_ParallelFormations(
+    "sim_ParallelFormations",
+    "The formations' group updates run on the sim workers; plan refreshes (Lua) run first on the sim thread and the "
+    "at-goal events are broadcast afterwards, both in formation order (same sim).",
+    &sim_ParallelFormations
+  );
+} // namespace moho
+
 void CAiFormationDBImpl::Update()
 {
+  // Added in our engine implementation (sim_ParallelFormations): an update writes only its own formation, except the
+  // plan refresh, which can run Lua, the steering leaders' goals, which the path navigator folds into the sim checksum,
+  // and the at-goal broadcast, which unstages the units' task threads. Those keep their order: each formation's refresh
+  // and goals come first on the sim thread, in formation order, the groups part runs on the workers, then the held
+  // events are broadcast in formation order. With the flow-field fix the arrival test also writes a shared settle
+  // table, so that game keeps the serial pass.
+  constexpr std::size_t kMinParallelFormations = 8u;
+  const std::size_t count = static_cast<std::size_t>(mFormInstances.end() - mFormInstances.begin());
+  if (
+    sim_ParallelFormations && count >= kMinParallelFormations && CSimWorkerPool::ParallelEnabled() &&
+    !SCFA_IsSimFixActive(EScfaSimFix::FlowFieldPathing)
+  ) {
+    CAiFormationInstance** const instances = mFormInstances.begin();
+    static std::vector<std::uint32_t> sHeldAtGoal;
+    static std::vector<std::vector<moho::math::Vector3f>> sLeaderGoals;
+    sHeldAtGoal.assign(count, 0u);
+    if (sLeaderGoals.size() < count) {
+      sLeaderGoals.resize(count);
+    }
+    for (std::size_t index = 0; index < count; ++index) {
+      instances[index]->RefreshPlanForUpdate();
+      instances[index]->CollectLeaderGoals(sLeaderGoals[index]); // clears and fills this formation's list
+    }
+    CSimWorkerPool::Get().ParallelFor(count, 2u, [instances](const std::size_t begin, const std::size_t end) {
+      for (std::size_t index = begin; index < end; ++index) {
+        const std::vector<moho::math::Vector3f>& goals = sLeaderGoals[index];
+        instances[index]->UpdateGroups(&sHeldAtGoal[index], goals.empty() ? nullptr : goals.data());
+      }
+    });
+    for (std::size_t index = 0; index < count; ++index) {
+      if (sHeldAtGoal[index] != 0u) {
+        instances[index]->BroadcastHeldAtGoal(sHeldAtGoal[index]);
+      }
+    }
+    return;
+  }
+
   for (CAiFormationInstance** it = mFormInstances.begin(); it != mFormInstances.end(); ++it) {
     (*it)->Update();
   }
