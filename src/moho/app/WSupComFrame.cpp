@@ -86,7 +86,12 @@ namespace
     }
 
     d3dDevice->Clear();
-    return d3dDevice->InitContext(&context);
+    if (!d3dDevice->InitContext(&context)) {
+      return false;
+    }
+    // A head that draws into its window's images has the size the window's surface tells, which can lag behind.
+    const scfa::gal::Head& head = galDevice->GetDeviceContext()->GetHead(0);
+    return head.mWidth == static_cast<std::uint32_t>(width) && head.mHeight == static_cast<std::uint32_t>(height);
   }
 
   /**
