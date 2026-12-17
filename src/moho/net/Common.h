@@ -310,6 +310,9 @@ namespace moho
    */
   [[nodiscard]] bool NET_UDPConnectorOpen() noexcept;
 
+  /** Added in our engine implementation: whether a TCP connector is open in this process, as in a TCP lobby. */
+  [[nodiscard]] bool NET_TCPConnectorOpen() noexcept;
+
   /**
    * Creates non-blocking TCP listening connector bound to `port`.
    */
