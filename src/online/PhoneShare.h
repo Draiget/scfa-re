@@ -8,7 +8,7 @@
 //
 // - an HTTP server with LocalSend's download API (protocol v2): POST /api/localsend/v2/prepare-download?pin= answers
 //   the files and a session once the PIN is right, GET /api/localsend/v2/download?sessionId=&fileId= sends one, from a
-//   Range's first byte on when asked;
+//   Range's first byte on when asked, and leaves the connection open for the next one;
 // - every second an announcement in LocalSend's form to LocalSend's multicast group, on a port of our own, so the app
 //   lists the computer and LocalSend's own apps don't;
 // - a page at / for a phone whose camera read the launcher's QR code (http://<address>:<port>/?pin=): a link into the
@@ -125,6 +125,8 @@ namespace scfa::online
     std::string userAgent;
     /** "Range: bytes=N-": N. Another range form is no range. */
     std::optional<std::uint64_t> rangeFrom;
+    /** Whether the connection may stay open for another request: HTTP/1.1 without "Connection: close". */
+    bool keepAlive = false;
   };
 
   /** The request line and headers up to the empty line; nothing when they aren't HTTP. */

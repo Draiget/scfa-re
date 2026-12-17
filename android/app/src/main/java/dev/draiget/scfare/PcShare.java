@@ -26,13 +26,20 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,6 +55,8 @@ final class PcShare {
     /** A computer not heard from for this long has stopped sharing or left the network. */
     private static final long GONE_MS = 5_000;
     private static final long[] RETRY_MS = {1_000, 3_000, 10_000};
+    /** Files taken at once: most of the game's are small, so the network would idle while the next one is asked for. */
+    private static final int AT_ONCE = 4;
     private static final Pattern IPV4 = Pattern.compile("(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})");
 
     private PcShare() {}
@@ -156,10 +165,44 @@ final class PcShare {
     }
 
     /**
+     * `files`, AT_ONCE of them at a time, each to where `place` puts it; `progress` hears the bytes of all of them that
+     * are in, from one thread at a time. The first that can't be had ends the others, and says why.
+     */
+    static void fetch(Offer offer, List<Shared> files, Function<Shared, File> place, FafFiles.Bytes progress,
+                      AtomicBoolean cancelled) throws IOException {
+        Queue<Shared> left = new ConcurrentLinkedQueue<>(files);
+        AtomicReference<IOException> failure = new AtomicReference<>();
+        BooleanSupplier stopped = () -> cancelled.get() || failure.get() != null;
+        long[] all = {0};
+        Runnable taker = () -> {
+            try {
+                for (Shared file; (file = left.poll()) != null; ) {
+                    long[] counted = {0};
+                    fetch(offer, file, place.apply(file), bytes -> {
+                        synchronized (all) {
+                            all[0] += bytes - counted[0];
+                            counted[0] = bytes;
+                            progress.downloaded(all[0]);
+                        }
+                    }, stopped);
+                }
+            } catch (IOException e) {
+                failure.compareAndSet(null, e);
+            }
+        };
+        CompletableFuture<?>[] takers = new CompletableFuture<?>[AT_ONCE];
+        Arrays.setAll(takers, i -> CompletableFuture.runAsync(taker, work -> new Thread(work, "share " + i).start()));
+        CompletableFuture.allOf(takers).join();
+        if (failure.get() != null) {
+            throw failure.get();
+        }
+    }
+
+    /**
      * `file` into `out` from where an earlier try left it (a Range request), tried again after a dropped connection;
      * `progress` hears the bytes of the file that are in.
      */
-    static void fetch(Offer offer, Shared file, File out, FafFiles.Bytes progress, AtomicBoolean cancelled)
+    private static void fetch(Offer offer, Shared file, File out, FafFiles.Bytes progress, BooleanSupplier stopped)
         throws IOException {
         if (out.length() > file.size) {
             out.delete(); // not this file's start
@@ -167,7 +210,7 @@ final class PcShare {
         GameFiles.makeFolder(out.getParentFile());
         for (int attempt = 0; ; attempt++) {
             try {
-                fetchOnce(offer.url(file), file.size, out, progress, cancelled);
+                fetchOnce(offer.url(file), file.size, out, progress, stopped);
                 return;
             } catch (Status | Cancelled e) {
                 throw e;
@@ -199,10 +242,14 @@ final class PcShare {
         }
     }
 
-    private static void fetchOnce(String url, long size, File out, FafFiles.Bytes progress, AtomicBoolean cancelled)
+    private static void fetchOnce(String url, long size, File out, FafFiles.Bytes progress, BooleanSupplier stopped)
         throws IOException {
+        if (stopped.getAsBoolean()) {
+            throw new Cancelled();
+        }
         long from = out.length();
         if (from == size) {
+            progress.downloaded(size);
             return;
         }
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
@@ -213,6 +260,9 @@ final class PcShare {
                 connection.setRequestProperty("Range", "bytes=" + from + "-");
             }
             int status = connection.getResponseCode();
+            if (status == HttpURLConnection.HTTP_UNAVAILABLE) {
+                throw new IOException("the computer has too many connections"); // until some end: worth another try
+            }
             boolean resumed = status == HttpURLConnection.HTTP_PARTIAL;
             if (status != HttpURLConnection.HTTP_OK && !resumed) {
                 throw new Status(status);
@@ -222,7 +272,7 @@ final class PcShare {
             byte[] buffer = new byte[256 * 1024];
             try (InputStream in = connection.getInputStream(); OutputStream to = new FileOutputStream(out, resumed)) {
                 for (int read; (read = in.read(buffer)) > 0; ) {
-                    if (cancelled.get()) {
+                    if (stopped.getAsBoolean()) {
                         throw new Cancelled();
                     }
                     to.write(buffer, 0, read);
@@ -234,7 +284,7 @@ final class PcShare {
                 throw new IOException(out.getName() + " stopped at " + (start + got) + " of " + size + " bytes");
             }
         } finally {
-            connection.disconnect();
+            connection.disconnect(); // one whose answer was read to its end waits for the next file
         }
     }
 
