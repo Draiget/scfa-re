@@ -432,9 +432,16 @@ namespace moho
     if (active == nullptr || active->GetHeadCount() != 1 || !active->GetHead(0).mWindowed) {
       return;
     }
+    // The window's own size: the cached client area isn't updated until the full-screen switch's events arrive.
+    ShellTopLevelWindow* const mainWindow = static_cast<ShellTopLevelWindow*>(sMainWindow);
+    int screenX = 0;
+    int screenY = 0;
     int width = 0;
     int height = 0;
-    sMainWindow->GetClientSize(&width, &height);
+    platform::window::GetBounds(mainWindow->GetPlatformWindow(), &screenX, &screenY, &width, &height);
+    if (width > 0 && height > 0) {
+      mainWindow->SetClientArea(screenX, screenY, width, height);
+    }
     const scfa::gal::Head& current = active->GetHead(0);
     if (
       width <= 0 || height <= 0 ||
