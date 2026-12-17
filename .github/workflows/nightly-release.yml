@@ -23,6 +23,10 @@ on:
         description: A release (YYYY.MM.NNN, with tools/release/changelog/<tag>.md on top of its notes) instead of a nightly (YYYY.MM.NNN-nightly)
         type: boolean
         default: false
+      faf_develop:
+        description: Mark the release for FAF Develop (channel faf-develop in release.json); only with release ticked
+        type: boolean
+        default: false
       parity_run:
         description: A Replay parity run to report in the notes, its new failures too (optional)
         required: false
@@ -501,6 +505,8 @@ jobs:
           PREVIOUS: ${{ needs.plan.outputs.previous }}
           NOTE: ${{ inputs.note }}
           RELEASE: ${{ inputs.release && 'true' || 'false' }}
+          # release_manifest.py refuses the mark on a nightly.
+          CHANNEL: ${{ inputs.faf_develop && 'faf-develop' || '' }}
           PARITY_RUN: ${{ github.event.workflow_run.id || inputs.parity_run }}
           PARITY_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id || inputs.parity_run }}
         run: |

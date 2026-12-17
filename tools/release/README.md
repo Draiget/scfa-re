@@ -18,6 +18,7 @@ Every release also carries `release.json` ([release_manifest.py](release_manifes
 
 | Field | What |
 |---|---|
+| `channel` | `nightly` for a nightly, `release` for a release, or `faf-develop` for a release started with `faf_develop` ticked: the one chosen for FAF Develop, which FAF's deploy job requires. A nightly can't be marked |
 | `faf_game_versions.tested` | the game version this release's own parity run played (the parity plan's `game_version`, from its corpus), with that run's counts under `parity` |
 | `faf_game_versions.replay_checked` | the game versions this commit's replay checks cover: one per corpus in [tools/parity-data/corpus](../parity-data/corpus). The exe has the same list built in (`GetEngineInfo().TestedGameVersions`, the version resource's `FafTestedGameVersions`, the log's second line) |
 | `faf_game_versions.oldest`, `latest` | the game versions whose engine patches the engine carries (`src/moho/sim/FafGameVersionNumber.h`) |
