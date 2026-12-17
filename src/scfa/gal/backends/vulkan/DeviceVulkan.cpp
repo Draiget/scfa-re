@@ -754,6 +754,9 @@ namespace scfa::gal
       cards.append(cards.empty() ? "" : ", ").append(properties.deviceName).append(" has Vulkan ");
       cards.append(std::to_string(VK_API_VERSION_MAJOR(properties.apiVersion))).append(".");
       cards.append(std::to_string(VK_API_VERSION_MINOR(properties.apiVersion)));
+      if (!canDraw && properties.apiVersion >= VK_API_VERSION_1_3) {
+        cards.append(" but can't show a picture in the game's window");
+      }
       candidates.push_back(
         AdapterCandidate{properties.deviceName, properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU, canDraw}
       );
