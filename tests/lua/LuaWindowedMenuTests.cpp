@@ -50,6 +50,10 @@ namespace
                 if key == 'WindowedLobby' then return legacyWindowedLobby end
                 return nil
               end,
+              SetToCurrentProfile = function(key, value)
+                if key == 'options' then profileOptions = value end
+                if key == 'WindowedLobby' then legacyWindowedLobby = value end
+              end,
               GetOption = function(key)
                 if key == 'primary_adapter' then return fallbackPrimaryAdapter end
                 return nil
@@ -125,5 +129,43 @@ namespace
     Run("OnPrimaryAdapterChanged('windowed') Apply(false)");
     EXPECT_EQ(Num("return table.getn(executed)"), 3);
     EXPECT_EQ(Str("return executed[3]"), "SC_PrimaryAdapter 1920,1080,60");
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    LobbyCheckboxChoiceIsTheStoredOne
+  )
+  {
+    Run("legacyWindowedLobby = 'false' ApplyIfInMenu()");
+    EXPECT_FALSE(Bool("return IsEnabled()"));
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+
+    Run("SyncOption()");
+    EXPECT_EQ(Num("return profileOptions.windowed_menu"), 0);
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    StartupKeepsAChoiceFromBeforeTheOption
+  )
+  {
+    Run("legacyWindowedLobby = 'true' profileOptions.windowed_menu = 0 OnOptionSet(0, true)");
+    EXPECT_EQ(Str("return legacyWindowedLobby"), "true");
+    EXPECT_EQ(Num("return profileOptions.windowed_menu"), 1);
+    EXPECT_EQ(Num("return table.getn(executed)"), 0);
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    PlayerChangeStoresAndApplies
+  )
+  {
+    Run("legacyWindowedLobby = 'false' OnOptionSet(1, false)");
+    EXPECT_EQ(Str("return legacyWindowedLobby"), "true");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
+
+    Run("OnOptionSet(0, false)");
+    EXPECT_EQ(Str("return legacyWindowedLobby"), "false");
+    EXPECT_EQ(Str("return executed[2]"), "SC_PrimaryAdapter 1920,1080,60");
   }
 } // namespace
