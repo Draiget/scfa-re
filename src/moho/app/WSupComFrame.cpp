@@ -136,9 +136,8 @@ namespace
     }
     scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
     scfa::gal::DeviceContext* const activeContext = galDevice != nullptr ? galDevice->GetDeviceContext() : nullptr;
-#if SCFA_PLATFORM_ANDROID
-    // An app's head fills the screen, yet its window may only get there after the start: a tablet's system bars are
-    // still up when the device is made.
+#if SCFA_PLATFORM_ANDROID // an app's head fills the screen, yet its window may only get there after the start
+    // A tablet's system bars are still up when the device is made.
     return activeContext != nullptr && activeContext->GetHeadCount() > 0;
 #else
     return activeContext != nullptr && activeContext->GetHeadCount() > 0 && !activeContext->GetHead(0).mWindowed;
