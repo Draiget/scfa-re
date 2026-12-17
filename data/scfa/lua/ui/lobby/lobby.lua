@@ -194,7 +194,7 @@ do
     end
 
     --- The game server refused the launch (`ELobbySignal::LaunchRefused`, sent to everyone in the lobby): back into the
-    --- lobby window (the host's TryLaunch and a joiner's `Launch` handler left it), and the reason in the chat.
+    --- lobby, in a window when the player chose Windowed Menu & Lobby (the launch left it), and the reason in the chat.
     function ServerLaunchRefused(text)
         local restored, why = pcall(function()
             RestoreGameInfo()
