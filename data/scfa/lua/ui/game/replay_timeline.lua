@@ -14,6 +14,9 @@ do
     function Toggle()
         return Ours().Toggle()
     end
+    function TogglePinned()
+        return Ours().TogglePinned()
+    end
     function OnEscape()
         return Ours().OnEscape()
     end

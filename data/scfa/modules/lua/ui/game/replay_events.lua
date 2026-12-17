@@ -2,7 +2,8 @@
 -- score every army sends to a replay's viewer (FAF's /lua/sim/score.lua: Sync.Score, about once a second). A change in
 -- an army's counts between two scores close in time is a moment at the later one:
 --
---   c  commander lost (units.cdr.lost), with the army whose commander kills rose at the same time
+--   c  commander lost (units.cdr.lost), with the army whose commander kills rose within a few seconds of it (FAF's
+--      score thread updates one army at a time, so the two counts change in different scores)
 --   x  experimental finished (units.experimental.built)
 --   k  experimental lost (units.experimental.lost)
 --
@@ -15,12 +16,14 @@
 local kGapTicks = 60          -- scores further apart than this (game ticks, 10 a second) don't make moments
 local kSameTicks = 40         -- a moment of the same kind and army this close to one already kept is that one
 local kValueEvery = 50        -- ticks between army value samples
+local kKillerTicks = 60       -- a commander kill this close to a commander loss is taken as the one that caused it
 
 local moments = {}            -- { t = tick, p = army, k = kind, by = army or nil, n = count }
 local values = {}             -- values[army][bucket] = mass value
 local last = false            -- { t = tick, counts = { [army] = {...} } }
 local furthest = 0            -- the furthest tick a score was seen at
 local version = 0             -- bumped on every change, for the timeline to redraw
+local kills = {}              -- recent commander kills not yet given to a loss: { t = tick, army = army }
 
 local function Count(score, category, field)
     local units = score and score.units
@@ -44,12 +47,33 @@ end
 local function Keep(moment)
     for _, m in moments do
         if m.k == moment.k and m.p == moment.p and math.abs(m.t - moment.t) <= kSameTicks then
-            return
+            return m
         end
     end
     table.insert(moments, moment)
     table.sort(moments, function(a, b) return a.t < b.t end)
     version = version + 1
+    return moment
+end
+
+-- Gives commander losses without a killer the nearest commander kill of another army, close enough in time.
+local function MatchKillers()
+    for _, m in moments do
+        if m.k == 'c' and not m.by then
+            local best, bestGap = nil, kKillerTicks + 1
+            for _, kill in kills do
+                local gap = math.abs(kill.t - m.t)
+                if not kill.used and kill.army ~= m.p and gap < bestGap then
+                    best, bestGap = kill, gap
+                end
+            end
+            if best then
+                best.used = true
+                m.by = best.army
+                version = version + 1
+            end
+        end
+    end
 end
 
 --- A score arrived (UserSync.lua's hook, in a replay). `tick` is the game tick it belongs to.
@@ -77,26 +101,25 @@ function OnScore(score, tick)
     if not before or tick < before.t or tick - before.t > kGapTicks then
         return
     end
-    -- which armies' commander kills rose now, for who took a commander
-    local killers = {}
+    -- commander kills seen now, for who took a commander (kept a while: the loss may show in another score)
     for army, c in counts do
         local was = before.counts[army]
         if was and c.cdrKills > was.cdrKills then
-            table.insert(killers, army)
+            for _ = 1, c.cdrKills - was.cdrKills do
+                table.insert(kills, { t = tick, army = army })
+            end
+        end
+    end
+    for i = table.getn(kills), 1, -1 do
+        if kills[i].used or tick - kills[i].t > 2 * kKillerTicks then
+            table.remove(kills, i)
         end
     end
     for army, c in counts do
         local was = before.counts[army]
         if was then
             if c.cdrLost > was.cdrLost then
-                local by = nil
-                for _, killer in killers do
-                    if killer ~= army then
-                        by = killer
-                        break
-                    end
-                end
-                Keep({ t = tick, p = army, k = 'c', by = by, n = 1 })
+                Keep({ t = tick, p = army, k = 'c', n = 1 })
             end
             if c.expBuilt > was.expBuilt then
                 Keep({ t = tick, p = army, k = 'x', n = c.expBuilt - was.expBuilt })
@@ -106,6 +129,7 @@ function OnScore(score, tick)
             end
         end
     end
+    MatchKillers()
 end
 
 --- The moments kept so far, in time order (do not change the table).
@@ -142,6 +166,7 @@ function Reset()
     moments = {}
     values = {}
     last = false
+    kills = {}
     furthest = 0
     version = version + 1
 end

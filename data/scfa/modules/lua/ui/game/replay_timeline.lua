@@ -308,6 +308,18 @@ function Toggle()
     hidden = not hidden
 end
 
+--- Keeps the events view open or lets it go, as the Events button does (the touch HUD's Time button). In a replay
+--- with no bar it builds the bar first.
+function TogglePinned()
+    if not bar and SessionIsReplay() then
+        Create()
+    end
+    if bar then
+        local pin = not bar.mState.pinned
+        bar.mSetOpen(pin, pin)
+    end
+end
+
 local function CreateStatus(parent, anchor)
     local panel = FlatPanel.FlatPanel(parent, "ReplaySeekStatus")
     LayoutHelpers.SetDimensions(panel, 340, 46)
@@ -1039,6 +1051,9 @@ function Create(keepMoments)
     bar.mSetOpen = SetOpen
     bar.mState = state
     bar.mGraph = graphChip
+    -- for tests: the lane tiles now, the filter chips, the eye, and how many moments show at a tick
+    bar.mTest = { Tiles = function() return tiles end, chips = chips, eye = eye,
+        Shown = function(tick) return table.getn(Shown(tick)) end }
 
     -- the line that grows while the mouse rests on the bar, then the view opens
     local restLine = Rect(bar, 'ff' .. pal.core, 12)
@@ -1254,7 +1269,8 @@ function ViewState()
             b.Height(), b:IsHidden() and 'h' or ''))
     end
     return { open = bar.mState.open, pinned = bar.mState.pinned, want = bar.mState.want,
-        moments = table.getn(Events.Moments()), frame = table.concat(pieces, ' ') }
+        moments = table.getn(Events.Moments()), frame = table.concat(pieces, ' '),
+        rect = { bar.Left(), bar.Top(), bar.Right(), bar.Bottom() }, test = bar.mTest }
 end
 
 --- A reload of this file (the module manager in /lua/system/import.lua, when the file changes on disk): the old
