@@ -341,21 +341,34 @@ function Logo(parent, width, color)
     return logo
 end
 
--- The game's emblem: a hexagon in three pieces (its roof, and two lower walls with gaps between) around a shield (a
--- roof over a hollow V), filled shapes on a 110 x 100 grid, traced from the project's icon.
+-- The project's logo (docs/images/logo.png), made into textures by tools/ui-textures/build.py and shipped in
+-- scfa-ui.nx2, smallest first.
+local kLogoSizes = { 32, 64, 128 }
+
+-- Drawn instead when a build has no scfa-ui.nx2: a hexagon in three pieces (its roof, and two lower walls with gaps
+-- between) around a shield (a roof over a hollow V), filled shapes on a 110 x 100 grid, traced from the logo.
 local kEmblem = '<polygon fill="currentColor" stroke="none" points="55,5 100,31 100,46 55,20 10,46 10,31"/>' ..
     '<polygon fill="currentColor" stroke="none" points="10,51 25,59 25,69 48,82 48,96 10,74"/>' ..
     '<polygon fill="currentColor" stroke="none" points="100,51 85,59 85,69 62,82 62,96 100,74"/>' ..
     '<polygon fill="currentColor" stroke="none" points="55,34 76,46 76,50 62,50 55,46 48,50 34,50 34,46"/>' ..
     '<polygon fill="currentColor" stroke="none" points="36,52 48,52 55,59 62,52 74,52 55,74"/>'
 
---- The game's emblem, `size` units wide (and 100/110 of that high), in `color`; a hexagon drawn as a square when this
---- build can't draw pictures.
+--- The project's logo, `size` units square, from the smallest texture at least as wide as it shows (so it is only
+--- ever scaled down); the traced emblem in `color` when the textures aren't there.
 function Emblem(parent, size, color)
     local px = Scale(size)
     local emblem = Bitmap(parent)
     emblem:DisableHitTest()
-    local path = rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(kEmblem, px, color or Colors.accent, 1, 110) or nil
+    local path = nil
+    for _, logoSize in kLogoSizes do
+        path = '/scfa/textures/ui/launcher/logo_' .. logoSize .. '.dds'
+        if logoSize >= px then
+            break
+        end
+    end
+    if not DiskGetFileInfo(path) then
+        path = rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(kEmblem, px, color or Colors.accent, 1, 110) or nil
+    end
     Picture(emblem, path, px, color or Colors.accent)
     return emblem
 end

@@ -731,8 +731,14 @@ namespace
     if (executableDirectory.empty()) {
       return;
     }
-    const std::filesystem::path folder = executableDirectory / L"scfa";
     std::error_code error;
+    // The engine's interface textures, which the build makes (cmake/ScfaUiTextures.cmake), under the same /scfa.
+    const std::filesystem::path textures = executableDirectory / L"scfa-ui.nx2";
+    if (std::filesystem::is_regular_file(textures, error)) {
+      const fa::string texturesUtf8 = scfa::STR_WideToUtf8(textures.wstring().c_str());
+      mountPoints.push_back(moho::SVFSMountPoint(texturesUtf8.c_str(), "/scfa"));
+    }
+    const std::filesystem::path folder = executableDirectory / L"scfa";
     if (!std::filesystem::is_directory(folder, error)) {
       return;
     }

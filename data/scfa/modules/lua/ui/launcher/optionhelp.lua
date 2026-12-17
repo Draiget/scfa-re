@@ -704,6 +704,20 @@ local texts = {
         ko = '런처의 움직임을 끕니다. 페이지, 대화 상자, 목록이 미끄러지거나 서서히 나타나지 않고 바로 보이며, 버튼 색도 전환 없이 바뀝니다.',
         kk = 'Лаунчер анимацияларын өшіреді: беттер, терезелер мен тізімдер жылжымай, біртіндеп пайда болмай бірден көрінеді, ал батырмалар түсін ауысусыз өзгертеді.',
     },
+    scfa_ui_remaster = {
+        us = 'Draws the in-game interface in a refreshed look: machined metal and light, the same for every faction, with the faction\'s colour in the light. Panels keep their size and place. Takes effect at once, also during a game.',
+        ru = 'Рисует игровой интерфейс в обновлённом виде: обработанный металл и свет, одинаковые для всех фракций, а цвет фракции остаётся в свете. Панели сохраняют размер и место. Действует сразу, в том числе во время игры.',
+        de = 'Zeichnet die Spieloberfläche in neuem Aussehen: bearbeitetes Metall und Licht, für jede Fraktion gleich, mit der Farbe der Fraktion im Licht. Die Leisten behalten Größe und Platz. Wirkt sofort, auch während eines Spiels.',
+        fr = "Dessine l'interface de jeu avec un nouvel aspect : métal usiné et lumière, identiques pour chaque faction, la couleur de la faction restant dans la lumière. Les panneaux gardent leur taille et leur place. Prend effet tout de suite, même en partie.",
+        pl = 'Rysuje interfejs gry w odświeżonym wyglądzie: obrabiany metal i światło, takie same dla każdej frakcji, z kolorem frakcji w świetle. Panele zachowują rozmiar i miejsce. Działa od razu, także w trakcie gry.',
+        es = 'Dibuja la interfaz de la partida con un aspecto renovado: metal mecanizado y luz, igual para todas las facciones, con el color de la facción en la luz. Los paneles conservan su tamaño y su sitio. Se aplica al momento, también durante una partida.',
+        it = "Disegna l'interfaccia di gioco con un aspetto rinnovato: metallo lavorato e luce, uguali per ogni fazione, con il colore della fazione nella luce. I pannelli mantengono dimensioni e posizione. Ha effetto subito, anche durante una partita.",
+        cz = 'Kreslí herní rozhraní v novém vzhledu: obráběný kov a světlo, stejné pro každou frakci, s barvou frakce ve světle. Panely si ponechají velikost i místo. Platí hned, i během hry.',
+        cn = '以全新外观绘制游戏界面：所有阵营相同的金属与光效，阵营颜色体现在光中。各面板大小和位置不变。立即生效，游戏中也可切换。',
+        tw = '以全新外觀繪製遊戲介面：所有陣營相同的金屬與光效，陣營顏色呈現在光中。各面板大小與位置不變。立即生效，遊戲中也可切換。',
+        ko = '게임 인터페이스를 새로운 모습으로 그립니다. 모든 진영에 같은 가공 금속과 빛을 쓰고, 진영의 색은 빛에 담깁니다. 패널의 크기와 위치는 그대로입니다. 게임 중에도 바로 적용됩니다.',
+        kk = 'Ойын интерфейсін жаңартылған түрде салады: барлық фракцияға бірдей өңделген металл мен жарық, фракцияның түсі жарықта қалады. Панельдер өлшемі мен орнын сақтайды. Бірден, ойын кезінде де әсер етеді.',
+    },
     -- FAF's own options whose help FAF's language files don't have yet (loc/<lang>/strings_db.lua; Traditional
     -- Chinese has them). The English is FAF's tooltip, shown from there; {i ...} names a key, filled in by LOC.
     commands_ignore_mode = {

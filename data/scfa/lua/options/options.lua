@@ -902,6 +902,41 @@ do
     end
 end
 
+-- Updated UI visuals (/scfa/modules/lua/ui/remaster/remaster.lua): the in-game interface in the remastered look.
+-- Off by default; switched on or off during a game or a replay, the interface is laid out again at once. After "Use
+-- Factional UI Skin", which also changes how the interface looks.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_ui_remaster') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'skin_change_on_start' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Updated UI visuals",
+                    key = 'scfa_ui_remaster',
+                    type = 'toggle',
+                    default = false,
+                    set = function(key, value, startup)
+                        import('/scfa/modules/lua/ui/remaster/remaster.lua').OnChosen(value, startup)
+                    end,
+                    custom = {
+                        states = {
+                            { text = "<LOC _Off>", key = false },
+                            { text = "<LOC _On>", key = true },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- Battle behind the launcher (/scfa/modules/lua/ui/launcher/battle.lua): AI armies fight on a small map behind
 -- the launcher's pages. Off gives the menu movie back. After Reduce motion.
 do
