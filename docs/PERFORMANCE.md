@@ -1,6 +1,6 @@
 # Performance
 
-The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit. On five vault replays it simulates a median **1.73 times as fast** as retail on one sim thread and **1.98 times** with 2 sim worker threads, measured 17/12/2026; a 12-player game ran **2.16 times as fast** with 4 sim worker threads on 11/12/2026.
+The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit for bit. On five vault replays it simulates a median **1.73 times as fast** as retail on one sim thread and **2.00 times** with 4 sim worker threads, measured 17/12/2026 (2.33 times on the 12-player game among them). On 11/12/2026 a different 12-player game ran 1.65 times as fast on one thread and 2.16 times with 4 workers.
 
 > [!IMPORTANT]
 > Run the engine with FAF's game files, which setup installs, to get the speeds on this page. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
@@ -8,6 +8,11 @@ The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit 
 *Snapshots: 17/12/2026, master 0f954b867 (first section, against retail); 17/12/2026, master 81aafa4f1 (headless section, GitHub runners); 12/12/2026, master 9c26db394 (8,000 units section); 11/12/2026, master ba0281496 (chart and first table); 10/12/2026, master bc37e42dd (second table); 09/12/2026, master 4de373f22 (third table); 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (fourth table); 05/12/2026, master 7dd1131fc (fourth table); 10/11/2026, master f0e20932b (the rest).*
 
 ## Against retail, 17/12/2026
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/speed-vs-retail-2026-12-17-dark.svg">
+  <img alt="Our x64 against retail on five vault replays, 17/12/2026: speed and slowest 1 % of beats as multiples of retail's, one sim thread and 4 sim worker threads." src="images/speed-vs-retail-2026-12-17-light.svg">
+</picture>
 
 Five vault replays played flat out in the game client, one game at a time on the same Windows PC: retail `ForgedAlliance.exe` (3835) once, and our x64 at master 0f954b867 once each on one sim thread (`/simworkers 0`), 2 and 4 sim worker threads, all switches at their defaults. The order of the four runs rotates from replay to replay so that a drift over the evening favours none of them. Time is from the first beat to the last; every run matched every recorded checksum.
 
