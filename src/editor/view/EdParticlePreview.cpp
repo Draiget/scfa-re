@@ -264,7 +264,7 @@ namespace scfa::editor
         particle.mEndSize = p.endSize;
         particle.mAngle = p.angle;
         particle.mRotationCurve = p.rotationRate;
-        particle.mReserved54 = mEmitter.sortOrder;
+        particle.mSortOrder = mEmitter.sortOrder;
         (void)moho::AssignCountedParticleTexturePtr(&particle.mTexture, mTexture);
         (void)moho::AssignCountedParticleTexturePtr(&particle.mRampTexture, mRamp);
         particle.mTypeTag = mTypeTag.c_str();

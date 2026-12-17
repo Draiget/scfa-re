@@ -356,7 +356,7 @@ void Sim::SerializeLoadBody(
   CCommandDB* commands = nullptr;
   archive->ReadPointerOwned(&commands, &ownerRef);
   delete std::exchange(mCommandDB, commands);
-  archive->ReadUInt(&mReserved98C);
+  archive->ReadUInt(&mNextCommandSerial);
 
   CDecalBuffer* decals = nullptr;
   archive->ReadPointerOwned(&decals, &ownerRef);
@@ -505,7 +505,7 @@ void Sim::SerializeSaveBody(
   archive->WritePointer(static_cast<ISimResources*>(mSimResources.get()), scfa::TrackedPointerState::Shared, ownerRef);
   SerArmies(archive);
   archive->WritePointer(mCommandDB, scfa::TrackedPointerState::Owned, ownerRef);
-  archive->WriteUInt(mReserved98C);
+  archive->WriteUInt(mNextCommandSerial);
   archive->WritePointer(mDecalBuffer, scfa::TrackedPointerState::Owned, ownerRef);
   archive->WritePointer(static_cast<IEffectManager*>(mEffectManager), scfa::TrackedPointerState::Owned, ownerRef);
   archive->WritePointer(static_cast<ISoundManager*>(mSoundManager), scfa::TrackedPointerState::Owned, ownerRef);

@@ -610,7 +610,7 @@ namespace moho
 
   /**
    * Draws one terrain triangle-list pass from `mTerrainIndexSheet` / `mTerrainVertexSheet` with
-   * `(startIndex=0, baseVertex=0)` and `endVertex=mUnknown30`.
+   * `(startIndex=0, baseVertex=0)` and `endVertex=mSurfaceEndVertex`.
    */
   void MediumFidelityTerrain::DrawTriangles()
   {
@@ -620,7 +620,7 @@ namespace moho
       0,
       static_cast<std::int32_t>(mSkirtStartIndex),
       0,
-      static_cast<std::int32_t>(mUnknown30)
+      static_cast<std::int32_t>(mSurfaceEndVertex)
     );
   }
 
@@ -1275,7 +1275,7 @@ namespace moho
         }
 
         mSkirtStartIndex = static_cast<std::uint32_t>(mTesselator->GetSkirtIndexStart());
-        mUnknown30 = static_cast<std::uint32_t>(mTesselator->GetSkirtVertexStart() - 1);
+        mSurfaceEndVertex = static_cast<std::uint32_t>(mTesselator->GetSkirtVertexStart() - 1);
         mSkirtEndIndex = static_cast<std::uint32_t>(mTesselator->GetCollisionIndexCount());
         mSkirtEndVertex = mTesselator->GetRectCacheCount() - 1;
 

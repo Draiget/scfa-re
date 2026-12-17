@@ -1898,7 +1898,20 @@ namespace
       secondarySetupMode = true;
 
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
-      const fa::string primaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
+      // head, which SC_PrimaryAdapter can't add back when the match starts.
+      const bool secondHead =
+        !IsBorderlessAdapterToken(configuredPrimaryAdapter) && !IsDisabledAdapterToken(secondaryAdapter);
+      const bool startWindowedForMenu = configuredPrimaryAdapter != "overridden" &&
+        !IsWindowedAdapterToken(configuredPrimaryAdapter) && !secondHead &&
+        !moho::CFG_GetArgOption("/load", 0, nullptr) && !moho::CFG_GetArgOption("/replay", 0, nullptr) &&
+        moho::OPTIONS_GetInt("windowed_menu") == 1;
+      const fa::string primaryAdapter = startWindowedForMenu ? fa::string("windowed") : configuredPrimaryAdapter;
+      if (preferences != nullptr) {
+        // Tells windowedmenu.lua whether the window is in the menu's window already, so it doesn't switch again.
+        preferences->SetBoolean(fa::string("scfa_windowed_menu_active"), startWindowedForMenu);
+      }
 
       if (IsBorderlessAdapterToken(primaryAdapter)) {
         // Added in our engine implementation (issue #566): one head; the second adapter needs a

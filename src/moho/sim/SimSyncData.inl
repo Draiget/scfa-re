@@ -789,7 +789,7 @@ Sim::Sim(
   , mFormationDB(nullptr)
   , mEntityDB(nullptr)
   , mCommandDB(nullptr)
-  , mReserved98C(0)
+  , mNextCommandSerial(0)
   , mDecalBuffer(nullptr)
   , mPhysConstants(nullptr)
   , mRequestXMLArmyStatsSubmit(false)

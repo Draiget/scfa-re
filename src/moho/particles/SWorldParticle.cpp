@@ -45,7 +45,7 @@ namespace moho
     , mEndSize(1.0f)
     , mAngle(0.0f)
     , mRotationCurve(0.0f)
-    , mReserved54(0.0f)
+    , mSortOrder(0.0f)
     , mTexture{}
     , mRampTexture{}
     , mTypeTag()
@@ -79,7 +79,7 @@ namespace moho
     archive->ReadFloat(&mEndSize);
     archive->ReadFloat(&mAngle);
     archive->ReadFloat(&mRotationCurve);
-    archive->ReadFloat(&mReserved54);
+    archive->ReadFloat(&mSortOrder);
     archive->Read(scfa::RTypeOf<moho::CountedPtr_CParticleTexture>(), &mTexture, nullOwner);
     archive->Read(scfa::RTypeOf<moho::CountedPtr_CParticleTexture>(), &mRampTexture, nullOwner);
     archive->ReadString(&mTypeTag);
@@ -113,7 +113,7 @@ namespace moho
     archive->WriteFloat(mEndSize);
     archive->WriteFloat(mAngle);
     archive->WriteFloat(mRotationCurve);
-    archive->WriteFloat(mReserved54);
+    archive->WriteFloat(mSortOrder);
     archive->Write(scfa::RTypeOf<moho::CountedPtr_CParticleTexture>(), &mTexture, nullOwner);
     archive->Write(scfa::RTypeOf<moho::CountedPtr_CParticleTexture>(), &mRampTexture, nullOwner);
     archive->WriteString(const_cast<fa::string*>(&mTypeTag));
