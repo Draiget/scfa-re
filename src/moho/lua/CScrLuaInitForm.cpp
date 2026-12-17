@@ -115,9 +115,6 @@ namespace moho
     mSetName = other.mSetName;
     mForms = other.mForms;
     mRegistered = other.mRegistered;
-    mRegistrationPadding[0] = other.mRegistrationPadding[0];
-    mRegistrationPadding[1] = other.mRegistrationPadding[1];
-    mRegistrationPadding[2] = other.mRegistrationPadding[2];
     mNextSet = other.mNextSet;
     return *this;
   }

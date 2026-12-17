@@ -1105,7 +1105,6 @@ namespace moho
     bool mSingleStep;
     bool mAdvancedThisTick;
     bool mCheatsEnabled;
-    bool mReserved8E7;
     fa::vector<int> mCheaters;
     uint32_t mCurBeat;
     // Set in AdvanceBeat, cleared in Sync.
@@ -1128,8 +1127,7 @@ namespace moho
     CAiFormationDBImpl* mFormationDB;
     EntityDB* mEntityDB;
     CCommandDB* mCommandDB;
-    uint32_t mReserved98C;
-    uint32_t mReserved990;
+    uint32_t mNextCommandSerial;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_UnitFlagLists): the units the two per-tick flag passes need,
@@ -1151,11 +1149,7 @@ namespace moho
     fa::vector<SCamFollowParams> mSyncSerializeGroup0;
     /// Per-beat camera-shake requests, queued by the `ShakeCamera` Lua binding
     /// (`Entity.cpp`) and drained into `SSyncData::mCamShakeParams` by
-    /// `Sim::Sync`'s swap. Was declared
-    /// `fa::vector<void*> mSyncSerializeGroup1` with no users at all, while
-    /// `Entity.cpp` reached the same storage through a
-    /// `reinterpret_cast<the deleted owner-overlay*>(sim)` whose
-    /// `pad_0000[0x09C8]` pinned this exact offset.
+    /// `Sim::Sync`'s swap.
     fa::vector<SCamShakeParams> mSyncCamShake;
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
     fa::vector<SPendingPoseCopy> mPendingPoseCopies;

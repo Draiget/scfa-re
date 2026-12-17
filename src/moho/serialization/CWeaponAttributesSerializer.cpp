@@ -93,8 +93,8 @@ namespace moho
     archive->ReadString(&mType);
     archive->ReadFloat(&mDamageRadius);
     archive->ReadFloat(&mDamage);
-    archive->ReadFloat(&mUnknown_0044);
-    archive->ReadFloat(&mUnknown_0048);
+    archive->ReadFloat(&mUnusedSaveFloat0);
+    archive->ReadFloat(&mUnusedSaveFloat1);
     if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->ReadFloat(&mMaxHeightDiff);
     }
@@ -120,8 +120,8 @@ namespace moho
     archive->WriteString(const_cast<fa::string*>(&mType));
     archive->WriteFloat(mDamageRadius);
     archive->WriteFloat(mDamage);
-    archive->WriteFloat(mUnknown_0044);
-    archive->WriteFloat(mUnknown_0048);
+    archive->WriteFloat(mUnusedSaveFloat0);
+    archive->WriteFloat(mUnusedSaveFloat1);
     if (moho::gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->WriteFloat(mMaxHeightDiff);
     }

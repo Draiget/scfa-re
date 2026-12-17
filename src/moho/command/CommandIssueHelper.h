@@ -46,7 +46,6 @@ namespace moho
     std::int32_t mCount;           // IncreaseCount / DecreaseCount
     UserTarget mTarget;            // SetTarget
     EUnitCommandType mCommandType; // SetCommandType
-    std::uint8_t mPad34[0x04];
     scfa::fastvector_n<SOCellPos, 2> mCells;
 
     /**
@@ -67,10 +66,8 @@ namespace moho
   {
     SSTICommandConstantData mConstantData;
     SSTICommandVariableData mVariableData;
-    std::uint8_t mReservedB0;
     std::uint8_t mDeleteWhenDue;
     std::uint8_t mVariableDataDirty;
-    std::uint8_t mReservedB3;
     std::int32_t mDueSeqNo;
     /// Local edits not yet confirmed by the sim, oldest first. Block size 1,
     /// so each map slot owns one event.

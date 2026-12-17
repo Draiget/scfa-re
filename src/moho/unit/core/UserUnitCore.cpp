@@ -635,7 +635,6 @@ UserUnit::UserUnit(
       LuaPlus::LuaObject()
     )
   , mUnitConstDat(params.mConstDat)
-  , mReserved0194(0u)
   , mUnitVarDat()
   , mCreator()
   , mManager(nullptr)

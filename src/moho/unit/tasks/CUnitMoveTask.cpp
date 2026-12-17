@@ -193,7 +193,6 @@ namespace moho
     , mTransportDispatchIssued(0)
     , mMoveVariant(0)
     , mHasPreparedDynamicGoal(0)
-    , mPad_0096_0098{0, 0}
   {}
 
   /**
@@ -368,7 +367,7 @@ namespace moho
       return false;
     }
 
-    if (!currentCommand->mUnknownFlag142) {
+    if (!currentCommand->mFactoryIssued) {
       return false;
     }
 
@@ -458,7 +457,6 @@ namespace moho
     , mTransportDispatchIssued(0)
     , mMoveVariant(moveVariant)
     , mHasPreparedDynamicGoal(0)
-    , mPad_0096_0098{0, 0}
   {
     // An early return here is worse than a crash: it silently skips the tail `Stage()` below, which is the one thing
     // that suspends the owning task thread while the move runs.
@@ -477,7 +475,6 @@ namespace moho
     }
 
     if (command) {
-      // `CUnitCommand` derives `Broadcaster<ECommandEvent>` after `CScriptObject`, and `sizeof(CScriptObject) == 0x34`.
       command->AddListener(this);
 
       if (

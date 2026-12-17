@@ -343,7 +343,6 @@ namespace moho
     , mReclaimEnergy(0.0f)
     , mTracksReclaimArea(false)
     , mReclaimTerminated(false)
-    , pad_027A{0u, 0u}
     , mPriorityInfo{0, 0}
     , mHandleIndex(-1)
   {}
@@ -369,7 +368,6 @@ namespace moho
     , mReclaimEnergy(0.0f)
     , mTracksReclaimArea(false)
     , mReclaimTerminated(false)
-    , pad_027A{0u, 0u}
     , mPriorityInfo{0, 0}
     , mHandleIndex(-1)
   {

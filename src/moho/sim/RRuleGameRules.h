@@ -131,7 +131,6 @@ namespace moho
     void* mBlueprint;
     std::uint8_t mColor;
     std::uint8_t mIsSentinel;
-    std::uint8_t pad_2E[2];
   };
 
   /**
@@ -147,39 +146,8 @@ namespace moho
   using RRuleGameRulesBlueprintMap = fa::map<fa::string, void*>;
 
   /**
-   * One per-target-LuaState export binding tracked by
-   * `RRuleGameRulesImpl:: mMaps` (see `ExportToLuaState`, which reads/writes
-   * `this->mMaps` directly).
-   *
-   * Layout is confirmed independently from three call sites:
-   * - `ExportToLuaState` constructs a fresh binding: `mRootState` = the
-   *   target root state -- byte-for-byte
-   *   `fa::detail::rb_tree<...>::buy_head()` (RbTree.h).
-   *
-   * The embedded node has the same shape as
-   * `moho::SPeer::establishedUids` (`fa::set<int32_t>`, RbTree.h `buy_head`
-   * citation block).
-   *
-   * A previous pass modeled this same memory as an intrusive doubly-linked "Lua
-   * task list" (`mReserved04` / `mTaskListSentinel` / `mTaskListSize`, with a
-   * `LuaTaskListNode` of the same shape). That model happened to
-   * match the layout -- a self-linked 3-pointer header looks identical
-   * whether it anchors a list or an empty tree. Corrected here; see
-   * RRuleGameRules.cpp for the replacement wiring.
-   *
-   * No explicit destructor or copy-assignment operator declared
-   * - `fa::detail::rb_tree<uint32_t>::~rb_tree()` (RbTree.h) supplies
-   *   `mPendingBlueprintOrdinals`'s half; `mRootState` is trivially
-   *   destructible.
-   * - Per slot: raw-copies `mRootState`, then runs
-   *   `mPendingBlueprintOrdinals`'s own `rb_tree::operator=` (erase the
-   *   destination's live tree via `erase_range`, deep-clone the source tree
-   *   via `copy_from`), guarded by the compiler-inserted `this != &other`
-   *   self-assignment check.
-   * Both are reached automatically once real code invokes
-   * `fa::vector<RRuleGameRulesLuaExportBinding>`'s own erase/insert/
-   * destructor -- no bespoke per-element free function is needed or
-   * written for either.
+   * One export binding per target Lua state in `RRuleGameRulesImpl::mMaps`: the root state and the blueprint
+   * ordinals still to be exported to it.
    */
   struct RRuleGameRulesLuaExportBinding
   {
@@ -360,7 +328,6 @@ namespace moho
     RRuleGameRulesBlueprintMap mBeamBlueprints;
     fa::vector<RBlueprint*> mBlueprintsByOrdinal;
     EntityCategoryLookupTable* mEntityCategoryLookup;
-    std::uint32_t mUnknown04;
     CDiskWatchListener mDiskWatchListener; // watches "*.bp"
     fa::mutex mLock;                       // 8 bytes on x86, larger on x64
     /**

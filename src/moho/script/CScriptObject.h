@@ -32,9 +32,6 @@ namespace moho
     public scfa::NonCopyable,
     public InstanceCounter<CScriptObject>
   {
-    // Keeps the slot an empty base used to take; __declspec(empty_bases) removes that storage.
-    MOHO_EBO_PADDING_FIELD(1);
-
   protected:
     /**
      * Initializes base CScriptObject storage without binding a Lua object yet.

@@ -65,7 +65,6 @@ namespace moho
     VTransform mDestinationTransform;
     bool mHasBeamupDestination;
     bool mIsOccupying;
-    std::uint8_t mPadding76[2];
   };
 } // namespace moho
 

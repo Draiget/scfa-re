@@ -39,7 +39,6 @@ namespace moho
     bool mIsBeingRecorded;
     bool mIsReplay;
     bool mIsMultiplayer;
-    std::uint8_t pad_27{};
     IClientManager* mClientManager;
     std::uint32_t mSourceId;
 
@@ -130,10 +129,8 @@ namespace moho
   struct SWldScenarioLoadCallbackStorage
   {
     void* mDispatchOwner;
-    std::uint32_t mReserved04;
     WldScenarioLoadEntryFn mEntryPoint;
     SWldScenarioInfo* mScenario;
-    std::uint8_t mReserved10[0x14];
 
     void Bind(WldScenarioLoadEntryFn entryPoint, SWldScenarioInfo* scenario);
     void Invoke(CBackgroundTaskControl* loadControl) const;
@@ -157,10 +154,8 @@ namespace moho
     std::uint32_t mProgressToken;
     bool mPauseRequested;
     bool mStopRequested;
-    std::uint8_t pad_52[2];
     SWldScenarioLoadWakeSet mWakeSet;
     bool mDisposeAfterWorkerExit;
-    std::uint8_t pad_6D[3];
 
     SWldScenarioLoadControl(const char* workerName, SWldScenarioInfo* owner, WldScenarioLoadEntryFn entryPoint);
 

@@ -1783,9 +1783,6 @@ namespace moho
     entry.sourceBlueprint = sourceBlueprint;
     entry.sourceLayer = LAYER_None;
     entry.isDetailed = 0u;
-    entry.pad_1D_1F[0] = 0u;
-    entry.pad_1D_1F[1] = 0u;
-    entry.pad_1D_1F[2] = 0u;
     entry.threatStrength = 1.0f;
     entry.threatDecay = (sourceBlueprint && sourceBlueprint->IsMobile()) ? 0.02f : 0.0f;
     entry.decayTicks = 10;

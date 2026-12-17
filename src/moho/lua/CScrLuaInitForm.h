@@ -58,7 +58,6 @@ namespace moho
     const char* mSetName; // doc/context set label
     CScrLuaInitForm* mForms;
     std::uint8_t mRegistered;
-    std::uint8_t mRegistrationPadding[3]; // tail bytes copied by operator=; no direct semantic use observed
     CScrLuaInitFormSet* mNextSet;
 
     static CScrLuaInitFormSet* sSets;

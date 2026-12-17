@@ -115,7 +115,6 @@ namespace moho
     float mDistance;
     float mDistanceSq;
     std::uint8_t mRotateOnSpot;
-    std::uint8_t pad_39_3B[0x03]{};
     float mRotateOnSpotThreshold;
   };
 

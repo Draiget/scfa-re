@@ -214,7 +214,6 @@ namespace moho
    */
   MeshThumbnailRenderer::MeshThumbnailRenderer()
     : mRenderResourcesInitialized(0)
-    , mPad05_07{}
     , mThumbnailTexture()
     , mColorTarget()
     , mDepthStencil()

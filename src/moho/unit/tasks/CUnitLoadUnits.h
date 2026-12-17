@@ -85,6 +85,5 @@ namespace moho
     bool mIsStagingPlatform;
     bool mIsTeleporter;
     bool mCompletedSuccessfully;
-    std::uint8_t mPadding83_87[5];
   };
 } // namespace moho

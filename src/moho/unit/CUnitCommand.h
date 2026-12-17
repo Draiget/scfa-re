@@ -233,20 +233,21 @@ namespace moho
   public:
     SSTICommandVariableData mVarDat;
     CAiFormationInstance* mFormationInstance;
+    // Monotonic per-command serial taken from `Sim::mNextCommandSerial` (not mConstDat.cmd).
     CmdId mInstanceSerial;
     bool mHasPublishedCommandEvent;
     bool mNeedsUpdate;
-    bool mUnknownFlag142;
-    bool mUnknownFlag143;
+    // Issued by a factory (the factory order path or its Lua binding); `CUnitMoveTask` reads it.
+    bool mFactoryIssued;
     Sim* mSim;
     SSTICommandConstantData mConstDat;
     /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
     /// `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
     EntitySetTemplate<Unit> mUnitSet;
     CAiTarget mTarget;
-    // Monotonic per-command serial assigned from Sim counter (not mConstDat.cmd).
     fa::vector<WeakPtr<CUnitCommand>> mCoordinatingOrders;
-    bool mUnknownFlag154;
+    // Set once this command can start a coordinated attack; `IsDone` waits for it on every coordinated order.
+    bool mCoordinationReady;
     /**
      * The ferry beacon this command spawned, held by the engine's intrusive
      * weak pointer - not `boost::weak_ptr`: `CreateFerryBeaconUnit` calls
@@ -255,7 +256,6 @@ namespace moho
      */
     WeakPtr<Unit> mUnit;
     LuaPlus::LuaObject mArgs;
-    int32_t mUnknownTailInt;
   };
 
   // mUnit is the ferry-beacon weak lane read by Unit::GetTransportFerryBeacon.

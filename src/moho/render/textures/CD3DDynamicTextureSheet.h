@@ -98,6 +98,5 @@ namespace moho
     TextureHandle mTexture;
     scfa::gal::TextureContext mContext;
     bool mArchiveTextureMode;
-    std::uint8_t mPad6D[0x03];
   };
 } // namespace moho

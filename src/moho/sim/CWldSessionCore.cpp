@@ -161,7 +161,6 @@ namespace moho
     mCurFormation = new CFormation();
     // The renderer draws this session's map from here on (`sWldMap = mWldMap`).
     sWldMap = mWldMap;
-    mUnknownShared40C = {};
     mDebugCanvas = {};
     mBeatDebugCanvas = {};
     mSimResources = {};
@@ -388,7 +387,6 @@ namespace moho
     mSimResources.reset();
     mBeatDebugCanvas.reset();
     mDebugCanvas.reset();
-    mUnknownShared40C.reset();
     sWldMap = nullptr;
     ClearBuildTemplates();
 

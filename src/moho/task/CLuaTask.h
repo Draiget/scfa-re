@@ -45,7 +45,7 @@ namespace moho
   [[nodiscard]]
   fa::string SCR_Traceback(LuaPlus::LuaState* state, scfa::StrArg message);
 
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT CLuaTask : public CTask, public InstanceCounter<CLuaTask>
+  class CLuaTask : public CTask, public InstanceCounter<CLuaTask>
   {
   public:
     SCFA_TYPE_POOLED(
@@ -95,7 +95,6 @@ namespace moho
   public:
     LuaPlus::LuaState* mLuaState;
     std::int32_t mResumeArgCount;
-    std::uint32_t mReserved18;
     bool* mExecuteDestroyedFlag;
   };
 

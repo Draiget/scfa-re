@@ -311,9 +311,7 @@ namespace moho
      * been emitted and before the skirt goes in:
      *
      * The terrain renderers read them back through GetSkirtIndexStart() /
-     * GetSkirtVertexStart() to derive the skirt draw range. They previously
-     * sat inside a `pad_7F024_7F02F` blob, which is why the skirt range was
-     * never populated.
+     * GetSkirtVertexStart() to derive the skirt draw range.
      */
     std::int32_t mSkirtIndexStart = 0;
     std::int32_t mSkirtVertexStart = 0;

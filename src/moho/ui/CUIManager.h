@@ -85,16 +85,12 @@ namespace moho
     void SetFrameLuaState(LuaPlus::LuaState* state);
 
   public:
-    std::uint32_t mUnknown04 = 0;
     scfa::fastvector_n<std::shared_ptr<CMauiFrame>, 2> mFrames;
     WeakPtr<CMauiCursor> mCursor;
     LuaPlus::LuaState* mLuaState = nullptr;
-    std::uint32_t mUnknown34 = 0;
     scfa::fastvector_n<ShellWindow*, 2> mInputWindows;
     scfa::fastvector_n<ShellWindow*, 2> mHostWindows;
     float mUIControlsAlpha = 1.0f;
-    float mUnknown6C = 0.0f;
     float mGCTime = 0.0f;
-    std::uint32_t mUnknown74 = 0;
   };
 } // namespace moho

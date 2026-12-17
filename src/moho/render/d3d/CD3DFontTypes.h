@@ -22,7 +22,5 @@ namespace moho
     float mV4 = 0.0f;
     float mV5 = 0.0f;
     float mAdvance = 0.0f;
-    std::uint32_t mUnknown1C = 0;
-    std::uint32_t mUnknown20 = 0;
   };
 } // namespace moho

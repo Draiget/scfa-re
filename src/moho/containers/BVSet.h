@@ -19,8 +19,7 @@ namespace scfa
 namespace moho
 {
   /**
-   * Holds the typed universe value (`mUniverse`), an always-zero gap
-   * (`mReserved04`) and the word-bitset payload (`mBits`).
+   * Holds the typed universe value (`mUniverse`) and the word-bitset payload (`mBits`).
    *
    * The `T` template parameter is a value-type marker only; it does not
    * appear in the layout. The `U` parameter must fit a native pointer and be a trivially
@@ -30,17 +29,9 @@ namespace moho
    * Convenience accessors below mirror the legacy EntityCategorySet API
    * so all category/word-range call sites operate on a single canonical type.
    */
-  /**
-   * Eight-byte aligned, which is what makes `mReserved04` a hole rather than a
-   * field and puts this record on an eight-byte boundary inside everything that
-   * embeds it. The alignment is `BVIntSet`'s, whose words are an 8-aligned
-   * `scfa::fastvector_n`.
-   */
   template <class T, class U>
   struct BVSet
   {
-    // `EntIdUniverse` is empty (sizeof 1); `mReserved04` keeps `mBits` at
-    // Either way.
     static_assert(sizeof(U) <= sizeof(void*), "BVSet<T,U>::U must fit the native universe lane.");
 
     /**
@@ -91,7 +82,6 @@ namespace moho
     static scfa::RType* sType;
 
     U mUniverse{};
-    std::uint32_t mReserved04{}; // binary-facing gap
     BVIntSet mBits{};
 
     BVSet() noexcept = default;
@@ -100,7 +90,6 @@ namespace moho
       const BVSet& other
     )
       : mUniverse(other.mUniverse)
-      , mReserved04(other.mReserved04)
       , mBits(other.mBits)
     {}
 
@@ -110,7 +99,6 @@ namespace moho
     {
       if (this != &other) {
         mUniverse = other.mUniverse;
-        mReserved04 = other.mReserved04;
         mBits = other.mBits;
       }
       return *this;
@@ -120,11 +108,9 @@ namespace moho
       BVSet&& other
     ) noexcept
       : mUniverse(other.mUniverse)
-      , mReserved04(other.mReserved04)
       , mBits(other.mBits)
     {
       other.mUniverse = U{};
-      other.mReserved04 = 0u;
     }
 
     BVSet& operator=(
@@ -133,10 +119,8 @@ namespace moho
     {
       if (this != &other) {
         mUniverse = other.mUniverse;
-        mReserved04 = other.mReserved04;
         mBits = other.mBits;
         other.mUniverse = U{};
-        other.mReserved04 = 0u;
       }
       return *this;
     }
@@ -198,7 +182,6 @@ namespace moho
     ) noexcept
     {
       mUniverse = universe;
-      mReserved04 = 0u;
       mBits = BVIntSet{};
     }
 

@@ -18,7 +18,7 @@ namespace scfa
 
 namespace moho
 {
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT CWaitForTask : public CTask, public InstanceCounter<CWaitForTask>
+  class CWaitForTask : public CTask, public InstanceCounter<CWaitForTask>
   {
   public:
     SCFA_TYPE_POOLED(
@@ -67,7 +67,6 @@ namespace moho
   public:
     WeakPtr<STaskEventLinkage> mEventLinkRef;
     LuaPlus::LuaObject mEventObject;
-    std::uint32_t mReserved18;
   };
 
   class CWaitForTaskTypeInfo : public scfa::RType

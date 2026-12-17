@@ -44,6 +44,7 @@
 #include <shellapi.h>
 #include <ShlObj.h>
 #include <Shlwapi.h>
+#include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #if SCFA_PLATFORM_WINDOWS // the Direct3D 10 backend: Windows only (issue #255)
@@ -432,14 +433,14 @@ int moho::cfunc_GetCommandLineArgL(
   LuaPlus::LuaStackObject requestedCountArg(state, 2);
   const int requestedArgCount = requestedCountArg.GetInteger();
 
-  // Added in our engine implementation (issue #336): the launcher's per-game upload token
-  // is for this client's uploads alone. Lua, mods' included, gets `false` for it, as if it
-  // were not given, so no script can show it or send it to other players.
-  if (optionText != nullptr && _stricmp(optionText, "/telemetrytoken") == 0) {
+  // Added in our engine implementation (issue #336): the options that carry a secret (the upload token, the server
+  // token, the launcher's nonce) are for this client alone. Lua, mods' included, gets `false` for them, as if they
+  // were not given, so no script can log them, show them or send them to other players.
+  if (optionText != nullptr && scfa::diag::IsSecretOption(optionText)) {
     static bool sNoted = false;
     if (!sNoted) {
       sNoted = true;
-      scfa::Logf("GetCommandLineArg: /telemetrytoken is not given to Lua");
+      scfa::Logf("GetCommandLineArg: options that carry a secret are not given to Lua");
     }
     LuaPlus::LuaObject hidden(state);
     hidden.AssignBoolean(state, false);
@@ -457,8 +458,8 @@ int moho::cfunc_GetCommandLineArgL(
     if (requestedArgCount > 0) {
       const int cappedCount = std::min(requestedArgCount, static_cast<int>(optionValues.size()));
       for (int index = 0; index < cappedCount; ++index) {
-        // Issue #336: values run on into the next options; they end before the upload token.
-        if (_stricmp(optionValues[static_cast<std::size_t>(index)].c_str(), "/telemetrytoken") == 0) {
+        // Issue #336: values run on into the next options; they end before an option that carries a secret.
+        if (scfa::diag::IsSecretOption(optionValues[static_cast<std::size_t>(index)].c_str())) {
           break;
         }
         LuaPlus::LuaObject value(state);

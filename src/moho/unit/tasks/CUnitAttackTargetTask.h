@@ -217,7 +217,6 @@ namespace moho
     std::uint8_t mHasMobileTarget;
     std::uint8_t mIgnoreFormationUpdates;
     std::uint8_t mIsGrounded;
-    std::uint8_t mPad008F;
     CCommandTask* mDispatchTask;
     CUnitCommand* mCommand;
   };

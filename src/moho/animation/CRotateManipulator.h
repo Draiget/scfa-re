@@ -106,7 +106,6 @@ namespace moho
 
     std::uint8_t mHasGoal = 0;
     std::uint8_t mSpinDown = 0;
-    std::uint8_t mPad82[0x02]{};
     moho::math::Vector3f mAxis{};
     float mCurrentAngle = 0.0f;
     float mGoalAngle = 0.0f;

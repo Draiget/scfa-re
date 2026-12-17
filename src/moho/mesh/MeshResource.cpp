@@ -96,7 +96,6 @@ namespace moho
     , mDepthTechnique()
     , mCartographicTechniqueResolved(false)
     , mDepthTechniqueResolved(false)
-    , mPad8E_8F{}
   {}
 
   MeshMaterial::~MeshMaterial()
@@ -201,7 +200,6 @@ namespace moho
     , scrolling(0)
     , occlude(0)
     , silhouette(0)
-    , pad_AF(0)
     , lodBlueprintCopy()
     , staticBatch()
     , dynamicBatch()
@@ -224,7 +222,6 @@ namespace moho
     , scrolling(0)
     , occlude(0)
     , silhouette(0)
-    , pad_AF(0)
     , lodBlueprintCopy()
     , staticBatch()
     , dynamicBatch()
@@ -248,7 +245,6 @@ namespace moho
     , scrolling(0)
     , occlude(0)
     , silhouette(0)
-    , pad_AF(0)
     , lodBlueprintCopy()
     , staticBatch()
     , dynamicBatch()

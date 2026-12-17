@@ -168,7 +168,6 @@ namespace moho
     , mTargetUnit{}
     , mHasTransportReservation(false)
     , mIsCarrier(false)
-    , mPad3A{}
   {}
 
   CUnitRefuel::CUnitRefuel(
@@ -179,7 +178,6 @@ namespace moho
     , mTargetUnit{}
     , mHasTransportReservation(false)
     , mIsCarrier(false)
-    , mPad3A{}
   {
     mTargetUnit.ResetFromObject(targetUnit);
 

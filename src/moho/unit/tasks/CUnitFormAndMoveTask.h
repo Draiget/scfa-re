@@ -102,7 +102,6 @@ namespace moho
   public:
     CAiFormationInstance* mFormation;
     std::uint8_t mFormationArrivalSatisfied;
-    std::uint8_t mPad0065_0068[3];
   };
 } // namespace moho
 

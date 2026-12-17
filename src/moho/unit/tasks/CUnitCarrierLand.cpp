@@ -62,7 +62,6 @@ namespace moho
     : CCommandTask()
     , mTargetCarrier{}
     , mHasLoadedIntoCarrier(false)
-    , mPad39_3B{}
     , mReservationResult(0)
     , mCarrierHeight(0.0f)
     , mCarrierAttachPos{0.0f, 0.0f, 0.0f}
@@ -80,7 +79,6 @@ namespace moho
     : CCommandTask(parentTask)
     , mTargetCarrier{}
     , mHasLoadedIntoCarrier(false)
-    , mPad39_3B{}
     , mReservationResult(0)
     , mCarrierHeight(0.0f)
     , mCarrierAttachPos{0.0f, 0.0f, 0.0f}

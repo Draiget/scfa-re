@@ -73,7 +73,6 @@ namespace moho
     , mTexName1()
     , mTexName2()
     , mIsSplat(0)
-    , mPad5D{0, 0, 0}
     , mLODParam(0.0f)
     , mStartTick(0)
     , mType()
@@ -105,7 +104,6 @@ namespace moho
     , mTexName1(textureNamePrimary)
     , mTexName2(textureNameSecondary)
     , mIsSplat(isSplat ? 1u : 0u)
-    , mPad5D{0, 0, 0}
     , mLODParam(lodParam)
     , mStartTick(startTick)
     , mType(typeName)

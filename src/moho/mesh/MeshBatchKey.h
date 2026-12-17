@@ -33,7 +33,6 @@ namespace moho
 
   public:
     std::uint8_t mIsStaticPose;
-    std::uint8_t pad_05_07[0x03];
 
     /**
      * The LOD this bucket batches.

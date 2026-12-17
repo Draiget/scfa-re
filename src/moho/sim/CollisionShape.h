@@ -63,7 +63,6 @@ namespace moho
       : CollisionDBRect{0u, 0u, 0u, 0u}
       , mSpatialGrid(grid)
       , mMarked(0u)
-      , mPad0D{}
       , mBucketFlags(bucketFlags)
     {}
 
@@ -123,7 +122,6 @@ namespace moho
 
   public:
     std::uint8_t mMarked;
-    std::uint8_t mPad0D[3];
     std::uint32_t mBucketFlags;
     EntityOccupationManager* mSpatialGrid;
 

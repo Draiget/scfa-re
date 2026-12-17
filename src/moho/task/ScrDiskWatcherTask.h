@@ -28,7 +28,7 @@ namespace moho
    */
   void register_ScrDiskWatcherTaskTypeInfo();
 
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT ScrDiskWatcherTask : public CTask, public InstanceCounter<ScrDiskWatcherTask>
+  class ScrDiskWatcherTask : public CTask, public InstanceCounter<ScrDiskWatcherTask>
   {
   public:
     /**
@@ -71,7 +71,6 @@ namespace moho
     static scfa::RType* sType;
 
   public:
-    std::uint32_t mReserved18;
     LuaPlus::LuaState* mLuaState;
     CDiskWatchListener mListener;
   };

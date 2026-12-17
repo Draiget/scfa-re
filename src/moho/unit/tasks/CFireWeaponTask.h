@@ -14,7 +14,7 @@ namespace moho
   class Unit;
   class UnitWeapon;
 
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT CFireWeaponTask : public CTask, public InstanceCounter<CFireWeaponTask>
+  class CFireWeaponTask : public CTask, public InstanceCounter<CFireWeaponTask>
   {
   public:
     // Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
@@ -58,6 +58,5 @@ namespace moho
     Unit* mUnit;
     UnitWeapon* mWeapon;
     std::int32_t mFireClock;
-    std::uint32_t mReserved18;
   };
 } // namespace moho

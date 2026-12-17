@@ -82,13 +82,11 @@ namespace moho
   public:
     WeakPtr<Entity> mTargetEntity;
     bool mTargetHasNoMotor;
-    std::uint8_t mPad4D[0x03];
     moho::math::Vector3f mTargetPosition;
     float mReclaimRate;
     SEconValue mReclaimPerSecond;
     CUnitCommand* mCommand;
     bool mHasStarted;
-    std::uint8_t mPad5D[0x03];
     CEconRequest* mConsumptionData;
 
   private:

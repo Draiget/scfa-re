@@ -86,8 +86,6 @@ namespace moho
     scfa::fastvector_n<fa::string, 2> mStrings;
     SEntAttachInfo mEntityInfo;
     std::uint8_t mNewAttachment;
-    std::uint8_t mPad14D[0x03];
     VMatrix4 mMatrix;
-    std::uint32_t mUnknown44;
   };
 } // namespace moho

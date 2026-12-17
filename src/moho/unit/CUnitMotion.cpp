@@ -651,19 +651,18 @@ namespace moho
     , mFuelUseTime(0.0f)
     , mStopRequested(false)
     , mSlavedWeaponHint(0u)
-    , mPad12{0u, 0u}
     , mTargetPosition{}
     , mFormationVec{}
     , mPos{}
     , mVelocity{}
-    , mVector44{}
+    , mAcceleration{}
     , mCurElevation(0.0f)
     , mTargetElevation(0.0f)
     , mNewElevation(0.0f)
     , mSubElevation(0.0f)
     , mDivingSpeed(0.0f)
     , mHeight(std::numeric_limits<float>::infinity())
-    , mVector68{}
+    , mDiveRoll{}
     , mLayer(LAYER_None)
     , mMotionState(kUnitMotionStateNone)
     , mHorzEvent(kUnitMotionHorzEventStopped)
@@ -673,18 +672,17 @@ namespace moho
     , mAlwaysUseTopSpeed(false)
     , mIsBeingPushed(false)
     , mInStateTransition(false)
-    , mUnknownBool8F(false)
+    , mCirclingDirFlipped(false)
     , mProcessSurfaceCollision(true)
-    , mUnknownBool91(false)
-    , mPad92{0u, 0u}
-    , mUnknownFloat94(0.0f)
-    , mUnknownFloat98(1.0f)
+    , mTurningToSlavedTarget(false)
+    , mCirclingElevationOffset(0.0f)
+    , mCirclingRadiusRatio(1.0f)
     , mRandomElevation(0.0f)
     , mCombatState(static_cast<EAirCombatState>(0))
     , mCombatStateTimeoutTick(0u)
     , mSustainedTurnTicks(0)
     , mPreparationTick(0)
-    , mStateWordB0(0)
+    , mUnusedSaveWord(0)
     , mPreviousVelocity{}
     , mBodyTiltOffset{}
     , mRecoilImpulse{}
@@ -699,7 +697,6 @@ namespace moho
     , mCurTrans{}
     , mReservation{}
     , mHasDoneCallback(false)
-    , mPad169{0u, 0u, 0u}
     , mEconomyRequest(nullptr)
     , mRepairConsumption{}
   {
@@ -844,7 +841,7 @@ namespace moho
     ReadTypedValue(*archive, mFormationVec, ownerRef);
     ReadTypedValue(*archive, mPos, ownerRef);
     ReadTypedValue(*archive, mVelocity, ownerRef);
-    ReadTypedValue(*archive, mVector44, ownerRef);
+    ReadTypedValue(*archive, mAcceleration, ownerRef);
 
     archive->ReadFloat(&mCurElevation);
     archive->ReadFloat(&mTargetElevation);
@@ -853,7 +850,7 @@ namespace moho
     archive->ReadFloat(&mDivingSpeed);
     archive->ReadFloat(&mHeight);
 
-    ReadTypedValue(*archive, mVector68, ownerRef);
+    ReadTypedValue(*archive, mDiveRoll, ownerRef);
     ReadTypedValue(*archive, mLayer, ownerRef);
     ReadTypedValue(*archive, mMotionState, ownerRef);
     ReadTypedValue(*archive, mHorzEvent, ownerRef);
@@ -864,12 +861,12 @@ namespace moho
     archive->ReadBool(&mAlwaysUseTopSpeed);
     archive->ReadBool(&mIsBeingPushed);
     archive->ReadBool(&mInStateTransition);
-    archive->ReadBool(&mUnknownBool8F);
+    archive->ReadBool(&mCirclingDirFlipped);
     archive->ReadBool(&mProcessSurfaceCollision);
-    archive->ReadBool(&mUnknownBool91);
+    archive->ReadBool(&mTurningToSlavedTarget);
 
-    archive->ReadFloat(&mUnknownFloat94);
-    archive->ReadFloat(&mUnknownFloat98);
+    archive->ReadFloat(&mCirclingElevationOffset);
+    archive->ReadFloat(&mCirclingRadiusRatio);
     archive->ReadFloat(&mRandomElevation);
 
     ReadTypedValue(*archive, mCombatState, ownerRef);
@@ -877,7 +874,7 @@ namespace moho
     archive->ReadUInt(&mCombatStateTimeoutTick);
     archive->ReadInt(&mSustainedTurnTicks);
     archive->ReadInt(&mPreparationTick);
-    archive->ReadInt(&mStateWordB0);
+    archive->ReadInt(&mUnusedSaveWord);
 
     ReadTypedValue(*archive, mPreviousVelocity, ownerRef);
     ReadTypedValue(*archive, mBodyTiltOffset, ownerRef);
@@ -929,7 +926,7 @@ namespace moho
     WriteTypedValue(*archive, mFormationVec, ownerRef);
     WriteTypedValue(*archive, mPos, ownerRef);
     WriteTypedValue(*archive, mVelocity, ownerRef);
-    WriteTypedValue(*archive, mVector44, ownerRef);
+    WriteTypedValue(*archive, mAcceleration, ownerRef);
 
     archive->WriteFloat(mCurElevation);
     archive->WriteFloat(mTargetElevation);
@@ -938,7 +935,7 @@ namespace moho
     archive->WriteFloat(mDivingSpeed);
     archive->WriteFloat(mHeight);
 
-    WriteTypedValue(*archive, mVector68, ownerRef);
+    WriteTypedValue(*archive, mDiveRoll, ownerRef);
     WriteTypedValue(*archive, mLayer, ownerRef);
     WriteTypedValue(*archive, mMotionState, ownerRef);
     WriteTypedValue(*archive, mHorzEvent, ownerRef);
@@ -949,12 +946,12 @@ namespace moho
     archive->WriteBool(mAlwaysUseTopSpeed);
     archive->WriteBool(mIsBeingPushed);
     archive->WriteBool(mInStateTransition);
-    archive->WriteBool(mUnknownBool8F);
+    archive->WriteBool(mCirclingDirFlipped);
     archive->WriteBool(mProcessSurfaceCollision);
-    archive->WriteBool(mUnknownBool91);
+    archive->WriteBool(mTurningToSlavedTarget);
 
-    archive->WriteFloat(mUnknownFloat94);
-    archive->WriteFloat(mUnknownFloat98);
+    archive->WriteFloat(mCirclingElevationOffset);
+    archive->WriteFloat(mCirclingRadiusRatio);
     archive->WriteFloat(mRandomElevation);
 
     WriteTypedValue(*archive, mCombatState, ownerRef);
@@ -962,7 +959,7 @@ namespace moho
     archive->WriteUInt(mCombatStateTimeoutTick);
     archive->WriteInt(mSustainedTurnTicks);
     archive->WriteInt(mPreparationTick);
-    archive->WriteInt(mStateWordB0);
+    archive->WriteInt(mUnusedSaveWord);
 
     WriteTypedValue(*archive, mPreviousVelocity, ownerRef);
     WriteTypedValue(*archive, mBodyTiltOffset, ownerRef);
@@ -1047,7 +1044,7 @@ namespace moho
       mTargetPosition = unit->GetPosition() + (normalizedVelocity * kStopLookAheadDistance);
     }
 
-    mStateWordB0 = 0;
+    mUnusedSaveWord = 0;
     mNextWaypoint = nullptr;
     mFollowingWaypoint = nullptr;
   }
@@ -1330,9 +1327,9 @@ namespace moho
     mVelocity.y = impulse.y + (mVelocity.y * 0.5f);
     mVelocity.z = impulse.z + (mVelocity.z * 0.5f);
 
-    mVector44.x = impulse.x + (mVector44.x * 0.5f);
-    mVector44.y = impulse.y + (mVector44.y * 0.5f);
-    mVector44.z = impulse.z + (mVector44.z * 0.5f);
+    mAcceleration.x = impulse.x + (mAcceleration.x * 0.5f);
+    mAcceleration.y = impulse.y + (mAcceleration.y * 0.5f);
+    mAcceleration.z = impulse.z + (mAcceleration.z * 0.5f);
 
     if (transitionToBallistic) {
       CRandomStream* const random = unit->SimulationRef->mRngState;
@@ -1378,7 +1375,7 @@ namespace moho
       std::sqrt((mVelocity.x * mVelocity.x) + (mVelocity.y * mVelocity.y) + (mVelocity.z * mVelocity.z));
     if (speed > maxSurfaceSpeed) {
       (void)VecSetLength(&mVelocity, maxSurfaceSpeed);
-      mVector44 = mVelocity;
+      mAcceleration = mVelocity;
     }
 
     mProcessSurfaceCollision = true;
@@ -1729,9 +1726,9 @@ namespace moho
     // pitches and rolls but never bobs from this term.
     const float bankPerAcceleration = physics.BankingSlope / physics.MaxAcceleration;
     const moho::math::Vector3f bankTarget{
-      mVector44.x * kHoverTiltLeadTicks * bankPerAcceleration,
+      mAcceleration.x * kHoverTiltLeadTicks * bankPerAcceleration,
       bankPerAcceleration * 0.0f,
-      mVector44.z * kHoverTiltLeadTicks * bankPerAcceleration
+      mAcceleration.z * kHoverTiltLeadTicks * bankPerAcceleration
     };
     mBodyTiltOffset.x = (mBodyTiltOffset.x * kHoverTiltRetain) + (bankTarget.x * kHoverTiltBlend);
     mBodyTiltOffset.y = (mBodyTiltOffset.y * kHoverTiltRetain) + (bankTarget.y * kHoverTiltBlend);
@@ -1828,7 +1825,7 @@ namespace moho
 
     // The settling test reads the roll-hack vector, not the velocity,
     // so a stopped hull keeps snapping while its roll still settles.
-    const float speedSq = (mVector68.x * mVector68.x) + (mVector68.y * mVector68.y) + (mVector68.z * mVector68.z);
+    const float speedSq = (mDiveRoll.x * mDiveRoll.x) + (mDiveRoll.y * mDiveRoll.y) + (mDiveRoll.z * mDiveRoll.z);
     if (moveSucceeded || transitionUpdated || speedSq > 0.000001f) {
       transform = SnapToWater(transform);
     }
@@ -2458,15 +2455,15 @@ namespace moho
         const float absHeadingDelta = std::fabs(headingDelta);
         const float slavedArcRange = slavedWeapon->mWeaponBlueprint->SlavedToBodyArcRange;
 
-        if (mUnknownBool91) {
+        if (mTurningToSlavedTarget) {
           if ((slavedArcRange * kCommonMoveSlavedArcExitRadians) > absHeadingDelta) {
-            mUnknownBool91 = false;
+            mTurningToSlavedTarget = false;
           }
         } else if (absHeadingDelta > (slavedArcRange * kCommonMoveSlavedArcEnterRadians)) {
-          mUnknownBool91 = true;
+          mTurningToSlavedTarget = true;
         }
 
-        if (mUnknownBool91 || (physics.MotionType == RULEUMT_Hover && mNextWaypoint != nullptr)) {
+        if (mTurningToSlavedTarget || (physics.MotionType == RULEUMT_Hover && mNextWaypoint != nullptr)) {
           desiredTarget = targetPosition;
         } else {
           desiredTarget = moho::math::Vector3f{
@@ -2477,7 +2474,7 @@ namespace moho
         }
       }
     } else {
-      mUnknownBool91 = false;
+      mTurningToSlavedTarget = false;
     }
 
     if (!IsOnValidLayer()) {
@@ -2529,7 +2526,7 @@ namespace moho
         }
       }
 
-      mVector44 = {};
+      mAcceleration = {};
       moho::math::Vector3f currentVelocity = unit->GetVelocity();
       const float currentSpeedSq = ((currentVelocity.y * currentVelocity.y) + (currentVelocity.z * currentVelocity.z)) +
         (currentVelocity.x * currentVelocity.x);
@@ -2596,7 +2593,7 @@ namespace moho
         transform.pos_.y - mPos.y,
         transform.pos_.z - mPos.z,
       };
-      mVector44 = moho::math::Vector3f{
+      mAcceleration = moho::math::Vector3f{
         delta.x - mVelocity.x,
         delta.y - mVelocity.y,
         delta.z - mVelocity.z,
@@ -2621,7 +2618,7 @@ namespace moho
       initiallyFits = fits;
     }
     if (initiallyFits && UnitWontFitAt(transform.pos_, unit)) {
-      mVector44 = {};
+      mAcceleration = {};
       mVelocity = {};
       if (!mIsBeingPushed) {
         moho::math::Vector3f impulse{
@@ -2969,12 +2966,12 @@ namespace moho
 
     if (curTick > mCombatStateTimeoutTick) {
       if (air.CirclingDirChange) {
-        mUnknownBool8F = ScaleRandomUInt32ToRange(100, randomStream) > 50;
+        mCirclingDirFlipped = ScaleRandomUInt32ToRange(100, randomStream) > 50;
       }
 
       const float maxElevationOffset = air.CirclingElevationChangeRatio * physics.AttackElevation;
-      mUnknownFloat94 = randomStream.FRand(-maxElevationOffset, maxElevationOffset);
-      mUnknownFloat98 = randomStream.FRand(air.CirclingRadiusChangeMinRatio, air.CirclingRadiusChangeMaxRatio);
+      mCirclingElevationOffset = randomStream.FRand(-maxElevationOffset, maxElevationOffset);
+      mCirclingRadiusRatio = randomStream.FRand(air.CirclingRadiusChangeMinRatio, air.CirclingRadiusChangeMaxRatio);
 
       // `(freq * 2) * 10` and `freq * 10`, each through the frndint +
       // `cmovb -1` floor lane (FloorSecondsToTicks's shape), not
@@ -2992,7 +2989,7 @@ namespace moho
     Entity* const focusEntity = mUnit->GetFocusEntity();
     float targetX = mTargetPosition.x;
     float targetZ = mTargetPosition.z;
-    float steerRadius = air.StartTurnDistance * mUnknownFloat98;
+    float steerRadius = air.StartTurnDistance * mCirclingRadiusRatio;
 
     if (focusEntity != nullptr && (mUnit->IsUnitState(UNITSTATE_Building) || mUnit->IsUnitState(UNITSTATE_Repairing))) {
       targetX = focusEntity->mVarDat.mCurTransform.pos_.x;
@@ -3009,7 +3006,7 @@ namespace moho
           if (maxRadius < 0.0f) {
             maxRadius = targetWeapon->mWeaponBlueprint->MaxRadius;
           }
-          steerRadius = maxRadius * mUnknownFloat98;
+          steerRadius = maxRadius * mCirclingRadiusRatio;
 
           Entity* const targetEntity = target.GetEntity();
           if (targetEntity != nullptr && targetEntity->mVarDat.mLayerMask == LAYER_Air) {
@@ -3028,7 +3025,7 @@ namespace moho
     moho::math::Vector3f::Normalize(&toTarget);
 
     moho::math::Vector3f tangentDirection{};
-    MultQuadVec(&tangentDirection, &toTarget, mUnknownBool8F ? &kQuatYawNeg90 : &kQuatYawPos90);
+    MultQuadVec(&tangentDirection, &toTarget, mCirclingDirFlipped ? &kQuatYawNeg90 : &kQuatYawPos90);
 
     moho::math::Vector3f steerOffset{
       (tangentDirection.x * air.MinAirspeed) + position.x - targetX,
@@ -3053,7 +3050,7 @@ namespace moho
 
     outDesiredVelocity.z = aimZ - position.z;
     outDesiredVelocity.x = aimX - position.x;
-    outDesiredVelocity.y = (physics.AttackElevation + mUnknownFloat94 + terrainElevation) - position.y;
+    outDesiredVelocity.y = (physics.AttackElevation + mCirclingElevationOffset + terrainElevation) - position.y;
 
     const float desiredLength = std::sqrt(
       (outDesiredVelocity.z * outDesiredVelocity.z) + (outDesiredVelocity.y * outDesiredVelocity.y) +
@@ -3988,7 +3985,7 @@ namespace moho
     switch (mMotionState) {
     case kUnitMotionStateAttached: {
       mVelocity = moho::math::Vector3f::ZERO;
-      mVector44 = moho::math::Vector3f::ZERO;
+      mAcceleration = moho::math::Vector3f::ZERO;
       mPos = mUnit->GetPosition();
 
       if (mUnit->mAttachInfo.HasAttachTarget()) {
@@ -4115,7 +4112,7 @@ namespace moho
       return 10; // TransitionBetweenLayers
     }
 
-    // CalcMoveCommon: a slaved weapon's target turns the unit (and keeps mUnknownBool91). HasSlavedTarget only
+    // CalcMoveCommon: a slaved weapon's target turns the unit (and keeps mTurningToSlavedTarget). HasSlavedTarget only
     // returns a weapon whose blueprint is SlavedToBody; a unit with none (noted once, weapons are only added by
     // CreateWeapon and their blueprints never change) needs no walk over its weapons' targets.
     if (CAiAttackerImpl* const attacker = unit->AiAttacker; attacker != nullptr) {
@@ -4185,7 +4182,7 @@ namespace moho
         clearDivingSpeed = true;
       }
       // CalcMoveWater snaps to the water while the roll still settles.
-      const float rollSq = (mVector68.x * mVector68.x) + (mVector68.y * mVector68.y) + (mVector68.z * mVector68.z);
+      const float rollSq = (mDiveRoll.x * mDiveRoll.x) + (mDiveRoll.y * mDiveRoll.y) + (mDiveRoll.z * mDiveRoll.z);
       if (rollSq > 0.000001f) {
         return 17;
       }
@@ -4217,8 +4214,8 @@ namespace moho
   )
   {
     mPreparationTick = step.preparationTick;
-    mUnknownBool91 = false;
-    mVector44 = {};
+    mTurningToSlavedTarget = false;
+    mAcceleration = {};
     mPos = step.transform.pos_;
     mVelocity = {};
     if (step.clearDivingSpeed) {
@@ -4252,12 +4249,12 @@ namespace moho
       );
       std::memcpy(expected + offset, value, bytes);
     };
-    const bool clearedBool91 = false;
+    const bool notTurning = false;
     const moho::math::Vector3f zero{};
     const float zeroSpeed = 0.0f;
     put(&mPreparationTick, &predicted.preparationTick, sizeof(mPreparationTick));
-    put(&mUnknownBool91, &clearedBool91, sizeof(mUnknownBool91));
-    put(&mVector44, &zero, sizeof(mVector44));
+    put(&mTurningToSlavedTarget, &notTurning, sizeof(mTurningToSlavedTarget));
+    put(&mAcceleration, &zero, sizeof(mAcceleration));
     put(&mPos, &predicted.transform.pos_, sizeof(mPos));
     put(&mVelocity, &zero, sizeof(mVelocity));
     if (predicted.clearDivingSpeed) {
@@ -4406,14 +4403,14 @@ namespace moho
       rollTargetZ = (axes.vZ.z * mDivingSpeed) * kRollHackAxisScale;
     }
 
-    mVector68.x = (rollTargetX * kRollHackBlend) + (mVector68.x * kRollHackRetention);
-    mVector68.y = (rollTargetY * kRollHackBlend) + (mVector68.y * kRollHackRetention);
-    mVector68.z = (rollTargetZ * kRollHackBlend) + (mVector68.z * kRollHackRetention);
+    mDiveRoll.x = (rollTargetX * kRollHackBlend) + (mDiveRoll.x * kRollHackRetention);
+    mDiveRoll.y = (rollTargetY * kRollHackBlend) + (mDiveRoll.y * kRollHackRetention);
+    mDiveRoll.z = (rollTargetZ * kRollHackBlend) + (mDiveRoll.z * kRollHackRetention);
 
     moho::math::Vector3f rollNormal{};
-    rollNormal.x = mVector68.x + mBodyTiltOffset.x;
-    rollNormal.y = mVector68.y + (mBodyTiltOffset.y + 1.0f);
-    rollNormal.z = mVector68.z + mBodyTiltOffset.z;
+    rollNormal.x = mDiveRoll.x + mBodyTiltOffset.x;
+    rollNormal.y = mDiveRoll.y + (mBodyTiltOffset.y + 1.0f);
+    rollNormal.z = mDiveRoll.z + mBodyTiltOffset.z;
     moho::math::Vector3f::Normalize(&rollNormal);
     return rollNormal;
   }

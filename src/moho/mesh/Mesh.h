@@ -132,7 +132,6 @@ namespace moho
     fa::string mDepthTechnique;
     bool mCartographicTechniqueResolved;
     bool mDepthTechniqueResolved;
-    std::uint8_t mPad8E_8F[0x02]{};
   };
 
   class MeshLOD
@@ -202,7 +201,6 @@ namespace moho
 
   public:
     std::uint8_t useDissolve;
-    std::uint8_t pad_05_07[0x03]{};
     float cutoff;
     MeshMaterial mat;
     std::shared_ptr<RScmResource> previousResource;
@@ -210,7 +208,6 @@ namespace moho
     std::uint8_t scrolling;
     std::uint8_t occlude;
     std::uint8_t silhouette;
-    std::uint8_t pad_AF{};
     std::shared_ptr<RMeshBlueprintLOD> lodBlueprintCopy;
     std::shared_ptr<MeshBatch> staticBatch;
     std::shared_ptr<MeshBatch> dynamicBatch;
@@ -453,7 +450,6 @@ namespace moho
     const GeomCamera3* visibilityCamera; // null or the camera that owns this clutter
     std::uint8_t isHidden;
     std::uint8_t isReflected;
-    std::uint8_t pad_2A_2B[0x02]{};
     std::int32_t gameTick;
     float uniformScale;
     moho::math::Vector3f scale;
@@ -488,7 +484,6 @@ namespace moho
      */
     std::uint8_t frameCounter;
     std::uint8_t interpolationStateFresh;
-    std::uint8_t pad_DA_DB[0x02]{};
     float currInterpolant;
     moho::math::Sphere3f sphere;
     float xMin;
@@ -505,7 +500,6 @@ namespace moho
     float renderMaxY;
     float renderMaxZ;
     std::uint8_t boundsValid;
-    std::uint8_t pad_15D_15F[0x03]{};
 
   public:
     static std::uint8_t sFrameCounter;
@@ -932,14 +926,6 @@ namespace moho
     MeshBatchBucketTree meshes;
     /**
      * The renderer's own spatial database.
-     *
-     * This used to be an 8-byte `SpatialDB_MeshInstance` plus a separate
-     * `meshSpatialDbStorage[0x88]` tail, because that one type had to stand in
-     * for both the database and the per-object entry handle. With the database
-     * templated the whole storage is named, and the tail array is gone --
-     * as is the bug it was patching, where `shardEnd` read past the
-     * end of the singleton and the first world-view frame faulted walking from
-     * a null `shardBegin` to a garbage `shardEnd`.
      */
     SpatialDB<MeshInstance> meshSpatialDb;
   };

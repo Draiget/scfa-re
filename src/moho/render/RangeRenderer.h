@@ -51,7 +51,6 @@ namespace moho
   struct SRangeRenderProfile
   {
     fa::string mExtractorName;
-    std::uint32_t mReserved1C = 0u;
     EntityCategorySet mCategoryFilter;
     RangeRingColor mBuildRingColor;
     RangeRingColor mSelectedRingColor;

@@ -48,8 +48,9 @@ namespace moho
     fa::string mType;
     float mDamageRadius;
     float mDamage;
-    float mUnknown_0044;
-    float mUnknown_0048;
+    // Saved and loaded with the object; nothing else reads them.
+    float mUnusedSaveFloat0;
+    float mUnusedSaveFloat1;
 
     /**
      * Initializes the weapon attribute lanes and derives radius squares when

@@ -223,7 +223,6 @@ namespace moho
     , visibilityCamera(nullptr)
     , isHidden(0)
     , isReflected(1)
-    , pad_2A_2B{}
     , gameTick(gameTickArg)
     , uniformScale(1.0f)
     , scale(scaleArg)
@@ -248,7 +247,6 @@ namespace moho
     , auxiliaryParameter(0.0f)
     , frameCounter(0xFFu)
     , interpolationStateFresh(0)
-    , pad_DA_DB{}
     , currInterpolant(-1.0f)
     , sphere{}
     , xMin(NanValue())
@@ -265,7 +263,6 @@ namespace moho
     , renderMaxY(NanValue())
     , renderMaxZ(NanValue())
     , boundsValid(1)
-    , pad_15D_15F{}
   {
     sphere.Center = {NanValue(), NanValue(), NanValue()};
     sphere.Radius = NanValue();

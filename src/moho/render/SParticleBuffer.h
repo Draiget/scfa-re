@@ -79,7 +79,6 @@ namespace moho
   public:
     int mMaxParticles;
     bool mInitialized;
-    std::uint8_t mPadding09[3];
     std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat;
     std::shared_ptr<scfa::gal::VertexBuffer> mQuadVertexBuffer;
     std::shared_ptr<scfa::gal::VertexBuffer> mInstanceVertexBuffer;

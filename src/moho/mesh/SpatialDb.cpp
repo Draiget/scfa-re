@@ -863,7 +863,6 @@ namespace moho
     SpatialShard<T>* const ownerShard
   )
     : mShard(ownerShard)
-    , mUnknown_04_13{}
     , mTimeSinceRecalc(0)
     , mBounds()
     , mMapUnits()

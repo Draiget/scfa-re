@@ -139,19 +139,16 @@ namespace moho
     void RecomputePatrolSearchBox();
 
   public:
-    // The four bytes before `Listener<ECommandEvent>` and
-    // `Listener<EFormationdStatus>` are the compiler's (a base that starts with
-    // an empty `boost::noncopyable` is padded away from a preceding base that
-    // ends with one).
-
-    // Dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
+    // Navigator goal rectangle payload (copied from ctor goal argument).
     SNavGoal mGoal;
-    bool mMoving;
-    bool mNavStalled;
-    bool mInFormation;
-    std::uint8_t mPad83;
+    bool mMoving;      // task has an active navigator move in flight
+    bool mNavStalled;  // navigator reported a stall on the current move
+    bool mInFormation; // task is operating in formation-follow mode
+    // World-space search box used for the patrol reclaim/attack query.
     moho::math::Box3f mSearchBox;
+    // Per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
     std::int32_t mTickCounter;
+    // Dispatch owner used to issue refuel/reclaim/attack/repair sub-tasks.
     IAiCommandDispatchImpl* mDispatch;
 
     // The patrol command this task is bound to - the queue-head command at
@@ -161,17 +158,6 @@ namespace moho
 
     // Bound formation instance (null when patrolling without a formation).
     IFormationInstance* mFormationInstance;
-
-    // Navigator goal rectangle payload (copied from ctor goal argument).
-
-    // Task has an active navigator move in flight.
-    // Navigator reported a stall on the current move.
-    // Task is operating in formation-follow mode.
-
-    // World-space search box used for the patrol reclaim/attack query.
-
-    // Per-tick counter (incremented every tick; patrol-arrival gate uses > 3).
-    std::uint8_t mPadC4[4];
 
     // Per-army entity-membership node: an intrusive
     // `EntitySetTemplate<Entity>` linked into `mUnit->mSim->mEntityDB`.

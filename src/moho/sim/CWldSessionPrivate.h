@@ -344,7 +344,6 @@ namespace moho
       CommandGraphTreeBucket mBucket;
       std::uint8_t mColorOrAllocated;
       std::uint8_t mIsSentinel;
-      std::uint8_t pad_26[2];
     };
 
     struct CommandGraphTree
@@ -379,7 +378,6 @@ namespace moho
        * a per-edge custom color.
        */
       bool mForceHighlightStyle{};
-      std::uint8_t mUnknown19_1B[0x03]{};
     };
 
     using DrawNodeMap = fa::hash_map<UserCommandIssueHelper*, UICommandGraphDrawNode>;
@@ -672,7 +670,6 @@ namespace moho
     std::uint8_t mNeedsRebuild;
     /// Added in our engine implementation (`ui_TransportPreOrders`).
     std::uint8_t mPreOrdersOnly;
-    std::uint8_t pad_0002[2];
     CommandGraphNode mNodes[40];
     CWldSession* mSession;
     void* mSessionRes1;

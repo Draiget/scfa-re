@@ -36,8 +36,6 @@ namespace moho
     : CScrLuaInitForm(other)
     , mFunction(other.mFunction)
     , mOwnerFactory(other.mOwnerFactory)
-    , mUnknown1C(other.mUnknown1C)
-    , mUnknown20(other.mUnknown20)
   {}
 
   /**

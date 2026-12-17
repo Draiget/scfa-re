@@ -118,7 +118,6 @@ namespace moho
     , mSerializedTrailPosition()
     , mCreated(false)
     , mVisible(false)
-    , mPad1B2{0, 0}
     , mLastUpdate(0u)
   {}
 
@@ -141,7 +140,6 @@ namespace moho
     , mSerializedTrailPosition()
     , mCreated(false)
     , mVisible(false)
-    , mPad1B2{0, 0}
     , mLastUpdate(0u)
   {
     // Size the effect parameter lanes: params -> 6 floats, textures -> 2 null

@@ -97,10 +97,8 @@ namespace moho
     SEntAttachInfo mEnd;
     SWorldBeam mBeam;
     bool mIsNew;
-    std::uint8_t mPad295[0x03];
     std::int32_t mBlendMode;
     bool mVisible;
-    std::uint8_t mPad195[0x03];
     std::uint32_t mLastUpdate;
   };
 } // namespace moho

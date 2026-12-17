@@ -16,7 +16,6 @@ namespace LuaPlus
     LuaObject m_keyObj;
     LuaObject m_valueObj;
     bool m_isDone;
-    std::uint8_t m_pad2D[3];
 
     /**
      * Binds one table-object iterator view, initializes key/value lane

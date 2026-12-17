@@ -2048,7 +2048,6 @@ namespace moho
   )
     : mNeedsRebuild(1u)
     , mPreOrdersOnly(0u)
-    , pad_0002{0, 0}
     , mNodes{}
     , mSession(session)
     , mSessionRes1(session ? session->mCommandManager : nullptr)
@@ -2082,7 +2081,6 @@ namespace moho
   )
     : mNeedsRebuild(0u)
     , mPreOrdersOnly(1u)
-    , pad_0002{0, 0}
     , mNodes{}
     , mSession(session)
     , mSessionRes1(session ? session->mCommandManager : nullptr)

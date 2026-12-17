@@ -195,6 +195,7 @@ namespace moho
     CInfluenceMap* InfluenceMap;
     PathQueue* PathFinder;
     ArmyPool PlatoonPool;
+    // One cached unit set per category bit index.
     fa::vector<EntitySetTemplate<Unit>> UnitCategorySets;
     std::uint32_t UnitCategoryBaseIndex;
     std::uint32_t UnitCategoryMaxIndex;
@@ -205,11 +206,6 @@ namespace moho
     std::int32_t PathCapacityBoth;
     fa::string ArmyPlans;
     std::shared_ptr<void> UnknownShared220;
-    /**
-     * One cached unit set per category bit index.
-     */
-    char pad_0275[3];
-    char pad_0284[4];
   };
 
   /**

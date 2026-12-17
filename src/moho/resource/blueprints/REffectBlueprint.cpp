@@ -14,7 +14,6 @@ namespace moho
     , HighFidelity(1)
     , MedFidelity(1)
     , LowFidelity(1)
-    , pad_0027(0)
   {}
 
   /**

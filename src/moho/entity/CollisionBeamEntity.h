@@ -131,14 +131,12 @@ namespace moho
     WeakPtr<UnitWeapon> mLauncher;
     std::uint8_t mEnabled;
     std::uint8_t mCollisionListenerBound;
-    std::uint8_t mPad296_297[0x02];
     std::int32_t mCollisionCheckTickCounter;
     ManyToOneBroadcaster_ECollisionBeamEvent mListener;
     float mSerializedBeamState;
     std::int32_t mCollisionCheckInterval;
     float mLastBeamLength;
     WeakPtr<IEffect> mEffect;
-    std::uint8_t mPad29C_29F[0x04];
   };
 
   class CollisionBeamEntityTypeInfo final : public scfa::RType

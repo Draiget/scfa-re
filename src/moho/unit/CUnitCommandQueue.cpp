@@ -122,7 +122,6 @@ CUnitCommandQueue::CUnitCommandQueue(
   , mCommandType(EUnitCommandType::UNITCOMMAND_None)
   , unk0(0)
   , mNeedsRefresh(true)
-  , pad_25{0u, 0u, 0u}
 {}
 
 /**

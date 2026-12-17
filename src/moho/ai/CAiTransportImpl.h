@@ -93,9 +93,7 @@ namespace moho
     SCoordsVec2 mFallbackPos;
     moho::math::Quaternionf mOri;
     moho::math::Vector3f mPos;
-    std::uint32_t mReserved24;
     std::uint8_t mHasSpace;
-    std::uint8_t mUnknown51[0x07];
   };
 
   class CAiTransportImpl : public IAiTransport
@@ -276,12 +274,10 @@ namespace moho
     WeakPtr<Unit> mTeleportBeacon;
     std::uint8_t mStagingPlatform;
     std::uint8_t mTeleportation;
-    std::uint8_t mUnknown1A[0x02];
     std::int32_t mAttachpoints;
     std::int32_t mNextGeneric;
     std::int32_t mLaunchAttachIndex;
     std::int32_t mGenericOverflow;
-    std::uint8_t mUnknown2C[0x04];
     fa::vector<SAiReservedTransportBone> mReservedBones;
     IFormationInstance* mWaitingFormation;
     moho::math::Vector3f mPickupFacing;

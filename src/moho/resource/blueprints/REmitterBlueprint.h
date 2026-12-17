@@ -152,7 +152,6 @@ namespace moho
     std::uint8_t InterpolateEmission{1};
     std::uint8_t SnapToWaterline{1};
     std::uint8_t OnlyEmitOnWater{0};
-    std::uint8_t pad_022D_0230[0x03]{0, 0, 0};
     float TextureStripCount{1.0f};
     float SortOrder{0.0f};
     float LODCutoff{100.0f};

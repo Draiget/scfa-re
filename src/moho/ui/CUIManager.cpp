@@ -311,17 +311,13 @@ namespace
  * Initializes inline-storage vectors, cursor-link state, and defaults.
  */
 moho::CUIManager::CUIManager()
-  : mUnknown04(0)
-  , mFrames()
+  : mFrames()
   , mCursor()
   , mLuaState(nullptr)
-  , mUnknown34(0)
   , mInputWindows()
   , mHostWindows()
   , mUIControlsAlpha(1.0f)
-  , mUnknown6C(0.0f)
   , mGCTime(0.0f)
-  , mUnknown74(0)
 {}
 
 /**

@@ -218,10 +218,8 @@ namespace moho
     : WeakObject()
     , mConstantData(constantData)
     , mVariableData()
-    , mReservedB0(0u)
     , mDeleteWhenDue(deleteWhenDue)
     , mVariableDataDirty(1u)
-    , mReservedB3(0u)
     , mDueSeqNo(dueSeqNo)
     , mLocalQueue{}
     , mCursorEntitySet()

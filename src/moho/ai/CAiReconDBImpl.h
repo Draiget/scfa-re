@@ -269,7 +269,6 @@ namespace moho
     {
       Unit* sourceUnit;
       std::uint8_t fake;
-      std::uint8_t pad_09_0B[0x03];
       EReconFlags detectedFlags;
     };
 
@@ -401,7 +400,6 @@ namespace moho
     std::shared_ptr<CIntelGrid> mVCIGrid;
     EntityCategorySet mVisibleToReconCategory;
     std::uint8_t mFogOfWar;
-    std::uint8_t mPadA9[0x07];
   };
 
   /// Added in our engine implementation (`sim_ReconBlipIndex`): forgets `db`'s blip id index

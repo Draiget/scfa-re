@@ -216,16 +216,14 @@ namespace moho
     [[nodiscard]] Entity* GetBestEnemy();
 
   public:
-    // 0x30 (mUnknown0030) and 0x34 (Listener<ECommandEvent>) now come from
-    // the base-class chain declared above.
-    bool mTrackGuardedUnit;             // v13a
-    bool mRefreshGuardedUnitFromNearby; // v13b
-    bool mDisableBestEnemySearch;       // v13c
-    bool mDisableReactionState;         // v13d
-    bool mPreferTransportRefuel;        // v14a
-    bool mAllowFerryBeaconRedirect;     // v14b
-    bool mUnknown7A;                    // v14c
-    std::uint8_t mPad007B;
+    bool mTrackGuardedUnit;
+    bool mRefreshGuardedUnitFromNearby;
+    bool mDisableBestEnemySearch;
+    bool mDisableReactionState;
+    bool mPreferTransportRefuel;
+    bool mAllowFerryBeaconRedirect;
+    // The guarded unit is being built or upgraded and is not a factory, shield, silo or mobile unit.
+    bool mGuardingConstruction;
     WeakPtr<Unit> mSecondaryUnit;
     CCommandTask* mCommandTask;
     WeakPtr<CUnitCommand> mPrimaryCommandRef;

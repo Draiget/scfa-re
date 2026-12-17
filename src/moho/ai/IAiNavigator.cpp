@@ -101,20 +101,6 @@ namespace
     return cached;
   }
 
-  struct NavigatorGlueTailWord
-  {
-    std::uint8_t pad00[0xA8];
-    std::uint32_t tailWord0;
-    std::uint32_t tailWord1;
-    std::uint32_t tailWord2;
-  };
-
-  struct NavigatorGlueLateWord
-  {
-    std::uint8_t pad00[0x118];
-    std::uint32_t lateWord;
-  };
-
   /**
    * Writes one `Listener<EAiNavigatorEvent>` pointer lane as `UNOWNED` to the
    * target archive.

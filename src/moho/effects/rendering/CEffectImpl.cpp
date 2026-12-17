@@ -82,12 +82,10 @@ namespace moho
    */
   CEffectImpl::CEffectImpl()
     : IEffect()
-    , mUnknown44(0)
     , mParams()
     , mParticleTextures()
     , mStrings()
     , mNewAttachment(0)
-    , mPad14D{0, 0, 0}
     , mMatrix(VMatrix4::Identity())
   {}
 
@@ -100,12 +98,10 @@ namespace moho
     const int scriptObjectToken
   )
     : IEffect(manager, scriptObjectToken)
-    , mUnknown44(0)
     , mParams()
     , mParticleTextures()
     , mStrings()
     , mNewAttachment(0)
-    , mPad14D{0, 0, 0}
     , mMatrix(VMatrix4::Identity())
   {}
 

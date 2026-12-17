@@ -67,8 +67,7 @@ namespace
   }
 
   /**
-   * A `UnitBuilderSubsystemView` of 0x554 pad bytes plus a `void*` used to
-   * stand in for it here.
+   * Whether `unit` exists and has a builder subsystem.
    */
   [[nodiscard]] bool UnitHasBuilderSubsystem(
     const Unit* const unit

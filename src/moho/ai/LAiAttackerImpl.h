@@ -15,7 +15,7 @@ namespace moho
   /**
    * A `CTask` that holds its `CAiAttackerImpl*`.
    */
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT LAiAttackerImpl : public CTask, public InstanceCounter<LAiAttackerImpl>
+  class LAiAttackerImpl : public CTask, public InstanceCounter<LAiAttackerImpl>
   {
   public:
     SCFA_TYPE_POOLED(
@@ -54,6 +54,5 @@ namespace moho
 
   public:
     CAiAttackerImpl* cImpl;
-    std::uint32_t mReserved18;
   };
 } // namespace moho

@@ -477,19 +477,20 @@ namespace moho
     // Added in our engine implementation (sim_MotionSleep): whether the attacker has a weapon slaved to the
     // body: 0 not known yet, 1 none, 2 one or more.
     mutable std::uint8_t mSlavedWeaponHint;
-    std::uint8_t mPad12[0x02];
     moho::math::Vector3f mTargetPosition;
     moho::math::Vector3f mFormationVec;
     moho::math::Vector3f mPos;
     moho::math::Vector3f mVelocity;
-    moho::math::Vector3f mVector44;
+    // The velocity change this tick; the hover lean low-passes it.
+    moho::math::Vector3f mAcceleration;
     float mCurElevation;
     float mTargetElevation;
     float mNewElevation;
     float mSubElevation;
     float mDivingSpeed;
     float mHeight;
-    moho::math::Vector3f mVector68;
+    // Low-passed roll from diving or surfacing, added to the terrain normal.
+    moho::math::Vector3f mDiveRoll;
     ELayer mLayer;
     EUnitMotionState mMotionState;
     EUnitMotionHorzEvent mHorzEvent;
@@ -499,18 +500,19 @@ namespace moho
     bool mAlwaysUseTopSpeed;
     bool mIsBeingPushed;
     bool mInStateTransition;
-    bool mUnknownBool8F;
+    bool mCirclingDirFlipped;
     bool mProcessSurfaceCollision;
-    bool mUnknownBool91;
-    std::uint8_t mPad92[0x02];
-    float mUnknownFloat94;
-    float mUnknownFloat98;
+    // Turning toward a slaved weapon\'s target that left its arc (with hysteresis).
+    bool mTurningToSlavedTarget;
+    float mCirclingElevationOffset;
+    float mCirclingRadiusRatio;
     float mRandomElevation;
     EAirCombatState mCombatState;
     std::uint32_t mCombatStateTimeoutTick;
     std::int32_t mSustainedTurnTicks;
     std::int32_t mPreparationTick;
-    std::int32_t mStateWordB0;
+    // Saved and loaded with the object, zeroed on stop; nothing reads it.
+    std::int32_t mUnusedSaveWord;
     moho::math::Vector3f mPreviousVelocity;
     // Body tilt applied on top of the terrain normal: a low-passed lean from
     // acceleration plus weapon recoil roll.
@@ -558,7 +560,6 @@ namespace moho
       };
     };
     bool mHasDoneCallback;
-    std::uint8_t mPad169[0x03];
     CEconRequest* mEconomyRequest;
     SEconValue mRepairConsumption;
     scfa::core::FastVectorN<WeakPtr<Entity>, 10> mRaisedPlatformCandidates;

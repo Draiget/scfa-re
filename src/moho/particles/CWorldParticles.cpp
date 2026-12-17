@@ -413,7 +413,7 @@ namespace
     const moho::SWorldParticle& particle
   )
   {
-    return key.sortScalar == particle.mReserved54 && key.dragEnabled == particle.mDragEnabled &&
+    return key.sortScalar == particle.mSortOrder && key.dragEnabled == particle.mDragEnabled &&
       key.blendMode == std::to_underlying(particle.mBlendMode) && key.zMode == std::to_underlying(particle.mZMode) &&
       ParticleTextureMatchesKey(particle.mTexture.tex, key.texture0) &&
       ParticleTextureMatchesKey(particle.mRampTexture.tex, key.texture1) && key.tag == particle.mTypeTag;
@@ -432,7 +432,7 @@ namespace
     key->texture1.reset();
     key->tag = fa::string{};
 
-    key->sortScalar = particle.mReserved54;
+    key->sortScalar = particle.mSortOrder;
     key->dragEnabled = particle.mDragEnabled;
 
     moho::CParticleTexture::TextureResourceHandle texture0{};

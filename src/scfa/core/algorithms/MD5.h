@@ -56,9 +56,6 @@ namespace scfa
      */
     uint32_t pos;
 
-    // Keep MSVC8 x86 layout stable: int64 aligned at 8 bytes -> add explicit pad.
-    uint32_t pad_; // unused, ensures offsetof(size) == 88 on x86 MSVC8
-
     /**
      * Total number of bytes fed into the context.
      */

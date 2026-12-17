@@ -332,7 +332,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     EUnitCommandType mCommandType;
-    std::uint32_t mUnknown_0x01C;
     scfa::fastvector_n<WeakPtr<IUnit>, 4> mUnits;
     scfa::fastvector_n<SOffsetInfo, 2> mOffsetInfo[2];
     fa::map<EntId, SCoordsVec2> mFormationPosCache;
@@ -340,7 +339,6 @@ namespace moho
     moho::math::Vector3f mForwardVector;
     moho::math::Quaternionf mOrientation;
     std::uint8_t mPlanUpdate;
-    std::uint8_t mPad_0x31D[3];
     std::int32_t mMaxSize;
     LuaPlus::LuaState* mState;
     RRuleGameRules* mGamerules;
@@ -361,10 +359,6 @@ namespace moho
     SCoordsVec2 mCoords;
     /// Multiplies every script offset (`ComputeRunScriptOffset`); `SetScale`.
     float mScale;
-    /// Set whenever the plan must be rebuilt before it is next read.
-    /// Largest footprint dimension among the formation's mobile units.
-    std::uint32_t mUnknown_0x324;
-
 #if SCFA_ARCH_64BIT
     /**
      * Added in our engine implementation (sim_FormationIndex). For a formation of at least
@@ -676,13 +670,7 @@ namespace moho
 
   public:
     Sim* mSim;
-    std::uint32_t mUnknown_0x32C;
   };
-
-  // The reference count and the listener ring are
-  // `IFormationInstance`'s two base subobjects now, so `offsetof` cannot name
-  // them here; `sizeof(IFormationInstance) == 0x10` guards them instead, and
-  // this first own-member assert re-checks the far edge.
 
   /**
    * Constructs/preregisters RTTI metadata for `SUnitOffsetInfo`.

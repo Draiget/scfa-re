@@ -284,11 +284,8 @@ namespace moho
     , mRemoveTick(0)
     , mCurrentAlpha(1.0f)
     , mFadeDistance(5.0f)
-    , mUnknown94(0.0f)
     , mDecalHandle(0)
     , mArmy(-1)
-    , mUnknownA0(0)
-    , mPadA1_A3{0, 0, 0}
     , mResourceRefs{}
     , mTexMatrix{}
     , mTangentMatrix{}
@@ -299,7 +296,6 @@ namespace moho
     , mFlatOptimizationEnabled(1)
     , mFlatnessCacheValid(0)
     , mCachedFlatResult(0)
-    , mPad13F(0)
     , mCachedFlatQuad{}
   {
     mEntry.Register(spatialDbOwner, this, 0x800);
@@ -534,7 +530,7 @@ namespace moho
     }
 
     CAnimTexture::FrameRef frame{};
-    const float framePhase = ((static_cast<float>(frameSeed) + phaseOffset) * mFadeDistance * 0.1f) + mUnknown94;
+    const float framePhase = (static_cast<float>(frameSeed) + phaseOffset) * mFadeDistance * 0.1f;
     static_cast<const CAnimTexture*>(resource)->GetFrameAt(frame, framePhase);
     // GetFrameAt's copy is the one reference the result owns.
     return frame;

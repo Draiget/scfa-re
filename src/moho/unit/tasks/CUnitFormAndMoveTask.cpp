@@ -39,7 +39,6 @@ namespace moho
     , Listener<ECommandEvent>()
     , mFormation(nullptr)
     , mFormationArrivalSatisfied(0)
-    , mPad0065_0068{0, 0, 0}
   {}
 
   /**
@@ -77,7 +76,6 @@ namespace moho
     , Listener<ECommandEvent>()
     , mFormation(formation)
     , mFormationArrivalSatisfied(0)
-    , mPad0065_0068{0, 0, 0}
   {
     if (!mUnit) {
       return;

@@ -77,7 +77,6 @@ namespace moho
   public:
     SNavGoal mLaunchGoal;
     bool mHasCarrierTransportedUnit;
-    std::uint8_t mPad55[0x03];
     EntitySetTemplate<Unit> mCarriedUnits;
   };
 } // namespace moho

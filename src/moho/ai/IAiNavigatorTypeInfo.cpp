@@ -56,7 +56,7 @@ void IAiNavigatorTypeInfo::AddBase_Broadcaster_EAiNavigatorEvent(
 
 void IAiNavigatorTypeInfo::Init()
 {
-  size_ = offsetof(moho::IAiNavigator, mPad0C);
+  size_ = sizeof(moho::IAiNavigator);
   scfa::RType::Init();
   AddBase_Broadcaster_EAiNavigatorEvent(this);
   Finish();

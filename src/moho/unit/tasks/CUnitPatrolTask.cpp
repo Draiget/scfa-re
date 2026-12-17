@@ -119,10 +119,8 @@ namespace moho
     , mMoving(false)
     , mNavStalled(false)
     , mInFormation(false)
-    , mPad83(0)
     , mSearchBox{}
     , mTickCounter(0)
-    , mPadC4{}
     , mMembership()
   {}
 
@@ -146,10 +144,8 @@ namespace moho
     , mMoving(false)
     , mNavStalled(false)
     , mInFormation(inFormation)
-    , mPad83(0)
     , mSearchBox{}
     , mTickCounter(0)
-    , mPadC4{}
     , mMembership()
   {
     // Copy the navigator goal payload (const void* -> SNavGoal).

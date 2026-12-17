@@ -68,7 +68,6 @@ LuaState::LuaState(
   : m_state(nullptr)
   , m_luaTask(nullptr)
   , m_ownState(0)
-  , m_pad9{0, 0, 0}
   , m_threadObj()
   , m_rootState(parentState ? parentState->m_rootState : nullptr)
   , m_headObject{nullptr, nullptr}

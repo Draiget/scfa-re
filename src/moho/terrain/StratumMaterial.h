@@ -81,7 +81,6 @@ namespace moho
   public:
     std::uint8_t byte0{0};
     std::uint8_t byte1{0};
-    std::uint8_t pad02_03[2]{};
     fa::string mShaderName{};
     /// The stratum-mask textures' own dimensions, half the chart size:
     /// `CWldTerrainRes::Reset` halves each axis and stores them here right

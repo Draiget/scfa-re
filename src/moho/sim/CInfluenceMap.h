@@ -143,7 +143,6 @@ namespace moho
     const RUnitBlueprint* sourceBlueprint;
     std::int32_t sourceLayer;
     std::uint8_t isDetailed;
-    std::uint8_t pad_1D_1F[0x03];
     float threatStrength;
     float threatDecay;
     std::int32_t decayTicks;

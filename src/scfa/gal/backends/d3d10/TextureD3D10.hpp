@@ -87,7 +87,6 @@ namespace scfa::gal
     ID3D10Texture2D* stagingTexture_ = nullptr;
     ID3D10ShaderResourceView* shaderResourceView_ = nullptr;
     bool lockActive_ = false;
-    std::uint8_t lockPadding_[3]{};
     int lockLevel_ = 0;
     TextureLockRect* lockHistory_ = nullptr;
     int contextFormatBackup_ = 0;

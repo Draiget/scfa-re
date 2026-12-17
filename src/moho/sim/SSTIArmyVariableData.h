@@ -44,29 +44,23 @@ namespace moho
     BVIntSet mAllies;
     BVIntSet mEnemies;
     std::uint8_t mIsAlly;
-    std::uint8_t mPad_00A1_00A8[0x07]{};
     BVIntSet mValidCommandSources;
     std::uint32_t mPlayerColorBgra;
     std::uint32_t mArmyColorBgra;
     fa::string mArmyType;
     std::int32_t mFaction;
     std::uint8_t mUseWholeMap;
-    std::uint8_t mPad_00F1_00F4[0x03]{};
     SArmyPathPreview mPathPreview;
     std::uint8_t mShowScore;
-    std::uint8_t mRuntimePad_0109_0110[0x07]{};
     EntityCategorySet mCategoryFilterSet;
     std::uint8_t mIsOutOfGame;
-    std::uint8_t mPad_0139_013C[0x03]{};
     moho::math::Vector2f mArmyStart;
     std::int32_t mNoRushTimer;
     float mNoRushRadius;
     moho::math::Vector2f mNoRushOffset;
     float mHandicapValue;
     float mHandicapExtra;
-    std::uint8_t mPad_015C_0160[0x04]{};
     std::uint8_t mIsResourceSharingEnabled;
-    std::uint8_t mPad_0039_0040[0x07]{};
 
     /**
      * Initializes army variable payload defaults (economy zeros, "None" army

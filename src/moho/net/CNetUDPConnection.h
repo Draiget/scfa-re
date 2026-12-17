@@ -233,7 +233,6 @@ namespace moho
     CNetUDPConnector* mConnector{nullptr};
     u_long mAddr{0};
     u_short mPort{0};
-    WORD mPadding422{0};
     ENetCompressionMethod mOurCompressionMethod{NETCOMP_None};
     ENetCompressionMethod mReceivedCompressionMethod{NETCOMP_None};
     ENetConnectionState mState{kNetStatePending};
@@ -244,7 +243,6 @@ namespace moho
     uint32_t mKeepAliveFreqUs{2000000}; // set (~2s)
     char mNonceA[32]{};
     char mNonceB[32]{};
-    uint32_t mReserved494{0};
     int64_t mHandshakeTime{0};
     uint16_t mNextSerialNumber{0};
     uint16_t mInResponseTo{0};
@@ -259,7 +257,6 @@ namespace moho
     DWORD mFlushedOutputData{0};
     bool mOutputShutdown{false};
     bool mSentShutdown{false};
-    WORD mPadding50E{0};
     TDatList<SNetPacket, void> mUnAckedPayloads;
     NetPacketTime mTimings[128];
     NetSpeeds mPings;

@@ -371,13 +371,11 @@ CUnitCommand::CUnitCommand()
   , mInstanceSerial(0)
   , mHasPublishedCommandEvent(false)
   , mNeedsUpdate(true)
-  , mUnknownFlag142(false)
-  , mUnknownFlag143(false)
+  , mFactoryIssued(false)
   , mCoordinatingOrders{}
-  , mUnknownFlag154(false)
+  , mCoordinationReady(false)
   , mUnit()
   , mArgs()
-  , mUnknownTailInt(0)
 {
   mConstDat.cmd = -1;
   mConstDat.mFormationScriptIndex = -1;
@@ -433,13 +431,11 @@ CUnitCommand::CUnitCommand(
   , mInstanceSerial(0)
   , mHasPublishedCommandEvent(false)
   , mNeedsUpdate(true)
-  , mUnknownFlag142(false)
-  , mUnknownFlag143(false)
+  , mFactoryIssued(false)
   , mCoordinatingOrders{}
-  , mUnknownFlag154(false)
+  , mCoordinationReady(false)
   , mUnit()
   , mArgs(issueData.mObject)
-  , mUnknownTailInt(0)
 {
   (void)InitializePublishedCommandDescriptorFromIssueData(&mConstDat, &issueData);
   mConstDat.cmd = resolvedCommandId;
@@ -451,8 +447,8 @@ CUnitCommand::CUnitCommand(
     return;
   }
 
-  const std::uint32_t commandSerial = sim->mReserved98C;
-  sim->mReserved98C = commandSerial + 1u;
+  const std::uint32_t commandSerial = sim->mNextCommandSerial;
+  sim->mNextCommandSerial = commandSerial + 1u;
   mInstanceSerial = static_cast<CmdId>(commandSerial);
 
   sim->Logf("Creating command 0x%08x, type=%d\n", mConstDat.cmd, static_cast<int>(mVarDat.mCmdType));
@@ -577,13 +573,13 @@ void CUnitCommand::MemberDeserialize(
   archive->ReadUInt(&instanceSerial);
   mInstanceSerial = static_cast<CmdId>(instanceSerial);
 
-  archive->ReadBool(&mUnknownFlag142);
+  archive->ReadBool(&mFactoryIssued);
 
   if (scfa::RType* const coordinatingOrdersType = ResolveWeakPtrCUnitCommandVectorType()) {
     archive->Read(coordinatingOrdersType, &mCoordinatingOrders, ownerRef);
   }
 
-  archive->ReadBool(&mUnknownFlag154);
+  archive->ReadBool(&mCoordinationReady);
 
   if (version >= 1) {
     if (scfa::RType* const weakUnitType = ResolveWeakPtrUnitType()) {
@@ -650,13 +646,13 @@ void CUnitCommand::MemberSerialize(
   }
 
   archive->WriteUInt(static_cast<unsigned int>(mInstanceSerial));
-  archive->WriteBool(mUnknownFlag142);
+  archive->WriteBool(mFactoryIssued);
 
   if (scfa::RType* const coordinatingOrdersType = ResolveWeakPtrCUnitCommandVectorType()) {
     archive->Write(coordinatingOrdersType, &mCoordinatingOrders, ownerRef);
   }
 
-  archive->WriteBool(mUnknownFlag154);
+  archive->WriteBool(mCoordinationReady);
 
   if (version >= 1) {
     if (scfa::RType* const weakUnitType = ResolveWeakPtrUnitType()) {
@@ -845,13 +841,13 @@ bool CUnitCommand::IsDone() const
     return true;
   }
 
-  if (!mUnknownFlag154) {
+  if (!mCoordinationReady) {
     return false;
   }
 
   for (const WeakPtr<CUnitCommand>& commandRef : mCoordinatingOrders) {
     CUnitCommand* const command = commandRef.GetObjectPtr();
-    if (command != nullptr && !command->mUnknownFlag154) {
+    if (command != nullptr && !command->mCoordinationReady) {
       return false;
     }
   }

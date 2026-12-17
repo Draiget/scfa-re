@@ -787,7 +787,6 @@ CClientBase::CClientBase(
 )
   : IClient(name, clientIndex, ownerId)
   , mManager(manager)
-  , mUnknown2C(0)
   , mValidCommandSources(commandSources)
   , mCommandSourceId(sourceId)
   , mReady(false)

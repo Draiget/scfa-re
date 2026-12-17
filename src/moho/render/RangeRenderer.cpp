@@ -2043,9 +2043,7 @@ namespace moho
     SRangeRenderProfile profile{};
     profile.mExtractorName.assign_owned(extractorKey.view());
     profile.mCategoryFilter.mUniverse = categoryFilter->mUniverse;
-    profile.mCategoryFilter.mReserved04 = 0u;
     profile.mCategoryFilter.mBits.mFirstWordIndex = categoryFilter->mBits.mFirstWordIndex;
-    profile.mCategoryFilter.mBits.mReservedMetaWord = 0u;
     (void)scfa::FastVectorN2RebindAndCopy(&profile.mCategoryFilter.mBits.mWords, &categoryFilter->mBits.mWords);
     profile.mBuildRingColor = DecodePackedRgbaColor(buildColorPacked);
     profile.mSelectedRingColor = DecodePackedRgbaColor(selectedColorPacked);

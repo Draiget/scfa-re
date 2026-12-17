@@ -57,7 +57,6 @@ namespace moho
    */
   MeshBatch::MeshBatch()
     : mUseBoneRemap(1)
-    , pad_05_07{}
     , mCurrentResource()
     , mVertexCount(0)
     , mIndexCount(0)
@@ -68,7 +67,6 @@ namespace moho
     , mActiveInstanceBudget(0)
     , mBoneRemapIndices()
     , mUseSecondaryData(0)
-    , pad_3D_3F{}
     , mParameterAnnotation(0)
     , mVertexFormat()
     , mIndexBuffer()

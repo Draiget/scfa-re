@@ -112,7 +112,6 @@ namespace moho
     moho::math::Vector3f mSerializedTrailPosition;
     bool mCreated;
     bool mVisible;
-    std::uint8_t mPad1B2[0x02];
     std::uint32_t mLastUpdate;
   };
 } // namespace moho

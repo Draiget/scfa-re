@@ -49,12 +49,6 @@ namespace moho
     SimSubRes2(const SimSubRes2&) = default;
   };
 
-  /**
-   * `IdPool` is 8-byte aligned: `EntityDB::mIdPoolTree`'s node puts a pad word
-   * between the key and the pool, and `CDecalBuffer` carries a pad dword ahead
-   * of its `mPool`. `sizeof(IdPool) == 0xCB0` is a multiple of 8, so the
-   * alignment costs nothing where the pool is embedded.
-   */
   class IdPool
   {
   public:
@@ -77,7 +71,6 @@ namespace moho
     void Update();
 
     int32_t mNextLowId;
-    int32_t mReserved04;
     BVIntSet mReleasedLows;
     SimSubRes2 mSubRes2;
 

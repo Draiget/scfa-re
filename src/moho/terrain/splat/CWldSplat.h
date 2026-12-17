@@ -467,6 +467,5 @@ namespace moho
     IWldTerrainRes* mWldTerrain;
     float mLodThresholds[10]; // decal-area decile LOD histogram
     std::uint8_t mDidSomething;
-    std::uint8_t mPad111_113[0x03];
   };
 } // namespace moho

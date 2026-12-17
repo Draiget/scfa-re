@@ -147,7 +147,6 @@ namespace moho
     bool mOverwriteMode;
     bool mDisableOnSignal;
     bool mDirectionalAnim;
-    std::uint8_t mReservedB6[2]{};
   };
 
   using CAnimationManipulatorPlayAnim_LuaFuncDef = ::moho::CScrLuaBinder;

@@ -69,4 +69,10 @@ do
             description = "The in-game interface follows the display scale when you move between monitors.",
         }
     end
+    if not Tooltips.options_windowed_menu then
+        Tooltips.options_windowed_menu = {
+            title = "Windowed Menu & Lobby",
+            description = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
+        }
+    end
 end

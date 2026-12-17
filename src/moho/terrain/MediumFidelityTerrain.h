@@ -226,7 +226,7 @@ namespace moho
     std::int32_t mViewportRenderHeight;
     GeomCamera3* mCamera;
     std::uint32_t mSkirtStartIndex = 0u;
-    std::uint32_t mUnknown30 = 0u;
+    std::uint32_t mSurfaceEndVertex = 0u;
     std::uint32_t mSkirtEndIndex = 0u;
     std::int32_t mSkirtEndVertex = 0;
     std::int32_t mSkirtBaseVertex = 0;
@@ -234,12 +234,10 @@ namespace moho
     CTesselator* mTesselator;
     CD3DVertexSheet* mTerrainVertexSheet;
     CD3DIndexSheet* mTerrainIndexSheet;
-    std::uint32_t mPad2F3C = 0u;
     scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;
     CD3DVertexSheet* mOverlayVertexSheet;
     CD3DIndexSheet* mOverlayIndexSheet;
     VTransform mOverlayTransform;
-    std::uint32_t mUnknown47534;
   };
 
   /**

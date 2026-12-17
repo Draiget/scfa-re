@@ -58,7 +58,6 @@ namespace moho
   public:
     WeakPtr<Unit> mPlatform;
     bool mDone;
-    std::uint8_t mPadding39[3];
   };
 } // namespace moho
 

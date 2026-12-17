@@ -120,9 +120,9 @@ namespace moho
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
     // Changed in our engine implementation: every member the short sync record reads
-    // (SSTIEntityHotData) in the first 152 bytes. In a unit they then end at the unit's cache line 6, which the
-    // field x phase recording (109-mfp) showed only the sync step reading, for the scroll lanes and the
-    // attachment-id list: with those moved in front, a step's sync of an unattached entity leaves that line alone.
+    // (SSTIEntityHotData) sits in the first 152 bytes. The field x phase recording (109-mfp) showed the sync step
+    // reading a line of its own only for the scroll lanes and the attachment-id list: with those moved in front, a
+    // step's sync of an unattached entity reads fewer cache lines.
     ELayer mLayerMask;
     std::uint8_t mUsingAltFootprint;
     std::uint8_t mUsingAltFootprintSecondary;
@@ -139,10 +139,8 @@ namespace moho
     std::uint8_t mRequestRefreshUI;
     std::uint8_t mDestroyedByKill;
     float mFractionComplete;
-    std::uint8_t pad_00A6_00A7[0x02];
     float mCurImpactValue;
     EUserEntityVisibilityMode mVisibilityMode;
-    std::uint8_t pad_0099_009B[0x03];
     moho::math::Vector3f mScale;
     moho::math::Vector2f mScrollBeatStart;
     moho::math::Vector2f mScrollBeatEnd;
@@ -161,8 +159,8 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  // In 64-bit builds the short record's members end at byte 152.
-  static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(moho::math::Vector2f) == 152);
+  // In 64-bit builds the short record's members fit in the first 152 bytes.
+  static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(moho::math::Vector2f) <= 152);
 #endif
 
 #if SCFA_ARCH_64BIT
@@ -193,7 +191,6 @@ namespace moho
     std::uint8_t mVisibilityHidden = 0;
     std::uint8_t mUsingAltFootprint = 0;
     std::uint8_t mUsingAltFootprintSecondary = 0;
-    std::uint8_t mPad00A6[2]{};
 
     void CaptureFrom(const SSTIEntityVariableData& data) noexcept;
     void ApplyTo(SSTIEntityVariableData& data) const noexcept;

@@ -484,7 +484,6 @@ namespace moho
   )
     : mIdPool()
     , mSourceId(static_cast<std::uint8_t>(sourceId))
-    , pad_0CB1_0CB4{}
     , mCommands()
   {}
 

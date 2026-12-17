@@ -171,7 +171,6 @@ namespace moho
   )
     : mState(0xFFFFu)
     , mResolved(0u)
-    , mReserved03(0u)
     , mName()
   {
     mName.assign_owned(name);
@@ -187,7 +186,6 @@ namespace moho
     mName.tidy(true, 0u);
     mState = 0xFFFFu;
     mResolved = 0u;
-    mReserved03 = 0u;
   }
 
   /**

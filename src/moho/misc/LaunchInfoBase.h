@@ -96,7 +96,6 @@ namespace moho
     SLaunchCommandSources mCommandSources;
     fa::string mLanguage;
     bool mCheatsEnabled;
-    std::uint8_t pad_89[3];
   };
 
   class LaunchInfoNew final : public LaunchInfoBase

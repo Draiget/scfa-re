@@ -78,7 +78,6 @@ namespace moho
   public:
     mutable std::uint16_t mState;
     mutable std::uint8_t mResolved;
-    std::uint8_t mReserved03;
     fa::string mName;
   };
 

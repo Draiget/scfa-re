@@ -36,7 +36,6 @@ namespace moho
     CTask* mTaskTop;
     int mPendingFrames;
     bool mStaged;
-    std::uint8_t mAlignmentPad19[3];
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (task_WalkAhead): the thread and its task that came a few places behind
     // this one in the last walk. Only the prefetch instruction gets them, so it does not matter whether they still
@@ -203,7 +202,6 @@ namespace moho
     TDatList<CTaskThread, void> mThreads;
     TDatList<CTaskThread, void> mStagedThreads;
     bool mActive{true};
-    std::uint8_t mAlignmentPad11[3]{};
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_TaskSleep): threads whose task's runs would do nothing until something
     // wakes them leave the walk; a woken one rejoins it at its own place, so every run that happens comes in the order

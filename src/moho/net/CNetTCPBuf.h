@@ -99,7 +99,6 @@ namespace moho
     platform::net::Socket mSocket{platform::net::kInvalidSocket};
     std::uint32_t mMode{0};
     std::uint8_t mFailed{0};
-    [[maybe_unused]] std::uint8_t mPad0x25{0};
     char mBuffer[kBufferSize]{};
   };
 } // namespace moho

@@ -22,6 +22,7 @@
 
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/containers/String.h"
@@ -301,8 +302,13 @@ namespace scfa::diag
         }
       }
 
+      // Secret option values (tokens, the launcher's nonce) show as [redact]: players share these reports.
       const char* const cmd = ::GetCommandLineA();
-      ReportLine(sink, "cmdline   : %s", (cmd != nullptr) ? cmd : "(null)");
+      if (sink != nullptr) {
+        (void)std::fputs("cmdline   : ", sink);
+        WriteRedactedCommandLine(sink, (cmd != nullptr) ? cmd : "(null)");
+      }
+      ReportLine(sink, "");
     }
 
     void WriteSystemSection(

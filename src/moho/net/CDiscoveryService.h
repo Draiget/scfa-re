@@ -36,7 +36,6 @@ namespace moho
     ENetProtocolType mProtocol{ENetProtocolType::kNone};
     std::uint32_t mHostAddress{0};
     std::uint16_t mHostPort{0};
-    std::uint16_t mPad0A{0};
     float mLastReplyTimeSeconds{0.0f};
   };
 
@@ -79,15 +78,10 @@ namespace moho
     // CTask (0x18 / 0x1C on x86) so the x64 build, where CTask is larger, does
     // not overrun the members that follow.
     alignas(CTask) std::uint8_t mPullTaskStorage[sizeof(CTask)]{};
-    std::uint8_t mUnknown50_53[0x04]{};
     alignas(CTask) std::uint8_t mPushTaskStorage
       [(sizeof(CTask) + sizeof(std::int32_t) + alignof(CTask) - 1) / alignof(CTask) * alignof(CTask)]{};
 
-    /**
-     * Discovered-game storage. `mUnknown7C` is an alignment gap, not part of this vector.
-     */
     fa::vector<DiscoveredGameRecord> mGames;
-    std::uint8_t mUnknown7C[0x04]{};
     scfa::time::Timer mTimer;
     float mNextDiscoveryBroadcastTimeSeconds{0.0f};
     INetDatagramSocket* mDatagramSocket{nullptr};

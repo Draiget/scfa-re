@@ -88,15 +88,7 @@ namespace moho
     , mNoRushOffset(other.mNoRushOffset)
     , mHandicapValue(other.mHandicapValue)
     , mHandicapExtra(other.mHandicapExtra)
-  {
-    // Opaque layout pad bytes: preserved bit-for-bit, no typed meaning to copy.
-    std::copy_n(other.mPad_0039_0040, std::size(other.mPad_0039_0040), mPad_0039_0040);
-    std::copy_n(other.mPad_00A1_00A8, std::size(other.mPad_00A1_00A8), mPad_00A1_00A8);
-    std::copy_n(other.mPad_00F1_00F4, std::size(other.mPad_00F1_00F4), mPad_00F1_00F4);
-    std::copy_n(other.mRuntimePad_0109_0110, std::size(other.mRuntimePad_0109_0110), mRuntimePad_0109_0110);
-    std::copy_n(other.mPad_0139_013C, std::size(other.mPad_0139_013C), mPad_0139_013C);
-    std::copy_n(other.mPad_015C_0160, std::size(other.mPad_015C_0160), mPad_015C_0160);
-  }
+  {}
 
   /**
    * Tears down set/vector/string member lanes for one army-variable payload.

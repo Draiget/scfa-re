@@ -50,6 +50,7 @@
 #include "moho/net/CRejoinFeed.h"
 #include "moho/net/LauncherLink.h"
 #include "moho/net/Common.h"
+#include "moho/app/BackgroundRule.h"
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/SteamStatus.h"
@@ -62,6 +63,7 @@
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/render/Backdrop.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/RenderFeatures.h"
 #include "moho/task/CTaskThread.h"
@@ -319,29 +321,6 @@ namespace
     return 1.0f / rate;
   }
 
-  void SetFrontEndReplayFilename(
-    const fa::string& replayPath
-  )
-  {
-    LuaPlus::LuaState* const state = moho::USER_GetLuaState();
-    if (state == nullptr) {
-      return;
-    }
-
-    LuaPlus::LuaObject globals = state->GetGlobals();
-    if (globals.IsNil()) {
-      return;
-    }
-
-    LuaPlus::LuaObject frontEndData = globals.GetByName("FrontEndData");
-    if (frontEndData.IsNil() || !frontEndData.IsTable()) {
-      frontEndData.AssignNewTable(state, 0, 0);
-      globals.SetObject("FrontEndData", frontEndData);
-    }
-
-    frontEndData.SetString("replay_filename", replayPath.c_str());
-  }
-
   /// Case-insensitive console command name comparison, matching the console's
   /// own command lookup.
   [[nodiscard]] bool IsCommandName(
@@ -504,7 +483,7 @@ namespace
       }
     } else {
       // The /replay branch of InitializeSessionFromCommandLine; a replay it refuses is left to it.
-      SetFrontEndReplayFilename(replayArgs[0]);
+      moho::USER_SetFrontEndData("replay_filename", replayArgs[0].c_str());
       fa::string failureReason;
       fa::auto_ptr<moho::SWldSessionInfo> sessionInfo =
         moho::REPLAY_SetupViewerSession(replayArgs[0].c_str(), &failureReason);
@@ -551,7 +530,7 @@ namespace
       return; // Added in our engine implementation (wld_EarlyCommandLineSession): begun in CScApp::Init
     }
     if (!args.empty()) {
-      SetFrontEndReplayFilename(args[0]);
+      moho::USER_SetFrontEndData("replay_filename", args[0].c_str());
       fa::string failureReason;
       fa::auto_ptr<moho::SWldSessionInfo> sessionInfo =
         moho::REPLAY_SetupViewerSession(args[0].c_str(), &failureReason);
@@ -1468,6 +1447,29 @@ namespace
     "cap is held on average, or doesn't (0). Read each frame.",
     &sc_FrameTimeCarry
   );
+
+#if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
+  /** Added in our engine implementation: says what would have to go on if the player left the app now. */
+  void TellWhatGoesOn()
+  {
+    using moho::EWldFrameAction;
+    const EWldFrameAction action = moho::WLD_GetFrameAction();
+    const bool playing = action == EWldFrameAction::Playing && !moho::REN_BackdropActive();
+    const moho::CWldSession* const game = playing ? moho::WLD_GetActiveSession() : nullptr;
+
+    moho::UnderWay underWay;
+    underWay.here = platform::background::PlayerIsHere();
+    underWay.playing = playing;
+    underWay.loading =
+      action != EWldFrameAction::Playing && action != EWldFrameAction::Inactive && action != EWldFrameAction::Exit;
+    underWay.network = moho::NET_UDPConnectorOpen() && (game == nullptr || game->IsGameOver == 0);
+    underWay.asking = moho::ONLINE_Asking();
+    underWay.downloading = moho::LIBRARY_Downloading() || moho::UPDATES_Downloading();
+
+    static moho::BackgroundRule rule;
+    platform::background::Set(rule.NeedOf(underWay, moho::BackgroundRule::Clock::now()));
+  }
+#endif
 } // namespace
 
 void CScApp::Main()
@@ -1565,6 +1567,9 @@ void CScApp::Main()
     }
   }
 
+#if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
+  TellWhatGoesOn(); // before the session's step, which loads for seconds with the window system's events read in it
+#endif
   if (!moho::WLD_Frame(smoothedFrameSeconds) && gShellApp != nullptr) {
     gShellApp->ExitMainLoop();
   }
@@ -1921,7 +1926,20 @@ namespace
       secondarySetupMode = true;
 
       const fa::string secondaryAdapter = moho::OPTIONS_GetString("secondary_adapter");
-      const fa::string primaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      const fa::string configuredPrimaryAdapter = moho::OPTIONS_GetString("primary_adapter");
+      // Added in our engine implementation: Windowed Menu & Lobby starts in a window. Not with a second monitor's
+      // head, which SC_PrimaryAdapter can't add back when the match starts.
+      const bool secondHead =
+        !IsBorderlessAdapterToken(configuredPrimaryAdapter) && !IsDisabledAdapterToken(secondaryAdapter);
+      const bool startWindowedForMenu = configuredPrimaryAdapter != "overridden" &&
+        !IsWindowedAdapterToken(configuredPrimaryAdapter) && !secondHead &&
+        !moho::CFG_GetArgOption("/load", 0, nullptr) && !moho::CFG_GetArgOption("/replay", 0, nullptr) &&
+        moho::OPTIONS_GetInt("windowed_menu") == 1;
+      const fa::string primaryAdapter = startWindowedForMenu ? fa::string("windowed") : configuredPrimaryAdapter;
+      if (preferences != nullptr) {
+        // Tells windowedmenu.lua whether the window is in the menu's window already, so it doesn't switch again.
+        preferences->SetBoolean(fa::string("scfa_windowed_menu_active"), startWindowedForMenu);
+      }
 
       if (IsBorderlessAdapterToken(primaryAdapter)) {
         // Added in our engine implementation (issue #566): one head; the second adapter needs a

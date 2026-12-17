@@ -73,10 +73,8 @@ namespace moho
    */
   SSTIUnitConstantData::SSTIUnitConstantData()
     : mBuildStateTag(0u)
-    , pad_01{0u, 0u, 0u}
     , mStatsRoot()
     , mFake(0u)
-    , pad_0D{0u, 0u, 0u}
   {
     auto* const allocation =
       static_cast<moho::Stats<moho::StatItem>*>(::operator new(sizeof(moho::Stats<moho::StatItem>), std::nothrow));

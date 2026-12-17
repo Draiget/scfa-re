@@ -167,7 +167,6 @@ namespace moho
 
   public:
     CClientManagerImpl* mManager{nullptr};
-    int32_t mUnknown2C{0};
     BVIntSet mValidCommandSources;
     uint32_t mCommandSourceId{0};
     bool mReady{false};

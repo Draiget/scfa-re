@@ -17,12 +17,7 @@ namespace moho
 {
   class CScrLuaInitForm;
 
-  /**
-   * The padding word between the `IAiNavigator` and `CTask` subobjects lives on
-   * `IAiNavigator` itself (`mPad0C`); a separate 4-byte base declared here would
-   * be sorted behind the polymorphic ones.
-   */
-  class MOHO_CLANG_EMPTY_BASE_LAYOUT CAiNavigatorImpl :
+  class CAiNavigatorImpl :
     public IAiNavigator,
     public CTask,
     public CScriptObject,
@@ -89,7 +84,6 @@ namespace moho
 
     Unit* mUnit;
     std::uint8_t mIgnoreFormation;
-    std::uint8_t mPad61[3];
     EAiNavigatorStatus mStatus;
   };
 

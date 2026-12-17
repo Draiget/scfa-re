@@ -14,7 +14,6 @@ moho::LAiAttackerImpl::LAiAttackerImpl(
   CAiAttackerImpl* const owner
 )
   : CTask(nullptr, false)
-  , mReserved18(0u)
   , cImpl(owner)
 {}
 

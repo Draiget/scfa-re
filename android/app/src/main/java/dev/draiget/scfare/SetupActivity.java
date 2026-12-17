@@ -310,6 +310,7 @@ public class SetupActivity extends Activity {
         bar.setVisibility(ProgressBar.VISIBLE);
         say(kind, getString(working, 0), R.color.muted);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        KeepRunning.need(this, KeepRunning.Need.WORK);
         update();
 
         new Thread(() -> {
@@ -335,11 +336,12 @@ public class SetupActivity extends Activity {
     }
 
     private void done(GameFiles.Kind kind, int failed, GameFiles.Result result, Runnable then) {
+        if (isFinishing() || isDestroyed()) {
+            return; // stopped with the page (stopImport), and no other import after this one either
+        }
         busy = false;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (isFinishing() || isDestroyed()) {
-            return; // no other import after this one either
-        }
+        KeepRunning.need(this, KeepRunning.Need.NOTHING);
         progress(kind).setVisibility(ProgressBar.INVISIBLE);
         switch (result.status) {
             case OK -> say(kind, getText(R.string.ready), R.color.good);
@@ -363,20 +365,37 @@ public class SetupActivity extends Activity {
         status.setTextColor(getColor(color));
     }
 
-    /** A page left for good stops its import before another page looks which files are there: onDestroy may lag. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        KeepRunning.entered(this);
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        KeepRunning.left(this);
         if (isFinishing()) {
-            cancelled.set(true);
+            stopImport(); // before another page looks which files are there: onDestroy may lag
         }
     }
 
     @Override
     protected void onDestroy() {
-        // A copy or download that was stopped goes on from where it was the next time.
-        cancelled.set(true);
+        stopImport();
         super.onDestroy();
+    }
+
+    /**
+     * The page is gone for good, and its import with it: a copy or download goes on from where it was the next time.
+     * KeepRunning hears of it here, not when the import's thread is done: another page's import may be under way then.
+     */
+    private void stopImport() {
+        if (busy) {
+            busy = false;
+            cancelled.set(true);
+            KeepRunning.need(this, KeepRunning.Need.NOTHING);
+        }
     }
 
     private void update() {

@@ -274,6 +274,5 @@ namespace moho
     /// Set by `CWldSession::OrphanEntity` when the sim is done with the entity
     /// but the client still has it on screen.
     std::uint8_t mMarkedForDeletion;
-    std::uint8_t pad_0146_0147[0x02]{};
   };
 } // namespace moho

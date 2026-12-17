@@ -1171,15 +1171,11 @@ namespace moho
     : CollisionShape<Entity>(ResolveEntityCollisionGrid(sim), collisionBucketFlags)
     , CTask(nullptr, false)
   {
-    std::memset(pad_01BB, 0, sizeof(pad_01BB));
-    std::memset(pad_01ED, 0, sizeof(pad_01ED));
     RealtimeStatsEnabled = 0u;
-    std::memset(pad_01F9_01FB, 0, sizeof(pad_01F9_01FB));
 
     id_ = static_cast<EntId>(moho::ToRaw(moho::EEntityIdSentinel::Invalid));
     BluePrint = nullptr;
     mTickCreated = 0u;
-    mReserved74 = 0u;
 
     // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
@@ -1232,15 +1228,11 @@ namespace moho
     : CollisionShape<Entity>(ResolveEntityCollisionGrid(sim), collisionBucketFlags)
     , CTask(nullptr, false)
   {
-    std::memset(pad_01BB, 0, sizeof(pad_01BB));
-    std::memset(pad_01ED, 0, sizeof(pad_01ED));
     RealtimeStatsEnabled = 0u;
-    std::memset(pad_01F9_01FB, 0, sizeof(pad_01F9_01FB));
 
     id_ = static_cast<EntId>(moho::ToRaw(moho::EEntityIdSentinel::Invalid));
     BluePrint = nullptr;
     mTickCreated = 0u;
-    mReserved74 = 0u;
 
     // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
@@ -1286,10 +1278,7 @@ namespace moho
     : CollisionShape<Entity>(ResolveEntityCollisionGrid(sim), collisionBucketFlags)
     , CTask(nullptr, false)
   {
-    std::memset(pad_01BB, 0, sizeof(pad_01BB));
-    std::memset(pad_01ED, 0, sizeof(pad_01ED));
     RealtimeStatsEnabled = 0u;
-    std::memset(pad_01F9_01FB, 0, sizeof(pad_01F9_01FB));
 
     LuaPlus::LuaObject arg1{};
     LuaPlus::LuaObject arg2{};
@@ -1300,7 +1289,6 @@ namespace moho
     id_ = static_cast<EntId>(moho::ToRaw(moho::EEntityIdSentinel::Invalid));
     BluePrint = nullptr;
     mTickCreated = 0u;
-    mReserved74 = 0u;
 
     // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
@@ -1346,15 +1334,11 @@ namespace moho
     : CollisionShape<Entity>(ResolveEntityCollisionGrid(sim), 0x800u)
     , CTask(nullptr, false)
   {
-    std::memset(pad_01BB, 0, sizeof(pad_01BB));
-    std::memset(pad_01ED, 0, sizeof(pad_01ED));
     RealtimeStatsEnabled = 0u;
-    std::memset(pad_01F9_01FB, 0, sizeof(pad_01F9_01FB));
 
     id_ = static_cast<EntId>(moho::ToRaw(moho::EEntityIdSentinel::Invalid));
     BluePrint = nullptr;
     mTickCreated = 0u;
-    mReserved74 = 0u;
 
     // Is `mVarDat`, and its own constructor writes every default this
     // body used to write by hand -- the unit scale, the 1.0f interpolation and
@@ -1401,7 +1385,6 @@ namespace moho
     ArmyRef = ResolveEntityArmyFromEntityId(sim, entityId);
     id_ = entityId;
     mTickCreated = sim ? sim->mCurTick : 0u;
-    mReserved74 = 0u;
 
     mVarDat.mIsDead = 0u;
     mVarDat.mLayerMask = LAYER_None;

@@ -796,6 +796,13 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# A scenario whose map didn't load is loaded again on the next request.
+add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp")
+target_link_libraries(scfa_wld_session_loader_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_wld_session_loader_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME wld_session_loader COMMAND scfa_wld_session_loader_tests)
+set_tests_properties(wld_session_loader PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # --- Portable unit tests ------------------------------------------------------------------
 # The suites Windows builds that need no Windows API: header-only ones on their own, and the
 # scfa/core and container suites on scfa_sim's objects, as Windows runs them on scfa_engine.
@@ -829,6 +836,9 @@ _scfa_linux_portable_test(scfa_texture_quality_tests texture_quality tests/image
 _scfa_linux_portable_test(scfa_profiler_tests profiler_facade tests/profiling/ProfilerFacadeTests.cpp)
 _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
   tests/gal/SpirvReflectTests.cpp src/scfa/gal/effects/SpirvReflect.cpp)
+# ren_PipelineList's lines and the player's file (scfa/gal/PipelineList.h).
+_scfa_linux_portable_test(scfa_pipeline_list_tests pipeline_list
+  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle

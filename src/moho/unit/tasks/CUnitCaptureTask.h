@@ -90,7 +90,6 @@ namespace moho
     CUnitCommand* mCommand;
     WeakPtr<Entity> mTargetEntity;
     bool mHasStarted;
-    std::uint8_t mPad4D[0x03];
     std::int32_t mCaptureProgress;
     std::int32_t mCaptureTime;
     CEconRequest* mConsumptionData;

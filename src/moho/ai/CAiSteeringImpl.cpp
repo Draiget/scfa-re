@@ -947,7 +947,6 @@ CAiSteeringImpl::CAiSteeringImpl()
   , mTopSpeedFromCalc2(0)
   , mForceTopSpeed(0)
   , mPausedForStateTransition(0)
-  , mPadA1{0, 0, 0}
 {
   ResetCollisionInfo(mCollisionInfo);
 }

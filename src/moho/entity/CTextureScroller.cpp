@@ -130,14 +130,14 @@ namespace moho
    */
   SScroller::SScroller() noexcept
     : mType(SCROLLTYPE_None)
-    , mFloat04(0.0f)
-    , mFloat08(0.0f)
-    , mFloat0C(0.0f)
-    , mFloat10(0.0f)
+    , mPingSpeed1(0.0f)
+    , mPongSpeed1(0.0f)
+    , mPingSpeed2(0.0f)
+    , mPongSpeed2(0.0f)
     , mScroll1{0.0f, 0.0f}
     , mScroll2{0.0f, 0.0f}
-    , mFloat24(1.0f)
-    , mFloat28(1.0f)
+    , mSideDist(1.0f)
+    , mScrollMult(1.0f)
   {}
 
   /**
@@ -151,8 +151,6 @@ namespace moho
   {
     mDir[0] = 0u;
     mDir[1] = 0u;
-    mPad32[0] = 0u;
-    mPad32[1] = 0u;
     mSpeed[0] = 0;
     mSpeed[1] = 0;
   }
@@ -207,9 +205,9 @@ namespace moho
 
         float phaseDuration = 0.0f;
         if (axis == 0) {
-          phaseDuration = wasForward ? mScroller.mFloat08 : mScroller.mFloat04;
+          phaseDuration = wasForward ? mScroller.mPongSpeed1 : mScroller.mPingSpeed1;
         } else {
-          phaseDuration = wasForward ? mScroller.mFloat10 : mScroller.mFloat0C;
+          phaseDuration = wasForward ? mScroller.mPongSpeed2 : mScroller.mPingSpeed2;
         }
 
         mSpeed[axis] = fa::FloorToIntX87(phaseDuration * 10.0f);
@@ -233,8 +231,8 @@ namespace moho
       const float currentY = entityData.mScrollBeatEnd.y;
       entityData.mScrollBeatStart.x = currentX;
       entityData.mScrollBeatStart.y = currentY;
-      entityData.mScrollBeatEnd.x = currentX + mScroller.mFloat04;
-      entityData.mScrollBeatEnd.y = currentY + mScroller.mFloat08;
+      entityData.mScrollBeatEnd.x = currentX + mScroller.mPingSpeed1;
+      entityData.mScrollBeatEnd.y = currentY + mScroller.mPongSpeed1;
       return;
     }
 
@@ -249,7 +247,7 @@ namespace moho
 
       const auto& cur = curTransform.orient_;
       const auto& last = lastTransform.orient_;
-      const float offset = mScroller.mFloat24;
+      const float offset = mScroller.mSideDist;
 
       // Column 0 of the rotation matrix - the local X axis - scalar-first:
       // (1-2(y*y+z*z), 2(xy+wz), 2(xz-wy)). The previous spelling had every
@@ -284,7 +282,7 @@ namespace moho
       const float avgBasisZ =
         ((((cur.y * cur.z) - (cur.w * cur.x)) * 2.0f) + (((last.y * last.z) - (last.w * last.x)) * 2.0f)) * 0.5f;
 
-      const float scrollScale = mScroller.mFloat28;
+      const float scrollScale = mScroller.mScrollMult;
       const float scrollDeltaX =
         ((avgBasisY * leadDeltaZ) + (avgBasisZ * leadDeltaY) + (avgBasisX * leadDeltaX)) * scrollScale;
       const float scrollDeltaY =
@@ -438,16 +436,16 @@ namespace moho
   {
     const scfa::RRef ownerRef{};
     archive->Read(scfa::RTypeOf<moho::EScrollType>(), &mType, ownerRef);
-    archive->ReadFloat(&mFloat04);
-    archive->ReadFloat(&mFloat08);
-    archive->ReadFloat(&mFloat0C);
-    archive->ReadFloat(&mFloat10);
+    archive->ReadFloat(&mPingSpeed1);
+    archive->ReadFloat(&mPongSpeed1);
+    archive->ReadFloat(&mPingSpeed2);
+    archive->ReadFloat(&mPongSpeed2);
     archive->ReadFloat(&mScroll1.x);
     archive->ReadFloat(&mScroll1.y);
     archive->ReadFloat(&mScroll2.x);
     archive->ReadFloat(&mScroll2.y);
-    archive->ReadFloat(&mFloat24);
-    archive->ReadFloat(&mFloat28);
+    archive->ReadFloat(&mSideDist);
+    archive->ReadFloat(&mScrollMult);
   }
 
   /**
@@ -460,16 +458,16 @@ namespace moho
   {
     const scfa::RRef ownerRef{};
     archive->Write(scfa::RTypeOf<moho::EScrollType>(), &mType, ownerRef);
-    archive->WriteFloat(mFloat04);
-    archive->WriteFloat(mFloat08);
-    archive->WriteFloat(mFloat0C);
-    archive->WriteFloat(mFloat10);
+    archive->WriteFloat(mPingSpeed1);
+    archive->WriteFloat(mPongSpeed1);
+    archive->WriteFloat(mPingSpeed2);
+    archive->WriteFloat(mPongSpeed2);
     archive->WriteFloat(mScroll1.x);
     archive->WriteFloat(mScroll1.y);
     archive->WriteFloat(mScroll2.x);
     archive->WriteFloat(mScroll2.y);
-    archive->WriteFloat(mFloat24);
-    archive->WriteFloat(mFloat28);
+    archive->WriteFloat(mSideDist);
+    archive->WriteFloat(mScrollMult);
   }
 } // namespace moho
 

@@ -53,7 +53,7 @@ namespace
     float mRestPositionX;
     float mRestPositionY;
     float mRestPositionZ;
-    float mPad3C;
+    float mRestPositionW;
     float mLocalPositionX; // bone position in parent space
     float mLocalPositionY;
     float mLocalPositionZ;
@@ -61,10 +61,12 @@ namespace
     float mLocalRotationX;
     float mLocalRotationY;
     float mLocalRotationZ;
-    std::uint8_t mUnknown5C[4];
+    std::uint32_t mNameOffset;
     std::int32_t mParentBoneIndex;
-    std::uint8_t mUnknown64[8];
+    std::uint32_t mReserved0;
+    std::uint32_t mReserved1;
   };
+  static_assert(sizeof(SScmBoneRecord) == 0x6C, "SCM bone record is read in place from the file");
 
   void DefaultAniSkelNoDelete(
     void*

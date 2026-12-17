@@ -245,11 +245,9 @@ namespace moho
     : CEffectImpl()
     , mBlendMode(0)
     , mVisible(false)
-    , mPad195{0}
     , mLastUpdate(0)
     , mBeam{}
     , mIsNew(true)
-    , mPad295{0}
   {}
 
   /**
@@ -263,11 +261,9 @@ namespace moho
     : CEffectImpl(manager, params.mAttachArmyIndex)
     , mBlendMode(0)
     , mVisible(false)
-    , mPad195{0}
     , mLastUpdate(0)
     , mBeam{}
     , mIsNew(true)
-    , mPad295{0}
   {
     // Size the effect parameter lanes (params -> 21 floats, textures -> 2 null
     // slots, strings -> 2 empty), matching the blueprint ctor.
@@ -308,11 +304,9 @@ namespace moho
     : CEffectImpl(manager, armyIndex)
     , mBlendMode(0)
     , mVisible(false)
-    , mPad195{0}
     , mLastUpdate(0)
     , mBeam{}
     , mIsNew(true)
-    , mPad295{0}
   {
     // Size the effect parameter lanes: params -> 21 floats, textures -> 2 null
     // slots, strings -> 2 empty.

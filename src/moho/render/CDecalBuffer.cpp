@@ -127,7 +127,6 @@ CDecalBuffer::CDecalBuffer(
   Sim* const sim
 )
   : mSim(sim)
-  , mReserved04(0)
   , mPool()
   , mHandleListHead{}
   , mStartTickBuckets{}

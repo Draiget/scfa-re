@@ -72,7 +72,6 @@ namespace moho
     , mInfo()
     , mArmyVisibilityFlags(0)
     , mVisibleInFocus(0)
-    , mPadD1{0, 0, 0}
     , mCreatedAtTick(0)
   {}
 
@@ -87,7 +86,6 @@ namespace moho
     , mInfo(info)
     , mArmyVisibilityFlags(0)
     , mVisibleInFocus(0)
-    , mPadD1{0, 0, 0}
     , mCreatedAtTick(createdAtTick)
   {
     LuaPlus::LuaObject arg3{};

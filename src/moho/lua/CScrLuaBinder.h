@@ -39,7 +39,5 @@ namespace moho
   public:
     LuaFunction mFunction;
     CScrLuaObjectFactory* mOwnerFactory;
-    void* mUnknown1C; // copied by ctor/operator paths; semantic use unresolved
-    void* mUnknown20; // copied by ctor/operator paths; semantic use unresolved
   };
 } // namespace moho

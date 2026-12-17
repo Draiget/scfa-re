@@ -30,6 +30,5 @@ namespace scfa::gal
     std::uint32_t height_ = 0;
     std::uint32_t format_ = 0;
     bool field0x10_ = false;
-    std::uint8_t padding0x11_[3]{};
   };
 } // namespace scfa::gal

@@ -204,7 +204,6 @@ namespace moho
     bool mRunning;
     int mLoadsInProgress;
     std::chrono::steady_clock::time_point mLastLoadTime;
-    [[maybe_unused]] std::uint8_t pad_0068_006F[8]{};
     ResourceRecordSet mRecords;
     fa::deque<std::weak_ptr<PrefetchData>> mPrefetchQueue;
     fa::condition mPrefetchQueued;

@@ -408,11 +408,7 @@ void Sim::Sync(
   }
 
   // The camera-shake requests the beat accumulated, swapped over like the lanes
-  // below. `Sim::mSyncCamShake` was declared
-  // `fa::vector<void*> mSyncSerializeGroup1` and had no users at all; the
-  // `ShakeCamera` Lua binding reached the same storage through a
-  // `reinterpret_cast<the deleted owner-overlay*>(sim)` whose
-  // `pad_0000[0x09C8]` pinned the offset. Both sides are `SCamShakeParams` now.
+  // below.
   mSyncCamShake.swap(outSyncData->mCamShakeParams);
 
   // The map rectangles flattened this beat. `FlattenMapRect` pushes each

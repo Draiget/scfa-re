@@ -127,7 +127,6 @@ namespace moho
     }
 
     ResetStoragePreserveBase(*this);
-    mReservedWordBase = 0;
   }
 
   /**
@@ -158,7 +157,6 @@ namespace moho
     }
 
     mBitCount = bitCount;
-    mReservedWordBase = 0;
     mWordsEnd = mWords + requiredWordCount;
 
     const std::uint32_t fillWord = setBits ? 0xFFFFFFFFu : 0u;

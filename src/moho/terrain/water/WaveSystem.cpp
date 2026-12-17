@@ -400,13 +400,11 @@ namespace moho
     const std::int32_t formatVersion,
     scfa::BinaryReader& reader
   )
-    : mReserved04(0)
-    , mSpatialEntry{}
+    : mSpatialEntry{}
     , mBounds{}
     , mBoundsCenter{0.0f, 0.0f, 0.0f}
     , mBoundsAxes()
     , mBoundsHalfExtents{0.0f, 0.0f, 0.0f}
-    , mReserved64(0)
     , mCurrentTime(0.0)
     , mUpdateInterval(0.0)
     , mPrimaryTexturePath()
@@ -426,7 +424,6 @@ namespace moho
     , mMinFramerate(1.0f)
     , mMaxFramerate(1.0f)
     , mTextureSelectionRange(1.0f)
-    , mTailPaddingFC{0, 0, 0, 0}
   {
     mSpatialEntry.Register(spatialStorage, this, kWaveSpatialRoutingMask);
     mSpatialEntry.UpdateDissolveCutoff(kWaveDefaultDissolveCutoff);
@@ -451,13 +448,11 @@ namespace moho
     const moho::math::Vector2f& framerateRange,
     const float textureSelectionRange
   )
-    : mReserved04(0)
-    , mSpatialEntry{}
+    : mSpatialEntry{}
     , mBounds{}
     , mBoundsCenter{0.0f, 0.0f, 0.0f}
     , mBoundsAxes()
     , mBoundsHalfExtents{0.0f, 0.0f, 0.0f}
-    , mReserved64(0)
     , mCurrentTime(0.0)
     , mUpdateInterval(0.0)
     , mPrimaryTexturePath(primaryTexturePath)
@@ -477,7 +472,6 @@ namespace moho
     , mMinFramerate(framerateRange.x)
     , mMaxFramerate(framerateRange.y)
     , mTextureSelectionRange(textureSelectionRange)
-    , mTailPaddingFC{0, 0, 0, 0}
   {
     mSpatialEntry.Register(spatialStorage, this, kWaveSpatialRoutingMask);
     mSpatialEntry.UpdateDissolveCutoff(kWaveDefaultDissolveCutoff);
@@ -527,7 +521,6 @@ namespace moho
    */
   WaveSystem::WaveSystem()
     : mSpatialMeshInstance()
-    , mReserved98(0)
     , mWaveGenerators()
     , mGeneratorCache()
   {}

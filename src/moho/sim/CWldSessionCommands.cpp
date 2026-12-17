@@ -2481,7 +2481,6 @@ namespace moho
     mode.mBlueprint = nullptr;
     mode.mModifiers = modifiers;
     mode.mIsDragged = -1;
-    mode.mReserved5C = -1;
     mode.mMouseDragEnd = MouseInfo{};
     mode.mMouseDragEnd.mIsDragger = -1;
 

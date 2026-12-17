@@ -44,7 +44,6 @@ namespace moho
     ETriggerOperator mOp;
     BVSet<const RBlueprint*, EntityCategoryHelper> mCat;
     float mVal;
-    std::uint8_t mPad34[0x04];
   };
 
   struct STrigger
@@ -67,7 +66,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     fa::string mName;
-    std::uint32_t mUnk1C;
     scfa::fastvector_n<SCondition, 2> mConditions;
   };
 

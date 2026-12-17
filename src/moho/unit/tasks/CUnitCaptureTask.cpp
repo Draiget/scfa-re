@@ -154,7 +154,6 @@ namespace moho
     , mCommand(nullptr)
     , mTargetEntity{}
     , mHasStarted(false)
-    , mPad4D{0, 0, 0}
     , mCaptureProgress(0)
     , mCaptureTime(0)
     , mConsumptionData(nullptr)
@@ -174,7 +173,6 @@ namespace moho
     , mCommand(nullptr)
     , mTargetEntity{}
     , mHasStarted(false)
-    , mPad4D{0, 0, 0}
     , mCaptureProgress(0)
     , mCaptureTime(0)
     , mConsumptionData(nullptr)

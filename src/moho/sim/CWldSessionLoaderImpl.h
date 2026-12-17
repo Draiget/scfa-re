@@ -113,7 +113,6 @@ namespace moho
     bool mCreated;
     bool mLoaded;
     bool mFinalized;
-    std::uint8_t mPad07;
     TDatListItem<SWldScenarioInfo, void> mScenarioHead;
     SWldScenarioInfo* mGameData;
     SWldScenarioInfo* mActiveLoadScenario;

@@ -77,7 +77,6 @@ namespace moho
     WeakSet<UserUnit> mParticipants;
     IFormationInstance* mCurInstance;
     bool mReady;
-    std::uint8_t mPad11[0x03];
     std::int32_t mType;
     moho::math::Vector3f mStart;
     moho::math::Vector3f mFinish;

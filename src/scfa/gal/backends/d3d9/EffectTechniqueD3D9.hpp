@@ -93,6 +93,5 @@ namespace scfa::gal
     std::weak_ptr<EffectD3D9> effect_;
     D3DXHANDLE handle_ = nullptr;
     bool beginEndActive_ = false;
-    std::uint8_t beginEndPadding_[3]{};
   };
 } // namespace scfa::gal

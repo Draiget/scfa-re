@@ -43,14 +43,16 @@ namespace moho
     SScroller() noexcept;
 
     EScrollType mType;
-    float mFloat04;
-    float mFloat08;
-    float mFloat0C;
-    float mFloat10;
+    // The `AddPingPongScroller` phase lengths; a manual scroller keeps its two speeds in the first two.
+    float mPingSpeed1;
+    float mPongSpeed1;
+    float mPingSpeed2;
+    float mPongSpeed2;
     moho::math::Vector2f mScroll1;
     moho::math::Vector2f mScroll2;
-    float mFloat24;
-    float mFloat28;
+    // `AddThreadScroller(sideDist, scrollMult)`.
+    float mSideDist;
+    float mScrollMult;
   };
 
   class CTextureScroller
@@ -98,7 +100,6 @@ namespace moho
     Entity* mEntity;
     SScroller mScroller;
     std::uint8_t mDir[2];
-    std::uint8_t mPad32[2];
     std::int32_t mSpeed[2];
   };
 

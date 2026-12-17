@@ -230,7 +230,6 @@ namespace moho
     , mWldTerrain(terrainRes)
     , mLodThresholds{}
     , mDidSomething(0u)
-    , mPad111_113{0u, 0u, 0u}
   {
     // The two lookup maps' sentinel heads are bought by their own default
     // `fa::map` constructor in the member-init list above, not as a separate
@@ -904,14 +903,14 @@ namespace moho
 
     std::uint32_t activeDecalCount = 0u;
     for (CWldTerrainDecal* const decal : mDecals) {
-      if (decal != nullptr && decal->mUnknownA0 == 0u) {
+      if (decal != nullptr) {
         ++activeDecalCount;
       }
     }
     writer.Write(activeDecalCount);
 
     for (CWldTerrainDecal* const decal : mDecals) {
-      if (decal != nullptr && decal->mUnknownA0 == 0u) {
+      if (decal != nullptr) {
         decal->DecalSave(writer);
       }
     }

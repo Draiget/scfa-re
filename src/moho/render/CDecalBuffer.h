@@ -119,7 +119,6 @@ namespace moho
 
   public:
     Sim* mSim;
-    std::uint32_t mReserved04;
     IdPool mPool;
     CDecalHandleList mHandleListHead;
     CDecalStartTickMapStorage mStartTickBuckets;

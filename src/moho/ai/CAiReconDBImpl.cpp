@@ -365,7 +365,6 @@ namespace
       CAiReconDBImpl::SNewBlip{
         .sourceUnit = sourceUnit,
         .fake = fake,
-        .pad_09_0B = {},
         .detectedFlags = detectedFlags,
       }
     );
@@ -624,7 +623,6 @@ CAiReconDBImpl::CAiReconDBImpl(
   , mVCIGrid{}
   , mVisibleToReconCategory{}
   , mFogOfWar(static_cast<std::uint8_t>(fogOfWar ? 1u : 0u))
-  , mPadA9{0, 0, 0, 0, 0, 0, 0}
 {
 
   if (!mArmy) {

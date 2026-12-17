@@ -408,10 +408,8 @@ namespace moho
   Shadow::Shadow()
     : mShadowFidelity(0)
     , mShadowBlurEnabled(false)
-    , mPadding0D_0F{}
     , mShadowSize(0)
     , mShadowCameraValid(false)
-    , mPadding15_17{}
     , mCamera()
     , mShadowMap()
     , mBlurTargetA()

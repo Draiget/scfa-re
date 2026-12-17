@@ -142,9 +142,7 @@ namespace moho
     , mLauncher{}
     , mEnabled(1u)
     , mCollisionListenerBound(0u)
-    , mPad296_297{0u, 0u}
     , mCollisionCheckTickCounter(0)
-    , mPad29C_29F{0u, 0u, 0u, 0u}
   {
     ListUnlink();
     StandardInit(
@@ -169,9 +167,7 @@ namespace moho
     , mLauncher{}
     , mEnabled(0u)
     , mCollisionListenerBound(0u)
-    , mPad296_297{0u, 0u}
     , mCollisionCheckTickCounter(0)
-    , mPad29C_29F{0u, 0u, 0u, 0u}
   {}
 
   CollisionBeamEntity::~CollisionBeamEntity()

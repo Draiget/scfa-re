@@ -107,7 +107,6 @@ namespace moho
     MouseInfo& operator=(const MouseInfo& other);
 
     std::uint8_t mHitValid;
-    std::uint8_t pad_01[3];
     moho::math::Vector3f mMouseWorldPos;
     // Weak reference to the hovered entity: owner slot (points at
     // `UserEntity::mIUnitChainHead`), next-in-owner. The copy ctor,
@@ -150,7 +149,6 @@ namespace moho
       , mBlueprint(nullptr)
       , mModifiers(0)
       , mIsDragged(-1)
-      , mReserved5C(-1)
     {}
 
     /**
@@ -193,7 +191,6 @@ namespace moho
     /// sentinel `-1` by the `(MouseInfo, modifiers)` constructor and consumed
     /// as a `CmdId` by `HandleEvent`'s attack/move arms.
     std::int32_t mIsDragged;
-    std::int32_t mReserved5C;
   };
 
   using SSessionSaveNodeMap = fa::multimap<EntId, fa::string, std::less<std::uint32_t>>;
@@ -626,18 +623,6 @@ namespace moho
      * Every live `UserEntity` in the session, by entity id. `AddEntity` /
      * `RemoveEntity` / `OrphanEntity` maintain it and `LookupEntityId` reads
      * it.
-     *
-     * The constructor buys its head node, sets `_Isnil` and links
-     * the head to itself -- `fa::map`'s own constructor -- and `find` compares
-     * the key with `jae`/`jb`, so the key is unsigned and the node
-     * holds the mapped `UserEntity*`.
-     *
-     * This was `void* mUnknownOwner44; void* mSaveSourceTreeHead;
-     * std::uint32_t mSaveSourceTreeSize;`, reached through five private copies
-     * of the node layout in five files, three of which put `_Isnil`;
-     * CWldSession.cpp carried a complete hand-written red-black tree over
-     * nodes of its own to maintain it, and the constructor set the
-     * head to null instead of buying one.
      */
     fa::map<std::uint32_t, UserEntity*> mEntities;
     /// The session's entity spatial database. The constructor builds it right
@@ -648,7 +633,6 @@ namespace moho
     /// The extra-selection set (`GetExtraSelectList` / `ClearExtraSelectList`,
     /// the units picked out of a transport's cargo panel).
     WeakSet<UserEntity> mExtraSelection;
-    std::uint32_t mPad00EC; // never written
     /**
      * The active build templates, a `scfa::fastvector_n<SBuildTemplateInfo, 16>`.
      */
@@ -672,7 +656,6 @@ namespace moho
     /// last of them lets go. `GetCommandGraph` locks it and re-points it at a
     /// graph it creates (`weak_count`).
     std::weak_ptr<UICommandGraph> mCommandGraph;
-    std::shared_ptr<void> mUnknownShared40C;
     std::shared_ptr<CDebugCanvas> mDebugCanvas;
     /// The beat-scoped debug canvas; `DoBeat` re-seats it from the packet.
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;
@@ -694,10 +677,8 @@ namespace moho
     std::uint8_t mSessionPauseStateA;
     std::uint8_t mRequestingPauseState;
     std::uint8_t mRequestingPause;
-    std::uint8_t pad_0467[1];
     std::int32_t mPauseRequester;
     std::uint8_t mReplayIsPaused;
-    char pad_046D[3];
     fa::vector<SSTICommandSource> cmdSources;
     int32_t ourCmdSource;
     bool IsReplay;
@@ -706,7 +687,6 @@ namespace moho
     bool IsObservingAllowed;
     int32_t FocusArmy;
     uint8_t IsGameOver;
-    char pad_048D[3];
     /// Per-beat copy of `SSyncData::mSyncExtraUnitData`, the client-side mirror
     /// of `Sim::mSyncSerializeGroup2`'s element type (`moho::SExtraUnitData`,
     /// `Unit.h`). `CWldSession::DoBeat` assigns the whole run over via
@@ -737,14 +717,11 @@ namespace moho
     MouseInfo mCursorInfo; // hit flag, world pos, hovered unit, highlighted command, screen pos
     bool IsCheatsEnabled;
     bool mShowInvalidBuildPlacementPreview;
-    char pad_04D6[2];
     fa::vector<fa::string> mOverlayFilters;
     bool DisplayEconomyOverlay;
     bool mTeamColorMode;
-    char pad_04EA[2];
     scfa::MemBuffer<char> mEdgeFog;
     std::shared_ptr<SSessionSaveData> mPendingSaveData;
-    char pad_0504[4];
   };
 
   // The offset asserts above pin the interior; this pins the end.

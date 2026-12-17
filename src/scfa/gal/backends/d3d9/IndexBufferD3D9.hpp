@@ -68,7 +68,6 @@ namespace scfa::gal
     IndexBufferContext context_{};
     IDirect3DIndexBuffer9* d3dIndexBuffer_ = nullptr;
     bool locked_ = false;
-    std::uint8_t lockPadding_[3]{};
     std::int16_t* indexData_ = nullptr;
   };
 } // namespace scfa::gal

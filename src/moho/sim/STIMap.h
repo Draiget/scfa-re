@@ -557,7 +557,6 @@ namespace moho
     TerrainTypeGrid mTerrainType;
     std::uint8_t mBlocking[0x100];
     std::uint8_t mWaterEnabled;
-    std::uint8_t pad_1535[3];
     float mWaterElevation;
     float mWaterElevationDeep;
     float mWaterElevationAbyss;

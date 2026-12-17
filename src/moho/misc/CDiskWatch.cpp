@@ -564,7 +564,6 @@ void CDiskWatchListener::CopyAndClearPendingChanges(
 
 CDiskWatch::CDiskWatch()
   : mListeners()
-  , mUnknown08(nullptr)
   , mLock()
   , mOpaque10{}
   , mDirWatchMap{}

@@ -185,6 +185,5 @@ namespace moho
     EUnitCommandType mCommandType; // mirrors queue head command family
     int32_t unk0;
     bool mNeedsRefresh;
-    std::uint8_t pad_25[3];
   };
 } // namespace moho

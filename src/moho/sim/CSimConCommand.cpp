@@ -114,7 +114,6 @@ namespace moho
   )
     : mName(name)
     , mAllowWithoutCheats(allowWithoutCheats ? 1u : 0u)
-    , mPad09{0u, 0u, 0u}
   {
     InitSimConList();
 

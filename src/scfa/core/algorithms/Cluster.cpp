@@ -1246,7 +1246,6 @@ namespace scfa::HaStar
     , mLevels{}
     , mCheckLevels{}
     , mIsDone(0u)
-    , pad_89{0u, 0u, 0u}
     , mProgress(0u)
     , mArea(area)
   {

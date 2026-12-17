@@ -1029,7 +1029,6 @@ CAiNavigatorImpl::CAiNavigatorImpl()
   : CTask(nullptr, false)
   , mUnit(nullptr)
   , mIgnoreFormation(0)
-  , mPad61{0, 0, 0}
   , mStatus(AINAVSTATUS_Idle)
 {}
 

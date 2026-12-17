@@ -169,7 +169,6 @@ namespace moho
 
   public:
     Broadcaster<const SDiskWatchEvent&> mListeners;
-    void* mUnknown08;
     scfa::core::SharedLock mLock;
     std::uint8_t mOpaque10[0x08];
     DiskWatchMap mDirWatchMap;

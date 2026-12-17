@@ -50,10 +50,8 @@ namespace moho
     VTransform mTransform;
     std::uint8_t mUseLayerOverride;
     std::uint8_t mFixElevation;
-    std::uint8_t pad_26[2];
     std::int32_t mLayer;
     Unit* mLinkSourceUnit; // used for linked construction ownership in Unit ctor path
     std::uint8_t mComplete;
-    std::uint8_t pad_31[3];
   };
 } // namespace moho

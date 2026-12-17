@@ -1666,7 +1666,7 @@ namespace moho
       return 1;
     }
 
-    issuedCommand->mUnknownFlag142 = true;
+    issuedCommand->mFactoryIssued = true;
     issuedCommand->mLuaObj.PushStack(state);
     return 1;
   }

@@ -51,7 +51,6 @@ namespace moho
     SCoordsVec2 mOffset{};
     EntityCategorySet mCategory{};
     float mWeight{0.0f};
-    std::uint32_t mReserved34{0};
   };
 
   /**
@@ -67,8 +66,6 @@ namespace moho
   struct SFormationScriptResult
   {
     bool mSuccess{false};
-    std::uint8_t mPad01[3]{};
-    std::uint32_t mReserved04{0};
     scfa::fastvector_n<SFormationScriptSlot, 20> mObjs{};
 
     SFormationScriptResult() = default;

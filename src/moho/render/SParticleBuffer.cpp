@@ -40,7 +40,6 @@ namespace moho
   ParticleBuffer::ParticleBuffer()
     : mMaxParticles(0)
     , mInitialized(false)
-    , mPadding09{0, 0, 0}
     , mVertexFormat()
     , mQuadVertexBuffer()
     , mInstanceVertexBuffer()

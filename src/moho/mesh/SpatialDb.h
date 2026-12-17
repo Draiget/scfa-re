@@ -137,21 +137,6 @@ namespace moho
 
     SpatialShard<T>* mShard;
 
-    /**
-     * Four dwords the constructor stores zero into individually, so a member
-     * was declared here -- this is not compiler padding. Nothing else in the
-     * subsystem touches it: not the destructor, not HasType (which answers
-     * per-type queries from the map sizes), not RecalculateBounds, and not any
-     * of the collect or find bodies. Both constructors that build one of these
-     * leave it at zero -- the database for its inline lane, and the shard for
-     * each of its 16 leaf lanes.
-     *
-     * The sibling SpatialShard carries a scfa::Rect2i in the same place,
-     * followed by a dword, so an identical header is the natural reading. It
-     * stays unnamed because the shard *assigns* its rect while this zeroes, and
-     * no reader exists to settle the difference.
-     */
-    std::uint8_t mUnknown_04_13[0x10];
     std::int32_t mTimeSinceRecalc;
     moho::math::AxisAlignedBox3f mBounds;
     SpatialMap<T> mMapUnits;

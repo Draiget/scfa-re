@@ -433,7 +433,7 @@ namespace
         if (!issuedCommand) {
           break;
         }
-        issuedCommand->mUnknownFlag142 = true;
+        issuedCommand->mFactoryIssued = true;
       }
 
       if (clearQueue) {

@@ -84,7 +84,6 @@ namespace moho
 #endif
     std::uint32_t mArmyVisibilityFlags;
     std::uint8_t mVisibleInFocus;
-    std::uint8_t mPadD1[0x03];
     std::uint32_t mCreatedAtTick;
   };
 

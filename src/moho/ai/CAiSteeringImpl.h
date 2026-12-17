@@ -96,9 +96,6 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    // Preserve the legacy `InstanceCounter<CAiSteeringImpl>` base-subobject slot.
-    MOHO_EBO_PADDING_FIELD(1);
-
     Unit* mOwnerUnit;
     moho::math::Vector3f mWaypoints[4];
     std::int32_t mWaypointCount;
@@ -114,7 +111,6 @@ namespace moho
     std::uint8_t mTopSpeedFromCalc2;
     std::uint8_t mForceTopSpeed;
     std::uint8_t mPausedForStateTransition;
-    std::uint8_t mPadA1[3];
   };
 
   /**

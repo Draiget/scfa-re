@@ -153,7 +153,6 @@ namespace
   )
   {
     cell.mType = 0;
-    cell.mPad06 = 0;
     cell.mCenterX = 0.0f;
     cell.mCenterZ = 0.0f;
 

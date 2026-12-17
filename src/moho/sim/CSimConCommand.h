@@ -53,7 +53,6 @@ namespace moho
   public:
     const char* mName;
     std::uint8_t mAllowWithoutCheats; // nonzero bypasses CheatsEnabled()
-    std::uint8_t mPad09[3];
   };
 
   /**

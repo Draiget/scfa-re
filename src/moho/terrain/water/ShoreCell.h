@@ -34,7 +34,6 @@ namespace moho
     virtual ~ShoreCell();
 
     std::uint16_t mType;
-    std::uint16_t mPad06;
     float mCenterX;
     float mCenterZ;
     ShoreCellPoint2 mPoints[5];

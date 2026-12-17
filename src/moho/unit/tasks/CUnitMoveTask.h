@@ -118,7 +118,6 @@ namespace moho
     std::uint8_t mTransportDispatchIssued;
     std::uint8_t mMoveVariant;
     std::uint8_t mHasPreparedDynamicGoal;
-    std::uint8_t mPad_0096_0098[2];
   };
 
   /**

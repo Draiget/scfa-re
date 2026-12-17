@@ -79,7 +79,6 @@ namespace moho
     , mUnloadGoal{}
     , mIsStagingPlatform(false)
     , mHasEligibleLoadedUnits(false)
-    , mPad56_57{}
     , mLoadedUnits()
     , mOwnerCommandLinkLane{}
   {}
@@ -154,7 +153,6 @@ namespace moho
     , mUnloadGoal(unloadGoal)
     , mIsStagingPlatform(false)
     , mHasEligibleLoadedUnits(false)
-    , mPad56_57{}
     , mLoadedUnits()
     , mOwnerCommandLinkLane{}
   {

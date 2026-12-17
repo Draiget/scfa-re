@@ -80,7 +80,6 @@ namespace moho
     float UniformScale;
     std::uint8_t SpawnRandomRotation;
     std::uint8_t HideLifebars;
-    std::uint8_t pad_0076_0078[0x02];
   };
 
   enum ERuleBPUnitMovementType : std::int32_t
@@ -210,11 +209,8 @@ namespace moho
     ERuleBPUnitBuildRestriction BuildRestriction;
     float FuelUseTime;
     float FuelRechargeRate;
-    std::uint8_t pad_0001_0004[0x03];
-    std::uint8_t pad_0023_0024[0x01];
     float RollStability;
     float RollDamping;
-    std::uint8_t pad_005D_0060[0x03];
     const SFootprint* ResolvedFootprint;
     const SFootprint* ResolvedAltFootprint;
     float GroundCollisionOffset;
@@ -247,7 +243,6 @@ namespace moho
     std::uint32_t CloakFieldRadius;
     SMinMax<std::uint32_t> JamRadius;
     std::uint8_t JammerBlips;
-    std::uint8_t pad_002D_0030[0x03];
     SMinMax<std::uint32_t> SpoofRadius;
   };
 
@@ -289,18 +284,14 @@ namespace moho
     std::uint8_t CirclingDirChange;
     std::uint8_t HoverOverAttack;
     float RandomBreakOffDistanceMult;
-    std::uint8_t pad_0003_0004[0x01];
-    std::uint8_t pad_002D_0030[0x03];
     float EngageDistance;
     float BreakOffTrigger;
     float BreakOffDistance;
     std::uint8_t BreakOffIfNearNewTarget;
-    std::uint8_t pad_003D_0040[0x03];
     float CirclingRadiusChangeMaxRatio;
     float CirclingRadiusVsAirMult;
     float CirclingElevationChangeRatio;
     float CirclingFlightChangeFrequency;
-    std::uint8_t pad_007A_007C[0x02];
     float RandomMinChangeCombatStateTime;
     float RandomMaxChangeCombatStateTime;
     float TransportHoverHeight;
@@ -319,7 +310,6 @@ namespace moho
     std::int32_t Class4AttachSize;
     std::int32_t ClassSAttachSize;
     std::uint8_t AirClass;
-    std::uint8_t pad_0019_001C[0x03];
     std::int32_t StorageSlots;
     std::int32_t DockingSlots;
     float RepairRate;
@@ -374,16 +364,13 @@ namespace moho
     float GuardReturnRadius;
     float StagingPlatformScanRadius;
     std::uint8_t ShowAssistRangeOnSelect;
-    std::uint8_t pad_000D_0010[0x03];
     fa::string GuardFormationName;
-    std::uint8_t pad_002E_0030[0x02];
     fa::vector<fa::string> TargetBones;
     float RefuelingMultiplier;
     float RefuelingRepairAmount;
     float RepairConsumeEnergy;
     float RepairConsumeMass;
     std::uint8_t AutoSurfaceToAttack;
-    std::uint8_t pad_006D_0070[0x03];
     float AttackAngle;
   };
 
@@ -424,10 +411,8 @@ namespace moho
     std::uint8_t SlavedToBody;
     float SlavedToBodyArcRange;
     std::uint8_t AutoInitiateAttackCommand;
-    std::uint8_t pad_004D_0050[0x03];
     float TargetCheckInterval;
     std::uint8_t AlwaysRecheckTarget;
-    std::uint8_t pad_0055_0058[0x03];
     float MinRadius;
     float MaxRadius;
     float MaximumBeamLength;
@@ -444,7 +429,6 @@ namespace moho
     float MuzzleVelocityRandom;
     float MuzzleVelocityReduceDistance;
     std::uint8_t LeadTarget;
-    std::uint8_t pad_0095_0098[0x03];
     float ProjectileLifetime;
     float ProjectileLifetimeUsesMultiplier;
     float Damage;
@@ -460,10 +444,8 @@ namespace moho
     std::uint8_t OverChargeWeapon;
     std::uint8_t NeedPrep;
     std::uint8_t CountedProjectile;
-    std::uint8_t pad_0125_0128[0x03];
     std::int32_t MaxProjectileStorage;
     std::uint8_t IgnoresAlly;
-    std::uint8_t pad_012D_0130[0x03];
     ERuleBPUnitWeaponTargetType TargetType;
     std::int32_t AttackGroundTries;
     std::uint8_t AimsStraightOnDisable;
@@ -475,12 +457,10 @@ namespace moho
     std::uint8_t BelowWaterTargetsOnly;
     std::uint8_t ReTargetOnMiss;
     std::uint8_t NeedToComputeBombDrop;
-    std::uint8_t pad_0141_0144[0x03];
     float BombDropThreshold;
     std::uint8_t UseFiringSolutionInsteadOfAimBone;
     std::uint8_t IgnoreIfDisabled;
     std::uint8_t CannotAttackGround;
-    std::uint8_t pad_014B_014C[0x01];
     fa::string UIMinRangeVisualId;
     fa::string UIMaxRangeVisualId;
 
@@ -548,15 +528,12 @@ namespace moho
     float MaxBuildDistance;
     float BuildCostEnergy;
     float BuildCostMass;
-    std::uint8_t pad_0019_001C[0x03];
     fa::vector<fa::string> BuildableCategories;
     fa::vector<fa::string> RebuildBonusIds;
-    std::uint32_t UnresolvedWord3C;
     EntityCategorySet CategoryCache; // resolved BuildableCategories
     float InitialRallyX;
     float InitialRallyZ;
     std::uint8_t NeedToFaceTargetToBuild;
-    std::uint8_t pad_0071_0074[0x03];
     float SacrificeMassMult;
   };
 

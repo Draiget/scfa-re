@@ -117,7 +117,6 @@ namespace moho
     fa::string mResolvedLogFilePath;
     std::int32_t mLogFrameCount;
     std::uint8_t mIsLogging;
-    std::uint8_t mPad4D[3];
   };
 
   /**

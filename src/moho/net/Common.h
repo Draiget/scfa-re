@@ -62,7 +62,6 @@ namespace moho
   struct NetSpeeds
   {
     float vals[25]{};
-    int mReserved0{0};
     int head{0};
     int tail{0};
 
@@ -304,6 +303,12 @@ namespace moho
    * socket/ioctl/bind/allocation failure.
    */
   INetConnector* NET_MakeUDPConnector(u_short port, std::weak_ptr<INetNATTraversalProvider> prov);
+
+  /**
+   * Added in our engine implementation: whether a UDP connector is open in this process, as one is in a lobby or a game
+   * with other computers. One played alone has none.
+   */
+  [[nodiscard]] bool NET_UDPConnectorOpen() noexcept;
 
   /**
    * Creates non-blocking TCP listening connector bound to `port`.

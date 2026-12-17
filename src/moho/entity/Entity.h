@@ -1087,42 +1087,10 @@ namespace moho
     LuaPlus::LuaObject mLuaPositionCache; // cached `Entity:GetPosition()` vector table
     // Changed in our engine implementation: the owners, the destroy flags and the replicated
     // block's health, layer and mesh, which most per-unit walks read, sit side by side.
-    char pad_01BB[1];
-    char pad_01ED[3];
-    /**
-     * The replicated variable-data block.
-     *
-     * This tree used to spell the block out as twenty-odd flat `Entity` members
-     * with a `std::uint8_t pad_00DC_0108[0x2C]` over the lanes it had no name
-     * for, plus a `reinterpret_cast` to `SSTIEntityVariableData*`
-     * for the one caller that needed the whole thing. Four of those lanes were
-     * also typed wrongly, because nothing forced them to agree with the block:
-     *
-     *   - `mMeshRef` was a `scfa::RRef`, and four call sites cast it back to
-     *     `boost::SharedPtrRaw<RScmResource>` to use it;
-     *   - `mMeshTypeClassId` was a `std::int32_t` holding an `RMeshBlueprint*`,
-     *     cast at its one real use;
-     *   - `Orientation` was a `moho::Vector4f`, which stores `{x,y,z,w}`, over
-     *     bytes that are a `moho::math::Quaternionf`, which stores `{w,x,y,z}` -- so every
-     *     read of a single lane by name was off by one, and
-     *     `CEfxEmitter::InterpolatePosition` rotated them back by hand;
-     *   - `mFootprintLayer` was not a footprint layer at all but the visibility
-     *     mode, whose default is `MapPlayableRect` rather than zero.
-     */
-    // Is the owning army pointer in constructor/init and callsite evidence.
-    // Attachment parent linkage is represented by mAttachInfo.
-    // The transform `AdvanceCoords` commits into `mVarDat.mCurTransform` next
-    // tick. `SetPendingTransform` stores a whole `VTransform` here, and the
-    // serializer moves it through `VTransform`'s RType. The constructors'
-    // identity stores are its default constructor.
     std::int32_t mVizToEnemies;
     std::int32_t mVizToNeutrals;
     SPhysBody* mPhysBody;
     RResId mResId; // serialized resource id
-    char pad_01F9_01FB[0x03];
-    // World-space bounds of `CollisionExtents`, refreshed by `UpdateAABox`;
-    // serialized through the `moho::math::AxisAlignedBox3<float>` RType.
-    std::uint32_t mReserved74;
     Motor* mMotor;
   };
 

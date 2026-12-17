@@ -82,12 +82,10 @@ namespace moho
     CMessage mReplayMessage;
     std::int32_t mReplayBeat{0};
     bool mCurrentSourceAllowed{false};
-    std::uint8_t mReserved13D[3]{};
     fa::thread* mReplayThread{nullptr};
     fa::condition mReplayWorkerCondition;
     bool mReplayPollRequested{false};
     bool mReplayThreadStopRequested{false};
-    std::uint8_t mReserved15E[2]{};
   };
 
 } // namespace moho

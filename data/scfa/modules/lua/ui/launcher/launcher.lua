@@ -4463,6 +4463,14 @@ local function Build(launcher)
             end
         end
     end
+
+    -- A game the engine gave up because its map didn't load (WldSessionControl.cpp) ends here: say why.
+    local failedMap = GetFrontEndData('scfa_failed_map')
+    if failedMap then
+        SetFrontEndData('scfa_failed_map', false)
+        launcher.notify:Add('map', 'Map not loaded',
+            string.gsub(failedMap, '^/maps/([^/]+)/.*$', '%1') .. ': files missing or damaged')
+    end
 end
 
 --- Builds the launcher. `buildFafMenu` builds FAF's own main menu (the hook passes it); the launcher no longer opens
@@ -4486,6 +4494,7 @@ function CreateUI(buildFafMenu)
     import('/lua/ui/game/gamemain.lua').supressExitDialog = false
     -- No profile yet: one made at once (FAF's main menu asked for a name first), named after the FAF login later.
     EnsureProfile()
+    import('/scfa/modules/lua/ui/windowedmenu.lua').ApplyIfInMenu()
     Cleanup()
     local launcher = setmetatable({ buildFafMenu = buildFafMenu, page = 'online' }, Launcher)
     current = launcher

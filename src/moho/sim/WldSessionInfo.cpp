@@ -153,10 +153,8 @@ namespace moho
   )
   {
     mDispatchOwner = nullptr;
-    mReserved04 = 0;
     mEntryPoint = entryPoint;
     mScenario = scenario;
-    std::memset(mReserved10, 0, sizeof(mReserved10));
 
     if (mEntryPoint && mScenario) {
       mDispatchOwner = mScenario;
@@ -186,10 +184,8 @@ namespace moho
     , mProgressToken(0)
     , mPauseRequested(false)
     , mStopRequested(false)
-    , pad_52{}
     , mWakeSet()
     , mDisposeAfterWorkerExit(false)
-    , pad_6D{}
   {
     mMutex.init_critical_section();
     mCallback.Bind(entryPoint, owner);

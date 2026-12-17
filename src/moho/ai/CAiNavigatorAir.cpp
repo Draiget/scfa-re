@@ -81,7 +81,6 @@ CAiNavigatorAir::CAiNavigatorAir()
   , mCurrentTargetPos(moho::math::Vector3f::Zero())
   , mGoalPos(moho::math::Vector3f::Zero())
   , mTrackFormationTarget(0)
-  , mPad89{0, 0, 0}
 {}
 
 CAiNavigatorAir::CAiNavigatorAir(
@@ -92,7 +91,6 @@ CAiNavigatorAir::CAiNavigatorAir(
   , mCurrentTargetPos(moho::math::Vector3f::Zero())
   , mGoalPos(moho::math::Vector3f::Zero())
   , mTrackFormationTarget(0)
-  , mPad89{0, 0, 0}
 {}
 
 CAiNavigatorAir::~CAiNavigatorAir()

@@ -29,7 +29,6 @@ namespace moho
   struct BVIntSetAddResult : BVIntSetIndex
   {
     bool mWasInserted;
-    std::uint8_t mReserved09[3]{}; // ABI tail bytes; no standalone semantic use observed
   };
 
   /**
@@ -53,8 +52,6 @@ namespace moho
 
     // Word index (32 values per word) of the first represented block.
     unsigned int mFirstWordIndex{0};
-    // Legacy metadata dword retained for ABI compatibility.
-    unsigned int mReservedMetaWord{0};
     // Packed presence bits in contiguous 32-value words.
     scfa::core::FastVectorN<unsigned int, 2> mWords{};
 
@@ -65,7 +62,7 @@ namespace moho
     BVIntSet() = default;
 
     /**
-     * Copies the first-word index and the word storage, not the padding word.
+     * Copies the first-word index and the word storage.
      * Formerly `moho::Set::Set(const Set&)`.
      */
     BVIntSet(const BVIntSet& set);

@@ -97,24 +97,6 @@ namespace
   scfa::RType* gCScriptObjectType = nullptr;
   scfa::RType* gCTaskType = nullptr;
 
-  struct ScaledDirectionLane
-  {
-    moho::math::Vector3f base;
-    moho::math::Vector3f direction;
-    float scale;
-  };
-
-  struct ByteLaneFlagAt18
-  {
-    std::uint8_t pad_00_18[0x18];
-    std::uint8_t flagValue;
-  };
-
-  struct PackedHistoryIndexWord
-  {
-    std::uint32_t packedWord;
-  };
-
   /**
    * Adds the reflected `VTransform` field named `PendingCoords` at offset `0x150`.
    */

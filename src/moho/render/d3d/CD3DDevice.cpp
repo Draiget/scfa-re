@@ -405,7 +405,7 @@ namespace moho
         mViewport->D3DWindowOnDeviceExit(false);
       }
 
-      const moho::SD3DDeviceEvent deviceExitEvent{1u, false, {0u, 0u, 0u}};
+      const moho::SD3DDeviceEvent deviceExitEvent{1u, false};
       BroadcastEvent(deviceExitEvent);
       ResetResourcesForContextTransition(mResources, false);
       ResetWorldParticleBuffers();
@@ -437,7 +437,7 @@ namespace moho
         mViewport->D3DWindowOnDeviceInit(false);
       }
 
-      const moho::SD3DDeviceEvent deviceInitEvent{0u, false, {0u, 0u, 0u}};
+      const moho::SD3DDeviceEvent deviceInitEvent{0u, false};
       BroadcastEvent(deviceInitEvent);
 
       for (int headIndex = 1; headIndex < headCount; ++headIndex) {
@@ -470,7 +470,7 @@ namespace moho
         mViewport->D3DWindowOnDeviceExit(true);
       }
 
-      const moho::SD3DDeviceEvent deviceExitEvent{1u, true, {0u, 0u, 0u}};
+      const moho::SD3DDeviceEvent deviceExitEvent{1u, true};
       BroadcastEvent(deviceExitEvent);
       ResetResourcesForContextTransition(mResources, true);
       mResources.ClearCachedVertexFormats();
@@ -600,7 +600,7 @@ namespace moho
     mResources.InitResources(true);
 
     mDrawViewportBackground = 0u;
-    const moho::SD3DDeviceEvent deviceInitEvent{0u, true, {0u, 0u, 0u}};
+    const moho::SD3DDeviceEvent deviceInitEvent{0u, true};
     BroadcastEvent(deviceInitEvent);
 
     if (mViewport != nullptr) {

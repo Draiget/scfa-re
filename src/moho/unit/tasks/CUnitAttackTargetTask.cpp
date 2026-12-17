@@ -197,7 +197,6 @@ namespace moho
     mHasMobileTarget = 0u;
     mIgnoreFormationUpdates = 0u;
     mIsGrounded = 1u;
-    mPad008F = 0u;
   }
 
   /**
@@ -232,7 +231,6 @@ namespace moho
     mHasMobileTarget = 0u;
     mIgnoreFormationUpdates = ignoreFormation ? 1u : 0u;
     mIsGrounded = 1u;
-    mPad008F = 0u;
 
     CCommandTask* const commandTask = static_cast<CCommandTask*>(this);
     Unit* const unit = commandTask->mUnit;
@@ -253,27 +251,9 @@ namespace moho
       mCommand = commandQueue->GetCurrentCommand();
     }
     if (mCommand != nullptr) {
-      // coordination-ready flag (`mUnknownFlag154`), not the factory-command
-      // flag. `CUnitCommand::IsDone` reads exactly that flag, on this
-      // command and on every resolved peer in `mCoordinatingOrders`, and
-      // `TaskTick`'s TASKSTATE_Preparing arm parks the task on `return 10` while
-      // `IsCoordinating() && !IsDone()`. Setting the wrong byte left the flag
-      // clear forever, so a ranged attack task whose command carries
-      // coordination links never left Preparing: it returned the wait status
-      // every tick and the unit neither moved nor fired. `mCoordinatingOrders`
-      // is filled by `CUnitCommand::CoordinateWith`, whose two producers are the
-      // `CoordinateAttacks` Lua binding (which links every pair in the table it
-      // is handed) and the UI's "Coordinated Attack!" drag gesture, so those are
-      // the orders that hung. `CUnitMeleeAttackTargetTask`'s identical
-      // constructor lane already wrote it; only the ranged task was wrong.
-      //
-      // The stray `mUnknownFlag142` write was wrong in the other direction too. That byte
-      // is the factory-issued-command marker - the factory order path and the
-      // Lua factory binding are its only real writers, and
-      // `CUnitMoveTask::ShouldUseCurrentCommandTargetPosition` is what reads it
-      // - so every command a ranged attack task started on was left mislabelled
-      // as factory-issued for any move task constructed under it afterwards.
-      mCommand->mUnknownFlag154 = true;
+      // Ready to coordinate: `CUnitCommand::IsDone` waits for this on the command and on every peer in
+      // `mCoordinatingOrders` before a coordinated attack leaves Preparing.
+      mCommand->mCoordinationReady = true;
       mCommand->AddListener(this);
     }
 
@@ -1200,7 +1180,7 @@ namespace moho
         return 10;
       }
 
-      if (HasEntityMoved(*unit) && unit->IsMobile() && mWeapon->mUnknown174 == 0u) {
+      if (HasEntityMoved(*unit) && unit->IsMobile() && mWeapon->mAimReachable == 0u) {
         Update();
         commandTask->mTaskState = TASKSTATE_Processing;
         return 1;

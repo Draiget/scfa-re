@@ -69,7 +69,6 @@ namespace moho
   public:
     WeakPtr<Unit> mTargetCarrier;
     bool mHasLoadedIntoCarrier;
-    std::uint8_t mPad39_3B[0x03];
     std::int32_t mReservationResult;
     float mCarrierHeight;
     moho::math::Vector3f mCarrierAttachPos;

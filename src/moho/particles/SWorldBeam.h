@@ -44,7 +44,6 @@ namespace moho
     VTransform mCurStart;
     VTransform mLastStart;
     bool mFromStart = false;
-    std::uint8_t mPadding39[3]{};
     VTransform mCurEnd;
     VTransform mLastEnd;
     float mLastInterpolation = 0.0f;
