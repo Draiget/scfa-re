@@ -1462,7 +1462,11 @@ namespace
     underWay.playing = playing;
     underWay.loading =
       action != EWldFrameAction::Playing && action != EWldFrameAction::Inactive && action != EWldFrameAction::Exit;
-    underWay.network = moho::NET_UDPConnectorOpen() && (game == nullptr || game->IsGameOver == 0);
+    bool withOthers = moho::NET_UDPConnectorOpen() || moho::NET_TCPConnectorOpen();
+#if SCFA_SERVER_MODE
+    withOthers = withOthers || scfa::remote::ServerSessionUp(); // a lobby or game on our servers
+#endif
+    underWay.network = withOthers && (game == nullptr || game->IsGameOver == 0);
     underWay.asking = moho::ONLINE_Asking();
     underWay.downloading = moho::LIBRARY_Downloading() || moho::UPDATES_Downloading();
 
