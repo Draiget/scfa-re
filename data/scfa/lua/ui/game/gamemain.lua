@@ -154,7 +154,8 @@ local function MenuBattle()
 end
 --- The battle's HUD hidden (HideGameUI toggles: only while it shows). FAF builds and expands the HUD as the game
 --- starts running, and its opening animations show parts again after that, so the battle asks for a few seconds.
-function ScfaBattleHideHud()
+--- `again`: each group is hidden even when it is, as a window resize shows panels inside a hidden group (the orders).
+function ScfaBattleHideHud(again)
     if not gameUIHidden then
         HideGameUI('on')
         return true
@@ -165,9 +166,9 @@ function ScfaBattleHideHud()
     local shown = false
     local score = import('/lua/ui/game/score.lua').controls or {}
     for _, group in { controlClusterGroup, statusClusterGroup, score.collapseArrow, score.bg } do
-        if group and not group:IsHidden() then
+        if group and (again or not group:IsHidden()) then
+            shown = shown or not group:IsHidden()
             group:Hide()
-            shown = true
         end
     end
     return shown

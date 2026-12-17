@@ -179,6 +179,7 @@ do
         end)
         if head == 0 or head == nil then
             UiScale.OnWindowResized()
+            import('/scfa/modules/lua/ui/launcher/battle.lua').KeepHudHidden()
         end
     end
 end

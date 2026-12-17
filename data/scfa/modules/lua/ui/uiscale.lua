@@ -327,7 +327,11 @@ end
 -- the slide-in stopped), so after a scale change it is built again, as a fresh start at that scale builds it. Only
 -- when it, or the options opened from it, is what shows: behind a lobby or the replays a rebuild would close them.
 local function RebuildMainMenu()
-    if SessionIsActive() or not (mainMenuVisible or optionsFromMainMenu) then
+    -- Over the launcher's battle (a session runs under it) the launcher alone is built again there (battle.lua).
+    if SessionIsActive() then
+        return import('/scfa/modules/lua/ui/launcher/battle.lua').RebuildLauncher()
+    end
+    if not (mainMenuVisible or optionsFromMainMenu) then
         return false
     end
     local start = rawget(_G, 'EngineStartFrontEndUI')
