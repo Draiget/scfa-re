@@ -8,6 +8,9 @@
 #include "legacy/math/X87Math.h"
 #include "moho/sim/SimBeatTimes.h"
 #include <vector>
+#include <algorithm>
+#include <functional>
+#include "moho/sim/CIntelGrid.h"
 #include <mutex>
 #include <chrono>
 #include "moho/core/PartSlab.h"
@@ -35,6 +38,14 @@ namespace moho
     "x86/x64: float-to-int rounding, floor and ceil (map cells, grid positions, tick counts) convert with SSE instead "
     "of an x87 routine and a libm call (the same value for every float).",
     &fa::gSseIntRounding
+  );
+
+  bool sim_ParallelIntel = false;
+  TConVar<bool> gTConVar_sim_ParallelIntel(
+    "sim_ParallelIntel",
+    "With sim_ParallelCoords: each moved entity's intel refresh runs on the sim workers with its own half, its grid "
+    "writes are held and then made one grid per worker next to the relinks (same grids: the writes are additions).",
+    &sim_ParallelIntel
   );
 } // namespace moho
 
@@ -188,22 +199,90 @@ namespace
     }
 
     sRelinks.resize(sEntities.size());
+    // sim_ParallelIntel: the grid writes each chunk's intel refreshes held back.
+    static std::vector<std::vector<CIntelGrid::SDeferredWrite>> sIntelWrites;
+    const bool intelOnWorkers = sim_ParallelIntel;
+    if (intelOnWorkers) {
+      const std::size_t chunkCount = (sEntities.size() + kGrain - 1u) / kGrain;
+      if (sIntelWrites.size() < chunkCount) {
+        sIntelWrites.resize(chunkCount);
+      }
+      // Every list, also those past this pass's chunks: the merge below reads them all.
+      for (std::vector<CIntelGrid::SDeferredWrite>& chunk : sIntelWrites) {
+        chunk.clear();
+      }
+    }
     CSimWorkerPool::Get().ParallelFor(
-      sEntities.size(), kGrain, [prefetch](const std::size_t begin, const std::size_t end) {
+      sEntities.size(), kGrain, [prefetch, intelOnWorkers](const std::size_t begin, const std::size_t end) {
+      struct SDeferScope
+      {
+        explicit SDeferScope(
+          std::vector<CIntelGrid::SDeferredWrite>* const writes
+        ) noexcept
+        {
+          CIntelGrid::DeferWrites(writes);
+        }
+        ~SDeferScope()
+        {
+          CIntelGrid::DeferWrites(nullptr);
+        }
+      };
+      const SDeferScope defer(intelOnWorkers ? &sIntelWrites[begin / kGrain] : nullptr);
       for (std::size_t index = begin; index < end; ++index) {
         if (prefetch && index + kAhead < end && sEntities[index + kAhead] != nullptr) {
           sEntities[index + kAhead]->PrefetchCoords();
         }
         if (sEntities[index] != nullptr) {
           sEntities[index]->AdvanceCoordsOwn(sRelinks[index]);
+          if (intelOnWorkers) {
+            sEntities[index]->AdvanceCoordsIntel();
+          }
         }
       }
     }
     );
+
+    // One group of held writes per grid, made on the workers while this thread relinks. Grouping by address only
+    // decides which worker makes which grid's writes: groups share no cells, and a grid's writes are int8 additions
+    // and set bits, so its cells end the same in any order.
+    static std::vector<CIntelGrid::SDeferredWrite> sWrites;
+    static std::vector<std::size_t> sGroupStarts;
+    bool asyncStarted = false;
+    if (intelOnWorkers) {
+      sWrites.clear();
+      for (const std::vector<CIntelGrid::SDeferredWrite>& chunk : sIntelWrites) {
+        sWrites.insert(sWrites.end(), chunk.begin(), chunk.end());
+      }
+      std::stable_sort(
+        sWrites.begin(), sWrites.end(), [](const CIntelGrid::SDeferredWrite& a, const CIntelGrid::SDeferredWrite& b) {
+        return std::less<const CIntelGrid*>{}(a.mGrid, b.mGrid);
+      }
+      );
+      sGroupStarts.clear();
+      for (std::size_t index = 0; index < sWrites.size(); ++index) {
+        if (index == 0u || sWrites[index].mGrid != sWrites[index - 1u].mGrid) {
+          sGroupStarts.push_back(index);
+        }
+      }
+      sGroupStarts.push_back(sWrites.size());
+      const auto applyGroups = [](void*, const std::size_t begin, const std::size_t end) {
+        for (std::size_t group = begin; group < end; ++group) {
+          for (std::size_t index = sGroupStarts[group]; index < sGroupStarts[group + 1u]; ++index) {
+            CIntelGrid::ApplyDeferred(sWrites[index]);
+          }
+        }
+      };
+      if (sGroupStarts.size() > 1u) {
+        asyncStarted = CSimWorkerPool::Get().StartAsync(sGroupStarts.size() - 1u, 1u, applyGroups, nullptr);
+      }
+    }
     for (std::size_t index = 0; index < sEntities.size(); ++index) {
       if (sEntities[index] != nullptr) {
-        sEntities[index]->AdvanceCoordsShared(sRelinks[index]);
+        sEntities[index]->AdvanceCoordsShared(sRelinks[index], !intelOnWorkers);
       }
+    }
+    if (asyncStarted) {
+      CSimWorkerPool::Get().FinishAsync();
     }
     return true;
   }
