@@ -4772,7 +4772,7 @@ namespace scfa::gal
     const BoundPass& pass
   )
   {
-    const VkFormat backBufferFormat = mSwapChains.front().format;
+    const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
     if (!gPipelineList || backBufferFormat == VK_FORMAT_UNDEFINED) {
       return;
     }
@@ -4815,7 +4815,7 @@ namespace scfa::gal
 
   void DeviceVulkan::BuildListedPipelines()
   {
-    const VkFormat backBufferFormat = mSwapChains.front().format;
+    const VkFormat backBufferFormat = mSwapChains.empty() ? VK_FORMAT_UNDEFINED : mSwapChains.front().format;
     if (
       !gPipelineList || backBufferFormat == VK_FORMAT_UNDEFINED ||
       (mPipelineList.Next() == nullptr && mListedPipelines.empty())
