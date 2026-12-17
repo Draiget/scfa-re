@@ -791,6 +791,13 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# The Lua collections' own worker pool (lua_GcWorkers); no game data required.
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp")
+target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
+set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Path cluster builds whose boundary contacts outgrow the node list's inline storage.
 add_executable(scfa_cluster_build_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ClusterBuildTests.cpp")
 target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_sim gtest_main)

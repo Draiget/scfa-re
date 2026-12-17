@@ -72,6 +72,13 @@ namespace moho
   extern int gSimDefaultWorkers;
 
   /**
+   * Added in our engine implementation: `lua_GcWorkers`, user-side like `sim_Workers`. Above `sim_Workers`, the sim's
+   * Lua collections (parallel mark and sweep) run on that many threads of their own pool; 0 or less keeps them on the
+   * sim workers. A collection's result does not depend on how many threads run it.
+   */
+  extern int lua_GcWorkers;
+
+  /**
    * Added in our engine implementation: per-phase switches, user-side like `sim_Workers`, so any
    * parallel phase can be forced back to its serial path for bisection. They only matter while
    * `sim_Workers > 0`.
@@ -102,6 +109,10 @@ namespace moho
      * call, is above 0. Callers test this before taking a phase's parallel path.
      */
     [[nodiscard]] static bool ParallelEnabled();
+
+    /// Added in our engine implementation (`lua_GcWorkers`): the pool the sim's Lua collections run on when
+    /// `lua_GcWorkers` asks for more threads than `sim_Workers`; idle on every other beat.
+    [[nodiscard]] static CSimWorkerPool& GetCollector();
 
     CSimWorkerPool(const CSimWorkerPool&) = delete;
     CSimWorkerPool& operator=(const CSimWorkerPool&) = delete;
@@ -140,7 +151,7 @@ namespace moho
     }
 
   private:
-    CSimWorkerPool();
+    explicit CSimWorkerPool(bool collector);
 
     struct Impl;
     std::unique_ptr<Impl> mImpl;
