@@ -513,7 +513,7 @@ void CAiFormationDBImpl::MemberSerialize(
 
 namespace moho
 {
-  bool sim_ParallelFormations = false;
+  bool sim_ParallelFormations = true;
   TConVar<bool> gTConVar_sim_ParallelFormations(
     "sim_ParallelFormations",
     "The formations' group updates run on the sim workers; plan refreshes (Lua) run first on the sim thread and the "
