@@ -1478,7 +1478,7 @@ namespace moho
     &sim_PatrolCandidatesCheck
   );
 
-  bool sim_PatrolBlockRefresh = false;
+  bool sim_PatrolBlockRefresh = true;
   TConVar<bool> gTConVar_sim_PatrolBlockRefresh(
     "sim_PatrolBlockRefresh",
     "With sim_PatrolCandidates: a kept list whose props changed in some blocks is brought up to date by gathering "
