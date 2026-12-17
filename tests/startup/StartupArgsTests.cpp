@@ -254,6 +254,37 @@ TEST_F(
 
 TEST_F(
   ArgsFixture,
+  GetCommandLineArgGivesLuaNoSecret
+)
+{
+  // The upload token, the server token and the launcher's nonce are for this client alone: Lua gets false for each,
+  // in any case, and the values of another option stop before them.
+  SetArgs({"game.exe", "/telemetrytoken", "T1", "/servertoken", "T2", "/scfahandoff", "127.0.0.1:1", "N3", "/a", "x"});
+  LuaPlus::LuaState state(LuaPlus::LuaState::LIB_BASE);
+  lua_State* const L = state.GetCState();
+  for (const char* option : {"/telemetrytoken", "/ServerToken", "/SCFAHANDOFF"}) {
+    lua_settop(L, 0);
+    lua_pushstring(L, option);
+    lua_pushnumber(L, 1);
+    ASSERT_EQ(moho::cfunc_GetCommandLineArgL(&state), 1) << option;
+    EXPECT_TRUE(lua_isboolean(L, -1) && !lua_toboolean(L, -1)) << option << " reached Lua";
+  }
+
+  SetArgs({"game.exe", "/a", "x", "/servertoken", "T2"});
+  lua_settop(L, 0);
+  lua_pushstring(L, "/a");
+  lua_pushnumber(L, 3);
+  ASSERT_EQ(moho::cfunc_GetCommandLineArgL(&state), 1);
+  ASSERT_TRUE(lua_istable(L, -1));
+  lua_rawgeti(L, -1, 1);
+  EXPECT_STREQ(lua_tostring(L, -1), "x");
+  lua_pop(L, 1);
+  lua_rawgeti(L, -1, 2);
+  EXPECT_TRUE(lua_isnil(L, -1)) << "the run of values went past /servertoken: " << lua_tostring(L, -1);
+}
+
+TEST_F(
+  ArgsFixture,
   GpgNetAndAHandoffFromTheCommandLineOnlyWhenTheStartupCheckAllowsThem
 )
 {

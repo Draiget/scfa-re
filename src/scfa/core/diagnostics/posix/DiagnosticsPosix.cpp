@@ -14,6 +14,7 @@
 #if !SCFA_PLATFORM_WINDOWS
 
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/ProbeWatch.h"
@@ -495,7 +496,10 @@ namespace scfa::diag
           args[i] = ' ';
         }
       }
-      std::println(sink, "cmdline   : {}", static_cast<const char*>(args));
+      // Secret option values (tokens, the launcher's nonce) show as [redact]: players share these reports.
+      (void)std::fputs("cmdline   : ", sink);
+      WriteRedactedCommandLine(sink, static_cast<const char*>(args));
+      (void)std::fputc('\n', sink);
     }
     utsname system{};
     if (::uname(&system) == 0) {

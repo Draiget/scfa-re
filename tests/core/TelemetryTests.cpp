@@ -89,8 +89,11 @@ TEST_F(
 {
   moho::telemetry_Token = fa::string("s3cret-token");
   EXPECT_EQ(
-    Scrubbed("Authorization: Bearer s3cret-token; again s3cret-token"), "Authorization: Bearer <token>; again <token>"
+    Scrubbed("Authorization: Bearer s3cret-token; again s3cret-token"), "Authorization: Bearer [redact]; again [redact]"
   );
+  // The mark is longer than a short token: the search goes on after it, not inside it.
+  moho::telemetry_Token = fa::string("ab");
+  EXPECT_EQ(Scrubbed("abab x ab"), "[redact][redact] x [redact]");
   EXPECT_EQ(Scrubbed("C:\\Users\\Alice\\Documents\\x.log"), "C:\\Users\\<user>\\Documents\\x.log");
   EXPECT_EQ(Scrubbed("c:/users/bob/x"), "c:/users/<user>/x");
   EXPECT_EQ(Scrubbed("/home/carol/.faf/game.log"), "/home/<user>/.faf/game.log");

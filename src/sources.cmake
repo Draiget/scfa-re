@@ -304,6 +304,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/diagnostics/ProbeWatch.cpp
   scfa/core/diagnostics/FrameSampler.cpp
   scfa/core/diagnostics/BuildInfo.cpp
+  scfa/core/diagnostics/CommandLineRedact.cpp
   lua/LuaCrashDump.cpp
   lua/LuaMemAccounting.cpp
   lua/LuaArena.cpp

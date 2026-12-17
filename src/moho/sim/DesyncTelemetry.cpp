@@ -32,6 +32,7 @@
 #endif
 
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CommandLineRedact.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
@@ -916,8 +917,9 @@ namespace moho
   {
     const std::string token = telemetry_Token.c_str();
     if (!token.empty()) {
-      for (std::size_t at = text.find(token); at != std::string::npos; at = text.find(token, at + 7u)) {
-        text.replace(at, token.size(), "<token>");
+      const std::string_view mark = scfa::diag::kRedactedValue;
+      for (std::size_t at = text.find(token); at != std::string::npos; at = text.find(token, at + mark.size())) {
+        text.replace(at, token.size(), mark);
       }
     }
     static constexpr const char* kUserFolders[] = {"\\users\\", "/users/", "/home/"};
