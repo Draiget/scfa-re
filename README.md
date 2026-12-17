@@ -36,7 +36,17 @@ The Moho engine behind *Supreme Commander: Forged Alliance* (2007), as readable 
 > [!IMPORTANT]
 > Run the engine with FAF's game files, which setup installs, to get the speeds below. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
 
-The x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
+**Against retail, 17/12/2026:** five vault replays played flat out in the game client on one Windows PC, retail and our x64 (master of 17/12) one game at a time. Our build simulates them **1.73 times as fast as retail** (median) on one sim thread and **1.98 times** with 2 sim worker threads. Over all five, retail took 3180 s, ours 1750 s on one thread (1.82×) and 1495 s with 2 workers (2.13×). Ours also cuts the slowest 1 % of beats: a median 1.82 times shorter than retail's on one thread. Every run matched every recorded checksum.
+
+| Replay | Players, length | Retail | x64, one sim thread | x64, 2 sim worker threads | x64, 4 sim worker threads |
+|---|---|---|---|---|---|
+| 26935800 | 12, 41 min | 1431 s | 708 s (2.02×) | 599 s (2.39×) | 614 s (2.33×) |
+| 26928802 | 8, 39 min | 1142 s | 679 s (1.68×) | 576 s (1.98×) | 571 s (2.00×) |
+| 26997072 | 10, 23 min | 168 s | 97 s (1.73×) | 90 s (1.86×) | 83 s (2.03×) |
+| 26943656 | 6 with M28AI, 15 min | 262 s | 175 s (1.49×) | 156 s (1.67×) | 145 s (1.80×) |
+| 26923388 | 2, 45 min | 177 s | 91 s (1.95×) | 74 s (2.39×) | 120 s (1.47×) |
+
+**Against retail, 11/12/2026:** the x64 build simulates a 12-player game **2.16 times as fast as retail** with 4 sim worker threads, and 1.65 times on one thread.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-vs-retail-dark.svg">
