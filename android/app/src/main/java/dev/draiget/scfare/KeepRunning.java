@@ -6,6 +6,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
@@ -185,10 +186,14 @@ public final class KeepRunning extends Service {
 
     /**
      * The player swiped the app away: it ends, as it does without this service, for whose sake Android would leave it
-     * running. The service goes first, as Android starts one anew that ended with its app.
+     * running. The service goes first, as Android starts one anew that ended with its app. Share log and Game files on
+     * the icon's menu have tasks of their own: those end beside a game that waits, which stays.
      */
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        if (!new ComponentName(this, SetupActivity.class).equals(rootIntent.getComponent())) {
+            return; // not the app's own task, which the setup page begins
+        }
         stopSelf();
         Exits.noteSwipedAway(this);
         Process.killProcess(Process.myPid());
