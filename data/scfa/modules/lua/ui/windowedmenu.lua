@@ -4,9 +4,19 @@
 
 local Prefs = import('/lua/user/prefs.lua')
 
--- Tracks whether the window is currently switched to windowed mode by this module
--- (or synced from primary_adapter changes). nil means not yet initialized.
-local currentWindowed = nil
+-- Whether the window is in the menu's window now. A preference, as the front end and each match have their own Lua
+-- state: the engine sets it at startup (CScApp's windowed start), each switch here and Alt+Enter keep it current.
+local activePreference = 'scfa_windowed_menu_active'
+
+---@return boolean
+local function IsWindowedNow()
+    return GetPreference(activePreference) == true
+end
+
+---@param windowed boolean
+local function SetWindowedNow(windowed)
+    SetPreference(activePreference, windowed)
+end
 
 ---@return boolean
 local function IsCommandLineOverridden()
@@ -39,6 +49,12 @@ function GetTargetAdapter()
     if not adapter or adapter == 'windowed' or adapter == 'overridden' then
         return nil
     end
+    -- A second monitor's head can't be added back by SC_PrimaryAdapter once a window dropped it (the engine makes
+    -- two heads for any secondary_adapter but 'disabled', CScApp's SetUpHeads).
+    local secondary = options and options.secondary_adapter
+    if adapter ~= 'borderless' and secondary ~= 'disabled' then
+        return nil
+    end
 
     return adapter
 end
@@ -56,11 +72,15 @@ function IsEnabled()
 end
 
 --- Copies the stored choice into options.windowed_menu, after the lobby checkbox changed it or for a profile that
---- chose before the option existed.
+--- chose before the option existed. A profile that never chose stores the option's value, so the checkbox shows it.
 function SyncOption()
     local stored = Prefs.GetFromCurrentProfile('WindowedLobby')
     local options = Prefs.GetFromCurrentProfile('options')
-    if stored == nil or not options then
+    if not options then
+        return
+    end
+    if stored == nil then
+        Prefs.SetToCurrentProfile('WindowedLobby', options.windowed_menu == 1 and 'true' or 'false')
         return
     end
     local value = stored == 'true' and 1 or 0
@@ -99,22 +119,16 @@ function IsInRealGame()
     return true
 end
 
---- Switches between windowed mode and the user's configured primary_adapter.
---- No-op when primary_adapter is already windowed/overridden or already in the requested state
---- unless force is true.
+--- Switches between windowed mode and the user's configured primary_adapter. No-op when primary_adapter is already
+--- windowed/overridden or the window is already in the requested state: each SC_PrimaryAdapter resets the device.
 ---@param wantWindowed boolean
----@param force? boolean
-function Apply(wantWindowed, force)
+function Apply(wantWindowed)
     local targetAdapter = GetTargetAdapter()
     if not targetAdapter then
         return
     end
 
-    if currentWindowed == nil then
-        currentWindowed = false
-    end
-
-    if not force and wantWindowed == currentWindowed then
+    if wantWindowed == IsWindowedNow() then
         return
     end
 
@@ -124,7 +138,7 @@ function Apply(wantWindowed, force)
         ConExecute('SC_PrimaryAdapter ' .. tostring(targetAdapter))
     end
 
-    currentWindowed = wantWindowed
+    SetWindowedNow(wantWindowed)
 end
 
 --- Applies windowed mode if enabled in the current profile (for Launcher / Main Menu / Lobby).
@@ -132,16 +146,13 @@ function ApplyIfInMenu()
     Apply(IsEnabled())
 end
 
---- Restores the configured fullscreen primary_adapter when entering a real match.
+--- Restores the configured fullscreen primary_adapter when entering a real match, if the menu's window is up.
 function RestoreForGame()
-    if not IsEnabled() then
-        return
-    end
-    Apply(false, true)
+    Apply(false)
 end
 
---- Keeps tracked state synchronized when primary_adapter is changed via Options -> Video.
+--- Keeps the state current when primary_adapter is changed via Options -> Video or Alt+Enter.
 ---@param value string
 function OnPrimaryAdapterChanged(value)
-    currentWindowed = (value == 'windowed')
+    SetWindowedNow(value == 'windowed')
 end
