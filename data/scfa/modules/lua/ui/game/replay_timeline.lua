@@ -76,8 +76,8 @@ K.Icons = {
     shapes = '<path d="M6 40L16 12H32L42 40Z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M18 30H30" stroke="currentColor" stroke-width="4"/>',
 }
 K.Kinds = {
-    { key = 'x', title = "Experimentals", icon = 'exp' },
-    { key = 'c', title = "Commanders lost", icon = 'acu' },
+    { key = 'x', title = "Experimentals", glyph = 'exp' },
+    { key = 'c', title = "Commanders lost", glyph = 'acu' },
 }
 K.Rank = { c = 3, x = 2, k = 1 }
 
@@ -121,7 +121,7 @@ local function Rect(parent, color, depth)
     return r
 end
 
-local function Icon(parent, name, size, color, depth)
+local function Glyph(parent, name, size, color, depth)
     local px = Scale(size)
     local b = Bitmap(parent)
     b:DisableHitTest()
@@ -212,21 +212,21 @@ local function Button(parent, width, icon, label, tip, chip)
         table.insert(rims, r)
     end
     if chip then
-        b.mIcon = Icon(b, icon, 14, 'ffffff')
+        b.mIcon = Glyph(b, icon, 14, 'ffffff')
         LayoutHelpers.AtLeftIn(b.mIcon, b, 6)
         LayoutHelpers.AtVerticalCenterIn(b.mIcon, b)
         b.mLabel = Text(b, label, 10, pal.text)
         LayoutHelpers.AtLeftIn(b.mLabel, b, 24)
         LayoutHelpers.AtVerticalCenterIn(b.mLabel, b)
     elseif icon then
-        b.mIcon = Icon(b, icon, 14, pal.arrow)
+        b.mIcon = Glyph(b, icon, 14, pal.arrow)
         LayoutHelpers.AtCenterIn(b.mIcon, b)
     end
     if label and not chip then
         b.mLabel = Text(b, label, 10, pal.text)
         LayoutHelpers.AtLeftIn(b.mLabel, b, 6)
         LayoutHelpers.AtVerticalCenterIn(b.mLabel, b)
-        b.mArrow = Icon(b, 'up', 10, pal.arrow)
+        b.mArrow = Glyph(b, 'up', 10, pal.arrow)
         LayoutHelpers.AtRightIn(b.mArrow, b, 5)
         LayoutHelpers.AtVerticalCenterIn(b.mArrow, b)
     end
@@ -632,7 +632,7 @@ function Create(keepMoments)
     local chipX = 11
     for _, kind in K.Kinds do
         local width = 46 + string.len(kind.title) * 5.7
-        local chip = ViewPart(Button(view, width, kind.icon, kind.title, "Show or hide these", true))
+        local chip = ViewPart(Button(view, width, kind.glyph, kind.title, "Show or hide these", true))
         LayoutHelpers.AtLeftTopIn(chip, view, chipX, 9)
         chip.mCount = Text(chip, "0", 10, pal.core, 7)
         LayoutHelpers.AtRightIn(chip.mCount, chip, 7)
@@ -938,7 +938,7 @@ function Create(keepMoments)
             local pip
             if m.k == 'c' then
                 pip = MarkFor(m, XOf(m.t), y, 10, row, 9)
-                local i = Icon(pip, 'diamond', 10, 'ff4a3c', 1)
+                local i = Glyph(pip, 'diamond', 10, 'ff4a3c', 1)
                 LayoutHelpers.AtCenterIn(i, pip)
             else
                 pip = MarkFor(m, XOf(m.t), y, 8, row, 9)
@@ -1026,11 +1026,11 @@ function Create(keepMoments)
                         if side == 'left' then r.Left:Set(tile.Left) else r.Left:Set(function() return tile.Right() - 1 end) end
                     end
                 end
-                local glyph = Icon(tile, top.k == 'c' and 'acu' or 'exp', K.Marker - 5,
+                local mark = Glyph(tile, top.k == 'c' and 'acu' or 'exp', K.Marker - 5,
                     top.k == 'c' and 'f1f6f7' or string.sub(ArmyColor(p.color), 3), 3)
-                LayoutHelpers.AtCenterIn(glyph, tile)
+                LayoutHelpers.AtCenterIn(mark, tile)
                 if top.k ~= 'x' then
-                    local x = Icon(tile, 'cross', 9, 'ff4a3c', 4)
+                    local x = Glyph(tile, 'cross', 9, 'ff4a3c', 4)
                     LayoutHelpers.AtRightIn(x, tile, 0)
                     LayoutHelpers.AtBottomIn(x, tile, 0)
                 end
