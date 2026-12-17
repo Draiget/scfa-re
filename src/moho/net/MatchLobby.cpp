@@ -2725,7 +2725,8 @@ void CMatchLobby::PullTask()
     }
   }
 
-  // A message of this pull can end the lobby: FAF's script destroys it in `Ejected` and `ConnectionFailed`.
+  // A message of this pull can end the lobby: FAF's script destroys it in `Ejected`, `ConnectionFailed` and, on a
+  // joiner, in `GameLaunched` when the host's launch arrives.
   const bool* const destroyed = CPullTask<CMatchLobby>::mDestroyFlag;
   connector->Pull();
   if (destroyed != nullptr && *destroyed) {
