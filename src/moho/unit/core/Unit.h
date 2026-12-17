@@ -159,7 +159,6 @@ namespace moho
      */
     scfa::core::FastVectorN<SExtraUnitDataPair, 1> pairs;
     EntId unitEntityId;
-    std::int32_t syncAuxWord1C; // not written by Sim::AdvanceBeat
   };
 
   /**

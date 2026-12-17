@@ -2419,8 +2419,8 @@ namespace moho
     , mFiringRandomness(0.0f)
     , mTargetPriorities()
     , mBlacklist()
-    , mUnknown170(0)
-    , mUnknown174(1u)
+    , mRetargetProbeCount(0)
+    , mAimReachable(1u)
     , mAimingAt(GetRecoveredInvalidAimingVector())
     , mShotsAtTarget(0)
   {
@@ -2461,8 +2461,8 @@ namespace moho
     , mFiringRandomness(weaponBlueprint->FiringRandomness)
     , mTargetPriorities()
     , mBlacklist()
-    , mUnknown170(0)
-    , mUnknown174(1u)
+    , mRetargetProbeCount(0)
+    , mAimReachable(1u)
     , mAimingAt(GetRecoveredInvalidAimingVector())
     , mShotsAtTarget(0)
   {
@@ -3248,8 +3248,8 @@ namespace moho
       fireThread->Unstage();
     }
 
-    mUnknown170 = 0;
-    mUnknown174 = 1u;
+    mRetargetProbeCount = 0;
+    mAimReachable = 1u;
     mShotsAtTarget = 0;
   }
 
@@ -3771,11 +3771,11 @@ namespace moho
     archive->ReadFloat(&mFiringRandomness);
     archive->Read(scfa::RTypeOf<fa::vector<EntityCategorySet>>(), &mTargetPriorities, ownerRef);
     archive->Read(scfa::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
-    archive->ReadInt(&mUnknown170);
+    archive->ReadInt(&mRetargetProbeCount);
 
-    bool unknown174 = (mUnknown174 != 0u);
-    archive->ReadBool(&unknown174);
-    mUnknown174 = unknown174 ? 1u : 0u;
+    bool aimReachable = (mAimReachable != 0u);
+    archive->ReadBool(&aimReachable);
+    mAimReachable = aimReachable ? 1u : 0u;
 
     archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->ReadInt(&mShotsAtTarget);
@@ -3807,8 +3807,8 @@ namespace moho
     archive->WriteFloat(mFiringRandomness);
     archive->Write(scfa::RTypeOf<fa::vector<EntityCategorySet>>(), &mTargetPriorities, ownerRef);
     archive->Write(scfa::RTypeOf<fa::vector<SBlackListInfo>>(), &mBlacklist, ownerRef);
-    archive->WriteInt(mUnknown170);
-    archive->WriteBool(mUnknown174 != 0u);
+    archive->WriteInt(mRetargetProbeCount);
+    archive->WriteBool(mAimReachable != 0u);
     archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mAimingAt, ownerRef);
     archive->WriteInt(mShotsAtTarget);
   }

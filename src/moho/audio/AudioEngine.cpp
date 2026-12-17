@@ -228,10 +228,6 @@ namespace
     moho::AudioEngineImpl* mEngine;
   };
 
-  // The class carries a vtable, so its own fields follow it; the parallel
-  // struct this replaces carried a stand-in vtable lane, which is how it kept an
-  // invented `mReserved08` and pushed every field after it four bytes late.
-
   class AudioStreamingWaveBankLoader final : public AudioWaveBankLoaderBase
   {
   public:

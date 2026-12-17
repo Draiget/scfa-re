@@ -304,7 +304,7 @@ namespace moho
 
       mCommand = GetCurrentCommand(unit);
       if (CUnitCommand* const command = mCommand; command != nullptr) {
-        command->mUnknownFlag154 = true;
+        command->mCoordinationReady = true;
         command->AddListener(this);
       }
 

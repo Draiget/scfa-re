@@ -66,7 +66,6 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
     fa::string mName;
-    std::uint32_t mUnk1C;
     scfa::fastvector_n<SCondition, 2> mConditions;
   };
 

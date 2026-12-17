@@ -108,7 +108,7 @@ namespace moho
 
     /**
      * Resolves one animated decal texture lane by slot using frame phase `(frameSeed + phaseOffset) * mFadeDistance *
-     * 0.1 + mUnknown94`, and returns one retained texture-sheet handle.
+     * 0.1`, and returns one retained texture-sheet handle.
      */
     [[nodiscard]] std::shared_ptr<ID3DTextureSheet> GetTexture(int slot, float phaseOffset, int frameSeed) const;
 
@@ -168,13 +168,11 @@ namespace moho
     std::int32_t mRemoveTick;
     float mCurrentAlpha;
     float mFadeDistance;
-    float mUnknown94;
     std::int32_t mDecalHandle;
     /// Owning army, or -1 for a decal that came off the map rather than out of
     /// the sim. `CDecalManager::AddDecals` copies `SDecalInfo::mArmy` here, and
     /// the constructor seeds -1.
     std::int32_t mArmy;
-    std::uint8_t mUnknownA0;
     CountedPtr<CountedObject> mResourceRefs[2];
     VMatrix4 mTexMatrix;
     VMatrix4 mTangentMatrix;

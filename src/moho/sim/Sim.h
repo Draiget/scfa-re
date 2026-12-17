@@ -1127,7 +1127,7 @@ namespace moho
     CAiFormationDBImpl* mFormationDB;
     EntityDB* mEntityDB;
     CCommandDB* mCommandDB;
-    uint32_t mReserved98C;
+    uint32_t mNextCommandSerial;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_UnitFlagLists): the units the two per-tick flag passes need,

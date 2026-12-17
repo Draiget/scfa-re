@@ -305,7 +305,6 @@ namespace moho
     , NaturalProducer(0)
     , BuildableCategories()
     , RebuildBonusIds()
-    , UnresolvedWord3C(0)
     , CategoryCache{}
     , InitialRallyX(0.0f)
     , InitialRallyZ(5.0f)
