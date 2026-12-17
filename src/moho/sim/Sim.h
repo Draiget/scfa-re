@@ -1149,11 +1149,7 @@ namespace moho
     fa::vector<SCamFollowParams> mSyncSerializeGroup0;
     /// Per-beat camera-shake requests, queued by the `ShakeCamera` Lua binding
     /// (`Entity.cpp`) and drained into `SSyncData::mCamShakeParams` by
-    /// `Sim::Sync`'s swap. Was declared
-    /// `fa::vector<void*> mSyncSerializeGroup1` with no users at all, while
-    /// `Entity.cpp` reached the same storage through a
-    /// `reinterpret_cast<the deleted owner-overlay*>(sim)` whose
-    /// `pad_0000[0x09C8]` pinned this exact offset.
+    /// `Sim::Sync`'s swap.
     fa::vector<SCamShakeParams> mSyncCamShake;
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
     fa::vector<SPendingPoseCopy> mPendingPoseCopies;
