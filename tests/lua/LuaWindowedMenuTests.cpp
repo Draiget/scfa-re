@@ -58,6 +58,7 @@ namespace
               end,
               GetOption = function(key)
                 if key == 'primary_adapter' then return fallbackPrimaryAdapter end
+                if key == 'secondary_adapter' then return 'disabled' end
                 return nil
               end,
             }
@@ -111,6 +112,15 @@ namespace
 
     Run("profileOptions.primary_adapter = 'borderless' ApplyIfInMenu()");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
+  }
+
+  TEST_F(
+    LuaWindowedMenu,
+    ProfileWithoutSecondaryAdapterReadsItsDefault
+  )
+  {
+    Run("profileOptions.secondary_adapter = nil prefs.scfa_windowed_menu_active = true RestoreForGame()");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1920,1080,60");
   }
 
   TEST_F(
