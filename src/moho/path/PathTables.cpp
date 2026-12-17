@@ -179,6 +179,24 @@ namespace
   thread_local std::vector<std::uint64_t>* tReplayProbes = nullptr;
   thread_local std::vector<std::uint32_t>* tReplayClusters = nullptr;
   thread_local std::vector<moho::SOCellPos>* tReplayCellsOut = nullptr;
+
+  /// A traversability answer: the packed cell (PackCellKey order: x low, z high) and the answer in bit 32.
+  [[nodiscard]] constexpr std::uint64_t PackProbe(
+    const std::uint32_t cellKey,
+    const bool traversable
+  ) noexcept
+  {
+    return static_cast<std::uint64_t>(cellKey) | (traversable ? (1ull << 32) : 0ull);
+  }
+
+  /// A cluster read: its level in the top byte, `x + z * width` below.
+  [[nodiscard]] constexpr std::uint32_t PackClusterRead(
+    const int level,
+    const int index
+  ) noexcept
+  {
+    return (static_cast<std::uint32_t>(level) << 24) | static_cast<std::uint32_t>(index);
+  }
 #endif
 
   /** The running pass's `CAiPathFinder`, or null outside a pass or for any other traveler. */
@@ -378,7 +396,7 @@ namespace moho
       if (tReplayProbes != nullptr) [[unlikely]] { // sim_PathReplay: the answer this search was given
         std::uint32_t key;
         std::memcpy(&key, &cell, sizeof(key));
-        tReplayProbes->push_back(static_cast<std::uint64_t>(key) | (traversable ? (1ull << 32) : 0ull));
+        tReplayProbes->push_back(PackProbe(key, traversable));
       }
 #endif
       if (tAheadProbes != nullptr) [[unlikely]] { // sim_ParallelPath: kept to be asked again on the search's turn
@@ -397,7 +415,7 @@ namespace moho
     (void)cache.answers.Insert(key, traversable);
 #if SCFA_ARCH_64BIT
     if (tReplayProbes != nullptr) [[unlikely]] { // sim_PathReplay: the answer this search was given
-      tReplayProbes->push_back(static_cast<std::uint64_t>(key) | (traversable ? (1ull << 32) : 0ull));
+      tReplayProbes->push_back(PackProbe(key, traversable));
     }
 #endif
     if (tAheadProbes != nullptr) [[unlikely]] {
@@ -493,8 +511,7 @@ namespace moho
         const scfa::HaStar::Subcluster& subcluster = clusterMap.mLevels[level];
 #if SCFA_ARCH_64BIT
         if (tReplayClusters != nullptr) [[unlikely]] { // sim_PathReplay: a cluster this search read
-          const std::uint32_t read = (static_cast<std::uint32_t>(level) << 24) |
-            static_cast<std::uint32_t>(clusterX + clusterZ * subcluster.mWidth);
+          const std::uint32_t read = PackClusterRead(level, clusterX + clusterZ * subcluster.mWidth);
           // Neighbouring expansions read the same clusters: a repeat of the last few is not noted again.
           const std::size_t size = tReplayClusters->size();
           const std::uint32_t* const last = tReplayClusters->data() + size;
@@ -1943,24 +1960,6 @@ namespace moho
         hash = (hash ^ bytes[i]) * 0x100000001b3ull;
       }
       return hash;
-    }
-
-    /// A traversability answer: the packed cell (PackCellKey order: x low, z high) and the answer in bit 32.
-    [[nodiscard]] constexpr std::uint64_t PackProbe(
-      const std::uint32_t cellKey,
-      const bool traversable
-    ) noexcept
-    {
-      return static_cast<std::uint64_t>(cellKey) | (traversable ? (1ull << 32) : 0ull);
-    }
-
-    /// A cluster read: its level in the top byte, `x + z * width` below.
-    [[nodiscard]] constexpr std::uint32_t PackClusterRead(
-      const int level,
-      const int index
-    ) noexcept
-    {
-      return (static_cast<std::uint32_t>(level) << 24) | static_cast<std::uint32_t>(index);
     }
 
     struct SReplayRecord
