@@ -31,6 +31,39 @@ namespace
 
   TEST(
     WldSessionLoader,
+    ALaunchAfterAFailedPrefetchLoadsTheMapAgain
+  )
+  {
+    moho::CWldSessionLoaderImpl loader;
+    fa::string mods;
+    moho::SWldScenarioInfo* const failed = loader.GetScenarioInfo(kMap, &mods, true);
+    failed->mLoaded = true;
+
+    moho::SWldScenarioInfo* const launch = loader.CreateScenarioInfo(kMap, &mods);
+    EXPECT_NE(launch, failed);
+    EXPECT_TRUE(failed->mUnloadRequested);
+    EXPECT_FALSE(launch->mLoaded);
+  }
+
+  TEST(
+    WldSessionLoader,
+    TakingTheGameDataLetsGoOfItAsTheActiveLoad
+  )
+  {
+    moho::CWldSessionLoaderImpl loader;
+    fa::string mods;
+    moho::SWldScenarioInfo* const scenario = loader.GetScenarioInfo(kMap, &mods, true);
+    scenario->mLoaded = true;
+    loader.mActiveLoadScenario = scenario; // the load ended after Update's check of the active load
+
+    moho::SWldGameData gameData{};
+    (void)loader.LoadGameData(&gameData);
+    EXPECT_EQ(loader.mActiveLoadScenario, nullptr);
+    EXPECT_EQ(loader.mGameData, nullptr);
+  }
+
+  TEST(
+    WldSessionLoader,
     AScenarioStillLoadingIsHandedOutAgain
   )
   {
