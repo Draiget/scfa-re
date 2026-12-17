@@ -655,8 +655,8 @@ namespace moho
               canStartLoad = false;
               continue;
             case EWldScenarioLoadControlState::kReadyForDestroy:
-              // The load stopped at an error, as of a map whose file is missing. The original asserts here that this
-              // can't be. WLD_DoLoading finds no map in the scenario and gives the session up.
+              // The load stopped at an error, as of a map whose file is missing: the scenario counts as loaded, and
+              // WLD_DoLoading finds no map in it and gives the session up.
             case EWldScenarioLoadControlState::kCompleted:
               scenario->mLoaded = true;
               break;
