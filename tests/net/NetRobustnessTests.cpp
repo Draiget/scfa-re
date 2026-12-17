@@ -1732,6 +1732,58 @@ namespace
     EXPECT_FALSE(SCFA_LaunchHasFlowField(std::string("garbage ") + kScfaFlowFieldOption + " garbage"));
   }
 
+  // Added in our engine implementation (instant assist): the lobby option's value key ('On') or true in
+  // Options.FafInstantAssist turns it on; 'Off', false, a missing key or the key outside Options leave it off.
+  void TestInstantAssistLaunchOption()
+  {
+    LuaPlus::LuaState& state = TestLuaState();
+    const auto scenarioText = [&state](const auto& set) {
+      LuaPlus::LuaObject scenario;
+      scenario.AssignNewTable(&state, 0, 0);
+      LuaPlus::LuaObject options;
+      options.AssignNewTable(&state, 0, 0);
+      options.SetString("Victory", "demoralization");
+      set(options);
+      scenario.SetObject("Options", options);
+      const fa::string text = SCR_ToString(scenario);
+      return std::string(text.c_str(), text.size());
+    };
+    const char* const key = kScfaInstantAssistOption;
+    EXPECT_TRUE(SCFA_LaunchOptionOn(
+      scenarioText([key](auto& o) {
+      o.SetString(key, "On");
+    }),
+      key
+    ));
+    EXPECT_TRUE(SCFA_LaunchOptionOn(
+      scenarioText([key](auto& o) {
+      o.SetString(key, "true");
+    }),
+      key
+    ));
+    EXPECT_TRUE(SCFA_LaunchOptionOn(
+      scenarioText([key](auto& o) {
+      o.SetBoolean(key, true);
+    }),
+      key
+    ));
+    EXPECT_FALSE(SCFA_LaunchOptionOn(
+      scenarioText([key](auto& o) {
+      o.SetString(key, "Off");
+    }),
+      key
+    ));
+    EXPECT_FALSE(SCFA_LaunchOptionOn(
+      scenarioText([key](auto& o) {
+      o.SetBoolean(key, false);
+    }),
+      key
+    ));
+    EXPECT_FALSE(SCFA_LaunchOptionOn(scenarioText([](auto&) {}), key));
+    EXPECT_FALSE(SCFA_LaunchOptionOn("", key));
+    EXPECT_FALSE(SCFA_LaunchOptionOn(std::string("garbage ") + key + " On garbage", key));
+  }
+
   void TestLuaCompiledChunksRefused()
   {
     LuaPlus::LuaState& state = TestLuaState();
@@ -1951,6 +2003,13 @@ TEST(
 )
 {
   TestFlowFieldLaunchStamp();
+}
+TEST(
+  Existing_NetRobustness,
+  InstantAssistLaunchOption
+)
+{
+  TestInstantAssistLaunchOption();
 }
 TEST(
   Existing_NetRobustness,
