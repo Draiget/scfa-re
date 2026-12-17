@@ -40,7 +40,7 @@ namespace moho
     &fa::gSseIntRounding
   );
 
-  bool sim_ParallelIntel = false;
+  bool sim_ParallelIntel = true;
   TConVar<bool> gTConVar_sim_ParallelIntel(
     "sim_ParallelIntel",
     "With sim_ParallelCoords: each moved entity's intel refresh runs on the sim workers with its own half, its grid "
