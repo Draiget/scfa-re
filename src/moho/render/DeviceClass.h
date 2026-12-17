@@ -71,10 +71,8 @@ namespace moho::render
   [[nodiscard]] DeviceClass
   ClassOfOlderProfile(const DeviceFacts& device, const GpuFacts& gpu, const GpuVerdict& gpuVerdict);
 
-  // Whether a device of the class sets ray tracing up where its graphics card can trace (RayTracedShadows.h). The ray
-  // code then is in every shadow lookup, with the ray-traced options off as well. The Low class goes without: Samsung's
-  // Xclipse 920 can trace, but its driver took 12 to 84 s for each mesh shader with that code, and the shadows cost
-  // even a Radeon RX 7900 XTX 1 to 5 ms a frame (docs/RAY_TRACING.md).
+  // Whether a device of the class sets ray tracing up (docs/RAY_TRACING.md says why Low doesn't). Asked before the
+  // device exists, when only a phone, a tablet or /deviceclass is Low; integrated graphics make a computer Low later.
   [[nodiscard]] bool SetsUpRayTracing(DeviceClass deviceClass) noexcept;
 
   // The Visual preset a new profile starts on.
