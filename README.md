@@ -61,6 +61,13 @@ Measured on 11/12/2026: two vault replays played flat out in the game client, on
   <img alt="Game ticks done against real seconds from process start, for 8,000 units spawned at once and then 400 ticks of them marching and firing. Ours with 4 sim worker threads: 31 s. Ours on one thread: 33 s. Retail: 71 s." src="docs/images/spawn-fight-8k-light.svg">
 </picture>
 
+**Headless, 68 vault replays:** the simulation alone (the headless exe, no game window), one sim thread, on GitHub's Linux runners, 17/12/2026. Master simulates the same games a median **1.12 times as fast** as the build of 10/12 (46 of 68 faster), and its slowest 1 % of beats are a median **1.63 times shorter** (67 of 68), mostly because a Lua collection takes 19 ms instead of 31 ms. Every replay matched every recorded checksum on both builds.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gh-speed-vs-baseline-dark.svg">
+  <img alt="Headless, 68 vault replays on GitHub's Linux runners, one sim thread: master's speed as a multiple of the 10/12 build's per replay, median 1.12x; and the 10/12 build's p99 beat time divided by master's, median 1.63x." src="docs/images/gh-speed-vs-baseline-light.svg">
+</picture>
+
 Method and details: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ### Client-server games

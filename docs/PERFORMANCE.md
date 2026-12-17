@@ -5,7 +5,32 @@ The rebuilt x64 engine plays the same games as retail `ForgedAlliance.exe`, bit 
 > [!IMPORTANT]
 > Run the engine with FAF's game files, which setup installs, to get the speeds on this page. Every figure here was measured with FAF's game files, retail's runs included. A test that runs the engine on other game files, or compares it with retail running Forged Alliance's original files, measures something else, and its numbers can't be set against these.
 
-*Snapshots: 12/12/2026, master 9c26db394 (8,000 units section); 11/12/2026, master ba0281496 (chart and first table); 10/12/2026, master bc37e42dd (second table); 09/12/2026, master 4de373f22 (third table); 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (fourth table); 05/12/2026, master 7dd1131fc (fourth table); 10/11/2026, master f0e20932b (the rest).*
+*Snapshots: 17/12/2026, master 81aafa4f1 (headless section, GitHub runners); 12/12/2026, master 9c26db394 (8,000 units section); 11/12/2026, master ba0281496 (chart and first table); 10/12/2026, master bc37e42dd (second table); 09/12/2026, master 4de373f22 (third table); 07/12/2026, master b054765fa (memory traffic section); 06/12/2026, master d3df22526 (fourth table); 05/12/2026, master 7dd1131fc (fourth table); 10/11/2026, master f0e20932b (the rest).*
+
+## Headless, 68 vault replays on GitHub, 17/12/2026
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/gh-speed-vs-baseline-dark.svg">
+  <img alt="Per replay: master's speed as a multiple of the 10/12 build's (median 1.12x, 46 of 68 faster), and the 10/12 build's p99 beat time divided by master's (median 1.63x, 67 of 68 shorter)." src="images/gh-speed-vs-baseline-light.svg">
+</picture>
+
+The simulation alone: the headless exe, no game window or rendering, one sim thread (`/simworkers 0`), on GitHub's Linux runners, one replay per runner at a time. Both runs played the same seeded sample of 100 game version 3840 replays from the FAF vault; 68 play in CI (the other 32 need something CI doesn't have, such as a sim mod) and every one of them matched every recorded checksum on both builds.
+
+- Master 81aafa4f1: [run 49996616498](https://github.com/Draiget/scfa-re/actions/runs/49996616498).
+- The build of 10/12: 868ed0a54, which is 0c8265bf8 (the 10/12 master these comparisons start from) plus the `--tick-times` option the timing needs: [run 50011370202](https://github.com/Draiget/scfa-re/actions/runs/50011370202).
+
+| Median of the 68 replays | 10/12 build | Master 17/12 |
+|---|---|---|
+| Speed (game seconds per second of sim time) | 31.52 | 35.14 |
+| Median beat | 2.64 ms | 2.66 ms |
+| Slowest 1 % of beats (p99) | 29.37 ms | 19.49 ms |
+| p99 of the beats without a Lua collection | 6.93 ms | 6.13 ms |
+| One Lua collection (every 70 beats) | 31.11 ms | 19.35 ms |
+| Peak memory | 257 MB | 306 MB |
+
+Per replay, master's speed is a median 1.12 times the 10/12 build's, and all 68 together took 6,303 s of sim time instead of 6,828 s (-7.7 %). The slowest beats gained most: the p99 beat is a median 1.63 times shorter, shorter on 67 of 68 replays, and a Lua collection takes a median 1.64 times less time. Peak memory is higher on master; that is not broken down yet.
+
+GitHub's runners don't all have the same CPU, and these two runs didn't record which one each replay got, so a single replay's ratio mixes the change with the hardware: they spread from 0.72 to 1.79 times. Read the medians. Runs since record the runner's CPU model. To repeat: the Replay parity workflow with `perf` on (`set=sample`, `sample=100`, `seed=1`, `game_version=3840`, `job_minutes=60`); its report artifact has `perf.md`, `perf.csv` and `perf.html`.
 
 ## 8,000 units spawned at once, 12/12/2026
 
