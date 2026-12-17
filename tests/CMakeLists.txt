@@ -1115,6 +1115,14 @@ set_target_properties(scfa_formation_iunit_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME formation_iunit COMMAND scfa_formation_iunit_tests)
 set_tests_properties(formation_iunit PROPERTIES LABELS "Sim")
 
+# Pure text selection, wrapping, and severity-block helpers for Moho Log (F9) (`src/moho/app/LogViewModel.h`).
+add_executable(scfa_log_view_model_tests EXCLUDE_FROM_ALL app/LogViewModelTests.cpp)
+target_include_directories(scfa_log_view_model_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_log_view_model_tests PRIVATE gtest_main)
+set_target_properties(scfa_log_view_model_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME log_view_model COMMAND scfa_log_view_model_tests)
+set_tests_properties(log_view_model PROPERTIES LABELS "UI")
+
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest
 # reports it as Not Run.
