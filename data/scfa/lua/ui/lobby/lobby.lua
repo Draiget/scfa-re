@@ -198,7 +198,7 @@ do
     function ServerLaunchRefused(text)
         local restored, why = pcall(function()
             RestoreGameInfo()
-            SetWindowedLobby(true)
+            import('/scfa/modules/lua/ui/windowedmenu.lua').ApplyIfInMenu()
             UpdateGame()
         end)
         if not restored then
@@ -1153,12 +1153,14 @@ do
     end
 end
 
--- Unify lobby windowed mode with the Windowed Menu & Lobby option (windowedmenu.lua).
+-- Unify lobby windowed mode with the Windowed Menu & Lobby option (windowedmenu.lua). The lobby's "Windowed mode"
+-- checkbox stores the same choice, so the option is brought up to date before the switch.
 do
     local env = getfenv(1)
     local WindowedMenu = import('/scfa/modules/lua/ui/windowedmenu.lua')
     if type(rawget(env, 'SetWindowedLobby')) == 'function' then
         rawset(env, 'SetWindowedLobby', function(windowed)
+            WindowedMenu.SyncOption()
             WindowedMenu.Apply(windowed)
         end)
     end

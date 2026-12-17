@@ -1219,11 +1219,7 @@ do
                 default = 0,
                 tip = "Automatically switches to windowed mode in the menu and lobby, restoring your Primary Adapter display mode when a match starts.",
                 set = function(key, value, startup)
-                    local WindowedMenu = import('/scfa/modules/lua/ui/windowedmenu.lua')
-                    import('/lua/user/prefs.lua').SetToCurrentProfile('WindowedLobby', value == 1 and 'true' or 'false')
-                    if not startup and not WindowedMenu.IsInRealGame() then
-                        WindowedMenu.Apply(value == 1)
-                    end
+                    import('/scfa/modules/lua/ui/windowedmenu.lua').OnOptionSet(value, startup)
                 end,
                 custom = {
                     states = {

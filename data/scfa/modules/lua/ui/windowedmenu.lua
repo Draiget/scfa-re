@@ -43,15 +43,46 @@ function GetTargetAdapter()
     return adapter
 end
 
---- Returns whether windowed mode in menu & lobby is enabled for the current profile.
---- Falls back to the legacy WindowedLobby preference when options.windowed_menu is unset.
+--- Returns whether windowed mode in menu & lobby is enabled for the current profile. The choice is stored once, as
+--- the profile's WindowedLobby, which the lobby's own "Windowed mode" checkbox writes too; the option shows it.
 ---@return boolean
 function IsEnabled()
-    local options = Prefs.GetFromCurrentProfile('options')
-    if options and options.windowed_menu ~= nil then
-        return options.windowed_menu == 1
+    local stored = Prefs.GetFromCurrentProfile('WindowedLobby')
+    if stored ~= nil then
+        return stored == 'true'
     end
-    return Prefs.GetFromCurrentProfile('WindowedLobby') == 'true'
+    local options = Prefs.GetFromCurrentProfile('options')
+    return options ~= nil and options.windowed_menu == 1
+end
+
+--- Copies the stored choice into options.windowed_menu, after the lobby checkbox changed it or for a profile that
+--- chose before the option existed.
+function SyncOption()
+    local stored = Prefs.GetFromCurrentProfile('WindowedLobby')
+    local options = Prefs.GetFromCurrentProfile('options')
+    if stored == nil or not options then
+        return
+    end
+    local value = stored == 'true' and 1 or 0
+    if options.windowed_menu ~= value then
+        options.windowed_menu = value
+        Prefs.SetToCurrentProfile('options', options)
+    end
+end
+
+--- The option's set: at startup it only takes the stored choice (the option's default must not overwrite it); a
+--- change in Options stores it and applies it outside a match.
+---@param value number
+---@param startup boolean
+function OnOptionSet(value, startup)
+    if startup then
+        SyncOption()
+        return
+    end
+    Prefs.SetToCurrentProfile('WindowedLobby', value == 1 and 'true' or 'false')
+    if not IsInRealGame() then
+        Apply(value == 1)
+    end
 end
 
 --- Returns true when an actual match (not the launcher's background battle) is active.
