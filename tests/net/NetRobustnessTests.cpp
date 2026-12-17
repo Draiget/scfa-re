@@ -1887,6 +1887,24 @@ namespace
     CON_Execute("rep_PlayAnyVersion true");
     EXPECT_TRUE(refusedForData(refusal(newer, "gpgnet://127.0.0.1:27051/watch-token")));
     CON_Execute("rep_PlayAnyVersion false");
+
+    // A FAF release newer than this engine's patches, as the FAF client runs it after a release that changes only Lua:
+    // its replay files, and its live games watched on that release's data, are not refused for the version.
+    const std::string versionRefusal = "this game plays replays of FAF game versions";
+    const int beyondLatest = kFafGameVersionLatest + 1;
+    const std::string beyond = header("Supreme Commander v1.50." + std::to_string(beyondLatest));
+    EXPECT_EQ(refusal(beyond, "game.scfareplay").find(versionRefusal), std::string::npos);
+    EXPECT_NE(
+      refusal(header("Supreme Commander v1.50.3834"), "game.scfareplay").find(versionRefusal), std::string::npos
+    );
+    MountedFolder::WriteText(
+      folder.root / "game" / "lua" / "version.lua", "local Version = \"" + std::to_string(beyondLatest) + "\"\n"
+    );
+    DISK_InvalidateFileLookups();
+    ASSERT_EQ(SCFA_GetGameDataVersion(), beyondLatest);
+    const std::string liveBeyond = refusal(beyond, "gpgnet://127.0.0.1:27051/watch-token");
+    EXPECT_FALSE(refusedForData(liveBeyond));
+    EXPECT_EQ(liveBeyond.find(versionRefusal), std::string::npos);
     SCFA_SetReplayGameVersion(0);
   }
 
