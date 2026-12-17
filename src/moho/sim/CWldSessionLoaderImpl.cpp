@@ -544,6 +544,10 @@ namespace moho
 
     SWldGameData* const result = MoveGameData(mGameData, outData);
     if (mGameData) {
+      // Its load can end between Update's check of the active load and the walk that marks it loaded.
+      if (mActiveLoadScenario == mGameData) {
+        mActiveLoadScenario = nullptr;
+      }
       mGameData->ResetAndUnlink();
       delete mGameData;
     }
