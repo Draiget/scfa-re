@@ -36,6 +36,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/sim/CrashUpload.h"
 #include "moho/sim/DesyncRecorder.h"
 
 namespace moho
@@ -854,7 +855,8 @@ namespace moho
     if (CFG_GetArgOption("/telemetry", 0u, nullptr)) {
       telemetry_Enabled = true;
     }
-    if (CFG_GetArgOption("/notelemetry", 0u, nullptr)) {
+    const bool refused = CFG_GetArgOption("/notelemetry", 0u, nullptr);
+    if (refused) {
       telemetry_Enabled = false;
     }
     if (CFG_GetArgOption("/telemetryendpoint", 1u, &args) && !args.empty()) {
@@ -869,17 +871,22 @@ namespace moho
       telemetry_DumpEndpoint = args[0];
     }
     CDesyncRecorder::NoteSwitchDefaults();
+    // Crash reports from earlier runs: the ones the player chose to send, or all of them under /telemetry.
+    CRASH_SendPendingReports(TELEMETRY_IsOn(), refused);
+    // What an earlier run queued was agreed to then (/telemetry, or a crash report's "Send report"), so it goes out
+    // now too, unless this run refuses (/notelemetry): a report sent while offline isn't lost.
+    if (!refused && !OutboxFiles(OutboxFolder()).empty()) {
+      CSender::Get().RetryOutbox();
+    }
     if (TELEMETRY_IsOn()) {
       scfa::Logf("Telemetry: on, endpoint %s", telemetry_Endpoint.c_str());
       if (TELEMETRY_DumpUploadOn()) {
         scfa::Logf("Telemetry: dumps go to %s", telemetry_DumpEndpoint.c_str());
       }
-      if (!OutboxFiles(OutboxFolder()).empty()) {
-        CSender::Get().RetryOutbox();
-      }
     } else {
       scfa::Logf(
-        "Telemetry: off, nothing is sent (%s)", telemetry_Enabled ? "no endpoint" : "no /telemetry on the command line"
+        "Telemetry: off, nothing new is sent (%s)",
+        telemetry_Enabled ? "no endpoint" : "no /telemetry on the command line"
       );
     }
   }
@@ -965,7 +972,28 @@ namespace moho
     const CTelemetryAttributes& attributes
   )
   {
-    if (!TELEMETRY_IsOn()) {
+    if (TELEMETRY_IsOn()) {
+      TELEMETRY_SendConsented(eventName, severityNumber, severityText, attributes);
+    }
+  }
+
+  void TELEMETRY_SendFileConsented(
+    const std::string& path
+  )
+  {
+    if (!telemetry_Endpoint.empty() && !telemetry_DumpEndpoint.empty()) {
+      CSender::Get().Queue(kFilePrefix + path);
+    }
+  }
+
+  void TELEMETRY_SendConsented(
+    const char* const eventName,
+    const int severityNumber,
+    const char* const severityText,
+    const CTelemetryAttributes& attributes
+  )
+  {
+    if (telemetry_Endpoint.empty()) {
       return;
     }
     const std::string now = std::to_string(NowUnixNano());

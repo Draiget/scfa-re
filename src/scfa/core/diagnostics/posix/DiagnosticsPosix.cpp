@@ -448,6 +448,8 @@ namespace scfa::diag
     std::print(sink, "time: {}", std::ctime(&now));
     std::println(sink, "process: {}", static_cast<int>(::getpid()));
     std::println(sink, "reason: {}", context.reason != nullptr ? context.reason : "(unknown)");
+    // Commit, exe, command line (secrets redacted), OS, CPUs, RAM: which build crashed where, as on Windows.
+    WriteEnvironmentReport(sink);
 
     const CrashSectionInfo info{};
     int section = 0;

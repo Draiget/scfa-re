@@ -23,6 +23,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <iterator>
 
 #include "scfa/core/diagnostics/CrashReport.h"
 
@@ -90,11 +91,35 @@ namespace scfa::diag
     wchar_t* sCrashDialogText = nullptr;
     char sCrashDialogReportPath[MAX_PATH * 2] = {};
 
-    // Control ids for the edit and the three buttons.
+    // Control ids for the edit and the buttons.
     constexpr int kCopyButtonId = 1065;
     constexpr int kOpenFolderButtonId = 1066;
     constexpr int kCloseButtonId = 1067;
     constexpr int kEditControlId = 1068;
+    constexpr int kSendButtonId = 1069;
+    constexpr int kButtonIds[] = {kSendButtonId, kCopyButtonId, kOpenFolderButtonId, kCloseButtonId};
+    constexpr const wchar_t* kButtonLabels[] = {L"Send report", L"Copy report", L"Open report folder", L"Close"};
+
+    /// Added in our engine implementation: consent to send this run's report (not the "latest" copy the dialog shows),
+    /// as `<report>.send` beside it; the next start sends it (moho/sim/CrashUpload.h). No CRT heap while crashing.
+    [[nodiscard]] bool MarkReportForSending()
+    {
+      const char* const report = CrashReportPath();
+      char marker[MAX_PATH * 2 + 8] = {};
+      if (
+        report == nullptr || report[0] == '\0' ||
+        ::sprintf_s(marker, sizeof(marker), "%s%s", report, kCrashSendMarker) < 0
+      ) {
+        return false;
+      }
+      const HANDLE file =
+        ::CreateFileA(marker, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+      if (file == INVALID_HANDLE_VALUE) {
+        return false;
+      }
+      (void)::CloseHandle(file);
+      return true;
+    }
 
     void CreateCrashDialogChildren(
       HWND dialog
@@ -126,20 +151,18 @@ namespace scfa::diag
         (void)::SendMessageW(edit, EM_SCROLLCARET, 0, 0);
       }
 
-      const wchar_t* const labels[] = {L"Copy report", L"Open report folder", L"Close"};
-      const int ids[] = {kCopyButtonId, kOpenFolderButtonId, kCloseButtonId};
-      for (int i = 0; i < 3; ++i) {
+      for (std::size_t i = 0; i < std::size(kButtonIds); ++i) {
         HWND button = ::CreateWindowExW(
           0,
           L"BUTTON",
-          labels[i],
+          kButtonLabels[i],
           WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_PUSHBUTTON,
           0,
           0,
           100,
           30,
           dialog,
-          reinterpret_cast<HMENU>(static_cast<std::uintptr_t>(ids[i])),
+          reinterpret_cast<HMENU>(static_cast<std::uintptr_t>(kButtonIds[i])),
           nullptr,
           nullptr
         );
@@ -166,8 +189,7 @@ namespace scfa::diag
       const int buttonGap = 12;
 
       int x = margin;
-      for (int i = 0; i < 3; ++i) {
-        const int id = (i == 0) ? kCopyButtonId : ((i == 1) ? kOpenFolderButtonId : kCloseButtonId);
+      for (const int id : kButtonIds) {
         (void)::SetWindowPos(
           ::GetDlgItem(dialog, id),
           nullptr,
@@ -231,6 +253,12 @@ namespace scfa::diag
         return TRUE;
       case WM_COMMAND: {
         const int id = LOWORD(wParam);
+        if (id == kSendButtonId) {
+          const bool marked = MarkReportForSending();
+          ::SetDlgItemTextW(dialog, kSendButtonId, marked ? L"Sent on next start" : L"Could not mark it");
+          (void)::EnableWindow(::GetDlgItem(dialog, kSendButtonId), FALSE);
+          return TRUE;
+        }
         if (id == kCopyButtonId) {
           CopyCrashReportToClipboard();
           ::SetDlgItemTextW(dialog, kCopyButtonId, L"Copied!");

@@ -91,6 +91,18 @@ namespace moho
     const CTelemetryAttributes& attributes
   );
 
+  /// TELEMETRY_Send for a record the player agreed to on its own (a crash report's "Send report"): needs an endpoint
+  /// only.
+  void TELEMETRY_SendConsented(
+    const char* eventName,
+    int severityNumber,
+    const char* severityText,
+    const CTelemetryAttributes& attributes
+  );
+
+  /// TELEMETRY_SendFile for a file the player agreed to on its own: needs a dump endpoint only.
+  void TELEMETRY_SendFileConsented(const std::string& path);
+
   /**
    * Waits up to `timeoutMs` until every queued record had its attempt, so the game-end record is posted before the
    * process exits. Returns at once when nothing was queued.

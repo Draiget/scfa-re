@@ -514,6 +514,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimWorkerPool.cpp
   moho/sim/DesyncRecorder.cpp
   moho/sim/DesyncTelemetry.cpp
+  moho/sim/CrashUpload.cpp
   moho/sim/SimJobStream.cpp
   moho/sim/UnitUpdateFill.cpp
   moho/sim/SSyncFilter.cpp

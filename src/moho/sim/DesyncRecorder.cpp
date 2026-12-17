@@ -33,6 +33,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CSimArmyEconomyInfo.h"
+#include "moho/sim/CrashUpload.h"
 #include "moho/sim/DesyncTelemetry.h"
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/Sim.h"
@@ -1230,6 +1231,7 @@ namespace moho
     sGameMods = gameMods != nullptr ? gameMods : "";
     sIsReplay = isReplay;
     sIsMultiplayer = isMultiplayer;
+    CRASH_NoteSession(FafGameIdFromCommandLine(), sMapName); // the crash report's Game section
   }
 
   void CDesyncRecorder::NoteOrdersAltered(

@@ -203,7 +203,9 @@ TEST(
         "early section, access target",
         "--- Test late ---",
         "late section text",
-        "--- Log (recent) ---"}) {
+        "--- Log (recent) ---",
+        "--- Game ---", // moho/sim/CrashUpload.cpp: the game the crash happened in
+        "game id   : "}) {
     EXPECT_NE(report.find(part), std::string::npos) << "no \"" << part << "\" in the report";
   }
   // Game sections come before the thread stacks, later ones after the module list.
@@ -245,6 +247,9 @@ TEST(
   const std::string report = ReadAll(scfa::diag::CrashReportPath());
   EXPECT_NE(report.find("reason: SIGSEGV"), std::string::npos) << report;
   EXPECT_NE(report.find("== Test asserting =="), std::string::npos) << report;
+  EXPECT_NE(report.find("== Game ==\ngame id   : "), std::string::npos) << report; // moho/sim/CrashUpload.cpp
+  EXPECT_NE(report.find("\nCommit    : "), std::string::npos) << report; // the build, as the Windows report names it
+  EXPECT_NE(report.find("\ncmdline   : "), std::string::npos) << report;
   EXPECT_EQ(ReadAll(scfa::diag::CrashLatestReportPath()), report);
 
   ExpectWriterClosed(crash);
