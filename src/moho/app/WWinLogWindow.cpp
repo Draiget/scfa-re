@@ -1168,6 +1168,8 @@ void moho::WWinLogWindow::ShowSaveLogDialog()
   );
   (void)SDL_SetNumberProperty(properties, SDL_PROP_FILE_DIALOG_NFILTERS_NUMBER, 2);
   (void)SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_TITLE_STRING, "Save Moho Log");
+  // Modal for the log window, so it opens over it rather than behind the game that owns it.
+  (void)SDL_SetPointerProperty(properties, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, SdlWindow());
   if (!mLastSaveDir.empty()) {
     (void)SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_LOCATION_STRING, mLastSaveDir.c_str());
   }
