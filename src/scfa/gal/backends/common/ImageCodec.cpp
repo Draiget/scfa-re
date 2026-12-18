@@ -15,6 +15,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <new>
 #include <thread>
 #include <unordered_set>
 #include <vector>
@@ -677,6 +678,216 @@ namespace scfa::gal::imaging
   namespace
   {
     thread_local const char* tLastDecodeRoute = "none";
+
+    /** The files the decoders read by their own signatures: DDS, PNG, BMP, JPG. */
+    [[nodiscard]] bool HasImageSignature(
+      const std::uint8_t* const data,
+      const std::size_t bytes
+    ) noexcept
+    {
+      return (bytes >= 4U && std::memcmp(data, "DDS ", 4U) == 0) ||
+        (bytes >= 4U && data[0] == 0x89U && data[1] == 'P' && data[2] == 'N' && data[3] == 'G') ||
+        (bytes >= 2U && data[0] == 'B' && data[1] == 'M') || (bytes >= 2U && data[0] == 0xFFU && data[1] == 0xD8U);
+    }
+
+    /** A TGA colour (15, 16, 24 or 32 bits, or 8-bit grey) as B8G8R8A8; `alphaBit` is a 16-bit value's top bit. */
+    [[nodiscard]] std::uint32_t TgaColour(
+      const std::uint8_t* const pixel,
+      const std::uint32_t bits,
+      const bool grey,
+      bool& alphaBit
+    ) noexcept
+    {
+      const auto bgra = [](const std::uint32_t b, const std::uint32_t g, const std::uint32_t r, const std::uint32_t a) {
+        return b | (g << 8U) | (r << 16U) | (a << 24U);
+      };
+      if (grey) {
+        return bgra(pixel[0], pixel[0], pixel[0], 0xFFU);
+      }
+      if (bits == 15U || bits == 16U) {
+        const std::uint32_t value = pixel[0] | (static_cast<std::uint32_t>(pixel[1]) << 8U);
+        const auto expand = [](const std::uint32_t five) {
+          return (five << 3U) | (five >> 2U);
+        };
+        alphaBit = (value & 0x8000U) != 0U;
+        return bgra(
+          expand(value & 0x1FU),
+          expand((value >> 5U) & 0x1FU),
+          expand((value >> 10U) & 0x1FU),
+          (bits == 15U || alphaBit) ? 0xFFU : 0U
+        );
+      }
+      return bgra(pixel[0], pixel[1], pixel[2], bits == 32U ? pixel[3] : 0xFFU);
+    }
+
+    /**
+     * Added in our engine implementation (issue #751): a TGA file as one B8G8R8A8 level, rows from the top, the same
+     * pixels the Direct3D 9 renderer gets from D3DX9; D3DX11, WIC and DirectXTex don't read TGA.
+     */
+    [[nodiscard]] bool ReadTgaPixels(
+      const std::uint8_t* const data,
+      const std::size_t bytes,
+      Image& outImage
+    )
+    {
+      if (bytes < 18U || HasImageSignature(data, bytes)) {
+        return false;
+      }
+      const auto word = [data](const std::size_t at) {
+        return static_cast<std::uint32_t>(data[at] | (static_cast<std::uint32_t>(data[at + 1U]) << 8U));
+      };
+      const std::uint32_t mapType = data[1];
+      const std::uint32_t type = data[2];
+      const std::uint32_t mapFirst = word(3U);
+      const std::uint32_t mapLength = word(5U);
+      const std::uint32_t mapBits = data[7];
+      const std::uint32_t width = word(12U);
+      const std::uint32_t height = word(14U);
+      const std::uint32_t bits = data[16];
+      const std::uint32_t descriptor = data[17];
+      const bool mapped = type == 1U || type == 9U;
+      const bool grey = type == 3U || type == 11U;
+      const bool runLength = type >= 9U;
+      const auto colourBits = [](const std::uint32_t value) {
+        return value == 15U || value == 16U || value == 24U || value == 32U;
+      };
+      bool valid = (type >= 1U && type <= 3U) || (type >= 9U && type <= 11U);
+      if (mapped) {
+        valid = valid && mapType == 1U && bits == 8U && mapLength != 0U && colourBits(mapBits);
+      } else {
+        valid = valid && mapType <= 1U && (grey ? bits == 8U : colourBits(bits));
+      }
+      // 16384 is the largest texture Direct3D takes; it also keeps the sizes below from overflowing.
+      if (!valid || width == 0U || height == 0U || width > 16384U || height > 16384U) {
+        return false;
+      }
+
+      // A map comes after the image ID; a file of another type can still carry one, which is skipped.
+      const std::size_t mapEntryBytes = mapType == 1U ? (mapBits + 7U) / 8U : 0U;
+      const std::size_t mapBytes = mapEntryBytes * mapLength;
+      std::size_t at = 18U + data[0];
+      if (at > bytes || bytes - at < mapBytes) {
+        return false;
+      }
+      // A map index outside the map reads as opaque white. A 16- or 32-bit map, or 16-bit pixels, with no alpha
+      // anywhere is opaque.
+      std::vector<std::uint32_t> map(256U, 0xFFFFFFFFU);
+      if (mapped) {
+        bool anyAlpha = false;
+        for (std::uint32_t entry = 0; entry < mapLength; ++entry) {
+          bool alphaBit = false;
+          const std::uint32_t index = mapFirst + entry;
+          const std::uint32_t colour = TgaColour(data + at + entry * mapEntryBytes, mapBits, false, alphaBit);
+          anyAlpha = anyAlpha || (mapBits == 32U ? (colour >> 24U) != 0U : (mapBits == 16U && alphaBit));
+          if (index < map.size()) {
+            map[index] = colour;
+          }
+        }
+        if (!anyAlpha) {
+          for (std::uint32_t entry = 0; entry < mapLength && mapFirst + entry < map.size(); ++entry) {
+            map[mapFirst + entry] |= 0xFF000000U;
+          }
+        }
+      }
+      at += mapBytes;
+
+      const std::size_t pixelBytes = (bits + 7U) / 8U;
+      const std::size_t count = static_cast<std::size_t>(width) * height;
+      const std::size_t left = bytes - at;
+      // Each run-length packet is at least one byte and covers at most 128 pixels.
+      if (runLength ? left < (count + 127U) / 128U : left / pixelBytes < count) {
+        return false;
+      }
+      std::vector<std::uint32_t> pixels(count);
+      bool anyAlpha = false;
+      const auto colour = [&](const std::uint8_t* const pixel) {
+        if (mapped) {
+          return map[pixel[0]];
+        }
+        bool alphaBit = false;
+        const std::uint32_t value = TgaColour(pixel, bits, grey, alphaBit);
+        anyAlpha = anyAlpha || alphaBit;
+        return value;
+      };
+      if (!runLength) {
+        for (std::size_t index = 0; index < count; ++index) {
+          pixels[index] = colour(data + at + index * pixelBytes);
+        }
+      } else {
+        std::size_t index = 0;
+        while (index < count) {
+          if (at >= bytes) {
+            return false;
+          }
+          const std::uint8_t packet = data[at++];
+          const std::size_t run = (packet & 0x7FU) + 1U;
+          const bool repeated = (packet & 0x80U) != 0U;
+          const std::size_t need = repeated ? pixelBytes : run * pixelBytes;
+          if (run > count - index || bytes - at < need) {
+            return false;
+          }
+          for (std::size_t step = 0; step < run; ++step) {
+            pixels[index++] = colour(data + at + (repeated ? 0U : step * pixelBytes));
+          }
+          at += need;
+        }
+      }
+      if (bits == 16U && !mapped && !anyAlpha) {
+        for (std::uint32_t& pixel : pixels) {
+          pixel |= 0xFF000000U;
+        }
+      }
+
+      outImage = Image{};
+      outImage.Allocate(DXGI_FORMAT_B8G8R8A8_UNORM, width, height, 1U, 1U);
+      const Image::Subresource& level = outImage.subresources[0];
+      const bool fromTop = (descriptor & 0x20U) != 0U;
+      const bool fromRight = (descriptor & 0x10U) != 0U;
+      for (std::uint32_t row = 0; row < height; ++row) {
+        std::uint8_t* const out = outImage.bytes.data() + level.offset +
+          static_cast<std::size_t>(fromTop ? row : height - 1U - row) * level.rowPitch;
+        for (std::uint32_t column = 0; column < width; ++column) {
+          const std::uint32_t value = pixels[static_cast<std::size_t>(row) * width + column];
+          std::uint8_t* const pixel = out + static_cast<std::size_t>(fromRight ? width - 1U - column : column) * 4U;
+          pixel[0] = static_cast<std::uint8_t>(value);
+          pixel[1] = static_cast<std::uint8_t>(value >> 8U);
+          pixel[2] = static_cast<std::uint8_t>(value >> 16U);
+          pixel[3] = static_cast<std::uint8_t>(value >> 24U);
+        }
+      }
+      return true;
+    }
+
+    /** ReadTgaPixels, false when the size the header gives can't be allocated. */
+    [[nodiscard]] bool ReadTga(
+      const std::uint8_t* const data,
+      const std::size_t bytes,
+      Image& outImage
+    ) noexcept
+    {
+      try {
+        return ReadTgaPixels(data, bytes, outImage);
+      } catch (const std::bad_alloc&) {
+        return false;
+      }
+    }
+  } // namespace
+
+  bool ImageCodec::TgaAsDds(
+    const void* const data,
+    const std::size_t bytes,
+    std::vector<std::uint8_t>& outDds
+  )
+  {
+    Image tga;
+    if (data == nullptr || !ReadTga(static_cast<const std::uint8_t*>(data), bytes, tga)) {
+      return false;
+    }
+    try {
+      return SUCCEEDED(WriteDds(tga, outDds));
+    } catch (const std::bad_alloc&) {
+      return false;
+    }
   }
 
   const char* ImageCodec::LastDecodeRoute() noexcept
@@ -691,6 +902,10 @@ namespace scfa::gal::imaging
     Image& outImage
   )
   {
+    // A TGA is decoded as the same pixels in an uncompressed DDS would be.
+    if (std::vector<std::uint8_t> dds; TgaAsDds(data, bytes, dds)) {
+      return Decode(dds.data(), dds.size(), requestedOptions, outImage);
+    }
     DecodeOptions options = requestedOptions;
     options.skipMipLevels = TextureQualityMipLevels(data, bytes, options.skipMipLevels);
     tLastDecodeRoute = "direct";
@@ -814,6 +1029,11 @@ namespace scfa::gal::imaging
     std::uint32_t& outHeight
   )
   {
+    if (Image tga; ReadTga(static_cast<const std::uint8_t*>(data), bytes, tga)) {
+      outWidth = tga.width;
+      outHeight = tga.height;
+      return S_OK;
+    }
     if (!UsesD3dx()) {
       return GetImageSizeWithDirectXTex(data, bytes, outWidth, outHeight);
     }

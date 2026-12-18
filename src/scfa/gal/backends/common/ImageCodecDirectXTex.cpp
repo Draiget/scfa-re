@@ -42,7 +42,15 @@ namespace scfa::gal::imaging
     public:
       ComScope() noexcept
         : mResult(::CoInitializeEx(nullptr, COINIT_MULTITHREADED))
-      {}
+      {
+        // DirectXTex keeps one WIC factory for the process. The last CoUninitialize of the multithreaded apartment
+        // would unload windowscodecs.dll under it, so the apartment is held for the whole run.
+        static const bool held = [] {
+          CO_MTA_USAGE_COOKIE cookie = nullptr;
+          return SUCCEEDED(::CoIncrementMTAUsage(&cookie));
+        }();
+        static_cast<void>(held);
+      }
       ~ComScope()
       {
         if (SUCCEEDED(mResult)) {
@@ -131,7 +139,7 @@ namespace scfa::gal::imaging
       if (IsDds(data, bytes)) {
         return DirectX::LoadFromDDSMemory(source, bytes, kDdsFlags, nullptr, outImage);
       }
-      // PNG, BMP, JPG. D3DX11 refuses TGA files, and so does WIC.
+      // PNG, BMP, JPG. D3DX11 refuses TGA files, and so does WIC (ImageCodec::Decode reads TGA before this).
 #if !SCFA_PLATFORM_WINDOWS
       return LoadWithStb(source, bytes, outImage);
 #else

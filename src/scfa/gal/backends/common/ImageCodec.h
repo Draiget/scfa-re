@@ -153,6 +153,9 @@ namespace scfa::gal::imaging
     /** The image's levels (one 2D slice or six cube faces) as a DDS file, without D3DX11. */
     static HRESULT WriteDds(const Image& image, std::vector<std::uint8_t>& outBytes);
 
+    /** Added in our engine implementation: a TGA file as an uncompressed DDS, for loaders that don't read TGA. */
+    [[nodiscard]] static bool TgaAsDds(const void* data, std::size_t bytes, std::vector<std::uint8_t>& outDds);
+
     /**
      * Every DDS this process encodes goes through `WriteDds`, as with `SCFA_IMAGECODEC_OWN_DDS`: the classic header
      * wherever the format has one, where D3DX11's saver writes the DX10 extension header that D3D9's D3DX can't read.

@@ -48,6 +48,7 @@
 #include "scfa/gal/TextureContext.h"
 #include "scfa/gal/VertexBufferContext.hpp"
 #include "scfa/gal/backends/common/CopyRegion.h"
+#include "scfa/gal/backends/common/ImageCodec.h"
 #include "scfa/gal/backends/common/TextureQuality.h"
 
 namespace scfa::gal
@@ -1074,8 +1075,14 @@ namespace scfa::gal
         ThrowError("DeviceD3D11.cpp", __LINE__, "texture creation from uninitialised memory was attempted");
       }
 
-      const char* const data = context->dataBuffer_.mBegin;
-      const SIZE_T bytes = context->DataSizeBytes();
+      const char* data = context->dataBuffer_.mBegin;
+      SIZE_T bytes = context->DataSizeBytes();
+      // D3DX11 doesn't read TGA, which the Direct3D 9 renderer's D3DX9 does and one of FAF's cursors is.
+      std::vector<std::uint8_t> tgaAsDds;
+      if (imaging::ImageCodec::TgaAsDds(data, bytes, tgaAsDds)) {
+        data = reinterpret_cast<const char*>(tgaAsDds.data());
+        bytes = tgaAsDds.size();
+      }
 
       const HRESULT result =
         mD3DX11->createTextureFromMemory(mDevice.Get(), data, bytes, nullptr, nullptr, &resource, nullptr);
@@ -1817,12 +1824,20 @@ namespace scfa::gal
     D3DX11_IMAGE_INFO sourceInfo{};
     loadInfo.pSrcInfo = &sourceInfo;
 
+    std::vector<std::uint8_t> tgaAsDds;
+    const bool tga = imaging::ImageCodec::TgaAsDds(sourceData, sourceBytes, tgaAsDds);
     ComPtr<ID3D11Resource> decoded;
     CheckHresult(
       "DeviceD3D11.cpp",
       __LINE__,
       mD3DX11->createTextureFromMemory(
-        mDecodeDevice.Get(), sourceData, sourceBytes, &loadInfo, nullptr, &decoded, nullptr
+        mDecodeDevice.Get(),
+        tga ? tgaAsDds.data() : sourceData,
+        tga ? tgaAsDds.size() : sourceBytes,
+        &loadInfo,
+        nullptr,
+        &decoded,
+        nullptr
       )
     );
     ComPtr<ID3D11Texture2D> staging;
