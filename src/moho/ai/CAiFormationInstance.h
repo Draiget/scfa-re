@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
+#include <vector>
+
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -635,6 +637,20 @@ namespace moho
      * and raises `mInFormation` (broadcasting `FORMATIONSTATUS_FormationAtGoal`) once every unit is close to its slot.
      */
     void Update() override;
+
+    /// Added in our engine implementation (`sim_ParallelFormations`): `Update` in its two parts. The plan refresh can
+    /// run Lua and stays on the sim thread; the groups part writes only this formation.
+    void RefreshPlanForUpdate();
+    void UpdateGroups(std::uint32_t* heldAtGoal, const moho::math::Vector3f* leaderGoals = nullptr);
+
+    /// Added in our engine implementation (`sim_ParallelFormations`): the goal `UpdateGroups` asks each steering
+    /// leader's navigator for, one entry per group in its walk order. Asking feeds the sim checksum, so the sim thread
+    /// asks, in formation order, and the update reads the answers.
+    void CollectLeaderGoals(std::vector<moho::math::Vector3f>& goals);
+
+    /// Added in our engine implementation (`sim_ParallelFormations`): the at-goal events `UpdateGroups` counted
+    /// instead of broadcasting, broadcast now.
+    void BroadcastHeldAtGoal(std::uint32_t count);
 
     /**
      * Resolves one free formation slot near `pos`, records it in `mSlots`, and falls back to the current unit position

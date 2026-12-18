@@ -3055,12 +3055,8 @@ namespace moho
     }
   }
 
-  void Entity::AdvanceCoordsShared(
-    const CollisionShapeBase::DeferredRelink& relink
-  )
+  void Entity::AdvanceCoordsIntel()
   {
-    CollisionShapeBase::ApplyDeferredRelink(relink);
-
     if (mIntelManager && SimulationRef) {
       const moho::math::Vector3f& position = mVarDat.mCurTransform.pos_;
       const moho::math::Vector3f probePosition{
@@ -3069,6 +3065,18 @@ namespace moho
         position.z,
       };
       mIntelManager->ForceUpdate(probePosition, static_cast<std::int32_t>(SimulationRef->mCurTick));
+    }
+  }
+
+  void Entity::AdvanceCoordsShared(
+    const CollisionShapeBase::DeferredRelink& relink,
+    const bool withIntel
+  )
+  {
+    CollisionShapeBase::ApplyDeferredRelink(relink);
+
+    if (withIntel) {
+      AdvanceCoordsIntel();
     }
 
     if (SimulationRef && ListIsSingleton()) {
