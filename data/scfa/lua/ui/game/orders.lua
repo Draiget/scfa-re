@@ -26,3 +26,59 @@ function SetAvailableOrders(availableOrders, availableToggles, newSelection)
         button:Enable()
     end
 end
+
+-- Target priority, built in from the Advanced target priorities mod (/scfa/modules/lua/ui/game/prioglass.lua): its
+-- panel beside the fire-state choices and the selection's priority on the orders panel. Off with the option or while
+-- the mod itself runs.
+do
+    local fafCreateFirestatePopup = CreateFirestatePopup
+    local badge = false
+
+    local function Prio()
+        return import('/scfa/modules/lua/ui/game/prioglass.lua')
+    end
+
+    --- Draws the orders panel's priority badge again for the selection.
+    function ScfaRefreshPriority()
+        if badge then
+            badge:Destroy()
+            badge = false
+        end
+        if not controls.bg or not Prio().Wanted() then
+            return
+        end
+        local ok, made = pcall(Prio().Badge, controls.bg, currentSelection)
+        if ok then
+            badge = made or false
+            return badge
+        else
+            WARN('orders: target priority badge: ' .. tostring(made))
+        end
+    end
+
+    CreateFirestatePopup = function(parent, selected)
+        local popup = fafCreateFirestatePopup(parent, selected)
+        if Prio().Wanted() then
+            popup._scfaClose = function()
+                ForkThread(function()
+                    WaitSeconds(0)
+                    if parent._popup == popup then
+                        popup:Destroy()
+                        parent._popup = nil
+                    end
+                end)
+            end
+            local ok, err = pcall(Prio().Attach, popup, currentSelection, controls.bg)
+            if not ok then
+                WARN('orders: target priority panel: ' .. tostring(err))
+            end
+        end
+        return popup
+    end
+
+    local prioSetAvailableOrders = SetAvailableOrders
+    function SetAvailableOrders(availableOrders, availableToggles, newSelection)
+        prioSetAvailableOrders(availableOrders, availableToggles, newSelection)
+        ScfaRefreshPriority()
+    end
+end

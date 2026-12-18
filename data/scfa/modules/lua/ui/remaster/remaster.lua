@@ -1,5 +1,6 @@
--- Updated UI visuals (Options > Interface, option key scfa_ui_remaster, off by default): the in-game interface drawn
--- with the remastered textures. Every faction gets the same machined-metal parts; a faction changes only the colour
+-- Updated UI visuals (Options > Interface, option key scfa_ui_remaster: false, 'replay' or true; 'replay' by default,
+-- so replays, whose bar is new anyway, show it and games don't): the in-game interface drawn with the remastered
+-- textures. Every faction gets the same machined-metal parts; a faction changes only the colour
 -- of the light. Panels keep their size and place, so the layouts don't change: a texture the game asks for is looked
 -- up under /scfa/textures/ui/remaster/<skin>/ first, then /scfa/textures/ui/remaster/common/, and the game's own
 -- texture is used when neither has it. With the option off nothing here changes what the game draws.
@@ -10,18 +11,35 @@ local Prefs = import('/lua/user/prefs.lua')
 
 local root = '/scfa/textures/ui/remaster/'
 
--- The option's value, read once and then kept by OnChosen; nil until first read.
-local enabled = nil
+-- The option's value (false, 'replay' or true), read once and then kept by OnChosen; nil until first read.
+local chosen = nil
+
+-- Whether `value` turns the visuals on in this session.
+local function On(value)
+    -- SessionIsReplay raises an error outside a game (the menus)
+    return value == true or (value == 'replay' and SessionIsActive() and SessionIsReplay() == true)
+end
 
 --- Whether the updated visuals are on.
 function Enabled()
-    if enabled == nil then
-        enabled = Prefs.GetOption('scfa_ui_remaster') == true
+    if chosen == nil then
+        chosen = Prefs.GetOption('scfa_ui_remaster')
+        if chosen == nil then
+            chosen = 'replay'
+        end
     end
-    return enabled
+    return On(chosen)
 end
 
 -- What each looked-up name resolved to, per skin: a path, or false for "the game's own".
+--- The design's bold face (Exo 2, packed into scfa-ui.nx2 under fonts/) when the archive has it, else the game's own.
+function BoldFont()
+    if DiskGetFileInfo('/scfa/fonts/Exo2-Bold.ttf') then
+        return 'Exo 2 Bold'
+    end
+    return 'Arial Bold'
+end
+
 local cache = {}
 
 --- The remastered texture for `filespec` (a name relative to a skin's texture folder, such as
@@ -55,21 +73,26 @@ end
 --- the interface is skinned and laid out again, as the rotate-skin key does, with the panels' state kept. Runs a frame
 --- later, after the options screen has saved its table.
 function OnChosen(value, startup)
-    local on = value == true
     if startup then
-        enabled = on
+        chosen = value
         return
     end
     ForkThread(function()
         WaitSeconds(0)
-        if enabled == on then
+        local was = Enabled()
+        chosen = value
+        if On(value) == was then
             return
         end
-        enabled = on
         cache = {}
         if GameUiActive() then
             local UIUtil = import('/lua/ui/uiutil.lua')
             UIUtil.UpdateCurrentSkin({})
+            -- the chat window takes its look when it is built
+            local ok, why = pcall(function() import('/lua/ui/game/chat/ChatInterface.lua').ScfaReset() end)
+            if not ok then
+                WARN('scfa-re chat switch: ' .. tostring(why))
+            end
         end
     end)
 end

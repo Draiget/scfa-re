@@ -1,9 +1,12 @@
--- Panels of the engine's interface drawn at any size from pieces tools/ui-textures cuts from the design: fixed
--- corners and stretched strips laid around a control (framespec.lua and textures/ui/remaster/<faction>/frames/ in
--- scfa-ui.nx2). Without the archive Attach returns nil, and the caller draws its plain look.
+-- Panels of the engine's interface drawn at any size. With an engine that draws SVG (ScfaUi_Svg) each frame is one
+-- picture drawn from the design at the control's size (vector.lua). Otherwise from pieces tools/ui-textures cuts from
+-- the design: fixed corners and stretched strips laid around a control (framespec.lua and
+-- textures/ui/remaster/<faction>/frames/ in scfa-ui.nx2). With neither, Attach returns nil and the caller draws its
+-- plain look.
 
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
+local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
 
 local kUnits = 0.8 -- the design's pixels are screen pixels at UI scale 1.25
 local spec = false
@@ -31,8 +34,11 @@ local function Path(skin, name, row, column)
     return string.format('/scfa/textures/ui/remaster/%s/frames/%s_%d%d.dds', Faction(skin), name, row, column)
 end
 
---- Whether the pieces of frame `name` are there.
+--- Whether frame `name` can be drawn: as a vector picture, or from its pieces.
 function Has(name, skin)
+    if Vector.Has(name) then
+        return true
+    end
     local s = Spec()
     return s and s[name] and DiskGetFileInfo(Path(skin, name, 0, 0)) and true or false
 end
@@ -71,9 +77,93 @@ local function Edges(parts, pad, origin, size, i)
     return math.floor(base + starts[i]), math.floor(base + starts[i] + lengths[i])
 end
 
+-- Frame `name` as one vector picture over `control` and its padding, drawn again when its pixel size has changed and
+-- then held still a moment (a growing panel is stretched meanwhile).
+local function AttachVector(control, name, skin, depth)
+    local frame = { name = name, skin = skin }
+    local cell = Bitmap(control)
+    cell:DisableHitTest()
+    local function Pad(side)
+        local l, t, r, b = Vector.Pad(frame.name)
+        return ({ l, t, r, b })[side] * Px()
+    end
+    cell.Left:Set(function() return math.floor(control.Left() - Pad(1)) end)
+    cell.Top:Set(function() return math.floor(control.Top() - Pad(2)) end)
+    cell.Width:Set(function() return math.floor(control.Left() + control.Width() + Pad(3)) - cell.Left() end)
+    cell.Height:Set(function() return math.floor(control.Top() + control.Height() + Pad(4)) - cell.Top() end)
+    cell.Depth:Set(function() return control.Depth() + (depth or 0) end)
+    frame.cells = { { bitmap = cell, row = 0, column = 0 } }
+    -- the world behind the frame's glass is blurred (backdrop.lua); the name is read each frame, as :Set changes it
+    import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(cell, function(w, h)
+        local l, t, r, b = Vector.Pad(frame.name)
+        local glass = Vector.GlassOf(frame.name, w - l - r, h - t - b)
+        if not glass then
+            return nil
+        end
+        local out = {}
+        for _, g in glass do
+            table.insert(out, { g[1] + l, g[2] + t, g[3], g[4], g[5] })
+        end
+        return out
+    end)
+    local drawn, pending, still = nil, nil, 0
+    local function Key()
+        return frame.name .. '|' .. cell.Width() .. 'x' .. cell.Height() .. '|' .. Px()
+    end
+    local function Redraw(key)
+        local path = Vector.Draw(frame.name, frame.skin, cell.Width(), cell.Height(), Px())
+        if path then
+            cell:SetTexture(path)
+            drawn = key
+        end
+    end
+    cell:SetNeedsFrameUpdate(true)
+    cell.OnFrame = function(self, delta)
+        local key = Key()
+        if key == drawn then
+            pending = nil
+            return
+        end
+        if not drawn then
+            Redraw(key)
+        elseif key ~= pending then
+            pending, still = key, 0
+        else
+            still = still + (delta or 0)
+            if still >= 0.12 then
+                Redraw(key)
+            end
+        end
+    end
+    frame.Set = function(self, other)
+        if other == self.name or not Vector.Has(other) then
+            return
+        end
+        self.name = other
+        Redraw(Key())
+    end
+    frame.SetSkin = function(self, skinName)
+        if skinName ~= self.skin then
+            self.skin = skinName
+            Redraw(Key())
+        end
+    end
+    frame.Show = function(self, shown)
+        if shown then cell:Show() else cell:Hide() end
+    end
+    frame.Destroy = function(self)
+        cell:Destroy()
+        self.cells = {}
+    end
+    return frame
+end
+
 --- Lays frame `name` around `control`, `depth` above it (negative: below its other children). Returns the frame
---- (:Set(name) swaps to another frame with the same cuts, :Destroy()), or nil without its pieces.
+--- (:Set(name) swaps to another frame with the same cuts, :Destroy()), or nil when it can't be drawn.
 function Attach(control, name, skin, depth)
+    if Vector.Has(name) then
+        return AttachVector(control, name, skin, depth)
+    end
     if not Has(name, skin) then
         return nil
     end

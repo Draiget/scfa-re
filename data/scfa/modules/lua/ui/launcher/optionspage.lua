@@ -40,7 +40,7 @@ end
 
 --- An option's help in the player's language: FAF's tooltip (options_<key>, translated by the game's own LOC), else
 --- its tip, else the launcher's own text for options FAF has none for (optionhelp.lua, per language).
-local function Help(item)
+function Help(item)
     -- The launcher's own translation of the engine's options (FAF's are translated by FAF, through LOC below).
     local helpOk, own = pcall(import, '/scfa/modules/lua/ui/launcher/optionhelp.lua')
     local translated = helpOk and own.Translated(item.key)
@@ -60,7 +60,7 @@ end
 
 --- `text` cut to fit `control`'s width (or `width` pixels), whole characters (UTF-8) and "..." when cut: the row's one
 --- line of help; the whole text shows under the list while the mouse is on the row.
-local function FitLine(control, text, width)
+function FitLine(control, text, width)
     width = width or control.Right() - control.Left()
     if width <= 0 or control:GetStringAdvance(text) <= width then
         return text
@@ -161,6 +161,116 @@ function LauncherSections(data)
         if not moved[item.key] then table.insert(sections.ui.items, item) end
     end
     return sections
+end
+
+--- The option values of `view` (its data, tab and Paint): load, change, apply, revert and defaults. The launcher's
+--- options page and the game's compact options window share it; `view.Hush` is called before a change.
+function Model(view)
+    --- The values as they are saved, and the ones being edited.
+    function view:Load()
+        local ok, current = pcall(Logic().GetCurrent)
+        self.current = ok and CopyTable(current) or {}
+        self.pending = CopyTable(self.current)
+        pcall(Logic().Repopulate) -- lists that depend on the machine (displays, resolutions)
+        for _, section in self.data do
+            for _, item in section.items do
+                if item.init then
+                    pcall(item.init)
+                end
+                -- What FAF's logic calls to show a value it set (a verify undo, a restart cancel) on the control.
+                local this = item
+                this.control = this.control or true
+                this.change = function(control, value)
+                    view.pending[this.key] = value
+                    view:Paint()
+                end
+            end
+        end
+    end
+
+    function view:Changed()
+        local count = 0
+        for key, value in self.pending do
+            if self.current[key] ~= value then
+                count = count + 1
+            end
+        end
+        return count
+    end
+
+    function view:Set(item, value)
+        if self.Hush then
+            self:Hush()
+        end
+        self.pending[item.key] = value
+        if item.update then
+            pcall(item.update, nil, value) -- a live preview (volumes)
+        end
+        self:Paint()
+    end
+
+    function view:Apply()
+        local logic = Logic()
+        logic.SetSummonRestartDialogCallback(function(proceed, cancel)
+            -- Added in our engine implementation (issue #729): outside a match the game starts again by itself.
+            local label, button = import('/scfa/modules/lua/ui/restart.lua').Button(proceed)
+            UIUtil.QuickDialog(GetFrame(0), 'Some of these changes take effect only after the game starts again.',
+                label, button, 'Keep playing', cancel, nil, nil, true,
+                { worldCover = true, enterButton = 1, escapeButton = 2 })
+        end)
+        logic.SetSummonVerifyDialogCallback(function(undo)
+            local answered = false
+            local dialog = UIUtil.QuickDialog(GetFrame(0), 'Keep these display settings? They go back in 15 seconds.',
+                'Keep', function() answered = true end, 'Go back', function()
+                    answered = true
+                    undo()
+                    view:Load()
+                    view:Paint()
+                end, nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
+            ForkThread(function()
+                WaitSeconds(15)
+                if not answered then
+                    answered = true
+                    if dialog then
+                        pcall(dialog.Destroy, dialog)
+                    end
+                    undo()
+                    view:Load()
+                    view:Paint()
+                end
+            end)
+        end)
+        local changed = self:Changed()
+        local done, why = pcall(logic.SetCurrent, CopyTable(self.pending))
+        if not done then
+            WARN('LAUNCHER: options failed to apply: ' .. tostring(why))
+        end
+        LOG('LAUNCHER: options applied (' .. changed .. ' changed)')
+        self:Load()
+        self:Paint()
+    end
+
+    function view:Revert()
+        for _, section in self.data do
+            for _, item in section.items do
+                if item.cancel and self.pending[item.key] ~= self.current[item.key] then
+                    pcall(item.cancel)
+                end
+            end
+        end
+        self.pending = CopyTable(self.current)
+        self:Paint()
+    end
+
+    --- The tab's options back to their defaults (waiting for Apply).
+    function view:Defaults()
+        local section = self.data[self.tab]
+        for _, item in section and section.items or {} do
+            if item.type ~= 'header' and item.default ~= nil then
+                self:Set(item, item.default)
+            end
+        end
+    end
 end
 
 -- The page is built again (a profile switch, a new text size) while open; it comes back on the same tab.
@@ -302,6 +412,8 @@ function Build(launcher, page)
         end
     end
 
+    view.Hush = function() ShowHelp(nil) end
+
     -- The Key bindings tab (keyspage.lua): its own list and presets where the options' rows are.
     local keysBuilt, keysWhy = pcall(function()
         import('/scfa/modules/lua/ui/launcher/keyspage.lua').Build(launcher, page, view)
@@ -383,109 +495,7 @@ function Build(launcher, page)
         return self.top, self:Shown(), table.getn(self.lines)
     end
 
-    --- The values as they are saved, and the ones being edited.
-    function view:Load()
-        local ok, current = pcall(Logic().GetCurrent)
-        self.current = ok and CopyTable(current) or {}
-        self.pending = CopyTable(self.current)
-        pcall(Logic().Repopulate) -- lists that depend on the machine (displays, resolutions)
-        for _, section in self.data do
-            for _, item in section.items do
-                if item.init then
-                    pcall(item.init)
-                end
-                -- What FAF's logic calls to show a value it set (a verify undo, a restart cancel) on the control.
-                local this = item
-                this.control = this.control or true
-                this.change = function(control, value)
-                    view.pending[this.key] = value
-                    view:Paint()
-                end
-            end
-        end
-    end
-
-    function view:Changed()
-        local count = 0
-        for key, value in self.pending do
-            if self.current[key] ~= value then
-                count = count + 1
-            end
-        end
-        return count
-    end
-
-    function view:Set(item, value)
-        ShowHelp(nil)
-        self.pending[item.key] = value
-        if item.update then
-            pcall(item.update, nil, value) -- a live preview (volumes)
-        end
-        self:Paint()
-    end
-
-    function view:Apply()
-        local logic = Logic()
-        logic.SetSummonRestartDialogCallback(function(proceed, cancel)
-            -- Added in our engine implementation (issue #729): outside a match the game starts again by itself.
-            local label, button = import('/scfa/modules/lua/ui/restart.lua').Button(proceed)
-            UIUtil.QuickDialog(GetFrame(0), 'Some of these changes take effect only after the game starts again.',
-                label, button, 'Keep playing', cancel, nil, nil, true,
-                { worldCover = true, enterButton = 1, escapeButton = 2 })
-        end)
-        logic.SetSummonVerifyDialogCallback(function(undo)
-            local answered = false
-            local dialog = UIUtil.QuickDialog(GetFrame(0), 'Keep these display settings? They go back in 15 seconds.',
-                'Keep', function() answered = true end, 'Go back', function()
-                    answered = true
-                    undo()
-                    view:Load()
-                    view:Paint()
-                end, nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
-            ForkThread(function()
-                WaitSeconds(15)
-                if not answered then
-                    answered = true
-                    if dialog then
-                        pcall(dialog.Destroy, dialog)
-                    end
-                    undo()
-                    view:Load()
-                    view:Paint()
-                end
-            end)
-        end)
-        local changed = self:Changed()
-        local done, why = pcall(logic.SetCurrent, CopyTable(self.pending))
-        if not done then
-            WARN('LAUNCHER: options failed to apply: ' .. tostring(why))
-        end
-        LOG('LAUNCHER: options applied (' .. changed .. ' changed)')
-        self:Load()
-        self:Paint()
-    end
-
-    function view:Revert()
-        for _, section in self.data do
-            for _, item in section.items do
-                if item.cancel and self.pending[item.key] ~= self.current[item.key] then
-                    pcall(item.cancel)
-                end
-            end
-        end
-        self.pending = CopyTable(self.current)
-        self:Paint()
-    end
-
-    --- The tab's options back to their defaults (waiting for Apply).
-    function view:Defaults()
-        local section = self.data[self.tab]
-        for _, item in section and section.items or {} do
-            if item.type ~= 'header' and item.default ~= nil then
-                self:Set(item, item.default)
-            end
-        end
-    end
+    Model(view)
 
     --- The rows: the tab's items, or every item whose title matches the search (with its tab's name).
     function view:Entries()

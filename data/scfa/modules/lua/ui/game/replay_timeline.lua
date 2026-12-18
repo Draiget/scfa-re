@@ -46,6 +46,7 @@ K.GrowSeconds = 0.18
 K.EarlyTicks = 50      -- a click on a moment goes this much before it
 K.FadeSeconds = 0.12
 K.KeyframeRefreshSeconds = 1
+K.BoldFont = import('/scfa/modules/lua/ui/remaster/remaster.lua').BoldFont() -- labels, names and times
 K.ToggleKey = 'Ctrl-T'
 
 -- The light of each faction, as the design's palettes (tools/ui-textures/design/kit.js, F).
@@ -147,8 +148,9 @@ local function Glyph(parent, name, size, color, depth)
     return b
 end
 
-local function Text(parent, text, size, color, depth)
-    local t = UIUtil.CreateText(parent, text, size, UIUtil.bodyFont)
+-- K.BoldFont for labels, names and times, as the design's bold face.
+local function Text(parent, text, size, color, depth, bold)
+    local t = UIUtil.CreateText(parent, text, size, bold and K.BoldFont or UIUtil.bodyFont)
     t:SetColor('ff' .. color)
     t:DisableHitTest()
     t.Depth:Set(function() return parent.Depth() + (depth or 4) end)
@@ -215,7 +217,7 @@ local function Button(parent, width, icon, label, tip, chip)
         b.mIcon = Glyph(b, icon, 14, 'ffffff')
         LayoutHelpers.AtLeftIn(b.mIcon, b, 6)
         LayoutHelpers.AtVerticalCenterIn(b.mIcon, b)
-        b.mLabel = Text(b, label, 10, pal.text)
+        b.mLabel = Text(b, label, 10, pal.text, nil, true)
         LayoutHelpers.AtLeftIn(b.mLabel, b, 24)
         LayoutHelpers.AtVerticalCenterIn(b.mLabel, b)
     elseif icon then
@@ -223,7 +225,7 @@ local function Button(parent, width, icon, label, tip, chip)
         LayoutHelpers.AtCenterIn(b.mIcon, b)
     end
     if label and not chip then
-        b.mLabel = Text(b, label, 10, pal.text)
+        b.mLabel = Text(b, label, 10, pal.text, nil, true)
         LayoutHelpers.AtLeftIn(b.mLabel, b, 6)
         LayoutHelpers.AtVerticalCenterIn(b.mLabel, b)
         b.mArrow = Glyph(b, 'up', 10, pal.arrow)
@@ -441,7 +443,8 @@ local function Players()
                 table.insert(teams, index)
                 team = table.getn(teams)
             end
-            table.insert(players, { army = index, name = army.nickname, color = army.color, team = team })
+            table.insert(players, { army = index, name = army.nickname, color = army.color, team = team,
+                faction = army.faction })
         end
     end
     table.sort(players, function(a, b)
@@ -535,7 +538,7 @@ function Create(keepMoments)
     nextB.Left:Set(function() return play.Right() + Scale(2) end)
     LayoutHelpers.AtVerticalCenterIn(nextB, row)
 
-    local current = Text(row, "00:00", 14, 'ffffff')
+    local current = Text(row, "00:00", 15, 'ffffff', nil, true)
     current.Left:Set(function() return nextB.Right() + Scale(6) end)
     LayoutHelpers.AtVerticalCenterIn(current, row)
 
@@ -634,7 +637,7 @@ function Create(keepMoments)
         local width = 46 + string.len(kind.title) * 5.7
         local chip = ViewPart(Button(view, width, kind.glyph, kind.title, "Show or hide these", true))
         LayoutHelpers.AtLeftTopIn(chip, view, chipX, 9)
-        chip.mCount = Text(chip, "0", 10, pal.core, 7)
+        chip.mCount = Text(chip, "0", 10, pal.core, 7, true)
         LayoutHelpers.AtRightIn(chip.mCount, chip, 7)
         LayoutHelpers.AtVerticalCenterIn(chip.mCount, chip)
         chip:SetOn(true)
@@ -649,6 +652,11 @@ function Create(keepMoments)
     end
     local graphChip = ViewPart(Button(view, 86, 'graph', "Army value", "Show both teams' army value over time", true))
     LayoutHelpers.AtRightTopIn(graphChip, view, 11, 9)
+    -- how far the replay has been read ahead (its furthest prepared keyframe), beside the graph's chip
+    local readAhead = ViewPart(Text(view, '', 10, pal.soft))
+    readAhead.Right:Set(function() return graphChip.Left() - Scale(8) end)
+    readAhead.Top:Set(function() return graphChip.Top() + (graphChip.Height() - readAhead.Height()) / 2 end)
+    scrubber.mReadAhead = readAhead
     graphChip.OnClick = function(self)
         state.graph = not state.graph
         self:SetOn(state.graph)
@@ -673,12 +681,32 @@ function Create(keepMoments)
         lane.strip.Top:Set(lane.bg.Top)
         lane.strip.Width:Set(function() return Scale(3) end)
         lane.strip.Height:Set(lane.bg.Height)
+        -- the army's colour: under the game's cut-out icon when the faction has no large sign
         lane.swatch = ViewPart(Rect(view, ArmyColor(p.color), 3))
-        lane.swatch.Left:Set(function() return lane.bg.Left() + Scale(9) end)
-        lane.swatch.Width:Set(function() return Scale(10) end)
-        lane.swatch.Height:Set(function() return Scale(10) end)
-        lane.swatch.Top:Set(function() return LaneY(i) - Scale(5) end)
-        lane.name = ViewPart(Text(view, p.name or ('Player ' .. i), 11, 'eef4f5'))
+        lane.swatch.Left:Set(function() return lane.bg.Left() + Scale(8) end)
+        lane.swatch.Width:Set(function() return Scale(12) end)
+        lane.swatch.Height:Set(function() return Scale(12) end)
+        lane.swatch.Top:Set(function() return LaneY(i) - Scale(6) end)
+        -- the faction's shape itself in the army's colour, with no square behind it, as the design draws it
+        local shape = p.faction and import('/scfa/modules/lua/ui/remaster/glass.lua').Sign(p.faction + 1,
+            ArmyColor(p.color), Scale(12))
+        if shape then
+            local mark = ViewPart(Bitmap(view))
+            mark:SetTexture(shape)
+            mark:DisableHitTest()
+            LayoutHelpers.FillParent(mark, lane.swatch)
+            mark.Depth:Set(function() return lane.swatch.Depth() + 1 end)
+            lane.swatch:SetAlpha(0)
+        elseif p.faction and UIUtil.GetFactionIcon then
+            local ok, icon = pcall(UIUtil.GetFactionIcon, p.faction)
+            if ok and icon then
+                local mark = ViewPart(Bitmap(view, UIUtil.UIFile(icon)))
+                mark:DisableHitTest()
+                LayoutHelpers.FillParent(mark, lane.swatch)
+                mark.Depth:Set(function() return lane.swatch.Depth() + 1 end)
+            end
+        end
+        lane.name = ViewPart(Text(view, p.name or ('Player ' .. i), 11, 'eef4f5', nil, true))
         lane.name.Left:Set(function() return lane.swatch.Right() + Scale(5) end)
         lane.name.Top:Set(function() return LaneY(i) - lane.name.Height() / 2 end)
         lane.dash = ViewPart(Rect(view, Alpha(pal.dim, 0x5a), 2))
@@ -1207,7 +1235,13 @@ function Create(keepMoments)
             untilKeyframeRefresh = untilKeyframeRefresh - delta
             if untilKeyframeRefresh <= 0 then
                 untilKeyframeRefresh = K.KeyframeRefreshSeconds
-                scrubber:SetKeyframes(GetReplayKeyframeTicks())
+                local keyframes = GetReplayKeyframeTicks()
+                scrubber:SetKeyframes(keyframes)
+                local furthest = 0
+                for _, t in keyframes or {} do
+                    furthest = math.max(furthest, t)
+                end
+                scrubber.mReadAhead:SetText(furthest > playhead and ('Reading ahead ' .. FormatTicks(furthest)) or '')
             end
             if not scrubber:IsDragging() then
                 current:SetText(FormatTicks(playhead))

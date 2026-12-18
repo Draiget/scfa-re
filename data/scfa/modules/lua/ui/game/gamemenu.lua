@@ -57,7 +57,15 @@ end
 --- click; a second call closes it. onClose runs when it goes (the tab's button unchecks).
 -- The remastered menu (Options > Interface > Updated UI visuals): the same entries on glass buttons in a light glass
 -- window, from the design's pieces in scfa-ui.nx2 (remaster/frame.lua). Sizes in units: the design's pixels * 0.8.
-local kGlass = { width = 333, top = 51, pitch = 54, button = 46, bottom = 67, side = 20 }
+local kGlass = { width = 332.8, top = 51.2, pitch = 54.4, button = 46.4, bottom = 67.2, side = 20 }
+-- The design gives the title, the buttons' labels and Close Menu the game's own title face.
+local kTitleFont = 'Zeroes Three'
+local kTitleRise = 0.92 -- from its baseline to its top, in font sizes
+
+-- Screen pixels per design pixel.
+local function Px()
+    return 0.8 * LayoutHelpers.GetPixelScaleFactor()
+end
 
 local function GlassButton(parent, label, danger, onClick)
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
@@ -66,10 +74,12 @@ local function GlassButton(parent, label, danger, onClick)
     LayoutHelpers.SetDimensions(button, kGlass.width - 2 * kGlass.side, kGlass.button)
     button.Depth:Set(function() return parent.Depth() + 5 end)
     local frame = Frame.Attach(button, base, skin, 0)
-    local text = UIUtil.CreateText(button, label, 16, UIUtil.titleFont)
+    local text = UIUtil.CreateText(button, label, 16, kTitleFont)
     text:SetColor(danger and 'ffffb0a6' or 'fff6f07c')
     text:DisableHitTest()
-    LayoutHelpers.AtCenterIn(text, button)
+    LayoutHelpers.AtHorizontalCenterIn(text, button)
+    -- the label's baseline 36 design pixels down the 58 high button (metal.js hbtn)
+    text.Top:Set(function() return button.Top() + math.floor((36 - 20 * kTitleRise) * Px()) end)
     text.Depth:Set(function() return button.Depth() + 3 end)
     button.enabled = true
     button.SetEnabled = function(self, on)
@@ -107,37 +117,44 @@ local function OpenRemastered(entries, actions, onClose, gameOver)
         end
     end
     local count = table.getn(listed)
-    local height = kGlass.top + count * kGlass.pitch + kGlass.bottom
-    local cover = Widgets.Modal(root, kGlass.width, height, { bare = true, dim = '80020507' })
+    local height = kGlass.top + (count - 1) * kGlass.pitch + kGlass.button + kGlass.bottom
+    local cover = Widgets.Modal(root, kGlass.width, height, { bare = true, dim = '80020507',
+        place = function(panel, rise)
+            -- the design's window sits 3 design pixels below the middle (168 to 918 on 1080)
+            panel.Left:Set(function() return root.Left() + math.floor((root.Width() - panel.Width()) / 2) end)
+            panel.Top:Set(function()
+                return root.Top() + math.floor((root.Height() - panel.Height()) / 2 + 3 * Px()) + rise
+            end)
+        end })
     local panel = cover.panel
     local menu = { cover = cover, buttons = {} }
     current = menu
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
     Frame.Attach(panel, 'menuwin', skin, 0)
 
-    local title = UIUtil.CreateText(panel, LOC('<LOC _Game_Menu>Game Menu'), 20, UIUtil.titleFont)
+    local title = UIUtil.CreateText(panel, LOC('<LOC _Game_Menu>Game Menu'), 20, kTitleFont)
     title:SetColor('fff4fbfc')
     title:DisableHitTest()
     LayoutHelpers.AtHorizontalCenterIn(title, panel)
-    LayoutHelpers.AtTopIn(title, panel, 22)
+    title.Top:Set(function() return panel.Top() + math.floor((44 - 25 * kTitleRise) * Px()) end)
     title.Depth:Set(function() return panel.Depth() + 5 end)
-    local glow = Frame.Faction(skin)
-    local light = ({ uef = 'ff8ed3de', cybran = 'ffff2a1c', aeon = 'ff86e62a', seraphim = 'ffeebf3a' })[glow]
-    for _, side in { -1, 1 } do
-        local k = side
-        local line = Bitmap(panel)
-        line:SetSolidColor(light)
-        line:SetAlpha(0.55)
-        line:DisableHitTest()
-        line.Height:Set(1)
-        line.Width:Set(function() return math.max(0, panel.Width() / 2 - title.Width() / 2 - LayoutHelpers.ScaleNumber(36)) end)
-        line.Top:Set(function() return math.floor(title.Top() + title.Height() / 2) end)
-        if k < 0 then
-            line.Left:Set(function() return panel.Left() + LayoutHelpers.ScaleNumber(12) end)
-        else
-            line.Right:Set(function() return panel.Right() - LayoutHelpers.ScaleNumber(12) end)
+    -- The lines beside the title (holoTitle), one vector picture 330 design pixels wide.
+    if rawget(_G, 'ScfaUi_Svg') then
+        local Vector = import('/scfa/modules/lua/ui/remaster/vector.lua')
+        local px = Px()
+        local w, h = math.floor(338 * px), math.floor(18 * px)
+        local tw = title.Width() / px / 2 + 22
+        local path = Vector.Paint(Frame.Faction(skin), w, h, px,
+            Vector.Parts.HoloTitle(Vector.Palette(Frame.Faction(skin)), 169, 9, 330, tw))
+        if path then
+            local lines = Bitmap(panel, path)
+            lines:DisableHitTest()
+            lines.Width:Set(w)
+            lines.Height:Set(h)
+            lines.Left:Set(function() return panel.Left() + math.floor((panel.Width() - w) / 2) end)
+            lines.Top:Set(function() return panel.Top() + math.floor((44 - 25 * 0.34 - 9) * px) end)
+            lines.Depth:Set(function() return panel.Depth() + 4 end)
         end
-        line.Depth:Set(function() return panel.Depth() + 4 end)
     end
 
     local function Run(action)
@@ -160,10 +177,11 @@ local function OpenRemastered(entries, actions, onClose, gameOver)
         table.insert(menu.buttons, button)
     end
     if close then
-        local text = UIUtil.CreateText(panel, LOC(close.label), 13, UIUtil.titleFont)
+        local text = UIUtil.CreateText(panel, LOC(close.label), 12.8, kTitleFont)
         text:SetColor('ffcfe6ea')
         LayoutHelpers.AtHorizontalCenterIn(text, panel)
-        LayoutHelpers.AtBottomIn(text, panel, 26)
+        -- its baseline 41 design pixels above the window's bottom
+        text.Top:Set(function() return panel.Bottom() - math.floor((41 + 16 * kTitleRise) * Px()) end)
         text.Depth:Set(function() return panel.Depth() + 5 end)
         text.action = 'Return'
         text.HandleEvent = function(self, event)
@@ -278,12 +296,81 @@ local function OptionsPlace()
     return w, h, left, top
 end
 
+-- Updated UI visuals: the design's compact options window (optionsglass.lua), over the world dimmed a little and
+-- still clickable around it; moved by its title band, resized by its edges, its place kept. Nil when it can't open.
+local function OpenGlass()
+    local Glass = import('/scfa/modules/lua/ui/game/optionsglass.lua')
+    local root = Layer()
+    Anim.Attach(root)
+    local w, h, left, top = Glass.Place()
+    local spot = { left = Scale(left), top = Scale(top) }
+    local cover = Widgets.Modal(root, w, h, {
+        see = true,
+        bare = true,
+        place = function(panel, rise)
+            panel.Left:Set(root.Left() + spot.left)
+            panel.Top:Set(root.Top() + spot.top + rise)
+        end,
+    })
+    local panel = cover.panel
+    local dim = Bitmap(cover)
+    dim:SetSolidColor('47000000')
+    dim:DisableHitTest()
+    LayoutHelpers.FillParent(dim, root)
+    dim.Depth:Set(function() return cover.Depth() end)
+    local dialog = { cover = cover }
+    currentOptions = dialog
+    function dialog:Close(applied)
+        self.closed = true
+        if currentOptions == dialog then
+            currentOptions = false
+        end
+        if not applied and self.view and self.view.Revert then
+            pcall(self.view.Revert, self.view) -- live previews (volumes) go back
+        end
+        root:Destroy()
+    end
+    cover.Close = function() dialog:Close() end
+    local built, why = pcall(Glass.Build, panel, dialog)
+    if not built then
+        WARN('GAME MENU: the compact options failed: ' .. tostring(why))
+        root:Destroy()
+        currentOptions = false
+        return nil
+    end
+    local minWidth, minHeight = Glass.MinUnits()
+    local catcher = Widgets.Movable(panel, {
+        header = function() return panel.Top() + math.floor(64 * 0.8 * LayoutHelpers.GetPixelScaleFactor()) end,
+        minWidth = minWidth,
+        minHeight = minHeight,
+        onPlace = function(newLeft, newTop)
+            spot.left, spot.top = newLeft - root.Left(), newTop - root.Top()
+            dialog.Fit()
+        end,
+        onDone = function()
+            Glass.Save(LayoutHelpers.InvScaleNumber(spot.left), LayoutHelpers.InvScaleNumber(spot.top),
+                LayoutHelpers.InvScaleNumber(panel.Width()), LayoutHelpers.InvScaleNumber(panel.Height()))
+        end,
+    })
+    -- The bare panel takes no clicks of its own: the edges and the title band go to the mover, under the window's
+    -- controls.
+    catcher.Depth:Set(function() return panel.Depth() + 1 end)
+    LOG('GAME MENU: options open (compact)')
+    return dialog
+end
+
 --- The launcher's options page in a dialog over the game; `tab` 'keys' opens its Key bindings tab. The game stays
 --- undimmed and clickable around it, so a graphics change shows behind it; it moves by its header and resizes by its
 --- edges. In a low window it takes the screen and stays there.
 function OpenOptions(tab)
     if currentOptions then
         currentOptions:Close()
+    end
+    if tab ~= 'keys' and not Theme.Low() and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') then
+        local dialog = OpenGlass()
+        if dialog then
+            return dialog
+        end
     end
     local root = Layer()
     Anim.Attach(root)

@@ -13,3 +13,34 @@ do
         fafCreateDialog2(victory, showCampaign, operationVictoryTable, midGame)
     end
 end
+
+-- Updated UI visuals (Options > Interface): the design's end-of-game screen (endglass.lua) in place of FAF's skirmish
+-- screen. Exit does what FAF's Continue / Exit to FAF does.
+do
+    local fafCreateSkirmishScreen = CreateSkirmishScreen
+    function CreateSkirmishScreen(victory, showCampaign, operationVictoryTable)
+        local ok, remaster = pcall(import, '/scfa/modules/lua/ui/remaster/remaster.lua')
+        if showCampaign or not (ok and remaster.Enabled() and rawget(_G, 'ScfaUi_Svg')) then
+            return fafCreateSkirmishScreen(victory, showCampaign, operationVictoryTable)
+        end
+        if dialog then
+            return
+        end
+        local hotstats = import('/lua/ui/dialogs/hotstats.lua')
+        local opened, screen = pcall(import('/scfa/modules/lua/ui/game/endglass.lua').Open, victory, hotstats.scoreData,
+            function()
+                pcall(hotstats.clean_view)
+                ConExecute('ren_Oblivion false')
+                if HasCommandLineArg('/gpgnet') then
+                    import('/lua/ui/dialogs/eschandler.lua').SafeQuit()
+                else
+                    ExitGame()
+                end
+            end)
+        if not opened then
+            WARN('END SCREEN: the updated screen failed: ' .. tostring(screen))
+            return fafCreateSkirmishScreen(victory, showCampaign, operationVictoryTable)
+        end
+        dialog = screen.root
+    end
+end

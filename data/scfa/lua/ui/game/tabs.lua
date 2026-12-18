@@ -72,7 +72,37 @@ do
         end
     end
 
+    local function DiplomacyTab(checked)
+        for _, tab in (controls.tabs or {}) do
+            if tab.Data and tab.Data.content == 'diplomacy' then
+                tab:SetCheck(checked, true)
+            end
+        end
+    end
+
     function BuildContent(contentID)
+        if contentID ~= 'diplomacy' then
+            local okd, Diplomacy = pcall(import, '/scfa/modules/lua/ui/game/diplglass.lua')
+            if okd and Diplomacy.Current() then
+                Diplomacy.Close()
+            end
+        end
+        -- Updated UI visuals: diplomacy is a glass panel of its own (/scfa/modules/lua/ui/game/diplglass.lua)
+        if contentID == 'diplomacy' and import('/scfa/modules/lua/ui/remaster/remaster.lua').Enabled() then
+            local ok, why = pcall(function()
+                if controls.contentGroup then
+                    fafCollapseWindow()
+                end
+                local panel = import('/scfa/modules/lua/ui/game/diplglass.lua').Open(function()
+                    DiplomacyTab(false)
+                end)
+                DiplomacyTab(panel and true or false)
+            end)
+            if ok then
+                return
+            end
+            WARN('diplomacy: falling back to FAF\'s panel: ' .. tostring(why))
+        end
         if contentID == 'main' and Wanted() then
             local ok, why = pcall(function()
                 local GameMenu = import('/scfa/modules/lua/ui/game/gamemenu.lua')
@@ -96,6 +126,14 @@ do
     end
 
     function CollapseWindow(callback)
+        local okd, Diplomacy = pcall(import, '/scfa/modules/lua/ui/game/diplglass.lua')
+        if okd and Diplomacy.Current() then
+            Diplomacy.Close()
+            if callback then
+                callback()
+            end
+            return
+        end
         local ok, GameMenu = pcall(import, '/scfa/modules/lua/ui/game/gamemenu.lua')
         local menu = ok and GameMenu.Current()
         if menu then
@@ -134,4 +172,45 @@ do
             import('/scfa/modules/lua/ui/griff/opened.lua').Add(controls.contentGroup)
         end
     end
+end
+
+-- Updated UI visuals (Options > Interface): the mode strip under the top menu (Tracking, Build Mode, Score) is a glass
+-- plate (/scfa/modules/lua/ui/game/modestrip.lua) hung where FAF hangs its strip; FAF keeps the modes. Built again
+-- with the tabs' layout, which the option's switch lays out anew.
+do
+    local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
+    local fafUpdateModeDisplay = UpdateModeDisplay
+    local fafSetLayout = SetLayout
+    local strip = false
+
+    function UpdateModeDisplay()
+        if strip then
+            strip:Destroy()
+            strip = false
+        end
+        if not Remaster.Enabled() then
+            return fafUpdateModeDisplay()
+        end
+        if controls.modeDisplay then
+            controls.modeDisplay:Destroy()
+            controls.modeDisplay = false
+        end
+        if table.getsize(modes) == 0 or not controls.parent or not controls.bgBottom then
+            return
+        end
+        local bottom = controls.bgBottom
+        strip = import('/scfa/modules/lua/ui/game/modestrip.lua').Build(controls.parent, modes, function()
+            return bottom.Bottom() + math.floor(ScfaModeGap * import('/scfa/modules/lua/ui/remaster/glass.lua').Px())
+        end)
+    end
+
+    function SetLayout()
+        fafSetLayout()
+        if table.getsize(modes) > 0 then
+            UpdateModeDisplay()
+        end
+    end
+
+    --- Design pixels from the bottom of the top menu's lower piece to the strip.
+    ScfaModeGap = -3
 end
