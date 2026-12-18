@@ -6201,6 +6201,56 @@ function TestWalk()
                     '), ' .. table.getn(coop.chosen and coop.results[coop.chosen.id] or {}) .. ' completions' ..
                     (coop.failure and (', failure ' .. coop.failure) or ''))
                 Wait(2)
+                -- Hosting a mission whose map isn't here: the map comes first, then the host; a map with no download
+                -- says why. Only the stand-in API's missions, and the host is recorded here, not sent.
+                local hostNow, hosted = coop.HostNow, {}
+                coop.HostNow = function(self, mission)
+                    table.insert(hosted, mission.folder)
+                end
+                local function HostAndWait(mission)
+                    local seen, said = {}, {}
+                    coop:Choose(mission)
+                    coop:Host()
+                    for i = 1, 40 do
+                        local text = tostring(coop.statusText)
+                        if not seen[text] then
+                            seen[text] = true
+                            table.insert(said, text)
+                        end
+                        if not coop.mapFetch then
+                            break
+                        end
+                        Wait(0.25)
+                    end
+                    return table.concat(said, ' / ')
+                end
+                local fetched = {}
+                for _, mission in coop.missions or {} do
+                    if string.find(mission.folder, '^standin_coop_') then
+                        local had = Widgets.LocalScenario(mission.folder) and true or false
+                        local before = table.getn(hosted)
+                        local said = HostAndWait(mission)
+                        local here = Widgets.LocalScenario(mission.folder) and true or false
+                        Step('co-op: host ' .. mission.name .. ' (' .. mission.folder .. '): map here before ' ..
+                            tostring(had) .. ', after ' .. tostring(here) .. ', hosted ' ..
+                            tostring(table.getn(hosted) > before) .. ', said: ' .. said)
+                        if here and not had then
+                            table.insert(fetched, mission)
+                        end
+                    end
+                end
+                for _, mission in fetched do
+                    local before = table.getn(hosted)
+                    coop:Choose(mission)
+                    coop:Host()
+                    Step('co-op: host ' .. mission.name .. ' again: downloading ' .. tostring(coop.mapFetch ~= nil) ..
+                        ', hosted at once ' .. tostring(table.getn(hosted) > before))
+                    if rawget(_G, 'FafLibrary_RemoveMap') then
+                        FafLibrary_RemoveMap(mission.folder)
+                        Widgets.ForgetScenario(mission.folder)
+                    end
+                end
+                coop.HostNow = hostNow
                 -- The open games: in the order the titles say, the card under the mouse, one chosen, its mission again.
                 local function Order()
                     local titles = {}

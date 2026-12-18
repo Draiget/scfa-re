@@ -85,6 +85,86 @@ local function Plain(text)
     return (string.gsub(text, '%s+', ' '))
 end
 
+--- A mission's map from FAF's content server: the mission's own download, else the map vault's by folder name
+--- (FAF's vault lists no co-op maps, so that is only for a mission without one). Installed where the game sees it
+--- at once; then the mission is hosted. The page's refresh shows how far it got.
+function FetchMap(view, mission)
+    local function Say(text, bad)
+        view.statusText = text
+        view.statusColor = bad and C.bad or C.accent
+    end
+    if not rawget(_G, 'FafLibrary_InstallMap') or not rawget(_G, 'FafLibrary_Job') then
+        Say('Can\'t host ' .. mission.name .. ': its map ' .. mission.folder ..
+            ' isn\'t on this computer, and this build can\'t download maps.', true)
+        return
+    end
+    local function Wait(id, downloading)
+        local state = FafLibrary_Job(id)
+        while state and state.state == 'working' do
+            if downloading and state.total and state.total > 0 then
+                Say(string.format('Downloading the map of %s... %d %%', mission.name,
+                    math.floor((state.received or 0) * 100 / state.total)))
+            end
+            WaitSeconds(0.25)
+            state = FafLibrary_Job(id)
+        end
+        return state
+    end
+    view.mapFetch = mission
+    Say('Downloading the map of ' .. mission.name .. '...')
+    LOG('LAUNCHER: co-op: ' .. mission.name .. ' needs the map ' .. mission.folder .. '; downloading it')
+    ForkThread(function()
+        local url, failure = mission.mapUrl, nil
+        if (url or '') == '' then
+            local id, why = nil, 'this build has no FAF API access'
+            if rawget(_G, 'FafLibrary_Api') then
+                id, why = FafLibrary_Api('/data/mapVersion',
+                    { filter = 'folderName=="' .. mission.folder .. '"', ['page[size]'] = '1' })
+            end
+            if not id then
+                failure = 'FAF\'s map vault can\'t be asked: ' .. tostring(why)
+            else
+                local state = Wait(id, false)
+                local found = state and state.state == 'done' and state.data and state.data.data
+                local version = type(found) == 'table' and found[1]
+                url = version and version.attributes and version.attributes.downloadUrl
+                if not (state and state.state == 'done') then
+                    failure = 'FAF\'s map vault didn\'t answer: ' .. tostring(state and state.message or 'no answer')
+                elseif not url then
+                    failure = 'FAF has no download of the map ' .. mission.folder
+                end
+            end
+        end
+        if not failure then
+            local install, err = FafLibrary_InstallMap({ url = url, name = mission.folder })
+            local state = install and Wait(install, true)
+            if not install or not state or state.state ~= 'done' then
+                local why = err or (state and state.message)
+                failure = 'the map ' .. mission.folder .. ' didn\'t download: ' ..
+                    ((why and why ~= '') and tostring(why) or 'no answer from FAF\'s content server')
+            end
+        end
+        Widgets.ForgetScenario(mission.folder)
+        if not failure and not Widgets.LocalScenario(mission.folder) then
+            failure = 'the map ' .. mission.folder .. ' downloaded, but the game can\'t read it'
+        end
+        view.mapFetch = nil
+        if failure then
+            WARN('LAUNCHER: co-op: ' .. failure)
+            Say('Can\'t host ' .. mission.name .. ': ' .. failure .. '.', true)
+            return
+        end
+        LOG('LAUNCHER: co-op: installed the map ' .. mission.folder)
+        -- A game joined or started while the map came: the map stays, the mission isn't hosted over it.
+        local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+        if status.match == 'preparing' or status.match == 'running' then
+            Say('The map of ' .. mission.name .. ' is installed; not hosted, as a game started meanwhile.', true)
+            return
+        end
+        view:HostNow(mission)
+    end)
+end
+
 function Build(launcher, page)
     local view = { missions = nil, results = {}, jobs = {}, thumbJobs = {}, tab = 'mission' }
     launcher.coopView = view
@@ -348,6 +428,7 @@ function Build(launcher, page)
                             scenarioOrder = Attr(scenario, 'order') or 0, order = Attr(mission, 'order') or 0,
                             story = Plain(Attr(mission, 'description')),
                             folder = Attr(mission, 'mapFolderName') or Attr(mission, 'folderName') or '',
+                            mapUrl = Attr(mission, 'downloadUrl'),
                             thumbnail = Attr(mission, 'thumbnailUrlLarge') or Attr(mission, 'thumbnailUrlSmall'),
                             version = Attr(mission, 'version'),
                         })
@@ -398,19 +479,35 @@ function Build(launcher, page)
         self:Paint()
     end
 
+    --- Hosts the chosen mission. A map that isn't on this computer is downloaded first, and the mission is hosted once
+    --- it is in.
     function view:Host()
         local mission = self.chosen
         if not mission or mission.folder == '' then
             return
         end
+        -- An older error would stand in the status line over this host's own progress or error.
+        launcher.lastError = false
+        if self.mapFetch then
+            self.statusText = 'Still getting the map of ' .. self.mapFetch.name .. '; it is hosted once the map is here.'
+            self.statusColor = C.accent
+        elseif Widgets.LocalScenario(mission.folder) then
+            self:HostNow(mission)
+        else
+            FetchMap(self, mission)
+        end
+        self:Paint()
+    end
+
+    function view:HostNow(mission)
         local ok, why = launcher:HostRequest({ title = mission.name, map = mission.folder, mod = 'coop',
             visibility = 'public' })
         self.statusText = ok and ('Hosting ' .. mission.name .. '...') or tostring(why)
         self.statusColor = ok and C.accent or C.bad
         LOG('LAUNCHER: co-op: host ' .. mission.name .. ' (' .. mission.folder .. '): ' .. tostring(ok) ..
             (ok and '' or (', ' .. tostring(why))))
-        self:Paint()
     end
+
 
     function view:Poll()
         for key, job in self.jobs do
