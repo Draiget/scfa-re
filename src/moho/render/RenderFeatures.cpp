@@ -74,14 +74,16 @@ namespace moho::render
       &ren_LowPowerGpu
     );
 
-    // Issue #666: -1 decides the device's class (DeviceClass.h) from the device, 0 to 2 force Low, Medium or High.
+    // Issue #666: -1 decides the device's class (DeviceClass.h) from the device, 0 to 3 force Lowest, Low, Medium or
+    // High.
     int ren_DeviceClass = -1;
     TConVar<int> gTConVar_ren_DeviceClass(
       "ren_DeviceClass",
       "The class of the device, which decides what a new profile's options start on: -1 (the default) from the device, "
-      "0 Low (a phone or tablet, or integrated graphics beside 4 processors or fewer or less than 5 GiB of memory), 1 "
-      "Medium (a weak graphics card or a laptop, ren_LowPowerGpu), 2 High. Read once, as ren_LowPowerGpu is: at "
-      "startup use /deviceclass low|medium|high.",
+      "0 Lowest (a phone or tablet without ray tracing hardware), 1 Low (any other phone or tablet, or integrated "
+      "graphics beside 4 processors or fewer or less than 5 GiB of memory), 2 Medium (a weak graphics card or a "
+      "laptop, ren_LowPowerGpu), 3 High. Read once, as ren_LowPowerGpu is: at startup use /deviceclass "
+      "lowest|low|medium|high.",
       &ren_DeviceClass
     );
 
@@ -131,7 +133,9 @@ namespace moho::render
         if (DeviceClassFromKey(args[0].c_str(), forced)) {
           ren_DeviceClass = static_cast<int>(forced);
         } else {
-          scfa::Warnf("/deviceclass %s is not low, medium or high; the device is classed by itself", args[0].c_str());
+          scfa::Warnf(
+            "/deviceclass %s is not lowest, low, medium or high; the device is classed by itself", args[0].c_str()
+          );
         }
       }
     }
@@ -159,6 +163,7 @@ namespace moho::render
       gpu.facts.integrated = info.integratedGpu;
       gpu.facts.dedicatedVideoMemory = info.dedicatedVideoMemory;
       gpu.facts.battery = platform::power::HasBattery();
+      gpu.facts.tracesRays = info.rayTracingHardware;
       gpu.adapter = info.adapter.c_str();
       gpu.verdict = ClassifyGpu(gpu.facts, ren_LowPowerGpu);
       const DeviceFacts facts = ReadDevice();
@@ -235,8 +240,8 @@ namespace moho::render
       return StartingLevel(feature, api, Gpu().device.deviceClass);
     }
 
-    // { low = key, medium = key, high = key } for each option that doesn't start the same in every class: the
-    // registered features the API supports, then the game's own options of DeviceClass.cpp.
+    // { lowest = key, low = key, medium = key, high = key } for each option that doesn't start the same in every class:
+    // the registered features the API supports, then the game's own options of DeviceClass.cpp.
     LuaPlus::LuaObject StartingOptions(
       LuaPlus::LuaState* const state,
       const Api api
@@ -245,7 +250,7 @@ namespace moho::render
       LuaPlus::LuaObject options;
       options.AssignNewTable(state, 0, 0);
       const auto add = [&](const std::string& option, const std::array<std::string, kDeviceClassCount>& keys) {
-        if (keys[0] == keys[1] && keys[1] == keys[2]) {
+        if (std::count(keys.begin(), keys.end(), keys[0]) == kDeviceClassCount) {
           return;
         }
         LuaPlus::LuaObject entry;
@@ -346,7 +351,7 @@ namespace moho::render
     }
 
     // GetRenderFeatures([profileOptions]) -> { api = "d3d12", rayTracing = true, gpu = { ... }, startingPreset,
-    // device = { class, reason, olderProfile, options = { key = { low, medium, high }, ... } },
+    // device = { class, reason, olderProfile, options = { key = { lowest, low, medium, high }, ... } },
     // features = { { key, title, tip, console, default, restart, states = { { text, key }, ... }, presets }.
     int cfunc_GetRenderFeaturesL(
       LuaPlus::LuaState* const state

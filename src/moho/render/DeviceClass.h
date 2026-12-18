@@ -13,6 +13,8 @@
 //   Low     a phone or tablet, or integrated graphics beside few processors or little memory: the Balanced preset, at
 //           most about 1.5 million pixels of world and 60 frames a second, and nothing moving behind the launcher. A
 //           phone gets hot within minutes, and its processor then slows the simulation down as well as the picture.
+//   Lowest  a phone or tablet whose graphics chip has no hardware for ray tracing, which the strong ones have had since
+//           2022: as Low, with the game's own Low settings (Options > Video > Fidelity Presets).
 //
 // As VisualPreset.h this file holds only the decisions, with no device and no Lua, so tests can check them on any
 // platform. RenderFeatures.cpp reads the device and gives its own entries their defaults; the options screen's hook
@@ -29,13 +31,14 @@ namespace moho::render
 {
   enum class DeviceClass : int
   {
-    Low = 0,
+    Lowest = 0,
+    Low,
     Medium,
     High,
   };
-  inline constexpr int kDeviceClassCount = 3;
+  inline constexpr int kDeviceClassCount = 4;
 
-  // "low", "medium", "high": what the profile remembers and /deviceclass takes.
+  // "lowest", "low", "medium", "high": what the profile remembers and /deviceclass takes.
   [[nodiscard]] const char* DeviceClassKey(DeviceClass deviceClass) noexcept;
 
   // The class with that key; false, and `deviceClass` untouched, for any other text.
@@ -52,7 +55,8 @@ namespace moho::render
   struct DeviceVerdict
   {
     DeviceClass deviceClass = DeviceClass::High;
-    // Why: "phone or tablet", "integrated, 4 processors", the GpuVerdict's, "ren_DeviceClass"; empty for High.
+    // Why: "phone or tablet", "phone or tablet, no ray tracing hardware", "integrated, 4 processors", the GpuVerdict's,
+    // "ren_DeviceClass"; empty for High.
     std::string reason;
   };
 
@@ -61,7 +65,7 @@ namespace moho::render
   inline constexpr int kLowClassProcessors = 4;
   inline constexpr std::uint64_t kLowClassMemory = 5ULL * 1024ULL * 1024ULL * 1024ULL;
 
-  // `forced` is ren_DeviceClass: -1 decides from the device, else the class itself (0 to 2).
+  // `forced` is ren_DeviceClass: -1 decides from the device, else the class itself (0 to 3).
   [[nodiscard]] DeviceVerdict
   ClassifyDevice(const DeviceFacts& device, const GpuFacts& gpu, const GpuVerdict& gpuVerdict, int forced);
 
