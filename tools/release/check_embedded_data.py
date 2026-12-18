@@ -113,7 +113,8 @@ def problems(program, data_dir):
         return [str(error)]
     names = set(archive.namelist())
     wrong = []
-    for root, _, files in os.walk(data_dir):
+    for root, folders, files in os.walk(data_dir):
+        folders.sort()  # the same order on every system
         for file in sorted(files):
             path = os.path.join(root, file)
             name = os.path.relpath(path, data_dir).replace(os.sep, "/")

@@ -149,12 +149,14 @@ class CheckEmbeddedData(unittest.TestCase):
     def test_packages(self):
         good = program({"SCFA_DATA": carried({**DATA, **TEXTURES})})
 
+        packages = tempfile.TemporaryDirectory()
+        self.addCleanup(packages.cleanup)
+
         def package(name, files):
-            path = os.path.join(self.data, "..", os.path.basename(self.data) + name)
+            path = os.path.join(packages.name, "scfa-engine" + name)
             with zipfile.ZipFile(path, "w") as z:
                 for entry, data in files.items():
                     z.writestr(entry, data)
-            self.addCleanup(os.remove, path)
             return path
 
         ok = package("-ok.zip", {"main_x64.exe": good, "server_x64.exe": good, "scfa-lua.nx2": b"PK", "INSTALL.txt": b""})
