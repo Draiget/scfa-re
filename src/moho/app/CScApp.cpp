@@ -1653,6 +1653,8 @@ void CScApp::Main()
 
   if (initialized == 0) {
     moho::gSimDefaultWorkers = 4; // Added in our engine implementation, see its declaration
+    // Added in our engine implementation: the 70-tick Lua collection on up to 8 threads (lua_GcWorkers).
+    moho::gLuaGcDefaultWorkers = 8;
     InitializeSessionFromCommandLine();
     initialized = 1;
   }
