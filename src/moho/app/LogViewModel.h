@@ -2,6 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
+// Added in our engine implementation: the Moho Log window's text positions, selection, soft wrap, caret moves,
+// error-block grouping and filter matching, kept free of ImGui so tests can call them.
+
 #include <algorithm>
 #include <compare>
 #include <cstddef>
