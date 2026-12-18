@@ -6,6 +6,8 @@
 
 #include <cctype>
 
+#include "online/Json.h"
+
 namespace
 {
   constexpr std::string_view kPrefix = "neroxis_map_generator_";
@@ -109,6 +111,9 @@ std::vector<std::filesystem::path> moho::mapgen::JavaCandidates(
       candidates.push_back(client / "jre" / "bin" / program);
     }
   }
+  if (!places.ownJava.empty()) {
+    candidates.push_back(places.ownJava / "bin" / program);
+  }
   if (!places.javaHome.empty()) {
     candidates.push_back(FromUtf8(places.javaHome) / "bin" / program);
   }
@@ -130,4 +135,93 @@ std::vector<std::filesystem::path> moho::mapgen::JavaCandidates(
     begin = end + 1;
   }
   return candidates;
+}
+
+std::string moho::mapgen::JavaAssetsUrl(
+  const std::string_view os,
+  const std::string_view arch
+)
+{
+  return "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=" + std::string(arch) +
+    "&image_type=jre&os=" + std::string(os) + "&vendor=eclipse";
+}
+
+std::expected<moho::mapgen::JavaPackage, std::string> moho::mapgen::ReadJavaPackage(
+  const scfa::online::JsonNode& answer
+)
+{
+  if (answer.kind != scfa::online::JsonNode::Kind::Array || answer.items.empty()) {
+    return std::unexpected(std::string("Adoptium lists no Java package for this system"));
+  }
+  const scfa::online::JsonNode& asset = answer.items.front();
+  const scfa::online::JsonNode* const binary = asset.Get("binary");
+  const scfa::online::JsonNode* const package = binary != nullptr ? binary->Get("package") : nullptr;
+  if (package == nullptr) {
+    return std::unexpected(std::string("Adoptium's answer has no package"));
+  }
+  JavaPackage found;
+  found.link = package->String("link");
+  found.sha256 = package->String("checksum");
+  found.name = package->String("name");
+  found.release = asset.String("release_name");
+  for (char& c : found.sha256) {
+    c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+  }
+  // Only Adoptium's own GitHub releases, a .zip, and a whole SHA-256 to check it against.
+  const bool fromAdoptium = found.link.rfind("https://github.com/adoptium/", 0) == 0;
+  const bool zip = found.name.size() > 4 && found.name.ends_with(".zip");
+  const bool sha = found.sha256.size() == 64 && found.sha256.find_first_not_of("0123456789abcdef") == std::string::npos;
+  if (!fromAdoptium || !zip || !sha) {
+    return std::unexpected("Adoptium's package " + found.name + " can't be used here");
+  }
+  return found;
+}
+
+int moho::mapgen::ClassFileJava(
+  const std::string_view bytes
+)
+{
+  // A class file starts CA FE BA BE, then the minor and the major version; major 52 is Java 8, each Java adds one.
+  if (
+    bytes.size() < 8 || static_cast<unsigned char>(bytes[0]) != 0xCA || static_cast<unsigned char>(bytes[1]) != 0xFE ||
+    static_cast<unsigned char>(bytes[2]) != 0xBA || static_cast<unsigned char>(bytes[3]) != 0xBE
+  ) {
+    return 0;
+  }
+  const int major = (static_cast<unsigned char>(bytes[6]) << 8) | static_cast<unsigned char>(bytes[7]);
+  return major > 44 ? major - 44 : 0;
+}
+
+int moho::mapgen::JavaVersionOf(
+  const std::string_view output
+)
+{
+  const std::size_t at = output.find("version \"");
+  if (at == std::string_view::npos) {
+    return 0;
+  }
+  std::size_t i = at + 9;
+  int first = 0;
+  int digits = 0;
+  while (i < output.size() && std::isdigit(static_cast<unsigned char>(output[i])) != 0 && digits < 4) {
+    first = first * 10 + (output[i] - '0');
+    ++i;
+    ++digits;
+  }
+  if (digits == 0) {
+    return 0;
+  }
+  // Up to Java 8 the version was 1.<n>.
+  if (first == 1 && i + 1 < output.size() && output[i] == '.') {
+    int second = 0;
+    ++i;
+    digits = 0;
+    while (i < output.size() && std::isdigit(static_cast<unsigned char>(output[i])) != 0 && digits < 4) {
+      second = second * 10 + (output[i] - '0');
+      ++i;
+      ++digits;
+    }
+    return digits == 0 ? 0 : second;
+  }
+  return first;
 }

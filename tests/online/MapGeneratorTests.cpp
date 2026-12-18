@@ -7,9 +7,11 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #include "moho/app/MapGenerator.h"
+#include "online/Json.h"
 
 using moho::mapgen::GeneratedMapName;
 using moho::mapgen::JavaCandidates;
@@ -85,16 +87,18 @@ TEST(
 
 TEST(
   MapGenerator,
-  JavaComesFromFafsClientThenJavaHomeThenPath
+  JavaComesFromFafsClientThenOursThenJavaHomeThenPath
 )
 {
   JavaPlaces places;
   places.windows = true;
   places.fafClientFolders = {std::filesystem::path("C:/Program Files/FAF Client")};
+  places.ownJava = std::filesystem::path("C:/ProgramData/FAForever/java");
   places.javaHome = "C:/jdk21";
   places.path = "C:/Windows;;\"C:/Program Files/Java/bin\";C:/tools";
   const std::vector<std::filesystem::path> want = {
     std::filesystem::path("C:/Program Files/FAF Client") / "jre" / "bin" / "java.exe",
+    std::filesystem::path("C:/ProgramData/FAForever/java") / "bin" / "java.exe",
     std::filesystem::path("C:/jdk21") / "bin" / "java.exe",
     std::filesystem::path("C:/Windows") / "java.exe",
     std::filesystem::path("C:/Program Files/Java/bin") / "java.exe",
@@ -115,4 +119,87 @@ TEST(
     std::filesystem::path("/usr/bin") / "java",
   };
   EXPECT_EQ(JavaCandidates(places), want);
+}
+
+// Adoptium's assets answer for the Windows runtime, shaped as it came on 2026-12-18 (trimmed to what is read).
+constexpr const char* kAdoptiumAnswer = R"([{"binary": {"os": "windows", "architecture": "x64", "image_type": "jre",
+  "package": {"name": "OpenJDK25U-jre_x64_windows_hotspot_25.0.5_2.zip", "size": 58599439,
+  "checksum": "3260A1B9899F30AC80D737DAAFC053042C525249F52D066101FBF81D78D73F25",
+  "link": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B2/OpenJDK25U-jre_x64_windows_hotspot_25.0.5_2.zip"}},
+  "release_name": "jdk-25.0.5+2"}])";
+
+TEST(
+  MapGenerator,
+  JavaIsAskedOfAdoptiumAsTheRuntimeFafsClientShips
+)
+{
+  EXPECT_EQ(
+    moho::mapgen::JavaAssetsUrl("windows", "x64"),
+    "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse"
+  );
+}
+
+TEST(
+  MapGenerator,
+  AdoptiumsAnswerGivesThePackageAndItsChecksum
+)
+{
+  const auto answer = scfa::online::ParseJson(kAdoptiumAnswer);
+  ASSERT_TRUE(answer.has_value());
+  const auto package = moho::mapgen::ReadJavaPackage(*answer);
+  ASSERT_TRUE(package.has_value()) << package.error();
+  EXPECT_EQ(package->name, "OpenJDK25U-jre_x64_windows_hotspot_25.0.5_2.zip");
+  EXPECT_EQ(package->sha256, "3260a1b9899f30ac80d737daafc053042c525249f52d066101fbf81d78d73f25"); // lower case
+  EXPECT_EQ(package->release, "jdk-25.0.5+2");
+  EXPECT_TRUE(package->link.starts_with("https://github.com/adoptium/temurin25-binaries/"));
+}
+
+TEST(
+  MapGenerator,
+  APackageFromElsewhereOrWithoutAChecksumIsRefused
+)
+{
+  const std::string good = kAdoptiumAnswer;
+  const auto refused = [](const std::string& text) {
+    const auto answer = scfa::online::ParseJson(text);
+    return !answer || !moho::mapgen::ReadJavaPackage(*answer).has_value();
+  };
+  EXPECT_TRUE(refused("[]"));
+  EXPECT_TRUE(refused("{}"));
+  std::string other = good;
+  other.replace(other.find("https://github.com/adoptium/"), 28, "https://example.com/adoptium/");
+  EXPECT_TRUE(refused(other));
+  std::string noSum = good;
+  noSum.replace(noSum.find("3260A1B9"), 8, "");
+  EXPECT_TRUE(refused(noSum));
+  std::string tarball = good;
+  tarball.replace(tarball.find("_2.zip\", "), 6, "_2.tgz");
+  EXPECT_TRUE(refused(tarball));
+}
+
+TEST(
+  MapGenerator,
+  AClassFilesVersionSaysWhichJavaItNeeds
+)
+{
+  using namespace std::string_literals;
+  // Generator 1.8.8's classes: major version 59 (0x3B), Java 15.
+  EXPECT_EQ(moho::mapgen::ClassFileJava("\xCA\xFE\xBA\xBE\x00\x00\x00\x3B"s), 15);
+  EXPECT_EQ(moho::mapgen::ClassFileJava("\xCA\xFE\xBA\xBE\x00\x00\x00\x34rest"s), 8);
+  EXPECT_EQ(moho::mapgen::ClassFileJava("\xCA\xFE\xBA\xBE\x00\x00\x00\x45"s), 25);
+  EXPECT_EQ(moho::mapgen::ClassFileJava("PK\x03\x04\x00\x00\x00\x3B"s), 0); // no class file
+  EXPECT_EQ(moho::mapgen::ClassFileJava("\xCA\xFE\xBA"s), 0);               // too short
+}
+
+TEST(
+  MapGenerator,
+  JavaVersionIsReadAsJavaPrintsIt
+)
+{
+  // This computer's Oracle Java on PATH (too old for the generator) and FAF client's Temurin, as they print it.
+  EXPECT_EQ(moho::mapgen::JavaVersionOf("java version \"1.8.0_202\"\nJava(TM) SE Runtime Environment"), 8);
+  EXPECT_EQ(moho::mapgen::JavaVersionOf("openjdk version \"25\" 2025-09-16 LTS\nOpenJDK Runtime Environment"), 25);
+  EXPECT_EQ(moho::mapgen::JavaVersionOf("openjdk version \"21.0.2\" 2024-01-16"), 21);
+  EXPECT_EQ(moho::mapgen::JavaVersionOf("'java' is not recognized as an internal or external command"), 0);
+  EXPECT_EQ(moho::mapgen::JavaVersionOf("version \"\""), 0);
 }

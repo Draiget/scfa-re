@@ -950,9 +950,18 @@ namespace
     if (!job.done) {
       if (preparing) {
         std::string text;
-        // A generated map's job downloads the generator first when it isn't here yet (its sizes stay after), then runs.
-        if (generated && (job.total == 0 || job.received >= job.total)) {
+        // A generated map's job says its step: the generator's download, Java's (once, when the computer has none),
+        // then the making.
+        if (
+          generated && (job.step == "making" || (job.step.empty() && (job.total == 0 || job.received >= job.total)))
+        ) {
           text = "Making the generated map " + s.matchMap + " with FAF's map generator (up to a few minutes)";
+        } else if (generated && job.step == "java") {
+          text = "Downloading Java for FAF's map generator (once)";
+          if (job.total > 0) {
+            text += ": " + std::to_string(std::min<std::uint64_t>(99u, job.received * 100u / job.total)) + " % (" +
+              MapBytes(job.received) + " of " + MapBytes(job.total) + ")";
+          }
         } else {
           text = (generated ? "Downloading FAF's map generator for " : "Downloading the map ") + s.matchMap;
           if (job.total > 0) {

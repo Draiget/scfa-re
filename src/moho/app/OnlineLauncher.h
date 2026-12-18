@@ -67,6 +67,7 @@ namespace moho
     std::uint64_t total = 0; ///< 0: not known (yet)
     std::string message;     ///< done: a map's folder; failed: why
     std::string waiting;     ///< a download waiting for the network: why
+    std::string step;        ///< a generated map's job: "java", "generator" or "making"
   };
 
   /** Whether the game's file system has a map in the folder `folder`: a <name>_scenario.lua in /maps/<folder>. */

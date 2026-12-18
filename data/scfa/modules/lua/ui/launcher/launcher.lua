@@ -2931,7 +2931,13 @@ function Launcher:GenerateReplayMap(path, folder, onStatus)
     ForkThread(function()
         local state = FafLibrary_Job(id)
         while state and state.state == 'working' do
-            if state.total and state.total > 0 and state.received < state.total then
+            -- The job's step: the generator's download, Java's (once, when this computer has none), the making.
+            local downloading = state.step ~= 'making' and state.total and state.total > 0 and
+                state.received < state.total
+            if downloading and state.step == 'java' then
+                Say(string.format('Downloading Java for FAF\'s map generator (once)... %d %%',
+                    math.floor(state.received * 100 / state.total)))
+            elseif downloading then
                 Say(string.format('Downloading FAF\'s map generator... %d %%',
                     math.floor(state.received * 100 / state.total)))
             else

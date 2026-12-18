@@ -36,6 +36,7 @@
 #include "moho/app/LauncherPaths.h"
 #include "moho/app/MapGenerator.h"
 #include "moho/app/OnlineLauncher.h"
+#include "update/FafGameFiles.h"
 #include "update/ResumableDownload.h"
 #include "update/UpdateRules.h"
 #include "moho/lua/CScrLuaBinder.h"
@@ -251,6 +252,7 @@ namespace
     bool mounted = false; ///< a mod's folder is in the game's file system
     std::string name;     ///< a download's name for the player (the map's or mod's, the replay's game)
     std::string waitWhy;  ///< a download waiting for the network: why, and when it goes again
+    std::string step;     ///< a generated map's job: "java", "generator" (their downloads) or "making"
     std::chrono::steady_clock::time_point waitUntil;
     VaultPage page;
     std::vector<VaultReplay> replays;
@@ -1737,8 +1739,69 @@ namespace
     return (roots.empty() ? moho::ONLINE_DataFolder() : roots.front()) / "map_generator" / name;
   }
 
-  /** A Java program to run the generator with: FAF's client's own runtime, JAVA_HOME's or one on PATH. */
-  std::expected<std::filesystem::path, std::string> FindJava()
+  /** The Java this game downloads for the generator when the system has none: the launcher's data folder, java/. */
+  std::filesystem::path OwnJavaFolder()
+  {
+    return moho::ONLINE_DataFolder() / "java";
+  }
+
+  /** The version of the Java program `java` (`java -version`), 0 when it doesn't start or say. */
+  int ProbeJava(
+    const std::filesystem::path& java
+  )
+  {
+    std::error_code error;
+    std::filesystem::create_directories(moho::ONLINE_DataFolder(), error);
+    const std::filesystem::path log = moho::ONLINE_DataFolder() / "java_version.log";
+    auto child = platform::process::Child::Spawn(
+      moho::PathToUtf8(java), {"-version"}, moho::PathToUtf8(moho::ONLINE_DataFolder()), moho::PathToUtf8(log)
+    );
+    if (!child) {
+      return 0;
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while ((*child)->Running()) {
+      if (gJobsStop || std::chrono::steady_clock::now() > deadline) {
+        (*child)->Stop(std::chrono::seconds(2));
+        return 0;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    }
+    std::ifstream in(log, std::ios::binary);
+    const std::string output{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    return moho::mapgen::JavaVersionOf(output);
+  }
+
+  /** The Java version the generator archive `jar` is built for (its main class's), 0 when it can't be read. */
+  int GeneratorNeedsJava(
+    const std::filesystem::path& jar
+  )
+  {
+    std::ifstream in(jar, std::ios::binary);
+    const std::string bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const auto entries = ReadZip(bytes);
+    if (!entries) {
+      return 0;
+    }
+    int any = 0;
+    for (const ZipEntry& entry : *entries) {
+      if (entry.name == "com/faforever/neroxis/generator/MapGenerator.class") {
+        return moho::mapgen::ClassFileJava(entry.data);
+      }
+      if (any == 0 && entry.name.ends_with(".class")) {
+        any = moho::mapgen::ClassFileJava(entry.data);
+      }
+    }
+    return any;
+  }
+
+  /**
+   * A Java program to run the generator with, of version `required` or newer (0: any): FAF's client's own runtime,
+   * ours, JAVA_HOME's or one on PATH, each asked for its version.
+   */
+  std::expected<std::filesystem::path, std::string> FindJava(
+    const int required
+  )
   {
     moho::mapgen::JavaPlaces places;
 #if SCFA_PLATFORM_WINDOWS
@@ -1753,13 +1816,23 @@ namespace
       places.fafClientFolders.push_back(local / "Programs" / "FAF Client");
     }
 #endif
+    places.ownJava = OwnJavaFolder();
     places.javaHome = moho::PathToUtf8(moho::PathFromEnv("JAVA_HOME"));
     places.path = moho::PathToUtf8(moho::PathFromEnv("PATH"));
     std::error_code error;
     for (const std::filesystem::path& candidate : moho::mapgen::JavaCandidates(places)) {
-      if (std::filesystem::is_regular_file(candidate, error)) {
+      if (!std::filesystem::is_regular_file(candidate, error)) {
+        continue;
+      }
+      const int found = ProbeJava(candidate);
+      if (required == 0 || found >= required) {
         return candidate;
       }
+      LogLine(
+        "not using " + moho::PathToUtf8(candidate) + " for FAF's map generator: it is Java " +
+        (found == 0 ? std::string("of an unknown version") : std::to_string(found)) + ", the generator needs " +
+        std::to_string(required) + " or newer"
+      );
     }
     return std::unexpected(
       std::string(
@@ -1767,6 +1840,129 @@ namespace
         "JAVA_HOME"
       )
     );
+  }
+
+  /**
+   * Added in our engine implementation: the Java FAF's client ships (Temurin 25), downloaded from Adoptium into
+   * OwnJavaFolder() when the system has none, its SHA-256 checked; the java program in it, or why not.
+   */
+  std::expected<std::filesystem::path, std::string> DownloadJava(
+    Job& job,
+    const int required
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    {
+      std::lock_guard<std::mutex> guard(job.lock);
+      job.step = "java";
+    }
+    // Temurin 25 has no 32-bit Windows build: the x86 game asks for the x64 one, which a 64-bit Windows runs.
+    const char* const arch = SCFA_ARCH_ARM64 ? "aarch64" : "x64";
+    platform::http::Call ask;
+    ask.url = moho::mapgen::JavaAssetsUrl("windows", arch);
+    ask.userAgent = UserAgent();
+    std::string answer;
+    if (const auto got = JobDownload(job, ask, answer); !got) {
+      return std::unexpected("Adoptium can't be asked for Java: " + got.error());
+    }
+    const auto parsed = ParseJson(answer);
+    if (!parsed) {
+      return std::unexpected("Adoptium's answer about Java isn't readable: " + parsed.error());
+    }
+    const auto package = moho::mapgen::ReadJavaPackage(*parsed);
+    if (!package) {
+      return std::unexpected(package.error());
+    }
+    LogLine("no Java on this computer that runs FAF's map generator; downloading " + package->release);
+    platform::http::Call call;
+    call.url = package->link;
+    call.userAgent = UserAgent();
+    std::string body;
+    if (const auto got = JobDownload(job, call, body); !got) {
+      return std::unexpected("Java " + package->release + " didn't download: " + got.error());
+    }
+    std::error_code error;
+    const std::filesystem::path folder = OwnJavaFolder();
+    const std::filesystem::path data = folder.parent_path();
+    std::filesystem::create_directories(data, error);
+    const std::filesystem::path archive = data / "java.zip.part";
+    {
+      std::ofstream out(archive, std::ios::binary | std::ios::trunc);
+      out.write(body.data(), static_cast<std::streamsize>(body.size()));
+      if (!out) {
+        return std::unexpected("unwritable: " + moho::PathToUtf8(archive));
+      }
+    }
+    const std::string sha = scfa::update::FileSha256(archive);
+    std::filesystem::remove(archive, error);
+    if (sha != package->sha256) {
+      return std::unexpected("Java " + package->release + " came down damaged (its SHA-256 doesn't match Adoptium's)");
+    }
+    const auto entries = ReadZip(body);
+    if (!entries) {
+      return std::unexpected("Java's archive isn't readable: " + entries.error());
+    }
+    // The archive holds one folder (jdk-25...-jre) with bin/ in it: that folder's content becomes java/.
+    std::string root;
+    for (const ZipEntry& entry : *entries) {
+      std::string name = entry.name;
+      std::replace(name.begin(), name.end(), '\\', '/');
+      const std::string top = name.substr(0, name.find('/'));
+      if (
+        top.empty() || top == name || (!root.empty() && top != root) || name.find("/../") != std::string::npos ||
+        name.ends_with("/..") || name.find(':') != std::string::npos
+      ) {
+        return std::unexpected("Java's archive isn't one folder (" + entry.name + ")");
+      }
+      root = top;
+    }
+    const std::filesystem::path part = data / "java.part";
+    std::filesystem::remove_all(part, error);
+    for (const ZipEntry& entry : *entries) {
+      std::string name = entry.name;
+      std::replace(name.begin(), name.end(), '\\', '/');
+      if (name.ends_with("/") || name.size() <= root.size() + 1) {
+        continue;
+      }
+      const std::filesystem::path file = part / moho::PathFromUtf8(name.substr(root.size() + 1));
+      std::filesystem::create_directories(file.parent_path(), error);
+      std::ofstream out(file, std::ios::binary | std::ios::trunc);
+      out.write(entry.data.data(), static_cast<std::streamsize>(entry.data.size()));
+      if (!out) {
+        std::filesystem::remove_all(part, error);
+        return std::unexpected("unwritable: " + moho::PathToUtf8(file));
+      }
+    }
+    const std::filesystem::path program = part / "bin" / "java.exe";
+    if (!std::filesystem::is_regular_file(program, error)) {
+      std::filesystem::remove_all(part, error);
+      return std::unexpected("Java's archive has no bin/java.exe");
+    }
+    std::filesystem::remove_all(folder, error);
+    std::filesystem::rename(part, folder, error);
+    if (error) {
+      std::filesystem::remove_all(part, error);
+      return std::unexpected("unwritable: " + moho::PathToUtf8(folder));
+    }
+    LogLine("Java " + package->release + " is in " + moho::PathToUtf8(folder));
+    const std::filesystem::path java = folder / "bin" / "java.exe";
+    if (const int version = ProbeJava(java); version == 0 || version < required) {
+      return std::unexpected(
+        "the Java downloaded into " + moho::PathToUtf8(folder) + " doesn't run here" +
+        (version == 0 ? std::string() : " (it is Java " + std::to_string(version) + ")")
+      );
+    }
+    return java;
+#else
+    (void)job;
+    (void)required;
+    return std::unexpected(
+      std::string(
+        "no Java runtime to run FAF's map generator with: install Java (your system's package, version 15 or newer) "
+        "or set JAVA_HOME"
+      )
+    );
+#endif
   }
 
   /**
@@ -1811,14 +2007,13 @@ namespace
         job.Fail("can't make the maps folder " + moho::PathToUtf8(maps) + (error ? ": " + error.message() : ""));
         return;
       }
-      const auto java = FindJava();
-      if (!java) {
-        job.Fail(java.error());
-        return;
-      }
       bool present = false;
       const std::filesystem::path generator = GeneratorFile(version, present);
       if (!present) {
+        {
+          std::lock_guard<std::mutex> guard(job.lock);
+          job.step = "generator";
+        }
         platform::http::Call call;
         call.url = moho::mapgen::GeneratorUrl(version);
         call.userAgent = UserAgent();
@@ -1849,6 +2044,19 @@ namespace
           return;
         }
         LogLine("downloaded FAF's map generator " + version + " to " + moho::PathToUtf8(generator));
+      }
+      const int required = GeneratorNeedsJava(generator);
+      auto java = FindJava(required);
+      if (!java) {
+        java = DownloadJava(job, required);
+      }
+      if (!java) {
+        job.Fail(java.error());
+        return;
+      }
+      {
+        std::lock_guard<std::mutex> guard(job.lock);
+        job.step = "making";
       }
       std::filesystem::create_directories(moho::ONLINE_DataFolder(), error);
       const std::string log = moho::PathToUtf8(moho::ONLINE_DataFolder() / "map_generator.log");
@@ -2563,6 +2771,10 @@ namespace
     if (!done) {
       SetField(L, "state", "working");
       PushWaiting(L, *job);
+      {
+        std::lock_guard<std::mutex> guard(job->lock);
+        SetField(L, "step", job->step);
+      }
       return 1;
     }
     if (job->thread.joinable()) {
@@ -2988,6 +3200,7 @@ moho::LibraryJobState moho::LIBRARY_PollJob(
   if (!job->done.load()) {
     std::lock_guard<std::mutex> guard(job->lock);
     state.waiting = job->waitWhy;
+    state.step = job->step;
     return state;
   }
   if (job->thread.joinable()) {

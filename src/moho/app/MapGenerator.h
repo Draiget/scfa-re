@@ -8,11 +8,17 @@
 // functions of their inputs alone, so tests/online/MapGeneratorTests.cpp covers them without a network, Java or a
 // game.
 
+#include <expected>
 #include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+namespace scfa::online
+{
+  struct JsonNode;
+}
 
 namespace moho::mapgen
 {
@@ -42,18 +48,45 @@ namespace moho::mapgen
    */
   [[nodiscard]] std::string GeneratorUrl(std::string_view version);
 
-  /** Where a Java runtime can be: FAF's client's own folders, JAVA_HOME and PATH, as this system has them. */
+  /** Where a Java runtime can be: FAF's client's own folders, ours, JAVA_HOME and PATH, as this system has them. */
   struct JavaPlaces
   {
     std::vector<std::filesystem::path> fafClientFolders; ///< FAF client installs, each holding jre/
+    std::filesystem::path ownJava;                       ///< the Java this game downloaded, holding bin/
     std::string javaHome;                                ///< JAVA_HOME, UTF-8
     std::string path;                                    ///< PATH, UTF-8
     bool windows = false;                                ///< java.exe, and PATH split at ';'
   };
 
   /**
-   * The Java programs to try, in order: FAF client's own runtime first (the one it runs the generator with), then
-   * JAVA_HOME's, then each PATH folder's. Empty entries are left out; whether a file is there is the caller's check.
+   * The Java programs to try, in order: FAF client's own runtime first (the one it runs the generator with), then the
+   * one this game downloaded, then JAVA_HOME's, then each PATH folder's. Empty entries are left out; whether a file is
+   * there is the caller's check.
    */
   [[nodiscard]] std::vector<std::filesystem::path> JavaCandidates(const JavaPlaces& places);
+
+  /**
+   * Added in our engine implementation: where to ask for Java when this system has none, the one FAF's client ships
+   * (Eclipse Temurin 25, the runtime only). Adoptium's answer names the package and its SHA-256.
+   */
+  [[nodiscard]] std::string JavaAssetsUrl(std::string_view os, std::string_view arch);
+
+  /** The Java version a class file `bytes` (its start is enough) is built for: 15 for class version 59; 0 if no class.
+   */
+  [[nodiscard]] int ClassFileJava(std::string_view bytes);
+
+  /** The version `java -version` printed (`version "1.8.0_202"` is 8, `version "25"` is 25); 0 when none is read. */
+  [[nodiscard]] int JavaVersionOf(std::string_view output);
+
+  /** The Java package Adoptium's assets answer names. */
+  struct JavaPackage
+  {
+    std::string link;    ///< the archive's download
+    std::string sha256;  ///< its SHA-256, lowercase hex
+    std::string name;    ///< its file name
+    std::string release; ///< the release, e.g. jdk-25.0.5+2
+  };
+
+  /** The first package of Adoptium's assets answer `answer`, or why there is none to use. */
+  [[nodiscard]] std::expected<JavaPackage, std::string> ReadJavaPackage(const scfa::online::JsonNode& answer);
 } // namespace moho::mapgen
