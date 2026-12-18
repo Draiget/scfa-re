@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include <memory>
+#include <vector>
 #include "scfa/core/containers/Rect2.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Vector.h"
@@ -170,6 +171,26 @@ namespace moho
      * `AddCircle(to, radius)` in one pass that writes only the cells one circle covers and the other does not.
      */
     void MoveCircle(const moho::math::Vector3f& from, const moho::math::Vector3f& to, std::uint32_t radius);
+
+    /**
+     * Added in our engine implementation (`sim_ParallelIntel`): one write held back. Every write adds or removes one
+     * circle's coverage (int8 addition), so a grid's held writes give the same cells in any order.
+     */
+    struct SDeferredWrite
+    {
+      CIntelGrid* mGrid;
+      moho::math::Vector3f mFrom; // the position of an add or a subtract
+      moho::math::Vector3f mTo;
+      std::uint32_t mRadius;
+      std::uint8_t mKind; // 0 subtract, 1 add, 2 move
+    };
+
+    /// Added in our engine implementation (`sim_ParallelIntel`): while set, this thread's writes to any grid are
+    /// appended to `writes` instead of made.
+    static void DeferWrites(std::vector<SDeferredWrite>* writes) noexcept;
+
+    /// Added in our engine implementation (`sim_ParallelIntel`): makes one held write.
+    static void ApplyDeferred(const SDeferredWrite& write);
 
     /**
      * Advances delayed subtraction timers and applies expired raster removals.
