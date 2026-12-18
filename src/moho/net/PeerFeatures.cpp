@@ -19,6 +19,7 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/SimDriver.h"
 #include "NetConVars.h"
+#include "NetlinkPeers.h"
 
 using namespace moho;
 
@@ -68,6 +69,8 @@ const char* moho::PeerFeatureName(
     return "LobbyConnectionTest";
   case EPeerFeature::InstantAssist:
     return "InstantAssist";
+  case EPeerFeature::NativeLinks:
+    return "NativeLinks";
   }
   return nullptr;
 }
@@ -128,6 +131,9 @@ std::uint64_t CPeerFeatures::LocalMask(
   }
   if (net_SessionSave != 0) {
     mask |= PeerFeatureBit(EPeerFeature::SessionSave);
+  }
+  if (NATIVENET_Enabled()) {
+    mask |= PeerFeatureBit(EPeerFeature::NativeLinks);
   }
   return mask;
 }
@@ -464,6 +470,14 @@ bool CPeerFeatures::PeerSupports(
   }
   const SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
   return peer.announced && (peer.announcement.mask & PeerFeatureBit(feature)) != 0;
+}
+
+bool CPeerFeatures::PeerAnnounced(
+  const int clientIndex
+) const
+{
+  return clientIndex >= 0 && static_cast<std::size_t>(clientIndex) < mPeers.size() &&
+    mPeers[static_cast<std::size_t>(clientIndex)].announced;
 }
 
 std::int32_t CPeerFeatures::PeerAckDelayMs(

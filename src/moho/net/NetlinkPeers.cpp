@@ -628,14 +628,6 @@ namespace moho
     }
   }
 
-  bool NATIVENET_Enabled()
-  {
-    // `/nativenet` on the command line: /con runs on the first frame, after
-    // the launcher's first messages. Read each time, not kept, as a match the
-    // in-game launcher starts sets it for that match only (CFG_SetLaunchArgs).
-    return net_NativeNet != 0 || CFG_GetArgOption("/nativenet", 0u, nullptr);
-  }
-
   void NATIVENET_Start()
   {
     if (!NATIVENET_Enabled()) {

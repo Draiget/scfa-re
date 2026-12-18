@@ -165,10 +165,11 @@ TEST(
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::LobbyConnectionTest), "LobbyConnectionTest");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::SessionSave), "SessionSave");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::InstantAssist), "InstantAssist");
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::NativeLinks), "NativeLinks");
   // Every build announces instant assist, so a lobby can tell whose games can play with the option on.
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::InstantAssist), 0u);
   std::set<std::string> names;
-  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::InstantAssist); ++bit) {
+  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::NativeLinks); ++bit) {
     const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));
     ASSERT_NE(name, nullptr) << bit;
     EXPECT_TRUE(names.insert(name).second) << name;

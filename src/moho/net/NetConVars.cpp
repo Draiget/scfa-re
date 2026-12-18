@@ -10,6 +10,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
+#include "moho/net/NetlinkPeers.h"
 
 namespace moho
 {
@@ -579,6 +580,16 @@ namespace moho
     // The command line is read once; the console variable stays live.
     static const bool sFromCommandLine = CFG_GetArgOption("/fastretransmit", 0u, nullptr);
     return net_FastRetransmit != 0 || sFromCommandLine;
+  }
+
+  // Here rather than with the links (NetlinkPeers.cpp, client only) so the peer announcement, which every build
+  // makes, can say it (EPeerFeature::NativeLinks).
+  bool NATIVENET_Enabled()
+  {
+    // `/nativenet` on the command line: /con runs on the first frame, after
+    // the launcher's first messages. Read each time, not kept, as a match the
+    // in-game launcher starts sets it for that match only (CFG_SetLaunchArgs).
+    return net_NativeNet != 0 || CFG_GetArgOption("/nativenet", 0u, nullptr);
   }
 
   int32_t NET_AckDelayMs()

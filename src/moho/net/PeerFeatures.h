@@ -49,6 +49,9 @@ namespace moho
     /// Every build since instant assist: this client's sim has `EScfaSimFix::InstantAssist`. A game with the lobby
     /// option on starts only when every player announces it (CMatchLobby checks).
     InstantAssist = 9,
+    /// The game runs its peer links itself (`net_NativeNet`, `/nativenet`), not a launcher's ICE adapter: the in-game
+    /// Connectivity window says which players' links are their own game's.
+    NativeLinks = 10,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this
@@ -167,6 +170,8 @@ namespace moho
 
     /// False for a client that has not announced: a retail client never does.
     [[nodiscard]] bool PeerSupports(int clientIndex, EPeerFeature feature) const;
+    /// Whether that client announced anything; a retail client never does.
+    [[nodiscard]] bool PeerAnnounced(int clientIndex) const;
 
     /// How long `clientIndex` holds an acknowledgement, in ms: what it announced (`FastAck`), or as
     /// this client does when it announced nothing.

@@ -157,6 +157,7 @@ set(SCFA_ENGINE_SOURCES
   moho/app/CBloomRenderer.cpp
   moho/app/WRenViewport.cpp
   moho/app/NetworkPanel.cpp
+  moho/app/NetDetailsLua.cpp
   moho/app/NetworkTray.cpp
   moho/app/AllowedUrl.cpp
   moho/containers/BVIntSetSerializer.cpp
