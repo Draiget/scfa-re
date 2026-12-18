@@ -93,6 +93,11 @@ function OnChosen(value, startup)
             if not ok then
                 WARN('scfa-re chat switch: ' .. tostring(why))
             end
+            -- so does an open diplomacy window
+            ok, why = pcall(function() import('/lua/ui/game/tabs.lua').ScfaReopenDiplomacy() end)
+            if not ok then
+                WARN('scfa-re diplomacy switch: ' .. tostring(why))
+            end
         end
     end)
 end

@@ -125,6 +125,18 @@ do
         return fafBuildContent(contentID)
     end
 
+    --- An open diplomacy window is built again in the look just chosen (Updated UI visuals switched in a game).
+    function ScfaReopenDiplomacy()
+        local okd, Diplomacy = pcall(import, '/scfa/modules/lua/ui/game/diplglass.lua')
+        if okd and Diplomacy.Current() then
+            Diplomacy.Close(true) -- quiet: the tab stays checked for the window built next
+        elseif activeTab ~= 'diplomacy' then
+            return false
+        end
+        BuildContent('diplomacy') -- FAF's closes its own window first
+        return true
+    end
+
     function CollapseWindow(callback)
         local okd, Diplomacy = pcall(import, '/scfa/modules/lua/ui/game/diplglass.lua')
         if okd and Diplomacy.Current() then
