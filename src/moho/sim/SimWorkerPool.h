@@ -72,6 +72,17 @@ namespace moho
   extern int gSimDefaultWorkers;
 
   /**
+   * Added in our engine implementation: `lua_GcWorkers`, user-side like `sim_Workers`. Above `sim_Workers`, the sim's
+   * Lua collections (parallel mark and sweep) run on that many threads of their own pool; 0 keeps them on the sim
+   * workers. A collection's result does not depend on how many threads run it. -1 until first use, then
+   * `gLuaGcDefaultWorkers`, at most the process's CPUs less two.
+   */
+  extern int lua_GcWorkers;
+  /// Added in our engine implementation: `lua_GcWorkers` when unset. 0 unless the exe sets it: the game and editor ask
+  /// for 8.
+  extern int gLuaGcDefaultWorkers;
+
+  /**
    * Added in our engine implementation: per-phase switches, user-side like `sim_Workers`, so any
    * parallel phase can be forced back to its serial path for bisection. They only matter while
    * `sim_Workers > 0`.
@@ -103,12 +114,20 @@ namespace moho
      */
     [[nodiscard]] static bool ParallelEnabled();
 
+    /// Added in our engine implementation (`lua_GcWorkers`): the pool the sim's Lua collections run on when
+    /// `lua_GcWorkers` asks for more threads than `sim_Workers`; idle on every other beat.
+    [[nodiscard]] static CSimWorkerPool& GetCollector();
+
     CSimWorkerPool(const CSimWorkerPool&) = delete;
     CSimWorkerPool& operator=(const CSimWorkerPool&) = delete;
     ~CSimWorkerPool();
 
     /// Worker threads this pool will use (0 = every job runs serially on the calling thread).
     [[nodiscard]] unsigned int WorkerCount() const noexcept;
+
+    /// Added in our engine implementation: the thread count its console variable asks for now, which the next
+    /// dispatch takes (`WorkerCount` changes only then).
+    [[nodiscard]] unsigned int WantedWorkerCount() const;
 
     /**
      * Runs `fn(context, begin, end)` over [0, count) in chunks of `grain` items. The calling thread helps, and the call
@@ -140,7 +159,7 @@ namespace moho
     }
 
   private:
-    CSimWorkerPool();
+    explicit CSimWorkerPool(bool collector);
 
     struct Impl;
     std::unique_ptr<Impl> mImpl;

@@ -494,6 +494,13 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
+target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
+set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: queue reorder plans (doing a queued order first, dropping an
 # order on another).
 add_executable(scfa_queue_reorder_tests EXCLUDE_FROM_ALL sim/QueueReorderPlanTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/ui/QueueReorderPlan.cpp)
@@ -502,6 +509,15 @@ target_link_libraries(scfa_queue_reorder_tests PRIVATE gtest_main)
 set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME queue_reorder COMMAND scfa_queue_reorder_tests)
 set_tests_properties(queue_reorder PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: an attack-move of factories alone is their rally point, any other script order
+# goes to every unit.
+add_executable(scfa_script_order_route_tests EXCLUDE_FROM_ALL sim/ScriptOrderRouteTests.cpp)
+target_include_directories(scfa_script_order_route_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_script_order_route_tests PRIVATE gtest_main)
+set_target_properties(scfa_script_order_route_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME script_order_route COMMAND scfa_script_order_route_tests)
+set_tests_properties(script_order_route PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: water bodies filled over a height field
 # (.plans/water-levels/PLAN.md).
@@ -527,6 +543,21 @@ target_link_libraries(scfa_water_bodies_map_tests PRIVATE scfa_engine gtest_main
 set_target_properties(scfa_water_bodies_map_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME water_bodies_map COMMAND scfa_water_bodies_map_tests)
 set_tests_properties(water_bodies_map PROPERTIES TIMEOUT 120 LABELS "Sim")
+
+# Added in our engine implementation: path cluster builds whose boundary contacts outgrow the node list's inline
+# storage.
+add_executable(scfa_cluster_build_tests EXCLUDE_FROM_ALL sim/ClusterBuildTests.cpp)
+target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
+set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# Added in our engine implementation: intel grid writes held on worker threads and made later, grouped by grid.
+add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL sim/IntelGridDeferredTests.cpp)
+target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
+set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # Same-walk retries for attached entities.
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL sim/TaskStageTests.cpp)
