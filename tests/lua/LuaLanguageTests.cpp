@@ -498,27 +498,45 @@ namespace
     EXPECT_EQ(Num("local i = 0 repeat i = i + 1 if i == 3 then break end until false return i"), 3.0);
   }
 
-  // Fork: `break` closes no local of the loop it leaves (breakstat, FindEnclosingLoop), so a function made there reads
-  // what the next locals put in its register. Take such a local after the loop.
+  // A function made in a block inside the loop keeps its local after `break`, also when later locals reuse the
+  // register: the break closes it first.
   TEST_F(
     LuaLanguage,
-    BreakLeavesTheLoopsLocalsOpen
+    BreakClosesLocalsCapturedInsideTheLoop
   )
   {
-    EXPECT_NE(
-      Num(
-        "local f for i = 1, 3 do if i == 2 then local mine = 7 f = function() return mine end break end end "
-        "local a, b, c, d, e, g, h = 11, 12, 13, 14, 15, 16, 17 return f()"
+    const auto afterLaterLocals = [this](const std::string& loop) {
+      return Num(loop + " local a, b, c, d, e, g, h = 11, 12, 13, 14, 15, 16, 17 return f()");
+    };
+    EXPECT_EQ(
+      afterLaterLocals(
+        "local f for i = 1, 3 do if i == 2 then local mine = 7 f = function() return mine end break end end"
       ),
       7.0
     );
     EXPECT_EQ(
-      Num(
-        "local f, found for i = 1, 3 do if i == 2 then found = 7 break end end "
-        "if found then local mine = found f = function() return mine end end "
-        "local a, b, c, d, e, g, h = 11, 12, 13, 14, 15, 16, 17 return f()"
+      afterLaterLocals("local f while true do do local mine = 8 f = function() return mine end break end end"), 8.0
+    );
+    EXPECT_EQ(
+      afterLaterLocals(
+        "local f for i = 1, 2 do for j = 1, 2 do if j == 2 then local mine = 9 f = function() return mine end break 2 "
+        "end end end"
       ),
-      7.0
+      9.0
+    );
+    EXPECT_EQ(
+      afterLaterLocals(
+        "local f local i = 0 repeat i = i + 1 if i == 2 then local mine = 10 f = function() return mine end break end "
+        "until i > 3"
+      ),
+      10.0
+    );
+    EXPECT_EQ(
+      afterLaterLocals(
+        "local f for _, v in pairs({5, 6}) do if v == 6 then local mine = 11 f = function() return mine end break end "
+        "end"
+      ),
+      11.0
     );
   }
 
