@@ -204,5 +204,11 @@ namespace
     Run(hook.substr(from, to + 4 - from));
     Run("options.video.items[1].set('primary_adapter', 5, true)");
     EXPECT_EQ(Num("return applied"), 5.0);
+    Run(
+      "import = function(path) return { OnPrimaryAdapterChanged = function(value) changed = value end } end "
+      "options.video.items[1].set('primary_adapter', 3, false)"
+    );
+    EXPECT_EQ(Num("return applied"), 3.0);
+    EXPECT_EQ(Num("return changed"), 3.0);
   }
 } // namespace
