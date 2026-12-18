@@ -5,7 +5,7 @@
 -- through each other. There the panel goes beside the tabs, or below them where the economy panel leaves no room.
 do
     -- Where the economy panel ends, in the window's units at UI Scale 1 (uiscale.lua's row of panels), and the gap.
-    local economyEnd = 348
+    local economyEnd = 338
     local gap = 8
 
     local fafCreate = Create

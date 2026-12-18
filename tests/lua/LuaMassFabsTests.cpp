@@ -100,7 +100,7 @@ TEST_F(
   WithoutRoomBesideThemItGoesBelow
 )
 {
-  Panel("1000", "2"); // between 348, the economy panel's end, and 410 are 62 of its 104
+  Panel("1000", "2"); // between 338, the economy panel's end, and 410 are 72 of its 104
   EXPECT_EQ(Num("return left"), 448);
   EXPECT_EQ(Num("return top"), 76);
 }
