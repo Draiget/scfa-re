@@ -562,7 +562,8 @@ namespace
 #if SCFA_PLATFORM_ANDROID // an app that installs others needs a right for it, which phones warn of: the browser has it
     SetField(L, "app", std::string(SCFA_ARCH_ARM64 ? "-android-arm64.apk" : "-android-x64.apk"));
 #endif
-    const auto can = CanInstall();
+    // Once a run: options.lua asks too, in every Lua state, and the check writes a file into the game's folder.
+    static const std::expected<void, std::string> can = CanInstall();
     SetBool(L, "canInstall", can.has_value());
     SetField(L, "why", can ? std::string() : can.error());
     return 1;
