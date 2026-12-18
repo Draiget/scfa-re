@@ -392,6 +392,8 @@ namespace scfa::gal
      * and VK_ERROR_DEVICE_LOST from an acquire or a present.
      */
     void CheckFrame(int line, VkResult result, const char* during);
+    /** Logs what the driver says the GPU faulted on, when a lost device has VK_EXT_device_fault. */
+    void ReportDeviceFault() noexcept;
     void BeginCommandBuffer();
     void Submit(bool wait, bool present);
     void WaitForSerial(std::uint64_t serial);
@@ -494,6 +496,7 @@ namespace scfa::gal
     bool mTessellationSupported = false; // Added in our engine implementation: tessellated passes draw only with it
     bool mDepthBiasClamp = false;        // the depthBiasClamp feature: pipelines keep the rasterizer state's clamp
     bool mMemoryBudget = false;          // VK_EXT_memory_budget enabled
+    PFN_vkGetDeviceFaultInfoEXT mDeviceFaultInfo = nullptr; // VK_EXT_device_fault enabled
     bool mSetUp = false;                 // Setup is done: a failed frame ends the program (CheckFrame)
     std::string mDriverName;             // VkPhysicalDeviceDriverProperties driverName + driverInfo
     VkFormat mDepthStencilFormat = VK_FORMAT_D24_UNORM_S8_UINT;

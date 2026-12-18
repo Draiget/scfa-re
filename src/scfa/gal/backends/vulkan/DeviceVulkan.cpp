@@ -990,6 +990,21 @@ namespace scfa::gal
       features12.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
       features13.pNext = &accelerationFeatures;
     }
+    // VK_EXT_device_fault: a lost device names what the GPU faulted on (ReportDeviceFault).
+    VkPhysicalDeviceFaultFeaturesEXT faultFeatures{};
+    faultFeatures.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT;
+    if (hasExtension(VK_EXT_DEVICE_FAULT_EXTENSION_NAME)) {
+      VkPhysicalDeviceFeatures2 query{};
+      query.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+      query.pNext = &faultFeatures;
+      Vk().vkGetPhysicalDeviceFeatures2(mPhysical, &query);
+      if (faultFeatures.deviceFault == VK_TRUE) {
+        faultFeatures.deviceFaultVendorBinary = VK_FALSE;
+        faultFeatures.pNext = features.pNext;
+        features.pNext = &faultFeatures;
+        extensions.push_back(VK_EXT_DEVICE_FAULT_EXTENSION_NAME);
+      }
+    }
     VkDeviceCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     info.pNext = &features;
@@ -1000,6 +1015,10 @@ namespace scfa::gal
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateDevice(mPhysical, &info, nullptr, &mDevice));
     if (!Vk().LoadDevice(mDevice, mProperties.apiVersion)) {
       ThrowError("DeviceVulkan.cpp", __LINE__, "the Vulkan device lacks required functions");
+    }
+    if (faultFeatures.deviceFault == VK_TRUE) {
+      mDeviceFaultInfo =
+        reinterpret_cast<PFN_vkGetDeviceFaultInfoEXT>(Vk().vkGetDeviceProcAddr(mDevice, "vkGetDeviceFaultInfoEXT"));
     }
     if (before13) {
       scfa::Logf("Vulkan: older than 1.3: render passes and Vulkan 1.0's barriers stand in for what it lacks");
@@ -1914,7 +1933,66 @@ namespace scfa::gal
       CheckVk("DeviceVulkan.cpp", line, result);
       return;
     case vulkan::FrameFailure::End:
+      if (result == VK_ERROR_DEVICE_LOST) {
+        ReportDeviceFault();
+      }
       scfa::Die("%s", vulkan::FrameEndMessage(result, vulkan::ResultName(result), during, line).c_str());
+    }
+  }
+
+  void DeviceVulkan::ReportDeviceFault() noexcept
+  {
+    if (mDeviceFaultInfo == nullptr) {
+      return;
+    }
+    VkDeviceFaultCountsEXT counts{};
+    counts.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_COUNTS_EXT;
+    if (mDeviceFaultInfo(mDevice, &counts, nullptr) != VK_SUCCESS) {
+      scfa::Logf("Vulkan: the driver gave no fault report for the lost device");
+      return;
+    }
+    std::vector<VkDeviceFaultAddressInfoEXT> addresses(counts.addressInfoCount);
+    std::vector<VkDeviceFaultVendorInfoEXT> vendor(counts.vendorInfoCount);
+    counts.vendorBinarySize = 0U;
+    VkDeviceFaultInfoEXT info{};
+    info.sType = VK_STRUCTURE_TYPE_DEVICE_FAULT_INFO_EXT;
+    info.pAddressInfos = addresses.empty() ? nullptr : addresses.data();
+    info.pVendorInfos = vendor.empty() ? nullptr : vendor.data();
+    const VkResult result = mDeviceFaultInfo(mDevice, &counts, &info);
+    if (result != VK_SUCCESS && result != VK_INCOMPLETE) {
+      scfa::Logf("Vulkan: the driver gave no fault report for the lost device (%s)", vulkan::ResultName(result));
+      return;
+    }
+    scfa::Logf("Vulkan: device fault: %s", info.description);
+    static constexpr const char* kAddressTypes[] = {
+      "none",
+      "read",
+      "write",
+      "execute",
+      "instruction pointer unknown",
+      "instruction pointer invalid",
+      "instruction pointer fault"
+    };
+    for (std::uint32_t index = 0U; index < counts.addressInfoCount; ++index) {
+      const VkDeviceFaultAddressInfoEXT& address = addresses[index];
+      const auto type = static_cast<std::size_t>(address.addressType);
+      scfa::Logf(
+        "Vulkan: device fault address %u: %s at 0x%llX (+-0x%llX)",
+        index,
+        type < std::size(kAddressTypes) ? kAddressTypes[type] : "unknown",
+        static_cast<unsigned long long>(address.reportedAddress),
+        static_cast<unsigned long long>(address.addressPrecision)
+      );
+    }
+    for (std::uint32_t index = 0U; index < counts.vendorInfoCount; ++index) {
+      const VkDeviceFaultVendorInfoEXT& entry = vendor[index];
+      scfa::Logf(
+        "Vulkan: device fault vendor info %u: %s (code 0x%llX, data 0x%llX)",
+        index,
+        entry.description,
+        static_cast<unsigned long long>(entry.vendorFaultCode),
+        static_cast<unsigned long long>(entry.vendorFaultData)
+      );
     }
   }
 

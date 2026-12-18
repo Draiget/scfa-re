@@ -225,6 +225,7 @@ namespace scfa::gal
     VkDeviceSize mChunkOffset = 0;
     std::uint8_t* mChunkCpu = nullptr;
     std::uint64_t mChunkSerial = 0;
+    VkDeviceSize mChunkBytes = 0; // the chunk's size: the whole buffer, or one discard's locked range (Unlock)
     bool mLocked = false;
     std::uint32_t mLockOffset = 0;
     std::uint32_t mLockSize = 0;

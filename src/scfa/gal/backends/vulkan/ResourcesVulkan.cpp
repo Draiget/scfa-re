@@ -389,15 +389,20 @@ namespace scfa::gal
     }
     if (
       HasFlag(mLockFlags, MohoD3DLockFlags::NoOverwrite) && mChunkCpu != nullptr &&
-      mChunkSerial == device.RecordingSerial()
+      mChunkSerial == device.RecordingSerial() && mLockOffset + mLockSize <= mChunkBytes
     ) {
       std::memcpy(mChunkCpu + mLockOffset, mShadow.data() + mLockOffset, mLockSize);
       return;
     }
     // The whole buffer, DISCARD too: bytes outside the locked range keep their
     // last values, as a D3D9 driver's renamed buffer does (see BufferStorageD3D12).
-    const vulkan::UploadAllocation chunk = device.AllocateUpload(mByteWidth, 256U);
-    if (mLockedRangeOnly && gLockedRangeOnly) {
+    // A discard of a buffer whose draws read only the locked range takes only that much: the prim batcher flushes
+    // once per interface picture, and a whole buffer each time made and freed upload pages by the hundred MB.
+    const bool rangeOnly = mLockedRangeOnly && gLockedRangeOnly;
+    const VkDeviceSize chunkBytes =
+      (rangeOnly && HasFlag(mLockFlags, MohoD3DLockFlags::Discard)) ? mLockOffset + mLockSize : mByteWidth;
+    const vulkan::UploadAllocation chunk = device.AllocateUpload(chunkBytes, 256U);
+    if (rangeOnly) {
       std::memcpy(chunk.cpu + mLockOffset, mShadow.data() + mLockOffset, mLockSize);
     } else {
       // Changed in our engine implementation (ren_CopyWrittenOnly): a marked buffer's draws read only what was written
@@ -408,6 +413,7 @@ namespace scfa::gal
     mChunkOffset = chunk.offset;
     mChunkCpu = chunk.cpu;
     mChunkSerial = device.RecordingSerial();
+    mChunkBytes = chunkBytes;
   }
 
   std::uint32_t BufferStorageVulkan::WrittenCopyBytes() const noexcept
@@ -433,6 +439,7 @@ namespace scfa::gal
       mChunkOffset = chunk.offset;
       mChunkCpu = chunk.cpu;
       mChunkSerial = device.RecordingSerial();
+      mChunkBytes = mByteWidth;
     }
     outBuffer = mChunkBuffer;
     outOffset = mChunkOffset;
