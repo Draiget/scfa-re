@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
+#include "moho/ui/UiTransition.h"
 
 #include <unordered_map>
 
@@ -397,6 +398,10 @@ void moho::CMauiFrame::RenderChildControls(
     return;
   }
 
+  // Added in our engine implementation: with transitions running, each control is drawn with its own and its
+  // ancestors' effect, and a subtree whose hide transition runs is drawn though hidden (UiTransition.h).
+  const bool transitions = UI_TransitionsRunning();
+
   for (std::uint32_t childIndex = 0;; ++childIndex) {
     CMauiControl* const* const renderedBegin = mRenderedChildren.begin();
     if (renderedBegin == nullptr) {
@@ -409,7 +414,7 @@ void moho::CMauiFrame::RenderChildControls(
     }
 
     CMauiControl* const childControl = renderedBegin[childIndex];
-    if (childControl == nullptr || childControl->IsHidden()) {
+    if (childControl == nullptr || (childControl->IsHidden() && !(transitions && childControl->mLeaving))) {
       continue;
     }
 
@@ -418,6 +423,12 @@ void moho::CMauiFrame::RenderChildControls(
     }
 
     SCFA_PROFILE_COUNT("ui.rendered", 1);
+    if (transitions) {
+      if (const UiDrawEffect effect = UI_TransitionEffect(childControl); !effect.IsIdentity()) {
+        UI_RenderWithEffect(childControl, primBatcher, drawMask, effect);
+        continue;
+      }
+    }
     childControl->DoRender(primBatcher, drawMask);
   }
 }

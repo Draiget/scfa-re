@@ -2077,6 +2077,8 @@ namespace
       (void)::moho::func_CUIWorldViewProjectMultiple_LuaFuncDef();
       (void)::moho::func_CUIWorldViewIsInView_LuaFuncDef(); // Added in our engine implementation: ui_TransportPreOrders
       (void)::moho::func_CMauiBitmapSetColorMask_LuaFuncDef();
+      (void)::moho::func_CMauiBitmapSetShapes_LuaFuncDef();    // Added in our engine implementation (UiShape.h)
+      (void)::moho::func_CMauiControlTransitions_LuaFuncDef(); // Added in our engine implementation (UiTransition.h)
       (void)::moho::func_CMauiControlGetName_LuaFuncDef();
       (void)::moho::func_CMauiControlSetName_LuaFuncDef();
       (void)::moho::func_CMauiControlDump_LuaFuncDef();

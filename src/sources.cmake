@@ -1025,6 +1025,10 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiArt.cpp
   moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
+  moho/ui/UiShape.cpp
+  moho/ui/UiShapeLua.cpp
+  moho/ui/UiTransition.cpp
+  moho/ui/UiTransitionLua.cpp
   moho/ui/NetLinksLua.cpp
   moho/ui/CMauiBorder.cpp
   moho/ui/CMauiScrollbar.cpp

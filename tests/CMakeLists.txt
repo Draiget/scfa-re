@@ -1072,6 +1072,14 @@ set_target_properties(scfa_ui_art_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 set_tests_properties(ui_art PROPERTIES LABELS "UI")
 
+# The interface's vector shapes (moho/ui/UiShape.h): signed distances, layers and quads the GPU draws them from;
+# and its transitions' easing (moho/ui/UiTransition.h).
+add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiTransitionTests.cpp)
+target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
+set_tests_properties(ui_shape PROPERTIES LABELS "UI")
+
 # The cell under the cursor that the `Camera_Cursor_OCell` engine stat shows (moho/ui/CursorCell.h).
 add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp)
 target_link_libraries(scfa_ui_cursor_tests PRIVATE scfa_engine gtest_main)

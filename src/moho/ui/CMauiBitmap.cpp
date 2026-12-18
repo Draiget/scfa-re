@@ -2,6 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/render/font/MsdfTextGpuRenderer.h"
+#include "moho/ui/UiShape.h"
+
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -1024,6 +1030,94 @@ int moho::cfunc_CMauiBitmapSetColorMaskL(
   return 0;
 }
 
+// --- Added in our engine implementation: Bitmap:SetShapes (moho/ui/UiShape.h).
+
+bool moho::CMauiBitmap::DrawShapeLayers(
+  CD3DPrimBatcher* const primBatcher
+)
+{
+  MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
+  if (primBatcher == nullptr || !renderer.IsActive()) {
+    return false;
+  }
+  const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
+  const float top = CScriptLazyVar_float::GetValue(&mTopLV);
+  const float right = CScriptLazyVar_float::GetValue(&mRightLV);
+  const float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
+  const float scale = mShapeScale * UiShapeGlobalScale();
+  for (const UiShapeLayer& layer : mShapeLayers) {
+    UiShapeQuad quad;
+    if (!UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+      continue;
+    }
+    if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
+      return false; // not the interface's technique: the first layer fails, so nothing was drawn twice
+    }
+  }
+  return true;
+}
+
+int moho::cfunc_CMauiBitmapSetShapes(
+  lua_State* const luaContext
+)
+{
+  LuaPlus::LuaState* const state = ResolveBindingState(luaContext);
+  lua_State* const L = state->m_state;
+  const int argc = lua_gettop(L);
+  if (argc < 2 || argc > 3) {
+    luaL_error(L, "Bitmap:SetShapes(layers|nil[, scale]) takes 1 or 2 arguments");
+  }
+  LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
+  if (bitmap == nullptr) {
+    return 0;
+  }
+  std::vector<UiShapeLayer> layers;
+  if (lua_istable(L, 2)) {
+    for (int i = 1;; ++i) {
+      lua_rawgeti(L, 2, i);
+      if (lua_isnil(L, -1)) {
+        lua_pop(L, 1);
+        break;
+      }
+      UiShapeLayer layer;
+      std::string why;
+      if (!UiShapeLayerFromLua(L, -1, layer, why)) {
+        lua_pop(L, 1);
+        luaL_error(L, "Bitmap:SetShapes layer %d: %s", i, why.c_str());
+      }
+      lua_pop(L, 1);
+      layers.push_back(layer);
+    }
+  } else if (!lua_isnil(L, 2)) {
+    luaL_error(L, "Bitmap:SetShapes(layers|nil[, scale]): layers must be a table or nil");
+  }
+  float scale = 1.0f;
+  if (argc == 3 && lua_isnumber(L, 3)) {
+    scale = static_cast<float>(lua_tonumber(L, 3));
+  }
+  bitmap->mShapeLayers = std::move(layers);
+  bitmap->mShapeScale = scale > 0.0f ? scale : 1.0f;
+  return 0;
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiBitmapSetShapes_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetShapes",
+    &moho::cfunc_CMauiBitmapSetShapes,
+    &moho::CScrLuaMetatableFactory<moho::CMauiBitmap>::Instance(),
+    "CMauiBitmap",
+    "Bitmap:SetShapes(layers|nil[, scale]) - vector layers drawn in place of the texture where the GPU can, each "
+    "{ kind = 'box'|'line'|'circle', l, t, r, b, w, h, cut, round, notch, fill, scan, line, core, glow, halo, "
+    "haloBlur, "
+    "intensity, wash, washColor, washAlpha, washBlur, edge, edgeColor, shadow, shadowAlpha, shadowDrop, alpha, points, "
+    "anchor }, lengths in design units times scale"
+  );
+  return &binder;
+}
+
 /**
  * Unwraps raw Lua callback context and forwards to
  * `cfunc_InternalCreateBitmapL`.
@@ -1245,6 +1339,12 @@ void moho::CMauiBitmap::DoRender(
 )
 {
   (void)drawMask;
+
+  // Added in our engine implementation: vector layers, where the instanced interface pass can draw them;
+  // elsewhere the texture (when Lua set one) stands in.
+  if (!mShapeLayers.empty() && DrawShapeLayers(primBatcher)) {
+    return;
+  }
 
   if (mFrames.empty() || mTextureBatches.empty()) {
     return;

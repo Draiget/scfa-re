@@ -106,6 +106,45 @@ local function AttachVector(control, name, skin, depth)
         end
         return out
     end)
+    -- Where the renderer draws vector shapes, the frame is layers on this one bitmap: they follow the control by
+    -- their own anchors and the UI scale by ScfaUi_ShapeScale, so nothing runs per frame and nothing is drawn again.
+    if Vector.HasShapes(name) then
+        local function Apply()
+            -- the size matters only to frames that grow with their control, and may not be laid out yet
+            local px = Px()
+            local okw, w = pcall(control.Width)
+            local okh, h = pcall(control.Height)
+            local layers = Vector.ShapesOf(frame.name, frame.skin, (okw and w or 0) / px, (okh and h or 0) / px)
+            if layers then
+                cell:SetShapes(layers, kUnits)
+            end
+        end
+        Apply()
+        if Vector.ShapesFollowWidth(name) then
+            cell.Width.OnDirty = function() Apply() end
+        end
+        frame.Set = function(self, other)
+            if other == self.name or not Vector.HasShapes(other) then
+                return
+            end
+            self.name = other
+            Apply()
+        end
+        frame.SetSkin = function(self, skinName)
+            if skinName ~= self.skin then
+                self.skin = skinName
+                Apply()
+            end
+        end
+        frame.Show = function(self, shown)
+            if shown then cell:Show() else cell:Hide() end
+        end
+        frame.Destroy = function(self)
+            cell:Destroy()
+            self.cells = {}
+        end
+        return frame
+    end
     local drawn, pending, still = nil, nil, 0
     local function Key()
         return frame.name .. '|' .. cell.Width() .. 'x' .. cell.Height() .. '|' .. Px()

@@ -468,6 +468,10 @@ local function SetFactors(gameScale)
     textFactor = factor
     LOG('UI scale: ' .. (inMenu and 'menu' or 'game') .. ' layout=' .. scale .. ' text=' .. scale * factor)
     LayoutHelpers.SetPixelScaleFactor(scale)
+    -- vector shapes (Bitmap:SetShapes) read the scale in the engine, so they follow without being set again
+    if rawget(_G, 'ScfaUi_ShapeScale') then
+        ScfaUi_ShapeScale(scale)
+    end
     -- A display scale can arrive while the game starts, before the UI layer exists (a Retina display reports 2.0
     -- then): GetNumRootFrames raises until it does. The interface built later reads the layout factor set above,
     -- and effecthelpers.lua, which needs a root frame to load, reads the profile's ui_scale when it first does.

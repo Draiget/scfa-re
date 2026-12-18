@@ -495,3 +495,221 @@ function Paint(skin, width, height, px, body, layoutWidth, layoutHeight)
     end
     return svg(width + 2, height + 2, { doc })
 end
+
+-- The same frames as GPU vector shapes (Bitmap:SetShapes, where ScfaUi_ShapesActive says the renderer draws them):
+-- each panel is one shape whose layers are the design's glass, wash and light tube, so a frame is a few instances
+-- in the interface's one draw, follows its control as it moves or resizes, and needs no picture. Lengths are design
+-- pixels; boxes are placed by their distances from the padded cell's edges, line points by their distance from a
+-- control edge (each point's own anchor), so nothing needs drawing again when the control changes size.
+
+local function A(hex, alpha)
+    return string.format('%02x', math.max(0, math.min(255, math.floor(alpha * 255 + 0.5)))) .. hex
+end
+
+-- One builder per frame: l, t, r, b are the frame's padding; W, H the control's size, both design pixels.
+local function Builder(T, l, t, r, b, W, H)
+    local S = {}
+    -- the insets of Box(X + x, Y + y, W - w, H - h) in the cell's coordinates
+    function S.In(x, y, w, h)
+        return { l = l + x, t = t + y, r = r + (w - x), b = b + (h - y) }
+    end
+    -- a box x, y from the control's top left, `h` tall, reaching to `w` from its right edge
+    function S.Top(x, y, w, h)
+        return { l = l + x, t = t + y, r = r + w, h = h }
+    end
+    local function On(ins, fields)
+        for k, v in ins do fields[k] = v end
+        return fields
+    end
+    -- Glass(d, a, shadow, soft), Wash and Tube on one outline as one shape: they stack in the design's order
+    function S.Panel(ins, cut, o)
+        o = o or {}
+        local a = o.glass or 1
+        local layer = On(ins, { cut = cut, notch = o.notch })
+        if a > 0 then
+            layer.fill = { A(T.tint, 0.62 * a), A(T.tint2, 0.74 * a), A(T.tint, 0.8 * a) }
+            layer.scan = A('ffffff', 0.0175 * a)
+            layer.scanPeriod = 3
+            layer.edge = 9
+            layer.edgeColor = A('000000', o.soft and 0.1 or 0.28)
+        end
+        local shadow = o.shadow
+        if shadow == nil then shadow = 0.55 end
+        if shadow > 0 then
+            layer.shadow = 7
+            layer.shadowAlpha = shadow
+        end
+        if o.wash then
+            layer.wash = o.wash
+            layer.washColor = A(T.glow, 1)
+            layer.washAlpha = o.washAlpha
+        end
+        if o.tube then
+            layer.line = o.tube
+            layer.core = A(T.core, 1)
+            layer.glow = A(T.glow, 1)
+            layer.intensity = o.k or 1
+        end
+        return layer
+    end
+    -- a flat fill on an outline: a coat over a panel's glass, or a band inside it
+    function S.Fill(ins, cut, color, alpha, notch)
+        return On(ins, { cut = cut, notch = notch, fill = A(color, alpha) })
+    end
+    -- a plain box with a one-pixel outline (the design's small buttons and chips)
+    function S.Plain(cut, fill, fillAlpha, line, lineAlpha)
+        return On(S.In(0, 0, 0, 0), { cut = cut, fill = A(fill, fillAlpha), line = 1, core = A(line, lineAlpha) })
+    end
+    -- the bracket beside a panel's end: x from the control's left edge, or its right one with `fromRight` (positive
+    -- outwards), from y below the control's top to yb above its bottom; `side` 1 bends it right, -1 left
+    function S.Bracket(fromRight, x, y, yb, side, c, w, k)
+        local ax = fromRight and 1 or 0
+        local x0 = fromRight and (x - r) or (x + l)
+        return { kind = 'line', points = { { x0, y + t, ax, 0 }, { x0 + side * c, y + t + c, ax, 0 },
+            { x0 + side * c, -(yb + b) - c, ax, 1 }, { x0, -(yb + b), ax, 1 } },
+            line = w or 2.6, core = A(T.core, 1), glow = A(T.glow, 1), intensity = k or 1 }
+    end
+    -- a hairline from x1 right of the left edge to x2 left of the right edge, y below the top
+    function S.Hair(x1, x2, y, o, color, width)
+        return { kind = 'line', points = { { x1 + l, y + t, 0, 0 }, { -(x2 + r), y + t, 1, 0 } }, line = width or 1,
+            core = A(color or T.dim, o or 0.7) }
+    end
+    -- a vertical hairline x right of the left edge, from y1 to y2 below the top
+    function S.VLine(x, y1, y2, o, color, width)
+        return { kind = 'line', points = { { x + l, y1 + t }, { x + l, y2 + t } }, line = width or 1,
+            core = A(color or T.dim, o or 0.7) }
+    end
+    return S
+end
+
+local ShapeKinds = {
+    tl = function(T, S, W, H)
+        local ins = S.In(0, 0, 0, 0)
+        return { S.Panel(ins, 14, { shadow = 0.5 }), S.Fill(ins, 14, '05090b', 0.38),
+            S.Panel(ins, 14, { glass = 0, shadow = 0, wash = 18, washAlpha = 0.2, tube = 1.4, k = 0.85 }),
+            S.Bracket(false, 14, 0, 0, -1, 14), S.Bracket(true, -14, 0, 0, 1, 14) }
+    end,
+    card = function(T, S, W, H)
+        local ins = S.In(0, 0, 0, 0)
+        return { S.Panel(ins, 9, { shadow = 0.7 }), S.Fill(ins, 9, '05090b', 0.55),
+            S.Panel(ins, 9, { glass = 0, shadow = 0, tube = 1.3, k = 0.9 }) }
+    end,
+    btn_off = function(T, S) return { S.Plain(5, '04080a', 0.6, T.dim, 0.6) } end,
+    btn_over = function(T, S) return { S.Plain(5, '04080a', 0.6, 'ffffff', 0.85) } end,
+    btn_on = function(T, S) return { S.Plain(5, T.glow, 0.3, T.core, 0.9) } end,
+    chip_off = function(T, S) return { S.Plain(5, '04080a', 0.5, T.dim, 0.5) } end,
+    chip_on = function(T, S) return { S.Plain(5, T.glow, 0.2, T.glow, 0.9) } end,
+    c_economy = function(T, S, W, H)
+        return { S.Panel(S.In(2, 6, 8, 13), 10, { tube = 1.5 }), S.Hair(4, 8, 43, 0.85), S.VLine(276, 13, 73, 0.35),
+            S.Bracket(true, -14, 5, 6, 1, 9) }
+    end,
+    c_mfd = function(T, S, W, H)
+        return { S.Panel(S.In(6, 5, 14, 13), 9, { tube = 1.5 }), S.Hair(8, 10, 42.5, 0.85),
+            S.Hair(10, 12, 59.5, 0.5, T.glow, 1.2), S.Bracket(true, -11, 4, 7, 1, 9) }
+    end,
+    c_tabs = function(T, S, W, H)
+        return { S.Panel(S.In(11, 11, 23, 22), 26, { glass = 0.95, tube = 1.5, k = 0.9 }),
+            S.Bracket(false, 4, 20, 20, -1, 8), S.Bracket(true, -5, 20, 20, 1, 8) }
+    end,
+    c_score = function(T, S, W, H)
+        local ins = S.In(1, 2, 0, 5)
+        return { S.Panel(ins, 10, {}), S.Fill(S.Top(1, 2, -1, 27), { 10, 10, 0, 0 }, T.glow, 0.12),
+            S.Hair(3, 1, 29, 0.7), S.Panel(ins, 10, { glass = 0, shadow = 0, tube = 1.5 }),
+            S.Bracket(false, -3, 1, 2, -1, 9) }
+    end,
+    c_unit = function(T, S, W, H)
+        local ins = S.In(1, 8, 16, 18)
+        return { S.Panel(ins, 11, { glass = 0.42, shadow = 0.28, soft = true }),
+            S.Fill(S.Top(1, 8, 15, 23), { 11, 11, 0, 0 }, T.glow, 0.07),
+            S.Panel(ins, 11, { glass = 0, shadow = 0, tube = 1.5 }), S.Bracket(true, -22, 6, 7, 1, 9) }
+    end,
+    c_orders = function(T, S, W, H)
+        return { S.Panel(S.In(1, 8, 21, 14), 12, { tube = 1.5 }), S.Bracket(true, -26, 5, 3, 1, 12) }
+    end,
+    c_box = function(T, S, W, H)
+        return { S.Panel(S.In(12, 7, 24, 15), 10, { glass = 0.42, shadow = 0.28, soft = true, tube = 1.5 }),
+            S.Bracket(true, -14, 5, 6, 1, 9), S.Bracket(false, 14, 5, 6, -1, 9) }
+    end,
+    c_divider = function(T, S, W, H)
+        return { { kind = 'line', points = { { 1, 11 + 6, 0.5, 0 }, { 1, -(8 + 6), 0.5, 1 } }, line = 2,
+            core = A(T.glow, 0.35) } }
+    end,
+    c_clamp_l = function(T, S, W, H) return { S.Bracket(false, 25, 6, 4, -1, 8, 1.8, 0.9) } end,
+    c_clamp_u = function(T, S, W, H) return { S.Bracket(false, 25, 6, 4, -1, 8, 1.8, 0.9) } end,
+    c_clamp_r = function(T, S, W, H) return { S.Bracket(true, -25, 6, 4, 1, 8, 1.8, 0.9) } end,
+    menuwin = function(T, S, W, H)
+        local ins = S.In(0, 0, 0, 0)
+        local notch = { 110, 6 }
+        return { S.Panel(ins, 18, { notch = notch, shadow = 0.5 }), S.Fill(ins, 18, '05090b', 0.3, notch),
+            S.Panel(ins, 18, { notch = notch, glass = 0, shadow = 0, wash = 34, washAlpha = 0.2, tube = 1.2, k = 0.7 }),
+            S.Bracket(false, -7, 28, 28, -1, 13), S.Bracket(true, 7, 28, 28, 1, 13) }
+    end,
+    holo = function(T, S, W, H)
+        local ins = S.In(0, 0, 0, 0)
+        local notch = { math.min(260, W * 0.22), 7 }
+        local uef = T.glow == Palettes.uef.glow
+        local shade = S.Fill(ins, 23, '000000', 0, notch)
+        shade.fill, shade.shadow, shade.shadowAlpha = nil, 7, 0.6
+        return { shade, S.Panel(ins, 23, { notch = notch, glass = 0.82, shadow = 0 }),
+            S.Panel(ins, 23, { notch = notch, glass = 0, shadow = 0, wash = 30, washAlpha = uef and 0.36 or 0.24,
+                tube = 1.5, k = 0.9 }),
+            S.Fill(ins, 23, '05090b', 0.3, notch),
+            S.Bracket(false, -7, 30, 30, -1, 16), S.Bracket(true, 7, 30, 30, 1, 16) }
+    end,
+}
+
+-- The game menu's glass button (HButton): a notched light ring fed from the metal at its ends, an inner box.
+local function HButtonShapes(T, S, W, H, rimColor, over, flat)
+    local c, nt, p = 10, math.min(84, W * 0.22), 9
+    local L = T
+    if rimColor then
+        L = { glow = rimColor, core = 'ffd9d3', tint = T.tint, tint2 = T.tint2, dim = T.dim }
+    end
+    local rim = rimColor or T.glow
+    local ins = S.In(0, 0, 0, 0)
+    local notch = { nt, 4 }
+    local face = flat and S.Fill(ins, c, '050a0c', 0.5, notch) or S.Panel(ins, c, { notch = notch, glass = 0.55, shadow = 0.3, soft = true })
+    local ring = S.Panel(ins, c, { notch = notch, glass = 0, shadow = 0, wash = 14,
+        washAlpha = L.glow == Palettes.uef.glow and 0.5 or 0.34, tube = 1.2, k = 0.7 })
+    ring.fill = A(rim, over and 0.42 or 0.13)
+    ring.washColor, ring.core, ring.glow = A(L.glow, 1), A(L.core, 1), A(L.glow, 1)
+    local feedL = S.Bracket(false, c, 0, 0, -1, c, 2.4)
+    local feedR = S.Bracket(true, -c, 0, 0, 1, c, 2.4)
+    feedL.core, feedL.glow, feedR.core, feedR.glow = A(L.core, 1), A(L.glow, 1), A(L.core, 1), A(L.glow, 1)
+    local inner = S.In(p * 1.8, p, p * 3.6, p * 2)
+    local box = S.Fill(inner, 6, '05090b', flat and 0.84 or 0.3)
+    box.line, box.core = 1, A(rim, 0.5)
+    local layers = { face, ring, feedL, feedR, box }
+    if over then
+        table.insert(layers, S.Fill(inner, 6, rim, 0.2))
+    end
+    return layers
+end
+ShapeKinds.hbtn = function(T, S, W, H) return HButtonShapes(T, S, W, H) end
+ShapeKinds.hbtn_over = function(T, S, W, H) return HButtonShapes(T, S, W, H, nil, true) end
+ShapeKinds.hbtn_red = function(T, S, W, H) return HButtonShapes(T, S, W, H, 'ff5a4a') end
+ShapeKinds.hbtn_red_over = function(T, S, W, H) return HButtonShapes(T, S, W, H, 'ff5a4a', true) end
+
+-- Frames whose drawing depends on the control's width (the notch grows with it): set again when it changes.
+local SizedShapes = { holo = true, hbtn = true, hbtn_over = true, hbtn_red = true, hbtn_red_over = true }
+
+--- Whether frame `name`'s shapes must be set again when its control's width changes.
+function ShapesFollowWidth(name)
+    return SizedShapes[name] == true
+end
+
+--- Whether frame `name` has a shape drawing and the renderer draws shapes.
+function HasShapes(name)
+    return ShapeKinds[name] ~= nil and rawget(_G, 'ScfaUi_ShapesActive') ~= nil and ScfaUi_ShapesActive()
+end
+
+--- Frame `name`'s shape layers for faction `skin` around a control W x H design pixels (Bitmap:SetShapes), or nil.
+function ShapesOf(name, skin, W, H)
+    local kind = ShapeKinds[name]
+    if not kind then
+        return nil
+    end
+    local T = Palette(skin)
+    local l, t, r, b = Pad(name)
+    return kind(T, Builder(T, l, t, r, b, W, H), W, H)
+end

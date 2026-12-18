@@ -167,6 +167,13 @@ target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src"
 target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
 add_test(NAME ui_art COMMAND scfa_ui_art_tests)
+# The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it.
+add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShape.cpp")
+target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_ui_shape_tests PRIVATE gtest_main)
+add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 
 # The in-engine peer links (src/netlink, issue #233) on libjuice and libdatachannel, built as
 # Windows builds them (their recipes take SCFA_LINUX).

@@ -137,7 +137,11 @@ namespace
     const std::size_t binaryByteSize
   )
   {
-    const std::size_t byteSize = platform::BinaryObjectBytes<T>(binaryByteSize);
+    // Never less than the class: our controls may carry members the original didn't (x86 included).
+    std::size_t byteSize = platform::BinaryObjectBytes<T>(binaryByteSize);
+    if constexpr (!std::is_void_v<T>) {
+      byteSize = (std::max)(byteSize, sizeof(T));
+    }
     void* const storage = ::operator new(byteSize);
     std::memset(storage, 0, byteSize);
     return static_cast<T*>(storage);

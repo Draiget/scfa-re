@@ -21,6 +21,8 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/render/UiBackdrop.h"
+#include "moho/render/font/MsdfTextGpuRenderer.h"
+#include "moho/ui/UiShape.h"
 #include "moho/ui/UiArt.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 
@@ -410,6 +412,27 @@ namespace
     return 0;
   }
 
+  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
+  int ShapesActiveBody(
+    lua_State* const L
+  )
+  {
+    lua_pushboolean(L, moho::MsdfTextGpuRenderer::Get().IsActive() ? 1 : 0);
+    return 1;
+  }
+
+  /** ScfaUi_ShapeScale([scale]) -> scale: screen pixels per design unit for every Bitmap:SetShapes layer. */
+  int ShapeScaleBody(
+    lua_State* const L
+  )
+  {
+    if (lua_isnumber(L, 1)) {
+      moho::UiShapeSetGlobalScale(static_cast<float>(lua_tonumber(L, 1)));
+    }
+    lua_pushnumber(L, moho::UiShapeGlobalScale());
+    return 1;
+  }
+
   template <int (*Body)(lua_State*)>
   int Binding(
     lua_State* const luaContext
@@ -457,6 +480,24 @@ namespace
       "<global>",
       "string ScfaUi_Box(widthPixels, heightPixels, radiusPixels, fill, [border], [borderWidth]) - a rounded box, as a "
       "texture path."
+    );
+    static CScrLuaBinder shapesActive(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaUi_ShapesActive",
+      &Binding<&ShapesActiveBody>,
+      nullptr,
+      "<global>",
+      "bool ScfaUi_ShapesActive() - whether Bitmap:SetShapes layers are drawn on this renderer; without it a bitmap "
+      "draws its texture instead."
+    );
+    static CScrLuaBinder shapeScale(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaUi_ShapeScale",
+      &Binding<&ShapeScaleBody>,
+      nullptr,
+      "<global>",
+      "number ScfaUi_ShapeScale([scale]) - screen pixels per design unit for every Bitmap:SetShapes layer (the "
+      "interface's scale), set when given."
     );
     static CScrLuaBinder backdrop(
       moho::SCR_UserLuaInitSet(),

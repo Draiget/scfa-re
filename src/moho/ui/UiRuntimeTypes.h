@@ -6,6 +6,7 @@
 #include "moho/misc/StartupHelpers.h"
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include <memory>
 #include <memory>
@@ -929,6 +930,8 @@ namespace moho
     std::int32_t mDefaultHotspotY;
   };
 
+  struct UiTransitionState; // moho/ui/UiTransition.h
+
   class CMauiControl : public CScriptObject, public TDatListItem<CMauiControl, void>
   {
   public:
@@ -1198,6 +1201,10 @@ namespace moho
     std::int32_t mRenderPass;
     CMauiControl* mRootFrame;
     fa::string mDebugName;
+    /// Added in our engine implementation: this control's transitions (UiTransition.h), made on first use.
+    UiTransitionState* mTransitions = nullptr;
+    /// Added in our engine implementation: hidden, but drawn while a hide transition above it runs.
+    bool mLeaving = false;
   };
 
   /**
@@ -1521,6 +1528,8 @@ namespace moho
     std::int32_t mTargetHead = -1;
   };
 
+  struct UiShapeLayer; // moho/ui/UiShape.h
+
   class CMauiBitmap : public CMauiControl
   {
   public:
@@ -1610,6 +1619,9 @@ namespace moho
      */
     void SetLoopPingPongPattern();
 
+    /** Added in our engine implementation: queues `mShapeLayers` on the instanced pass; false when it can't. */
+    bool DrawShapeLayers(CD3DPrimBatcher* primBatcher);
+
   private:
     /**
      * Advances frame-pattern playback, handles loop/end behavior, and emits
@@ -1652,6 +1664,9 @@ namespace moho
     float mCurrentFrameTimeSeconds = 0.0f;
     /// The frame pattern, an ordinary `fa::vector`.
     fa::vector<std::int32_t> mFrames;
+    /// Added in our engine implementation: vector layers drawn in place of the texture (`SetShapes`).
+    std::vector<UiShapeLayer> mShapeLayers;
+    float mShapeScale = 1.0f;
   };
 
   class CMauiGroup : public CMauiControl
@@ -3482,6 +3497,13 @@ namespace moho
    * Parses one colour and puts its RGB into the bitmap's vertex colour, keeping the alpha.
    */
   int cfunc_CMauiBitmapSetColorMaskL(LuaPlus::LuaState* state);
+
+  /** Added in our engine implementation: Control:Transition and its siblings (UiTransition.h, UiTransitionLua.cpp). */
+  CScrLuaInitForm* func_CMauiControlTransitions_LuaFuncDef();
+
+  /** Added in our engine implementation: `Bitmap:SetShapes(layers|nil[, scale])` (UiShape.h). */
+  int cfunc_CMauiBitmapSetShapes(lua_State* luaContext);
+  CScrLuaInitForm* func_CMauiBitmapSetShapes_LuaFuncDef();
 
   /**
    * Unwraps raw Lua callback context and forwards to

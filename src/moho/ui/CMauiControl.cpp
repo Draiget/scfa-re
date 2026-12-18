@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
+#include "moho/ui/UiTransition.h"
 
 #include "scfa/gal/RenderProfiler.h"
 
@@ -1730,6 +1731,9 @@ moho::CMauiControl::~CMauiControl()
   // the group is destroyed on the click that leaves the splash.
   func_RemoveInputCapture(this);
 
+  // Added in our engine implementation: no transition may name this control once it is gone.
+  UI_ForgetTransitions(this);
+
   mInvalidated = true;
 
   if (CMauiControl* const parentControl = mParent; parentControl != nullptr) {
@@ -2008,6 +2012,13 @@ void moho::CMauiControl::SetHidden(
     return;
   }
 
+  // Added in our engine implementation: a hide transition starts while the subtree's own hidden flags still say
+  // what was on screen, a show transition once they say it is back (UiTransition.h).
+  const bool wasHidden = mIsHidden;
+  if (hidden && !wasHidden && mTransitions != nullptr) {
+    UI_OnHiddenChanged(this, true);
+  }
+
   mIsHidden = hidden;
 
   CMauiControlListNode* const sentinel = static_cast<CMauiControlListNode*>(&mChildrenList);
@@ -2015,6 +2026,10 @@ void moho::CMauiControl::SetHidden(
     if (CMauiControl* const childControl = ControlFromParentListNode(childNode); childControl != nullptr) {
       childControl->SetHidden(hidden);
     }
+  }
+
+  if (!hidden && wasHidden && mTransitions != nullptr) {
+    UI_OnHiddenChanged(this, false);
   }
 }
 
