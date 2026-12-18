@@ -621,15 +621,17 @@ bool moho::WWinLogWindow::ShouldDisplayCommittedLine(
   }
 
   const std::string_view prefix = SeverityPrefixUtf8(line.categoryMask);
-  const std::string displayText = line.timestamp.valid ? std::format(
-                                                           "[{:02}:{:02}:{:02}] {}{}",
-                                                           line.timestamp.hour,
-                                                           line.timestamp.minute,
-                                                           line.timestamp.second,
-                                                           prefix,
-                                                           line.text.c_str()
-                                                         )
-                                                       : std::format("{}{}", prefix, line.text.c_str());
+  // What the window shows for the line: hidden timestamps don't match.
+  const std::string displayText = mShowTimestamps && line.timestamp.valid
+    ? std::format(
+        "[{:02}:{:02}:{:02}] {}{}",
+        line.timestamp.hour,
+        line.timestamp.minute,
+        line.timestamp.second,
+        prefix,
+        line.text.c_str()
+      )
+    : std::format("{}{}", prefix, line.text.c_str());
   const fa::string loweredRaw = scfa::STR_ToLower(line.text.c_str());
   const fa::string loweredDisplay = scfa::STR_ToLower(displayText.c_str());
   return MatchesLogFilterNormalized(mFilterNormalized, loweredRaw.c_str(), loweredDisplay.c_str());
