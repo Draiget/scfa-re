@@ -55,8 +55,10 @@ jobs:
     # Only a scheduled parity run that finished: a run by hand may have played any commit or set.
     # New failures don't fail that run, so the plan step below reads them from its report.
     if: >
+      github.repository == 'Draiget/scfa-re' && (
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion == 'success')
+      )
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -136,7 +138,7 @@ jobs:
   # when the refresh itself fails, the builds use the commit's data/fa-lua.
   fa-lua:
     needs: plan
-    if: needs.plan.outputs.skip != 'true'
+    if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -183,7 +185,7 @@ jobs:
 
   build:
     needs: [plan, fa-lua]
-    if: needs.plan.outputs.skip != 'true'
+    if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -284,7 +286,7 @@ jobs:
   # executable bit.
   build-linux:
     needs: [plan, fa-lua]
-    if: needs.plan.outputs.skip != 'true'
+    if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
     runs-on: ubuntu-24.04
     container: ubuntu:22.04@sha256:076e7bf82319619f28dd0aa9c02ab34b055ad37100395b4f49a2ffba04fb5e11
     steps:
@@ -350,7 +352,7 @@ jobs:
   # could never be updated.
   build-android:
     needs: [plan, fa-lua]
-    if: needs.plan.outputs.skip != 'true'
+    if: github.repository == 'Draiget/scfa-re' && (needs.plan.outputs.skip != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -455,6 +457,7 @@ jobs:
   # The Linux download loads on the distributions it is for, each in its own container image
   # (tools/release/linux/check-package.sh): the oldest supported and current ones.
   check-linux:
+    if: github.repository == 'Draiget/scfa-re'
     needs: [plan, build-linux]
     runs-on: ubuntu-24.04
     steps:
@@ -469,6 +472,7 @@ jobs:
       - run: bash tools/release/linux/check-package.sh linux/scfa-engine-*-linux-x64.tar.gz
 
   release:
+    if: github.repository == 'Draiget/scfa-re'
     needs: [plan, build, build-linux, check-linux, build-android]
     runs-on: ubuntu-24.04
     permissions:
@@ -566,7 +570,7 @@ jobs:
   # A failed build or publish of a nightly is CI's: Nightly retry re-runs the failed jobs, twice at most.
   retry:
     needs: [plan, build, build-linux, check-linux, build-android, release]
-    if: failure() && github.run_attempt < 3 && (github.event_name == 'workflow_run' || inputs.publish)
+    if: github.repository == 'Draiget/scfa-re' && (failure() && github.run_attempt < 3 && (github.event_name == 'workflow_run' || inputs.publish))
     runs-on: ubuntu-24.04
     permissions:
       actions: write  # starts Nightly retry

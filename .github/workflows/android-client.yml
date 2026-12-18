@@ -35,6 +35,7 @@ env:
 
 jobs:
   build:
+    if: github.repository == 'Draiget/scfa-re'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:

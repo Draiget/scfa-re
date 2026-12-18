@@ -37,6 +37,7 @@ env:
 
 jobs:
   links:
+    if: github.repository == 'Draiget/scfa-re'
     runs-on: windows-2022
     timeout-minutes: 120
     defaults:
