@@ -509,6 +509,9 @@ namespace
     /// (0: none). The game starts once it is here, as FAF's client starts it (GameRunner.startOnlineGame).
     std::string matchMap;
     int mapJob = 0;
+    /// The map of the game this player last asked FAF to host, for its game_launch, which may name no map while FAF's
+    /// game list doesn't have the new game yet. Cleared by a join and once a launch takes it.
+    std::string hostedMap;
     /// Map jobs of earlier matches still running when the next match began: polled until they end, so a map that
     /// comes is mounted for the games after (and the library forgets the job).
     std::vector<int> oldMapJobs;
@@ -847,6 +850,28 @@ namespace
     return true;
   }
 
+  /** Asks FAF to host `request`, keeping its map for the game_launch that follows. */
+  std::expected<void, std::string> HostOnFaf(
+    Service& s,
+    const FafHostRequest& request
+  )
+  {
+    auto sent = s.lobby.HostGame(request);
+    s.hostedMap = sent ? request.mapname : std::string();
+    return sent;
+  }
+
+  /** Asks FAF to join game `uid`: the launch that follows is that game's, not one this player hosted. */
+  std::expected<void, std::string> JoinOnFaf(
+    Service& s,
+    const std::string& uid,
+    const std::string& password
+  )
+  {
+    s.hostedMap.clear();
+    return s.lobby.JoinGame(uid, password);
+  }
+
   /**
    * game_launch, its map: the game starts only once the map is on this computer, as FAF's client starts it
    * (GameRunner.startOnlineGame, MapService.downloadIfNecessary).
@@ -864,6 +889,12 @@ namespace
         }
       }
     }
+    // Added in our engine implementation: a game this player just hosted is often not in FAF's list yet; its map is
+    // the one the host asked for.
+    if (s.matchMap.empty()) {
+      s.matchMap = s.hostedMap;
+    }
+    s.hostedMap.clear();
     if (s.mapJob != 0) {
       s.oldMapJobs.push_back(s.mapJob); // a cancelled match's map, still coming
     }
@@ -3698,7 +3729,7 @@ namespace
       if (const auto usable = CheckFeaturedMod(s, featuredMod); !usable) {
         PushResult(L, usable);
       } else {
-        PushResult(L, s.lobby.JoinGame(uid, password != nullptr ? password : ""));
+        PushResult(L, JoinOnFaf(s, uid, password != nullptr ? password : ""));
       }
     }
     return 2;
@@ -3736,7 +3767,7 @@ namespace
     } else if (const auto usable = CheckFeaturedMod(s, request.featuredMod); !usable) {
       PushResult(L, usable);
     } else {
-      PushResult(L, s.lobby.HostGame(request));
+      PushResult(L, HostOnFaf(s, request));
     }
     return 2;
   }
@@ -4258,7 +4289,7 @@ namespace
         }
         asked = CheckFeaturedMod(s, featuredMod);
         if (asked) {
-          asked = s.lobby.JoinGame(intent.game, intent.password);
+          asked = JoinOnFaf(s, intent.game, intent.password);
         }
       } else if (intent.kind == HandoffIntent::Kind::Host) {
         FafHostRequest request;
@@ -4274,7 +4305,7 @@ namespace
         request.enforceRatingRange = intent.enforceRating;
         asked = CheckFeaturedMod(s, request.featuredMod);
         if (asked) {
-          asked = s.lobby.HostGame(request);
+          asked = HostOnFaf(s, request);
         }
       } else {
         const auto known = [&s](const std::string& queue) {
@@ -4898,7 +4929,7 @@ void moho::ONLINE_Frame()
       if (const std::string loaded = LoadedFeaturedMod(s); !loaded.empty()) {
         request.featuredMod = loaded; // on the featured mod this test client runs
       }
-      const auto sent = s.lobby.HostGame(request);
+      const auto sent = HostOnFaf(s, request);
       LogLine(sent ? "autotest: game_host sent" : ("autotest: game_host failed: " + sent.error()).c_str());
       s.autotestStep = 1;
     } else if (s.autotestStep == 1 && s.match == MatchState::Running) {
