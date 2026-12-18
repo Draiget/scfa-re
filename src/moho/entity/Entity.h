@@ -973,7 +973,11 @@ namespace moho
 
     /** Added in our engine implementation (`sim_ParallelCoords`): `AdvanceCoords` in two halves. */
     void AdvanceCoordsOwn(CollisionShapeBase::DeferredRelink& relink);
-    void AdvanceCoordsShared(const CollisionShapeBase::DeferredRelink& relink);
+    void AdvanceCoordsShared(const CollisionShapeBase::DeferredRelink& relink, bool withIntel = true);
+
+    /// Added in our engine implementation (`sim_ParallelIntel`): the intel refresh at the new position, the part of
+    /// `AdvanceCoordsShared` that writes only this entity's handles and intel grids.
+    void AdvanceCoordsIntel();
 
     /// Added in our engine implementation (sim_DirtyWalkPrefetch): asks for the lines
     /// AdvanceCoords reads first.
