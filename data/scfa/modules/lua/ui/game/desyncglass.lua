@@ -46,6 +46,8 @@ function Open(beat, lines, onClosed, replay)
     if current then
         return current
     end
+    -- a notice at the screen's top would read through this window's glass at large interface scales
+    pcall(function() import('/scfa/modules/lua/ui/game/noticeglass.lua').Abort() end)
     if replay == nil then
         replay = SessionIsReplay() == true
     end

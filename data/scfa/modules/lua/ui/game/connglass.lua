@@ -365,6 +365,8 @@ function Update(clients, test)
         return
     end
     if not current then
+        -- a notice at the screen's top would read through this window's glass at large interface scales
+        pcall(function() import('/scfa/modules/lua/ui/game/noticeglass.lua').Abort() end)
         current = Create(clients, quietNames)
     end
     local dialog = current
