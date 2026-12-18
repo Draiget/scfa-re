@@ -3847,6 +3847,7 @@ namespace
     BlockCnt* loop;            // the loop reached, or null
     BlockCnt* lastLoop;        // the loop reached one level in
     std::int32_t upvalAtLevel; // upvalues seen before the final level
+    std::int32_t upvalOnWay;   // upvalues seen in every block left, the final level's too
   };
 
   [[nodiscard]] LoopExitTarget FindEnclosingLoop(
@@ -3854,7 +3855,7 @@ namespace
     std::int32_t levels
   ) noexcept
   {
-    LoopExitTarget target{nullptr, nullptr, 0};
+    LoopExitTarget target{nullptr, nullptr, 0, 0};
 
     BlockCnt* bl = fs->bl;
     std::int32_t upval = 0;
@@ -3883,6 +3884,7 @@ namespace
     }
 
     target.loop = bl;
+    target.upvalOnWay = upval;
     return target;
   }
 
@@ -3928,7 +3930,8 @@ namespace
       luaX_syntaxerror(ls, "no loop to break");
     }
 
-    if (target.upvalAtLevel != 0) {
+    // Every block the jump leaves counts, so a local captured inside an `if` in the loop is closed before it.
+    if (target.upvalOnWay != 0) {
       luaK_codeABC(fs, OP_CLOSE, target.loop->nactvar, 0, 0);
     }
     luaK_concat(fs, &target.loop->breaklist, luaK_jump(fs));
