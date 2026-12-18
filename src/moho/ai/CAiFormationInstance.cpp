@@ -3518,15 +3518,62 @@ namespace moho
    */
   void CAiFormationInstance::Update()
   {
-    RefreshFormationPlanIfRequested(*this);
+    RefreshPlanForUpdate();
+    UpdateGroups(nullptr);
+  }
 
+  void CAiFormationInstance::RefreshPlanForUpdate()
+  {
+    RefreshFormationPlanIfRequested(*this);
+  }
+
+  void CAiFormationInstance::BroadcastHeldAtGoal(
+    const std::uint32_t count
+  )
+  {
+    for (std::uint32_t event = 0; event < count; ++event) {
+      BroadcastEvent(FORMATIONSTATUS_FormationAtGoal);
+    }
+  }
+
+  void CAiFormationInstance::CollectLeaderGoals(
+    std::vector<moho::math::Vector3f>& goals
+  )
+  {
+    goals.clear();
+    if (!CommandIsForm() || UnitCount() == 0) {
+      return;
+    }
+    // The walk and the tests UpdateGroups makes before it asks; none of them reads what an update writes.
+    for (std::int32_t layer = 0; layer < kFormationLayerCount; ++layer) {
+      for (SOffsetInfo& group : mOffsetInfo[layer]) {
+        moho::math::Vector3f goal = moho::math::Vector3f::ZERO;
+        Unit* const leader = GetOffsetInfoLeader(layer, *this, group);
+        if (
+          leader != nullptr && !group.mUnitOffsets.empty() && mCommandType != EUnitCommandType::UNITCOMMAND_Guard &&
+          !leader->GetBlueprint()->Air.CanFly && leader->IsUnit()->AiNavigator->GetStatus() == AINAVSTATUS_Steering
+        ) {
+          goal = leader->IsUnit()->AiNavigator->GetCurrentTargetPos();
+        }
+        goals.push_back(goal);
+      }
+    }
+  }
+
+  void CAiFormationInstance::UpdateGroups(
+    std::uint32_t* const heldAtGoal,
+    const moho::math::Vector3f* const leaderGoals
+  )
+  {
     if (!CommandIsForm() || UnitCount() == 0) {
       return;
     }
 
     const STIMap* const mapData = mSim->mMapData;
+    std::size_t nextGroup = 0u; // sim_ParallelFormations: the group's entry in leaderGoals
     for (std::int32_t layer = 0; layer < kFormationLayerCount; ++layer) {
       for (SOffsetInfo& group : mOffsetInfo[layer]) {
+        const std::size_t groupIndex = nextGroup++;
         Unit* const leader = GetOffsetInfoLeader(layer, *this, group);
         if (leader == nullptr) {
           continue;
@@ -3557,7 +3604,9 @@ namespace moho
             leaderBlueprint->mFootprint.mSizeZ
           );
         } else if (leader->IsUnit()->AiNavigator->GetStatus() == AINAVSTATUS_Steering) {
-          leaderGoal = leader->IsUnit()->AiNavigator->GetCurrentTargetPos();
+          // sim_ParallelFormations: the path navigator's answer feeds the sim checksum, so the sim thread asked first.
+          leaderGoal =
+            leaderGoals != nullptr ? leaderGoals[groupIndex] : leader->IsUnit()->AiNavigator->GetCurrentTargetPos();
         }
 
         // Look-ahead from the leader towards its goal, at most 20 long.
@@ -3860,7 +3909,11 @@ namespace moho
 
         if (inFormation) {
           group.mInFormation = true;
-          BroadcastEvent(FORMATIONSTATUS_FormationAtGoal);
+          if (heldAtGoal != nullptr) {
+            ++*heldAtGoal; // sim_ParallelFormations: broadcast by the caller, in formation order
+          } else {
+            BroadcastEvent(FORMATIONSTATUS_FormationAtGoal);
+          }
         }
       }
     }
