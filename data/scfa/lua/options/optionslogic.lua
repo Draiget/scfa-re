@@ -499,3 +499,31 @@ do
         end
     end
 end
+
+-- Added in our engine implementation (issue #729): Interface > Language applies at once in the menus and the launcher
+-- (language.lua); in a match FAF's game interface keeps the text it was built with, and a screen over FAF's main menu
+-- (a lobby, the replays) can't be built again, so only there does it still ask for a restart. Decided each time the
+-- options are listed, which is also when Apply reads them.
+do
+    local baseGetOptionsData = GetOptionsData
+
+    function GetOptionsData()
+        local data = baseGetOptionsData()
+        for _, tab in data or {} do
+            if type(tab) == 'table' and type(tab.items) == 'table' then
+                for _, item in tab.items do
+                    if item.key == 'selectedlanguage' then
+                        local ok, Language = pcall(import, '/scfa/modules/lua/ui/language.lua')
+                        if ok then
+                            item.restart = Language.NeedsRestart() or nil
+                            item.set = Language.OnChosen
+                            -- FAF's options.lua takes the language at its load as the default, for Reset.
+                            item.default = rawget(_G, '__language') or item.default
+                        end
+                    end
+                end
+            end
+        end
+        return data
+    end
+end

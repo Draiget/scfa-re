@@ -376,6 +376,11 @@ namespace platform::process
     return list;
   }
 
+  bool CanStartPrograms() noexcept
+  {
+    return true;
+  }
+
   std::expected<void, std::string> Start(
     const std::string& program,
     const std::vector<std::string>& args

@@ -52,6 +52,11 @@ do
     end
 
     function CreateUI()
+        -- A language chosen during a match applies here, before the menus look up their text (issue #729).
+        local caught, why = pcall(function() import('/scfa/modules/lua/ui/language.lua').CatchUp() end)
+        if not caught then
+            WARN('Language: ' .. tostring(why))
+        end
         local UiScale = import('/scfa/modules/lua/ui/uiscale.lua')
         UiScale.BeginScreen(true)
         local loaded, Launcher = pcall(import, '/scfa/modules/lua/ui/launcher/launcher.lua')

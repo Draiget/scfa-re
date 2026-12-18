@@ -92,6 +92,9 @@ namespace platform::process
   [[nodiscard]] std::expected<void, std::string>
   Start(const std::string& program, const std::vector<std::string>& args);
 
+  /** Added in our engine implementation: whether Start can start programs on this system (an app can't). */
+  [[nodiscard]] bool CanStartPrograms() noexcept;
+
   /**
    * Added in our engine implementation (docs/CLIENT_SERVER.md "The master server"): a program this one runs beside
    * itself and ends with itself: the server of a game the player hosts. Its output goes to `logFile`; it ends when

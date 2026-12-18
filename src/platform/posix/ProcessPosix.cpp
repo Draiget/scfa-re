@@ -312,6 +312,15 @@ namespace platform::process
 #endif
   }
 
+  bool CanStartPrograms() noexcept
+  {
+#if SCFA_PLATFORM_ANDROID // an app starts no programs (Launch)
+    return false;
+#else
+    return true;
+#endif
+  }
+
   std::expected<void, std::string> Start(
     const std::string& program,
     const std::vector<std::string>& args

@@ -2717,6 +2717,36 @@ namespace
     return 2;
   }
 
+  /**
+   * Added in our engine implementation (issue #729). ok, why = FafOnline_RestartGame([check]): starts the game again on
+   * the files it was started on, for options that take effect only at a start; quit this one after. With check true it
+   * only says whether it could.
+   */
+  int RestartGameBody(
+    lua_State* const L
+  )
+  {
+    const Service& s = TheService();
+    const std::string init = ReturnInit().empty() ? s.realInit : ReturnInit();
+    if (init.empty()) {
+      PushResult(L, std::unexpected(std::string("the game was started without an init file")));
+      return 2;
+    }
+    if (lua_toboolean(L, 1) != 0) {
+      if (!platform::process::CanStartPrograms()) {
+        PushResult(L, std::unexpected(std::string("this system starts no programs for the game")));
+      } else if (const auto program = platform::process::CurrentProgram(); !program) {
+        PushResult(L, std::unexpected(program.error()));
+      } else {
+        PushResult(L, {});
+      }
+      return 2;
+    }
+    LogLine(("starting the game again on " + init + " for the options").c_str());
+    PushResult(L, RestartOnInit(init, "restart", {}));
+    return 2;
+  }
+
   /// This start took a resume of kind "watch" (a replay on its own game files, FafOnline_PlayReplayOn).
   bool gWatchTaken = false;
   /// A game session has run in this process (ONLINE_Frame): the replay of a "watch" start has begun.
@@ -3871,6 +3901,15 @@ namespace
       "<global>",
       "bool, string FafOnline_ReturnFromReplayFiles() - on a replay's own game files: starts the game again on "
       "the files it was first started on; quit this one after."
+    );
+    static CScrLuaBinder restartGame(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_RestartGame",
+      &Binding<&RestartGameBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_RestartGame([check]) - starts the game again on the files it was started on (options "
+      "that take effect at a start), or with check only says whether it could; quit this one after."
     );
     static CScrLuaBinder replayFilesDone(
       moho::SCR_UserLuaInitSet(),

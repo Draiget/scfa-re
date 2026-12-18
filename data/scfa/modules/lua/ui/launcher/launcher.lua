@@ -4612,6 +4612,8 @@ local function Build(launcher)
     end
 end
 
+local battleLanguageTested = false -- /battlelanguagetest ran in this Lua state
+
 --- Builds the launcher. `buildFafMenu` builds FAF's own main menu (the hook passes it); the launcher no longer opens
 --- it, and main.lua falls back to it only when the launcher fails to load.
 function CreateUI(buildFafMenu)
@@ -4730,6 +4732,39 @@ function CreateUI(buildFafMenu)
     if launcher.battle then
         -- Esc over the battle: the launcher's Exit, not the game's menu.
         import('/lua/ui/uimain.lua').SetEscapeHandler(function() launcher:Exit() end)
+        -- /battlelanguagetest <language>: Options > Interface's Language over the battle (issue #729), picked and
+        -- applied, then the first one back; the launcher is built again in it (once per Lua state, so not again by the
+        -- rebuilt launcher). Each step logs __language, a title as the strings give it now and the restart mark.
+        local battleLanguage = GetCommandLineArg('/battlelanguagetest', 1)
+        if battleLanguage and battleLanguage[1] and not battleLanguageTested then
+            battleLanguageTested = true
+            ForkThread(function()
+                WaitSeconds(3)
+                local logic = import('/lua/options/optionsLogic.lua')
+                local item = logic.FindOptionItem('selectedlanguage')
+                local first = rawget(_G, '__language')
+                local function State(what)
+                    LOG('BATTLE TEST: language ' .. what .. ': __language ' .. tostring(rawget(_G, '__language')) ..
+                        ', title "' .. LOC('<LOC OPTIONS_0006>Language') .. '", restart ' ..
+                        tostring(item and item.restart) .. ', in battle ' .. tostring(Battle.InBattle()))
+                end
+                State('before')
+                for _, code in { battleLanguage[1], first } do
+                    Current():ShowPage('options')
+                    WaitSeconds(1)
+                    local options = Current() and Current().optionsView
+                    if not (item and options) then
+                        LOG('BATTLE TEST: language: no Options page')
+                        break
+                    end
+                    options:Set(item, code)
+                    options:Apply()
+                    WaitSeconds(4)
+                    State('applied ' .. code .. ', page ' .. tostring(Current() and Current().page))
+                end
+                LOG('BATTLE TEST: language done')
+            end)
+        end
         -- /menubattletest: the battle runs a while under the launcher, then Skirmish ends it and opens the lobby.
         if GetCommandLineArg('/menubattletest', 0) then
             ForkThread(function()
@@ -5359,6 +5394,94 @@ function TestWalk()
                 Step('preset: reverted, pending ' .. Pending())
             end
             Step('preset: done')
+            return
+        end
+        -- /launcherlanguagetest <language>: Options > Interface's Language on the real page (issue #729): the language
+        -- picked and applied, then the first one back, each without a restart asked. The front end is built again in
+        -- the new language and its launcher opens on Options, so the page is taken again after each. Each step logs
+        -- __language, a title as the strings give it now, the restart mark and the saved choice.
+        local languageTest = GetCommandLineArg('/launcherlanguagetest', 1)
+        if languageTest and languageTest[1] and current and current.optionsView then
+            current:ShowPage('options')
+            Wait(2)
+            local logic = import('/lua/options/optionsLogic.lua')
+            local item = logic.FindOptionItem('selectedlanguage')
+            local first = rawget(_G, '__language')
+            local function State(what)
+                Step('language: ' .. what .. ' at ' .. string.format('%.1f', GetSystemTimeSeconds()) .. ' s: __language '
+                    .. tostring(rawget(_G, '__language')) .. ', title "'
+                    .. LOC('<LOC OPTIONS_0006>Language') .. '", restart ' .. tostring(item and item.restart)
+                    .. ', saved ' .. tostring(GetPreference('options_overrides.language')))
+                local help = import('/scfa/modules/lua/ui/launcher/optionhelp.lua')
+                for _, key in { 'selectedlanguage', 'graphics_api', 'graphics_adapter', 'secondary_adapter' } do
+                    Step('language: ' .. what .. ': help ' .. key .. ': ' .. tostring(help.Translated(key) or help.Help(key)))
+                end
+            end
+            State('before')
+            if item then
+                for _, code in { languageTest[1], first } do
+                    local launcher = Current()
+                    local options = launcher and launcher.optionsView
+                    if not options then
+                        Step('language: no Options page after the rebuild')
+                        break
+                    end
+                    options:Set(item, code)
+                    options:Apply()
+                    Wait(3)
+                    State('applied ' .. code .. ', page ' .. tostring(Current() and Current().page))
+                    -- A voice through the voice engines the switch made again (the lobby's cue).
+                    local played, why = pcall(PlayVoice, Sound({ Bank = 'XGG', Cue = 'XGG_Computer__04716' }), false)
+                    Step('language: voice after ' .. code .. ': ' .. (played and 'played' or tostring(why)))
+                    Wait(2)
+                end
+                -- A choice saved during a match (its options ask for a restart there and call no set), then the menus
+                -- built again as after the match: they take it up. Then the first one back the same way.
+                local Prefs = import('/lua/user/prefs.lua')
+                for _, code in { languageTest[1], first } do
+                    local saved = Prefs.GetFromCurrentProfile('options') or {}
+                    saved.selectedlanguage = code
+                    Prefs.SetToCurrentProfile('options', saved)
+                    EngineStartFrontEndUI()
+                    Wait(3)
+                    State('saved in a match ' .. code .. ', menus built')
+                end
+            end
+            Step('language: done')
+            return
+        end
+        -- /launcherrestarttest <api>: Options > Video's Graphics API set to <api> and applied, and the restart dialog's
+        -- first button pressed: the game starts again by itself (issue #729). The new start, which has the same
+        -- switches, finds the option already set, logs the renderer it runs and quits.
+        local restartTest = GetCommandLineArg('/launcherrestarttest', 1)
+        if restartTest and restartTest[1] and current and current.optionsView then
+            local logic = import('/lua/options/optionsLogic.lua')
+            local item = logic.FindOptionItem('graphics_api')
+            local now = logic.GetCurrent().graphics_api
+            if now == restartTest[1] then
+                Step('restart: started again with graphics_api ' .. tostring(now) .. ', renderer '
+                    .. tostring(rawget(_G, 'GetRenderFeatures') and GetRenderFeatures().api))
+                ExitApplication()
+                return
+            end
+            current:ShowPage('options')
+            Wait(2)
+            local dialogs = {}
+            local baseQuickDialog = UIUtil.QuickDialog
+            UIUtil.QuickDialog = function(parent, text, label1, button1, ...)
+                table.insert(dialogs, { text = text, label = label1, button = button1 })
+                return baseQuickDialog(parent, text, label1, button1, unpack(arg))
+            end
+            current.optionsView:Set(item, restartTest[1])
+            current.optionsView:Apply()
+            Wait(1)
+            UIUtil.QuickDialog = baseQuickDialog
+            local dialog = dialogs[1]
+            Step('restart: dialog ' .. tostring(dialog and dialog.text) .. ' [' .. tostring(dialog and dialog.label) .. ']')
+            if dialog and dialog.button then
+                dialog.button()
+                Step('restart: pressed')
+            end
             return
         end
         -- /launcherphonesharetest <seconds>: Options > Share to phone (phonepage.lua) on the real page: sharing started

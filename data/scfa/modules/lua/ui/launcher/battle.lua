@@ -888,6 +888,12 @@ end
 -- Builds the launcher over the battle's game, with the black layer the camera's cuts dip through; `withCover` also
 -- puts up the opaque cover the opening shot fades away. Errors go to the caller.
 local function PlaceLauncher(withCover)
+    -- Added in our engine implementation (issue #729): a language chosen while the battle loaded, which this state
+    -- read before, applies before the launcher looks up its text.
+    local caught, why = pcall(function() import('/scfa/modules/lua/ui/language.lua').CatchUp() end)
+    if not caught then
+        WARN('MENU BATTLE: ' .. tostring(why))
+    end
     local Launcher = import('/scfa/modules/lua/ui/launcher/launcher.lua')
     Launcher.CreateUI(nil)
     -- Over the game's own controls (some draw above a plain screen group), under in-game dialogs (5000).
@@ -926,10 +932,10 @@ end
 
 local rebuildWaiting = false
 
---- The UI scale changed over the battle (uiscale.lua): the launcher is built again at the new scale, as the front end
---- is then, since its sizes and pictures were made for the scale it was built at. It waits while a screen or dialog
---- of the launcher is open, which a rebuild would close; the short first wait makes a dragged window edge one
---- rebuild. False outside the battle.
+--- The UI scale or the language changed over the battle (uiscale.lua): the launcher is built again at the new scale
+--- or in the new language, as the front end is then, since its sizes, pictures and text were made when it was built.
+--- It waits while a screen or dialog of the launcher is open, which a rebuild would close; the short first wait makes
+--- a dragged window edge one rebuild. False outside the battle.
 function RebuildLauncher()
     if not InBattle() then
         return false
@@ -951,7 +957,7 @@ function RebuildLauncher()
             return
         end
         local watching, unit = old.watching, old.watchingUnit
-        LOG('MENU BATTLE: the UI scale changed; building the launcher again')
+        LOG('MENU BATTLE: the UI scale or the language changed; building the launcher again')
         local ok, why = pcall(PlaceLauncher, cover and true or false)
         if not ok then
             WARN('MENU BATTLE: the launcher failed over the battle: ' .. tostring(why))

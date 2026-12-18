@@ -427,8 +427,10 @@ function Build(launcher, page)
     function view:Apply()
         local logic = Logic()
         logic.SetSummonRestartDialogCallback(function(proceed, cancel)
+            -- Added in our engine implementation (issue #729): outside a match the game starts again by itself.
+            local label, button = import('/scfa/modules/lua/ui/restart.lua').Button(proceed)
             UIUtil.QuickDialog(GetFrame(0), 'Some of these changes take effect only after the game starts again.',
-                'Quit the game now', proceed, 'Keep playing', cancel, nil, nil, true,
+                label, button, 'Keep playing', cancel, nil, nil, true,
                 { worldCover = true, enterButton = 1, escapeButton = 2 })
         end)
         logic.SetSummonVerifyDialogCallback(function(undo)

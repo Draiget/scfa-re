@@ -406,6 +406,12 @@ end
 -- the slide-in stopped), so after a scale change it is built again, as a fresh start at that scale builds it. Only
 -- when it, or the options opened from it, is what shows: behind a lobby or the replays a rebuild would close them.
 local function RebuildMainMenu()
+    -- FAF's options dialog, left open by its Apply button, closes first: built again under it, its next opening would
+    -- find the tab of a dialog that is gone (its hook, /scfa/lua/ui/dialogs/options.lua; issue #729).
+    local opened, Dialog = pcall(import, '/lua/ui/dialogs/options.lua')
+    if opened and Dialog.ScfaWhenClosed and Dialog.ScfaWhenClosed(RebuildMainMenu) then
+        return true
+    end
     -- Over the launcher's battle (a session runs under it) the launcher alone is built again there (battle.lua).
     if SessionIsActive() then
         return import('/scfa/modules/lua/ui/launcher/battle.lua').RebuildLauncher()
@@ -421,6 +427,34 @@ local function RebuildMainMenu()
     optionsFromMainMenu = false
     start()
     return true
+end
+
+--- Added in our engine implementation (issue #729): the menus or the launcher's battle show, not a match.
+function InMenu()
+    return inMenu
+end
+
+--- Added in our engine implementation (issue #729): the menus are built again for a new language, as after a scale
+--- change: FAF's main menu or the options opened from it, or the launcher over its battle.
+function RebuildMenus()
+    -- While the battle loads, the launcher is built over it once it has loaded, and takes the new language up then.
+    if import('/scfa/modules/lua/ui/launcher/battle.lua').Loading() then
+        return true
+    end
+    return RebuildMainMenu()
+end
+
+--- Added in our engine implementation (issue #729): whether RebuildMenus can build what shows again, now or once the
+--- launcher's screen over it closes. Not in a match, nor on a screen over FAF's main menu (a lobby, the replays).
+function CanRebuildMenus()
+    local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+    if Battle.Loading() then
+        return true
+    end
+    if SessionIsActive() then
+        return Battle.InBattle()
+    end
+    return mainMenuVisible or optionsFromMainMenu
 end
 
 -- Set the factors before building a new screen. Refreshing or rebuilding the

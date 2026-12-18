@@ -30,6 +30,8 @@ namespace
         function WaitSeconds() end
         battleOwnsScreen = false
         leaves = {}
+        optionsDialog = {}
+        inBattle, battleLoading, launcherRebuilds = false, false, 0
         -- LayoutHelpers.ScaleNumber rounds down after applying the layout scale.
         function PointSize(points) return math.floor(layout * FontSize(points)) end
         function import(path)
@@ -45,6 +47,12 @@ namespace
                 table.insert(leaves, page)
                 return battleOwnsScreen
               end,
+              InBattle = function() return inBattle end,
+              Loading = function() return battleLoading end,
+              RebuildLauncher = function()
+                launcherRebuilds = launcherRebuilds + 1
+                return inBattle
+              end,
             }
           elseif path == '/lua/maui/layouthelpers.lua' then
             return {
@@ -54,6 +62,8 @@ namespace
             }
           elseif path == '/lua/ui/dialogs/hotstats.lua' then
             return { SetPixelScaleFactor = function(value) charts = value end }
+          elseif path == '/lua/ui/dialogs/options.lua' then
+            return optionsDialog
           end
           return {}
         end
@@ -458,5 +468,51 @@ namespace
     Start();
     EXPECT_NE(ErrorOf("Fitted(800, 600, function() error('no file') end)").find("no file"), std::string::npos);
     EXPECT_EQ(Num("return layout"), 2.5);
+  }
+  TEST_F(
+    LuaUiScale,
+    TheMainMenuIsBuiltAgainOnceFafsOptionsDialogHasClosed
+  )
+  {
+    // FAF's options dialog, left open by its Apply button: the menu under it waits for it (its hook queues the work).
+    Run(R"(
+      starts, queued, dialogOpen = 0, {}, true
+      function EngineStartFrontEndUI() starts = starts + 1 end
+      optionsDialog = { ScfaWhenClosed = function(work)
+        if not dialogOpen then return false end
+        table.insert(queued, work)
+        return true
+      end }
+      SetMainMenuVisible(true))");
+    EXPECT_TRUE(Bool("return RebuildMenus()"));
+    EXPECT_EQ(Num("return starts"), 0.0);
+    Run("dialogOpen = false for _, work in queued do work() end");
+    EXPECT_EQ(Num("return starts"), 1.0);
+    EXPECT_TRUE(Bool("return RebuildMenus()"));
+    EXPECT_EQ(Num("return starts"), 2.0);
+  }
+  TEST_F(
+    LuaUiScale,
+    TheMenusCanBeBuiltAgainOverTheBattleAndOnFafsMainMenuOnly
+  )
+  {
+    Run("function EngineStartFrontEndUI() end");
+    Run("SetMainMenuVisible(true)");
+    EXPECT_TRUE(Bool("return CanRebuildMenus()"));
+    Run("SetMainMenuVisible(false)"); // a lobby or the replays over it
+    EXPECT_FALSE(Bool("return CanRebuildMenus()"));
+    Run("SetOptionsFromMainMenu(true)");
+    EXPECT_TRUE(Bool("return CanRebuildMenus()"));
+    Run("SetOptionsFromMainMenu(false) active = true"); // a match
+    EXPECT_FALSE(Bool("return CanRebuildMenus()"));
+    Run("inBattle = true"); // the launcher over its battle
+    EXPECT_TRUE(Bool("return CanRebuildMenus()"));
+    EXPECT_TRUE(Bool("return RebuildMenus()"));
+    EXPECT_EQ(Num("return launcherRebuilds"), 1.0);
+    // While the battle loads, the launcher is built over it afterwards: nothing to build now.
+    Run("inBattle, battleLoading, active = false, true, false SetMainMenuVisible(false)");
+    EXPECT_TRUE(Bool("return CanRebuildMenus()"));
+    EXPECT_TRUE(Bool("return RebuildMenus()"));
+    EXPECT_EQ(Num("return launcherRebuilds"), 1.0);
   }
 } // namespace
