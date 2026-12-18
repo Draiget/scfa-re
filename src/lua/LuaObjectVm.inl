@@ -59,32 +59,6 @@ void luaD_reallocCI(
 }
 
 /**
- * Pushes the registry's weak-keyed table of array sizes, creating it on first use. Weak keys mean a table recorded here
- * does not keep itself alive just by having had its length cached.
- */
-static void getsizes(
-  lua_State* const state
-)
-{
-  constexpr int kRegistrySizesKey = 2;
-
-  lua_rawgeti(state, LUA_REGISTRYINDEX, kRegistrySizesKey);
-  if (lua_type(state, -1) != LUA_TNIL) {
-    return;
-  }
-
-  lua_settop(state, -2);
-  lua_newtable(state);
-  lua_pushvalue(state, -1);
-  (void)lua_setmetatable(state, -2);
-  lua_pushlstring(state, "__mode", 6u);
-  lua_pushlstring(state, "k", 1u);
-  lua_rawset(state, -3);
-  lua_pushvalue(state, -1);
-  lua_rawseti(state, LUA_REGISTRYINDEX, kRegistrySizesKey);
-}
-
-/**
  * Records a table's length. A table that already carries an `n` field keeps using it; otherwise the size goes in the
  * weak side table, so the table itself is left unmodified.
  */

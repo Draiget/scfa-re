@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "lua/LuaRuntimeTypes.h"
 
 namespace moho
 {
@@ -98,6 +99,63 @@ namespace
     moho::lua_FastTableLength = saved;
     EXPECT_EQ(fast, original);
     EXPECT_TRUE(Contains(original, "52:"));
+
+    // The same inside a coroutine, whose stack is not the main thread's.
+    const std::string inCoroutine = "return coroutine.wrap(function() " + script + " end)()";
+    moho::lua_FastTableLength = false;
+    const std::string originalCo = FreshState{}.Str(inCoroutine);
+    moho::lua_FastTableLength = true;
+    const std::string fastCo = FreshState{}.Str(inCoroutine);
+    moho::lua_FastTableLength = saved;
+    EXPECT_EQ(fastCo, originalCo);
+    EXPECT_TRUE(Contains(originalCo, "52:"));
+  }
+
+  // lua_FastTableLength: a collection due at table.insert's first check gives the same length and the same memory
+  // afterwards, both when "n" stays interned and when the collection frees it.
+  TEST_F(
+    LuaTableLib,
+    InsertFastLengthSameWhenCollecting
+  )
+  {
+    struct FreshState : scfa_lua_tests::LuaFixture
+    {
+      void TestBody() override {}
+      using LuaFixture::Run;
+      using LuaFixture::Str;
+
+      std::string InsertWhileCollecting(
+        const bool keepN
+      )
+      {
+        Run(std::string(keepN ? "keep = 'n' " : "") + "t = {} for i = 1, 10 do table.insert(t, i) end");
+        lua_State* const s = L();
+        lua_pushstring(s, "table");
+        lua_gettable(s, LUA_GLOBALSINDEX);
+        lua_pushstring(s, "insert");
+        lua_gettable(s, -2);
+        lua_pushstring(s, "t");
+        lua_gettable(s, LUA_GLOBALSINDEX);
+        lua_pushnumber(s, 11);
+        s->l_G->GCthreshold = s->l_G->nblocks; // the first collector check collects
+        lua_call(s, 2, 0);
+        const unsigned long long blocks = s->l_G->nblocks;
+        const unsigned long long threshold = s->l_G->GCthreshold;
+        lua_settop(s, 0);
+        return Str("return table.getn(t) .. ':' .. tostring(t[11]) .. ':' .. tostring(rawget(t, 'n'))") + ":" +
+          std::to_string(blocks) + ":" + std::to_string(threshold);
+      }
+    };
+    const bool saved = moho::lua_FastTableLength;
+    for (const bool keepN : {true, false}) {
+      moho::lua_FastTableLength = false;
+      const std::string original = FreshState{}.InsertWhileCollecting(keepN);
+      moho::lua_FastTableLength = true;
+      const std::string fast = FreshState{}.InsertWhileCollecting(keepN);
+      EXPECT_EQ(fast, original) << "keepN " << keepN;
+      EXPECT_TRUE(Contains(original, "11:11:nil:")) << original;
+    }
+    moho::lua_FastTableLength = saved;
   }
 
   TEST_F(

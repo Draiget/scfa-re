@@ -914,36 +914,178 @@ int LuaTableSetN(
 const TString* FindInternedString(lua_State* state, const char* key); // LuaObjectBaseLib.inl
 
 /**
+ * Pushes the registry's weak-keyed table of array sizes, creating it on first use. Weak keys mean a table recorded here
+ * does not keep itself alive just by having had its length cached.
+ */
+static void getsizes(
+  lua_State* const state
+)
+{
+  constexpr int kRegistrySizesKey = 2;
+
+  lua_rawgeti(state, LUA_REGISTRYINDEX, kRegistrySizesKey);
+  if (lua_type(state, -1) != LUA_TNIL) {
+    return;
+  }
+
+  lua_settop(state, -2);
+  lua_newtable(state);
+  lua_pushvalue(state, -1);
+  (void)lua_setmetatable(state, -2);
+  lua_pushlstring(state, "__mode", 6u);
+  lua_pushlstring(state, "k", 1u);
+  lua_rawset(state, -3);
+  lua_pushvalue(state, -1);
+  lua_rawseti(state, LUA_REGISTRYINDEX, kRegistrySizesKey);
+}
+
+/**
+ * Added in our engine implementation: the slot of t's (stack index 1) length in the side table, or null when t has an
+ * `n` field, the side table or "n" is missing, or the length is not a number >= 0. Reads only.
+ */
+const TObject* LuaRecordedLengthSlot(
+  lua_State* const state,
+  Table** const sizesOut,
+  const TString** const nKeyOut
+)
+{
+  const TString* const nKey = FindInternedString(state, "n");
+  if (nKey == nullptr) {
+    return nullptr;
+  }
+  Table* const table = static_cast<Table*>(state->base->value.p);
+  if (luaH_getstr(table, const_cast<TString*>(nKey))->tt != LUA_TNIL) {
+    return nullptr;
+  }
+  auto* const registryTable = static_cast<Table*>(state->l_G->_registry.value.p);
+  const TObject* const sizesObject = luaH_getnum(registryTable, 2);
+  if (sizesObject->tt != LUA_TTABLE) {
+    return nullptr;
+  }
+  Table* const sizes = static_cast<Table*>(sizesObject->value.p);
+  const TObject* const recordedObject = luaH_get(sizes, state->base);
+  if (recordedObject->tt != LUA_TNUMBER || static_cast<int>(recordedObject->value.n) < 0) {
+    return nullptr;
+  }
+  *sizesOut = sizes;
+  *nKeyOut = nKey;
+  return recordedObject;
+}
+
+/**
+ * Added in our engine implementation: lua_pushlstring(state, "n", 1) after its collector check has already run.
+ */
+void LuaPushNAfterCheck(
+  lua_State* const state
+)
+{
+  TString* const interned = luaS_newlstr(state, "n", 1u);
+  TObject* const top = state->top;
+  top->tt = static_cast<int>(interned->tt);
+  top->value.p = interned;
+  api_incr_top(state);
+}
+
+/**
+ * Added in our engine implementation: luaL_getn(state, 1) whose first collector check has already run.
+ */
+int LuaGetnAfterCheck(
+  lua_State* const state
+)
+{
+  LuaPushNAfterCheck(state);
+  lua_rawget(state, 1);
+  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  if (recorded == 0 && lua_isnumber(state, -1) == 0) {
+    recorded = -1;
+  }
+  lua_settop(state, -2);
+  if (recorded >= 0) {
+    return recorded;
+  }
+
+  getsizes(state);
+  lua_pushvalue(state, 1);
+  lua_rawget(state, -2);
+  recorded = static_cast<int>(lua_tonumber(state, -1));
+  if (recorded == 0 && lua_isnumber(state, -1) == 0) {
+    recorded = -1;
+  }
+  lua_settop(state, -3);
+  if (recorded >= 0) {
+    return recorded;
+  }
+
+  int index = 1;
+  lua_rawgeti(state, 1, index);
+  while (lua_type(state, -1) != LUA_TNIL) {
+    lua_settop(state, -2);
+    lua_rawgeti(state, 1, ++index);
+  }
+  lua_settop(state, -2);
+  return index - 1;
+}
+
+/**
+ * Added in our engine implementation: luaL_setn(state, 1, n) whose first collector check has already run.
+ */
+void LuaSetnAfterCheck(
+  lua_State* const state,
+  const int n
+)
+{
+  LuaPushNAfterCheck(state);
+  lua_rawget(state, 1);
+  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  if (recorded == 0 && lua_isnumber(state, -1) == 0) {
+    recorded = -1;
+  }
+  lua_settop(state, -2);
+
+  if (recorded < 0) {
+    getsizes(state);
+    lua_pushvalue(state, 1);
+    lua_pushnumber(state, static_cast<lua_Number>(n));
+    lua_rawset(state, -3);
+    lua_settop(state, -2);
+    return;
+  }
+
+  lua_pushlstring(state, "n", 1u);
+  lua_pushnumber(state, static_cast<lua_Number>(n));
+  lua_rawset(state, 1);
+}
+
+/**
  * Added in our engine implementation (lua_FastTableLength): luaL_getn + luaL_setn for a table whose length the side
- * table holds, with one lookup each and the same check, slot, flags and barriers; false for the original path.
+ * table holds, with one lookup each and the same checks, slot, flags and barriers; false for the original path.
  */
 bool LuaTableInsertFast(
   lua_State* const state,
   int valueIndex
 )
 {
-  luaC_checkGC(state); // luaL_getn's lua_pushlstring("n")
-  const TString* const nKey = FindInternedString(state, "n");
-  if (nKey == nullptr) {
-    return false; // interning "n" would allocate: the original path
+  Table* sizes = nullptr;
+  const TString* nKey = nullptr;
+  const TObject* recordedObject = LuaRecordedLengthSlot(state, &sizes, &nKey);
+  if (recordedObject == nullptr) {
+    return false; // decided before any collector check: the original path runs untouched
   }
-  Table* const table = static_cast<Table*>(state->base->value.p);
-  if (luaH_getstr(table, const_cast<TString*>(nKey))->tt != LUA_TNIL) {
-    return false; // a table with an `n` field
+
+  // luaL_getn's lua_pushlstring("n"). A check that did nothing freed nothing, so the lookup still holds.
+  global_State* const globalState = state->l_G;
+  const lu_mem blocksBeforeGetn = globalState->nblocks;
+  const lu_mem thresholdBeforeGetn = globalState->GCthreshold;
+  luaC_checkGC(state);
+  if (globalState->nblocks != blocksBeforeGetn || globalState->GCthreshold != thresholdBeforeGetn) {
+    recordedObject = LuaRecordedLengthSlot(state, &sizes, &nKey);
   }
-  auto* const registryTable = static_cast<Table*>(state->l_G->_registry.value.p);
-  const TObject* const sizesObject = luaH_getnum(registryTable, 2);
-  if (sizesObject->tt != LUA_TTABLE) {
-    return false; // the side table does not exist yet
-  }
-  Table* const sizes = static_cast<Table*>(sizesObject->value.p);
-  const TObject* const recordedObject = luaH_get(sizes, state->base);
-  if (recordedObject->tt != LUA_TNUMBER) {
-    return false; // no recorded length (or a string one): the original path counts
-  }
-  const int currentCount = static_cast<int>(recordedObject->value.n);
-  if (currentCount < 0) {
-    return false;
+  int currentCount = 0;
+  if (recordedObject != nullptr) {
+    scfa_lua51_gc_revive_string(state, reinterpret_cast<GCObject*>(const_cast<TString*>(nKey))); // as interning does
+    currentCount = static_cast<int>(recordedObject->value.n);
+  } else {
+    currentCount = LuaGetnAfterCheck(state);
   }
 
   int newCount = currentCount + 1;
@@ -958,16 +1100,27 @@ bool LuaTableInsertFast(
     valueIndex = 3;
   }
 
-  // luaL_setn's lua_pushlstring("n"): a no-op for the sim's collector (nothing allocated since the first), but an
-  // incremental collector may take another step here. Steps keep the slot: t is on the stack and tables never shrink.
-  luaC_checkGC(state);
-  // luaL_setn: luaH_set finds the same slot, clears the flags and sets the barrier, and lua_rawset sets it again.
-  sizes->flags = 0;
-  scfa_lua51_gc_barrier_back(state, sizes);
-  TObject* const recordedSlot = const_cast<TObject*>(recordedObject);
-  recordedSlot->tt = LUA_TNUMBER;
-  recordedSlot->value.n = static_cast<lua_Number>(newCount);
-  scfa_lua51_gc_barrier_back(state, sizes);
+  if (recordedObject == nullptr) {
+    luaL_setn(state, 1, newCount);
+  } else {
+    // luaL_setn's lua_pushlstring("n"). When the collector did nothing here the slot is still t's and "n" still
+    // interned; otherwise the rest of luaL_setn runs as written.
+    const lu_mem blocksBefore = globalState->nblocks;
+    const lu_mem thresholdBefore = globalState->GCthreshold;
+    luaC_checkGC(state);
+    if (globalState->nblocks != blocksBefore || globalState->GCthreshold != thresholdBefore) {
+      LuaSetnAfterCheck(state, newCount);
+    } else {
+      // luaH_set finds the same slot, clears the flags and sets the barrier, and lua_rawset sets it again.
+      scfa_lua51_gc_revive_string(state, reinterpret_cast<GCObject*>(const_cast<TString*>(nKey)));
+      sizes->flags = 0;
+      scfa_lua51_gc_barrier_back(state, sizes);
+      TObject* const recordedSlot = const_cast<TObject*>(recordedObject);
+      recordedSlot->tt = LUA_TNUMBER;
+      recordedSlot->value.n = static_cast<lua_Number>(newCount);
+      scfa_lua51_gc_barrier_back(state, sizes);
+    }
+  }
 
   for (int slot = newCount - 1; slot >= position; --slot) {
     lua_rawgeti(state, 1, slot);
