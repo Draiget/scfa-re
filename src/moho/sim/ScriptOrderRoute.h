@@ -11,7 +11,7 @@ namespace moho
    * Added in our engine implementation: the attack-move of FAF's orders panel for factories. FAF gives that script
    * order in the sim, whose Lua has none for a rally point (SimCallbacks.lua AttackMove leaves structures out). So
    * where every unit is a factory with a rally point, `issueRallyPoint` gets them and no script order goes out. Any
-   * other selection gets the script order for all its units, as the original sends it.
+   * other selection gets the script order for all its units, as FAF's panel gives it.
    */
   template <typename TUnits, typename TIsRallyFactory, typename TIssueRallyPoint, typename TIssueScript>
   void RouteScriptOrder(
