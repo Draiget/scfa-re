@@ -108,4 +108,22 @@ namespace
     EXPECT_TRUE(Bool("return camera.moves == 0"));
     EXPECT_TRUE(Bool("return warned == nil")) << Str("return tostring(warned)");
   }
+
+  // The jump to the selection, the group's double tap, leaves a cutscene's camera alone too.
+  TEST_F(
+    LuaGriffCamera,
+    TheJumpToTheGroupWaitsForTheCutscene
+  )
+  {
+    Run(R"(
+      local unit = {}
+      function unit:GetPosition() return {30, 0, 40} end
+      function GetSelectedUnits() return {unit} end
+      function EntityCategoryFilterDown(_, units) return units end
+      categories = {})");
+    Run("view.locked = true ToGroup(0)");
+    EXPECT_TRUE(Bool("return camera.moves == 0"));
+    Run("view.locked = false ToGroup(0)");
+    EXPECT_TRUE(Bool("return camera.moves == 1 and camera.focus[1] == 30 and camera.focus[3] == 40"));
+  }
 } // namespace

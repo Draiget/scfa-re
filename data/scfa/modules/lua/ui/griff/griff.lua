@@ -320,10 +320,11 @@ function PinchEnd()
     motion.pinch = false
 end
 
---- The camera goes to the selection, as high and turned as it is: by a flight (fly 1), else at once.
+--- The camera goes to the selection, as high and turned as it is: by a flight (fly 1), else at once; not while the
+--- game holds the main view's input, as in a mission's cutscene.
 function ToGroup(fly)
     local units = GetSelectedUnits()
-    if not units then
+    if not units or not ViewOf(MainView) then
         return
     end
     units = Members(units)
