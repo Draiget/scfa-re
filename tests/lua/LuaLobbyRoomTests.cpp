@@ -170,4 +170,38 @@ namespace
     Run("room:AddChat('Ann', 'seen') room.side = 'map' room:AddChat('Ann', 'new') room:AddChat(nil, 'Bob left')");
     EXPECT_EQ(Num("return room.unread"), 1.0);
   }
+
+  // The map's start positions: the one under the mouse lights its slot's row, and FAF's own handler still runs.
+  TEST_F(
+    LuaLobbyRoom,
+    AStartPositionUnderTheMouseLightsItsSlotsRow
+  )
+  {
+    Run(R"(
+      local Room
+      for i = 1, 100 do
+        local name, value = debug.getupvalue(Create, i)
+        if name == 'LobbyView' then Room = value end
+      end
+      painted, fafSaw = {}, {}
+      local markers = {}
+      for slot = 1, 3 do
+        local index = slot
+        markers[slot] = { OnRollover = function(self, state) table.insert(fafSaw, index .. state) end }
+      end
+      room = setmetatable({ preview = { startPositions = markers }, rows = { { slot = 1 }, { slot = 2 }, { slot = 3 } },
+        PaintSlot = function(self, row) table.insert(painted, tostring(row.slot)) end }, Room)
+      room:LightRowsFromMap()
+      function Hover(slot, state)
+        markers[slot].OnRollover(markers[slot], state)
+        return tostring(room.mapHoverSlot)
+      end
+    )");
+    EXPECT_EQ(Str("return Hover(2, 'enter')"), "2");
+    EXPECT_EQ(Str("return Hover(3, 'enter')"), "3"); // straight from one marker onto the next
+    EXPECT_EQ(Str("return Hover(2, 'exit')"), "3");  // the first one's late exit leaves the second lit
+    EXPECT_EQ(Str("return Hover(3, 'exit')"), "nil");
+    EXPECT_EQ(Str("return table.concat(painted, ',')"), "2,2,3,3");
+    EXPECT_EQ(Str("return table.concat(fafSaw, ',')"), "2enter,3enter,2exit,3exit");
+  }
 } // namespace

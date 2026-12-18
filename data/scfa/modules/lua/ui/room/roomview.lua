@@ -694,7 +694,8 @@ function LobbyView:PaintSlot(row)
         Theme.SetText(p.rating, '')
         Theme.SetVisible(p.badge, false)
     end
-    row:SetColors(row.over and C.raised or (mine and C.selected or C.panel), row.over and C.lineStrong or C.line)
+    local lit = row.over or self.mapHoverSlot == slot
+    row:SetColors(lit and C.raised or (mine and C.selected or C.panel), lit and C.lineStrong or C.line)
     if under then
         Theme.SetText(p.name, label)
         PlaceUnderName(row)
@@ -916,6 +917,40 @@ local function DescriptionLines(text, width, count)
     return lines
 end
 
+--- The slot whose start position is under the mouse (nil for none): its row lights as under the mouse.
+function LobbyView:MapHover(slot)
+    local before = self.mapHoverSlot
+    if before == slot then
+        return
+    end
+    self.mapHoverSlot = slot
+    for _, index in { before, slot } do
+        local row = index and self.rows and self.rows[index]
+        if row then
+            self:PaintSlot(row)
+        end
+    end
+end
+
+--- FAF's start positions tell FAF's own (hidden) slot rows of the mouse; ours are told too.
+function LobbyView:LightRowsFromMap()
+    local view = self
+    for slot, marker in self.preview.startPositions or {} do
+        local index = slot
+        local fafRollover = marker.OnRollover
+        marker.OnRollover = function(control, state)
+            if state == 'enter' then
+                view:MapHover(index)
+            elseif state == 'exit' and view.mapHoverSlot == index then
+                view:MapHover(nil)
+            end
+            if fafRollover then
+                pcall(fafRollover, control, state)
+            end
+        end
+    end
+end
+
 function LobbyView:RefreshMap()
     local api = self.api
     local info = api.GameInfo()
@@ -947,12 +982,18 @@ function LobbyView:RefreshMap()
             end
         end
     end
+    -- A map hidden under the mouse sends no exit: its row isn't left lit.
+    if self.mapHoverSlot and self.preview:IsHidden() then
+        self:MapHover(nil)
+    end
     -- FAF's picture shows every mark it makes, so a hidden one (another side is open) gets them when it shows again.
     if self.scenario and not self.preview:IsHidden() then
         if self.pictured ~= self.scenario then
             self.pictured = self.scenario
+            self:MapHover(nil)
             self.preview:SetScenario(self.scenario, true)
             pcall(api.ConfigureMapListeners, self.preview, self.scenario)
+            self:LightRowsFromMap()
         end
         pcall(api.ShowMapPositions, self.preview, self.scenario)
     end
@@ -1324,6 +1365,7 @@ end
 --- Shows one of them ('map', 'options', 'chat').
 function LobbyView:ShowSide(key)
     self.side = key
+    self:MapHover(nil) -- the mouse is on a tab, not on the map
     for name, side in self.sides do
         Theme.SetVisible(side, name == key)
     end
@@ -2416,6 +2458,29 @@ function TestSteps(step)
             step('lobby: slot 1 cpu ' .. tostring(api.Cpu(Info().PlayerOptions[1].PlayerName)) .. ', country ' ..
                 tostring(Info().PlayerOptions[1].Country) .. ', columns ' .. tostring(view.layout) .. ', links ' .. tostring(view.links and view.links.mode) ..
                 ', mods ' .. table.getn(api.GameMods()))
+        end,
+        function()
+            -- A start position under the mouse lights its slot's row; leaving it puts the row back.
+            view:RefreshMap()
+            local marker = view.preview.startPositions and view.preview.startPositions[2]
+            if not marker then
+                step('lobby: map hover: no start position 2')
+                return
+            end
+            local overlay = marker.markerOverlay
+            overlay.OnRolloverEvent(overlay, 'enter')
+            local lit = view.mapHoverSlot
+            overlay.OnRolloverEvent(overlay, 'exit')
+            local left = view.mapHoverSlot
+            -- The map hidden while the mouse is on it (another side opened): no exit comes, the row isn't left lit.
+            overlay.OnRolloverEvent(overlay, 'enter')
+            view.preview:Hide()
+            view:RefreshMap()
+            local hidden = view.mapHoverSlot
+            view.preview:Show()
+            view:RefreshMap()
+            step('lobby: map start position 2 under the mouse lights row ' .. tostring(lit) .. ', after leaving ' ..
+                tostring(left) .. ', after another side opened ' .. tostring(hidden))
         end,
         function()
             view.observe.onClick(view.observe)
