@@ -13,6 +13,7 @@
 #include <deque>
 #include <filesystem>
 #include <functional>
+#include <initializer_list>
 #include <map>
 #include <mutex>
 #include <set>
@@ -112,6 +113,11 @@ namespace moho
 
     /// Text waiting for the recorder thread beyond this is dropped, not queued without limit.
     constexpr std::size_t kMaxPendingBytes = 64u * 1024u * 1024u;
+
+    /// Room a dump keeps under kDesyncDumpMaxBytes for beats.csv (under 18 KB for 193 beats), notes.txt
+    /// (kMaxNotesBytes) and the zip's end record.
+    constexpr std::size_t kDumpMarginBytes = 64u * 1024u;
+    constexpr std::size_t kMaxNotesBytes = 32u * 1024u;
 
     struct SBeatRecord
     {
@@ -213,6 +219,38 @@ namespace moho
     )
     {
       return static_cast<std::uint32_t>(crc32(0uL, static_cast<const Bytef*>(data), static_cast<uInt>(size)));
+    }
+
+    /// A zip entry compressed before it is written, so a dump knows its size first; `mOk` false skips it.
+    struct SPackedEntry
+    {
+      std::string mName;
+      std::vector<unsigned char> mDeflated;
+      std::uint32_t mCrc = 0;
+      std::uint32_t mRawSize = 0;
+      bool mOk = false;
+    };
+
+    [[nodiscard]] SPackedEntry PackEntry(
+      std::string name,
+      const std::string& text
+    )
+    {
+      SPackedEntry entry;
+      entry.mName = std::move(name);
+      entry.mOk = DeflateRaw(text.data(), text.size(), Z_DEFAULT_COMPRESSION, entry.mDeflated);
+      entry.mCrc = Crc32(text.data(), text.size());
+      entry.mRawSize = static_cast<std::uint32_t>(text.size());
+      return entry;
+    }
+
+    /// Bytes one entry takes in a zip: its data, its local header and its central directory record.
+    [[nodiscard]] constexpr std::size_t ZipEntryBytes(
+      const std::size_t nameSize,
+      const std::size_t dataSize
+    ) noexcept
+    {
+      return 30u + 46u + 2u * nameSize + dataSize;
     }
 
     /// A ring beat's raw deflate stream back to its text.
@@ -408,6 +446,15 @@ namespace moho
           (void)std::fwrite(deflated.data(), 1u, deflated.size(), mFile);
         }
         mEntries.push_back(std::move(entry));
+      }
+
+      void AddPacked(
+        const SPackedEntry& entry
+      )
+      {
+        if (entry.mOk) {
+          AddDeflated(entry.mName, entry.mDeflated, entry.mCrc, entry.mRawSize);
+        }
       }
 
       void AddText(
@@ -802,6 +849,32 @@ namespace moho
     }
   } // namespace
 
+  SDesyncDumpTrim DESYNC_DumpBeatsToDrop(
+    const std::span<const std::size_t> beatBytes,
+    const std::size_t spreadFrom,
+    const std::size_t fixedBytes,
+    const std::size_t limitBytes
+  ) noexcept
+  {
+    std::size_t total = fixedBytes;
+    for (const std::size_t bytes : beatBytes) {
+      total += bytes;
+    }
+    SDesyncDumpTrim trim;
+    std::size_t end = beatBytes.size();
+    const std::size_t spread = std::min(spreadFrom, end);
+    while (total > limitBytes && end > spread) {
+      --end;
+      total -= beatBytes[end];
+      ++trim.mNewest;
+    }
+    while (total > limitBytes && trim.mOldest < end) {
+      total -= beatBytes[trim.mOldest];
+      ++trim.mOldest;
+    }
+    return trim;
+  }
+
   struct CDesyncRecorder::Impl
   {
     // Sim thread.
@@ -837,6 +910,7 @@ namespace moho
     SBeatRecord mBeatZero;
     bool mHaveBeatZero = false;
     std::vector<std::string> mNotes;
+    bool mNotesFull = false;
     unsigned int mDroppedBeats = 0;
     bool mDumpWritten = false;
     std::unique_ptr<CZipOut> mZip;
@@ -940,6 +1014,73 @@ namespace moho
       return text;
     }
 
+    /// Recorder thread: leaves ring beats out until the dump fits FAF's upload limit with `fixed`, its other files;
+    /// those after `mismatchBeat` go first, then the oldest (DESYNC_DumpBeatsToDrop).
+    void DropBeatsOverLimit(
+      const int mismatchBeat,
+      std::initializer_list<const SPackedEntry*> fixed
+    )
+    {
+      std::size_t fixedBytes = kDumpMarginBytes;
+      for (const SPackedEntry* const entry : fixed) {
+        fixedBytes += ZipEntryBytes(entry->mName.size(), entry->mDeflated.size());
+      }
+      const auto beatEntryBytes = [](const SBeatRecord& record) {
+        return ZipEntryBytes(Printf("beats/beat%05d.log", record.mBeat).size(), record.mDeflated.size());
+      };
+      if (mHaveBeatZero) {
+        fixedBytes += beatEntryBytes(mBeatZero);
+      }
+      std::vector<std::size_t> beatBytes;
+      beatBytes.reserve(mRing.size());
+      for (const SBeatRecord& record : mRing) {
+        beatBytes.push_back(beatEntryBytes(record));
+      }
+      std::size_t spreadFrom = mRing.size();
+      if (mismatchBeat >= 0) {
+        const auto afterMismatch = [mismatchBeat](const SBeatRecord& record) {
+          return record.mBeat > mismatchBeat;
+        };
+        spreadFrom = static_cast<std::size_t>(std::find_if(mRing.begin(), mRing.end(), afterMismatch) - mRing.begin());
+      }
+      const SDesyncDumpTrim trim = DESYNC_DumpBeatsToDrop(beatBytes, spreadFrom, fixedBytes, kDesyncDumpMaxBytes);
+      if (trim.mNewest == 0u && trim.mOldest == 0u) {
+        return;
+      }
+      std::string left;
+      if (trim.mNewest != 0u) {
+        left = Printf(
+          "%u beats after the mismatch (%d to %d)",
+          static_cast<unsigned>(trim.mNewest),
+          mRing[mRing.size() - trim.mNewest].mBeat,
+          mRing.back().mBeat
+        );
+        for (std::size_t i = 0; i < trim.mNewest; ++i) {
+          mRingBytes -= mRing.back().mDeflated.size();
+          mRing.pop_back();
+        }
+      }
+      if (trim.mOldest != 0u) {
+        left += Printf(
+          "%s%u oldest beats (%d to %d)",
+          left.empty() ? "" : " and ",
+          static_cast<unsigned>(trim.mOldest),
+          mRing.front().mBeat,
+          mRing[trim.mOldest - 1u].mBeat
+        );
+        for (std::size_t i = 0; i < trim.mOldest; ++i) {
+          mRingBytes -= mRing.front().mDeflated.size();
+          mRing.pop_front();
+        }
+      }
+      mNotes.push_back(Printf(
+        "%s were left out to keep the dump within %u MB, FAF's limit for a desync report",
+        left.c_str(),
+        static_cast<unsigned>(kDesyncDumpMaxBytes / (1024u * 1024u))
+      ));
+      scfa::Warnf("Desync recorder: %s", mNotes.back().c_str());
+    }
+
     /// Recorder thread: writes the zip. `notes.txt` goes last so a later note can rewrite it alone.
     /// `upload`: the same files also go into `<dump>.tar.gz`, queued for telemetry_DumpEndpoint.
     void WriteDump(
@@ -948,6 +1089,7 @@ namespace moho
       const std::string& hashes,
       const std::string& state,
       std::string recentLog,
+      const int mismatchBeat,
       const bool upload
     )
     {
@@ -961,9 +1103,19 @@ namespace moho
       TELEMETRY_Scrub(header); // the replay path
       TELEMETRY_Scrub(recentLog);
       TELEMETRY_Scrub(environment); // the command line, with /telemetrytoken
+      const SPackedEntry packedHeader = PackEntry("header.json", header);
+      const SPackedEntry packedHashes = PackEntry("hashes.csv", hashes);
+      const SPackedEntry packedState = PackEntry("state.txt", state);
+      const SPackedEntry packedLog = PackEntry("log.txt", recentLog);
+      const SPackedEntry packedEnvironment = PackEntry("environment.txt", environment);
+      const SPackedEntry packedModules = PackEntry("modules.txt", modules);
+      DropBeatsOverLimit(
+        mismatchBeat, {&packedHeader, &packedHashes, &packedState, &packedLog, &packedEnvironment, &packedModules}
+      );
+
       mZip = std::make_unique<CZipOut>(file);
-      mZip->AddText("header.json", header);
-      mZip->AddText("hashes.csv", hashes);
+      mZip->AddPacked(packedHeader);
+      mZip->AddPacked(packedHashes);
 
       std::string beats = "beat,raw_bytes,stored_bytes,x87_control,mxcsr,sim_workers,commands,fpcr\n";
       const auto addBeat = [this, &beats](const SBeatRecord& record) {
@@ -987,10 +1139,10 @@ namespace moho
         addBeat(record);
       }
       mZip->AddText("beats.csv", beats);
-      mZip->AddText("state.txt", state);
-      mZip->AddText("log.txt", recentLog);
-      mZip->AddText("environment.txt", environment);
-      mZip->AddText("modules.txt", modules);
+      mZip->AddPacked(packedState);
+      mZip->AddPacked(packedLog);
+      mZip->AddPacked(packedEnvironment);
+      mZip->AddPacked(packedModules);
       if (mDroppedBeats != 0u) {
         mNotes.push_back(
           Printf("%u beats were not recorded (compression failed or the recorder fell behind)", mDroppedBeats)
@@ -1002,6 +1154,13 @@ namespace moho
       mZip->SetFile(nullptr);
       mDumpWritten = true;
       scfa::Logf("Desync recorder: wrote %s (%u bytes)", path.c_str(), size);
+      if (size > kDesyncDumpMaxBytes) {
+        scfa::Warnf(
+          "Desync recorder: %s is larger than %u MB, FAF's limit for a desync report, so FAF won't take it",
+          path.c_str(),
+          static_cast<unsigned>(kDesyncDumpMaxBytes / (1024u * 1024u))
+        );
+      }
       if (upload) {
         WriteUpload(path, header, hashes, beats, state, recentLog, environment, modules);
       }
@@ -1068,13 +1227,26 @@ namespace moho
       TELEMETRY_SendFile(path);
     }
 
-    /// Recorder thread: one more note; once the zip exists, its notes entry is rewritten.
+    /// Recorder thread: one more note; once the zip exists, its notes entry is rewritten. Past kMaxNotesBytes one
+    /// last line says the rest went, so a game that stays desynced can't grow the zip past kDesyncDumpMaxBytes.
     void AddNote(
       const std::string& line,
       const std::string& path
     )
     {
-      mNotes.push_back(line);
+      if (mNotesFull) {
+        return;
+      }
+      std::size_t notesBytes = line.size() + 1u;
+      for (const std::string& note : mNotes) {
+        notesBytes += note.size() + 1u;
+      }
+      if (notesBytes > kMaxNotesBytes) {
+        mNotesFull = true;
+        mNotes.push_back("later notes were left out to keep the dump within FAF's limit for a desync report");
+      } else {
+        mNotes.push_back(line);
+      }
       if (!mDumpWritten || !mZip) {
         return;
       }
@@ -1680,8 +1852,9 @@ namespace moho
                hashes = std::move(hashes),
                state = std::move(state),
                recentLog,
+               mismatchBeat = impl.mForcedDumpBeat >= 0 ? -1 : firstBeat, // a forced dump keeps its newest beats
                upload] {
-      impl.WriteDump(path, header, hashes, state, recentLog, upload);
+      impl.WriteDump(path, header, hashes, state, recentLog, mismatchBeat, upload);
     });
     SendDesyncTelemetry(sim);
   }

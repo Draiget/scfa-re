@@ -143,6 +143,16 @@ Telemetry: 2 record(s) sent, 0 dropped, 0 kept for a retry (last HTTP status 201
 
 What isn't sent yet waits in `scfa_telemetry_outbox_<pid>.txt` next to the game log and goes out with the next record or at the next start, with or without `/telemetry` then (it was agreed to when it was queued), but not with `/notelemetry`, nor in a start with `/nobugreport` and without `/telemetry`.
 
+## Desync reports to FAF
+
+FAF's API stores one desync report per player and game: `POST /game/{gameId}/desync/report` with the zip as the multipart part `file`, under the player's own sign-in with the OAuth scope `upload_desync_report`. It answers 204 when stored, 403 when the player wasn't in that game and 422 for an empty file or one over 10 MB; a second upload for the same game replaces the first (FAForever/faf-java-api#1210). The engine sends nothing there itself: it has no FAF sign-in, so the FAF client uploads, and only for a player who opted in (#708).
+
+What the client needs from the game:
+
+- **Where:** the recorder writes `desync_<game id>_beat<N>_army<A>.zip` into the folder of the `/log` file the client passes. `<game id>` is the FAF game id from the client's `/savereplay gpgnet://<host>:<port>/<game id>/<name>.SCFAreplay`, the same id the endpoint takes. A game writes at most one dump, so one zip per game.
+- **When:** after the game has ended. The zip is written about 30 beats after the mismatch, and a note found later (a player's orders that reached us altered) rewrites its `notes.txt`; the game log says `Desync recorder: wrote <path> (<bytes> bytes)` once it is on disk.
+- **Size:** at most 10 MB. A dump that would be larger leaves out beats until it fits: first those recorded after the mismatch, newest first, which only show the difference spreading, then the oldest; `notes.txt` and the game log say which went. A forced dump (`sim_DesyncDumpBeat`) keeps its newest beats and leaves out the oldest. Notes found after the zip is written stop at 32 KB, so the zip can't grow past the limit later. A dump still over 10 MB without any beats logs a warning, as FAF would refuse it.
+
 ## Crash reports
 
 A game that crashes writes `scfa_crash_<YYYYMMDD_HHMMSS>.txt` beside the exe (`_assert` before `.txt` for a failed assertion's report, after which the game went on), and on Windows shows the crash window. Its "Send report" button leaves `<report>.send` beside the report: the player's consent for this one report. Nothing is sent from the crashing process.
