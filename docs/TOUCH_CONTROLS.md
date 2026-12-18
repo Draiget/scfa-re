@@ -127,7 +127,7 @@ A draft holds 30 plans at most. Another build icon takes its building for the ne
 
 ### The undo
 
-For 3 s after a gesture whose undo would save work, an Undo button stands on the rail, and a tap takes the gesture's orders back (`src/platform/touch/Undo.h`, `src/moho/ui/GriffUndo.h`). The game offers it after a gesture that replaced a queue holding a building or two orders or more, and after the draft's tick; and it offers it for two things of Griff's own that order nothing: a draft of two plans or more that the cross or two fingers dropped, which comes back, and a group that a rest stored over other units, which gets them back.
+For 5 s after a gesture that gave an order, an Undo button stands on the rail, and a tap takes the gesture's orders back (`src/platform/touch/Undo.h`, `src/moho/ui/GriffUndo.h`): units that had nothing to do before it stop, the others go on with what they had. It is offered after the draft's tick too, and for two things of Griff's own that order nothing: a draft of two plans or more that the cross or two fingers dropped, which comes back, and a group that a rest stored over other units, which gets them back.
 
 The undo uses FAF's own inputs: each of the gesture's orders is taken out of its units' queues as FAF's Shift+Ctrl right click on its waypoint takes it, and a queue the gesture replaced is given again order by order, queued. Where FAF can't give an order again or take it out, a hint says the undo went only in part. There is one level: a new gesture's undo replaces the last, and any other order ends it.
 
@@ -158,7 +158,7 @@ On a phone's small screen FAF's panels along the view's edges hid the map's edge
 |---|---|
 | `Touch_Screen()` | Whether the game takes a touch screen's fingers itself, so that the schemes apply |
 | `Touch_SetScheme(scheme)` | `'griff'`, `'mouse'` or `'off'`, from now on: the options' Touch controls |
-| `Touch_SetFingers(menu)` | Whether this game's fingers act as in the menus; `gamemain.lua` says it for each game's UI |
+| `Touch_SetFingers(menu)` | Whether this game's fingers act as in the menus; `gamemain.lua` says it for each game's UI, `score.lua` for the score screen; after a game's end the fingers stay the game's until then |
 | `Touch_SetHud(factor)` | The session's UI factor, by which Griff sizes its handle |
 
 The `Griff_*` functions are the calls between FAF's UI and the engine (`src/moho/ui/Griff.cpp`, `GriffShown.cpp`): what the UI reports (the selection on the screen, what the player opened, where it drew Griff's buttons, the orders FAF gave), what it asks (what Griff shows, the draft's plans, the groups' icons), and its answers to the engine's questions. Each one's help text is in the engine.

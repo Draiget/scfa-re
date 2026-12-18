@@ -133,7 +133,7 @@ function ScfaGroupAdvanced(video)
     video.items = basic
 end
 
--- The device's class (issue #666, src/moho/render/DeviceClass.cpp): low, medium or high. A profile starts on what suits
+-- The device's class (issue #666, src/moho/render/DeviceClass.cpp): lowest, low, medium or high. A profile starts on what suits
 -- it, so the engine names the options that don't start the same in every class, with the state for each. The
 -- registry's entries come with their default; the game's own options (the film and the battle behind the launcher) get
 -- theirs here. FAF's GetCurrent stores every default in the profile, where it looks like a choice, so the profile
@@ -414,11 +414,15 @@ do
 
     local baseSetCustomData = SetCustomData
     function SetCustomData(optionKey, newCustomData, newDefault)
-        if optionKey == scfaMsaaKey then
-            GetOptionsData()
-            if scfaMsaaDropped then
-                return
-            end
+        GetOptionsData()
+        if optionKey == scfaMsaaKey and scfaMsaaDropped then
+            return
+        end
+        -- The engine sets some of the game's own entries up itself, each with one default for every device
+        -- (SetupFidelitySettings, SetupShadowQualitySettings).
+        local states = scfaDevice and scfaDevice.options[optionKey]
+        if states then
+            newDefault = ScfaStoredKey(states[scfaDevice.class])
         end
         return baseSetCustomData(optionKey, newCustomData, newDefault)
     end

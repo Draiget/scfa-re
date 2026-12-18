@@ -4,10 +4,14 @@
 // OTLP attribute builder and the on/off switches. Nothing here sends: TELEMETRY_Send is never called, and the switches
 // are put back after each test (the default endpoint is the live scfa-re desync server).
 
+#include <cstddef>
 #include <string>
+#include <utility>
+#include <vector>
 #include <gtest/gtest.h>
 
 #include "scfa/core/containers/String.h"
+#include "moho/sim/DesyncRecorder.h"
 #include "moho/sim/DesyncTelemetry.h"
 
 namespace
@@ -146,4 +150,31 @@ TEST(
   EXPECT_EQ(moho::TELEMETRY_CrashReportSending(true, false, false), ECrashReportSending::Automatic);
   EXPECT_EQ(moho::TELEMETRY_CrashReportSending(false, true, false), ECrashReportSending::Never);
   EXPECT_EQ(moho::TELEMETRY_CrashReportSending(true, true, true), ECrashReportSending::Never);
+}
+
+// FAF's API takes a desync report of at most 10 MB. A dump that doesn't fit leaves out the beats after the mismatch
+// first, newest first, then the oldest; the beats up to the mismatch, where the difference begins, go last.
+TEST(
+  DesyncDumpLimit,
+  BeatsAfterTheMismatchGoFirstThenTheOldest
+)
+{
+  // Six beats, oldest first; the mismatch is at index 3, so indices 4 and 5 only show the difference spreading.
+  const std::vector<std::size_t> beats = {600, 500, 400, 300, 200, 100};
+  const auto drop = [&beats](const std::size_t spreadFrom, const std::size_t limit) {
+    const moho::SDesyncDumpTrim trim = moho::DESYNC_DumpBeatsToDrop(beats, spreadFrom, 1000, limit);
+    return std::pair{trim.mNewest, trim.mOldest};
+  };
+  EXPECT_EQ(drop(4, 3100), (std::pair<std::size_t, std::size_t>{0, 0})); // fits exactly
+  EXPECT_EQ(drop(4, 3099), (std::pair<std::size_t, std::size_t>{1, 0}));
+  EXPECT_EQ(drop(4, 2800), (std::pair<std::size_t, std::size_t>{2, 0}));
+  EXPECT_EQ(drop(4, 2799), (std::pair<std::size_t, std::size_t>{2, 1}));
+  EXPECT_EQ(drop(4, 1300), (std::pair<std::size_t, std::size_t>{2, 3}));
+  EXPECT_EQ(drop(4, 999), (std::pair<std::size_t, std::size_t>{2, 4})); // the other files alone are too large
+  // No mismatch (a forced dump): spreadFrom is the end, so only the oldest go and the newest stay.
+  EXPECT_EQ(drop(6, 2499), (std::pair<std::size_t, std::size_t>{0, 2}));
+  // A spreadFrom past the end counts as the end.
+  EXPECT_EQ(drop(99, 2499), (std::pair<std::size_t, std::size_t>{0, 2}));
+  EXPECT_EQ(moho::DESYNC_DumpBeatsToDrop({}, 0, 1000, 10).mOldest, 0u);
+  EXPECT_EQ(moho::kDesyncDumpMaxBytes, 10u * 1024u * 1024u);
 }
