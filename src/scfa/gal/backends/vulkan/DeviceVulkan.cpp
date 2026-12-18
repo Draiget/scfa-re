@@ -4221,11 +4221,12 @@ namespace scfa::gal
     offset = 0U;
     Frame& frame = mFrames[mFrameIndex];
     if (mDynamicConstants) {
-      // Changed in our engine implementation (ren_VulkanDynamicConstants): one set per upload buffer
-      // and range for the frame.
+      // Changed in our engine implementation (ren_VulkanDynamicConstants): one set per upload page and range for the
+      // frame. Matched by the page's id: a mid-frame submission can destroy an idle page, and the driver may give the
+      // next page its VkBuffer handle, so a set found by handle would point at the destroyed buffer.
       offset = static_cast<std::uint32_t>(upload.offset);
       for (const Frame::ConstantSetEntry& entry : frame.constantSets) {
-        if (entry.buffer == upload.buffer && entry.range == bytes) {
+        if (entry.page == upload.page && entry.range == bytes) {
           return entry.set;
         }
       }
@@ -4242,7 +4243,7 @@ namespace scfa::gal
     write.pBufferInfo = &buffer;
     Vk().vkUpdateDescriptorSets(mDevice, 1U, &write, 0U, nullptr);
     if (mDynamicConstants) {
-      frame.constantSets.push_back({upload.buffer, bytes, set});
+      frame.constantSets.push_back({upload.page, bytes, set});
     }
     return set;
   }

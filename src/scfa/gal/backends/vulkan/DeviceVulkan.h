@@ -319,10 +319,10 @@ namespace scfa::gal
       std::vector<VkSemaphore> acquire;       // one per swap chain
       std::vector<VkDescriptorPool> gpuPools; // GPU-driven sets (GpuDrivenVulkan.cpp)
       std::uint32_t gpuPool = 0;
-      /// ren_VulkanDynamicConstants: one dynamic constant set per (upload buffer, range), from this frame's pools.
+      /// ren_VulkanDynamicConstants: one dynamic constant set per (upload page, range), from this frame's pools.
       struct ConstantSetEntry
       {
-        VkBuffer buffer = VK_NULL_HANDLE;
+        std::uint64_t page = 0; // the upload page's id: a page made after one was destroyed can take its handle
         VkDeviceSize range = 0;
         VkDescriptorSet set = VK_NULL_HANDLE;
       };

@@ -357,6 +357,7 @@ namespace scfa::gal::vulkan
   {
     auto page = std::make_unique<Page>();
     page->size = size;
+    page->id = ++mLastPageId;
     VkBufferCreateInfo info{};
     info.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     info.size = size;
@@ -391,7 +392,7 @@ namespace scfa::gal::vulkan
         mCurrent->lastSerial = serial;
         mCurrent->busy = true;
         mAllocatedBytes += size;
-        return UploadAllocation{mCurrent->buffer, offset, mCurrent->memory.mapped + offset};
+        return UploadAllocation{mCurrent->buffer, offset, mCurrent->memory.mapped + offset, mCurrent->id};
       }
     }
     Page* chosen = nullptr;
@@ -410,7 +411,7 @@ namespace scfa::gal::vulkan
       mCurrent = chosen;
     }
     mAllocatedBytes += size;
-    return UploadAllocation{chosen->buffer, 0U, chosen->memory.mapped};
+    return UploadAllocation{chosen->buffer, 0U, chosen->memory.mapped, chosen->id};
   }
 
   void UploadAllocator::Retire(

@@ -58,6 +58,7 @@ namespace scfa::gal::vulkan
     VkBuffer buffer = VK_NULL_HANDLE;
     VkDeviceSize offset = 0;
     std::uint8_t* cpu = nullptr;
+    std::uint64_t page = 0; // never reused, unlike the buffer's handle once its page is destroyed
   };
 
   /**
@@ -90,6 +91,7 @@ namespace scfa::gal::vulkan
       VkDeviceSize size = 0;
       VkDeviceSize used = 0;
       std::uint64_t lastSerial = 0;
+      std::uint64_t id = 0;
       bool busy = false;
     };
 
@@ -101,6 +103,7 @@ namespace scfa::gal::vulkan
     std::vector<std::unique_ptr<Page>> mPages;
     Page* mCurrent = nullptr;
     std::uint64_t mAllocatedBytes = 0;
+    std::uint64_t mLastPageId = 0;
   };
 
   /** An image and the layout its last barrier left it in. */
