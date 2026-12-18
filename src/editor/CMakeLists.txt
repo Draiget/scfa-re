@@ -54,10 +54,10 @@ if(SCFA_SERVER_MODE)
   target_link_libraries(scfa_editor PRIVATE scfa_netchannel scfa_monocypher)
 endif()
 
-# DXC's DLLs, carried as scfa_main carries them (src/CMakeLists.txt, issue #315): Direct3D 12
-# and Vulkan compile their shaders with it. The packed archive is made in src/ (scfa_dxc_pack),
-# so the resource waits for that target and is rebuilt when the archive changes.
+# DXC's DLLs and the engine's data (scfa.nx2), carried as scfa_main carries them (src/CMakeLists.txt,
+# issues #315, #700): Direct3D 12 and Vulkan compile their shaders with DXC. The packed archives are
+# made in src/ (scfa_dxc_pack), so the resource waits for that target and is rebuilt when they change.
 target_sources(scfa_editor PRIVATE "${_scfa_embed_dir}/EmbeddedFiles.rc")
 set_source_files_properties("${_scfa_embed_dir}/EmbeddedFiles.rc" PROPERTIES
-  OBJECT_DEPENDS "${_scfa_embed_dir}/dxc.tar.zst")
+  OBJECT_DEPENDS "${_scfa_embed_dir}/dxc.tar.zst;${_scfa_data_tar}")
 add_dependencies(scfa_editor scfa_dxc_pack)

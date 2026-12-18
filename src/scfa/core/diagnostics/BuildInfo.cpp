@@ -58,6 +58,12 @@ namespace scfa::diag
     return SCFA_BUILD_DIRTY != 0;
   }
 
+  bool BuildIsRelease() noexcept
+  {
+    constexpr int kNumbers[] = {SCFA_BUILD_VERSION_NUMBERS};
+    return kNumbers[0] != 0;
+  }
+
   const char* BuildTestedGameVersions() noexcept
   {
     return SCFA_TESTED_GAME_VERSIONS;

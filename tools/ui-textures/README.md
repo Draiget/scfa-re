@@ -1,6 +1,6 @@
 # ui-textures
 
-Draws the engine's own interface textures from the design and packs them into `scfa-ui.nx2`, which the build puts next to the executable and the engine mounts at `/scfa` (`cmake/ScfaUiTextures.cmake`). Nothing made here is kept in the repository.
+Draws the engine's own interface textures from the design and packs them into `scfa-ui.nx2`, which the build puts next to the executable and the engine mounts at `/scfa` (`cmake/ScfaUiTextures.cmake`). The Windows executable also carries them inside, in `scfa.nx2` (`cmake/ScfaDataArchive.cmake`), which a release ships alone. Nothing made here is kept in the repository.
 
 What the archive holds:
 

@@ -258,9 +258,10 @@ jobs:
           $src = "build/clang-${{ matrix.arch }}-release/src"
           $pkg = "pkg"
           New-Item -ItemType Directory -Force $pkg | Out-Null
-          foreach ($f in "${{ matrix.exe }}.exe", "${{ matrix.exe }}.pdb", "dxcompiler.dll", "dxil.dll", "scfa-lua.nx2", "scfa-ui.nx2") { Copy-Item "$src/$f" $pkg -ErrorAction Stop }
+          # The engine's own data (the scfa folder and scfa-ui.nx2) is inside the exe as scfa.nx2 (issue #700,
+          # cmake/ScfaDataArchive.cmake), so it isn't packed beside it: a release build leaves loose copies out.
+          foreach ($f in "${{ matrix.exe }}.exe", "${{ matrix.exe }}.pdb", "dxcompiler.dll", "dxil.dll", "scfa-lua.nx2") { Copy-Item "$src/$f" $pkg -ErrorAction Stop }
           if ("${{ matrix.arch }}" -eq "x64") { Copy-Item "$src/server_x64.exe" $pkg -ErrorAction Stop }
-          Copy-Item "$src/scfa" $pkg -Recurse -ErrorAction Stop
           $head = "FAF engine $env:TAG (${{ matrix.arch }}), built $(Get-Date -Format yyyy-MM-dd)"
           ($head, "", (Get-Content "tools/release/INSTALL_${{ matrix.arch }}.txt" -Raw)) -join "`r`n" | Set-Content "$pkg/INSTALL.txt" -NoNewline
           Compress-Archive -Path "$pkg/*" -DestinationPath "scfa-engine-$env:TAG-${{ matrix.arch }}.zip"
@@ -498,6 +499,9 @@ jobs:
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
         run: python tools/release/check_version.py --tag "$TAG" zips/scfa-engine-*
+      # FAF Develop takes the Windows exe alone, so each one must carry this commit's data/scfa and the interface
+      # textures (issue #700), and its package no loose copy, which only a development build would use.
+      - run: python tools/release/check_embedded_data.py --data data/scfa zips/scfa-engine-*.zip
       - if: github.event_name == 'workflow_run' || inputs.parity_run != ''
         uses: actions/download-artifact@v8
         with:

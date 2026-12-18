@@ -183,7 +183,7 @@ A new release downloads while you're in the launcher and installs when you close
 <details>
 <summary><b>Install by hand</b></summary>
 
-- **Windows x64:** unzip `scfa-engine-<version>-x64.zip` into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder), keeping the `scfa` folder as it is, and start it from there:
+- **Windows x64:** unzip `scfa-engine-<version>-x64.zip` into `C:\ProgramData\FAForever\bin_x64` (create the folder; it sits next to FAF's `bin` folder) and start it from there. The engine's own Lua, effects and interface textures are inside the exe; a `scfa` folder or `scfa-ui.nx2` an older package left there is no longer used and can be deleted:
 
   ```
   main_x64.exe /init init_faf.lua /nobugreport /log C:\ProgramData\FAForever\logs\main_x64.log

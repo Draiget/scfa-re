@@ -37,6 +37,8 @@
 #include <ShlObj.h>
 #include <Shlwapi.h>
 
+#include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/utils/EmbeddedFiles.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -682,16 +684,6 @@ namespace
   }
 
   /**
-   * Added in our engine implementation: the engine's own Lua.
-   *
-   * `scfa` next to the executable (data/scfa in the repository) is
-   * mounted at /scfa and registered as a hook directory, so each script
-   * in it is appended to the gamedata script of the same path - today
-   * lua/options/options.lua, which adds the Graphics API option. The engine
-   * does this itself rather than through the init file because the init
-   * files belong to the FAF client. Nothing happens when the folder is absent.
-   */
-  /**
    * Added in our engine implementation: the folder holding the running executable, or empty
    * when it can't be read.
    */
@@ -722,6 +714,10 @@ namespace
     return vfs;
   }
 
+  /**
+   * Added in our engine implementation: mounts the engine's own data at /scfa as a hook directory, whose scripts are
+   * appended to the gamedata scripts of the same path. Done here because the init files belong to the FAF client.
+   */
   void AppendEngineHookFolder(
     fa::vector<moho::SVFSMountPoint>& mountPoints,
     const bool registerHook
@@ -731,15 +727,40 @@ namespace
     if (executableDirectory.empty()) {
       return;
     }
+    // The data is scfa.nx2, which the executable carries (issue #700, scfa/core/utils/EmbeddedFiles.h), or the `scfa`
+    // folder (data/scfa in the repository) and scfa-ui.nx2 (the interface textures, cmake/ScfaUiTextures.cmake) next to
+    // it. In a development build the folder replaces the carried data; a release build keeps its own, so files an older
+    // package left there can't mix with it. Never both: a hook removed from the folder would still be found in the
+    // archive. An executable without the data (Linux, macOS, Android) uses the loose files.
     std::error_code error;
-    // The engine's interface textures, which the build makes (cmake/ScfaUiTextures.cmake), under the same /scfa.
+    const std::filesystem::path folder = executableDirectory / L"scfa";
     const std::filesystem::path textures = executableDirectory / L"scfa-ui.nx2";
-    if (std::filesystem::is_regular_file(textures, error)) {
+    const bool hasFolder = std::filesystem::is_directory(folder, error);
+    const bool hasTextures = std::filesystem::is_regular_file(textures, error);
+    std::wstring embedded;
+    if (!hasFolder || scfa::diag::BuildIsRelease()) {
+      embedded = scfa::EmbeddedDataArchive();
+    }
+    if (!embedded.empty()) {
+      const fa::string archiveUtf8 = scfa::STR_WideToUtf8(embedded.c_str());
+      mountPoints.push_back(moho::SVFSMountPoint(archiveUtf8.c_str(), "/scfa"));
+      if (registerHook) {
+        moho::SCR_AddHookDirectory("/scfa");
+        scfa::Logf("engine hooks: %s, carried in the exe, mounted at /scfa", archiveUtf8.c_str());
+        if (hasFolder || hasTextures) {
+          scfa::Warnf(
+            "engine hooks: this release uses the data it carries; the scfa folder and scfa-ui.nx2 next to it are left "
+            "out (delete them)"
+          );
+        }
+      }
+      return;
+    }
+    if (hasTextures) {
       const fa::string texturesUtf8 = scfa::STR_WideToUtf8(textures.wstring().c_str());
       mountPoints.push_back(moho::SVFSMountPoint(texturesUtf8.c_str(), "/scfa"));
     }
-    const std::filesystem::path folder = executableDirectory / L"scfa";
-    if (!std::filesystem::is_directory(folder, error)) {
+    if (!hasFolder) {
       return;
     }
     const fa::string folderUtf8 = scfa::STR_WideToUtf8(folder.wstring().c_str());

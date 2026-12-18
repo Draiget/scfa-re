@@ -11,6 +11,7 @@ on:
     paths: &paths
       - "cmake/ScfaBuildInfo.cmake"
       - "cmake/ScfaLuaArchive.cmake"
+      - "cmake/ScfaDataArchive.cmake"
       - "tests/release/**"
       - "tests/setup/**"
       - "tools/release/**"

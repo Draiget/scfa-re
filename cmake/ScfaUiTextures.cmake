@@ -1,7 +1,8 @@
 # scfa-ui.nx2: the textures of the engine's own interface (the remastered in-game interface behind Options >
 # Interface > Updated UI visuals, and the launcher's logo), made from the design by tools/ui-textures/build.py and
-# packed there. They are build output, never kept in the repository. The engine mounts the archive next to its
-# executable at /scfa (moho/misc/StartupHelpers.cpp, AppendEngineHookFolder).
+# packed there. They are build output, never kept in the repository. The Windows executables carry them inside, in
+# scfa.nx2 (cmake/ScfaDataArchive.cmake); a development build mounts the archive next to its executable at /scfa
+# instead (moho/misc/StartupHelpers.cpp, AppendEngineHookFolder).
 #
 # Making them needs Python 3 with Pillow and NumPy, and Chrome or Chromium to draw the design. SCFA_UI_TEXTURES:
 # AUTO (default) makes them when those are there and says so when they aren't; ON stops the configure without them;

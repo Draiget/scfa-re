@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
-// Added in our engine implementation: see EmbeddedFiles.h (issue #315).
+// Added in our engine implementation: see EmbeddedFiles.h (issues #315, #700).
 
 #include "EmbeddedFiles.h"
 
@@ -8,7 +8,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #if SCFA_PLATFORM_WINDOWS
@@ -25,6 +27,11 @@ namespace scfa
   // Linux (the dedicated server and headless): an executable there carries no resources, so nothing
   // is embedded and the loose files are used, as the header says for an exe without the resource.
   std::wstring EmbeddedDxcDirectory()
+  {
+    return {};
+  }
+
+  std::wstring EmbeddedDataArchive()
   {
     return {};
   }
@@ -221,6 +228,84 @@ namespace scfa
   {
     static const std::wstring directory = UnpackOnce(L"FAF_DXC", L"dxc");
     return directory;
+  }
+
+  namespace
+  {
+    /**
+     * Removes every other %LOCALAPPDATA%\scfa-re\<name>-<hash> folder whose `file` no running game holds open: such
+     * a handle refuses the delete.
+     */
+    void RemoveOtherCopies(
+      const std::wstring_view name,
+      const std::wstring& keep,
+      const wchar_t* const file
+    )
+    {
+      const std::size_t leaf = keep.rfind(L'\\', keep.size() - 2U);
+      if (leaf == std::wstring::npos) {
+        return;
+      }
+      const std::wstring root = keep.substr(0U, leaf + 1U);
+      WIN32_FIND_DATAW found{};
+      HANDLE const search = ::FindFirstFileExW(
+        (root + std::wstring(name) + L"-*").c_str(),
+        FindExInfoBasic,
+        &found,
+        FindExSearchLimitToDirectories,
+        nullptr,
+        0U
+      );
+      if (search == INVALID_HANDLE_VALUE) {
+        return;
+      }
+      do {
+        const std::wstring_view entry = found.cFileName;
+        const std::wstring folder = root + std::wstring(entry) + L'\\';
+        // <name>-<16 hex digits>, as CopyFolder names it.
+        if (
+          (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0U || entry.size() != name.size() + 17U ||
+          folder == keep
+        ) {
+          continue;
+        }
+        if (!::DeleteFileW((folder + file).c_str()) && ::GetLastError() != ERROR_FILE_NOT_FOUND) {
+          continue; // a game of that build is running
+        }
+        std::error_code error;
+        std::filesystem::remove_all(folder, error);
+        if (!error) {
+          scfa::Logf("embedded files: removed %ls, another build's copy", folder.c_str());
+        }
+      } while (::FindNextFileW(search, &found));
+      ::FindClose(search);
+    }
+  } // namespace
+
+  std::wstring EmbeddedDataArchive()
+  {
+    static const std::wstring archive = [] {
+      for (int attempt = 0; attempt < 2; ++attempt) {
+        const std::wstring folder = UnpackOnce(L"SCFA_DATA", L"scfa");
+        if (folder.empty()) {
+          return std::wstring();
+        }
+        std::wstring path = folder + L"scfa.nx2";
+        // Held until the game exits, without FILE_SHARE_DELETE: another build's RemoveOtherCopies then leaves it.
+        HANDLE const held = ::CreateFileW(
+          path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr
+        );
+        if (held != INVALID_HANDLE_VALUE) {
+          RemoveOtherCopies(L"scfa", folder, L"scfa.nx2");
+          return path;
+        }
+        // Another build removed this copy between its unpacking and here: unpack it again.
+        ::DeleteFileW((folder + L".unpacked").c_str());
+      }
+      scfa::Warnf("embedded files: scfa.nx2 could not be kept under %%LOCALAPPDATA%%\\scfa-re");
+      return std::wstring();
+    }();
+    return archive;
   }
 #endif
 } // namespace scfa

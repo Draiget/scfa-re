@@ -27,6 +27,10 @@ namespace scfa::diag
   /// Whether tracked files had local edits.
   [[nodiscard]] bool BuildDirty() noexcept;
 
+  /// Whether this is a clean build of a release or nightly tag (its version resource has the tag's numbers), not a
+  /// development build.
+  [[nodiscard]] bool BuildIsRelease() noexcept;
+
   /// The line shown to players: "scfa-re, Draiget & contributors, build 2026.11.001 x64" on a release or nightly.
   [[nodiscard]] const char* BuildLabel() noexcept;
 
