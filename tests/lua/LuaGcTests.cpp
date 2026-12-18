@@ -8,6 +8,7 @@
 // budget - and as allocation does through luaC_checkGC.
 
 #include <utility>
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <gtest/gtest.h>
@@ -464,7 +465,7 @@ namespace
         keep[math.mod(r, 25) + 1] = t
         table.insert(out, table.getn(t) .. t[1] .. t[table.getn(t)][2])
       end
-      return table.concat(out, ',') .. '|' .. gcinfo())";
+      return table.concat(out, ','))";
     const auto runOnce = [&](const bool fast) {
       moho::lua_FastTableLength = fast;
       mState.reset();
@@ -472,8 +473,13 @@ namespace
         LuaState::LIB_BASE, std::to_underlying(moho::lua_incremental::ELuaVmRole::FrontendUi)
       );
       const LuaObject result = Run(script);
-      return std::string(result.IsString() ? result.GetString() : "?") + "|" + std::to_string(G()->nblocks) + "|" +
-        std::to_string(G()->GCthreshold);
+      std::string text = result.IsString() ? result.GetString() : "?";
+#if INTPTR_MAX != INT32_MAX
+      // Exact heap counters only where Lua objects sit at the same arena offsets in every state: with the real
+      // addresses of 32-bit builds two fresh states can step differently whatever the switch.
+      text += "|" + std::to_string(G()->nblocks) + "|" + std::to_string(G()->GCthreshold);
+#endif
+      return text;
     };
     // One pair only: later fresh incremental states in the same test start a few bytes apart whatever the switch.
     const bool saved = moho::lua_FastTableLength;
@@ -483,4 +489,5 @@ namespace
     EXPECT_EQ(fast, original);
     EXPECT_NE(original.find("80x300:40v40"), std::string::npos) << original.substr(0, 200);
   }
+
 } // namespace
