@@ -1375,6 +1375,119 @@ namespace scfa::HaStar
   void (*gClusterWriteHook)() = nullptr;
   thread_local bool tClusterAhead = false;
   thread_local bool tClusterAheadStopped = false;
+  thread_local SPlannedOccupancy* tPlannedOccupancy = nullptr;
+
+  namespace
+  {
+    /// The occupancy of the lowest-level cluster (width, height): the plan's answer when it is the one the plan
+    /// expected next, else a fresh read.
+    void ReadClusterOccupancy(
+      ClusterMap& map,
+      const int width,
+      const int height,
+      OccupationData& outData
+    )
+    {
+      SPlannedOccupancy* const plan = tPlannedOccupancy;
+      if (plan != nullptr && plan->mNext < plan->mCount) {
+        const SPlannedCluster& next = plan->mClusters[plan->mNext];
+        if (next.mMap == &map && next.mX == width && next.mY == height) {
+          outData = plan->mData[plan->mNext++];
+          ++plan->mTaken;
+          if (plan->mCheck) {
+            OccupationData fresh{};
+            map.mSrc->GetOccupationData(8 * width, 8 * height, fresh);
+            if (std::memcmp(&fresh, &outData, sizeof(OccupationData)) != 0) {
+              ++plan->mMismatched;
+              outData = fresh;
+            }
+          }
+          return;
+        }
+      }
+      if (plan != nullptr) {
+        ++plan->mMissed;
+      }
+      map.mSrc->GetOccupationData(8 * width, 8 * height, outData);
+    }
+
+    /// `WorkOnCluster`'s walk without its writes: the same bits, the same budget checks and charges.
+    bool PlanCluster(
+      const ClusterMap& map,
+      const int width,
+      const int height,
+      const int level,
+      int& budget,
+      std::vector<SPlannedCluster>& out
+    )
+    {
+      const scfa::BitArray2D& checkLevel = map.mCheckLevels[level];
+      const int bitMask = 1 << (height & 0x1F);
+      const unsigned int rowWord = static_cast<unsigned int>(height) >> 5;
+      const int bitIndex = width + static_cast<int>(rowWord * static_cast<unsigned int>(checkLevel.width));
+      if ((checkLevel.ptr[bitIndex] & bitMask) == 0) {
+        return true;
+      }
+      if (budget <= 0) {
+        return false;
+      }
+      if (level == 1) {
+        out.push_back(SPlannedCluster{const_cast<ClusterMap*>(&map), width, height});
+      } else {
+        for (int childY = 4 * height; childY < 4 * height + 4; ++childY) {
+          for (int childX = 4 * width; childX < 4 * width + 4; ++childX) {
+            if (!PlanCluster(map, childX, childY, level - 1, budget, out)) {
+              return false;
+            }
+          }
+        }
+      }
+      budget -= 10;
+      return true;
+    }
+  } // namespace
+
+  void ClusterMap::PlanBackgroundWork(
+    int& budget,
+    std::vector<SPlannedCluster>& out
+  )
+  {
+    // BackgroundWork asks AnyBitSet for the top level's next set bit from mProgress and clears it once rebuilt, so it
+    // visits the set bits word by word from mProgress (wrapping), lowest bit first; a rebuild clears no other top bit.
+    if (mIsDone != 0u) {
+      return;
+    }
+    const scfa::BitArray2D& top = mCheckLevels[mNumLevels];
+    if (top.size <= 0 || top.ptr == nullptr) {
+      return;
+    }
+    const unsigned int words = static_cast<unsigned int>(top.size);
+    const unsigned int start = (mProgress < words) ? mProgress : 0u;
+    for (unsigned int step = 0; step < words; ++step) {
+      const unsigned int word = (start + step) % words;
+      unsigned int bits = static_cast<unsigned int>(top.ptr[word]);
+      while (bits != 0u) {
+        if (budget <= 0) {
+          return;
+        }
+        const unsigned int bit = static_cast<unsigned int>(std::countr_zero(bits));
+        bits &= bits - 1u;
+        const int x = static_cast<int>(word % static_cast<unsigned int>(top.width));
+        const int y = static_cast<int>(bit + 32u * (word / static_cast<unsigned int>(top.width)));
+        if (!PlanCluster(*this, x, y, static_cast<int>(mNumLevels), budget, out)) {
+          return;
+        }
+      }
+    }
+  }
+
+  void ClusterMap::ReadPlannedOccupancy(
+    const SPlannedCluster& planned,
+    OccupationData& outData
+  )
+  {
+    mSrc->GetOccupationData(8 * planned.mX, 8 * planned.mY, outData);
+  }
 
   void ClusterMap::DirtyRect(
     const scfa::Rect2i& worldRect
@@ -1452,7 +1565,7 @@ namespace scfa::HaStar
 
     if (level == 1) {
       OccupationData occupationData{};
-      mSrc->GetOccupationData(8 * width, 8 * height, occupationData);
+      ReadClusterOccupancy(*this, width, height, occupationData); // sim_PathBackgroundAhead: maybe read ahead
       resolvedCluster = mCache.FetchCluster(occupationData);
       budget -= 10;
     } else {

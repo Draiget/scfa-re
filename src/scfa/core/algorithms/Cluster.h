@@ -43,6 +43,33 @@ namespace scfa::HaStar
   extern thread_local bool tClusterAhead;
   extern thread_local bool tClusterAheadStopped;
 
+  class ClusterMap;
+  struct OccupationData;
+
+  /// Added in our engine implementation (`sim_PathBackgroundAhead`): one lowest-level cluster the background work will
+  /// rebuild, with its occupancy read ahead.
+  struct SPlannedCluster
+  {
+    ClusterMap* mMap = nullptr;
+    int mX = 0;
+    int mY = 0;
+  };
+
+  /// Added in our engine implementation (`sim_PathBackgroundAhead`): the planned clusters and their occupancy, in the
+  /// order the rebuild asks for them. Set on the sim thread only around `BackgroundWork`; null otherwise.
+  struct SPlannedOccupancy
+  {
+    const SPlannedCluster* mClusters = nullptr;
+    const OccupationData* mData = nullptr;
+    std::size_t mCount = 0;
+    std::size_t mNext = 0;
+    bool mCheck = false;           // also read the occupancy again and compare
+    std::uint64_t mTaken = 0;      // answers taken from the plan
+    std::uint64_t mMissed = 0;     // rebuilds the plan did not foresee
+    std::uint64_t mMismatched = 0; // check mode: planned answers that differ from a fresh read
+  };
+  extern thread_local SPlannedOccupancy* tPlannedOccupancy;
+
   class ICache
   {
   public:
@@ -380,6 +407,15 @@ namespace scfa::HaStar
      * Rebuilds one cluster node and updates check/progress bits.
      */
     [[nodiscard]] bool WorkOnCluster(int width, int height, int level, int& budget);
+
+    /**
+     * Added in our engine implementation (`sim_PathBackgroundAhead`): appends the lowest-level clusters
+     * `BackgroundWork(budget)` would rebuild, in its order, and spends `budget` as it would. Changes nothing.
+     */
+    void PlanBackgroundWork(int& budget, std::vector<SPlannedCluster>& out);
+
+    /// Added in our engine implementation (`sim_PathBackgroundAhead`): reads the occupancy of a planned cluster.
+    void ReadPlannedOccupancy(const SPlannedCluster& planned, OccupationData& outData);
 
     /**
      * Added in our engine implementation (replay keyframes): the rebuild state and every cluster's data. A saved game

@@ -3652,6 +3652,22 @@ namespace moho
     delete mImpl;
   }
 
+  bool sim_PathBackgroundAhead = false;
+  TConVar<bool> gTConVar_sim_PathBackgroundAhead(
+    "sim_PathBackgroundAhead",
+    "With sim workers: the occupancy of the clusters the beat's background path-table work will rebuild is read on the "
+    "sim workers first; the rebuild runs in its own order with those answers (same path tables).",
+    &sim_PathBackgroundAhead
+  );
+
+  bool sim_PathBackgroundAheadCheck = false;
+  TConVar<bool> gTConVar_sim_PathBackgroundAheadCheck(
+    "sim_PathBackgroundAheadCheck",
+    "With sim_PathBackgroundAhead: every planned answer is read again on its turn and compared (PATHBG mismatch lines; "
+    "a count every 500 plans).",
+    &sim_PathBackgroundAheadCheck
+  );
+
   void PathTables::UpdateBackground(
     int* budget
   )
@@ -3671,10 +3687,66 @@ namespace moho
       gGenPathWarmupPending = false;
     }
 
+    // Added in our engine implementation (sim_PathBackgroundAhead): which lowest-level clusters the loop below
+    // rebuilds follows from the check bits and the budget alone, and their occupancy reads write nothing, so they run
+    // first on the sim workers; the loop then rebuilds in its own order with those answers.
+    static std::vector<scfa::HaStar::SPlannedCluster> sPlanned;
+    static std::vector<scfa::HaStar::OccupationData> sPlannedData;
+    static scfa::HaStar::SPlannedOccupancy sPlan;
+    bool planned = false;
+    if (sim_PathBackgroundAhead && *budget > 0 && *budget != INT_MAX && CSimWorkerPool::ParallelEnabled()) {
+      sPlanned.clear();
+      int planBudget = *budget;
+      for (ClusterMap* const cluster : mImpl->mMaps) {
+        if (cluster != nullptr) {
+          cluster->PlanBackgroundWork(planBudget, sPlanned);
+        }
+      }
+      constexpr std::size_t kMinPlannedClusters = 4u;
+      if (sPlanned.size() >= kMinPlannedClusters) {
+        sPlannedData.resize(sPlanned.size());
+        CSimWorkerPool::Get().ParallelFor(sPlanned.size(), 2u, [](const std::size_t begin, const std::size_t end) {
+          for (std::size_t index = begin; index < end; ++index) {
+            sPlanned[index].mMap->ReadPlannedOccupancy(sPlanned[index], sPlannedData[index]);
+          }
+        });
+        sPlan.mClusters = sPlanned.data();
+        sPlan.mData = sPlannedData.data();
+        sPlan.mCount = sPlanned.size();
+        sPlan.mNext = 0u;
+        sPlan.mCheck = sim_PathBackgroundAheadCheck;
+        scfa::HaStar::tPlannedOccupancy = &sPlan;
+        planned = true;
+      }
+    }
+
     for (ClusterMap* const cluster : mImpl->mMaps) {
       if (cluster != nullptr) {
         cluster->BackgroundWork(*budget);
       }
+    }
+
+    if (planned) {
+      scfa::HaStar::tPlannedOccupancy = nullptr;
+      if (sim_PathBackgroundAheadCheck) {
+        // Every planned answer is taken, none is unforeseen and none differs from a fresh read.
+        const bool exact = sPlan.mNext == sPlan.mCount && sPlan.mMissed == 0u && sPlan.mMismatched == 0u;
+        static std::uint64_t sPlans = 0u;
+        if (!exact || (++sPlans % 500u) == 0u) {
+          scfa::Logf(
+            "PATHBG %s: plans %llu, this one %zu planned, %zu taken, %llu unforeseen, %llu differed",
+            exact ? "check" : "mismatch",
+            static_cast<unsigned long long>(sPlans),
+            sPlan.mCount,
+            sPlan.mNext,
+            static_cast<unsigned long long>(sPlan.mMissed),
+            static_cast<unsigned long long>(sPlan.mMismatched)
+          );
+        }
+      }
+      sPlan.mMissed = 0u;
+      sPlan.mMismatched = 0u;
+      sPlan.mTaken = 0u;
     }
   }
 
