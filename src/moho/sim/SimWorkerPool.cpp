@@ -64,6 +64,16 @@ namespace moho
 
   int sim_Workers = -1;
 
+  int lua_GcWorkers = -1;
+  int gLuaGcDefaultWorkers = 0;
+
+  TConVar<int> gTConVar_lua_GcWorkers(
+    "lua_GcWorkers",
+    "Above sim_Workers: the sim's Lua collections (parallel mark and sweep) run on this many threads of their own "
+    "pool; 0 keeps them on the sim workers. Results are identical either way.",
+    &lua_GcWorkers
+  );
+
   bool sim_ParallelRecon = true;
 
   TConVar<bool> gTConVar_sim_ParallelRecon(
@@ -131,6 +141,7 @@ namespace moho
 
   struct CSimWorkerPool::Impl
   {
+    bool collector = false; // lua_GcWorkers: GetCollector's pool
     unsigned int workerCount = 0;
     std::vector<std::thread> threads;
 
@@ -206,9 +217,13 @@ namespace moho
     {
       tIsSimWorkerThread = true;
       char name[32];
-      std::snprintf(name, sizeof(name), "SimWorker %u", index);
+      std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);
-      PlaceCurrentThread(EThreadRole::SimWorker, index);
+      // Collector threads can outnumber the worker CPUs of the placement plan, where they would share one CPU, so
+      // the OS places them.
+      if (!collector) {
+        PlaceCurrentThread(EThreadRole::SimWorker, index);
+      }
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
       // was resized wakes it only for jobs dispatched after that.
@@ -257,7 +272,23 @@ namespace moho
           WorkerMain(index, startGeneration);
         });
       }
-      scfa::Logf("SimWorkerPool: started %u worker threads", workerCount);
+      scfa::Logf("SimWorkerPool: started %u %s threads", workerCount, collector ? "collector" : "worker");
+    }
+
+    /// The thread count this pool should have now: `sim_Workers`, or `lua_GcWorkers` for the collectors' pool.
+    [[nodiscard]] unsigned int Wanted() const
+    {
+      if (collector) {
+        if (lua_GcWorkers < 0) {
+          const unsigned int cpus = ProcessCpusNow();
+          lua_GcWorkers = cpus > 2u ? std::min(gLuaGcDefaultWorkers, static_cast<int>(cpus - 2u)) : 0;
+        }
+        return ClampWorkerCount(lua_GcWorkers);
+      }
+      if (sim_Workers < 0) {
+        sim_Workers = CommandLineWorkerCount();
+      }
+      return ClampWorkerCount(sim_Workers);
     }
 
     void Stop()
@@ -277,13 +308,13 @@ namespace moho
     }
   };
 
-  CSimWorkerPool::CSimWorkerPool()
+  CSimWorkerPool::CSimWorkerPool(
+    const bool collector
+  )
     : mImpl(std::make_unique<Impl>())
   {
-    if (sim_Workers < 0) {
-      sim_Workers = CommandLineWorkerCount();
-    }
-    mImpl->workerCount = ClampWorkerCount(sim_Workers);
+    mImpl->collector = collector;
+    mImpl->workerCount = mImpl->Wanted();
   }
 
   CSimWorkerPool::~CSimWorkerPool()
@@ -301,13 +332,24 @@ namespace moho
 
   CSimWorkerPool& CSimWorkerPool::Get()
   {
-    static CSimWorkerPool sPool;
+    static CSimWorkerPool sPool(false);
     return sPool;
+  }
+
+  CSimWorkerPool& CSimWorkerPool::GetCollector()
+  {
+    static CSimWorkerPool sCollectorPool(true);
+    return sCollectorPool;
   }
 
   unsigned int CSimWorkerPool::WorkerCount() const noexcept
   {
     return mImpl->workerCount;
+  }
+
+  unsigned int CSimWorkerPool::WantedWorkerCount() const
+  {
+    return mImpl->Wanted();
   }
 
   void CSimWorkerPool::Run(
@@ -326,13 +368,11 @@ namespace moho
 
     Impl& impl = *mImpl;
 
-    // `sim_Workers` changed since the last dispatch: retire the old threads (none is inside a job,
-    // dispatches are serialized and this one has not started), new ones start below on demand.
+    // `sim_Workers` (or `lua_GcWorkers` for the collectors' pool) changed since the last dispatch: retire the old
+    // threads (none is inside a job, dispatches are serialized and this one has not started), new ones start below on
+    // demand.
     if (!IsSimWorkerThread() && !tIsDispatchingSimJob) {
-      if (sim_Workers < 0) {
-        sim_Workers = CommandLineWorkerCount();
-      }
-      const unsigned int wanted = ClampWorkerCount(sim_Workers);
+      const unsigned int wanted = impl.Wanted();
       if (wanted != impl.workerCount) {
         const std::lock_guard<std::mutex> dispatchLock(impl.dispatchMutex);
         impl.Stop();
@@ -417,7 +457,7 @@ namespace moho
     Impl& impl = *mImpl;
     if (
       impl.asyncPending || IsSimWorkerThread() || tIsDispatchingSimJob || impl.workerCount == 0u || count <= grain ||
-      ClampWorkerCount(sim_Workers) != impl.workerCount
+      impl.Wanted() != impl.workerCount
     ) {
       // Serial: the chunks run now, which is where the serial phase would run them.
       for (std::size_t begin = 0; begin < count; begin += grain) {
