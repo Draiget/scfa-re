@@ -1246,8 +1246,8 @@ do
                 break
             end
         end
-        -- Wrapped after the loop: the game's Lua leaves a loop's locals open at a break, so oldSet, taken inside the
-        -- loop, became whatever the next loop put in its place.
+        -- Wrapped after the loop: older builds didn't close a local captured inside a loop at `break`, so oldSet, taken
+        -- inside the loop, became whatever the next loop put in its place.
         if adapter then
             local oldSet = adapter.set
             adapter.set = function(key, value, startup)
