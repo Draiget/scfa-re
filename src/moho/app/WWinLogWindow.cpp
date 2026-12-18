@@ -17,6 +17,7 @@
 #include <SDL3/SDL.h>
 
 #include "imgui.h"
+#include "update/Utf8Path.h"
 
 namespace
 {
@@ -1180,14 +1181,11 @@ void moho::WWinLogWindow::WriteOutputToFile(
   const int selectedFilter
 )
 {
-  std::filesystem::path filePath(
-    std::u8string_view(reinterpret_cast<const char8_t*>(utf8Path.data()), utf8Path.size())
-  );
+  std::filesystem::path filePath = PathFromUtf8(utf8Path);
   if (selectedFilter != 1 && !filePath.has_extension() && !filePath.filename().empty()) {
-    filePath += std::filesystem::path(u8".log");
+    filePath += ".log";
   }
-  const std::u8string pathU8 = filePath.u8string();
-  const std::string resolvedPath(reinterpret_cast<const char*>(pathU8.data()), pathU8.size());
+  const std::string resolvedPath = PathToUtf8(filePath);
   std::ofstream out(filePath, std::ios::binary | std::ios::trunc);
   if (!out) {
     scfa::Warnf("Moho Log: failed to save \"%s\"", resolvedPath.c_str());
@@ -1202,9 +1200,8 @@ void moho::WWinLogWindow::WriteOutputToFile(
     scfa::Warnf("Moho Log: failed to write \"%s\"", resolvedPath.c_str());
     return;
   }
-  const std::u8string parentU8 = filePath.parent_path().u8string();
-  if (!parentU8.empty()) {
-    mLastSaveDir.assign(reinterpret_cast<const char*>(parentU8.data()), parentU8.size());
+  if (std::string parent = PathToUtf8(filePath.parent_path()); !parent.empty()) {
+    mLastSaveDir = std::move(parent);
   }
 }
 
