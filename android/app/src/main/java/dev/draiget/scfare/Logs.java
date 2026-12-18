@@ -27,9 +27,9 @@ import java.util.zip.ZipOutputStream;
  * The game's logs for a bug report. The engine writes this run's into logs/game.log in the game's home folder (the /log
  * GameActivity passes), the run before it stays beside it as game.previous.log, and a crash leaves its report beside
  * the program (scfa/core/diagnostics/posix/DiagnosticsPosix.cpp). Share log zips what of them there is, with the last
- * desync's dump (src/moho/sim/DesyncRecorder.cpp) and how the last runs ended (Exits), and hands the zip to the app the player picks in the system's share sheet (LogProvider):
- * from the game (the engine's ShareLogs, platform/Process.h) and from the app icon's menu (ShareLogsActivity), for a
- * game that doesn't start.
+ * desync's dump (src/moho/sim/DesyncRecorder.cpp) and how the last runs ended (Exits), and hands the zip to the app
+ * the player picks in the system's share sheet (LogProvider): from the game (the engine's ShareLogs,
+ * platform/Process.h) and from the app icon's menu (ShareLogsActivity), for a game that doesn't start.
  */
 final class Logs {
     private static final String TAG = "scfa";
