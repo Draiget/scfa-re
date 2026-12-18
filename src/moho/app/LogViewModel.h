@@ -857,6 +857,36 @@ namespace moho
     return out;
   }
 
+  /**
+   * Appends `pending` to `history` and empties it; once the two pass `cap` together, first drops as many of the oldest
+   * lines as it appends. Returns how many it appended: they are the last lines, and at the cap the size stays the same.
+   */
+  template <typename Lines>
+  std::size_t MergeIntoCappedLog(
+    Lines& history,
+    Lines& pending,
+    const std::size_t cap
+  )
+  {
+    const std::size_t pendingCount = pending.size();
+    if (history.size() + pendingCount > cap) {
+      const std::size_t dropCount = (std::min)(history.size(), pendingCount);
+      history.erase(history.begin(), history.begin() + static_cast<std::ptrdiff_t>(dropCount));
+    }
+    history.insert(history.end(), pending.begin(), pending.end());
+    pending.clear();
+    return pendingCount;
+  }
+
+  /// The first of the last `unshown` lines of a history of `lineCount`; all of it when more weren't shown.
+  [[nodiscard]] constexpr std::size_t FirstUnshownLogLine(
+    const std::size_t lineCount,
+    const std::size_t unshown
+  ) noexcept
+  {
+    return lineCount - (std::min)(unshown, lineCount);
+  }
+
   [[nodiscard]] inline bool MatchesLogFilterNormalized(
     const std::string_view normalizedLowerFilter,
     const std::string_view lowerRawText,

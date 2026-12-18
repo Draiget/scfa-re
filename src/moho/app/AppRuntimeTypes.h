@@ -210,9 +210,10 @@ namespace moho
     ) override;
 
     /**
-     * Merges pending lines into committed history and enforces the 10,000 line cap.
+     * Merges pending lines into committed history and enforces the 10,000 line cap. Returns how many lines it added,
+     * the last ones of the history: at the cap the count of lines stays the same.
      */
-    void MergePendingLines();
+    std::size_t MergePendingLines();
 
     /**
      * Returns committed line count.
@@ -280,7 +281,7 @@ namespace moho
     [[nodiscard]] std::wstring BuildFormattedCommittedLineText(const CWinLogLine& line) const;
 
     /**
-     * Merges the target's pending lines and appends the ones the merge added.
+     * Merges the target's pending lines and appends the ones not shown yet; while paused only merges them.
      */
     void OnTargetPendingLinesChanged();
 
@@ -392,6 +393,8 @@ namespace moho
     bool mWordWrap = true;
     bool mShowTimestamps = false;
     bool mPaused = false;
+    // Lines merged into the target's history that the output doesn't have yet (merged while paused).
+    std::size_t mUnshownLines = 0;
     bool mLightTheme = false;
     std::optional<bool> mAppliedLightTheme;
     int mFontSize = 15;

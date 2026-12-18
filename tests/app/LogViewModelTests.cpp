@@ -547,3 +547,37 @@ TEST(
   EXPECT_FALSE(moho::MatchesLogFilterNormalized("nonexistent phrase", longRaw, longDisplay));
   EXPECT_TRUE(moho::MatchesLogFilterNormalized("", longRaw, longDisplay));
 }
+
+// A full history drops as many old lines as a merge adds, so the window finds the new ones by the count, not the size.
+TEST(
+  LogViewModel,
+  MergeAtTheCapKeepsTheSizeAndTheNewLinesAreTheLast
+)
+{
+  std::vector<int> history = {1, 2, 3};
+  std::vector<int> pending = {4, 5};
+  EXPECT_EQ(moho::MergeIntoCappedLog(history, pending, 5uz), 2uz);
+  EXPECT_EQ(history, (std::vector<int>{1, 2, 3, 4, 5}));
+  EXPECT_TRUE(pending.empty());
+
+  const std::size_t sizeBefore = history.size();
+  pending = {6, 7};
+  const std::size_t added = moho::MergeIntoCappedLog(history, pending, 5uz);
+  EXPECT_EQ(history.size(), sizeBefore);
+  EXPECT_EQ(history, (std::vector<int>{3, 4, 5, 6, 7}));
+  EXPECT_EQ(moho::FirstUnshownLogLine(history.size(), added), 3uz);
+
+  // Merged while paused: the counts add up, and more than the history holds shows all of it.
+  pending = {8};
+  std::size_t unshown = added + moho::MergeIntoCappedLog(history, pending, 5uz);
+  EXPECT_EQ(history, (std::vector<int>{4, 5, 6, 7, 8}));
+  EXPECT_EQ(moho::FirstUnshownLogLine(history.size(), unshown), 2uz);
+  pending = {9, 10, 11, 12, 13, 14};
+  unshown += moho::MergeIntoCappedLog(history, pending, 5uz);
+  EXPECT_EQ(history, (std::vector<int>{9, 10, 11, 12, 13, 14}));
+  EXPECT_EQ(moho::FirstUnshownLogLine(history.size(), unshown), 0uz);
+
+  pending.clear();
+  EXPECT_EQ(moho::MergeIntoCappedLog(history, pending, 5uz), 0uz);
+  EXPECT_EQ(moho::FirstUnshownLogLine(history.size(), 0uz), history.size());
+}

@@ -349,21 +349,11 @@ void moho::CWinLogTarget::ResetCommittedLinesFromReplayBuffer(
  * Merges pending lines into committed history and enforces the 10,000 line
  * cap.
  */
-void moho::CWinLogTarget::MergePendingLines()
+std::size_t moho::CWinLogTarget::MergePendingLines()
 {
   fa::mutex::scoped_lock scopedLock(lock);
 
-  const std::size_t pendingCount = mPendingLines.size();
-  const std::size_t committedCount = mCommittedLines.size();
-  if (committedCount + pendingCount > kMaxCommittedLogLines) {
-    const std::size_t dropCount = (std::min)(committedCount, pendingCount);
-    if (dropCount != 0) {
-      mCommittedLines.erase(mCommittedLines.begin(), mCommittedLines.begin() + dropCount);
-    }
-  }
-
-  mCommittedLines.insert(mCommittedLines.end(), mPendingLines.begin(), mPendingLines.end());
-  mPendingLines.clear();
+  return MergeIntoCappedLog(mCommittedLines, mPendingLines, kMaxCommittedLogLines);
 }
 
 /**
@@ -537,6 +527,7 @@ void moho::WWinLogWindow::ResetViewState(
     mScroll.forceEnd = false;
   }
   mOutput.clear();
+  mUnshownLines = 0;
   ++mOutputGeneration;
   mSeverityCountsDirty = true;
   mSelection.Clear();
@@ -712,6 +703,8 @@ void moho::WWinLogWindow::RebuildVisibleLinesFromControls(
   mFilterText = scfa::STR_ToLower(mFilterEdit.c_str());
   mFilterNormalized = CollapseLogWhitespace(mFilterText.c_str());
 
+  // Paused, the lines that came in since stay out until it resumes.
+  const std::size_t unshown = mPaused ? mUnshownLines : 0uz;
   ResetViewState(preserveScrollAnchor);
   RequestRedraw();
   mFirstVisibleLine = 0;
@@ -719,9 +712,11 @@ void moho::WWinLogWindow::RebuildVisibleLinesFromControls(
 
   fa::mutex::scoped_lock scopedLock(mOwnerTarget->lock);
   const fa::vector<CWinLogLine>& committedLines = mOwnerTarget->CommittedLines();
-  for (std::size_t index = 0; index < committedLines.size(); ++index) {
+  const std::size_t shownEnd = FirstUnshownLogLine(committedLines.size(), unshown);
+  for (std::size_t index = 0; index < shownEnd; ++index) {
     AppendCommittedLine(committedLines[index]);
   }
+  mUnshownLines = committedLines.size() - shownEnd;
 
   mScroll.followEnd = !preserveScrollAnchor || mScroll.atBottom;
 }
@@ -769,17 +764,23 @@ void moho::WWinLogWindow::AppendCommittedLine(
   }
 }
 
-/** Merges pending lines into committed history, then appends just the lines the merge added to the visible output. */
+/**
+ * Merges pending lines into committed history, then appends the last lines it holds that the output doesn't have yet.
+ * At the 10,000 line cap a merge drops as many old lines as it adds, so they're counted, not found by the size.
+ */
 void moho::WWinLogWindow::OnTargetPendingLinesChanged()
 {
   CWinLogTarget* const target = mOwnerTarget;
-  std::size_t index = target->CommittedLineCount();
-  target->MergePendingLines();
-  fa::mutex::scoped_lock scopedLock(target->lock);
-  while (index < target->CommittedLineCount()) {
-    AppendCommittedLine(target->CommittedLines()[index]);
-    ++index;
+  mUnshownLines += target->MergePendingLines();
+  if (mPaused) {
+    return;
   }
+  fa::mutex::scoped_lock scopedLock(target->lock);
+  const fa::vector<CWinLogLine>& lines = target->CommittedLines();
+  for (std::size_t index = FirstUnshownLogLine(lines.size(), mUnshownLines); index < lines.size(); ++index) {
+    AppendCommittedLine(lines[index]);
+  }
+  mUnshownLines = 0;
 }
 
 void moho::WWinLogWindow::Tick()
@@ -807,16 +808,15 @@ void moho::WWinLogWindow::Tick()
       RequestRedraw();
     }
   }
-  if (!mPaused) {
-    bool pending = false;
-    {
-      fa::mutex::scoped_lock scopedLock(mOwnerTarget->lock);
-      pending = mLinesPending;
-      mLinesPending = false;
-    }
-    if (pending) {
-      OnTargetPendingLinesChanged();
-    }
+  // Paused, the lines still go into the target's capped history; resuming appends the ones not shown.
+  bool pending = false;
+  {
+    fa::mutex::scoped_lock scopedLock(mOwnerTarget->lock);
+    pending = mLinesPending;
+    mLinesPending = false;
+  }
+  if (pending || (!mPaused && mUnshownLines != 0uz)) {
+    OnTargetPendingLinesChanged();
   }
   SaveGeometry();
 }
