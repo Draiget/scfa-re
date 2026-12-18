@@ -456,7 +456,7 @@ end
 -- that it is done. The Android app has it in its icon's menu (Reset graphics), also for a game that runs.
 do
     local resetField = 'scfa_graphics_reset'
-    local kept = { primary_adapter = true, secondary_adapter = true }
+    local kept = { primary_adapter = true, secondary_adapter = true, display_monitor = true }
     local baseApply = Apply
 
     --- Whether it could: the engine names the device's class.

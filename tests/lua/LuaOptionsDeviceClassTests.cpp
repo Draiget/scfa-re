@@ -47,6 +47,7 @@ namespace
         local options = {
           video = { items = {
             { key = 'primary_adapter', title = 'display', type = 'toggle', default = '1024,768,60' },
+            { key = 'display_monitor', title = 'monitor', type = 'toggle', default = 0 },
             { key = 'graphics_api', title = 'api', type = 'toggle', default = 'd3d12' },
             { key = 'fidelity', title = 'fidelity', type = 'toggle', default = 1 },
           } },
@@ -222,7 +223,7 @@ namespace
     const std::string chosen = R"(
       local held = GetCurrent()
       held.render_scale, held.fps_limit, held.fidelity, held.scfa_menu_battle = 75, 'off', 2, true
-      held.primary_adapter = 'windowed'
+      held.primary_adapter, held.display_monitor = 'windowed', 2
       Prefs.SetToCurrentProfile('options', held))";
     Run(chosen);
     Run("Apply(true)");
@@ -230,6 +231,7 @@ namespace
     Run("arguments['/resetgraphics'] = true Apply(true)");
     EXPECT_EQ(Str("return Held()"), "0 fps60 false true 1");
     EXPECT_EQ(Str("return GetCurrent().primary_adapter"), "windowed");
+    EXPECT_EQ(Num("return GetCurrent().display_monitor"), 2.0);
     Run(chosen);
     Run("Apply(true)");
     EXPECT_EQ(Str("return Held()"), "75 off false true 2");
