@@ -36,7 +36,7 @@ do
         mfp._parent = row
         LayoutHelpers.AtTopIn(mfp, row, 4)
         mfp.Left:Set(function()
-            local place, left = Place()
+            local _, left = Place()
             return left
         end)
         return mfp
