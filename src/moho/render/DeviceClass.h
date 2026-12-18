@@ -65,7 +65,7 @@ namespace moho::render
   inline constexpr int kLowClassProcessors = 4;
   inline constexpr std::uint64_t kLowClassMemory = 5ULL * 1024ULL * 1024ULL * 1024ULL;
 
-  // `forced` is ren_DeviceClass: -1 decides from the device, else the class itself (0 to 2).
+  // `forced` is ren_DeviceClass: -1 decides from the device, else the class itself (0 to 3).
   [[nodiscard]] DeviceVerdict
   ClassifyDevice(const DeviceFacts& device, const GpuFacts& gpu, const GpuVerdict& gpuVerdict, int forced);
 

@@ -74,14 +74,16 @@ namespace moho::render
       &ren_LowPowerGpu
     );
 
-    // Issue #666: -1 decides the device's class (DeviceClass.h) from the device, 0 to 2 force Low, Medium or High.
+    // Issue #666: -1 decides the device's class (DeviceClass.h) from the device, 0 to 3 force Lowest, Low, Medium or
+    // High.
     int ren_DeviceClass = -1;
     TConVar<int> gTConVar_ren_DeviceClass(
       "ren_DeviceClass",
       "The class of the device, which decides what a new profile's options start on: -1 (the default) from the device, "
-      "0 Low (a phone or tablet, or integrated graphics beside 4 processors or fewer or less than 5 GiB of memory), 1 "
-      "Medium (a weak graphics card or a laptop, ren_LowPowerGpu), 2 High. Read once, as ren_LowPowerGpu is: at "
-      "startup use /deviceclass low|medium|high.",
+      "0 Lowest (a phone or tablet without ray tracing hardware), 1 Low (any other phone or tablet, or integrated "
+      "graphics beside 4 processors or fewer or less than 5 GiB of memory), 2 Medium (a weak graphics card or a "
+      "laptop, ren_LowPowerGpu), 3 High. Read once, as ren_LowPowerGpu is: at startup use /deviceclass "
+      "lowest|low|medium|high.",
       &ren_DeviceClass
     );
 
