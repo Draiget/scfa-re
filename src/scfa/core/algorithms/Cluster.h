@@ -55,12 +55,15 @@ namespace scfa::HaStar
     int mY = 0;
   };
 
+  struct SPrebuiltCluster;
+
   /// Added in our engine implementation (`sim_PathBackgroundAhead`): the planned clusters and their occupancy, in the
   /// order the rebuild asks for them. Set on the sim thread only around `BackgroundWork`; null otherwise.
   struct SPlannedOccupancy
   {
     const SPlannedCluster* mClusters = nullptr;
     const OccupationData* mData = nullptr;
+    const SPrebuiltCluster* mBuilds = nullptr; // per planned cluster: its nodes and edges when the cache lacked it
     std::size_t mCount = 0;
     std::size_t mNext = 0;
     bool mCheck = false;           // also read the occupancy again and compare
@@ -239,6 +242,15 @@ namespace scfa::HaStar
     std::int32_t mLevel;
   };
 
+  /// Added in our engine implementation (`sim_PathBackgroundAhead`): what `ClusterBuild(OccupationData)` computes
+  /// before it allocates the cluster, worked out ahead on a sim worker.
+  struct SPrebuiltCluster
+  {
+    bool mReady = false; // false: the cache held the cluster when it was planned, nothing computed
+    std::vector<Cluster::Node> mNodes;
+    std::vector<Cluster::Edge> mEdges;
+  };
+
   /**
    * Hashes one cluster handle's inline payload blob (the same span `Cluster::cmp` compares byte-for-byte) through
    * `scfa::HashBytes`. Used as the per-cluster mixing step of `SubclusterData`'s combined hash.
@@ -305,6 +317,14 @@ namespace scfa::HaStar
      * Returns or builds a cluster from 4x4 child clusters at the lower level.
      */
     [[nodiscard]] Cluster FetchCluster(const SubclusterData& subclusterData);
+
+    /// Added in our engine implementation (`sim_PathBackgroundAhead`): `FetchCluster`, building a missing cluster from
+    /// `prebuilt` (the nodes and edges `ClusterBuild` would compute) when it holds them.
+    [[nodiscard]] Cluster FetchCluster(const OccupationData& occupationData, const SPrebuiltCluster* prebuilt);
+
+    /// Added in our engine implementation (`sim_PathBackgroundAhead`): whether a cluster for `occupationData` is
+    /// cached. Reads only, so threads may ask together while nobody fetches.
+    [[nodiscard]] bool HasCluster(const OccupationData& occupationData) const;
   };
 
   /**
@@ -318,6 +338,15 @@ namespace scfa::HaStar
    * edge-cost matrix, drops unconnected nodes, and commits the surviving nodes/edges via `SetData`.
    */
   [[nodiscard]] Cluster ClusterBuild(const OccupationData& occupationData);
+
+  /// Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s computation
+  /// without the allocation, which touches the shared empty payload's count and so stays on the sim thread.
+  void ClusterBuildParts(const OccupationData& occupationData, SPrebuiltCluster& out);
+
+  /// Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s allocation from
+  /// the computed nodes and edges.
+  [[nodiscard]] Cluster
+  ClusterFromParts(const Cluster::Node* nodes, const Cluster::Edge* edges, unsigned int nodeCount);
 
   /**
    * Builds a cluster payload from 4x4 lower-level child clusters.
@@ -414,8 +443,9 @@ namespace scfa::HaStar
      */
     void PlanBackgroundWork(int& budget, std::vector<SPlannedCluster>& out);
 
-    /// Added in our engine implementation (`sim_PathBackgroundAhead`): reads the occupancy of a planned cluster.
-    void ReadPlannedOccupancy(const SPlannedCluster& planned, OccupationData& outData);
+    /// Added in our engine implementation (`sim_PathBackgroundAhead`): reads the occupancy of a planned cluster and,
+    /// when the cache lacks its cluster, computes the cluster's nodes and edges without building it.
+    void ReadPlannedOccupancy(const SPlannedCluster& planned, OccupationData& outData, SPrebuiltCluster& outBuild);
 
     /**
      * Added in our engine implementation (replay keyframes): the rebuild state and every cluster's data. A saved game

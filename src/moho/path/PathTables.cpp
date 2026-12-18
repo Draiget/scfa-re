@@ -3689,9 +3689,11 @@ namespace moho
 
     // Added in our engine implementation (sim_PathBackgroundAhead): which lowest-level clusters the loop below
     // rebuilds follows from the check bits and the budget alone, and their occupancy reads write nothing, so they run
-    // first on the sim workers; the loop then rebuilds in its own order with those answers.
+    // first on the sim workers, with the nodes and edges of each cluster the cache lacks; the loop then rebuilds in its
+    // own order with those answers, allocating and caching on this thread as before.
     static std::vector<scfa::HaStar::SPlannedCluster> sPlanned;
     static std::vector<scfa::HaStar::OccupationData> sPlannedData;
+    static std::vector<scfa::HaStar::SPrebuiltCluster> sPlannedBuilds; // kept between ticks: their vectors are reused
     static scfa::HaStar::SPlannedOccupancy sPlan;
     bool planned = false;
     if (sim_PathBackgroundAhead && *budget > 0 && *budget != INT_MAX && CSimWorkerPool::ParallelEnabled()) {
@@ -3705,13 +3707,17 @@ namespace moho
       constexpr std::size_t kMinPlannedClusters = 4u;
       if (sPlanned.size() >= kMinPlannedClusters) {
         sPlannedData.resize(sPlanned.size());
+        if (sPlannedBuilds.size() < sPlanned.size()) {
+          sPlannedBuilds.resize(sPlanned.size());
+        }
         CSimWorkerPool::Get().ParallelFor(sPlanned.size(), 2u, [](const std::size_t begin, const std::size_t end) {
           for (std::size_t index = begin; index < end; ++index) {
-            sPlanned[index].mMap->ReadPlannedOccupancy(sPlanned[index], sPlannedData[index]);
+            sPlanned[index].mMap->ReadPlannedOccupancy(sPlanned[index], sPlannedData[index], sPlannedBuilds[index]);
           }
         });
         sPlan.mClusters = sPlanned.data();
         sPlan.mData = sPlannedData.data();
+        sPlan.mBuilds = sPlannedBuilds.data();
         sPlan.mCount = sPlanned.size();
         sPlan.mNext = 0u;
         sPlan.mCheck = sim_PathBackgroundAheadCheck;

@@ -156,12 +156,14 @@ TEST(
     int planBudget = 1000;
     ahead.PlanBackgroundWork(planBudget, planned);
     std::vector<scfa::HaStar::OccupationData> data(planned.size());
+    std::vector<scfa::HaStar::SPrebuiltCluster> builds(planned.size());
     for (std::size_t index = 0; index < planned.size(); ++index) {
-      ahead.ReadPlannedOccupancy(planned[index], data[index]);
+      ahead.ReadPlannedOccupancy(planned[index], data[index], builds[index]);
     }
     scfa::HaStar::SPlannedOccupancy plan{};
     plan.mClusters = planned.data();
     plan.mData = data.data();
+    plan.mBuilds = builds.data();
     plan.mCount = planned.size();
     plan.mCheck = (beat % 2) != 0;
     plannedSource.mCalls.clear();
@@ -185,5 +187,35 @@ TEST(
       ASSERT_EQ(plain.mLevels[level].mArray[index].mData, ahead.mLevels[level].mArray[index].mData)
         << "level " << level << " cluster " << index;
     }
+  }
+}
+
+// Added in our engine implementation (sim_PathBackgroundAhead): the nodes and edges computed ahead build the same
+// cluster as ClusterBuild, for an open, a split and an empty window.
+TEST(
+  ClusterBackgroundPlan,
+  PartsBuildTheSameCluster
+)
+{
+  scfa::HaStar::OccupationData split{};
+  for (int row = 0; row < 9; ++row) {
+    split.mRows[row] = static_cast<std::uint16_t>(row == 4 ? 0x000u : 0x1FFu);
+  }
+  scfa::HaStar::OccupationData open{};
+  for (int row = 0; row < 9; ++row) {
+    open.mRows[row] = 0x1FFu;
+  }
+  const scfa::HaStar::OccupationData empty{};
+  for (const scfa::HaStar::OccupationData& window : {AlternatingBorderWindow(), split, open, empty}) {
+    const scfa::HaStar::Cluster built = scfa::HaStar::ClusterBuild(window);
+    scfa::HaStar::SPrebuiltCluster parts{};
+    scfa::HaStar::ClusterBuildParts(window, parts);
+    ASSERT_TRUE(parts.mReady);
+    const scfa::HaStar::Cluster fromParts = scfa::HaStar::ClusterFromParts(
+      parts.mNodes.data(), parts.mEdges.data(), static_cast<unsigned int>(parts.mNodes.size())
+    );
+    ASSERT_NE(built.mData, nullptr);
+    ASSERT_NE(fromParts.mData, nullptr);
+    EXPECT_EQ(built.cmp(fromParts), 0);
   }
 }

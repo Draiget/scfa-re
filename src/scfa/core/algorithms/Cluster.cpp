@@ -322,7 +322,8 @@ namespace
 
     /** Returns the cached cluster for `key`, building and caching one on a miss. */
     [[nodiscard]] scfa::HaStar::Cluster Fetch(
-      const T& key
+      const T& key,
+      const scfa::HaStar::SPrebuiltCluster* const prebuilt = nullptr
     )
     {
       scfa::HaStar::Cluster result{};
@@ -333,7 +334,12 @@ namespace
         return result;
       }
 
-      scfa::HaStar::Cluster built = scfa::HaStar::ClusterBuild(key);
+      // sim_PathBackgroundAhead: the nodes and edges may have been computed ahead; the allocation stays here.
+      scfa::HaStar::Cluster built = (prebuilt != nullptr && prebuilt->mReady)
+        ? scfa::HaStar::ClusterFromParts(
+            prebuilt->mNodes.data(), prebuilt->mEdges.data(), static_cast<unsigned int>(prebuilt->mNodes.size())
+          )
+        : scfa::HaStar::ClusterBuild(key);
       const auto inserted = mVec.insert(typename Map::value_type(key, built.mData));
       if (!inserted.second) {
         scfa::HandleAssertFailure("invariant broken: ins.second", 87, __FILE__);
@@ -345,6 +351,15 @@ namespace
 
       SetClusterData(result, inserted.first->second);
       return result;
+    }
+
+    /// sim_PathBackgroundAhead: whether `key` is cached. `find` only reads (hash, bucket window, compare), so threads
+    /// may ask together while nothing is inserted or evicted.
+    [[nodiscard]] bool Contains(
+      const T& key
+    )
+    {
+      return mVec.find(key) != mVec.end();
     }
 
   private:
@@ -402,6 +417,21 @@ namespace scfa::HaStar
     )
     {
       return mSubclusterData.Fetch(subclusterData);
+    }
+
+    [[nodiscard]] scfa::HaStar::Cluster FetchCluster(
+      const scfa::HaStar::OccupationData& occupationData,
+      const scfa::HaStar::SPrebuiltCluster* const prebuilt
+    )
+    {
+      return mOccupationData.Fetch(occupationData, prebuilt);
+    }
+
+    [[nodiscard]] bool HasCluster(
+      const scfa::HaStar::OccupationData& occupationData
+    )
+    {
+      return mOccupationData.Contains(occupationData);
     }
 
     // Layout-transparent: `ClusterCache::FetchCluster` (below) is
@@ -794,12 +824,37 @@ namespace scfa::HaStar
     BuildClusterEdgeCosts(occupationData, nodes, edges);
     EraseUnconnectedNodes(nodes, edges);
 
+    return ClusterFromParts(nodes.begin(), edges.begin(), static_cast<unsigned int>(nodes.Size()));
+  }
+
+  Cluster ClusterFromParts(
+    const Cluster::Node* const nodes,
+    const Cluster::Edge* const edges,
+    const unsigned int nodeCount
+  )
+  {
     Cluster cluster{};
     cluster.mData = &Cluster::sDefaultConstructData;
     ++Cluster::sDefaultConstructData.mRefs;
-    cluster.SetData(nodes.begin(), edges.begin(), static_cast<unsigned int>(nodes.Size()));
-
+    cluster.SetData(nodes, edges, nodeCount);
     return cluster;
+  }
+
+  void ClusterBuildParts(
+    const OccupationData& occupationData,
+    SPrebuiltCluster& out
+  )
+  {
+    scfa::fastvector_n<Cluster::Node, 16> nodes;
+    scfa::fastvector_n<Cluster::Edge, 120> edges;
+
+    BuildOccupationEdgeContacts(occupationData, nodes);
+    BuildClusterEdgeCosts(occupationData, nodes, edges);
+    EraseUnconnectedNodes(nodes, edges);
+
+    out.mNodes.assign(nodes.begin(), nodes.end());
+    out.mEdges.assign(edges.begin(), edges.end());
+    out.mReady = true;
   }
 
   namespace
@@ -1297,6 +1352,24 @@ namespace scfa::HaStar
   }
 
   Cluster ClusterCache::FetchCluster(
+    const OccupationData& occupationData,
+    const SPrebuiltCluster* const prebuilt
+  )
+  {
+    if (mImpl.get() == nullptr) {
+      return Cluster{};
+    }
+    return mImpl->FetchCluster(occupationData, prebuilt);
+  }
+
+  bool ClusterCache::HasCluster(
+    const OccupationData& occupationData
+  ) const
+  {
+    return mImpl.get() != nullptr && mImpl->HasCluster(occupationData);
+  }
+
+  Cluster ClusterCache::FetchCluster(
     const SubclusterData& subclusterData
   )
   {
@@ -1379,9 +1452,21 @@ namespace scfa::HaStar
 
   namespace
   {
+    [[nodiscard]] bool SameParts(
+      const SPrebuiltCluster& lhs,
+      const SPrebuiltCluster& rhs
+    ) noexcept
+    {
+      return lhs.mNodes.size() == rhs.mNodes.size() && lhs.mEdges.size() == rhs.mEdges.size() &&
+        (lhs.mNodes.empty() ||
+         std::memcmp(lhs.mNodes.data(), rhs.mNodes.data(), lhs.mNodes.size() * sizeof(Cluster::Node)) == 0) &&
+        (lhs.mEdges.empty() ||
+         std::memcmp(lhs.mEdges.data(), rhs.mEdges.data(), lhs.mEdges.size() * sizeof(Cluster::Edge)) == 0);
+    }
+
     /// The occupancy of the lowest-level cluster (width, height): the plan's answer when it is the one the plan
-    /// expected next, else a fresh read.
-    void ReadClusterOccupancy(
+    /// expected next, else a fresh read. Returns the cluster's nodes and edges computed ahead, if any.
+    const SPrebuiltCluster* ReadClusterOccupancy(
       ClusterMap& map,
       const int width,
       const int height,
@@ -1392,23 +1477,35 @@ namespace scfa::HaStar
       if (plan != nullptr && plan->mNext < plan->mCount) {
         const SPlannedCluster& next = plan->mClusters[plan->mNext];
         if (next.mMap == &map && next.mX == width && next.mY == height) {
-          outData = plan->mData[plan->mNext++];
+          const std::size_t index = plan->mNext++;
+          outData = plan->mData[index];
           ++plan->mTaken;
+          const SPrebuiltCluster* const prebuilt = plan->mBuilds != nullptr ? &plan->mBuilds[index] : nullptr;
           if (plan->mCheck) {
             OccupationData fresh{};
             map.mSrc->GetOccupationData(8 * width, 8 * height, fresh);
             if (std::memcmp(&fresh, &outData, sizeof(OccupationData)) != 0) {
               ++plan->mMismatched;
               outData = fresh;
+              return nullptr;
+            }
+            if (prebuilt != nullptr && prebuilt->mReady) {
+              SPrebuiltCluster again{};
+              ClusterBuildParts(fresh, again);
+              if (!SameParts(again, *prebuilt)) {
+                ++plan->mMismatched;
+                return nullptr;
+              }
             }
           }
-          return;
+          return prebuilt;
         }
       }
       if (plan != nullptr) {
         ++plan->mMissed;
       }
       map.mSrc->GetOccupationData(8 * width, 8 * height, outData);
+      return nullptr;
     }
 
     /// `WorkOnCluster`'s walk without its writes: the same bits, the same budget checks and charges.
@@ -1483,10 +1580,17 @@ namespace scfa::HaStar
 
   void ClusterMap::ReadPlannedOccupancy(
     const SPlannedCluster& planned,
-    OccupationData& outData
+    OccupationData& outData,
+    SPrebuiltCluster& outBuild
   )
   {
     mSrc->GetOccupationData(8 * planned.mX, 8 * planned.mY, outData);
+    outBuild.mReady = false;
+    // A cluster the cache already holds is fetched, not built. One the cache lacks now may still be cached by an
+    // earlier rebuild of the same tick; then the computed parts go unused.
+    if (!mCache.HasCluster(outData)) {
+      ClusterBuildParts(outData, outBuild);
+    }
   }
 
   void ClusterMap::DirtyRect(
@@ -1565,8 +1669,9 @@ namespace scfa::HaStar
 
     if (level == 1) {
       OccupationData occupationData{};
-      ReadClusterOccupancy(*this, width, height, occupationData); // sim_PathBackgroundAhead: maybe read ahead
-      resolvedCluster = mCache.FetchCluster(occupationData);
+      // sim_PathBackgroundAhead: the occupancy, and the nodes and edges of a cluster the cache lacked, maybe ahead.
+      const SPrebuiltCluster* const prebuilt = ReadClusterOccupancy(*this, width, height, occupationData);
+      resolvedCluster = mCache.FetchCluster(occupationData, prebuilt);
       budget -= 10;
     } else {
       SubclusterData subclusterData{};
