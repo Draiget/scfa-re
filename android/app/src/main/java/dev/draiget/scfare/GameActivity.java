@@ -10,6 +10,9 @@ import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLSurface;
 
@@ -50,8 +53,12 @@ public class GameActivity extends SDLActivity {
             nativeSetenv("SCFA_ANDROID_ID", id);
         }
         // The program path first, which ClientMainPosix.cpp takes as the executable's, then the command line.
-        return new String[] {GameFiles.program(this).getPath(), "/init", GameFiles.initFile(this).getPath(), "/log",
-            Logs.current(this).getPath()};
+        List<String> arguments = new ArrayList<>(List.of(GameFiles.program(this).getPath(), "/init",
+            GameFiles.initFile(this).getPath(), "/log", Logs.current(this).getPath()));
+        if (ResetGraphicsActivity.takeRequest(this)) {
+            arguments.add("/resetgraphics");
+        }
+        return arguments.toArray(new String[0]);
     }
 
     @Override
@@ -65,17 +72,14 @@ public class GameActivity extends SDLActivity {
         return true;
     }
 
+    /** Whether Reset graphics brought the player back to a game that runs (src/platform/Background.h, as shareLogs). */
+    public boolean takeGraphicsReset() {
+        return ResetGraphicsActivity.takeRequest(this);
+    }
+
     /** What goes on once the player has left the app (src/platform/Background.h, from the engine's thread). */
     public void keepRunning(int need) {
         runOnUiThread(() -> KeepRunning.need(this, KeepRunning.Need.values()[need]));
-    }
-
-    /**
-     * The engine's update (platform/Process.h InstallPackage, through JNI from its thread): the downloaded APK to the
-     * system's installer (SelfUpdate). Null when it took the APK, else why not.
-     */
-    public String installUpdate(String path) {
-        return SelfUpdate.install(this, path);
     }
 
     /** The touch layer's buzz (WindowSdlPosix.cpp, from the engine's thread): a hold, a rest, a group stored. */

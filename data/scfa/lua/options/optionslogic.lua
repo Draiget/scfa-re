@@ -133,7 +133,7 @@ function ScfaGroupAdvanced(video)
     video.items = basic
 end
 
--- The device's class (issue #666, src/moho/render/DeviceClass.cpp): low, medium or high. A profile starts on what suits
+-- The device's class (issue #666, src/moho/render/DeviceClass.cpp): lowest, low, medium or high. A profile starts on what suits
 -- it, so the engine names the options that don't start the same in every class, with the state for each. The
 -- registry's entries come with their default; the game's own options (the film and the battle behind the launcher) get
 -- theirs here. FAF's GetCurrent stores every default in the profile, where it looks like a choice, so the profile
@@ -414,11 +414,15 @@ do
 
     local baseSetCustomData = SetCustomData
     function SetCustomData(optionKey, newCustomData, newDefault)
-        if optionKey == scfaMsaaKey then
-            GetOptionsData()
-            if scfaMsaaDropped then
-                return
-            end
+        GetOptionsData()
+        if optionKey == scfaMsaaKey and scfaMsaaDropped then
+            return
+        end
+        -- The engine sets some of the game's own entries up itself, each with one default for every device
+        -- (SetupFidelitySettings, SetupShadowQualitySettings).
+        local states = scfaDevice and scfaDevice.options[optionKey]
+        if states then
+            newDefault = ScfaStoredKey(states[scfaDevice.class])
         end
         return baseSetCustomData(optionKey, newCustomData, newDefault)
     end
@@ -447,5 +451,51 @@ function ScfaToggleFullscreen(fullscreen, save)
         current.primary_adapter = target
         Prefs.SetToCurrentProfile('options', current)
         SavePreferences()
+    end
+end
+
+-- The Video options go back to what this device starts on, as if the player had pressed Defaults and Apply there. It is
+-- for settings that leave no picture to reach them in. The displays stay as they are. /resetgraphics does it at the
+-- start; every game gets a new Lua state, whose options are applied as at the start, so the front end's data remembers
+-- that it is done. The Android app has it in its icon's menu (Reset graphics), also for a game that runs.
+do
+    local resetField = 'scfa_graphics_reset'
+    local kept = { primary_adapter = true, secondary_adapter = true, display_monitor = true }
+    local baseApply = Apply
+
+    --- Whether it could: the engine names the device's class.
+    local function PutBack()
+        local data = GetOptionsData()
+        if not scfaDevice then
+            return false
+        end
+        local wanted = {}
+        for key, value in GetCurrent() do
+            wanted[key] = value
+        end
+        for _, item in data.video.items do
+            if item.default ~= nil and not kept[item.key] then
+                wanted[item.key] = item.default
+            end
+        end
+        LOG('options: graphics reset, the Video options are back on what a device of the ' .. scfaDevice.class
+            .. ' class starts with')
+        SetCurrent(wanted)
+        return true
+    end
+
+    function Apply(startup)
+        if startup and HasCommandLineArg and HasCommandLineArg('/resetgraphics') and not GetFrontEndData(resetField)
+            and PutBack() then
+            SetFrontEndData(resetField, true)
+        end
+        return baseApply(startup)
+    end
+
+    --- In a game that runs, for the engine (CScApp.cpp), when the player comes back from the Android icon's menu.
+    function ScfaResetGraphics()
+        if PutBack() then
+            baseApply()
+        end
     end
 end

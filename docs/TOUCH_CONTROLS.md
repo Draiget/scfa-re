@@ -109,7 +109,7 @@ Box and Plus (`src/platform/touch/Rail.h`), at the top left in the look of FAF's
 - **Box** makes the next drag on the map a selection box, and a tap on one's own unit adds it to the selection or takes it out. In the draft, with an extractor picked, its drag is a box over deposits.
 - **Plus** is Shift: the next order is queued after the selection's orders, and a rest on a group's slot adds to the group.
 
-A tap lights a button for the next action, which puts it out, as does a second tap. Held, a button counts until it goes up and 150 ms after, as a thumb and a finger often lift together; a thumb may hold Plus while another finger taps. An action that has no use for a button leaves it lit: a pan, the handle's tap, and in the draft its plans, so that a lit Plus waits for the tick. FAF's orders panel has the attack-move, so the rail has no Attack.
+A tap lights a button for the next action, which puts it out, as does a second tap. Held, a button counts until it goes up and 150 ms after, as a thumb and a finger often lift together; a thumb may hold Plus while another finger taps. An action that has no use for a button leaves it lit: a pan, the handle's tap, and in the draft its plans, so that a lit Plus waits for the tick. FAF's orders panel has the attack-move, also for factories alone, whose rally point it sets (the `orders.lua` hook), so the rail has no Attack.
 
 Under these stand **Keys** and the key actions the player put beside it (`griffkeys.lua`), as a touch screen has no keyboard. Keys opens a panel of FAF's key actions, with FAF's words for each; it leaves out what FAF's panels have a button for or Griff a gesture, what acts where the mouse is, and what FAF's developers have keys for. A tap runs one, as its key does. A rest puts it beside Keys as a button of its own or takes it out, at most seven of them, which the profile keeps; Distribute orders (the key G, "Spread attack" here) is there from the start, and spreads the orders of the selected unit that has the most.
 
@@ -127,7 +127,7 @@ A draft holds 30 plans at most. Another build icon takes its building for the ne
 
 ### The undo
 
-For 3 s after a gesture whose undo would save work, an Undo button stands on the rail, and a tap takes the gesture's orders back (`src/platform/touch/Undo.h`, `src/moho/ui/GriffUndo.h`). The game offers it after a gesture that replaced a queue holding a building or two orders or more, and after the draft's tick; and it offers it for two things of Griff's own that order nothing: a draft of two plans or more that the cross or two fingers dropped, which comes back, and a group that a rest stored over other units, which gets them back.
+For 5 s after a gesture that gave an order, an Undo button stands on the rail, and a tap takes the gesture's orders back (`src/platform/touch/Undo.h`, `src/moho/ui/GriffUndo.h`): units that had nothing to do before it stop, the others go on with what they had. It is offered after the draft's tick too, and for two things of Griff's own that order nothing: a draft of two plans or more that the cross or two fingers dropped, which comes back, and a group that a rest stored over other units, which gets them back.
 
 The undo uses FAF's own inputs: each of the gesture's orders is taken out of its units' queues as FAF's Shift+Ctrl right click on its waypoint takes it, and a queue the gesture replaced is given again order by order, queued. Where FAF can't give an order again or take it out, a hint says the undo went only in part. There is one level: a new gesture's undo replaces the last, and any other order ends it.
 
@@ -158,7 +158,7 @@ On a phone's small screen FAF's panels along the view's edges hid the map's edge
 |---|---|
 | `Touch_Screen()` | Whether the game takes a touch screen's fingers itself, so that the schemes apply |
 | `Touch_SetScheme(scheme)` | `'griff'`, `'mouse'` or `'off'`, from now on: the options' Touch controls |
-| `Touch_SetFingers(menu)` | Whether this game's fingers act as in the menus; `gamemain.lua` says it for each game's UI |
+| `Touch_SetFingers(menu)` | Whether this game's fingers act as in the menus; `gamemain.lua` says it for each game's UI, `score.lua` for the score screen; after a game's end the fingers stay the game's until then |
 | `Touch_SetHud(factor)` | The session's UI factor, by which Griff sizes its handle |
 
 The `Griff_*` functions are the calls between FAF's UI and the engine (`src/moho/ui/Griff.cpp`, `GriffShown.cpp`): what the UI reports (the selection on the screen, what the player opened, where it drew Griff's buttons, the orders FAF gave), what it asks (what Griff shows, the draft's plans, the groups' icons), and its answers to the engine's questions. Each one's help text is in the engine.
@@ -171,6 +171,6 @@ The `Griff_*` functions are the calls between FAF's UI and the engine (`src/moho
 | The touch host: SDL's fingers, on the window system's side | `src/platform/sdl/TouchSdl.cpp`; `WindowSdl.cpp` hands it the fingers where SDL makes no mouse of them |
 | The touch layer: the scheme, the millimetre, the rules' answers as the game's mouse | `src/moho/ui/TouchLayer.cpp`, `TouchMouse.cpp`, `TouchMenus.cpp` (the menus' lists); `WinApp.cpp` installs it |
 | Griff in the game: the handle's place, taps, routes, the draft, the groups, the undo, the camera | `src/moho/ui/Griff.cpp` and its rules in `src/moho/ui/Griff*.h`, tested in `tests/touch/` |
-| FAF's UI | `data/scfa/modules/lua/ui/griff/` and the hooks of FAF's files under `data/scfa/lua/` (`gamemain`, `construction`, `controlgroups`, `missiontext`, `multifunction`, `tabs`, `popup`, `window`, `options`) |
+| FAF's UI | `data/scfa/modules/lua/ui/griff/` and the hooks of FAF's files under `data/scfa/lua/` (`gamemain`, `construction`, `controlgroups`, `missiontext`, `multifunction`, `orders`, `tabs`, `popup`, `window`, `options`) |
 | The engine's own parts | `CUIWorldViewEvents.cpp` (a finger's taps on the ghost, the tap help), `CUIWorldView.cpp` (the draft's ground), `CameraImpl.cpp` (past the map's edges) |
 | Android | `GameActivity.java` (the screen's numbers, the buzz), `GameSurface.java` (a move's fingers all arrived, a palm the system took back) |

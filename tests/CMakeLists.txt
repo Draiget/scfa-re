@@ -155,9 +155,9 @@ set_target_properties(scfa_adapter_pick_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME adapter_pick COMMAND scfa_adapter_pick_tests)
 set_tests_properties(adapter_pick PROPERTIES LABELS "Render")
 
-# Added in our engine implementation: the stable shadow box (ren_ShadowStable), pure
-# maths with no device.
-add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp)
+# Added in our engine implementation: the stable shadow box (ren_ShadowStable) and the ground outside the view
+# that shades it (ren_ShadowGround), pure maths with no device.
+add_executable(scfa_shadow_fit_tests EXCLUDE_FROM_ALL render/ShadowStableFitTests.cpp render/ShadowCasterRegionTests.cpp)
 target_include_directories(scfa_shadow_fit_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_shadow_fit_tests PRIVATE gtest_main)
 set_target_properties(scfa_shadow_fit_tests PROPERTIES FOLDER "Tests/Render")
@@ -494,6 +494,13 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: the Lua collections' own worker pool (lua_GcWorkers).
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL sim/CollectorPoolTests.cpp)
+target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
+set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+
 # Added in our engine implementation: queue reorder plans (doing a queued order first, dropping an
 # order on another).
 add_executable(scfa_queue_reorder_tests EXCLUDE_FROM_ALL sim/QueueReorderPlanTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/ui/QueueReorderPlan.cpp)
@@ -502,6 +509,15 @@ target_link_libraries(scfa_queue_reorder_tests PRIVATE gtest_main)
 set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME queue_reorder COMMAND scfa_queue_reorder_tests)
 set_tests_properties(queue_reorder PROPERTIES LABELS "Sim")
+
+# Added in our engine implementation: an attack-move of factories alone is their rally point, any other script order
+# goes to every unit.
+add_executable(scfa_script_order_route_tests EXCLUDE_FROM_ALL sim/ScriptOrderRouteTests.cpp)
+target_include_directories(scfa_script_order_route_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_script_order_route_tests PRIVATE gtest_main)
+set_target_properties(scfa_script_order_route_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME script_order_route COMMAND scfa_script_order_route_tests)
+set_tests_properties(script_order_route PROPERTIES LABELS "Sim")
 
 # Added in our engine implementation: water bodies filled over a height field
 # (.plans/water-levels/PLAN.md).

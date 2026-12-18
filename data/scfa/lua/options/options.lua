@@ -1239,16 +1239,22 @@ end
 do
     local video = options and options.video
     if video and video.items then
+        local adapter
         for _, item in video.items do
             if item.key == 'primary_adapter' and item.set then
-                local oldSet = item.set
-                item.set = function(key, value, startup)
-                    oldSet(key, value, startup)
-                    if not startup then
-                        import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(value)
-                    end
-                end
+                adapter = item
                 break
+            end
+        end
+        -- Wrapped after the loop: older builds didn't close a local captured inside a loop at `break`, so oldSet, taken
+        -- inside the loop, became whatever the next loop put in its place.
+        if adapter then
+            local oldSet = adapter.set
+            adapter.set = function(key, value, startup)
+                oldSet(key, value, startup)
+                if not startup then
+                    import('/scfa/modules/lua/ui/windowedmenu.lua').OnPrimaryAdapterChanged(value)
+                end
             end
         end
 
@@ -1276,6 +1282,20 @@ do
                     },
                 },
             })
+        end
+    end
+end
+
+-- A phone's browser gets the engine's releases (ScfaUpdate_System's `app`): nothing downloads by itself there. Last, as
+-- the Discord and Steam options above find their place behind this one.
+do
+    local system = rawget(_G, 'ScfaUpdate_System') and ScfaUpdate_System()
+    for _, tab in system and system.app and options or {} do
+        local items = type(tab) == 'table' and tab.items or {}
+        for index = table.getn(items), 1, -1 do
+            if items[index].key == 'scfa_auto_update' then
+                table.remove(items, index)
+            end
         end
     end
 end

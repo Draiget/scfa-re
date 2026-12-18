@@ -831,7 +831,7 @@ namespace
           !moho::IsSimWorkerThread() && moho::lua_ParallelMark && moho::CSimWorkerPool::ParallelEnabled() &&
           moho::CSimWorkerPool::Get().WorkerCount() > 0u
         ) {
-          return {EGcPoolKind::Sim, moho::CSimWorkerPool::Get().WorkerCount()};
+          return SimGcPool();
         }
       } else {
         const auto& disp = moho::sUserGcDispatcher;
@@ -1198,7 +1198,7 @@ namespace
           !moho::IsSimWorkerThread() && moho::lua_ParallelSweep && moho::CSimWorkerPool::ParallelEnabled() &&
           moho::CSimWorkerPool::Get().WorkerCount() > 0u
         ) {
-          return {EGcPoolKind::Sim, moho::CSimWorkerPool::Get().WorkerCount()};
+          return SimGcPool();
         }
       } else {
         const auto& disp = moho::sUserGcDispatcher;

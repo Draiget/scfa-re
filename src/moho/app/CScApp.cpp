@@ -1578,6 +1578,9 @@ void CScApp::Main()
 
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
   TellWhatGoesOn(); // before the session's step, which loads for seconds with the window system's events read in it
+  if (platform::background::TakeGraphicsReset()) {
+    moho::CON_Execute("UI_Lua import('/lua/options/optionslogic.lua').ScfaResetGraphics()");
+  }
 #endif
   if (!moho::WLD_Frame(smoothedFrameSeconds) && gShellApp != nullptr) {
     gShellApp->ExitMainLoop();
@@ -1653,6 +1656,8 @@ void CScApp::Main()
 
   if (initialized == 0) {
     moho::gSimDefaultWorkers = 4; // Added in our engine implementation, see its declaration
+    // Added in our engine implementation: the 70-tick Lua collection on up to 8 threads (lua_GcWorkers).
+    moho::gLuaGcDefaultWorkers = 8;
     InitializeSessionFromCommandLine();
     initialized = 1;
   }

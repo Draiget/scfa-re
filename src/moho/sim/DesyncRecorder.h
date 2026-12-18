@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 
 namespace scfa
@@ -55,6 +56,25 @@ namespace moho
    * sim is created.
    */
   extern int sim_DesyncDumpBeat;
+
+  /// Added in our engine implementation: the largest dump zip, FAF's upload limit for a desync report (10 MB).
+  inline constexpr std::size_t kDesyncDumpMaxBytes = 10u * 1024u * 1024u;
+
+  /// Added in our engine implementation: beats a dump leaves out, the newest and the oldest.
+  struct SDesyncDumpTrim
+  {
+    std::size_t mNewest = 0;
+    std::size_t mOldest = 0;
+  };
+
+  /// Added in our engine implementation: the beats (zip bytes each, oldest first) a dump leaves out to fit `limitBytes`
+  /// with `fixedBytes`: first the newest from index `spreadFrom` on, the beats after the mismatch, then the oldest.
+  [[nodiscard]] SDesyncDumpTrim DESYNC_DumpBeatsToDrop(
+    std::span<const std::size_t> beatBytes,
+    std::size_t spreadFrom,
+    std::size_t fixedBytes,
+    std::size_t limitBytes
+  ) noexcept;
 
   /**
    * Added in our engine implementation (issue #216): the desync recorder. While a game runs it

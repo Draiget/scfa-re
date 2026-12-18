@@ -16,6 +16,7 @@
 #include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/CEfxBeam.h"
 #include "moho/effects/rendering/CHostedEffectManager.h"
+#include "moho/misc/StartupHelpers.h"
 #include "moho/effects/rendering/EffectHost.h"
 #include "moho/effects/rendering/EffectOps.h"
 #include "moho/effects/rendering/EffectTickObserver.h"
@@ -220,6 +221,57 @@ TEST(
   EXPECT_EQ(ended[0], effect);
   EXPECT_EQ(manager.ActiveCount(), 0u);
   EXPECT_EQ(manager.FollowingCount(), 0u);
+}
+
+// FAF's sim Lua holds effects in weak tables: one that ends at another tick on Low than on High is a desync.
+TEST(
+  EffectHosting,
+  AnEffectTheGraphicsLevelLeavesOutEndsWhenItEndsAtEveryLevel
+)
+{
+  moho::RBeamBlueprint blueprint;
+  EXPECT_EQ(moho::EFFECT_Fidelities(&blueprint), 0x7u);
+  EXPECT_EQ(moho::EFFECT_Fidelities(nullptr), 0x7u);
+  blueprint.LowFidelity = 0u; // as cybran_gate_02_emit.bp
+  const std::uint8_t notOnLow = moho::EFFECT_Fidelities(&blueprint);
+  EXPECT_EQ(notOnLow, 0x6u);
+
+  struct SLife
+  {
+    int ticks = 0;
+    std::size_t particles = 0u;
+  };
+  // At `first` up to tick `switchAt`, then at `then`: as a player who changes the level during a game.
+  const auto live = [notOnLow](const std::int32_t first, const int switchAt, const std::int32_t then) {
+    const std::int32_t before = moho::graphics_Fidelity;
+    CFakeHost host;
+    moho::CHostedEffectManager manager(host);
+    moho::IEffect* const effect = manager.HostEmitterAt(moho::math::Vector3<float>(1.0f, 2.0f, 3.0f), nullptr, 0);
+    static_cast<moho::CEffectImpl*>(effect)->mFidelities = notOnLow;
+    MakeEmit(*effect, 1.0f);
+    effect->SetFloatParam(moho::EFFECT_LIFETIME, 40.0f);
+    SLife life;
+    for (; manager.ActiveCount() != 0u && life.ticks < 100; ++life.ticks) {
+      moho::graphics_Fidelity = life.ticks < switchAt ? first : then;
+      manager.Tick();
+      manager.PurgeDestroyedEffects();
+    }
+    life.particles = host.buffer ? host.buffer->mParticles.size() : 0u;
+    moho::graphics_Fidelity = before;
+    return life;
+  };
+
+  const SLife high = live(2, 0, 2);
+  const SLife low = live(0, 0, 0);
+  const SLife raised = live(0, 30, 2); // past the 24 ticks a seen emitter catches up on
+  const SLife lowered = live(2, 30, 0);
+  EXPECT_LT(high.ticks, 100);
+  EXPECT_EQ(low.ticks, high.ticks);
+  EXPECT_EQ(raised.ticks, high.ticks);
+  EXPECT_EQ(lowered.ticks, high.ticks);
+  EXPECT_GT(high.particles, 0u);
+  EXPECT_EQ(low.particles, 0u);
+  EXPECT_GT(raised.particles, 0u);
 }
 
 TEST(
