@@ -849,6 +849,8 @@ _scfa_linux_portable_test(scfa_device_class_tests device_class
   tests/render/DeviceClassTests.cpp src/moho/render/DeviceClass.cpp src/moho/render/VisualPreset.cpp)
 _scfa_linux_portable_test(scfa_scripted_decal_tests scripted_decal_placement tests/scripted_decal/PlacementTests.cpp)
 _scfa_linux_portable_test(scfa_effect_scan_tests effect_scan tests/effect_scan/EffectScanTests.cpp)
+# The Moho Log's text selection, wrapping and severity blocks (src/moho/app/LogViewModel.h).
+_scfa_linux_portable_test(scfa_log_view_model_tests log_view_model tests/app/LogViewModelTests.cpp)
 _scfa_linux_portable_test(scfa_effect_op_encoder_tests effect_op_encoder
   tests/server/EffectOpEncoderTests.cpp tests/server/EffectOpRouterTests.cpp tests/server/EffectLaneApplierTests.cpp
   src/server/EffectOpEncoder.cpp src/server/EffectOpRouter.cpp src/remote/wire/EffectLane.cpp

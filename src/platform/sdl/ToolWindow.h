@@ -65,6 +65,12 @@ namespace platform::tools
     // Every frame, shown or not, before drawing (RenderAll).
     virtual void Tick() {}
 
+    // The SDL window, for SDL calls that take a parent (a file dialog); null before it is created.
+    [[nodiscard]] SDL_Window* SdlWindow() const noexcept
+    {
+      return mWindow;
+    }
+
     // A shown window with no input and no RequestRedraw is drawn again after this many milliseconds, for content that
     // changes without telling the window; 0 never. A window whose every change calls RequestRedraw sets 0.
     void SetIdleRefreshMs(

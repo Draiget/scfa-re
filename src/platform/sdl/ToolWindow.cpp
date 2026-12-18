@@ -130,6 +130,11 @@ namespace platform::tools
     // An idle window isn't drawn, so a blinking caret would stop in whichever phase it was.
     io.ConfigInputTextCursorBlink = false;
     ImGui::StyleColorsDark();
+    // SDL_SOFTWARE_RENDERER samples SDL_RenderGeometry with nearest-neighbor filtering,
+    // whereas ImGui's baked line textures require bilinear filtering (otherwise 1px lines
+    // such as InputText carets get a stray pixel hook at one end).
+    io.Fonts->Flags |= ImFontAtlasFlags_NoBakedLines;
+    ImGui::GetStyle().AntiAliasedLinesUseTex = false;
     AddSystemFont(io);
     (void)ImGui_ImplSDL3_InitForSDLRenderer(mWindow, mRenderer);
     (void)ImGui_ImplSDLRenderer3_Init(mRenderer);

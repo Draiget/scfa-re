@@ -13,9 +13,12 @@
 
 #include "legacy/thread/Mutex.h"
 #include <memory>
+#include <mutex>
 #include "scfa/core/utils/Logging.h"
+#include <optional>
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "moho/app/LogViewModel.h"
 #include "moho/effects/rendering/SEfxCurve.h"
 #include "moho/math/Vector3f.h"
 #include "moho/misc/WeakObject.h"
@@ -153,6 +156,17 @@ namespace moho
   };
 
   /**
+   * Local wall-clock timestamp captured when a log message arrives.
+   */
+  struct LogTimestamp
+  {
+    std::uint8_t hour = 0;
+    std::uint8_t minute = 0;
+    std::uint8_t second = 0;
+    bool valid = false;
+  };
+
+  /**
    * Runtime line-entry record used by `CWinLogTarget` vectors.
    */
   struct CWinLogLine
@@ -160,6 +174,7 @@ namespace moho
     std::uint32_t isReplayEntry = 0;
     std::uint32_t sequenceIndex = 0;
     std::uint32_t categoryMask = 0;
+    LogTimestamp timestamp{};
     fa::string text;
 
     [[nodiscard]] bool IsReplayEntry() const noexcept;
@@ -195,9 +210,10 @@ namespace moho
     ) override;
 
     /**
-     * Merges pending lines into committed history and enforces the 10,000 line cap.
+     * Merges pending lines into committed history and enforces the 10,000 line cap. Returns how many lines it added,
+     * the last ones of the history: at the cap the count of lines stays the same.
      */
-    void MergePendingLines();
+    std::size_t MergePendingLines();
 
     /**
      * Returns committed line count.
@@ -250,9 +266,9 @@ namespace moho
 
     /**
      * Reads the category mask and the lower-cased filter, then refills the output from every
-     * committed line and scrolls to the end.
+     * committed line and scrolls to the end (or restores the preserved scroll anchor).
      */
-    void RebuildVisibleLinesFromControls();
+    void RebuildVisibleLinesFromControls(bool preserveScrollAnchor = false);
 
     /**
      * Applies one committed line against the category and filter and appends it, after the
@@ -265,7 +281,7 @@ namespace moho
     [[nodiscard]] std::wstring BuildFormattedCommittedLineText(const CWinLogLine& line) const;
 
     /**
-     * Merges the target's pending lines and appends the ones the merge added.
+     * Merges the target's pending lines and appends the ones not shown yet; while paused only merges them.
      */
     void OnTargetPendingLinesChanged();
 
@@ -288,23 +304,111 @@ namespace moho
     struct OutputLine
     {
       std::uint32_t styleCategory;
+      bool isContinuation = false;
       std::string utf8;
     };
 
+    struct WrapCache
+    {
+      std::vector<WrappedLogRow> rows;
+      std::size_t wrappedLineCount = 0;
+      float lastWrapWidth = 0.0f;
+      float lastFontSize = 0.0f;
+      bool dirty = true;
+    };
+
+    struct ScrollAnchor
+    {
+      LogTextPos pos{};
+      float subRowOffset = 0.0f;
+    };
+
+    struct ScrollState
+    {
+      bool atBottom = true;
+      bool followEnd = true;
+      bool forceEnd = false;
+      bool jumpToCaret = false;
+      ScrollAnchor lastTop{};
+      std::optional<ScrollAnchor> pendingAnchor;
+    };
+
+    struct SelectionStatsCache
+    {
+      LogSelectionStats stats{};
+      LogTextPos anchor{};
+      LogTextPos cursor{};
+      bool hasCaret = false;
+      std::uint64_t generation = ~std::uint64_t{0};
+    };
+
     void AppendOutput(std::uint32_t styleCategory, const std::wstring& text);
+    void ResetViewState(bool preserveScrollAnchor);
+    void CopySelectionToClipboard() const;
+    void CopyAllToClipboard() const;
+    void CopyLineToClipboard(std::size_t lineIndex) const;
+    void CopyLogBlockToClipboard(std::size_t lineIndex) const;
+    void SelectAllOutput();
+    void JumpToSeverityBlock(std::uint32_t targetCategory, bool forward);
+    void RefreshSeverityCounts();
+    void PreserveScrollAnchorBeforeRebuild();
+    void SetFontSize(int nextSize);
+    void ApplyTheme();
+    void DrawFilterBar();
+    void DrawMenuBar();
+    void HandleWindowShortcuts();
+    void DrawOutputPane(float statusBarHeight);
+    void DrawOutputContextMenu();
+    void DrawStatusBar();
+    void ShowSaveLogDialog();
+    void WriteOutputToFile(const std::string& utf8Path, int selectedFilter);
     void SaveControls();
     void SaveGeometry();
+
+    struct PendingSave
+    {
+      std::mutex lock;
+      bool answered = false;
+      std::string path;
+      int filterIndex = -1;
+    };
 
     CWinLogTarget* mOwnerTarget = nullptr;
     std::uint32_t mEnabledCategoriesMask = 0;
     fa::string mFilterText;
+    std::string mFilterNormalized;
     std::array<bool, 5> mCategoryChecks{};
-    std::array<char, 256> mFilterEdit{};
+    std::string mFilterEdit;
     fa::vector<fa::string> mBufferedLines;
     std::uint32_t mFirstVisibleLine = 0;
     std::vector<OutputLine> mOutput;
-    bool mScrollToEnd = true;
+    LogTextSelection mSelection;
+    LogTextPos mDragOriginStart{};
+    LogTextPos mDragOriginEnd{};
+    LogSelectionDragMode mDragMode = LogSelectionDragMode::Character;
+    bool mSelecting = false;
+    bool mCaretWrapEndAffinity = false;
+    std::optional<float> mPreferredCaretX;
+    std::optional<std::size_t> mContextMenuLine;
+    bool mWordWrap = true;
+    bool mShowTimestamps = false;
+    bool mPaused = false;
+    // Lines merged into the target's history that the output doesn't have yet (merged while paused).
+    std::size_t mUnshownLines = 0;
+    bool mLightTheme = false;
+    std::optional<bool> mAppliedLightTheme;
+    int mFontSize = 15;
+    WrapCache mWrap{};
+    ScrollState mScroll{};
+    std::size_t mWarnBlockCount = 0;
+    std::size_t mErrorBlockCount = 0;
+    bool mSeverityCountsDirty = true;
+    std::uint64_t mOutputGeneration = 0;
+    SelectionStatsCache mSelStatsCache{};
     bool mLinesPending = false;
+    std::shared_ptr<PendingSave> mPendingSave;
+    bool mSaveInFlight = false;
+    std::string mLastSaveDir;
     int mSavedX = -1;
     int mSavedY = -1;
     int mSavedWidth = -1;
