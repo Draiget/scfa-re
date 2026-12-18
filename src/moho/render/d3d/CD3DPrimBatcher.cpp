@@ -327,7 +327,9 @@ namespace moho
 
     const std::uint32_t atlasHalfWidth = static_cast<std::uint32_t>(runtime->mTextureBatcher->mWidth) >> 1u;
     const std::uint32_t atlasHalfHeight = static_cast<std::uint32_t>(runtime->mTextureBatcher->mHeight) >> 1u;
-    const bool useDirectTexture = texture->mWidth >= atlasHalfWidth || texture->mHeight >= atlasHalfHeight;
+    // Changed in our engine implementation: an uncompressed picture has a sheet of its own, the atlas is BC3.
+    const bool useDirectTexture =
+      texture->mUncompressed || texture->mWidth >= atlasHalfWidth || texture->mHeight >= atlasHalfHeight;
 
     if (useDirectTexture) {
       if (!runtime->mVertices.empty() && runtime->mTexture.get() != texture.get()) {

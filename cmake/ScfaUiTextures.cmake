@@ -45,12 +45,20 @@ if(_scfa_ui_ok)
   file(GLOB _scfa_ui_inputs CONFIGURE_DEPENDS
     "${_scfa_ui_dir}/*.py" "${_scfa_ui_dir}/*.html" "${_scfa_ui_dir}/design/*.js" "${_scfa_ui_dir}/maps/*.json")
   list(APPEND _scfa_ui_inputs "${PROJECT_SOURCE_DIR}/docs/images/logo.png")
+  # Exo 2 (cmake/ScfaDependencies.cmake), the design's face for labels and titles, with its licence.
+  set(_scfa_ui_fonts "")
+  foreach(_font fonts/ttf/Exo2-Bold.ttf fonts/ttf/Exo2-SemiBold.ttf fonts/ttf/Exo2-SemiBoldItalic.ttf OFL.txt)
+    if(EXISTS "${SCFA_DEPENDENCIES_DIR}/exo2/${_font}")
+      list(APPEND _scfa_ui_fonts --font "${SCFA_DEPENDENCIES_DIR}/exo2/${_font}")
+      list(APPEND _scfa_ui_inputs "${SCFA_DEPENDENCIES_DIR}/exo2/${_font}")
+    endif()
+  endforeach()
   # The folder is made anew each time, so a texture the map no longer has doesn't stay in the archive.
   add_custom_command(
     OUTPUT "${SCFA_UI_ARCHIVE}"
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_BINARY_DIR}/ui-textures/files"
     COMMAND "${Python3_EXECUTABLE}" "${_scfa_ui_dir}/build.py" --out "${CMAKE_BINARY_DIR}/ui-textures/files"
-            --archive "${SCFA_UI_ARCHIVE}"
+            --archive "${SCFA_UI_ARCHIVE}" ${_scfa_ui_fonts}
     DEPENDS ${_scfa_ui_inputs}
     COMMENT "Drawing the interface textures (scfa-ui.nx2)"
     VERBATIM)

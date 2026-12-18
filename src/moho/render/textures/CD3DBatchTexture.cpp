@@ -66,8 +66,10 @@ namespace moho
     moho::math::Vector2f& outUvBorder
   )
   {
-    const std::uint32_t paddedWidth = mWidth + (mBorder * 2u);
-    const std::uint32_t paddedHeight = mHeight + (mBorder * 2u);
+    const std::uint32_t pixelWidth = mPixelWidth != 0u ? mPixelWidth : mWidth;
+    const std::uint32_t pixelHeight = mPixelHeight != 0u ? mPixelHeight : mHeight;
+    const std::uint32_t paddedWidth = pixelWidth + (mBorder * 2u);
+    const std::uint32_t paddedHeight = pixelHeight + (mBorder * 2u);
     const std::uint32_t sheetWidth = AlignToPowerOfTwo(paddedWidth);
     const std::uint32_t sheetHeight = AlignToPowerOfTwo(paddedHeight);
 
@@ -75,7 +77,7 @@ namespace moho
       if (CD3DDevice* const device = D3D_GetDevice(); device != nullptr) {
         if (ID3DDeviceResources* const resources = device->GetResources(); resources != nullptr) {
           (void)resources->NewDynamicTextureSheet(
-            mTextureSheet, static_cast<int>(sheetWidth), static_cast<int>(sheetHeight), 12
+            mTextureSheet, static_cast<int>(sheetWidth), static_cast<int>(sheetHeight), mUncompressed ? 2 : 12
           );
         }
       }
@@ -95,8 +97,8 @@ namespace moho
     outUvBorder.x = border / static_cast<float>(sheetWidth);
     outUvBorder.y = border / static_cast<float>(sheetHeight);
 
-    outUvScale.x = static_cast<float>(mWidth) / static_cast<float>(sheetWidth);
-    outUvScale.y = static_cast<float>(mHeight) / static_cast<float>(sheetHeight);
+    outUvScale.x = static_cast<float>(pixelWidth) / static_cast<float>(sheetWidth);
+    outUvScale.y = static_cast<float>(pixelHeight) / static_cast<float>(sheetHeight);
 
     outTextureSheet = mTextureSheet;
     return outTextureSheet;

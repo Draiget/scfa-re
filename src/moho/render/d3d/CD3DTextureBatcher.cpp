@@ -155,7 +155,7 @@ namespace moho
     const std::shared_ptr<CD3DBatchTexture>& texture
   )
   {
-    if (!texture) {
+    if (!texture || texture->mUncompressed) { // the atlas holds BC3 blocks only
       return nullptr;
     }
 

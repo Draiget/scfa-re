@@ -104,6 +104,12 @@ namespace moho
     std::uint32_t mHeight;
     std::uint32_t mBorder;
     DynamicTextureSheetHandle mTextureSheet;
+    // Added in our engine implementation: 32-bit texels on a sheet of its own (format 2) instead of BC3 in the atlas.
+    bool mUncompressed = false;
+    // Added in our engine implementation: texels inside the border on the sheet, when finer than mWidth x mHeight
+    // (the layout size); 0 when they are the same.
+    std::uint32_t mPixelWidth = 0;
+    std::uint32_t mPixelHeight = 0;
   };
 
   /**

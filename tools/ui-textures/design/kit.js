@@ -90,9 +90,9 @@ function face(x, y, w, h, o = {}) {
   return `<path d="${box(x - 1, y, w + 2, h + 1.6, c)}" fill="#000" opacity=".6"/><path d="${d}" fill="url(#metalV)"/><path d="${e}" fill="url(#btnFace)" stroke="${rim}" stroke-width="1" ${o.ra ? `stroke-opacity="${o.ra}"` : ''}/>
     <path d="M${x + c + 1} ${y + 3.6}H${x + w - c - 1}" stroke="#fff" stroke-width="1" opacity=".26"/>`;
 }
-function key(x, y, s, f = '#f2f7f8') { // hotkey cap, bottom-right, beside the icon instead of over it
-  const w = Math.max(15, 7 + s.length * 7.4);
-  return `<g><path d="${box(x - w, y - 15, w, 15, 3)}" fill="#07090b" fill-opacity=".92" stroke="${f}" stroke-opacity=".5" stroke-width=".9"/>${txt(x - w / 2, y - 3.4, s, { s: 11.5, w: 700, a: 'middle', f })}</g>`;
+function key(x, y, s, f = '#f2f7f8') { // hotkey cap, bottom-right, beside the icon instead of over it; 20 tall, 15 px key
+  const w = Math.max(20, 9 + s.length * 9.4);
+  return `<g><path d="${box(x - w, y - 20, w, 20, 4)}" fill="#07090b" fill-opacity=".94" stroke="${f}" stroke-opacity=".6" stroke-width="1"/>${txt(x - w / 2, y - 4.6, s, { s: 15, w: 700, a: 'middle', f })}</g>`;
 }
 const glowIc = (g, c) => `<g class="ic" color="${c}"><g filter="url(#bl2)" opacity=".75">${g}</g>${g}</g>`;
 const at = (x, y, s, g, box = 48) => `<g transform="translate(${n(x)} ${n(y)}) scale(${n(s / box * 1000) / 1000})">${g}</g>`;
@@ -156,7 +156,7 @@ function defs0() {
   const m = METAL, g = (id, st, v) => `<linearGradient id="${id}" ${v ? 'x2="0" y2="1"' : ''}>${st.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" ${a != null ? `stop-opacity="${a}"` : ''}/>`).join('')}</linearGradient>`;
   return g('glass', [[0, T.tint, .62], [.5, T.tint2, .74], [1, T.tint, .8]], 1) + g('glassSolid', [[0, T.tint, .9], [1, T.tint2, .96]], 1) + g('metalV', [[0, m[0]], [.32, m[1]], [.7, m[2]], [1, m[3]]], 1) + g('metalH', [[0, m[2]], [.35, m[1]], [.62, m[0]], [.8, m[1]], [1, m[3]]]) +
     g('btnFace', [[0, '#1c2529'], [.48, '#0c1114'], [.5, '#05080a'], [1, '#0b1114']], 1) + g('btnOn', [[0, T.glow, .95], [.5, T.glow, .55], [1, T.glow, .8]], 1) + g('plate', [[0, '#26363b'], [.12, '#131d21'], [.6, '#060a0c'], [1, '#0f1b1f']], 1) +
-    g('hinge', [[0, '#c9cfd2'], [1, '#6f777b']], 1) + g('gm', [[0, '#d4ff6a'], [.45, '#93de1f'], [1, '#4f8a0c']], 1) + g('ge', [[0, '#ffd876'], [.45, '#ffa01c'], [1, '#a85406']], 1) + g('hp', [[0, '#8ff07c'], [.45, '#3fae35'], [1, '#1c5f1b']], 1) + g('slot', [[0, '#000'], [1, '#1b2326']], 1) +
+    g('hinge', [[0, '#c9cfd2'], [1, '#6f777b']], 1) + g('gm', [[0, '#d4ff6a'], [.45, '#93de1f'], [1, '#4f8a0c']], 1) + g('ge', [[0, '#ffd876'], [.45, '#ffa01c'], [1, '#a85406']], 1) + g('hp', [[0, '#3fae35'], [1, '#3fae35']], 1) + g('slot', [[0, '#000'], [1, '#1b2326']], 1) +
     g('warn', [[0, '#ff3a20', .5], [.6, '#ff3a20', .16], [1, '#ff3a20', .1]]) + g('me', [[0, '#7ee04a', .05], [.5, '#4fb52a', .34], [1, '#4fb52a', .42]]) + g('gloss', [[0, '#fff', .22], [1, '#fff', 0]], 1) + g('rail', [[0, m[3]], [.2, m[1]], [.36, m[0]], [.5, m[1]], [.8, m[2]], [1, m[3]]]) +
     `<radialGradient id="ball" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="${m[0]}"/><stop offset=".4" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[3]}"/></radialGradient>
     <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#fff" opacity=".035"/></pattern>

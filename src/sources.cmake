@@ -1003,6 +1003,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/EnvPrefilter.cpp
   moho/render/Weather.cpp
   moho/render/WideBloomRenderer.cpp
+  moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp
   moho/render/CRenFrame.cpp
   moho/render/CDecalTypes.cpp
@@ -1022,6 +1023,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiGroup.cpp
   moho/ui/CMauiBitmap.cpp
   moho/ui/UiArt.cpp
+  moho/ui/UiArtSvg.cpp
   moho/ui/UiArtLua.cpp
   moho/ui/NetLinksLua.cpp
   moho/ui/CMauiBorder.cpp

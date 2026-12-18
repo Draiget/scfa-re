@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/render/textures/CD3DFileBatchTexture.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -235,6 +236,16 @@ namespace moho
       // pictures the UI drew in memory (moho/ui/UiArt.h) under their own prefix, which no mounted folder
       // has.
       if (filename != nullptr && uiart::IsMemoryPath(filename)) {
+        if (const auto pixels = uiart::FindPixels(filename); pixels != nullptr && pixels->width > 0) {
+          std::shared_ptr<SBatchTextureData> data(new SBatchTextureData());
+          data->mWidth = static_cast<std::uint32_t>(pixels->width);
+          data->mHeight = static_cast<std::uint32_t>(pixels->height);
+          data->mLayoutWidth = static_cast<std::uint32_t>(std::max(pixels->logicalWidth, 0));
+          data->mLayoutHeight = static_cast<std::uint32_t>(std::max(pixels->logicalHeight, 0));
+          data->mRgba.resize(pixels->rgba.size());
+          std::copy_n(pixels->rgba.data(), pixels->rgba.size(), data->mRgba.begin());
+          return data;
+        }
         const auto bytes = uiart::FindImage(filename);
         return bytes != nullptr && !bytes->empty()
           ? SBatchTextureDataFactory::FromImageBytes(

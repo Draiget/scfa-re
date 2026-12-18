@@ -16,6 +16,7 @@
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
 #include "moho/render/Weather.h"
+#include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/render/lights/LightBinding.h"
@@ -1242,6 +1243,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   // Added in our engine implementation: the render scale's targets and SMAA's working targets belong to the device
   // that is going away.
   moho::REN_ReleaseRenderScale();
+  moho::REN_ReleaseUiBackdrop();
   moho::SmaaRenderer::Get().Release();
 
   // These are the default-pool surfaces that make `IDirect3DDevice9::Reset`
@@ -2294,6 +2296,8 @@ void moho::WRenViewport::Render(
     if (moho::IUIManager* const uiManager = moho::UI_GetManager(); uiManager != nullptr) {
       SCFA_PROFILE_ZONE_NAMED("UI");
       const scfa::gal::RenderProfileScope profileDrawUi("DrawUi");
+      // Added in our engine implementation (Updated UI visuals): the world behind the glass panels, blurred.
+      moho::REN_RenderUiBackdrop(mHead);
       uiManager->DrawUI(mHead, mPrimBatcher.get());
     }
   }

@@ -291,6 +291,21 @@ set(_scfa_download_msdfgen
     "93cd1ad8918c1a78c5c96e82d4f4c77f0eb86c2e7e8579a0967e54196c4b7167"
     "msdfgen-1.13"
     "msdfgen-1.13.tar.gz")
+# lunasvg 3.5.0 with the plutovg 1.3.1 it carries (both MIT): draws the interface's vector panels
+# (moho/ui/UiArt.cpp, ScfaUi_Svg). The tag's source archive; cmake/deps/lunasvg builds one static library.
+set(_scfa_download_lunasvg
+    "https://github.com/sammycage/lunasvg/archive/refs/tags/v3.5.0.tar.gz"
+    "1abf1472ee6c4d19797916e8cc3c2e4b628e0d81178ffac60bdb0d457e32c690"
+    "lunasvg-3.5.0"
+    "lunasvg-3.5.0.tar.gz")
+# Exo 2 by Natanael Gama (SIL Open Font License 1.1, OFL.txt in the tree): the design's face for the interface's
+# labels and titles, packed into scfa-ui.nx2 (tools/ui-textures/build.py --font). The repository at 182060cd, whose
+# fonts/ttf holds the static weights.
+set(_scfa_download_exo2
+    "https://github.com/NDISCOVER/Exo-2.0/archive/182060cd38adf3cde0d22add3f8009d30bd48cde.tar.gz"
+    "d0204b85ea9d93f2cc382b79c9074dfe2d45091e74d893b3d8053a23dd2f63a5"
+    "Exo-2.0-182060cd38adf3cde0d22add3f8009d30bd48cde"
+    "exo2-182060cd.tar.gz")
 # GoogleTest 1.15.2 (BSD-3-Clause): the tests' framework (tests/README.md). The tag's source
 # archive; cmake/deps/googletest builds gtest and gtest_main without gmock.
 set(_scfa_download_googletest
@@ -601,6 +616,8 @@ endif()
 if(NOT SCFA_MSDFGEN_DIR AND NOT DEFINED ENV{SCFA_MSDFGEN_DIR})
   scfa_dependency_download(msdfgen)
 endif()
+scfa_dependency_download(lunasvg)
+scfa_dependency_download(exo2)
 if(NOT SCFA_ZSTD_DIR)
   scfa_dependency_download(zstd)
 endif()
@@ -619,6 +636,8 @@ scfa_dependency_patches(libdatachannel download
 scfa_dependency_patches(SDL3 download
   sdl3_3_4_18_scfa_clipboard_window.patch
   sdl3_3_4_18_scfa_android_background.patch)
+scfa_dependency_patches(lunasvg download
+  lunasvg_3_5_0_scfa_blur.patch)
 if(NOT SCFA_FREETYPE_DIR AND NOT DEFINED ENV{SCFA_FREETYPE_DIR})
   scfa_dependency_patches(freetype download
     freetype_2_15_0_scfa_oom.patch)

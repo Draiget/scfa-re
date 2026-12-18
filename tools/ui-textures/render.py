@@ -46,9 +46,19 @@ def render(faction, screen, cells, size, scale=2, frames=None):
                '--user-data-dir=' + os.path.join(work, 'profile'), '--allow-file-access-from-files',
                '--force-device-scale-factor=%g' % scale, '--default-background-color=00000000',
                '--window-size=%d,%d' % size, '--virtual-time-budget=4000', '--screenshot=' + out, url]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        # a busy machine (a build linking beside it) can take Chrome past one wait: a second try before failing
+        why = ''
+        for attempt in range(2):
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                why = r.stdout + r.stderr
+            except subprocess.TimeoutExpired:
+                why = 'Chrome took longer than 300 s (try %d)' % (attempt + 1)
+                continue
+            if os.path.exists(out):
+                break
         if not os.path.exists(out):
-            raise RuntimeError('Chrome made no picture:\n' + r.stdout + r.stderr)
+            raise RuntimeError('Chrome made no picture:\n' + why)
         return Image.open(out).convert('RGBA').copy()
     finally:
         shutil.rmtree(work, ignore_errors=True)

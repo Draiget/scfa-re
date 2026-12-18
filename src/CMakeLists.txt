@@ -123,7 +123,7 @@ target_link_libraries(scfa_engine PUBLIC scfa_update)
 # The rejoin key's signatures (moho/net/RejoinKey.cpp) and the rejoin save's packing (issue #275).
 target_link_libraries(scfa_engine PUBLIC scfa_monocypher scfa_zstd)
 # MSDF text (moho/render/font, issue #306): both static, client only.
-target_link_libraries(scfa_engine PUBLIC scfa_freetype scfa_msdfgen scfa_directxtex)
+target_link_libraries(scfa_engine PUBLIC scfa_freetype scfa_msdfgen scfa_lunasvg scfa_directxtex)
 
 set(_scfa_main_options
   # C++ exceptions with extern "C" functions allowed to throw (/EHs, not

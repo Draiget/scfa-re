@@ -1641,7 +1641,8 @@ namespace moho
 
   /**
    * Enumerates `/fonts/ *.ttf`, loads each font file into memory, and registers
-   * successful payloads with `AddFontMemResourceEx`.
+   * successful payloads with `AddFontMemResourceEx`. Added in our engine implementation: also
+   * `/scfa/fonts`, the interface's own faces from scfa-ui.nx2.
    */
   void REN_Init()
   {
@@ -1653,6 +1654,7 @@ namespace moho
 
     fa::vector<fa::string> fontFiles{};
     waitHandleSet->mHandle->EnumerateFiles("/fonts", "*.ttf", true, &fontFiles);
+    waitHandleSet->mHandle->EnumerateFiles("/scfa/fonts", "*.ttf", true, &fontFiles);
 
     for (const fa::string& fontFile : fontFiles) {
       scfa::Logf("loading font file %s", fontFile.c_str());

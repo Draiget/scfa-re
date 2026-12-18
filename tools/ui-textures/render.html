@@ -5,7 +5,8 @@
      drawn in its own <svg> at (x, y), `scale` CSS pixels per design pixel, as one layer:
        state  'up' | 'over' | 'down' | 'dis'   how every button is drawn (the design's pointer states)
        sel    true                              every button drawn switched on (selected, toggled)
-       part   'all' | 'face' | 'icon'           whole buttons, buttons without their icons, or only the icons
+       part   'all' | 'face' | 'icon' | 'btn'   whole buttons, buttons without their icons, only the icons, or only
+                                                the buttons with nothing of the panel behind them
        bars   0 | 1                             bars drawn empty or full
        hide   [css selectors]                   more parts left out
      Screen 'frames' draws JOB.frames instead: each {js, x, y, w, h} is a design expression of X, Y, W, H (a panel's
@@ -108,6 +109,7 @@ function draw() {
     css += (STATE[c.state] || '').replace(/B/g, `${P}.b`);
     if (c.part === 'face') css += `${P}.b .ic{display:none}`;
     if (c.part === 'icon') css += `${P}*{visibility:hidden}${P}.b .ic,${P}.b .ic *{visibility:visible}`;
+    if (c.part === 'btn') css += `${P}*{visibility:hidden}${P}.b,${P}.b *{visibility:visible}`;
     BARS = c.bars ? 1 : 0;
     svg.innerHTML = `<style>${css}</style>` + screenMarkup(job.screen, !!c.sel);
     document.body.appendChild(svg);

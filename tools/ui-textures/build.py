@@ -14,6 +14,7 @@ them all, shows each pixel once. A texture's picture is its rectangle cut from i
 of the game's own file, and written as a 32-bit DDS (dds.py): exact, as the thin light tubes need.
 """
 import glob
+import shutil
 import json
 import os
 import sys
@@ -63,11 +64,19 @@ def layer_key(state, part, bars=0):
     return (base or 'up', sel, part, bars)
 
 
+def is_control(entry):
+    """A button or other control, cut without the panel behind it where the design draws it as a button: the panel's
+    glass under it is the vector frame's, so a cut copy of it would show its edge at other UI scales."""
+    return entry['part'] == 'all' and entry['file'] not in FILL and entry['file'] not in SOURCE and not is_frame(entry)
+
+
 def layers_for(entries):
     keys = set()
     for e in entries:
         for state in e['states'].values():
             keys.add(layer_key(state, e['part'], 1 if e['file'] in FILL else 0))
+            if is_control(e):
+                keys.add(layer_key(state, 'btn'))
     return sorted(keys)
 
 
@@ -93,15 +102,28 @@ def scaled(rect):
     return [max(0, x * SCALE), max(0, y * SCALE), (x + w) * SCALE, (y + h) * SCALE]
 
 
+# Panel plates, brackets and frame pieces: under the buttons they hold, so a button keeps its pixels where one of
+# these overlaps it, even a smaller one (the tab frame's corners took half of the menu and pause buttons).
+FRAME_FOLDERS = ('resource-panel', 'filter-ping-panel', 'filter-ping-list-panel', 'options-panel', 'score-panel',
+                 'unit-build-over-panel', 'orders-panel', 'construct-panel', 'c-q-e-panel', 'mini-map-brd',
+                 'mini-map-glow-brd', 'bracket-left', 'bracket-right', 'bracket-left-energy', 'bracket-right-energy')
+
+
+def is_frame(entry):
+    return entry['file'].split('/')[2] in FRAME_FOLDERS if entry['file'].count('/') >= 3 else False
+
+
 def ownership(entries):
-    """For each design pixel (at SCALE) the index of the placement that owns it, or -1."""
+    """For each design pixel (at SCALE) the index of the placement that owns it, or -1: controls first, smaller
+    before larger as the map lists them, then the frame pieces in what is left."""
     owner = np.full((1080 * SCALE, 1920 * SCALE), -1, dtype=np.int32)
-    for i, e in enumerate(entries):
-        if e['part'] == 'icon' or e['file'] in FILL:
-            continue
-        x0, y0, x1, y1 = scaled(e['rect'])
-        region = owner[y0:y1, x0:x1]
-        region[region < 0] = i
+    for frames in (False, True):
+        for i, e in enumerate(entries):
+            if e['part'] == 'icon' or e['file'] in FILL or is_frame(e) != frames:
+                continue
+            x0, y0, x1, y1 = scaled(e['rect'])
+            region = owner[y0:y1, x0:x1]
+            region[region < 0] = i
     return owner
 
 
@@ -161,8 +183,15 @@ def build(screen, out):
                 rect = SOURCE[e['file']]
             elif e['part'] != 'icon':
                 mask = owner[y0:y1, x0:x1] == i
+            part = e['part']
+            if is_control(e):
+                # only the button, when the design draws one there; anything else keeps what is behind it
+                alone = float(cut(layers[layer_key('up', 'btn')], rect, mask)[..., 3].sum())
+                whole = float(cut(up, rect, mask)[..., 3].sum())
+                if whole > 0 and alone >= 0.25 * whole:
+                    part = 'btn'
             for spec, state in e['states'].items():
-                layer = layers[layer_key(state, e['part'], 1 if e['file'] in FILL else 0)]
+                layer = layers[layer_key(state, part, 1 if e['file'] in FILL else 0)]
                 pixels = cut(layer, rect, mask)
                 # the skin's own size where its original differs (the layout sizes controls by their textures)
                 size = e.get('sizes', {}).get(spec, {}).get(faction) or e['size']
@@ -172,6 +201,9 @@ def build(screen, out):
                 dds.write(img, path)
                 written += 1
     print(screen, written, 'textures')
+    # each control also as the design's own drawing, which the engine draws at the control's size on the screen
+    import extract
+    extract.write(out, screen, entries, is_control)
 
 
 STRIP = 4  # design pixels across a stretched part's strip: the game drew a 2 x 2 texture stretched far too faint
@@ -302,12 +334,19 @@ if __name__ == '__main__':
         sys.exit(0)
     out = os.path.join(REPO, 'tmp', 'ui-textures')
     archive = None
-    while args[:1] in (['--out'], ['--archive']):
+    fonts = []
+    while args[:1] in (['--out'], ['--archive'], ['--font']):
         if args[0] == '--out':
             out = os.path.abspath(args[1])
+        elif args[0] == '--font':
+            fonts.append(os.path.abspath(args[1]))
         else:
             archive = os.path.abspath(args[1])
         args = args[2:]
+    # fonts the interface uses, with their licence files, into fonts/ (the engine loads /scfa/fonts/*.ttf)
+    for font in fonts:
+        os.makedirs(os.path.join(out, 'fonts'), exist_ok=True)
+        shutil.copyfile(font, os.path.join(out, 'fonts', os.path.basename(font)))
     screens = args or sorted(os.path.splitext(os.path.basename(p))[0]
                              for p in glob.glob(os.path.join(HERE, 'maps', '*.json')))
     if not args:

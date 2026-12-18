@@ -89,7 +89,7 @@ message(STATUS "scfa_client: ${_scfa_client_count} client translation units")
 # Also its submodules: FFmpeg, whose configure script must be there before the movie build below is
 # added, and the Vulkan headers the renderer compiles against.
 if(SCFA_FETCH_DEPENDENCIES)
-  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen
+  set(SCFA_DEPENDENCIES_ONLY DirectX-Headers SDL3 FAudio dxc-linux DirectXTex DirectXMath stb freetype msdfgen lunasvg
     libjuice libdatachannel usrsctp plog mbedtls imgui vulkan ffmpeg)
   if(SCFA_PLATFORM_MACOS) # MoltenVK (Vulkan over Metal) and DXC from source: no macOS builds of either ship
     list(APPEND SCFA_DEPENDENCIES_ONLY MoltenVK dxc-source dxc-spirv-headers dxc-spirv-tools dxc-directx-headers)
@@ -157,6 +157,16 @@ target_compile_options(scfa_client_dxc PRIVATE -pthread -Wall "SHELL:-include pl
 # (their recipes take SCFA_LINUX already).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/freetype" "${CMAKE_BINARY_DIR}/deps/freetype")
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/msdfgen" "${CMAKE_BINARY_DIR}/deps/msdfgen")
+# The interface's vector panels (moho/ui/UiArt.cpp): lunasvg with its plutovg.
+add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/lunasvg" "${CMAKE_BINARY_DIR}/deps/lunasvg")
+# Its tests (pictures, the glass behind panels), built from the two sources they cover; the Linux client job runs them
+# through scfa_tests and ctest, the only CI job that does.
+add_executable(scfa_ui_art_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiArtTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiArt.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiArtSvg.cpp")
+target_include_directories(scfa_ui_art_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_options(scfa_ui_art_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
+target_link_libraries(scfa_ui_art_tests PRIVATE scfa_lunasvg zlib123 gtest_main)
+add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 
 # The in-engine peer links (src/netlink, issue #233) on libjuice and libdatachannel, built as
 # Windows builds them (their recipes take SCFA_LINUX).
@@ -336,7 +346,7 @@ add_dependencies(scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_ffmpe
 target_link_libraries(scfa_client_objs PUBLIC scfa_online scfa_update)
 target_link_libraries(scfa_client_objs PUBLIC scfa_sim_settings zlib123 scfa_monocypher scfa_zstd
   FAudio-static SDL3::SDL3-static scfa_imgui_sdl  # FAudio names its static target FAudio-static, with no alias
-  scfa_freetype scfa_msdfgen scfa_ffmpeg scfa_netlink)
+  scfa_freetype scfa_msdfgen scfa_lunasvg scfa_ffmpeg scfa_netlink)
 target_include_directories(scfa_client_objs PRIVATE
   "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
