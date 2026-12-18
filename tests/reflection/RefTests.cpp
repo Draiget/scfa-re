@@ -4,6 +4,7 @@
 // value-lane callbacks the integer types install, the checked upcasts that throw BadRefCast, and the
 // RRef_*/PackRRef_*/Assign*Ref adapters of ReflectionRefAdapters.cpp.
 
+#include <cctype>
 #include <climits>
 #include <cstdint>
 #include <cstring>
@@ -641,5 +642,63 @@ namespace
     ExpectEnumAdapter("AssignEMauiScrollAxisRef", &scfa::AssignEMauiScrollAxisRef, "EMauiScrollAxis");
     ExpectEnumAdapter("AssignEMauiEventTypeRef", &scfa::AssignEMauiEventTypeRef, "EMauiEventType");
 #endif
+  }
+
+  // REF_EnumNameCacheEnabled: every name, its other spellings, joined names and bad names parse to the same value and
+  // the same result with the memo off and on, the second of two parses in a row coming from the memo.
+  TEST(
+    ReflectionEnums,
+    NameMemoGivesTheScanValue
+  )
+  {
+    moho::EUnitState probe{};
+    scfa::RRef typeRef{};
+    (void)scfa::PackRRef_EUnitState(&typeRef, &probe);
+    const scfa::REnumType* const enumType = typeRef.mType->IsEnumType();
+    ASSERT_NE(enumType, nullptr);
+
+    std::vector<std::string> texts;
+    const auto& options = enumType->GetEnumOptions();
+    for (const scfa::REnumType::ROptionValue* it = options.begin(); it != options.end(); ++it) {
+      const std::string name = it->mName != nullptr ? it->mName : "";
+      std::string lower = name;
+      for (char& c : lower) {
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+      }
+      texts.push_back(name);
+      texts.push_back(lower);
+      texts.push_back(name + "|" + (options.begin()->mName != nullptr ? options.begin()->mName : ""));
+    }
+    for (const char* const odd :
+         {"", "NoSuchState", "7", "3|4", "a name longer than the forty characters of a memo slot"}) {
+      texts.emplace_back(odd);
+    }
+
+    const auto parseAll = [&] {
+      std::vector<std::pair<bool, int>> results;
+      for (const std::string& text : texts) {
+        // Twice in a row: with the memo on, the second parse of a name that parsed comes from the memo.
+        for (int pass = 0; pass < 2; ++pass) {
+          int value = -12345;
+          const scfa::RRef ref{&value, typeRef.mType};
+          const bool taken = ref.SetLexical(text.c_str());
+          results.emplace_back(taken, value);
+        }
+      }
+      return results;
+    };
+
+    const bool* const saved = scfa::REF_EnumNameCacheEnabled;
+    bool enabled = false;
+    scfa::REF_EnumNameCacheEnabled = &enabled;
+    const auto scanned = parseAll();
+    enabled = true;
+    const auto first = parseAll();
+    const auto second = parseAll();
+    scfa::REF_EnumNameCacheEnabled = saved;
+
+    EXPECT_EQ(first, scanned);
+    EXPECT_EQ(second, scanned);
+    EXPECT_GT(options.size(), 10u);
   }
 } // namespace

@@ -911,6 +911,74 @@ int LuaTableSetN(
   return 0;
 }
 
+const TString* FindInternedString(lua_State* state, const char* key); // LuaObjectBaseLib.inl
+
+/**
+ * Added in our engine implementation (lua_FastTableLength): luaL_getn + luaL_setn for a table whose length the side
+ * table holds, with one lookup each and the same check, slot, flags and barriers; false for the original path.
+ */
+bool LuaTableInsertFast(
+  lua_State* const state,
+  int valueIndex
+)
+{
+  luaC_checkGC(state); // luaL_getn's lua_pushlstring("n")
+  const TString* const nKey = FindInternedString(state, "n");
+  if (nKey == nullptr) {
+    return false; // interning "n" would allocate: the original path
+  }
+  Table* const table = static_cast<Table*>(state->base->value.p);
+  if (luaH_getstr(table, const_cast<TString*>(nKey))->tt != LUA_TNIL) {
+    return false; // a table with an `n` field
+  }
+  auto* const registryTable = static_cast<Table*>(state->l_G->_registry.value.p);
+  const TObject* const sizesObject = luaH_getnum(registryTable, 2);
+  if (sizesObject->tt != LUA_TTABLE) {
+    return false; // the side table does not exist yet
+  }
+  Table* const sizes = static_cast<Table*>(sizesObject->value.p);
+  const TObject* const recordedObject = luaH_get(sizes, state->base);
+  if (recordedObject->tt != LUA_TNUMBER) {
+    return false; // no recorded length (or a string one): the original path counts
+  }
+  const int currentCount = static_cast<int>(recordedObject->value.n);
+  if (currentCount < 0) {
+    return false;
+  }
+
+  int newCount = currentCount + 1;
+  int position = 0;
+  if (valueIndex == 2) {
+    position = currentCount + 1;
+  } else {
+    position = static_cast<int>(luaL_checknumber(state, 2));
+    if (position > newCount) {
+      newCount = position;
+    }
+    valueIndex = 3;
+  }
+
+  // luaL_setn's lua_pushlstring("n"): a no-op for the sim's collector (nothing allocated since the first), but an
+  // incremental collector may take another step here. Steps keep the slot: t is on the stack and tables never shrink.
+  luaC_checkGC(state);
+  // luaL_setn: luaH_set finds the same slot, clears the flags and sets the barrier, and lua_rawset sets it again.
+  sizes->flags = 0;
+  scfa_lua51_gc_barrier_back(state, sizes);
+  TObject* const recordedSlot = const_cast<TObject*>(recordedObject);
+  recordedSlot->tt = LUA_TNUMBER;
+  recordedSlot->value.n = static_cast<lua_Number>(newCount);
+  scfa_lua51_gc_barrier_back(state, sizes);
+
+  for (int slot = newCount - 1; slot >= position; --slot) {
+    lua_rawgeti(state, 1, slot);
+    lua_rawseti(state, 1, slot + 1);
+  }
+
+  lua_pushvalue(state, valueIndex);
+  lua_rawseti(state, 1, position);
+  return true;
+}
+
 /**
  * table.insert(t, v) appends; table.insert(t, pos, v) shifts everything from pos up one and writes v there. Inserting
  * past the end grows n to the given position.
@@ -921,6 +989,9 @@ int LuaTableInsert(
 {
   int valueIndex = lua_gettop(state);
   luaL_checktype(state, 1, LUA_TTABLE);
+  if (moho::lua_FastTableLength && LuaTableInsertFast(state, valueIndex)) {
+    return 0;
+  }
 
   const int currentCount = luaL_getn(state, 1);
   int newCount = currentCount + 1;

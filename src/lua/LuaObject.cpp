@@ -241,6 +241,7 @@ namespace moho
 {
   extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
   extern bool lua_LeanHookTable;   // LuaObjectBaseLib.inl
+  extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace

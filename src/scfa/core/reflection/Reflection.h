@@ -881,6 +881,12 @@ namespace scfa
   extern const bool* REF_UpcastCacheEnabled;
 
   /**
+   * Added in our engine implementation: when this points at true, `REnumType::SetLexical` remembers on each thread the
+   * value a name parsed to, per enum type and exact text (moho's `lua_FastEnumNames` sets it).
+   */
+  extern const bool* REF_EnumNameCacheEnabled;
+
+  /**
    * Builds one temporary `RRef_int` and copies its `(mObj,mType)` pair into
    * caller-owned output storage.
    */

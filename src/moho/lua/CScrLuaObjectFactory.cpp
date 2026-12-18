@@ -5,6 +5,7 @@
 
 #include <vector>
 
+#include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaClassBinder.h"
 #include "moho/lua/CScrLuaInitForm.h"
 
@@ -1599,6 +1600,15 @@ namespace moho
     return ++sNumIds;
   }
 
+  /// Added in our engine implementation: see CScrLuaObjectFactory::Get.
+  bool lua_FastFactoryLookup = true;
+  TConVar<bool> gTConVar_lua_FastFactoryLookup(
+    "lua_FastFactoryLookup",
+    "An engine object's shared Lua table (a category's or vector's metatable) is read from __factory_objects with "
+    "two raw table reads when it is there, instead of building the lookup through Lua references (same table).",
+    &lua_FastFactoryLookup
+  );
+
   /**
    * Looks up `__factory_objects`, lazily creates the table when missing, and
    * memoizes one object per factory index via `Create(state)`.
@@ -1607,6 +1617,15 @@ namespace moho
     LuaPlus::LuaState* const state
   )
   {
+    // Added in our engine implementation (lua_FastFactoryLookup): the object already made, read raw. Both reads below
+    // are raw when the key is present, so this returns the same table; anything else takes the full path.
+    if (lua_FastFactoryLookup && state != nullptr) {
+      const LuaPlus::TObject* const slot = state->RawGlobalIndexSlot(kFactoryObjectsGlobalName, mFactoryObjectIndex);
+      if (slot != nullptr) {
+        return LuaPlus::LuaObject(state, const_cast<LuaPlus::TObject*>(slot));
+      }
+    }
+
     LuaPlus::LuaObject factoryObjects;
     factoryObjects = state->GetGlobal(kFactoryObjectsGlobalName);
     if (factoryObjects.IsNil()) {

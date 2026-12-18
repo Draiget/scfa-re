@@ -1389,6 +1389,20 @@ namespace moho
    */
   bool lua_LeanCCall = true;
 
+  /**
+   * Added in our engine implementation: `lua_FastTableLength`. table.insert on a table whose length the side table
+   * holds reads and writes that length with one lookup each instead of luaL_getn and luaL_setn (same value, slot,
+   * flags, barriers and collection check).
+   */
+  bool lua_FastTableLength = true;
+
+  TConVar<bool> gTConVar_lua_FastTableLength(
+    "lua_FastTableLength",
+    "table.insert reads and writes a table's recorded length with one lookup each (same length, same side-table "
+    "write, same collection check).",
+    &lua_FastTableLength
+  );
+
   TConVar<bool> gTConVar_lua_LeanCCall(
     "lua_LeanCCall",
     "With lua_LeanInterpreter, open a C function's call frame in the interpreter instead of luaD_precall "

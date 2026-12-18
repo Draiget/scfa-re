@@ -805,6 +805,10 @@ namespace LuaPlus
     [[nodiscard]]
     LuaObject GetGlobals();
 
+    /// Added in our engine implementation (lua_FastFactoryLookup): `globals[name][index]` read raw; null when the name
+    /// is not interned, `globals[name]` is no table or the slot is nil.
+    [[nodiscard]] const TObject* RawGlobalIndexSlot(const char* name, int32_t index) const;
+
     /**
      * Added in our engine implementation (replay keyframes): the registry's weak table
      * of array sizes that `table.insert` and `table.getn` keep, created if missing.
@@ -875,7 +879,7 @@ namespace LuaPlus
       moho::CLuaTask* m_luaTask;     // Thread state: its CLuaTask owner (if any).
       moho::CTaskStage* m_taskStage; // Root state: the stage for forked threads.
     };
-    uint8_t m_ownState; // 1 when wrapper owns/destroys lua_State.
+    uint8_t m_ownState;                    // 1 when wrapper owns/destroys lua_State.
     LuaObject m_threadObj;                 // LuaObject representing this thread in parent/root state.
     LuaState* m_rootState;                 // Root wrapper for shared LuaObject tracking.
     LuaObject::MiniLuaObject m_headObject; // Sentinel head for live LuaObject intrusive list.

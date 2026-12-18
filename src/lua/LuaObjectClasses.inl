@@ -32,6 +32,26 @@ LuaObject LuaState::GetGlobals()
   return LuaObject(this, LUA_GLOBALSINDEX);
 }
 
+const TObject* LuaState::RawGlobalIndexSlot(
+  const char* const name,
+  const int32_t index
+) const
+{
+  if (m_state == nullptr || name == nullptr || m_state->_gt.tt != LUA_TTABLE) {
+    return nullptr;
+  }
+  const TString* const key = FindInternedString(m_state, name);
+  if (key == nullptr) {
+    return nullptr;
+  }
+  const TObject* const table = luaH_getstr(static_cast<Table*>(m_state->_gt.value.p), const_cast<TString*>(key));
+  if (table->tt != LUA_TTABLE) {
+    return nullptr;
+  }
+  const TObject* const slot = luaH_getnum(static_cast<Table*>(table->value.p), index);
+  return slot->tt == LUA_TNIL ? nullptr : slot;
+}
+
 LuaObject LuaState::GetTableSizes()
 {
   getsizes(m_state);

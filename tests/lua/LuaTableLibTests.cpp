@@ -9,6 +9,11 @@
 
 #include "LuaTestSupport.h"
 
+namespace moho
+{
+  extern bool lua_FastTableLength;
+} // namespace moho
+
 namespace
 {
   using scfa_lua_tests::Contains;
@@ -48,6 +53,51 @@ namespace
     EXPECT_EQ(Num("local t = {} for i = 1, 5 do table.insert(t, i) end t[3] = nil return table.getn(t)"), 5.0);
     EXPECT_EQ(Num("local t = {n = 0} table.insert(t, 'x') return t.n"), 1.0);
     EXPECT_TRUE(Contains(ErrorOf("table.insert(nil, 1)"), "bad argument #1 to `insert'"));
+  }
+
+  // lua_FastTableLength: table.insert with the length read and written once gives the same tables, lengths,
+  // errors and memory use as luaL_getn and luaL_setn, in every case the switch takes or leaves.
+  TEST_F(
+    LuaTableLib,
+    InsertFastLengthSameAsOriginal
+  )
+  {
+    const std::string script =
+      "collectgarbage() local g0 = gcinfo() local out = {} "
+      "local function dump(t) local s = table.getn(t) .. ':' "
+      "  for i = 1, table.getn(t) + 1 do s = s .. tostring(t[i]) .. ',' end "
+      "  return s .. tostring(rawget(t, 'n')) end "
+      "local a = {} for i = 1, 50 do table.insert(a, i) end table.insert(a, 1, 'f') table.insert(a, 25, 'm') "
+      "table.insert(out, dump(a)) "
+      "local b = {1, 2, 3} table.insert(b, 'x') table.insert(b, 9, 'y') table.insert(b, 'z') table.insert(out, "
+      "dump(b)) "
+      "local c = {n = 2} table.insert(c, 'p') table.insert(c, 1, 'q') table.insert(out, dump(c)) "
+      "local d = {} table.setn(d, 4) table.insert(d, 'w') table.insert(out, dump(d)) "
+      "local e = {} table.insert(e, 'v') e[2] = nil table.setn(e, 0) table.insert(e, 'u') table.insert(out, dump(e)) "
+      "local f = {} for i = 1, 5 do table.insert(f, i) end f[3] = nil table.insert(f, 'h') table.insert(out, dump(f)) "
+      "local ok, err = pcall(table.insert, {1}, 'two', 'x') table.insert(out, tostring(ok) .. tostring(err)) "
+      "local g = {} table.insert(g, 'a') table.insert(g, 'b') "
+      "ok, err = pcall(table.insert, g, 'two', 'x') table.insert(out, tostring(ok) .. tostring(err)) "
+      "table.insert(g, 0, 'z') table.insert(g, -1, 'y') table.insert(out, dump(g) .. tostring(g[0]) .. "
+      "tostring(g[-1])) "
+      "local many = {} for i = 1, 300 do local t = {} for j = 1, math.mod(i, 7) do table.insert(t, j) end many[i] = t "
+      "end "
+      "local sum = 0 for i = 1, 300 do sum = sum + table.getn(many[i]) end table.insert(out, tostring(sum)) "
+      "return table.concat(out, '|') .. '|' .. (gcinfo() - g0)";
+    // Each path in a fresh state, so neither starts with the other's side table or strings.
+    struct FreshState : scfa_lua_tests::LuaFixture
+    {
+      void TestBody() override {}
+      using LuaFixture::Str;
+    };
+    const bool saved = moho::lua_FastTableLength;
+    moho::lua_FastTableLength = false;
+    const std::string original = FreshState{}.Str(script);
+    moho::lua_FastTableLength = true;
+    const std::string fast = FreshState{}.Str(script);
+    moho::lua_FastTableLength = saved;
+    EXPECT_EQ(fast, original);
+    EXPECT_TRUE(Contains(original, "52:"));
   }
 
   TEST_F(

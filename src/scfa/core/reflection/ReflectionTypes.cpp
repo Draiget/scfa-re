@@ -2,6 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "scfa/core/reflection/ReflectionPrivate.h"
 
+#include <cstdint>
+#include <cstring>
+
 namespace
 {
   scfa::RType* gEUIStateRRefType = nullptr;
@@ -949,6 +952,33 @@ namespace scfa
     return STR_Printf("%d", value);
   }
 
+  const bool* REF_EnumNameCacheEnabled = nullptr;
+
+  namespace
+  {
+    /// REF_EnumNameCacheEnabled: one thread's recent names, by enum type and exact text.
+    struct SEnumNameMemo
+    {
+      const REnumType* type = nullptr;
+      int value = 0;
+      char text[40] = {};
+    };
+    thread_local SEnumNameMemo tEnumNameMemo[16];
+
+    /// The slot by the text alone: a name of another enum type in it is a miss (the type is checked).
+    [[nodiscard]] SEnumNameMemo& EnumNameMemoSlot(
+      const char* const text,
+      const std::size_t length
+    ) noexcept
+    {
+      std::uint32_t hash = 2166136261u;
+      for (std::size_t i = 0; i < length; ++i) {
+        hash = (hash ^ static_cast<unsigned char>(text[i])) * 16777619u;
+      }
+      return tEnumNameMemo[hash & 15u];
+    }
+  } // namespace
+
   bool REnumType::SetLexical(
     const RRef& dest,
     const char* str
@@ -957,6 +987,21 @@ namespace scfa
     if (!str || !dest.mObj) {
       return false;
     }
+
+    // Added in our engine implementation (REF_EnumNameCacheEnabled): a name this thread parsed before gives the same
+    // value without the scan; the options never change once registered.
+    SEnumNameMemo* memoSlot = nullptr;
+    if (REF_EnumNameCacheEnabled != nullptr && *REF_EnumNameCacheEnabled) {
+      const std::size_t length = std::strlen(str);
+      if (length < sizeof(SEnumNameMemo::text)) {
+        memoSlot = &EnumNameMemoSlot(str, length);
+        if (memoSlot->type == this && std::memcmp(memoSlot->text, str, length + 1u) == 0) {
+          *static_cast<int*>(dest.mObj) = memoSlot->value;
+          return true;
+        }
+      }
+    }
+    const char* const fullText = str;
 
     int acc = 0;
 
@@ -1005,6 +1050,11 @@ namespace scfa
       // Commit on last token
       if (!sep) {
         *static_cast<int*>(dest.mObj) = acc;
+        if (memoSlot != nullptr) {
+          memoSlot->type = this;
+          memoSlot->value = acc;
+          std::memcpy(memoSlot->text, fullText, std::strlen(fullText) + 1u);
+        }
         return true;
       }
 

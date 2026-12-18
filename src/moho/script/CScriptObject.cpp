@@ -2434,6 +2434,26 @@ namespace moho
     }
   };
   const LuaFastBindingsUpcastLink gLuaFastBindingsUpcastLink;
+
+  /**
+   * Added in our engine implementation: a state or enum name an engine call parses from Lua (`IsUnitState`,
+   * `SCR_GetEnum`) comes from each thread's memo of recent names instead of a scan of every option. Live; same value.
+   */
+  bool lua_FastEnumNames = true;
+  TConVar<bool> gTConVar_lua_FastEnumNames(
+    "lua_FastEnumNames",
+    "Remember the value each enum name parsed to, per thread (same values).",
+    &lua_FastEnumNames
+  );
+
+  struct LuaFastEnumNamesLink
+  {
+    LuaFastEnumNamesLink() noexcept
+    {
+      scfa::REF_EnumNameCacheEnabled = &lua_FastEnumNames;
+    }
+  };
+  const LuaFastEnumNamesLink gLuaFastEnumNamesLink;
 } // namespace moho
 
 moho::CScriptObject** moho::SCR_ScriptObjectSlot(
