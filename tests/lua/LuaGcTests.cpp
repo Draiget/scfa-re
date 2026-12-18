@@ -19,6 +19,11 @@
 #include "moho/ui/CUIManager.h"
 #endif
 
+namespace moho
+{
+  extern bool lua_FastTableLength;
+} // namespace moho
+
 namespace
 {
   using LuaPlus::LuaObject;
@@ -438,5 +443,44 @@ namespace
       weak[1] = {} weak[2] = keep
       collectgarbage()
       return weak[1] == nil and weak[2] == keep and keep.x == 1)"));
+  }
+
+  // lua_FastTableLength on the incremental collector: churn keeps a cycle under way, so the collection checks inside
+  // table.insert take steps; lengths, contents and the heap must match the original path step for step.
+  TEST_F(
+    LuaIncrementalGc,
+    InsertFastLengthSameWithStepsAtTheChecks
+  )
+  {
+    const std::string script = R"(
+      local keep, out = {}, {}
+      for r = 1, 300 do
+        local t = {}
+        for i = 1, 40 do
+          table.insert(t, {i, 'v' .. i})
+          table.insert(t, 1, 'x' .. r .. ':' .. i)
+          local junk = {i, i + 1, 'j' .. i}
+        end
+        keep[math.mod(r, 25) + 1] = t
+        table.insert(out, table.getn(t) .. t[1] .. t[table.getn(t)][2])
+      end
+      return table.concat(out, ',') .. '|' .. gcinfo())";
+    const auto runOnce = [&](const bool fast) {
+      moho::lua_FastTableLength = fast;
+      mState.reset();
+      mState = std::make_unique<LuaState>(
+        LuaState::LIB_BASE, std::to_underlying(moho::lua_incremental::ELuaVmRole::FrontendUi)
+      );
+      const LuaObject result = Run(script);
+      return std::string(result.IsString() ? result.GetString() : "?") + "|" + std::to_string(G()->nblocks) + "|" +
+        std::to_string(G()->GCthreshold);
+    };
+    // One pair only: later fresh incremental states in the same test start a few bytes apart whatever the switch.
+    const bool saved = moho::lua_FastTableLength;
+    const std::string original = runOnce(false);
+    const std::string fast = runOnce(true);
+    moho::lua_FastTableLength = saved;
+    EXPECT_EQ(fast, original);
+    EXPECT_NE(original.find("80x300:40v40"), std::string::npos) << original.substr(0, 200);
   }
 } // namespace

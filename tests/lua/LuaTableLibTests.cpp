@@ -111,6 +111,46 @@ namespace
     EXPECT_TRUE(Contains(originalCo, "52:"));
   }
 
+  // lua_FastTableLength under the game's collector with churn: the same contents and exactly the same heap and
+  // threshold afterwards, so the stack slots table.insert leaves above the top match too.
+  TEST_F(
+    LuaTableLib,
+    InsertFastLengthSameHeapWithChurn
+  )
+  {
+    struct FreshState : scfa_lua_tests::LuaFixture
+    {
+      void TestBody() override {}
+      using LuaFixture::Str;
+
+      std::string RunChurn()
+      {
+        const std::string out = Str(
+          "local keep, out = {}, {} "
+          "for r = 1, 300 do local t = {} "
+          "  for i = 1, 40 do table.insert(t, {i, 'v' .. i}) table.insert(t, 1, 'x' .. r .. ':' .. i) "
+          "    local junk = {i, i + 1, 'j' .. i} end "
+          "  keep[math.mod(r, 25) + 1] = t table.insert(out, table.getn(t) .. t[1] .. t[table.getn(t)][2]) end "
+          "return table.concat(out, ',')"
+        );
+        return out.substr(out.size() > 40 ? out.size() - 40 : 0) + "|" + std::to_string(L()->l_G->nblocks) + "|" +
+          std::to_string(L()->l_G->GCthreshold);
+      }
+    };
+    const bool saved = moho::lua_FastTableLength;
+    moho::lua_FastTableLength = false;
+    const std::string original = FreshState{}.RunChurn();
+    moho::lua_FastTableLength = true;
+    const std::string fast = FreshState{}.RunChurn();
+    const std::string fastAgain = FreshState{}.RunChurn();
+    moho::lua_FastTableLength = false;
+    const std::string originalAgain = FreshState{}.RunChurn();
+    moho::lua_FastTableLength = saved;
+    EXPECT_EQ(fast, original);
+    EXPECT_EQ(fastAgain, originalAgain);
+    EXPECT_TRUE(Contains(original, "80x300:40v40|")) << original;
+  }
+
   // lua_FastTableLength: a collection due at table.insert's first check gives the same length and the same memory
   // afterwards, both when "n" stays interned and when the collection frees it.
   TEST_F(

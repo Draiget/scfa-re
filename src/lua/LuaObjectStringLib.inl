@@ -973,6 +973,18 @@ const TObject* LuaRecordedLengthSlot(
 }
 
 /**
+ * Added in our engine implementation: writes table `table` into stack slot `slot` without moving the top.
+ */
+void LuaSetTableObject(
+  TObject* const slot,
+  Table* const table
+)
+{
+  slot->tt = LUA_TTABLE;
+  slot->value.p = table;
+}
+
+/**
  * Added in our engine implementation: lua_pushlstring(state, "n", 1) after its collector check has already run.
  */
 void LuaPushNAfterCheck(
@@ -1084,6 +1096,9 @@ bool LuaTableInsertFast(
   if (recordedObject != nullptr) {
     scfa_lua51_gc_revive_string(state, reinterpret_cast<GCObject*>(const_cast<TString*>(nKey))); // as interning does
     currentCount = static_cast<int>(recordedObject->value.n);
+    // The slots above the top as luaL_getn leaves them: the caller's frame may later mark them.
+    LuaSetTableObject(state->top, sizes);
+    state->top[1] = *recordedObject;
   } else {
     currentCount = LuaGetnAfterCheck(state);
   }
@@ -1119,6 +1134,11 @@ bool LuaTableInsertFast(
       recordedSlot->tt = LUA_TNUMBER;
       recordedSlot->value.n = static_cast<lua_Number>(newCount);
       scfa_lua51_gc_barrier_back(state, sizes);
+      // The slots above the top as luaL_setn leaves them.
+      LuaSetTableObject(state->top, sizes);
+      state->top[1] = *state->base;
+      state->top[2].tt = LUA_TNUMBER;
+      state->top[2].value.n = static_cast<lua_Number>(newCount);
     }
   }
 
