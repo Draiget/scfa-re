@@ -312,6 +312,7 @@ function Build(launcher, page)
         lastTab = key
         view.tab = key
         view.top = 1
+        view.paintedTop = nil
         view.search.edit:SetText('')
         view:Refresh()
     end)
@@ -351,6 +352,7 @@ function Build(launcher, page)
     view.search.Top:Set(top)
     view.search:OnChange(function()
         view.top = 1
+        view.paintedTop = nil
         view:Refresh()
     end)
 
@@ -385,11 +387,61 @@ function Build(launcher, page)
     area.Width:Set(function() return area.Right() - area.Left() end)
     area.Height:Set(function() return area.Bottom() - area.Top() end)
     view.area = area
+    area:SetClip(true)
+    local offsetAnchor = Widgets.ScrollContent(area)
+    view.scrollPos = 0
+    view.paintedTop = 1
+    view.paintedFirstLine = nil
+    view.paintedLastLine = nil
+    local function TotalUnits()
+        return view.totalUnits or 0
+    end
+    local function ViewUnits()
+        return LayoutHelpers.InvScaleNumber(math.max(0, area.Bottom() - area.Top()))
+    end
+    local function MaxUnits()
+        return math.max(0, TotalUnits() - ViewUnits())
+    end
+    local function LineUnits(lineIndex)
+        local line = view.lines and view.lines[lineIndex]
+        return line and line.y or 0
+    end
+    local function ScrollPixels(pos)
+        return math.floor((pos or 0) * (Scale(1000) / 1000) + 0.5)
+    end
+    view.scroller = Anim.SmoothScroll(view, function(pos)
+        view.scrollPos = pos
+        offsetAnchor:SetShift(ScrollPixels(pos))
+        local firstLine, lastLine = Widgets.VisibleLines(view.lines or {}, pos, ViewUnits())
+        if firstLine == view.paintedFirstLine and lastLine == view.paintedLastLine then
+            if firstLine > 0 then
+                view.top = firstLine
+                view.paintedTop = firstLine
+            end
+            if view.mark then
+                view.mark:Update()
+            end
+            return
+        end
+        view:Paint(true)
+    end, { epsilon = 0.35 })
+    offsetAnchor:StopOnDestroy(view.scroller)
+    function view:ScrollToFloat(first)
+        local maxUnits = MaxUnits()
+        self.scroller:SetMax(maxUnits, true)
+        self.scroller:Jump(math.max(0, math.min(maxUnits, (first or 1) - 1)))
+    end
+    function view:ScrollWheel(event)
+        local notches = Theme.WheelNotches(event)
+        if notches == 0 then
+            return
+        end
+        self.scroller:SetMax(MaxUnits(), true)
+        self.scroller:ScrollBy(notches * 96)
+    end
     view.mark = Widgets.ScrollMark(area, view)
-    Theme.WheelArea(area, function(up)
-        local step = up and -3 or 3
-        view.top = math.max(1, math.min(view.top + step, math.max(1, table.getn(view.lines) - view:Shown() + 1)))
-        view:Paint()
+    Theme.WheelArea(area, function(_, _, event)
+        view:ScrollWheel(event)
     end)
     view.help = Theme.Paragraph(page, 13, C.muted)
     view.help.Left:Set(page.Left)
@@ -471,28 +523,27 @@ function Build(launcher, page)
         return math.max(1, shown)
     end
 
-    --- The entries on screen from the first line on, each with its place: its column of `columns`, and how many units
-    --- `down` the list its line is.
+    --- The entries on screen from the first line on, each with its place: its column of `columns`, and its absolute
+    --- unit offset `y` from the list top.
     local function OnScreen()
         local cells = {}
-        local room = view.area.Bottom() - view.area.Top()
-        local down = 0
-        for i = view.top, table.getn(view.lines) do
+        local firstLine, lastLine = Widgets.VisibleLines(view.lines, view.scrollPos or 0, ViewUnits())
+        for i = firstLine, lastLine do
             local line = view.lines[i]
-            room = room - Scale(line.height)
-            if room < 0 and i > view.top then
-                break
-            end
             for column, entry in ipairs(line) do
-                table.insert(cells, { entry = entry, column = column, columns = line.columns, down = down })
+                table.insert(cells, { entry = entry, column = column, columns = line.columns, y = line.y })
             end
-            down = down + line.height
         end
-        return cells
+        return cells, firstLine, lastLine
     end
 
     function view:Scrolled()
-        return self.top, self:Shown(), table.getn(self.lines)
+        local totalUnits = TotalUnits()
+        local viewUnits = ViewUnits()
+        if totalUnits <= viewUnits then
+            return 1, totalUnits, totalUnits
+        end
+        return (self.scrollPos or 0) + 1, viewUnits, totalUnits
     end
 
     Model(view)
@@ -543,7 +594,7 @@ function Build(launcher, page)
         end
         row.back.Left:Set(function() return Edge(cell.column - 1) end)
         row.back.Right:Set(function() return Edge(cell.column) - Scale(8) end)
-        row.back.Top:Set(function() return area.Top() + Scale(cell.down) end)
+        row.back.Top:Set(function() return offsetAnchor.Top() + Scale(cell.y) end)
     end
 
     local function Row(index)
@@ -715,6 +766,16 @@ function Build(launcher, page)
             end
             return false
         end
+        local prevSliderDestroy = sliderArea.OnDestroy
+        sliderArea.OnDestroy = function(self)
+            if row.dragging then
+                row.dragging = false
+                RemoveInputCapture(self)
+            end
+            if prevSliderDestroy then
+                prevSliderDestroy(self)
+            end
+        end
         -- A profile: Use; the manager: FAF's profile dialog.
         row.use = Theme.Button(area, 'Use', function()
             local entry = row.entry
@@ -751,11 +812,21 @@ function Build(launcher, page)
         return row
     end
 
-    function view:Paint()
+    function view:Paint(fromScroller)
         if not self.pending then
             return
         end
-        local cells = OnScreen()
+        self.scroller:SetMax(MaxUnits(), true)
+        if not fromScroller and self.top ~= self.paintedTop then
+            self.scroller:Sync(LineUnits(self.top))
+        end
+        self.scrollPos = self.scroller:Current()
+        offsetAnchor:SetShift(ScrollPixels(self.scrollPos))
+        local cells, firstLine, lastLine = OnScreen()
+        self.top = firstLine > 0 and firstLine or 1
+        self.paintedTop = self.top
+        self.paintedFirstLine = firstLine
+        self.paintedLastLine = lastLine
         local shown = table.getn(cells)
         for i = 1, shown do
             local row = Row(i)
@@ -872,7 +943,9 @@ function Build(launcher, page)
         end
         self.entries = self:Entries()
         self.lines = Lines(self.entries)
-        self.top = math.min(self.top, math.max(1, table.getn(self.lines) - self:Shown() + 1))
+        self.totalUnits = Widgets.StackLines(self.lines)
+        self.paintedFirstLine = nil
+        self.paintedLastLine = nil
         self:Paint()
     end
 

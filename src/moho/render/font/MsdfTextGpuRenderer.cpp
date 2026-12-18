@@ -3,6 +3,8 @@
 // Added in our engine implementation (see MsdfTextGpuRenderer.h).
 
 #include "moho/render/font/MsdfTextGpuRenderer.h"
+
+#include "moho/render/d3d/PrimClip.h"
 #include "scfa/gal/RenderProfiler.h"
 
 #include <algorithm>
@@ -271,10 +273,18 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
   }
 
   void MsdfTextGpuRenderer::AddGlyph(
-    const MsdfUiQuad& glyph
+    const MsdfUiQuad& glyph,
+    const scfa::Rect2f* const clip
   )
   {
-    Push(glyph);
+    if (clip == nullptr) {
+      Push(glyph);
+      return;
+    }
+    MsdfUiQuad clipped = glyph;
+    if (ClipMsdfQuad(clipped, *clip)) {
+      Push(clipped);
+    }
   }
 
   bool MsdfTextGpuRenderer::QueueImageQuad(
@@ -337,16 +347,6 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (!IsActive() || !TechniqueAllowsQuads()) {
       return false;
     }
-    // Quads in the batcher came first, and its Flush draws the pending list before them.
-    if (!batcher.mVertices.empty()) {
-      batcher.Flush();
-    }
-    if (mPending.size() >= kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
-      SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
-      Flush();
-    }
-    PrepareFor(batcher);
-
     MsdfUiQuad quad;
     const float xs[4] = {shape.mLeft, shape.mRight, shape.mRight, shape.mLeft};
     const float ys[4] = {shape.mTop, shape.mTop, shape.mBottom, shape.mBottom};
@@ -357,6 +357,20 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       quad.mV[corner] = ys[corner] - shape.mTop;
       quad.mColor[corner] = color;
     }
+    if (batcher.HasClipRect() && !ClipMsdfQuad(quad, batcher.GetClipRect())) {
+      // Return true when culled so DrawShapeLayers does not trigger UI_ShapesUnavailable fallback.
+      return true;
+    }
+    // Quads in the batcher came first, and its Flush draws the pending list before them.
+    if (!batcher.mVertices.empty()) {
+      batcher.Flush();
+    }
+    if (mPending.size() >= kMaxPendingQuads || mPendingShapes.size() >= kMaxPendingShapes) {
+      SCFA_PROFILE_COUNT("msdf.flush.cap", 1);
+      Flush();
+    }
+    PrepareFor(batcher);
+
     quad.mKind = 1u;
     quad.mShape = static_cast<std::uint32_t>(mPendingShapes.size());
     mPendingShapes.push_back(shape.mShape);
