@@ -10,6 +10,7 @@
 #include <utility>
 #include <Windows.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -19,6 +20,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <typeinfo>
 
 #include <memory>
@@ -419,7 +421,19 @@ namespace moho
         // Added in our engine implementation: /noversioncheck plays a replay
         // whose header names another engine version instead of refusing it, with
         // the patches of the nearest version this engine models.
+        // Added in our engine implementation: a file that isn't a game replay (FAF's .fafreplay starts with its JSON
+        // header) is said to be one in a short line, never quoted whole.
+        const std::string_view version = replayVersion.view();
+        const bool readable =
+          !version.empty() && version.size() <= 80u && std::ranges::all_of(version, [](const char c) {
+          return c >= ' ' && c <= '~';
+        });
+        const fa::string recordedBy =
+          readable ? scfa::STR_Printf("by \"%s\"", replayVersion.c_str()) : fa::string("with no game version");
         if (!CFG_GetArgOption("/noversioncheck", 0, nullptr) && !rep_PlayAnyVersion) {
+          if (!readable) {
+            return refuse("It isn't a replay file of this game: it names no game version.");
+          }
           return refuse(
             scfa::STR_Printf(
               "It was recorded by \"%s\"; this game plays replays of FAF game versions %d to %d.",
@@ -431,10 +445,10 @@ namespace moho
         }
         const int playedGameVersion = recordedGameVersion != 0 ? kFafGameVersionOldestSupported : kFafGameVersionLatest;
         scfa::Warnf(
-          "Replay %s was recorded by \"%s\", this engine plays FAF game versions %d..%d; playing it as %d anyway "
+          "Replay %s was recorded %s, this engine plays FAF game versions %d..%d; playing it as %d anyway "
           "(/noversioncheck or rep_PlayAnyVersion).",
           filename,
-          replayVersion.c_str(),
+          recordedBy.c_str(),
           kFafGameVersionOldestSupported,
           kFafGameVersionLatest,
           playedGameVersion

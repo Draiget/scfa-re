@@ -1949,6 +1949,14 @@ namespace
     EXPECT_NE(
       refusal(header("Supreme Commander v1.50.3834"), "game.scfareplay").find(versionRefusal), std::string::npos
     );
+
+    // FAF's .fafreplay (a JSON header line, then the compressed replay) isn't quoted whole as the version it names.
+    const std::string fafFile =
+      std::string(R"({"featured_mod":"faf","uid":28279669,"compression":"zstd","version":2})") + "\n\x28\xb5\x2f\xfd" +
+      std::string(1, '\0');
+    const std::string notReplay = refusal(fafFile, "28279669.fafreplay");
+    EXPECT_NE(notReplay.find("names no game version"), std::string::npos);
+    EXPECT_EQ(notReplay.find("featured_mod"), std::string::npos);
     MountedFolder::WriteText(
       folder.root / "game" / "lua" / "version.lua", "local Version = \"" + std::to_string(beyondLatest) + "\"\n"
     );

@@ -455,6 +455,22 @@ namespace
 
   bool gEarlyCommandLineSession = false; // the /map session began in CScApp::Init
 
+  /// Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
+  /// the launcher's Replays page decodes it; its map and mods must already be installed).
+  [[nodiscard]] fa::auto_ptr<moho::SWldSessionInfo> SetupCommandLineReplay(
+    const fa::string& given,
+    fa::string* const failureReason
+  )
+  {
+    const auto play = moho::LIBRARY_PlayableReplay(given.c_str());
+    moho::USER_SetFrontEndData("replay_filename", play ? play->c_str() : given.c_str());
+    if (!play) {
+      *failureReason = play.error().c_str();
+      return fa::auto_ptr<moho::SWldSessionInfo>();
+    }
+    return moho::REPLAY_SetupViewerSession(play->c_str(), failureReason);
+  }
+
   /**
    * Added in our engine implementation (`wld_EarlyCommandLineSession`): the `/map` (or else `/replay`) branch of the
    * command-line bootstrap, run from `CScApp::Init` once userInit.lua and the profile are in place.
@@ -486,10 +502,8 @@ namespace
       }
     } else {
       // The /replay branch of InitializeSessionFromCommandLine; a replay it refuses is left to it.
-      moho::USER_SetFrontEndData("replay_filename", replayArgs[0].c_str());
       fa::string failureReason;
-      fa::auto_ptr<moho::SWldSessionInfo> sessionInfo =
-        moho::REPLAY_SetupViewerSession(replayArgs[0].c_str(), &failureReason);
+      fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(replayArgs[0], &failureReason);
       if (sessionInfo.get() == nullptr) {
         return;
       }
@@ -533,10 +547,8 @@ namespace
       return; // Added in our engine implementation (wld_EarlyCommandLineSession): begun in CScApp::Init
     }
     if (!args.empty()) {
-      moho::USER_SetFrontEndData("replay_filename", args[0].c_str());
       fa::string failureReason;
-      fa::auto_ptr<moho::SWldSessionInfo> sessionInfo =
-        moho::REPLAY_SetupViewerSession(args[0].c_str(), &failureReason);
+      fa::auto_ptr<moho::SWldSessionInfo> sessionInfo = SetupCommandLineReplay(args[0], &failureReason);
       if (sessionInfo.get() != nullptr) {
         moho::WLD_BeginSession(sessionInfo);
         return;

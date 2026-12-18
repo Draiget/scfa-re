@@ -682,35 +682,9 @@ namespace
     lua_State* const L
   )
   {
-    const std::filesystem::path path = moho::PathFromUtf8(lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
-    if (Lower(moho::PathToUtf8(path.extension())) != ".fafreplay") {
-      lua_pushboolean(L, 1);
-      lua_pushstring(L, moho::PathToUtf8(path).c_str());
-      return 2;
-    }
-    std::error_code error;
-    const auto size = std::filesystem::file_size(path, error);
-    if (error || size > 512u * 1024u * 1024u) {
-      lua_pushboolean(L, 0);
-      lua_pushstring(L, ("can't read " + moho::PathToUtf8(path.filename())).c_str());
-      return 2;
-    }
-    const auto file = DecodeFafReplay(ReadFile(path, static_cast<std::size_t>(size)));
-    if (!file) {
-      lua_pushboolean(L, 0);
-      lua_pushstring(L, file.error().c_str());
-      return 2;
-    }
-    const std::filesystem::path play =
-      DownloadsFolder() / "play" / moho::PathFromUtf8(moho::PathToUtf8(path.stem()) + ".SCFAReplay");
-    if (const auto written = WriteWhole(play, file->stream); !written) {
-      lua_pushboolean(L, 0);
-      lua_pushstring(L, written.error().c_str());
-      return 2;
-    }
-    LogLine("ready to play " + moho::PathToUtf8(path.filename()) + " as " + moho::PathToUtf8(play));
-    lua_pushboolean(L, 1);
-    lua_pushstring(L, moho::PathToUtf8(play).c_str());
+    const auto play = moho::LIBRARY_PlayableReplay(lua_isstring(L, 1) ? lua_tostring(L, 1) : "");
+    lua_pushboolean(L, play ? 1 : 0);
+    lua_pushstring(L, play ? play->c_str() : play.error().c_str());
     return 2;
   }
 
@@ -3137,6 +3111,32 @@ bool moho::LIBRARY_Downloading()
   return std::ranges::any_of(gJobs, [](const auto& entry) {
     return IsDownloadUnderWay(*entry.second);
   });
+}
+
+std::expected<std::string, std::string> moho::LIBRARY_PlayableReplay(
+  const std::string& file
+)
+{
+  const std::filesystem::path path = moho::PathFromUtf8(file);
+  if (Lower(moho::PathToUtf8(path.extension())) != ".fafreplay") {
+    return moho::PathToUtf8(path);
+  }
+  std::error_code error;
+  const auto size = std::filesystem::file_size(path, error);
+  if (error || size > 512u * 1024u * 1024u) {
+    return std::unexpected("can't read " + moho::PathToUtf8(path.filename()));
+  }
+  const auto decoded = scfa::online::DecodeFafReplay(ReadFile(path, static_cast<std::size_t>(size)));
+  if (!decoded) {
+    return std::unexpected(decoded.error());
+  }
+  const std::filesystem::path play =
+    DownloadsFolder() / "play" / moho::PathFromUtf8(moho::PathToUtf8(path.stem()) + ".SCFAReplay");
+  if (const auto written = WriteWhole(play, decoded->stream); !written) {
+    return std::unexpected(written.error());
+  }
+  LogLine("ready to play " + moho::PathToUtf8(path.filename()) + " as " + moho::PathToUtf8(play));
+  return moho::PathToUtf8(play);
 }
 
 bool moho::LIBRARY_HasMap(

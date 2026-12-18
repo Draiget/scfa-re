@@ -77,6 +77,9 @@ namespace moho
    * made by FAF's map generator.
    */
   [[nodiscard]] std::expected<int, std::string> LIBRARY_FetchMap(const std::string& folder);
+  /// The replay file the game plays for `path`: the path itself, or for FAF's .fafreplay the replay stream inside it,
+  /// written to the launcher's downloads; the error when it can't be read.
+  [[nodiscard]] std::expected<std::string, std::string> LIBRARY_PlayableReplay(const std::string& path);
   /**
    * The job `id` now; on the main thread. A finished map is mounted at /maps/<folder> here, and a finished or failed
    * job is forgotten after this answer.
