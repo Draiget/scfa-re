@@ -159,7 +159,8 @@ namespace
     AKeyIsWhatTheProfileAndTheSwitchHold
   )
   {
-    for (const DeviceClass deviceClass : {DeviceClass::Low, DeviceClass::Medium, DeviceClass::High}) {
+    for (const DeviceClass deviceClass :
+         {DeviceClass::Lowest, DeviceClass::Low, DeviceClass::Medium, DeviceClass::High}) {
       DeviceClass read = DeviceClass::Medium;
       EXPECT_TRUE(DeviceClassFromKey(DeviceClassKey(deviceClass), read));
       EXPECT_EQ(read, deviceClass);

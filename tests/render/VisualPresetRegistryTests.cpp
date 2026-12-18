@@ -99,12 +99,14 @@ namespace
       const std::string& registered = feature->states[static_cast<std::size_t>(feature->defaultLevel)].key;
       EXPECT_EQ(registered, StartingStateKey(key, DeviceClass::High)) << key;
       EXPECT_EQ(registered, StartingStateKey(key, DeviceClass::Medium)) << key;
-      const char* const low = StartingStateKey(key, DeviceClass::Low);
-      bool found = false;
-      for (const moho::render::FeatureState& state : feature->states) {
-        found = found || state.key == low;
+      for (const DeviceClass deviceClass : {DeviceClass::Lowest, DeviceClass::Low}) {
+        const char* const low = StartingStateKey(key, deviceClass);
+        bool found = false;
+        for (const moho::render::FeatureState& state : feature->states) {
+          found = found || state.key == low;
+        }
+        EXPECT_TRUE(found) << key << " has no state " << low;
       }
-      EXPECT_TRUE(found) << key << " has no state " << low;
     }
   }
 
