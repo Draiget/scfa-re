@@ -791,12 +791,33 @@ set_target_properties(scfa_jobstream_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME jobstream COMMAND scfa_jobstream_tests)
 set_tests_properties(jobstream PROPERTIES LABELS "Sim")
 
+# The Lua collections' own worker pool (lua_GcWorkers); no game data required.
+add_executable(scfa_collector_pool_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/CollectorPoolTests.cpp")
+target_link_libraries(scfa_collector_pool_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
+set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# Path cluster builds whose boundary contacts outgrow the node list's inline storage.
+add_executable(scfa_cluster_build_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ClusterBuildTests.cpp")
+target_link_libraries(scfa_cluster_build_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
+set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp")
 target_link_libraries(scfa_task_stage_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
+add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
+target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_intel_grid_deferred_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME intel_grid_deferred COMMAND scfa_intel_grid_deferred_tests)
+set_tests_properties(intel_grid_deferred PROPERTIES TIMEOUT 60 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp")

@@ -1730,6 +1730,7 @@ namespace
   {
     None,
     Sim,
+    SimCollector, // lua_GcWorkers: the sim's collections on their own pool
     User
   };
 
@@ -1752,6 +1753,8 @@ namespace
     {
       if (kind == EGcPoolKind::Sim) {
         moho::CSimWorkerPool::Get().ParallelFor(count, grain, std::forward<Body>(body));
+      } else if (kind == EGcPoolKind::SimCollector) {
+        moho::CSimWorkerPool::GetCollector().ParallelFor(count, grain, std::forward<Body>(body));
       } else if (kind == EGcPoolKind::User) {
         using BodyType = std::remove_reference_t<Body>;
         moho::sUserGcDispatcher.parallelFor(count, grain, [](void* context, std::size_t begin, std::size_t end) {
@@ -1764,6 +1767,18 @@ namespace
       }
     }
   };
+
+  /// The sim's pool for a collection: the collectors' own when `lua_GcWorkers` asks for more threads than the sim
+  /// workers have (added in our engine implementation), else the sim workers.
+  [[nodiscard]] GcWorkerPoolInfo SimGcPool() noexcept
+  {
+    const unsigned int simWorkers = moho::CSimWorkerPool::Get().WorkerCount();
+    const unsigned int collectors = moho::CSimWorkerPool::GetCollector().WantedWorkerCount();
+    if (collectors > simWorkers) {
+      return {EGcPoolKind::SimCollector, collectors};
+    }
+    return {EGcPoolKind::Sim, simWorkers};
+  }
 
   namespace gc_verify
   {

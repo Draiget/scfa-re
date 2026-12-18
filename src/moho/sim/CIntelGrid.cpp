@@ -354,12 +354,46 @@ namespace moho
     return false;
   }
 
+  namespace
+  {
+    // Added in our engine implementation (sim_ParallelIntel): this thread's held writes, when it defers them.
+    thread_local std::vector<CIntelGrid::SDeferredWrite>* tDeferredWrites = nullptr;
+  } // namespace
+
+  void CIntelGrid::DeferWrites(
+    std::vector<SDeferredWrite>* const writes
+  ) noexcept
+  {
+    tDeferredWrites = writes;
+  }
+
+  void CIntelGrid::ApplyDeferred(
+    const SDeferredWrite& write
+  )
+  {
+    CIntelGrid& grid = *write.mGrid;
+    switch (write.mKind) {
+    case 0u:
+      grid.SubtractCircle(write.mFrom, write.mRadius);
+      break;
+    case 1u:
+      grid.AddCircle(write.mFrom, write.mRadius);
+      break;
+    default:
+      grid.MoveCircle(write.mFrom, write.mTo, write.mRadius);
+      break;
+    }
+  }
+
   void CIntelGrid::AddCircle(
     const moho::math::Vector3f& position,
     const std::uint32_t radius
   )
   {
-
+    if (std::vector<SDeferredWrite>* const deferred = tDeferredWrites; deferred != nullptr) [[unlikely]] {
+      deferred->push_back(SDeferredWrite{this, position, position, radius, 1u});
+      return;
+    }
     Raster(position, radius / mGridSize, true);
   }
 
@@ -368,6 +402,10 @@ namespace moho
     const std::uint32_t radius
   )
   {
+    if (std::vector<SDeferredWrite>* const deferred = tDeferredWrites; deferred != nullptr) [[unlikely]] {
+      deferred->push_back(SDeferredWrite{this, position, position, radius, 0u});
+      return;
+    }
     Raster(position, radius / mGridSize, false);
   }
 
@@ -664,6 +702,10 @@ namespace moho
     const std::uint32_t radius
   )
   {
+    if (std::vector<SDeferredWrite>* const deferred = tDeferredWrites; deferred != nullptr) [[unlikely]] {
+      deferred->push_back(SDeferredWrite{this, from, to, radius, 2u});
+      return;
+    }
     if (!sim_IntelMoveDiffCheck) {
       MoveCircleDiff(from, to, radius);
       return;
