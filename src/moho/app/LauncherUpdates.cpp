@@ -731,6 +731,12 @@ namespace
         LogLine("updates: removed the staged " + tag + ", this build is " + running);
       }
     }
+#if SCFA_PLATFORM_ANDROID // the app's data folder held the downloaded APKs while the app installed them itself
+    const std::filesystem::path apks = moho::ONLINE_DataFolder() / ".scfa-re-update";
+    if (const std::uintmax_t removed = std::filesystem::remove_all(apks, error); !error && removed > 0U) {
+      LogLine("updates: removed the downloaded app releases in " + moho::PathToUtf8(apks));
+    }
+#endif
     if (!std::filesystem::is_regular_file(file, error)) {
       lua_pushnil(L);
       return 1;
