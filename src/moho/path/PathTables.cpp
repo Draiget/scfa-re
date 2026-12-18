@@ -3652,7 +3652,7 @@ namespace moho
     delete mImpl;
   }
 
-  bool sim_PathBackgroundAhead = false;
+  bool sim_PathBackgroundAhead = true;
   TConVar<bool> gTConVar_sim_PathBackgroundAhead(
     "sim_PathBackgroundAhead",
     "With sim workers: the occupancy of the clusters the beat's background path-table work will rebuild is read on the "
