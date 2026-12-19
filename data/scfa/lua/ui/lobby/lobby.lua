@@ -765,8 +765,7 @@ do
                             pcall(function()
                                 local text = LOCF(Strings[stringKey], Strings[reason] or reason)
                                 local view = import('/scfa/modules/lua/ui/room/roomview.lua')
-                                if view.OnClosed(text, ReturnToMenu) and GUI.connectionFailedDialog then
-                                    GUI.connectionFailedDialog:Destroy()
+                                if view.OnClosed(text, ReturnToMenu, GUI.connectionFailedDialog) then
                                     GUI.connectionFailedDialog = false
                                 end
                             end)
