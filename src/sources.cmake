@@ -1028,6 +1028,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiShape.cpp
   moho/ui/UiShapeLua.cpp
   moho/ui/UiTransition.cpp
+  moho/ui/UiTransitionSpec.cpp
   moho/ui/UiTransitionLua.cpp
   moho/ui/NetLinksLua.cpp
   moho/ui/CMauiBorder.cpp

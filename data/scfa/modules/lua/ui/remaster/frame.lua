@@ -107,102 +107,118 @@ local function AttachVector(control, name, skin, depth)
         end
         return out
     end)
-    local drawn, pending, still = nil, nil, 0
-    UseSvg = function()
-        local function Key()
-            return frame.name .. '|' .. cell.Width() .. 'x' .. cell.Height() .. '|' .. Px()
-        end
-        local function Redraw(key)
-            local path = Vector.Draw(frame.name, frame.skin, cell.Width(), cell.Height(), Px())
-            if path then
-                cell:SetTexture(path)
-                drawn = key
-            end
-        end
-        cell:SetNeedsFrameUpdate(true)
-        cell.OnFrame = function(self, delta)
-            local key = Key()
-            if key == drawn then
-                pending = nil
-                return
-            end
-            if not drawn then
-                Redraw(key)
-            elseif key ~= pending then
-                pending, still = key, 0
-            else
-                still = still + (delta or 0)
-                if still >= 0.12 then
-                    Redraw(key)
-                end
-            end
-        end
-        frame.Set = function(self, other)
-            if other == self.name or not Vector.Has(other) then
-                return
-            end
-            self.name = other
-            Redraw(Key())
-        end
-        frame.SetSkin = function(self, skinName)
-            if skinName ~= self.skin then
-                self.skin = skinName
-                Redraw(Key())
-            end
-        end
-        frame.Show = function(self, shown)
-            if shown then cell:Show() else cell:Hide() end
-        end
-        frame.Destroy = function(self)
-            cell:Destroy()
-            self.cells = {}
-        end
-    end
     -- Where the renderer draws vector shapes, the frame is layers on this one bitmap: they follow the control by
-    -- their own anchors and the UI scale by ScfaUi_ShapeScale, so nothing runs per frame and nothing is drawn again.
-    if Vector.HasShapes(name) then
-        local function Apply()
-            -- the size matters only to frames that grow with their control, and may not be laid out yet
-            local px = Px()
-            local okw, w = pcall(control.Width)
-            local okh, h = pcall(control.Height)
-            local layers = Vector.ShapesOf(frame.name, frame.skin, (okw and w or 0) / px, (okh and h or 0) / px)
-            if layers then
-                cell:SetShapes(layers, kUnits)
-            end
-        end
-        Apply()
-        if Vector.ShapesFollowWidth(name) then
-            cell.Width.OnDirty = function() if not frame.svg then Apply() end end
-        end
-        -- the renderer can't draw them any more (renderer changed, GPU interface pass off): the picture comes back
-        cell.OnShapesUnavailable = function(self)
-            frame.svg = true
-            UseSvg()
-        end
-        frame.Set = function(self, other)
-            if other == self.name or not Vector.HasShapes(other) then
-                return
-            end
-            self.name = other
-            Apply()
-        end
-        frame.SetSkin = function(self, skinName)
-            if skinName ~= self.skin then
-                self.skin = skinName
-                Apply()
-            end
-        end
-        frame.Show = function(self, shown)
-            if shown then cell:Show() else cell:Hide() end
-        end
-        frame.Destroy = function(self)
-            cell:Destroy()
-            self.cells = {}
-        end
-        return frame
+    -- their own anchors and the UI scale by ScfaUi_ShapeScale, so they are set again only for a new name, faction or
+    -- (for frames that grow with their control) width. Elsewhere it is a picture drawn from SVG. When the renderer
+    -- stops drawing shapes the engine calls OnShapesUnavailable and the picture takes over; when it draws them again
+    -- (the GPU interface pass back on) the frame goes back to shapes.
+    local drawn, pending, still = nil, nil, 0
+    local shapesWidth = nil
+    local sized = Vector.ShapesFollowWidth(name)
+    local function Key()
+        return frame.name .. '|' .. cell.Width() .. 'x' .. cell.Height() .. '|' .. Px()
     end
-    UseSvg()
+    local function Redraw(key)
+        local path = Vector.Draw(frame.name, frame.skin, cell.Width(), cell.Height(), Px())
+        if path then
+            cell:SetTexture(path)
+            drawn = key
+        end
+    end
+    local function ApplyShapes()
+        -- the size matters only to frames that grow with their control, and may not be laid out yet
+        local px = Px()
+        local okw, w = pcall(control.Width)
+        local okh, h = pcall(control.Height)
+        shapesWidth = okw and w or nil
+        local layers = Vector.ShapesOf(frame.name, frame.skin, (okw and w or 0) / px, (okh and h or 0) / px)
+        if layers then
+            cell:SetShapes(layers, kUnits)
+        end
+    end
+    local function UseShapes()
+        frame.svg = false
+        ApplyShapes()
+        -- per frame only to follow the width; a picture frame checks its size each frame
+        cell:SetNeedsFrameUpdate(sized)
+    end
+    UseSvg = function()
+        if frame.svg == false then
+            cell:SetShapes(nil) -- only a frame that had shapes (frame.svg is nil until the first choice)
+        end
+        frame.svg = true
+        cell:SetNeedsFrameUpdate(true)
+        Redraw(Key()) -- at once, so the frame never shows blank
+    end
+    cell.OnShapesUnavailable = function(self)
+        -- tried again only after the renderer stopped drawing shapes and started again, or it would fail each frame
+        frame.failed = true
+        UseSvg()
+    end
+    cell.OnFrame = function(self, delta)
+        if not frame.svg then
+            local okw, w = pcall(control.Width)
+            if okw and w ~= shapesWidth then
+                ApplyShapes()
+            end
+            return
+        end
+        if not Vector.HasShapes(frame.name) then
+            frame.failed = nil
+        elseif not frame.failed then
+            UseShapes()
+            return
+        end
+        local key = Key()
+        if key == drawn then
+            pending = nil
+            return
+        end
+        if not drawn then
+            Redraw(key)
+        elseif key ~= pending then
+            pending, still = key, 0
+        else
+            still = still + (delta or 0)
+            if still >= 0.12 then
+                Redraw(key)
+            end
+        end
+    end
+    local function Refresh()
+        if frame.svg then Redraw(Key()) else ApplyShapes() end
+    end
+    frame.Set = function(self, other)
+        if other == self.name or not Vector.Has(other) then
+            return
+        end
+        self.name = other
+        sized = Vector.ShapesFollowWidth(other)
+        if not frame.svg and not Vector.HasShapes(other) then
+            UseSvg()
+        else
+            Refresh()
+            if not frame.svg then cell:SetNeedsFrameUpdate(sized) end
+        end
+    end
+    frame.SetSkin = function(self, skinName)
+        if skinName ~= self.skin then
+            self.skin = skinName
+            Refresh()
+        end
+    end
+    frame.Show = function(self, shown)
+        if shown then cell:Show() else cell:Hide() end
+    end
+    frame.Destroy = function(self)
+        cell:Destroy()
+        self.cells = {}
+    end
+    if Vector.HasShapes(name) then
+        UseShapes()
+    else
+        UseSvg()
+    end
     return frame
 end
 

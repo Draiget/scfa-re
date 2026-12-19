@@ -158,7 +158,7 @@ namespace moho
     const float scale
   )
   {
-    sGlobalScale = scale > 0.0f ? scale : 1.0f;
+    sGlobalScale = std::isfinite(scale) && scale > 0.0f && scale <= 64.0f ? scale : 1.0f;
   }
 
   bool UiShapeBuild(

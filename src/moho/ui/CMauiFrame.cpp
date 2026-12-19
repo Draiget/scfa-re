@@ -401,6 +401,7 @@ void moho::CMauiFrame::RenderChildControls(
   // Added in our engine implementation: with transitions running, each control is drawn with its own and its
   // ancestors' effect, and a subtree whose hide transition runs is drawn though hidden (UiTransition.h).
   const bool transitions = UI_TransitionsRunning();
+  UiEffectBatch effects(primBatcher);
 
   for (std::uint32_t childIndex = 0;; ++childIndex) {
     CMauiControl* const* const renderedBegin = mRenderedChildren.begin();
@@ -423,11 +424,8 @@ void moho::CMauiFrame::RenderChildControls(
     }
 
     SCFA_PROFILE_COUNT("ui.rendered", 1);
-    if (transitions) {
-      if (const UiDrawEffect effect = UI_TransitionEffect(childControl); !effect.IsIdentity()) {
-        UI_RenderWithEffect(childControl, primBatcher, drawMask, effect);
-        continue;
-      }
+    if (transitions && !effects.Use(UI_TransitionEffect(childControl))) {
+      continue; // faded out or scaled to nothing
     }
     childControl->DoRender(primBatcher, drawMask);
   }

@@ -224,7 +224,13 @@ local function Place(group, cell, plate, delta, skin)
     end
     -- Where the renderer draws vector shapes, the plate's frame is shape layers: they follow the cell's edges by
     -- themselves, so they are set again only when the faction, the scale or a size-bound frame's width changes.
-    if not cell.noShapes and Vector.HasShapes(group.kind) then
+    local shapes = Vector.HasShapes(group.kind)
+    -- a plate whose shapes failed stays a picture while the renderer draws shapes (they would fail again); once it
+    -- has stopped drawing them, the next time it starts they are tried again
+    if cell.noShapes and not shapes then
+        cell.noShapes = nil
+    end
+    if shapes and not cell.noShapes then
         local W, H = (plate.r - plate.l) / px, (plate.b - plate.t) / px
         local shapeKey = 'shapes|' .. px .. '|' .. skin .. (Vector.ShapesFollowWidth(group.kind) and ('|' .. W) or '')
         if shapeKey ~= cell.drawn then

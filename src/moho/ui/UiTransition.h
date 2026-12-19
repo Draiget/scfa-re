@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <string>
 
+#include "moho/math/VMatrix4.h"
+
 struct lua_State;
 
 namespace moho
@@ -98,9 +100,30 @@ namespace moho
   /** The effect of `control`'s own and its ancestors' running transitions. */
   [[nodiscard]] UiDrawEffect UI_TransitionEffect(const CMauiControl* control);
 
-  /** Draws `control` through `primBatcher` with `effect` applied, and puts the batcher back. */
-  void
-  UI_RenderWithEffect(CMauiControl* control, CD3DPrimBatcher* primBatcher, int drawMask, const UiDrawEffect& effect);
+  /**
+   * Draws a frame's controls in order with their effects: the batcher's view and alpha change (with a flush) only
+   * where the effect differs from the previous control's, so the children of one moving panel draw as one batch.
+   */
+  class UiEffectBatch
+  {
+  public:
+    explicit UiEffectBatch(CD3DPrimBatcher* primBatcher);
+    ~UiEffectBatch();
+    UiEffectBatch(const UiEffectBatch&) = delete;
+    UiEffectBatch& operator=(const UiEffectBatch&) = delete;
+
+    /** Makes `effect` the one what is drawn next gets; false when it hides the control entirely. */
+    bool Use(const UiDrawEffect& effect);
+
+  private:
+    void Restore();
+
+    CD3DPrimBatcher* mBatcher;
+    UiDrawEffect mCurrent;
+    bool mApplied = false;
+    VMatrix4 mView;
+    float mAlpha = 1.0f;
+  };
 
   /**
    * Reads a transition table at `index`: `alpha`, `x`, `y`, `scale` (a number: to that from the resting value,

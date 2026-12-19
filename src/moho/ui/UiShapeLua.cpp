@@ -3,6 +3,7 @@
 // Added in our engine implementation: Lua's shape layer tables read into UiShapeLayer (UiShape.h).
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -15,6 +16,19 @@ namespace moho
 {
   namespace
   {
+    // A shape's numbers are design units around a control: anything past this is a mistake, and a NaN or a huge
+    // value would give a quad that covers the screen (or none) every frame.
+    constexpr float kMaxMagnitude = 16384.0f;
+    // Widths and blurs set how far a shape's quad reaches past its box (UiShapeBuild).
+    constexpr float kMaxReach = 256.0f;
+
+    bool Usable(
+      const float v
+    )
+    {
+      return std::isfinite(v) && std::fabs(v) <= kMaxMagnitude;
+    }
+
     float Saturate(
       const float v
     )
@@ -53,6 +67,10 @@ namespace moho
       bool ok = true;
       if (lua_isnumber(L, -1)) {
         out = static_cast<float>(lua_tonumber(L, -1));
+        if (!Usable(out)) {
+          why = std::string("'") + key + "' must be a finite number within 16384";
+          ok = false;
+        }
       } else if (!lua_isnil(L, -1)) {
         why = std::string("'") + key + "' must be a number";
         ok = false;
@@ -109,6 +127,11 @@ namespace moho
       bool ok = true;
       if (lua_isnumber(L, -1)) {
         const auto v = static_cast<float>(lua_tonumber(L, -1));
+        if (!Usable(v)) {
+          lua_pop(L, 1);
+          why = std::string("'") + key + "' must be a finite number within 16384";
+          return false;
+        }
         std::fill(out, out + count, v);
         if (read != nullptr) {
           *read = count;
@@ -122,9 +145,9 @@ namespace moho
             lua_pop(L, 1);
             break;
           }
-          if (!lua_isnumber(L, -1)) {
+          if (!lua_isnumber(L, -1) || !Usable(static_cast<float>(lua_tonumber(L, -1)))) {
             lua_pop(L, 1);
-            why = std::string("'") + key + "' must hold numbers";
+            why = std::string("'") + key + "' must hold finite numbers within 16384";
             ok = false;
             break;
           }
@@ -274,6 +297,17 @@ namespace moho
     ) {
       return false;
     }
+    for (float* const width :
+         {&layer.mCoreWidth,
+          &layer.mHaloWidth,
+          &layer.mHaloBlur,
+          &layer.mWashWidth,
+          &layer.mWashBlur,
+          &layer.mEdgeWidth,
+          &layer.mShadowBlur}) {
+      *width = std::clamp(*width, 0.0f, kMaxReach);
+    }
+    layer.mShadowDrop = std::clamp(layer.mShadowDrop, -kMaxReach, kMaxReach);
     if (layer.mWashWidth > 0.0f && layer.mWashColor == 0u) {
       layer.mWashColor = layer.mGlowColor; // the light the tube gives off
     }
@@ -319,7 +353,7 @@ namespace moho
         int read = 0;
         for (; read < 4; ++read) {
           lua_rawgeti(L, point, read + 1);
-          const bool number = lua_isnumber(L, -1) != 0;
+          const bool number = lua_isnumber(L, -1) != 0 && Usable(static_cast<float>(lua_tonumber(L, -1)));
           if (number) {
             values[read] = static_cast<float>(lua_tonumber(L, -1));
           }

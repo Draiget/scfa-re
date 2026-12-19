@@ -6,6 +6,7 @@
 #include "moho/ui/UiShape.h"
 #include "moho/ui/UiShapeFallback.h"
 
+#include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1134,7 +1135,7 @@ int moho::cfunc_CMauiBitmapSetShapes(
     scale = static_cast<float>(lua_tonumber(L, 3));
   }
   bitmap->mShapeLayers = std::move(layers);
-  bitmap->mShapeScale = scale > 0.0f ? scale : 1.0f;
+  bitmap->mShapeScale = std::isfinite(scale) && scale > 0.0f && scale <= 64.0f ? scale : 1.0f;
   return 0;
 }
 

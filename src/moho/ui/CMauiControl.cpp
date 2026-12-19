@@ -1684,6 +1684,8 @@ moho::CMauiControl::CMauiControl(
   if (parent != nullptr) {
     ListLinkBefore(static_cast<CMauiControlListNode*>(&parent->mChildrenList));
     SetHidden(parent->IsHidden());
+    // Added in our engine implementation: a child made while its parent's hide transition runs fades out with it.
+    mLeaving = parent->mLeaving;
 
     mRenderPass = parent->mRenderPass;
     mRootFrame = parent->mRootFrame;
