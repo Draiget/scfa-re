@@ -501,6 +501,13 @@ set_target_properties(scfa_collector_pool_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME collector_pool COMMAND scfa_collector_pool_tests)
 set_tests_properties(collector_pool PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# Added in our engine implementation: the load records of headless --load-trace (issue #779).
+add_executable(scfa_sim_load_trace_tests EXCLUDE_FROM_ALL sim/SimLoadTraceTests.cpp)
+target_link_libraries(scfa_sim_load_trace_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_sim_load_trace_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME sim_load_trace COMMAND scfa_sim_load_trace_tests)
+set_tests_properties(sim_load_trace PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: queue reorder plans (doing a queued order first, dropping an
 # order on another).
 add_executable(scfa_queue_reorder_tests EXCLUDE_FROM_ALL sim/QueueReorderPlanTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/ui/QueueReorderPlan.cpp)

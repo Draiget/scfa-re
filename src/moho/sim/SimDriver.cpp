@@ -3,6 +3,7 @@
 #include "SimDriver.h"
 
 #include "moho/sim/ReplayTimeline.h"
+#include "moho/sim/SimBeatTimes.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "platform/Interlocked.h"
 #include "moho/core/ThreadPlacement.h"
@@ -1073,6 +1074,14 @@ void CSimDriver::ExecuteDispatchStepLocked(
   }
 
   const float dispatchDurationMs = static_cast<float>(dispatchTimer.ElapsedMilliseconds());
+  if (SIM_LoadTraceOn()) { // Added in our engine implementation (headless --load-trace): the time the speed uses
+    SSimLoadRecord record;
+    record.kind = SSimLoadRecord::EKind::Dispatch;
+    record.index = SIM_LoadTraceBeatIndex();
+    record.beat = static_cast<std::uint32_t>(beatToDispatch);
+    record.dispatchNanoseconds = static_cast<std::uint64_t>(static_cast<double>(dispatchDurationMs) * 1.0e6);
+    SIM_LoadTraceNote(record);
+  }
   mSimSpeedSamples.Append(dispatchDurationMs);
 
   const float medianDispatchMs = mSimSpeedSamples.Median();
