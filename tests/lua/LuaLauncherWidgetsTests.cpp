@@ -33,7 +33,7 @@ namespace
                               { __call = function() return 100 end })
         end
         local function Noop() end
-        local function Control()
+        local function ListControl()
           return { Left = Edge(), Right = Edge(), Top = Edge(), Bottom = Edge(), Width = Edge(), Height = Edge(),
                    Depth = Edge(), SetText = Noop, SetSolidColor = Noop }
         end
@@ -47,6 +47,7 @@ namespace
           end })
         end
         function Control()
+          if listTest then return ListControl() end
           local control = { Left = Var(0), Top = Var(0), Width = Var(0), Height = Var(0), Depth = Var(0) }
           control.Right = Var(function() return control.Left() + control.Width() end)
           control.Bottom = Var(function() return control.Top() + control.Height() end)
@@ -161,6 +162,7 @@ namespace
   )
   {
     Run(R"(
+      listTest = true
       function ScrollMark() end
       local function Pick(item, double) selected, watched = item.key, double end
       local function Menu(item, row, event)
@@ -232,6 +234,7 @@ namespace
   )
   {
     Run(R"(
+      listTest = true
       function ScrollMark() end
       function MapPicture(frame)
         function frame:SetMap(folder) self.map = folder end
