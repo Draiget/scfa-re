@@ -57,6 +57,28 @@ TEST(
 
 TEST(
   WaterBodyTracker,
+  BroadHullsEaseTheWashWithoutChangingTheBow
+)
+{
+  using namespace moho::water;
+  HullFoot hull;
+  hull.nx = 4;
+  hull.nz = 12;
+  const float narrow = WakeWashFoam(hull, 0.5f, 1.0f);
+  const float broad = WakeWashFoam(hull, 1.0f, 1.0f);
+  EXPECT_FLOAT_EQ(narrow, kBodyWashFoam);
+  EXPECT_GT(broad, kBodyBowFoam);
+  EXPECT_LT(broad, WakeWashFoam(hull, 0.75f, 1.0f));
+  EXPECT_FLOAT_EQ(broad, WakeWashFoam(hull, 2.0f, 1.0f));
+  EXPECT_FLOAT_EQ(BodyFoam(0.0f, broad), 0.0f);
+  EXPECT_FLOAT_EQ(BodyFoam(0.5f, broad), 0.5f * kBodyBowFoam);
+  EXPECT_FLOAT_EQ(BodyFoam(-0.5f, narrow), 0.5f * kBodyWashFoam);
+  EXPECT_LT(BodyFoam(-0.5f, broad), BodyFoam(-0.5f, narrow));
+  EXPECT_FLOAT_EQ(BodyFoam(-0.5f, broad), BodyFoam(-0.125f, broad) + BodyFoam(-0.375f, broad));
+}
+
+TEST(
+  WaterBodyTracker,
   TheTwoSidesOfAWakeStillBalance
 )
 {

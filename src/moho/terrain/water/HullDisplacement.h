@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "HullFoot.h"
+#include "WaterSimParams.h"
 
 // What a body has done to the water between two frames, as the change of the volume it takes up in every bin of the
 // world (HullFoot.h). Pure functions on plain numbers (no engine types), so the headless lab can drive it too.
@@ -20,6 +21,7 @@
 namespace moho::water
 {
   constexpr float kBodyBin = 1.0f; // world units
+  constexpr float kMinWakeLayer = 0.18f;
 
   struct BodyBin
   {
@@ -37,7 +39,27 @@ namespace moho::water
   )
   {
     const float beam = std::min(foot.nx * foot.cellX * sx, foot.nz * foot.cellZ * sz);
-    return std::clamp(0.08f * beam, 0.18f, 0.32f);
+    return std::clamp(0.08f * beam, kMinWakeLayer, 0.32f);
+  }
+
+  // Broad hulls already leave a wider trail. Ease only the extra wash above the bow's foam yield so the
+  // original wake particles can show through. The coefficient stays the same if a move spans several frames.
+  inline float WakeWashFoam(
+    const HullFoot& foot,
+    const float sx,
+    const float sz
+  )
+  {
+    const float weight = kMinWakeLayer / WakeLayer(foot, sx, sz);
+    return kBodyBowFoam + (kBodyWashFoam - kBodyBowFoam) * weight;
+  }
+
+  inline float BodyFoam(
+    const float delta,
+    const float wash
+  )
+  {
+    return delta < 0.0f ? -wash * delta : kBodyBowFoam * delta;
   }
 
   // A column one layer deep keeps its original weight. Thin edges gain influence and a deep keel approaches

@@ -347,12 +347,13 @@ namespace moho::water
           );
         }
       }
+      const float wash = water::WakeWashFoam(foot, pose.values[7], pose.values[9]);
       const float push = water::kBodyPush * water::SimBodyScale();
       const float foamScale = water::SimBodyFoamScale();
       Bodies().Update(&instance, bins, [&](const float x, const float z, const float delta) {
         // (a bin of the world is a unit of ground: the volume that came or went is the height of the water it raises
         // there)
-        const float foam = (delta > 0.0f ? water::kBodyBowFoam * delta : -water::kBodyWashFoam * delta) * foamScale;
+        const float foam = water::BodyFoam(delta, wash) * foamScale;
         water::SimAddSource(x, z, water::kBodyRadius, push * delta, foam, true);
       });
       Bodies().Remember(&instance, pose);

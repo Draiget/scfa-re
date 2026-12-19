@@ -54,6 +54,8 @@ happens in the fog.
   since the last frame in each one-unit bin goes in: a bow raises the water, a stern leaves a gap, a body that falls into the sea makes a splash. A body that
   is seen for the first time makes nothing happen. (This replaces the hand-made wake for meshes that have a volume: `ren_WaterSimBody 0` brings it back.)
   The file is called HullDisplacement because the engine's "water body" is a lake.
+  The surface layer is 8% of the shorter horizontal span of the mesh, clamped to 0.18–0.32 world units. A broad hull leaves a wider wash, so each
+  bin throws less extra foam where the hull leaves it. Small craft keep the full wash. The signed push, bow foam and original particles are unchanged.
 * **Impacts** (`WaterImpact.h`): a shell, bomb or torpedo that lands on or under the water (`Projectile::Impact`) and a hull that goes down (`Unit::Kill`) or a
   wreck that falls into the sea (`CUnitMotion`) throw a crater with a rim (no volume, so no mound is left to ring), a few smaller craters and mounds, and a
   burst of foam, sized by the cube root of the damage or the square root of the build cost. The sim files call `SimWaterImpact` / `SimWaterUnitDeath`
