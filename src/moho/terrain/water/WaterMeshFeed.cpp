@@ -66,10 +66,15 @@ namespace moho::water
     // Units and buildings are what a body in the water is: the material of a bucket that draws into the sun shadow map
     // (the render stage has the depth bit and a depth technique is defined, the gate of MeshRenderer::RenderDepth).
     bool IsSolidBody(
-      const MeshLOD& lod
+      MeshLOD& lod
     )
     {
-      const MeshMaterial& material = lod.mat;
+      MeshMaterial& material = lod.mat;
+      if (!material.mDepthTechniqueResolved && (material.mShaderIndex < 0 || (material.mShaderIndex & 1) != 0)) {
+        // The shadow pass may never have run for this material at the current zoom.
+        // This lookup also caches the depth technique for materials that do not use traced shadows.
+        (void)MeshMaterialTraced(material);
+      }
       return material.mShaderIndex >= 0 && (material.mShaderIndex & 1) != 0 && material.mDepthTechniqueResolved &&
         material.mDepthTechnique.size() != 0;
     }
