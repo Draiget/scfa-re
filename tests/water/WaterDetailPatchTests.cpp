@@ -52,6 +52,10 @@ TEST(
   EXPECT_EQ(Count(text, kDampedRelief), 1U);
   const std::size_t declared = text.find("float2 scfaExcessSlope = scfaBend * (0.8 / max(N.y, 0.0001));");
   ASSERT_NE(declared, std::string::npos);
+  // Relief and reflection must start from the same limited bend, including on the steep face of a wake.
+  const std::size_t bend = text.find("float2 scfaBend = ScfaWaterBend(simRipple);");
+  ASSERT_LT(bend, declared);
+  EXPECT_LT(text.find("float4 simRipple = ScfaWaterRipple(worldPos.xz);"), bend);
   // Taken from the normal before the bend: declared ahead of the line that bends it, and ahead of its one use.
   EXPECT_LT(declared, text.find("N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"));
   EXPECT_LT(declared, text.find(kDampedRelief));

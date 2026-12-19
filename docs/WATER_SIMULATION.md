@@ -54,6 +54,8 @@ happens in the fog.
   since the last frame in each one-unit bin goes in: a bow raises the water, a stern leaves a gap, a body that falls into the sea makes a splash. A body that
   is seen for the first time makes nothing happen. (This replaces the hand-made wake for meshes that have a volume: `ren_WaterSimBody 0` brings it back.)
   The file is called HullDisplacement because the engine's "water body" is a lake.
+  The surface layer is 8% of the shorter horizontal span of the mesh, clamped to 0.18–0.32 world units. A broad hull leaves a wider wash, so each
+  bin throws less extra foam where the hull leaves it. Small craft keep the full wash. The signed push, bow foam and original particles are unchanged.
 * **Impacts** (`WaterImpact.h`): a shell, bomb or torpedo that lands on or under the water (`Projectile::Impact`) and a hull that goes down (`Unit::Kill`) or a
   wreck that falls into the sea (`CUnitMotion`) throw a crater with a rim (no volume, so no mound is left to ring), a few smaller craters and mounds, and a
   burst of foam, sized by the cube root of the damage or the square root of the build cost. The sim files call `SimWaterImpact` / `SimWaterUnitDeath`
@@ -69,8 +71,10 @@ happens in the fog.
 * **Shore field** (`ShoreField.h`): for every height sample the distance to the nearest land sample (exact Euclidean distance transform) and the fetch of the
   wind (how far the water runs upwind before it meets land). Shore waves, swash, beach foam and the calm of lakes and lees come from it; a lake of 60 units
   never gets the swell of the open sea.
-* **Foam**: a channel that spreads a little and fades in a couple of seconds, thrown by sources, by breaking crests and by the surf at the beach, drawn as a
-  noise-broken threshold (`WaterShaderCommon.h`: value and gradient noise, the foam look).
+* **Foam** spreads and fades in a channel fed by sources, breaking crests and surf. The shader in `WaterShaderCommon.h` breaks the wash into patches
+  at fixed world scales. Each layer fades to its mean as it gets too fine for a pixel. Pulling the camera back leaves a thin wash in the same place.
+* **Wave tilt** in both water shaders follows gentle slopes and rolls off smoothly towards 0.4 on steep ones. This keeps the bow wave from bending the
+  reflection by exactly the same amount across its steep face. The wave heights and the projected grid are unchanged.
 
 ## The ocean
 

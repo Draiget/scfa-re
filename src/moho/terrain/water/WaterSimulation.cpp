@@ -2321,6 +2321,13 @@ float ScfaWaterFoam(float2 xz)
     return f;
 }
 
+// Keep the response to small slopes. Roll off towards a tilt of 0.4 without a flat band on steep bow waves.
+float2 ScfaWaterBend(float4 ripple)
+{
+    float2 bend = -ripple.xy * (ripple.w * waterSimParams2.y);
+    return bend * rsqrt(1.0 + 6.25 * dot(bend, bend));
+}
+
 // slope x, slope z, height, weight (0 outside the window the simulation follows)
 float4 ScfaWaterRipple(float2 xz)
 {
@@ -2415,8 +2422,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n    // the tilt the waves add to the normal is limited: a steep one (a hull's hump, a splash) swings the "
       "reflection and the refraction across the"
       "\n    // screen and paints the hull's colours around the ship in smears"
-      "\n    float2 scfaBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
-      "\n    scfaBend *= min(1.0, 0.5 / max(length(scfaBend), 0.0001));"
+      "\n    float2 scfaBend = ScfaWaterBend(simRipple);"
       "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    // sharper highlights, and a slow, large scale undulation from two low frequency reads of the shipped "
       "normal maps (noise: no lattice)"
@@ -2545,8 +2551,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     text.insert(
       normalAt + normal.size(),
       "\n    float4 simRipple = ScfaWaterRipple(worldPos.xz);"
-      "\n    float2 scfaBend = float2(-simRipple.x, -simRipple.y) * (simRipple.w * waterSimParams2.y);"
-      "\n    scfaBend *= min(1.0, 0.5 / max(length(scfaBend), 0.0001));"
+      "\n    float2 scfaBend = ScfaWaterBend(simRipple);"
       "\n    float2 scfaExcessSlope = scfaBend * (0.8 / max(N.y, 0.0001));"
       "\n    N = normalize(N + float3(scfaBend.x, 0.0, scfaBend.y));"
       "\n    waveCrest = saturate(waveCrest + simRipple.w * saturate(abs(simRipple.z) * waterSimParams2.z));"
