@@ -136,7 +136,7 @@ class Prediction(unittest.TestCase):
     def test_ratio_scaling(self):
         ref = m.Curve(0, 1.0, [(1000, 11.0)])
         fast = m.Curve(0, 0.5, [(1000, 5.5)])
-        out = m.predict_dispatch([10.0, 20.0], [1000, 1000], fast, ref)
+        out = m.predict_dispatch([10.0, 20.0], [1000, 1000], fast, ref, [0.0, 0.0])
         self.assertAlmostEqual(out[0], 5.0)
         self.assertAlmostEqual(out[1], 10.0)
 
@@ -145,6 +145,8 @@ class Prediction(unittest.TestCase):
         fast = m.Curve(0, 0.5, [(1000, 5.5)])
         # The reference predicting itself gets its own times back, collection beat included.
         self.assertEqual(m.predict_dispatch([10.0, 50.0], [1000, 1000], ref, ref, [0.0, 40.0], [0.0, 40.0]), [10.0, 50.0])
+        with self.assertRaises(ValueError):  # no per-beat collections for the reference (a format-1 trace)
+            m.predict_dispatch([10.0, 50.0], [1000, 1000], fast, ref)
         with self.assertRaises(ValueError):  # no G_m for this PC
             m.predict_dispatch([10.0, 50.0], [1000, 1000], fast, ref, [0.0, 40.0])
         # A faster PC: the regular 10 ms halves; the collection beat keeps half its regular part plus its own 30 ms.

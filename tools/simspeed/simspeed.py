@@ -269,15 +269,18 @@ def fit_line(xs, ys):
 # ----------------------------------------------------------------------------------------------- prediction (7)
 def predict_dispatch(ref_dispatch_ms, ref_units, curve_m, curve_ref, ref_collection_ms=None, collection_m=None):
     """7.2: a PC's dispatch times on a reference replay. The reference beat's regular part, its dispatch time less the
-    collection it ran (ref_collection_ms, 0 on regular beats, Series.beat_collection_ms), is scaled by the ratio of the
+    collection it ran (ref_collection_ms, required, 0 on regular beats, Series.beat_collection_ms), is scaled by the ratio of the
     two probe curves at the beat's unit count; a collection beat then gets this PC's collection time instead
     (collection_m, per beat: G_m at the beat's heap from the probe's fit). With collections and no collection_m it
     raises, so a missing G_m can't quietly become the reference's."""
-    if ref_collection_ms and any(g > 0 for g in ref_collection_ms) and collection_m is None:
+    if ref_collection_ms is None:
+        raise ValueError("predict_dispatch: give the reference's collection time per beat (0 on regular beats); "
+                         "a trace without them would scale its collections by the CPU ratio")
+    if any(g > 0 for g in ref_collection_ms) and collection_m is None:
         raise ValueError("predict_dispatch: the reference has collection beats; give this PC's collection_m")
     out = []
     for i, (d, u) in enumerate(zip(ref_dispatch_ms, ref_units)):
-        g_ref = ref_collection_ms[i] if ref_collection_ms else 0.0
+        g_ref = ref_collection_ms[i]
         ref = curve_ref(u)
         part = max(0.0, d - g_ref)  # the log's collection time and the dispatch timer are separate clocks
         regular = part * (curve_m(u) / ref) if ref > 0 else part
