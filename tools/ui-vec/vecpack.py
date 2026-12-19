@@ -24,7 +24,8 @@ VERSION = 2  # 2: a paint carries up to 4 gradient stops with their offsets
 MAX_STOPS = 4
 FILL_NONZERO, FILL_EVENODD, STROKE = 0, 1, 2
 STROKE_BUTT, STROKE_SQUARE = 3, 4  # strokes whose open ends are cut flat, or squared half the width past the end
-PAINT_SOLID, PAINT_LINEAR, PAINT_CURRENT = 0, 1, 2
+PAINT_SOLID, PAINT_LINEAR, PAINT_CURRENT, PAINT_STRIPES = 0, 1, 2, 3
+CLIP_NONZERO, CLIP_EVENODD = 5, 6  # a clip-path outline: the layers naming it (group >> 16) show only inside it
 TOLERANCE = 1.0 / 64.0  # picture units: how far a quadratic may stray from the cubic it replaces
 
 SVG_NS = '{http://www.w3.org/2000/svg}'
@@ -438,10 +439,10 @@ def with_end_markers(quads):
 # ---------------------------------------------------------------- the document
 
 PAINTED = {'path', 'circle', 'ellipse', 'rect', 'line', 'polygon', 'polyline'}
-IGNORED = {'title', 'desc', 'metadata', 'defs', 'linearGradient', 'stop'}
+IGNORED = {'title', 'desc', 'metadata', 'defs', 'linearGradient', 'stop', 'clipPath', 'pattern'}
 STYLE_KEYS = {'fill', 'stroke', 'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'fill-rule',
               'stroke-linecap', 'stroke-linejoin', 'color', 'stroke-dasharray', 'stroke-dashoffset', 'paint-order',
-              'filter'}
+              'filter', 'clip-path', 'clip-rule'}
 BLUR = re.compile(r'^blur\(\s*([-+]?(?:\d+\.?\d*|\.\d+))(?:px)?\s*\)$')
 
 
@@ -480,8 +481,10 @@ def compile_svg(text, name, tol=TOLERANCE):
         if local(el.tag) == 'linearGradient':
             stops = [s for s in el if local(s.tag) == 'stop']
             if not 2 <= len(stops) <= MAX_STOPS:
-                raise VecError('%s: gradient %s has %d stops, 2 to %d are supported' % (name, el.get('id'), len(stops),
-                                                                                       MAX_STOPS))
+                # refused only where something is painted with it
+                gradients[el.get('id')] = '%s: gradient %s has %d stops, 2 to %d are supported' % (
+                    name, el.get('id'), len(stops), MAX_STOPS)
+                continue
             cols = []
             last = 0.0
             for s in stops:
@@ -496,15 +499,47 @@ def compile_svg(text, name, tol=TOLERANCE):
             coords = [el.get(k, d) for k, d in (('x1', '0'), ('y1', '0'), ('x2', '1'), ('y2', '0'))]
             vals = [float(c.rstrip('%')) / (100.0 if c.endswith('%') else 1.0) for c in coords]
             gradients[el.get('id')] = (cols, vals, units)
+    # a pattern is drawn only as horizontal stripes: one rect across its whole tile, repeated down the picture
+    patterns, clips = {}, {}
+    for el in root.iter():
+        if local(el.tag) == 'pattern':
+            pid = el.get('id')
+            if el.get('patternUnits') != 'userSpaceOnUse' or el.get('patternTransform') or el.get('viewBox'):
+                raise VecError('%s: pattern %s: only userSpaceOnUse tiles without a transform are supported' % (name, pid))
+            tile_w, tile_h = float(el.get('width', '0')), float(el.get('height', '0'))
+            kids = [c for c in el if local(c.tag) not in ('title', 'desc')]
+            r = kids[0] if len(kids) == 1 and local(kids[0].tag) == 'rect' else None
+            rst = style_of(r, {}, name) if r is not None else {}
+            if r is None or tile_w <= 0 or tile_h <= 0 or r.get('transform') or rst.get('stroke', 'none') != 'none':
+                raise VecError('%s: pattern %s: only one unstroked rect in a tile is supported' % (name, pid))
+            rx, ry = float(r.get('x', '0')), float(r.get('y', '0'))
+            rw, rh = float(r.get('width', '0')), float(r.get('height', '0'))
+            if rx > 0 or rx + rw < tile_w:
+                raise VecError('%s: pattern %s: its rect must cross the whole tile (stripes)' % (name, pid))
+            top, bottom = max(ry, 0.0), min(ry + rh, tile_h)
+            alpha = float(rst.get('opacity', 1.0)) * float(rst.get('fill-opacity', 1.0))
+            colour = with_alpha(parse_color(rst.get('fill', '#000'), name), alpha)
+            patterns[pid] = (tile_h, max(0.0, bottom - top), float(el.get('y', '0')) + top, colour)
+        elif local(el.tag) == 'clipPath':
+            clips[el.get('id')] = el
 
     layers, paints = [], []
 
-    def paint_for(value, opacity, color, where, bounds):
+    def paint_for(value, opacity, color, where, bounds, m):
         value = value.strip()
         if value.startswith('url('):
             gid = value[4:].strip(')# ')
+            if gid in patterns:
+                if m[1] != 0 or m[2] != 0 or m[3] <= 0:
+                    raise VecError('%s: pattern %s under a rotation or flip is not supported' % (where, gid))
+                period, height, start, colour = patterns[gid]
+                paints.append((PAINT_STRIPES, colour, 0, opacity, [period * m[3], height * m[3], start * m[3] + m[5],
+                                                                   0.0], []))
+                return len(paints) - 1
             if gid not in gradients:
                 raise VecError('%s: gradient %s not found' % (where, gid))
+            if isinstance(gradients[gid], str):
+                raise VecError(gradients[gid])
             cols, v, units = gradients[gid]
             if units == 'objectBoundingBox':
                 x0, y0, x1, y1 = bounds
@@ -525,6 +560,62 @@ def compile_svg(text, name, tol=TOLERANCE):
         return [min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad]
 
     groups = [0]  # opacity groups handed out so far
+    clip_count = [0]
+
+    def outline_of(el, tag, where):
+        f = lambda k, d='0': float(el.get(k, d))
+        if tag == 'path':
+            return parse_path(el.get('d'), where)
+        if tag == 'circle':
+            return ellipse_path(f('cx'), f('cy'), f('r'), f('r'))
+        if tag == 'ellipse':
+            return ellipse_path(f('cx'), f('cy'), f('rx'), f('ry'))
+        if tag == 'rect':
+            return rect_path(f('x'), f('y'), f('width'), f('height'), f('rx'), f('ry'))
+        if tag == 'line':
+            return parse_path('M%r %rL%r %r' % (f('x1'), f('y1'), f('x2'), f('y2')), where)
+        return points_path(el.get('points'), tag == 'polygon')
+
+    def closed_quads(sub, m):
+        quads = to_quads(sub, m, tol)  # after the transform: the tolerance is in picture units
+        # an open subpath is filled as if closed: add the closing line in the outline's units
+        for sp in sub:
+            first, last = apply(m, sp[0][1]), apply(m, sp[-1][-1])
+            if first != last:
+                quads.append((last, ((first[0] + last[0]) / 2, (first[1] + last[1]) / 2), first))
+        return quads
+
+    def start_clip(ref, m, st, where):
+        """A clip-path reference: its outline as a clip layer; True when it hides everything."""
+        ref = ref.strip()
+        cid = ref[4:].strip(')# ') if ref.startswith('url(') else None
+        if cid not in clips:
+            raise VecError('%s: clip path %s not found' % (where, ref))
+        if 'clip' in st:
+            raise VecError('%s: a clip path inside another is not supported' % where)
+        cel = clips[cid]
+        if cel.get('clipPathUnits', 'userSpaceOnUse') != 'userSpaceOnUse':
+            raise VecError('%s: clip path %s: only userSpaceOnUse is supported' % (where, cid))
+        kids = [c for c in cel if local(c.tag) not in ('title', 'desc')]
+        if len(kids) != 1 or local(kids[0].tag) not in PAINTED:
+            raise VecError('%s: clip path %s: only one shape is supported' % (where, cid))
+        child = kids[0]
+        cm = mul(mul(m, parse_transform(cel.get('transform'), where)), parse_transform(child.get('transform'), where))
+        sub = outline_of(child, local(child.tag), where)
+        if not sub:
+            return True
+        rule = style_of(child, {}, where).get('clip-rule') or cel.get('clip-rule') or 'nonzero'
+        quads = closed_quads(sub, cm)
+        clip_count[0] += 1
+        if clip_count[0] > 0xffff:
+            raise VecError('%s: too many clip paths' % where)
+        bounds = bounds_of(quads, 0.0)
+        group, group_opacity = st.get('group', (0, 1.0))
+        paints.append((PAINT_SOLID, 0, 0, 1.0, [0, 0, 0, 0], []))
+        layers.append((CLIP_EVENODD if rule.strip() == 'evenodd' else CLIP_NONZERO, len(paints) - 1, 0.0, quads, bounds,
+                       0.0, group | (clip_count[0] << 16), group_opacity))
+        st['clip'] = (clip_count[0], bounds)
+        return False
 
     def walk(el, m, inherited):
         tag = local(el.tag)
@@ -544,6 +635,11 @@ def compile_svg(text, name, tol=TOLERANCE):
                 raise VecError('%s: filter %s is not supported (only blur(n))' % (where, filt))
             own = float(found.group(1)) * scale_of(m)
             st['blur'] = math.sqrt(inherited.get('blur', 0.0) ** 2 + own * own)
+        # clip-path: what the element draws shows only inside the clip's outline (not inherited: it is the group's)
+        clip_ref = st.pop('clip-path', None)
+        if clip_ref is not None and clip_ref.strip() != 'none':
+            if start_clip(clip_ref, m, st, where):
+                return
         if tag in ('svg', 'g'):
             # a group's opacity applies once to what it draws: its layers are put together first (one opacity group;
             # deeper ones multiply into their layers)
@@ -555,21 +651,7 @@ def compile_svg(text, name, tol=TOLERANCE):
             for child in el:
                 walk(child, m, st)
             return
-        f = lambda k, d='0': float(el.get(k, d))
-        if tag == 'path':
-            sub = parse_path(el.get('d'), where)
-        elif tag == 'circle':
-            sub = ellipse_path(f('cx'), f('cy'), f('r'), f('r'))
-        elif tag == 'ellipse':
-            sub = ellipse_path(f('cx'), f('cy'), f('rx'), f('ry'))
-        elif tag == 'rect':
-            sub = rect_path(f('x'), f('y'), f('width'), f('height'), f('rx'), f('ry'))
-        elif tag == 'line':
-            sub = parse_path('M%r %rL%r %r' % (f('x1'), f('y1'), f('x2'), f('y2')), where)
-        elif tag == 'polygon':
-            sub = points_path(el.get('points'), True)
-        else:
-            sub = points_path(el.get('points'), False)
+        sub = outline_of(el, tag, where)
         if not sub:
             return
         opacity = st['opacity_mul'] * float(st.get('opacity', 1.0))
@@ -577,21 +659,25 @@ def compile_svg(text, name, tol=TOLERANCE):
         quads = to_quads(sub, m, tol)  # after the transform: the tolerance is in picture units
         fill = st.get('fill', '#000')
         group, group_opacity = st.get('group', (0, 1.0))
-        extras = (st.get('blur', 0.0), group, group_opacity)
+        clip, clip_bounds = st.get('clip', (0, None))
+        extras = (st.get('blur', 0.0), group | (clip << 16), group_opacity)
+
+        def clipped(b):
+            # a clipped layer can show only inside its clip: its bounds shrink to the clip's
+            if clip_bounds is None:
+                return b
+            return [max(b[0], clip_bounds[0]), max(b[1], clip_bounds[1]), min(b[2], clip_bounds[2]),
+                    min(b[3], clip_bounds[3])]
+
         # paint-order 'stroke ...' puts the stroke under the fill
         stroke_first = (st.get('paint-order') or 'normal').split()[0] == 'stroke'
         fill_at = len(layers)
         if fill != 'none':
-            closed = [q for q in quads]
-            # an open subpath is filled as if closed: add the closing line in the outline's units
-            for sp in sub:
-                first, last = apply(m, sp[0][1]), apply(m, sp[-1][-1])
-                if first != last:
-                    closed.append((last, ((first[0] + last[0]) / 2, (first[1] + last[1]) / 2), first))
+            closed = closed_quads(sub, m)
             b = bounds_of(closed, 3.0 * st.get('blur', 0.0))
             kind = FILL_EVENODD if st.get('fill-rule') == 'evenodd' else FILL_NONZERO
-            pi = paint_for(fill, opacity * float(st.get('fill-opacity', 1.0)), color, where, b)
-            layers.append((kind, pi, 0.0, closed, b) + extras)
+            pi = paint_for(fill, opacity * float(st.get('fill-opacity', 1.0)), color, where, b, m)
+            layers.append((kind, pi, 0.0, closed, clipped(b)) + extras)
         stroke = st.get('stroke', 'none')
         if stroke != 'none':
             half = float(str(st.get('stroke-width', '1')).rstrip('px')) * scale_of(m) / 2.0
@@ -605,13 +691,13 @@ def compile_svg(text, name, tol=TOLERANCE):
                 if not quads:
                     return
             b = bounds_of(quads, half + 3.0 * st.get('blur', 0.0))
-            pi = paint_for(stroke, opacity * float(st.get('stroke-opacity', 1.0)), color, where, b)
+            pi = paint_for(stroke, opacity * float(st.get('stroke-opacity', 1.0)), color, where, b, m)
             # SVG's default end is flat (butt)
             cap = (st.get('stroke-linecap') or 'butt').strip()
             kind = STROKE if cap == 'round' else STROKE_SQUARE if cap == 'square' else STROKE_BUTT
             if kind != STROKE:
                 quads = with_end_markers(quads)
-            layer = (kind, pi, half, quads, b) + extras
+            layer = (kind, pi, half, quads, clipped(b)) + extras
             if stroke_first and fill != 'none':
                 layers.insert(fill_at, layer)
             else:

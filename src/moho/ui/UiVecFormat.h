@@ -50,6 +50,8 @@ namespace moho
     Stroke = 2u,       // round ends
     StrokeButt = 3u,   // open ends cut flat at the end point (SVG's default)
     StrokeSquare = 4u, // open ends squared half the width past the end point
+    ClipNonZero = 5u,  // a clip-path outline: draws nothing; later layers naming it (mGroup >> 16) show only inside
+    ClipEvenOdd = 6u,
   };
 
   /** A flat- or square-ended stroke marks each open end with a segment whose three points are that end; it draws
@@ -64,7 +66,9 @@ namespace moho
     std::uint32_t mPaint = 0u; // index into the paints
     float mHalfWidth = 0.0f;   // a stroke's half width in picture units
     float mBlur = 0.0f;        // a Gaussian's deviation softening the layer (SVG filter: blur), picture units
-    std::uint32_t mGroup = 0u; // opacity group: layers sharing one (not 0) are put together, then mGroupOpacity applies
+    // low 16 bits: opacity group, layers sharing one (not 0) are put together, then mGroupOpacity applies; high 16
+    // bits: the clip outline (a Clip layer before them with the same number) they show only inside, 0 for none
+    std::uint32_t mGroup = 0u;
     float mGroupOpacity = 1.0f;
     float mBounds[4] = {}; // left, top, right, bottom in picture units, the stroke's width included
   };
@@ -75,6 +79,7 @@ namespace moho
     Solid = 0u,
     Linear = 1u,  // mStopCount stops from (x0, y0) to (x1, y1), clamped; colours 0, 1, 2, 3 in order
     Current = 2u, // the colour the draw passes (an SVG's currentColor), times mColor0's alpha
+    Stripes = 3u, // mColor0 in horizontal stripes: mFrom[1] tall every mFrom[0], the first starting at y mTo[0]
   };
 
   struct UiVecPaint

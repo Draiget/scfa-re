@@ -1289,7 +1289,7 @@ namespace moho
     )
     {
       return tag == "title" || tag == "desc" || tag == "metadata" || tag == "defs" || tag == "linearGradient" ||
-        tag == "stop";
+        tag == "stop" || tag == "clipPath" || tag == "pattern";
     }
 
     bool IsStyleKey(
@@ -1311,6 +1311,8 @@ namespace moho
         "stroke-dashoffset",
         "paint-order",
         "filter",
+        "clip-path",
+        "clip-rule",
       };
       return std::find(std::begin(kKeys), std::end(kKeys), key) != std::end(kKeys);
     }
@@ -1322,6 +1324,8 @@ namespace moho
       double opacityMul = 1.0;
       std::optional<double> blur;
       std::optional<std::pair<std::uint32_t, double>> group;
+      // the clip outline in force (its number and bounds): what is drawn under it shows only inside it
+      std::optional<std::pair<std::uint32_t, std::array<double, 4>>> clip;
 
       [[nodiscard]] const std::string* Get(
         const std::string_view key
@@ -1400,6 +1404,7 @@ namespace moho
       std::vector<std::pair<double, std::uint32_t>> stops;
       double v[4] = {};
       std::string units;
+      std::string refused; // why it can't be drawn, said only where something is painted with it
     };
 
     void CollectGradients(
@@ -1415,9 +1420,14 @@ namespace moho
           }
         }
         if (stops.size() < 2 || stops.size() > 4) {
-          Fail(
-            "gradient " + el.GetOr("id", "") + " has " + std::to_string(stops.size()) + " stops, 2 to 4 are supported"
-          );
+          Gradient g;
+          g.refused =
+            "gradient " + el.GetOr("id", "") + " has " + std::to_string(stops.size()) + " stops, 2 to 4 are supported";
+          gradients[el.GetOr("id", "")] = std::move(g);
+          for (const auto& child : el.children) {
+            CollectGradients(*child, gradients);
+          }
+          return;
         }
         Gradient g;
         double last = 0.0;
@@ -1442,6 +1452,80 @@ namespace moho
       }
     }
 
+    /** A pattern drawn as horizontal stripes: `height` tall every `period`, the first starting at `start`. */
+    struct Stripes
+    {
+      double period = 0.0;
+      double height = 0.0;
+      double start = 0.0;
+      std::uint32_t colour = 0u;
+    };
+
+    bool HasValue(
+      const Element& el,
+      const std::string_view key
+    )
+    {
+      const std::string* v = el.Get(key);
+      return v != nullptr && !v->empty();
+    }
+
+    /** Patterns (only one rect across the whole tile: stripes) and clip paths by id, in document order. */
+    void CollectDefs(
+      const Element& el,
+      std::map<std::string, Stripes, std::less<>>& patterns,
+      std::map<std::string, const Element*, std::less<>>& clips
+    )
+    {
+      if (el.tag == "pattern") {
+        const std::string id = el.GetOr("id", "");
+        if (
+          el.GetOr("patternUnits", "") != "userSpaceOnUse" || HasValue(el, "patternTransform") ||
+          HasValue(el, "viewBox")
+        ) {
+          Fail("pattern " + id + ": only userSpaceOnUse tiles without a transform are supported");
+        }
+        const double tileW = ToNumber(el.GetOr("width", "0"));
+        const double tileH = ToNumber(el.GetOr("height", "0"));
+        std::vector<const Element*> kids;
+        for (const auto& child : el.children) {
+          if (child->tag != "title" && child->tag != "desc") {
+            kids.push_back(child.get());
+          }
+        }
+        const Element* r = kids.size() == 1u && kids[0]->tag == "rect" ? kids[0] : nullptr;
+        const Style rst = r != nullptr ? StyleOf(*r, Style{}) : Style{};
+        if (
+          r == nullptr || tileW <= 0 || tileH <= 0 || HasValue(*r, "transform") || rst.GetOr("stroke", "none") != "none"
+        ) {
+          Fail("pattern " + id + ": only one unstroked rect in a tile is supported");
+        }
+        const double rx = ToNumber(r->GetOr("x", "0"));
+        const double ry = ToNumber(r->GetOr("y", "0"));
+        const double rw = ToNumber(r->GetOr("width", "0"));
+        const double rh = ToNumber(r->GetOr("height", "0"));
+        if (rx > 0 || rx + rw < tileW) {
+          Fail("pattern " + id + ": its rect must cross the whole tile (stripes)");
+        }
+        const double top = std::max(ry, 0.0);
+        const double bottom = std::min(ry + rh, tileH);
+        const std::string* op = rst.Get("opacity");
+        const std::string* fillOp = rst.Get("fill-opacity");
+        const double alpha = (op ? ToNumber(*op) : 1.0) * (fillOp ? ToNumber(*fillOp) : 1.0);
+        Stripes stripes;
+        stripes.period = tileH;
+        stripes.height = std::max(0.0, bottom - top);
+        stripes.start = ToNumber(el.GetOr("y", "0")) + top;
+        stripes.colour = WithAlpha(ParseColor(rst.GetOr("fill", "#000")), alpha);
+        patterns[id] = stripes;
+      } else if (el.tag == "clipPath") {
+        clips[el.GetOr("id", "")] = &el;
+      }
+      for (const auto& child : el.children) {
+        CollectDefs(*child, patterns, clips);
+      }
+    }
+
     class Compiler
     {
     public:
@@ -1452,7 +1536,8 @@ namespace moho
       {}
 
       UiVecCompiled Run(
-        const Element& root
+        const Element& root,
+        const double* const target
       )
       {
         if (root.tag != "svg") {
@@ -1477,7 +1562,21 @@ namespace moho
           mOut.viewBox[3] = h;
         }
         CollectGradients(root, mGradients);
-        Walk(root, kIdentity, Style{});
+        CollectDefs(root, mPatterns, mClips);
+        // a target: the view box stretched onto it, in its units
+        Matrix start = kIdentity;
+        if (target != nullptr) {
+          const double sx = target[2] / mOut.viewBox[2];
+          const double sy = target[3] / mOut.viewBox[3];
+          // a document keeping its aspect (SVG's default) is only stretched when the target has it too
+          const std::string aspect(Trim(root.GetOr("preserveAspectRatio", "xMidYMid meet")));
+          if (!aspect.starts_with("none") && std::fabs(sx - sy) > 0.01 * std::max(sx, sy)) {
+            Fail("its view box doesn't have the target's aspect");
+          }
+          start = {sx, 0.0, 0.0, sy, target[0] - mOut.viewBox[0] * sx, target[1] - mOut.viewBox[1] * sy};
+          std::copy(target, target + 4, mOut.viewBox);
+        }
+        Walk(root, start, Style{});
         return std::move(mOut);
       }
 
@@ -1486,7 +1585,8 @@ namespace moho
         const std::string_view raw,
         const double opacity,
         const std::string* color,
-        const double bounds[4]
+        const double bounds[4],
+        const Matrix& m
       )
       {
         const std::string_view value = Trim(raw);
@@ -1494,11 +1594,27 @@ namespace moho
         paint.opacity = opacity;
         if (value.starts_with("url(")) {
           const std::string_view id = Strip(value.substr(4), ")# ");
+          if (const auto pattern = mPatterns.find(id); pattern != mPatterns.end()) {
+            if (m[1] != 0.0 || m[2] != 0.0 || m[3] <= 0.0) {
+              Fail("pattern " + std::string(id) + " under a rotation or flip is not supported");
+            }
+            const Stripes& stripes = pattern->second;
+            paint.kind = UiVecPaintKind::Stripes;
+            paint.color0 = stripes.colour;
+            paint.ends[0] = stripes.period * m[3];
+            paint.ends[1] = stripes.height * m[3];
+            paint.ends[2] = stripes.start * m[3] + m[5];
+            mOut.paints.push_back(std::move(paint));
+            return static_cast<std::uint32_t>(mOut.paints.size() - 1);
+          }
           const auto it = mGradients.find(id);
           if (it == mGradients.end()) {
             Fail("gradient " + std::string(id) + " not found");
           }
           const Gradient& g = it->second;
+          if (!g.refused.empty()) {
+            Fail(g.refused);
+          }
           paint.kind = UiVecPaintKind::Linear;
           paint.color0 = g.stops.front().second;
           paint.color1 = g.stops.back().second;
@@ -1554,6 +1670,118 @@ namespace moho
         out[3] = y1 + pad;
       }
 
+      std::vector<Subpath> OutlineOf(
+        const Element& el
+      )
+      {
+        const auto f = [&](const std::string_view key) {
+          return ToNumber(el.GetOr(key, "0"));
+        };
+        const std::string& tag = el.tag;
+        if (tag == "path") {
+          return ParsePath(el.GetOr("d", ""));
+        }
+        if (tag == "circle") {
+          return EllipsePath(f("cx"), f("cy"), f("r"), f("r"));
+        }
+        if (tag == "ellipse") {
+          return EllipsePath(f("cx"), f("cy"), f("rx"), f("ry"));
+        }
+        if (tag == "rect") {
+          return RectPath(f("x"), f("y"), f("width"), f("height"), f("rx"), f("ry"));
+        }
+        if (tag == "line") {
+          PathBuilder path;
+          path.Move({f("x1"), f("y1")});
+          path.LineTo({f("x2"), f("y2")});
+          return path.Finish();
+        }
+        return PointsPath(el.GetOr("points", ""), tag == "polygon");
+      }
+
+      std::vector<UiVecQuadD> ClosedQuads(
+        const std::vector<Subpath>& sub,
+        const Matrix& m
+      )
+      {
+        std::vector<UiVecQuadD> quads = ToQuads(sub, m, mTolerance);
+        // an open subpath is filled as if closed: add the closing line in the outline's units
+        for (const Subpath& sp : sub) {
+          const UiVecPointD first = Apply(m, sp.front().p[0]);
+          const UiVecPointD last = Apply(m, sp.back().Last());
+          if (!(first == last)) {
+            quads.push_back({{last, {(first.x + last.x) / 2, (first.y + last.y) / 2}, first}});
+          }
+        }
+        return quads;
+      }
+
+      /** A clip-path reference: its outline as a clip layer; true when it hides everything. */
+      bool StartClip(
+        const std::string& raw,
+        const Matrix& m,
+        Style& st
+      )
+      {
+        const std::string_view ref = Trim(raw);
+        const std::string id(ref.starts_with("url(") ? Strip(ref.substr(4), ")# ") : std::string_view{});
+        const auto found = ref.starts_with("url(") ? mClips.find(id) : mClips.end();
+        if (found == mClips.end()) {
+          Fail("clip path " + std::string(ref) + " not found");
+        }
+        if (st.clip) {
+          Fail("a clip path inside another is not supported");
+        }
+        const Element& clip = *found->second;
+        if (clip.GetOr("clipPathUnits", "userSpaceOnUse") != "userSpaceOnUse") {
+          Fail("clip path " + id + ": only userSpaceOnUse is supported");
+        }
+        std::vector<const Element*> kids;
+        for (const auto& child : clip.children) {
+          if (child->tag != "title" && child->tag != "desc") {
+            kids.push_back(child.get());
+          }
+        }
+        if (kids.size() != 1u || !IsPainted(kids[0]->tag)) {
+          Fail("clip path " + id + ": only one shape is supported");
+        }
+        const Element& child = *kids[0];
+        Matrix cm = m;
+        if (const std::string* t = clip.Get("transform")) {
+          cm = Mul(cm, ParseTransform(*t));
+        }
+        if (const std::string* t = child.Get("transform")) {
+          cm = Mul(cm, ParseTransform(*t));
+        }
+        const std::vector<Subpath> sub = OutlineOf(child);
+        if (sub.empty()) {
+          return true;
+        }
+        std::string rule = StyleOf(child, Style{}).GetOr("clip-rule", "");
+        if (rule.empty()) {
+          rule = clip.GetOr("clip-rule", "");
+        }
+        if (++mClipCount > 0xffffu) {
+          Fail("too many clip paths");
+        }
+        UiVecCompiledLayer layer;
+        layer.quads = ClosedQuads(sub, cm);
+        BoundsOf(layer.quads, 0.0, layer.bounds);
+        layer.kind = Trim(rule) == "evenodd" ? UiVecLayerKind::ClipEvenOdd : UiVecLayerKind::ClipNonZero;
+        const auto [group, groupOpacity] = st.group.value_or(std::make_pair(0u, 1.0));
+        layer.group = group | (mClipCount << 16);
+        layer.groupOpacity = groupOpacity;
+        UiVecCompiledPaint none;
+        none.color0 = 0u;
+        mOut.paints.push_back(std::move(none));
+        layer.paint = static_cast<std::uint32_t>(mOut.paints.size() - 1);
+        st.clip = std::make_pair(
+          mClipCount, std::array<double, 4>{layer.bounds[0], layer.bounds[1], layer.bounds[2], layer.bounds[3]}
+        );
+        mOut.layers.push_back(std::move(layer));
+        return false;
+      }
+
       void Walk(
         const Element& el,
         Matrix m,
@@ -1593,6 +1821,14 @@ namespace moho
             st.blur = std::sqrt(before * before + own * own);
           }
         }
+        // clip-path: what the element draws shows only inside the clip's outline (not inherited: it is the group's)
+        if (const auto it = st.keys.find("clip-path"); it != st.keys.end()) {
+          const std::string ref = it->second;
+          st.keys.erase(it);
+          if (Trim(ref) != "none" && StartClip(ref, m, st)) {
+            return;
+          }
+        }
         if (tag == "svg" || tag == "g") {
           // a group's opacity applies once to what it draws: its layers are put together first (one opacity group;
           // deeper ones multiply into their layers)
@@ -1607,26 +1843,7 @@ namespace moho
           }
           return;
         }
-        const auto f = [&](const std::string_view key) {
-          return ToNumber(el.GetOr(key, "0"));
-        };
-        std::vector<Subpath> sub;
-        if (tag == "path") {
-          sub = ParsePath(el.GetOr("d", ""));
-        } else if (tag == "circle") {
-          sub = EllipsePath(f("cx"), f("cy"), f("r"), f("r"));
-        } else if (tag == "ellipse") {
-          sub = EllipsePath(f("cx"), f("cy"), f("rx"), f("ry"));
-        } else if (tag == "rect") {
-          sub = RectPath(f("x"), f("y"), f("width"), f("height"), f("rx"), f("ry"));
-        } else if (tag == "line") {
-          PathBuilder path;
-          path.Move({f("x1"), f("y1")});
-          path.LineTo({f("x2"), f("y2")});
-          sub = path.Finish();
-        } else {
-          sub = PointsPath(el.GetOr("points", ""), tag == "polygon");
-        }
+        const std::vector<Subpath> sub = OutlineOf(el);
         if (sub.empty()) {
           return;
         }
@@ -1636,7 +1853,18 @@ namespace moho
         std::vector<UiVecQuadD> quads =
           ToQuads(sub, m, mTolerance); // after the transform: the tolerance is in picture units
         const std::string fill = st.GetOr("fill", "#000");
-        const auto [group, groupOpacity] = st.group.value_or(std::make_pair(0u, 1.0));
+        const auto [opacityGroup, groupOpacity] = st.group.value_or(std::make_pair(0u, 1.0));
+        const std::uint32_t group = opacityGroup | (st.clip ? st.clip->first << 16 : 0u);
+        // a clipped layer can show only inside its clip: its bounds shrink to the clip's
+        const auto clipBounds = [&](double b[4]) {
+          if (st.clip) {
+            const std::array<double, 4>& c = st.clip->second;
+            b[0] = std::max(b[0], c[0]);
+            b[1] = std::max(b[1], c[1]);
+            b[2] = std::min(b[2], c[2]);
+            b[3] = std::min(b[3], c[3]);
+          }
+        };
         const double blur = st.blur.value_or(0.0);
         // paint-order 'stroke ...' puts the stroke under the fill
         const std::string paintOrder(Trim(st.GetOr("paint-order", "normal")));
@@ -1644,20 +1872,13 @@ namespace moho
         const std::size_t fillAt = mOut.layers.size();
         if (fill != "none") {
           UiVecCompiledLayer layer;
-          layer.quads = quads;
-          // an open subpath is filled as if closed: add the closing line in the outline's units
-          for (const Subpath& sp : sub) {
-            const UiVecPointD first = Apply(m, sp.front().p[0]);
-            const UiVecPointD last = Apply(m, sp.back().Last());
-            if (!(first == last)) {
-              layer.quads.push_back({{last, {(first.x + last.x) / 2, (first.y + last.y) / 2}, first}});
-            }
-          }
+          layer.quads = ClosedQuads(sub, m);
           BoundsOf(layer.quads, 3.0 * blur, layer.bounds);
           layer.kind =
             st.GetOr("fill-rule", "") == "evenodd" ? UiVecLayerKind::FillEvenOdd : UiVecLayerKind::FillNonZero;
           const std::string* fillOpacity = st.Get("fill-opacity");
-          layer.paint = PaintFor(fill, opacity * (fillOpacity ? ToNumber(*fillOpacity) : 1.0), color, layer.bounds);
+          layer.paint = PaintFor(fill, opacity * (fillOpacity ? ToNumber(*fillOpacity) : 1.0), color, layer.bounds, m);
+          clipBounds(layer.bounds);
           layer.blur = blur;
           layer.group = group;
           layer.groupOpacity = groupOpacity;
@@ -1692,7 +1913,8 @@ namespace moho
           BoundsOf(quads, layer.halfWidth + 3.0 * blur, layer.bounds);
           const std::string* strokeOpacity = st.Get("stroke-opacity");
           layer.paint =
-            PaintFor(stroke, opacity * (strokeOpacity ? ToNumber(*strokeOpacity) : 1.0), color, layer.bounds);
+            PaintFor(stroke, opacity * (strokeOpacity ? ToNumber(*strokeOpacity) : 1.0), color, layer.bounds, m);
+          clipBounds(layer.bounds);
           // SVG's default end is flat (butt)
           const std::string cap(Trim(st.GetOr("stroke-linecap", "butt")));
           layer.kind = cap == "round" ? UiVecLayerKind::Stroke
@@ -1713,7 +1935,10 @@ namespace moho
       double mTolerance;
       UiVecCompiled mOut;
       std::map<std::string, Gradient, std::less<>> mGradients;
+      std::map<std::string, Stripes, std::less<>> mPatterns;
+      std::map<std::string, const Element*, std::less<>> mClips;
       std::uint32_t mGroups = 0u;
+      std::uint32_t mClipCount = 0u;
     };
 
     std::uint16_t Quantise(
@@ -1743,13 +1968,14 @@ namespace moho
   std::expected<UiVecCompiled, std::string> UiVecCompileSvg(
     const std::string_view text,
     const std::string_view name,
-    const double tolerance
+    const double tolerance,
+    const double* const target
   )
   {
     try {
       XmlReader reader(text);
       const std::unique_ptr<Element> root = reader.Document();
-      return Compiler(tolerance).Run(*root);
+      return Compiler(tolerance).Run(*root, target);
     } catch (const VecError& e) {
       return std::unexpected(std::string(name) + ": " + e.why);
     }
@@ -1759,12 +1985,20 @@ namespace moho
     const std::span<const std::pair<std::string, UiVecCompiled>> pictures
   )
   {
-    std::vector<const std::pair<std::string, UiVecCompiled>*> sorted;
-    for (const auto& p : pictures) {
-      sorted.push_back(&p);
+    std::vector<std::pair<std::string_view, const UiVecCompiled*>> named;
+    for (const auto& [name, picture] : pictures) {
+      named.emplace_back(name, &picture);
     }
-    std::stable_sort(sorted.begin(), sorted.end(), [](const auto* a, const auto* b) {
-      return a->first < b->first;
+    return UiVecBuildPack(named);
+  }
+
+  std::expected<std::vector<std::uint8_t>, std::string> UiVecBuildPack(
+    const std::span<const std::pair<std::string_view, const UiVecCompiled*>> pictures
+  )
+  {
+    std::vector<std::pair<std::string_view, const UiVecCompiled*>> sorted(pictures.begin(), pictures.end());
+    std::stable_sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
+      return a.first < b.first;
     });
     std::vector<UiVecPicture> pics;
     std::vector<UiVecLayer> layers;
@@ -1772,8 +2006,8 @@ namespace moho
     std::vector<UiVecSegment> segments;
     std::string names;
     try {
-      for (const auto* entry : sorted) {
-        const auto& [name, picture] = *entry;
+      for (const auto& [name, pictureRef] : sorted) {
+        const UiVecCompiled& picture = *pictureRef;
         UiVecPicture row;
         row.mNameOffset = static_cast<std::uint32_t>(names.size());
         row.mNameHash = UiVecNameHash(name.data(), name.size());

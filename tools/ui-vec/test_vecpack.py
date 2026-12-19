@@ -187,6 +187,61 @@ class StrokeStyles(unittest.TestCase):
         self.assertEqual(len(layers[0][3]), 12)  # 4 dashes, a marker each side
 
 
+class PatternsAndClips(unittest.TestCase):
+    SCAN = ('<defs><pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" '
+            'fill="#fff" opacity=".5"/></pattern></defs>')
+
+    def test_a_full_width_rect_pattern_becomes_stripes(self):
+        _, layers, paints = vp.compile_svg(svg(self.SCAN + '<rect width="20" height="20" fill="url(#scan)"/>'), 'scan')
+        kind, colour, _, op, v, _ = paints[layers[0][1]]
+        self.assertEqual(kind, vp.PAINT_STRIPES)
+        self.assertEqual(colour, 0x80ffffff)
+        self.assertEqual(v[:3], [3.0, 1.0, 0.0])  # period, stripe height, first stripe's top
+
+    def test_stripes_follow_scale_and_translation(self):
+        body = '<g transform="translate(0 5) scale(2)"><rect width="10" height="10" fill="url(#scan)"/></g>'
+        _, layers, paints = vp.compile_svg(svg(self.SCAN + body), 'scan2')
+        self.assertEqual(paints[layers[0][1]][4][:3], [6.0, 2.0, 5.0])
+
+    def test_other_patterns_are_refused(self):
+        bad = ('<defs><pattern id="d" width="4" height="4" patternUnits="userSpaceOnUse"><circle r="1"/></pattern></defs>'
+               '<rect width="4" height="4" fill="url(#d)"/>')
+        with self.assertRaises(vp.VecError):
+            vp.compile_svg(svg(bad), 'dots')
+
+    def test_an_unused_gradient_with_too_many_stops_is_left_alone(self):
+        stops = ''.join('<stop offset="%g" stop-color="#fff"/>' % (i / 7.0) for i in range(8))
+        defs = '<defs><linearGradient id="g8">%s</linearGradient></defs>' % stops
+        _, layers, _ = vp.compile_svg(svg(defs + '<rect width="4" height="4" fill="#f00"/>'), 'g8unused')
+        self.assertEqual(len(layers), 1)
+        with self.assertRaises(vp.VecError):
+            vp.compile_svg(svg(defs + '<rect width="4" height="4" fill="url(#g8)"/>'), 'g8used')
+
+    def test_a_clip_path_adds_its_outline_and_marks_the_clipped_layers(self):
+        body = ('<clipPath id="c"><path d="M2 2H12V12H2Z" clip-rule="evenodd"/></clipPath>'
+                '<g clip-path="url(#c)"><rect width="20" height="20" fill="#f00" filter="blur(1)"/></g>'
+                '<rect width="4" height="4" fill="#0f0"/>')
+        _, layers, _ = vp.compile_svg(svg(body), 'clip')
+        self.assertEqual([l[0] for l in layers], [vp.CLIP_EVENODD, vp.FILL_NONZERO, vp.FILL_NONZERO])
+        self.assertEqual(layers[0][6] >> 16, 1)
+        self.assertEqual(layers[1][6] >> 16, 1)
+        self.assertEqual(layers[2][6] >> 16, 0)  # after the group: not clipped
+        self.assertEqual(layers[1][4], [2.0, 2.0, 12.0, 12.0])  # the blurred rect's bounds cut to the clip's
+
+    def test_a_clip_keeps_the_groups_opacity_group(self):
+        body = ('<clipPath id="c"><rect width="10" height="10"/></clipPath>'
+                '<g opacity=".5"><g clip-path="url(#c)"><rect width="20" height="20" fill="#f00"/></g></g>')
+        _, layers, _ = vp.compile_svg(svg(body), 'clipgroup')
+        self.assertEqual(layers[0][6] & 0xffff, layers[1][6] & 0xffff)
+        self.assertEqual(layers[1][6] & 0xffff, 1)
+
+    def test_nested_clips_are_refused(self):
+        body = ('<clipPath id="a"><rect width="9" height="9"/></clipPath><clipPath id="b"><rect width="5" height="5"/>'
+                '</clipPath><g clip-path="url(#a)"><g clip-path="url(#b)"><rect width="4" height="4"/></g></g>')
+        with self.assertRaises(vp.VecError):
+            vp.compile_svg(svg(body), 'nested')
+
+
 class Effects(unittest.TestCase):
     def test_a_blurred_group_softens_its_layers_and_grows_their_bounds(self):
         body = ('<g style="filter:blur(2)" transform="scale(2)"><rect x="2" y="2" width="4" height="4" fill="#fff"/>'

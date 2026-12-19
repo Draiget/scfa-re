@@ -26,6 +26,7 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/CD3DTextureBatcher.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
+#include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
 
 namespace moho
@@ -666,6 +667,51 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     return true;
   }
 
+  bool MsdfTextGpuRenderer::UploadVecPacks(
+    const UiVecPack& pack
+  )
+  {
+    // one buffer: the file pack as it is, its header's spare word naming where the Lua-made pictures' pack starts
+    // after it; that second pack is rewritten in place when it changes, the buffer made again when it outgrows it
+    const std::uint32_t luaGeneration = UI_LuaVecGeneration();
+    const bool fileChanged = mVecGeneration != UI_VecPackGeneration() || !mVecBuffer;
+    if (!fileChanged && luaGeneration == mLuaGeneration) {
+      return true;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    const std::span<const std::uint8_t> bytes = pack.Bytes();
+    const auto fileWords = static_cast<std::uint32_t>(bytes.size() / sizeof(std::uint32_t));
+    std::shared_ptr<const UiVecPack> lua = UI_LuaVecPack();
+    const auto luaWords = lua ? static_cast<std::uint32_t>(lua->Bytes().size() / sizeof(std::uint32_t)) : 0u;
+    Flush(); // pending pictures read the old packs
+    if (fileChanged || fileWords + luaWords > mVecCapacity) {
+      scfa::gal::GpuBufferDesc desc{};
+      desc.name = "UiVecPack";
+      desc.stride = sizeof(std::uint32_t);
+      desc.capacity = fileWords + std::max<std::uint32_t>(luaWords * 2u, 16384u);
+      mVecBuffer = device->CreateGpuBuffer(desc);
+      if (!mVecBuffer) {
+        mVecCapacity = 0u;
+        return false;
+      }
+      mVecCapacity = desc.capacity;
+      // one upload of the whole region (overlapping updates of one buffer needn't land in the order they're made)
+      std::vector<std::uint32_t> words(fileWords);
+      std::memcpy(words.data(), bytes.data(), static_cast<std::size_t>(fileWords) * sizeof(std::uint32_t));
+      words[7] = fileWords;
+      device->UpdateGpuBuffer(*mVecBuffer, 0u, fileWords, words.data());
+      mVecGeneration = UI_VecPackGeneration();
+      SCFA_PROFILE_COUNT("ui.vecpack.uploads", 1);
+    }
+    if (luaWords > 0u) {
+      device->UpdateGpuBuffer(*mVecBuffer, fileWords, luaWords, lua->Bytes().data());
+      SCFA_PROFILE_COUNT("ui.vecpack.lua.uploads", 1);
+    }
+    mLuaPack = std::move(lua);
+    mLuaGeneration = luaGeneration;
+    return true;
+  }
+
   bool MsdfTextGpuRenderer::QueuePicture(
     CD3DPrimBatcher& batcher,
     const std::uint32_t picture,
@@ -674,33 +720,31 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     const float right,
     const float bottom,
     const std::uint32_t color,
-    const float strokeScale
+    const float strokeScale,
+    const std::uint32_t luaSerial
   )
   {
-    if (!IsActive() || !TechniqueAllowsQuads()) {
+    if (!IsActive() || !TechniqueAllowsQuads() || !(right > left) || !(bottom > top)) {
       return false;
     }
     const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
-    if (!pack || picture >= pack->Pictures().size() || !(right > left) || !(bottom > top)) {
+    if (!pack || (luaSerial == 0u && picture >= pack->Pictures().size()) || !UploadVecPacks(*pack)) {
       return false;
     }
-    // the pack goes to the GPU once per UI_SetVecPack, as it is
-    if (mVecGeneration != UI_VecPackGeneration() || !mVecBuffer) {
-      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
-      const std::span<const std::uint8_t> bytes = pack->Bytes();
-      const auto words = static_cast<std::uint32_t>(bytes.size() / sizeof(std::uint32_t));
-      Flush(); // pending pictures read the old pack
-      scfa::gal::GpuBufferDesc desc{};
-      desc.name = "UiVecPack";
-      desc.stride = sizeof(std::uint32_t);
-      desc.capacity = words;
-      mVecBuffer = device->CreateGpuBuffer(desc);
-      if (!mVecBuffer) {
+    // a Lua-made picture: its index in their pack as it is on the GPU now; cached under its serial, never reused
+    const UiVecPicture* record = nullptr;
+    std::uint32_t shaderPicture = picture;
+    std::uint32_t cacheId = picture;
+    if (luaSerial != 0u) {
+      const int index = mLuaPack ? UI_LuaVecIndex(luaSerial) : -1;
+      if (index < 0 || static_cast<std::size_t>(index) >= mLuaPack->Pictures().size()) {
         return false;
       }
-      device->UpdateGpuBuffer(*mVecBuffer, 0u, words, bytes.data());
-      mVecGeneration = UI_VecPackGeneration();
-      SCFA_PROFILE_COUNT("ui.vecpack.uploads", 1);
+      record = &mLuaPack->Pictures()[static_cast<std::size_t>(index)];
+      shaderPicture = kUiVecLuaBit | static_cast<std::uint32_t>(index);
+      cacheId = kUiVecLuaBit | luaSerial;
+    } else {
+      record = &pack->Pictures()[picture];
     }
     if (!batcher.mVertices.empty()) {
       batcher.Flush();
@@ -720,7 +764,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       // the picture, its colour (not its alpha, which is applied when it is read) and where it falls on the pixels
       mCacheKey.assign(1, 'p');
       const std::uint32_t rgb = color & 0x00FFFFFFu;
-      AppendBytes(mCacheKey, &picture, sizeof(picture));
+      AppendBytes(mCacheKey, &cacheId, sizeof(cacheId));
       AppendBytes(mCacheKey, &rgb, sizeof(rgb));
       AppendFloat(mCacheKey, strokeScale);
       AppendFloat(mCacheKey, left - originX);
@@ -732,8 +776,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       cached = mCache.Find(mCacheKey, w, h, slot, queue);
     }
 
-    const UiVecPicture& record = pack->Pictures()[picture];
-    const float* const box = record.mViewBox;
+    const float* const box = record->mViewBox;
     MsdfUiQuad quad;
     const float xs[4] = {left, right, right, left};
     const float ys[4] = {top, top, bottom, bottom};
@@ -748,7 +791,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       quad.mColor[corner] = color;
     }
     quad.mKind = cached ? 4u : 2u;
-    quad.mShape = picture;
+    quad.mShape = shaderPicture;
     quad.mPixelRange = strokeScale;
     if (batcher.HasClipRect() && !ClipMsdfQuad(quad, batcher.GetClipRect())) {
       return true; // clipped away, but drawn as far as the caller is concerned
@@ -763,7 +806,8 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     if (queue) {
       CacheJob job;
       job.picture = true;
-      job.pictureIndex = picture;
+      job.pictureIndex = shaderPicture;
+      job.luaSerial = luaSerial;
       job.strokeScale = strokeScale;
       job.color = color | 0xFF000000u; // drawn opaque into the cache: the alpha is the bitmap's, applied on reading
       job.rect[0] = left;
@@ -923,6 +967,10 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     }
     const scfa::gal::CpuProfileScope profile("UiCacheDraw");
     Flush();
+    // the packs as they are now, before any job looks a Lua-made picture up (an upload draws what is pending)
+    if (const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack()) {
+      (void)UploadVecPacks(*pack);
+    }
     bool fresh = false;
     if (!mCacheTarget) {
       ID3DDeviceResources::RenderTargetHandle created{};
@@ -980,10 +1028,22 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       const float dy = static_cast<float>(item.slot.y) - job.originY;
       if (job.picture) {
         const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
-        if (!pack || job.pictureIndex >= pack->Pictures().size()) {
+        // a Lua-made picture is found again by its serial: its index may have moved since the job was queued
+        std::uint32_t shaderPicture = job.pictureIndex;
+        const UiVecPicture* record = nullptr;
+        if (job.luaSerial != 0u) {
+          const int index = mLuaPack ? UI_LuaVecIndex(job.luaSerial) : -1;
+          if (index < 0 || static_cast<std::size_t>(index) >= mLuaPack->Pictures().size()) {
+            continue;
+          }
+          record = &mLuaPack->Pictures()[static_cast<std::size_t>(index)];
+          shaderPicture = kUiVecLuaBit | static_cast<std::uint32_t>(index);
+        } else if (pack && job.pictureIndex < pack->Pictures().size()) {
+          record = &pack->Pictures()[job.pictureIndex];
+        } else {
           continue;
         }
-        const float* const box = pack->Pictures()[job.pictureIndex].mViewBox;
+        const float* const box = record->mViewBox;
         const float xs[4] = {job.rect[0], job.rect[2], job.rect[2], job.rect[0]};
         const float ys[4] = {job.rect[1], job.rect[1], job.rect[3], job.rect[3]};
         const float us[4] = {box[0], box[0] + box[2], box[0] + box[2], box[0]};
@@ -997,7 +1057,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
           quad.mColor[corner] = job.color;
         }
         quad.mKind = 2u;
-        quad.mShape = job.pictureIndex;
+        quad.mShape = shaderPicture;
         quad.mPixelRange = job.strokeScale;
         mPending.push_back(quad);
       } else {

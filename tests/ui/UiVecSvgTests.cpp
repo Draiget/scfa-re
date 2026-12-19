@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
 #include "moho/ui/UiVecSvg.h"
 
@@ -171,6 +172,87 @@ TEST(
 
 TEST(
   UiVecSvg,
+  FullWidthPatternRectsBecomeStripes
+)
+{
+  const std::string scan = "<defs><pattern id=\"scan\" width=\"4\" height=\"3\" patternUnits=\"userSpaceOnUse\">"
+                           "<rect width=\"4\" height=\"1\" fill=\"#fff\" opacity=\".5\"/></pattern></defs>";
+  const moho::UiVecCompiled c = Compile(
+    Svg(scan + "<g transform=\"translate(0 5) scale(2)\"><rect width=\"10\" height=\"10\" fill=\"url(#scan)\"/></g>")
+  );
+  ASSERT_EQ(c.layers.size(), 1u);
+  const moho::UiVecCompiledPaint& paint = c.paints[c.layers[0].paint];
+  EXPECT_EQ(paint.kind, moho::UiVecPaintKind::Stripes);
+  EXPECT_EQ(paint.color0, 0x80ffffffu);
+  EXPECT_DOUBLE_EQ(paint.ends[0], 6.0); // period
+  EXPECT_DOUBLE_EQ(paint.ends[1], 2.0); // stripe height
+  EXPECT_DOUBLE_EQ(paint.ends[2], 5.0); // first stripe's top
+  EXPECT_FALSE(
+    moho::UiVecCompileSvg(
+      Svg(
+        "<defs><pattern id=\"d\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\"><circle "
+        "r=\"1\"/></pattern></defs><rect width=\"4\" height=\"4\" fill=\"url(#d)\"/>"
+      ),
+      "t"
+    )
+      .has_value()
+  );
+}
+
+TEST(
+  UiVecSvg,
+  ClipPathsAddAnOutlineLayerAndMarkWhatTheyClip
+)
+{
+  const moho::UiVecCompiled c = Compile(Svg(
+    "<clipPath id=\"c\"><path d=\"M2 2H12V12H2Z\" clip-rule=\"evenodd\"/></clipPath><g opacity=\".5\"><g "
+    "clip-path=\"url(#c)\"><rect width=\"20\" height=\"20\" fill=\"#f00\" filter=\"blur(1)\"/></g></g>"
+    "<rect width=\"4\" height=\"4\" fill=\"#0f0\"/>"
+  ));
+  ASSERT_EQ(c.layers.size(), 3u);
+  EXPECT_EQ(c.layers[0].kind, moho::UiVecLayerKind::ClipEvenOdd);
+  EXPECT_EQ(c.layers[0].group, (1u << 16) | 1u);
+  EXPECT_EQ(c.layers[1].group, (1u << 16) | 1u);
+  EXPECT_EQ(c.layers[2].group, 0u);
+  // the blurred rect's bounds cut to the clip's
+  EXPECT_DOUBLE_EQ(c.layers[1].bounds[0], 2.0);
+  EXPECT_DOUBLE_EQ(c.layers[1].bounds[2], 12.0);
+  const moho::UiVecPack pack = PackOf(c);
+  const moho::UiVecPicture& picture = pack.Pictures()[0];
+  const moho::UiVecLayer& clip = pack.Layers()[picture.mFirstLayer];
+  EXPECT_LT(moho::UiVecLayerDistance(pack, picture, clip, 7.0f, 7.0f), 0.0f); // inside the clip outline
+  EXPECT_GT(moho::UiVecLayerDistance(pack, picture, clip, 15.0f, 7.0f), 0.0f);
+  EXPECT_FALSE(
+    moho::UiVecCompileSvg(
+      Svg(
+        "<clipPath id=\"a\"><rect width=\"9\" height=\"9\"/></clipPath><clipPath id=\"b\"><rect "
+        "width=\"5\" height=\"5\"/></clipPath><g clip-path=\"url(#a)\"><g clip-path=\"url(#b)\"><rect "
+        "width=\"4\" height=\"4\"/></g></g>"
+      ),
+      "t"
+    )
+      .has_value()
+  );
+}
+
+TEST(
+  UiVecSvg,
+  AnUnusedGradientWithTooManyStopsIsLeftAlone
+)
+{
+  std::string stops;
+  for (int i = 0; i < 8; ++i) {
+    stops += "<stop offset=\"" + std::to_string(i / 7.0) + "\" stop-color=\"#fff\"/>";
+  }
+  const std::string defs = "<defs><linearGradient id=\"g8\">" + stops + "</linearGradient></defs>";
+  EXPECT_EQ(Compile(Svg(defs + "<rect width=\"4\" height=\"4\" fill=\"#f00\"/>")).layers.size(), 1u);
+  EXPECT_FALSE(
+    moho::UiVecCompileSvg(Svg(defs + "<rect width=\"4\" height=\"4\" fill=\"url(#g8)\"/>"), "t").has_value()
+  );
+}
+
+TEST(
+  UiVecSvg,
   DashesCutTheLine
 )
 {
@@ -208,6 +290,70 @@ TEST(
   EXPECT_FALSE(moho::UiVecCompileSvg(Svg("<path d=\"5 5L1 1\"/>"), "t").has_value());
   EXPECT_FALSE(moho::UiVecCompileSvg("<svg><path d=\"M0 0\"></svg>", "t").has_value());
   EXPECT_FALSE(moho::UiVecCompileSvg("<g/>", "t").has_value());
+}
+
+TEST(
+  UiVecSvg,
+  CompilesOntoATargetInItsUnits
+)
+{
+  const double target[4] = {1.0, 2.0, 48.0, 48.0};
+  const auto c = moho::UiVecCompileSvg(
+    Svg("<rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" fill=\"#fff\"/>"), "t", moho::kUiVecTolerance, target
+  );
+  ASSERT_TRUE(c.has_value());
+  EXPECT_DOUBLE_EQ(c->viewBox[0], 1.0);
+  EXPECT_DOUBLE_EQ(c->layers[0].bounds[0], 13.0); // 1 + 6 * 2
+  EXPECT_DOUBLE_EQ(c->layers[0].bounds[3], 38.0); // 2 + 18 * 2
+  const double wide[4] = {0.0, 0.0, 96.0, 24.0};
+  EXPECT_FALSE(
+    moho::UiVecCompileSvg(Svg("<rect width=\"4\" height=\"4\"/>"), "t", moho::kUiVecTolerance, wide).has_value()
+  ); // its aspect would change
+}
+
+TEST(
+  UiVecSvg,
+  LuaPicturesKeepTheirSerialAndIndex
+)
+{
+  moho::UI_ClearLuaVecPictures();
+  const std::uint32_t a = moho::UI_AddLuaVecPicture("a", Compile(Svg("<rect width=\"4\" height=\"4\"/>")));
+  const std::uint32_t b = moho::UI_AddLuaVecPicture("b", Compile(Svg("<circle cx=\"9\" cy=\"9\" r=\"3\"/>")));
+  ASSERT_NE(a, 0u);
+  ASSERT_NE(b, 0u);
+  EXPECT_NE(a, b);
+  EXPECT_EQ(moho::UI_AddLuaVecPicture("a", Compile(Svg("<rect width=\"4\" height=\"4\"/>"))), a); // kept as it is
+  EXPECT_EQ(moho::UI_FindLuaVecPicture("b"), b);
+  const std::uint32_t generation = moho::UI_LuaVecGeneration();
+  const std::shared_ptr<const moho::UiVecPack> pack = moho::UI_LuaVecPack();
+  ASSERT_NE(pack, nullptr);
+  ASSERT_EQ(pack->Pictures().size(), 2u);
+  const int ia = moho::UI_LuaVecIndex(a);
+  const int ib = moho::UI_LuaVecIndex(b);
+  ASSERT_GE(ia, 0);
+  ASSERT_GE(ib, 0);
+  // kept in the order they came: a new one goes at the end, the others keep their index
+  EXPECT_EQ(ia, 0);
+  EXPECT_EQ(ib, 1);
+  (void)moho::UI_AddLuaVecPicture("0 sorts first by name", Compile(Svg("<rect width=\"3\" height=\"3\"/>")));
+  ASSERT_NE(moho::UI_LuaVecPack(), nullptr);
+  EXPECT_EQ(moho::UI_LuaVecIndex(a), 0);
+  EXPECT_EQ(moho::UI_LuaVecIndex(b), 1);
+  EXPECT_NE(moho::UI_LuaVecGeneration(), generation);
+  // the limit drops the one drawn longest ago
+  for (std::size_t i = 0; i + 3 < moho::kUiVecLuaLimit; ++i) {
+    (void)moho::UI_AddLuaVecPicture("x" + std::to_string(i), Compile(Svg("<rect width=\"2\" height=\"2\"/>")));
+  }
+  (void)moho::UI_LuaVecIndex(a);
+  (void)moho::UI_AddLuaVecPicture("last", Compile(Svg("<rect width=\"2\" height=\"2\"/>")));
+  // the one never drawn since it came goes: a and b were looked up after it
+  EXPECT_EQ(moho::UI_FindLuaVecPicture("a"), a);
+  EXPECT_EQ(moho::UI_FindLuaVecPicture("b"), b);
+  EXPECT_EQ(moho::UI_FindLuaVecPicture("0 sorts first by name"), 0u);
+  // a point far outside the view box doesn't fit the 16-bit grid: refused
+  EXPECT_EQ(moho::UI_AddLuaVecPicture("far", Compile(Svg("<rect x=\"200\" width=\"4\" height=\"4\"/>"))), 0u);
+  moho::UI_ClearLuaVecPictures();
+  EXPECT_EQ(moho::UI_LuaVecPack(), nullptr);
 }
 
 // Every design picture of the converter's pack (SCFA_VEC_COMPARE_PACK) compiled again from its file under

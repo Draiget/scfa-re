@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <vector>
@@ -1631,18 +1632,25 @@ void moho::CMauiBitmap::DoRender(
     ren_UiSvgPictures && !texture->mVecSource.empty() && !mIsTiled && (vertexColor & 0x00ffffffu) == 0x00ffffffu &&
     mU0 == 0.0f && mV0 == 0.0f && mU1 == 1.0f && mV1 == 1.0f && EnsureVecPack()
   ) {
-    const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
-    if (texture->mVecGeneration != UI_VecPackGeneration()) {
-      const UiVecPicture* const picture = pack ? pack->Find(texture->mVecSource) : nullptr;
-      texture->mVecPicture = picture != nullptr ? static_cast<std::int32_t>(picture - pack->Pictures().data()) : -1;
-      texture->mVecGeneration = UI_VecPackGeneration();
+    bool drawn = false;
+    if (texture->mVecSource.front() == '#') {
+      // a picture the interface's Lua made (UiVecLuaPictures.h), named by its serial
+      const auto serial = static_cast<std::uint32_t>(std::strtoul(texture->mVecSource.c_str() + 1, nullptr, 10));
+      drawn = serial != 0u &&
+        MsdfTextGpuRenderer::Get().QueuePicture(*primBatcher, 0u, left, top, right, bottom, vertexColor, 1.0f, serial);
+    } else {
+      const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
+      if (texture->mVecGeneration != UI_VecPackGeneration()) {
+        const UiVecPicture* const picture = pack ? pack->Find(texture->mVecSource) : nullptr;
+        texture->mVecPicture = picture != nullptr ? static_cast<std::int32_t>(picture - pack->Pictures().data()) : -1;
+        texture->mVecGeneration = UI_VecPackGeneration();
+      }
+      drawn = texture->mVecPicture >= 0 &&
+        MsdfTextGpuRenderer::Get().QueuePicture(
+          *primBatcher, static_cast<std::uint32_t>(texture->mVecPicture), left, top, right, bottom, vertexColor, 1.0f
+        );
     }
-    if (
-      texture->mVecPicture >= 0 &&
-      MsdfTextGpuRenderer::Get().QueuePicture(
-        *primBatcher, static_cast<std::uint32_t>(texture->mVecPicture), left, top, right, bottom, vertexColor, 1.0f
-      )
-    ) {
+    if (drawn) {
       return;
     }
   }

@@ -42,6 +42,7 @@ namespace moho
 {
   class CD3DDynamicTextureSheet;
   class ID3DRenderTarget;
+  class UiVecPack;
 
   /// `ren_GpuText`: draw MSDF text through MsdfTextGpuRenderer when the backend can (-1 auto, 1 force, 0 never).
   extern int ren_GpuText;
@@ -110,6 +111,7 @@ namespace moho
      * Adds picture `picture` of the interface's vector pack (UI_GetVecPack) over left, top, right, bottom in screen
      * pixels, `color` (ARGB) its currentColor and alpha. False when the path is off, no pack is loaded or the index
      * is out of range: the caller draws it some other way. Its strokes are `strokeScale` times as wide as packed.
+     * With `luaSerial` (not 0) it draws that Lua-made picture (UiVecLuaPictures.h) instead of `picture`.
      */
     [[nodiscard]] bool QueuePicture(
       CD3DPrimBatcher& batcher,
@@ -119,7 +121,8 @@ namespace moho
       float right,
       float bottom,
       std::uint32_t color,
-      float strokeScale = 1.0f
+      float strokeScale = 1.0f,
+      std::uint32_t luaSerial = 0u
     );
 
     /** Draws the pending quads. */
@@ -141,6 +144,7 @@ namespace moho
       UiShapeQuad shape{};
       bool picture = false;
       std::uint32_t pictureIndex = 0u;
+      std::uint32_t luaSerial = 0u; // a Lua-made picture's serial (UiVecLuaPictures.h), its index looked up when drawn
       float strokeScale = 1.0f;
       std::uint32_t color = 0u;
       float rect[4] = {}; // a picture's left, top, right, bottom on the screen
@@ -152,6 +156,8 @@ namespace moho
     void DrawPending(scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha, std::uint32_t cacheMode);
     /** Pending quads keep to one batcher and its matrices. */
     void PrepareFor(CD3DPrimBatcher& batcher);
+    /** The file pack `pack` and the Lua-made pictures' pack on the GPU as they are now; false when it can't be. */
+    [[nodiscard]] bool UploadVecPacks(const UiVecPack& pack);
     void Push(const MsdfUiQuad& quad);
     /** The current technique is the interface's, so quads may join the list. */
     [[nodiscard]] bool TechniqueAllowsQuads();
@@ -166,6 +172,10 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuBuffer> mVecBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mVecStandIn;
     std::uint32_t mVecGeneration = 0u;
+    // the Lua-made pictures' pack after the file pack in mVecBuffer (mVecCapacity words), as last uploaded
+    std::shared_ptr<const UiVecPack> mLuaPack;
+    std::uint32_t mLuaGeneration = ~0u;
+    std::uint32_t mVecCapacity = 0u;
     std::vector<MsdfUiQuad> mPending;
     std::vector<UiShapeGpu> mPendingShapes;
     bool mPendingDirect = false; // a pending quad works a shape or picture out in the shader

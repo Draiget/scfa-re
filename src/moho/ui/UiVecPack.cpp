@@ -87,7 +87,7 @@ namespace moho
     for (const UiVecLayer& layer : mLayers) {
       if (
         std::uint64_t{layer.mFirstSegment} + layer.mSegmentCount > mSegments.size() || layer.mPaint >= mPaints.size() ||
-        layer.mKind > static_cast<std::uint32_t>(UiVecLayerKind::StrokeSquare) || !(layer.mHalfWidth >= 0.0f) ||
+        layer.mKind > static_cast<std::uint32_t>(UiVecLayerKind::ClipEvenOdd) || !(layer.mHalfWidth >= 0.0f) ||
         !(layer.mBlur >= 0.0f && layer.mBlur < 1e6f) || !(layer.mGroupOpacity >= 0.0f && layer.mGroupOpacity <= 1.0f)
       ) {
         why = "a layer's segments, paint, kind or width is out of range";
@@ -96,8 +96,10 @@ namespace moho
       }
     }
     for (const UiVecPaint& paint : mPaints) {
-      if (paint.mStopCount < 2u || paint.mStopCount > 4u) {
-        why = "a paint's gradient stop count is out of range";
+      const bool badStripes = paint.mKind == static_cast<std::uint32_t>(UiVecPaintKind::Stripes) &&
+        !(paint.mFrom[0] > 0.0f && paint.mFrom[0] < 1e30f && paint.mFrom[1] >= 0.0f);
+      if (paint.mStopCount < 2u || paint.mStopCount > 4u || paint.mKind > 3u || badStripes) {
+        why = "a paint's kind, gradient stop count or stripes are out of range";
         *this = UiVecPack{};
         return false;
       }
@@ -330,6 +332,7 @@ namespace moho
     case UiVecLayerKind::StrokeSquare:
       return nearest;
     case UiVecLayerKind::FillEvenOdd:
+    case UiVecLayerKind::ClipEvenOdd:
       return (winding & 1) != 0 ? -nearest : nearest;
     case UiVecLayerKind::FillNonZero:
     default:
@@ -466,6 +469,13 @@ float4 UiVecOver(float4 dst, float4 src)
     return float4(rgb, outA);
 }
 
+// How much of [0, t] the stripes cover: `height` at the start of every `period`.
+float UiVecStripes(float t, float period, float height)
+{
+    float k = floor(t / period);
+    return k * height + min(t - k * period, height);
+}
+
 // The normal distribution's integral up to x (an erf approximation good to about 1e-3).
 float UiVecPhi(float x)
 {
@@ -493,10 +503,14 @@ float UiVecCapEnd(float sd, float2 pos, float2 e, float2 o, float halfWidth, uin
 // colour, whose RGB a currentColor paint takes (its alpha the caller applies); strokes are `strokeScale` times as wide.
 float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float strokeScale)
 {
-    uint pictures = 8u;
-    uint layers = pictures + UiVecPacks[2] * 8u;
-    uint paints = layers + UiVecPacks[3] * 12u;
-    uint segments = paints + UiVecPacks[4] * 12u;
+    // the high bit names a picture of the second pack, the Lua-made pictures', which starts at the word the first
+    // pack's header keeps spare
+    uint base = (picture & 0x80000000u) != 0u ? UiVecPacks[7] : 0u;
+    picture &= 0x7fffffffu;
+    uint pictures = base + 8u;
+    uint layers = pictures + UiVecPacks[base + 2u] * 8u;
+    uint paints = layers + UiVecPacks[base + 3u] * 12u;
+    uint segments = paints + UiVecPacks[base + 4u] * 12u;
     uint at = pictures + picture * 8u;
     float4 viewBox = float4(asfloat(UiVecPacks[at + 2u]), asfloat(UiVecPacks[at + 3u]), asfloat(UiVecPacks[at + 4u]),
                             asfloat(UiVecPacks[at + 5u]));
@@ -507,11 +521,16 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
     // an opacity group's layers are put together here, then go over the result at the group's opacity
     float4 grouped = float4(0.0, 0.0, 0.0, 0.0);
     uint group = 0u;
+    // the clip outline last met and its coverage here: layers naming it show only that much
+    uint clipId = 0u;
+    float clipCov = 0.0;
     float groupOpacity = 1.0;
     for (uint li = 0u; li < layerCount; ++li)
     {
         uint l = layers + (firstLayer + li) * 12u;
-        uint layerGroup = UiVecPacks[l + 6u];
+        uint layerWord = UiVecPacks[l + 6u];
+        uint layerGroup = layerWord & 65535u;
+        uint layerClip = layerWord >> 16;
         if (layerGroup != group)
         {
             if (group != 0u)
@@ -522,6 +541,13 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
             group = layerGroup;
             groupOpacity = asfloat(UiVecPacks[l + 7u]);
         }
+        uint kind = UiVecPacks[l + 2u];
+        bool clipLayer = kind >= 5u;
+        if (clipLayer)
+        {
+            clipId = layerClip;
+            clipCov = 0.0;
+        }
         float4 bounds = float4(asfloat(UiVecPacks[l + 8u]), asfloat(UiVecPacks[l + 9u]), asfloat(UiVecPacks[l + 10u]),
                                asfloat(UiVecPacks[l + 11u]));
         if (pos.x < bounds.x - aa || pos.y < bounds.y - aa || pos.x > bounds.z + aa || pos.y > bounds.w + aa)
@@ -530,8 +556,8 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
         }
         uint first = UiVecPacks[l + 0u];
         uint count = UiVecPacks[l + 1u];
-        uint kind = UiVecPacks[l + 2u];
-        bool stroke = kind >= 2u;
+        bool stroke = kind >= 2u && kind <= 4u;
+        bool capped = kind == 3u || kind == 4u;
         float halfWidth = asfloat(UiVecPacks[l + 4u]) * strokeScale;
         // a fill's distance to its outline; a stroke's signed distance to its edge
         float nearest = 1e30;
@@ -543,7 +569,7 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
             uint w1 = UiVecPacks[s + 1u];
             uint w2 = UiVecPacks[s + 2u];
             // a flat or square end's marker draws nothing
-            if (kind >= 3u && w0 == w1 && w1 == w2) { continue; }
+            if (capped && w0 == w1 && w1 == w2) { continue; }
             float2 p0 = UiVecPoint(w0, viewBox);
             float2 p1 = UiVecPoint(w1, viewBox);
             float2 p2 = UiVecPoint(w2, viewBox);
@@ -555,7 +581,7 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
                 continue;
             }
             float sd = d - halfWidth;
-            if (kind >= 3u)
+            if (capped)
             {
                 if (si > 0u && UiVecPacks[s - 3u] == w0 && UiVecPacks[s - 2u] == w0 && UiVecPacks[s - 1u] == w0)
                 {
@@ -568,7 +594,8 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
             }
             nearest = min(nearest, sd);
         }
-        float dist = stroke ? nearest : ((kind == 1u ? (winding & 1) != 0 : winding != 0) ? -nearest : nearest);
+        bool evenOdd = kind == 1u || kind == 6u;
+        float dist = stroke ? nearest : ((evenOdd ? (winding & 1) != 0 : winding != 0) ? -nearest : nearest);
         float coverage = saturate(0.5 - dist / aa);
         float blur = asfloat(UiVecPacks[l + 5u]);
         if (blur > 0.0)
@@ -578,6 +605,15 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
             float spread = sqrt(blur * blur + aa * aa * 0.0833);
             coverage = stroke ? UiVecPhi(-dist / spread) - UiVecPhi((-2.0 * halfWidth - dist) / spread)
                               : UiVecPhi(-dist / spread);
+        }
+        if (clipLayer)
+        {
+            clipCov = coverage;
+            continue;
+        }
+        if (layerClip != 0u)
+        {
+            coverage *= layerClip == clipId ? clipCov : 0.0;
         }
         uint pa = paints + UiVecPacks[l + 3u] * 12u;
         uint paintKind = UiVecPacks[pa + 0u];
@@ -604,6 +640,15 @@ float4 UiVecShade(uint picture, float2 pos, float aa, float4 current, float stro
                 }
                 before = at;
             }
+        }
+        else if (paintKind == 3u)
+        {
+            // horizontal stripes: the share of the pixel's height they cover
+            float period = asfloat(UiVecPacks[pa + 4u]);
+            float height = asfloat(UiVecPacks[pa + 5u]);
+            float lo = pos.y - 0.5 * aa - asfloat(UiVecPacks[pa + 6u]);
+            float covered = UiVecStripes(lo + aa, period, height) - UiVecStripes(lo, period, height);
+            paint.a *= saturate(covered / max(aa, 1e-6));
         }
         else if (paintKind == 2u)
         {

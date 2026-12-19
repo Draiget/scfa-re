@@ -63,12 +63,20 @@ namespace moho
 
   inline constexpr double kUiVecTolerance = 1.0 / 64.0;
 
-  /** `text` (one SVG document) as layers and paints, or why it can't be; `name` only names it in the reason. */
-  [[nodiscard]] std::expected<UiVecCompiled, std::string>
-  UiVecCompileSvg(std::string_view text, std::string_view name, double tolerance = kUiVecTolerance);
+  /** `text` (one SVG document) as layers and paints, or why it can't be; `name` only names it in the reason. With
+   *  `target` (x, y, width, height) the document's view box is stretched onto it and the picture is in its units. */
+  [[nodiscard]] std::expected<UiVecCompiled, std::string> UiVecCompileSvg(
+    std::string_view text,
+    std::string_view name,
+    double tolerance = kUiVecTolerance,
+    const double* target = nullptr
+  );
 
   /** A pack (UiVecFormat.h) of `pictures`, sorted by name as the converter writes it; or why not (a point too far
    *  outside its viewBox). */
   [[nodiscard]] std::expected<std::vector<std::uint8_t>, std::string>
   UiVecBuildPack(std::span<const std::pair<std::string, UiVecCompiled>> pictures);
+  /** The same, from names and pictures kept elsewhere. */
+  [[nodiscard]] std::expected<std::vector<std::uint8_t>, std::string>
+  UiVecBuildPack(std::span<const std::pair<std::string_view, const UiVecCompiled*>> pictures);
 } // namespace moho
