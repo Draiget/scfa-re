@@ -69,4 +69,10 @@ namespace moho
 
   /** Called by `Sim::AdvanceBeat` at its end while recording: the next beat gets the next index. */
   void SIM_LoadTraceEndBeat() noexcept;
+
+  /**
+   * The time `Sim::NoteLoadTrace` spent since the last call, in nanoseconds, and resets it: the driver takes it out of
+   * the dispatch record, so the trace's own work doesn't count in the dispatch times it records.
+   */
+  [[nodiscard]] std::uint64_t SIM_LoadTraceTakeOwnNanoseconds() noexcept;
 } // namespace moho

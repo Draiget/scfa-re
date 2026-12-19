@@ -1071,6 +1071,9 @@ void CSimDriver::ExecuteDispatchStepLocked(
   }
   SCFA_PROFILE_FRAME("Sim Beat");
 
+  // Headless --load-trace: the trace's own work in this dispatch, taken even when the dispatch isn't sampled.
+  const std::uint64_t traceOwnNs = SIM_LoadTraceOn() ? SIM_LoadTraceTakeOwnNanoseconds() : 0u;
+
   if (mSimBusy) {
     return;
   }
@@ -1081,7 +1084,10 @@ void CSimDriver::ExecuteDispatchStepLocked(
     record.kind = SSimLoadRecord::EKind::Dispatch;
     record.index = SIM_LoadTraceBeatIndex();
     record.beat = static_cast<std::uint32_t>(beatToDispatch);
-    record.dispatchNanoseconds = static_cast<std::uint64_t>(static_cast<double>(dispatchDurationMs) * 1.0e6);
+    // Without the trace's own unit walk, which ran inside this dispatch.
+    const std::uint64_t own = traceOwnNs;
+    const auto dispatchNs = static_cast<std::uint64_t>(static_cast<double>(dispatchDurationMs) * 1.0e6);
+    record.dispatchNanoseconds = dispatchNs > own ? dispatchNs - own : 0u;
     record.collections = static_cast<std::uint32_t>(::lua::GcSimCollections() - collectionsBefore);
     record.firstCollection = collectionsBefore;
     SIM_LoadTraceNote(record);

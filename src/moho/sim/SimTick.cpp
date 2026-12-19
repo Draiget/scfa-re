@@ -1489,6 +1489,7 @@ namespace
 {
   std::atomic<bool> gLoadTraceOn{false};
   std::atomic<std::uint32_t> gLoadTraceIndex{0};
+  std::atomic<std::uint64_t> gLoadTraceOwnNs{0};
   std::mutex gLoadTraceLock;
   std::vector<moho::SSimLoadRecord> gLoadTrace;
 } // namespace
@@ -1499,6 +1500,7 @@ void moho::SIM_LoadTraceStart()
   gLoadTrace.clear();
   gLoadTrace.reserve(1u << 16);
   gLoadTraceIndex.store(0u, std::memory_order_relaxed);
+  gLoadTraceOwnNs.store(0u, std::memory_order_relaxed);
   gLoadTraceOn.store(true, std::memory_order_relaxed);
 }
 
@@ -1534,12 +1536,18 @@ void moho::SIM_LoadTraceEndBeat() noexcept
   gLoadTraceIndex.fetch_add(1u, std::memory_order_relaxed);
 }
 
+std::uint64_t moho::SIM_LoadTraceTakeOwnNanoseconds() noexcept
+{
+  return gLoadTraceOwnNs.exchange(0u, std::memory_order_relaxed);
+}
+
 void Sim::NoteLoadTrace() const
 {
   const std::uint32_t index = SIM_LoadTraceBeatIndex();
   if (index % kSimLoadTraceEvery != 0u) {
     return;
   }
+  const std::uint64_t begin = SteadyNanoseconds();
   SSimLoadRecord record;
   record.kind = SSimLoadRecord::EKind::Load;
   record.index = index;
@@ -1557,6 +1565,7 @@ void Sim::NoteLoadTrace() const
     record.luaKilobytes = static_cast<std::uint32_t>(lua_getgccount(mLuaState->m_state));
   }
   SIM_LoadTraceNote(record);
+  gLoadTraceOwnNs.fetch_add(SteadyNanoseconds() - begin, std::memory_order_relaxed);
 }
 
 /**
