@@ -426,6 +426,12 @@ target_link_libraries(scfa_ui_atlas_tests PRIVATE scfa_sim scfa_client_objs scfa
 target_link_options(scfa_ui_atlas_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
 add_test(NAME ui_atlas COMMAND scfa_ui_atlas_tests)
 
+# The interface's clipping of quads, glyphs and lines to a scrolled list (moho/render/d3d/PrimClip.h), header only.
+add_executable(scfa_prim_clip_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/render/PrimClipTests.cpp")
+target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_sim gtest_main)
+target_link_options(scfa_prim_clip_tests PRIVATE ${SCFA_LINK_ALL_ERRORS})
+add_test(NAME prim_clip COMMAND scfa_prim_clip_tests)
+
 if(SCFA_PLATFORM_ANDROID)
   # The setup page's import of Forged Alliance's files from a zip, rar, 7z or tar (src/update/FaArchiveAndroid.cpp):
   # libarchive with XZ Utils' decoders for 7z's LZMA, in a library of its own, libscfa_import.so, which the page loads

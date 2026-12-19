@@ -2065,6 +2065,8 @@ namespace
       (void)::moho::func_CMauiControlDisableHitTest_LuaFuncDef();
       (void)::moho::func_CMauiControlEnableHitTest_LuaFuncDef();
       (void)::moho::func_CMauiControlIsHitTestDisabled_LuaFuncDef();
+      (void)::moho::func_CMauiControlSetClip_LuaFuncDef();
+      (void)::moho::func_CMauiControlGetClip_LuaFuncDef();
       (void)::moho::func_CMauiControlHide_LuaFuncDef();
       (void)::moho::func_CMauiControlShow_LuaFuncDef();
       (void)::moho::func_CMauiControlSetHidden_LuaFuncDef();

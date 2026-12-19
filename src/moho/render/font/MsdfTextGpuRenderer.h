@@ -73,7 +73,11 @@ namespace moho
      */
     [[nodiscard]] bool BeginString(CD3DPrimBatcher& batcher, const std::shared_ptr<CD3DDynamicTextureSheet>& page);
 
-    void AddGlyph(const MsdfUiQuad& glyph);
+    /**
+     * Queues one glyph; with clip set it is cut to that screen rectangle first (non-axis-aligned quads are
+     * AABB-culled or left unchanged).
+     */
+    void AddGlyph(const MsdfUiQuad& glyph, const scfa::Rect2f* clip = nullptr);
 
     /**
      * Adds an image quad whose vertices already have their atlas coordinates. False when it has to go

@@ -1150,6 +1150,13 @@ set_target_properties(scfa_log_view_model_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME log_view_model COMMAND scfa_log_view_model_tests)
 set_tests_properties(log_view_model PROPERTIES LABELS "UI")
 
+# Axis-aligned quad, MSDF glyph, and line clipping helpers (`src/moho/render/d3d/PrimClip.h`).
+add_executable(scfa_prim_clip_tests EXCLUDE_FROM_ALL render/PrimClipTests.cpp)
+target_link_libraries(scfa_prim_clip_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_prim_clip_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME prim_clip COMMAND scfa_prim_clip_tests)
+set_tests_properties(prim_clip PROPERTIES LABELS "Render")
+
 # Every GoogleTest executable above and in the subdirectories. Keep this last: it sees only the
 # targets defined before it, so a test added below it is never built by scfa_tests and ctest
 # reports it as Not Run.

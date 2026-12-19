@@ -11,6 +11,7 @@
 #include <memory>
 #include <memory>
 #include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/Rect2.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "legacy/containers/Map.h"
@@ -991,6 +992,28 @@ namespace moho
      */
     [[nodiscard]] virtual bool IsHitTestDisabled();
     /**
+     * Enables or disables clipping of descendant controls to this control's bounds.
+     * Clips child quads (axis-aligned and rotated/convex) and lines; instanced MSDF glyphs remain axis-aligned.
+     */
+    void SetClip(bool clipChildren) noexcept;
+    /**
+     * Returns whether descendant controls are clipped to this control's bounds.
+     */
+    [[nodiscard]] bool GetClip() const noexcept;
+    /**
+     * Evaluates this control's current screen-space bounds (`Left`, `Top`, `Right`, `Bottom`).
+     */
+    [[nodiscard]] scfa::Rect2f GetBoundsRect();
+    /**
+     * Computes the intersected clip rectangle from all clipping ancestors.
+     * Returns false when no ancestor clips this control.
+     */
+    [[nodiscard]] bool ComputeEffectiveClipRect(scfa::Rect2f& outClip);
+    /**
+     * Returns whether any live visible control currently enables child clipping.
+     */
+    [[nodiscard]] static bool HasAnyClippedControl() noexcept;
+    /**
      * Builds Lua event payload and invokes `HandleEvent(self, event)` callback.
      */
     [[nodiscard]] virtual bool HandleEvent(const SMauiEventData& eventData);
@@ -1205,6 +1228,8 @@ namespace moho
     UiTransitionState* mTransitions = nullptr;
     /// Added in our engine implementation: hidden, but drawn while a hide transition above it runs.
     bool mLeaving = false;
+    /// Added in our engine implementation: clips descendant rendering and hit testing to this control's bounds.
+    bool mClipChildren = false;
   };
 
   /**
@@ -2803,6 +2828,38 @@ namespace moho
    * Publishes the `CMauiControl:DisableHitTest([recursive])` Lua binder.
    */
   CScrLuaInitForm* func_CMauiControlDisableHitTest_LuaFuncDef();
+
+  /**
+   * Unwraps raw Lua callback context and forwards to
+   * `cfunc_CMauiControlSetClipL`.
+   */
+  int cfunc_CMauiControlSetClip(lua_State* luaContext);
+
+  /**
+   * Publishes the `CMauiControl:SetClip(clipChildren)` Lua binder.
+   */
+  CScrLuaInitForm* func_CMauiControlSetClip_LuaFuncDef();
+
+  /**
+   * Reads one `CMauiControl` and boolean and configures child clipping.
+   */
+  int cfunc_CMauiControlSetClipL(LuaPlus::LuaState* state);
+
+  /**
+   * Unwraps raw Lua callback context and forwards to
+   * `cfunc_CMauiControlGetClipL`.
+   */
+  int cfunc_CMauiControlGetClip(lua_State* luaContext);
+
+  /**
+   * Publishes the `CMauiControl:GetClip()` Lua binder.
+   */
+  CScrLuaInitForm* func_CMauiControlGetClip_LuaFuncDef();
+
+  /**
+   * Reads one `CMauiControl` and returns whether child clipping is enabled.
+   */
+  int cfunc_CMauiControlGetClipL(LuaPlus::LuaState* state);
 
   /**
    * Reads one `CMauiControl` plus optional recursion boolean and disables hit

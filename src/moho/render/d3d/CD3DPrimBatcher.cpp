@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "CD3DPrimBatcher.h"
 
+#include "moho/render/d3d/PrimClip.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "scfa/gal/RenderProfiler.h"
 
@@ -500,39 +501,86 @@ namespace moho
   {
     auto* const runtime = this;
 
+    auto ensureCapacity = [&](const std::uint32_t neededVerts, const std::uint32_t neededPrims) {
+      if (!runtime->mVertices.empty()) {
+        const std::uint32_t vertexCount = static_cast<std::uint32_t>(runtime->mVertices.size());
+        const std::uint32_t primitiveCount = static_cast<std::uint32_t>(runtime->mPrimitives.size());
+        if (
+          runtime->mMode != static_cast<std::uint32_t>(kTriangleListPrimitiveType) ||
+          (vertexCount + neededVerts) > kPrimQueueCapacity || (primitiveCount + neededPrims) > kPrimQueueCapacity
+        ) {
+          ProfileFlushReason(
+            (runtime->mMode != static_cast<std::uint32_t>(kTriangleListPrimitiveType)) ? FlushReason::Mode
+                                                                                       : FlushReason::QueueFull
+          );
+          Flush();
+        }
+      }
+      runtime->mMode = static_cast<std::uint32_t>(kTriangleListPrimitiveType);
+    };
+
+    // UI draws under `SetToViewport` (pixel ortho projection) and `BuildTransformedVertex` only remaps atlas
+    // UVs (`mU`/`mV`), so vertex X/Y stay in UI pixels matching `CMauiControl::ComputeEffectiveClipRect`.
+    Vertex clippedTl{};
+    Vertex clippedTr{};
+    Vertex clippedBr{};
+    Vertex clippedBl{};
+    const Vertex* quadTl = &topLeft;
+    const Vertex* quadTr = &topRight;
+    const Vertex* quadBr = &bottomRight;
+    const Vertex* quadBl = &bottomLeft;
+    if (runtime->mHasClipRect) {
+      if (!IsAxisAlignedQuad(topLeft, topRight, bottomRight, bottomLeft)) {
+        std::array<Vertex, 8> clippedPoly{};
+        const std::size_t polyCount =
+          ClipConvexQuad(topLeft, topRight, bottomRight, bottomLeft, runtime->mClipRect, clippedPoly);
+        if (polyCount < 3uz) {
+          return;
+        }
+        const std::uint32_t triCount = static_cast<std::uint32_t>(polyCount - 2uz);
+        ensureCapacity(static_cast<std::uint32_t>(polyCount), triCount * 3u);
+        const std::uint16_t baseVertexIndex = static_cast<std::uint16_t>(runtime->mVertices.size());
+        for (std::size_t i = 0uz; i < polyCount; ++i) {
+          runtime->mVertices.push_back(BuildTransformedVertex(*runtime, clippedPoly[i]));
+        }
+        for (std::uint16_t i = 1u; i + 1u < static_cast<std::uint16_t>(polyCount); ++i) {
+          AppendPrimitiveIndex(*runtime, baseVertexIndex);
+          AppendPrimitiveIndex(*runtime, static_cast<std::uint16_t>(baseVertexIndex + i));
+          AppendPrimitiveIndex(*runtime, static_cast<std::uint16_t>(baseVertexIndex + i + 1u));
+        }
+        return;
+      }
+      clippedTl = topLeft;
+      clippedTr = topRight;
+      clippedBr = bottomRight;
+      clippedBl = bottomLeft;
+      if (!ClipAxisAlignedQuad(clippedTl, clippedTr, clippedBr, clippedBl, runtime->mClipRect, true)) {
+        return;
+      }
+      quadTl = &clippedTl;
+      quadTr = &clippedTr;
+      quadBr = &clippedBr;
+      quadBl = &clippedBl;
+    }
+
     // Added in our engine implementation: with nothing queued here and the atlas bound, an
     // interface quad joins the instanced list, which keeps submission order and is one draw
     // (MsdfTextGpuRenderer.h).
     if (
       runtime->mVertices.empty() && !runtime->mDynamicTexSheet &&
-      MsdfTextGpuRenderer::Get().QueueImageQuad(*runtime, topLeft, topRight, bottomRight, bottomLeft)
+      MsdfTextGpuRenderer::Get().QueueImageQuad(*runtime, *quadTl, *quadTr, *quadBr, *quadBl)
     ) {
       return;
     }
 
-    if (!runtime->mVertices.empty()) {
-      const std::uint32_t vertexCount = static_cast<std::uint32_t>(runtime->mVertices.size());
-      const std::uint32_t primitiveCount = static_cast<std::uint32_t>(runtime->mPrimitives.size());
-      if (
-        runtime->mMode != static_cast<std::uint32_t>(kTriangleListPrimitiveType) ||
-        (vertexCount + 4u) > kPrimQueueCapacity || (primitiveCount + 6u) > kPrimQueueCapacity
-      ) {
-        ProfileFlushReason(
-          (runtime->mMode != static_cast<std::uint32_t>(kTriangleListPrimitiveType)) ? FlushReason::Mode
-                                                                                     : FlushReason::QueueFull
-        );
-        Flush();
-      }
-    }
-
-    runtime->mMode = static_cast<std::uint32_t>(kTriangleListPrimitiveType);
+    ensureCapacity(4u, 6u);
 
     const std::uint16_t baseVertexIndex = static_cast<std::uint16_t>(runtime->mVertices.size());
 
-    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, topLeft));
-    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, topRight));
-    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, bottomRight));
-    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, bottomLeft));
+    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, *quadTl));
+    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, *quadTr));
+    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, *quadBr));
+    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, *quadBl));
 
     AppendPrimitiveIndex(*runtime, baseVertexIndex);
     AppendPrimitiveIndex(*runtime, static_cast<std::uint16_t>(baseVertexIndex + 1u));
@@ -567,6 +615,20 @@ namespace moho
   )
   {
     auto* const runtime = this;
+    if (runtime->mHasClipRect) {
+      // Clipping turns the bulk block into per-quad `DrawQuad` calls so each screen quad clips cleanly.
+      for (std::size_t i = 0; i < quadCount; ++i) {
+        const ScreenQuad& quad = quads[i];
+        DrawQuad(
+          {quad.mLeft, quad.mTop, 0.0f},
+          {quad.mRight, quad.mTop, 0.0f},
+          {quad.mRight, quad.mBottom, 0.0f},
+          {quad.mLeft, quad.mBottom, 0.0f},
+          quad.mColor
+        );
+      }
+      return;
+    }
     std::size_t done = 0;
     while (done < quadCount) {
       // `DrawQuad`'s flush test, run once per block: each block ends where the next single-quad
@@ -686,6 +748,21 @@ namespace moho
   {
     auto* const runtime = this;
 
+    // Matches `LazyVar` UI pixel coordinates directly under `SetToViewport` (`BuildTransformedVertex` only remaps UVs).
+    Vertex clippedStart{};
+    Vertex clippedEnd{};
+    const Vertex* lineStart = &start;
+    const Vertex* lineEnd = &end;
+    if (runtime->mHasClipRect) {
+      clippedStart = start;
+      clippedEnd = end;
+      if (!ClipLineSegment(clippedStart, clippedEnd, runtime->mClipRect)) {
+        return;
+      }
+      lineStart = &clippedStart;
+      lineEnd = &clippedEnd;
+    }
+
     if (!runtime->mVertices.empty()) {
       const std::uint32_t vertexCount = static_cast<std::uint32_t>(runtime->mVertices.size());
       const std::uint32_t primitiveCount = static_cast<std::uint32_t>(runtime->mPrimitives.size());
@@ -705,8 +782,8 @@ namespace moho
 
     const std::uint16_t baseVertexIndex = static_cast<std::uint16_t>(runtime->mVertices.size());
 
-    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, start));
-    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, end));
+    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, *lineStart));
+    runtime->mVertices.push_back(BuildTransformedVertex(*runtime, *lineEnd));
 
     AppendPrimitiveIndex(*runtime, baseVertexIndex);
     AppendPrimitiveIndex(*runtime, static_cast<std::uint16_t>(baseVertexIndex + 1u));
