@@ -20,8 +20,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 MAGIC = 0x43455653
-VERSION = 1
+VERSION = 2  # 2: a paint carries up to 4 gradient stops with their offsets
+MAX_STOPS = 4
 FILL_NONZERO, FILL_EVENODD, STROKE = 0, 1, 2
+STROKE_BUTT, STROKE_SQUARE = 3, 4  # strokes whose open ends are cut flat, or squared half the width past the end
 PAINT_SOLID, PAINT_LINEAR, PAINT_CURRENT = 0, 1, 2
 TOLERANCE = 1.0 / 64.0  # picture units: how far a quadratic may stray from the cubic it replaces
 
@@ -337,12 +339,110 @@ def to_quads(subpaths, m, tol):
     return out
 
 
+# ---------------------------------------------------------------- dashes
+
+def split_quad(q, t):
+    """The quadratic q cut at t: (before, after)."""
+    (x0, y0), (x1, y1), (x2, y2) = q
+    ax, ay = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+    bx, by = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+    mx, my = ax + (bx - ax) * t, ay + (by - ay) * t
+    return ((x0, y0), (ax, ay), (mx, my)), ((mx, my), (bx, by), (x2, y2))
+
+
+def quad_point(q, t):
+    (x0, y0), (x1, y1), (x2, y2) = q
+    u = 1.0 - t
+    return (u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2)
+
+
+def quad_lengths(q, steps=16):
+    """Cumulative arc length at t = i / steps."""
+    out, total, prev = [0.0], 0.0, q[0]
+    for i in range(1, steps + 1):
+        p = quad_point(q, i / steps)
+        total += math.hypot(p[0] - prev[0], p[1] - prev[1])
+        out.append(total)
+        prev = p
+    return out
+
+
+def t_at(lengths, d):
+    """The t at arc length d along a quadratic, from its cumulative lengths."""
+    steps = len(lengths) - 1
+    for i in range(1, steps + 1):
+        if lengths[i] >= d:
+            span = lengths[i] - lengths[i - 1]
+            f = (d - lengths[i - 1]) / span if span > 0 else 0.0
+            return (i - 1 + f) / steps
+    return 1.0
+
+
+def dash_quads(runs, pattern, offset):
+    """Each run (a subpath's quadratics in order) cut into the dashes of `pattern` (lengths, on, off, ...), starting
+    `offset` into it, as SVG does; returns the quadratics that are drawn."""
+    if len(pattern) % 2:
+        pattern = pattern * 2  # an odd list repeats to make it even (SVG)
+    period = sum(pattern)
+    if period <= 0 or any(v < 0 for v in pattern):
+        return [q for run in runs for q in run]
+    out = []
+    for run in runs:
+        pos = offset % period
+        index = 0
+        while pos >= pattern[index]:
+            pos -= pattern[index]
+            index = (index + 1) % len(pattern)
+        left = pattern[index] - pos  # what is left of the current dash or gap
+        for q in run:
+            lengths = quad_lengths(q)
+            total = lengths[-1]
+            start = 0.0
+            while start < total:
+                end = min(total, start + left)
+                if index % 2 == 0 and end > start:
+                    t0, t1 = t_at(lengths, start), t_at(lengths, end)
+                    piece = split_quad(q, t0)[1]
+                    if t0 < 1.0:
+                        piece = split_quad(piece, (t1 - t0) / (1.0 - t0))[0]
+                    out.append(piece)
+                left -= end - start
+                start = end
+                if left <= 1e-9:
+                    index = (index + 1) % len(pattern)
+                    left = pattern[index]
+    return out
+
+
+def close_to(a, b):
+    return math.isclose(a[0], b[0], rel_tol=1e-9, abs_tol=1e-9) and math.isclose(a[1], b[1], rel_tol=1e-9, abs_tol=1e-9)
+
+
+def with_end_markers(quads):
+    """A flat- or square-ended stroke's quadratics with an end marker (all three points at the end) before and after each
+    open run of joined segments; a run ending where it starts is closed and gets none."""
+    out, start = [], 0
+    for i in range(1, len(quads) + 1):
+        if i < len(quads) and close_to(quads[i - 1][2], quads[i][0]):
+            continue
+        run = quads[start:i]
+        if close_to(run[-1][2], run[0][0]):
+            out += run
+        else:
+            a, b = run[0][0], run[-1][2]
+            out += [(a, a, a)] + run + [(b, b, b)]
+        start = i
+    return out
+
+
 # ---------------------------------------------------------------- the document
 
 PAINTED = {'path', 'circle', 'ellipse', 'rect', 'line', 'polygon', 'polyline'}
 IGNORED = {'title', 'desc', 'metadata', 'defs', 'linearGradient', 'stop'}
 STYLE_KEYS = {'fill', 'stroke', 'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'fill-rule',
-              'stroke-linecap', 'stroke-linejoin', 'color'}
+              'stroke-linecap', 'stroke-linejoin', 'color', 'stroke-dasharray', 'stroke-dashoffset', 'paint-order',
+              'filter'}
+BLUR = re.compile(r'^blur\(\s*([-+]?(?:\d+\.?\d*|\.\d+))(?:px)?\s*\)$')
 
 
 def local(tag):
@@ -379,14 +479,19 @@ def compile_svg(text, name, tol=TOLERANCE):
     for el in root.iter():
         if local(el.tag) == 'linearGradient':
             stops = [s for s in el if local(s.tag) == 'stop']
-            if len(stops) != 2:
-                raise VecError('%s: gradient %s has %d stops, only 2 are supported' % (name, el.get('id'), len(stops)))
+            if not 2 <= len(stops) <= MAX_STOPS:
+                raise VecError('%s: gradient %s has %d stops, 2 to %d are supported' % (name, el.get('id'), len(stops),
+                                                                                       MAX_STOPS))
             cols = []
+            last = 0.0
             for s in stops:
                 st = style_of(s, {}, name)
                 col = parse_color(s.get('stop-color') or st.get('stop-color') or '#000', name)
-                op = float(s.get('stop-opacity', '1'))
-                cols.append(with_alpha(col, op))
+                op = float(s.get('stop-opacity', st.get('stop-opacity', '1')))
+                off = s.get('offset', '0')
+                off = float(off.rstrip('%')) / (100.0 if off.endswith('%') else 1.0)
+                last = max(last, min(1.0, max(0.0, off)))  # an offset below the one before takes that one (SVG)
+                cols.append((last, with_alpha(col, op)))
             units = el.get('gradientUnits', 'objectBoundingBox')
             coords = [el.get(k, d) for k, d in (('x1', '0'), ('y1', '0'), ('x2', '1'), ('y2', '0'))]
             vals = [float(c.rstrip('%')) / (100.0 if c.endswith('%') else 1.0) for c in coords]
@@ -404,20 +509,22 @@ def compile_svg(text, name, tol=TOLERANCE):
             if units == 'objectBoundingBox':
                 x0, y0, x1, y1 = bounds
                 v = [x0 + v[0] * (x1 - x0), y0 + v[1] * (y1 - y0), x0 + v[2] * (x1 - x0), y0 + v[3] * (y1 - y0)]
-            paints.append((PAINT_LINEAR, cols[0], cols[1], opacity, v))
+            paints.append((PAINT_LINEAR, cols[0][1], cols[-1][1], opacity, v, cols))
         elif value == 'currentColor':
             if color:
-                paints.append((PAINT_SOLID, parse_color(color, where), 0, opacity, [0, 0, 0, 0]))
+                paints.append((PAINT_SOLID, parse_color(color, where), 0, opacity, [0, 0, 0, 0], []))
             else:
-                paints.append((PAINT_CURRENT, 0xff000000, 0, opacity, [0, 0, 0, 0]))
+                paints.append((PAINT_CURRENT, 0xff000000, 0, opacity, [0, 0, 0, 0], []))
         else:
-            paints.append((PAINT_SOLID, parse_color(value, where), 0, opacity, [0, 0, 0, 0]))
+            paints.append((PAINT_SOLID, parse_color(value, where), 0, opacity, [0, 0, 0, 0], []))
         return len(paints) - 1
 
     def bounds_of(quads, pad):
         xs = [p[0] for q in quads for p in q]
         ys = [p[1] for q in quads for p in q]
         return [min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad]
+
+    groups = [0]  # opacity groups handed out so far
 
     def walk(el, m, inherited):
         tag = local(el.tag)
@@ -428,7 +535,23 @@ def compile_svg(text, name, tol=TOLERANCE):
             raise VecError('%s: element %s is not supported' % (name, tag))
         st = style_of(el, inherited, where)
         m = mul(m, parse_transform(el.get('transform'), where))
+        # filter: blur(s) softens everything under the element by a Gaussian of deviation s (user units); blurs
+        # under blurs add up as variances
+        filt = st.pop('filter', None)
+        if filt is not None and filt.strip() != 'none':
+            found = BLUR.match(filt.strip())
+            if not found:
+                raise VecError('%s: filter %s is not supported (only blur(n))' % (where, filt))
+            own = float(found.group(1)) * scale_of(m)
+            st['blur'] = math.sqrt(inherited.get('blur', 0.0) ** 2 + own * own)
         if tag in ('svg', 'g'):
+            # a group's opacity applies once to what it draws: its layers are put together first (one opacity group;
+            # deeper ones multiply into their layers)
+            own = float(st.get('opacity', 1.0))
+            if own < 1.0 and 'group' not in st:
+                groups[0] += 1
+                st['group'] = (groups[0], own)
+                st['opacity'] = 1.0
             for child in el:
                 walk(child, m, st)
             return
@@ -453,6 +576,11 @@ def compile_svg(text, name, tol=TOLERANCE):
         color = st.get('color')
         quads = to_quads(sub, m, tol)  # after the transform: the tolerance is in picture units
         fill = st.get('fill', '#000')
+        group, group_opacity = st.get('group', (0, 1.0))
+        extras = (st.get('blur', 0.0), group, group_opacity)
+        # paint-order 'stroke ...' puts the stroke under the fill
+        stroke_first = (st.get('paint-order') or 'normal').split()[0] == 'stroke'
+        fill_at = len(layers)
         if fill != 'none':
             closed = [q for q in quads]
             # an open subpath is filled as if closed: add the closing line in the outline's units
@@ -460,16 +588,34 @@ def compile_svg(text, name, tol=TOLERANCE):
                 first, last = apply(m, sp[0][1]), apply(m, sp[-1][-1])
                 if first != last:
                     closed.append((last, ((first[0] + last[0]) / 2, (first[1] + last[1]) / 2), first))
-            b = bounds_of(closed, 0.0)
+            b = bounds_of(closed, 3.0 * st.get('blur', 0.0))
             kind = FILL_EVENODD if st.get('fill-rule') == 'evenodd' else FILL_NONZERO
             pi = paint_for(fill, opacity * float(st.get('fill-opacity', 1.0)), color, where, b)
-            layers.append((kind, pi, 0.0, closed, b))
+            layers.append((kind, pi, 0.0, closed, b) + extras)
         stroke = st.get('stroke', 'none')
         if stroke != 'none':
             half = float(str(st.get('stroke-width', '1')).rstrip('px')) * scale_of(m) / 2.0
-            b = bounds_of(quads, half)
+            dashes = st.get('stroke-dasharray', 'none')
+            if dashes not in ('none', ''):
+                # lengths are in user units: scaled like the width, cut after the transform
+                pattern = [float(v) * scale_of(m) for v in NUM.findall(dashes)]
+                offset = float(NUM.findall(st.get('stroke-dashoffset', '0'))[0]) * scale_of(m)
+                runs = [to_quads([sp], m, tol) for sp in sub]
+                quads = dash_quads(runs, pattern, offset)
+                if not quads:
+                    return
+            b = bounds_of(quads, half + 3.0 * st.get('blur', 0.0))
             pi = paint_for(stroke, opacity * float(st.get('stroke-opacity', 1.0)), color, where, b)
-            layers.append((STROKE, pi, half, quads, b))
+            # SVG's default end is flat (butt)
+            cap = (st.get('stroke-linecap') or 'butt').strip()
+            kind = STROKE if cap == 'round' else STROKE_SQUARE if cap == 'square' else STROKE_BUTT
+            if kind != STROKE:
+                quads = with_end_markers(quads)
+            layer = (kind, pi, half, quads, b) + extras
+            if stroke_first and fill != 'none':
+                layers.insert(fill_at, layer)
+            else:
+                layers.append(layer)
 
     walk(root, IDENTITY, {})
     return vb, layers, paints
@@ -489,16 +635,24 @@ def pack(pictures):
         name_off = len(names)
         names += name.encode('utf-8') + b'\0'
         paint_base = len(paint_rows)
-        for kind, c0, c1, op, v in paints:
-            paint_rows.append(struct.pack('<IIIf4f', kind, c0, c1, op, *v))
+        for kind, c0, c1, op, v, stops in paints:
+            # colours 0-1 then 2-3 after the ends; offsets 0-255 a byte each, stop 0 lowest
+            cols = [c for _, c in stops] or [c0, c1]
+            offs = [int(round(o * 255)) for o, _ in stops] or [0, 255]
+            while len(cols) < MAX_STOPS:
+                cols.append(cols[-1])
+                offs.append(255)
+            packed = offs[0] | (offs[1] << 8) | (offs[2] << 16) | (offs[3] << 24)
+            paint_rows.append(struct.pack('<IIIf4fIIII', kind, cols[0], cols[1], op, *v, cols[2], cols[3],
+                                          max(len(stops), 2), packed))
         first_layer = len(layer_rows)
-        for kind, paint, half, quads, bounds in layers:
+        for kind, paint, half, quads, bounds, blur, group, group_opacity in layers:
             first_seg = len(seg_rows)
             for q in quads:
                 seg_rows.append(struct.pack('<6H', *(quantise(q[i // 2][i % 2], vb[i % 2], vb[2 + i % 2])
                                                       for i in range(6))))
-            layer_rows.append(struct.pack('<IIIIf3I4f', first_seg, len(quads), kind, paint_base + paint, half,
-                                          0, 0, 0, *bounds))
+            layer_rows.append(struct.pack('<IIIIffIf4f', first_seg, len(quads), kind, paint_base + paint, half,
+                                          blur, group, group_opacity, *bounds))
         pic_rows.append(struct.pack('<II4fII', name_off, name_hash(name), *vb, first_layer, len(layers)))
     while len(names) % 4:
         names.append(0)
@@ -536,13 +690,32 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--out', required=True)
     ap.add_argument('--lua-icons', action='append', default=[], help='a Lua icon table (launcher/icons.lua)')
+    ap.add_argument('--svg-dir', action='append', default=[],
+                    help='DIR=PREFIX: every .svg under DIR, named PREFIX + its path under DIR; one this format cannot '
+                         'hold is left out (and named), its drawing stays a texture')
     ap.add_argument('svgs', nargs='*')
     a = ap.parse_args(argv)
     pictures = []
+    left_out = []
     try:
         for p in a.lua_icons:
             for name, svg in lua_icons(Path(p).read_text(encoding='utf-8'), p):
                 pictures.append((name, compile_svg(svg, '%s %s' % (p, name))))
+        for spec in a.svg_dir:
+            folder, _, prefix = spec.partition('=')
+            root = Path(folder)
+            for path in sorted(root.rglob('*.svg')):
+                name = prefix + path.relative_to(root).as_posix()
+                text = path.read_text(encoding='utf-8')
+                # a picture is drawn stretched over its bitmap; one keeping its aspect stays a texture
+                aspect = ET.fromstring(text).get('preserveAspectRatio', 'xMidYMid meet').split()[0]
+                if aspect != 'none':
+                    left_out.append('%s: preserveAspectRatio %s' % (name, aspect))
+                    continue
+                try:
+                    pictures.append((name, compile_svg(text, name)))
+                except VecError as e:
+                    left_out.append(str(e))
         for p in a.svgs:
             path = Path(p)
             pictures.append((path.stem, compile_svg(path.read_text(encoding='utf-8'), str(path))))
@@ -553,6 +726,8 @@ def main(argv=None):
     Path(a.out).write_bytes(data)
     segs = struct.unpack_from('<I', data, 20)[0]
     print('vecpack: %d pictures, %d segments, %d bytes -> %s' % (len(pictures), segs, len(data), a.out))
+    for why in left_out:
+        print('vecpack: left out (drawn as a texture): %s' % why)
     return 0
 
 

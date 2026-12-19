@@ -17,7 +17,7 @@
 namespace moho
 {
   inline constexpr std::uint32_t kUiVecMagic = 0x43455653u; // "SVEC"
-  inline constexpr std::uint32_t kUiVecVersion = 1u;
+  inline constexpr std::uint32_t kUiVecVersion = 2u;        // 2: up to 4 gradient stops per paint
 
   struct UiVecHeader
   {
@@ -47,8 +47,13 @@ namespace moho
   {
     FillNonZero = 0u,
     FillEvenOdd = 1u,
-    Stroke = 2u,
+    Stroke = 2u,       // round ends
+    StrokeButt = 3u,   // open ends cut flat at the end point (SVG's default)
+    StrokeSquare = 4u, // open ends squared half the width past the end point
   };
+
+  /** A flat- or square-ended stroke marks each open end with a segment whose three points are that end; it draws
+   *  nothing and tells the segment next to it that its end there is open. */
 
   /** One painted outline: a run of segments filled by a rule or stroked with a width. */
   struct UiVecLayer
@@ -58,7 +63,9 @@ namespace moho
     std::uint32_t mKind = 0u;  // UiVecLayerKind
     std::uint32_t mPaint = 0u; // index into the paints
     float mHalfWidth = 0.0f;   // a stroke's half width in picture units
-    std::uint32_t mReserved[3] = {};
+    float mBlur = 0.0f;        // a Gaussian's deviation softening the layer (SVG filter: blur), picture units
+    std::uint32_t mGroup = 0u; // opacity group: layers sharing one (not 0) are put together, then mGroupOpacity applies
+    float mGroupOpacity = 1.0f;
     float mBounds[4] = {}; // left, top, right, bottom in picture units, the stroke's width included
   };
   static_assert(sizeof(UiVecLayer) == 48);
@@ -66,7 +73,7 @@ namespace moho
   enum class UiVecPaintKind : std::uint32_t
   {
     Solid = 0u,
-    Linear = 1u,  // mColor0 at (x0, y0) to mColor1 at (x1, y1), clamped
+    Linear = 1u,  // mStopCount stops from (x0, y0) to (x1, y1), clamped; colours 0, 1, 2, 3 in order
     Current = 2u, // the colour the draw passes (an SVG's currentColor), times mColor0's alpha
   };
 
@@ -78,8 +85,12 @@ namespace moho
     float mOpacity = 1.0f;
     float mFrom[2] = {}; // a linear gradient's ends in picture units
     float mTo[2] = {};
+    std::uint32_t mColor2 = 0u;
+    std::uint32_t mColor3 = 0u;
+    std::uint32_t mStopCount = 2u;        // 2 to 4
+    std::uint32_t mOffsets = 0xffff0000u; // stop i's offset along the gradient in byte i, 0 to 255
   };
-  static_assert(sizeof(UiVecPaint) == 32);
+  static_assert(sizeof(UiVecPaint) == 48);
 
   /**
    * A quadratic Bezier p0, p1, p2 (a line has p1 at its middle). Coordinates are 16-bit fractions of the picture's

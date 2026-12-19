@@ -5,6 +5,7 @@
 // for Bitmap:SetTexture.
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <map>
 #include <mutex>
@@ -356,7 +357,23 @@ namespace
       request += layer.document;
       layers.push_back(std::move(layer));
     }
-    return PushPicture(L, NameFor("svg", request), [&]() -> std::expected<Image, std::string> {
+    const std::string path = NameFor("svg", request);
+    // Added in our engine implementation: one design file filling the picture (inset 1, the texture's border) is
+    // also in the vector pack under its archive path, which bitmaps draw on the GPU (ren_UiSvgPictures).
+    if (
+      layers.size() == 1u && files.size() == 1u && layers[0].blur == 0.0f && layers[0].opacity == 1.0f &&
+      layers[0].inset == 1
+    ) {
+      std::string name = files[0].second;
+      std::transform(name.begin(), name.end(), name.begin(), [](const unsigned char c) {
+        return c == '\\' ? '/' : static_cast<char>(std::tolower(c));
+      });
+      constexpr std::string_view kMount = "/scfa/";
+      if (name.starts_with(kMount)) {
+        RegisterVecSource(path, name.substr(kMount.size()));
+      }
+    }
+    return PushPicture(L, path, [&]() -> std::expected<Image, std::string> {
       for (const auto& [index, file] : files) {
         std::optional<std::string> text = ReadMountedText(file);
         if (!text) {

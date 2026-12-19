@@ -18,6 +18,11 @@ def quad_point(q, t):
     return (u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2)
 
 
+def drawn(quads):
+    """A stroke's quadratics without its end markers."""
+    return [q for q in quads if not (q[0] == q[1] == q[2])]
+
+
 def svg(body, vb='0 0 24 24'):
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s">%s</svg>' % (vb, body)
 
@@ -26,7 +31,7 @@ class Geometry(unittest.TestCase):
     def test_a_circle_stays_on_its_radius(self):
         vb, layers, paints = vp.compile_svg(svg('<circle cx="12" cy="12" r="10" fill="#fff"/>'), 'c')
         self.assertEqual(len(layers), 1)
-        kind, paint, half, quads, bounds = layers[0]
+        kind, paint, half, quads, bounds = layers[0][:5]
         self.assertEqual(kind, vp.FILL_NONZERO)
         worst = 0.0
         for q in quads:
@@ -49,8 +54,9 @@ class Geometry(unittest.TestCase):
     def test_a_group_transform_moves_and_scales(self):
         _, layers, _ = vp.compile_svg(svg('<g transform="translate(10 2) scale(2)"><path d="M0 0L1 0" '
                                           'stroke="#fff" stroke-width="1" fill="none"/></g>'), 't')
-        kind, _, half, quads, _ = layers[0]
-        self.assertEqual(kind, vp.STROKE)
+        kind, _, half, quads, _ = layers[0][:5]
+        self.assertEqual(kind, vp.STROKE_BUTT)
+        quads = drawn(quads)
         self.assertAlmostEqual(half, 1.0)  # width 1 scaled by 2, halved
         self.assertEqual(quads[0][0], (10.0, 2.0))
         self.assertEqual(quads[0][2], (12.0, 2.0))
@@ -95,7 +101,7 @@ class Geometry(unittest.TestCase):
 class Paints(unittest.TestCase):
     def test_current_color_and_opacity(self):
         _, layers, paints = vp.compile_svg(svg('<path d="M0 0H4V4Z" fill="currentColor" opacity="0.5"/>'), 'p')
-        kind, c0, _, op, _ = paints[layers[0][1]]
+        kind, c0, _, op, _, _ = paints[layers[0][1]]
         self.assertEqual(kind, vp.PAINT_CURRENT)
         self.assertAlmostEqual(op, 0.5)
 
@@ -104,11 +110,125 @@ class Paints(unittest.TestCase):
                 '<stop offset="1" stop-color="#0000ff" stop-opacity="0.5"/></linearGradient></defs>'
                 '<rect x="2" y="4" width="10" height="8" fill="url(#g)"/>')
         _, layers, paints = vp.compile_svg(svg(body), 'g')
-        kind, c0, c1, _, v = paints[layers[0][1]]
+        kind, c0, c1, _, v, stops = paints[layers[0][1]]
         self.assertEqual(kind, vp.PAINT_LINEAR)
         self.assertEqual(c0, 0xffff0000)
         self.assertEqual(c1 >> 24, 128)
         self.assertEqual(v, [2, 4, 2, 12])
+        self.assertEqual([o for o, _ in stops], [0.0, 1.0])
+
+    def test_four_stops_keep_their_offsets_in_order(self):
+        body = ('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/>'
+                '<stop offset="40%" stop-color="#fff"/><stop offset="0.3" stop-color="#f00"/>'
+                '<stop offset="1" stop-color="#00f"/></linearGradient></defs>'
+                '<rect x="0" y="0" width="10" height="8" fill="url(#g)"/>')
+        _, layers, paints = vp.compile_svg(svg(body), 'g4')
+        stops = paints[layers[0][1]][5]
+        # an offset below the one before it takes that one
+        self.assertEqual([round(o, 3) for o, _ in stops], [0.0, 0.4, 0.4, 1.0])
+        self.assertEqual(stops[2][1], 0xffff0000)
+        packed = vp.pack([('g4', vp.compile_svg(svg(body), 'g4'))])
+        header = struct.unpack_from('<8I', packed)
+        self.assertEqual(header[1], 2)
+
+
+class StrokeStyles(unittest.TestCase):
+    def length(self, quads):
+        return sum(vp.quad_lengths(q)[-1] for q in quads)
+
+    def test_a_dashed_line_draws_only_its_dashes(self):
+        body = '<path d="M0 10H20" stroke="#fff" stroke-dasharray="4 2" fill="none"/>'
+        _, layers, _ = vp.compile_svg(svg(body), 'dash')
+        quads = drawn(layers[0][3])
+        # 0-4, 6-10, 12-16, 18-20: 14 units drawn in 4 dashes
+        self.assertEqual(len(quads), 4)
+        self.assertAlmostEqual(self.length(quads), 14.0, places=3)
+        self.assertAlmostEqual(quads[1][0][0], 6.0, places=3)
+
+    def test_a_dash_offset_shifts_the_pattern(self):
+        body = '<path d="M0 10H20" stroke="#fff" stroke-dasharray="4 2" stroke-dashoffset="1" fill="none"/>'
+        _, layers, _ = vp.compile_svg(svg(body), 'dash1')
+        quads = drawn(layers[0][3])
+        # 0-3, 5-9, 11-15, 17-20
+        self.assertAlmostEqual(quads[0][2][0], 3.0, places=3)
+        self.assertAlmostEqual(quads[3][0][0], 17.0, places=3)
+        self.assertAlmostEqual(self.length(quads), 14.0, places=3)
+
+    def test_paint_order_stroke_puts_the_stroke_under_the_fill(self):
+        body = '<rect x="2" y="2" width="10" height="10" fill="#f00" stroke="#00f" paint-order="stroke"/>'
+        _, layers, _ = vp.compile_svg(svg(body), 'po')
+        self.assertEqual([l[0] for l in layers], [vp.STROKE_BUTT, vp.FILL_NONZERO])
+        _, layers, _ = vp.compile_svg(svg(body.replace(' paint-order="stroke"', '')), 'po2')
+        self.assertEqual([l[0] for l in layers], [vp.FILL_NONZERO, vp.STROKE_BUTT])
+
+
+    def test_line_ends_follow_stroke_linecap(self):
+        kinds = {}
+        for cap, want in (('', vp.STROKE_BUTT), ('butt', vp.STROKE_BUTT), ('round', vp.STROKE), ('square', vp.STROKE_SQUARE)):
+            attr = ' stroke-linecap="%s"' % cap if cap else ''
+            _, layers, _ = vp.compile_svg(svg('<path d="M2 10H20" stroke="#fff" fill="none"%s/>' % attr), 'cap')
+            kinds[cap] = layers[0][0]
+            self.assertEqual(layers[0][0], want, cap)
+
+    def test_an_open_run_gets_end_markers_and_a_closed_one_none(self):
+        _, layers, _ = vp.compile_svg(svg('<path d="M2 10H20V18" stroke="#fff" fill="none"/>'), 'open')
+        quads = layers[0][3]
+        self.assertEqual(len(quads), 4)
+        self.assertEqual(quads[0], ((2.0, 10.0),) * 3)
+        self.assertEqual(quads[-1], ((20.0, 18.0),) * 3)
+        _, layers, _ = vp.compile_svg(svg('<rect x="2" y="2" width="10" height="10" fill="none" stroke="#fff"/>'), 'shut')
+        self.assertEqual(len(layers[0][3]), 4)
+        _, layers, _ = vp.compile_svg(svg('<path d="M2 10H20" stroke="#fff" stroke-linecap="round" fill="none"/>'), 'rnd')
+        self.assertEqual(len(layers[0][3]), 1)
+
+    def test_each_dash_is_an_open_run(self):
+        body = '<path d="M0 10H20" stroke="#fff" stroke-dasharray="4 2" fill="none"/>'
+        _, layers, _ = vp.compile_svg(svg(body), 'dashcap')
+        self.assertEqual(len(layers[0][3]), 12)  # 4 dashes, a marker each side
+
+
+class Effects(unittest.TestCase):
+    def test_a_blurred_group_softens_its_layers_and_grows_their_bounds(self):
+        body = ('<g style="filter:blur(2)" transform="scale(2)"><rect x="2" y="2" width="4" height="4" fill="#fff"/>'
+                '</g><rect x="10" y="10" width="4" height="4" fill="#fff"/>')
+        _, layers, _ = vp.compile_svg(svg(body), 'blur')
+        self.assertAlmostEqual(layers[0][5], 4.0)  # 2 units, scaled by 2
+        self.assertEqual(layers[1][5], 0.0)
+        self.assertAlmostEqual(layers[0][4][0], 4.0 - 12.0)  # bounds grown by 3 deviations
+        with self.assertRaises(vp.VecError):
+            vp.compile_svg(svg('<g style="filter:drop-shadow(1px 1px)"><rect width="2" height="2"/></g>'), 'f')
+
+    def test_a_translucent_group_is_one_opacity_group(self):
+        body = ('<g opacity="0.5"><rect x="0" y="0" width="4" height="4" fill="#fff"/>'
+                '<rect x="2" y="2" width="4" height="4" fill="#fff" opacity="0.5"/></g>'
+                '<rect x="8" y="8" width="4" height="4" fill="#fff"/>')
+        _, layers, paints = vp.compile_svg(svg(body), 'grp')
+        self.assertEqual([l[6] for l in layers], [1, 1, 0])
+        self.assertAlmostEqual(layers[0][7], 0.5)
+        # the group's opacity is not multiplied into its layers; a layer's own still is
+        self.assertAlmostEqual(paints[layers[0][1]][3], 1.0)
+        self.assertAlmostEqual(paints[layers[1][1]][3], 0.5)
+
+
+class SvgDir(unittest.TestCase):
+    def test_a_folder_packs_stretched_pictures_and_leaves_out_the_rest(self):
+        import io, contextlib, os, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'uef', 'game'))
+            doc = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" preserveAspectRatio="%s">'
+                   '<rect x="1" y="1" width="8" height="8" fill="#fff"/></svg>')
+            for file, aspect in (('a.svg', 'none'), ('b.svg', 'xMidYMid meet')):
+                with open(os.path.join(d, 'uef', 'game', file), 'w', encoding='utf-8') as f:
+                    f.write(doc % aspect)
+            out = os.path.join(d, 'pack.bin')
+            log = io.StringIO()
+            with contextlib.redirect_stdout(log):
+                self.assertEqual(vp.main(['--out', out, '--svg-dir', d + '=svg/']), 0)
+            with open(out, 'rb') as f:
+                data = f.read()
+            self.assertEqual(struct.unpack_from('<8I', data)[2], 1)
+            self.assertIn(b'svg/uef/game/a.svg', data)
+            self.assertIn('svg/uef/game/b.svg: preserveAspectRatio xMidYMid', log.getvalue())
 
 
 class Refusals(unittest.TestCase):
@@ -126,12 +246,12 @@ class Pack(unittest.TestCase):
         pic = vp.compile_svg(svg('<path d="M0 0H24V24H0Z" fill="#fff"/>'), 'sq')
         data = vp.pack([('sq', pic)])
         magic, version, pics, layers, paints, segs, names, _ = struct.unpack_from('<8I', data, 0)
-        self.assertEqual((magic, version, pics, layers, paints, segs), (vp.MAGIC, 1, 1, 1, 1, 4))
-        self.assertEqual(len(data), 32 + 32 + 48 + 32 + 12 * 4 + names)
+        self.assertEqual((magic, version, pics, layers, paints, segs), (vp.MAGIC, 2, 1, 1, 1, 4))
+        self.assertEqual(len(data), 32 + 32 + 48 + 48 + 12 * 4 + names)
         name_off, h, x, y, w, hh, first, count = struct.unpack_from('<II4fII', data, 32)
         self.assertEqual(h, vp.name_hash('sq'))
         self.assertEqual((x, y, w, hh, first, count), (0, 0, 24, 24, 0, 1))
-        seg = struct.unpack_from('<6H', data, 32 + 32 + 48 + 32)
+        seg = struct.unpack_from('<6H', data, 32 + 32 + 48 + 48)
         # value 0 sits half a viewBox left of the box: (0 - (-12)) / 48 * 65535
         self.assertEqual(seg[0], round(12 / 48 * 65535))
 
@@ -157,7 +277,7 @@ Icons = {
         box, layers, paints = vp.compile_svg(icons[0][1], 'minus')
         self.assertEqual(list(box), [0.0, 0.0, 24.0, 24.0])
         self.assertEqual(len(layers), 1)
-        kind, _, half, quads, _ = layers[0]
+        kind, _, half, quads, _ = layers[0][:5]
         self.assertEqual(kind, vp.STROKE)
         self.assertAlmostEqual(half, vp.ICON_STROKE / 2.0)
 

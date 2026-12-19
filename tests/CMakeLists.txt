@@ -1083,7 +1083,7 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 # and its transitions' easing (moho/ui/UiTransition.h).
 add_executable(
   scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
-  ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiRasterCacheTests.cpp
+  ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiRasterCacheTests.cpp
 )
 target_link_libraries(scfa_ui_shape_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_shape_tests PROPERTIES FOLDER "Tests/UI")

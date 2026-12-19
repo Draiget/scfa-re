@@ -98,4 +98,11 @@ namespace moho::uiart
 
   /** True for a path under kMemoryPrefix. */
   [[nodiscard]] bool IsMemoryPath(std::string_view path);
+
+  /** Added in our engine implementation: the picture kept under `path` is also `name` in the vector pack, so a bitmap
+   * showing it can draw that on the GPU instead (CMauiBitmap::DoRender). */
+  void RegisterVecSource(const std::string& path, std::string name);
+
+  /** The vector pack name registered for `path` (case-insensitive), or empty. */
+  [[nodiscard]] std::string FindVecSource(std::string_view path);
 } // namespace moho::uiart

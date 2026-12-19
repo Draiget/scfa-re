@@ -396,6 +396,9 @@ namespace moho
     if (keepStats) {
       batch_texture_stats::OnLoaded(fileTexture.get(), normalizedPath, *textureData, loadTicks);
     }
+    if (uiart::IsMemoryPath(normalizedPath)) {
+      fileTexture->mVecSource = uiart::FindVecSource(normalizedPath);
+    }
     if (cachedIt != sTextureMap.end()) {
       cachedIt->second = fileTexture;
     } else {

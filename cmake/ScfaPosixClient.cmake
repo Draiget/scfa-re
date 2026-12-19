@@ -171,6 +171,7 @@ add_test(NAME ui_art COMMAND scfa_ui_art_tests)
 add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShape.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiVecPackTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecPack.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiRasterCacheTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecSvg.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiVecSvgTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiRasterCache.cpp")
 target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")

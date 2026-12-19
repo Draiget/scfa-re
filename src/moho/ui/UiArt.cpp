@@ -855,6 +855,7 @@ namespace moho::uiart
     std::mutex sImagesLock;
     std::map<std::string, std::shared_ptr<const std::vector<std::uint8_t>>> sImages;
     std::map<std::string, std::shared_ptr<const Image>> sPixels;
+    std::map<std::string, std::string> sVecSources; // memory path -> vector pack name (RegisterVecSource)
 
     // The pictures' memory: each request draws a new one (every size a panel rests at, every faction and scale), so
     // past a budget the ones read or drawn longest ago are dropped; asked for again, they are drawn again.
@@ -978,6 +979,26 @@ namespace moho::uiart
     std::lock_guard<std::mutex> lock(sImagesLock);
     sBudgetBytes = bytes;
     Trim();
+  }
+
+  void RegisterVecSource(
+    const std::string& path,
+    std::string name
+  )
+  {
+    const std::string key = Key(path);
+    std::lock_guard<std::mutex> lock(sImagesLock);
+    sVecSources[key] = std::move(name);
+  }
+
+  std::string FindVecSource(
+    const std::string_view path
+  )
+  {
+    const std::string key = Key(path);
+    std::lock_guard<std::mutex> lock(sImagesLock);
+    const auto found = sVecSources.find(key);
+    return found != sVecSources.end() ? found->second : std::string{};
   }
 
   std::shared_ptr<const Image> FindPixels(

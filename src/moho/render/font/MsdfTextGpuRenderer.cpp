@@ -36,7 +36,15 @@ namespace moho
   bool ren_UiStreamBuffers = true;
   bool ren_UiSlimShader = true;
   bool ren_GpuUiRgbaQuads = true;
+  bool ren_UiSvgPictures = true;
   bool gMsdfTextPending = false;
+
+  TConVar<bool> gTConVar_ren_UiSvgPictures(
+    "ren_UiSvgPictures",
+    "A bitmap showing a picture drawn from one of the design's SVG files draws that file from the vector pack on the "
+    "GPU (1, the default) instead of the texture the CPU drew; 0 shows the texture.",
+    &ren_UiSvgPictures
+  );
 
   TConVar<bool> gTConVar_ren_GpuUiRgbaQuads(
     "ren_GpuUiRgbaQuads",

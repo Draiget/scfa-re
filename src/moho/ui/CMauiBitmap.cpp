@@ -1623,9 +1623,30 @@ void moho::CMauiBitmap::DoRender(
   destRect.z1 = bottom;
 
   const std::shared_ptr<CD3DBatchTexture> texture = mTextureBatches[frameIndex];
-  primBatcher->SetTexture(texture);
-
   const std::uint32_t vertexColor = mVertexAlpha;
+
+  // Added in our engine implementation: a picture drawn from a design SVG file that the vector pack holds is drawn
+  // from the pack on the GPU, filling the bitmap as the texture would (untinted, whole, not tiled).
+  if (
+    ren_UiSvgPictures && !texture->mVecSource.empty() && !mIsTiled && (vertexColor & 0x00ffffffu) == 0x00ffffffu &&
+    mU0 == 0.0f && mV0 == 0.0f && mU1 == 1.0f && mV1 == 1.0f && EnsureVecPack()
+  ) {
+    const std::shared_ptr<const UiVecPack> pack = UI_GetVecPack();
+    if (texture->mVecGeneration != UI_VecPackGeneration()) {
+      const UiVecPicture* const picture = pack ? pack->Find(texture->mVecSource) : nullptr;
+      texture->mVecPicture = picture != nullptr ? static_cast<std::int32_t>(picture - pack->Pictures().data()) : -1;
+      texture->mVecGeneration = UI_VecPackGeneration();
+    }
+    if (
+      texture->mVecPicture >= 0 &&
+      MsdfTextGpuRenderer::Get().QueuePicture(
+        *primBatcher, static_cast<std::uint32_t>(texture->mVecPicture), left, top, right, bottom, vertexColor, 1.0f
+      )
+    ) {
+      return;
+    }
+  }
+  primBatcher->SetTexture(texture);
 
   if (mIsTiled) {
     scfa::Rect2f tileRect;
