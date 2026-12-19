@@ -959,7 +959,7 @@ local function RefreshOnline(launcher)
     else
         Theme.SetVisible(view.games, signedIn)
     end
-    if signedIn and status.login ~= '' and launcher.profileLogin ~= status.login then
+    if not launcher.hosted and signedIn and status.login ~= '' and launcher.profileLogin ~= status.login then
         launcher.profileLogin = status.login
         local ok, why = pcall(ProfileForLogin, status.login)
         if not ok then
@@ -1028,7 +1028,8 @@ local function RefreshOnline(launcher)
         return
     end
 
-    view.hostButton:SetEnabled(status.lobby == 'signedin' and status.match ~= 'preparing' and status.match ~= 'running')
+    view.hostButton:SetEnabled(not launcher.hosted and status.lobby == 'signedin' and
+        status.match ~= 'preparing' and status.match ~= 'running')
     launcher:Resume(status)
     local filter = string.lower(view.search.edit:GetText())
     view.search:Refresh()
@@ -1138,6 +1139,8 @@ local function RefreshOnline(launcher)
     if request then
         footer = request.text
         footerColor = request.color
+    elseif launcher.hosted then
+        footer = 'You stay connected to the lobby. Switching games requires confirmation.'
     elseif status.match == 'preparing' or status.match == 'running' then
         footer = status.matchMessage ~= '' and status.matchMessage or 'Starting the game'
         footerColor = C.accent
@@ -1175,7 +1178,7 @@ local function RefreshOnline(launcher)
         view.footerJoin:SetEnabled(not request.cancelling and status.match ~= 'preparing' and status.match ~= 'running')
     else
         view.footerJoin:SetEnabled(selected ~= nil and WhyNotJoinable(selected, status) == nil and
-            status.match ~= 'preparing' and status.match ~= 'running')
+            status.match ~= 'preparing' and (launcher.hosted or status.match ~= 'running'))
     end
     view.listButton.icon:SetIcon('list', view.grid.mode == 'list' and C.accent or C.muted)
     view.gridButton.icon:SetIcon('grid', view.grid.mode == 'grid' and C.accent or C.muted)
@@ -2056,7 +2059,7 @@ function Launcher:Refresh()
     -- on, and the top bar, the status bar and every page read them from here.
     if Online() then
         self.lastStatus = FafOnline_Status()
-        self:TakeDiscordJoin()
+        if not self.hosted then self:TakePendingJoin() end
     end
     -- Only the page on screen: a page's refresh shows its own pieces, and a piece shown under a hidden page still
     -- draws over the one on screen.
@@ -2187,7 +2190,7 @@ local kRequestStates = {
 --- The player's request for a game on our servers, for the footer: { text, color, active, cancelling }, or nil. Joins
 --- its lobby once it has the player's seat (once per request); a finished one is shown for 8 s, then forgotten.
 function Launcher:FollowServerRequest(status)
-    if not rawget(_G, 'FafOnline_ServerRequest') then
+    if self.hosted or not rawget(_G, 'FafOnline_ServerRequest') then
         return nil
     end
     local request = FafOnline_ServerRequest()
@@ -2457,48 +2460,70 @@ function Launcher:JoinSelected()
     end
 end
 
---- A friend's Join click in Discord (issue #561; the engine's Discord status gives the game's uid): that FAF game
---- joined through the list's own Join, which asks for its password, puts newer game files in place and restarts on
---- another featured mod. Taken only once FAF's lobby is up, so the game list is there to find it in.
-function Launcher:TakeDiscordJoin()
+--- Resolve the current listing before giving up a room and again after returning to the launcher.
+function FindListedGame(uid, server)
+    if server then
+        for _, lobby in ipairs(FafOnline_ServerGames()) do
+            if lobby.key == uid then return ServerGameItem(lobby) end
+        end
+    else
+        for _, game in ipairs(FafOnline_Games()) do
+            if game.uid == uid then
+                game.source = 'faf'
+                game.key = 'faf:' .. uid
+                return game
+            end
+        end
+    end
+end
+
+--- A confirmed switch from our room or a Discord click (#561). Recheck the game and use the
+--- list's normal Join for passwords, game files and featured mods.
+function Launcher:TakePendingJoin()
     local status = self.lastStatus
-    if self.takingDiscordJoin or not status or status.lobby ~= 'signedin' or
-        not rawget(_G, 'FafOnline_TakeDiscordJoin') then
+    if self.takingJoin or not status or status.lobby ~= 'signedin' then
         return
     end
-    local uid = FafOnline_TakeDiscordJoin()
+    if not self.checkedRoomJoin then
+        self.checkedRoomJoin = true
+        local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
+        if ok and type(pending) == 'table' and pending.uid then
+            SetFrontEndData('scfaHostedRoomJoin', false)
+            self.roomJoin = pending
+        end
+    end
+    local uid, server, source
+    if self.roomJoin then
+        if status.match == 'running' or status.match == 'ending' then return end
+        uid, server, source = self.roomJoin.uid, self.roomJoin.server, 'lobby'
+        self.roomJoin = nil
+    elseif rawget(_G, 'FafOnline_TakeDiscordJoin') then
+        uid, source = FafOnline_TakeDiscordJoin(), 'Discord'
+    end
     if not uid then
         return
     end
-    self.takingDiscordJoin = true
-    local found = false
-    for _, game in FafOnline_Games() do
-        if game.uid == uid then
-            found = game
-            break
-        end
-    end
+    self.takingJoin = true
+    local found = FindListedGame(uid, server)
     local why = false
     if not found then
         why = 'The game is no longer open.'
     else
-        found.source = 'faf'
-        found.key = 'faf:' .. found.uid
         why = WhyNotJoinable(found, status)
         if not why and status.match ~= 'idle' and status.match ~= 'failed' then
             why = 'You are in a game already.'
         end
     end
     if why then
-        LOG('LAUNCHER: a Join from Discord for game ' .. uid .. ' refused: ' .. why)
+        LOG('LAUNCHER: a Join from ' .. source .. ' for game ' .. uid .. ' refused: ' .. why)
         if self.notify then
-            self.notify:Add('discord', 'Could not join from Discord', why)
+            self.notify:Add(source == 'Discord' and 'discord' or 'game', 'Could not join from ' .. source, why)
         end
     else
-        LOG('LAUNCHER: joining game ' .. uid .. ' from Discord')
+        LOG('LAUNCHER: joining game ' .. uid .. ' from ' .. source)
         self:JoinGame(found)
     end
-    self.takingDiscordJoin = false
+    self.takingJoin = false
 end
 
 --- Joins a game of the list, asking for its password first; nothing for one that can't be joined now.
@@ -3467,8 +3492,10 @@ function Launcher:ShowPage(name)
     end
     local previous = self.page
     self.page = name
-    lastShownPage = name
-    Battle.KeepPage(name) -- the launcher built over the battle's load and over the battle opens on it too
+    if not self.hosted then
+        lastShownPage = name
+        Battle.KeepPage(name) -- the launcher built over the battle's load and over the battle opens on it too
+    end
     for pageName, page in self.pages do
         Theme.SetVisible(page, pageName == name)
     end
@@ -3670,11 +3697,12 @@ local function BuildTopBar(launcher, body)
 
     -- The account at the right: avatar, name and where the FAF connection stands; a click opens the account menu.
     -- Exit has the power icon: with log-out's door it was taken for signing out (#596), which is in the account menu.
-    local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost', { icon = 'power', width = 40 })
+    local exit = Theme.Button(bar, '', function() launcher:Exit() end, 'ghost',
+        { icon = launcher.hosted and 'arrowLeft' or 'power', width = 40 })
     exit.onHover = function(over)
         if not launcher.topTip then return end
         if over then
-            launcher.topTip:Say('Exit the game', C.text, exit)
+            launcher.topTip:Say(launcher.hosted and 'Back to the lobby' or 'Exit the game', C.text, exit)
         else
             launcher.topTip:Quiet()
         end
@@ -4259,13 +4287,14 @@ end
 kBattleDim = 'd0040a10'
 
 local function Build(launcher)
-    local root = UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
+    local root = launcher.root or UIUtil.CreateScreenGroup(GetFrame(0), 'Launcher ScreenGroup')
     launcher.root = root
     root.OnDestroy = function()
+        if launcher.hosted and launcher.lanView then launcher.lanView:Stop() end
         launcher:StopSounds()
     end
 
-    launcher.battle = Battle.InBattle()
+    launcher.battle = not launcher.hosted and Battle.InBattle()
     Theme.SetGlass(launcher.battle)
     if launcher.battle then
         -- The battle shows through, darkened enough for text set straight on a page (lists, captions, the thin
@@ -4281,7 +4310,7 @@ local function Build(launcher)
     end
     -- The menu movie when no battle comes: the launcher built while a battle loads looks as the one before it and the
     -- one over the battle starts from it (an opaque page that fades to the battle, battle.lua).
-    if not launcher.battle and not Battle.BuildingOverLoad() and not Battle.MayStart() and
+    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and not Battle.MayStart() and
         Prefs.GetOption('mainmenu_bgmovie') then
         local movie = Movie(root)
         movie:Set('/movies/main_menu.sfd')
@@ -4307,7 +4336,9 @@ local function Build(launcher)
     Anim.Attach(root)
     launcher.notify = import('/scfa/modules/lua/ui/launcher/notify.lua').Create(launcher)
     -- A newer release of this engine, as a notice with its notes (updates.lua).
-    launcher.updates = import('/scfa/modules/lua/ui/launcher/updates.lua').Create(launcher)
+    if not launcher.hosted then
+        launcher.updates = import('/scfa/modules/lua/ui/launcher/updates.lua').Create(launcher)
+    end
     local bar = BuildTopBar(launcher, body)
     launcher.topBar = bar
     launcher.status = BuildStatusBar(launcher, body)
@@ -4612,6 +4643,34 @@ local function Build(launcher)
     end
 end
 
+--- Reuse the launcher's pages, navigation and refresh loop without starting another front end.
+--- The room owns this root and the online session. Only a confirmed switch can replace it.
+function OpenHostedMenu(root, back, switch)
+    local menu = setmetatable({ root = root, hosted = true, page = 'online' }, Launcher)
+    local function Stay()
+        local reason = 'Leave the lobby before starting another session or changing accounts.'
+        Message(root, 'In a lobby', reason)
+        return false, reason
+    end
+    menu.Exit = back
+    menu.OpenScreen, menu.Skirmish, menu.Campaign = Stay, Stay, Stay
+    menu.OpenHostDialog, menu.HostRequest, menu.Join = Stay, Stay, Stay
+    menu.StartTutorial, menu.WatchReplay, menu.PreviewUnit = Stay, Stay, Stay
+    menu.SetServer, menu.SignOut = Stay, Stay
+    function menu:ProfileMenu()
+        self:ShowProfile(self.lastStatus.login)
+    end
+    function menu:JoinGame(game)
+        if game.source ~= 'server' and game.uid == self.lastStatus.matchGame then
+            back()
+        elseif not WhyNotJoinable(game, self.lastStatus) then
+            switch(game)
+        end
+    end
+    Build(menu)
+    menu:ShowPage('online')
+    return menu
+end
 local battleLanguageTested = false -- /battlelanguagetest ran in this Lua state
 
 --- Builds the launcher. `buildFafMenu` builds FAF's own main menu (the hook passes it); the launcher no longer opens
