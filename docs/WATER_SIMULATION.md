@@ -5,6 +5,12 @@ and foam, and a reflection quality setting for the planar reflection. **Render o
 and desync checks are unaffected. It works with the water bodies of [WATER_BODIES.md](WATER_BODIES.md) (lakes at their own levels); see
 ["Water bodies"](#water-bodies) for exactly what it does there and what is left.
 
+In Options > Video, leave **Water Simulation** on and turn **Simulated foam** and **Ship wakes** off for wind and shore waves
+without the extra whitecaps or bow waves. The two switches work separately. Both start on, so older profiles keep their look.
+The foam switch hides the simulation's foam as it is drawn, including ocean whitecaps. Detailed water keeps its thin line of foam along the shore.
+The wake switch stops both the volume and hand-made wakes of moving units. Waves already in the water die away.
+The original unit effects and splashes from impacts and sinking ships still play.
+
 | Part | Files (`src/moho/terrain/water/`) | Switch |
 |---|---|---|
 | The simulation, the projected grid, the `water2.fx` patch | `WaterSimulation.{h,cpp}`, `ShoreField.h`, `WaterSimParams.h`, `WaterShaderCommon.h` | `ren_WaterSim` |
@@ -344,6 +350,8 @@ All render only, live unless noted.
 | Variable | Default | What |
 |---|---|---|
 | `ren_WaterSim` | 1 | The simulation; 0 the shipped water. The shader patch applies at the next map load |
+| `ren_WaterSimShowFoam` | 1 | Draw the simulation's foam and whitecaps. Leaves the foam strengths alone |
+| `ren_WaterSimHullWaves` | 1 | Moving hulls make waves. Independent of the wake and displacement strengths |
 | `ren_WaterGrid` | 1 | The projected grid (one per water on a map with water bodies); 0 the flat quad or the meshes |
 | `ren_WaterDomains` | 1 | A map with water bodies: each water (the sea, every lake at its own level) is simulated in its own domain and drawn with its own grid; 0 the earlier behaviour (one level of simulation, the water bodies drawn as flat meshes). Live |
 | `ren_WaterDisplace` | 100 | How far the simulated height lifts the geometry, percent |

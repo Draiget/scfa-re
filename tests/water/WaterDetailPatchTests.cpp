@@ -71,6 +71,25 @@ TEST(
 
 TEST(
   WaterDetailPatch,
+  FoamSwitchCoversBothTheLocalFoamAndOceanWhitecaps
+)
+{
+  std::string text = ReadWaterHd();
+  ASSERT_TRUE(moho::water::PatchWaterDetail(text).patched);
+  ASSERT_TRUE(moho::water::PatchWaterDetailOcean(text).patched);
+  const auto gate = text.find("if (waterSimParams2.z > 0.0)");
+  ASSERT_NE(gate, std::string::npos);
+  const auto end = text.find('}', gate);
+  ASSERT_NE(end, std::string::npos);
+  const auto layer = text.substr(gate, end - gate);
+  EXPECT_EQ(Count(layer, "ScfaWaterFoam(worldPos.xz)"), 1U);
+  EXPECT_EQ(Count(layer, "scfaOcean.z * waterOceanParams.w"), 1U);
+  EXPECT_EQ(Count(layer, "water = lerp(water, scfaFoamColor"), 1U);
+  EXPECT_LT(text.find("float4 simRipple = ScfaWaterRipple("), gate);
+}
+
+TEST(
+  WaterDetailPatch,
   WithoutTheReliefLineTheRestStillPatches
 )
 {

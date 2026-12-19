@@ -510,7 +510,13 @@ namespace moho::water
     float seaLevel = 0.0f;
     if (!SimWaterLevel(seaLevel)) {
       Bodies().Clear();
+      gHulls.clear();
       return;
+    }
+    const bool wakes = SimHullWaves();
+    if (!wakes) {
+      // Forget the old wake arms. EndFrame drops the unvisited body poses so switching back on starts fresh.
+      gHulls.clear();
     }
     Bodies().BeginFrame();
     for (const MeshBatchBucket& bucket : renderer.meshes) {
@@ -543,7 +549,8 @@ namespace moho::water
             OceanNoteHull(instance->sphere.Center.x, instance->sphere.Center.z, radius);
           }
         }
-        if (!AddWaterBody(*instance, *lod, level)) {
+        // Keep the ocean from lifting through a hull even when neither wake model should push the water.
+        if (wakes && !AddWaterBody(*instance, *lod, level)) {
           AddWaterSource(*instance, *lod, level);
         }
       }
