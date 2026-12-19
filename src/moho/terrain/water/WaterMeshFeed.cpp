@@ -266,11 +266,8 @@ namespace moho::water
       if (water::SimBodyScale() <= 0.0f) {
         return false;
       }
-      const SScmFile* const file = FootFile(lod);
+      const SScmFile* file = FootFile(lod);
       if (file == nullptr) {
-        return false;
-      }
-      if (const water::HullFoot* const known = KnownFoot(file); known != nullptr && !known->valid) {
         return false;
       }
       if (instance.isHidden != 0) {
@@ -296,6 +293,21 @@ namespace moho::water
       float sz = instance.scale.z;
       if (!(sx > 0.0f && sy > 0.0f && sz > 0.0f && std::isfinite(sx + sy + sz))) {
         sx = sy = sz = instance.uniformScale > 0.0f ? instance.uniformScale : 1.0f;
+      }
+      // The distant UEF frigate, for instance, ends at the waterline. Use the resident hull for its foot only.
+      // Keeping the same file as the near view also keeps the previous pose across the zoom.
+      const MeshLOD* const first =
+        instance.mesh && !instance.mesh->lods.empty() ? instance.mesh->lods.front() : nullptr;
+      if (
+        first != nullptr && first != &lod && first->res &&
+        MissingHullDraft(lod.res->mBounds.Min.y, first->res->mBounds.Min.y, first->res->mBounds.Max.y)
+      ) {
+        if (const SScmFile* const hull = FootFile(*first); hull != nullptr) {
+          file = hull;
+        }
+      }
+      if (const water::HullFoot* const known = KnownFoot(file); known != nullptr && !known->valid) {
+        return false;
       }
       // A body that has not moved since the last frame has the bins it had (every delta would be zero): it is only
       // kept.
