@@ -17,9 +17,31 @@ do
         end
     end
 
+    -- FAF adds the row to the list whenever it is hidden, so a row hidden with its panel was added a second time and
+    -- laid out below itself. Once it is listed, FAF's test sees it shown for that beat. FAF's own fix marks the row
+    -- `listed` (issue #712); with that field this steps aside.
+    local function Listed()
+        for _, line in controls.armyLines or {} do
+            if line == observerLine then
+                return true
+            end
+        end
+        return false
+    end
+
     function _OnBeat()
-        fafOnBeat()
-        local ok, why = pcall(KeepObserverRowWithPanel)
+        local guard = observerLine and rawget(observerLine, 'listed') == nil and observerLine:IsHidden() and Listed()
+        if guard then
+            observerLine.IsHidden = function() return false end
+        end
+        local ok, why = pcall(fafOnBeat)
+        if guard then
+            observerLine.IsHidden = nil
+        end
+        if not ok then
+            error(why, 0)
+        end
+        ok, why = pcall(KeepObserverRowWithPanel)
         if not ok and not warned then
             warned = true
             WARN('scfa-re score hook: the observer row was not kept with the panel: ' .. tostring(why))
