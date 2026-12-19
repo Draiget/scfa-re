@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "online/Json.h"
 
@@ -67,4 +68,10 @@ namespace moho
    * build, but never together with a handoff, `/nativenet`, `/rejoin` or `/connectserver`.
    */
   [[nodiscard]] std::optional<std::string> OutsideLaunchRefusal(const OutsideLaunchFacts& facts);
+
+  /**
+   * Added in our engine implementation (issue #712): whether FAF's client started the game, from the real command line
+   * `args`: an allowed legacy launch, or `/replay` without the switches the in-game launcher's own restarts add.
+   */
+  [[nodiscard]] bool StartedByFafClient(bool legacyLaunchAllowed, const std::vector<std::string>& args);
 } // namespace moho

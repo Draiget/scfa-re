@@ -25,7 +25,7 @@ function Enabled()
     if chosen == nil then
         chosen = Prefs.GetOption('scfa_ui_remaster')
         if chosen == nil then
-            chosen = 'replay'
+            chosen = false
         end
     end
     return On(chosen)
@@ -33,6 +33,7 @@ end
 
 -- What each looked-up name resolved to, per skin: a path, or false for "the game's own".
 --- The design's bold face (Exo 2, packed into scfa-ui.nx2 under fonts/) when the archive has it, else the game's own.
+--- FAF's /lua/ui/game/replay_timeline.lua calls this too (issue #712): keep its arguments and result.
 function BoldFont()
     if DiskGetFileInfo('/scfa/fonts/Exo2-Bold.ttf') then
         return 'Exo 2 Bold'

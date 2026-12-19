@@ -1374,3 +1374,29 @@ do
         end
     end
 end
+
+-- Added in our engine implementation (issue #712): FAF's GetCurrent saves every option's default into the profile, so
+-- most profiles hold the old defaults of these options (the target priority panel on, Updated UI visuals 'replay'),
+-- which would keep them on in games FAF's client starts. Once per profile a saved old default becomes the new one; a
+-- value the player chose otherwise stays.
+do
+    local ok, why = pcall(function()
+        local Prefs = import('/lua/user/prefs.lua')
+        local saved = Prefs.GetFromCurrentProfile('options')
+        if type(saved) ~= 'table' or saved.scfa_defaults_712 then
+            return
+        end
+        if saved.scfa_target_priority == true then
+            saved.scfa_target_priority = 'auto'
+        end
+        if saved.scfa_ui_remaster == 'replay' then
+            saved.scfa_ui_remaster = false
+        end
+        saved.scfa_defaults_712 = true
+        Prefs.SetToCurrentProfile('options', saved)
+        SavePreferences()
+    end)
+    if not ok then
+        WARN('scfa-re options: the saved defaults were not updated: ' .. tostring(why))
+    end
+end

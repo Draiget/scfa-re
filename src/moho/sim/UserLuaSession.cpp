@@ -7,7 +7,6 @@
 #include "moho/ui/UiDisplayScale.h"
 #include "moho/sim/FafGameVersion.h"
 #include "moho/misc/StartupHelpers.h"
-#include "platform/Process.h"
 
 #include <algorithm>
 #include <charconv>
@@ -1903,26 +1902,6 @@ namespace
   }
 
   /**
-   * Added in our engine implementation (issue #712): whether FAF's client started this run, from the real command line:
-   * the legacy launch's `/gpgnet`, or `/replay` without the switches the in-game launcher's own restarts add.
-   */
-  bool StartedByFafClient()
-  {
-    if (moho::CFG_LegacyGpgNetAllowed()) {
-      return true;
-    }
-    bool replay = false;
-    for (const std::string& arg : platform::process::CurrentArgs()) {
-      const std::string_view name(arg);
-      if (name == "/scfa_return_init" || name == "/fafre_return_init" || name == "/scfa_resume") {
-        return false;
-      }
-      replay = replay || name == "/replay";
-    }
-    return replay;
-  }
-
-  /**
    * Added in our engine implementation (issue #327): `GetEngineInfo()` - which engine runs the UI. Name is always
    * "faf-re".
    */
@@ -1966,7 +1945,7 @@ namespace
     lua_pushnumber(rawState, static_cast<lua_Number>(moho::kFafGameVersionLatest));
     lua_rawset(rawState, -3);
     lua_pushstring(rawState, "FafClientStart");
-    lua_pushboolean(rawState, StartedByFafClient() ? 1 : 0);
+    lua_pushboolean(rawState, moho::CFG_FafClientStart() ? 1 : 0);
     lua_rawset(rawState, -3);
     return 1;
   }

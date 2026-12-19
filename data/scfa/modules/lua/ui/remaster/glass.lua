@@ -24,6 +24,7 @@ end
 --- A faction's sign in `color` (the game's 'ffrrggbb'), `size` screen pixels square, as the design draws it (the sign's
 --- shape filled with the player's colour): a texture path, or nil for a faction without the game's large sign
 --- (`faction` is FAF's 1-based index into /lua/factions.lua).
+--- FAF's /lua/ui/game/replay_timeline.lua calls this too (issue #712): keep its arguments and result.
 function Sign(faction, color, size)
     local data = import('/lua/factions.lua').Factions[faction or 0]
     if not data or not data.Key then
