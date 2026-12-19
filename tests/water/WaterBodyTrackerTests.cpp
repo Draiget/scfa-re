@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include "moho/terrain/water/WaterSourceMask.h"
 #include "moho/terrain/water/HullDisplacement.h"
 
 namespace
@@ -243,13 +244,13 @@ TEST(
   add(0);
   add(2);
   moves.TakeStep(take);
-  EXPECT_EQ(seen, (std::vector<const void*>{ids + 2, ids + 3, ids + 1}));
+  EXPECT_EQ(seen, (std::vector<const void*>{ids + 2, ids + 3, ids}));
   seen.clear();
   moves.BeginFrame();
-  add(0);
+  add(1);
   add(3);
   moves.TakeStep(take); // the waiting hull has left the view
-  EXPECT_EQ(seen, (std::vector<const void*>{ids, ids + 3}));
+  EXPECT_EQ(seen, (std::vector<const void*>{ids + 1, ids + 3}));
 
   moves.BeginFrame();
   add(0);
@@ -260,6 +261,79 @@ TEST(
     return move.id != ids;
   });
   EXPECT_EQ(seen, (std::vector<const void*>{ids, ids + 1}));
+}
+
+TEST(
+  WaterBodyTracker,
+  AlternatingBatchesCannotStarveTheLastHull
+)
+{
+  using namespace moho::water;
+  int ids[4]{};
+  int counts[4]{};
+  BodyMoves moves;
+  for (int frame = 0; frame < 8; ++frame) {
+    moves.BeginFrame();
+    for (int i = 0; i < 4; ++i) {
+      const int k = (frame % 2 != 0 && i % 2 == 0) ? 2 - i : i;
+      moves.Add({ids + k, nullptr, {}, 0.f, 0.f});
+    }
+    int room = 2;
+    moves.TakeStep([&](const BodyMove& move) {
+      if (room-- <= 0) {
+        return false;
+      }
+      ++counts[static_cast<const int*>(move.id) - ids];
+      return true;
+    });
+  }
+  for (int count : counts) {
+    EXPECT_EQ(count, 4);
+  }
+}
+
+TEST(
+  WaterBodyTracker,
+  CountsOnlyChangedBinsWhenSpaceIsTight
+)
+{
+  using namespace moho::water;
+  BodyTracker tracker;
+  std::vector<BodyBin> bins;
+  int body = 0;
+  std::vector<float> changes;
+  const auto emit = [&](float, float, float v) {
+    changes.push_back(v);
+  };
+  for (int i = 0; i < 2100; ++i) {
+    bins.push_back({i, 0, 1.f});
+  }
+  tracker.BeginFrame();
+  tracker.Update(&body, bins, emit);
+  tracker.EndFrame();
+  tracker.BeginFrame();
+  bins.front().volume = 0.5f;
+  bins.back().volume = 1.5f;
+  EXPECT_FALSE(tracker.Update(&body, bins, emit, false, true, 1U));
+  EXPECT_TRUE(changes.empty());
+  EXPECT_TRUE(tracker.Update(&body, bins, emit, false, true, 2U));
+  EXPECT_EQ(changes, (std::vector<float>{-0.5f, 0.5f}));
+}
+
+TEST(
+  WaterBodyTracker,
+  SourceBatchesSpanSeamsWithoutLeakingBetweenWords
+)
+{
+  moho::water::WaterSourceMask mask;
+  mask.Add(255, 64.f, 64.f, 0.9f);
+  mask.Add(256, 70.f, 10.f, 1.f);
+  mask.Add(4095, 514.f, 513.f, 40.f);
+  EXPECT_EQ(mask.words[0], 0x00030001U);
+  EXPECT_EQ(mask.words[4], 0x00010001U);
+  EXPECT_EQ(mask.words[31], 0x80000000U);
+  EXPECT_EQ(mask.words[1], 0U);
+  EXPECT_EQ(mask.words[30], 0U);
 }
 
 TEST(

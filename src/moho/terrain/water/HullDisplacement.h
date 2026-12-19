@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
@@ -120,16 +121,12 @@ namespace moho::water
     void BeginFrame()
     {
       moves_.clear();
-      start_ = 0;
     }
 
     void Add(
       const BodyMove& move
     )
     {
-      if (move.id == resume_) {
-        start_ = moves_.size();
-      }
       moves_.push_back(move);
     }
 
@@ -138,8 +135,22 @@ namespace moho::water
       Apply&& apply
     )
     {
-      resume_ = nullptr;
-      std::size_t i = start_;
+      std::size_t i = 0;
+      if (resume_ != nullptr) {
+        // The mesh batches may alternate A B C D and C B A D. With room for two bodies, simply
+        // restarting at C and A serves B twice and D never. Keep a circular order while backlogged.
+        const std::less<const void*> before;
+        std::sort(moves_.begin(), moves_.end(), [&](const BodyMove& a, const BodyMove& b) {
+          return before(a.id, b.id);
+        });
+        while (i < moves_.size() && before(moves_[i].id, resume_)) {
+          ++i;
+        }
+        if (i == moves_.size()) {
+          i = 0;
+        }
+        resume_ = nullptr;
+      }
       for (std::size_t n = 0; n < moves_.size(); ++n) {
         if (!apply(moves_[i])) {
           resume_ = moves_[i].id;
@@ -158,7 +169,6 @@ namespace moho::water
   private:
     std::vector<BodyMove> moves_;
     const void* resume_ = nullptr;
-    std::size_t start_ = 0;
   };
 
   // A moving hull can put hundreds of column contributions into only a few dozen neighbouring bins.
@@ -300,41 +310,54 @@ namespace moho::water
       }
       Entry& entry = bodies_[id];
       if (entry.frame != 0U && !first) {
-        // Each bin in the union can emit at most once. Leave the earlier pose and volume intact if short of room.
-        if (merged.size() + entry.bins.size() > room) {
-          return false;
-        }
-        std::size_t i = 0;
-        std::size_t j = 0;
         const std::vector<BodyBin>& was = entry.bins;
         const auto lessKey = [](const BodyBin& a, const BodyBin& b) {
           return a.iz != b.iz ? a.iz < b.iz : a.ix < b.ix;
         };
-        while (i < merged.size() || j < was.size()) {
-          float delta;
-          std::int32_t ix;
-          std::int32_t iz;
-          if (j >= was.size() || (i < merged.size() && lessKey(merged[i], was[j]))) {
-            ix = merged[i].ix;
-            iz = merged[i].iz;
-            delta = merged[i].volume;
-            ++i;
-          } else if (i >= merged.size() || lessKey(was[j], merged[i])) {
-            ix = was[j].ix;
-            iz = was[j].iz;
-            delta = -was[j].volume;
-            ++j;
-          } else {
-            ix = merged[i].ix;
-            iz = merged[i].iz;
-            delta = merged[i].volume - was[j].volume;
-            ++i;
-            ++j;
+        const auto changes = [&](auto&& visit) {
+          std::size_t i = 0;
+          std::size_t j = 0;
+          while (i < merged.size() || j < was.size()) {
+            float delta;
+            std::int32_t ix;
+            std::int32_t iz;
+            if (j >= was.size() || (i < merged.size() && lessKey(merged[i], was[j]))) {
+              ix = merged[i].ix;
+              iz = merged[i].iz;
+              delta = merged[i].volume;
+              ++i;
+            } else if (i >= merged.size() || lessKey(was[j], merged[i])) {
+              ix = was[j].ix;
+              iz = was[j].iz;
+              delta = -was[j].volume;
+              ++j;
+            } else {
+              ix = merged[i].ix;
+              iz = merged[i].iz;
+              delta = merged[i].volume - was[j].volume;
+              ++i;
+              ++j;
+            }
+            if (std::fabs(delta) > 1.0e-5f && !visit(ix, iz, delta)) {
+              return false;
+            }
           }
-          if (std::fabs(delta) > 1.0e-5f) {
-            emit((static_cast<float>(ix) + 0.5f) * kBodyBin, (static_cast<float>(iz) + 0.5f) * kBodyBin, delta);
+          return true;
+        };
+        // The old and new footprints usually overlap. When the loose bound fails, count only actual changes
+        // before committing either end of the move. A large, nearly stationary hull can still fit.
+        if (merged.size() + was.size() > room) {
+          std::size_t used = 0;
+          if (!changes([&](int, int, float) {
+            return ++used <= room;
+          })) {
+            return false;
           }
         }
+        changes([&](int ix, int iz, float delta) {
+          emit((static_cast<float>(ix) + 0.5f) * kBodyBin, (static_cast<float>(iz) + 0.5f) * kBodyBin, delta);
+          return true;
+        });
       }
       entry.bins.swap(merged);
       entry.frame = frame_;

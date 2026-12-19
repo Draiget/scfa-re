@@ -36,6 +36,7 @@
 #include "../../src/moho/terrain/water/WaterImpact.h"
 #include "../../src/moho/terrain/water/WaterSimParams.h"
 #include "../../src/moho/terrain/water/WaterSourceGate.h"
+#include "../../src/moho/terrain/water/WaterSourceMask.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -51,6 +52,7 @@ namespace
   struct Constants
   {
     float a[4], b[4], c[4], d[4], e[4], f[4], g[4]; // g: the domain table (zero: no domains)
+    moho::water::WaterSourceMask mask;
   };
 
   std::string ReadFile(

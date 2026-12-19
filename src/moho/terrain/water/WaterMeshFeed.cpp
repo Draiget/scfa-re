@@ -31,13 +31,18 @@
 // every body with a volume pushes the water by it. Render only: nothing here reads or changes game state.
 namespace moho::water
 {
-  static int ren_WaterBodyHold = 4;
+  static int ren_WaterBodyHold = 5;
+
+  bool UseWaterSourceMask()
+  {
+    return ren_WaterBodyHold >= 5;
+  }
 
   static TConVar<int> gTConVar_ren_WaterBodyHold(
     "ren_WaterBodyHold",
     "Wave simulation, bodies in the water: 0 works out every body every frame, 1 skips still bodies, 2 also waits "
-    "for a new body or LOD to move, 3 sums compact footprints in a grid, 4 (the default) also feeds moving bodies "
-    "in turn on water steps, starting with the first one that did not fit. Render only.",
+    "for a new body or LOD to move, 3 sums compact footprints in a grid, 4 feeds moving bodies in turn on water "
+    "steps, 5 (the default) lets each tile skip batches of sources that cannot reach it. Render only.",
     &ren_WaterBodyHold
   );
 

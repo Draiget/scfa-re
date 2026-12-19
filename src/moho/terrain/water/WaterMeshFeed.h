@@ -18,4 +18,5 @@ namespace moho::water
 
   // Apply the visible bodies' change in volume once, just before the solver consumes the sources.
   void FeedWaterBodyStep();
+  bool UseWaterSourceMask();
 } // namespace moho::water
