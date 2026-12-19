@@ -28,6 +28,28 @@ namespace moho::water
     float volume = 0.0f; // world units cubed
   };
 
+  // A broad hull couples to deeper water than a narrow one. Use its shorter model span in world units so
+  // turning the ship doesn't change the response. These are visual tuning values for the half-unit wave grid.
+  inline float WakeLayer(
+    const HullFoot& foot,
+    const float sx,
+    const float sz
+  )
+  {
+    const float beam = std::min(foot.nx * foot.cellX * sx, foot.nz * foot.cellZ * sz);
+    return std::clamp(0.08f * beam, 0.18f, 0.32f);
+  }
+
+  // A column one layer deep keeps its original weight. Thin edges gain influence and a deep keel approaches
+  // twice the layer smoothly. The footprint and its signed change still supply the direction and the shape.
+  inline float WakeDraft(
+    const float draft,
+    const float layer
+  )
+  {
+    return draft * (2.0f * layer) / (draft + layer);
+  }
+
   // The volume of a body in the bins of the world: every column of its footprint (HullFoot.h) is put where the pose of
   // the body (`rotate(x, y, z, wx, wy, wz)` turns a model offset, already scaled, into a world offset) takes it.
   template <class Rotate>
@@ -45,6 +67,7 @@ namespace moho::water
   )
   {
     const float area = foot.cellX * sx * foot.cellZ * sz;
+    const float layer = WakeLayer(foot, sx, sz);
     for (int j = 0; j < foot.nz; ++j) {
       for (int i = 0; i < foot.nx; ++i) {
         const int k = j * kFootMax + i;
@@ -63,6 +86,7 @@ namespace moho::water
         if (!(depth > 0.0f)) {
           continue;
         }
+        depth = WakeDraft(depth, layer);
         if (columnTop < waterY) {
           depth *= std::exp(-(waterY - columnTop) / 3.0f);
         }
