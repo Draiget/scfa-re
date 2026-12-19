@@ -3,7 +3,8 @@
 python build.py [--out DIR] [--archive FILE] [screen ...]   (default: tmp/ui-textures in the repository, every map)
 python build.py --check                                     (exit 0 when Pillow, NumPy and Chrome are there)
 
-DIR gets textures/ui/remaster/<faction>/... and textures/ui/launcher/logo_<size>.dds. With --archive, they are also
+DIR gets textures/ui/remaster/<faction>/..., textures/ui/launcher/logo_<size>.dds and vec/scfa-vec.bin (the vector
+pictures the GPU draws, tools/ui-vec/vecpack.py, from the launcher's icon table). With --archive, they are also
 packed into FILE, scfa-ui.nx2, which the build puts next to the executable and the engine mounts at /scfa
 (cmake/ScfaUiTextures.cmake). Nothing made here is kept in the repository.
 
@@ -327,6 +328,16 @@ def pack(out, archive):
     print(archive, len(names), 'files')
 
 
+def build_vec(out):
+    """The vector pictures' pack (Bitmap:SetPicture): the launcher's icons, compiled from their Lua table."""
+    sys.path.insert(0, os.path.join(REPO, 'tools', 'ui-vec'))
+    import vecpack
+    os.makedirs(os.path.join(out, 'vec'), exist_ok=True)
+    icons = os.path.join(REPO, 'data', 'scfa', 'modules', 'lua', 'ui', 'launcher', 'icons.lua')
+    if vecpack.main(['--out', os.path.join(out, 'vec', 'scfa-vec.bin'), '--lua-icons', icons]) != 0:
+        sys.exit('the vector pictures could not be compiled')
+
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args[:1] == ['--check']:
@@ -351,6 +362,7 @@ if __name__ == '__main__':
                              for p in glob.glob(os.path.join(HERE, 'maps', '*.json')))
     if not args:
         build_logo(out)
+        build_vec(out)
     for s in screens:
         if s == 'frames':
             build_frames(out)

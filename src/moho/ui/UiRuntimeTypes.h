@@ -1647,6 +1647,8 @@ namespace moho
 
     /** Added in our engine implementation: queues `mShapeLayers` on the instanced pass; false when it can't. */
     bool DrawShapeLayers(CD3DPrimBatcher* primBatcher);
+    /** Added in our engine implementation: queues `mVecPicture` on the instanced pass; false when it can't. */
+    bool DrawPicture(CD3DPrimBatcher* primBatcher);
 
   private:
     /**
@@ -1695,6 +1697,11 @@ namespace moho
     float mShapeScale = 1.0f;
     /// Added in our engine implementation: a line graph drawn as shapes (`SetPlot`); empty or one.
     std::vector<UiPlot> mPlots;
+    /// Added in our engine implementation: a picture of the vector pack drawn in place of the texture (`SetPicture`),
+    /// -1 for none, and its currentColor (ARGB).
+    std::int32_t mVecPicture = -1;
+    std::uint32_t mVecColor = 0xffffffffu;
+    float mVecStroke = 1.0f; // the picture's stroke widths times this
   };
 
   class CMauiGroup : public CMauiControl
@@ -3563,6 +3570,8 @@ namespace moho
   int cfunc_CMauiBitmapSetShapes(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetShapes_LuaFuncDef();
   int cfunc_CMauiBitmapSetPlot(lua_State* luaContext);
+  int cfunc_CMauiBitmapSetPicture(lua_State* luaContext);
+  CScrLuaInitForm* func_CMauiBitmapSetPicture_LuaFuncDef();
   CScrLuaInitForm* func_CMauiBitmapSetPlot_LuaFuncDef();
 
   /**

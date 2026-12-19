@@ -286,6 +286,11 @@ function Icon(parent, name, size, color, stroke)
         self.iconColor = iconColor
         local svg = Icons[iconName]
         Picture(self, svg and rawget(_G, 'ScfaUi_Icon') and ScfaUi_Icon(svg, px, iconColor, stroke or 1.8) or nil, px)
+        -- drawn by the GPU from the vector pack where it can be (its icons are stroked 2 units wide); the picture
+        -- above stays for a renderer that can't
+        if self.SetPicture then
+            self:SetPicture(svg and ('icon_' .. iconName) or nil, iconColor, (stroke or 1.8) / 2)
+        end
     end
     icon:SetIcon(name, color or Colors.text)
     return icon

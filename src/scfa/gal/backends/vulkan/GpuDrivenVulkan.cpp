@@ -41,7 +41,8 @@ namespace scfa::gal
     constexpr std::uint32_t kFirstWriteBinding = 7U;   // u0..u1
     constexpr std::uint32_t kSamplerBinding = 9U;      // s0
     constexpr std::uint32_t kDepthBinding = 10U;       // t6, the bound depth target ([[vk::binding(10, 0)]] in HLSL)
-    constexpr std::uint32_t kBindingCount = 11U;
+    constexpr std::uint32_t kExtraBinding = 11U;       // t7, GpuBindings::extraTarget ([[vk::binding(11, 0)]])
+    constexpr std::uint32_t kBindingCount = 12U;
     constexpr VkDeviceSize kNullBufferBytes = 256U;
 
     /** The Vulkan device, while it exists (buffers and programs can outlive it at exit). */
@@ -225,7 +226,14 @@ namespace scfa::gal
     if (indirect) {
       usage |= VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
     }
-    mBuffer = device.CreateDeviceBuffer(static_cast<VkDeviceSize>(stride) * capacity, usage);
+    // a streamed buffer lives in host-visible memory, written through its mapping
+    const bool streamed = desc.cpuStreamed && !desc.shaderWrite && !indirect;
+    mBuffer = device.CreateDeviceBuffer(
+      static_cast<VkDeviceSize>(stride) * capacity,
+      usage,
+      streamed ? (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
+               : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+    );
   }
 
   GpuBufferVulkan::~GpuBufferVulkan()
@@ -274,7 +282,7 @@ namespace scfa::gal
         VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
       bindings[binding].descriptorType = (binding == kConstantBinding)      ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
         : (binding >= kFirstTextureBinding && binding < kFirstWriteBinding) ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
-        : (binding == kDepthBinding)                                        ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+        : (binding == kDepthBinding || binding == kExtraBinding)            ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
         : (binding == kSamplerBinding)                                      ? VK_DESCRIPTOR_TYPE_SAMPLER
                                                                             : VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
     }
@@ -467,6 +475,15 @@ namespace scfa::gal
     }
     const std::uint32_t elements = std::min(count, desc.capacity - firstElement);
     const VkDeviceSize bytes = static_cast<VkDeviceSize>(elements) * desc.stride;
+    if (std::uint8_t* const mapped = static_cast<GpuBufferVulkan&>(buffer).Buffer().memory.mapped; mapped != nullptr) {
+      // streamed (coherent): the caller writes where the GPU no longer reads, so no copy, no barrier, and the
+      // rendering pass goes on
+      std::memcpy(
+        mapped + static_cast<VkDeviceSize>(firstElement) * desc.stride, data, static_cast<std::size_t>(bytes)
+      );
+      RecordUpload(bytes);
+      return;
+    }
     UploadBuffer(
       static_cast<GpuBufferVulkan&>(buffer).Buffer(), static_cast<VkDeviceSize>(firstElement) * desc.stride, data, bytes
     );
@@ -730,7 +747,7 @@ namespace scfa::gal
         const VkDescriptorPoolSize sizes[4] = {
           {VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1024U},
           {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1024U * 6U},
-          {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1024U * 3U},
+          {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1024U * 4U}, // two textures, the depth and t7 per set
           {VK_DESCRIPTOR_TYPE_SAMPLER, 1024U},
         };
         VkDescriptorPoolCreateInfo info{};
@@ -765,7 +782,7 @@ namespace scfa::gal
     }
 
     VkDescriptorBufferInfo buffers[1U + kGpuMaxReadBuffers + kGpuMaxWriteBuffers]{};
-    VkDescriptorImageInfo images[kGpuMaxTextures + 2U]{}; // the textures, the sampler, the bound depth
+    VkDescriptorImageInfo images[kGpuMaxTextures + 3U]{}; // the textures, the sampler, the bound depth, t7
     VkWriteDescriptorSet writes[kBindingCount]{};
     for (std::uint32_t binding = 0U; binding < kBindingCount; ++binding) {
       writes[binding].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -826,6 +843,17 @@ namespace scfa::gal
     }
     writes[kDepthBinding].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
     writes[kDepthBinding].pImageInfo = &depthInfo;
+    VkDescriptorImageInfo& extraInfo = images[kGpuMaxTextures + 2U];
+    extraInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    extraInfo.imageView = mNullViews[0];
+    if (auto* const target = static_cast<RenderTargetVulkan*>(bindings.extraTarget)) {
+      // BeginRendering moves it back to COLOR_ATTACHMENT_OPTIMAL when it is drawn into again.
+      RenderTargetVulkan::Buffer& buffer = target->Current();
+      Transition(buffer.image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+      extraInfo.imageView = buffer.view;
+    }
+    writes[kExtraBinding].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+    writes[kExtraBinding].pImageInfo = &extraInfo;
     images[kGpuMaxTextures].sampler = mGpuSamplers[static_cast<int>(sampler)];
     writes[kSamplerBinding].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
     writes[kSamplerBinding].pImageInfo = &images[kGpuMaxTextures];

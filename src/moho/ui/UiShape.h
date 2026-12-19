@@ -133,6 +133,15 @@ namespace moho
     float mRight = 0.0f;
     float mBottom = 0.0f;
     UiShapeGpu mShape{};
+    // Added in our engine implementation: a diagonal two-point line's quad turned along it (screen x, y of the
+    // top-left, top-right, bottom-right and bottom-left corners), so the shader runs only near the line; the
+    // rectangle above still bounds it and sets the shape's local origin.
+    bool mOriented = false;
+    float mCorners[8] = {};
+    // Added in our engine implementation: a box that draws nothing deep inside (no fill, scan lines or shadow) has
+    // this screen rectangle (left, top, right, bottom) cut out, and is drawn as four strips around it.
+    bool mHasHole = false;
+    float mHole[4] = {};
   };
 
   /**
