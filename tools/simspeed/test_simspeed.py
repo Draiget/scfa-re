@@ -137,6 +137,8 @@ class Prediction(unittest.TestCase):
         out = m.predict_dispatch([10.0, 50.0], [1000, 1000], fast, ref, [0.0, 40.0], [0.0, 30.0])
         self.assertAlmostEqual(out[0], 5.0)
         self.assertAlmostEqual(out[1], 35.0)
+        # A logged collection a little longer than its dispatch leaves no negative regular part.
+        self.assertEqual(m.predict_dispatch([10.0], [1000], ref, ref, [10.5], [10.5]), [10.5])
 
 
 class SeriesFile(unittest.TestCase):

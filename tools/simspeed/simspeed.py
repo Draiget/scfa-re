@@ -250,7 +250,8 @@ def predict_dispatch(ref_dispatch_ms, ref_units, curve_m, curve_ref, ref_collect
     for i, (d, u) in enumerate(zip(ref_dispatch_ms, ref_units)):
         g_ref = ref_collection_ms[i] if ref_collection_ms else 0.0
         ref = curve_ref(u)
-        regular = (d - g_ref) * (curve_m(u) / ref) if ref > 0 else d - g_ref
+        part = max(0.0, d - g_ref)  # the log's collection time and the dispatch timer are separate clocks
+        regular = part * (curve_m(u) / ref) if ref > 0 else part
         g_m = (collection_m[i] if collection_m else g_ref) if g_ref > 0 else 0.0
         out.append(regular + g_m)
     return out
