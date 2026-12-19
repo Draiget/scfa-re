@@ -497,6 +497,9 @@ do
     api.IsSinglePlayer = function() return singlePlayer end
     api.GameName = function() return gameName or '' end
     api.NumSlots = function() return numOpenSlots end
+    api.RatedSlotOrder = function()
+        return ScfaRatingOrder(gameInfo.PlayerOptions, {}, numOpenSlots)
+    end
     api.GUI = function() return GUI end
     api.IsColorFree = function(index, slot) return IsColorFree(index, slot) end
     api.ShowMapPositions = function(control, scenario) ShowMapPositions(control, scenario) end

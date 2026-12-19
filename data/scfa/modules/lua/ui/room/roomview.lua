@@ -1961,12 +1961,24 @@ function LobbyView:BuildRows()
     end)
 end
 
+function LobbyView:RefreshRows()
+    if self.api.NumSlots() ~= self.builtSlots then
+        self:BuildRows()
+        Theme.RepaintAll()
+    end
+    self:PlaceRows()
+    for _, row in self.rows do
+        self:PaintSlot(row)
+    end
+end
+
 --- Puts the rows on screen from the first shown one on (a low window's list is scrolled, elsewhere all show).
 function LobbyView:PlaceRows()
     local area, pitch = self.rowsArea, self.rowPitch
     local first = self.slots and self.slots.top or 1
-    for slot, row in self.rows do
-        local at = slot - first
+    for position, slot in ipairs(self.api.RatedSlotOrder()) do
+        local row = self.rows[slot]
+        local at = position - first
         row.Top:Set(function() return area.Top() + at * Scale(pitch) end)
         Theme.SetVisible(row, at >= 0 and at < self.slotsShown)
     end
@@ -2224,13 +2236,7 @@ function LobbyView:Refresh()
         self.links = rawget(_G, 'ScfaNet_Links') and ScfaNet_Links() or nil
         self:RefreshNetwork(info)
 
-        if api.NumSlots() ~= self.builtSlots then
-            self:BuildRows()
-            Theme.RepaintAll()
-        end
-        for _, row in self.rows do
-            self:PaintSlot(row)
-        end
+        self:RefreshRows()
         self:RefreshMap()
 
         -- Mods and restrictions.
