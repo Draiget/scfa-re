@@ -1,6 +1,6 @@
 # base: 41f2df8cd5d0579c4037d556485ca7c98f50a50a
 diff --git a/lua/ui/game/orders.lua b/lua/ui/game/orders.lua
-index 94ade8464..a9c05a1b0 100644
+index 94ade8464..edcba9e6a 100644
 --- a/lua/ui/game/orders.lua
 +++ b/lua/ui/game/orders.lua
 @@ -1282,6 +1282,7 @@ local function AddOrder(orderInfo, slot, batchMode)
@@ -19,7 +19,7 @@ index 94ade8464..a9c05a1b0 100644
              if controls.orderGlow then
                  controls.orderGlow:Destroy()
                  controls.orderGlow = false
-@@ -1316,12 +1318,135 @@ local function AddOrder(orderInfo, slot, batchMode)
+@@ -1316,12 +1318,143 @@ local function AddOrder(orderInfo, slot, batchMode)
      return checkbox
  end
  
@@ -97,6 +97,27 @@ index 94ade8464..a9c05a1b0 100644
 +    return taken
 +end
 +
++--- Removes the tooltip and hover glow of a kept button the new selection disabled. A disabled control isn't hit
++--- tested, so no MouseExit would remove them, and a new button in its place would have neither. A kept button that
++--- stays enabled keeps them: the cursor is still over it.
++---@param checkbox Checkbox
++local function DropHoverOfDisabled(checkbox)
++    if not checkbox:IsDisabled() then
++        return
++    end
++    if checkbox._tooltipShown then
++        Tooltip.DestroyMouseoverDisplay()
++        checkbox._tooltipShown = false
++    end
++    if controls.orderGlow and not IsDestroyed(controls.orderGlow) and controls.orderGlow:GetParent() == checkbox then
++        controls.orderGlow:Destroy()
++        controls.orderGlow = false
++        if glowThread then
++            KillThread(glowThread)
++        end
++    end
++end
++
 +--- Puts a kept button back in the state `AddOrder` leaves a new one in.
 +---@param checkbox Checkbox
 +---@param orderInfo table
@@ -114,19 +135,6 @@ index 94ade8464..a9c05a1b0 100644
 +    end
 +    if checkbox.mixedModeIcon then
 +        checkbox.mixedModeIcon:SetAlpha(0)
-+    end
-+    -- a new button has no tooltip or hover glow until the cursor enters it. A button the new selection disables
-+    -- gets no MouseExit, which would remove them, because a disabled control isn't hit tested.
-+    if checkbox._tooltipShown then
-+        Tooltip.DestroyMouseoverDisplay()
-+        checkbox._tooltipShown = false
-+    end
-+    if controls.orderGlow and not IsDestroyed(controls.orderGlow) and controls.orderGlow:GetParent() == checkbox then
-+        controls.orderGlow:Destroy()
-+        controls.orderGlow = false
-+        if glowThread then
-+            KillThread(glowThread)
-+        end
 +    end
 +    local col, row = SlotPosition(orderInfo.preferredSlot)
 +    controls.orderButtonGrid:SetItem(checkbox, col, row, true)
@@ -157,7 +165,17 @@ index 94ade8464..a9c05a1b0 100644
          orderCheckbox._order = key
          orderCheckbox._toggleState = 0
  
-@@ -1649,21 +1774,58 @@ function ApplyOverrides(standardOrdersTable, newSelection)
+@@ -1341,6 +1474,9 @@ local function CreateCommonOrders(availableOrders, init)
+             ck:Enable()
+         end
+     end
++    for _, checkbox in kept or {} do
++        DropHoverOfDisabled(checkbox)
++    end
+ 
+     local units = {}
+     if currentSelection and not table.empty(currentSelection) then
+@@ -1649,21 +1785,58 @@ function ApplyOverrides(standardOrdersTable, newSelection)
      end
  end
  
@@ -221,7 +239,7 @@ index 94ade8464..a9c05a1b0 100644
  
      local numValidOrders = 0
      for i, v in availableOrders do
-@@ -1725,6 +1887,7 @@ function SetLayout(layout)
+@@ -1725,6 +1898,7 @@ function SetLayout(layout)
  
      -- Clear existing orders
      orderCheckboxMap = {}
