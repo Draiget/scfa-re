@@ -402,8 +402,9 @@ function Build(launcher, page)
     local function MaxUnits()
         return math.max(0, TotalUnits() - ViewUnits())
     end
+    -- A first line past the last one (a caller counting entries, which can share a line) scrolls to the end.
     local function LineUnits(lineIndex)
-        local line = view.lines and view.lines[lineIndex]
+        local line = view.lines and view.lines[math.min(lineIndex, table.getn(view.lines))]
         return line and line.y or 0
     end
     local function ScrollPixels(pos)

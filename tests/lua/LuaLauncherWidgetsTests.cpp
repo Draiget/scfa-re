@@ -861,7 +861,13 @@ namespace
       last = document.lines[table.getn(document.lines)]
       lastBottom = last.y + last.height - document.scrollY
       atEndAfterScroll = document:AtEnd()
+      -- A first line past the last one (a caller counting entries or old lines) scrolls to the end, not to the top.
+      document:ResetScroll()
+      document.top = 99
+      document:Paint()
+      pastEndScroll = document.scrollY
     )");
+    EXPECT_EQ(Num("return pastEndScroll"), 77.0);
     EXPECT_TRUE(Bool("return emptyAtEnd"));
     EXPECT_FALSE(Bool("return atEndAfterFill"));
     EXPECT_EQ(Num("return document.totalHeight"), 187.0);

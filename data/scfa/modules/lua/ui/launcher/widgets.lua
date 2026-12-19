@@ -945,7 +945,8 @@ function TextView(parent)
         local height = math.max(0, self.Bottom() - self.Top())
         docScroller:SetMax(MaxScroll(), true)
         if not fromScroller and self.top ~= self.paintedTop then
-            local line = self.lines[self.top]
+            -- A first line past the last one scrolls to the end, not back to the top.
+            local line = self.lines[math.min(self.top, table.getn(self.lines))]
             docScroller:Sync(line and line.y or 0)
         end
         local scrollY = docScroller:Current()
