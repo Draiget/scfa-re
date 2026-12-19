@@ -83,6 +83,9 @@ namespace moho
      */
     void SetTexture(std::shared_ptr<ID3DTextureSheet> sheet);
 
+    /** Added in our engine implementation: binds `texture` through the shared 32-bit atlas; false when it can't. */
+    bool UseRgbaAtlas(const std::shared_ptr<CD3DBatchTexture>& texture);
+
     /**
      * Added in our engine implementation: what `SetTexture` bound, so a draw with its own
      * texture can put it back.
@@ -197,6 +200,9 @@ namespace moho
     std::uint8_t mResetComposite = 0;
     std::uint8_t mRebuildComposite = 0;
     float mAlphaMultiplier = 1.0f;
+    // Added in our engine implementation: the 32-bit atlas the small uncompressed pictures share (`ren_UiRgbaAtlas`),
+    // made on first use.
+    std::shared_ptr<CD3DTextureBatcher> mRgbaAtlas{};
   };
 
   static_assert(sizeof(CD3DPrimBatcher::Vertex) == 0x18, "moho::CD3DPrimBatcher::Vertex size must be 0x18");

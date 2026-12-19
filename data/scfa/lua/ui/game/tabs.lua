@@ -1,6 +1,7 @@
 -- Engine hook (data/scfa, appended to FAF's /lua/ui/game/tabs.lua, so this file's locals are FAF's): the game's
 -- menu tab opens the menu in the launcher's look (/scfa/modules/lua/ui/game/gamemenu.lua) with FAF's own entries
--- and actions, and its Options and Key bindings open the launcher's options page. /fafmenu keeps FAF's drop-down.
+-- and actions, and its Options and Key bindings open the launcher's options page. /fafmenu, or the option
+-- Launcher-style menus off (Auto: off in a game FAF's client started), keeps FAF's drop-down.
 do
     local fafBuildContent = BuildContent
     local fafCollapseWindow = CollapseWindow
@@ -8,7 +9,7 @@ do
     local fafKeyBindings = actions.KeyBindings
 
     local function Wanted()
-        return not HasCommandLineArg('/fafmenu')
+        return not HasCommandLineArg('/fafmenu') and import('/scfa/modules/lua/ui/fafstart.lua').On('scfa_launcher_menus')
     end
 
     local function MenuTab()
@@ -225,4 +226,43 @@ do
 
     --- Design pixels from the bottom of the top menu's lower piece to the strip.
     ScfaModeGap = -3
+end
+
+-- Exit to Windows, and saving then quitting, quit the game, also when the in-game launcher started it (ExitApplication
+-- otherwise takes such a game back to the launcher, as End Game and the score screen do). ScfaQuitToDesktop tells the
+-- engine's ExitApplication which it is.
+do
+    local function QuitToDesktop()
+        rawset(_G, 'ScfaQuitToDesktop', true)
+        EscapeHandler.SafeQuit()
+    end
+    -- Save, then quit: as FAF's, quitting the game too.
+    function ExitGameSaveWindow()
+        local saveType = 'SaveGame'
+        if import("/lua/ui/campaign/campaignmanager.lua").campaignMode then
+            saveType = 'CampaignSave'
+        end
+        import("/lua/ui/dialogs/saveload.lua").CreateSaveDialog(GetFrame(0), function(cancelled)
+            if not cancelled then
+                rawset(_G, 'ScfaQuitToDesktop', true)
+                ExitApplication()
+            end
+        end, saveType)
+    end
+    actions.ExitSPGame = function()
+        UIUtil.QuickDialog(GetFrame(0), "<LOC EXITDLG_0003>Are you sure you'd like to exit?",
+            "<LOC _Yes>", QuitToDesktop,
+            "<LOC _Save>", ExitGameSaveWindow,
+            "<LOC _No>", nil,
+            true,
+            {escapeButton = 3, enterButton = 1, worldCover = true})
+    end
+    actions.ExitMPGame = function()
+        UIUtil.QuickDialog(GetFrame(0), "<LOC EXITDLG_0003>Are you sure you'd like to exit?",
+            "<LOC _Yes>", QuitToDesktop,
+            "<LOC _No>", nil,
+            nil, nil,
+            true,
+            {escapeButton = 2, enterButton = 1, worldCover = true})
+    end
 end
