@@ -47,6 +47,7 @@ namespace moho
   extern int ren_GpuText;
   /// `ren_GpuUiQuads`: image quads join the same draw as the text; off, each break between them is a draw.
   extern bool ren_GpuUiQuads;
+  extern bool ren_GpuUiRgbaQuads;
   /// `ren_UiRasterCache`: unchanging vector shapes and pictures are drawn once into a texture and read from it.
   extern bool ren_UiRasterCache;
 

@@ -349,11 +349,14 @@ namespace moho
     const bool bound = mDynamicTexSheet == atlas.mDynTexSheet;
     if (!mVertices.empty() && !bound) {
       ProfileFlushReason(FlushReason::Texture);
+      SCFA_PROFILE_COUNT("prim.flush.texture.torgba", 1);
       Flush();
     }
     const scfa::Rect2f* uvRect = atlas.AddTexture(texture);
     if (uvRect == nullptr) {
-      // full: what is queued reads the atlas as it is, so it goes out before the atlas starts over
+      // full: what is queued reads the atlas as it is, so it goes out before the atlas starts over (the instanced
+      // list's quads too)
+      MSDF_FlushPendingText();
       if (!mVertices.empty()) {
         ProfileFlushReason(FlushReason::AtlasFull);
         Flush();
@@ -397,6 +400,7 @@ namespace moho
     if (useDirectTexture) {
       if (!runtime->mVertices.empty() && runtime->mTexture.get() != texture.get()) {
         ProfileFlushReason(FlushReason::Texture);
+        SCFA_PROFILE_COUNT("prim.flush.texture.direct", 1);
         Flush();
       }
 
@@ -417,6 +421,7 @@ namespace moho
 
     if (!runtime->mVertices.empty() && runtime->mDynamicTexSheet) {
       ProfileFlushReason(FlushReason::Texture);
+      SCFA_PROFILE_COUNT("prim.flush.texture.tobc3", 1);
       Flush();
     }
 
@@ -459,6 +464,7 @@ namespace moho
 
     if (!runtime->mVertices.empty() && runtime->mDynamicTexSheet.get() != derivedSheet.get()) {
       ProfileFlushReason(FlushReason::Texture);
+      SCFA_PROFILE_COUNT("prim.flush.texture.sheet", 1);
       Flush();
     }
 
@@ -563,11 +569,10 @@ namespace moho
       quadBl = &clippedBl;
     }
 
-    // Added in our engine implementation: with nothing queued here and the atlas bound, an
-    // interface quad joins the instanced list, which keeps submission order and is one draw
-    // (MsdfTextGpuRenderer.h).
+    // Added in our engine implementation: with nothing queued here and an atlas bound (BC3, or the uncompressed
+    // pictures' one), an interface quad joins the instanced list, which keeps submission order and is one draw.
     if (
-      runtime->mVertices.empty() && !runtime->mDynamicTexSheet &&
+      runtime->mVertices.empty() &&
       MsdfTextGpuRenderer::Get().QueueImageQuad(*runtime, *quadTl, *quadTr, *quadBr, *quadBl)
     ) {
       return;

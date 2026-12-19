@@ -35,7 +35,15 @@ namespace moho
   bool ren_UiRasterCache = true;
   bool ren_UiStreamBuffers = true;
   bool ren_UiSlimShader = true;
+  bool ren_GpuUiRgbaQuads = true;
   bool gMsdfTextPending = false;
+
+  TConVar<bool> gTConVar_ren_GpuUiRgbaQuads(
+    "ren_GpuUiRgbaQuads",
+    "With ren_GpuUiQuads, quads of the uncompressed pictures' atlas join the interface's instanced draw too (1, the "
+    "default), so they no longer break it into prim batcher draws; 0 draws them through the prim batcher.",
+    &ren_GpuUiRgbaQuads
+  );
 
   TConVar<bool> gTConVar_ren_UiStreamBuffers(
     "ren_UiStreamBuffers",
@@ -101,6 +109,11 @@ cbuffer MsdfTextConstants : register(b0)
 #endif
 Texture2D RasterCache : register(t7); // pieces drawn once (UiRasterCache.h)
 
+#ifdef __spirv__
+[[vk::binding(12, 0)]]
+#endif
+Texture2D RgbaAtlas : register(t8); // the prim batcher's atlas of uncompressed pictures
+
 struct QuadInstance
 {
     float x[4];
@@ -110,7 +123,8 @@ struct QuadInstance
     uint color[4]; // ARGB
     float z;
     float pixelRange; // screen pixels covered by the distance range; 0 for an image quad
-    uint kind;        // 0 image or glyph, 1 vector shape, 2 vector picture, 3 a shape and 4 a picture from the cache
+    uint kind;        // 0 image or glyph, 1 vector shape, 2 vector picture, 3 a shape and 4 a picture from the cache,
+                      // 5 an image from the uncompressed atlas
     uint shape;       // the shape's place among this draw's shapes
 };
 
@@ -182,7 +196,12 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     }
     else
 #endif
-    if (input.kind == 3u)
+    if (input.kind == 5u)
+    {
+        // one level, sampled the same way across the quad (kind is constant over it)
+        color *= RgbaAtlas.SampleLevel(LinearSampler, input.uv, 0.0);
+    }
+    else if (input.kind == 3u)
     {
         // a shape as the cache holds it: its pixel centres fall on the texels' (UiRasterCache.h)
         color *= RasterCache.SampleLevel(LinearSampler, input.uv, 0.0);
@@ -478,8 +497,18 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       return false;
     }
 
+    // Changed in our engine implementation: the BC3 atlas (no sheet bound) or the uncompressed pictures' atlas.
+    const bool rgba = batcher.mDynamicTexSheet != nullptr;
+    if (
+      rgba &&
+      (!ren_GpuUiRgbaQuads || !batcher.mRgbaAtlas || batcher.mDynamicTexSheet != batcher.mRgbaAtlas->mDynTexSheet)
+    ) {
+      return false;
+    }
+
     PrepareFor(batcher);
     MsdfUiQuad quad;
+    quad.mKind = rgba ? 5u : 0u;
     const CD3DPrimBatcher::Vertex* const corners[4] = {&topLeft, &topRight, &bottomRight, &bottomLeft};
     for (int corner = 0; corner < 4; ++corner) {
       const CD3DPrimBatcher::Vertex& vertex = *corners[corner];
@@ -817,12 +846,18 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
       device->UpdateGpuBuffer(shapeBuffer, nextShape, shapeCount, mPendingShapes.data());
     }
 
-    // The prim batcher's atlas, with what was added to it since its last upload; the cache's pieces read none.
+    // The prim batcher's atlases, with what was added to them since their last upload; the cache's pieces read none.
     ID3DTextureSheet::TextureHandle imageAtlas;
+    ID3DTextureSheet::TextureHandle rgbaAtlas;
     if (cacheMode == 0u && mBatcher != nullptr && mBatcher->mTextureBatcher != nullptr) {
       const std::shared_ptr<ID3DTextureSheet> sheet = mBatcher->mTextureBatcher->GetCompositeTexture();
       if (sheet) {
         (void)sheet->GetTexture(imageAtlas);
+      }
+      if (mBatcher->mRgbaAtlas && mBatcher->mRgbaAtlas->mDynTexSheet) {
+        if (const std::shared_ptr<ID3DTextureSheet> rgbaSheet = mBatcher->mRgbaAtlas->GetCompositeTexture()) {
+          (void)rgbaSheet->GetTexture(rgbaAtlas);
+        }
       }
     }
 
@@ -845,6 +880,7 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
     call.bindings.textures[1] = imageAtlas ? imageAtlas.get() : mPage.get();
     // the cache is read by the interface's draws, never by the one drawing into it
     call.bindings.extraTarget = cacheMode == 0u ? mCacheSurface.get() : nullptr;
+    call.bindings.extraTexture = rgbaAtlas.get();
     call.vertexCountPerInstance = kVerticesPerQuad;
     call.instanceCount = count;
     device->DrawGpuProgram(call);

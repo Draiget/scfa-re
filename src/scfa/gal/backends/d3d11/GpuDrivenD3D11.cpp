@@ -34,7 +34,8 @@ namespace scfa::gal
     constexpr UINT kFirstTextureRegister = kGpuMaxReadBuffers;            // t4
     constexpr UINT kDepthRegister = kGpuMaxReadBuffers + kGpuMaxTextures; // t6: GpuBindings::depthTarget
     constexpr UINT kExtraRegister = kDepthRegister + 1U;                  // t7: GpuBindings::extraTarget
-    constexpr UINT kViewCount = kExtraRegister + 1U;
+    constexpr UINT kExtraTextureRegister = kExtraRegister + 1U;           // t8: GpuBindings::extraTexture
+    constexpr UINT kViewCount = kExtraTextureRegister + 1U;
 
     [[nodiscard]] ComPtr<ID3DBlob> CompileStage(
       const GpuProgramDesc& desc,
@@ -212,7 +213,7 @@ namespace scfa::gal
       ComPtr<ID3D11RasterizerState> mRasterizer;
     };
 
-    /** The t0..t7 views of `bindings`, in register order. */
+    /** The t0..t8 views of `bindings`, in register order. */
     void GatherShaderViews(
       const GpuBindings& bindings,
       ID3D11ShaderResourceView* (&views)[kViewCount]
@@ -238,6 +239,9 @@ namespace scfa::gal
         : nullptr;
       views[kExtraRegister] = bindings.extraTarget != nullptr
         ? static_cast<RenderTargetD3D11*>(bindings.extraTarget)->GetShaderResourceView()
+        : nullptr;
+      views[kExtraTextureRegister] = bindings.extraTexture != nullptr
+        ? static_cast<TextureD3D11*>(bindings.extraTexture)->GetShaderResourceView()
         : nullptr;
     }
   } // namespace

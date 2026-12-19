@@ -38,7 +38,8 @@ namespace scfa::gal
       D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     constexpr std::uint32_t kDepthSlot = kGpuMaxReadBuffers + kGpuMaxTextures; // t6, the bound depth
     constexpr std::uint32_t kExtraSlot = kDepthSlot + 1U;                      // t7, GpuBindings::extraTarget
-    constexpr std::uint32_t kReadSlots = kExtraSlot + 1U;                      // t0..t7
+    constexpr std::uint32_t kExtraTextureSlot = kExtraSlot + 1U;               // t8, GpuBindings::extraTexture
+    constexpr std::uint32_t kReadSlots = kExtraTextureSlot + 1U;               // t0..t8
 
     /** The Direct3D 12 device, while it exists (buffers can outlive it at exit). */
     [[nodiscard]] DeviceD3D12* ActiveDevice() noexcept
@@ -238,7 +239,7 @@ namespace scfa::gal
 
   void DeviceD3D12::CreateGpuDrivenObjects()
   {
-    // One root signature per sampler kind: b0 root CBV, t0..t7 table, u0..u1 table, s0 static.
+    // One root signature per sampler kind: b0 root CBV, t0..t8 table, u0..u1 table, s0 static.
     D3D12_DESCRIPTOR_RANGE reads{};
     reads.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
     reads.NumDescriptors = kReadSlots;
@@ -719,6 +720,11 @@ namespace scfa::gal
             view = buffer.shaderResourceView;
             Transition(buffer.resource, kTextureRead);
           }
+        }
+      } else if (slot == kExtraTextureSlot) {
+        if (auto* const texture = static_cast<TextureD3D12*>(bindings.extraTexture)) {
+          view = texture->View();
+          Transition(texture->Resource(), kTextureRead);
         }
       } else if (
         bindings.depthTarget != nullptr || (bindings.readBoundDepth && outputContext_.depthStencil != nullptr)

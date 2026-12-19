@@ -239,6 +239,9 @@ namespace scfa::gal
     /// Added in our engine implementation: t7 (Vulkan binding 11, `[[vk::binding(11, 0)]]` in HLSL), one more colour
     /// target read as a texture (Direct3D 11, 12 and Vulkan); not the target the call draws into.
     RenderTarget* extraTarget = nullptr;
+    /// Added in our engine implementation: t8 (Vulkan binding 12, `[[vk::binding(12, 0)]]` in HLSL), one more texture
+    /// (Direct3D 11, 12 and Vulkan).
+    Texture* extraTexture = nullptr;
     GpuBuffer* writeBuffers[kGpuMaxWriteBuffers]{}; ///< u0..u1, compute only
     /// t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
     /// Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.
