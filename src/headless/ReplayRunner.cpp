@@ -193,8 +193,9 @@ namespace scfa::headless
 
     /**
      * `--load-trace` (issue #779): one record per line, `L index beat tick units entities lua_kb` every 10 beats,
-     * `C index beat tick` for a 70-tick Lua collection, `D index beat dispatch_us` per dispatched beat
-     * (moho/sim/SimBeatTimes.h). The first line names the format.
+     * `C index beat tick` for a 70-tick Lua collection, `D index beat dispatch_us collections first` per dispatched
+     * beat, `first` being the sim thread's collections before it since the process started, so the dispatch's own
+     * are entries first.. of the SCFA_LUAGC_TIMING log (moho/sim/SimBeatTimes.h). The first line names the format.
      */
     void WriteLoadTrace(
       const std::string& path,
@@ -207,7 +208,7 @@ namespace scfa::headless
         std::println("[{}] load trace: cannot write {}", label, path);
         return;
       }
-      std::println(file, "# scfa load trace 1");
+      std::println(file, "# scfa load trace 2");
       std::size_t loads = 0;
       for (const moho::SSimLoadRecord& record : records) {
         switch (record.kind) {
@@ -229,7 +230,13 @@ namespace scfa::headless
           break;
         case moho::SSimLoadRecord::EKind::Dispatch:
           std::println(
-            file, "D {} {} {:.1f}", record.index, record.beat, static_cast<double>(record.dispatchNanoseconds) / 1000.0
+            file,
+            "D {} {} {:.1f} {} {}",
+            record.index,
+            record.beat,
+            static_cast<double>(record.dispatchNanoseconds) / 1000.0,
+            record.collections,
+            record.firstCollection
           );
           break;
         }

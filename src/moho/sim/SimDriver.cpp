@@ -3,6 +3,7 @@
 #include "SimDriver.h"
 
 #include "moho/sim/ReplayTimeline.h"
+#include "lua/LuaGcEventLog.h"
 #include "moho/sim/SimBeatTimes.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "platform/Interlocked.h"
@@ -1055,6 +1056,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
   ++mDispatchBeat;
 
   scfa::time::Timer dispatchTimer;
+  const std::uint64_t collectionsBefore = SIM_LoadTraceOn() ? ::lua::GcSimCollections() : 0u; // headless --load-trace
 
   lock.unlock();
   {
@@ -1080,6 +1082,8 @@ void CSimDriver::ExecuteDispatchStepLocked(
     record.index = SIM_LoadTraceBeatIndex();
     record.beat = static_cast<std::uint32_t>(beatToDispatch);
     record.dispatchNanoseconds = static_cast<std::uint64_t>(static_cast<double>(dispatchDurationMs) * 1.0e6);
+    record.collections = static_cast<std::uint32_t>(::lua::GcSimCollections() - collectionsBefore);
+    record.firstCollection = collectionsBefore;
     SIM_LoadTraceNote(record);
   }
   mSimSpeedSamples.Append(dispatchDurationMs);

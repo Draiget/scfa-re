@@ -43,7 +43,7 @@ def local_series(base):
             elif p and p[0] == "C":
                 data["collections"].append([int(v) for v in p[1:]])
             elif p and p[0] == "D":
-                data["dispatch"].append([int(p[1]), int(p[2]), float(p[3])])
+                data["dispatch"].append([int(p[1]), int(p[2]), float(p[3])] + ([int(p[4]), int(p[5])] if len(p) > 5 else []))
     import re
     gc_re = re.compile(r"\[LUAGC-T\] n=\d+ nblocks=(\d+) mark=([\d.]+) sweep=([\d.]+) final=([\d.]+) ")
     if os.path.isfile(base + ".log"):

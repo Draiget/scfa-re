@@ -144,8 +144,9 @@ def write_series(game, folder):
             series["load"].append([int(v) for v in parts[1:]])
         elif parts and parts[0] == "C" and len(parts) == 4:
             series["collections"].append([int(v) for v in parts[1:]])
-        elif parts and parts[0] == "D" and len(parts) == 4:
-            series["dispatch"].append([int(parts[1]), int(parts[2]), float(parts[3])])
+        elif parts and parts[0] == "D" and len(parts) in (4, 6):
+            series["dispatch"].append([int(parts[1]), int(parts[2]), float(parts[3])] +
+                                      ([int(parts[4]), int(parts[5])] if len(parts) == 6 else []))
     for line in lines(game["log"]):
         m = GC_HEAP_RE.search(line)
         if m:

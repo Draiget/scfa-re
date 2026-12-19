@@ -205,11 +205,22 @@ class Series:
         self.game = data.get("game") or {}
         self.mass = data.get("mass")
         self.beat_ms = [v / 1000.0 for v in data.get("beat_us", [])]
-        self.collection_index = {c[0] for c in data.get("collections", [])}
-        # A dispatch record is made after its beat: its index is the beat's + 1 (SimBeatTimes.h).
-        self.dispatch = [(i - 1, us / 1000.0) for i, _, us in data.get("dispatch", [])]
         self.load = data.get("load", [])  # [index, beat, tick, units, entities, lua_kb]
-        self.gc = data.get("gc", [])  # [heap blocks, mark, sweep, final]
+        self.gc = data.get("gc", [])  # [heap blocks, mark, sweep, final], every sim-thread collection in order
+        # A dispatch record is made after its beat: its index is the beat's + 1 (SimBeatTimes.h). Trace format 2 gives
+        # each dispatch the number of collections the sim thread ran in it; format 1 only marks 70-tick collections.
+        rows = data.get("dispatch", [])
+        self.dispatch = [(row[0] - 1, row[2] / 1000.0) for row in rows]
+        counted = bool(rows) and all(len(row) > 4 for row in rows)
+        if counted:
+            # row[3]: collections in the dispatch, row[4]: the sim thread's collections before it, which is where its
+            # own start in the SCFA_LUAGC_TIMING log (every sim-thread collection, in order)
+            self.collection_index = {row[0] - 1 for row in rows if row[3] > 0}
+            gc_ms = [mark + sweep + final for _, mark, sweep, final in self.gc]
+            self.dispatch_collection_ms = {row[0] - 1: sum(gc_ms[row[4]:row[4] + row[3]]) for row in rows if row[3] > 0}
+        else:
+            self.collection_index = {c[0] for c in data.get("collections", [])}
+            self.dispatch_collection_ms = None
 
     @classmethod
     def read(cls, path):
@@ -223,6 +234,10 @@ class Series:
         return [d for i, d in self.dispatch if i not in self.collection_index]
 
     def collection_ms(self):
+        """The collection time of each dispatch that ran collections (trace format 2); format 1 has no join, so all
+        logged collections, map load included."""
+        if self.dispatch_collection_ms is not None:
+            return list(self.dispatch_collection_ms.values())
         return [mark + sweep + final for _, mark, sweep, final in self.gc]
 
     def units_by_index(self):

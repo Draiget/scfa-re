@@ -316,11 +316,14 @@ jobs:
           python tools/parity-data/perf_report.py --results results --out report
           --label "${{ inputs.ref || 'master' }}" ${{ inputs.perf_base_run != '' && format('--base perf-base --base-label "run {0}"', inputs.perf_base_run) || '' }}
           --title "Replay speed: ${{ inputs.ref || 'master' }}, /simworkers ${{ inputs.perf_workers || '0' }}, set ${{ inputs.set || 'nightly' }}, game version $GAME_VERSION"
-      # The sim-speed model of issue 779 checked on every replay's series (tools/simspeed/README.md).
+      # The sim-speed model of issue 779 checked on every replay's series (tools/simspeed/README.md). With
+      # perf_base_run, that run's series too: replays both runs played on different CPU models test section 7.3.
+      # Fails when no replay left a series (a ref without --load-trace, or every replay failed).
       - if: inputs.perf && inputs.load_trace
-        run: >
-          python -m unittest discover -s tools/simspeed -p "test_*.py" &&
-          python tools/simspeed/report.py --out report results | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          python -m unittest discover -s tools/simspeed -p "test_*.py"
+          python tools/simspeed/report.py --out report results ${{ inputs.perf_base_run != '' && 'perf-base' || '' }} | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v7
         with:

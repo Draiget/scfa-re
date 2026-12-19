@@ -45,6 +45,8 @@ namespace moho
     std::uint32_t entities = 0;
     std::uint32_t luaKilobytes = 0;
     std::uint64_t dispatchNanoseconds = 0;
+    std::uint32_t collections = 0;     // Dispatch: full Lua collections the sim thread ran during it (any trigger)
+    std::uint64_t firstCollection = 0; // Dispatch: the sim thread's collections before it, since the process started
   };
 
   /// Every how many beats a `Load` record is taken.

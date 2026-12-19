@@ -113,6 +113,16 @@ class Prediction(unittest.TestCase):
 
 
 class SeriesFile(unittest.TestCase):
+    def test_counted_collections_join_the_log_in_order(self):
+        # Two collections before the recording (map load), one in dispatch 2, two in dispatch 3.
+        data = {"id": 2, "collections": [[2, 3, 70]],
+                "dispatch": [[1, 1, 1.0e3, 0, 2], [2, 2, 40.0e3, 1, 2], [3, 3, 90.0e3, 2, 3]],
+                "gc": [[1, 500.0, 0, 0], [1, 400.0, 0, 0], [1, 30.0, 5.0, 0.0], [1, 20.0, 1.0, 0.0], [1, 50.0, 4.0, 0.0]]}
+        s = m.Series(data)
+        self.assertEqual(s.collection_index, {1, 2})
+        self.assertEqual(s.regular_dispatch_ms(), [1.0])
+        self.assertEqual(sorted(s.collection_ms()), [35.0, 75.0])
+
     def test_reads_and_joins(self):
         data = {"id": 1, "beat_us": [1000.0, 2000.0, 30000.0], "collections": [[2, 3, 3]],
                 "dispatch": [[1, 1, 1100.0], [2, 2, 2100.0], [3, 3, 30500.0]],

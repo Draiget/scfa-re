@@ -6,6 +6,7 @@
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
 #include "legacy/math/X87Math.h"
+#include "lua/LuaGcEventLog.h"
 #include "moho/sim/SimBeatTimes.h"
 #include <vector>
 #include <algorithm>
