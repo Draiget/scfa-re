@@ -154,6 +154,56 @@ namespace moho
     return sGlobalScale;
   }
 
+  void UiPlotLayers(
+    const UiPlot& plot,
+    const float width,
+    const float height,
+    std::vector<UiShapeLayer>& out
+  )
+  {
+    out.clear();
+    const int count = static_cast<int>(plot.mValues.size());
+    const int slots = std::max(plot.mSlots, count);
+    if (count < 2 || slots < 2 || !(width > 0.0f) || !(height > 0.0f)) {
+      return;
+    }
+    const int first = slots - count; // the values fill the last places
+    const auto x = [&](const int i) {
+      return static_cast<float>(first + i) / static_cast<float>(slots - 1);
+    };
+    const auto y = [&](const int i) {
+      const float v = plot.mValues[static_cast<std::size_t>(i)];
+      const float f = plot.mTop > 0.0f && std::isfinite(v) ? v / plot.mTop : 0.0f;
+      return 1.0f - std::clamp(f, 0.0f, 1.0f);
+    };
+    out.reserve(static_cast<std::size_t>(count - 1) * 2u);
+    if ((plot.mFillColor >> 24u) != 0u) {
+      for (int i = 0; i + 1 < count; ++i) {
+        // a strip from the segment's middle height down: stepped by under a pixel at the graph's spacing
+        UiShapeLayer fill;
+        fill.mInset[0] = x(i) * width;
+        fill.mInset[1] = (y(i) + y(i + 1)) * 0.5f * height;
+        fill.mInset[2] = (1.0f - x(i + 1)) * width;
+        fill.mFillTop = plot.mFillColor;
+        fill.mFillBottom = plot.mFillColor;
+        out.push_back(fill);
+      }
+    }
+    for (int i = 0; i + 1 < count; ++i) {
+      UiShapeLayer segment;
+      segment.mKind = UiShapeKind::Line;
+      segment.mPointCount = 2;
+      segment.mAnchors[0] = x(i);
+      segment.mAnchors[1] = y(i);
+      segment.mAnchors[2] = x(i + 1);
+      segment.mAnchors[3] = y(i + 1);
+      segment.mCoreWidth = plot.mLineWidth;
+      segment.mCoreColor = plot.mLineColor;
+      segment.mGlow = 0.0f; // the core alone
+      out.push_back(segment);
+    }
+  }
+
   void UiShapeSetGlobalScale(
     const float scale
   )

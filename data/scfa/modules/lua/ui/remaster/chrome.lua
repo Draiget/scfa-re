@@ -1,4 +1,4 @@
--- Updated UI visuals (Options > Interface): the battle panels' plates, brackets and edge clamps drawn as vector
+-- Remastered UI look (Options > Interface): the battle panels' plates, brackets and edge clamps drawn as vector
 -- pictures from the design (vector.lua, after tools/ui-textures/design/screens.js) instead of textures. While the
 -- option is on and the engine draws SVG, a plate texture the game sets on a bitmap (/game/<folder>/... below) is
 -- swapped for a clear one of the same size, so the game's layout keeps every size and place, and the pieces of one
@@ -232,7 +232,8 @@ local function Place(group, cell, plate, delta, skin)
     end
     if shapes and not cell.noShapes then
         local W, H = (plate.r - plate.l) / px, (plate.b - plate.t) / px
-        local shapeKey = 'shapes|' .. px .. '|' .. skin .. (Vector.ShapesFollowWidth(group.kind) and ('|' .. W) or '')
+        local shapeKey = 'shapes|' .. px .. '|' .. skin ..
+            (Vector.ShapesFollowWidth(group.kind) and ('|' .. W .. 'x' .. H) or '')
         if shapeKey ~= cell.drawn then
             local layers = Vector.ShapesOf(group.kind, skin, W, H)
             if layers then

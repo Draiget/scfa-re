@@ -23,7 +23,7 @@ namespace moho
 
   TConVar<int> gTConVar_ui_GlassBlur(
     "ui_GlassBlur",
-    "Updated UI visuals: 1 (default) blurs the world behind the glass panels, as in the design; 0 shows it sharp.",
+    "Remastered UI look: 1 (default) blurs the world behind the glass panels, as in the design; 0 shows it sharp.",
     &ui_GlassBlur
   );
 

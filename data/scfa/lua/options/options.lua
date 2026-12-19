@@ -903,7 +903,7 @@ do
     end
 end
 
--- Updated UI visuals (/scfa/modules/lua/ui/remaster/remaster.lua): the in-game interface in the remastered look.
+-- Remastered UI look (/scfa/modules/lua/ui/remaster/remaster.lua): the in-game interface in the remastered look.
 -- Off, In replays (the default) or On; switched during a game or a replay, the interface is laid out again at once.
 -- After "Use Factional UI Skin", which also changes how the interface looks.
 do
@@ -918,7 +918,7 @@ do
             end
             if at then
                 table.insert(items, at + 1, {
-                    title = "Updated UI visuals",
+                    title = "Remastered UI look",
                     key = 'scfa_ui_remaster',
                     type = 'toggle',
                     default = 'replay',
@@ -940,7 +940,7 @@ do
 end
 
 -- Target priority (/scfa/modules/lua/ui/game/prioglass.lua): the Advanced target priorities mod's panel built in, beside
--- the fire-state choices, with the selection's priority on the orders panel. On by default; after Updated UI visuals.
+-- the fire-state choices, with the selection's priority on the orders panel. On by default; after Remastered UI look.
 do
     for _, tab in options do
         local items = type(tab) == 'table' and tab.items

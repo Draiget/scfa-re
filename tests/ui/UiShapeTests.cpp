@@ -4,6 +4,7 @@
 // shading the GPU repeats line by line.
 
 #include <cmath>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -300,5 +301,51 @@ namespace
       previous = rgba[3];
     }
     EXPECT_LT(previous, 0.01f);
+  }
+
+  TEST(
+    UiShape,
+    PlotSpreadsValuesAcrossTheControl
+  )
+  {
+    moho::UiPlot plot;
+    plot.mValues = {0.0f, 5.0f, 10.0f, 20.0f};
+    plot.mTop = 10.0f;
+    plot.mSlots = 5; // one empty place at the left
+    plot.mLineColor = 0xffffffffu;
+    plot.mFillColor = 0x40ffffffu;
+    std::vector<UiShapeLayer> layers;
+    moho::UiPlotLayers(plot, 200.0f, 50.0f, layers);
+    ASSERT_EQ(layers.size(), 6u); // three fill strips, then three segments
+    const UiShapeLayer& first = layers[3];
+    EXPECT_EQ(first.mKind, UiShapeKind::Line);
+    EXPECT_FLOAT_EQ(first.mAnchors[0], 0.25f);    // the second of five places
+    EXPECT_FLOAT_EQ(first.mAnchors[1], 1.0f);     // 0 at the bottom
+    EXPECT_FLOAT_EQ(first.mAnchors[3], 0.5f);     // 5 of 10 halfway up
+    EXPECT_FLOAT_EQ(layers[5].mAnchors[3], 0.0f); // above the top it stays at the top
+    EXPECT_FLOAT_EQ(layers[5].mAnchors[2], 1.0f); // the last value at the right edge
+    // the fill under the first segment: from its middle height to the bottom
+    EXPECT_FLOAT_EQ(layers[0].mInset[0], 50.0f);
+    EXPECT_FLOAT_EQ(layers[0].mInset[1], 0.75f * 50.0f);
+    EXPECT_FLOAT_EQ(layers[0].mInset[2], 100.0f);
+    EXPECT_FLOAT_EQ(layers[0].mInset[3], 0.0f);
+  }
+
+  TEST(
+    UiShape,
+    PlotWithTooFewValuesOrNoSizeDrawsNothing
+  )
+  {
+    moho::UiPlot plot;
+    plot.mValues = {1.0f};
+    std::vector<UiShapeLayer> layers{UiShapeLayer{}};
+    moho::UiPlotLayers(plot, 100.0f, 10.0f, layers);
+    EXPECT_TRUE(layers.empty());
+    plot.mValues = {1.0f, std::nanf(""), 2.0f};
+    moho::UiPlotLayers(plot, 0.0f, 10.0f, layers);
+    EXPECT_TRUE(layers.empty());
+    moho::UiPlotLayers(plot, 100.0f, 10.0f, layers);
+    EXPECT_EQ(layers.size(), 2u); // no fill colour: segments only; the NaN reads as 0
+    EXPECT_FLOAT_EQ(layers[0].mAnchors[3], 1.0f);
   }
 } // namespace

@@ -1,4 +1,4 @@
--- Added in our engine implementation (Updated UI visuals): where the interface's glass panels are, told to the engine
+-- Added in our engine implementation (Remastered UI look): where the interface's glass panels are, told to the engine
 -- each frame (ScfaUi_Backdrop), which draws the world blurred behind them as the design does. A panel is a control and
 -- a function giving its glass in design pixels from the control's top left: { x, y, w, h, cut }, the cut one number
 -- or the four corners (top left, then clockwise).

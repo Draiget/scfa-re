@@ -27,7 +27,7 @@ do
     end
 end
 
--- Updated UI visuals (Options > Interface): the FPS meter at the right end of the panel's map line
+-- Remastered UI look (Options > Interface): the FPS meter at the right end of the panel's map line
 -- (/scfa/modules/lua/ui/remaster/fpsmeter.lua), built with the lines; it shows only while the option is on. Its graph
 -- opens inside the panel below the map line, so the panel's height adds the graph's while it is open.
 do
@@ -68,7 +68,7 @@ do
     end
 end
 
--- Updated UI visuals: the header's clock and unit-count icons as the design's glyphs (kit.js clock and tank), square,
+-- Remastered UI look: the header's clock and unit-count icons as the design's glyphs (kit.js clock and tank), square,
 -- centred on the header row with their texts and spaced from them as in the design; FAF's layout puts the texts against
 -- the icons' tops and stretches the tank wide.
 do

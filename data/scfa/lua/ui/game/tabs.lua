@@ -87,7 +87,7 @@ do
                 Diplomacy.Close()
             end
         end
-        -- Updated UI visuals: diplomacy is a glass panel of its own (/scfa/modules/lua/ui/game/diplglass.lua)
+        -- Remastered UI look: diplomacy is a glass panel of its own (/scfa/modules/lua/ui/game/diplglass.lua)
         if contentID == 'diplomacy' and import('/scfa/modules/lua/ui/remaster/remaster.lua').Enabled() then
             local ok, why = pcall(function()
                 if controls.contentGroup then
@@ -125,7 +125,7 @@ do
         return fafBuildContent(contentID)
     end
 
-    --- An open diplomacy window is built again in the look just chosen (Updated UI visuals switched in a game).
+    --- An open diplomacy window is built again in the look just chosen (Remastered UI look switched in a game).
     function ScfaReopenDiplomacy()
         local okd, Diplomacy = pcall(import, '/scfa/modules/lua/ui/game/diplglass.lua')
         if okd and Diplomacy.Current() then
@@ -186,7 +186,7 @@ do
     end
 end
 
--- Updated UI visuals (Options > Interface): the mode strip under the top menu (Tracking, Build Mode, Score) is a glass
+-- Remastered UI look (Options > Interface): the mode strip under the top menu (Tracking, Build Mode, Score) is a glass
 -- plate (/scfa/modules/lua/ui/game/modestrip.lua) hung where FAF hangs its strip; FAF keeps the modes. Built again
 -- with the tabs' layout, which the option's switch lays out anew.
 do

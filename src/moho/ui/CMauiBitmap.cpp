@@ -2,10 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include "moho/ui/UiPrivate.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/lua/SCR_Color.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiShape.h"
 #include "moho/ui/UiShapeFallback.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <utility>
@@ -1051,18 +1053,32 @@ bool moho::CMauiBitmap::DrawShapeLayers(
   const float right = CScriptLazyVar_float::GetValue(&mRightLV);
   const float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
   const float scale = mShapeScale * UiShapeGlobalScale();
-  for (const UiShapeLayer& layer : mShapeLayers) {
-    UiShapeQuad quad;
-    if (!UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
-      continue;
+  const auto queue = [&](const std::vector<UiShapeLayer>& layers) {
+    for (const UiShapeLayer& layer : layers) {
+      UiShapeQuad quad;
+      if (!UiShapeBuild(layer, left, top, right, bottom, scale, quad)) {
+        continue;
+      }
+      if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
+        return false;
+      }
     }
-    if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
-      // not the interface's technique: the first layer fails, so nothing was drawn twice
-      UI_ShapesUnavailable(this);
-      return false;
+    return true;
+  };
+  // QueueShape fails only when the pass can't draw (not its technique, or off), so the first layer fails and nothing
+  // was drawn twice; a full buffer is flushed inside it
+  bool ok = queue(mShapeLayers);
+  if (ok && !mPlots.empty() && scale > 0.0f) {
+    static std::vector<UiShapeLayer> sPlotLayers; // the UI draws on one thread
+    for (const UiPlot& plot : mPlots) {
+      UiPlotLayers(plot, (right - left) / scale, (bottom - top) / scale, sPlotLayers);
+      ok = ok && queue(sPlotLayers);
     }
   }
-  return true;
+  if (!ok) {
+    UI_ShapesUnavailable(this);
+  }
+  return ok;
 }
 
 namespace
@@ -1074,10 +1090,11 @@ void moho::UI_ShapesUnavailable(
   CMauiBitmap* const bitmap
 )
 {
-  if (bitmap == nullptr || bitmap->mShapeLayers.empty()) {
+  if (bitmap == nullptr || (bitmap->mShapeLayers.empty() && bitmap->mPlots.empty())) {
     return;
   }
   bitmap->mShapeLayers.clear();
+  bitmap->mPlots.clear();
   sShapeFallbacks.emplace_back(static_cast<CScriptObject*>(bitmap));
 }
 
@@ -1137,6 +1154,79 @@ int moho::cfunc_CMauiBitmapSetShapes(
   bitmap->mShapeLayers = std::move(layers);
   bitmap->mShapeScale = std::isfinite(scale) && scale > 0.0f && scale <= 64.0f ? scale : 1.0f;
   return 0;
+}
+
+int moho::cfunc_CMauiBitmapSetPlot(
+  lua_State* const luaContext
+)
+{
+  LuaPlus::LuaState* const state = ResolveBindingState(luaContext);
+  lua_State* const L = state->m_state;
+  const int argc = lua_gettop(L);
+  if (argc < 2 || argc > 7) {
+    luaL_error(L, "Bitmap:SetPlot(nil) or Bitmap:SetPlot(values, top, lineColor, lineWidth[, fillColor[, slots]])");
+  }
+  LuaPlus::LuaObject bitmapObject(LuaPlus::LuaStackObject(state, 1));
+  CMauiBitmap* const bitmap = SCR_FromLua_CMauiBitmap(bitmapObject, state);
+  if (bitmap == nullptr) {
+    return 0;
+  }
+  if (lua_isnil(L, 2)) {
+    bitmap->mPlots.clear();
+    return 0;
+  }
+  if (!lua_istable(L, 2) || argc < 5) {
+    luaL_error(L, "Bitmap:SetPlot(values, top, lineColor, lineWidth[, fillColor[, slots]]): values must be a table");
+  }
+  UiPlot plot;
+  constexpr int kMaxValues = 1024;
+  for (int i = 1; i <= kMaxValues; ++i) {
+    lua_rawgeti(L, 2, i);
+    if (lua_isnil(L, -1)) {
+      lua_pop(L, 1);
+      break;
+    }
+    const float v = lua_isnumber(L, -1) ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
+    lua_pop(L, 1);
+    plot.mValues.push_back(std::isfinite(v) ? v : 0.0f);
+  }
+  const auto number = [&](const int index, const float fallback, const float low, const float high) {
+    const float v = lua_isnumber(L, index) ? static_cast<float>(lua_tonumber(L, index)) : fallback;
+    return std::isfinite(v) ? std::clamp(v, low, high) : fallback;
+  };
+  const auto color = [&](const int index) {
+    std::uint32_t c = 0u;
+    if (
+      index <= argc && !lua_isnil(L, index) && (!lua_isstring(L, index) || !SCR_ParseColor(lua_tostring(L, index), &c))
+    ) {
+      luaL_error(L, "Bitmap:SetPlot: argument %d must be a colour", index - 1);
+    }
+    return c;
+  };
+  plot.mTop = number(3, 1.0f, 0.0f, 1.0e9f);
+  plot.mLineColor = color(4);
+  plot.mLineWidth = number(5, 1.0f, 0.0f, 64.0f);
+  plot.mFillColor = color(6);
+  plot.mSlots = argc >= 7 ? static_cast<int>(number(7, 0.0f, 0.0f, static_cast<float>(kMaxValues))) : 0;
+  bitmap->mPlots.clear();
+  bitmap->mPlots.push_back(std::move(plot));
+  return 0;
+}
+
+moho::CScrLuaInitForm* moho::func_CMauiBitmapSetPlot_LuaFuncDef()
+{
+  static CScrLuaBinder binder(
+    moho::SCR_UserLuaInitSet(),
+    "SetPlot",
+    &moho::cfunc_CMauiBitmapSetPlot,
+    &moho::CScrLuaMetatableFactory<moho::CMauiBitmap>::Instance(),
+    "CMauiBitmap",
+    "Bitmap:SetPlot(values|nil, top, lineColor, lineWidth[, fillColor[, slots]]) - a line graph across the bitmap "
+    "drawn "
+    "as GPU shapes where the GPU can: values spread evenly, the last at the right edge over `slots` places, `top` at "
+    "the top; widths in design units"
+  );
+  return &binder;
 }
 
 moho::CScrLuaInitForm* moho::func_CMauiBitmapSetShapes_LuaFuncDef()
@@ -1380,7 +1470,7 @@ void moho::CMauiBitmap::DoRender(
 
   // Added in our engine implementation: vector layers, where the instanced interface pass can draw them;
   // elsewhere the texture (when Lua set one) stands in.
-  if (!mShapeLayers.empty() && DrawShapeLayers(primBatcher)) {
+  if ((!mShapeLayers.empty() || !mPlots.empty()) && DrawShapeLayers(primBatcher)) {
     return;
   }
 

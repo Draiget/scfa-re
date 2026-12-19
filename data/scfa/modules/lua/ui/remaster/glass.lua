@@ -1,4 +1,4 @@
--- Updated UI visuals (Options > Interface): what the design's windows are made of, on a window `panel` laid out in
+-- Remastered UI look (Options > Interface): what the design's windows are made of, on a window `panel` laid out in
 -- the design's pixels (1920 x 1080 = UI scale 1.25): vector pictures drawn by the engine at their pixel size
 -- (ScfaUi_Svg through vector.lua), the game's texts placed by their baseline, and places that take the mouse. The
 -- options window, the desync dialog and the other remastered dialogs build on it.

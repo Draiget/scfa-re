@@ -2296,7 +2296,7 @@ void moho::WRenViewport::Render(
     if (moho::IUIManager* const uiManager = moho::UI_GetManager(); uiManager != nullptr) {
       SCFA_PROFILE_ZONE_NAMED("UI");
       const scfa::gal::RenderProfileScope profileDrawUi("DrawUi");
-      // Added in our engine implementation (Updated UI visuals): the world behind the glass panels, blurred.
+      // Added in our engine implementation (Remastered UI look): the world behind the glass panels, blurred.
       moho::REN_RenderUiBackdrop(mHead);
       uiManager->DrawUI(mHead, mPrimBatcher.get());
     }

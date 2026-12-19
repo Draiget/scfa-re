@@ -1,4 +1,4 @@
--- Updated UI visuals (Options > Interface, option key scfa_ui_remaster: false, 'replay' or true; 'replay' by default,
+-- Remastered UI look (Options > Interface, option key scfa_ui_remaster: false, 'replay' or true; 'replay' by default,
 -- so replays, whose bar is new anyway, show it and games don't): the in-game interface drawn with the remastered
 -- textures. Every faction gets the same machined-metal parts; a faction changes only the colour
 -- of the light. Panels keep their size and place, so the layouts don't change: a texture the game asks for is looked

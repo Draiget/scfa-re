@@ -108,6 +108,23 @@ namespace moho
     float mAnchors[8] = {};
   };
 
+  /**
+   * A line graph drawn as shapes (Bitmap:SetPlot): `mValues` spread evenly across the control, the last of them at
+   * its right edge, over `mSlots` places (at least the value count); a value of `mTop` reaches the top.
+   */
+  struct UiPlot
+  {
+    std::vector<float> mValues;
+    int mSlots = 0;
+    float mTop = 1.0f;
+    std::uint32_t mLineColor = 0u;
+    float mLineWidth = 1.0f;       // design units
+    std::uint32_t mFillColor = 0u; // under the line; 0: none
+  };
+
+  /** The layers of `plot` on a control `width` x `height` design units: the fill strips, then the line's segments. */
+  void UiPlotLayers(const UiPlot& plot, float width, float height, std::vector<UiShapeLayer>& out);
+
   /** Where one shape's quad goes on screen and what it reads. */
   struct UiShapeQuad
   {

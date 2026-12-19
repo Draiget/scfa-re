@@ -1529,6 +1529,7 @@ namespace moho
   };
 
   struct UiShapeLayer; // moho/ui/UiShape.h
+  struct UiPlot;       // moho/ui/UiShape.h
 
   class CMauiBitmap : public CMauiControl
   {
@@ -1667,6 +1668,8 @@ namespace moho
     /// Added in our engine implementation: vector layers drawn in place of the texture (`SetShapes`).
     std::vector<UiShapeLayer> mShapeLayers;
     float mShapeScale = 1.0f;
+    /// Added in our engine implementation: a line graph drawn as shapes (`SetPlot`); empty or one.
+    std::vector<UiPlot> mPlots;
   };
 
   class CMauiGroup : public CMauiControl
@@ -1968,7 +1971,6 @@ namespace moho
     void ClearThumbnailSheet();
 
   public:
-
     /// Dynamic sheet the thumbnail renderer draws the mesh into and `DoRender`
     /// shows; created by `ID3DDeviceResources::NewDynamicTextureSheet`.
     std::shared_ptr<ID3DTextureSheet> mThumbnailSheet;
@@ -2168,7 +2170,6 @@ namespace moho
     float mTopAtDragStart = 0.0f;
     EMauiScrollAxis mAxis{};
   };
-
 
   class CMauiText : public CMauiControl
   {
@@ -3504,6 +3505,8 @@ namespace moho
   /** Added in our engine implementation: `Bitmap:SetShapes(layers|nil[, scale])` (UiShape.h). */
   int cfunc_CMauiBitmapSetShapes(lua_State* luaContext);
   CScrLuaInitForm* func_CMauiBitmapSetShapes_LuaFuncDef();
+  int cfunc_CMauiBitmapSetPlot(lua_State* luaContext);
+  CScrLuaInitForm* func_CMauiBitmapSetPlot_LuaFuncDef();
 
   /**
    * Unwraps raw Lua callback context and forwards to

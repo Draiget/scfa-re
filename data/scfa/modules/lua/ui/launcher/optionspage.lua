@@ -316,7 +316,7 @@ function Build(launcher, page)
         view:Refresh()
     end)
     local top, title = Widgets.Heading(page, 'Options', view.tabs)
-    -- A host with its own title over the page (the in-game dialog with Updated UI visuals) drops the page's heading.
+    -- A host with its own title over the page (the in-game dialog with Remastered UI look) drops the page's heading.
     if launcher.ownTitle and title then
         title:Destroy()
         title = nil
@@ -431,7 +431,7 @@ function Build(launcher, page)
 
     -- -------------------------------------------------------------------------------------------------------------
 
-    -- In a game with Updated UI visuals on (Options > Interface), a wide options window shows two columns, as the
+    -- In a game with Remastered UI look on (Options > Interface), a wide options window shows two columns, as the
     -- remastered design's does.
     local wide = not low and SessionIsActive() and import('/scfa/modules/lua/ui/remaster/remaster.lua').Enabled()
 
