@@ -3,7 +3,7 @@
 Section numbers refer to the issue. Times are in milliseconds unless a name says otherwise.
 
 - The engine's speed rules (4): tick_ms, speed_of, advertised_speeds, game_speed.
-- Throughput under the issue thread's pacing (4.4, Proposition 2): throughput.
+- Game time per real time under the network pacing (4.4): throughput, from the pacing recurrence beat by beat.
 - Mean and p99 from regular beats and collections (5): mean_beat, mixture_p99, quantile.
 - One PC's curve over load (6): isotonic, Curve, fit_line.
 - A PC's prediction on a reference replay (7.2): predict_dispatch.
@@ -54,13 +54,45 @@ def game_speed(requested, client_speeds):
 
 
 # -------------------------------------------------------------------------------------------- throughput (4.4)
-def throughput(dispatch_ms, speed):
-    """Game time per real time at a speed when a late beat is not made up (Proposition 2):
-    T(s) / mean(max(T(s), D))."""
+def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10):
+    """Game time per real time (a beat is 100 ms of game time at any speed) for one client whose beats take
+    dispatch_ms, at a fixed speed, from the pacing recurrence of 4.4 run beat by beat:
+
+    - the issue thread issues beat n once now >= take(m) + (n - m) T(s) - lag, m the last beat the display took,
+      and the sync queue holds fewer than queue_cap finished beats (CSimDriver's issue loop; lag is net_Lag);
+    - the sim runs issued beats in order, back to back;
+    - the display clock gains a beat every T(s), takes each finished beat when it is due, and keeps at most one beat
+      of credit after waiting (CWldSession::SessionFrame).
+
+    Frames are taken as instantaneous and every other client's commands as already there."""
     if not dispatch_ms:
-        return 1.0
-    target = tick_ms(speed)
-    return target / (sum(max(target, d) for d in dispatch_ms) / len(dispatch_ms))
+        return 10.0 ** (speed / 10.0)
+    t = tick_ms(speed)
+    n_beats = len(dispatch_ms)
+    take = [0.0] * (n_beats + 1)
+    issue = [0.0] * (n_beats + 1)
+    finish = 0.0
+    due = t
+    last = 0
+    for n in range(1, n_beats + 1):
+        start = issue[n - 1]
+        if n - queue_cap >= 1:
+            start = max(start, take[n - queue_cap])
+        while last + 1 < n and take[last + 1] <= start:
+            last += 1
+        m_ = last
+        while True:
+            hi = take[m_ + 1] if m_ + 1 < n else float("inf")
+            when = max(start, take[m_], take[m_] + (n - m_) * t - lag_ms)
+            if when < hi:
+                break
+            m_ += 1
+        issue[n] = when
+        finish = max(finish, when) + dispatch_ms[n - 1]
+        take[n] = max(due, finish)
+        credit = min(1.0, (take[n] - due) / t) if take[n] > due else 0.0
+        due = take[n] + t * (1.0 - credit)
+    return 100.0 * n_beats / take[n_beats]
 
 
 # ------------------------------------------------------------------------------------------ beat statistics (5)
@@ -210,13 +242,17 @@ def fit_line(xs, ys):
 
 
 # ----------------------------------------------------------------------------------------------- prediction (7)
-def predict_dispatch(ref_dispatch_ms, ref_units, curve_m, curve_ref):
-    """7.2: a PC's dispatch times on a reference replay, from the reference PC's times scaled by the ratio of the
-    two probe curves at the beat's unit count."""
+def predict_dispatch(ref_dispatch_ms, ref_units, curve_m, curve_ref, ref_collection_ms=None, collection_m=None):
+    """7.2: a PC's dispatch times on a reference replay. The reference beat's regular part, its dispatch time less the
+    collection it ran (ref_collection_ms, 0 on regular beats), is scaled by the ratio of the two probe curves at the
+    beat's unit count; a collection beat then gets this PC's collection time instead (collection_m, per beat)."""
     out = []
-    for d, u in zip(ref_dispatch_ms, ref_units):
+    for i, (d, u) in enumerate(zip(ref_dispatch_ms, ref_units)):
+        g_ref = ref_collection_ms[i] if ref_collection_ms else 0.0
         ref = curve_ref(u)
-        out.append(d * (curve_m(u) / ref) if ref > 0 else d)
+        regular = (d - g_ref) * (curve_m(u) / ref) if ref > 0 else d - g_ref
+        g_m = (collection_m[i] if collection_m else g_ref) if g_ref > 0 else 0.0
+        out.append(regular + g_m)
     return out
 
 

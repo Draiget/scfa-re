@@ -36,13 +36,20 @@ class EngineRules(unittest.TestCase):
 
 
 class Throughput(unittest.TestCase):
-    def test_counterexample(self):
-        # 4.4: 95 ms beats, 420 ms more every 70th, at +0: 7000 / 7415.
-        beats = [95.0] * 69 + [515.0]
-        self.assertAlmostEqual(m.throughput(beats, 0), 7000.0 / 7415.0, places=9)
+    def test_lag_absorbs_a_lone_collection(self):
+        # 4.4: 95 ms beats and 515 ms every 70th at +0. With net_Lag 500 the beats in flight absorb the spike and the
+        # mean decides (7000 / 7070); with no lag a late beat holds up the next issue.
+        beats = ([95.0] * 69 + [515.0]) * 50
+        self.assertAlmostEqual(m.throughput(beats, 0, lag_ms=500.0), 7000.0 / 7070.0, places=2)
+        self.assertLess(m.throughput(beats, 0, lag_ms=0.0), 0.6)
+
+    def test_slow_beats_set_the_rate(self):
+        self.assertAlmostEqual(m.throughput([150.0] * 2000, 0), 100.0 / 150.0, places=3)
 
     def test_fast_beats_run_at_the_target(self):
-        self.assertAlmostEqual(m.throughput([10.0] * 100, 0), 1.0)
+        self.assertAlmostEqual(m.throughput([10.0] * 100, 0), 1.0, places=6)
+        # +10 is ten times real time: a beat is 100 ms of game time in 10 ms.
+        self.assertAlmostEqual(m.throughput([1.0] * 1000, 10), 10.0, places=4)
 
 
 class BeatStatistics(unittest.TestCase):
@@ -120,6 +127,16 @@ class Prediction(unittest.TestCase):
         out = m.predict_dispatch([10.0, 20.0], [1000, 1000], fast, ref)
         self.assertAlmostEqual(out[0], 5.0)
         self.assertAlmostEqual(out[1], 10.0)
+
+    def test_collection_is_replaced_not_scaled(self):
+        ref = m.Curve(0, 1.0, [(1000, 11.0)])
+        fast = m.Curve(0, 0.5, [(1000, 5.5)])
+        # The reference predicting itself gets its own times back, collection beat included.
+        self.assertEqual(m.predict_dispatch([10.0, 50.0], [1000, 1000], ref, ref, [0.0, 40.0]), [10.0, 50.0])
+        # A faster PC: the regular 10 ms halves; the collection beat keeps half its regular part plus its own 30 ms.
+        out = m.predict_dispatch([10.0, 50.0], [1000, 1000], fast, ref, [0.0, 40.0], [0.0, 30.0])
+        self.assertAlmostEqual(out[0], 5.0)
+        self.assertAlmostEqual(out[1], 35.0)
 
 
 class SeriesFile(unittest.TestCase):
