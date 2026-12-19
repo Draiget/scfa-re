@@ -1,6 +1,7 @@
 -- Engine hook (data/scfa, appended to FAF's /lua/ui/game/tabs.lua, so this file's locals are FAF's): the game's
 -- menu tab opens the menu in the launcher's look (/scfa/modules/lua/ui/game/gamemenu.lua) with FAF's own entries
--- and actions, and its Options and Key bindings open the launcher's options page. /fafmenu keeps FAF's drop-down.
+-- and actions, and its Options and Key bindings open the launcher's options page. /fafmenu, or the option
+-- Launcher-style menus off (Auto: off in a game FAF's client started), keeps FAF's drop-down.
 do
     local fafBuildContent = BuildContent
     local fafCollapseWindow = CollapseWindow
@@ -8,7 +9,7 @@ do
     local fafKeyBindings = actions.KeyBindings
 
     local function Wanted()
-        return not HasCommandLineArg('/fafmenu')
+        return not HasCommandLineArg('/fafmenu') and import('/scfa/modules/lua/ui/fafstart.lua').On('scfa_launcher_menus')
     end
 
     local function MenuTab()

@@ -1,7 +1,7 @@
--- Remastered UI look (Options > Interface, option key scfa_ui_remaster: false, 'replay' or true; 'replay' by default,
--- so replays, whose bar is new anyway, show it and games don't): the in-game interface drawn with the remastered
--- textures. Every faction gets the same machined-metal parts; a faction changes only the colour
--- of the light. Panels keep their size and place, so the layouts don't change: a texture the game asks for is looked
+-- Remastered UI look (Options > Interface, option key scfa_ui_remaster: false, 'replay' or true; false by default, so
+-- games and replays keep FAF's classic look until the player chooses it, issue #712): the in-game interface drawn with
+-- the remastered textures. Every faction gets the same machined-metal parts; a faction changes only the colour of the
+-- light. Panels keep their size and place, so the layouts don't change: a texture the game asks for is looked
 -- up under /scfa/textures/ui/remaster/<skin>/ first, then /scfa/textures/ui/remaster/common/, and the game's own
 -- texture is used when neither has it. With the option off nothing here changes what the game draws.
 --

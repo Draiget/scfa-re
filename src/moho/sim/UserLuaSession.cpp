@@ -6,6 +6,8 @@
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "moho/ui/UiDisplayScale.h"
 #include "moho/sim/FafGameVersion.h"
+#include "moho/misc/StartupHelpers.h"
+#include "platform/Process.h"
 
 #include <algorithm>
 #include <charconv>
@@ -1901,6 +1903,26 @@ namespace
   }
 
   /**
+   * Added in our engine implementation (issue #712): whether FAF's client started this run, from the real command line:
+   * the legacy launch's `/gpgnet`, or `/replay` without the switches the in-game launcher's own restarts add.
+   */
+  bool StartedByFafClient()
+  {
+    if (moho::CFG_LegacyGpgNetAllowed()) {
+      return true;
+    }
+    bool replay = false;
+    for (const std::string& arg : platform::process::CurrentArgs()) {
+      const std::string_view name(arg);
+      if (name == "/scfa_return_init" || name == "/fafre_return_init" || name == "/scfa_resume") {
+        return false;
+      }
+      replay = replay || name == "/replay";
+    }
+    return replay;
+  }
+
+  /**
    * Added in our engine implementation (issue #327): `GetEngineInfo()` - which engine runs the UI. Name is always
    * "faf-re".
    */
@@ -1943,6 +1965,9 @@ namespace
     lua_pushstring(rawState, "LatestGameVersion");
     lua_pushnumber(rawState, static_cast<lua_Number>(moho::kFafGameVersionLatest));
     lua_rawset(rawState, -3);
+    lua_pushstring(rawState, "FafClientStart");
+    lua_pushboolean(rawState, StartedByFafClient() ? 1 : 0);
+    lua_rawset(rawState, -3);
     return 1;
   }
 
@@ -1977,7 +2002,8 @@ namespace
       "<global>",
       "table GetEngineInfo() - the engine running the UI: Name 'faf-re', Version (release or nightly tag), Commit, "
       "TestedGameVersions (the FAF game versions its replay checks play), OldestGameVersion and LatestGameVersion "
-      "(the FAF game versions whose engine patches it carries). Absent on the original executable."
+      "(the FAF game versions whose engine patches it carries), FafClientStart (FAF's client started this game or "
+      "replay). Absent on the original executable."
     );
     static CScrLuaBinder total(
       moho::SCR_UserLuaInitSet(),
