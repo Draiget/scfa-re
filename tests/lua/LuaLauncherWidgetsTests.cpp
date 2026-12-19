@@ -70,6 +70,9 @@ namespace
                      Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end }
+          elseif path == '/lua/user/prefs.lua' then
+            return { GetFromCurrentProfile = function(key) return saved and saved[key] end,
+                     SetToCurrentProfile = function(key, value) saved = { [key] = value } end }
           elseif path == '/lua/ui/uiutil.lua' then
             return { GetCursor = function(name) return name end }
           elseif path == '/scfa/modules/lua/ui/launcher/anim.lua' then
@@ -101,6 +104,23 @@ namespace
       Run(source);
     }
   };
+
+  TEST_F(
+    LuaLauncherWidgets,
+    TileAndHeaderSortingShareTheSavedDirectionAndReset
+  )
+  {
+    Run(R"(
+      local state = SortState('games')
+      state:Set('Players', true)
+      local restored = SortState('games')
+      assert(restored.column == 'Players' and restored.down)
+      restored:Click('Players')
+      assert(SortState('games').column == nil)
+      restored:Click('Map')
+      assert(SortState('games').column == 'Map' and not restored.down)
+    )");
+  }
 
   TEST_F(
     LuaLauncherWidgets,
