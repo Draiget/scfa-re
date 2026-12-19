@@ -203,14 +203,14 @@ namespace moho
     if (legacyLaunchAllowed) {
       return true;
     }
-    bool replay = false;
+    bool fafSwitch = false;
     for (const std::string& arg : args) {
       const std::string name = Lower(arg);
       if (name == "/scfa_return_init" || name == "/fafre_return_init" || name == "/scfa_resume") {
         return false;
       }
-      replay = replay || name == "/replay";
+      fafSwitch = fafSwitch || name == "/nobugreport" || name == "/replay";
     }
-    return replay;
+    return fafSwitch;
   }
 } // namespace moho
