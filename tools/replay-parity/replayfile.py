@@ -199,8 +199,8 @@ def game_options(scenario):
     size = scenario.get("size")
     cap = options.get("UnitCap")
     try:
-        cap = int(float(cap)) if cap is not None else None
-    except ValueError:
+        cap = int(float(cap)) if isinstance(cap, (str, int, float)) and not isinstance(cap, bool) else None
+    except (ValueError, OverflowError):
         cap = None
     if isinstance(size, dict):
         size = [size.get(1), size.get(2)] if 1 in size else list(size.values())[:2]

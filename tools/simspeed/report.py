@@ -158,7 +158,15 @@ def pct(v):
     return "-" if v is None else "%+.1f %%" % (100.0 * v)
 
 
-def write(out_dir, rows, cross):
+def cpu_counts(series):
+    """Series per CPU model, and how many carry none: an empty section 7.3 then says why."""
+    counts = {}
+    for s in series:
+        counts[s.cpu or None] = counts.get(s.cpu or None, 0) + 1
+    return counts
+
+
+def write(out_dir, rows, cross, cpus=None):
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "simspeed.json"), "w", encoding="utf-8") as f:
         json.dump({"replays": rows, "cross_cpu": cross}, f, indent=1)
@@ -183,6 +191,9 @@ def write(out_dir, rows, cross):
     lines += ["", "## Across CPUs (section 7.3)", ""]
     if not cross:
         lines.append("No replay was played on two CPU models.")
+        if cpus:
+            lines.append("Series by CPU: " + ", ".join("%s (%d)" % (c or "no CPU recorded", n)
+                                                       for c, n in sorted(cpus.items(), key=lambda i: -i[1])) + ".")
     for c in cross:
         lines += ["**%s** against **%s**: %d replays, %d game minutes." % (c["cpu_a"], c["cpu_b"], c["replays"], c["minutes"]),
                   "",
@@ -204,7 +215,7 @@ def main():
     args = parser.parse_args()
     series = collect(args.paths)
     rows = [r for r in (per_replay(s) for s in series) if r]
-    text = write(args.out, rows, cross_cpu(series))
+    text = write(args.out, rows, cross_cpu(series), cpu_counts(series))
     print(text)
     return 0 if rows else 1
 

@@ -1,6 +1,8 @@
 """Unit tests of simspeed.py against the propositions of issue #779: python -m unittest discover -s tools/simspeed"""
 import math
+import os
 import random
+import sys
 import unittest
 
 import simspeed as m
@@ -139,6 +141,19 @@ class SeriesFile(unittest.TestCase):
         self.assertEqual(s.regular_dispatch_ms(), [1.1, 2.1])
         self.assertEqual(s.collection_ms(), [28.5])
         self.assertEqual(s.units_by_index()[:4], [5, 5, 6, 6])
+
+
+class GameOptions(unittest.TestCase):
+    """The replay header parse feeds every parity path, so an odd lobby value gives None, never an exception."""
+
+    def test_odd_unit_caps_read_as_unset(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "replay-parity"))
+        import replayfile
+        for cap in ({}, True, None, "abc", "inf", "nan", float("inf"), [1]):
+            self.assertIsNone(replayfile.game_options({"Options": {"UnitCap": cap}})["unit_cap"], cap)
+        self.assertEqual(replayfile.game_options({"Options": {"UnitCap": "1000"}})["unit_cap"], 1000)
+        self.assertEqual(replayfile.game_options({"Options": 5, "size": {1: 1024, 2: 1024}}),
+                         {"unit_cap": None, "map_size": [1024, 1024]})
 
 
 if __name__ == "__main__":
