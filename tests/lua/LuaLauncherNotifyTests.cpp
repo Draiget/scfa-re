@@ -47,6 +47,34 @@ namespace
 
   TEST_F(
     LuaLauncherNotify,
+    SignInWaitsForTheRosterAndOnlyReportsLaterChanges
+  )
+  {
+    Run(R"(
+      local total, online, count = 0, false, 0
+      function FafOnline_Players() return {}, total end
+      function FafOnline_Contacts() return { friends = {{id = 1, login = 'Friend', online = online}} } end
+      function notifier:Add() count = count + 1 end
+      function notifier:PollChat() end
+      function notifier:PollMatch() end
+      function notifier:PollParty() end
+      notifier.launcher.lastStatus = {lobby = 'signedin', login = 'First'}
+      notifier:Poll()
+      assert(not notifier.friends)
+      total, online = 1, true
+      notifier:Poll()
+      assert(count == 0 and notifier.friends[1] == 'Friend')
+      online = false
+      notifier:Poll()
+      assert(count == 1)
+      notifier.launcher.lastStatus.login, online = 'Second', true
+      notifier:Poll()
+      assert(count == 1 and not notifier.failed)
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherNotify,
     AMatchFoundPlaysTheAlertAndShowsTheNoticeOnce
   )
   {
