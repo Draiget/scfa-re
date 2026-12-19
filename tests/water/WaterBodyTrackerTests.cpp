@@ -8,6 +8,22 @@
 #include <gtest/gtest.h>
 
 #include "moho/terrain/water/HullDisplacement.h"
+#include "moho/terrain/water/HullFoot.h"
+
+TEST(
+  WaterBodyTracker,
+  UsesACrossingHullOnlyWhenTheDistantMeshEndsAtTheWaterline
+)
+{
+  using moho::water::MissingHullDraft;
+  EXPECT_TRUE(MissingHullDraft(0.0f, -1.5f, 13.0f));
+  EXPECT_TRUE(MissingHullDraft(-6.1e-8f, -1.5f, 13.0f)); // UEF frigate
+  EXPECT_TRUE(MissingHullDraft(6.1e-8f, -1.5f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(-0.01f, -1.5f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(0.4f, -1.5f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(0.0f, 0.0f, 13.0f));
+  EXPECT_FALSE(MissingHullDraft(0.0f, -1.5f, -0.2f));
+}
 
 namespace
 {

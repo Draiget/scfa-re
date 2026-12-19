@@ -789,7 +789,7 @@ namespace scfa::gal
     MarkDraw(program->mName.c_str());
 
     if (indices != nullptr) {
-      const D3D12_INDEX_BUFFER_VIEW indexView{indexAddress, indices->Storage().ByteWidth(), indices->IndexFormat()};
+      const D3D12_INDEX_BUFFER_VIEW indexView{indexAddress, indices->Storage().ViewBytes(), indices->IndexFormat()};
       mList->IASetIndexBuffer(&indexView);
       mList->DrawIndexedInstanced(call.vertexCountPerInstance, call.instanceCount, 0U, 0, call.firstInstance);
       RecordDraw(
