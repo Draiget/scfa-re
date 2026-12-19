@@ -6,7 +6,8 @@
 // by the engine each frame with no Lua per frame, and show and hide transitions that play when Lua shows or hides
 // a control. A transition changes only how the control is drawn: its layout, hit test and hidden state are the
 // ones Lua set, so legacy code that reads them sees no difference. A hidden control whose hide transition runs is
-// still drawn until it ends, though `IsHidden()` already answers true.
+// still drawn until it ends, though `IsHidden()` already answers true. A world view's 3D picture is drawn outside the
+// interface batcher and is not faded or moved.
 
 #include <cstdint>
 #include <string>
@@ -90,6 +91,9 @@ namespace moho
 
   /** Advances every running transition by `deltaSeconds`; once per UI tick. */
   void UI_AdvanceTransitions(float deltaSeconds);
+
+  /** Clears the leaving marks a parent's hide transition put on `control`'s subtree; from SetParent. */
+  void UI_OnReparented(CMauiControl* control);
 
   /** Drops `control` from the running list; from its destructor. */
   void UI_ForgetTransitions(CMauiControl* control);

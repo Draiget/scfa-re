@@ -193,6 +193,19 @@ namespace moho
     }
   }
 
+  void UI_OnReparented(
+    CMauiControl* const control
+  )
+  {
+    if (control == nullptr || !control->mLeaving) {
+      return;
+    }
+    if (control->mTransitions != nullptr && control->mTransitions->mLeaving) {
+      return; // its own hide transition: it goes on fading where it now is
+    }
+    SetLeaving(control, false);
+  }
+
   void UI_ForgetTransitions(
     CMauiControl* const control
   )

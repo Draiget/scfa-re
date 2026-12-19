@@ -11,6 +11,7 @@
 // shader evaluates the field, so a shape is sharp at every size and needs no texture. `UiShapeShade` is the same
 // arithmetic on the CPU, for tests and for renderers without that pass.
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -61,6 +62,10 @@ namespace moho
     float mPoints[8] = {}; // line points x0 y0 .. x3 y3; a circle's centre x, y and radius
   };
   static_assert(sizeof(UiShapeGpu) == 160, "UiShapeGpu must match the shader's UiShape");
+  // the shader reads the same fields in the same order (kUiShapeHlsl's struct UiShape)
+  static_assert(offsetof(UiShapeGpu, mCorners) == 16 && offsetof(UiShapeGpu, mFillTop) == 48);
+  static_assert(offsetof(UiShapeGpu, mCoreColor) == 64 && offsetof(UiShapeGpu, mEdgeColor) == 100);
+  static_assert(offsetof(UiShapeGpu, mKind) == 120 && offsetof(UiShapeGpu, mPoints) == 128);
 
   /**
    * One layer as Lua gives it to `Bitmap:SetShapes`, in design units: multiplied by the call's scale, and placed

@@ -1906,6 +1906,8 @@ void moho::CMauiControl::SetParent(
     ListLinkBefore(&newParent->mChildrenList);
     Invalidate();
   }
+  // Added in our engine implementation: out of a fading parent, a hidden control is no longer drawn by its fade.
+  UI_OnReparented(this);
 }
 
 /**
