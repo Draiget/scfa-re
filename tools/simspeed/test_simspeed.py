@@ -1,0 +1,127 @@
+"""Unit tests of simspeed.py against the propositions of issue #779: python -m unittest discover -s tools/simspeed"""
+import math
+import random
+import unittest
+
+import simspeed as m
+
+
+class EngineRules(unittest.TestCase):
+    def test_speed_of_is_the_highest_speed_whose_tick_fits(self):
+        for i in range(1, 20000):
+            d = i * 0.1
+            s = m.speed_of(d)
+            self.assertGreaterEqual(m.tick_ms(s) + 1e-6, d)
+            self.assertLess(m.tick_ms(s + 1), d + 1e-6)
+
+    def test_one_collection_in_24_beats_leaves_the_median(self):
+        # Proposition 1: 23 regular beats and one 515 ms collection beat advertise what 24 regular beats do.
+        regular = [95.0] * 24
+        with_collection = [95.0] * 23 + [515.0]
+        self.assertEqual(m.advertised_speeds(regular)[-1], m.advertised_speeds(with_collection)[-1])
+        self.assertEqual(m.advertised_speeds(with_collection)[-1], 0)
+
+    def test_window_drops_old_samples(self):
+        speeds = m.advertised_speeds([200.0] * 30 + [20.0] * 30)
+        self.assertEqual(speeds[29], m.speed_of(200.0))
+        self.assertEqual(speeds[-1], m.speed_of(20.0))
+
+    def test_game_speed_is_clamped_minimum(self):
+        self.assertEqual(m.game_speed(0, [5, 3]), 0)
+        self.assertEqual(m.game_speed(50, [60]), 50)
+        self.assertEqual(m.game_speed(0, [-40]), -10)
+        self.assertEqual(m.game_speed(10, [7, 12]), 7)
+
+
+class Throughput(unittest.TestCase):
+    def test_counterexample(self):
+        # 4.4: 95 ms beats, 420 ms more every 70th, at +0: 7000 / 7415.
+        beats = [95.0] * 69 + [515.0]
+        self.assertAlmostEqual(m.throughput(beats, 0), 7000.0 / 7415.0, places=9)
+
+    def test_fast_beats_run_at_the_target(self):
+        self.assertAlmostEqual(m.throughput([10.0] * 100, 0), 1.0)
+
+
+class BeatStatistics(unittest.TestCase):
+    def test_mean_identity(self):
+        rng = random.Random(1)
+        regular = [rng.uniform(5, 15) for _ in range(69 * 50)]
+        extras = [rng.uniform(30, 60) for _ in range(50)]
+        beats = regular + [rng.choice(regular) + g for g in extras]
+        share = 50 / len(beats)
+        regular_mean = sum(regular) / len(regular)
+        # E[R'] of the collection beats is close to, not equal to, E[R]; the identity holds to that difference.
+        predicted = m.mean_beat(regular_mean, sum(extras) / len(extras), share)
+        self.assertAlmostEqual(predicted / (sum(beats) / len(beats)), 1.0, delta=0.01)
+
+    def test_mixture_equals_collection_quantile_when_separated(self):
+        # Proposition 4: every collection beat slower than every regular beat, f = 1/70: p99 = Q_C(0.30).
+        rng = random.Random(2)
+        regular = [rng.uniform(5, 10) for _ in range(69 * 20)]
+        extras = [rng.uniform(40, 80) for _ in range(20)]
+        share = 1.0 / 70.0
+        p99 = m.mixture_p99(regular, extras, share)
+        collection_beats = [r + g for r in regular for g in extras]  # the distribution the mixture assumes
+        self.assertAlmostEqual(p99, m.quantile(collection_beats, 1.0 - 0.01 / share), delta=0.2)
+
+    def test_mixture_without_collections_is_the_regular_quantile(self):
+        regular = [float(i) for i in range(1, 1001)]
+        self.assertAlmostEqual(m.mixture_p99(regular, [], 0.0), 990.0, delta=1.0)
+
+    def test_quantile_interpolates(self):
+        self.assertEqual(m.quantile([1.0, 2.0, 3.0, 4.0], 0.5), 2.5)
+
+
+class Curves(unittest.TestCase):
+    def test_isotonic_pools_violations(self):
+        self.assertEqual(m.isotonic([1.0, 3.0, 2.0, 4.0]), [1.0, 2.5, 2.5, 4.0])
+        self.assertEqual(m.isotonic([5.0, 4.0, 3.0]), [4.0, 4.0, 4.0])
+
+    def test_curve_baseline_steps_and_extrapolation(self):
+        c = m.Curve(10, 2.0, [(500, 7.0), (1500, 17.0), (3000, 32.0)])
+        self.assertEqual(c(0), 2.0)
+        self.assertAlmostEqual(c(1000), 12.0)
+        self.assertAlmostEqual(c(4000), 42.0)  # the last segment's 0.01 ms per unit continued
+        self.assertTrue(c.beyond(4000))
+        self.assertFalse(c.beyond(2000))
+
+    def test_curve_is_nondecreasing_after_noise(self):
+        c = m.Curve(10, 2.0, [(500, 9.0), (1500, 8.0), (3000, 30.0)])
+        values = [c(u) for u in range(0, 5000, 50)]
+        self.assertEqual(values, sorted(values))
+
+    def test_units_at_inverts_the_curve(self):
+        c = m.Curve(10, 2.0, [(500, 7.0), (1500, 17.0), (3000, 32.0), (8000, 102.0)])
+        u = c.units_at(100.0)
+        self.assertAlmostEqual(c(u), 100.0, delta=1e-6)
+        self.assertIsNone(m.Curve(10, 2.0, [(500, 2.0)]).units_at(100.0, limit=1e4))
+
+    def test_fit_line(self):
+        c, k = m.fit_line([1.0, 2.0, 3.0], [3.0, 5.0, 7.0])
+        self.assertAlmostEqual(c, 1.0)
+        self.assertAlmostEqual(k, 2.0)
+
+
+class Prediction(unittest.TestCase):
+    def test_ratio_scaling(self):
+        ref = m.Curve(0, 1.0, [(1000, 11.0)])
+        fast = m.Curve(0, 0.5, [(1000, 5.5)])
+        out = m.predict_dispatch([10.0, 20.0], [1000, 1000], fast, ref)
+        self.assertAlmostEqual(out[0], 5.0)
+        self.assertAlmostEqual(out[1], 10.0)
+
+
+class SeriesFile(unittest.TestCase):
+    def test_reads_and_joins(self):
+        data = {"id": 1, "beat_us": [1000.0, 2000.0, 30000.0], "collections": [[2, 3, 3]],
+                "dispatch": [[1, 1, 1100.0], [2, 2, 2100.0], [3, 3, 30500.0]],
+                "load": [[0, 1, 1, 5, 9, 100], [2, 3, 3, 6, 10, 110]], "gc": [[10, 20.0, 8.0, 0.5]]}
+        s = m.Series(data)
+        self.assertEqual(s.regular_dispatch_ms(), [1.1, 2.1])
+        self.assertEqual(s.collection_ms(), [28.5])
+        self.assertEqual(s.units_by_index()[:4], [5, 5, 6, 6])
+
+
+if __name__ == "__main__":
+    unittest.main()

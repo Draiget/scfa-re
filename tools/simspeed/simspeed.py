@@ -1,0 +1,238 @@
+"""simspeed.py: the sim-speed prediction model of issue #779, as functions.
+
+Section numbers refer to the issue. Times are in milliseconds unless a name says otherwise.
+
+- The engine's speed rules (4): tick_ms, speed_of, advertised_speeds, game_speed.
+- Throughput under the issue thread's pacing (4.4, Proposition 2): throughput.
+- Mean and p99 from regular beats and collections (5): mean_beat, mixture_p99, quantile.
+- One PC's curve over load (6): isotonic, Curve, fit_line.
+- A PC's prediction on a reference replay (7.2): predict_dispatch.
+- Reading the series files tools/parity-data/shard.py --load-trace writes: Series.
+"""
+import bisect
+import gzip
+import json
+import math
+
+WINDOW = 24  # NetSpeeds keeps the last 24 dispatch times (src/moho/net/Common.cpp)
+MIN_SPEED = -10
+MAX_SPEED = 50  # CClientManagerImpl::GetSimRate clamps to -10..50
+COLLECTION_PERIOD = 70  # the sim forces a full Lua collection every 70th tick (SimTick.cpp)
+
+
+# ---------------------------------------------------------------------------------------------- engine rules (4)
+def tick_ms(speed):
+    """The beat length the issue thread aims for at a game speed: 100 * 10^(-s/10) ms (TickMs)."""
+    return 100.0 * 10.0 ** (-speed / 10.0)
+
+
+def speed_of(dispatch_ms):
+    """The speed a client advertises for a median dispatch time: floor(10 log10(100 / D)), as
+    ExecuteDispatchStepLocked and RATE_GameRateToSpeed compute it (rate = 1000 / D * 0.1)."""
+    if dispatch_ms <= 0.0:
+        return MAX_SPEED
+    return math.floor(10.0 * math.log10(100.0 / dispatch_ms) + 1e-9)
+
+
+def advertised_speeds(dispatch_ms):
+    """The speed a client advertises after each dispatched beat: the median of the last 24 dispatch times,
+    taken as NetSpeeds::Median does (sort, element count / 2)."""
+    window, ordered, out = [], [], []
+    for value in dispatch_ms:
+        window.append(value)
+        bisect.insort(ordered, value)
+        if len(window) > WINDOW:
+            old = window.pop(0)
+            del ordered[bisect.bisect_left(ordered, old)]
+        out.append(speed_of(ordered[len(ordered) // 2]))
+    return out
+
+
+def game_speed(requested, client_speeds):
+    """The game's speed in lockstep: clamp(min(requested, every client's), -10, 50) (GetSimRate)."""
+    return max(MIN_SPEED, min(MAX_SPEED, min([requested] + list(client_speeds))))
+
+
+# -------------------------------------------------------------------------------------------- throughput (4.4)
+def throughput(dispatch_ms, speed):
+    """Game time per real time at a speed when a late beat is not made up (Proposition 2):
+    T(s) / mean(max(T(s), D))."""
+    if not dispatch_ms:
+        return 1.0
+    target = tick_ms(speed)
+    return target / (sum(max(target, d) for d in dispatch_ms) / len(dispatch_ms))
+
+
+# ------------------------------------------------------------------------------------------ beat statistics (5)
+def quantile(values, q):
+    """The q-quantile with linear interpolation between order statistics."""
+    s = sorted(values)
+    if not s:
+        return float("nan")
+    pos = q * (len(s) - 1)
+    lo = int(math.floor(pos))
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+
+
+def mean_beat(regular_mean, collection_mean, share):
+    """Proposition 3: E[D] = E[R] + f E[G]."""
+    return regular_mean + share * collection_mean
+
+
+def mixture_p99(regular, extras, share, q=0.99):
+    """The q-quantile of (1 - f) R + f (R' + G), R' an independent regular beat (5.2). regular: regular beat
+    times; extras: measured collection times; share: f."""
+    if not regular:
+        return float("nan")
+    rs = sorted(regular)
+    n = len(rs)
+
+    def f_r(x):
+        return bisect.bisect_right(rs, x) / n
+
+    def f_d(x):
+        mixed = sum(f_r(x - g) for g in extras) / len(extras) if extras else f_r(x)
+        return (1.0 - share) * f_r(x) + share * mixed
+
+    lo, hi = rs[0], rs[-1] + (max(extras) if extras else 0.0) + 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2.0
+        if f_d(mid) < q:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+# ------------------------------------------------------------------------------------------- one PC's curve (6)
+def isotonic(values, weights=None):
+    """Pool-adjacent-violators: the nondecreasing sequence closest to values in weighted least squares."""
+    weights = list(weights) if weights is not None else [1.0] * len(values)
+    blocks = []  # [mean, weight, count]
+    for v, w in zip(values, weights):
+        blocks.append([float(v), float(w), 1])
+        while len(blocks) > 1 and blocks[-2][0] > blocks[-1][0]:
+            v2, w2, c2 = blocks.pop()
+            v1, w1, c1 = blocks.pop()
+            blocks.append([(v1 * w1 + v2 * w2) / (w1 + w2), w1 + w2, c1 + c2])
+    out = []
+    for v, _, c in blocks:
+        out.extend([v] * c)
+    return out
+
+
+class Curve:
+    """D_m(U) = b_m + g_m(U) (6.2): b_m the baseline step's time at the starting units, g_m piecewise linear through
+    the load steps after an isotonic fit, linear from 0 at the starting units below the first step, and the last
+    segment continued above the last step (marked: `beyond`)."""
+
+    def __init__(self, baseline_units, baseline_ms, points):
+        points = sorted(points)
+        self.u0 = float(baseline_units)
+        self.b = float(baseline_ms)
+        self.units = [float(u) for u, _ in points]
+        self.extra = isotonic([max(0.0, t - self.b) for _, t in points])
+        self.last_measured = self.units[-1] if self.units else self.u0
+
+    def beyond(self, units):
+        return units > self.last_measured
+
+    def __call__(self, units):
+        u = float(units)
+        xs = [self.u0] + self.units
+        ys = [0.0] + self.extra
+        if u <= xs[0]:
+            return self.b
+        if u >= xs[-1]:
+            if len(xs) < 2 or xs[-1] == xs[-2]:
+                return self.b + ys[-1]
+            slope = (ys[-1] - ys[-2]) / (xs[-1] - xs[-2])
+            return self.b + ys[-1] + slope * (u - xs[-1])
+        i = bisect.bisect_right(xs, u) - 1
+        t = (u - xs[i]) / (xs[i + 1] - xs[i])
+        return self.b + ys[i] + t * (ys[i + 1] - ys[i])
+
+    def units_at(self, dispatch_ms, limit=1e6):
+        """The smallest unit count at which the curve exceeds dispatch_ms (the raw value U* for 100 ms), by
+        bisection; the curve is nondecreasing. None when it never does below limit."""
+        if self(self.u0) > dispatch_ms:
+            return self.u0
+        if self(limit) <= dispatch_ms:
+            return None
+        lo, hi = self.u0, limit
+        for _ in range(80):
+            mid = (lo + hi) / 2.0
+            if self(mid) > dispatch_ms:
+                hi = mid
+            else:
+                lo = mid
+        return hi
+
+
+def fit_line(xs, ys):
+    """Least squares y = c + k x (6.3); returns (c, k)."""
+    n = len(xs)
+    if n == 0:
+        return 0.0, 0.0
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    k = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx if sxx > 0 else 0.0
+    return my - k * mx, k
+
+
+# ----------------------------------------------------------------------------------------------- prediction (7)
+def predict_dispatch(ref_dispatch_ms, ref_units, curve_m, curve_ref):
+    """7.2: a PC's dispatch times on a reference replay, from the reference PC's times scaled by the ratio of the
+    two probe curves at the beat's unit count."""
+    out = []
+    for d, u in zip(ref_dispatch_ms, ref_units):
+        ref = curve_ref(u)
+        out.append(d * (curve_m(u) / ref) if ref > 0 else d)
+    return out
+
+
+# --------------------------------------------------------------------------------------------------- series files
+class Series:
+    """One replay's series file (shard.py --load-trace): beat and dispatch times, load and collections."""
+
+    def __init__(self, data):
+        self.id = data["id"]
+        self.cpu = data.get("cpu")
+        self.players = data.get("players")
+        self.map = data.get("map")
+        self.m28 = data.get("m28")
+        self.game = data.get("game") or {}
+        self.mass = data.get("mass")
+        self.beat_ms = [v / 1000.0 for v in data.get("beat_us", [])]
+        self.collection_index = {c[0] for c in data.get("collections", [])}
+        # A dispatch record is made after its beat: its index is the beat's + 1 (SimBeatTimes.h).
+        self.dispatch = [(i - 1, us / 1000.0) for i, _, us in data.get("dispatch", [])]
+        self.load = data.get("load", [])  # [index, beat, tick, units, entities, lua_kb]
+        self.gc = data.get("gc", [])  # [heap blocks, mark, sweep, final]
+
+    @classmethod
+    def read(cls, path):
+        with gzip.open(path, "rt", encoding="utf-8") as f:
+            return cls(json.load(f))
+
+    def dispatch_ms(self):
+        return [d for _, d in self.dispatch]
+
+    def regular_dispatch_ms(self):
+        return [d for i, d in self.dispatch if i not in self.collection_index]
+
+    def collection_ms(self):
+        return [mark + sweep + final for _, mark, sweep, final in self.gc]
+
+    def units_by_index(self):
+        """Units for every beat index, held from the last load sample (every 10 beats)."""
+        out, j, units = [], 0, 0
+        load = sorted(self.load)
+        last = max([i for i, _ in self.dispatch] + [len(self.beat_ms)]) + 1
+        for index in range(last):
+            while j < len(load) and load[j][0] <= index:
+                units = load[j][3]
+                j += 1
+            out.append(units)
+        return out
