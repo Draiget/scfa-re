@@ -68,6 +68,17 @@ def collect(paths):
     return series
 
 
+def distinct(series):
+    """One series per replay and CPU model: with perf_base_run both runs may play a replay on the same
+    model, and the summary would count that replay twice."""
+    seen, out = set(), []
+    for s in series:
+        if (s.id, s.cpu) not in seen:
+            seen.add((s.id, s.cpu))
+            out.append(s)
+    return out
+
+
 def per_replay(s):
     """Section 4-5 checks on one replay; None when it has no dispatch records."""
     dispatch = s.dispatch_ms()
@@ -214,7 +225,7 @@ def main():
     parser.add_argument("paths", nargs="+")
     args = parser.parse_args()
     series = collect(args.paths)
-    rows = [r for r in (per_replay(s) for s in series) if r]
+    rows = [r for r in (per_replay(s) for s in distinct(series)) if r]
     text = write(args.out, rows, cross_cpu(series), cpu_counts(series))
     print(text)
     return 0 if rows else 1

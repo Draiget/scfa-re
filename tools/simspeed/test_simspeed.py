@@ -143,6 +143,17 @@ class SeriesFile(unittest.TestCase):
         self.assertEqual(s.units_by_index()[:4], [5, 5, 6, 6])
 
 
+class Report(unittest.TestCase):
+    def test_one_row_per_replay_and_cpu(self):
+        import report
+
+        class S:
+            def __init__(self, id, cpu):
+                self.id, self.cpu = id, cpu
+        series = [S(1, "a"), S(1, "a"), S(1, "b"), S(2, "a"), S(2, None), S(2, None)]
+        self.assertEqual([(s.id, s.cpu) for s in report.distinct(series)], [(1, "a"), (1, "b"), (2, "a"), (2, None)])
+
+
 class GameOptions(unittest.TestCase):
     """The replay header parse feeds every parity path, so an odd lobby value gives None, never an exception."""
 
