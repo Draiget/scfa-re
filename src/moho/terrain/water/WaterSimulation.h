@@ -52,6 +52,7 @@ namespace moho::water
   // A hull going down: `mass` is its build cost in mass. Airborne wrecks and wrecks ashore move nothing.
   void SimUnitDeath(float x, float y, float z, float mass, bool shown = false);
 
+  bool SimHullWaves();
   float SimWakeScale();
   float SimFoamScale();
   float SimBodyScale(); // 0: bodies do not push the water by their volume (ships fall back on the hand-made wake)
