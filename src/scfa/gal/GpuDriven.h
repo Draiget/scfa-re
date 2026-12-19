@@ -104,7 +104,7 @@ namespace scfa::gal
     bool shaderWrite = false; ///< a compute shader writes it (u0..u1)
     /// Added in our engine implementation: rewritten often, each update into a range the GPU no longer reads (a
     /// ring): kept in memory the CPU writes and the GPU reads directly, so an update is a copy on the CPU with no
-    /// GPU copy or barrier between draws (Direct3D 12, Vulkan). Not with shaderWrite or IndirectArgs.
+    /// GPU copy or barrier between draws (Direct3D 12, Vulkan, Direct3D 11.1). Not with shaderWrite or IndirectArgs.
     bool cpuStreamed = false;
   };
 

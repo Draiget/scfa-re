@@ -247,11 +247,14 @@ namespace scfa::gal
 
   GpuBufferD3D11::GpuBufferD3D11(
     ID3D11Device* const device,
-    const GpuBufferDesc& desc
+    const GpuBufferDesc& desc,
+    const bool canStream
   )
     : GpuBuffer(desc)
   {
     const bool indirect = desc.kind == GpuBufferKind::IndirectArgs;
+    // Changed in our engine implementation: a streamed buffer is dynamic, written in place (UpdateBuffer).
+    mDynamic = canStream && desc.cpuStreamed && !desc.shaderWrite && !indirect;
     const UINT stride = indirect ? 16U : std::max(desc.stride, 4U);
     const UINT capacity = std::max(desc.capacity, 1U);
     mDesc.stride = stride;
@@ -259,7 +262,8 @@ namespace scfa::gal
 
     D3D11_BUFFER_DESC bufferDesc{};
     bufferDesc.ByteWidth = stride * capacity;
-    bufferDesc.Usage = D3D11_USAGE_DEFAULT;
+    bufferDesc.Usage = mDynamic ? D3D11_USAGE_DYNAMIC : D3D11_USAGE_DEFAULT;
+    bufferDesc.CPUAccessFlags = mDynamic ? D3D11_CPU_ACCESS_WRITE : 0U;
     bufferDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | (desc.shaderWrite ? D3D11_BIND_UNORDERED_ACCESS : 0U);
     bufferDesc.MiscFlags = indirect
       ? (D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS | D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS)
@@ -324,6 +328,10 @@ namespace scfa::gal
       mFeatures = kGpuFeatureVertexPulling | kGpuFeatureCompute | kGpuFeatureIndirectDraw;
     }
     mFeatures |= kGpuFeatureTimestamps;
+    D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
+    mNoOverwriteViews =
+      SUCCEEDED(mDevice->CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS, &options, sizeof(options))) &&
+      options.MapNoOverwriteOnDynamicBufferSRV != FALSE;
 
     D3D11_BUFFER_DESC constantsDesc{};
     constantsDesc.ByteWidth = kGpuMaxConstantBytes;
@@ -342,7 +350,7 @@ namespace scfa::gal
     if ((mFeatures & kGpuFeatureVertexPulling) == 0U) {
       return {};
     }
-    return std::shared_ptr<GpuBuffer>(new GpuBufferD3D11(mDevice.Get(), desc));
+    return std::shared_ptr<GpuBuffer>(new GpuBufferD3D11(mDevice.Get(), desc, mNoOverwriteViews));
   }
 
   void GpuDrivenD3D11::UpdateBuffer(
@@ -357,6 +365,20 @@ namespace scfa::gal
       return;
     }
     const std::uint32_t elements = std::min(count, desc.capacity - firstElement);
+    auto& target = static_cast<GpuBufferD3D11&>(buffer);
+    if (target.Dynamic()) {
+      // the caller keeps what the GPU may still read out of the range it writes (GpuBufferDesc::cpuStreamed)
+      D3D11_MAPPED_SUBRESOURCE mapped{};
+      if (SUCCEEDED(mImmediate->Map(target.Buffer(), 0U, D3D11_MAP_WRITE_NO_OVERWRITE, 0U, &mapped))) {
+        std::memcpy(
+          static_cast<std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(firstElement) * desc.stride,
+          data,
+          static_cast<std::size_t>(elements) * desc.stride
+        );
+        mImmediate->Unmap(target.Buffer(), 0U);
+      }
+      return;
+    }
     D3D11_BOX box{};
     box.left = firstElement * desc.stride;
     box.right = (firstElement + elements) * desc.stride;
