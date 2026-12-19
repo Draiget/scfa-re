@@ -54,44 +54,63 @@ def game_speed(requested, client_speeds):
 
 
 # -------------------------------------------------------------------------------------------- throughput (4.4)
-def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10):
+def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=False):
     """Game time per real time (a beat is 100 ms of game time at any speed) for one client whose beats take
-    dispatch_ms, at a fixed speed, from the pacing recurrence of 4.4 run beat by beat:
+    dispatch_ms, from the pacing rules of 4.4 run beat by beat:
 
-    - the issue thread issues beat n once now >= take(m) + (n - m) T(s) - lag, m the last beat the display took,
-      and the sync queue holds fewer than queue_cap finished beats (CSimDriver's issue loop; lag is net_Lag);
+    - the issue thread issues beat n once now >= take(m) + (n - m) T - lag, m the last beat the display took, while
+      fewer than queue_cap finished beats wait for the display, n - m <= 98, and a catch-up issues at most
+      min(2000 ms / T, 99) beats past m (CSimDriver's issue loop; lag is net_Lag, or the auto or adaptive lag);
     - the sim runs issued beats in order, back to back;
-    - the display clock gains a beat every T(s), takes each finished beat when it is due, and keeps at most one beat
-      of credit after waiting (CWldSession::SessionFrame).
+    - the display clock gains a beat every T, takes each finished beat when it is due, and keeps at most one beat of
+      credit after waiting (CWldSession::SessionFrame).
 
-    Frames are taken as instantaneous and every other client's commands as already there."""
+    speed is the requested speed. With follow_speed, T follows the speed the client advertises from its last 24
+    finished beats (4.2, 4.3), as the only client of the game; otherwise it stays at speed. Frames are taken as
+    instantaneous and every other client's commands as already there."""
     if not dispatch_ms:
         return 10.0 ** (speed / 10.0)
-    t = tick_ms(speed)
     n_beats = len(dispatch_ms)
     take = [0.0] * (n_beats + 1)
+    finish = [0.0] * (n_beats + 1)
     issue = [0.0] * (n_beats + 1)
-    finish = 0.0
-    due = t
+    window, ordered = [], []
+    t_beat = tick_ms(speed)
+    due = t_beat
     last = 0
     for n in range(1, n_beats + 1):
-        start = issue[n - 1]
-        if n - queue_cap >= 1:
-            start = max(start, take[n - queue_cap])
-        while last + 1 < n and take[last + 1] <= start:
-            last += 1
-        m_ = last
+        if follow_speed and ordered:
+            t_beat = tick_ms(game_speed(speed, [speed_of(ordered[len(ordered) // 2])]))
+        ahead = min(98, min(int(2000.0 / t_beat), 99))
+        t = issue[n - 1]
         while True:
-            hi = take[m_ + 1] if m_ + 1 < n else float("inf")
-            when = max(start, take[m_], take[m_] + (n - m_) * t - lag_ms)
-            if when < hi:
+            while last + 1 < n and take[last + 1] <= t:
+                last += 1
+            next_take = take[last + 1] if last + 1 < n else float("inf")
+            done = bisect.bisect_right(finish, t, 1, n) - 1  # beats 1 .. n-1 finished by t
+            if n - last > ahead or done - last >= queue_cap:
+                t = next_take
+                continue
+            when = take[last] + (n - last) * t_beat - lag_ms
+            if when <= t:
                 break
-            m_ += 1
-        issue[n] = when
-        finish = max(finish, when) + dispatch_ms[n - 1]
-        take[n] = max(due, finish)
-        credit = min(1.0, (take[n] - due) / t) if take[n] > due else 0.0
-        due = take[n] + t * (1.0 - credit)
+            k = bisect.bisect_right(finish, t, 1, n)
+            next_finish = finish[k] if k < n else float("inf")
+            step = min(when, next_take, next_finish)
+            if step == when:
+                t = when
+                break
+            t = step
+        issue[n] = t
+        finish[n] = max(finish[n - 1], t) + dispatch_ms[n - 1]
+        take[n] = max(due, finish[n])
+        credit = min(1.0, (take[n] - due) / t_beat) if take[n] > due else 0.0
+        due = take[n] + t_beat * (1.0 - credit)
+        value = dispatch_ms[n - 1]
+        window.append(value)
+        bisect.insort(ordered, value)
+        if len(window) > WINDOW:
+            del ordered[bisect.bisect_left(ordered, window.pop(0))]
     return 100.0 * n_beats / take[n_beats]
 
 
@@ -108,7 +127,7 @@ def quantile(values, q):
 
 
 def mean_beat(regular_mean, collection_mean, share):
-    """Proposition 3: E[D] = E[R] + f E[G]."""
+    """Proposition 2: E[D] = E[R] + f E[G]."""
     return regular_mean + share * collection_mean
 
 
@@ -309,6 +328,13 @@ class Series:
         if self.dispatch_collection_ms is not None:
             return list(self.dispatch_collection_ms.values())
         return [mark + sweep + final for _, mark, sweep, final in self.gc]
+
+    def beat_collection_ms(self):
+        """Per dispatch, in order, the collection time it ran and 0 on regular beats: predict_dispatch's
+        ref_collection_ms. None for a format-1 trace, which has no per-dispatch join to take it from."""
+        if self.dispatch_collection_ms is None:
+            return None
+        return [self.dispatch_collection_ms.get(i, 0.0) for i, _ in self.dispatch]
 
     def units_by_index(self):
         """Units for every beat index, held from the last load sample (every 10 beats)."""

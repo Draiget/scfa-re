@@ -16,12 +16,13 @@ class EngineRules(unittest.TestCase):
             self.assertGreaterEqual(m.tick_ms(s) + 1e-6, d)
             self.assertLess(m.tick_ms(s + 1), d + 1e-6)
 
-    def test_one_collection_in_24_beats_leaves_the_median(self):
-        # Proposition 1: 23 regular beats and one 515 ms collection beat advertise what 24 regular beats do.
-        regular = [95.0] * 24
-        with_collection = [95.0] * 23 + [515.0]
-        self.assertEqual(m.advertised_speeds(regular)[-1], m.advertised_speeds(with_collection)[-1])
-        self.assertEqual(m.advertised_speeds(with_collection)[-1], 0)
+    def test_one_collection_moves_the_median_one_rank_at_most(self):
+        # Proposition 1: with equal regular beats a collection leaves the median where it was.
+        self.assertEqual(m.advertised_speeds([95.0] * 24)[-1], m.advertised_speeds([95.0] * 23 + [515.0])[-1])
+        # With 13 beats at 99 ms and 11 at 105 ms, a collection on a 99 ms beat lifts the median one rank, to -1.
+        window = [99.0] * 13 + [105.0] * 11
+        self.assertEqual(m.advertised_speeds(window)[-1], 0)
+        self.assertEqual(m.advertised_speeds([99.0] * 12 + [105.0] * 11 + [500.0])[-1], -1)
 
     def test_window_drops_old_samples(self):
         speeds = m.advertised_speeds([200.0] * 30 + [20.0] * 30)
@@ -46,6 +47,15 @@ class Throughput(unittest.TestCase):
     def test_slow_beats_set_the_rate(self):
         self.assertAlmostEqual(m.throughput([150.0] * 2000, 0), 100.0 / 150.0, places=3)
 
+    def test_speed_follows_the_advertised_speed(self):
+        # 150 ms beats advertise -2 (158.5 ms a beat), so with the feedback the beats run at -2, not as fast as they can.
+        self.assertAlmostEqual(m.throughput([150.0] * 2000, 0, follow_speed=True), 100.0 / m.tick_ms(-2), places=2)
+
+    def test_finished_beats_cap_the_lead_at_high_speed(self):
+        # +10 asks for 10 ms beats; a lag of 500 ms is 50 beats, but at most 10 finished beats wait and the catch-up is
+        # 2 s of beats, so 1 ms beats still run at the requested rate and no faster.
+        self.assertAlmostEqual(m.throughput([1.0] * 3000, 10), 10.0, places=2)
+
     def test_fast_beats_run_at_the_target(self):
         self.assertAlmostEqual(m.throughput([10.0] * 100, 0), 1.0, places=6)
         # +10 is ten times real time: a beat is 100 ms of game time in 10 ms.
@@ -65,7 +75,7 @@ class BeatStatistics(unittest.TestCase):
         self.assertAlmostEqual(predicted / (sum(beats) / len(beats)), 1.0, delta=0.01)
 
     def test_mixture_equals_collection_quantile_when_separated(self):
-        # Proposition 4: every collection beat slower than every regular beat, f = 1/70: p99 = Q_C(0.30).
+        # Proposition 3: every collection beat slower than every regular beat, f = 1/70: p99 = Q_C(0.30).
         rng = random.Random(2)
         regular = [rng.uniform(5, 10) for _ in range(69 * 20)]
         extras = [rng.uniform(40, 80) for _ in range(20)]
@@ -151,12 +161,17 @@ class SeriesFile(unittest.TestCase):
         self.assertEqual(s.collection_index, {1, 2})
         self.assertEqual(s.regular_dispatch_ms(), [1.0])
         self.assertEqual(sorted(s.collection_ms()), [35.0, 75.0])
+        # Two collections in one dispatch add up; the reference's collections line up with its dispatch times.
+        self.assertEqual(s.beat_collection_ms(), [0.0, 35.0, 75.0])
+        self.assertEqual(m.predict_dispatch(s.dispatch_ms(), [1, 1, 1], m.Curve(0, 1.0, []), m.Curve(0, 1.0, []),
+                                            s.beat_collection_ms()), s.dispatch_ms())
 
     def test_reads_and_joins(self):
         data = {"id": 1, "beat_us": [1000.0, 2000.0, 30000.0], "collections": [[2, 3, 3]],
                 "dispatch": [[1, 1, 1100.0], [2, 2, 2100.0], [3, 3, 30500.0]],
                 "load": [[0, 1, 1, 5, 9, 100], [2, 3, 3, 6, 10, 110]], "gc": [[10, 20.0, 8.0, 0.5]]}
         s = m.Series(data)
+        self.assertIsNone(s.beat_collection_ms())  # format 1: no per-dispatch join
         self.assertEqual(s.regular_dispatch_ms(), [1.1, 2.1])
         self.assertEqual(s.collection_ms(), [28.5])
         self.assertEqual(s.units_by_index()[:4], [5, 5, 6, 6])

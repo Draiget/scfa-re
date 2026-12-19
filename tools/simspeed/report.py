@@ -8,7 +8,7 @@ to <results>/series), or a local run's <base>.tt / <base>.lt / <base>.log triple
 
 Per replay, on the runner that played it (sections 4-5 of the issue): mean dispatch time against
 E[R] + f E[G], the p99 dispatch time against the mix of regular and collection dispatches, dispatch minus beat time, the advertised speed under the
-engine's 24-sample median rule and the throughput at +0.
+engine's 24-sample median rule, and the game time per real time at +0 under the pacing rules with net_Lag 500.
 
 Across CPUs (section 7.3), for replays played on two or more CPU models: per game minute, the ratio of the median
 regular dispatch times; the model assumes the ratio depends on the unit count only. The report fits that ratio per
@@ -190,7 +190,7 @@ def write(out_dir, rows, cross, cpus=None):
         lines += ["%d replays. Mean dispatch from E[R] + f E[G]: %s. p99 dispatch from the mix of regular and collection dispatches: %s." % (
             len(rows), summary("mean_err"), summary("p99_err")), ""]
         lines += ["| replay | CPU | players | map | cap | mass | beats | units peak | heap MB | f | mean ms | mean err | "
-                  "p99 ms | p99 err | dispatch - beat ms | min speed | below 0 | throughput at +0 |",
+                  "p99 ms | p99 err | dispatch - beat ms | min speed | below 0 | game time per real time at +0 |",
                   "|" + "---|" * 18]
         for r in rows:
             lines.append("| %s | %s | %s | %s | %s | %s | %d | %s | %s | %.2f %% | %.2f | %s | %.1f | %s | %s | %d | %.1f %% | %.3f |" % (
