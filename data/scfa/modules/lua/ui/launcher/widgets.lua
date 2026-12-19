@@ -1436,6 +1436,8 @@ end
 --- onPick(item, double). A column with kind = 'player' draws a PlayerTag (flag, [clan], name) from text(item), which
 --- then gives { login, country, clan, color } (or nil); the launcher's lists show players that way everywhere. A column
 --- with kind = 'badge' draws a Theme.Tag from text(item), which gives { text, color } (or nil for none).
+--- One text column can supply mapThumbnail(item), a map folder to preview beside the text of visible rows only.
+--- opts.onContext(item, row, event) opens a menu after a right-click selects the row without activating it.
 ---
 --- A click on a column's title sorts by it (SortState): by the column's text, or by key(item) of a column with
 --- sort = key. A column with sort = false doesn't. opts.sort = false: no sorting (a list with sections, or of one
@@ -1464,7 +1466,13 @@ function VirtualList(parent, columns, onPick, opts)
     list.rows = {}
     list.selectedKey = false
     list.hoverRow = false
-    local rowHeight = opts.rowHeight or Theme.RowHeight()
+    local mapColumn
+    for c, column in columns do
+        if column.mapThumbnail then
+            mapColumn = c
+        end
+    end
+    local rowHeight = opts.rowHeight or (mapColumn and 38) or Theme.RowHeight()
 
     local header = Group(list)
     LayoutHelpers.AtLeftTopIn(header, list, 0, 0)
@@ -1491,7 +1499,7 @@ function VirtualList(parent, columns, onPick, opts)
         local least = {}
         for i = 1, count do
             local advance = titles[i] and titles[i]:GetStringAdvance(string.upper(columns[i][1])) or 0
-            least[i] = math.max(advance + Scale(18), Scale(columns[i].least or 0))
+            least[i] = math.max(advance + Scale(i == mapColumn and 56 or 18), Scale(columns[i].least or 0))
         end
         local shown = count
         local function Sum(from, to, values)
@@ -1601,7 +1609,15 @@ function VirtualList(parent, columns, onPick, opts)
                 cell = Theme.Cell(row, 13, column[4] or C.text)
                 cell.Left:Set(Edge(c, body, false))
                 cell.Right:Set(Edge(c, body, true))
-                if column.thumbnail then
+                if c == mapColumn then
+                    local frame = Theme.Panel(row, 'ff060d13', C.line)
+                    LayoutHelpers.SetDimensions(frame, 32, 32)
+                    frame.Left:Set(Edge(c, body, false))
+                    LayoutHelpers.AtVerticalCenterIn(frame, row)
+                    MapPicture(frame)
+                    row.mapFrame = frame
+                    cell.Left:Set(function() return math.min(frame.Right() + Scale(6), cell.Right()) end)
+                elseif column.thumbnail then
                     local left = Edge(c, body, false)
                     row.thumbnail = Thumbnail(row, 22, left)
                     cell.Left:Set(function() return left() + Scale(28) end)
@@ -1630,10 +1646,14 @@ function VirtualList(parent, columns, onPick, opts)
             if event.Type == 'MouseEnter' then
                 list.hoverRow = self
                 list:Paint()
-            elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
-                list.selectedKey = self.item.key
+            elseif event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
+                local context = event.Modifiers.Right and opts.onContext
+                if not event.Modifiers.Left and not context then return false end
+                local item = self.item
+                list.selectedKey = item.key
                 list:Paint()
-                onPick(self.item, event.Type == 'ButtonDClick', self)
+                onPick(item, not context and event.Type == 'ButtonDClick', self)
+                if context then context(item, self, event) end
                 return true
             end
             return false
@@ -1733,6 +1753,11 @@ function VirtualList(parent, columns, onPick, opts)
         for i, row in self.rows do
             local item = self.shown[self.top + i - 1]
             row.item = item
+            if row.mapFrame then
+                local visible = item ~= nil and row.mapFrame.Right() <= row.cells[mapColumn].Right()
+                Theme.SetVisible(row.mapFrame, visible)
+                row.mapFrame:SetMap(visible and columns[mapColumn].mapThumbnail(item) or nil)
+            end
             if item then
                 local selected = item.key == self.selectedKey
                 for c, column in columns do
@@ -1881,12 +1906,13 @@ function Dropdown(anchor, items, onPick, opts)
     LayoutHelpers.SetDimensions(panel, math.min(frameWidth, opts.width or
         math.max(120, LayoutHelpers.InvScaleNumber(anchor.Width()))), shown * rowHeight + 8)
     -- Under the anchor's left edge; moved left when it would run past the screen's right (a status bar's corner).
-    panel.Left:Set(function() return math.max(frame.Left(), math.min(anchor.Left(), frame.Right() - panel.Width())) end)
-    -- Above the anchor when there is no room under it, and over it when there is none above either.
+    panel.Left:Set(function()
+        return math.max(frame.Left(), math.min(opts.mouseX or anchor.Left(), frame.Right() - panel.Width()))
+    end)
     panel.Top:Set(function()
-        local below = anchor.Bottom() + Scale(2)
+        local below = (opts.mouseY or anchor.Bottom()) + Scale(2)
         if below + panel.Height() > frame.Bottom() then
-            return math.max(frame.Top(), anchor.Top() - Scale(2) - panel.Height())
+            return math.max(frame.Top(), (opts.mouseY or anchor.Top()) - Scale(2) - panel.Height())
         end
         return below
     end)

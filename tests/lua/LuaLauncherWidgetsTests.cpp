@@ -29,7 +29,13 @@ namespace
         lookups = 0
         function DiskGetFileInfo(path) lookups = lookups + 1 return files[path] and {} or false end
         local function Edge()
-          return { Set = function(self, value) self.value = value end }
+          return setmetatable({ Set = function(self, value) self.value = value end },
+                              { __call = function() return 100 end })
+        end
+        local function Noop() end
+        local function Control()
+          return { Left = Edge(), Right = Edge(), Top = Edge(), Bottom = Edge(), Width = Edge(), Height = Edge(),
+                   Depth = Edge(), SetText = Noop, SetSolidColor = Noop }
         end
         -- A layout value as MAUI's: a number, a function of others or another value, read by calling it.
         function Var(value)
@@ -65,7 +71,8 @@ namespace
         low = false
         function import(path)
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
-            return { Colors = {}, Scale = function(n) return n end, Low = function() return low end,
+            return { Colors = {}, Cell = Control, SetText = Noop, SetColor = Noop, Touch = function() return false end,
+                     RowHeight = function() return 28 end, Scale = function(n) return n end, Low = function() return low end,
                      SetVisible = function(control, visible) control.visible = visible end,
                      Rect = function(parent, color) local rect = Control() rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end,
@@ -84,7 +91,7 @@ namespace
           elseif path == '/lua/maui/group.lua' then
             return { Group = Control }
           elseif path == '/lua/maui/layouthelpers.lua' then
-            return { AtVerticalCenterIn = function() end, FillParent = function() end, AtCenterIn = function() end,
+            return { SetHeight = Noop, AtVerticalCenterIn = function() end, FillParent = function() end, AtCenterIn = function() end,
                      InvScaleNumber = function(n) return n end,
                      SetWidth = function(control, width) control.Width:Set(width) end,
                      SetDimensions = function(control, width, height)
@@ -147,6 +154,37 @@ namespace
     EXPECT_TRUE(Bool("return thumb.visible == true"));
     EXPECT_EQ(Str("return thumb.texture"), "/mods/hud/hud.png");
   }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    RightClickSelectsTheCurrentRowWithoutWatching
+  )
+  {
+    Run(R"(
+      function ScrollMark() end
+      local function Pick(item, double) selected, watched = item.key, double end
+      local function Menu(item, row, event)
+        target, menuRow, mouseX, mouseY = item.key, row, event.MouseX, event.MouseY
+      end
+      local columns = { { 'Title', 1, function(item) return item.key end } }
+      list = VirtualList({}, columns, Pick, { onContext = Menu })
+      list.items = { { key = 'A' }, { key = 'B' } }
+      list:Paint()
+      row = list.rows[1]
+      list.selectedKey = 'B'
+      click = { Type = 'ButtonPress', Modifiers = { Right = true }, MouseX = 73, MouseY = 26 }
+      handled = row:HandleEvent(click)
+    )");
+    EXPECT_TRUE(Bool("return handled and menuRow == row and mouseX == 73 and mouseY == 26"));
+    EXPECT_TRUE(Bool("return target == 'A' and selected == 'A' and list:Selected().key == 'A' and not watched"));
+    Run(R"(
+      target = nil
+      list:SetItems({})
+      handled = row:HandleEvent(click)
+    )");
+    EXPECT_TRUE(Bool("return not handled and target == nil"));
+  }
+
   // A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
   constexpr const char* kMovablePanel = R"(
     panel = Control()
@@ -186,6 +224,35 @@ namespace
     // The mouse let go: moving it no longer moves the dialog.
     Run("Mouse('MouseMotion', 0, 0)");
     EXPECT_EQ(Str("return Box()"), "1800,1040,1000,600");
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    OnlyVisibleReplaysBindMapPicturesAndReusedRowsClearThem
+  )
+  {
+    Run(R"(
+      function ScrollMark() end
+      function MapPicture(frame)
+        function frame:SetMap(folder) self.map = folder end
+      end
+      reads = 0
+      local function Folder(item) reads = reads + 1 return item.folder end
+      local function Pick(item, double) if double then watched = item.key end end
+      list = VirtualList({}, { { 'Title', 1, function(item) return item.key end, mapThumbnail = Folder } }, Pick)
+      list.items = { { key = 'A', folder = 'alpha' }, { key = 'B', folder = 'beta' }, { key = 'C' } }
+      list:Paint()
+      first, second = list.rows[1].mapFrame, list.rows[2].mapFrame
+    )");
+    EXPECT_EQ(Num("return reads"), 2.0); // Two 38-unit rows fit into the 100-unit body.
+    EXPECT_EQ(Str("return first.map"), "alpha");
+    Run("list:ScrollLines(nil, 1)");
+    EXPECT_EQ(Str("return first.map"), "beta");
+    EXPECT_TRUE(Bool("return second.visible and second.map == nil"));
+    Run("list.rows[1]:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })");
+    EXPECT_EQ(Str("return watched"), "B");
+    Run("list:SetItems({})");
+    EXPECT_TRUE(Bool("return not first.visible and not second.visible and first.map == nil"));
   }
 
   TEST_F(
