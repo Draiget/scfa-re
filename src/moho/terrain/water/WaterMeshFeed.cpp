@@ -31,14 +31,16 @@
 // every body with a volume pushes the water by it. Render only: nothing here reads or changes game state.
 namespace moho::water
 {
-  static int ren_WaterBodyHold = 2;
+  static int ren_WaterBodyHold = 3;
 
   static TConVar<int> gTConVar_ren_WaterBodyHold(
     "ren_WaterBodyHold",
     "Wave simulation, bodies in the water: 1 a body (a building, a tree, a wreck) that has not moved since the last "
     "frame is only kept, not worked out again (its columns, bins and their change are the same as last frame's, which "
-    "is nothing); 2 (the default) also works a body that comes into view or changes its level of detail out only when "
-    "it moves; 0 works every body out every frame. Render only.",
+    "is nothing); 2 also works a body that comes into view or changes its level of detail out only when it moves; "
+    "3 (the default) also sums a compact footprint in a grid instead of sorting it. 0 works every body out every "
+    "frame. "
+    "Render only.",
     &ren_WaterBodyHold
   );
 
@@ -327,7 +329,7 @@ namespace moho::water
         // it moved for the first time since it came into view: what it took up before, then the change from it
         const water::BodyPose was = *earlier;
         BinsOf(foot, was, bins);
-        Bodies().Update(&instance, bins, [](float, float, float) {}, true);
+        Bodies().Update(&instance, bins, [](float, float, float) {}, true, ren_WaterBodyHold >= 3);
       }
       BinsOf(foot, pose, bins);
       if (water::SimDiagnostics()) {
@@ -354,7 +356,7 @@ namespace moho::water
         // there)
         const float foam = (delta > 0.0f ? water::kBodyBowFoam * delta : -water::kBodyWashFoam * delta) * foamScale;
         water::SimAddSource(x, z, water::kBodyRadius, push * delta, foam, true);
-      });
+      }, false, ren_WaterBodyHold >= 3);
       Bodies().Remember(&instance, pose);
       return true;
     }

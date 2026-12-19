@@ -102,6 +102,50 @@ namespace moho::water
     }
   };
 
+  // A moving hull can put hundreds of column contributions into only a few dozen neighbouring bins.
+  // Sum those in a small grid and read it in the same (z, x) order as the merge below. Keep sorting sparse
+  // footprints. Positions are signed and an unusually large model can span more than an int's range.
+  inline bool MergeBodyGrid(
+    const std::vector<BodyBin>& bins,
+    std::vector<BodyBin>& merged
+  )
+  {
+    if (bins.size() < 32U) {
+      return false;
+    }
+    auto x0 = bins.front().ix, x1 = x0;
+    auto z0 = bins.front().iz, z1 = z0;
+    for (const BodyBin& b : bins) {
+      x0 = std::min(x0, b.ix);
+      x1 = std::max(x1, b.ix);
+      z0 = std::min(z0, b.iz);
+      z1 = std::max(z1, b.iz);
+    }
+    constexpr int capacity = 256;
+    const std::int64_t width = static_cast<std::int64_t>(x1) - x0 + 1;
+    const std::int64_t height = static_cast<std::int64_t>(z1) - z0 + 1;
+    if (
+      width > capacity || height > capacity || width * height > capacity ||
+      static_cast<std::size_t>(width * height) > bins.size()
+    ) {
+      return false;
+    }
+    float volume[capacity] = {};
+    for (const BodyBin& b : bins) {
+      volume[(b.iz - z0) * width + (b.ix - x0)] += b.volume;
+    }
+    merged.reserve(static_cast<std::size_t>(width * height));
+    for (int z = 0; z < height; ++z) {
+      for (int x = 0; x < width; ++x) {
+        const float v = volume[z * width + x];
+        if (v != 0.0f) {
+          merged.push_back({x0 + x, z0 + z, v});
+        }
+      }
+    }
+    return true;
+  }
+
   class BodyTracker
   {
   public:
@@ -174,19 +218,22 @@ namespace moho::water
       const void* const id,
       std::vector<BodyBin>& now,
       Emit&& emit,
-      const bool first = false
+      const bool first = false,
+      const bool useGrid = false
     )
     {
-      std::sort(now.begin(), now.end(), [](const BodyBin& a, const BodyBin& b) {
-        return a.iz != b.iz ? a.iz < b.iz : a.ix < b.ix;
-      });
       std::vector<BodyBin> merged;
-      merged.reserve(now.size());
-      for (const BodyBin& b : now) {
-        if (!merged.empty() && merged.back().ix == b.ix && merged.back().iz == b.iz) {
-          merged.back().volume += b.volume;
-        } else {
-          merged.push_back(b);
+      if (!useGrid || !MergeBodyGrid(now, merged)) {
+        std::sort(now.begin(), now.end(), [](const BodyBin& a, const BodyBin& b) {
+          return a.iz != b.iz ? a.iz < b.iz : a.ix < b.ix;
+        });
+        merged.reserve(now.size());
+        for (const BodyBin& b : now) {
+          if (!merged.empty() && merged.back().ix == b.ix && merged.back().iz == b.iz) {
+            merged.back().volume += b.volume;
+          } else {
+            merged.push_back(b);
+          }
         }
       }
       Entry& entry = bodies_[id];

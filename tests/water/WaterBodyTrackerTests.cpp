@@ -3,6 +3,8 @@
 // The body tracker of the water simulation (src/moho/terrain/water/HullDisplacement.h): a body that stays at the pose
 // its bins were worked out from is only kept (Hold), one that moved goes through Update and emits the change. Pure C++.
 
+#include <cstdint>
+#include <limits>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -137,4 +139,67 @@ TEST(
   EXPECT_TRUE(tracker.SeeFirst(&body, PoseAt(3.0f, &shapeB)));
   ASSERT_NE(tracker.EarlierPose(&body), nullptr);
   EXPECT_EQ(emitted, 2);
+}
+
+TEST(
+  WaterBodyTracker,
+  CompactFootprintEmitsTheSameChangesInRowOrder
+)
+{
+  using moho::water::BodyBin;
+  const auto move = [](const bool grid) {
+    moho::water::BodyTracker tracker;
+    std::vector<BodyBin> bins;
+    std::vector<BodyBin> changes;
+    int body = 0;
+    for (int step = 0; step < 3; ++step) {
+      tracker.BeginFrame();
+      bins.clear();
+      for (int i = 127; i >= 0; --i) {
+        bins.push_back({i % 8 - 5 + step, i / 32 - 1, 0.125f * static_cast<float>(i % 5)});
+      }
+      tracker.Update(&body, bins, [&](const float x, const float z, const float delta) {
+        changes.push_back({static_cast<int>(x - 0.5f), static_cast<int>(z - 0.5f), delta});
+      }, step == 0, grid);
+      tracker.EndFrame();
+    }
+    return changes;
+  };
+  const auto sorted = move(false);
+  const auto grid = move(true);
+  ASSERT_FALSE(sorted.empty());
+  ASSERT_EQ(grid.size(), sorted.size());
+  for (std::size_t i = 0; i < grid.size(); ++i) {
+    EXPECT_EQ(grid[i].ix, sorted[i].ix);
+    EXPECT_EQ(grid[i].iz, sorted[i].iz);
+    EXPECT_FLOAT_EQ(grid[i].volume, sorted[i].volume);
+  }
+}
+
+TEST(
+  WaterBodyTracker,
+  GridBoundsAndFallback
+)
+{
+  using moho::water::BodyBin;
+  using moho::water::MergeBodyGrid;
+  using Bounds = std::numeric_limits<std::int32_t>;
+  std::vector<BodyBin> bins;
+  std::vector<BodyBin> merged;
+  EXPECT_FALSE(MergeBodyGrid(bins, merged));
+  bins.assign(32, {-2, -3, 0.25f});
+  bins.back() = {13, 12, 1.0f};
+  EXPECT_FALSE(MergeBodyGrid(bins, merged)) << "sparse";
+  bins.resize(256, {-2, -3, 0.25f});
+  ASSERT_TRUE(MergeBodyGrid(bins, merged));
+  ASSERT_EQ(merged.size(), 2U);
+  EXPECT_FLOAT_EQ(merged[0].volume, 63.75f);
+  EXPECT_FLOAT_EQ(merged[1].volume, 1.0f);
+  merged.clear();
+  bins.back() = {14, 12, 1.0f};
+  EXPECT_FALSE(MergeBodyGrid(bins, merged));
+  bins.front() = {Bounds::min(), Bounds::min(), 1.0f};
+  bins.back() = {Bounds::max(), Bounds::max(), 1.0f};
+  EXPECT_FALSE(MergeBodyGrid(bins, merged));
+  EXPECT_TRUE(merged.empty());
 }
