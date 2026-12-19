@@ -59,8 +59,8 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
     dispatch_ms, from the pacing rules of 4.4 run beat by beat:
 
     - the issue thread issues beat n once now >= take(m) + (n - m) T - lag, m the last beat the display took, while
-      fewer than queue_cap finished beats wait for the display, n - m <= 98, and a catch-up issues at most
-      min(2000 ms / T, 99) beats past m (CSimDriver's issue loop; lag is net_Lag, or the auto or adaptive lag);
+      fewer than queue_cap finished beats wait for the display, and a catch-up issues at most min(2000 ms / T, 99)
+      beats past m (CSimDriver's issue loop; lag is net_Lag, or the auto or adaptive lag);
     - the sim runs issued beats in order, back to back;
     - the display clock gains a beat every T, takes each finished beat when it is due, and keeps at most one beat of
       credit after waiting (CWldSession::SessionFrame).
@@ -81,7 +81,7 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
     for n in range(1, n_beats + 1):
         if follow_speed and ordered:
             t_beat = tick_ms(game_speed(speed, [speed_of(ordered[len(ordered) // 2])]))
-        ahead = min(98, min(int(2000.0 / t_beat), 99))
+        ahead = min(int(2000.0 / t_beat), 99)
         t = issue[n - 1]
         while True:
             while last + 1 < n and take[last + 1] <= t:
