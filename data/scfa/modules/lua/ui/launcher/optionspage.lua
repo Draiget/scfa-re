@@ -123,7 +123,7 @@ function LauncherSections(data)
     if not data.ui then return data end
     local groups = {
         { 'Menu and lobby size', 'menu_scale', 'menu_text_scale' },
-        { 'Network diagnostics', 'scfa_menu_ice_debug' },
+        { 'Network diagnostics', 'scfa_menu_ice_debug', 'scfa_menu_ice_scale' },
         { 'Hosting', 'scfa_lobby_rotate_invitations' },
         { 'Notifications', 'scfa_menu_toasts', 'scfa_menu_desktop', 'scfa_menu_match_sound',
             'scfa_menu_message_notices', 'scfa_menu_party_notices', 'scfa_menu_friend_notices' },
