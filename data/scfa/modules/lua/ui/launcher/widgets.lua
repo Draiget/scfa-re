@@ -981,6 +981,7 @@ function TextView(parent)
                         cell.icon:SetTexture(unit.icon)
                     end
                     Theme.SetText(cell.name, unit.name)
+                    -- The name under the icon, centred on it when it fits, else cut to the cell.
                     local nameWidth = cell.name:GetStringAdvance(unit.name)
                     local room = Scale(kUnitCell - 8)
                     cell.name.Left:Set(function()
