@@ -66,10 +66,15 @@ namespace moho::water
     // Units and buildings are what a body in the water is: the material of a bucket that draws into the sun shadow map
     // (the render stage has the depth bit and a depth technique is defined, the gate of MeshRenderer::RenderDepth).
     bool IsSolidBody(
-      const MeshLOD& lod
+      MeshLOD& lod
     )
     {
-      const MeshMaterial& material = lod.mat;
+      MeshMaterial& material = lod.mat;
+      if (!material.mDepthTechniqueResolved && (material.mShaderIndex < 0 || (material.mShaderIndex & 1) != 0)) {
+        // The shadow pass may never have run for this material at the current zoom.
+        // This lookup also caches the depth technique for materials that do not use traced shadows.
+        (void)MeshMaterialTraced(material);
+      }
       return material.mShaderIndex >= 0 && (material.mShaderIndex & 1) != 0 && material.mDepthTechniqueResolved &&
         material.mDepthTechnique.size() != 0;
     }
@@ -266,11 +271,8 @@ namespace moho::water
       if (water::SimBodyScale() <= 0.0f) {
         return false;
       }
-      const SScmFile* const file = FootFile(lod);
+      const SScmFile* file = FootFile(lod);
       if (file == nullptr) {
-        return false;
-      }
-      if (const water::HullFoot* const known = KnownFoot(file); known != nullptr && !known->valid) {
         return false;
       }
       if (instance.isHidden != 0) {
@@ -296,6 +298,21 @@ namespace moho::water
       float sz = instance.scale.z;
       if (!(sx > 0.0f && sy > 0.0f && sz > 0.0f && std::isfinite(sx + sy + sz))) {
         sx = sy = sz = instance.uniformScale > 0.0f ? instance.uniformScale : 1.0f;
+      }
+      // The distant UEF frigate, for instance, ends at the waterline. Use the resident hull for its foot only.
+      // Keeping the same file as the near view also keeps the previous pose across the zoom.
+      const MeshLOD* const first =
+        instance.mesh && !instance.mesh->lods.empty() ? instance.mesh->lods.front() : nullptr;
+      if (
+        first != nullptr && first != &lod && first->res &&
+        MissingHullDraft(lod.res->mBounds.Min.y, first->res->mBounds.Min.y, first->res->mBounds.Max.y)
+      ) {
+        if (const SScmFile* const hull = FootFile(*first); hull != nullptr) {
+          file = hull;
+        }
+      }
+      if (const water::HullFoot* const known = KnownFoot(file); known != nullptr && !known->valid) {
+        return false;
       }
       // A body that has not moved since the last frame has the bins it had (every delta would be zero): it is only
       // kept.
