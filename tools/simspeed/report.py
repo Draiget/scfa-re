@@ -7,7 +7,7 @@ to <results>/series), or a local run's <base>.tt / <base>.lt / <base>.log triple
 --load-trace and SCFA_LUAGC_TIMING=1) given as <base>.lt.
 
 Per replay, on the runner that played it (sections 4-5 of the issue): mean dispatch time against
-E[R] + f E[G], the p99 dispatch time against the mixture, dispatch minus beat time, the advertised speed under the
+E[R] + f E[G], the p99 dispatch time against the mix of regular and collection dispatches, dispatch minus beat time, the advertised speed under the
 engine's 24-sample median rule and the throughput at +0.
 
 Across CPUs (section 7.3), for replays played on two or more CPU models: per game minute, the ratio of the median
@@ -79,7 +79,7 @@ def per_replay(s):
     measured_mean = sum(dispatch) / len(dispatch)
     predicted_mean = m.mean_beat(sum(regular) / len(regular), st.mean(collections) if collections else 0.0, share)
     measured_p99 = m.quantile(dispatch, 0.99)
-    predicted_p99 = m.mixture_p99(regular, collections, share)
+    predicted_p99 = m.mixture_p99_direct(regular, s.collection_dispatch_ms(), share)
     beats = s.beat_ms
     by_index = dict(s.dispatch)
     overhead = [by_index[i] - beats[i] for i in range(len(beats)) if i in by_index]
@@ -168,7 +168,7 @@ def write(out_dir, rows, cross):
             a = sorted(abs(r[key]) for r in rows)
             return "median %s, 90th percentile %s, largest %s" % (
                 pct(m.quantile(a, 0.5)), pct(m.quantile(a, 0.9)), pct(a[-1]))
-        lines += ["%d replays. Mean dispatch from E[R] + f E[G]: %s. p99 dispatch from the mixture: %s." % (
+        lines += ["%d replays. Mean dispatch from E[R] + f E[G]: %s. p99 dispatch from the mix of regular and collection dispatches: %s." % (
             len(rows), summary("mean_err"), summary("p99_err")), ""]
         lines += ["| replay | CPU | players | map | cap | mass | beats | units peak | heap MB | f | mean ms | mean err | "
                   "p99 ms | p99 err | dispatch - beat ms | min speed | below 0 | throughput at +0 |",

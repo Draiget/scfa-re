@@ -82,7 +82,9 @@ def mean_beat(regular_mean, collection_mean, share):
 
 def mixture_p99(regular, extras, share, q=0.99):
     """The q-quantile of (1 - f) R + f (R' + G), R' an independent regular beat (5.2). regular: regular beat
-    times; extras: measured collection times; share: f."""
+    times; extras: measured collection times; share: f. Adding a whole regular distribution to each collection
+    overstates the p99 (9 fw0 replays: median +4.6 %, up to +11.3 %): the regular work in a collection beat varies
+    less. mixture_p99_direct, on measured collection beats, is the form the model uses."""
     if not regular:
         return float("nan")
     rs = sorted(regular)
@@ -96,6 +98,32 @@ def mixture_p99(regular, extras, share, q=0.99):
         return (1.0 - share) * f_r(x) + share * mixed
 
     lo, hi = rs[0], rs[-1] + (max(extras) if extras else 0.0) + 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2.0
+        if f_d(mid) < q:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+def mixture_p99_direct(regular, collection_beats, share, q=0.99):
+    """The q-quantile of the mix of two measured distributions: regular beats with weight 1 - f and collection beats
+    (their whole dispatch time) with weight f (5.2). 9 fw0 replays, all collection beats of the game: median 0.4 %,
+    up to 4.4 %; 10 collection beats a game: median 9.2 %, up to 17 %."""
+    if not regular:
+        return float("nan")
+    rs = sorted(regular)
+    cs = sorted(collection_beats)
+
+    def f_d(x):
+        value = (1.0 - share) * bisect.bisect_right(rs, x) / len(rs)
+        if cs:
+            value += share * bisect.bisect_right(cs, x) / len(cs)
+        return value
+
+    lo = min(rs[0], cs[0]) if cs else rs[0]
+    hi = max(rs[-1], cs[-1]) + 1.0 if cs else rs[-1] + 1.0
     for _ in range(60):
         mid = (lo + hi) / 2.0
         if f_d(mid) < q:
@@ -232,6 +260,11 @@ class Series:
 
     def regular_dispatch_ms(self):
         return [d for i, d in self.dispatch if i not in self.collection_index]
+
+    def collection_dispatch_ms(self):
+        """The whole dispatch time of each dispatch that ran a collection."""
+        by_index = dict(self.dispatch)
+        return [by_index[i] for i in sorted(self.collection_index) if i in by_index]
 
     def collection_ms(self):
         """The collection time of each dispatch that ran collections (trace format 2); format 1 has no join, so all

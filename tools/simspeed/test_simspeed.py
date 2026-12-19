@@ -65,6 +65,14 @@ class BeatStatistics(unittest.TestCase):
         collection_beats = [r + g for r in regular for g in extras]  # the distribution the mixture assumes
         self.assertAlmostEqual(p99, m.quantile(collection_beats, 1.0 - 0.01 / share), delta=0.2)
 
+    def test_direct_mixture_matches_pooled_quantile(self):
+        rng = random.Random(4)
+        regular = [rng.uniform(5, 10) for _ in range(6900)]
+        collections = [rng.uniform(40, 80) for _ in range(100)]
+        pooled = m.quantile(regular + collections, 0.99)
+        self.assertAlmostEqual(m.mixture_p99_direct(regular, collections, 100 / 7000), pooled, delta=1.0)
+        self.assertAlmostEqual(m.mixture_p99_direct(regular, [], 0.0), m.quantile(regular, 0.99), delta=0.1)
+
     def test_mixture_without_collections_is_the_regular_quantile(self):
         regular = [float(i) for i in range(1, 1001)]
         self.assertAlmostEqual(m.mixture_p99(regular, [], 0.0), 990.0, delta=1.0)
