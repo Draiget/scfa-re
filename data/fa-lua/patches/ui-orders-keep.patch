@@ -1,9 +1,9 @@
-# base: 5cf4b9d6023b5e66bf1a22b03bd3354acd8950ae
+# base: 41f2df8cd5d0579c4037d556485ca7c98f50a50a
 diff --git a/lua/ui/game/orders.lua b/lua/ui/game/orders.lua
-index 94ade8464..41d374fd3 100644
+index 94ade8464..fcc48edf9 100644
 --- a/lua/ui/game/orders.lua
 +++ b/lua/ui/game/orders.lua
-@@ -1316,12 +1316,106 @@ local function AddOrder(orderInfo, slot, batchMode)
+@@ -1316,12 +1316,130 @@ local function AddOrder(orderInfo, slot, batchMode)
      return checkbox
  end
  
@@ -35,6 +35,20 @@ index 94ade8464..41d374fd3 100644
 +    return true
 +end
 +
++--- What decides the hotkey label `AddOrder` puts on the button of `orderInfo`: the show_hotkeylabels option, the order's
++--- key (the keybindings dialog sets new keys through `setOrderKeys`) and the UI scale. A kept button whose label would
++--- differ is made new.
++---@param orderInfo table
++---@return string
++local function OrderLabelLook(orderInfo)
++    local key = orderKeys[orderInfo.helpText]
++    if not key or not Prefs.GetFromCurrentProfile('options').show_hotkeylabels then
++        return 'none'
++    end
++    return tostring(key.key) .. '|' .. tostring(key.textsize) .. '|' .. tostring(key.colour) .. '|' ..
++        tostring(LayoutHelpers.GetPixelScaleFactor())
++end
++
 +--- The grid's column and row of an order slot, as `AddOrder` computes them.
 +---@param slot number
 +---@return number col
@@ -52,7 +66,8 @@ index 94ade8464..41d374fd3 100644
 +    for key, kept in keptCommonOrders do
 +        local orderInfo = standardOrdersTable[key]
 +        local checkbox = kept.checkbox
-+        if orderInfo and commonOrders[key] and not IsDestroyed(checkbox) and SameOrderInfo(kept.info, orderInfo) then
++        if orderInfo and commonOrders[key] and not IsDestroyed(checkbox) and SameOrderInfo(kept.info, orderInfo)
++            and kept.label == OrderLabelLook(orderInfo) then
 +            local col, row = SlotPosition(orderInfo.preferredSlot)
 +            if controls.orderButtonGrid:GetItem(col, row) == checkbox then
 +                controls.orderButtonGrid:RemoveItem(col, row, true)
@@ -84,6 +99,14 @@ index 94ade8464..41d374fd3 100644
 +    if checkbox.mixedModeIcon then
 +        checkbox.mixedModeIcon:SetAlpha(0)
 +    end
++    -- a new button has no hover glow until the cursor enters it, also when the new selection disables it
++    if controls.orderGlow and not IsDestroyed(controls.orderGlow) and controls.orderGlow:GetParent() == checkbox then
++        controls.orderGlow:Destroy()
++        controls.orderGlow = false
++        if glowThread then
++            KillThread(glowThread)
++        end
++    end
 +    local col, row = SlotPosition(orderInfo.preferredSlot)
 +    controls.orderButtonGrid:SetItem(checkbox, col, row, true)
 +end
@@ -104,7 +127,8 @@ index 94ade8464..41d374fd3 100644
 +        else
 +            orderCheckbox = AddOrder(orderInfo, orderInfo.preferredSlot, true)
 +            if IsKeepableOrder(orderInfo) then
-+                keptCommonOrders[key] = { checkbox = orderCheckbox, info = table.copy(orderInfo) }
++                keptCommonOrders[key] = { checkbox = orderCheckbox, info = table.copy(orderInfo),
++                    label = OrderLabelLook(orderInfo) }
 +            else
 +                keptCommonOrders[key] = nil
 +            end
@@ -112,7 +136,7 @@ index 94ade8464..41d374fd3 100644
          orderCheckbox._order = key
          orderCheckbox._toggleState = 0
  
-@@ -1649,21 +1743,51 @@ function ApplyOverrides(standardOrdersTable, newSelection)
+@@ -1649,21 +1767,51 @@ function ApplyOverrides(standardOrdersTable, newSelection)
      end
  end
  
@@ -168,7 +192,7 @@ index 94ade8464..41d374fd3 100644
  
      local numValidOrders = 0
      for i, v in availableOrders do
-@@ -1725,6 +1849,7 @@ function SetLayout(layout)
+@@ -1725,6 +1873,7 @@ function SetLayout(layout)
  
      -- Clear existing orders
      orderCheckboxMap = {}
