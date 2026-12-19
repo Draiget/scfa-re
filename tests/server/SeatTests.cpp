@@ -2053,9 +2053,8 @@ TEST(
     CheckLaunch(SLaunchFacts{"/maps/SCMP_010/SCMP_010_scenario.lua", {1001, 1002}, 0}, match).find("map"),
     std::string::npos
   );
-  EXPECT_NE(
-    CheckLaunch(SLaunchFacts{match.scenario, {1001}, 0}, match).find("slots"), std::string::npos
-  ); // a seat empty
+  EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {1001}, 0}, match), ""); // a seat empty: the map decides
+  EXPECT_NE(CheckLaunch(SLaunchFacts{match.scenario, {}, 0}, match).find("enough"), std::string::npos); // nobody
   EXPECT_NE(
     CheckLaunch(SLaunchFacts{match.scenario, {1001, 1002, 1003}, 0}, match).find("slots"), std::string::npos
   ); // a stranger
@@ -2064,7 +2063,43 @@ TEST(
   SLaunchFacts withMods = match;
   withMods.allowSimMods = true;
   EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {1001, 1002}, 1}, withMods), "");
-  EXPECT_NE(CheckLaunch(SLaunchFacts{match.scenario, {1001}, 1}, withMods).find("slots"), std::string::npos);
+  EXPECT_NE(CheckLaunch(SLaunchFacts{match.scenario, {1001, 1003}, 1}, withMods).find("slots"), std::string::npos);
+}
+
+// A launch may leave the match's seats empty (the map's slots decide), down to MatchRules.MinPlayers.
+TEST(
+  LaunchCheck,
+  MinPlayersLeavesSeatsEmpty
+)
+{
+  using scfa::server::CheckLaunch;
+  using scfa::server::SLaunchFacts;
+  SLaunchFacts match{"/maps/SCMP_038/SCMP_038_scenario.lua", {6132, 2002, 2003, 2004}, 0};
+  match.minHumans = 2;
+  EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {2002, 6132}, 0}, match), "");
+  EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {6132, 2002, 2003, 2004}, 0}, match), "");
+  // Too few, a stranger, or one player in two slots: still refused, naming the uids.
+  EXPECT_NE(
+    CheckLaunch(SLaunchFacts{match.scenario, {6132}, 0}, match).find("not in the slots: uid 2002, 2003, 2004"),
+    std::string::npos
+  );
+  EXPECT_NE(
+    CheckLaunch(SLaunchFacts{match.scenario, {6132, 9999}, 0}, match).find("not in the match: uid 9999"),
+    std::string::npos
+  );
+  EXPECT_NE(
+    CheckLaunch(SLaunchFacts{match.scenario, {6132, 6132}, 0}, match).find("not in the match: uid 6132"),
+    std::string::npos
+  );
+  // Without MinPlayers one player is enough.
+  match.minHumans = 0;
+  EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {2003}, 0}, match), "");
+  // An organiser's match asks for every seat it was made with (the server sets minHumans to all of them).
+  match.minHumans = 4;
+  EXPECT_NE(
+    CheckLaunch(SLaunchFacts{match.scenario, {6132, 2002, 2003}, 0}, match).find("uid 2004"), std::string::npos
+  );
+  EXPECT_EQ(CheckLaunch(SLaunchFacts{match.scenario, {6132, 2002, 2003, 2004}, 0}, match), "");
 }
 
 TEST(

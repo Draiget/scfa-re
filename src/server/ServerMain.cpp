@@ -1649,7 +1649,7 @@ namespace
     // Plan WP15.4 (#200): each player's pause budget stays with the server, by command source; the sim gets unlimited.
     std::map<std::uint32_t, int> pauseBudgets;
     const auto pauseBook = std::make_shared<scfa::server::CPauseBook>(); // what the players are shown (step 5)
-    std::map<std::uint32_t, int> pauseGranted;                          // what each source was given, for the book
+    std::map<std::uint32_t, int> pauseGranted;                           // what each source was given, for the book
     const auto takePauseBudgets = [&pauseBudgets, &pauseBook, &pauseGranted](moho::SLaunchBuild& launch) {
       pauseBudgets.clear();
       pauseGranted.clear();
@@ -1908,7 +1908,7 @@ namespace
     };
     const std::map<std::int32_t, std::string> tokens = ReadTokens(state);
     std::map<std::uint32_t, scfa::remote::CServerClient*> pauseSeats; // plan WP15.4: by command source
-    std::map<std::int32_t, std::uint32_t> pauseSources;              // and each uid's source
+    std::map<std::int32_t, std::uint32_t> pauseSources;               // and each uid's source
     for (const moho::SLaunchClient& client : roster.Remotes()) {
       scfa::remote::CServerClient& seat = scfa::remote::CServerClient::Create(
         *static_cast<moho::CClientManagerImpl*>(sessionInfo->mClientManager),
@@ -2024,7 +2024,13 @@ namespace
         }
         // Plan WP2.14: what the host's launch is checked against. The match file's configuration stays the one the
         // game starts with (plan WPR.55: the clients' launch comes from the server, never from the lobby's message).
-        const scfa::server::SLaunchFacts matchFacts = ReadLaunchFacts(config);
+        scfa::server::SLaunchFacts matchFacts = ReadLaunchFacts(config);
+        // A player-hosted game goes by the map: the seats it was made with may stay empty, down to MinPlayers. An
+        // organiser's (a tournament's) match keeps every seat it was made with.
+        const bool seatsMayStayEmpty = netConfig.lobbyControl == scfa::server::ERoomControl::Player;
+        std::optional<std::vector<std::int32_t>> hostSlots; // the humans in the host's slots, once the host launched
+        matchFacts.minHumans =
+          seatsMayStayEmpty ? matchRules.minPlayers.value_or(0) : static_cast<int>(matchFacts.humans.size());
         const auto signal = [&net](const std::int32_t to, const scfa::remote::net::ERoomSignal kind, std::string text) {
           scfa::remote::net::SRoomSignal message;
           message.kind = kind;
@@ -2111,6 +2117,7 @@ namespace
             }
             Say("Lobby: the host launched; starting the match");
             controlEvent("launched", "\"by\":\"host\"");
+            hostSlots = ReadLaunchFacts(requested).humans;
             for (const std::int32_t uid : signaller.InLobbyUids()) {
               signal(uid, scfa::remote::net::ERoomSignal::Launching, {});
             }
@@ -2387,13 +2394,23 @@ namespace
                 continue; // as in FAF's lobby, the host has no Ready: it is the one who launches once the others are
               }
               const bool in = std::find(inLobby.begin(), inLobby.end(), client.uid) != inLobby.end();
+              if (!in && seatsMayStayEmpty) {
+                continue; // a player-hosted game starts with whoever came
+              }
               const auto ready = readyOf.find(client.uid);
               if (!in || ready == readyOf.end() || !ready->second) {
                 waitingFor = std::string(client.name.c_str()) + (in ? " isn't ready" : " isn't in the lobby");
                 break;
               }
             }
-            const bool everyoneReady = waitingFor.empty() && roster.Remotes().size() > 1u;
+            // At least two players, and MinPlayers of them where the seats may stay empty.
+            const std::size_t least = seatsMayStayEmpty
+              ? static_cast<std::size_t>(std::max(matchRules.minPlayers.value_or(2), 2))
+              : std::size_t{2};
+            if (waitingFor.empty() && (seatsMayStayEmpty ? inLobby.size() : roster.Remotes().size()) < least) {
+              waitingFor = "fewer than " + std::to_string(least) + " players are in the lobby";
+            }
+            const bool everyoneReady = waitingFor.empty();
             if (everyoneReady && !countdownEnd) {
               countdownEnd = Clock::now() +
                 std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(startWhenReadySeconds));
@@ -2434,6 +2451,26 @@ namespace
           controlEvent("ended", "\"reason\":\"every player left\"");
           WriteResult(resultPath, end);
           return kExitEnded;
+        }
+        // A player-hosted game may start with seats left empty (the host's launch, the countdown, a force start or the
+        // lobby's time running out with enough players): those seats are out of the game now, so it doesn't wait for
+        // them until the join time runs out. Their armies are abandoned at the start, as a player who drops is.
+        if (seatsMayStayEmpty && gStopSignal == 0) {
+          const std::vector<std::int32_t> inLobby = signaller.InLobbyUids();
+          for (const std::int32_t uid : matchFacts.humans) {
+            const bool in = std::find(inLobby.begin(), inLobby.end(), uid) != inLobby.end();
+            const bool slotted = !hostSlots || std::find(hostSlots->begin(), hostSlots->end(), uid) != hostSlots->end();
+            if (
+              (!in || !slotted) &&
+              net->RequestEject(uid, in ? "not in the host's slots at launch" : "not in the lobby at launch")
+            ) {
+              Say(
+                "Lobby: uid %d is out of the game: %s",
+                uid,
+                in ? "not in the host's slots at launch" : "not in the lobby at launch"
+              );
+            }
+          }
         }
         Say(
           "Lobby closed: %d of %d participants in, %llu messages to the server",
