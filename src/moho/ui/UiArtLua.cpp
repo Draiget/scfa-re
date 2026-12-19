@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <cstdio>
 #include <expected>
@@ -24,10 +25,12 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
+#include "moho/render/textures/BatchTextureStats.h"
 #include "moho/ui/UiShape.h"
 #include "moho/ui/UiArt.h"
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecSvg.h"
+#include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 
 namespace
@@ -86,7 +89,9 @@ namespace
   )
   {
     if (FindImage(path) == nullptr) {
+      const std::int64_t start = scfa::gal::RenderProfiler::NowTicks();
       const auto image = draw();
+      moho::batch_texture_stats::OnPicture(scfa::gal::RenderProfiler::NowTicks() - start, false);
       if (!image) {
         lua_pushnil(L);
         lua_pushstring(L, image.error().c_str());
@@ -474,6 +479,42 @@ namespace
           RegisterVecSource(path, "#" + std::to_string(serial));
         }
       }
+    }
+    // Added in our engine implementation: a picture the GPU draws from its vector form is drawn on the CPU only once
+    // its texels are read (a tinted or tiled bitmap, the GPU route off); its files are read and linked now.
+    if (moho::ren_UiSvgPictures && !FindVecSource(path).empty()) {
+      if (FindImage(path) == nullptr && FindDeferred(path) == nullptr) {
+        for (const auto& [index, file] : files) {
+          std::optional<std::string> text = ReadMountedText(file);
+          if (!text) {
+            lua_pushnil(L);
+            lua_pushstring(L, ("no such SVG file: " + file).c_str());
+            return 2;
+          }
+          layers[index].document = std::move(*text);
+        }
+        auto picture = std::make_shared<DeferredPicture>();
+        for (SvgLayer& layer : layers) {
+          layer.document = LinkTextures(std::move(layer.document));
+          picture->bytes += layer.document.size();
+        }
+        picture->width = width;
+        picture->height = height;
+        picture->logicalWidth = layoutWidth;
+        picture->logicalHeight = layoutHeight;
+        picture->draw = [width, height, layoutWidth, layoutHeight, layers = std::move(layers)] {
+          auto image = DrawSvgLayers(width, height, layers);
+          if (image) {
+            image->logicalWidth = layoutWidth;
+            image->logicalHeight = layoutHeight;
+          }
+          return image;
+        };
+        RegisterDeferred(path, std::move(picture));
+        moho::batch_texture_stats::OnPicture(-1, false);
+      }
+      lua_pushstring(L, path.c_str());
+      return 1;
     }
     return PushPicture(L, path, [&]() -> std::expected<Image, std::string> {
       for (const auto& [index, file] : files) {

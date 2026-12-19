@@ -855,6 +855,7 @@ namespace moho::uiart
     std::mutex sImagesLock;
     std::map<std::string, std::shared_ptr<const std::vector<std::uint8_t>>> sImages;
     std::map<std::string, std::shared_ptr<const Image>> sPixels;
+    std::map<std::string, std::shared_ptr<const DeferredPicture>> sDeferred;
     std::map<std::string, std::string> sVecSources; // memory path -> vector pack name (RegisterVecSource)
 
     // The pictures' memory: each request draws a new one (every size a panel rests at, every faction and scale), so
@@ -892,6 +893,7 @@ namespace moho::uiart
         sBytes -= std::min(sBytes, oldest->second.bytes);
         sImages.erase(oldest->first);
         sPixels.erase(oldest->first);
+        sDeferred.erase(oldest->first);
         sUses.erase(oldest);
       }
     }
@@ -1009,6 +1011,37 @@ namespace moho::uiart
     std::lock_guard<std::mutex> lock(sImagesLock);
     const auto found = sPixels.find(key);
     if (found == sPixels.end()) {
+      return nullptr;
+    }
+    Touch(key, 0);
+    return found->second;
+  }
+
+  void RegisterDeferred(
+    const std::string& path,
+    std::shared_ptr<const DeferredPicture> picture
+  )
+  {
+    const std::string key = Key(path);
+    const std::size_t bytes = picture ? picture->bytes : 0;
+    std::lock_guard<std::mutex> lock(sImagesLock);
+    const auto old = sDeferred.find(key);
+    const std::size_t oldBytes = old != sDeferred.end() && old->second ? old->second->bytes : 0;
+    sBytes -= std::min(sBytes, oldBytes);
+    sUses[key].bytes -= std::min(sUses[key].bytes, oldBytes);
+    Touch(key, bytes);
+    sDeferred[key] = std::move(picture);
+    Trim();
+  }
+
+  std::shared_ptr<const DeferredPicture> FindDeferred(
+    const std::string_view path
+  )
+  {
+    const std::string key = Key(path);
+    std::lock_guard<std::mutex> lock(sImagesLock);
+    const auto found = sDeferred.find(key);
+    if (found == sDeferred.end()) {
       return nullptr;
     }
     Touch(key, 0);

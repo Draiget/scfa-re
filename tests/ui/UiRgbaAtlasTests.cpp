@@ -149,3 +149,55 @@ TEST(
   });
   EXPECT_EQ(atlas.AddTexture(huge), nullptr); // the gutter makes it wider than the atlas
 }
+
+TEST(
+  UiRgbaAtlas,
+  DrawsADeferredPictureOnceWhenItsTexelsAreFirstRead
+)
+{
+  int draws = 0;
+  auto data = std::make_shared<moho::SBatchTextureData>();
+  data->mWidth = 4;
+  data->mHeight = 2;
+  data->mRgbaSource = std::make_shared<moho::SBatchRgbaSource>();
+  data->mRgbaSource->draw = [&draws](fa::vector<std::uint8_t>& rgba) {
+    ++draws;
+    rgba.resize(4u * 2u * 4u);
+    for (std::size_t i = 0; i < rgba.size(); i += 4) {
+      const std::uint32_t v = Texel(10, 20, 30, 200);
+      std::memcpy(&rgba[i], &v, 4u);
+    }
+  };
+  const auto picture = std::make_shared<moho::CD3DRawBatchTexture>(data, 0u);
+  EXPECT_EQ(picture->mWidth, 4u); // its size is known before it is drawn
+  EXPECT_EQ(picture->mHeight, 2u);
+  EXPECT_TRUE(picture->mUncompressed);
+  EXPECT_EQ(draws, 0);
+
+  EXPECT_EQ(picture->GetAlphaAt(1u, 1u), 200u);
+  moho::CD3DTextureBatcher atlas(kAtlas, kAtlas, true);
+  const scfa::Rect2f* uv = atlas.AddTexture(picture);
+  ASSERT_NE(uv, nullptr);
+  EXPECT_EQ(draws, 1);
+  const int x = static_cast<int>(uv->x0 * kAtlas);
+  const int y = static_cast<int>(uv->z0 * kAtlas);
+  EXPECT_EQ(AtlasBgra(atlas, x, y), Bgra(Texel(10, 20, 30, 200)));
+}
+
+TEST(
+  UiRgbaAtlas,
+  ADeferredPictureThatFailsToDrawStaysClear
+)
+{
+  auto data = std::make_shared<moho::SBatchTextureData>();
+  data->mWidth = 3;
+  data->mHeight = 3;
+  data->mRgbaSource = std::make_shared<moho::SBatchRgbaSource>();
+  data->mRgbaSource->draw = [](fa::vector<std::uint8_t>&) {};
+  const auto picture = std::make_shared<moho::CD3DRawBatchTexture>(data, 0u);
+  EXPECT_EQ(picture->GetAlphaAt(1u, 1u), 0u);
+  moho::CD3DTextureBatcher atlas(kAtlas, kAtlas, true);
+  const scfa::Rect2f* uv = atlas.AddTexture(picture);
+  ASSERT_NE(uv, nullptr);
+  EXPECT_EQ(AtlasBgra(atlas, static_cast<int>(uv->x0 * kAtlas), static_cast<int>(uv->z0 * kAtlas))[3], 0u);
+}
