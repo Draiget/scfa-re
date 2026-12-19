@@ -142,28 +142,53 @@ local function Edges(control)
     return control.Left(), control.Top(), control.Right(), control.Bottom(), control.Depth()
 end
 
--- The plates in the group's own list, reused frame after frame, and how many there are this frame.
+-- The plates in the group's own list, reused frame after frame, and how many there are this frame. The shown
+-- pieces' edges and alpha are kept from the last frame: while none has changed, last frame's merged plates stand.
 local function Plates(group, members)
     local plates = group.plates
     if not plates then
         plates = {}
         group.plates = plates
     end
-    local n = 0
+    local seen = group.seen
+    if not seen then
+        seen = {}
+        group.seen = seen
+    end
+    local shown, changed = 0, false
     for _, control in members do
         -- a piece whose layout can't be read yet (its panel is still being laid out) waits for a later frame
         local ok, l, t, r, b, depth = pcall(Edges, control)
         local alpha = ok and Opacity(control) or 0
         if alpha > 0.01 then -- a hidden box (a closed list) is no part of a shown one beside it
-            n = n + 1
-            local plate = plates[n]
-            if not plate then
-                plate = {}
-                plates[n] = plate
+            local at = shown * 7
+            shown = shown + 1
+            if seen[at + 1] ~= control or seen[at + 2] ~= l or seen[at + 3] ~= t or seen[at + 4] ~= r or
+                seen[at + 5] ~= b or seen[at + 6] ~= depth or seen[at + 7] ~= alpha then
+                seen[at + 1], seen[at + 2], seen[at + 3], seen[at + 4] = control, l, t, r
+                seen[at + 5], seen[at + 6], seen[at + 7] = b, depth, alpha
+                changed = true
             end
-            plate.l, plate.t, plate.r, plate.b, plate.shown = l, t, r, b, true
-            plate.alpha, plate.depth, plate.anchor = alpha, depth, control
         end
+    end
+    if not changed and shown == group.seenCount and group.plateCount then
+        return plates, group.plateCount
+    end
+    for k = shown * 7 + 1, (group.seenCount or 0) * 7 do
+        seen[k] = nil -- no hold on a piece that has gone
+    end
+    group.seenCount = shown
+    local n = 0
+    for i = 0, shown - 1 do
+        local at = i * 7
+        n = n + 1
+        local plate = plates[n]
+        if not plate then
+            plate = {}
+            plates[n] = plate
+        end
+        plate.l, plate.t, plate.r, plate.b, plate.shown = seen[at + 2], seen[at + 3], seen[at + 4], seen[at + 5], true
+        plate.alpha, plate.depth, plate.anchor = seen[at + 7], seen[at + 6], seen[at + 1]
     end
     local merged = true
     while merged do
@@ -196,6 +221,7 @@ local function Plates(group, members)
     for k = n + 1, table.getn(plates) do
         plates[k].anchor = nil -- no hold on a piece that has gone
     end
+    group.plateCount = n
     return plates, n
 end
 
