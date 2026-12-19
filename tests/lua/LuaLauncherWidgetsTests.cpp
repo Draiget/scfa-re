@@ -812,6 +812,66 @@ namespace
 
   TEST_F(
     LuaLauncherWidgets,
+    ATextViewScrolledToItsEndShowsItsLastLineWhole
+  )
+  {
+    // The Chat page follows its newest lines with ScrollToEnd. Its lines are 18 and 19 px, so a view of 110 px is no
+    // multiple of them: scrolling to the top of a line near the end left the newest line cut at the bottom.
+    Run(R"(
+      local baseImport = import
+      local function Text()
+        local text = Control()
+        function text:GetStringAdvance(piece) return 6 * string.len(piece) end
+        return text
+      end
+      function import(path)
+        if path == '/lua/maui/text.lua' then
+          return { WrapText = function(text) return { text } end }
+        end
+        local module = baseImport(path)
+        if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+          module.Text = Text
+          module.Cell = Text
+          module.SetText = function() end
+          module.SetColor = function() end
+          module.HitArea = function() return Control() end
+          module.Icon = function() return Control() end
+          module.Tag = function() return Control() end
+          module.Button = function() return Control() end
+        end
+        return module
+      end
+    )");
+    const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/widgets.lua";
+    std::ifstream in(path, std::ios::binary);
+    ASSERT_TRUE(in.good()) << path;
+    Run(std::string{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()});
+    Run(R"(
+      parent = Control()
+      document = TextView(parent)
+      document:Place(0, 0, 300, 110)
+      blocks = {}
+      for i = 1, 10 do
+        table.insert(blocks, { style = math.mod(i, 3) == 0 and 'chatEvent' or 'chat', text = 'line ' .. i })
+      end
+      emptyAtEnd = document:AtEnd()
+      document:SetBlocks(blocks)
+      atEndAfterFill = document:AtEnd()
+      document:ScrollToEnd()
+      last = document.lines[table.getn(document.lines)]
+      lastBottom = last.y + last.height - document.scrollY
+      atEndAfterScroll = document:AtEnd()
+    )");
+    EXPECT_TRUE(Bool("return emptyAtEnd"));
+    EXPECT_FALSE(Bool("return atEndAfterFill"));
+    EXPECT_EQ(Num("return document.totalHeight"), 187.0);
+    EXPECT_EQ(Num("return document.scrollY"), 77.0);
+    EXPECT_EQ(Num("return lastBottom"), 110.0);
+    EXPECT_TRUE(Bool("return atEndAfterScroll"));
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
     RowScrollerContentDestroyStopsAnimationAndWheelNotchesHandlesNegativeDelta
   )
   {

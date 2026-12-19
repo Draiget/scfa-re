@@ -726,6 +726,19 @@ function TextView(parent)
         self.wrappedFor = -1
         self:Paint()
     end
+    --- At the document's end (within a pixel), where a chat that follows its newest lines stays.
+    function view:AtEnd()
+        return (self.scrollY or 0) >= MaxScroll() - 1
+    end
+    --- Shows the document's end at once: its last line whole at the bottom, not only the top of a line near it.
+    function view:ScrollToEnd()
+        if self.wrappedFor ~= self.Right() - self.Left() - Scale(14) then
+            self:Wrap()
+        end
+        docScroller:SetMax(MaxScroll(), true)
+        docScroller:Sync(MaxScroll())
+        self:Paint(true)
+    end
     local function Row(index)
         local row = view.rows[index]
         if not row then
