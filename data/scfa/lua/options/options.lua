@@ -1103,6 +1103,20 @@ do
         'Notify me when friends come online or go offline.', true)
     Toggle('scfa_menu_ice_debug', 'Auto-open ICE debug panel',
         'Show network connections and the log when a multiplayer lobby opens. Press Ctrl+Shift+F11 to toggle the panel.', false)
+    if items and not HasOptionKey(items, 'scfa_menu_ice_scale') then
+        local sizes = { { text = 'Match in-game UI scale', key = 0 } }
+        for _, percent in ipairs({50, 75, 90, 100, 110, 125, 150, 175, 200, 250, 300}) do
+            table.insert(sizes, { text = percent .. '%', key = percent })
+        end
+        table.insert(items, {
+            key = 'scfa_menu_ice_scale',
+            title = 'ICE debug panel scale',
+            tip = 'Resize the network panel, including text and buttons. The panel shrinks if needed to fit the window.',
+            type = 'toggle',
+            default = 0,
+            custom = { states = sizes },
+        })
+    end
     Toggle('scfa_lobby_rotate_invitations', 'Invite players in my game title',
         'While you host in the classic lobby, add a short invitation after your title in the game list, a different one each minute. Your own title comes back before the game starts.', false)
 end

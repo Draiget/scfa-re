@@ -946,6 +946,17 @@ namespace
     )");
     EXPECT_TRUE(Bool("return itemReused"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_ice_debug.default == false"));
+    EXPECT_TRUE(Bool("return menu.scfa_menu_ice_scale.default == 0"));
+    Run(R"(
+      iceSizes = {}
+      for _, size in menu.scfa_menu_ice_scale.custom.states do
+        iceSizes[size.key] = size.text
+      end
+    )");
+    EXPECT_EQ(Str("return iceSizes[0]"), "Match in-game UI scale");
+    EXPECT_EQ(Str("return iceSizes[50]"), "50%");
+    EXPECT_EQ(Str("return iceSizes[100]"), "100%");
+    EXPECT_EQ(Str("return iceSizes[300]"), "300%");
     EXPECT_TRUE(Bool("return menu.scfa_menu_toasts.default and menu.scfa_menu_desktop.default"));
     EXPECT_TRUE(Bool("return menu.scfa_discord_status.default and menu.scfa_discord_join.default"));
     EXPECT_TRUE(Bool("return menu.scfa_steam_status ~= nil and menu.scfa_steam_overlay ~= nil"));
