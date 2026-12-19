@@ -43,6 +43,8 @@ class Throughput(unittest.TestCase):
         beats = ([95.0] * 69 + [515.0]) * 50
         self.assertAlmostEqual(m.throughput(beats, 0, lag_ms=500.0), 7000.0 / 7070.0, places=2)
         self.assertLess(m.throughput(beats, 0, lag_ms=0.0), 0.6)
+        # Taking beats only at 60 Hz frame starts changes little.
+        self.assertAlmostEqual(m.throughput(beats, 0, frame_ms=1000.0 / 60), 7000.0 / 7070.0, places=2)
 
     def test_slow_beats_set_the_rate(self):
         self.assertAlmostEqual(m.throughput([150.0] * 2000, 0), 100.0 / 150.0, places=3)
