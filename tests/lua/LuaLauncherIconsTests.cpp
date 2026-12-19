@@ -80,7 +80,7 @@ namespace
   )
   {
     const std::string launcher = ReadLauncherFile("launcher.lua");
-    EXPECT_NE(launcher.find("launcher:Exit() end, 'ghost', { icon = 'power'"), std::string::npos);
+    EXPECT_NE(launcher.find("icon = launcher.hosted and 'arrowLeft' or 'power'"), std::string::npos);
     EXPECT_NE(launcher.find("{ 'power', 'Exit', function() launcher:Exit() end }"), std::string::npos);
     EXPECT_TRUE(Bool("return Icons.power ~= nil and Icons.power ~= Icons.logout"));
   }
