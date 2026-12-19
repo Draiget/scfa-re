@@ -338,8 +338,24 @@ function Attach(line, panel, grow)
     local m = Group(line)
     meter = m
     LayoutHelpers.SetDimensions(m, 77, 15)
-    m.Right:Set(function() return line.Right() + Scale(2) end)
+    -- a ranked game's icon keeps the line's right end (FAF's score.lua)
+    local ranked = line.RankedIcon
+    m.Right:Set(function()
+        return ranked and ranked.Left() - Scale(3) or line.Right() + Scale(2)
+    end)
     LayoutHelpers.AtVerticalCenterIn(m, line)
+    -- FAF clips the map name 32 units before the line's end; with the meter shown it ends before the meter instead
+    local name = line.MapName
+    local function NameEnd(on)
+        if name and name.SetClipToWidth then
+            if on then
+                name.Right:Set(function() return m.Left() - Scale(4) end)
+            else
+                name.Right:Set(function() return line.Right() - 32 end)
+            end
+            name:SetClipToWidth(true)
+        end
+    end
     m.Depth:Set(function() return line.Depth() + 5 end)
     local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
     local frame = Frame.Attach(m, 'btn_off', skin, 0)
@@ -398,6 +414,7 @@ function Attach(line, panel, grow)
             end
             -- hidden, it takes no mouse either: no tooltip and no click over the score's line
             if on then m:EnableHitTest() else m:DisableHitTest() end
+            NameEnd(on)
             if not on then
                 Close()
             end

@@ -1647,6 +1647,53 @@ TEST(
   EXPECT_TRUE(SignalsTo(out, 1002).empty());
 }
 
+// A participant who left the lobby, or whom its host turned away, joins it again as anyone would, while it is open.
+TEST(
+  RoomSignaller,
+  OneWhoLeftJoinsAgain
+)
+{
+  CRoomSignaller signaller("");
+  signaller.AddParticipant(1001, "Ann");
+  signaller.AddParticipant(1002, "Bo");
+  signaller.AddParticipant(1003, "Cy");
+  std::vector<CRoomSignaller::SOutgoing> out;
+  for (const std::int32_t uid : {1001, 1002, 1003}) {
+    signaller.OnJoined(uid, out);
+  }
+  out.clear();
+
+  // Bo is turned away and comes back: the host and Cy hear of him again, and he joins Ann's lobby.
+  signaller.OnLeft(1002, out);
+  EXPECT_EQ(signaller.InLobby(), 2u);
+  out.clear();
+  signaller.OnJoined(1002, out);
+  EXPECT_EQ(signaller.InLobby(), 3u);
+  EXPECT_EQ(SignalsTo(out, 1001), (std::vector<std::string>{"3 1002 Bo "}));
+  EXPECT_EQ(SignalsTo(out, 1002), (std::vector<std::string>{"2 1001 Bo Ann", "3 1003 Cy "}));
+  EXPECT_EQ(SignalsTo(out, 1003), (std::vector<std::string>{"3 1002 Bo "}));
+
+  // Ann, the host, leaves and comes back: Bo hosts now, and Ann joins his lobby.
+  out.clear();
+  signaller.OnLeft(1001, out);
+  EXPECT_EQ(signaller.Host(), 1002);
+  out.clear();
+  signaller.OnJoined(1001, out);
+  EXPECT_EQ(signaller.Host(), 1002);
+  EXPECT_EQ(SignalsTo(out, 1001), (std::vector<std::string>{"2 1002 Ann Bo", "3 1003 Cy "}));
+  EXPECT_EQ(signaller.InLobby(), 3u);
+
+  // Everyone gone: the lobby has ended, and nobody comes back into it.
+  for (const std::int32_t uid : {1001, 1002, 1003}) {
+    signaller.OnLeft(uid, out);
+  }
+  EXPECT_TRUE(signaller.HostLeft());
+  out.clear();
+  signaller.OnJoined(1003, out);
+  EXPECT_TRUE(out.empty());
+  EXPECT_EQ(signaller.InLobby(), 0u);
+}
+
 // Plan WP2.13, WP12.1: the client's relay connector (remote/client/ServerRelayConnector.h) against the server's relay
 // and signals in one process. `CMatchLobby` isn't in this build, so the test makes its calls as the signals ask: the
 // host accepts each participant it is told of (`ConnectToPeer`), a joiner connects to the host and sends Join on

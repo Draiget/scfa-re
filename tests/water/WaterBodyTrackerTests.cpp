@@ -143,6 +143,43 @@ TEST(
 
 TEST(
   WaterBodyTracker,
+  DefersBothEndsOfAMoveAndKeepsTheLastDisplacedPose
+)
+{
+  using namespace moho::water;
+  BodyTracker tracker;
+  int ship = 0;
+  int hull = 0;
+  std::vector<BodyBin> bins{{0, 0, 3.0f}};
+  std::vector<float> changes;
+  const auto emit = [&](float, float, float delta) {
+    changes.push_back(delta);
+  };
+  tracker.BeginFrame();
+  tracker.Update(&ship, bins, emit);
+  tracker.Remember(&ship, PoseAt(0.0f, &hull));
+  tracker.EndFrame();
+
+  tracker.BeginFrame();
+  EXPECT_FALSE(tracker.SeeFirst(&ship, PoseAt(1.0f, &hull)));
+  bins = {{1, 0, 3.0f}};
+  EXPECT_FALSE(tracker.Update(&ship, bins, emit, false, false, 1U));
+  EXPECT_TRUE(changes.empty());
+  tracker.EndFrame();
+
+  tracker.BeginFrame();
+  EXPECT_FALSE(tracker.SeeFirst(&ship, PoseAt(2.0f, &hull)));
+  tracker.EndFrame(); // render frame without a water step
+
+  tracker.BeginFrame();
+  EXPECT_FALSE(tracker.Hold(&ship, PoseAt(3.0f, &hull)));
+  bins = {{3, 0, 3.0f}};
+  EXPECT_TRUE(tracker.Update(&ship, bins, emit, false, false, 2U));
+  EXPECT_EQ(changes, (std::vector<float>{-3.0f, 3.0f}));
+}
+
+TEST(
+  WaterBodyTracker,
   CompactFootprintEmitsTheSameChangesInRowOrder
 )
 {
@@ -174,6 +211,55 @@ TEST(
     EXPECT_EQ(grid[i].iz, sorted[i].iz);
     EXPECT_FLOAT_EQ(grid[i].volume, sorted[i].volume);
   }
+}
+
+TEST(
+  WaterBodyTracker,
+  ResumesWithTheFirstDeferredHullAfterReordering
+)
+{
+  using namespace moho::water;
+  int ids[4]{};
+  BodyMoves moves;
+  const auto add = [&](int i) {
+    moves.Add({&ids[i], nullptr, {}, 0.f, 0.f});
+  };
+  std::vector<const void*> seen;
+  const auto take = [&](const BodyMove& move) {
+    seen.push_back(move.id);
+    return seen.size() <= 2U;
+  };
+  moves.BeginFrame();
+  add(0);
+  add(1);
+  add(2);
+  add(3);
+  moves.TakeStep(take);
+  EXPECT_EQ(seen, (std::vector<const void*>{ids, ids + 1, ids + 2}));
+  seen.clear();
+  moves.BeginFrame();
+  add(3);
+  add(1);
+  add(0);
+  add(2);
+  moves.TakeStep(take);
+  EXPECT_EQ(seen, (std::vector<const void*>{ids + 2, ids + 3, ids + 1}));
+  seen.clear();
+  moves.BeginFrame();
+  add(0);
+  add(3);
+  moves.TakeStep(take); // the waiting hull has left the view
+  EXPECT_EQ(seen, (std::vector<const void*>{ids, ids + 3}));
+
+  moves.BeginFrame();
+  add(0);
+  add(1);
+  seen.clear();
+  moves.TakeStep([&](const BodyMove& move) {
+    seen.push_back(move.id);
+    return move.id != ids;
+  });
+  EXPECT_EQ(seen, (std::vector<const void*>{ids, ids + 1}));
 }
 
 TEST(

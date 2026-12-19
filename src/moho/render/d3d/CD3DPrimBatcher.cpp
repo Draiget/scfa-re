@@ -28,6 +28,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/textures/CD3DBatchTexture.h"
 #include "moho/render/textures/CD3DDynamicTextureSheet.h"
+#include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/sim/STIMap.h"
 #include "moho/ui/CUIManager.h"
@@ -35,8 +36,21 @@
 
 namespace moho
 {
+  // Added in our engine implementation: small uncompressed pictures (the interface's SVG art) share one 32-bit atlas
+  // instead of each binding a sheet of its own, which ended the batch at every picture.
+  bool ren_UiRgbaAtlas = true;
+
   namespace
   {
+    TConVar<bool> gTConVar_ren_UiRgbaAtlas(
+      "ren_UiRgbaAtlas",
+      "Small uncompressed interface pictures share one 32-bit atlas, so they draw in one batch (1, the default), or "
+      "each binds its own sheet (0). Read at each picture.",
+      &ren_UiRgbaAtlas
+    );
+    constexpr std::int32_t kRgbaAtlasSize = 1024;
+    constexpr std::uint32_t kRgbaAtlasMaxTexels = 128; // larger pictures keep their own sheet
+
     // SCFA_GPU_PROFILE: why a prim batcher flush was requested (the rest are explicit Flush() calls).
     enum class FlushReason : std::uint8_t
     {
@@ -315,6 +329,50 @@ namespace moho
    * Callers call `handle.reset()`.
    */
 
+  bool CD3DPrimBatcher::UseRgbaAtlas(
+    const std::shared_ptr<CD3DBatchTexture>& texture
+  )
+  {
+    const std::uint32_t texelsX = texture->mPixelWidth != 0u ? texture->mPixelWidth : texture->mWidth;
+    const std::uint32_t texelsY = texture->mPixelHeight != 0u ? texture->mPixelHeight : texture->mHeight;
+    if (texelsX > kRgbaAtlasMaxTexels || texelsY > kRgbaAtlasMaxTexels) {
+      return false;
+    }
+    if (!mRgbaAtlas) {
+      mRgbaAtlas = std::make_shared<CD3DTextureBatcher>(kRgbaAtlasSize, kRgbaAtlasSize, true);
+    }
+    CD3DTextureBatcher& atlas = *mRgbaAtlas;
+    if (!atlas.mDynTexSheet) {
+      return false; // no sheet (no device yet): the picture's own sheet
+    }
+    const bool bound = mDynamicTexSheet == atlas.mDynTexSheet;
+    if (!mVertices.empty() && !bound) {
+      ProfileFlushReason(FlushReason::Texture);
+      Flush();
+    }
+    const scfa::Rect2f* uvRect = atlas.AddTexture(texture);
+    if (uvRect == nullptr) {
+      // full: what is queued reads the atlas as it is, so it goes out before the atlas starts over
+      if (!mVertices.empty()) {
+        ProfileFlushReason(FlushReason::AtlasFull);
+        Flush();
+      }
+      atlas.Reset();
+      uvRect = atlas.AddTexture(texture);
+      if (uvRect == nullptr) {
+        return false;
+      }
+    }
+    SCFA_PROFILE_COUNT("prim.rgbaatlas", 1);
+    mTexture.reset();
+    mDynamicTexSheet = atlas.mDynTexSheet;
+    mP2x = uvRect->x0;
+    mP2y = uvRect->z0;
+    mP1x = uvRect->x1 - uvRect->x0;
+    mP1y = uvRect->z1 - uvRect->z0;
+    return true;
+  }
+
   /**
    * Switches between direct-texture and atlas-texture paths, flushing queued
    * primitives on mode changes and updating UV scale/border lanes.
@@ -330,6 +388,10 @@ namespace moho
     // Changed in our engine implementation: an uncompressed picture has a sheet of its own, the atlas is BC3.
     const bool useDirectTexture =
       texture->mUncompressed || texture->mWidth >= atlasHalfWidth || texture->mHeight >= atlasHalfHeight;
+
+    if (texture->mUncompressed && ren_UiRgbaAtlas && UseRgbaAtlas(texture)) {
+      return;
+    }
 
     if (useDirectTexture) {
       if (!runtime->mVertices.empty() && runtime->mTexture.get() != texture.get()) {
@@ -750,6 +812,9 @@ namespace moho
     }
 
     if (runtime->mDynamicTexSheet) {
+      if (runtime->mRgbaAtlas && runtime->mDynamicTexSheet == runtime->mRgbaAtlas->mDynTexSheet) {
+        (void)runtime->mRgbaAtlas->GetCompositeTexture(); // the pictures added since the last draw
+      }
       shaderVarPrimBatcherTexture1.GetTexture(runtime->mDynamicTexSheet);
     } else {
       (void)runtime->mTextureBatcher->GetCompositeTexture();

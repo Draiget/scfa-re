@@ -8,6 +8,7 @@
 #include "moho/terrain/water/WaterOcean.h"
 #include "moho/terrain/water/WaterHull.h"
 #include "moho/terrain/water/WaterImpact.h"
+#include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/terrain/water/WaterShaderCommon.h"
 #include "moho/terrain/water/WaterSimParams.h"
 #include "moho/terrain/water/WaterSourceGate.h"
@@ -34,7 +35,9 @@
 #include "scfa/gal/RenderTargetContext.hpp"
 #include "moho/console/CConCommand.h"
 #include "moho/render/camera/GeomCamera3.h"
+#include "moho/misc/ID3DDeviceResources.h"
 #include "moho/render/d3d/CD3DDevice.h"
+#include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/WRenViewport.h"
 #include "moho/sim/CWldMap.h"
@@ -1091,6 +1094,11 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     return frac((p3x + p3y) * p3z);
   }
 
+  std::size_t SimSourceRoom()
+  {
+    return kMaxSources - GetState().pending.size();
+  }
+
   void SimAddSource(
     const float x,
     const float z,
@@ -1356,6 +1364,52 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   bool SimWanted()
   {
     return ren_WaterSim != 0;
+  }
+
+  namespace
+  {
+    // What the water effect was last built with: nothing yet (the first build decides), or with or without the patch.
+    struct SimPatchBuild
+    {
+      bool built = false;
+      bool wanted = false;
+    };
+
+    SimPatchBuild& PatchBuild()
+    {
+      static SimPatchBuild build;
+      return build;
+    }
+  } // namespace
+
+  void SetSimPatchBuilt(
+    const bool wanted
+  )
+  {
+    PatchBuild() = SimPatchBuild{true, wanted};
+  }
+
+  bool ApplySimPatchLive()
+  {
+    SimPatchBuild& build = PatchBuild();
+    // In a game the switch only stops or starts the simulation: Direct3D 11 compiles the effect for seconds on this
+    // thread, so the rebuild waits for the menus, before the next map loads.
+    if (!build.built || SimWanted() == build.wanted || WLD_GetActiveSession() != nullptr) {
+      return false;
+    }
+    CD3DDevice* const device = D3D_GetDevice();
+    ID3DDeviceResources* const resources = device != nullptr ? device->GetResources() : nullptr;
+    if (resources == nullptr) {
+      return false;
+    }
+    build.wanted = SimWanted(); // first: a failed rebuild must not repeat every frame
+    const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("water2");
+    scfa::Logf(
+      "Water: water2.fx rebuilt %s the wave simulation (%s)",
+      build.wanted ? "with" : "without",
+      rebuilt ? "ok" : "the effect could not be rebuilt"
+    );
+    return rebuilt;
   }
 
   void StepWaterSimulation(
@@ -1701,14 +1755,20 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       SimAddSource(centreX, centreZ, 5.0f, 40.0f);
     }
 
-    if (ren_WaterRec > 0) {
-      s.recSources = s.pending;
-    }
     s.accumulator += dt;
     int steps = std::min(kMaxSteps, static_cast<int>(s.accumulator / kStepSeconds));
     s.accumulator -= static_cast<float>(steps) * kStepSeconds;
     if (s.accumulator > kStepSeconds * 2.0f) {
       s.accumulator = 0.0f; // never run behind
+    }
+
+    // A body's signed changes telescope between steps. Only its last pose is needed, even if several frames
+    // were drawn. Give the other sources (impacts, waterfalls and the hand-made wakes) their slots first.
+    if (steps > 0) {
+      FeedWaterBodyStep();
+    }
+    if (ren_WaterRec > 0) {
+      s.recSources = s.pending;
     }
 
     static int sLogCounter = 0;

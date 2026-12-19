@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #pragma once
 
+#include <cstddef>
+
 #include <string>
 
 #include <memory>
@@ -33,6 +35,8 @@ namespace moho::water
 
   // 1 (the default): the simulation runs and the water shader reads it; 0: the shipped water.
   extern int ren_WaterSim;
+
+  std::size_t SimSourceRoom();
 
   // A source of waves for the next steps: a disc of `radius` world units at (x, z) that pushes the water by `strength`
   // (world units per second; negative pulls it down). Collected over the frame, applied by the next step.
@@ -122,6 +126,13 @@ namespace moho::water
 
   // Whether the water effect should be patched (the option is on).
   bool SimWanted();
+
+  // The water effect was built while the patch was `wanted` (SimWanted), whether or not it applied.
+  void SetSimPatchBuilt(bool wanted);
+
+  // Rebuilds the water effect when ren_WaterSim no longer matches the effect that was built, outside a game (Off draws
+  // the shipped water from the next map on). True when it did; the caller makes the terrain again.
+  bool ApplySimPatchLive();
 
   // Frees the GPU resources (a device reset, shutdown).
   void ReleaseWaterSimulation();

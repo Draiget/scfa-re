@@ -198,7 +198,18 @@ namespace scfa::server
   )
   {
     SParticipant* const participant = Find(uid);
-    if (participant == nullptr || participant->in || participant->left) {
+    if (participant == nullptr || mHostLeft) {
+      return;
+    }
+    if (participant->left) {
+      // Back after leaving the lobby or being turned away by its host: a joiner as any other (a host who left was
+      // succeeded, and the one hosting now stays host).
+      participant->left = false;
+      participant->in = false;
+      participant->away = false;
+      participant->lobbied = false;
+    }
+    if (participant->in) {
       return;
     }
     participant->in = true;

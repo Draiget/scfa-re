@@ -2994,6 +2994,7 @@ namespace
     ) {
       return std::unexpected(made.error());
     }
+    request.playerName = s.haveMe ? s.me.login : s.auth.UserName();
     std::string error;
     if (!scfa::remote::BeginServerSession(request, error)) {
       return std::unexpected(error);
