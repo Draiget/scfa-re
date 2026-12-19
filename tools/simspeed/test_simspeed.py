@@ -142,7 +142,9 @@ class Prediction(unittest.TestCase):
         ref = m.Curve(0, 1.0, [(1000, 11.0)])
         fast = m.Curve(0, 0.5, [(1000, 5.5)])
         # The reference predicting itself gets its own times back, collection beat included.
-        self.assertEqual(m.predict_dispatch([10.0, 50.0], [1000, 1000], ref, ref, [0.0, 40.0]), [10.0, 50.0])
+        self.assertEqual(m.predict_dispatch([10.0, 50.0], [1000, 1000], ref, ref, [0.0, 40.0], [0.0, 40.0]), [10.0, 50.0])
+        with self.assertRaises(ValueError):  # no G_m for this PC
+            m.predict_dispatch([10.0, 50.0], [1000, 1000], fast, ref, [0.0, 40.0])
         # A faster PC: the regular 10 ms halves; the collection beat keeps half its regular part plus its own 30 ms.
         out = m.predict_dispatch([10.0, 50.0], [1000, 1000], fast, ref, [0.0, 40.0], [0.0, 30.0])
         self.assertAlmostEqual(out[0], 5.0)
@@ -163,8 +165,9 @@ class SeriesFile(unittest.TestCase):
         self.assertEqual(sorted(s.collection_ms()), [35.0, 75.0])
         # Two collections in one dispatch add up; the reference's collections line up with its dispatch times.
         self.assertEqual(s.beat_collection_ms(), [0.0, 35.0, 75.0])
-        self.assertEqual(m.predict_dispatch(s.dispatch_ms(), [1, 1, 1], m.Curve(0, 1.0, []), m.Curve(0, 1.0, []),
-                                            s.beat_collection_ms()), s.dispatch_ms())
+        g = s.beat_collection_ms()
+        self.assertEqual(m.predict_dispatch(s.dispatch_ms(), [1, 1, 1], m.Curve(0, 1.0, []), m.Curve(0, 1.0, []), g, g),
+                         s.dispatch_ms())
 
     def test_reads_and_joins(self):
         data = {"id": 1, "beat_us": [1000.0, 2000.0, 30000.0], "collections": [[2, 3, 3]],

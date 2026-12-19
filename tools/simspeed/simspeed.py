@@ -65,9 +65,9 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
     - the display clock gains a beat every T, takes each finished beat when it is due, and keeps at most one beat of
       credit after waiting (CWldSession::SessionFrame).
 
-    speed is the requested speed. With follow_speed, T follows the speed the client advertises from its last 24
-    finished beats (4.2, 4.3), as the only client of the game; otherwise it stays at speed. Frames are taken as
-    instantaneous and every other client's commands as already there."""
+    speed is the requested speed. With follow_speed, T follows the speed the client advertises from the last 24
+    beats it had finished when it issued the previous beat (4.2, 4.3), as the only client of the game; otherwise it
+    stays at speed. Frames are taken as instantaneous and every other client's commands as already there."""
     if not dispatch_ms:
         return 10.0 ** (speed / 10.0)
     n_beats = len(dispatch_ms)
@@ -78,9 +78,17 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
     t_beat = tick_ms(speed)
     due = t_beat
     last = 0
+    measured = 0  # beats whose dispatch time is in the ring
     for n in range(1, n_beats + 1):
-        if follow_speed and ordered:
-            t_beat = tick_ms(game_speed(speed, [speed_of(ordered[len(ordered) // 2])]))
+        if follow_speed:
+            while measured < n - 1 and finish[measured + 1] <= issue[n - 1]:
+                measured += 1
+                window.append(dispatch_ms[measured - 1])
+                bisect.insort(ordered, window[-1])
+                if len(window) > WINDOW:
+                    del ordered[bisect.bisect_left(ordered, window.pop(0))]
+            if ordered:
+                t_beat = tick_ms(game_speed(speed, [speed_of(ordered[len(ordered) // 2])]))
         ahead = min(int(2000.0 / t_beat), 99)
         t = issue[n - 1]
         while True:
@@ -106,11 +114,6 @@ def throughput(dispatch_ms, speed, lag_ms=500.0, queue_cap=10, follow_speed=Fals
         take[n] = max(due, finish[n])
         credit = min(1.0, (take[n] - due) / t_beat) if take[n] > due else 0.0
         due = take[n] + t_beat * (1.0 - credit)
-        value = dispatch_ms[n - 1]
-        window.append(value)
-        bisect.insort(ordered, value)
-        if len(window) > WINDOW:
-            del ordered[bisect.bisect_left(ordered, window.pop(0))]
     return 100.0 * n_beats / take[n_beats]
 
 
@@ -263,15 +266,19 @@ def fit_line(xs, ys):
 # ----------------------------------------------------------------------------------------------- prediction (7)
 def predict_dispatch(ref_dispatch_ms, ref_units, curve_m, curve_ref, ref_collection_ms=None, collection_m=None):
     """7.2: a PC's dispatch times on a reference replay. The reference beat's regular part, its dispatch time less the
-    collection it ran (ref_collection_ms, 0 on regular beats), is scaled by the ratio of the two probe curves at the
-    beat's unit count; a collection beat then gets this PC's collection time instead (collection_m, per beat)."""
+    collection it ran (ref_collection_ms, 0 on regular beats, Series.beat_collection_ms), is scaled by the ratio of the
+    two probe curves at the beat's unit count; a collection beat then gets this PC's collection time instead
+    (collection_m, per beat: G_m at the beat's heap from the probe's fit). With collections and no collection_m it
+    raises, so a missing G_m can't quietly become the reference's."""
+    if ref_collection_ms and any(g > 0 for g in ref_collection_ms) and collection_m is None:
+        raise ValueError("predict_dispatch: the reference has collection beats; give this PC's collection_m")
     out = []
     for i, (d, u) in enumerate(zip(ref_dispatch_ms, ref_units)):
         g_ref = ref_collection_ms[i] if ref_collection_ms else 0.0
         ref = curve_ref(u)
         part = max(0.0, d - g_ref)  # the log's collection time and the dispatch timer are separate clocks
         regular = part * (curve_m(u) / ref) if ref > 0 else part
-        g_m = (collection_m[i] if collection_m else g_ref) if g_ref > 0 else 0.0
+        g_m = collection_m[i] if g_ref > 0 else 0.0
         out.append(regular + g_m)
     return out
 
