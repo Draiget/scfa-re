@@ -177,7 +177,13 @@ local function Cell(anchor)
     cell.Top:Set(0)
     cell.Width:Set(1)
     cell.Height:Set(1)
-    return { bitmap = cell, drawn = nil, pending = nil, still = 0, shown = true }
+    local entry = { bitmap = cell, drawn = nil, pending = nil, still = 0, shown = true }
+    -- the renderer can't draw shape layers any more (renderer changed, GPU interface pass off): pictures again
+    cell.OnShapesUnavailable = function(self)
+        entry.noShapes = true
+        entry.drawn = nil
+    end
+    return entry
 end
 
 -- The control a plate's picture hangs from, or nil while its piece or the piece's parent is being taken down (a
@@ -215,6 +221,24 @@ local function Place(group, cell, plate, delta, skin)
     if cell.alpha ~= plate.alpha then
         cell.alpha = plate.alpha
         bitmap:SetAlpha(plate.alpha)
+    end
+    -- Where the renderer draws vector shapes, the plate's frame is shape layers: they follow the cell's edges by
+    -- themselves, so they are set again only when the faction, the scale or a size-bound frame's width changes.
+    if not cell.noShapes and Vector.HasShapes(group.kind) then
+        local W, H = (plate.r - plate.l) / px, (plate.b - plate.t) / px
+        local shapeKey = 'shapes|' .. px .. '|' .. skin .. (Vector.ShapesFollowWidth(group.kind) and ('|' .. W) or '')
+        if shapeKey ~= cell.drawn then
+            local layers = Vector.ShapesOf(group.kind, skin, W, H)
+            if layers then
+                bitmap:SetShapes(layers, kUnits)
+                draws[group.kind] = (draws[group.kind] or 0) + 1
+            end
+            cell.drawn, cell.pending = shapeKey, nil
+        end
+        return
+    elseif cell.drawn and string.sub(cell.drawn, 1, 7) == 'shapes|' then
+        bitmap:SetShapes(nil) -- the renderer no longer draws them: back to the picture
+        cell.drawn = nil
     end
     local key = width .. 'x' .. height .. '|' .. px .. '|' .. skin
     cell.since = (cell.since or 1) + (delta or 0)

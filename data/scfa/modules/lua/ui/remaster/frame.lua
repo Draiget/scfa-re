@@ -81,6 +81,7 @@ end
 -- then held still a moment (a growing panel is stretched meanwhile).
 local function AttachVector(control, name, skin, depth)
     local frame = { name = name, skin = skin }
+    local UseSvg -- the picture drawn from SVG, below; also where shapes stop being drawable
     local cell = Bitmap(control)
     cell:DisableHitTest()
     local function Pad(side)
@@ -106,6 +107,57 @@ local function AttachVector(control, name, skin, depth)
         end
         return out
     end)
+    local drawn, pending, still = nil, nil, 0
+    UseSvg = function()
+        local function Key()
+            return frame.name .. '|' .. cell.Width() .. 'x' .. cell.Height() .. '|' .. Px()
+        end
+        local function Redraw(key)
+            local path = Vector.Draw(frame.name, frame.skin, cell.Width(), cell.Height(), Px())
+            if path then
+                cell:SetTexture(path)
+                drawn = key
+            end
+        end
+        cell:SetNeedsFrameUpdate(true)
+        cell.OnFrame = function(self, delta)
+            local key = Key()
+            if key == drawn then
+                pending = nil
+                return
+            end
+            if not drawn then
+                Redraw(key)
+            elseif key ~= pending then
+                pending, still = key, 0
+            else
+                still = still + (delta or 0)
+                if still >= 0.12 then
+                    Redraw(key)
+                end
+            end
+        end
+        frame.Set = function(self, other)
+            if other == self.name or not Vector.Has(other) then
+                return
+            end
+            self.name = other
+            Redraw(Key())
+        end
+        frame.SetSkin = function(self, skinName)
+            if skinName ~= self.skin then
+                self.skin = skinName
+                Redraw(Key())
+            end
+        end
+        frame.Show = function(self, shown)
+            if shown then cell:Show() else cell:Hide() end
+        end
+        frame.Destroy = function(self)
+            cell:Destroy()
+            self.cells = {}
+        end
+    end
     -- Where the renderer draws vector shapes, the frame is layers on this one bitmap: they follow the control by
     -- their own anchors and the UI scale by ScfaUi_ShapeScale, so nothing runs per frame and nothing is drawn again.
     if Vector.HasShapes(name) then
@@ -121,7 +173,12 @@ local function AttachVector(control, name, skin, depth)
         end
         Apply()
         if Vector.ShapesFollowWidth(name) then
-            cell.Width.OnDirty = function() Apply() end
+            cell.Width.OnDirty = function() if not frame.svg then Apply() end end
+        end
+        -- the renderer can't draw them any more (renderer changed, GPU interface pass off): the picture comes back
+        cell.OnShapesUnavailable = function(self)
+            frame.svg = true
+            UseSvg()
         end
         frame.Set = function(self, other)
             if other == self.name or not Vector.HasShapes(other) then
@@ -145,55 +202,7 @@ local function AttachVector(control, name, skin, depth)
         end
         return frame
     end
-    local drawn, pending, still = nil, nil, 0
-    local function Key()
-        return frame.name .. '|' .. cell.Width() .. 'x' .. cell.Height() .. '|' .. Px()
-    end
-    local function Redraw(key)
-        local path = Vector.Draw(frame.name, frame.skin, cell.Width(), cell.Height(), Px())
-        if path then
-            cell:SetTexture(path)
-            drawn = key
-        end
-    end
-    cell:SetNeedsFrameUpdate(true)
-    cell.OnFrame = function(self, delta)
-        local key = Key()
-        if key == drawn then
-            pending = nil
-            return
-        end
-        if not drawn then
-            Redraw(key)
-        elseif key ~= pending then
-            pending, still = key, 0
-        else
-            still = still + (delta or 0)
-            if still >= 0.12 then
-                Redraw(key)
-            end
-        end
-    end
-    frame.Set = function(self, other)
-        if other == self.name or not Vector.Has(other) then
-            return
-        end
-        self.name = other
-        Redraw(Key())
-    end
-    frame.SetSkin = function(self, skinName)
-        if skinName ~= self.skin then
-            self.skin = skinName
-            Redraw(Key())
-        end
-    end
-    frame.Show = function(self, shown)
-        if shown then cell:Show() else cell:Hide() end
-    end
-    frame.Destroy = function(self)
-        cell:Destroy()
-        self.cells = {}
-    end
+    UseSvg()
     return frame
 end
 

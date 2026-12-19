@@ -4,6 +4,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/ui/UiShape.h"
+#include "moho/ui/UiShapeFallback.h"
 
 #include <string>
 #include <utility>
@@ -1037,7 +1038,11 @@ bool moho::CMauiBitmap::DrawShapeLayers(
 )
 {
   MsdfTextGpuRenderer& renderer = MsdfTextGpuRenderer::Get();
-  if (primBatcher == nullptr || !renderer.IsActive()) {
+  if (primBatcher == nullptr) {
+    return false;
+  }
+  if (!renderer.IsActive()) {
+    UI_ShapesUnavailable(this); // Lua puts a picture back (UiShapeFallback.h)
     return false;
   }
   const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
@@ -1051,10 +1056,42 @@ bool moho::CMauiBitmap::DrawShapeLayers(
       continue;
     }
     if (!renderer.QueueShape(*primBatcher, quad, mVertexAlpha)) {
-      return false; // not the interface's technique: the first layer fails, so nothing was drawn twice
+      // not the interface's technique: the first layer fails, so nothing was drawn twice
+      UI_ShapesUnavailable(this);
+      return false;
     }
   }
   return true;
+}
+
+namespace
+{
+  std::vector<moho::WeakPtr<moho::CScriptObject>> sShapeFallbacks;
+} // namespace
+
+void moho::UI_ShapesUnavailable(
+  CMauiBitmap* const bitmap
+)
+{
+  if (bitmap == nullptr || bitmap->mShapeLayers.empty()) {
+    return;
+  }
+  bitmap->mShapeLayers.clear();
+  sShapeFallbacks.emplace_back(static_cast<CScriptObject*>(bitmap));
+}
+
+void moho::UI_RunShapeFallbacks()
+{
+  if (sShapeFallbacks.empty()) {
+    return;
+  }
+  std::vector<WeakPtr<CScriptObject>> pending;
+  pending.swap(sShapeFallbacks);
+  for (const WeakPtr<CScriptObject>& weak : pending) {
+    if (CScriptObject* const object = weak.GetObjectPtr(); object != nullptr) {
+      object->RunScript("OnShapesUnavailable");
+    }
+  }
 }
 
 int moho::cfunc_CMauiBitmapSetShapes(

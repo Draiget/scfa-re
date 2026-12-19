@@ -309,6 +309,7 @@ namespace moho
         track.mSet = true;
         track.mFrom = std::nanf(""); // from wherever it is when the transition starts
         track.mTo = static_cast<float>(lua_tonumber(L, -1));
+        ok = std::isfinite(track.mTo);
       } else if (lua_istable(L, -1)) {
         const int pair = lua_gettop(L);
         lua_rawgeti(L, pair, 1);
@@ -317,6 +318,7 @@ namespace moho
           track.mSet = true;
           track.mFrom = static_cast<float>(lua_tonumber(L, -2));
           track.mTo = static_cast<float>(lua_tonumber(L, -1));
+          ok = std::isfinite(track.mFrom) && std::isfinite(track.mTo);
         } else {
           why = std::string("'") + key + "' must be a number or { from, to }";
           ok = false;
@@ -327,6 +329,9 @@ namespace moho
         ok = false;
       }
       lua_pop(L, 1);
+      if (!ok && why.empty()) {
+        why = std::string("'") + key + "' must be finite"; // a NaN target would never be reached
+      }
       return ok;
     }
   } // namespace
@@ -350,16 +355,23 @@ namespace moho
     ) {
       return false;
     }
+    // a NaN or infinite length would keep the transition (and a hidden control's drawing) running for good
+    bool finite = true;
     const auto number = [&](const char* const key, float& out) {
       lua_pushstring(L, key);
       lua_rawget(L, t);
       if (lua_isnumber(L, -1)) {
         out = static_cast<float>(lua_tonumber(L, -1));
+        finite = finite && std::isfinite(out);
       }
       lua_pop(L, 1);
     };
     number("seconds", spec.mSeconds);
     number("delay", spec.mDelay);
+    if (!finite) {
+      why = "'seconds' and 'delay' must be finite";
+      return false;
+    }
     spec.mSeconds = std::max(spec.mSeconds, 0.0f);
     spec.mDelay = std::max(spec.mDelay, 0.0f);
 

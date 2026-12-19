@@ -23,6 +23,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/app/UserWorkerPool.h"
 #include "moho/ui/UiDisplayScale.h"
+#include "moho/ui/UiShapeFallback.h"
 #include "moho/ui/UiTransition.h"
 
 namespace moho
@@ -541,6 +542,7 @@ void moho::CUIManager::UpdateFrameRate(
     }
     // Added in our engine implementation: transitions step here, once for every head (UiTransition.h).
     UI_AdvanceTransitions(deltaSeconds);
+    UI_RunShapeFallbacks();
     SCFA_PROFILE_COUNT("ui.lua.allocs.onframe", onFrameAllocations.Blocks());
     SCFA_PROFILE_COUNT("ui.lua.allocbytes.onframe", onFrameAllocations.Bytes());
   }
