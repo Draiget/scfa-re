@@ -1496,6 +1496,23 @@ function LobbyView:Build()
         LayoutHelpers.AtTopIn(self.fillAI, root, at.buttons)
         firstButton = self.fillAI
     end
+    -- Both sides of a FAF lobby have the live game list. Presets and AI controls stay host-only.
+    local status = not api.IsSinglePlayer() and rawget(_G, 'FafOnline_Status') and FafOnline_Status()
+    if status and status.match == 'running' and status.matchGame and status.matchGame ~= ''
+        and not status.serverGame and rawget(_G, 'FafOnline_Games') then
+        local nextButton = firstButton
+        local browse = Theme.Button(root, 'Main menu', function()
+            import('/scfa/modules/lua/ui/room/hostbrowser.lua').Open(view)
+        end, 'primary', { width = 146 })
+        browse.Right:Set(function() return nextButton.Left() - Scale(10) end)
+        LayoutHelpers.AtTopIn(browse, root, 16)
+        firstButton = browse
+        self.title:SetClipToWidth(true)
+        self.title.Width:Set(function()
+            return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                browse.Left() - view.title.Left() - Scale(12)))
+        end)
+    end
     -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
     -- each through its button's own click handler, as a host would.
     if withRestore and HasCommandLineArg('/loadsavepress') then
@@ -1897,6 +1914,9 @@ function LobbyView:Build()
         if self.elapsed >= kRefreshSeconds then
             self.elapsed = 0
             view:Refresh()
+            if view.browser and not IsDestroyed(view.browser) then
+                view.browser.RefreshGames()
+            end
         end
     end
 end
@@ -1976,6 +1996,7 @@ function LobbyView:PlaceRows()
 end
 
 function LobbyView:SetClassic(classic)
+    if classic and self.browser then self.browser.Back() end
     self.classic = classic
     Prefs.SetToCurrentProfile('scfa_lobby_classic', classic)
     Theme.SetVisible(self.root, not classic)
@@ -2342,7 +2363,7 @@ end
 
 --- FAF's lobby lost its game (text: the host left, the connection failed, a kick): said over this screen in its
 --- own look; its button leaves the lobby with `leave` (FAF's ReturnToMenu). False when FAF's screen shows instead.
-function OnClosed(text, leave)
+function OnClosed(text, leave, dialog)
     local view = current
     if not view or not view.root or view.classic or view.root:IsHidden() then
         return false
@@ -2369,6 +2390,9 @@ function OnClosed(text, leave)
     LayoutHelpers.AtBottomIn(back, panel, 22)
     view.closedText = text
     view.closedLeave = Leave -- tests press it with this
+    -- FAF pushed its disconnect popup above the menu. Unwind the Escape handlers in that order.
+    if dialog then dialog:Close() end
+    if view.browser then view.browser.Back() end
     return true
 end
 
