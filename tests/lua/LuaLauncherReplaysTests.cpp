@@ -81,7 +81,7 @@ namespace
         return Control()
       end
       function widgets.VirtualList(parent, columns, pick, opts)
-        return { pick = pick, menu = opts.onContext }
+        return { pick = pick, menu = opts.onContext, ResetScroll = Noop }
       end
       widgets.MapPicture, widgets.Tabs, widgets.PlayerTag = Noop, Control, Control
       function widgets.ScrollMark(area) teamArea = area return { Update = Noop } end
