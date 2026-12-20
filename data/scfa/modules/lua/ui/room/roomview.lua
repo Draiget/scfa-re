@@ -192,15 +192,33 @@ end
 -- Three sets by the width the table has: "wide" has everything, "narrow" leaves out the CPU score and makes the boxes
 -- smaller, "compact" also leaves out the link and shows the faction by its picture only.
 local kLayouts = {
+    -- The redesign's order: colour, faction, team, then the machine's (CPU) and the link's columns.
     wide = {
+        first = 'color',
         menu = { right = 6, width = 28 },
         ready = { right = 38, width = 40 },
         ping = { right = 82, width = 54 },
         link = { right = 140, width = 58 },
         cpu = { right = 204, width = 74 },
-        color = { right = 284, width = 36 },
-        faction = { right = 326, width = 136 },
-        team = { right = 468, width = 90 },
+        team = { right = 284, width = 90 },
+        faction = { right = 380, width = 136 },
+        color = { right = 522, width = 56 }, -- room for its heading
+    },
+    -- The same in a game with other players, with each player's rating and games before the name (`at`: where their
+    -- numbers end, from the row's left).
+    wideRated = {
+        first = 'color',
+        nameLeft = 186,
+        rating = { at = 122 },
+        games = { at = 172 },
+        menu = { right = 6, width = 28 },
+        ready = { right = 38, width = 40 },
+        ping = { right = 82, width = 54 },
+        link = { right = 140, width = 58 },
+        cpu = { right = 204, width = 74 },
+        team = { right = 284, width = 90 },
+        faction = { right = 380, width = 136 },
+        color = { right = 522, width = 56 }, -- room for its heading
     },
     narrow = {
         menu = { right = 6, width = 28 },
@@ -361,14 +379,27 @@ local function MakeSlotRow(view, parent, slot, layout)
 
     -- Name, then the rating in grey and a tag (host, AI) right after it, all left of the team box.
     local team = SelectBox(row, 'team', layout, false)
+    row.firstLeft = ColumnLeft(row, kLayouts[layout].first or 'team', layout)
     local name = Theme.Cell(row, 14, C.text, true)
     name.Left:Set(function() return row.Left() + Scale(row.nameLeft) end)
-    name.Right:Set(function() return team.Left() - Scale(12) end)
+    name.Right:Set(function() return row.firstLeft() - Scale(12) end)
     LayoutHelpers.AtVerticalCenterIn(name, row)
-    local rating = Theme.Text(row, '', under and 11 or 12, C.subtle)
+    local ratingAt = kLayouts[layout].rating
+    local rating = Theme.Text(row, '', under and 11 or 12, ratingAt and C.text or C.subtle, ratingAt and true or false)
     LayoutHelpers.AtVerticalCenterIn(rating, row, under and kUnderName or 1)
+    local games = nil
+    if ratingAt then
+        -- Columns of their own, right-aligned before the name (the redesign's), so the ratings line up.
+        rating.Right:Set(function() return row.Left() + Scale(ratingAt.at) end)
+        games = Theme.Text(row, '', 12, C.subtle)
+        games.Right:Set(function() return row.Left() + Scale(kLayouts[layout].games.at) end)
+        LayoutHelpers.AtVerticalCenterIn(games, row, 1)
+    end
     local badge = Theme.Tag(row, 'Host', C.gold)
-    badge.Left:Set(function() return rating.Right() + Scale(8) end)
+    badge.Left:Set(function()
+        return ratingAt and (math.min(name.Left() + (row.nameAdvance or 0), name.Right()) + Scale(8)) or
+            (rating.Right() + Scale(8))
+    end)
     LayoutHelpers.AtVerticalCenterIn(badge, row, under and kUnderName or 0)
     -- A friend: this mark where the name starts (the name moves right by it), and the name in green.
     local friend = Theme.Icon(row, 'userCheck', 16, C.good)
@@ -382,7 +413,7 @@ local function MakeSlotRow(view, parent, slot, layout)
     LayoutHelpers.AtVerticalCenterIn(swatch, row)
 
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
-        faction = faction, swatch = swatch, friend = friend }
+        faction = faction, swatch = swatch, friend = friend, games = games }
 
     -- CPU: a bar of FAF's benchmark score (fuller is slower, full at FAF's 450) and the score after it.
     if Column(layout, 'cpu') then
@@ -647,6 +678,9 @@ function LobbyView:PaintSlot(row)
         Theme.SetColor(p.name, (human and NameStyle(player.OwnerID)) or (mine and C.accent) or
             (friend and C.good) or C.text)
         Theme.SetText(p.rating, rated and tostring(math.floor(player.PL or 0)) or '')
+        if p.games then
+            Theme.SetText(p.games, (rated and type(player.NG) == 'number') and tostring(math.floor(player.NG)) or '')
+        end
         local seat = self.restoreView and self.restoreView.seats and self.restoreView.seats[slot]
         local otherSeat = human and seat and seat.human and seat.name ~= player.PlayerName
         if otherSeat then
@@ -696,6 +730,9 @@ function LobbyView:PaintSlot(row)
             Theme.SetColor(p.name, seat.open and C.gold or C.warn)
         end
         Theme.SetText(p.rating, '')
+        if p.games then
+            Theme.SetText(p.games, '')
+        end
         Theme.SetVisible(p.badge, false)
     end
     local lit = row.over or self.mapHoverSlot == slot
@@ -707,7 +744,8 @@ function LobbyView:PaintSlot(row)
     end
     -- The rating and the tag follow the name's own width; the name is cut only where they would reach the team box.
     local reserve = 0
-    if p.rating.shown and p.rating.shown ~= '' then
+    local ratingColumn = kLayouts[row.layout].rating
+    if not ratingColumn and p.rating.shown and p.rating.shown ~= '' then
         reserve = reserve + Scale(8) + p.rating:GetStringAdvance(p.rating.shown)
     end
     if not p.badge:IsHidden() then
@@ -718,9 +756,11 @@ function LobbyView:PaintSlot(row)
         row.reserve = reserve
         Theme.SetText(p.name, label)
         local advance = p.name:GetStringAdvance(label)
-        local team = p.team
-        p.name.Right:Set(function() return team.Left() - Scale(12) - reserve end)
-        p.rating.Left:Set(function() return math.min(p.name.Left() + advance, p.name.Right()) + Scale(8) end)
+        row.nameAdvance = advance
+        p.name.Right:Set(function() return row.firstLeft() - Scale(12) - reserve end)
+        if not ratingColumn then
+            p.rating.Left:Set(function() return math.min(p.name.Left() + advance, p.name.Right()) + Scale(8) end)
+        end
     end
 end
 
@@ -1692,6 +1732,9 @@ function LobbyView:Build()
     LayoutHelpers.AtTopIn(self.teamsNote, leftCol, 0)
     -- The table's columns by the width it has (kLayouts).
     self.layout = LayoutFor(LayoutHelpers.InvScaleNumber(leftCol.Width()))
+    if self.layout == 'wide' and not api.IsSinglePlayer() then
+        self.layout = 'wideRated'
+    end
     if low then
         self.layout = api.IsSinglePlayer() and 'phoneSkirmish' or 'phone'
     end
@@ -1720,8 +1763,17 @@ function LobbyView:Build()
     if not low then
         local numberHead = Theme.Caption(heads, '#')
         LayoutHelpers.AtLeftTopIn(numberHead, heads, 12, 0)
+        local rated = Column(layout, 'rating')
         local playerHead = Theme.Caption(heads, 'Player')
-        LayoutHelpers.AtLeftTopIn(playerHead, heads, 40, 0)
+        LayoutHelpers.AtLeftTopIn(playerHead, heads, rated and kLayouts[layout].nameLeft or 40, 0)
+        if rated then
+            for _, pair in { { 'Rating', 'rating' }, { 'Games', 'games' } } do
+                local head = Theme.Caption(heads, pair[1])
+                local at = Column(layout, pair[2]).at
+                head.Right:Set(function() return heads.Left() + Scale(at) end)
+                LayoutHelpers.AtTopIn(head, heads, 0)
+            end
+        end
     end
     local withOthers = not api.IsSinglePlayer()
     Head('Team', 'team', 'left')
