@@ -12,7 +12,9 @@
 #include <exception>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -271,11 +273,152 @@ namespace
     SetBool(L, "beyond", p.beyond);
   }
 
+  /** One lobby prediction: the players' curves (known = it parsed) and what they predict. */
+  struct SPredictEntry
+  {
+    scfa::headless::SSimSpeedGamePrediction prediction;
+    std::vector<bool> known;
+  };
+
+  /** A prediction asked for and not made yet. */
+  struct SPredictJob
+  {
+    std::string key;
+    std::vector<std::string> texts;
+    scfa::headless::SSimSpeedGame game;
+  };
+
+  /**
+   * Predictions are made on a thread of their own: one for 16 players took 1.3 s, which the lobby's UI thread can't
+   * wait for. Only the newest prediction asked for waits to be made. All fields under mLock.
+   */
+  struct SPredictWorker
+  {
+    std::mutex mLock;
+    std::map<std::string, SPredictEntry> mCache;
+    std::optional<SPredictJob> mQueued;
+    std::string mRunningKey; // the prediction being made now
+    bool mBusy = false;
+    bool mStopping = false;
+    std::thread mThread;
+
+    ~SPredictWorker()
+    {
+      {
+        const std::lock_guard<std::mutex> lock(mLock);
+        mStopping = true;
+        mQueued.reset();
+      }
+      if (mThread.joinable()) {
+        mThread.join();
+      }
+    }
+
+    /** Asks for `job`; the newest ask replaces one not started yet. Caller holds mLock. */
+    void AskLocked(
+      SPredictJob job
+    )
+    {
+      mQueued = std::move(job);
+      if (mBusy || mStopping) {
+        return;
+      }
+      if (mThread.joinable()) {
+        mThread.join(); // the last run has ended: mBusy is cleared only as it returns
+      }
+      mBusy = true;
+      mThread = std::thread([this] {
+        Run();
+      });
+    }
+
+    void Run()
+    {
+      const std::vector<scfa::headless::SSimSpeedReference>& references = References();
+      for (;;) {
+        SPredictJob job;
+        {
+          const std::lock_guard<std::mutex> lock(mLock);
+          if (!mQueued || mStopping) {
+            mBusy = false;
+            return;
+          }
+          job = std::move(*mQueued);
+          mQueued.reset();
+          mRunningKey = job.key;
+        }
+        std::vector<scfa::headless::SProbeCurve> curves(job.texts.size());
+        std::vector<const scfa::headless::SProbeCurve*> pointers(job.texts.size(), nullptr);
+        SPredictEntry entry;
+        entry.known.assign(job.texts.size(), false);
+        for (std::size_t i = 0; i < job.texts.size(); ++i) {
+          if (!job.texts[i].empty() && scfa::headless::PROBE_ParseCurve(job.texts[i], curves[i])) {
+            pointers[i] = &curves[i];
+            entry.known[i] = true;
+          }
+        }
+        const std::uint64_t begin = moho::SIM_LoadTraceNow();
+        try {
+          entry.prediction = scfa::headless::SIMSPEED_Predict(references, pointers, job.game);
+        } catch (const std::exception& e) {
+          scfa::Warnf("simspeed: no prediction: %s", e.what());
+          const std::lock_guard<std::mutex> lock(mLock);
+          mRunningKey.clear();
+          continue;
+        }
+        scfa::Logf(
+          "simspeed: predicted %zu players from %zu similar games in %.1f ms",
+          job.texts.size(),
+          entry.prediction.references,
+          static_cast<double>(moho::SIM_LoadTraceNow() - begin) / 1.0e6
+        );
+        const std::lock_guard<std::mutex> lock(mLock);
+        if (mCache.size() >= 32) {
+          mCache.clear();
+        }
+        mCache[job.key] = std::move(entry);
+        mRunningKey.clear();
+      }
+    }
+  };
+
+  SPredictWorker& PredictWorker()
+  {
+    static SPredictWorker worker;
+    return worker;
+  }
+
+  void PushEntry(
+    lua_State* const L,
+    const SPredictEntry& entry
+  )
+  {
+    const scfa::headless::SSimSpeedGamePrediction& prediction = entry.prediction;
+    int missing = 0;
+    lua_newtable(L);
+    SetNumber(L, "references", static_cast<double>(prediction.references));
+    lua_pushstring(L, "players");
+    lua_newtable(L);
+    for (std::size_t i = 0; i < prediction.players.size(); ++i) {
+      const bool known = i < entry.known.size() && entry.known[i];
+      lua_pushnumber(L, static_cast<lua_Number>(i + 1));
+      PushPrediction(L, prediction.players[i], known);
+      lua_settable(L, -3);
+      missing += known ? 0 : 1;
+    }
+    lua_settable(L, -3);
+    lua_pushstring(L, "game");
+    PushPrediction(L, prediction.game, missing < static_cast<int>(prediction.players.size()));
+    SetNumber(L, "missing", missing); // players the whole game's prediction leaves out: no curve from them
+    lua_settable(L, -3);
+  }
+
   /**
    * table|nil = ScfaSimSpeed_Predict{ count, curves = { [i] = curve text or false }, players, ai, mapSize, requested,
-   * lag }: per player { known, speed, throughput, p99, share, from, to, beyond }, the same for the whole game, and
-   * how many reference games it rests on; nil without reference games. Recent answers are kept, as the lobby asks on
-   * every refresh.
+   * lag }: per player { known, speed, throughput, p99, share, from, to, beyond }, the same for the whole game (with
+   * `missing`, the players without a curve) and how many reference games it rests on; { pending = true } while it is
+   * being made (ScfaSimSpeed_Busy), and nil without reference games. Answers are kept, as the lobby asks on every
+   * refresh.
    */
   int PredictBody(
     lua_State* const L
@@ -312,50 +455,28 @@ namespace
     for (const std::string& text : texts) {
       key += "|" + text;
     }
-    static std::map<std::string, scfa::headless::SSimSpeedGamePrediction> sCache;
-    static std::map<std::string, std::vector<bool>> sKnown;
-    auto found = sCache.find(key);
-    if (found == sCache.end()) {
-      std::vector<scfa::headless::SProbeCurve> curves(texts.size());
-      std::vector<const scfa::headless::SProbeCurve*> pointers(texts.size(), nullptr);
-      std::vector<bool> known(texts.size(), false);
-      for (std::size_t i = 0; i < texts.size(); ++i) {
-        if (!texts[i].empty() && scfa::headless::PROBE_ParseCurve(texts[i], curves[i])) {
-          pointers[i] = &curves[i];
-          known[i] = true;
-        }
-      }
-      if (sCache.size() >= 32) {
-        sCache.clear();
-        sKnown.clear();
-      }
-      const std::uint64_t begin = moho::SIM_LoadTraceNow();
-      found = sCache.emplace(key, scfa::headless::SIMSPEED_Predict(references, pointers, game)).first;
-      sKnown[key] = known;
-      scfa::Logf(
-        "simspeed: predicted %zu players from %zu similar games in %.1f ms",
-        texts.size(),
-        found->second.references,
-        static_cast<double>(moho::SIM_LoadTraceNow() - begin) / 1.0e6
-      );
+    SPredictWorker& worker = PredictWorker();
+    const std::lock_guard<std::mutex> lock(worker.mLock);
+    if (const auto found = worker.mCache.find(key); found != worker.mCache.end()) {
+      PushEntry(L, found->second);
+      return 1;
     }
-    const scfa::headless::SSimSpeedGamePrediction& prediction = found->second;
-    const std::vector<bool>& known = sKnown[key];
-    bool any = false;
-    lua_newtable(L);
-    SetNumber(L, "references", static_cast<double>(prediction.references));
-    lua_pushstring(L, "players");
-    lua_newtable(L);
-    for (std::size_t i = 0; i < prediction.players.size(); ++i) {
-      lua_pushnumber(L, static_cast<lua_Number>(i + 1));
-      PushPrediction(L, prediction.players[i], known[i]);
-      lua_settable(L, -3);
-      any = any || known[i];
+    if (worker.mRunningKey != key && (!worker.mQueued || worker.mQueued->key != key)) {
+      worker.AskLocked(SPredictJob{key, std::move(texts), game});
     }
-    lua_settable(L, -3);
-    lua_pushstring(L, "game");
-    PushPrediction(L, prediction.game, any);
-    lua_settable(L, -3);
+    lua_newtable(L);
+    SetBool(L, "pending", true);
+    return 1;
+  }
+
+  /** bool = ScfaSimSpeed_Busy(): a prediction is being made; ask ScfaSimSpeed_Predict again when it is done. */
+  int BusyBody(
+    lua_State* const L
+  )
+  {
+    SPredictWorker& worker = PredictWorker();
+    const std::lock_guard<std::mutex> lock(worker.mLock);
+    lua_pushboolean(L, worker.mBusy ? 1 : 0);
     return 1;
   }
 
@@ -380,6 +501,7 @@ namespace
     gNotedGame.game.players = static_cast<int>(Field(L, 1, "players", 2.0, 1.0, 64.0));
     gNotedGame.game.ai = Flag(L, 1, "ai");
     gNotedGame.game.mapSize = Field(L, 1, "mapSize", 512.0, 1.0, 1.0e5);
+    moho::SIMSPEEDTRACE_PlayedGameBegin();
     return 0;
   }
 
@@ -493,6 +615,14 @@ namespace
       "ScfaSimSpeed_NoteGame(game) - the game now starting (players, ai, mapSize), so its end refines this PC's curve."
     );
     moho::gSimSpeedPlayedGame = &OnPlayedGame;
+    static moho::CScrLuaBinder busy(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaSimSpeed_Busy",
+      &Binding<&BusyBody>,
+      nullptr,
+      "<global>",
+      "bool ScfaSimSpeed_Busy() - a sim-speed prediction is being made; ask ScfaSimSpeed_Predict again when it is done."
+    );
     static moho::CScrLuaBinder predict(
       moho::SCR_UserLuaInitSet(),
       "ScfaSimSpeed_Predict",

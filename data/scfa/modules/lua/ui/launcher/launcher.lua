@@ -5149,6 +5149,17 @@ function CreateUI(buildFafMenu)
                     launcher:ShowPage('leaderboards')
                     LOG('BATTLE TEST: the front end shows leaderboards; the battle starts')
                 end
+                -- This PC's sim speed (issue #779) goes first when it has no fresh measurement: the battle is a sim
+                -- too, and only one runs at a time. After start-up's first seconds, so loading and sign-in go first.
+                local SimSpeed = import('/scfa/modules/lua/ui/lobby/simspeed.lua')
+                local state = SimSpeed.State()
+                if state and state.stale and not state.running then
+                    WaitSeconds(8)
+                    if current == launcher and not launcher.screen and SimSpeed.MaybeStart() then
+                        LOG('MENU BATTLE: after this PC\'s sim-speed measurement')
+                        SimSpeed.Wait()
+                    end
+                end
                 if current == launcher and not launcher.screen and Battle.MayStart() then
                     Battle.Start()
                 end

@@ -1026,7 +1026,6 @@ local function DescriptionLines(text, width, count)
     return lines
 end
 
---- The slot whose start position is under the mouse (nil for none): its row lights as under the mouse.
 --- The sim-speed tip over a slot's column (simspeed.lua Describe), the whole game's after a player's.
 function LobbyView:SimSpeedTip(row, anchor)
     local api = self.api
@@ -1048,6 +1047,7 @@ function LobbyView:SimSpeedTip(row, anchor)
     self.simTip:Say(text, C.text, anchor)
 end
 
+--- The slot whose start position is under the mouse (nil for none): its row lights as under the mouse.
 function LobbyView:MapHover(slot)
     local before = self.mapHoverSlot
     if before == slot then

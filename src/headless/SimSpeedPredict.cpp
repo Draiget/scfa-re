@@ -3,6 +3,7 @@
 #include "headless/SimSpeedPredict.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <deque>
@@ -171,19 +172,29 @@ namespace
   )
   {
     SOutcome out;
-    std::vector<double> capped;
-    capped.reserve(speeds.size());
+    // The capped speeds are integers in [kMinSpeed, kMaxSpeed]: their median by counting, not sorting every beat.
+    std::array<std::size_t, kMaxSpeed - kMinSpeed + 1> counts{};
     int run = 0;
     for (std::size_t t = 0; t < speeds.size(); ++t) {
       const int s = GameSpeed(game.requested, speeds[t]);
-      capped.push_back(static_cast<double>(s));
+      ++counts[static_cast<std::size_t>(s - kMinSpeed)];
       run = s < 0 ? run + 1 : 0;
       if (run == scfa::headless::kSimSpeedSlowBeats && out.slowMinute < 0.0) {
         out.slowMinute = static_cast<double>(t + 1 - run) / 600.0;
       }
     }
-    std::sort(capped.begin(), capped.end());
-    out.speed = capped.empty() ? game.requested : static_cast<int>(capped[(capped.size() - 1) / 2]);
+    out.speed = game.requested;
+    if (!speeds.empty()) {
+      const std::size_t middle = (speeds.size() - 1) / 2; // the lower median, as the sorted list's element
+      std::size_t seen = 0;
+      for (std::size_t i = 0; i < counts.size(); ++i) {
+        seen += counts[i];
+        if (seen > middle) {
+          out.speed = static_cast<int>(i) + kMinSpeed;
+          break;
+        }
+      }
+    }
     out.throughput = scfa::headless::SIMSPEED_Throughput(dispatch, game.requested, game.lagMs);
     out.p99 = scfa::headless::SIMSPEED_Quantile(dispatch, 0.99);
     return out;
@@ -468,11 +479,15 @@ double scfa::headless::SIMSPEED_Quantile(
   if (values.empty()) {
     return std::numeric_limits<double>::quiet_NaN();
   }
-  std::sort(values.begin(), values.end());
   const double pos = q * static_cast<double>(values.size() - 1);
   const std::size_t lo = static_cast<std::size_t>(std::floor(pos));
-  const std::size_t hi = std::min(lo + 1, values.size() - 1);
-  return values[lo] + (values[hi] - values[lo]) * (pos - static_cast<double>(lo));
+  // The two order statistics around pos, without sorting all of them.
+  std::nth_element(values.begin(), values.begin() + static_cast<std::ptrdiff_t>(lo), values.end());
+  const double low = values[lo];
+  const double high = lo + 1 < values.size()
+    ? *std::min_element(values.begin() + static_cast<std::ptrdiff_t>(lo) + 1, values.end())
+    : low;
+  return low + (high - low) * (pos - static_cast<double>(lo));
 }
 
 std::vector<double> scfa::headless::SIMSPEED_PredictBeats(

@@ -123,7 +123,9 @@ local function RequestedSpeed(options)
 end
 
 --- The prediction for the lobby's game: { references, game, bySlot = { [slot] = prediction } }, or nil. A prediction
---- is { known, speed, throughput, p99, share, from, to, beyond }; `known` is false for a player without a curve.
+--- is { known, speed, throughput, p99, share, from, to, beyond }; `known` is false for a player without a curve, and
+--- the game's has `missing`, the players it leaves out. While the engine works it out on its own thread, the answer is
+--- { pending = true, bySlot = {} }: ask again once Busy() is false.
 function Predict(gameInfo, maxSlots)
     if not Available() or not gameInfo or not gameInfo.PlayerOptions then
         return nil
@@ -159,10 +161,18 @@ function Predict(gameInfo, maxSlots)
         return nil
     end
     result.bySlot = {}
+    if result.pending then
+        return result
+    end
     for i, slot in slots do
         result.bySlot[slot] = result.players[i]
     end
     return result
+end
+
+--- Whether the engine is still working out a prediction (ScfaSimSpeed_Busy).
+function Busy()
+    return rawget(_G, 'ScfaSimSpeed_Busy') ~= nil and ScfaSimSpeed_Busy() or false
 end
 
 local function Percent(share)
@@ -181,8 +191,8 @@ function Severity(p)
     return 'bad'
 end
 
---- The slot's short text: the share of similar games that fall below +0 ("0%" holds), "..." while this PC measures,
---- "?" without a curve.
+--- The slot's short text: the share of similar games that fall below +0 ("0%" holds), "..." while this PC measures
+--- or the prediction is being worked out, "?" without a curve.
 function Short(p, measuring)
     if measuring then
         return '...'
@@ -196,9 +206,12 @@ local function Signed(speed)
     return speed >= 0 and ('+' .. speed) or tostring(speed)
 end
 
---- The tooltip's lines for a player's (or the game's) prediction.
+--- The tooltip's lines for a player's (or the game's) prediction. `measuring` is true while this PC measures, and
+--- 'predicting' while the engine works out the prediction.
 function Describe(p, references, measuring)
-    if measuring then
+    if measuring == 'predicting' then
+        return 'Working out the sim speed for this game.'
+    elseif measuring then
         return 'Measuring this PC\'s sim speed (' .. (Progress() or 'starting') .. '). The lobby stays usable.'
     elseif not p or not p.known then
         return 'No sim-speed measurement from this player yet. Players on an older build or the FAF client send none.'
@@ -219,6 +232,10 @@ function Describe(p, references, measuring)
     end
     if p.beyond then
         table.insert(lines, 'Some of those games have more units than the measurement reached: less certain.')
+    end
+    if p.missing and p.missing > 0 then
+        table.insert(lines, string.format('Leaves out %d %s without a measurement, who may be slower.', p.missing,
+            p.missing == 1 and 'player' or 'players'))
     end
     return table.concat(lines, '\n')
 end

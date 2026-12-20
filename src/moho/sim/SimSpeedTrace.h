@@ -27,12 +27,18 @@ namespace moho
   /** Writes the rest and stops recording. */
   void SIMSPEEDTRACE_SessionEnd();
 
+  /**
+   * Added in our engine implementation (issue #779): the session's UI says it is a played game (not a replay or the
+   * launcher's background battle), so its load trace is recorded for gSimSpeedPlayedGame until the session ends.
+   */
+  void SIMSPEEDTRACE_PlayedGameBegin();
+
   struct SSimLoadRecord;
 
   /**
-   * Added in our engine implementation (issue #779, refinement from played games): a game that isn't a replay also
-   * records its load trace when this is set, and its records are handed here when the session ends
-   * (headless/SimProbeLua.cpp sets it). Not with `/simspeedtrace`, which takes the records itself.
+   * Added in our engine implementation (issue #779, refinement from played games): a played game
+   * (SIMSPEEDTRACE_PlayedGameBegin) records its load trace when this is set, and its records are handed here when the
+   * session ends (headless/SimProbeLua.cpp sets it). Not with `/simspeedtrace`, which takes the records itself.
    */
   using SimSpeedPlayedGameHook = void (*)(const std::vector<SSimLoadRecord>& records);
   extern SimSpeedPlayedGameHook gSimSpeedPlayedGame;

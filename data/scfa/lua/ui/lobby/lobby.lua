@@ -1310,6 +1310,7 @@ do
         end
         SimSpeed.Reset()
         local prediction, predictedAt = nil, -1
+        local watching = false
         local LOC_Global = rawget(_G, 'LOC')
 
         --- The prediction for the lobby's game, made again at most twice a second (the engine keeps its answers too).
@@ -1322,12 +1323,31 @@ do
                 if not ok then
                     WARN('scfa-re lobby sim speed: ' .. tostring(result))
                 end
+                -- The engine works the prediction out on its own thread: the slots show "..." and refresh once it is
+                -- ready.
+                if prediction and prediction.pending and not watching then
+                    watching = true
+                    ForkThread(function()
+                        while SimSpeed.Busy() do
+                            WaitSeconds(0.2)
+                        end
+                        watching = false
+                        predictedAt = -1
+                        if GUI and gameInfo then
+                            pcall(UpdateGame)
+                        end
+                    end)
+                end
             end
             return prediction
         end
 
-        local function Measuring(playerInfo)
-            return playerInfo and playerInfo.PlayerName == localPlayerName and SimSpeed.Progress() ~= nil
+        --- true while this PC measures, 'predicting' while the engine works out the prediction, else false.
+        local function Measuring(playerInfo, p)
+            if playerInfo and playerInfo.PlayerName == localPlayerName and SimSpeed.Progress() ~= nil then
+                return true
+            end
+            return p ~= nil and p.pending and 'predicting' or false
         end
 
         local function RefreshBars()
@@ -1354,7 +1374,7 @@ do
             end
             local p = Prediction()
             local entry = p and p.bySlot[slot]
-            local measuring = Measuring(playerInfo)
+            local measuring = Measuring(playerInfo, p)
             if measuring or (entry and entry.known) then
                 -- Fuller is slower, as FAF's bar was: full when the speed falls below +0 in every similar game.
                 local share = (entry and entry.known and not measuring) and entry.share or 0
@@ -1368,7 +1388,7 @@ do
             local function Entry()
                 local p = Prediction()
                 local player = gameInfo and gameInfo.PlayerOptions[slotNumber]
-                return p, p and p.bySlot[slotNumber], Measuring(player)
+                return p, p and p.bySlot[slotNumber], Measuring(player, p)
             end
             Tooltip.AddAutoUpdatedControlTooltip(control, function()
                 local _, entry, measuring = Entry()
@@ -1376,7 +1396,7 @@ do
             end, function()
                 local p, entry, measuring = Entry()
                 local text = SimSpeed.Describe(entry, p and p.references, measuring)
-                if p and p.game and p.game.known then
+                if p and p.game and p.game.known and not measuring then
                     text = text .. '\n\nThe whole game, which runs at its slowest player\'s speed:\n' ..
                         SimSpeed.Describe(p.game, p.references, false)
                 end
@@ -1482,7 +1502,7 @@ do
             ScfaLobbyApi.SimSpeed = function(slot)
                 local p = Prediction()
                 local player = gameInfo.PlayerOptions[slot]
-                return p and p.bySlot[slot], Measuring(player), p
+                return p and p.bySlot[slot], Measuring(player, p), p
             end
             ScfaLobbyApi.MeasureSimSpeed = function()
                 ForkThread(function() UpdateBenchmark(true) end)
