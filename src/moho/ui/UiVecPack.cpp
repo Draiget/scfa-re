@@ -181,6 +181,23 @@ namespace moho
     const float y
   )
   {
+    float xs[2];
+    int directions[2];
+    const int count = UiVecQuadCrossings(p, y, xs, directions);
+    int winding = 0;
+    for (int i = 0; i < count; ++i) {
+      winding += xs[i] > x ? directions[i] : 0;
+    }
+    return winding;
+  }
+
+  int UiVecQuadCrossings(
+    const float p[6],
+    const float y,
+    float xs[2],
+    int directions[2]
+  )
+  {
     // y(t) = y: a t^2 + b t + c = 0; a root in [0, 1) right of x counts +1 going down, -1 going up
     const float a = p[1] - 2.0f * p[3] + p[5];
     const float b = 2.0f * (p[3] - p[1]);
@@ -204,7 +221,7 @@ namespace moho
         }
       }
     }
-    int winding = 0;
+    int crossings = 0;
     for (int i = 0; i < count; ++i) {
       float t = roots[i];
       const float slope0 = 2.0f * a * t + b;
@@ -217,11 +234,13 @@ namespace moho
       const float u = 1.0f - t;
       const float rx = u * u * p[0] + 2.0f * u * t * p[2] + t * t * p[4];
       const float slope = 2.0f * a * t + b; // dy/dt
-      if (rx > x && slope != 0.0f) {
-        winding += slope > 0.0f ? 1 : -1;
+      if (slope != 0.0f) {
+        xs[crossings] = rx;
+        directions[crossings] = slope > 0.0f ? 1 : -1;
+        ++crossings;
       }
     }
-    return winding;
+    return crossings;
   }
 
   namespace
@@ -244,35 +263,34 @@ namespace moho
         marker.mPoints[1] == segment.mPoints[point * 2 + 1];
     }
 
-    // `distance` (a stroke's, round ends) cut at its open end ex, ey whose outward direction is ox, oy: flat there,
-    // or squared half the width past it
-    float CapEnd(
-      const float distance,
-      const float x,
-      const float y,
-      const float ex,
-      const float ey,
-      float ox,
-      float oy,
-      const float halfWidth,
-      const bool square
-    )
-    {
-      const float length = std::sqrt(Dot(ox, oy, ox, oy));
-      if (!(length > 0.0f)) {
-        return distance;
-      }
-      ox /= length;
-      oy /= length;
-      const float u = Dot(x - ex, y - ey, ox, oy);
-      const float flat = std::max(distance, u);
-      if (!square) {
-        return flat;
-      }
-      const float across = std::fabs(ox * (y - ey) - oy * (x - ex));
-      return std::min(flat, std::max(std::max(u - halfWidth, -u), across - halfWidth));
-    }
   } // namespace
+
+  float UiVecCapEnd(
+    const float distance,
+    const float x,
+    const float y,
+    const float ex,
+    const float ey,
+    float ox,
+    float oy,
+    const float halfWidth,
+    const bool square
+  )
+  {
+    const float length = std::sqrt(Dot(ox, oy, ox, oy));
+    if (!(length > 0.0f)) {
+      return distance;
+    }
+    ox /= length;
+    oy /= length;
+    const float u = Dot(x - ex, y - ey, ox, oy);
+    const float flat = std::max(distance, u);
+    if (!square) {
+      return flat;
+    }
+    const float across = std::fabs(ox * (y - ey) - oy * (x - ex));
+    return std::min(flat, std::max(std::max(u - halfWidth, -u), across - halfWidth));
+  }
 
   float UiVecLayerDistance(
     const UiVecPack& pack,
@@ -316,12 +334,12 @@ namespace moho
         if (i > 0 && MarksPoint(segments[i - 1], segment, 0)) {
           const float ox = p[0] - (middleAtStart ? p[4] : p[2]);
           const float oy = p[1] - (middleAtStart ? p[5] : p[3]);
-          sd = CapEnd(sd, x, y, p[0], p[1], ox, oy, halfWidth, square);
+          sd = UiVecCapEnd(sd, x, y, p[0], p[1], ox, oy, halfWidth, square);
         }
         if (i + 1 < segments.size() && MarksPoint(segments[i + 1], segment, 2)) {
           const float ox = p[4] - (middleAtEnd ? p[0] : p[2]);
           const float oy = p[5] - (middleAtEnd ? p[1] : p[3]);
-          sd = CapEnd(sd, x, y, p[4], p[5], ox, oy, halfWidth, square);
+          sd = UiVecCapEnd(sd, x, y, p[4], p[5], ox, oy, halfWidth, square);
         }
       }
       nearest = std::min(nearest, sd);

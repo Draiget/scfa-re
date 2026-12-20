@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. Source-available; see LICENSE.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -16,6 +17,7 @@
 
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecPack.h"
+#include "moho/ui/UiVecRaster.h"
 #include "moho/ui/UiVecSvg.h"
 
 // Added in our engine implementation: the SVG compiler for pictures made while the game runs, against what
@@ -434,4 +436,96 @@ TEST(
   std::printf("compared %d pictures, %d differ\n", compared, differing);
   EXPECT_GT(compared, 0);
   EXPECT_EQ(differing, 0);
+}
+
+namespace
+{
+  // `svg` compiled onto a `width` x `height` texture inside its 1-pixel border, as the interface's pictures are
+  moho::UiVecPack TexturePack(
+    const std::string& svg,
+    const int width,
+    const int height
+  )
+  {
+    const double target[4] = {1.0, 1.0, width - 2.0, height - 2.0};
+    auto compiled = moho::UiVecCompileSvg(svg, "t", moho::kUiVecTolerance, target);
+    EXPECT_TRUE(compiled.has_value()) << (compiled ? std::string() : compiled.error());
+    return PackOf(compiled ? std::move(*compiled) : moho::UiVecCompiled{});
+  }
+} // namespace
+
+TEST(
+  UiVecRaster,
+  DrawsAFillWithItsEdgeHalfCovered
+)
+{
+  // 2 to 7.5 across a 10-pixel picture: pixels 2-6 inside, 7 half, 8 outside
+  const moho::UiVecPack pack =
+    TexturePack(Svg("<rect x=\"1\" y=\"1\" width=\"5.5\" height=\"6\" fill=\"#ff0000\"/>", "0 0 8 8"), 10, 10);
+  std::vector<std::uint8_t> rgba(10u * 10u * 4u);
+  moho::UiVecRasterize(pack, pack.Pictures()[0], 10, 10, 0.0f, 0.0f, 1.0f, rgba);
+  const auto alpha = [&](int x, int y) {
+    return static_cast<int>(rgba[(static_cast<std::size_t>(y) * 10 + x) * 4 + 3]);
+  };
+  EXPECT_EQ(alpha(4, 4), 255);
+  EXPECT_EQ(rgba[(4u * 10u + 4u) * 4u], 255); // red
+  EXPECT_EQ(rgba[(4u * 10u + 4u) * 4u + 1u], 0);
+  EXPECT_NEAR(alpha(7, 4), 128, 2);
+  EXPECT_EQ(alpha(8, 4), 0);
+  EXPECT_EQ(alpha(0, 0), 0);
+}
+
+TEST(
+  UiVecRaster,
+  MatchesThePerPixelShadeOnEveryKindOfLayer
+)
+{
+  const std::string defs = "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">"
+                           "<stop offset=\"0\" stop-color=\"#f00\"/><stop offset=\"0.5\" stop-color=\"#0f0\"/>"
+                           "<stop offset=\"1\" stop-color=\"#00f\" stop-opacity=\"0.5\"/></linearGradient>"
+                           "<pattern id=\"s\" width=\"40\" height=\"3\" patternUnits=\"userSpaceOnUse\">"
+                           "<rect x=\"0\" y=\"0\" width=\"40\" height=\"1\" fill=\"#fff\"/></pattern>"
+                           "<clipPath id=\"c\"><circle cx=\"20\" cy=\"15\" r=\"9\"/></clipPath>"
+                           "</defs>";
+  const std::vector<std::string> bodies = {
+    "<path d=\"M3 3Q20 -4 37 3T37 27Q20 34 3 27Z\" fill=\"url(#g)\"/>",
+    "<path d=\"M4 4H36V26H4ZM10 8H30V22H10Z\" fill=\"#fff\" fill-rule=\"evenodd\"/>",
+    "<path d=\"M5 25L15 5L25 25\" stroke=\"#0ff\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/>",
+    "<path d=\"M5 25L15 5L25 25\" stroke=\"#0ff\" stroke-width=\"3\" fill=\"none\"/>"
+    "<path d=\"M28 6H36V12\" stroke=\"#ff0\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"square\"/>",
+    "<g opacity=\"0.5\"><rect x=\"4\" y=\"4\" width=\"20\" height=\"20\" fill=\"#f00\"/>"
+    "<rect x=\"14\" y=\"8\" width=\"20\" height=\"18\" fill=\"#00f\"/></g>",
+    "<rect x=\"8\" y=\"6\" width=\"24\" height=\"18\" fill=\"#fff\" filter=\"blur(1.5)\"/>"
+    "<path d=\"M4 26H36\" stroke=\"#f0f\" stroke-width=\"2\" filter=\"blur(1.5)\"/>",
+    "<rect x=\"0\" y=\"0\" width=\"40\" height=\"30\" fill=\"#0f0\" clip-path=\"url(#c)\"/>",
+    "<rect x=\"2\" y=\"2\" width=\"36\" height=\"26\" fill=\"url(#s)\"/>",
+  };
+  constexpr int kW = 54; // 1.3 texture pixels per unit both ways, inside the border
+  constexpr int kH = 41;
+  for (std::size_t n = 0; n < bodies.size(); ++n) {
+    const moho::UiVecPack pack = TexturePack(Svg(defs + bodies[n], "0 0 40 30"), kW, kH);
+    ASSERT_EQ(pack.Pictures().size(), 1u);
+    const moho::UiVecPicture& picture = pack.Pictures()[0];
+    std::vector<std::uint8_t> rgba(kW * kH * 4u);
+    moho::UiVecRasterize(pack, picture, kW, kH, 0.0f, 0.0f, 1.0f, rgba);
+    int worst = 0;
+    int drawn = 0;
+    for (int y = 0; y < kH; ++y) {
+      for (int x = 0; x < kW; ++x) {
+        const moho::UiVecColor c = moho::UiVecShadePixel(pack, picture, x + 0.5f, y + 0.5f, 1.0f);
+        const float want[4] = {c.r, c.g, c.b, c.a};
+        const std::uint8_t* got = &rgba[(static_cast<std::size_t>(y) * kW + x) * 4u];
+        drawn += got[3] != 0 ? 1 : 0;
+        for (int k = 0; k < 4; ++k) {
+          if (k < 3 && got[3] == 0) {
+            continue; // a clear pixel's colour is anything
+          }
+          const int expected = static_cast<int>(std::clamp(want[k], 0.0f, 1.0f) * 255.0f + 0.5f);
+          worst = std::max(worst, std::abs(expected - static_cast<int>(got[k])));
+        }
+      }
+    }
+    EXPECT_LE(worst, 1) << "picture " << n;
+    EXPECT_GT(drawn, 40) << "picture " << n;
+  }
 }
