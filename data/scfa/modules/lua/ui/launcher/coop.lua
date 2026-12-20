@@ -6,6 +6,7 @@
 local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
+local UIUtil = import('/lua/ui/uiutil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local GameCards = import('/scfa/modules/lua/ui/launcher/gamecards.lua')
@@ -379,9 +380,106 @@ function Build(launcher, page)
         Inside(view.hostButton)
         LayoutHelpers.AtBottomIn(view.hostButton, detail, 18)
     end
-    --- Where the story and the completions end: over Host, in a low window at the panel's foot.
+    -- How the mission is played, over Host: the faction FAF's lobby starts you as (its LastFaction pref, which the
+    -- lobby reads), each in its own faction's light, and how many players the fastest completions are shown for.
+    local Prefs = import('/lua/user/prefs.lua')
+    local Palette = import('/scfa/modules/lua/ui/remaster/vector.lua').Palette
+    local kPlayFactions = {
+        { key = 'uef', name = 'UEF', index = 1 }, { key = 'aeon', name = 'Aeon', index = 2 },
+        { key = 'cybran', name = 'Cybran', index = 3 },
+    }
+    local kPlayerCounts = { { label = 'Any', count = 0 }, { label = '1', count = 1 }, { label = '2', count = 2 },
+        { label = '3', count = 3 }, { label = '4', count = 4 } }
+    view.playersShown = 0
+    view.play = Group(detail)
+    Inside(view.play)
+    view.play.Width:Set(function() return view.play.Right() - view.play.Left() end)
+    view.play.Height:Set(Scale(124))
+    view.play.Bottom:Set(function() return view.hostButton.Top() - Scale(14) end)
+    view.play.Top:Set(function() return view.play.Bottom() - view.play.Height() end)
+    local factionCaption = Theme.Caption(view.play, 'Your faction', C.accent)
+    factionCaption.Left:Set(view.play.Left)
+    factionCaption.Top:Set(view.play.Top)
+    local playersCaption = Theme.Caption(view.play, 'Players', C.accent)
+    playersCaption.Left:Set(view.play.Left)
+    playersCaption.Top:Set(function() return view.play.Top() + Scale(70) end)
+    --- A choice button of `count` in a row under `top()`: a panel, its label centred, clicks to `onClick`.
+    local function Choice(index, count, top, height, label, onClick)
+        local button = Theme.Panel(view.play, C.field, C.line)
+        button.Left:Set(function()
+            return view.play.Left() + math.floor((index - 1) * (view.play.Width() + Scale(8)) / count)
+        end)
+        button.Width:Set(function() return math.floor((view.play.Width() + Scale(8)) / count) - Scale(8) end)
+        button.Top:Set(top)
+        button.Height:Set(Scale(height))
+        button.text = Theme.Text(button, label, 13, C.text, true)
+        LayoutHelpers.AtCenterIn(button.text, button)
+        Theme.HitArea(button, function(self, event)
+            if event.Type == 'ButtonPress' then
+                onClick()
+                return true
+            elseif event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
+                button.over = event.Type == 'MouseEnter'
+                view:PaintPlay()
+            end
+            return false
+        end)
+        return button
+    end
+    view.factionButtons = {}
+    for i, faction in kPlayFactions do
+        local chosen = faction
+        local button = Choice(i, table.getn(kPlayFactions), function() return factionCaption.Bottom() + Scale(6) end, 36,
+            faction.name, function()
+                Prefs.SetToCurrentProfile('LastFaction', chosen.index)
+                view:PaintPlay()
+            end)
+        button.faction = faction
+        local icon = UIUtil.UIFile('/faction_icon-sm/' .. faction.key .. '_ico.dds')
+        if icon and DiskGetFileInfo(icon) then
+            button.icon = Bitmap(button, icon)
+            button.icon:DisableHitTest()
+            LayoutHelpers.SetDimensions(button.icon, 20, 20)
+            LayoutHelpers.AtVerticalCenterIn(button.icon, button)
+            button.icon.Right:Set(function() return button.text.Left() - Scale(6) end)
+        end
+        table.insert(view.factionButtons, button)
+    end
+    view.countButtons = {}
+    for i, choice in kPlayerCounts do
+        local count = choice.count
+        local button = Choice(i, table.getn(kPlayerCounts), function() return playersCaption.Bottom() + Scale(6) end,
+            28, choice.label, function()
+                view.playersShown = count
+                view:Paint()
+            end)
+        button.count = count
+        table.insert(view.countButtons, button)
+    end
+    --- The faction and count buttons' colours: the chosen one lit in its light, the others dim.
+    function view:PaintPlay()
+        local current = Prefs.GetFromCurrentProfile('LastFaction') or 1
+        for _, button in self.factionButtons do
+            local palette = Palette(button.faction.key)
+            local lit = current == button.faction.index
+            local glow, core, dim = 'ff' .. palette.glow, 'ff' .. palette.core, 'ff' .. palette.dim
+            button:SetColors(Theme.WithAlpha(glow, lit and 0.26 or (button.over and 0.12 or 0.04)),
+                lit and core or (button.over and glow or dim))
+            Theme.SetColor(button.text, lit and 'ffffffff' or ('ff' .. palette.soft))
+        end
+        for _, button in self.countButtons do
+            local lit = self.playersShown == button.count
+            button:SetColors(lit and Theme.WithAlpha(C.accent, 0.22) or (button.over and C.raised or C.field),
+                lit and C.accent or (button.over and C.lineStrong or C.line))
+            Theme.SetColor(button.text, lit and C.text or C.muted)
+        end
+    end
+    view:PaintPlay()
+    Theme.SetVisible(view.play, not low)
+
+    --- Where the story and the completions end: over the play choices, in a low window at the panel's foot.
     local function Foot()
-        return low and detail.Bottom() - Scale(2) or view.hostButton.Top()
+        return low and detail.Bottom() - Scale(2) or view.play.Top() - Scale(4)
     end
 
     -- The fastest completions under the story, in what room it leaves.
@@ -469,6 +567,7 @@ function Build(launcher, page)
                     end
                     local seconds = Seconds(Attr(result, 'duration'))
                     table.insert(rows, { key = result.id, time = Duration(seconds), seconds = seconds,
+                        count = tonumber(Attr(result, 'playerCount') or '') or table.getn(names),
                         players = table.getn(names) > 0 and table.concat(names, ', ') or
                             (tostring(Attr(result, 'playerCount') or '?') .. ' players'),
                         secondary = Attr(result, 'secondaryObjectives') and 'all' or '' })
@@ -599,6 +698,20 @@ function Build(launcher, page)
         Theme.SetVisible(self.pictureMap, picture ~= nil)
         Theme.SetVisible(self.placeholder, picture == nil)
         local results = mission and self.results[mission.id]
+        -- Only the completions by the chosen number of players (kept until the results or the count change).
+        if results and self.playersShown > 0 then
+            if self.filteredFrom ~= results or self.filteredFor ~= self.playersShown then
+                self.filteredFrom, self.filteredFor = results, self.playersShown
+                self.filtered = {}
+                for _, row in results do
+                    if row.count == self.playersShown then
+                        table.insert(self.filtered, row)
+                    end
+                end
+            end
+            results = self.filtered
+        end
+        self:PaintPlay()
         self.times:SetItems(results or {})
         -- The co-op games FAF's lobby lists as open now: the ones to join first, then the newest.
         local status = launcher.lastStatus or {}
@@ -655,8 +768,9 @@ function Build(launcher, page)
         end
         Theme.SetText(self.status, line)
         Theme.SetColor(self.status, color)
-        Theme.SetText(self.timesCaption, string.upper('Fastest completions') ..
-            (results and ('  -  ' .. table.getn(results)) or ''))
+        Theme.SetText(self.timesCaption, string.upper(self.playersShown > 0 and
+            ('Fastest completions, ' .. self.playersShown .. (self.playersShown == 1 and ' player' or ' players')) or
+            'Fastest completions') .. (results and ('  -  ' .. table.getn(results)) or ''))
     end
 
     --- Reads the missions, once, whichever page asks first.
