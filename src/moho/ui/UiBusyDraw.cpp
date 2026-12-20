@@ -158,9 +158,9 @@ namespace moho
     float cx = std::floor(width * 0.5f);
     float top = std::floor(80.0f * scale);
     if (CMauiControl* const anchor = spec.mAnchor.GetObjectPtr(); anchor != nullptr) {
-      const float left = CScriptLazyVar_float::GetValue(&anchor->mLeftLV);
-      const float right = CScriptLazyVar_float::GetValue(&anchor->mRightLV);
-      const float bottom = CScriptLazyVar_float::GetValue(&anchor->mBottomLV);
+      const float left = anchor->Layout(moho::CMauiControl::kLayoutLeft);
+      const float right = anchor->Layout(moho::CMauiControl::kLayoutRight);
+      const float bottom = anchor->Layout(moho::CMauiControl::kLayoutBottom);
       if (std::isfinite(left) && std::isfinite(right) && std::isfinite(bottom)) {
         cx = std::floor((left + right) * 0.5f);
         top = std::floor(bottom + 6.0f * scale);

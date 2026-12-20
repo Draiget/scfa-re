@@ -1052,10 +1052,10 @@ bool moho::CMauiBitmap::DrawShapeLayers(
     UI_ShapesUnavailable(this); // Lua puts a picture back (UiShapeFallback.h)
     return false;
   }
-  const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
-  const float top = CScriptLazyVar_float::GetValue(&mTopLV);
-  const float right = CScriptLazyVar_float::GetValue(&mRightLV);
-  const float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
+  const float left = Layout(kLayoutLeft);
+  const float top = Layout(kLayoutTop);
+  const float right = Layout(kLayoutRight);
+  const float bottom = Layout(kLayoutBottom);
   const float scale = mShapeScale * UiShapeGlobalScale();
   const auto queue = [&](const std::vector<UiShapeLayer>& layers) {
     for (const UiShapeLayer& layer : layers) {
@@ -1162,10 +1162,10 @@ bool moho::CMauiBitmap::DrawPicture(
   if (primBatcher == nullptr || mVecPicture < 0) {
     return false;
   }
-  const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
-  const float top = CScriptLazyVar_float::GetValue(&mTopLV);
-  const float right = CScriptLazyVar_float::GetValue(&mRightLV);
-  const float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
+  const float left = Layout(kLayoutLeft);
+  const float top = Layout(kLayoutTop);
+  const float right = Layout(kLayoutRight);
+  const float bottom = Layout(kLayoutBottom);
   // the bitmap's alpha times the picture colour's
   const std::uint32_t alpha = ((mVecColor >> 24u) * (mVertexAlpha >> 24u) + 127u) / 255u;
   const std::uint32_t color = (alpha << 24u) | (mVecColor & 0x00ffffffu);
@@ -1553,8 +1553,8 @@ bool moho::CMauiBitmap::HitTest(
     return false;
   }
 
-  const float localX = x - CScriptLazyVar_float::GetValue(&mLeftLV);
-  const float localY = y - CScriptLazyVar_float::GetValue(&mTopLV);
+  const float localX = x - Layout(kLayoutLeft);
+  const float localY = y - Layout(kLayoutTop);
 
   const scfa::BitArray2D* const hitMask = mHitMask;
   if (hitMask != nullptr) {
