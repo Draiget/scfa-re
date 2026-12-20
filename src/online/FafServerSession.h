@@ -131,6 +131,11 @@ namespace scfa::online
     /** The login and id `welcome` named, once signed in. */
     [[nodiscard]] std::string Login() const;
     [[nodiscard]] std::string PlayerId() const;
+    /** The signed-in session has received its first game list (possibly empty) or individual game. */
+    [[nodiscard]] bool GameListReady() const noexcept
+    {
+      return GetState() == State::SignedIn && mGameListReady.load();
+    }
     /** The games the lobby announced and hasn't closed, in no particular order. */
     [[nodiscard]] std::vector<FafGame> Games(bool openOnly = false) const;
     /** Changes when the open game list could have changed, including on reconnect. */
@@ -162,6 +167,7 @@ namespace scfa::online
     std::thread mThread;
     std::atomic<State> mState{State::Disconnected};
     std::atomic<bool> mKicked{false};
+    std::atomic<bool> mGameListReady{false};
     std::string mLastNotice; ///< the text of the lobby's last notice, the reason it gives before it closes (mLock)
     std::atomic<bool> mStop{false};
     bool mAuthSent = false; ///< the reader thread's own
