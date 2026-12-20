@@ -157,7 +157,10 @@ namespace scfa::headless
 
   [[nodiscard]] SSimSpeedCorrection SIMSPEED_AddPlayedGame(SSimSpeedCorrection correction, double sample);
 
-  /** Whether played games disagree with the probe enough to measure again: 3 games or more, over 20 % either way. */
+  /**
+   * Whether played games say the probe no longer describes this PC: 3 games or more with the factor at its limit, 1/2
+   * or 2. A steady offset inside the limits is what the factor is for; measuring again would only reset it.
+   */
   [[nodiscard]] bool SIMSPEED_CorrectionDrifted(const SSimSpeedCorrection& correction);
 
   /** The curve as the lobby uses it: its regular beats times the correction's factor. */

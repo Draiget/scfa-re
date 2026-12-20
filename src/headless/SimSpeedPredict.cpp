@@ -637,7 +637,7 @@ bool scfa::headless::SIMSPEED_CorrectionDrifted(
   const SSimSpeedCorrection& correction
 )
 {
-  return correction.count >= 3 && std::fabs(std::log(correction.factor)) > std::log(1.2);
+  return correction.count >= 3 && (correction.factor <= 0.5 || correction.factor >= 2.0);
 }
 
 scfa::headless::SProbeCurve scfa::headless::SIMSPEED_Corrected(

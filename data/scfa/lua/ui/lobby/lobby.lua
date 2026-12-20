@@ -1468,10 +1468,40 @@ do
             RefreshBars()
         end
 
+        -- The host sends everyone's curves when a player arrives: FAF's join sends the newcomer the scores only, and
+        -- a newcomer still measuring has no curve of their own to send yet.
+        local present = {}
+        local function SendCurvesToNewcomers()
+            if not (lobbyComm and lobbyComm:IsHost() and gameInfo and gameInfo.PlayerOptions and gameInfo.Observers) then
+                return
+            end
+            local now, arrived = {}, false
+            local function Note(name)
+                if name and name ~= localPlayerName then
+                    now[name] = true
+                    arrived = arrived or not present[name]
+                end
+            end
+            for _, player in gameInfo.PlayerOptions:pairs() do
+                if player.Human then
+                    Note(player.PlayerName)
+                end
+            end
+            for _, observer in gameInfo.Observers:pairs() do
+                Note(observer.PlayerName)
+            end
+            present = now
+            if arrived then
+                lobbyComm:BroadcastData({ Type = 'CPUBenchmark', Benchmarks = CPU_Benchmarks,
+                    Curves = SimSpeed.Curves() })
+            end
+        end
+
         -- The prediction follows the map, the players and the speed option.
         local updateGame = UpdateGame
         UpdateGame = function(...)
             local results = { updateGame(unpack(arg)) }
+            pcall(SendCurvesToNewcomers)
             pcall(RefreshBars)
             return unpack(results)
         end

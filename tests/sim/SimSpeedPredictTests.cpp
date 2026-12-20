@@ -299,11 +299,11 @@ TEST(
   c = scfa::headless::SIMSPEED_AddPlayedGame(c, 1.3);
   EXPECT_EQ(c.count, 1);
   EXPECT_NEAR(c.factor, 1.3, 1e-9);
-  EXPECT_FALSE(scfa::headless::SIMSPEED_CorrectionDrifted(c)); // one game is not enough
   c = scfa::headless::SIMSPEED_AddPlayedGame(c, 1.3);
   c = scfa::headless::SIMSPEED_AddPlayedGame(c, 1.3);
   EXPECT_NEAR(c.factor, 1.3, 1e-9);
-  EXPECT_TRUE(scfa::headless::SIMSPEED_CorrectionDrifted(c));
+  // A steady offset is what the factor carries: no new measurement for it.
+  EXPECT_FALSE(scfa::headless::SIMSPEED_CorrectionDrifted(c));
   // A later game weighs 1/(count + 1), at least 1/4: from 1.3, a game at 1.0 brings it to 1.3^(3/4).
   c = scfa::headless::SIMSPEED_AddPlayedGame(c, 1.0);
   EXPECT_NEAR(c.factor, std::pow(1.3, 0.75), 1e-9);
@@ -314,6 +314,10 @@ TEST(
   scfa::headless::SSimSpeedCorrection wild;
   wild = scfa::headless::SIMSPEED_AddPlayedGame(wild, 10.0);
   EXPECT_DOUBLE_EQ(wild.factor, 2.0);
+  EXPECT_FALSE(scfa::headless::SIMSPEED_CorrectionDrifted(wild)); // one game is not enough
+  wild = scfa::headless::SIMSPEED_AddPlayedGame(wild, 10.0);
+  wild = scfa::headless::SIMSPEED_AddPlayedGame(wild, 10.0);
+  EXPECT_TRUE(scfa::headless::SIMSPEED_CorrectionDrifted(wild)); // at the limit: the probe no longer fits this PC
   scfa::headless::SSimSpeedCorrection small;
   small = scfa::headless::SIMSPEED_AddPlayedGame(small, 1.1);
   small = scfa::headless::SIMSPEED_AddPlayedGame(small, 1.1);
