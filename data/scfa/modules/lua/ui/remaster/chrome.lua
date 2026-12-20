@@ -144,6 +144,7 @@ end
 
 -- The plates in the group's own list, reused frame after frame, and how many there are this frame. The shown
 -- pieces' edges and alpha are kept from the last frame: while none has changed, last frame's merged plates stand.
+local kNoMembers = {}
 local function Plates(group, members)
     local plates = group.plates
     if not plates then
@@ -156,6 +157,19 @@ local function Plates(group, members)
         group.seen = seen
     end
     local shown, changed = 0, false
+    -- The engine reads every piece in one call (ScfaUi_Edges, added in our engine implementation); a piece gone or
+    -- moved to another group makes the list again first. Without it, piece by piece below.
+    local native = rawget(_G, 'ScfaUi_Edges')
+    if native then
+        local gone
+        changed, shown, gone = native(members, seen, '_scfaChrome', group)
+        if gone > 0 then
+            members = Members(group)
+            changed, shown = native(members, seen, '_scfaChrome', group)
+            changed = true
+        end
+        members = kNoMembers -- the loop below is the version without the engine's call
+    end
     for _, control in members do
         -- a piece whose layout can't be read yet (its panel is still being laid out) waits for a later frame
         local ok, l, t, r, b, depth = pcall(Edges, control)
@@ -336,7 +350,8 @@ end
 -- One group's pictures follow its plates; a picture belongs to its plate's first piece.
 local frameStamp = 0 -- counts frames: a cell not marked with this frame's has lost its plate
 local function UpdateGroup(group, delta, skin)
-    local plates, count = Plates(group, Members(group))
+    -- with ScfaUi_Edges the engine tells when a piece has gone; without it the list is checked here each frame
+    local plates, count = Plates(group, rawget(_G, 'ScfaUi_Edges') and group.members or Members(group))
     for i = 1, count do
         local plate = plates[i]
         if Holder(plate) then
