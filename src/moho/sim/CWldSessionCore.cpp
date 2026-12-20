@@ -3,6 +3,7 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/sim/SimSpeedTrace.h"
 #include "moho/sim/CWldSessionPrivate.h"
 #include "moho/ui/CUIWorldMesh.h"
 #include "moho/sim/CBackgroundTaskControl.h"
@@ -170,6 +171,8 @@ namespace moho
     mLastBeatWasTick = 0;
     mTimeSinceLastTick = 0.0f;
     gSessionShowedTick = false;
+    // Added in our engine implementation (/simspeedtrace and the refinement from played games, issue #779).
+    SIMSPEEDTRACE_SessionBegin(sessionInfo.mIsReplay);
     mSessionPauseStateA = 0;
     mRequestingPauseState = 0;
     mRequestingPause = 0;
@@ -348,6 +351,7 @@ namespace moho
 
   CWldSession::~CWldSession()
   {
+    SIMSPEEDTRACE_SessionEnd(); // Added in our engine implementation (/simspeedtrace, issue #779)
     // Added in our engine implementation (`ui_FactoryPreOrders`): the planned factories' units sit in this
     // session's entity map like the sim's units and go with the session as they do; the manager only drops
     // its pointers to them, which nothing may touch once the session is gone.
@@ -1906,7 +1910,9 @@ namespace moho
     const float deltaSeconds
   )
   {
-    static_cast<RRuleGameRules*>(mRules)->UpdateLuaState(mState);
+    // Added in our engine implementation: the frame does not wait while the sim holds the rules (a replay seek's new
+    // sim copying every blueprint, up to most of a second); the sync it skips stays pending for the next frame.
+    (void)mRules->TryUpdateLuaState(mState);
     sWorldParticles.AddWaitingParticles(false); // Added in our engine implementation (ren_ParticlesPerFrame)
 
     ISTIDriver* const simDriver = sSimDriver.get();
@@ -1969,7 +1975,9 @@ namespace moho
         SSyncData* packet = nullptr;
         simDriver->GetSyncData(packet);
         DoBeat(fa::auto_ptr<SSyncData>(packet));
+        SIMSPEEDTRACE_Take(mGameTick, WLD_GetSimRate()); // Added in our engine implementation (/simspeedtrace)
       }
+    SIMSPEEDTRACE_Frame();
 
     if (sEngineStat_Sync_Count == nullptr) {
       sEngineStat_Sync_Count = GetEngineStats()->GetItem("Sync_Count", true);

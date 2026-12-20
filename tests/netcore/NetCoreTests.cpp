@@ -166,10 +166,13 @@ TEST(
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::SessionSave), "SessionSave");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::InstantAssist), "InstantAssist");
   EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::NativeLinks), "NativeLinks");
+  EXPECT_STREQ(moho::PeerFeatureName(EPeerFeature::SimFixRecord), "SimFixRecord");
   // Every build announces instant assist, so a lobby can tell whose games can play with the option on.
   EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::InstantAssist), 0u);
+  // And that it records a game's sim fixes: a lobby game records them only when every player's build announces it.
+  EXPECT_NE(moho::PeerBuildMask() & moho::PeerFeatureBit(EPeerFeature::SimFixRecord), 0u);
   std::set<std::string> names;
-  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::NativeLinks); ++bit) {
+  for (unsigned bit = 0; bit <= static_cast<unsigned>(EPeerFeature::SimFixRecord); ++bit) {
     const char* const name = moho::PeerFeatureName(static_cast<EPeerFeature>(bit));
     ASSERT_NE(name, nullptr) << bit;
     EXPECT_TRUE(names.insert(name).second) << name;

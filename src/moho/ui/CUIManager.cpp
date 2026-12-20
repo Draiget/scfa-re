@@ -19,9 +19,11 @@
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
+#include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "moho/console/TConVarbool.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/app/UserWorkerPool.h"
+#include "moho/ui/UiBusy.h"
 #include "moho/ui/UiDisplayScale.h"
 #include "moho/ui/UiShapeFallback.h"
 #include "moho/ui/UiTransition.h"
@@ -748,6 +750,8 @@ void moho::CUIManager::RenderFrames(
   CD3DPrimBatcher* const primBatcher
 )
 {
+  // Added in our engine implementation: the vector pieces queued last frame go into the raster cache first.
+  MSDF_DrawRasterCache(head);
   primBatcher->SetToViewport(head, *this);
 
   CD3DDevice* const device = D3D_GetDevice();
@@ -768,6 +772,8 @@ void moho::CUIManager::DrawUI(
   CD3DPrimBatcher* const primBatcher
 )
 {
+  // Added in our engine implementation: the vector pieces queued last frame go into the raster cache first.
+  MSDF_DrawRasterCache(head);
   SCFA_PROFILE_ZONE_NAMED("UI");
   primBatcher->SetToViewport(head, *this);
 
@@ -789,6 +795,8 @@ void moho::CUIManager::DrawHead(
   CD3DPrimBatcher* const primBatcher
 )
 {
+  // Added in our engine implementation: the vector pieces queued last frame go into the raster cache first.
+  MSDF_DrawRasterCache(head);
   primBatcher->SetToViewport(head, *this);
 
   CD3DDevice* const device = D3D_GetDevice();
@@ -800,6 +808,15 @@ void moho::CUIManager::DrawHead(
   if (IsValidFrameIndex(*this, head) && mFrames[static_cast<std::size_t>(head)]) {
     mFrames[static_cast<std::size_t>(head)]->RenderChildControls(primBatcher, 8);
   }
+
+  // Added in our engine implementation: the busy spinner over everything while frames run long (UiBusy.h).
+  CD3DDevice* const busyDevice = D3D_GetDevice();
+  UI_DrawBusyIndicator(
+    head,
+    *primBatcher,
+    static_cast<float>(busyDevice->GetHeadWidth(static_cast<unsigned int>(head))),
+    static_cast<float>(busyDevice->GetHeadHeight(static_cast<unsigned int>(head)))
+  );
 
   primBatcher->Flush();
 }
