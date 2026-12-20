@@ -1169,6 +1169,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/UICommandGraph.cpp
   moho/sim/CWldSessionTypes.cpp
   moho/sim/CWldSessionCore.cpp
+  moho/sim/SimSpeedTrace.cpp
   moho/sim/CWldSessionCommands.cpp
   moho/sim/WldSessionControl.cpp
   moho/sim/ReplayTimeline.cpp

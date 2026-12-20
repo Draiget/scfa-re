@@ -741,6 +741,11 @@ namespace moho
     LuaPlus::LuaStackObject highPriorityArg(state, 3);
     const bool highPriority = highPriorityArg.GetBoolean();
 
+    // Added in our engine implementation (issue #779): the sim-speed probe's loader shares the load's process-wide
+    // state, so it stops before the lobby's map load begins.
+    if (gStopBackgroundSim != nullptr) {
+      gStopBackgroundSim();
+    }
     CWldSessionLoaderImpl* const loader = GetWldSessionLoader();
     (void)loader->GetScenarioInfo(mapName, &gameMods, highPriority);
     return 0;

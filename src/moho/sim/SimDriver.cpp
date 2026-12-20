@@ -1090,6 +1090,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
     record.dispatchNanoseconds = dispatchNs > own ? dispatchNs - own : 0u;
     record.collections = static_cast<std::uint32_t>(::lua::GcSimCollections() - collectionsBefore);
     record.firstCollection = collectionsBefore;
+    record.atNanoseconds = SIM_LoadTraceNow();
     SIM_LoadTraceNote(record);
   }
   mSimSpeedSamples.Append(dispatchDurationMs);
@@ -2241,6 +2242,8 @@ DWORD CSimDriver::PerformNextEvent(
 /**
  * Factory that transfers stream/client ownership into a new CSimDriver instance.
  */
+void (*moho::gStopBackgroundSim)() = nullptr;
+
 ISTIDriver* moho::SIM_CreateDriver(
   CClientManagerImpl* clientManager,
   scfa::Stream* stream,
@@ -2335,6 +2338,11 @@ void moho::SIM_SetIssueWhilePaused(
 ) noexcept
 {
   gIssueWhilePaused.store(issue, std::memory_order_relaxed);
+}
+
+bool moho::SIM_IssueWhilePaused() noexcept
+{
+  return gIssueWhilePaused.load(std::memory_order_relaxed);
 }
 
 void moho::SIM_SetSessionPacing(

@@ -2637,6 +2637,10 @@ namespace
     };
 
     Say("Loading the map");
+    // Added in our engine implementation (issue #779): a sim-speed probe gives up its sim before this game's loads.
+    if (moho::gStopBackgroundSim != nullptr) {
+      moho::gStopBackgroundSim();
+    }
     const Clock::time_point loadStart = Clock::now();
     moho::SWldGameData gameData{};
     if (auto loaded = scfa::headless::LoadSessionScenario(*sessionInfo, gameData); !loaded) {

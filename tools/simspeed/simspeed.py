@@ -315,9 +315,13 @@ class Series:
             self.collection_index = {row[0] - 1 for row in rows if row[3] > 0}
             gc_ms = [mark + sweep + final for _, mark, sweep, final in self.gc]
             self.dispatch_collection_ms = {row[0] - 1: sum(gc_ms[row[4]:row[4] + row[3]]) for row in rows if row[3] > 0}
+            heaps = [blocks for blocks, _, _, _ in self.gc]
+            self.dispatch_collection_heap = {row[0] - 1: max(heaps[row[4]:row[4] + row[3]] or [0])
+                                             for row in rows if row[3] > 0}
         else:
             self.collection_index = {c[0] for c in data.get("collections", [])}
             self.dispatch_collection_ms = None
+            self.dispatch_collection_heap = None
 
     @classmethod
     def read(cls, path):
@@ -348,6 +352,13 @@ class Series:
         if self.dispatch_collection_ms is None:
             return None
         return [self.dispatch_collection_ms.get(i, 0.0) for i, _ in self.dispatch]
+
+    def beat_collection_heap(self):
+        """Per dispatch, in order, the heap (the log's nblocks) of the largest collection it ran and 0 on regular
+        beats: where the predicted PC's G_m(H) is read. None for a format-1 trace."""
+        if self.dispatch_collection_heap is None:
+            return None
+        return [self.dispatch_collection_heap.get(i, 0) for i, _ in self.dispatch]
 
     def units_by_index(self):
         """Units for every beat index, held from the last load sample (every 10 beats)."""

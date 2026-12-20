@@ -182,6 +182,20 @@ namespace moho
     sReplayGameVersion = gameVersion;
   }
 
+  SScfaSessionState SCFA_SaveSessionState() noexcept
+  {
+    return {sSessionGameVersion, sReplayGameVersion, gScfaSessionSimFixes};
+  }
+
+  void SCFA_RestoreSessionState(
+    const SScfaSessionState& state
+  ) noexcept
+  {
+    sSessionGameVersion = state.sessionGameVersion;
+    sReplayGameVersion = state.replayGameVersion;
+    gScfaSessionSimFixes = state.simFixes;
+  }
+
   int SCFA_ParseLuaVersionFile(
     const std::string_view text
   ) noexcept
