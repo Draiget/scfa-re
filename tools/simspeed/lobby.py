@@ -153,6 +153,14 @@ def pick(refs, players, ai, map_size, count=10):
     return ranked[:count]
 
 
+def lowest_held(capped, window=SLOW_BEATS):
+    """The lowest speed held for `window` beats: the smallest maximum over any window of that many beats; None for a
+    series shorter than the window."""
+    if len(capped) < window:
+        return None
+    return min(max(capped[t:t + window]) for t in range(len(capped) - window + 1))
+
+
 def evaluate(dispatch, speeds, requested, lag):
     capped, run, slow = [], 0, -1.0
     for t, s in enumerate(speeds):
@@ -161,18 +169,27 @@ def evaluate(dispatch, speeds, requested, lag):
         run = run + 1 if s < 0 else 0
         if run == SLOW_BEATS and slow < 0:
             slow = (t + 1 - run) / 600.0
-    capped.sort()
-    return {"speed": capped[(len(capped) - 1) // 2] if capped else requested,
+    speed = sorted(capped)[(len(capped) - 1) // 2] if capped else requested
+    lowest = min(speed, lowest_held(capped)) if len(capped) >= SLOW_BEATS else speed
+    return {"speed": speed,
             "throughput": m.throughput(dispatch, requested, lag_ms=lag, follow_speed=True),
-            "p99": m.quantile(dispatch, 0.99), "slow": slow}
+            "p99": m.quantile(dispatch, 0.99), "slow": slow, "lowest": lowest,
+            "below": sum(1 for s in capped if s < 0) / len(capped) if capped else 0.0,
+            "minutes": len(capped) / 600.0}
 
 
 def aggregate(outcomes, beyond):
     if not outcomes:
-        return {"speed": 0, "throughput": 0.0, "p99": 0.0, "share": 0.0, "from": -1.0, "to": -1.0, "beyond": beyond}
+        return {"speed": 0, "throughput": 0.0, "p99": 0.0, "share": 0.0, "from": -1.0, "to": -1.0, "lowest": 0,
+                "below": 0.0, "slow_at": -1.0, "beyond": beyond}
     speeds = sorted(o["speed"] for o in outcomes)
-    minutes = [o["slow"] for o in outcomes if o["slow"] >= 0]
+    slowed = [o for o in outcomes if o["slow"] >= 0]
+    minutes = [o["slow"] for o in slowed]
     return {"speed": speeds[(len(speeds) - 1) // 2],
+            "lowest": min(o["lowest"] for o in outcomes),
+            "below": st.median(o["below"] for o in slowed) if slowed else 0.0,
+            "slow_at": st.median(o["slow"] / o["minutes"] if o["minutes"] > 0 else 0.0 for o in slowed)
+            if slowed else -1.0,
             "throughput": st.median(o["throughput"] for o in outcomes),
             "p99": st.median(o["p99"] for o in outcomes),
             "share": len(minutes) / len(outcomes),

@@ -270,6 +270,9 @@ namespace
     SetNumber(L, "share", p.share);
     SetNumber(L, "from", p.fromMinute);
     SetNumber(L, "to", p.toMinute);
+    SetNumber(L, "lowest", p.lowest);
+    SetNumber(L, "below", p.belowShare);
+    SetNumber(L, "slowAt", p.slowAt);
     SetBool(L, "beyond", p.beyond);
   }
 
@@ -415,10 +418,10 @@ namespace
 
   /**
    * table|nil = ScfaSimSpeed_Predict{ count, curves = { [i] = curve text or false }, players, ai, mapSize, requested,
-   * lag }: per player { known, speed, throughput, p99, share, from, to, beyond }, the same for the whole game (with
-   * `missing`, the players without a curve) and how many reference games it rests on; { pending = true } while it is
-   * being made (ScfaSimSpeed_Busy), and nil without reference games. Answers are kept, as the lobby asks on every
-   * refresh.
+   * lag }: per player { known, speed, throughput, p99, share, from, to, lowest, below, slowAt, beyond }, the same for
+   * the whole game (with `missing`, the players without a curve) and how many reference games it rests on;
+   * { pending = true } while it is being made (ScfaSimSpeed_Busy), and nil without reference games. Answers are kept,
+   * as the lobby asks on every refresh.
    */
   int PredictBody(
     lua_State* const L
