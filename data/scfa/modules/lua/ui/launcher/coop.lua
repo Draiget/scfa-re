@@ -160,7 +160,7 @@ function FetchMap(view, mission, after)
         -- A game joined or started while the map came: the map stays, the mission isn't hosted over it.
         local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
         if status.match == 'preparing' or status.match == 'running' then
-            Say('The map of ' .. mission.name .. ' is installed; not started, as a game started meanwhile.', true)
+            Say('The map of ' .. mission.name .. ' is installed; not ' .. verb .. 'ed, as a game started meanwhile.', true)
             return
         end
         if after then
