@@ -55,7 +55,8 @@ namespace moho
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed, and Android sets an app's threads on others
   /**
    * Added in our engine implementation: keeps the threads that draw and simulate (PlaceCurrentThread) on a phone's fast
-   * cores (FastCores.h) while `sys_FastCores` is on, and gives every other thread all of them, so that loading, sound
+   * cores (FastCores.h) while `sys_FastCores` is on and `sys_ThreadPlacement` pins none, and gives every other thread
+   * all of them, so that loading, sound
    * and the network find room on the slow ones. Called each frame on the main thread and looks once a second: Android
    * gives a process's threads other CPUs as the player leaves the app and comes back (kernels before Linux 6.2 forget a
    * thread's own with that), and a core it pauses comes back too.

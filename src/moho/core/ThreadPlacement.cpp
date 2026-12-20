@@ -310,9 +310,39 @@ namespace moho
   {
     bool sys_FastCores = false; // on only once a device shows a gain; the ratings are logged either way
 
-    /// The threads that draw and simulate, by PlaceCurrentThread.
-    std::mutex sGameThreadsMutex;
-    std::set<std::uint32_t> sGameThreads;
+    /// The threads that draw and simulate, by PlaceCurrentThread, while they run.
+    struct GameThreads
+    {
+      std::mutex mutex;
+      std::set<std::uint32_t> ids;
+    };
+
+    [[nodiscard]] GameThreads& Games()
+    {
+      static GameThreads* const games = new GameThreads(); // never deleted: a thread may end after static teardown
+      return *games;
+    }
+
+    /// Counts the calling thread among them until it ends: the kernel gives an ended thread's id to a later one.
+    void MarkGameThread()
+    {
+      struct Mark
+      {
+        std::uint32_t id = platform::posix::CurrentThreadId();
+        Mark()
+        {
+          const std::lock_guard<std::mutex> lock(Games().mutex);
+          Games().ids.insert(id);
+        }
+        ~Mark()
+        {
+          const std::lock_guard<std::mutex> lock(Games().mutex);
+          Games().ids.erase(id);
+        }
+      };
+      static thread_local const Mark mark;
+      (void)mark;
+    }
 
     TConVar<bool> gTConVar_sys_FastCores(
       "sys_FastCores",
@@ -356,6 +386,15 @@ namespace moho
     if (!sys_FastCores && (sWanted == 0 || sWanted == kEvery)) {
       return; // once restored, leave placement to Android
     }
+    // sys_ThreadPlacement's pins name a core per thread, which a once-a-second mask for all of them would undo.
+    if (const int mode = ResolvePlacementMode(); mode == 1 || mode == 2) {
+      static bool sSaid = false;
+      if (sys_FastCores && !sSaid) {
+        sSaid = true;
+        scfa::Logf("ThreadPlacement: sys_FastCores left off, as sys_ThreadPlacement pins the threads");
+      }
+      return;
+    }
     const std::uint64_t wanted = sys_FastCores ? sFast : kEvery;
     const std::uint64_t found = platform::posix::ThreadCpuMask();
     const bool lost = wanted != sWanted || found != sGiven;
@@ -368,17 +407,11 @@ namespace moho
       }
     }
     // A thread starts with the cores of the one that starts it, so the others are given all of them back.
+    MarkGameThread(); // this one draws, and may not have its role yet
     {
-      const std::lock_guard<std::mutex> lock(sGameThreadsMutex);
-      sGameThreads.insert(platform::posix::CurrentThreadId()); // this one draws, and may not have its role yet
-      std::set<std::uint32_t> running;
+      const std::lock_guard<std::mutex> lock(Games().mutex);
       platform::posix::SetThreadsCpuMasks([&](const std::uint32_t thread) {
-        running.insert(thread);
-        return sGameThreads.contains(thread) ? wanted : kEvery;
-      });
-      // An ended thread's id goes to the next new thread, which must not inherit its place.
-      std::erase_if(sGameThreads, [&](const std::uint32_t thread) {
-        return !running.contains(thread);
+        return Games().ids.contains(thread) ? wanted : kEvery;
       });
     }
     if (!lost) {
@@ -402,10 +435,7 @@ namespace moho
   )
   {
 #if SCFA_PLATFORM_ANDROID // KeepToFastCores sets their cores
-    {
-      const std::lock_guard<std::mutex> lock(sGameThreadsMutex);
-      sGameThreads.insert(platform::posix::CurrentThreadId());
-    }
+    MarkGameThread();
 #endif
     const int mode = ResolvePlacementMode();
     if (mode != 1 && mode != 2) {
