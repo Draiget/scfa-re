@@ -86,6 +86,21 @@ namespace moho
     bool valid = false;
   };
 
+  /**
+   * Added in our engine implementation: one string's glyph quads (MsdfRetained) and everything they were made from,
+   * so the same string drawn the same way is queued again (CD3DFont::RenderRetained).
+   */
+  struct MsdfRetainedText
+  {
+    MsdfRetained quads;
+    std::string text;
+    std::uint32_t inputs[16] = {};
+    const void* font = nullptr;
+    const void* pageTexture = nullptr;
+    std::shared_ptr<CD3DDynamicTextureSheet> page;
+    float cursor[3] = {};
+  };
+
   class MsdfTextGpuRenderer
   {
   public:
@@ -148,7 +163,7 @@ namespace moho
      * Added in our engine implementation: the next QueueShape and QueuePicture calls are recorded into `into` until
      * EndRetain, which keeps the record only when they were `drawn` and every piece came from the raster cache.
      */
-    void BeginRetain(MsdfRetained& into, const CD3DPrimBatcher& batcher);
+    void BeginRetain(MsdfRetained& into, const CD3DPrimBatcher& batcher, bool fromCache = true);
     void EndRetain(bool drawn);
 
     /**
@@ -156,6 +171,13 @@ namespace moho
      * the batcher clips and transforms as it did; false, having queued nothing, when the caller must queue anew.
      */
     [[nodiscard]] bool Replay(CD3DPrimBatcher& batcher, MsdfRetained& retained);
+
+    /**
+     * Added in our engine implementation: queues a string's recorded glyph quads again from atlas page `page`, when
+     * the batcher clips as it did; false, having queued nothing, when the string must be drawn anew.
+     */
+    [[nodiscard]] bool
+    ReplayText(CD3DPrimBatcher& batcher, const std::shared_ptr<CD3DDynamicTextureSheet>& page, MsdfRetained& retained);
 
     /** Draws the pending quads. */
     void Flush();

@@ -1582,6 +1582,7 @@ namespace moho
   struct UiShapeLayer; // moho/ui/UiShape.h
   struct UiPlot;       // moho/ui/UiShape.h
   struct MsdfRetained; // moho/render/font/MsdfTextGpuRenderer.h
+  struct MsdfRetainedText; // moho/render/font/MsdfTextGpuRenderer.h
 
   class CMauiBitmap : public CMauiControl
   {
@@ -2303,6 +2304,10 @@ namespace moho
     CScriptLazyVar_float mFontAscentLV{};
     CScriptLazyVar_float mFontDescentLV{};
     CScriptLazyVar_float mFontExternalLeadingLV{};
+    /// Added in our engine implementation: the drop shadow's and the text's glyph quads as last drawn
+    /// (CD3DFont::RenderRetained).
+    std::shared_ptr<MsdfRetainedText> mRetainedShadow;
+    std::shared_ptr<MsdfRetainedText> mRetainedText;
   };
 
   class CMauiBorder : public CMauiControl

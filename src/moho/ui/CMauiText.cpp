@@ -9,6 +9,7 @@
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/render/font/MsdfFontCheck.h"
 #include "moho/render/font/MsdfFontRegistry.h"
+#include "moho/render/font/MsdfTextGpuRenderer.h"
 
 namespace
 {
@@ -267,7 +268,12 @@ void moho::CMauiText::DoRender(
     const std::uint32_t shadowColor = this->AdjustARGBAlpha(mColor & 0xFF000000u);
     const float shadowMaxAdvance = mClipToWidth ? Layout(kLayoutWidth) : scfa::NaN;
     const moho::math::Vector3f shadowOrigin{originX + textScale, baselineY + textScale, 0.0f};
-    (void)font->Render(text, primBatcher, shadowOrigin, xAxis, yAxis, shadowColor, 1.0f, shadowMaxAdvance);
+    if (!mRetainedShadow) {
+      mRetainedShadow = std::make_shared<MsdfRetainedText>();
+    }
+    (void)font->RenderRetained(
+      *mRetainedShadow, text, primBatcher, shadowOrigin, xAxis, yAxis, shadowColor, shadowMaxAdvance
+    );
   }
 
   // Main text run.
@@ -278,7 +284,10 @@ void moho::CMauiText::DoRender(
   const std::uint32_t color = (mColor & 0x00FFFFFFu) - (alphaMagnitude << 24);
 
   const moho::math::Vector3f origin{originX, baselineY, 0.0f};
-  (void)font->Render(text, primBatcher, origin, xAxis, yAxis, color, 1.0f, maxAdvance);
+  if (!mRetainedText) {
+    mRetainedText = std::make_shared<MsdfRetainedText>();
+  }
+  (void)font->RenderRetained(*mRetainedText, text, primBatcher, origin, xAxis, yAxis, color, maxAdvance);
 }
 
 /**
