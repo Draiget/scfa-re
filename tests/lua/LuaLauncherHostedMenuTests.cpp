@@ -96,7 +96,7 @@ namespace
           if string.find(path, 'gamecards.lua', 1, true) then
               return { WhyNotJoinable = function(g) if g.full then return 'Full' end end }
           end
-          return { Low = function() return false end, Message = function() end }
+          return { Low = function() return false end, Message = function(_, title) said = title end }
       end
       function FafOnline_Status() return { match = 'running', matchGame = '1', lobby = 'signedin' } end
       function FafOnline_Games() return { { uid = '2', password = true } } end
@@ -117,6 +117,11 @@ namespace
           function(game) assert(game.uid == '2') switched = switched + 1 end)
       assert(menu.page == 'online' and menu.lastStatus.match == 'running')
       assert(not menu:WatchReplay('example') and not menu:HostRequest({}))
+      -- A co-op mission alone and a restart on another featured mod would end the room too.
+      said = nil
+      assert(not menu:PlayCoopAlone('coop_mission') and said == 'In a lobby')
+      said = nil
+      assert(not menu:RestartOn('coop', 'join') and said == 'In a lobby')
       -- A full game neither switches nor returns.
       menu:JoinGame({ uid = '3', full = true })
       assert(switched == 0 and returned == 0)
@@ -129,6 +134,43 @@ namespace
       -- The player's own game returns to the room.
       menu:JoinGame({ uid = '1' })
       assert(returned == 1)
+    )LUA");
+  }
+
+  TEST_F(
+    LuaLauncherHostedMenu,
+    AConfirmedSwitchWaitsForTheRoomToCloseAndSurvivesANewLauncher
+  )
+  {
+    Run(R"LUA(
+      function import(path)
+          if string.find(path, 'gamecards.lua', 1, true) then
+              return { WhyNotJoinable = function() end }
+          end
+          return { Low = function() return false end, Message = function() end }
+      end
+      frontEnd = { scfaHostedRoomJoin = { uid = '2', server = false } }
+      function GetFrontEndData(key) return frontEnd[key] end
+      function SetFrontEndData(key, value) frontEnd[key] = value end
+      function FafOnline_Games() return { { uid = '2' } } end
+      function FafOnline_ServerGames() return {} end
+      function LOG() end
+    )LUA");
+    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+      local joined = {}
+      local function NewLauncher(match)
+          local menu = setmetatable({ lastStatus = { lobby = 'signedin', match = match } }, Launcher)
+          menu.JoinGame = function(self, game) table.insert(joined, game.uid) end
+          return menu
+      end
+      -- The room is still closing: nothing is taken, and the switch stays for the next launcher.
+      NewLauncher('running'):TakePendingJoin()
+      assert(table.getn(joined) == 0 and frontEnd.scfaHostedRoomJoin.uid == '2')
+      -- A launcher built again once the room has closed joins the chosen game, once.
+      local menu = NewLauncher('idle')
+      menu:TakePendingJoin()
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 1 and joined[1] == '2' and not frontEnd.scfaHostedRoomJoin)
     )LUA");
   }
 } // namespace

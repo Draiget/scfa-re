@@ -2606,19 +2606,13 @@ function Launcher:TakePendingJoin()
     if self.takingJoin or not status or status.lobby ~= 'signedin' then
         return
     end
-    if not self.checkedRoomJoin then
-        self.checkedRoomJoin = true
-        local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
-        if ok and type(pending) == 'table' and pending.uid then
-            SetFrontEndData('scfaHostedRoomJoin', false)
-            self.roomJoin = pending
-        end
-    end
+    -- Kept in the front end's data until taken: a launcher built again while the room closes finds it too.
+    local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
     local uid, server, source
-    if self.roomJoin then
+    if ok and type(pending) == 'table' and pending.uid then
         if status.match == 'running' or status.match == 'ending' then return end
-        uid, server, source = self.roomJoin.uid, self.roomJoin.server, 'lobby'
-        self.roomJoin = nil
+        SetFrontEndData('scfaHostedRoomJoin', false)
+        uid, server, source = pending.uid, pending.server, 'lobby'
     elseif rawget(_G, 'FafOnline_TakeDiscordJoin') then
         uid, source = FafOnline_TakeDiscordJoin(), 'Discord'
     end
@@ -4768,7 +4762,7 @@ end
 --- Reuse the launcher's pages, navigation and refresh loop without starting another front end.
 --- The room owns this root and the online session. Only a confirmed switch can replace it.
 function OpenHostedMenu(root, back, switch)
-    local menu = setmetatable({ root = root, hosted = true, page = 'online' }, Launcher)
+    local menu = setmetatable({ root = root, hosted = true, page = 'online', low = Theme.Low() }, Launcher)
     local function Stay()
         local reason = 'Leave the lobby before starting another session or changing accounts.'
         Message(root, 'In a lobby', reason)
@@ -4779,6 +4773,8 @@ function OpenHostedMenu(root, back, switch)
     menu.OpenHostDialog, menu.HostRequest, menu.Join = Stay, Stay, Stay
     menu.StartTutorial, menu.WatchReplay, menu.PreviewUnit = Stay, Stay, Stay
     menu.SetServer, menu.SignOut = Stay, Stay
+    -- A co-op mission alone, and a restart on another featured mod, end the room too.
+    menu.PlayCoopAlone, menu.RestartOn = Stay, Stay
     function menu:ProfileMenu()
         self:ShowProfile(self.lastStatus.login)
     end

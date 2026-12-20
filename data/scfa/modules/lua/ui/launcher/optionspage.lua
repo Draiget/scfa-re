@@ -212,6 +212,12 @@ function Model(view)
     function view:Apply()
         local logic = Logic()
         logic.SetSummonRestartDialogCallback(function(proceed, cancel)
+            if launcher.hosted then
+                -- Browsing from a lobby: a restart would end the room without its own Leave, so the change goes back.
+                UIUtil.QuickDialog(GetFrame(0), 'Leave the lobby before changing options that need a restart.', 'OK',
+                    cancel, nil, nil, nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 1 })
+                return
+            end
             -- Added in our engine implementation (issue #729): outside a match the game starts again by itself.
             local label, button = import('/scfa/modules/lua/ui/restart.lua').Button(proceed)
             UIUtil.QuickDialog(GetFrame(0), 'Some of these changes take effect only after the game starts again.',
