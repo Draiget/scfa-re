@@ -1539,7 +1539,11 @@ TEST(
       return {};
     }
     if (command == "game_host") {
-      return {R"({"command":"game_launch","uid":103,"mod":"faf","args":["/numgames",5]})"
+      return {R"({"command":"game_info","uid":104,"state":"playing","visibility":"friends"})"
+              "\n"
+              R"({"command":"game_info","uid":105,"state":"closed"})"
+              "\n"
+              R"({"command":"game_launch","uid":103,"mod":"faf","args":["/numgames",5]})"
               "\n"};
     }
     return {};
@@ -1562,6 +1566,13 @@ TEST(
   ASSERT_TRUE(WaitUntil([&] {
     return ponged.load() && lobby.Games().size() == 5u;
   }));
+  const auto openRevision = lobby.OpenGamesRevision();
+  const auto openGames = lobby.Games(true);
+  ASSERT_EQ(openGames.size(), 4u);
+  EXPECT_EQ(openGames.front().uid, "104");
+  EXPECT_EQ(openGames.back().uid, "107");
+  EXPECT_GT(openRevision, 0u);
+  EXPECT_EQ(openRevision, lobby.OpenGamesRevision());
   const auto games = lobby.Games();
   ASSERT_EQ(games.size(), 5u);
   EXPECT_EQ(games[0].uid, "102");
@@ -1594,6 +1605,11 @@ TEST(
   }));
   EXPECT_EQ(messages.front().String("command"), "welcome");
   EXPECT_EQ(messages.back().Get("uid")->text, "103");
+  EXPECT_GT(lobby.OpenGamesRevision(), openRevision);
+  const auto remaining = lobby.Games(true);
+  ASSERT_EQ(remaining.size(), 2u);
+  EXPECT_EQ(remaining.front().uid, "106");
+  EXPECT_EQ(remaining.back().uid, "107");
   EXPECT_TRUE(lobby.Message().contains("hello")) << lobby.Message();
   lobby.Disconnect();
 

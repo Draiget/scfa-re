@@ -235,13 +235,23 @@ namespace scfa::online
     return mPlayerId;
   }
 
-  std::vector<FafGame> FafServerSession::Games() const
+  std::uint64_t FafServerSession::OpenGamesRevision() const
+  {
+    std::lock_guard<std::mutex> lock(mLock);
+    return mOpenGamesRevision;
+  }
+
+  std::vector<FafGame> FafServerSession::Games(
+    const bool openOnly
+  ) const
   {
     std::lock_guard<std::mutex> lock(mLock);
     std::vector<FafGame> games;
     games.reserve(mGames.size());
     for (const auto& [uid, game] : mGames) {
-      games.push_back(game);
+      if (!openOnly || game.state == "open") {
+        games.push_back(game);
+      }
     }
     return games;
   }
@@ -272,6 +282,7 @@ namespace scfa::online
     {
       std::lock_guard<std::mutex> lock(mLock);
       mGames.clear();
+      ++mOpenGamesRevision;
       mMessages.clear();
       mCounts.clear();
       mLogin.clear();
@@ -513,6 +524,10 @@ namespace scfa::online
         FafGame game = ReadGame(node);
         if (game.uid.empty()) {
           return;
+        }
+        const auto previous = mGames.find(game.uid);
+        if (game.state == "open" || (previous != mGames.end() && previous->second.state == "open")) {
+          ++mOpenGamesRevision;
         }
         if (game.state == "closed") {
           mGames.erase(game.uid);

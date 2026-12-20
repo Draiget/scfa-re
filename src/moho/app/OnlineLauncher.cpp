@@ -25,6 +25,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -483,6 +484,74 @@ namespace
     bool haveMe = false;
     /// Every player the lobby told us about (player_info), by login: ratings, country and clan for the game list.
     std::map<std::string, LaunchPlayer> players;
+    // Map nodes keep their address across other inserts and erases. Drop the ID before erasing its player.
+    std::map<std::string, const LaunchPlayer*> playersById;
+
+    void ClearPlayers()
+    {
+      openPlayers.clear();
+      ++openPlayerRevision;
+      playersById.clear();
+      players.clear();
+    }
+
+    void UpdatePlayer(
+      LaunchPlayer record,
+      bool offline
+    )
+    {
+      if (offline) {
+        auto found = players.find(record.login);
+        if (record.login.empty()) {
+          if (const auto byId = playersById.find(record.id); byId != playersById.end()) {
+            found = players.find(byId->second->login);
+          }
+        }
+        // A delayed departure may name a login that another account has already taken.
+        if (
+          found != players.end() && (record.id.empty() || found->second.id.empty() || found->second.id == record.id)
+        ) {
+          InvalidatePlayer(found->first);
+          playersById.erase(found->second.id);
+          players.erase(found);
+        }
+        return;
+      }
+      if (record.login.empty()) {
+        return;
+      }
+      if (haveMe && (me.id.empty() || record.id.empty() ? record.login == me.login : record.id == me.id)) {
+        me = record; // the ratings after a game
+      }
+      InvalidatePlayer(record.login);
+      auto& current = players[record.login];
+      if (current.id != record.id) {
+        playersById.erase(current.id);
+        if (!record.id.empty()) {
+          auto& previous = playersById[record.id];
+          if (previous) {
+            // The same account arrived under a new nickname.
+            InvalidatePlayer(previous->login);
+            players.erase(previous->login);
+          }
+          previous = &current;
+        }
+      }
+      current = std::move(record);
+    }
+
+    std::set<std::string> openPlayers;
+    std::uint64_t openPlayerRevision = 0;
+
+    void InvalidatePlayer(
+      const std::string& login
+    )
+    {
+      if (openPlayers.contains(login)) {
+        ++openPlayerRevision;
+      }
+    }
+
     std::string notice;
     /// The player's friends and foes by FAF id, as the lobby's `social` message lists them (and changes made since).
     std::set<std::string> friends;
@@ -1666,7 +1735,7 @@ namespace
     const int limit = lua_isnumber(L, 2) ? std::max(1, static_cast<int>(lua_tonumber(L, 2))) : 100;
     lua_newtable(L);
     int count = 0;
-    int matching = 0;
+    std::size_t matching = 0;
     for (const auto& [login, player] : s.players) {
       if (!text.empty() && Lower(login).find(text) == std::string::npos) {
         continue;
@@ -1676,9 +1745,13 @@ namespace
         lua_pushnumber(L, static_cast<lua_Number>(++count));
         PushContact(L, s, player);
         lua_rawset(L, -3);
+        // Notifications ask for one row and the total. The unfiltered total is already known.
+        if (text.empty() && count == limit) {
+          break;
+        }
       }
     }
-    lua_pushnumber(L, static_cast<lua_Number>(matching));
+    lua_pushnumber(L, static_cast<lua_Number>(text.empty() ? s.players.size() : matching));
     return 2;
   }
 
@@ -1691,10 +1764,6 @@ namespace
   )
   {
     Service& s = TheService();
-    std::map<std::string, const LaunchPlayer*> online;
-    for (const auto& [login, player] : s.players) {
-      online[player.id] = &player;
-    }
     lua_newtable(L);
     for (const auto& [key, ids] : {std::pair{"friends", &s.friends}, std::pair{"foes", &s.foes}}) {
       lua_pushstring(L, key);
@@ -1702,7 +1771,7 @@ namespace
       int count = 0;
       for (const std::string& id : *ids) {
         lua_pushnumber(L, static_cast<lua_Number>(++count));
-        if (const auto it = online.find(id); it != online.end()) {
+        if (const auto it = s.playersById.find(id); it != s.playersById.end()) {
           PushContact(L, s, *it->second);
           SetBool(L, "online", true);
         } else {
@@ -2095,10 +2164,8 @@ namespace
     if (s.haveMe && s.me.id == id) {
       return s.me.login;
     }
-    for (const auto& [login, player] : s.players) {
-      if (player.id == id) {
-        return login;
-      }
+    if (const auto it = s.playersById.find(id); it != s.playersById.end()) {
+      return it->second->login;
     }
     return {};
   }
@@ -2384,9 +2451,21 @@ namespace
     lua_State* const L
   )
   {
+    auto& service = TheService();
+    const bool openOnly = lua_gettop(L) >= 1 && lua_isstring(L, 1) && std::string_view(lua_tostring(L, 1)) == "open";
+    std::string revision;
+    if (openOnly) {
+      revision = std::to_string(service.lobby.OpenGamesRevision()) + "/" + std::to_string(service.openPlayerRevision);
+      if (lua_gettop(L) >= 2 && lua_isstring(L, 2) && revision == lua_tostring(L, 2)) {
+        lua_pushnil(L);
+        lua_pushstring(L, revision.c_str());
+        return 2;
+      }
+      service.openPlayers.clear();
+    }
     lua_newtable(L);
     int index = 1;
-    for (const FafGame& game : TheService().lobby.Games()) {
+    for (const FafGame& game : service.lobby.Games(openOnly)) {
       lua_newtable(L);
       SetField(L, "uid", game.uid);
       SetField(L, "title", game.title);
@@ -2431,9 +2510,12 @@ namespace
         lua_newtable(L);
         int playerIndex = 1;
         for (const std::string& login : logins) {
+          if (openOnly) {
+            service.openPlayers.insert(login);
+          }
           lua_newtable(L);
           SetField(L, "login", login);
-          if (const auto player = TheService().players.find(login); player != TheService().players.end()) {
+          if (const auto player = service.players.find(login); player != service.players.end()) {
             SetField(L, "country", player->second.country);
             SetField(L, "clan", player->second.clan);
             const auto rating = player->second.ratings.find(game.ratingType.empty() ? "global" : game.ratingType);
@@ -2455,6 +2537,10 @@ namespace
         SetField(L, "ratingMax", *game.ratingMax);
       }
       lua_rawseti(L, -2, index++);
+    }
+    if (openOnly) {
+      lua_pushstring(L, revision.c_str());
+      return 2;
     }
     return 1;
   }
@@ -4170,7 +4256,8 @@ namespace
       &Binding<&GamesBody>,
       nullptr,
       "<global>",
-      "table FafOnline_Games() - FAF's open and running games."
+      "table FafOnline_Games() - open and running games. With open and a revision, returns changed open games or nil "
+      "and the current revision."
     );
     static CScrLuaBinder join(
       moho::SCR_UserLuaInitSet(),
@@ -4705,8 +4792,9 @@ void moho::ONLINE_Frame()
       (void)s.lobby.Send(JsonObject({{"command", JsonString("matchmaker_info")}}));
     }
   }
-  if (s.lobby.GetState() != FafServerSession::State::SignedIn && s.askedQueues) {
+  if (s.lobby.GetState() != FafServerSession::State::SignedIn && (s.askedQueues || !s.players.empty())) {
     s.askedQueues = false;
+    s.ClearPlayers();
     s.searching.clear();
     s.matchmaking = "idle";
     // The lobby drops a party member whose connection ends (party_service.py on_connection_lost).
@@ -4717,11 +4805,12 @@ void moho::ONLINE_Frame()
   for (const JsonNode& message : s.lobby.TakeMessages()) {
     const std::string command = message.String("command");
     if (command == "welcome") {
+      s.ClearPlayers();
       if (const JsonNode* const me = message.Get("me")) {
         s.me = ReadLaunchPlayer(*me);
         s.haveMe = true;
       }
-    } else if (command == "player_info") {
+    } else if (command == "player_info" && s.lobby.GetState() == FafServerSession::State::SignedIn) {
       if (
         const JsonNode* const players = message.Get("players");
         players != nullptr && players->kind == JsonNode::Kind::Array
@@ -4729,16 +4818,7 @@ void moho::ONLINE_Frame()
         for (const JsonNode& player : players->items) {
           LaunchPlayer record = ReadLaunchPlayer(player);
           // A player who left FAF: the lobby says so with state "offline" (Java commons' Player.State).
-          if (player.String("state") == "offline") {
-            s.players.erase(record.login);
-            continue;
-          }
-          if (record.login == s.me.login) {
-            s.me = record; // the ratings after a game
-          }
-          if (!record.login.empty()) {
-            s.players[record.login] = std::move(record);
-          }
+          s.UpdatePlayer(std::move(record), player.String("state") == "offline");
         }
       }
     } else if (command == "social") {
