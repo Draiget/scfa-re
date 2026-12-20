@@ -87,10 +87,13 @@ function LocalValue()
     return type(value) == 'number' and value or nil
 end
 
+--- Keeps a player's curve text; longer than the engine accepts (4,096 characters), it is dropped. True when it changed.
 function SetCurve(name, text)
-    if name and type(text) == 'string' and text ~= '' then
+    if name and type(text) == 'string' and text ~= '' and string.len(text) <= 4096 and curves[name] ~= text then
         curves[name] = text
+        return true
     end
+    return false
 end
 
 function Curve(name)

@@ -1449,19 +1449,16 @@ do
         handler.Handle = function(data)
             -- FAF's Accept has checked that a message naming a player comes from that player or the host; other
             -- players' curves are taken from the host only.
-            local ownCurve = data.PlayerName and type(data.Curve) == 'string'
-            if ownCurve then
-                SimSpeed.SetCurve(data.PlayerName, data.Curve)
-            end
+            local newCurve = data.PlayerName and SimSpeed.SetCurve(data.PlayerName, data.Curve)
             if type(data.Curves) == 'table' and IsFromHost(data) then
                 for name, text in data.Curves do
                     SimSpeed.SetCurve(name, text)
                 end
             end
             handle(data)
-            -- FAF's handler passes the values on; the curves go with them, for players not linked to the sender yet.
-            -- Every time a player sends theirs: a player who joins or rejoins sends it, and gets everyone's back.
-            if ownCurve and lobbyComm and lobbyComm:IsHost() then
+            -- FAF's handler passes the values on; the curves go with them, for players not linked to the sender yet,
+            -- when one changed. A newcomer gets them all when they join (SendCurvesToNewcomers).
+            if newCurve and lobbyComm and lobbyComm:IsHost() then
                 lobbyComm:BroadcastData({ Type = 'CPUBenchmark', Benchmarks = CPU_Benchmarks,
                     Curves = SimSpeed.Curves() })
             end
