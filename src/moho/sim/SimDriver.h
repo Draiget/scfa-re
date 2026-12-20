@@ -465,7 +465,8 @@ namespace moho
      */
     void DrawNetworkStatsPanel(CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
 
-    DWORD PerformNextEvent();
+    /** Added in our engine implementation: `sleepMilliseconds` lets shutdown poll the stopping thread faster. */
+    DWORD PerformNextEvent(DWORD sleepMilliseconds = 100);
 
     // ---- diagnostics-only readouts (crash report section; no behaviour) ----
     [[nodiscard]] int32_t DiagDispatchBeat() const

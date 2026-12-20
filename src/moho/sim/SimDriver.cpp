@@ -1247,7 +1247,9 @@ void CSimDriver::ShutDown()
 
     while (mState != EDriverState::Stopped && mState != EDriverState::Failed) {
       lock.unlock();
-      PerformNextEvent();
+      // Added in our engine implementation: the stop notify doesn't end the sleep, so a short one keeps
+      // a replay seek from waiting up to 100 ms here.
+      PerformNextEvent(1);
       lock.lock();
     }
 
@@ -2217,7 +2219,9 @@ void CSimDriver::DrawNetworkStats(
 /**
  * Performs one client-manager beat, pumps wx pending/idle events, then sleeps alertably.
  */
-DWORD CSimDriver::PerformNextEvent()
+DWORD CSimDriver::PerformNextEvent(
+  const DWORD sleepMilliseconds
+)
 {
   {
     fa::mutex::scoped_lock lock(mLock);
@@ -2231,7 +2235,7 @@ DWORD CSimDriver::PerformNextEvent()
     sAppPumpEvents();
   }
 
-  return SleepEx(100, TRUE);
+  return SleepEx(sleepMilliseconds, TRUE);
 }
 
 /**
