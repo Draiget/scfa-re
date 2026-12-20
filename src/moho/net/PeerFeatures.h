@@ -52,6 +52,10 @@ namespace moho
     /// The game runs its peer links itself (`net_NativeNet`, `/nativenet`), not a launcher's ICE adapter: the in-game
     /// Connectivity window says which players' links are their own game's.
     NativeLinks = 10,
+    /// Every build since #712: this client records the sim fixes a game plays with in its launch
+    /// (`kScfaSimFixesOption`). A lobby game records them only when every player announces it; one with a player on
+    /// FAF's own exe doesn't.
+    SimFixRecord = 11,
   };
 
   /// The feature's name as the lobby script sees it in `CLobby.GetPeers`' `features` table; nullptr for a bit this

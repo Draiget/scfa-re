@@ -1700,6 +1700,12 @@ namespace
     }
 
     moho::CLaunchRoster roster(kServerUid, kServerName, {});
+    // Added in our engine implementation (#712): the match names the sim fixes its sim plays with, so its replay plays
+    // with them whatever its game version; a later build of the launch from `config` keeps them.
+    {
+      LuaPlus::LuaObject options = config["GameOptions"];
+      moho::SCFA_RecordSimFixes(options);
+    }
     // As a lockstep game's host launches it: each player may pause as often as the match's `Timeouts` says
     // (`Sim::Pause` spends them), and an observer never. The server's own source pauses for the operator, unlimited.
     moho::SLaunchBuild build = moho::BuildLaunchInfo(config, roster, seed, true, state);

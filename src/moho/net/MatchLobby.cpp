@@ -2994,6 +2994,28 @@ void CMatchLobby::LaunchGame(
       options.SetBoolean(kScfaFlowFieldOption, true);
     }
   }
+  // Added in our engine implementation (#712): a game whose players all run our engine names the sim fixes it plays
+  // with in its options, so its replay plays with them whatever its game version. A player on FAF's own exe announces
+  // nothing, and then no one records: every sim takes the fixes from the game version, as that exe does.
+  bool recordSimFixes = net_LobbyPeerFeatures != 0;
+  for (const SPeer* const peer : peers.owners()) {
+    if (peer->state != ENetworkPlayerState::kEstablished || peer->uid == localUid) {
+      continue;
+    }
+    if ((mPeerFeatures->AnnouncedMask(peer->uid) & PeerFeatureBit(EPeerFeature::SimFixRecord)) == 0u) {
+      recordSimFixes = false;
+    }
+  }
+  if (recordSimFixes) {
+    LuaPlus::LuaObject options = dat["GameOptions"];
+    SCFA_RecordSimFixes(options);
+  } else if (
+    LuaPlus::LuaObject options = dat["GameOptions"]; options.IsTable() && !options[kScfaSimFixesOption].IsNil()
+  ) {
+    // One a lobby script left behind would name fixes another player's exe doesn't follow. Only an existing key is
+    // cleared: setting a missing one to nil still adds a slot, which changes the table's order for the sim's Lua.
+    options.SetNil(kScfaSimFixesOption);
+  }
 
 #if SCFA_SERVER_MODE
   // Added in our engine implementation, server mode (plan WP2.14, WPR.55): the server starts the match. The host's
