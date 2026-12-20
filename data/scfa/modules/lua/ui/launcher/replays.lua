@@ -611,10 +611,14 @@ function Build(launcher, page)
             self.readingAll = true
             local items = self.localItems or {}
             ForkThread(function()
-                for index, replay in items do
+                -- Counts files read, not list positions: cached replays cost nothing and must not skip a frame.
+                local reads = 0
+                for _, replay in items do
                     if self.infos[replay.path] == nil then
                         self:Info(replay)
-                        if math.mod(index, 8) == 0 then
+                        reads = reads + 1
+                        if reads == 8 then
+                            reads = 0
                             WaitFrames(1)
                         end
                     end
