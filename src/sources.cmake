@@ -460,6 +460,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/SimWaterEvents.cpp
   moho/sim/SimLuaGetters.cpp
   moho/sim/SimLuaFunctions.cpp
+  moho/sim/SimDebugTextLua.cpp
   moho/sim/SimLuaSetters.cpp
   moho/sim/SimCommands.cpp
   moho/sim/SimSave.cpp
