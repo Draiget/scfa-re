@@ -17,6 +17,9 @@ local MapUtil = import('/lua/ui/maputil.lua')
 local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
+local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
+local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
 local C = Theme.Colors
 
 -- The network panel's key and what it holds (#587), in the tip over the lobby's network line.
@@ -828,6 +831,20 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- The map: FAF's own map control, so its start positions take clicks as on FAF's screen.
 
+--- With the redesign's glass on (LobbyView.glass, a faction's key), its card drawn around `panel` instead of the
+--- panel's own fill and edges. Added in our engine implementation.
+function LobbyView:GlassCard(panel)
+    if not self.glass then
+        return
+    end
+    local frame = Frame.Attach(panel, 'card', self.glass, 0)
+    if frame then
+        panel:SetColors('00000000', '00000000')
+        self.glassFrames = self.glassFrames or {}
+        table.insert(self.glassFrames, frame)
+    end
+end
+
 function LobbyView:BuildMap(parent)
     local view = self
     local card = Theme.Panel(parent, C.panel, C.line)
@@ -1443,12 +1460,37 @@ function LobbyView:Build()
     back.HandleEvent = function(self, event)
         return true
     end
+    -- The redesign's glass (the remastered interface, Options > Interface) in a roomy window: the notched window
+    -- around the screen here, a glass card on each panel (GlassCard). The faction is the player's skin.
+    local skin = UIUtil.GetCurrentSkinName and UIUtil.GetCurrentSkinName() or 'uef'
+    self.glass = not low and Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg') and Frame.Has('holo', skin) and skin or nil
+    if self.glass then
+        local shell = Group(root)
+        shell:DisableHitTest()
+        shell.Left:Set(function() return root.Left() + Scale(8) end)
+        shell.Right:Set(function() return root.Right() - Scale(8) end)
+        shell.Top:Set(function() return root.Top() + Scale(4) end)
+        shell.Bottom:Set(function() return root.Bottom() - Scale(22) end) -- over the build's line
+        Theme.SizeFromEdges(shell)
+        self.shellFrame = Frame.Attach(shell, 'holo', skin, 0)
+        -- the footer's buttons inside the window's lower edge
+        at = { sides = kRoomy.sides, titleSize = kRoomy.titleSize, title = kRoomy.title, subtitle = kRoomy.subtitle,
+            tags = kRoomy.tags, buttons = kRoomy.buttons, line = kRoomy.line, columns = kRoomy.columns, foot = 46,
+            observers = kRoomy.observers }
+    end
 
     -- Header: the game's name, what it is, its tags, and the ways out.
     self.title = Theme.Text(root, '', at.titleSize, C.text, true)
     LayoutHelpers.AtLeftTopIn(self.title, root, at.sides, at.title)
     self.subtitle = Theme.Text(root, '', 12, C.muted)
     LayoutHelpers.AtLeftTopIn(self.subtitle, root, at.sides, at.subtitle)
+    if self.glass then
+        self.title:SetFont(Glass.TitleFont, 30)
+        LayoutHelpers.AtHorizontalCenterIn(self.title, root)
+        LayoutHelpers.AtHorizontalCenterIn(self.subtitle, root)
+        self.title.Top:Set(function() return root.Top() + Scale(10) end)
+        self.subtitle.Top:Set(function() return view.title.Bottom() + Scale(4) end)
+    end
     if low then
         -- Both end before the buttons, however long a host's title is.
         for _, loopText in { self.title, self.subtitle } do
@@ -1566,6 +1608,7 @@ function LobbyView:Build()
     line.Height:Set(1)
     line.Width:Set(function() return line.Right() - line.Left() end)
     line:DisableHitTest()
+    Theme.SetVisible(line, not self.glass)
 
     -- Columns: players and chat on the left, map, mods, options and observers on the right. In a low window the chat
     -- is on the right too, and the right column's parts take turns under tabs (ShowSide).
@@ -1837,6 +1880,7 @@ function LobbyView:Build()
     end
     self.chatField = field
     self.chatPanel = chat
+    self:GlassCard(chat)
     self.chatRows = {} -- made as the panel has room for them (ChatRow)
     self.chatFit = 0
     self.chatBack = 0
@@ -1883,6 +1927,10 @@ function LobbyView:Build()
             math.floor(LayoutHelpers.InvScaleNumber(rightCol.Width()) * 0.55)))
     end
     self:BuildMap(mapSide)
+    self:GlassCard(self.mapCard)
+    if not low then
+        chat.Top:Set(BandTop) -- again, now that the map card it waits for is there
+    end
     self.mapCard.Left:Set(mapSide.Left)
     self.mapCard.Right:Set(mapSide.Right)
     self.mapCard.Top:Set(mapSide.Top)
@@ -1903,6 +1951,7 @@ function LobbyView:Build()
         mods.Height:Set(function() return mods.Bottom() - mods.Top() end)
     end
     mods.Width:Set(function() return mods.Right() - mods.Left() end)
+    self:GlassCard(mods)
     local modsCaption = Theme.Caption(mods, 'Mods', C.accent)
     if low then
         LayoutHelpers.AtLeftTopIn(modsCaption, mods, 14, 16)
@@ -1959,6 +2008,7 @@ function LobbyView:Build()
         optionsPanel.Bottom:Set(BandBottom)
         Theme.SizeFromEdges(optionsPanel)
         optionsPanel.Depth:Set(rightCol.Depth) -- under the options' own controls, which are the column's
+        self:GlassCard(optionsPanel)
     end
     local optionsCaption = Theme.Caption(optionsSide, 'Game options', C.accent)
     if low then
