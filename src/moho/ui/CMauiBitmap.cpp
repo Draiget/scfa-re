@@ -1612,10 +1612,10 @@ void moho::CMauiBitmap::DoRender(
     return;
   }
 
-  const float bottom = CScriptLazyVar_float::GetValue(&mBottomLV);
-  const float right = CScriptLazyVar_float::GetValue(&mRightLV);
-  const float top = CScriptLazyVar_float::GetValue(&mTopLV);
-  const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
+  const float bottom = Layout(kLayoutBottom);
+  const float right = Layout(kLayoutRight);
+  const float top = Layout(kLayoutTop);
+  const float left = Layout(kLayoutLeft);
 
   scfa::Rect2f destRect;
   destRect.x0 = left;

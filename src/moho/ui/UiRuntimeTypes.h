@@ -1230,6 +1230,32 @@ namespace moho
     bool mLeaving = false;
     /// Added in our engine implementation: clips descendant rendering and hit testing to this control's bounds.
     bool mClipChildren = false;
+
+    /// Added in our engine implementation: the layout values in the order Layout() takes them.
+    enum LayoutField : int
+    {
+      kLayoutLeft = 0,
+      kLayoutTop,
+      kLayoutRight,
+      kLayoutBottom,
+      kLayoutWidth,
+      kLayoutHeight,
+      kLayoutDepth,
+      kLayoutFields
+    };
+    /// Added in our engine implementation: a layout value as its lazy var holds it, from this control's copy while
+    /// Lua has dirtied none of the seven since it was read (ui_LayoutCache).
+    [[nodiscard]] float Layout(LayoutField field);
+    /// Added in our engine implementation: the copy of the seven layout values, the observer that marks it stale
+    /// (a lazy var reading all seven, whose OnDirty clears mLayoutValid), and whether the copy can be used.
+    float mLayout[kLayoutFields] = {};
+    LuaPlus::LuaObject mLayoutObserver;
+    bool mLayoutValid = false;
+    bool mLayoutObserverFailed = false;
+
+  private:
+    [[nodiscard]] CScriptLazyVar_float& LayoutVar(LayoutField field);
+    [[nodiscard]] bool WatchLayout();
   };
 
   /**

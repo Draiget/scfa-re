@@ -223,20 +223,20 @@ void moho::CMauiText::DoRender(
   float originX;
   if (mCenteredHorizontally) {
     const float advance = font->GetAdvance(text, 0);
-    const float left = CScriptLazyVar_float::GetValue(&mLeftLV);
-    originX = CScriptLazyVar_float::GetValue(&mWidthLV) * 0.5f + left - 0.5f * advance;
+    const float left = Layout(kLayoutLeft);
+    originX = Layout(kLayoutWidth) * 0.5f + left - 0.5f * advance;
   } else {
-    originX = CScriptLazyVar_float::GetValue(&mLeftLV);
+    originX = Layout(kLayoutLeft);
   }
 
   // Baseline Y.
   float baselineY;
   if (mCenteredVertically) {
     const float centeredAscent = font->mAscent - font->mInternalLeading;
-    const float top = CScriptLazyVar_float::GetValue(&mTopLV);
-    baselineY = CScriptLazyVar_float::GetValue(&mHeightLV) * 0.5f + 0.5f * centeredAscent + top;
+    const float top = Layout(kLayoutTop);
+    baselineY = Layout(kLayoutHeight) * 0.5f + 0.5f * centeredAscent + top;
   } else {
-    const float top = CScriptLazyVar_float::GetValue(&mTopLV);
+    const float top = Layout(kLayoutTop);
     baselineY = font->mAscent + top;
   }
 
@@ -252,10 +252,8 @@ void moho::CMauiText::DoRender(
       if (textScale <= 0.0f) {
         return;
       }
-      pivotX =
-        CScriptLazyVar_float::GetValue(&mLeftLV) + CScriptLazyVar_float::GetValue(&mWidthLV) * scaled->second.mPivotX;
-      pivotY =
-        CScriptLazyVar_float::GetValue(&mTopLV) + CScriptLazyVar_float::GetValue(&mHeightLV) * scaled->second.mPivotY;
+      pivotX = Layout(kLayoutLeft) + Layout(kLayoutWidth) * scaled->second.mPivotX;
+      pivotY = Layout(kLayoutTop) + Layout(kLayoutHeight) * scaled->second.mPivotY;
       originX = pivotX + (originX - pivotX) * textScale;
       baselineY = pivotY + (baselineY - pivotY) * textScale;
     }
@@ -267,13 +265,13 @@ void moho::CMauiText::DoRender(
   // Optional drop shadow, offset by (+1, +1).
   if (mDropShadow) {
     const std::uint32_t shadowColor = this->AdjustARGBAlpha(mColor & 0xFF000000u);
-    const float shadowMaxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : scfa::NaN;
+    const float shadowMaxAdvance = mClipToWidth ? Layout(kLayoutWidth) : scfa::NaN;
     const moho::math::Vector3f shadowOrigin{originX + textScale, baselineY + textScale, 0.0f};
     (void)font->Render(text, primBatcher, shadowOrigin, xAxis, yAxis, shadowColor, 1.0f, shadowMaxAdvance);
   }
 
   // Main text run.
-  const float maxAdvance = mClipToWidth ? CScriptLazyVar_float::GetValue(&mWidthLV) : scfa::NaN;
+  const float maxAdvance = mClipToWidth ? Layout(kLayoutWidth) : scfa::NaN;
 
   const float alphaScaled = mAlpha * -255.0f;
   const std::uint32_t alphaMagnitude = static_cast<std::uint32_t>(static_cast<std::int64_t>(alphaScaled));
