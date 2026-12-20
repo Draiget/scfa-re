@@ -1298,8 +1298,9 @@ end
 
 --- Engine addition (issue #779): the sim speed replaces FAF's CPU score in this screen and in ours
 --- (/scfa/modules/lua/ui/lobby/simspeed.lua). FAF's CPUBenchmark message carries this PC's value as Result and its probe
---- curve as Curve; the host passes every curve on as Curves, as it passes the values on as Benchmarks. The slot's bar
---- fills with the share of similar games in which the speed falls below +0, and its tooltip says the rest. The
+--- curve as Curve; the host passes every curve on as Curves, as it passes the values on as Benchmarks. The slot shows
+--- the estimated speed the game runs at, or the range it can drop through ("-1..+0"), over a bar that fills with the
+--- share of reference games that keep the speed, and its tooltip says how likely, when and for how long it drops. The
 --- benchmark button measures again. FAF's Lua benchmark never runs. Without the probe (another engine), nothing here
 --- changes.
 do
@@ -1376,10 +1377,20 @@ do
             local entry = p and p.bySlot[slot]
             local measuring = Measuring(playerInfo, p)
             if measuring or (entry and entry.known) then
-                -- Fuller is slower, as FAF's bar was: full when the speed falls below +0 in every similar game.
-                local share = (entry and entry.known and not measuring) and entry.share or 0
-                bar:SetValue(math.max(0.04, share) * bar.barMax)
-                bar.CPUActualValue = SimSpeed.Short(entry, measuring)
+                -- Full when every reference game stays at +0 or above.
+                local held = measuring and 0 or SimSpeed.HeldShare(entry)
+                bar:SetValue(math.max(0.04, held) * bar.barMax)
+                bar.CPUActualValue = SimSpeed.Short(entry, measuring, p and p.references)
+                -- The speed, or the range it can drop through, written over the bar as the ping column does.
+                if not bar.scfaSpeedText then
+                    local text = UIUtil.CreateText(bar, '', 13, 'Arial')
+                    LayoutHelpers.AtCenterIn(text, bar)
+                    text.Depth:Set(function() return bar.Depth() + 2 end)
+                    text:SetDropShadow(true)
+                    text:DisableHitTest()
+                    bar.scfaSpeedText = text
+                end
+                bar.scfaSpeedText:SetText(bar.CPUActualValue)
                 bar:Show()
             end
         end
@@ -1391,16 +1402,11 @@ do
                 return p, p and p.bySlot[slotNumber], Measuring(player, p)
             end
             Tooltip.AddAutoUpdatedControlTooltip(control, function()
-                local _, entry, measuring = Entry()
-                return 'Sim speed: ' .. SimSpeed.Short(entry, measuring) .. ' of similar games slow down'
+                local p, entry, measuring = Entry()
+                return SimSpeed.Headline(entry, measuring, p and p.references)
             end, function()
                 local p, entry, measuring = Entry()
-                local text = SimSpeed.Describe(entry, p and p.references, measuring)
-                if p and p.game and p.game.known and not measuring then
-                    text = text .. '\n\nThe whole game, which runs at its slowest player\'s speed:\n' ..
-                        SimSpeed.Describe(p.game, p.references, false)
-                end
-                return text
+                return SimSpeed.Tip(entry, p, measuring)
             end, delay)
         end
 
@@ -1510,7 +1516,7 @@ do
             local env = getfenv(1)
             rawset(env, 'LOC', function(text)
                 if text == '<LOC lobui_0450>CPU' then
-                    return 'Slowdown'
+                    return 'Sim speed'
                 end
                 return LOC_Global(text)
             end)

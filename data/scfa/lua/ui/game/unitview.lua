@@ -1,5 +1,66 @@
 -- Engine hook (data/scfa, appended to FAF's /lua/ui/game/unitview.lua, so this file's locals are FAF's).
 --
+-- Everything here sets a control only when it would change: the panel updates every frame while a unit is selected.
+--
+-- FAF's helper remembers the font it set on a text (its local setFonts) and sets it again when the text's font is not
+-- that any more. A text given the design's font here updates that memory, so FAF doesn't put its own back every frame;
+-- the text is handed back to FAF's font when it no longer has the design's. FAF versions without the memory set their
+-- font each frame anyway.
+local function FafFonts()
+    local ok, fonts = pcall(function() return setFonts end)
+    return ok and type(fonts) == 'table' and fonts or nil
+end
+
+local function KeepFafFont(control)
+    local fonts = FafFonts()
+    local set, font = fonts and fonts[control], control._font
+    if set and font then
+        set.familyName = font._family()
+        set.pointSize = font._pointsize()
+    end
+end
+
+-- FAF's font back on a text that had the design's, as FAF last asked for it.
+local function GiveFafFont(control)
+    local fonts = FafFonts()
+    local set = fonts and fonts[control]
+    if set then
+        control:SetFont(set.family, set.size)
+        KeepFafFont(control)
+    end
+end
+
+-- The font a text was given here, and what it held right after (FAF's SetFont keeps the size scaled to the screen):
+-- set again only for another request, or when something else has changed the font since.
+local function SetFontIf(control, family, size)
+    local font = control._font
+    local was = rawget(control, '_scfaFontSet')
+    if font and was and was.family == family and was.size == size and was.heldFamily == font._family() and
+        was.heldSize == font._pointsize() then
+        return false
+    end
+    control:SetFont(family, size)
+    font = control._font
+    if font then
+        rawset(control, '_scfaFontSet', { family = family, size = size, heldFamily = font._family(),
+            heldSize = font._pointsize() })
+    end
+    return true
+end
+
+-- Colours set here are remembered on the text; FAF's layouts may set colours, so the memory is dropped after each.
+local function SetColorIf(control, color)
+    if rawget(control, '_scfaColor') ~= color then
+        rawset(control, '_scfaColor', color)
+        control:SetColor(color)
+    end
+end
+
+local function RemasterOn()
+    local ok, Remaster = pcall(import, '/scfa/modules/lua/ui/remaster/remaster.lua')
+    return ok and Remaster.Enabled()
+end
+
 -- Remastered UI look (Options > Interface): the unit view's "Idle" label in the design's amber (screens.js
 -- unitview(): 13 pixels at UI scale 1.25, semi-bold, #ffd98a); its other action texts keep FAF's colour.
 do
@@ -7,25 +68,28 @@ do
     local idle = nil
     function UpdateWindow(info)
         fafUpdateWindow(info)
+        local on = RemasterOn()
         if ScfaPlaceName then
-            ScfaPlaceName()
+            ScfaPlaceName(on)
         end
         local text = controls and controls.actionText
         if not text then
             return
         end
         idle = idle or LOC('<LOC _Idle>')
-        local ok, Remaster = pcall(import, '/scfa/modules/lua/ui/remaster/remaster.lua')
-        local designIdle = ok and Remaster.Enabled() and text:GetText() == idle
+        local designIdle = on and text:GetText() == idle
         if designIdle then
             if not rawget(text, '_scfaIdle') then
                 rawset(text, '_scfaIdle', text.GetColor and text:GetColor() or UIUtil.fontColor)
             end
-            text:SetColor('ffffd98a')
-            text:SetFont(UIUtil.bodyFont, 13 / 1.25)
+            SetColorIf(text, 'ffffd98a')
+            if SetFontIf(text, UIUtil.bodyFont, 13 / 1.25) then
+                KeepFafFont(text)
+            end
         elseif rawget(text, '_scfaIdle') then
-            text:SetColor(rawget(text, '_scfaIdle')) -- FAF's colour back for its other texts
+            SetColorIf(text, rawget(text, '_scfaIdle')) -- FAF's colour back for its other texts
             rawset(text, '_scfaIdle', nil)
+            GiveFafFont(text)
         end
     end
 end
@@ -37,8 +101,18 @@ end
 do
     local fafSetLayout = SetLayout
     function ScfaLayoutUnitView()
-        local ok, Remaster = pcall(import, '/scfa/modules/lua/ui/remaster/remaster.lua')
-        if not (ok and Remaster.Enabled()) or not controls or not controls.bg or not controls.healthBar then
+        -- FAF's layout may have set the texts' colours and fonts: set ours again
+        if controls then
+            for _, words in { controls.actionText, controls.vetTitle, controls.nextVet } do
+                if type(words) == 'table' then
+                    rawset(words, '_scfaColor', nil)
+                end
+            end
+        end
+        if controls and controls.name then
+            rawset(controls.name, '_scfaNameFor', nil)
+        end
+        if not RemasterOn() or not controls or not controls.bg or not controls.healthBar then
             return
         end
         local px = import('/scfa/modules/lua/ui/remaster/glass.lua').Px()
@@ -48,6 +122,11 @@ do
         bar.Top:Set(function() return bg.Top() + math.floor(33 * px) end)
         bar.Width:Set(math.floor(232 * px))
         bar.Height:Set(math.floor(19 * px))
+        -- the engineer's reclaimed mass and energy higher up: FAF's place leaves their numbers on the frame's edge
+        local reclaim = controls.ReclaimGroup
+        if reclaim then
+            LayoutHelpers.AtLeftTopIn(reclaim, bg, 188, 48)
+        end
         -- the shield's and the fuel's thin bars under it as wide as it
         for _, thin in { controls.shieldBar, controls.fuelBar } do
             if thin then
@@ -69,7 +148,9 @@ do
     end
     -- The name in the design's face (16 pixels, semi-bold) on the design's baseline. FAF sets it again on each update,
     -- smaller for a long name and lower down, into the bar; a long name here shrinks on the same baseline.
+    local kFace = 'Exo 2 SemiBold'
     local kNameSize = 16 * 0.8
+    local kWordsSize = 14 * 0.8
     -- The bar's words outlined (screens.js: a dark stroke round the white): eight dark copies a pixel off each way,
     -- under them, with their text and their hidden state; hidden with the option off.
     local kRound = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 } }
@@ -97,48 +178,75 @@ do
             rawset(words, '_scfaOutline', copies)
         end
         local shown = on and not words:IsHidden()
+        local text = shown and words:GetText()
         for _, t in copies do
             if shown then
-                t:SetFont('Exo 2 SemiBold', 14 * 0.8)
-                t:SetText(words:GetText())
-                t:Show()
-            else
+                SetFontIf(t, kFace, kWordsSize)
+                if t:GetText() ~= text then
+                    t:SetText(text)
+                end
+                if t:IsHidden() then
+                    t:Show()
+                end
+            elseif not t:IsHidden() then
                 t:Hide()
             end
         end
     end
-    function ScfaPlaceName()
-        local ok, Remaster = pcall(import, '/scfa/modules/lua/ui/remaster/remaster.lua')
+    -- The stat column's values (13 pixels) and the veterancy meter's title and count (11.5), set once per control.
+    local function Face(words, size, color)
+        if words and rawget(words, '_scfaFace') ~= size then
+            rawset(words, '_scfaFace', size)
+            words:SetFont(kFace, size * 0.8)
+        end
+        if words and color then
+            SetColorIf(words, color)
+        end
+    end
+    -- The name's size worked out again only when its text, its width, its font (FAF set its own) or the scale changed.
+    local function PlaceName(name, bg, px)
+        local font = name._font
+        local text, width = name:GetText(), name.Width()
+        local key = text .. '|' .. width .. '|' .. px
+        if rawget(name, '_scfaNameFor') ~= key or not font or font._family() ~= kFace then
+            rawset(name, '_scfaNameFor', key)
+            local size = kNameSize
+            SetFontIf(name, kFace, size)
+            local advance = name.TextAdvance()
+            if advance > 0 and width < advance then
+                size = kNameSize * width / advance
+                SetFontIf(name, kFace, size)
+            end
+            KeepFafFont(name)
+            rawset(name, '_scfaNameSize', size)
+        end
+        local size = rawget(name, '_scfaNameSize') or kNameSize
+        local drop = math.floor((kNameSize - size) / 0.8 * px * 0.85)
+        local inset = math.floor(5 * px) + drop
+        if rawget(name, '_scfaNameTop') ~= inset or name.Top() ~= bg.Top() + inset then
+            rawset(name, '_scfaNameTop', inset)
+            name.Top:Set(function() return bg.Top() + inset end)
+        end
+    end
+    function ScfaPlaceName(on)
+        if on == nil then
+            on = RemasterOn()
+        end
         local name, bg = controls and controls.name, controls and controls.bg
-        local on = ok and Remaster.Enabled()
         Outline(controls and controls.health, on)
         if not on or not name or not bg then
+            if name and rawget(name, '_scfaNameFor') then
+                rawset(name, '_scfaNameFor', nil)
+                GiveFafFont(name)
+            end
             return
         end
         local px = import('/scfa/modules/lua/ui/remaster/glass.lua').Px()
-        name:SetFont('Exo 2 SemiBold', kNameSize)
-        local size = kNameSize
-        local advance = name.TextAdvance()
-        if advance > 0 and name.Width() < advance then
-            size = kNameSize * name.Width() / advance
-            name:SetFont('Exo 2 SemiBold', size)
-        end
-        local drop = math.floor((kNameSize - size) / 0.8 * px * 0.85)
-        name.Top:Set(function() return bg.Top() + math.floor(5 * px) + drop end)
+        PlaceName(name, bg, px)
         -- the bar's words: 14 pixels, semi-bold, as the design's
         for _, words in { controls.health, controls.shieldText } do
             if words then
-                words:SetFont('Exo 2 SemiBold', 14 * 0.8)
-            end
-        end
-        -- the stat column's values (13 pixels) and the veterancy meter's title and count (11.5), set once per control
-        local function Face(words, size, color)
-            if words and rawget(words, '_scfaFace') ~= size then
-                rawset(words, '_scfaFace', size)
-                words:SetFont('Exo 2 SemiBold', size * 0.8)
-            end
-            if words and color then
-                words:SetColor(color)
+                SetFontIf(words, kFace, kWordsSize)
             end
         end
         for _, group in controls.statGroups or {} do

@@ -62,6 +62,30 @@ class Prediction(unittest.TestCase):
         out = lobby.predict(self.refs, self.curves[:1], 2, False, 512.0, requested=3)
         self.assertEqual(out["players"][0]["speed"], 3)
 
+    def test_lowest_held_needs_a_whole_window(self):
+        # -5 lasts 20 beats, less than the window, so the lowest speed held is the -2 around it
+        self.assertEqual(lobby.lowest_held([0] * 50 + [-2] * 150 + [-5] * 20 + [0] * 100), -2)
+        self.assertIsNone(lobby.lowest_held([-3] * (lobby.SLOW_BEATS - 1)))
+
+    def test_one_game_slowing_down(self):
+        speeds = [5] * 300 + [-3] * 200 + [5] * 500
+        out = lobby.evaluate([50.0] * len(speeds), speeds, 0, 500.0)
+        self.assertEqual((out["speed"], out["lowest"]), (0, -3))
+        self.assertAlmostEqual(out["below"], 0.2)
+        self.assertAlmostEqual(out["slow"], 0.5)
+        self.assertAlmostEqual(out["slow"] / out["minutes"], 0.3)
+        short = lobby.evaluate([50.0] * 50, [-3] * 50, 0, 500.0)
+        self.assertEqual(short["lowest"], short["speed"])
+
+    def test_slowed_games_take_the_middle_of_two(self):
+        def outcome(below, slow):
+            return {"speed": 0, "lowest": -1, "below": below, "slow": slow, "minutes": 10.0, "throughput": 1.0,
+                    "p99": 50.0}
+        out = lobby.aggregate([outcome(0.2, 2.0), outcome(0.4, 6.0), outcome(0.0, -1.0)], False)
+        self.assertAlmostEqual(out["below"], 0.3)
+        self.assertAlmostEqual(out["slow_at"], 0.4)
+        self.assertEqual(out["lowest"], -1)
+
     def test_a_curve_measured_to_fewer_units_is_marked(self):
         short = lobby.GameCurve(lobby_vectors.CURVES[0][0][:3], 3.0, 4e-8)
         out = lobby.predict(self.refs, [short], 6, True, 1024.0, count=1)

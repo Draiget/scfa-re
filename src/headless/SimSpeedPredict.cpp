@@ -163,6 +163,9 @@ namespace
     double throughput = 0.0;
     double p99 = 0.0;
     double slowMinute = -1.0; // when the speed first stays below +0 for kSimSpeedSlowBeats beats, or -1
+    int lowest = 0;           // the lowest speed held for kSimSpeedSlowBeats beats: the minimum of window maxima
+    double below = 0.0;       // the share of beats below +0
+    double minutes = 0.0;     // the game's length
   };
 
   [[nodiscard]] SOutcome Evaluate(
@@ -195,6 +198,30 @@ namespace
         }
       }
     }
+    // The lowest speed the game stays at for kSimSpeedSlowBeats beats: the smallest maximum over any window of that
+    // many beats, with a queue of the window's candidates for its maximum.
+    const std::size_t window = static_cast<std::size_t>(scfa::headless::kSimSpeedSlowBeats);
+    std::deque<std::size_t> candidates;
+    std::size_t belowBeats = 0;
+    out.lowest = out.speed;
+    for (std::size_t t = 0; t < speeds.size(); ++t) {
+      const int s = GameSpeed(game.requested, speeds[t]);
+      belowBeats += s < 0 ? 1u : 0u;
+      while (!candidates.empty() && GameSpeed(game.requested, speeds[candidates.back()]) <= s) {
+        candidates.pop_back();
+      }
+      candidates.push_back(t);
+      if (candidates.front() + window <= t) {
+        candidates.pop_front();
+      }
+      if (t + 1 >= window) {
+        out.lowest = std::min(out.lowest, GameSpeed(game.requested, speeds[candidates.front()]));
+      }
+    }
+    if (!speeds.empty()) {
+      out.below = static_cast<double>(belowBeats) / static_cast<double>(speeds.size());
+      out.minutes = static_cast<double>(speeds.size()) / 600.0;
+    }
     out.throughput = scfa::headless::SIMSPEED_Throughput(dispatch, game.requested, game.lagMs);
     out.p99 = scfa::headless::SIMSPEED_Quantile(dispatch, 0.99);
     return out;
@@ -214,12 +241,18 @@ namespace
     std::vector<double> throughputs;
     std::vector<double> p99s;
     std::vector<double> minutes;
+    std::vector<double> belows;
+    std::vector<double> starts;
+    p.lowest = outcomes.front().lowest;
     for (const SOutcome& o : outcomes) {
       speeds.push_back(o.speed);
       throughputs.push_back(o.throughput);
       p99s.push_back(o.p99);
+      p.lowest = std::min(p.lowest, o.lowest);
       if (o.slowMinute >= 0.0) {
         minutes.push_back(o.slowMinute);
+        belows.push_back(o.below);
+        starts.push_back(o.minutes > 0.0 ? o.slowMinute / o.minutes : 0.0);
       }
     }
     std::sort(speeds.begin(), speeds.end());
@@ -230,6 +263,8 @@ namespace
     if (!minutes.empty()) {
       p.fromMinute = scfa::headless::SIMSPEED_Quantile(minutes, 0.1);
       p.toMinute = scfa::headless::SIMSPEED_Quantile(minutes, 0.9);
+      p.belowShare = Median(belows);
+      p.slowAt = Median(starts);
     }
     return p;
   }
