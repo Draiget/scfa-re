@@ -1906,7 +1906,9 @@ namespace moho
     const float deltaSeconds
   )
   {
-    static_cast<RRuleGameRules*>(mRules)->UpdateLuaState(mState);
+    // Added in our engine implementation: the frame does not wait while the sim holds the rules (a replay seek's new
+    // sim copying every blueprint, up to most of a second); the sync it skips stays pending for the next frame.
+    (void)mRules->TryUpdateLuaState(mState);
     sWorldParticles.AddWaitingParticles(false); // Added in our engine implementation (ren_ParticlesPerFrame)
 
     ISTIDriver* const simDriver = sSimDriver.get();
