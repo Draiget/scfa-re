@@ -543,10 +543,8 @@ class Shard:
         """--load-trace: the sim-speed probe (tools/simspeed/mkprobe.py) played PROBE_RUNS times before the replays,
         alone, so each job's CPU has a probe curve next to its replays' series (issue #779). Writes
         <out>/probe/<n>.lt and .log and <out>/probe/cpu.txt."""
-        stock = find_folder(self.retail_maps, "SCMP_028")
-        if not stock:
-            print("probe: SCMP_028 is not in the pack, no probe", flush=True)
-            return
+        # The CI pack has no stock map files: FAF serves Hanna Oasis as a vault map, the same .scmap and save.
+        stock = find_folder(self.retail_maps, "SCMP_028") or self.map_folder("scmp_028")
         out = os.path.join(self.args.out, "probe")
         work = os.path.join(self.args.work, "probe")
         os.makedirs(out, exist_ok=True)
